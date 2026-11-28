@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import SearchPicker from './SearchPicker.svelte';
 	import * as Select from '@clinks/ui/components/ui/select';
 
 	let {
@@ -18,6 +19,7 @@
 		class: className = 'w-full',
 		size = 'default',
 		invalid = false,
+		searchable = false,
 	}: {
 		id?: string;
 		value?: string;
@@ -28,18 +30,36 @@
 		class?: string;
 		size?: 'sm' | 'default';
 		invalid?: boolean;
+		searchable?: boolean;
 	} = $props();
 
 	const selected = $derived(options.find((option) => option.value === value)?.label ?? placeholder);
 </script>
 
-<Select.Root type="single" bind:value onValueChange={(next) => onchange?.(next)}>
-	<Select.Trigger {id} class={className} {size} aria-label={label} aria-invalid={invalid || undefined}>
-		<span data-slot="select-value" class:text-muted-foreground={!value}>{selected}</span>
-	</Select.Trigger>
-	<Select.Content>
-		{#each options as option (option.value)}
-			<Select.Item value={option.value} label={option.label} />
-		{/each}
-	</Select.Content>
-</Select.Root>
+{#if searchable || options.length > 8}
+	<SearchPicker
+		{id}
+		{value}
+		{options}
+		{placeholder}
+		{label}
+		{invalid}
+		{size}
+		class={className}
+		onchange={(next) => {
+			value = next;
+			onchange?.(next);
+		}}
+	/>
+{:else}
+	<Select.Root type="single" bind:value onValueChange={(next) => onchange?.(next)}>
+		<Select.Trigger {id} class={className} {size} aria-label={label} aria-invalid={invalid || undefined}>
+			<span data-slot="select-value" class:text-muted-foreground={!value}>{selected}</span>
+		</Select.Trigger>
+		<Select.Content>
+			{#each options as option (option.value)}
+				<Select.Item value={option.value} label={option.label} />
+			{/each}
+		</Select.Content>
+	</Select.Root>
+{/if}

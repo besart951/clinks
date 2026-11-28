@@ -135,6 +135,7 @@
 						<span class="text-muted-foreground block text-xs">{workspace.t('ui.ws.contacts.merge_merged')}</span>
 						{#if model.others.length > 1}
 							<Choice
+								searchable
 								label={workspace.t('ui.ws.contacts.merge_merged')}
 								bind:value={model.otherId}
 								options={model.others.map((contact) => ({ value: contact.id, label: contactName(contact) }))}

@@ -467,6 +467,7 @@
 				</FormField>
 				<FormField id="s-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
 					<Choice
+						searchable
 						id="s-assignee"
 						value={seriesForm.assigneeId ?? ''}
 						options={people.people.map((person) => ({ value: person.id, label: person.name }))}

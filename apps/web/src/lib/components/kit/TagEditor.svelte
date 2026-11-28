@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createOptionSearch } from '../common/option-search';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import * as Popover from '@clinks/ui/components/ui/popover';
@@ -29,11 +30,11 @@
 	const has = (list: string[], tag: string) => list.some((entry) => same(entry, tag));
 
 	/** Known tags this contact does not have yet, filtered by what is typed; plus the typed text if it is new. */
+	const searchTags = $derived(
+		createOptionSearch(suggestions.filter((tag) => !has(tags, tag)).map((tag) => ({ value: tag, label: tag }))),
+	);
 	const options = $derived.by(() => {
-		const query = draft.trim().toLocaleLowerCase('de');
-		const known = suggestions.filter(
-			(tag) => !has(tags, tag) && (!query || tag.toLocaleLowerCase('de').includes(query)),
-		);
+		const known = searchTags(draft).map((item) => item.value);
 		const typed = draft.trim();
 		const fresh = typed && !has(suggestions, typed) && !has(tags, typed);
 		return [...known.map((tag) => ({ tag, fresh: false })), ...(fresh ? [{ tag: typed, fresh: true }] : [])];

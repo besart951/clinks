@@ -238,6 +238,7 @@
 			</FormField>
 			<FormField id="inv-role" label={workspace.t('ui.role')}>
 				<Choice
+					searchable
 					id="inv-role"
 					bind:value={model.inviteRole}
 					placeholder={model.resource.data?.roles.find((role) => role.kind === 'user')?.name}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createOptionSearch } from '../common/option-search';
 	import { onMount } from 'svelte';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -19,10 +20,15 @@
 	const model = new CommentThreadModel(workspace, target, context);
 	let mentionQuery = $state<string | null>(null);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
+	const searchPeople = $derived(
+		createOptionSearch(people.people.map((person) => ({ value: person.id, label: person.name, person }))),
+	);
 	const suggestions = $derived(
 		mentionQuery === null
 			? []
-			: people.people.filter((person) => person.name.toLowerCase().includes(mentionQuery!.toLowerCase())).slice(0, 5),
+			: searchPeople(mentionQuery)
+					.slice(0, 5)
+					.map(({ person }) => person),
 	);
 
 	onMount(() => model.resource.connect());
