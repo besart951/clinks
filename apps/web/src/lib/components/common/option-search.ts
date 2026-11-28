@@ -17,7 +17,7 @@ function normalize(text: string) {
 		.trim();
 }
 
-export function createOptionSearch(options: SearchOption[]) {
+export function createOptionSearch<T extends SearchOption>(options: T[]) {
 	const rows = options.map((option) => {
 		const name = normalize(option.label);
 		const extra = normalize([option.detail, option.keywords].filter(Boolean).join(' '));
@@ -32,7 +32,7 @@ export function createOptionSearch(options: SearchOption[]) {
 		ignoreLocation: true,
 		includeScore: true,
 	});
-	return (query: string): SearchOption[] => {
+	return (query: string): T[] => {
 		const text = normalize(query);
 		if (!text) return options;
 		const terms = [...new Set(text.split(/\s+/))];

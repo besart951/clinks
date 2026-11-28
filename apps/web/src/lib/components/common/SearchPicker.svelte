@@ -91,7 +91,7 @@
 				variant="outline"
 				{size}
 				class={'min-w-0 justify-between font-normal ' + className}
-				aria-label={label}
+				aria-label={label ?? (id ? undefined : placeholder || display || prompt)}
 				aria-invalid={invalid || undefined}
 				role="combobox"
 				aria-expanded={open}

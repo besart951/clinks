@@ -12,6 +12,7 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import AttachmentPicker from './AttachmentPicker.svelte';
 	import { ComposeModel } from '#lib/features/mail/compose.svelte';
+	import { createOptionSearch } from '../common/option-search';
 	import { contactName } from '#lib/data/workspace-api';
 	import type { Contact, MailTemplate } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -22,17 +23,20 @@
 	const form = new ComposeModel(workspace, () => (open = true));
 	let open = $state(false);
 	let confirm = $state<ConfirmRequest | null>(null);
+	const searchRecipients = $derived(
+		createOptionSearch(
+			contacts
+				.filter((contact) => contact.email)
+				.map((contact) => ({ value: contact.id, label: contactName(contact), keywords: contact.email, contact })),
+		),
+	);
 	const suggestions = $derived(
-		form.recipientInput.length < 2
+		form.recipientInput.trim().length < 2
 			? []
-			: contacts
-					.filter(
-						(contact) =>
-							contact.email &&
-							!form.to.includes(contact.email) &&
-							`${contactName(contact)} ${contact.email}`.toLowerCase().includes(form.recipientInput.toLowerCase()),
-					)
-					.slice(0, 6),
+			: searchRecipients(form.recipientInput)
+					.filter(({ contact }) => !form.to.includes(contact.email))
+					.slice(0, 6)
+					.map(({ contact }) => contact),
 	);
 
 	export function show(options: Parameters<ComposeModel['start']>[0] = {}) {
