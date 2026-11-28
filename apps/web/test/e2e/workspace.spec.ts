@@ -838,10 +838,11 @@ test('opens appointments in a panel beside the calendar, which stays usable', as
 	await first.dblclick();
 	await expect(panel.getByLabel('Titel')).toBeFocused();
 	const title = await panel.getByLabel('Titel').inputValue();
+	const date = await panel.getByLabel('Datum').inputValue();
 	// Non-modal: another appointment opens in the same panel.
 	const second = page.getByRole('grid').nth(1).getByRole('button').first();
 	await second.dblclick();
-	await expect(panel.getByLabel('Titel')).not.toHaveValue(title);
+	await expect(panel.getByLabel('Datum')).not.toHaveValue(date);
 	await expect(second).toHaveAttribute('aria-current', 'true');
 	await expect(first).not.toHaveAttribute('aria-current');
 	// Unsaved edits are not dropped silently when switching.
