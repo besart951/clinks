@@ -232,9 +232,6 @@
 						bind:value={form.value.contactId}
 						placeholder={form.value.kind === 'spitex' ? workspace.t('ui.ws.calendar.link_client') : undefined}
 						{contacts}
-						onchange={(picked) => {
-							if (picked && form.value.kind !== 'spitex' && !form.value.title) form.value.title = contactName(picked);
-						}}
 					/>
 				</FormField>
 				<FormField
