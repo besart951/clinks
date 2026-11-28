@@ -254,7 +254,7 @@
 				{#if serviceOptions.length > 0}
 					{#if showService}
 						<FormField id="a-service" label={workspace.t('ui.ws.calendar.service')}>
-							<Choice
+							<Choice searchable
 								id="a-service"
 								value={form.value.service ?? ''}
 								options={[{ value: '', label: workspace.t('ui.ws.calendar.no_service') }, ...serviceOptions]}
@@ -353,7 +353,7 @@
 			<fieldset class="min-w-0 space-y-3 border-t pt-3">
 				<legend class="pe-2 text-sm font-semibold">{workspace.t('ui.ws.calendar.assignment')}</legend>
 				<FormField id="a-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
-					<Choice
+					<Choice searchable
 						id="a-assignee"
 						value={form.value.assigneeId ?? ''}
 						options={[

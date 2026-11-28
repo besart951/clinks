@@ -49,7 +49,7 @@
 				</FormField>
 				{#if draft.kind === 'personal'}
 					<FormField id="ms-user" label={workspace.t('ui.ws.mail_settings.person')} error={model.draftErrors.userId}>
-						<Choice
+						<Choice searchable
 							id="ms-user"
 							bind:value={() => draft.userId ?? '', (value) => (draft.userId = value || null)}
 							options={members.map(({ user }) => ({ value: user.id, label: `${user.firstName} ${user.lastName}` }))}

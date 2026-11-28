@@ -91,3 +91,5 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] **7 · Native clients** — Tauri desktop shell and Flutter contact directory. Native signing, iOS validation and distribution remain release steps.
 
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](docs/product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)
+
+- [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.

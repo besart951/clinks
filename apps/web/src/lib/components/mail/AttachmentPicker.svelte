@@ -1,9 +1,7 @@
 <script lang="ts">
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import X from '@lucide/svelte/icons/x';
-	import * as Popover from '@clinks/ui/components/ui/popover';
-	import * as Command from '@clinks/ui/components/ui/command';
-	import { Button } from '@clinks/ui/components/ui/button';
+	import SearchPicker from '../common/SearchPicker.svelte';
 	import type { StoredDocument } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -20,11 +18,11 @@
 
 	const workspace = useWorkspace();
 	const maxAttachments = 5;
-	let open = $state(false);
+	
 	let documents = $state.raw<StoredDocument[]>([]);
 
-	async function load(next: boolean) {
-		if (next && documents.length === 0)
+	async function load() {
+		if (documents.length === 0)
 			documents = (await workspace.api.documents.list()).sort((left, right) =>
 				left.name.localeCompare(right.name, 'de'),
 			);
@@ -46,33 +44,8 @@
 		</span>
 	{/each}
 	{#if attached.length < maxAttachments}
-		<Popover.Root bind:open onOpenChange={load}>
-			<Popover.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="sm">
-						<Paperclip class="size-4" />{workspace.t('ui.ws.mail.attach')}
-					</Button>
-				{/snippet}
-			</Popover.Trigger>
-			<Popover.Content class="w-72 p-0" align="start">
-				<Command.Root>
-					<Command.Input placeholder={workspace.t('ui.ws.mail.attach_search')} />
-					<Command.List class="max-h-64">
-						<Command.Empty>{workspace.t('ui.ws.command.empty')}</Command.Empty>
-						{#each documents.filter((document) => !attached.some((candidate) => candidate.id === document.id)) as document (document.id)}
-							<Command.Item
-								value={`${document.name} ${document.id}`}
-								onSelect={() => {
-									onattach(document);
-									open = false;
-								}}
-							>
-								<span class="truncate">{document.name}</span>
-							</Command.Item>
-						{/each}
-					</Command.List>
-				</Command.Root>
-			</Popover.Content>
-		</Popover.Root>
+		<SearchPicker value="" class="w-auto" size="sm" placeholder={workspace.t('ui.ws.mail.attach')} searchLabel={workspace.t('ui.ws.mail.attach_search')}
+ options={documents.filter((doc) => !attached.some((item) => item.id === doc.id)).map((doc) => ({value: doc.id, label: doc.name}))}
+ onopen={load} onchange={(id) => { const doc = documents.find((item) => item.id === id); if (doc) onattach(doc); }} />
 	{/if}
 </div>

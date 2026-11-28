@@ -405,7 +405,7 @@ test('sends a template to two recipients, each with their placeholders filled, a
 	await page.getByRole('menuitem', { name: 'Terminbestätigung' }).click();
 	await expect(sheet.getByLabel('Betreff')).toHaveValue('Ihr Termin bei {firma}');
 	await expect(sheet.getByTestId('placeholder-hint')).toBeVisible();
-	await sheet.getByRole('button', { name: 'Dokument anhängen' }).click();
+	await sheet.getByRole('combobox', { name: 'Dokument anhängen' }).click();
 	const document = page.getByRole('option').first();
 	const attachment = await document.innerText();
 	await document.click();
@@ -1656,3 +1656,23 @@ test('guides optional visit details and keeps the mobile save action visible', a
 	await save.click();
 	await expect(dialog).toBeHidden();
 });
+
+for (const width of [390, 1440]) {
+	test(`finds staff by a typo in the appointment picker at ${width}px`, async ({ page }, testInfo) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.getByRole('button', { name: 'Neuer Termin' }).click();
+		const trigger = page.locator('#a-assignee');
+		await trigger.click();
+		const input = page.getByRole('combobox', {name: 'Suchen', exact: true});
+		await input.fill('mosre dan');
+		const result = page.getByRole('option', {name: 'Daniel Moser'});
+		await expect(result).toBeVisible();
+		const box = await result.boundingBox();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+		await testInfo.attach('picker', {body: await page.screenshot(), contentType: 'image/png'});
+		await result.click();
+		await expect(trigger).toContainText('Daniel Moser');
+	});
+}

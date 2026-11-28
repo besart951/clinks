@@ -124,7 +124,7 @@
 													</div>
 												{/if}
 												<div class="flex flex-wrap items-center gap-2">
-													<Choice
+													<Choice searchable
 														class="w-full sm:w-80"
 														size="sm"
 														label={workspace.t('ui.ws.payments.other_invoice')}
