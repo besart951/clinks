@@ -427,7 +427,7 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 				const open = industry === 'spitex' && offset >= 0 && context.random() < 0.08;
 				appointment(context, {
 					tenantId,
-					title: displayName(client),
+					title: industry === 'physio' ? 'Physiotherapie' : 'Spitex-Einsatz',
 					kind: industry === 'physio' ? 'physio' : 'spitex',
 					status: past
 						? context.random() < 0.05

@@ -781,7 +781,12 @@ test('moves Spitex visits by drag and drop, from the list and with time running 
 	);
 	// Along a row: back to the open visits removes the assignment.
 	const visit = fatma.getByRole('button').first();
-	const title = (await visit.locator('span.font-medium').first().textContent())!.trim();
+	await visit.dblclick();
+	const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	const title = (await editor.locator('#a-contact').innerText()).trim();
+	const activity = await editor.getByLabel('Tätigkeit', { exact: true }).inputValue();
+	expect(activity).toBe('Spitex-Einsatz');
+	await editor.getByRole('button', { name: 'Schliessen' }).click();
 	const inList = list.getByText(title, { exact: true });
 	const listed = await inList.count();
 	await dragOnto(page, visit, open);
@@ -796,6 +801,9 @@ test('moves Spitex visits by drag and drop, from the list and with time running 
 	await dragOnto(page, page.getByTitle(`Ziehen, um «${title}» zuzuweisen`).first(), daniel);
 	await expect(planned).toHaveCount(before + 1);
 	await expect(inList).toHaveCount(listed);
+	await planned.first().dblclick();
+	await expect(editor.getByLabel('Tätigkeit', { exact: true })).toHaveValue(activity);
+	await expect(editor.locator('#a-assignee')).toContainText('Daniel Moser');
 });
 
 test('shows an info card when hovering an appointment and hides it on Escape', async ({ page }) => {
@@ -830,10 +838,11 @@ test('opens appointments in a panel beside the calendar, which stays usable', as
 	await first.dblclick();
 	await expect(panel.getByLabel('Titel')).toBeFocused();
 	const title = await panel.getByLabel('Titel').inputValue();
+	const date = await panel.getByLabel('Datum').inputValue();
 	// Non-modal: another appointment opens in the same panel.
 	const second = page.getByRole('grid').nth(1).getByRole('button').first();
 	await second.dblclick();
-	await expect(panel.getByLabel('Titel')).not.toHaveValue(title);
+	await expect(panel.getByLabel('Datum')).not.toHaveValue(date);
 	await expect(second).toHaveAttribute('aria-current', 'true');
 	await expect(first).not.toHaveAttribute('aria-current');
 	// Unsaved edits are not dropped silently when switching.
@@ -902,7 +911,7 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	const low = (page.viewportSize()!.height - 30 - column.y) / column.height;
 	await dragOnto(page, item.getByTitle(/zuzuweisen/), daniel, { x: 0.5, y: low });
 	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${to} ${title}`);
-	await expect(page.getByText(`«${title}» zugewiesen`, { exact: false }).first()).toBeVisible();
+	await expect(page.getByText('«Spitex-Einsatz» zugewiesen', { exact: false }).first()).toBeVisible();
 });
 
 test('hides staff in the Spitex plan and opens a staff member’s page', async ({ page }) => {

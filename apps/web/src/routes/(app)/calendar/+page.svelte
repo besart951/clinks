@@ -21,7 +21,7 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import { CalendarModel, type CalendarView } from '#lib/features/calendar/calendar.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName, visitLabel } from '@clinks/domain/contacts';
+	import { visitLabel } from '@clinks/domain/contacts';
 	import { atTime, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
 	import { appointmentKinds, type Appointment } from '@clinks/domain/types';
 	import type { ContactId } from '@clinks/domain/ids';
@@ -72,14 +72,12 @@
 		assigneeId: Appointment['assigneeId'] | undefined,
 		contactId: ContactId | null = null,
 	) {
-		const contact = contactId ? model.resource.data?.contacts.get(contactId) : undefined;
 		sheet.show(null, {
 			date,
 			startTime: minutesToTime(minutes),
 			endTime: minutesToTime(Math.min(minutes + 30, 23 * 60)),
 			assigneeId: assigneeId === undefined ? (session.user?.id ?? null) : assigneeId,
 			contactId,
-			title: contact ? contactName(contact) : '',
 		});
 	}
 

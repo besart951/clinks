@@ -4,7 +4,6 @@
 	import TaskSheet from '#lib/components/planner/TaskSheet.svelte';
 	import ComposeSheet from '#lib/components/mail/ComposeSheet.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { minutesToTime, today } from '@clinks/domain/dates';
 	import type { Appointment, Contact, MailTemplate } from '@clinks/domain/types';
 	import type { QuickCreate } from '#lib/features/shell/quick-create.svelte';
@@ -46,13 +45,12 @@
 		quick.register({
 			appointment: async (preset) => {
 				await workspace.run(() => load({ appointments: true }));
-				const contact = contacts.find((candidate) => candidate.id === preset.contactId);
 				appointmentSheet.show(null, {
 					date: today(),
 					...nextSlot(),
 					assigneeId: workspace.session.user?.id ?? null,
 					contactId: preset.contactId ?? null,
-					title: preset.title ?? (contact ? contactName(contact) : ''),
+					title: preset.title ?? '',
 				});
 			},
 			task: async (preset) => {
