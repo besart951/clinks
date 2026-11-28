@@ -8,7 +8,13 @@ export interface SearchOption {
 }
 
 function normalize(text: string) {
-	return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/([aou])e/g, '$1').replace(/ß/g, 'ss').trim();
+	return text
+		.toLowerCase()
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '')
+		.replace(/([aou])e/g, '$1')
+		.replace(/ß/g, 'ss')
+		.trim();
 }
 
 export function createOptionSearch(options: SearchOption[]) {
@@ -18,8 +24,13 @@ export function createOptionSearch(options: SearchOption[]) {
 		return { option, name, extra, words: (name + ' ' + extra).split(/\s+/) };
 	});
 	const fuse = new Fuse(rows, {
-		keys: [{ name: 'name', weight: 0.85 }, { name: 'extra', weight: 0.15 }],
-		threshold: 0.36, ignoreLocation: true, includeScore: true,
+		keys: [
+			{ name: 'name', weight: 0.85 },
+			{ name: 'extra', weight: 0.15 },
+		],
+		threshold: 0.36,
+		ignoreLocation: true,
+		includeScore: true,
 	});
 	return (query: string): SearchOption[] => {
 		const text = normalize(query);
@@ -35,10 +46,18 @@ export function createOptionSearch(options: SearchOption[]) {
 			});
 			return matches;
 		});
-		return rows.flatMap((row, index) => {
-			if (!scores.every((term) => term.has(index))) return [];
-			const rank = row.name === text ? -2 : row.name.startsWith(text) ? -1 : scores.reduce((sum, term) => sum + term.get(index)!, 0);
-			return [{ option: row.option, rank }];
-		}).sort((a,b) => a.rank - b.rank).map((row) => row.option);
+		return rows
+			.flatMap((row, index) => {
+				if (!scores.every((term) => term.has(index))) return [];
+				const rank =
+					row.name === text
+						? -2
+						: row.name.startsWith(text)
+							? -1
+							: scores.reduce((sum, term) => sum + term.get(index)!, 0);
+				return [{ option: row.option, rank }];
+			})
+			.sort((a, b) => a.rank - b.rank)
+			.map((row) => row.option);
 	};
 }

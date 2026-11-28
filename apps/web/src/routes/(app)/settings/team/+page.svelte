@@ -237,7 +237,8 @@
 				<Input id="inv-email" type="email" bind:value={model.inviteEmail} aria-invalid={!!model.fields.email} />
 			</FormField>
 			<FormField id="inv-role" label={workspace.t('ui.role')}>
-				<Choice searchable
+				<Choice
+					searchable
 					id="inv-role"
 					bind:value={model.inviteRole}
 					placeholder={model.resource.data?.roles.find((role) => role.kind === 'user')?.name}

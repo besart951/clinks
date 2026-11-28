@@ -106,7 +106,8 @@
 		<form id="compose-form" class="space-y-4 px-4" onsubmit={send} novalidate>
 			{#if senderOptions.length > 1}
 				<FormField id="m-from" label={workspace.t('ui.ws.mail.sender')}>
-					<Choice searchable
+					<Choice
+						searchable
 						id="m-from"
 						label={workspace.t('ui.ws.mail.sender')}
 						bind:value={() => form.senderId ?? '', (next) => (form.senderId = next || null)}

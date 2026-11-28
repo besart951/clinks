@@ -1005,7 +1005,7 @@ test('edits a client from their open visit, without planning a new visit', async
 	await page.goto('/#/spitex');
 	const card = page
 		.getByRole('listitem')
-		.filter({ has: page.getByRole('button', { name: 'Zuweisen' }) })
+		.filter({ has: page.getByRole('combobox', { name: 'Zuweisen' }) })
 		.first();
 	const edit = card.getByRole('button', { name: /^Angaben von .+ bearbeiten$/ });
 	await expect(edit).toHaveCSS('opacity', '0');
@@ -1664,15 +1664,15 @@ for (const width of [390, 1440]) {
 		await page.getByRole('button', { name: 'Neuer Termin' }).click();
 		const trigger = page.locator('#a-assignee');
 		await trigger.click();
-		const input = page.getByRole('combobox', {name: 'Suchen', exact: true});
-		await input.fill('mosre dan');
-		const result = page.getByRole('option', {name: 'Daniel Moser'});
+		const input = page.getByRole('combobox', { name: 'Suchen', exact: true });
+		await input.fill('morian bes');
+		const result = page.getByRole('option', { name: 'Besi Morina' });
 		await expect(result).toBeVisible();
 		const box = await result.boundingBox();
 		expect(box!.x).toBeGreaterThanOrEqual(0);
 		expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-		await testInfo.attach('picker', {body: await page.screenshot(), contentType: 'image/png'});
+		await testInfo.attach('picker', { body: await page.screenshot(), contentType: 'image/png' });
 		await result.click();
-		await expect(trigger).toContainText('Daniel Moser');
+		await expect(trigger).toContainText('Besi Morina');
 	});
 }

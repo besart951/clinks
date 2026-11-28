@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
@@ -340,44 +341,24 @@
 													: ''}
 											</p>
 											{#if canWrite}
-												<DropdownMenu.Root>
-													<DropdownMenu.Trigger>
-														{#snippet child({ props })}<Button {...props} size="xs" variant="outline" class="mt-2">
-																{workspace.t('ui.ws.spitex.assign')}
-															</Button>{/snippet}
-													</DropdownMenu.Trigger>
-													<DropdownMenu.Content align="start" class="w-72">
-														<DropdownMenu.Label class="text-muted-foreground text-xs font-normal">
-															{workspace.t('ui.ws.spitex.assign_to', { title: name })}
-														</DropdownMenu.Label>
-														{#each candidates(visit) as { person, slot } (person.id)}
-															<DropdownMenu.Item class="gap-2.5 py-1.5" onclick={() => assignTo(visit, person.id)}>
-																<span
-																	class="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white"
-																	style:background-color={person.avatarColor}
-																	aria-hidden="true"
-																>
-																	{personBadge(person.name).initials}
-																</span>
-																<span class="min-w-0 flex-1">
-																	<span class="block truncate font-medium">{person.name}</span>
-																	{#if person.jobTitle}<span class="text-muted-foreground block truncate text-xs">
-																			{person.jobTitle}
-																		</span>{/if}
-																</span>
-																{#if slot}
-																	<span class="bg-muted rounded px-1.5 py-0.5 text-xs font-medium tabular-nums">
-																		{workspace.i18n.time(slot)}
-																	</span>
-																{:else}
-																	<span class="text-muted-foreground text-xs">
-																		{workspace.t('ui.ws.spitex.no_slot')}
-																	</span>
-																{/if}
-															</DropdownMenu.Item>
-														{/each}
-													</DropdownMenu.Content>
-												</DropdownMenu.Root>
+												<SearchPicker
+													value=""
+													size="sm"
+													class="mt-2 w-auto"
+													display={workspace.t('ui.ws.spitex.assign')}
+													searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
+													options={candidates(visit).map(({ person, slot }) => ({
+														value: person.id,
+														label: person.name,
+														detail: [
+															person.jobTitle,
+															slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot'),
+														]
+															.filter(Boolean)
+															.join(' · '),
+													}))}
+													onchange={(id) => assignTo(visit, id as UserId)}
+												/>
 											{/if}
 										</li>
 									{:else}

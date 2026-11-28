@@ -24,7 +24,7 @@
 	} = $props();
 
 	const workspace = useWorkspace();
-	
+
 	const selected = $derived(contacts.find((contact) => contact.id === value) ?? null);
 	const sorted = $derived(
 		[...contacts]
@@ -33,9 +33,22 @@
 	);
 
 	const options = $derived([
- ...(allowEmpty ? [{value:'',label:workspace.t('ui.ws.contact_picker.none')}] : []),
- ...sorted.map(c=>({value:c.id,label:contactName(c),detail:c.address.city,keywords:c.email}))
- ]);
- function choose(next:string){ const contact=sorted.find(c=>c.id===next) ?? null; value=contact?.id ?? null; onchange?.(contact); }
+		...(allowEmpty ? [{ value: '', label: workspace.t('ui.ws.contact_picker.none') }] : []),
+		...sorted.map((c) => ({ value: c.id, label: contactName(c), detail: c.address.city, keywords: c.email })),
+	]);
+	function choose(next: string) {
+		const contact = sorted.find((c) => c.id === next) ?? null;
+		value = contact?.id ?? null;
+		onchange?.(contact);
+	}
 </script>
-<SearchPicker {id} {options} {invalid} value={value ?? ''} display={selected ? contactName(selected) : (placeholder ?? workspace.t('ui.ws.contact_picker.placeholder'))} searchLabel={workspace.t('ui.ws.contact_picker.search')} onchange={choose} />
+
+<SearchPicker
+	{id}
+	{options}
+	{invalid}
+	value={value ?? ''}
+	display={selected ? contactName(selected) : (placeholder ?? workspace.t('ui.ws.contact_picker.placeholder'))}
+	searchLabel={workspace.t('ui.ws.contact_picker.search')}
+	onchange={choose}
+/>

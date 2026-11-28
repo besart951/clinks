@@ -28,7 +28,8 @@
 	<PageHeader title={workspace.t('ui.ws.nav.activity')} description={workspace.t('ui.audit_immutable')} />
 	<div class="mb-4 flex flex-wrap items-end gap-2">
 		<SearchInput bind:value={model.search} label={workspace.t('ui.ws.activity.search')} class="w-full sm:w-64" />
-		<Choice searchable
+		<Choice
+			searchable
 			bind:value={model.actor}
 			class="w-48"
 			label={workspace.t('ui.ws.activity.who')}
