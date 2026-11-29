@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env src/main.ts",
+    "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit -p ."
   },
   "dependencies": {

@@ -108,7 +108,8 @@ export class DocumentShares {
 	}
 
 	/** What the recipient sees: the workspace, the file's name and size, and until when the link works. */
-	async details(token: string): Promise<SharedFileDetails> {
+	async details(token: string, caller: Caller): Promise<SharedFileDetails> {
+		enforceRateLimit(this.#services.limiter, `share-view:${caller.ip ?? 'unknown'}`, 60);
 		const link = await this.#link(token);
 		return inScope(this.#services.db, { tenantId: link.tenantId, userId: null }, async (tx) => {
 			const row = await this.#row(tx, link.shareId);

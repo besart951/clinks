@@ -178,7 +178,7 @@ export function registerNewsletterRoutes(
 			request: { params: tokenParams },
 			responses: { 200: json(newsletter.publicFormDto) },
 		}),
-		async (c) => c.json(await newsletterSignUp.form(c.req.valid('param').token), 200),
+		async (c) => c.json(await newsletterSignUp.form(c.req.valid('param').token, caller(c)), 200),
 	);
 
 	app.openapi(
@@ -217,7 +217,7 @@ export function registerNewsletterRoutes(
 			request: { params: tokenParams },
 			responses: { 200: json(newsletter.unsubscribeDto) },
 		}),
-		async (c) => c.json(await unsubscribe.view(c.req.valid('param').token), 200),
+		async (c) => c.json(await unsubscribe.view(c.req.valid('param').token, caller(c)), 200),
 	);
 
 	app.openapi(

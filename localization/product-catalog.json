@@ -5082,6 +5082,10 @@
         "de-CH": "Der Link ist ungültig oder abgelaufen. Fordere einen neuen an.",
         "en-US": "The link is invalid or has expired. Request a new one."
       },
+      "error.verified_sign_in_required": {
+        "de-CH": "Deine E-Mail-Adresse ist bestätigt. Melde dich mit deinem Passwort und deinem zweiten Faktor an.",
+        "en-US": "Your email is verified. Sign in with your password and second factor."
+      },
       "error.two_factor_enabled": {
         "de-CH": "Die Zwei-Faktor-Anmeldung ist bereits aktiv.",
         "en-US": "Two-factor sign-in is already enabled."
@@ -5185,6 +5189,10 @@
       "ui.ws.sync.confirm_discard": {
         "de-CH": "{count} Änderungen sind noch auf diesem Gerät. Beim Abmelden werden sie gelöscht. Trotzdem abmelden?",
         "en-US": "{count} changes are still on this device. Signing out deletes them. Sign out anyway?"
+      },
+      "error.ws.sync.pending_upload": {
+        "de-CH": "Änderungen warten auf die Synchronisation. Versuche es erneut, sobald sie hochgeladen sind.",
+        "en-US": "Changes are waiting to sync. Try again once they have been uploaded."
       },
       "error.ws.sync.switch_pending": {
         "de-CH": "Warte auf die Synchronisierung der Änderungen, bevor du den Mandanten wechselst.",

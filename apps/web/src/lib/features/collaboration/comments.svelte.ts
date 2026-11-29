@@ -35,7 +35,7 @@ export class CommentThreadModel {
 
 	async post(people: readonly Person[]) {
 		const body = this.draft.trim();
-		if (!body) return;
+		if (!body || this.busy) return;
 		this.busy = true;
 		const mentions = mentionedPeople(body, people);
 		const author = this.#workspace.session.user!;
@@ -59,7 +59,7 @@ export class CommentThreadModel {
 			}
 			return comment;
 		});
-		if (created) this.draft = '';
+		if (created && this.draft.trim() === body) this.draft = '';
 		this.busy = false;
 	}
 

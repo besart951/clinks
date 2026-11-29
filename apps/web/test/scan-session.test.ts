@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ScanSession } from '../src/lib/features/documents/scan-session.svelte';
 import type { Workspace } from '../src/lib/workspace.svelte';
 
@@ -29,4 +29,20 @@ describe('scan session', () => {
 		session.name = '  ';
 		expect(session.ready).toBe(false);
 	});
+});
+
+it('disposes a preview that finishes after discard and stops the remaining batch', async () => {
+	const pending = Promise.withResolvers<Awaited<ReturnType<typeof render>>>();
+	const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+	try {
+		const session = new ScanSession(workspace, () => pending.promise);
+		const adding = session.add([new File([], 'first'), new File([], 'second')]);
+		session.discard();
+		pending.resolve(await render(new File([], 'first'), { rotate: 0 }));
+		await adding;
+		expect(session.pages).toEqual([]);
+		expect(revoke).toHaveBeenCalledWith('blob:first');
+	} finally {
+		revoke.mockRestore();
+	}
 });

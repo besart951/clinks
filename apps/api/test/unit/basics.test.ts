@@ -8,6 +8,17 @@ import { RateLimiter } from '../../src/rate-limit.ts';
 import { TokenService } from '../../src/tokens.ts';
 
 describe('RateLimiter', () => {
+	it('bounds cardinality without reopening active windows and recovers expired slots', () => {
+		let now = 0;
+		const limiter = new RateLimiter(() => now, 2);
+		assert.equal(limiter.attempt('a', 1, 10), true);
+		assert.equal(limiter.attempt('b', 1, 20), true);
+		assert.equal(limiter.attempt('c', 1, 10), false);
+		assert.equal(limiter.attempt('a', 1, 10), false);
+		now = 10;
+		assert.equal(limiter.attempt('c', 1, 10), true);
+		assert.equal(limiter.attempt('b', 1, 20), false);
+	});
 	it('allows the limit per window, then resets', () => {
 		let now = 0;
 		const limiter = new RateLimiter(() => now);

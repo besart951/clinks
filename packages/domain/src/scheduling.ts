@@ -10,7 +10,7 @@ export function overlaps(left: Pick<Appointment, 'start' | 'end'>, right: Pick<A
 
 /** Active appointments of the same person that collide with the candidate. */
 export function conflictsFor(candidate: Slot, others: readonly Slot[]): Slot[] {
-	if (!candidate.assigneeId) return [];
+	if (!candidate.assigneeId || candidate.status === 'cancelled') return [];
 	return others.filter(
 		(other) =>
 			other.id !== candidate.id &&

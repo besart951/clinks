@@ -11,6 +11,7 @@ import {
 import type { ModuleKey } from '@clinks/domain/types';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import type { Selectable } from 'kysely';
+import { enforceRateLimit } from '../rate-limit.ts';
 import { uuid } from '../crypto.ts';
 import { ApiError, forbidden } from '../errors.ts';
 import { ObjectStore } from '../object-store.ts';
@@ -28,7 +29,7 @@ type StorageRow = Selectable<StorageConfigTable>;
  */
 export class TenantStores {
 	readonly #services: Services;
-	readonly #cache = new Map<string, ObjectStore>();
+	readonly #cache = new Map<string, Promise<ObjectStore>>();
 
 	constructor(services: Services) {
 		this.#services = services;
@@ -57,7 +58,24 @@ export class TenantStores {
 
 	async open(row: StorageRow): Promise<ObjectStore> {
 		const cached = this.#cache.get(row.id);
-		if (cached) return cached;
+		if (cached) {
+			this.#cache.delete(row.id);
+			this.#cache.set(row.id, cached);
+			return cached;
+		}
+		const first = this.#cache.keys().next();
+		if (this.#cache.size >= 128 && !first.done) this.#cache.delete(first.value);
+		const opening = this.#connect(row);
+		this.#cache.set(row.id, opening);
+		try {
+			return await opening;
+		} catch (error) {
+			if (this.#cache.get(row.id) === opening) this.#cache.delete(row.id);
+			throw error;
+		}
+	}
+
+	async #connect(row: StorageRow) {
 		// Checked again before use: the host's addresses may have changed since it was saved.
 		const allowInternal = this.#services.config.STORAGE_ALLOW_INTERNAL === true;
 		await assertPublicEndpoint(row.endpoint, allowInternal, this.#services.resolveHost);
@@ -68,7 +86,7 @@ export class TenantStores {
 			// The encryption key changed (or is ephemeral in development): the secret has to be entered again.
 			throw new ApiError(503, 'error.ws.storage_secret');
 		}
-		const store = new ObjectStore({
+		return new ObjectStore({
 			bucket: row.bucket,
 			endpoint: row.endpoint,
 			region: row.region,
@@ -76,8 +94,6 @@ export class TenantStores {
 			credentials: { accessKeyId: row.accessKeyId, secretAccessKey },
 			httpsAgent: allowInternal ? undefined : publicAgent(),
 		});
-		this.#cache.set(row.id, store);
-		return store;
 	}
 }
 
@@ -197,6 +213,7 @@ export class StorageService {
 					) as ProductTranslationKey;
 				throw new ApiError(400, 'error.validation', fields);
 			}
+			enforceRateLimit(this.#services.limiter, `storage-save:${tenantId}`, 30);
 			await assertPublicEndpoint(input.endpoint.trim(), allowInternal, this.#services.resolveHost);
 			const secret = input.secretAccessKey
 				? {
@@ -229,7 +246,10 @@ export class StorageService {
 
 	/** Writes, reads and removes a probe object in the active bucket outside any DB transaction and records the outcome. */
 	async test(claims: AccessClaims): Promise<StorageCheck> {
-		const row = await this.#tenant(claims, (tx, tenantId) => this.#active(tx, tenantId));
+		const row = await this.#tenant(claims, (tx, tenantId) => {
+			enforceRateLimit(this.#services.limiter, `storage-probe:${tenantId}`, 15);
+			return this.#active(tx, tenantId);
+		});
 		const at = this.#services.now();
 		if (!row) {
 			const problems = this.#services.objects

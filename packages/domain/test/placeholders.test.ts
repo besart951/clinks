@@ -14,6 +14,7 @@ describe('placeholders', () => {
 
 	it('greets a company by its name and leaves them empty without a contact', () => {
 		const company = { kind: 'company', firstName: '', lastName: '', companyName: 'Muster AG' } as const;
+		assert.equal(fillPlaceholders('{nachname}', company, 'Stille'), 'Muster AG');
 		assert.equal(fillPlaceholders('Guten Tag {anrede}', company, 'Stille'), 'Guten Tag Muster AG');
 		assert.equal(fillPlaceholders('Hallo {vorname}, {firma}', null, 'Stille'), 'Hallo , Stille');
 	});

@@ -175,7 +175,9 @@ export class WorkspaceApi {
 
 	/** The caller's own visits in released weeks, with what they need of the clients. */
 	myVisits(): Promise<MyVisits> {
-		if (this.#reads) return this.#reads.myVisits();
+		const timeZone =
+			this.#db.table('tenants').find((tenant) => tenant.id === this.#context.tenantId())?.timeZone ?? 'Europe/Zurich';
+		if (this.#reads) return this.#reads.myVisits(timeZone);
 		return this.#db.request(() => {
 			const tenantId = this.#context.tenantId();
 			const actorId = this.#context.actorId();
@@ -189,6 +191,7 @@ export class WorkspaceApi {
 					releases: own(this.#db.table('weekReleases')),
 				},
 				actorId,
+				timeZone,
 			);
 		});
 	}

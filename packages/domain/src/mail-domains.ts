@@ -24,7 +24,7 @@ export interface RecordCheck {
 /** Lower case, without a trailing dot or a leading `@`; null when it is not a host name. */
 export function normalizeDomain(input: string): string | null {
 	const domain = input.trim().toLowerCase().replace(/^@/, '').replace(/\.$/, '');
-	return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(domain) ? domain : null;
+	return domain.length <= 253 && /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ? domain : null;
 }
 
 /** Business and personal senders use a business domain; newsletters only their own. */
@@ -68,7 +68,7 @@ export function checkRecords(
 			case 'dkim': {
 				const dkim = pick((text) => /\bp=/.test(text));
 				const key = (text: string) => /\bp=([A-Za-z0-9+/=]+)/.exec(text.replace(/\s+/g, ''))?.[1];
-				return { record, ok: !!dkim && key(dkim) === key(value), found: dkim };
+				return { record, ok: !!dkim && !!key(value) && key(dkim) === key(value), found: dkim };
 			}
 			case 'dmarc': {
 				const dmarc = pick((text) => /^v=DMARC1\b/i.test(text));
@@ -79,5 +79,8 @@ export function checkRecords(
 }
 
 export function domainVerified(checks: readonly RecordCheck[]) {
-	return checks.length > 0 && checks.every((check) => check.ok);
+	return (
+		checks.every((check) => check.ok) &&
+		(['spf', 'dkim', 'dmarc'] as const).every((record) => checks.some((check) => check.record === record))
+	);
 }

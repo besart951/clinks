@@ -102,6 +102,46 @@ describe('sign-up and sign-in', () => {
 			body: { verificationId: signIn.body.verificationId, code: api.codeIn('later@example.ch') },
 		});
 		assert.equal(verified.status, 200);
+		const codes = await api.owner
+			.selectFrom('auth.oneTimeTokens')
+			.innerJoin('users', 'users.id', 'auth.oneTimeTokens.userId')
+			.select('usedAt')
+			.where('email', '=', 'later@example.ch')
+			.where('purpose', '=', 'verify_email')
+			.execute();
+		assert.equal(codes.length, 2);
+		assert.ok(
+			codes.every((row) => row.usedAt),
+			'verification retires all codes for that account',
+		);
+	});
+
+	it('verifies a pending account with an enrolled factor and directs it to complete sign-in', async () => {
+		const browser = api.client();
+		const email = 'pending-factor@example.ch';
+		const signup = await browser.call('POST', '/auth/sign-up', {
+			body: { firstName: 'F', lastName: 'T', email, password },
+		});
+		const user = await api.owner.selectFrom('users').select('id').where('email', '=', email).executeTakeFirstOrThrow();
+		await api.owner
+			.updateTable('auth.credentials')
+			.set({ totpEnabledAt: new Date(), totpSecret: Buffer.alloc(20, 1) })
+			.where('userId', '=', user.id)
+			.execute();
+
+		const verified = await browser.call('POST', '/auth/verify-email', {
+			body: { verificationId: signup.body.verificationId, code: api.codeIn(email) },
+		});
+		assert.equal(verified.body.error.code, 'error.verified_sign_in_required');
+		assert.equal(browser.cookie, null);
+		const devices = await api.owner
+			.selectFrom('auth.refreshTokens')
+			.select('id')
+			.where('userId', '=', user.id)
+			.execute();
+		assert.deepEqual(devices, []);
+		const next = await browser.call('POST', '/auth/sign-in', { body: { email, password } });
+		assert.equal(next.body.status, 'two_factor');
 	});
 
 	it('limits verification resend per account even as verification ids rotate', async () => {
@@ -374,10 +414,23 @@ describe('password reset', () => {
 		assert.ok(
 			api.mailer.last('reset@example.ch').text.includes(`/#/forgot-password?token=${encodeURIComponent(token)}`),
 		);
+		await api.client().call('POST', '/auth/password-reset/request', { body: { email: 'reset@example.ch' } });
 		const reset = await api
 			.client()
 			.call('POST', '/auth/password-reset', { body: { token, password: 'a-brand-new-password' } });
 		assert.equal(reset.status, 204);
+		const links = await api.owner
+			.selectFrom('auth.oneTimeTokens')
+			.innerJoin('users', 'users.id', 'auth.oneTimeTokens.userId')
+			.select('usedAt')
+			.where('email', '=', 'reset@example.ch')
+			.where('purpose', '=', 'reset_password')
+			.execute();
+		assert.equal(links.length, 2);
+		assert.ok(
+			links.every((row) => row.usedAt),
+			'reset retires all outstanding reset links',
+		);
 		assert.equal(
 			(await api.client().call('POST', '/auth/password-reset', { body: { token, password: 'again-a-new-password' } }))
 				.status,
@@ -389,6 +442,25 @@ describe('password reset', () => {
 			.client()
 			.call('POST', '/auth/sign-in', { body: { email: 'reset@example.ch', password: 'a-brand-new-password' } });
 		assert.equal(signIn.body.status, 'authenticated');
+	});
+
+	it('retires pending reset links when an authenticated user changes their password', async () => {
+		const email = 'change-with-pending-reset@example.ch';
+		const { browser, token } = await api.signedUp(email);
+		await browser.call('POST', '/auth/password-reset/request', { body: { email } });
+		const changed = await browser.call('POST', '/me/password', {
+			token,
+			body: { currentPassword: password, newPassword: 'my-new-long-password' },
+		});
+		assert.equal(changed.status, 204);
+		const reset = await api.owner
+			.selectFrom('auth.oneTimeTokens')
+			.innerJoin('users', 'users.id', 'auth.oneTimeTokens.userId')
+			.select('usedAt')
+			.where('email', '=', email)
+			.where('purpose', '=', 'reset_password')
+			.executeTakeFirstOrThrow();
+		assert.ok(reset.usedAt);
 	});
 
 	it('refuses an expired link', async () => {

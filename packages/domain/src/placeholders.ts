@@ -14,7 +14,7 @@ export function fillPlaceholders(
 ): string {
 	const values: { [key: string]: string } = {
 		vorname: contact?.firstName ?? '',
-		nachname: contact?.lastName ?? contact?.companyName ?? '',
+		nachname: contact?.lastName || contact?.companyName || '',
 		firma: company,
 		anrede:
 			contact?.kind === 'company'

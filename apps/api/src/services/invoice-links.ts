@@ -20,7 +20,8 @@ export class InvoiceLinks {
 	}
 
 	/** What the link shows before the postcode; the workspace's name and the invoice number only. */
-	async details(token: string): Promise<InvoiceLinkDetails> {
+	async details(token: string, caller: Caller): Promise<InvoiceLinkDetails> {
+		enforceRateLimit(this.#services.limiter, `invoice-view:${caller.ip ?? 'unknown'}`, 60);
 		const link = await this.#link(token);
 		return inScope(this.#services.db, { tenantId: link.tenantId, userId: null }, async (tx) => {
 			const row = await this.#linkRow(tx, link.sendId);

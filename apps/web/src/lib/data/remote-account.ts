@@ -101,6 +101,7 @@ export class RemoteAccountApi extends AccountApi {
 		await this.#client.request('POST', '/tenant/members/' + id, changes);
 		const member = (await this.members()).members.find((member) => member.membership.id === id)!;
 		this.#db.touch('memberships');
+		await this.#auth.loadAccount();
 		return member.membership;
 	}
 	override async signOutMember(id: MembershipId) {
@@ -110,17 +111,20 @@ export class RemoteAccountApi extends AccountApi {
 	override async saveRole(input: Parameters<AccountApi['saveRole']>[0]) {
 		const { id } = await this.#client.request<{ id: RoleId }>('POST', '/tenant/roles', input);
 		const role = (await this.members()).roles.find((role) => role.id === id)!;
+		await this.#auth.loadAccount();
 		this.#db.touch('roles');
 		return role;
 	}
 	override async resetRole(id: RoleId) {
 		await this.#client.request('POST', `/tenant/roles/${id}/reset`);
 		const role = (await this.members()).roles.find((role) => role.id === id)!;
+		await this.#auth.loadAccount();
 		this.#db.touch('roles');
 		return role;
 	}
 	override async deleteRole(id: RoleId) {
 		await this.#client.request('DELETE', '/tenant/roles/' + id);
+		await this.#auth.loadAccount();
 		this.#db.touch('roles');
 	}
 

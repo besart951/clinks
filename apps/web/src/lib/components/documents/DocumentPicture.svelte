@@ -19,17 +19,25 @@
 
 	/** Loads the picture when it comes into view, so a long folder does not fetch every file at once. */
 	function whenVisible(element: HTMLElement) {
+		const file = document;
+		let active = true;
+		source = null;
 		if (!image) return;
 		const observer = new IntersectionObserver((entries) => {
 			if (!entries.some((entry) => entry.isIntersecting)) return;
 			observer.disconnect();
-			model.picture(document).then(
-				(url) => (source = url),
+			model.picture(file).then(
+				(url) => {
+					if (active) source = url;
+				},
 				() => undefined,
 			);
 		});
 		observer.observe(element);
-		return () => observer.disconnect();
+		return () => {
+			active = false;
+			observer.disconnect();
+		};
 	}
 </script>
 

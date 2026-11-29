@@ -35,21 +35,24 @@ export class Resource<T> {
 			this.status = 'ready';
 		} catch (error) {
 			if (request !== this.#request) return;
-			if (quiet && this.data !== null) return;
-			this.error = error instanceof Error ? error.message : String(error);
-			this.status =
-				error instanceof MockApiError && (error.code === 'unauthorized' || error.code === 'forbidden')
-					? 'forbidden'
-					: 'error';
+			const forbidden = error instanceof MockApiError && ['unauthorized', 'forbidden'].includes(error.code);
+			if (quiet && this.data !== null && !forbidden) return;
+			this.error = error instanceof MockApiError ? error.message : '';
+			this.data = null;
+			this.status = forbidden ? 'forbidden' : 'error';
 		}
 	}
 
 	/** Loads now and reloads on changes; returns the cleanup for the component. */
 	connect(): () => void {
 		void this.reload();
-		return this.#db.on((table) => {
+		const unsubscribe = this.#db.on((table) => {
 			if (this.#tables.includes(table)) void this.reload(true);
 		});
+		return () => {
+			this.#request++;
+			unsubscribe();
+		};
 	}
 
 	/** Shows a local change at once, before the API has confirmed it. */

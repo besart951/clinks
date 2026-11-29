@@ -70,8 +70,9 @@ export class MailComposeService {
 			const outboxIds: string[] = [];
 			const delay = this.#services.config.MAIL_UNDO_SECONDS ?? 0;
 			const dueAt = delay > 0 ? new Date(this.#services.now().getTime() + delay * 1000) : undefined;
+			const contacts = await contactsByAddress(tx, input.to);
 			for (const to of input.to) {
-				const contact = await contactByAddress(tx, to);
+				const contact = contacts.get(to.toLowerCase()) ?? null;
 				const queued = await enqueueMail(tx, scope.tenantId, {
 					kind: 'personal',
 					to,
@@ -230,12 +231,24 @@ export class MailComposeService {
 }
 
 /** The contact a recipient address belongs to, for the placeholders and to file the mail at them. */
-async function contactByAddress(tx: Tx, address: string) {
-	const row = await tx
+async function contactsByAddress(tx: Tx, addresses: string[]) {
+	const rows = await tx
 		.selectFrom('contacts')
-		.select(['id', 'kind', 'firstName', 'lastName', 'companyName'])
-		.where((eb) => eb(eb.fn('lower', ['email']), '=', address.toLowerCase()))
-		.executeTakeFirst();
-	// Contact columns are untyped in the schema, as in bank-imports and invoice-archive.
-	return row ? (row as unknown as Pick<Contact, 'id' | 'kind' | 'firstName' | 'lastName' | 'companyName'>) : null;
+		.select(['id', 'kind', 'firstName', 'lastName', 'companyName', 'email'])
+		.where((eb) =>
+			eb(
+				eb.fn('lower', ['email']),
+				'in',
+				addresses.map((address) => address.toLowerCase()),
+			),
+		)
+		.orderBy('id')
+		.execute();
+	const contacts = new Map<string, Pick<Contact, 'id' | 'kind' | 'firstName' | 'lastName' | 'companyName'>>();
+	for (const row of rows) {
+		const email = String(row.email).toLowerCase();
+		if (!contacts.has(email))
+			contacts.set(email, row as unknown as Pick<Contact, 'id' | 'kind' | 'firstName' | 'lastName' | 'companyName'>);
+	}
+	return contacts;
 }

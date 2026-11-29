@@ -147,21 +147,25 @@ export class BillingService {
 					item.price.recurring?.interval !== (prices[code].yearly === item.price.id ? 'year' : 'month'))
 			)
 				throw new ApiError(503, 'error.billing.unavailable');
-			const status = current?.status ?? list.data[0]?.status ?? 'new';
+			const inGrace = !current && list.data.some((sub) => sub.status === 'past_due');
+			const status = current?.status ?? (inGrace ? 'past_due' : (list.data[0]?.status ?? 'new'));
 			await tx.updateTable('billingAccounts').set({ status }).where('tenantId', '=', tenantId).execute();
-			await tx
-				.updateTable('tenants')
-				.set((tx) => ({
-					plan: code,
-					billingCycle: prices[code].yearly === item?.price.id ? 'yearly' : 'monthly',
-					trialEndsAt: null,
-					enabledModules: current ? [...planFor(code).modules] : [...coreModules],
-					updatedAt: this.#services.now(),
-					revision: tx('revision', '+', 1),
-				}))
-				.where('id', '=', tenantId)
-				.execute();
-			await addRoleTemplates(tx, tenantId);
+			// Keep previously granted entitlements while Stripe retries payment.
+			if (!inGrace) {
+				await tx
+					.updateTable('tenants')
+					.set((tx) => ({
+						plan: code,
+						billingCycle: prices[code].yearly === item?.price.id ? 'yearly' : 'monthly',
+						trialEndsAt: null,
+						enabledModules: current ? [...planFor(code).modules] : [...coreModules],
+						updatedAt: this.#services.now(),
+						revision: tx('revision', '+', 1),
+					}))
+					.where('id', '=', tenantId)
+					.execute();
+				await addRoleTemplates(tx, tenantId);
+			}
 			await audit(
 				tx,
 				{ tenantId, actorId: null, action: 'billing.subscription', target: tenantId, meta: { status } },

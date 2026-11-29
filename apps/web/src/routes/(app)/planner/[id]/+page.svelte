@@ -102,11 +102,11 @@
 					</form>
 					<section class="bg-card grid gap-3 rounded-xl border p-5 shadow-[var(--shadow-sm)]">
 						<h2 class="text-sm font-semibold">{workspace.t('ui.ws.comments.title')}</h2>
-						<CommentThread
-							target={{ kind: 'task', id: task.id }}
-							context={{ label: task.title, path: `/planner/${task.id}` }}
-							{people}
-						/>
+						{#key task.id}<CommentThread
+								target={{ kind: 'task', id: task.id }}
+								context={{ label: task.title, path: `/planner/${task.id}` }}
+								{people}
+							/>{/key}
 					</section>
 					{#if workspace.session.can('audit.read')}
 						<section class="bg-card grid gap-3 rounded-xl border p-5 shadow-[var(--shadow-sm)]">

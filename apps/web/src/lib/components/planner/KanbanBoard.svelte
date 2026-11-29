@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { focusOnMount } from '#lib/components/common/focus-on-mount';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -23,6 +24,8 @@
 	let adding = $state<TaskStatus | null>(null);
 	let newTitle = $state('');
 	let announcement = $state('');
+	let announceTimer: ReturnType<typeof setTimeout>;
+	onDestroy(() => clearTimeout(announceTimer));
 
 	type BoardItem = { kind: 'card'; key: string; task: Task } | { kind: 'slot'; key: string; height: number };
 
@@ -52,7 +55,8 @@
 		const position = column.findIndex((row) => row.id === task.id) + 1;
 		// Clear first so the same text twice in a row is still announced.
 		announcement = '';
-		setTimeout(() => {
+		clearTimeout(announceTimer);
+		announceTimer = setTimeout(() => {
 			announcement = workspace.t('ui.ws.planner.moved_announce', {
 				title: task.title,
 				column: workspace.t(`ui.ws.task.status.${target.status}`),
@@ -106,8 +110,9 @@
 	}
 
 	async function add(status: TaskStatus) {
-		await model.quickAdd(newTitle, status);
+		const title = newTitle;
 		newTitle = '';
+		await model.quickAdd(title, status);
 	}
 </script>
 
