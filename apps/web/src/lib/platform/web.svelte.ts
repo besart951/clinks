@@ -47,13 +47,34 @@ const browserNotifier: Notifier = {
 	},
 };
 
-/** SvelteKit polls the deployed version (`version.pollInterval`); a reload picks up the new build. */
+/** SvelteKit polls the deployed version (`version.pollInterval`); activate any waiting SW before reloading. */
 const browserUpdater: Updater = {
 	get available() {
 		return updated.current;
 	},
 	apply() {
-		location.reload();
+		let reloaded = false;
+		const reload = () => {
+			if (reloaded) return;
+			reloaded = true;
+			location.reload();
+		};
+		if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+			reload();
+			return;
+		}
+		void navigator.serviceWorker
+			.getRegistration()
+			.then((registration) => {
+				if (!registration?.waiting) {
+					reload();
+					return;
+				}
+				navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+				setTimeout(reload, 1500);
+				registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+			})
+			.catch(reload);
 	},
 };
 
@@ -77,6 +98,10 @@ const browserInbox: SharedInbox = {
 		}
 		return files;
 	},
+	async clear() {
+		if (typeof caches === 'undefined') return;
+		await caches.delete(sharedCache);
+	},
 };
 
 const browserOffline: OfflineFiles = {
@@ -97,6 +122,10 @@ const browserOffline: OfflineFiles = {
 	async remove(key) {
 		if (typeof caches === 'undefined') return;
 		await (await caches.open(offlineCache)).delete(offlineKey(key));
+	},
+	async clear() {
+		if (typeof caches === 'undefined') return;
+		await caches.delete(offlineCache);
 	},
 };
 

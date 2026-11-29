@@ -26,6 +26,12 @@ self.addEventListener('activate', (event) => {
 			.then(() => self.clients.claim()),
 	);
 });
+self.addEventListener('message', (event) => {
+	const data = event.data as { type?: unknown } | string | null | undefined;
+	if (data === 'SKIP_WAITING' || (typeof data === 'object' && data !== null && data.type === 'SKIP_WAITING')) {
+		void self.skipWaiting();
+	}
+});
 /**
  * «Teilen → CLinks» on a phone (manifest `share_target`): the shared files wait in a cache of their own until the
  * documents page takes them (platform `inbox`), then the app opens there.
@@ -65,7 +71,19 @@ self.addEventListener('fetch', (event) => {
 	const isShell =
 		request.mode === 'navigate' && url.origin === root.origin && (url.pathname === root.pathname || url.href === shell);
 	if (!isShell && !urls.has(url.href)) return;
-	event.respondWith(
-		caches.open(cacheName).then(async (cache) => (await cache.match(isShell ? shell : url.href)) ?? fetch(request)),
-	);
+	if (isShell) {
+		event.respondWith(
+			caches.open(cacheName).then(async (cache) => {
+				try {
+					const response = await fetch(request);
+					if (response.ok) await cache.put(shell, response.clone());
+					return response;
+				} catch {
+					return (await cache.match(shell)) ?? Response.error();
+				}
+			}),
+		);
+		return;
+	}
+	event.respondWith(caches.open(cacheName).then(async (cache) => (await cache.match(url.href)) ?? fetch(request)));
 });

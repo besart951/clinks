@@ -1749,3 +1749,27 @@ test('prints the Spitex plan as PDF and exports it to Excel, by layout, period a
 	await dialog.getByRole('button', { name: 'PDF herunterladen' }).click();
 	await (await tour).saveAs(testInfo.outputPath('tour.pdf'));
 });
+
+test('remounts dynamic contact detail pages when params change and resets views on tenant switch', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await signIn(page);
+	await page.goto('/#/contacts');
+	const links = page.locator('main a[href*="#/contacts/"]');
+	await expect(links.nth(1)).toBeVisible();
+	const firstHref = (await links.nth(0).getAttribute('href'))!;
+	const secondHref = (await links.nth(1).getAttribute('href'))!;
+
+	await page.goto('/' + firstHref.replace(/^\/?/, ''));
+	const heading = page.getByRole('heading', { level: 1 });
+	await expect(heading).toBeVisible();
+	const firstName = (await heading.innerText()).trim();
+	// Direct param navigation from one contact detail page to another without leaving the route pattern.
+	await page.goto('/' + secondHref.replace(/^\/?/, ''));
+	await expect(heading).not.toHaveText(firstName);
+	await expect(heading).not.toHaveText('');
+
+	// Switching tenants resets the open view cleanly.
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await expect(page.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Stille Spitex Seeland');
+});

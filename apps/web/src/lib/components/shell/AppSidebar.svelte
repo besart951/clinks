@@ -182,12 +182,14 @@
 	</SidebarContent>
 	<div class="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-1 pt-2 pb-3 {rail ? 'px-2' : 'px-3'}">
 		{#if !rail}
-			<p class="bg-muted text-muted-foreground mb-1 rounded-md px-2.5 py-2 text-[11px] leading-snug">
-				<span class="mr-1 inline-block size-1.5 rounded-full bg-[var(--warning)] align-middle"
-				></span>{workspace.persistent
-					? workspace.t('ui.ws.shell.demo_note')
-					: workspace.t('ui.ws.shell.demo_note_volatile')}
-			</p>
+			{#if !workspace.remote}
+				<p class="bg-muted text-muted-foreground mb-1 rounded-md px-2.5 py-2 text-[11px] leading-snug">
+					<span class="mr-1 inline-block size-1.5 rounded-full bg-[var(--warning)] align-middle"
+					></span>{workspace.persistent
+						? workspace.t('ui.ws.shell.demo_note')
+						: workspace.t('ui.ws.shell.demo_note_volatile')}
+				</p>
+			{/if}
 			<div class="mb-1"><LocalePicker look="full" /></div>
 		{/if}
 		<button

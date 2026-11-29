@@ -45,11 +45,18 @@ export class Session {
 	readonly #account: AccountApi;
 	readonly #gateway: AuthGateway;
 	readonly #secure: SecureStorage;
+	readonly #onClear?: (tenantIds: readonly TenantId[]) => Promise<void> | void;
 
-	constructor(account: AccountApi, gateway: AuthGateway, secure: SecureStorage) {
+	constructor(
+		account: AccountApi,
+		gateway: AuthGateway,
+		secure: SecureStorage,
+		onClear?: (tenantIds: readonly TenantId[]) => Promise<void> | void,
+	) {
 		this.#account = account;
 		this.#gateway = gateway;
 		this.#secure = secure;
+		this.#onClear = onClear;
 	}
 
 	/** The mock API reads the caller from here, before any reactive state has settled. */
@@ -168,10 +175,16 @@ export class Session {
 
 	async signOut() {
 		await this.#gateway.signOut();
-		this.#clear();
+		await this.#clear();
 	}
 
 	async #establish(userId: UserId) {
+		const stored = parse<StoredSession>(this.#secure.read(storageKey));
+		const cached = parse<SessionSnapshot>(this.#secure.read(cacheKey));
+		const previousUserId = this.user?.id ?? stored?.userId ?? cached?.user.id ?? null;
+		if (previousUserId && previousUserId !== userId) {
+			await this.#onClear?.(this.#knownTenantIds(stored, cached));
+		}
 		this.user = { id: userId } as User;
 		this.status = 'authenticated';
 		await this.#load(userId, null);
@@ -217,7 +230,19 @@ export class Session {
 		this.#secure.write(storageKey, JSON.stringify(value));
 	}
 
-	#clear() {
+	#knownTenantIds(stored: StoredSession | null, cached: SessionSnapshot | null): TenantId[] {
+		const ids = new Set<TenantId>();
+		for (const tenant of this.tenants) ids.add(tenant.id);
+		if (this.tenantId) ids.add(this.tenantId);
+		if (stored?.tenantId) ids.add(stored.tenantId);
+		for (const tenant of cached?.tenants ?? []) ids.add(tenant.id);
+		return [...ids];
+	}
+
+	async #clear() {
+		const stored = parse<StoredSession>(this.#secure.read(storageKey));
+		const cached = parse<SessionSnapshot>(this.#secure.read(cacheKey));
+		const tenantIds = this.#knownTenantIds(stored, cached);
 		this.status = 'anonymous';
 		this.user = null;
 		this.pendingEmail = '';
@@ -228,5 +253,6 @@ export class Session {
 		this.impersonatorId = null;
 		this.#secure.remove(storageKey);
 		this.#secure.remove(cacheKey);
+		await this.#onClear?.(tenantIds);
 	}
 }
