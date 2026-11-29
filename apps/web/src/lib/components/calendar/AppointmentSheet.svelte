@@ -5,10 +5,9 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import UserRound from '@lucide/svelte/icons/user-round';
-	import XIcon from '@lucide/svelte/icons/x';
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import * as Sheet from '@clinks/ui/components/ui/sheet';
+	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -34,18 +33,12 @@
 		people,
 		appointments,
 		onSaved,
-		docked = false,
 		selectedId = $bindable(null),
 	}: {
 		contacts: Contact[];
 		people: Person[];
 		appointments: Appointment[];
 		onSaved?: (appointment: Appointment) => void;
-		/**
-		 * Wide screens: a non-modal panel in the page's own layout (the page places it beside its content), so the
-		 * rest stays usable. Narrow screens, or without `docked`: a modal sheet over the page.
-		 */
-		docked?: boolean;
 		/** The marked appointment in the grid; opening one marks it. */
 		selectedId?: string | null;
 	} = $props();
@@ -57,32 +50,8 @@
 	let showService = $state(false);
 	let showNotes = $state(false);
 	let editLocation = $state(false);
-	const wide = new MediaQuery('min-width: 64rem');
-	const inline = $derived(docked && wide.current);
-	let panel = $state<HTMLDialogElement>();
-
-	// The panel is a native non-modal dialog: shown in place (not the top layer), closed by the browser, which
-	// also returns focus to whatever opened it.
-	$effect(() => {
-		if (!panel) return;
-		if (open && !panel.open) {
-			panel.show();
-			panel.querySelector<HTMLElement>('#a-title')?.focus();
-		} else if (!open && panel.open) panel.close();
-	});
-
-	/** The panel ends at the window's bottom edge, like the grid beside it; only its form scrolls. */
-	let panelHeight = $state<number | null>(null);
-	$effect(() => {
-		if (!panel || !open) return;
-		const measure = () => {
-			const top = panel!.getBoundingClientRect().top + scrollY;
-			panelHeight = Math.max(320, innerHeight - top - 24);
-		};
-		measure();
-		addEventListener('resize', measure);
-		return () => removeEventListener('resize', measure);
-	});
+	/** With a mouse the title takes focus; on a touch screen that would only pop up the keyboard. */
+	const finePointer = new MediaQuery('pointer: fine');
 	let confirm = $state<ConfirmRequest | null>(null);
 	const canWrite = $derived(session.can('calendar.write'));
 	const conflicts = $derived(open ? form.conflicts(appointments) : []);
@@ -92,18 +61,13 @@
 	);
 
 	export function show(appointment: Appointment | null, preset: Partial<AppointmentFields> = {}) {
-		const load = () => {
-			form.start(appointment, preset);
-			showService = !!form.value.service;
-			showNotes = !!form.value.notes;
-			editLocation = false;
-			// The opened appointment is the marked one; it stays marked after the panel closes.
-			selectedId = appointment?.id ?? null;
-			open = true;
-		};
-		// The docked panel leaves the calendar usable: switching to another appointment must not drop edits.
-		if (open && form.dirty && canWrite) confirmDiscard(load);
-		else load();
+		form.start(appointment, preset);
+		showService = !!form.value.service;
+		showNotes = !!form.value.notes;
+		editLocation = false;
+		// The opened appointment is the marked one; it stays marked after the dialog closes.
+		selectedId = appointment?.id ?? null;
+		open = true;
 	}
 
 	function confirmDiscard(then: () => void) {
@@ -431,45 +395,24 @@
 		</Button>{/if}
 {/snippet}
 
-{#if inline}
-	<dialog
-		bind:this={panel}
-		aria-labelledby="appointment-panel-title"
-		class="bg-card text-card-foreground static m-0 hidden w-[26rem] shrink-0 flex-col gap-4 overflow-hidden rounded-xl border py-4 text-sm shadow-sm open:sticky open:top-4 open:flex"
-		style:height={panelHeight ? `${panelHeight}px` : undefined}
-		onkeydown={(event) => {
-			if (event.key === 'Escape' && !event.defaultPrevented) {
-				event.preventDefault();
-				close(false);
-			}
+<Dialog.Root {open} onOpenChange={close}>
+	<Dialog.Content
+		closeLabel={workspace.t('ui.ws.close')}
+		class="flex max-h-[calc(100dvh_-_2rem)] flex-col overflow-hidden px-0 sm:max-w-xl"
+		onOpenAutoFocus={(event) => {
+			if (!finePointer.current) return;
+			event.preventDefault();
+			document.querySelector<HTMLElement>('#a-title')?.focus();
 		}}
 	>
-		<header class="flex items-start gap-2 px-4">
-			<div class="min-w-0 flex-1">
-				<h2 id="appointment-panel-title" class="font-heading text-base font-medium">{@render title()}</h2>
-				<p class="text-muted-foreground">{@render description()}</p>
-			</div>
-			<Button variant="ghost" size="icon-sm" aria-label={workspace.t('ui.ws.close')} onclick={() => close(false)}>
-				<XIcon class="size-4" />
-			</Button>
-		</header>
+		<Dialog.Header class="px-4 pe-12">
+			<Dialog.Title>{@render title()}</Dialog.Title>
+			<Dialog.Description>{@render description()}</Dialog.Description>
+		</Dialog.Header>
 		<div class="min-h-0 flex-1 overflow-y-auto">{@render fields()}</div>
-		<footer class="mt-auto flex flex-row items-center gap-2 border-t px-4 pt-4">{@render actions()}</footer>
-	</dialog>
-{:else}
-	<Sheet.Root {open} onOpenChange={close}>
-		<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full max-h-dvh overflow-hidden sm:max-w-lg">
-			<Sheet.Header>
-				<Sheet.Title>{@render title()}</Sheet.Title>
-				<Sheet.Description>{@render description()}</Sheet.Description>
-			</Sheet.Header>
-			<div class="min-h-0 flex-1 overflow-y-auto">{@render fields()}</div>
-			<Sheet.Footer
-				class="shrink-0 flex-row flex-wrap items-center border-t pb-[max(1rem,env(safe-area-inset-bottom))]"
-			>
-				{@render actions()}
-			</Sheet.Footer>
-		</Sheet.Content>
-	</Sheet.Root>
-{/if}
+		<Dialog.Footer class="mx-0 shrink-0 flex-row flex-wrap items-center pb-[max(1rem,env(safe-area-inset-bottom))]">
+			{@render actions()}
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 <ConfirmDialog bind:request={confirm} />

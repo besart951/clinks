@@ -239,218 +239,212 @@
 		{/snippet}
 	</CalendarToolbar>
 
-	<!-- The appointment panel docks on the right on wide screens; the plan stays usable beside it. -->
-	<div class="flex items-start gap-4">
-		<div class="min-w-0 flex-1">
-			<AsyncView resource={model.resource} skeleton="detail">
-				<div
-					class="mb-4 grid auto-cols-fr grid-flow-col gap-1 text-center text-xs"
-					role="group"
-					aria-label={workspace.t('ui.ws.calendar.view_week')}
+	<AsyncView resource={model.resource} skeleton="detail">
+		<div
+			class="mb-4 grid auto-cols-fr grid-flow-col gap-1 text-center text-xs"
+			role="group"
+			aria-label={workspace.t('ui.ws.calendar.view_week')}
+		>
+			{#each model.week as day (day)}
+				{@const open = model.openOn(day)}
+				<button
+					class="rounded-lg border px-1 py-2 {day === model.date ? 'border-foreground bg-muted' : 'hover:bg-muted'}"
+					onclick={() => model.setDate(day)}
+					aria-pressed={day === model.date}
 				>
-					{#each model.week as day (day)}
-						{@const open = model.openOn(day)}
-						<button
-							class="rounded-lg border px-1 py-2 {day === model.date ? 'border-foreground bg-muted' : 'hover:bg-muted'}"
-							onclick={() => model.setDate(day)}
-							aria-pressed={day === model.date}
-						>
-							<!-- Phones: weekday over the date, and the state as a number or a tick. -->
-							<span class="block font-medium sm:hidden">
-								{workspace.i18n.format(day, { weekday: 'short' })}<br /><span class="text-sm tabular-nums">
-									{Number(day.slice(8))}
-								</span>
+					<!-- Phones: weekday over the date, and the state as a number or a tick. -->
+					<span class="block font-medium sm:hidden">
+						{workspace.i18n.format(day, { weekday: 'short' })}<br /><span class="text-sm tabular-nums">
+							{Number(day.slice(8))}
+						</span>
+					</span>
+					<span class="hidden font-medium sm:block">
+						{workspace.i18n.format(day, { weekday: 'short', day: 'numeric' })}
+					</span>
+					{#if open > 0}<span class="text-amber-700 dark:text-amber-400">
+							<span class="sm:hidden" aria-hidden="true">{open}</span><span class="max-sm:sr-only">
+								{workspace.t('ui.ws.spitex.open_count', { count: open })}
 							</span>
-							<span class="hidden font-medium sm:block">
-								{workspace.i18n.format(day, { weekday: 'short', day: 'numeric' })}
+						</span>{:else}<span class="inline-flex items-center text-emerald-600 dark:text-emerald-400">
+							<CircleCheck class="size-4" aria-hidden="true" /><span class="sr-only">
+								{workspace.t('ui.ws.spitex.all_assigned')}
 							</span>
-							{#if open > 0}<span class="text-amber-700 dark:text-amber-400">
-									<span class="sm:hidden" aria-hidden="true">{open}</span><span class="max-sm:sr-only">
-										{workspace.t('ui.ws.spitex.open_count', { count: open })}
-									</span>
-								</span>{:else}<span class="inline-flex items-center text-emerald-600 dark:text-emerald-400">
-									<CircleCheck class="size-4" aria-hidden="true" /><span class="sr-only">
-										{workspace.t('ui.ws.spitex.all_assigned')}
-									</span>
-								</span>{/if}
-						</button>
-					{/each}
-				</div>
-
-				<div class="grid gap-4 xl:grid-cols-[18rem_1fr]">
-					<!-- Phones: open visits, then the plan, then the week's load; wide screens keep the side column. -->
-					<div class="space-y-4 max-xl:contents">
-						<Card.Root class="group/open h-fit max-xl:order-1 print:hidden">
-							<Card.Header>
-								<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
-								{#if canAddClient}
-									<Card.Action>
-										<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-											aria-label={workspace.t('ui.ws.spitex.new_client')}
-											title={workspace.t('ui.ws.spitex.new_client')}
-											onclick={() => clientSheet.show(null, { tags: [clientTag] })}
-										>
-											<Plus class="size-4" />
-										</Button>
-									</Card.Action>
-								{/if}
-							</Card.Header>
-							<Card.Content>
-								<ul class="space-y-2">
-									{#each model.open as visit (visit.id)}
-										{@const name = openVisitName(visit)}
-										<li
-											class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite
-												? 'ps-7'
-												: ''} {dragging?.id === visit.id ? 'opacity-40' : ''}"
-											onpointerenter={() => (pointedVisit = visit)}
-											onpointerleave={() => (pointedVisit = null)}
-										>
-											{#if canWrite}
-												<!-- Pointer only; «Zuweisen» below is the keyboard and screen-reader way to do the same. -->
-												<span
-													draggable="true"
-													aria-hidden="true"
-													title={workspace.t('ui.ws.spitex.drag_visit', { title: name })}
-													class="text-muted-foreground hover:bg-muted hover:text-foreground absolute inset-y-1 start-1 flex w-5 cursor-grab items-center justify-center rounded select-none active:cursor-grabbing"
-													ondragstart={(event) => startDrag(event, visit)}
-													ondragend={() => (dragging = null)}
-												>
-													<Grip class="size-4" />
-												</span>
-											{/if}
-											{#if canEditClients && clientOf(visit)}
-												{@const client = clientOf(visit)!}
-												<Button
-													size="icon-xs"
-													variant="ghost"
-													class="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within/visit:opacity-100 group-hover/visit:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-													aria-label={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
-													title={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
-													onclick={() => clientSheet.show(client)}
-												>
-													<Pencil class="size-3.5" />
-												</Button>
-											{/if}
-											<p class="pe-6 font-medium">{name}</p>
-											<p class="text-muted-foreground text-xs">
-												{workspace.t('ui.ws.spitex.window', { window: windowLabel(visit) })} · {visit.service
-													? workspace.t(`ui.ws.spitex.service.${visit.service}`)
-													: ''}
-											</p>
-											{#if canWrite}
-												<SearchPicker
-													value=""
-													size="sm"
-													class="mt-2 w-auto"
-													display={workspace.t('ui.ws.spitex.assign')}
-													searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
-													options={candidates(visit).map(({ person, slot }) => ({
-														value: person.id,
-														label: person.name,
-														detail: [
-															person.jobTitle,
-															slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot'),
-														]
-															.filter(Boolean)
-															.join(' · '),
-													}))}
-													onchange={(id) => assignTo(visit, id as UserId)}
-												/>
-											{/if}
-										</li>
-									{:else}
-										<li class="text-muted-foreground flex items-center gap-2 text-sm">
-											<CircleCheck class="size-4 text-emerald-600" />{workspace.t('ui.ws.spitex.none_open')}
-										</li>
-									{/each}
-								</ul>
-							</Card.Content>
-						</Card.Root>
-						<Card.Root class="h-fit max-xl:order-3">
-							<Card.Header>
-								<Card.Title>{workspace.t('ui.ws.spitex.week_load_title')}</Card.Title>
-							</Card.Header>
-							<Card.Content>
-								<table class="w-full table-fixed text-[11px] tabular-nums">
-									<caption class="sr-only">{workspace.t('ui.ws.spitex.week_load')}</caption>
-									<thead>
-										<tr class="text-muted-foreground">
-											<th class="w-8 pb-1 text-left font-normal">
-												<span class="sr-only">{workspace.t('ui.ws.calendar.people')}</span>
-											</th>
-											{#each model.week as day (day)}
-												<th
-													class="pb-1 font-normal {day === model.date ? 'text-foreground font-semibold' : ''}"
-													aria-current={day === model.date ? 'date' : undefined}
-												>
-													{workspace.i18n.format(day, { weekday: 'narrow' })}
-												</th>
-											{/each}
-										</tr>
-									</thead>
-									<tbody>
-										{#each shown as person (person.id)}
-											<tr>
-												<th scope="row" class="py-0.5 text-left font-normal">
-													<a
-														href={personHref(person.id)}
-														class="grid size-6 place-items-center rounded-full text-[10px] font-semibold text-white hover:ring-2 hover:ring-current/30"
-														style:background-color={person.avatarColor}
-														title={person.name}
-													>
-														<span aria-hidden="true">{personBadge(person.name).initials}</span>
-														<span class="sr-only">{person.name}</span>
-													</a>
-												</th>
-												{#each model.week as day (day)}
-													{@const minutes = model.minutesFor(person.id, day)}
-													<td
-														class="py-0.5 text-center {day === model.date ? 'bg-muted' : ''} {minutes > 8.5 * 60
-															? 'text-destructive font-semibold'
-															: minutes === 0
-																? 'text-muted-foreground/60'
-																: ''}"
-													>
-														{minutes ? hours(minutes) : '–'}
-													</td>
-												{/each}
-											</tr>
-										{/each}
-									</tbody>
-								</table>
-							</Card.Content>
-						</Card.Root>
-					</div>
-					<div class="min-w-0 max-xl:order-2">
-						<TimeGrid
-							{columns}
-							{handlers}
-							axis={axis.value}
-							bind:selectedId
-							bind:dragging
-							focus={pointedVisit}
-							editable={canWrite}
-						/>
-					</div>
-				</div>
-			</AsyncView>
+						</span>{/if}
+				</button>
+			{/each}
 		</div>
-		<AppointmentSheet
-			bind:this={sheet}
-			bind:selectedId
-			docked
-			contacts={[...(model.resource.data?.contacts.values() ?? [])].filter((contact) =>
-				contact.tags.includes('Klient:in'),
-			)}
-			people={people.people}
-			appointments={model.day}
-		/>
-	</div>
+
+		<div class="grid gap-4 xl:grid-cols-[18rem_1fr]">
+			<!-- Phones: open visits, then the plan, then the week's load; wide screens keep the side column. -->
+			<div class="space-y-4 max-xl:contents">
+				<Card.Root class="group/open h-fit max-xl:order-1 print:hidden">
+					<Card.Header>
+						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
+						{#if canAddClient}
+							<Card.Action>
+								<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+									aria-label={workspace.t('ui.ws.spitex.new_client')}
+									title={workspace.t('ui.ws.spitex.new_client')}
+									onclick={() => clientSheet.show(null, { tags: [clientTag] })}
+								>
+									<Plus class="size-4" />
+								</Button>
+							</Card.Action>
+						{/if}
+					</Card.Header>
+					<Card.Content>
+						<ul class="space-y-2">
+							{#each model.open as visit (visit.id)}
+								{@const name = openVisitName(visit)}
+								<li
+									class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite
+										? 'ps-7'
+										: ''} {dragging?.id === visit.id ? 'opacity-40' : ''}"
+									onpointerenter={() => (pointedVisit = visit)}
+									onpointerleave={() => (pointedVisit = null)}
+								>
+									{#if canWrite}
+										<!-- Pointer only; «Zuweisen» below is the keyboard and screen-reader way to do the same. -->
+										<span
+											draggable="true"
+											aria-hidden="true"
+											title={workspace.t('ui.ws.spitex.drag_visit', { title: name })}
+											class="text-muted-foreground hover:bg-muted hover:text-foreground absolute inset-y-1 start-1 flex w-5 cursor-grab items-center justify-center rounded select-none active:cursor-grabbing"
+											ondragstart={(event) => startDrag(event, visit)}
+											ondragend={() => (dragging = null)}
+										>
+											<Grip class="size-4" />
+										</span>
+									{/if}
+									{#if canEditClients && clientOf(visit)}
+										{@const client = clientOf(visit)!}
+										<Button
+											size="icon-xs"
+											variant="ghost"
+											class="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within/visit:opacity-100 group-hover/visit:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+											aria-label={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
+											title={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
+											onclick={() => clientSheet.show(client)}
+										>
+											<Pencil class="size-3.5" />
+										</Button>
+									{/if}
+									<p class="pe-6 font-medium">{name}</p>
+									<p class="text-muted-foreground text-xs">
+										{workspace.t('ui.ws.spitex.window', { window: windowLabel(visit) })} · {visit.service
+											? workspace.t(`ui.ws.spitex.service.${visit.service}`)
+											: ''}
+									</p>
+									{#if canWrite}
+										<SearchPicker
+											value=""
+											size="sm"
+											class="mt-2 w-auto"
+											display={workspace.t('ui.ws.spitex.assign')}
+											searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
+											options={candidates(visit).map(({ person, slot }) => ({
+												value: person.id,
+												label: person.name,
+												detail: [
+													person.jobTitle,
+													slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot'),
+												]
+													.filter(Boolean)
+													.join(' · '),
+											}))}
+											onchange={(id) => assignTo(visit, id as UserId)}
+										/>
+									{/if}
+								</li>
+							{:else}
+								<li class="text-muted-foreground flex items-center gap-2 text-sm">
+									<CircleCheck class="size-4 text-emerald-600" />{workspace.t('ui.ws.spitex.none_open')}
+								</li>
+							{/each}
+						</ul>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root class="h-fit max-xl:order-3">
+					<Card.Header>
+						<Card.Title>{workspace.t('ui.ws.spitex.week_load_title')}</Card.Title>
+					</Card.Header>
+					<Card.Content>
+						<table class="w-full table-fixed text-[11px] tabular-nums">
+							<caption class="sr-only">{workspace.t('ui.ws.spitex.week_load')}</caption>
+							<thead>
+								<tr class="text-muted-foreground">
+									<th class="w-8 pb-1 text-left font-normal">
+										<span class="sr-only">{workspace.t('ui.ws.calendar.people')}</span>
+									</th>
+									{#each model.week as day (day)}
+										<th
+											class="pb-1 font-normal {day === model.date ? 'text-foreground font-semibold' : ''}"
+											aria-current={day === model.date ? 'date' : undefined}
+										>
+											{workspace.i18n.format(day, { weekday: 'narrow' })}
+										</th>
+									{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each shown as person (person.id)}
+									<tr>
+										<th scope="row" class="py-0.5 text-left font-normal">
+											<a
+												href={personHref(person.id)}
+												class="grid size-6 place-items-center rounded-full text-[10px] font-semibold text-white hover:ring-2 hover:ring-current/30"
+												style:background-color={person.avatarColor}
+												title={person.name}
+											>
+												<span aria-hidden="true">{personBadge(person.name).initials}</span>
+												<span class="sr-only">{person.name}</span>
+											</a>
+										</th>
+										{#each model.week as day (day)}
+											{@const minutes = model.minutesFor(person.id, day)}
+											<td
+												class="py-0.5 text-center {day === model.date ? 'bg-muted' : ''} {minutes > 8.5 * 60
+													? 'text-destructive font-semibold'
+													: minutes === 0
+														? 'text-muted-foreground/60'
+														: ''}"
+											>
+												{minutes ? hours(minutes) : '–'}
+											</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</Card.Content>
+				</Card.Root>
+			</div>
+			<div class="min-w-0 max-xl:order-2">
+				<TimeGrid
+					{columns}
+					{handlers}
+					axis={axis.value}
+					bind:selectedId
+					bind:dragging
+					focus={pointedVisit}
+					editable={canWrite}
+				/>
+			</div>
+		</div>
+	</AsyncView>
+	<AppointmentSheet
+		bind:this={sheet}
+		bind:selectedId
+		contacts={[...(model.resource.data?.contacts.values() ?? [])].filter((contact) =>
+			contact.tags.includes('Klient:in'),
+		)}
+		people={people.people}
+		appointments={model.day}
+	/>
 	{#if canWrite}
 		<FloatingAddButton label={workspace.t('ui.ws.spitex.new_visit')} onclick={() => createVisit()} />
 	{/if}

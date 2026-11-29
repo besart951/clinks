@@ -286,68 +286,60 @@
 		</div>
 	{/if}
 
-	<!-- The appointment panel docks on the right on wide screens; the plan stays usable beside it. -->
-	<div class="flex items-start gap-4">
-		<div class="min-w-0 flex-1">
-			<AsyncView resource={model.resource} skeleton="detail">
-				{#if model.view === 'month'}
-					<MonthGrid
-						bind:selectedId
-						days={period.shownDays}
-						month={model.anchor.slice(0, 7)}
-						handlers={{
-							appointmentsOn: (date) => model.on(date),
-							color: handlers.color,
-							label: handlers.label,
-							open: handlers.open,
-							day: openDay,
-							hideWeekday: (weekday) => period.hideWeekday(weekday),
-						}}
-					/>
-				{:else}
-					<TimeGrid {columns} {handlers} axis={axis.value} bind:selectedId editable={canWrite} />
-					{#if model.view === 'day' || model.view === 'resources'}
-						{@const summary = model.daySummary(model.anchor)}
-						<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
-							<div class="px-2">
-								<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
-								<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
-							</div>
-							<div class="px-2">
-								<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
-								<dd class="text-lg font-semibold tabular-nums">
-									{workspace.t('ui.ws.calendar.hours', {
-										hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, { maximumFractionDigits: 1 }),
-									})}
-								</dd>
-							</div>
-							<div class="px-2">
-								<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
-								<dd
-									class="text-lg font-semibold tabular-nums {summary.open > 0
-										? 'text-amber-700 dark:text-amber-400'
-										: ''}"
-								>
-									{summary.open}
-								</dd>
-							</div>
-						</dl>
-					{/if}
-					{#if canWrite}<p class="text-muted-foreground mt-2 hidden text-xs md:block">
-							{workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')}
-						</p>{/if}
-				{/if}
-			</AsyncView>
-		</div>
-		<AppointmentSheet
-			bind:this={sheet}
-			bind:selectedId
-			docked
-			contacts={[...(model.resource.data?.contacts.values() ?? [])]}
-			people={people.people}
-			appointments={model.resource.data?.appointments ?? []}
-		/>
-	</div>
+	<AsyncView resource={model.resource} skeleton="detail">
+		{#if model.view === 'month'}
+			<MonthGrid
+				bind:selectedId
+				days={period.shownDays}
+				month={model.anchor.slice(0, 7)}
+				handlers={{
+					appointmentsOn: (date) => model.on(date),
+					color: handlers.color,
+					label: handlers.label,
+					open: handlers.open,
+					day: openDay,
+					hideWeekday: (weekday) => period.hideWeekday(weekday),
+				}}
+			/>
+		{:else}
+			<TimeGrid {columns} {handlers} axis={axis.value} bind:selectedId editable={canWrite} />
+			{#if model.view === 'day' || model.view === 'resources'}
+				{@const summary = model.daySummary(model.anchor)}
+				<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
+					<div class="px-2">
+						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
+						<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
+					</div>
+					<div class="px-2">
+						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
+						<dd class="text-lg font-semibold tabular-nums">
+							{workspace.t('ui.ws.calendar.hours', {
+								hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, { maximumFractionDigits: 1 }),
+							})}
+						</dd>
+					</div>
+					<div class="px-2">
+						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
+						<dd
+							class="text-lg font-semibold tabular-nums {summary.open > 0 ? 'text-amber-700 dark:text-amber-400' : ''}"
+						>
+							{summary.open}
+						</dd>
+					</div>
+				</dl>
+			{/if}
+			{#if canWrite}<p class="text-muted-foreground mt-2 hidden text-xs md:block">
+					{workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')}
+				</p>{/if}
+		{/if}
+	</AsyncView>
+	<AppointmentSheet
+		bind:this={sheet}
+		bind:selectedId
+		contacts={[...(model.resource.data?.contacts.values() ?? [])]}
+		people={people.people}
+		appointments={model.resource.data?.appointments ?? []}
+	/>
 	{#if canWrite}
 		<FloatingAddButton
 			label={workspace.t('ui.ws.command.new_appointment')}

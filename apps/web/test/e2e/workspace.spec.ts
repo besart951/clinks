@@ -786,7 +786,8 @@ test('moves Spitex visits by drag and drop, from the list and with time running 
 	const title = (await editor.locator('#a-contact').innerText()).trim();
 	const activity = await editor.getByLabel('Tätigkeit', { exact: true }).inputValue();
 	expect(activity).toBe('Spitex-Einsatz');
-	await editor.getByRole('button', { name: 'Schliessen' }).click();
+	await editor.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(editor).toBeHidden();
 	const inList = list.getByText(title, { exact: true });
 	const listed = await inList.count();
 	await dragOnto(page, visit, open);
@@ -826,37 +827,36 @@ test('shows an info card when hovering an appointment and hides it on Escape', a
 	await expect(card).toBeHidden();
 });
 
-test('opens appointments in a panel beside the calendar, which stays usable', async ({ page }) => {
+test('opens appointments in a dialog on a double click', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/calendar?view=week');
 	const first = page.getByRole('grid').first().getByRole('button').first();
-	const panel = page.getByRole('dialog', { name: 'Termin bearbeiten' });
-	// One click only marks the appointment; a double click opens it.
+	const dialog = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	// One click only marks the appointment; a double click opens it in a dialog over the calendar.
 	await first.click();
 	await expect(first).toHaveAttribute('aria-current', 'true');
-	await expect(panel).toBeHidden();
+	await expect(dialog).toBeHidden();
 	await first.dblclick();
-	await expect(panel.getByLabel('Titel')).toBeFocused();
-	const title = await panel.getByLabel('Titel').inputValue();
-	const date = await panel.getByLabel('Datum').inputValue();
-	// Non-modal: another appointment opens in the same panel.
-	const second = page.getByRole('grid').nth(1).getByRole('button').first();
-	await second.dblclick();
-	await expect(panel.getByLabel('Datum')).not.toHaveValue(date);
-	await expect(second).toHaveAttribute('aria-current', 'true');
-	await expect(first).not.toHaveAttribute('aria-current');
-	// Unsaved edits are not dropped silently when switching.
-	await panel.getByLabel('Titel').fill('Geändert');
-	await first.dblclick();
+	await expect(dialog.getByLabel('Titel')).toBeFocused();
+	const title = await dialog.getByLabel('Titel').inputValue();
+	// Unsaved edits are not dropped silently when closing.
+	await dialog.getByLabel('Titel').fill('Geändert');
+	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Verwerfen' }).click();
-	await expect(panel.getByLabel('Titel')).toHaveValue(title);
-	await panel.getByRole('button', { name: 'Schliessen' }).click();
-	await expect(panel).toBeHidden();
+	await expect(dialog).toBeHidden();
+	// The opened appointment stays marked, and focus returns to it.
+	await expect(first).toHaveAttribute('aria-current', 'true');
+	await first.dblclick();
+	await expect(dialog.getByLabel('Titel')).toHaveValue(title);
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(dialog).toBeHidden();
 	// The keyboard has no double click: Enter opens the focused appointment, Escape clears the mark.
+	const second = page.getByRole('grid').nth(1).getByRole('button').first();
 	await second.focus();
 	await page.keyboard.press('Enter');
-	await expect(panel).toBeVisible();
-	await panel.getByRole('button', { name: 'Schliessen' }).click();
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('button', { name: 'Schliessen' }).first().click();
+	await expect(dialog).toBeHidden();
 	await second.focus();
 	await page.keyboard.press('Escape');
 	await expect(second).not.toHaveAttribute('aria-current');

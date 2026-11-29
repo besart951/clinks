@@ -94,7 +94,7 @@
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(document.documentElement);
-		// The frame also narrows when a side panel opens beside it.
+		// The frame also narrows when the sidebar opens.
 		observer.observe(frame);
 		addEventListener('resize', measure);
 		return () => {

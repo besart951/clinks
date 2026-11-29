@@ -30,13 +30,15 @@ test('finds the way around the calendar on a phone', async ({ page }) => {
 	await expect(week).toHaveCount(0);
 });
 
-test('keeps side sheets inside a phone screen without sideways scrolling', async ({ page }) => {
+test('keeps the appointment dialog and side sheets inside a phone screen without sideways scrolling', async ({
+	page,
+}) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 800 });
-	/** Elements of the open sheet that scroll sideways. */
+	/** Elements of the open sheet or dialog that scroll sideways. */
 	const sideways = () =>
 		page.evaluate(() =>
-			[...document.querySelectorAll('[data-slot="sheet-content"]')].flatMap((sheet) =>
+			[...document.querySelectorAll('[data-slot="sheet-content"], [data-slot="dialog-content"]')].flatMap((sheet) =>
 				[sheet, ...sheet.querySelectorAll('*')]
 					.filter(
 						(element) =>
@@ -48,13 +50,12 @@ test('keeps side sheets inside a phone screen without sideways scrolling', async
 		);
 	await page.goto('/#/calendar?view=day');
 	await page.getByRole('grid').first().getByRole('button').first().dblclick();
-	const sheet = page.getByRole('dialog', { name: 'Termin bearbeiten' });
-	await expect(sheet.getByLabel('Titel')).toBeVisible();
-	expect(Math.round((await sheet.boundingBox())?.width ?? 0)).toBe(390);
+	const dialog = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	await expect(dialog.getByLabel('Titel')).toBeVisible();
+	await expect(dialog).toBeInViewport({ ratio: 1 });
 	expect(await sideways()).toEqual([]);
-	// The footer is reached by scrolling down, not sideways.
-	await sheet.getByRole('button', { name: 'Speichern' }).scrollIntoViewIfNeeded();
-	await expect(sheet.getByRole('button', { name: 'Speichern' })).toBeInViewport({ ratio: 1 });
+	// Only the form scrolls: the buttons stay in view at the dialog's foot.
+	await expect(dialog.getByRole('button', { name: 'Speichern' })).toBeInViewport({ ratio: 1 });
 	await page.goto('/#/contacts?new=1');
 	await expect(page.getByLabel('Vorname')).toBeVisible();
 	expect(await sideways()).toEqual([]);
