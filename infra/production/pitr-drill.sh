@@ -11,7 +11,7 @@ listen_addresses=''
 unix_socket_directories='$stage/sock'
 wal_level=logical
 archive_mode=on
-archive_command='test -f $stage/wal/%f || cp %p $stage/wal/%f'
+archive_command='if test -f $stage/wal/%f; then cmp -s %p $stage/wal/%f; else cp %p $stage/wal/%f.tmp && mv $stage/wal/%f.tmp $stage/wal/%f; fi'
 CONF
 pg_ctl -D "$stage/source" -l "$stage/source.log" start >/dev/null
 export PGHOST="$stage/sock" PGUSER=postgres PGDATABASE=postgres

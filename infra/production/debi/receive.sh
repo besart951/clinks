@@ -17,7 +17,7 @@ if [[ $mode == providers ]]; then
 import sys
 from pathlib import Path
 required = set('S3_ENDPOINT S3_BUCKET S3_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY SMTP_URL MAIL_FROM'.split())
-allowed = required | set('SMTP_RELAY_URL INBOUND_IMAP_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICES STRIPE_TAX'.split())
+allowed = required | set('MAIL_WORKER MAIL_RATE_PER_SECOND MAIL_DAILY_LIMIT MAIL_UNDO_SECONDS MAIL_SPF_INCLUDE SMTP_RELAY_URL INBOUND_DOMAIN INBOUND_IMAP_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICES STRIPE_TAX'.split())
 seen = set()
 for line in Path(sys.argv[1]).read_text().splitlines():
     if not line.strip() or line.startswith('#'):
@@ -63,8 +63,10 @@ curl --fail --retry 6 --retry-all-errors "https://$API_HOST/.well-known/jwks.jso
 "${compose[@]}" up -d --no-build --wait --wait-timeout 180
 expected=$(docker exec clinks-live-caddy-1 sha256sum /srv/index.html | cut -d' ' -f1)
 for attempt in {1..10}; do
-    actual=$(curl -fsS "https://$WEB_HOST/" | sha256sum | cut -d' ' -f1)
-    [[ $actual == "$expected" ]] && break
+    if actual=$(curl -fsS --max-time 15 "https://$WEB_HOST/" | sha256sum | cut -d' ' -f1) && [[ $actual == "$expected" ]]; then
+        break
+    fi
+    actual=''
     sleep 1
 done
 [[ $actual == "$expected" ]] || { echo 'Public home page differs from release'; exit 1; }

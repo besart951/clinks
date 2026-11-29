@@ -8,7 +8,8 @@
 **/test-results
 **/target
 apps/mobile
-apps/desktop
+apps/desktop/*
+!apps/desktop/package.json
 docs
 .agents
 **/.terraform
