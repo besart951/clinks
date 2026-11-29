@@ -39,9 +39,13 @@
 	import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
 	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { appointmentPress, slotPress } from '#lib/features/calendar/press';
+	import { TimeZoom, maxZoom } from '#lib/features/calendar/zoom.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import ZoomIn from '@lucide/svelte/icons/zoom-in';
+	import ZoomOut from '@lucide/svelte/icons/zoom-out';
+	import { tick } from 'svelte';
 
 	let {
 		columns,
@@ -78,9 +82,51 @@
 	 * half-hour visit needs room for two lines it can be tapped on.
 	 */
 	const minPixelsPerMinute = $derived(horizontal ? 1.2 : width > 0 && width < 640 ? 1.5 : 0.9);
+	const zoom = new TimeZoom(workspace.platform.preferences);
+	const zoomed = $derived(zoom.of(axis) > 1);
+	/** Fits the day into the window, then stretched by the zoom (Ctrl + wheel or the buttons in the corner). */
 	const pixelsPerMinute = $derived(
-		Math.max(minPixelsPerMinute, horizontal ? (width - labelWidth) / range : (available - header) / range),
+		Math.max(minPixelsPerMinute, horizontal ? (width - labelWidth) / range : (available - header) / range) *
+			zoom.of(axis),
 	);
+
+	/**
+	 * Ctrl + wheel (or a trackpad pinch, which the browser sends as one) over the grid stretches its time axis instead
+	 * of zooming the page. The time under the pointer stays under the pointer. A plain wheel still scrolls natively.
+	 */
+	$effect(() => {
+		function onWheel(event: WheelEvent) {
+			if (!event.ctrlKey && !event.metaKey) return;
+			event.preventDefault();
+			void zoomAround(horizontal ? event.clientX : event.clientY, () =>
+				zoom.wheel(axis, event.deltaY, event.deltaMode),
+			);
+		}
+		frame.addEventListener('wheel', onWheel, { passive: false });
+		return () => frame.removeEventListener('wheel', onWheel);
+	});
+
+	/** Applies a zoom change and scrolls the frame so the time at `pointer` (a client coordinate) stays in place. */
+	async function zoomAround(pointer: number, change: () => void) {
+		const track = frame.querySelector<HTMLElement>('[data-grid-column]');
+		if (!track) return change();
+		const start = (rect: DOMRect) => (horizontal ? rect.left : rect.top);
+		const minutes = (pointer - start(track.getBoundingClientRect())) / pixelsPerMinute;
+		change();
+		await tick();
+		const moved = start(track.getBoundingClientRect()) + minutes * pixelsPerMinute - pointer;
+		if (horizontal) frame.scrollLeft += moved;
+		else frame.scrollTop += moved;
+	}
+
+	/** The buttons zoom around the middle of the visible part of the grid. */
+	function stepZoom(direction: 1 | -1) {
+		const rect = frame.getBoundingClientRect();
+		const middle = horizontal
+			? (Math.max(rect.left + labelWidth, 0) + Math.min(rect.right, innerWidth)) / 2
+			: (Math.max(rect.top + header, 0) + Math.min(rect.bottom, innerHeight)) / 2;
+		void zoomAround(middle, () => zoom.step(axis, direction));
+	}
 
 	/** Measures the space the grid can fill: the window's height (vertical) or the frame's width (DOM only). */
 	$effect(() => {
@@ -573,11 +619,45 @@
 	</div>
 {/snippet}
 
-<!-- Reserves room below for the hint line and the page padding. -->
-<div bind:this={frame} data-reserve="64" class="overflow-x-auto rounded-xl border">
+{#snippet zoomButtons()}
+	<div class="flex items-center justify-center gap-0.5">
+		<button
+			type="button"
+			class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
+			aria-label={workspace.t('ui.ws.calendar.zoom_out')}
+			title={workspace.t('ui.ws.calendar.zoom_out')}
+			disabled={!zoomed}
+			onclick={() => stepZoom(-1)}
+		>
+			<ZoomOut class="size-3.5" />
+		</button>
+		<button
+			type="button"
+			class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
+			aria-label={workspace.t('ui.ws.calendar.zoom_in')}
+			title={workspace.t('ui.ws.calendar.zoom_in')}
+			disabled={zoom.of(axis) >= maxZoom}
+			onclick={() => stepZoom(1)}
+		>
+			<ZoomIn class="size-3.5" />
+		</button>
+	</div>
+{/snippet}
+
+<!--
+	Reserves room below for the hint line and the page padding. Zoomed in, the grid scrolls inside the window's height
+	so the day and person headers stay in view.
+-->
+<div
+	bind:this={frame}
+	data-reserve="64"
+	data-zoom={zoom.of(axis)}
+	class="rounded-xl border {zoomed && !horizontal ? 'overflow-auto overscroll-contain' : 'overflow-x-auto'}"
+	style:max-height={zoomed && !horizontal ? `${Math.max(320, available)}px` : undefined}
+>
 	{#if horizontal}
 		<div class="grid w-max min-w-full" style:grid-template-columns="{labelWidth}px {range * pixelsPerMinute}px">
-			<div class="bg-background sticky left-0 z-10"></div>
+			<div class="bg-background sticky left-0 z-10 flex items-center justify-end px-1">{@render zoomButtons()}</div>
 			<div data-grid-head class="relative h-7">
 				{#each hours as hour (hour)}
 					<span
@@ -601,7 +681,7 @@
 		</div>
 	{:else}
 		<div class="grid min-w-0" style:grid-template-columns="3.5rem repeat({columns.length}, minmax(7rem, 1fr))">
-			<div class="bg-background sticky top-0 z-10 border-b"></div>
+			<div class="bg-background sticky top-0 z-10 flex items-center border-b">{@render zoomButtons()}</div>
 			{#each columns as column (column.key)}
 				<div
 					data-grid-head
