@@ -1,6 +1,6 @@
 import * as finance from '@clinks/contracts/finance';
 import { z } from 'zod';
-import { json, route, type RouteDeps, type Router } from './helpers.ts';
+import { body, json, route, type RouteDeps, type Router } from './helpers.ts';
 
 export function registerFinanceRoutes(
 	app: Router,
@@ -33,7 +33,7 @@ export function registerFinanceRoutes(
 				method: 'post',
 				path: '/finance/invoices/{id}/send',
 				tags: ['finance'],
-				request: { params, body: { content: { 'application/json': { schema: finance.invoiceSendInput } } } },
+				request: { params, ...body(finance.invoiceSendInput) },
 				responses: { 201: json(finance.invoiceSendDto) },
 			},
 			true,
@@ -48,7 +48,7 @@ export function registerFinanceRoutes(
 				method: 'post',
 				path: '/finance/invoices/{id}/remind',
 				tags: ['finance'],
-				request: { params, body: { content: { 'application/json': { schema: finance.invoiceSendInput } } } },
+				request: { params, ...body(finance.invoiceSendInput) },
 				responses: { 201: json(finance.invoiceSendDto) },
 			},
 			true,
@@ -77,7 +77,7 @@ export function registerFinanceRoutes(
 				method: 'post',
 				path: '/finance/bank-imports',
 				tags: ['finance'],
-				request: { body: { content: { 'application/json': { schema: finance.bankImportInput } } } },
+				request: { ...body(finance.bankImportInput) },
 				responses: { 201: json(finance.bankImportDto) },
 			},
 			true,
@@ -141,7 +141,7 @@ export function registerFinanceRoutes(
 				method: 'post',
 				path: '/finance/bank-entries/{id}/assign',
 				tags: ['finance'],
-				request: { params, body: { content: { 'application/json': { schema: finance.bankEntryAssign } } } },
+				request: { params, ...body(finance.bankEntryAssign) },
 				responses: { 204: { description: 'Booked' } },
 			},
 			true,
@@ -191,7 +191,7 @@ export function registerFinanceRoutes(
 			tags: ['finance'],
 			request: {
 				params: link,
-				body: { content: { 'application/json': { schema: finance.invoiceLinkOpen } } },
+				...body(finance.invoiceLinkOpen),
 			},
 			responses: { 200: json(finance.invoiceLinkFile) },
 		}),

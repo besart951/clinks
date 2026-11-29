@@ -1,3 +1,4 @@
+import { translate } from './i18n.ts';
 import type { MailMessage } from './mailer.ts';
 
 interface InvitationMail {
@@ -16,24 +17,15 @@ function escapeHtml(text: string) {
 
 export function invitationMail(input: InvitationMail): Omit<MailMessage, 'to'> {
 	const { tenant, link, role, locale, logo, firstName } = input;
-	const de = locale === 'de-CH';
-	const subject = de ? `Deine Einladung zu ${tenant} auf CLinks` : `Your invitation to ${tenant} on CLinks`;
-	const heading = de ? 'Deine Einladung zu CLinks' : 'Your invitation to CLinks';
-	const greeting = de
-		? firstName
-			? 'Guten Tag ' + firstName
-			: 'Guten Tag'
-		: firstName
-			? 'Hello ' + firstName
-			: 'Hello';
-	const body =
-		input.description ??
-		(de
-			? `${tenant} lädt dich zu CLinks ein. Deine Rolle im Team ist «${role}».`
-			: `${tenant} has invited you to CLinks. Your team role is “${role}”.`);
-	const action = de ? 'Einladung annehmen' : 'Accept invitation';
-	const expiry = de ? 'Dein persönlicher Link ist 72 Stunden gültig.' : 'Your personal link is valid for 72 hours.';
-	const footer = de ? 'Versendet über CLinks für ' + tenant : 'Sent via CLinks for ' + tenant;
+	const subject = translate(locale, 'mail.invite.subject', { tenant });
+	const heading = translate(locale, 'mail.invite.heading');
+	const greeting = firstName
+		? translate(locale, 'mail.invite.greeting_named', { name: firstName })
+		: translate(locale, 'mail.invite.greeting');
+	const body = input.description ?? translate(locale, 'mail.invite.body', { tenant, role });
+	const action = translate(locale, 'ui.accept_invitation');
+	const expiry = translate(locale, 'mail.invite.expiry');
+	const footer = translate(locale, 'mail.invite.footer', { tenant });
 	const image = logo?.match(/^data:image\/(png|jpeg);base64,([a-z0-9+/=]+)$/i);
 	const attachments = image
 		? [

@@ -5,6 +5,32 @@ import { signIn } from './helpers.ts';
 // Phones and touch screens: layout, navigation and target sizes.
 failOnCspViolations();
 
+test('keeps the closed phone sidebar out of keyboard and screen-reader navigation', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	const trigger = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
+	const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+	const sidebar = page.locator('aside').filter({ has: page.locator('nav[aria-label="Hauptnavigation"]') });
+	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+	await expect(sidebar).toHaveJSProperty('inert', true);
+	await trigger.focus();
+	await sidebar
+		.locator('nav a')
+		.first()
+		.evaluate((link) => (link as HTMLAnchorElement).focus());
+	await expect(trigger).toBeFocused();
+	await trigger.press('Enter');
+	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+	await expect(sidebar).toHaveJSProperty('inert', false);
+	await expect(navigation).toBeVisible();
+	await page.getByRole('button', { name: 'Menü schliessen' }).press('Enter');
+	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+	await expect(sidebar).toHaveJSProperty('inert', true);
+	await page.setViewportSize({ width: 1400, height: 900 });
+	await expect(sidebar).toHaveJSProperty('inert', false);
+	await expect(navigation).toBeVisible();
+});
+
 test('finds the way around the calendar on a phone', async ({ page }) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });

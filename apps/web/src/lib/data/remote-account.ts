@@ -4,7 +4,15 @@ import type { Invitation, Membership, Role } from '@clinks/domain/types';
 import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@clinks/domain/storage';
 import { roleGrants } from '@clinks/domain/permissions';
 import type { RemoteAuthGateway } from '../session/remote-auth.ts';
-import { AccountApi, roleFor, type Caller, type Member, type MemberChanges } from './account-api.ts';
+import {
+	AccountApi,
+	roleFor,
+	type BillingSelection,
+	type Caller,
+	type Member,
+	type MemberChanges,
+	type TwoFactorChange,
+} from './account-api.ts';
 import type { ApiClient } from './api-client.ts';
 import type { WorkspaceCache } from './database.ts';
 
@@ -48,6 +56,30 @@ export class RemoteAccountApi extends AccountApi {
 	override changePassword(currentPassword: string, newPassword: string) {
 		return this.#client.request<void>('POST', '/me/password', { currentPassword, newPassword });
 	}
+	override readonly billingLink = (selection?: BillingSelection) =>
+		this.#client.request<{ url: string }>('POST', selection ? '/billing/checkout' : '/billing/portal', selection);
+
+	override startTwoFactor() {
+		return this.#client.request<{ secret: string }>('POST', '/me/two-factor/setup');
+	}
+
+	override async setTwoFactor({ enabled, code, password }: TwoFactorChange) {
+		const userId = this.#caller.userId();
+		let recoveryCodes: string[] = [];
+		if (enabled) {
+			const response = await this.#client.request<{ recoveryCodes: string[] }>('POST', '/me/two-factor/enable', {
+				code,
+			});
+			recoveryCodes = response.recoveryCodes;
+		} else {
+			await this.#client.request('POST', '/me/two-factor/disable', { code, password });
+		}
+		// The server just confirmed this setting. Refreshing it with another network request could lose the one-time codes.
+		const user = this.#db.table('users').find((row) => row.id === userId);
+		if (user && this.#caller.userId() === userId) this.#db.merge({ users: [{ ...user, twoFactorEnabled: enabled }] });
+		return recoveryCodes;
+	}
+
 	override async sessions() {
 		const list = await this.#client.request<DeviceSessionDto[]>('GET', '/me/sessions');
 		return list

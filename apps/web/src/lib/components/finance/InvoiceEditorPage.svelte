@@ -18,7 +18,7 @@
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
-	import { InvoiceEditorModel, physioTariffLines } from '#lib/features/finance/invoice-editor.svelte';
+	import { InvoiceEditorModel } from '#lib/features/finance/invoice-editor.svelte';
 	import { lineNet } from '@clinks/domain/money';
 	import { vatRates, physioServices } from '@clinks/domain/types';
 	import type { AppointmentId, ContactId, InvoiceId } from '@clinks/domain/ids';
@@ -198,9 +198,9 @@
 										</DropdownMenu.Trigger>
 										<DropdownMenu.Content align="end">
 											{#each physioServices as service (service)}<DropdownMenu.Item
-													onclick={() => model.addLine(physioTariffLines[service])}
+													onclick={() => model.addLine(model.tariffLine(service))}
 												>
-													{physioTariffLines[service].description}
+													{model.tariffLine(service).description}
 												</DropdownMenu.Item>{/each}
 										</DropdownMenu.Content>
 									</DropdownMenu.Root>

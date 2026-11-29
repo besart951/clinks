@@ -36,6 +36,7 @@ function validateCatalog(value) {
 			seen.add(identity);
 			if (!localizedValues || typeof localizedValues !== 'object')
 				fail(`Translations for ${identity} must be an object.`);
+			if (!Object.hasOwn(localizedValues, 'en-US')) fail(`Missing en-US text for ${identity}.`);
 			const defaultValue = localizedValues[value.defaultLocale];
 			if (typeof defaultValue !== 'string' || defaultValue.trim() === '')
 				fail(`Missing ${value.defaultLocale} text for ${identity}.`);

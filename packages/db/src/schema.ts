@@ -1,3 +1,4 @@
+import type * as domain from '@clinks/domain/types';
 import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import type { MailDelivery } from '@clinks/domain/types';
@@ -199,8 +200,36 @@ export interface RefreshTokenTable {
 	createdAt: Timestamp;
 }
 
-/** Synced tables are read and written generically through packages/sync-schema, so their rows stay loose. */
-export type SyncedRow = { id: string; tenantId: string; revision: Generated<number> } & { [column: string]: unknown };
+interface SyncedRow {
+	id: string;
+	tenantId: string;
+	revision: Generated<number>;
+	createdAt: Timestamp;
+	updatedAt: Timestamp;
+}
+
+// The pg driver expects JSON arrays as serialized JSON on writes.
+type JsonInput<T> = T extends readonly unknown[] ? string : string | T;
+type Json<T, Optional = never> = ColumnType<T, JsonInput<T> | Optional, JsonInput<T>>;
+
+interface SyncedComment extends SyncedRow {
+	target: Json<domain.Comment['target']>;
+	authorId: string;
+	body: string;
+	mentions: Json<domain.Comment['mentions']>;
+}
+
+interface SyncedNote extends SyncedRow {
+	kind: string;
+	contactId: string;
+	appointmentId: string | null;
+	date: string;
+	authorId: string;
+	subjective: string;
+	objective: string;
+	assessment: string;
+	plan: string;
+}
 
 export interface Database {
 	syncAccess: { id: string; tenantId: string; userId: string; readPermissions: string[] };
@@ -399,26 +428,175 @@ export interface Database {
 		storageId: ColumnType<string | null, string | null | undefined, string | null>;
 		createdAt: Timestamp;
 	};
-	folders: SyncedRow;
-	documents: SyncedRow;
-	invoices: SyncedRow;
-	expenses: SyncedRow;
-	tasks: SyncedRow;
-	contact_comments: SyncedRow;
-	task_comments: SyncedRow;
-	invoice_comments: SyncedRow;
-	mails: SyncedRow;
-	templates: SyncedRow;
-	campaigns: SyncedRow;
-	prescriptions: SyncedRow;
-	physio_notes: SyncedRow;
-	spitex_notes: SyncedRow;
-	time_entries: SyncedRow;
-	spitex_visit_needs: SyncedRow;
-	spitex_week_releases: SyncedRow;
-	notifications: SyncedRow;
-	contacts: SyncedRow;
-	appointments: SyncedRow;
+	folders: SyncedRow & {
+		name: string;
+		parentId: string | null;
+	};
+	documents: SyncedRow & {
+		name: string;
+		folderId: string | null;
+		mimeType: string;
+		size: number;
+		dataUrl: string;
+		targets: Json<domain.StoredDocument['targets']>;
+		uploadedBy: string;
+		locked: Defaulted<boolean>;
+		searchText: string | null;
+	};
+	invoices: SyncedRow & {
+		number: string;
+		kind: string;
+		contactId: string;
+		issueDate: string;
+		dueDate: string;
+		status: string;
+		lines: Json<domain.Invoice['lines']>;
+		payments: Json<domain.Invoice['payments']>;
+		reminderLevel: Defaulted<number>;
+		notes: string;
+		appointmentIds: Json<domain.Invoice['appointmentIds']>;
+		serviceFrom: string | null;
+		serviceTo: string | null;
+		documentId: string | null;
+		pdfSha256: string | null;
+		reminders: Json<domain.Invoice['reminders'], undefined>;
+	};
+	expenses: SyncedRow & {
+		date: string;
+		description: string;
+		supplier: string;
+		category: string;
+		amount: number;
+		vatRate: number;
+		receiptId: string | null;
+		status: string;
+	};
+	tasks: SyncedRow & {
+		title: string;
+		description: string;
+		status: string;
+		priority: string;
+		assigneeIds: Json<domain.Task['assigneeIds']>;
+		dueDate: string | null;
+		labels: Json<domain.Task['labels']>;
+		sortOrder: number;
+		contactId: string | null;
+		checklist: Json<domain.Task['checklist']>;
+	};
+	contact_comments: SyncedComment;
+	task_comments: SyncedComment;
+	invoice_comments: SyncedComment;
+	mails: SyncedRow & {
+		folder: string;
+		sender: string;
+		fromName: string;
+		recipients: Json<domain.MailMessage['to']>;
+		subject: string;
+		body: string;
+		sentAt: ColumnType<Date, Date | string, Date | string>;
+		isRead: boolean;
+		starred: boolean;
+		contactId: string | null;
+		messageId: string | null;
+		delivery: string | null;
+		snoozedUntil: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+	};
+	templates: SyncedRow & {
+		name: string;
+		subject: string;
+		body: string;
+	};
+	campaigns: SyncedRow & {
+		name: string;
+		subject: string;
+		previewText: string;
+		body: string;
+		audienceTag: string;
+		status: Defaulted<string>;
+		scheduledAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+		sentAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+		approvedBy: string | null;
+		stats: Json<domain.Campaign['stats'], undefined>;
+		submittedBy: string | null;
+	};
+	prescriptions: SyncedRow & {
+		contactId: string;
+		doctor: string;
+		diagnosis: string;
+		tariff: string;
+		sessionsPrescribed: number;
+		issuedOn: string;
+		validUntil: string;
+	};
+	physio_notes: SyncedNote;
+	spitex_notes: SyncedNote;
+	time_entries: SyncedRow & {
+		userId: string;
+		appointmentId: string | null;
+		date: string;
+		minutes: number;
+		description: string;
+	};
+	spitex_visit_needs: SyncedRow & {
+		contactId: string;
+		title: string;
+		notes: Defaulted<string>;
+		startsOn: string;
+		endsOn: string;
+		weekdays: Json<domain.VisitNeed['weekdays']>;
+		startTime: string;
+		durationMinutes: number;
+		arrivalWindow: Json<domain.ArrivalWindow | null>;
+	};
+	spitex_week_releases: SyncedRow & {
+		weekStart: string;
+		releasedBy: string;
+	};
+	notifications: SyncedRow & {
+		userId: string;
+		kind: string;
+		message: Json<domain.AppNotification['message']>;
+		href: string;
+		isRead: boolean;
+	};
+	contacts: SyncedRow & {
+		kind: string;
+		firstName: Defaulted<string>;
+		lastName: Defaulted<string>;
+		companyName: Defaulted<string>;
+		email: Defaulted<string>;
+		phone: Defaulted<string>;
+		address: Json<domain.Contact['address'], undefined>;
+		birthDate: string | null;
+		insurer: Defaulted<string>;
+		tags: Json<domain.Contact['tags'], undefined>;
+		notes: Defaulted<string>;
+		archived: Defaulted<boolean>;
+		ahvNumber: string | null;
+		insuranceNumber: string | null;
+		language: string | null;
+		billingMode: string | null;
+		newsletter: Defaulted<string>;
+		reminders: boolean | null;
+		mobile: string | null;
+	};
+	appointments: SyncedRow & {
+		title: string;
+		kind: string;
+		status: string;
+		contactId: string | null;
+		assigneeId: string | null;
+		startsAt: ColumnType<Date, Date | string, Date | string>;
+		endsAt: ColumnType<Date, Date | string, Date | string>;
+		location: Defaulted<string>;
+		notes: Defaulted<string>;
+		seriesId: string | null;
+		service: string | null;
+		arrivalWindow: Json<domain.ArrivalWindow | null>;
+		billedInvoiceId: string | null;
+		published: Defaulted<boolean>;
+		remindedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+	};
 	tenants: TenantTable;
 	users: UserTable;
 	roles: RoleTable;

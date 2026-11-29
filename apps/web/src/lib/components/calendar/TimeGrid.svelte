@@ -34,7 +34,7 @@
 </script>
 
 <script lang="ts">
-	import MapLink from '#lib/components/common/MapLink.svelte';
+	import AppointmentPeek from './AppointmentPeek.svelte';
 	import { layoutDay } from '@clinks/domain/layout';
 	import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
 	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
@@ -207,22 +207,6 @@
 		return rest;
 	}
 
-	/** «Behandlung», or «Behandlung · Erledigt» once it is no longer just planned. */
-	function kindLabel(appointment: Appointment) {
-		const kind = workspace.t(`ui.ws.calendar.kind_${appointment.kind}`);
-		return appointment.status === 'planned'
-			? kind
-			: `${kind} · ${workspace.t(`ui.ws.appointment.status.${appointment.status}`)}`;
-	}
-
-	function serviceLabel(appointment: Appointment) {
-		if (!appointment.service) return null;
-		return workspace.t(
-			appointment.kind === 'physio'
-				? (`ui.ws.physio.service.${appointment.service}` as const)
-				: (`ui.ws.spitex.service.${appointment.service}` as const),
-		);
-	}
 	const now = new Date();
 	const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -396,55 +380,6 @@
 	{#if column.sublabel}<p class="text-muted-foreground truncate text-xs font-normal">{column.sublabel}</p>{/if}
 {/snippet}
 
-{#snippet card(appointment: Appointment, color: string)}
-	{@const minutes = Math.round((new Date(appointment.end).getTime() - new Date(appointment.start).getTime()) / 60000)}
-	{@const service = serviceLabel(appointment)}
-	<div class="flex items-start gap-2">
-		<span class="mt-1.5 size-2.5 shrink-0 rounded-full" style:background-color={color}></span>
-		<div class="min-w-0">
-			<p class="leading-snug font-medium {appointment.status === 'cancelled' ? 'line-through' : ''}">
-				{handlers.label?.(appointment) ?? appointment.title}
-			</p>
-			<p class="text-muted-foreground text-xs tabular-nums">
-				{workspace.i18n.format(toCalendarDate(appointment.start), { weekday: 'short', day: 'numeric', month: 'short' })} ·
-				{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(appointment.end)} ·
-				{workspace.t('ui.ws.calendar.peek.duration', { minutes })}
-			</p>
-		</div>
-	</div>
-	<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-		<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.kind')}</dt>
-		<dd>{kindLabel(appointment)}</dd>
-		<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.assignee')}</dt>
-		<dd>{handlers.assignee(appointment) ?? workspace.t('ui.ws.calendar.open')}</dd>
-		{#if service}
-			<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.service')}</dt>
-			<dd>{service}</dd>
-		{/if}
-		{#if appointment.arrivalWindow}
-			<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.peek.arrival')}</dt>
-			<dd class="tabular-nums">{appointment.arrivalWindow.from}–{appointment.arrivalWindow.to}</dd>
-		{/if}
-		{#if appointment.location}
-			<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.location')}</dt>
-			<dd class="flex items-start gap-1">
-				<span class="min-w-0 pt-0.5">{appointment.location}</span>
-				<MapLink place={appointment.location} class="-my-0.5" />
-			</dd>
-		{/if}
-		{#if appointment.notes}
-			<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.peek.notes')}</dt>
-			<dd class="line-clamp-3">{appointment.notes}</dd>
-		{/if}
-	</dl>
-	{#if handlers.mark?.(appointment)}
-		<p class="mt-3 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-			<span class="size-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>{handlers.mark(appointment)}
-		</p>
-	{/if}
-	<p class="text-muted-foreground mt-3 border-t pt-2 text-xs">{workspace.t('ui.ws.calendar.peek.open_hint')}</p>
-{/snippet}
-
 {#snippet track(column: GridColumn)}
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div
@@ -612,7 +547,7 @@
 					side={horizontal ? 'bottom' : 'right'}
 					align="start"
 				>
-					{@render card(appointment, color)}
+					<AppointmentPeek {appointment} {color} {handlers} />
 				</HoverCard.Content>
 			</HoverCard.Root>
 		{/each}

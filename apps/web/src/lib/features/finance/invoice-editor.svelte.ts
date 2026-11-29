@@ -15,12 +15,10 @@ import type {
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
-export const physioTariffLines: { [service in PhysioService]: InvoiceLine } = {
-	general: { description: 'Tarifposition 7301 · Allgemeine Physiotherapie', quantity: 1, unitPrice: 5328, vatRate: 0 },
-	complex: { description: 'Tarifposition 7311 · Aufwändige Physiotherapie', quantity: 1, unitPrice: 8436, vatRate: 0 },
-	home: { description: 'Tarifposition 7350 · Domizilbehandlung', quantity: 1, unitPrice: 3774, vatRate: 0 },
-	initial: { description: 'Tarifposition 7301 · Erstbefund', quantity: 1, unitPrice: 5328, vatRate: 0 },
-};
+const physioPrices = { general: 5328, complex: 8436, home: 3774, initial: 5328 } satisfies Record<
+	PhysioService,
+	number
+>;
 
 export interface EditorData {
 	contacts: Contact[];
@@ -255,10 +253,19 @@ export class InvoiceEditorModel {
 		]);
 	}
 
+	tariffLine(service: PhysioService): InvoiceLine {
+		return {
+			description: this.#workspace.t(`ui.ws.invoice.tariff.${service}`),
+			unitPrice: physioPrices[service],
+			quantity: 1,
+			vatRate: 0,
+		};
+	}
+
 	#lineFor(appointment: Appointment): InvoiceLine {
 		const date = this.#workspace.i18n.date(appointment.start);
-		if (appointment.kind === 'physio' && appointment.service && appointment.service in physioTariffLines) {
-			const tariff = physioTariffLines[appointment.service as PhysioService];
+		if (appointment.kind === 'physio' && appointment.service && appointment.service in physioPrices) {
+			const tariff = this.tariffLine(appointment.service as PhysioService);
 			return { ...tariff, description: `${tariff.description} (${date})` };
 		}
 		const hours = (new Date(appointment.end).getTime() - new Date(appointment.start).getTime()) / 3_600_000;

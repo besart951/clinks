@@ -237,6 +237,17 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     t(challenge ? 'ui.ws.auth.verify_submit' : 'ui.sign_in'),
                   ),
                 ),
+                if (challenge)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            backend.challenge = backend.verification = null;
+                            code.clear();
+                            error = null;
+                          }),
+                    child: Text(t('ui.ws.auth.back_to_login')),
+                  ),
               ],
             ],
           ),

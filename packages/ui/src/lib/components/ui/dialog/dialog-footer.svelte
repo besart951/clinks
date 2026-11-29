@@ -8,10 +8,10 @@
 		ref = $bindable(null),
 		class: className,
 		children,
-		showCloseButton = false,
+		closeLabel,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-		showCloseButton?: boolean;
+		closeLabel?: string;
 	} = $props();
 </script>
 
@@ -25,10 +25,10 @@
 	{...restProps}
 >
 	{@render children?.()}
-	{#if showCloseButton}
+	{#if closeLabel}
 		<DialogPrimitive.Close>
 			{#snippet child({ props })}
-				<Button variant="outline" {...props}>Close</Button>
+				<Button variant="outline" {...props}>{closeLabel}</Button>
 			{/snippet}
 		</DialogPrimitive.Close>
 	{/if}

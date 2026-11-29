@@ -1,11 +1,10 @@
-import { RemoteAuthGateway } from '../../session/remote-auth.ts';
 import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
 import type { BrowserSession, ModuleKey, NotificationPreferences, PlanCode, Tenant } from '@clinks/domain/types';
-import type { PlatformInvoice } from '../../data/account-api.ts';
+import type { BillingSelection, PlatformInvoice } from '../../data/account-api.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { maxUploadBytes } from '../collaboration/attachments.svelte.ts';
@@ -317,49 +316,24 @@ export class ProfileModel extends SettingsForm {
 	}
 
 	async startTwoFactor() {
-		const client = this.workspace.remote;
-		if (!client) return true;
-		const result = await this.attempt(() => client.request<{ secret: string }>('POST', '/me/two-factor/setup'));
+		const result = await this.attempt(() => this.workspace.account.startTwoFactor());
 		this.twoFactorSecret = result?.secret ?? '';
-		return Boolean(result);
+		return result !== null;
 	}
+
 	async setTwoFactor(enabled: boolean) {
-		const client = this.workspace.remote;
-		if (client) {
-			const saved = await this.attempt(
-				async () => {
-					if (enabled)
-						this.recoveryCodes = (
-							await client.request<{ recoveryCodes: string[] }>('POST', '/me/two-factor/enable', {
-								code: this.twoFactorCode,
-							})
-						).recoveryCodes;
-					else
-						await client.request('POST', '/me/two-factor/disable', {
-							code: this.twoFactorCode,
-							password: this.twoFactorPassword,
-						});
-					const auth = this.workspace.auth;
-					if (auth instanceof RemoteAuthGateway) await auth.loadAccount();
-					await this.workspace.session.refresh();
-					this.twoFactorSecret = '';
-					this.twoFactorCode = '';
-					this.twoFactorPassword = '';
-					return true;
-				},
-				enabled ? 'ui.ws.settings.two_factor_enabled' : 'ui.ws.settings.two_factor_disabled',
-			);
-			return Boolean(saved);
-		}
-		const saved = await this.attempt(
-			() => this.workspace.account.setTwoFactor(enabled, this.twoFactorCode),
+		const codes = await this.attempt(
+			() =>
+				this.workspace.account.setTwoFactor({ enabled, code: this.twoFactorCode, password: this.twoFactorPassword }),
 			enabled ? 'ui.ws.settings.two_factor_enabled' : 'ui.ws.settings.two_factor_disabled',
 		);
-		if (saved) {
-			this.twoFactorCode = '';
-			await this.workspace.session.refresh();
-		}
-		return saved !== null;
+		if (codes === null) return false;
+		this.recoveryCodes = codes;
+		this.twoFactorSecret = '';
+		this.twoFactorCode = '';
+		this.twoFactorPassword = '';
+		await this.workspace.session.refresh();
+		return true;
 	}
 
 	async revoke(id: SessionId) {
@@ -381,16 +355,19 @@ export class BillingModel extends SettingsForm {
 		this.cycle = workspace.session.tenant?.billingCycle ?? 'monthly';
 	}
 
-	async openBilling(input?: { plan: PlanCode; cycle: 'monthly' | 'yearly' }) {
-		const client = this.workspace.remote;
-		if (!client) return;
-		const result = await this.attempt(() =>
-			client.request<{ url: string }>('POST', input ? '/billing/checkout' : '/billing/portal', input),
-		);
-		if (result) location.assign(result.url);
+	get hostedBilling() {
+		return Boolean(this.workspace.account.billingLink);
 	}
+
+	async openBilling(input?: BillingSelection) {
+		const billingLink = this.workspace.account.billingLink;
+		if (!billingLink) return;
+		const result = await this.attempt(() => billingLink(input));
+		if (result) this.workspace.platform.files.open(result.url, 'current-tab');
+	}
+
 	async choosePlan(plan: PlanCode) {
-		if (this.workspace.remote) return this.openBilling({ plan, cycle: this.cycle });
+		if (this.hostedBilling) return this.openBilling({ plan, cycle: this.cycle });
 		const saved = await this.attempt(
 			() => this.workspace.account.changePlan(plan, this.cycle),
 			'ui.ws.billing.plan_changed',
@@ -452,7 +429,7 @@ export class PrivacyModel extends SettingsForm {
 
 	async deleteAccount(): Promise<boolean> {
 		const ok = await this.attempt(() => this.workspace.account.deleteAccount(this.password), 'ui.ws.privacy.deleted');
-		if (ok !== null) this.workspace.session.signOut();
+		if (ok !== null) await this.workspace.session.signOut();
 		return ok !== null;
 	}
 }

@@ -1,55 +1,37 @@
 <script lang="ts">
+	import DocumentFiles from '#lib/components/documents/DocumentFiles.svelte';
+	import DocumentFolderTiles from '#lib/components/documents/DocumentFolderTiles.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import Folder from '@lucide/svelte/icons/folder';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Upload from '@lucide/svelte/icons/upload';
-	import FileText from '@lucide/svelte/icons/file-text';
-	import FileImage from '@lucide/svelte/icons/file-image';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	import Lock from '@lucide/svelte/icons/lock';
-	import PenLine from '@lucide/svelte/icons/pen-line';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
-	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
-	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import { DocumentsModel } from '#lib/features/documents/documents.svelte';
-	import type { DocumentSortKey } from '#lib/features/documents/document-sort';
 	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
-	import DocumentPicture from '#lib/components/documents/DocumentPicture.svelte';
-	import DocumentPane from '#lib/components/documents/DocumentPane.svelte';
-	import FolderDeviceItems from '#lib/components/documents/FolderDeviceItems.svelte';
 	import ShareDialog from '#lib/components/documents/ShareDialog.svelte';
 	import ScanDialog from '#lib/components/documents/ScanDialog.svelte';
 	import SharedFilesDialog from '#lib/components/documents/SharedFilesDialog.svelte';
 	import ScanLine from '@lucide/svelte/icons/scan-line';
-	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import { page } from '$app/state';
 	import { routeQuery, setQuery } from '#lib/navigation';
 	import Pin from '@lucide/svelte/icons/pin';
 	import Clock from '@lucide/svelte/icons/clock';
-	import ArrowUp from '@lucide/svelte/icons/arrow-up';
-	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import { documentList } from '#lib/features/documents/document-list.svelte';
 	import { combineKeys, commandKeys } from '#lib/features/shell/page-keys';
 	import { printKey } from '#lib/features/list/list-model.svelte';
-	import SelectableList from '#lib/components/list/SelectableList.svelte';
-	import ListBar from '#lib/components/list/ListBar.svelte';
 	import FolderTree, { type FolderTreeActions } from '#lib/components/documents/FolderTree.svelte';
-	import FolderMoveMenu from '#lib/components/documents/FolderMoveMenu.svelte';
-	import { carriesFiles, carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
+	import { carriesFiles, carriesItem, readItem } from '#lib/features/documents/drag-item';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/types';
 	import type { ContactId, FolderId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -107,8 +89,6 @@
 		model.setView(view);
 		list.layout = view === 'cards' ? 'tiles' : 'rows';
 	}
-	/** The one marked file, shown beside the list on wide screens. */
-	const marked = $derived(list.many ? null : (list.selected[0] ?? null));
 	/** The path step a dragged file or folder is over. */
 	let overCrumb = $state<string | null>(null);
 	function allowCrumb(event: DragEvent, target: string) {
@@ -135,7 +115,7 @@
 		if (takingInbox) return;
 		takingInbox = true;
 		try {
-			const files = await workspace.platform.inbox.take();
+			const files = await workspace.platform.inbox.take(workspace.t('ui.ws.documents.unnamed_file'));
 			if (files.length > 0) shared = [...shared, ...files];
 			if (routeQuery(page.url).get('shared') === '1') void setQuery(page.url, { shared: null });
 		} finally {
@@ -194,25 +174,6 @@
 	const treeActions: FolderTreeActions = {
 		remove: (folder) => deleteFolder(folder),
 	};
-	/** The folder tile a dragged file or folder is over. */
-	let overTile = $state<FolderId | null>(null);
-
-	function allowTile(event: DragEvent, folder: FolderRecord) {
-		if (!canWrite || !carriesItem(event)) return;
-		event.preventDefault();
-		event.stopPropagation();
-		overTile = folder.id;
-	}
-
-	function dropOnTile(event: DragEvent, folder: FolderRecord) {
-		const item = readItem(event);
-		overTile = null;
-		if (!item) return;
-		event.preventDefault();
-		event.stopPropagation();
-		void model.dropInto(item, folder.id);
-	}
-
 	function deleteFolder(folder: FolderRecord) {
 		confirm = {
 			title: workspace.t('ui.ws.documents.delete_folder_title', { name: folder.name }),
@@ -236,30 +197,7 @@
 		dragging = false;
 		if (canWrite) void model.upload(event.dataTransfer?.files ?? null);
 	}
-
-	function linkedContacts(document: StoredDocument) {
-		const contacts = model.resource.data?.contacts ?? [];
-		return document.targets.flatMap((target) =>
-			target.kind === 'contact' ? contacts.filter((contact) => contact.id === target.id) : [],
-		);
-	}
 </script>
-
-{#snippet sorter(key: DocumentSortKey, label: string, className = '')}
-	{@const active = model.sort.key === key}
-	<button
-		type="button"
-		class="hover:text-foreground inline-flex items-center gap-1 rounded px-1 py-0.5 {active
-			? 'text-foreground'
-			: ''} {className}"
-		aria-pressed={active}
-		aria-label={workspace.t('ui.ws.documents.sort_by', { column: workspace.t(label) })}
-		onclick={() => model.setSort(key)}
-	>
-		{workspace.t(label)}
-		{#if active}{#if model.sort.dir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}{/if}
-	</button>
-{/snippet}
 
 <svelte:head><title>{workspace.t('ui.ws.module.documents')} · CLinks</title></svelte:head>
 
@@ -366,155 +304,13 @@
 					ondragleave={() => (dragging = false)}
 					ondrop={drop}
 				>
-					{#if !model.search && model.children.length > 0}
-						<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-							{#each model.children as folder (folder.id)}
-								<li
-									class="hover:bg-muted/60 flex items-center gap-3 rounded-xl border p-3 {overTile === folder.id
-										? 'bg-primary/10 ring-primary/40 ring-1'
-										: ''}"
-									draggable={canWrite}
-									ondragstart={(event) => startItemDrag(event, { kind: 'folder', id: folder.id })}
-									ondragover={(event) => allowTile(event, folder)}
-									ondragleave={() => (overTile = null)}
-									ondrop={(event) => dropOnTile(event, folder)}
-								>
-									<Folder class="size-5 text-amber-500" />
-									<button class="min-w-0 flex-1 text-left" onclick={() => model.open(folder.id)}>
-										<span class="block truncate text-sm font-medium">{folder.name}</span>
-										<span class="text-muted-foreground text-xs">
-											{workspace.t('ui.ws.documents.file_count', { count: model.count(folder.id) })}
-										</span>
-									</button>
-									{#if canWrite}
-										<DropdownMenu.Root>
-											<DropdownMenu.Trigger>
-												{#snippet child({ props })}<Button
-														{...props}
-														variant="ghost"
-														size="icon-xs"
-														aria-label={workspace.t('ui.ws.documents.folder_actions', { name: folder.name })}
-													>
-														<Ellipsis class="size-4" />
-													</Button>{/snippet}
-											</DropdownMenu.Trigger>
-											<DropdownMenu.Content align="end" class="w-52">
-												<DropdownMenu.Item
-													onclick={() =>
-														ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) =>
-															model.renameFolder(folder, name),
-														)}
-												>
-													<PenLine />{workspace.t('ui.ws.documents.rename')}
-												</DropdownMenu.Item>
-												<FolderMoveMenu {model} {folder} />
-												<FolderDeviceItems {model} {folder} />
-												<DropdownMenu.Separator />
-												<DropdownMenu.Item variant="destructive" onclick={() => deleteFolder(folder)}>
-													<Trash2 />{workspace.t('ui.ws.delete')}
-												</DropdownMenu.Item>
-											</DropdownMenu.Content>
-										</DropdownMenu.Root>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					{/if}
-
-					{#if model.files.length === 0}
-						<EmptyState
-							icon={FileText}
-							title={workspace.t('ui.ws.documents.empty_title')}
-							description={canWrite ? workspace.t('ui.ws.documents.empty_text') : undefined}
-						/>
-					{:else}
-						<ListBar {list} class="mb-2" />
-						<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
-							<div class={model.view === 'table' ? 'rounded-xl border' : ''}>
-								<div
-									class="text-muted-foreground text-xs font-medium {model.view === 'table'
-										? 'grid grid-cols-[minmax(0,1fr)_6rem] gap-3 border-b py-1.5 ps-9 pe-3 md:grid-cols-[minmax(0,1fr)_12rem_6rem] lg:grid-cols-[minmax(0,1fr)_12rem_6rem_7rem]'
-										: 'mb-2 flex flex-wrap items-center gap-1'}"
-									role="group"
-									aria-label={workspace.t('ui.ws.documents.sorting')}
-								>
-									{@render sorter('name', 'ui.ws.contacts.name')}
-									{#if model.view === 'table'}<span class="hidden self-center md:block">
-											{workspace.t('ui.ws.documents.linked_to')}
-										</span>{/if}
-									{@render sorter('size', 'ui.ws.documents.size')}
-									{@render sorter(
-										'createdAt',
-										'ui.ws.documents.uploaded_at',
-										model.view === 'table' ? 'hidden lg:inline-flex' : '',
-									)}
-								</div>
-								<SelectableList {list}>
-									{#snippet row(document: StoredDocument)}
-										{#if model.view === 'cards'}
-											<span class="flex flex-col">
-												<DocumentPicture {document} {model} class="aspect-[4/3] border-b" />
-												<span class="space-y-0.5 p-2">
-													<span class="block truncate text-sm font-medium">{document.name}</span>
-													<span class="text-muted-foreground block text-xs">
-														{formatBytes(document.size, (value) => workspace.i18n.number(value))} · {workspace.i18n.date(
-															document.createdAt,
-														)}
-													</span>
-												</span>
-											</span>
-										{:else}
-											<span
-												class="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 py-2.5 ps-2 pe-3 text-sm md:grid-cols-[minmax(0,1fr)_12rem_6rem] lg:grid-cols-[minmax(0,1fr)_12rem_6rem_7rem]"
-											>
-												<span class="flex min-w-0 items-center gap-2 font-medium">
-													{#if document.mimeType.startsWith('image/')}<FileImage
-															class="text-muted-foreground size-4 shrink-0"
-														/>{:else}<FileText class="text-muted-foreground size-4 shrink-0" />{/if}
-													<span class="min-w-0">
-														<span class="block truncate">{document.name}</span>
-														{#if model.excerptOf(document)}<span
-																class="text-muted-foreground block truncate text-xs font-normal"
-															>
-																{model.excerptOf(document)}
-															</span>{/if}
-													</span>
-													{#if model.kept(document)}<CloudCheck
-															class="text-muted-foreground size-3.5 shrink-0"
-															aria-label={workspace.t('ui.ws.documents.offline_kept')}
-														/>{/if}
-													{#if document.locked}<span
-															class="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-normal"
-															title={workspace.t('ui.ws.documents.archived_hint')}
-														>
-															<Lock class="size-3" aria-hidden="true" />{workspace.t('ui.ws.documents.archived')}
-														</span>{/if}
-												</span>
-												<span class="hidden min-w-0 flex-wrap gap-1 md:flex">
-													{#each linkedContacts(document) as contact (contact.id)}<span
-															class="bg-muted truncate rounded-full px-2 py-0.5 text-xs"
-														>
-															{contactName(contact)}
-														</span>{/each}
-												</span>
-												<span class="text-muted-foreground">
-													{formatBytes(document.size, (value) => workspace.i18n.number(value))}
-												</span>
-												<span class="text-muted-foreground hidden lg:block">
-													{workspace.i18n.date(document.createdAt)}
-												</span>
-											</span>
-										{/if}
-									{/snippet}
-								</SelectableList>
-							</div>
-							{#if marked}
-								<div class="hidden xl:sticky xl:top-4 xl:block">
-									<DocumentPane document={marked} {model} open={showPreview} />
-								</div>
-							{/if}
-						</div>
-					{/if}
+					<DocumentFolderTiles
+						{model}
+						rename={(folder) =>
+							ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) => model.renameFolder(folder, name))}
+						remove={deleteFolder}
+					/>
+					<DocumentFiles {model} {list} {showPreview} />
 					{#if canWrite}<p class="text-muted-foreground text-xs">
 							{workspace.t('ui.ws.documents.drop_page_hint')}
 						</p>{/if}

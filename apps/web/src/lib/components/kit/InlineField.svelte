@@ -59,13 +59,6 @@
 		if (!field.readonly) editor.start(field.value);
 	}
 
-	function activate(event: KeyboardEvent) {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			begin();
-		}
-	}
-
 	function focusInput(node: HTMLElement) {
 		node.focus();
 		if (node instanceof HTMLInputElement && node.type === 'text') node.select();
@@ -148,19 +141,7 @@
 			{#if editor.saving}<LoaderCircle class="size-3.5 animate-spin" />{/if}
 		</span>
 	{:else}
-		<span
-			class="-ml-1.5 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm [overflow-wrap:anywhere] {field.readonly
-				? ''
-				: 'hover:bg-field cursor-text hover:shadow-[0_0_0_1px_var(--input)]'} {kind === 'select'
-				? 'justify-self-start'
-				: ''}"
-			role="button"
-			tabindex={field.readonly ? -1 : 0}
-			aria-disabled={field.readonly ? 'true' : undefined}
-			title={field.readonly ? undefined : workspace.t('ui.ws.inline.edit_hint')}
-			onclick={begin}
-			onkeydown={activate}
-		>
+		{#snippet value()}
 			{#if filled}
 				<span
 					class="min-w-0 {field.mono || kind === 'masked' ? 'font-mono text-[13px]' : ''} {kind === 'textarea'
@@ -170,24 +151,39 @@
 					{shown}
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
-				{#if kind === 'masked'}
-					<button
-						type="button"
-						class="text-muted-foreground hover:text-foreground grid size-6 place-items-center rounded"
-						aria-label={revealed ? workspace.t('ui.ws.inline.hide') : workspace.t('ui.ws.inline.show')}
-						onclick={(event) => {
-							event.stopPropagation();
-							revealed = !revealed;
-						}}
-					>
-						{#if revealed}<EyeOff class="size-3.5" />{:else}<Eye class="size-3.5" />{/if}
-					</button>
-				{/if}
+
 				{#if kind === 'select' && !field.readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
 			{:else}
 				<span class="text-muted-foreground">{workspace.t('ui.ws.inline.empty')}</span>
 			{/if}
-		</span>
+		{/snippet}
+		<div class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">
+			{#if field.readonly}
+				<span class="flex min-w-0 items-center gap-1.5 px-1.5 py-1">{@render value()}</span>
+			{:else}
+				<button
+					type="button"
+					class="hover:bg-field flex min-w-0 cursor-text items-center gap-1.5 rounded-md px-1.5 py-1 text-start hover:shadow-[0_0_0_1px_var(--input)] {kind ===
+						'select' || kind === 'masked'
+						? ''
+						: 'flex-1'}"
+					title={workspace.t('ui.ws.inline.edit_hint')}
+					onclick={begin}
+				>
+					{@render value()}
+				</button>
+			{/if}
+			{#if filled && kind === 'masked'}
+				<button
+					type="button"
+					class="text-muted-foreground hover:text-foreground grid size-6 place-items-center rounded"
+					aria-label={revealed ? workspace.t('ui.ws.inline.hide') : workspace.t('ui.ws.inline.show')}
+					onclick={() => (revealed = !revealed)}
+				>
+					{#if revealed}<EyeOff class="size-3.5" />{:else}<Eye class="size-3.5" />{/if}
+				</button>
+			{/if}
+		</div>
 		{#if onremove && field.removable && !field.readonly}
 			<button
 				type="button"
