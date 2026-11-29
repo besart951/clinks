@@ -29,3 +29,29 @@ it('publishes active sync stream inputs and requires a cross-tenant operational 
 		await database.drop();
 	}
 });
+
+it('rejects a restored database missing any contact privilege needed by the API', async () => {
+	const database = await createTestDatabase();
+	const owner = new pg.Client({ connectionString: database.ownerUrl });
+	try {
+		await owner.connect();
+		const verifyRestore = await readFile(
+			new URL('../../../infra/production/verify-restored-database.sql', import.meta.url),
+			'utf8',
+		);
+		await owner.query(verifyRestore);
+		await owner.query('RESET ROLE');
+		for (const privilege of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
+			await owner.query('BEGIN');
+			try {
+				await owner.query(`REVOKE ${privilege} ON contacts FROM clinks_app`);
+				await expect(owner.query(verifyRestore)).rejects.toThrow('application privileges are incomplete');
+			} finally {
+				await owner.query('ROLLBACK');
+			}
+		}
+	} finally {
+		await owner.end();
+		await database.drop();
+	}
+});
