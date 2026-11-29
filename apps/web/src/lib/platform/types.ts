@@ -50,7 +50,7 @@ export interface FileStore {
 	/** Hands a generated file to the user: a download on the web, a save dialog on desktop. */
 	save(content: Blob, filename: string): void;
 	/** Opens a document or link outside the app. */
-	open(url: string): void;
+	open(url: string, target?: 'current-tab' | 'new-tab'): void;
 	print(): void;
 	/** Puts text on the clipboard, e.g. a DNS record to paste elsewhere. */
 	copyText(text: string): Promise<void>;

@@ -28,7 +28,9 @@
 			: list.fields.filter((field) => field.removable && field.value === '' && !added.includes(field.key)),
 	);
 
+	let focusAdded = false;
 	function add(key: string) {
+		focusAdded = true;
 		added = [...added, key];
 	}
 
@@ -60,7 +62,14 @@
 					</button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="max-h-64 min-w-48 overflow-y-auto">
+			<DropdownMenu.Content
+				align="start"
+				class="max-h-64 min-w-48 overflow-y-auto"
+				onCloseAutoFocus={(event) => {
+					if (focusAdded) event.preventDefault();
+					focusAdded = false;
+				}}
+			>
 				{#each addable as field (field.key)}
 					<DropdownMenu.Item onclick={() => add(field.key)}>{field.label}</DropdownMenu.Item>
 				{/each}

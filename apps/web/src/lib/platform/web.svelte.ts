@@ -18,9 +18,9 @@ const browserFiles: FileStore = {
 		link.click();
 		URL.revokeObjectURL(link.href);
 	},
-	open(url) {
+	open(url, target) {
 		// A mail link hands over to the mail program; a new tab would stay empty.
-		if (url.startsWith('mailto:')) window.location.assign(url);
+		if (target === 'current-tab' || url.startsWith('mailto:')) window.location.assign(url);
 		else window.open(url, '_blank', 'noopener');
 	},
 	print() {
