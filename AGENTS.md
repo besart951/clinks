@@ -20,6 +20,7 @@ pnpm test:integration    # API + DB against real Postgres (needs dev:services)
 pnpm test:e2e            # Playwright on the mock
 pnpm --filter @clinks/web test:e2e:remote   # Playwright against the API (needs dev:services + dev:api)
 pnpm format              # Prettier write
+pnpm build:artifact      # UI prototype as one HTML file on the mock: apps/web/build-artifact/index.html
 pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private env files and services (German output)
 ```
 
@@ -65,6 +66,14 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 6. Merge only when CI (`verify`, `integration`, `e2e`, `e2e-remote`) is green.
 
 Workflow files under `.github/workflows` are maintained by hand (agents in sandboxes may be unable to push them).
+
+## UI prototype
+
+The prototype is the web app in one self-contained HTML file on the in-browser mock (demo sign-in, see
+[apps/web/AGENTS.md](apps/web/AGENTS.md)), for showing and reviewing the UI without a backend. Every tool builds it the
+same way: `pnpm build:artifact`. After each push to `main`, `.github/workflows/prototype.yml` builds it on GitHub's
+runners and publishes it to GitHub Pages: <https://besart951.github.io/clinks/>. Agents do not publish it by hand;
+a Claude session may additionally republish it as a claude.ai artifact when the owner asks.
 
 ## Skills
 
