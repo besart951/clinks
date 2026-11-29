@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
-import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
+import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { describe, it } from 'vitest';
 import { nodeAssets } from '../src/node-assets.ts';
 import { renderInvoicePdf, type InvoicePdfInput } from '../src/render.ts';
@@ -71,6 +71,59 @@ describe('invoice PDF', () => {
 		assert.match(pdf.xmp, /<pdfaid:part>2<\/pdfaid:part>/);
 		assert.match(pdf.xmp, /<pdfaid:conformance>B<\/pdfaid:conformance>/);
 		assert.ok(bytes.length < 200_000, `size ${bytes.length}`);
+	});
+
+	it('prints four measured black corners only for the missing Swiss QR-bill fields', async () => {
+		const base = input();
+		const assets = await nodeAssets();
+		for (const withDebtor of [true, false]) {
+			for (const withAmount of [true, false]) {
+				const bytes = await renderInvoicePdf(
+					{
+						...base,
+						recipient: withDebtor ? base.recipient : null,
+						invoice: { ...base.invoice, lines: withAmount ? base.invoice.lines : [] },
+					},
+					assets,
+				);
+				const doc = await PDFDocument.load(bytes);
+				const streams = doc.getPages().at(-1)!.node.lookup(PDFName.of('Contents'), PDFArray);
+				const content = streams
+					.asArray()
+					.map((ref) => {
+						const stream = doc.context.lookup(ref);
+						assert.ok(stream instanceof PDFRawStream);
+						return new TextDecoder().decode(decodePDFRawStream(stream).decode());
+					})
+					.join('\n');
+				const fields = [...content.matchAll(/0 0 0 RG\n0\.75 w\n([\d.ml \n]+)\nS/gu)].map((match) => {
+					const points = [...match[1].matchAll(/([\d.]+) ([\d.]+) ([ml])/gu)].map(([, x, y, op]) => ({
+						x: (Number(x) * 25.4) / 72,
+						y: (Number(y) * 25.4) / 72,
+						op,
+					}));
+					assert.equal(points.map(({ op }) => op).join(''), 'mll'.repeat(4));
+					for (let i = 0; i < points.length; i += 3) {
+						const [a, b, c] = points.slice(i, i + 3);
+						assert.ok(Math.abs(Math.abs(a.x - b.x) - 3) < 0.001 && a.y === b.y);
+						assert.ok(Math.abs(Math.abs(b.y - c.y) - 3) < 0.001 && b.x === c.x);
+					}
+					const xs = points.map(({ x }) => x);
+					const ys = points.map(({ y }) => y);
+					return [Math.round(Math.max(...xs) - Math.min(...xs)), Math.round(Math.max(...ys) - Math.min(...ys))];
+				});
+				assert.deepEqual(fields, [
+					...(!withDebtor ? [[52, 20]] : []),
+					...(!withAmount
+						? [
+								[30, 10],
+								[40, 15],
+							]
+						: []),
+					...(!withDebtor ? [[65, 25]] : []),
+				]);
+			}
+		}
 	});
 
 	it('continues on further pages and keeps the payment part on the last one', async () => {

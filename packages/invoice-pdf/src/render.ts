@@ -1,5 +1,20 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, PDFHexString, PDFName, PDFString, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import {
+	PDFDocument,
+	PDFHexString,
+	PDFName,
+	PDFString,
+	lineTo,
+	moveTo,
+	popGraphicsState,
+	pushGraphicsState,
+	rgb,
+	setLineWidth,
+	setStrokingRgbColor,
+	stroke,
+	type PDFFont,
+	type PDFPage,
+} from 'pdf-lib';
 import QRCode from 'qrcode';
 import { streetLine } from '@clinks/domain/address';
 import { invoiceTotals, lineNet } from '@clinks/domain/money';
@@ -484,18 +499,17 @@ async function drawPaymentPart(
 	};
 	page.drawText(label('receipt'), { x: rx, y: y - 11, size: 11, font: fonts.bold, color: ink });
 	y -= 7 * mm;
-	block(label('account'), [account, ...partyLines(creditor)], rx, 8, 6, 52 * mm, 42 * mm);
-	if (reference) block(label('reference'), [reference], rx, 8, 6, 52 * mm, 42 * mm);
-	block(
-		input.recipient ? label('payableBy') : label('payableByBlank'),
-		input.recipient ? partyLines(input.recipient) : [],
-		rx,
-		8,
-		6,
-		52 * mm,
-		42 * mm,
-	);
-	drawAmount(page, fonts, rx, 37 * mm, label, money, 6, 8);
+	// Leave room for the preprinted address field below the other mandatory information.
+	const receiptDebtorTop = 59 * mm;
+	const receiptInfoFloor = input.recipient ? 42 * mm : receiptDebtorTop + 12;
+	block(label('account'), [account, ...partyLines(creditor)], rx, 8, 6, 52 * mm, receiptInfoFloor);
+	if (reference) block(label('reference'), [reference], rx, 8, 6, 52 * mm, receiptInfoFloor);
+	if (input.recipient) block(label('payableBy'), partyLines(input.recipient), rx, 8, 6, 52 * mm, 42 * mm);
+	else {
+		page.drawText(label('payableByBlank'), { x: rx, y: receiptDebtorTop + 2, size: 6, font: fonts.bold, color: ink });
+		drawHandwritingField(page, rx, receiptDebtorTop, 52, 20);
+	}
+	drawAmount(page, fonts, rx, 37 * mm, label, money, 'receipt');
 	const acceptance = label('acceptancePoint');
 	page.drawText(acceptance, {
 		x: receiptWidth - 5 * mm - fonts.bold.widthOfTextAtSize(acceptance, 6),
@@ -522,20 +536,44 @@ async function drawPaymentPart(
 			px,
 			top - 17 * mm - 46 * mm,
 		);
-	drawAmount(page, fonts, px, 37 * mm, label, money, 8, 10);
+	drawAmount(page, fonts, px, 37 * mm, label, money, 'payment');
 	y = top - 5 * mm;
 	const cx = 118 * mm;
-	block(label('account'), [account, ...partyLines(creditor)], cx, 10, 8, 87 * mm, 6 * mm);
-	if (reference) block(label('reference'), [reference], cx, 10, 8, 87 * mm, 6 * mm);
-	block(label('additionalInfo'), [message], cx, 10, 8, 87 * mm, 6 * mm);
-	block(
-		input.recipient ? label('payableBy') : label('payableByBlank'),
-		input.recipient ? partyLines(input.recipient) : [],
-		cx,
-		10,
-		8,
-		87 * mm,
-		6 * mm,
+	const paymentDebtorTop = 40 * mm;
+	const paymentInfoFloor = input.recipient ? 6 * mm : paymentDebtorTop + 14;
+	block(label('account'), [account, ...partyLines(creditor)], cx, 10, 8, 87 * mm, paymentInfoFloor);
+	if (reference) block(label('reference'), [reference], cx, 10, 8, 87 * mm, paymentInfoFloor);
+	block(label('additionalInfo'), [message], cx, 10, 8, 87 * mm, paymentInfoFloor);
+	if (input.recipient) block(label('payableBy'), partyLines(input.recipient), cx, 10, 8, 87 * mm, 6 * mm);
+	else {
+		page.drawText(label('payableByBlank'), { x: cx, y: paymentDebtorTop + 2, size: 8, font: fonts.bold, color: ink });
+		drawHandwritingField(page, cx, paymentDebtorTop, 65, 25);
+	}
+}
+
+/** SIX QR-bill IG 2.4 (valid 14 Nov 2026), §§3.5.3–4 and 3.6.2–3; Style Guide p. 7. */
+function drawHandwritingField(page: PDFPage, x: number, top: number, widthMm: number, heightMm: number) {
+	const right = x + widthMm * mm;
+	const bottom = top - heightMm * mm;
+	const arm = 3 * mm;
+	page.pushOperators(
+		pushGraphicsState(),
+		setStrokingRgbColor(0, 0, 0),
+		setLineWidth(0.75),
+		moveTo(x + arm, top),
+		lineTo(x, top),
+		lineTo(x, top - arm),
+		moveTo(right - arm, top),
+		lineTo(right, top),
+		lineTo(right, top - arm),
+		moveTo(x + arm, bottom),
+		lineTo(x, bottom),
+		lineTo(x, bottom + arm),
+		moveTo(right - arm, bottom),
+		lineTo(right, bottom),
+		lineTo(right, bottom + arm),
+		stroke(),
+		popGraphicsState(),
 	);
 }
 
@@ -546,13 +584,20 @@ function drawAmount(
 	y: number,
 	label: Label,
 	money: string,
-	headingSize: number,
-	size: number,
+	part: 'receipt' | 'payment',
 ) {
+	const receipt = part === 'receipt';
+	const headingSize = receipt ? 6 : 8;
+	const size = receipt ? 8 : 10;
+	const amountX = x + 14 * mm;
 	page.drawText(label('currency'), { x, y, size: headingSize, font: fonts.bold, color: ink });
-	page.drawText(label('amount'), { x: x + 14 * mm, y, size: headingSize, font: fonts.bold, color: ink });
+	page.drawText(label('amount'), { x: amountX, y, size: headingSize, font: fonts.bold, color: ink });
 	page.drawText('CHF', { x, y: y - size - 3, size, font: fonts.regular, color: ink });
-	if (money) page.drawText(money, { x: x + 14 * mm, y: y - size - 3, size, font: fonts.regular, color: ink });
+	if (money) page.drawText(money, { x: amountX, y: y - size - 3, size, font: fonts.regular, color: ink });
+	else {
+		// The 40 mm field must fit its 51 mm column; keep the heading clear of the currency label.
+		drawHandwritingField(page, receipt ? amountX : x + 10 * mm, y - 3, receipt ? 30 : 40, receipt ? 10 : 15);
+	}
 }
 
 /** The Swiss QR code, 46 × 46 mm without quiet zone, error correction M, with the Swiss cross of 7 mm. */
