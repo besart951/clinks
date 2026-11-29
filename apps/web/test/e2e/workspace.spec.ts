@@ -1906,3 +1906,11 @@ test('remounts dynamic contact detail pages when params change and resets views 
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await expect(page.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Stille Spitex Seeland');
 });
+
+test('explains where to get help when a support mailbox is unconfigured', async ({ page }) => {
+	test.skip(!!process.env.VITE_SUPPORT_EMAIL, 'Exercises the default deployment without a public support mailbox');
+	await signIn(page);
+	await page.goto('/#/help');
+	await expect(page.getByText('Bei Fragen wende dich an die Administration deines Arbeitsbereichs.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Senden', exact: true })).toHaveCount(0);
+});

@@ -163,6 +163,8 @@ jobs:
       - if: steps.config.outputs.ready == 'true'
         uses: actions/checkout@v6
       - name: Build production images
+        env:
+          SUPPORT_EMAIL: ${{ vars.CLINKS_SUPPORT_EMAIL }}
         if: steps.config.outputs.ready == 'true'
         shell: bash
         run: |
@@ -170,7 +172,7 @@ jobs:
           docker build -f infra/production/Dockerfile --target workspace -t "clinks-workspace:$GITHUB_SHA" .
           docker build -f infra/production/Dockerfile --target edge -t "clinks-edge:$GITHUB_SHA" \
             --build-arg API_ORIGIN=https://"$API_HOST" --build-arg SYNC_ORIGIN=https://"$SYNC_HOST" \
-            --build-arg COLLAB_ORIGIN=wss://"$COLLAB_HOST" .
+            --build-arg COLLAB_ORIGIN=wss://"$COLLAB_HOST" --build-arg SUPPORT_EMAIL="$SUPPORT_EMAIL" .
       - name: Release images over SSH
         if: steps.config.outputs.ready == 'true'
         shell: bash
