@@ -37,7 +37,10 @@ export class SyncEngine {
 	}
 
 	database(): Promise<AbstractPowerSyncDatabase> {
-		this.#database ??= this.#open();
+		this.#database ??= this.#open().catch((error: unknown) => {
+			this.#database = null;
+			throw error;
+		});
 		return this.#database;
 	}
 
@@ -112,6 +115,13 @@ export class SyncEngine {
 			import('@clinks/sync-schema/powersync-schema.generated'),
 		]);
 		const database = new PowerSyncDatabase({ schema: powerSyncSchema, database: { dbFilename: databaseFile } });
+		try {
+			await database.init();
+			await this.#countPending(database);
+		} catch (error) {
+			await database.close();
+			throw error;
+		}
 		database.registerListener({ statusChanged: (status) => void this.#status(database, status) });
 		database.onChange(
 			{
@@ -124,8 +134,6 @@ export class SyncEngine {
 			},
 			{ tables: localTableNames, throttleMs: 50 },
 		);
-		await database.init();
-		await this.#countPending(database);
 		return database;
 	}
 

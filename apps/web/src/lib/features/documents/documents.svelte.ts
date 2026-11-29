@@ -239,6 +239,10 @@ export class DocumentsModel {
 			picture = document.dataUrl.startsWith('data:')
 				? Promise.resolve(document.dataUrl)
 				: this.#workspace.documentFiles.preview(document).then((preview) => preview.dataUrl);
+			picture = picture.catch((error: unknown) => {
+				this.#pictures.delete(key);
+				throw error;
+			});
 			this.#pictures.set(key, picture);
 		}
 		return picture;

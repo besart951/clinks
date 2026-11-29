@@ -240,11 +240,11 @@
 						</AccordionSection>
 					{/if}
 					<AccordionSection section={{ id: 'contact.comments', title: workspace.t('ui.ws.comments.title') }}>
-						<CommentThread
-							target={{ kind: 'contact', id: contact.id }}
-							context={{ label: contactName(contact), path: `/contacts/${contact.id}` }}
-							{people}
-						/>
+						{#key contact.id}<CommentThread
+								target={{ kind: 'contact', id: contact.id }}
+								context={{ label: contactName(contact), path: `/contacts/${contact.id}` }}
+								{people}
+							/>{/key}
 					</AccordionSection>
 					{#if session.can('audit.read')}
 						<AccordionSection

@@ -1,4 +1,4 @@
-import { startOfWeek, toCalendarDate } from './dates.ts';
+import { startOfWeek } from './dates.ts';
 import type { UserId } from './ids.ts';
 import type { Appointment, CalendarDate, Contact, MyVisits, Timestamp, VisitClient, WeekRelease } from './types.ts';
 
@@ -42,19 +42,22 @@ export function ownReleasedVisits<T extends Pick<Appointment, 'kind' | 'assignee
 
 /**
  * A person's own plan out of what a device holds: their visits of released weeks, the clients of those visits
- * and the releases. Weeks are counted in the device's time zone, like everything the app shows.
+ * and the releases. Weeks use the tenant's time zone, as on the server.
  */
 export function myVisits(
 	data: { appointments: readonly Appointment[]; clients: readonly (Contact | VisitClient)[]; releases: WeekRelease[] },
 	userId: UserId,
+	timeZone: string,
 ): MyVisits {
-	const visits = ownReleasedVisits(data.appointments, userId, data.releases, (start) =>
-		startOfWeek(toCalendarDate(start)),
-	);
+	const visits = ownReleasedVisits(data.appointments, userId, data.releases, (start) => visitWeek(start, timeZone));
 	const wanted = new Set(visits.map((visit) => visit.contactId));
 	return {
 		visits,
-		clients: data.clients.filter((client) => wanted.has(client.id)).map(visitClient),
+		clients: [
+			...new Map(
+				data.clients.filter((client) => wanted.has(client.id)).map((client) => [client.id, visitClient(client)]),
+			).values(),
+		],
 		releases: data.releases,
 	};
 }

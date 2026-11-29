@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
@@ -17,7 +18,15 @@
 		7: 'ui.ws.documents.share_week',
 		30: 'ui.ws.documents.share_month',
 	};
-	const model = $derived(document ? new ShareModel(workspace, document) : null);
+	const documentId = $derived(document?.id);
+	const model = $derived(
+		documentId
+			? new ShareModel(
+					workspace,
+					untrack(() => document!),
+				)
+			: null,
+	);
 
 	$effect(() => {
 		void model?.load();
@@ -30,7 +39,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{workspace.t('ui.ws.documents.share')}</Dialog.Title>
 				<Dialog.Description>
-					{workspace.t('ui.ws.documents.share_text', { name: model.document.name })}
+					{workspace.t('ui.ws.documents.share_text', { name: document?.name ?? model.document.name })}
 				</Dialog.Description>
 			</Dialog.Header>
 			{#if model.link}

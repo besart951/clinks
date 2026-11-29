@@ -14,7 +14,7 @@
 	<CircleAlert class="text-destructive size-6" aria-hidden="true" />
 	<div class="space-y-1">
 		<p class="font-medium">{workspace.t('ui.ws.state.error_title')}</p>
-		<p class="text-muted-foreground text-sm">{message}</p>
+		<p class="text-muted-foreground text-sm">{message || workspace.t('error.internal')}</p>
 	</div>
 	<Button variant="outline" size="sm" onclick={onRetry}>{workspace.t('ui.try_again')}</Button>
 </div>

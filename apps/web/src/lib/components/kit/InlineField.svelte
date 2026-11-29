@@ -72,7 +72,7 @@
 	}
 
 	async function blurCommit() {
-		if (!(await editor.commit()) && !editor.error) editor.cancel();
+		await editor.commit();
 	}
 </script>
 

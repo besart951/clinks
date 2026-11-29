@@ -615,6 +615,7 @@ describe('sender domains', () => {
 		};
 		const ok = checkRecords(records, (host) => dns[host] ?? [], '_spf.clinks.ch');
 		assert.ok(domainVerified(ok));
+		assert.equal(domainVerified(ok.slice(0, 1)), false);
 		const wrong = checkRecords(
 			records,
 			(host) =>

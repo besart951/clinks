@@ -10,6 +10,7 @@ import type { Workspace } from '../../workspace.svelte.ts';
 import type { Person } from '../collaboration/people.svelte.ts';
 
 export interface PlanningData {
+	weekStart: CalendarDate;
 	visits: Appointment[];
 	contacts: Map<string, Contact>;
 	/** The release of the week on show, if it is released to the staff. */
@@ -25,8 +26,6 @@ export class PlanningModel {
 	hiddenPeople = $state<UserId[]>([]);
 	#workspace: Workspace;
 
-	#loadedWeek: CalendarDate | null = null;
-
 	constructor(workspace: Workspace, anchor?: CalendarDate) {
 		this.#workspace = workspace;
 		this.period = new CalendarPeriod({
@@ -35,11 +34,12 @@ export class PlanningModel {
 			anchor,
 			weekdays: { key: 'spitex', preferences: workspace.platform.preferences },
 			onchange: () => {
-				if (this.#loadedWeek !== startOfWeek(this.date)) void this.resource.reload(true);
+				if (this.resource.data?.weekStart !== startOfWeek(this.date) || this.resource.status === 'loading')
+					void this.resource.reload();
 			},
 		});
 		this.resource = new Resource(workspace.db, ['appointments', 'contacts', 'weekReleases'], async () => {
-			const from = (this.#loadedWeek = startOfWeek(this.date));
+			const from = startOfWeek(this.date);
 			const to = addDays(from, 6);
 			const [visits, contacts, releases] = await Promise.all([
 				workspace.api.appointments.list(
@@ -49,6 +49,7 @@ export class PlanningModel {
 				workspace.api.weekReleases.list((row) => row.weekStart === from),
 			]);
 			return {
+				weekStart: from,
 				visits,
 				contacts: new Map(contacts.map((contact) => [contact.id, contact])),
 				release: releases[0] ?? null,
@@ -193,7 +194,7 @@ export class PlanningModel {
 		await this.#workspace.run(
 			async () => {
 				for (const entry of plan) {
-					const current = await api.get(entry.visit.id);
+					const current = entry.visit;
 					const end = new Date(
 						new Date(entry.start).getTime() + (new Date(current.end).getTime() - new Date(current.start).getTime()),
 					).toISOString();

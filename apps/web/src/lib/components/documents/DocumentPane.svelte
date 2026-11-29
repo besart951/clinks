@@ -33,7 +33,7 @@
 		{#if pdf}
 			{#await model.picture(document) then url}
 				<iframe sandbox="" src={url} title={document.name} class="bg-muted/40 h-72 w-full rounded-lg border"></iframe>
-			{/await}
+			{:catch}<p role="status">{workspace.t('error.internal')}</p>{/await}
 		{:else}
 			<DocumentPicture {document} {model} class="h-48 rounded-lg border" />
 		{/if}

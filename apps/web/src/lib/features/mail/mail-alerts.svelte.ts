@@ -34,14 +34,14 @@ export class MailAlerts {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.resource = new Resource(workspace.db, ['mails'], async () => {
-			const mails = await workspace.api.mails.list((row) => row.folder === 'inbox' && !row.read);
+			const mails = await workspace.api.mails.list((row) => row.folder === 'inbox');
 			this.#announce(mails);
 			return mails;
 		});
 	}
 
 	#announce(mails: MailMessage[]) {
-		const fresh = this.#seen ? mails.filter((mail) => !this.#seen!.has(mail.id)) : [];
+		const fresh = this.#seen ? mails.filter((mail) => !mail.read && !this.#seen!.has(mail.id)) : [];
 		this.#seen = new Set(mails.map((mail) => mail.id));
 		if (!this.#workspace.session.user?.notificationPreferences.push || fresh.length === 0) return;
 		const choice = readAlertChoice(this.#workspace);

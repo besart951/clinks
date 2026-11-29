@@ -70,7 +70,7 @@ export class SyncedWorkspaceReads {
 	 * The caller's own released visits. Staff only have those on the device; planners have the whole plan, so
 	 * the same rule is applied here. Clients come from the reduced table staff get, or from the contacts.
 	 */
-	async myVisits(): Promise<MyVisits> {
+	async myVisits(timeZone: string): Promise<MyVisits> {
 		const tenantId = this.#context.tenantId();
 		const actorId = this.#context.actorId();
 		if (!tenantId || !actorId || !this.#context.can('spitex.own.read'))
@@ -90,7 +90,7 @@ export class SyncedWorkspaceReads {
 			...(await db.getAll<SqliteRow>('SELECT * FROM visit_clients WHERE tenant_id = ?', [tenantId])),
 			...(await db.getAll<SqliteRow>('SELECT * FROM contacts WHERE tenant_id = ?', [tenantId])),
 		].map((row) => rowToRecord<Contact>('contacts', row));
-		return myVisits({ appointments: assigned, clients, releases }, actorId);
+		return myVisits({ appointments: assigned, clients, releases }, actorId, timeZone);
 	}
 	async people() {
 		const tenantId = this.#context.tenantId();

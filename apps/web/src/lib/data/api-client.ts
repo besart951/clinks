@@ -80,7 +80,9 @@ export class ApiClient {
 						if (response.status !== 401) throw await toError(response, this.#localize('error.internal'));
 						return false;
 					}
-					this.adopt((await response.json()) as SessionResponse);
+					const session = (await response.json()) as SessionResponse;
+					if (generation !== this.#generation) return false;
+					this.adopt(session);
 					return true;
 				})
 				.finally(() => {

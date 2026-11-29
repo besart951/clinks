@@ -28,6 +28,7 @@ export class ScanSession {
 	pages = $state<ScannedPage[]>([]);
 	name = $state('');
 	busy = $state(false);
+	#generation = 0;
 	readonly #workspace: Workspace;
 	readonly #render: PageRenderer;
 
@@ -42,7 +43,9 @@ export class ScanSession {
 	}
 
 	async add(files: FileList | File[]) {
+		const generation = this.#generation;
 		for (const file of files) {
+			if (generation !== this.#generation) break;
 			const page: ScannedPage = {
 				id: crypto.randomUUID(),
 				file,
@@ -102,6 +105,7 @@ export class ScanSession {
 	}
 
 	discard() {
+		this.#generation++;
 		for (const page of this.pages) if (page.rendered) URL.revokeObjectURL(page.rendered.preview);
 		this.pages = [];
 	}
@@ -110,6 +114,10 @@ export class ScanSession {
 		const page = this.pages.find((candidate) => candidate.id === id);
 		if (!page) return;
 		const rendered = await this.#render(page.file, page.settings).catch(() => null);
+		if (this.pages.find((candidate) => candidate.id === id) !== page) {
+			if (rendered) URL.revokeObjectURL(rendered.preview);
+			return;
+		}
 		if (page.rendered) URL.revokeObjectURL(page.rendered.preview);
 		this.pages = this.pages.map((candidate) => (candidate.id === id ? { ...candidate, rendered } : candidate));
 	}

@@ -43,7 +43,7 @@ export function blocksFromText(text: string, linkLabel?: string): MailBlock[] {
 		.map((paragraph) => paragraph.trim())
 		.filter(Boolean)
 		.map((paragraph) =>
-			linkLabel && /^https?:\/\/\S+$/.test(paragraph)
+			linkLabel && /^https?:\/\/\S+$/i.test(paragraph) && httpLink(paragraph)
 				? { kind: 'button', label: linkLabel, href: paragraph }
 				: { kind: 'text', text: paragraph },
 		);
@@ -61,6 +61,11 @@ function text(content: MailContent, brand: MailBrand, extras: MailExtras) {
 	return `${parts.join('\n\n')}\n`;
 }
 
+function httpLink(value: string) {
+	const url = URL.parse(value);
+	return url?.protocol === 'http:' || url?.protocol === 'https:';
+}
+
 const ink = '#1f2328';
 const muted = '#59636e';
 
@@ -71,15 +76,18 @@ function html(content: MailContent, brand: MailBrand, extras: MailExtras) {
 		.map((block) =>
 			block.kind === 'text'
 				? `<p style="margin:0 0 16px;line-height:1.55">${multiline(block.text)}</p>`
-				: `<p style="margin:24px 0"><a href="${escape(block.href)}" style="display:inline-block;background:${accent};color:${onAccent};text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${escape(block.label)}</a></p>`,
+				: !httpLink(block.href)
+					? `<p>${escape(block.label)}</p>`
+					: `<p style="margin:24px 0"><a href="${escape(block.href)}" style="display:inline-block;background:${accent};color:${onAccent};text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${escape(block.label)}</a></p>`,
 		)
 		.join('\n');
 	const signature = content.signature
 		? `<p style="margin:24px 0 0;line-height:1.55;color:${ink}">${multiline(content.signature)}</p>`
 		: '';
-	const unsubscribe = extras.unsubscribe
-		? `<p style="margin:12px 0 0"><a href="${escape(extras.unsubscribe.href)}" style="color:${muted}">${escape(extras.unsubscribe.label)}</a></p>`
-		: '';
+	const unsubscribe =
+		extras.unsubscribe && httpLink(extras.unsubscribe.href)
+			? `<p style="margin:12px 0 0"><a href="${escape(extras.unsubscribe.href)}" style="color:${muted}">${escape(extras.unsubscribe.label)}</a></p>`
+			: '';
 	return `<!doctype html>
 <html lang="${escape(extras.locale ?? 'de-CH')}">
 <head>
@@ -118,9 +126,15 @@ function escape(value: string) {
 
 /** Line breaks kept, bare links made clickable. */
 function multiline(value: string) {
-	return escape(value)
-		.replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" style="color:inherit">${url}</a>`)
-		.replace(/\n/g, '<br>');
+	let result = '';
+	let at = 0;
+	for (const match of value.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+		const href = match[0].replace(/[.,;:!?]+$/, '');
+		result += escape(value.slice(at, match.index));
+		result += httpLink(href) ? `<a href="${escape(href)}" style="color:inherit">${escape(href)}</a>` : escape(href);
+		at = match.index + href.length;
+	}
+	return (result + escape(value.slice(at))).replace(/\n/g, '<br>');
 }
 
 /** WCAG contrast ratio of two `#rrggbb` colours. */
