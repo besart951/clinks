@@ -19,6 +19,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   final String locale;
   final store = const FlutterSecureStorage();
   SessionTokens? session;
+  int _context = 0;
   Future<void>? refreshing;
   PowerSyncDatabase? database;
   String? challenge;
@@ -30,12 +31,18 @@ class MobileBackend extends PowerSyncBackendConnector {
 
   Future<dynamic> authorized(String path, {Map<String, dynamic>? body}) async {
     final previous = session;
+    final context = _context;
     try {
       return await request(path, body: body);
     } on ApiFailure catch (error) {
-      if (previous == null || error.status != 401 || session == null) rethrow;
+      if (previous == null ||
+          error.status != 401 ||
+          session == null ||
+          context != _context) {
+        rethrow;
+      }
       if (identical(session, previous)) await refresh();
-      if (session == null) rethrow;
+      if (session == null || context != _context) rethrow;
       return request(path, body: body);
     }
   }
@@ -71,7 +78,8 @@ class MobileBackend extends PowerSyncBackendConnector {
     return data;
   }
 
-  Future<void> adopt(Map<String, dynamic> body) async {
+  Future<void> adopt(Map<String, dynamic> body, {bool rotation = false}) async {
+    if (!rotation) _context++;
     final next = SessionTokens.fromJson(body);
     if (next.refreshToken != null) {
       await store.write(key: 'refresh', value: next.refreshToken!);
@@ -119,17 +127,20 @@ class MobileBackend extends PowerSyncBackendConnector {
       refreshing ??= _refresh().whenComplete(() => refreshing = null);
 
   Future<void> _refresh() async {
+    final context = _context;
     final token = await store.read(key: 'refresh');
     if (token == null) {
       if (session != null) _expire();
       return;
     }
     try {
-      await adopt(
-        await request('/auth/refresh', body: {'refreshToken': token}),
+      final tokens = await request(
+        '/auth/refresh',
+        body: {'refreshToken': token},
       );
+      if (_context == context) await adopt(tokens, rotation: true);
     } on ApiFailure catch (error) {
-      if (error.status == 401) {
+      if (error.status == 401 && _context == context) {
         await store.delete(key: 'refresh');
         _expire();
       }
@@ -225,6 +236,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   }
 
   void _expire() {
+    _context++;
     session = null;
     tenants = [];
     challenge = verification = null;
@@ -253,6 +265,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   }
 
   Future<void> logout() async {
+    _context++;
     final db = database;
     database = null;
     try {

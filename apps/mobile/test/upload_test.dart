@@ -50,8 +50,42 @@ class ExpiredBackend extends MobileBackend {
   }
 }
 
+class DelayedBackend extends MobileBackend {
+  DelayedBackend() : super('de-CH');
+  final response = Completer<void>();
+  int requests = 0;
+  @override
+  Future<dynamic> request(String path, {Map<String, dynamic>? body}) async {
+    requests++;
+    await response.future;
+    throw ApiFailure('Expired', 401);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'a delayed authorization failure never retries in a new tenant',
+    () async {
+      final backend = DelayedBackend();
+      await backend.adopt({
+        'accessToken': 'a',
+        'expiresAt': '2030-01-01T00:00:00Z',
+      });
+      final result = expectLater(
+        backend.authorized('/sync/write', body: {'ops': []}),
+        throwsA(isA<ApiFailure>()),
+      );
+      await backend.adopt({
+        'accessToken': 'b',
+        'expiresAt': '2030-01-01T00:00:00Z',
+      });
+      backend.response.complete();
+      await result;
+      expect(backend.requests, 1);
+      expect(backend.session!.accessToken, 'b');
+    },
+  );
   test(
     'a failing refresh cannot retain the local session during logout',
     () async {
