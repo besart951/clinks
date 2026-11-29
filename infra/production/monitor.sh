@@ -4,11 +4,11 @@ set -euo pipefail
 : "${API_HEALTH_URL:?}" "${SYNC_HEALTH_URL:?}" "${PGDATABASE:?}" "${BACKUP_STAMP:?}"
 curl --fail --silent --max-time 10 "$API_HEALTH_URL" >/dev/null
 curl --fail --silent --max-time 10 "$SYNC_HEALTH_URL" >/dev/null
-psql -Xq --set ON_ERROR_STOP=1 <<'SQL'
+psql -Xq --set ON_ERROR_STOP=1 --file="$(dirname -- "$0")/require-cross-tenant-role.sql" --file=- <<'SQL'
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_replication_slots WHERE database=current_database() AND slot_type='logical')
  OR EXISTS (SELECT 1 FROM pg_replication_slots WHERE database=current_database() AND slot_type='logical'
- AND (NOT active OR pg_wal_lsn_diff(pg_current_wal_lsn(),confirmed_flush_lsn)>268435456))
+ AND (NOT active OR confirmed_flush_lsn IS NULL OR pg_wal_lsn_diff(pg_current_wal_lsn(),confirmed_flush_lsn)>268435456))
  THEN RAISE EXCEPTION 'logical replication missing, inactive or over 256 MiB behind'; END IF;
  IF (SELECT count(*) FROM audit WHERE action IN ('auth.locked','auth.sign_in_failed') AND created_at>now()-interval '5 minutes')>=20
  THEN RAISE EXCEPTION 'high failed sign-in rate'; END IF;

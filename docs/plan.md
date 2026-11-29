@@ -142,6 +142,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 - [ ] Stripe: products and prices in CHF per plan and module, Stripe Checkout + Customer Portal, TWINT and cards, Stripe Tax for Swiss VAT
 - [x] Stripe webhooks (`checkout.session.completed`, `customer.subscription.*`, `invoice.payment_failed`) update plan and modules of the tenant; idempotent, signature checked
 - [x] Internal security review against the table below ([security-review.md](security-review.md)): CSP, security headers, SSRF and DNS-rebinding guard, RLS regression test
+- [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
 - [ ] Monitoring alerts delivered to a person; external penetration test before the pilot
 - [ ] Pilot tenant onboarded with real users
 
