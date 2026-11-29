@@ -48,7 +48,8 @@ export interface InvoicePdfInput {
 		| 'serviceFrom'
 		| 'serviceTo'
 		| 'createdAt'
-	>;
+	> &
+		Partial<Pick<Invoice, 'reminders'>>;
 	reminder?: PdfReminder;
 	locale: 'de-CH' | 'en-US';
 	t: Translate;
@@ -99,8 +100,10 @@ export async function renderInvoicePdf(input: InvoicePdfInput, assets: PdfAssets
 		writer.gap(3 * mm);
 		writer.paragraph(input.tenant.invoiceSettings.footer, { size: 8, color: muted });
 	}
-	const qrPage = writer.reserve(qrPartHeight);
-	await drawPaymentPart(qrPage, fonts, input, open, label);
+	if (input.invoice.kind !== 'credit_note') {
+		const qrPage = writer.reserve(qrPartHeight);
+		await drawPaymentPart(qrPage, fonts, input, open > 0 ? open : null, label);
+	}
 	writer.numberPages((page, count) => label('page', { page, count }));
 
 	setPdfA(doc, { title, author: input.tenant.name, now, icc: assets.icc, lang: input.locale });
@@ -200,7 +203,7 @@ class PageWriter {
 			const width = this.fonts.regular.widthOfTextAtSize(value, 8);
 			page.drawText(value, {
 				x: pageWidth - margin - width,
-				y: 10 * mm,
+				y: pageHeight - 12 * mm,
 				size: 8,
 				font: this.fonts.regular,
 				color: muted,
@@ -229,8 +232,13 @@ function wrap(value: string, font: PDFFont, size: number, width: number): string
 async function drawHeader(writer: PageWriter, input: InvoicePdfInput) {
 	const { tenant, recipient } = input;
 	const top = writer.y;
-	const logo = tenant.logoDataUrl ? await embedLogo(writer, tenant.logoDataUrl) : null;
-	if (logo) {
+	const embedded = tenant.logoDataUrl ? await embedLogo(writer, tenant.logoDataUrl) : null;
+	if (embedded) {
+		const { image: logo, png } = embedded;
+		if (png) {
+			const context = writer.page.doc.context;
+			writer.page.node.set(PDFName.of('Group'), context.obj({ Type: 'Group', S: 'Transparency', CS: 'DeviceRGB' }));
+		}
 		const height = 12 * mm;
 		const width = Math.min((logo.width / logo.height) * height, 60 * mm);
 		writer.page.drawImage(logo, { x: margin, y: writer.y - height, width, height });
@@ -241,10 +249,11 @@ async function drawHeader(writer: PageWriter, input: InvoicePdfInput) {
 	// The recipient sits where a right-hand window envelope shows it.
 	if (recipient) {
 		let y = top - 25 * mm;
-		for (const line of partyLines(recipient)) {
+		for (const line of partyLines(recipient).flatMap((value) => wrap(value, writer.fonts.regular, 10, 72 * mm))) {
 			writer.page.drawText(line, { x: 118 * mm, y, size: 10, font: writer.fonts.regular, color: ink });
 			y -= 14;
 		}
+		writer.y = Math.min(writer.y, y - 4 * mm);
 	}
 	writer.y = Math.min(writer.y, top - 62 * mm);
 }
@@ -252,10 +261,11 @@ async function drawHeader(writer: PageWriter, input: InvoicePdfInput) {
 async function embedLogo(writer: PageWriter, dataUrl: string) {
 	const match = /^data:image\/(png|jpe?g);base64,(.+)$/u.exec(dataUrl);
 	if (!match) return null;
-	const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
 	const doc = writer.page.doc;
 	try {
-		return match[1] === 'png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+		const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
+		const image = match[1] === 'png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+		return { image, png: match[1] === 'png' };
 	} catch {
 		return null;
 	}
@@ -382,6 +392,7 @@ function drawReminder(writer: PageWriter, input: InvoicePdfInput, label: Label, 
 	if (open > invoiceOpen) rows.push([label('reminderPreviousFees'), open - invoiceOpen]);
 	if (reminder.fee > 0) rows.push([label('reminderFee'), reminder.fee]);
 	rows.push([label('total'), open + reminder.fee]);
+	writer.ensure(rows.length * 16 + 10);
 	const fonts = writer.fonts;
 	rows.forEach(([name, value], index) => {
 		const font = index === rows.length - 1 ? fonts.bold : fonts.regular;
@@ -405,7 +416,13 @@ function drawReminder(writer: PageWriter, input: InvoicePdfInput, label: Label, 
 }
 
 /** The Swiss QR payment part: receipt (62 mm) and payment part (148 mm), 105 mm high, as in the SIX style guide. */
-async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInput, amount: Rappen, label: Label) {
+async function drawPaymentPart(
+	page: PDFPage,
+	fonts: Fonts,
+	input: InvoicePdfInput,
+	amount: Rappen | null,
+	label: Label,
+) {
 	const details = paymentDetails(input.tenant, input.invoice.number);
 	const top = qrPartHeight;
 	const receiptWidth = 62 * mm;
@@ -432,9 +449,12 @@ async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInp
 		font: fonts.regular,
 		color: muted,
 	});
-	const money = new Intl.NumberFormat('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-		.format(amount / 100)
-		.replace(/[’']/gu, ' ');
+	const money =
+		amount === null
+			? ''
+			: new Intl.NumberFormat('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+					.format(amount / 100)
+					.replace(/[’']/gu, ' ');
 	const creditor = { name: input.tenant.name, address: input.tenant.address };
 	const account = details ? formatIban(details.iban) : formatIban(input.tenant.iban);
 	const reference = details?.reference ? formatReference(details.reference) : null;
@@ -443,10 +463,20 @@ async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInp
 	// Receipt.
 	let y = top - 5 * mm;
 	const rx = 5 * mm;
-	const block = (heading: string, lines: string[], x: number, size: number, headingSize: number, width: number) => {
+	const block = (
+		heading: string,
+		lines: string[],
+		x: number,
+		size: number,
+		headingSize: number,
+		width: number,
+		minY: number,
+	) => {
+		if (y - headingSize < minY) return;
 		page.drawText(heading, { x, y: y - headingSize, size: headingSize, font: fonts.bold, color: ink });
 		y -= headingSize + 2;
 		for (const line of lines.flatMap((value) => wrap(value, fonts.regular, size, width))) {
+			if (y - size < minY) break;
 			page.drawText(line, { x, y: y - size, size, font: fonts.regular, color: ink });
 			y -= size + 1.5;
 		}
@@ -454,8 +484,8 @@ async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInp
 	};
 	page.drawText(label('receipt'), { x: rx, y: y - 11, size: 11, font: fonts.bold, color: ink });
 	y -= 7 * mm;
-	block(label('account'), [account, ...partyLines(creditor)], rx, 8, 6, 52 * mm);
-	if (reference) block(label('reference'), [reference], rx, 8, 6, 52 * mm);
+	block(label('account'), [account, ...partyLines(creditor)], rx, 8, 6, 52 * mm, 42 * mm);
+	if (reference) block(label('reference'), [reference], rx, 8, 6, 52 * mm, 42 * mm);
 	block(
 		input.recipient ? label('payableBy') : label('payableByBlank'),
 		input.recipient ? partyLines(input.recipient) : [],
@@ -463,6 +493,7 @@ async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInp
 		8,
 		6,
 		52 * mm,
+		42 * mm,
 	);
 	drawAmount(page, fonts, rx, 37 * mm, label, money, 6, 8);
 	const acceptance = label('acceptancePoint');
@@ -494,9 +525,9 @@ async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInp
 	drawAmount(page, fonts, px, 37 * mm, label, money, 8, 10);
 	y = top - 5 * mm;
 	const cx = 118 * mm;
-	block(label('account'), [account, ...partyLines(creditor)], cx, 10, 8, 87 * mm);
-	if (reference) block(label('reference'), [reference], cx, 10, 8, 87 * mm);
-	block(label('additionalInfo'), [message], cx, 10, 8, 87 * mm);
+	block(label('account'), [account, ...partyLines(creditor)], cx, 10, 8, 87 * mm, 6 * mm);
+	if (reference) block(label('reference'), [reference], cx, 10, 8, 87 * mm, 6 * mm);
+	block(label('additionalInfo'), [message], cx, 10, 8, 87 * mm, 6 * mm);
 	block(
 		input.recipient ? label('payableBy') : label('payableByBlank'),
 		input.recipient ? partyLines(input.recipient) : [],
@@ -504,6 +535,7 @@ async function drawPaymentPart(page: PDFPage, fonts: Fonts, input: InvoicePdfInp
 		10,
 		8,
 		87 * mm,
+		6 * mm,
 	);
 }
 
@@ -520,7 +552,7 @@ function drawAmount(
 	page.drawText(label('currency'), { x, y, size: headingSize, font: fonts.bold, color: ink });
 	page.drawText(label('amount'), { x: x + 14 * mm, y, size: headingSize, font: fonts.bold, color: ink });
 	page.drawText('CHF', { x, y: y - size - 3, size, font: fonts.regular, color: ink });
-	page.drawText(money, { x: x + 14 * mm, y: y - size - 3, size, font: fonts.regular, color: ink });
+	if (money) page.drawText(money, { x: x + 14 * mm, y: y - size - 3, size, font: fonts.regular, color: ink });
 }
 
 /** The Swiss QR code, 46 × 46 mm without quiet zone, error correction M, with the Swiss cross of 7 mm. */

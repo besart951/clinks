@@ -97,4 +97,26 @@ describe('invoice PDF', () => {
 		await writeFile('/tmp/reminder-sample.pdf', bytes);
 		assert.equal((await inspect(bytes)).title, 'reminder 1 · 2026-0042');
 	});
+
+	it('skips QR slip for credit notes, handles invalid logo base64, and attaches transparency Group for PNG', async () => {
+		const base = input();
+		const creditBytes = await renderInvoicePdf(
+			input({
+				invoice: { ...base.invoice, kind: 'credit_note' },
+				tenant: { ...base.tenant, logoDataUrl: 'data:image/png;base64,not-valid-base64!!!' },
+			}),
+			await nodeAssets(),
+		);
+		assert.equal((await inspect(creditBytes)).pages, 1);
+
+		// 1x1 transparent PNG
+		const png1x1 =
+			'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+		const pngBytes = await renderInvoicePdf(
+			input({ tenant: { ...base.tenant, logoDataUrl: png1x1 } }),
+			await nodeAssets(),
+		);
+		const doc = await PDFDocument.load(pngBytes, { updateMetadata: false });
+		assert.ok(doc.getPages()[0].node.has(PDFName.of('Group')));
+	});
 });

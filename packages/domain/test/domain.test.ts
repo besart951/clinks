@@ -171,6 +171,34 @@ describe('qr bill', () => {
 		assert.equal(payload[3], 'CH4431999123000889012');
 		assert.deepEqual(payload.slice(-4, -2), ['QRR', qr!.reference!.value]);
 	});
+
+	it('sanitizes fields, rejects invalid IID/amount<=0, derives LI country and bounds creditor reference', () => {
+		assert.equal(isValidSwissIban('CH93ABCDE011623852957'), false);
+		assert.throws(() => creditorReference('---'));
+		const longRef = creditorReference('ABCDE12345678901234567890');
+		assert.equal(longRef.length, 25);
+		assert.equal(isValidReference(longRef), true);
+		// LI1208805... -> test valid checksum: compute LI checksum or verify country derivation cleanly
+		const payload = qrBillPayload({
+			iban: 'LI21 0881 0000 2324 013A A',
+			creditor: {
+				name: 'Praxis\nLiechtenstein '.padEnd(90, 'X'),
+				address: { street: 'Städtle\r\n1', houseNumber: '1', zip: '9490', city: 'Vaduz' },
+			},
+			debtor: {
+				name: 'Kundin\nTest',
+				address: { street: 'Weg\n2', houseNumber: '2', zip: '9494', city: 'Schaan' },
+			},
+			amount: 0,
+			reference: null,
+			message: 'Hinweis\nmit\r\nUmbruch',
+		}).split('\n');
+		assert.equal(payload[5].length, 70);
+		assert.equal(payload[10], 'LI');
+		assert.equal(payload[18], '');
+		assert.equal(payload[26], 'LI');
+		assert.equal(payload[29], 'Hinweis mit Umbruch');
+	});
 });
 
 describe('iso weeks', () => {
@@ -507,6 +535,44 @@ describe('bank files', () => {
 			),
 			['d', 'b'],
 		);
+		assert.equal(matchCredit({ reference: qr.reference, currency: 'EUR' }, invoices), null);
+		assert.deepEqual(
+			suggestInvoices(
+				{ amount: 28045, debtor: 'Bruno Häfliger & Co', currency: 'EUR' },
+				invoices,
+				(invoice) => names[invoice.contactId],
+			),
+			[],
+		);
+	});
+
+	it('rejects malformed XML entities/amounts, filters batch TxDtls debits and requires item amounts', () => {
+		assert.throws(
+			() =>
+				parseCamt(
+					'<Document><BkToCstmrStmt><Stmt><Ntry><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-01</Dt></BookgDt><AcctSvcrRef>R1</AcctSvcrRef><Amt Ccy="CHF">&#x110000;</Amt></Ntry></Stmt></BkToCstmrStmt></Document>',
+				),
+			CamtError,
+		);
+		assert.throws(
+			() =>
+				parseCamt(
+					'<Document><BkToCstmrStmt><Stmt><Ntry><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-01</Dt></BookgDt><AcctSvcrRef>R1</AcctSvcrRef><Amt Ccy="CHF">-10.00</Amt></Ntry></Stmt></BkToCstmrStmt></Document>',
+				),
+			CamtError,
+		);
+		assert.throws(
+			() =>
+				parseCamt(
+					'<Document><BkToCstmrDbtCdtNtfctn><Ntfctn><Ntry><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-01</Dt></BookgDt><AcctSvcrRef>B1</AcctSvcrRef><Amt Ccy="CHF">20.00</Amt><NtryDtls><TxDtls><Amt Ccy="CHF">10.00</Amt></TxDtls><TxDtls></TxDtls></NtryDtls></Ntry></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>',
+				),
+			CamtError,
+		);
+		const batch = parseCamt(
+			'<Document><BkToCstmrDbtCdtNtfctn><Ntfctn><Ntry><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-01</Dt></BookgDt><AcctSvcrRef>B1</AcctSvcrRef><Amt Ccy="CHF">15.00</Amt><NtryDtls><TxDtls><CdtDbtInd>CRDT</CdtDbtInd><Amt Ccy="CHF">25.00</Amt></TxDtls><TxDtls><CdtDbtInd>DBIT</CdtDbtInd><Amt Ccy="CHF">10.00</Amt></TxDtls></NtryDtls></Ntry></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>',
+		);
+		assert.equal(batch.credits.length, 1);
+		assert.equal(batch.credits[0].amount, 2500);
 	});
 });
 

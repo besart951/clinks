@@ -46,8 +46,18 @@ export function parseCamt(xml: string): BankFile {
 			const details = children(entry, 'NtryDtls').flatMap((group) => children(group, 'TxDtls'));
 			const items = details.length > 0 ? details : [entry];
 			items.forEach((item, index) => {
-				const amountNode = child(item, 'Amt') ?? child(item, 'AmtDtls', 'TxAmt', 'Amt') ?? child(entry, 'Amt');
-				if (!amountNode) return;
+				if (details.length > 0) {
+					const ind = text(item, 'CdtDbtInd');
+					if ((ind && ind !== 'CRDT') || text(item, 'RvslInd') === 'true') return;
+				}
+				const amountNode =
+					child(item, 'Amt') ??
+					child(item, 'AmtDtls', 'TxAmt', 'Amt') ??
+					(details.length <= 1 ? child(entry, 'Amt') : null);
+				if (!amountNode) {
+					if (details.length > 1) throw new CamtError('incomplete');
+					return;
+				}
 				const reference = text(item, 'RmtInf', 'Strd', 'CdtrRefInf', 'Ref');
 				credits.push({
 					bankRef: text(item, 'Refs', 'AcctSvcrRef') || (entryRef ? `${entryRef}/${index + 1}` : ''),
@@ -89,9 +99,12 @@ export function invoiceReferences(number: string): string[] {
 
 type Matchable = Pick<Invoice, 'id' | 'number' | 'status' | 'lines' | 'payments' | 'reminders' | 'contactId'>;
 
-/** The open invoice a credit pays, by its reference; null when the reference is missing or unknown. */
-export function matchCredit<T extends Matchable>(credit: Pick<BankCredit, 'reference'>, invoices: readonly T[]) {
-	if (!credit.reference) return null;
+/** The open invoice a credit pays, by its reference; null when the reference is missing, non-CHF or unknown. */
+export function matchCredit<T extends Matchable>(
+	credit: Pick<BankCredit, 'reference'> & { currency?: string },
+	invoices: readonly T[],
+) {
+	if (!credit.reference || (credit.currency !== undefined && credit.currency !== 'CHF')) return null;
 	return (
 		invoices.find(
 			(invoice) =>
@@ -107,10 +120,11 @@ export function matchCredit<T extends Matchable>(credit: Pick<BankCredit, 'refer
  * matching the recipient's. At most three.
  */
 export function suggestInvoices<T extends Matchable>(
-	credit: Pick<BankCredit, 'amount' | 'debtor'>,
+	credit: Pick<BankCredit, 'amount' | 'debtor'> & { currency?: string },
 	invoices: readonly T[],
 	nameOf: (invoice: T) => string,
 ): T[] {
+	if (credit.currency !== undefined && credit.currency !== 'CHF') return [];
 	const debtor = credit.debtor.toLowerCase();
 	const scored = invoices
 		.filter((invoice) => invoice.status !== 'draft' && invoice.status !== 'cancelled')
@@ -134,8 +148,10 @@ export function suggestInvoices<T extends Matchable>(
 }
 
 function toRappen(value: string) {
-	const [francs, cents = ''] = value.trim().split('.');
-	return Number(francs) * 100 + Number(cents.padEnd(2, '0').slice(0, 2));
+	const trimmed = value.trim();
+	if (!/^\d+(?:\.\d{1,2})?$/u.test(trimmed)) throw new CamtError('incomplete');
+	const [francs, cents = ''] = trimmed.split('.');
+	return Number(francs) * 100 + Number(cents.padEnd(2, '0'));
 }
 
 /* A small XML reader for bank files: elements, attributes, text and CDATA. Document type declarations are refused,
@@ -164,13 +180,30 @@ function text(node: XmlNode, ...path: string[]) {
 	return child(node, ...path)?.text.trim() ?? '';
 }
 
-const entities: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+const entities: Record<string, string> = Object.assign(Object.create(null), {
+	lt: '<',
+	gt: '>',
+	amp: '&',
+	quot: '"',
+	apos: "'",
+});
+
+function fromCodePoint(codePoint: number): string {
+	if (
+		!Number.isInteger(codePoint) ||
+		codePoint < 0 ||
+		codePoint > 0x10ffff ||
+		(codePoint >= 0xd800 && codePoint <= 0xdfff)
+	)
+		throw new CamtError('not_xml');
+	return String.fromCodePoint(codePoint);
+}
 
 function decode(value: string) {
 	return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
-		if (code.startsWith('#x') || code.startsWith('#X')) return String.fromCodePoint(parseInt(code.slice(2), 16));
-		if (code.startsWith('#')) return String.fromCodePoint(Number(code.slice(1)));
-		return entities[code] ?? match;
+		if (code.startsWith('#x') || code.startsWith('#X')) return fromCodePoint(parseInt(code.slice(2), 16));
+		if (code.startsWith('#')) return fromCodePoint(Number(code.slice(1)));
+		return Object.hasOwn(entities, code) ? entities[code] : match;
 	});
 }
 

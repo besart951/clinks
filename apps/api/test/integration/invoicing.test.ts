@@ -305,6 +305,23 @@ describe('reminders', () => {
 			api.owner.updateTable('invoices').set({ reminders: '[]' }).where('id', '=', id).execute(),
 			/sent reminders cannot be changed/,
 		);
+
+		// Concurrent remind calls serialize under FOR UPDATE so level 1 can never be sent twice.
+		const raceId = uuid();
+		await call('POST', '/sync/write', {
+			ops: [{ op: 'PUT', table: 'invoices', id: raceId, data: overdue }],
+		});
+		const [r1, r2] = await Promise.all([
+			admin.browser.call('POST', `/finance/invoices/${raceId}/remind`, {
+				token: admin.token,
+				body: { to: 'lea@example.ch', method: 'attachment' },
+			}),
+			api.client().call('POST', `/finance/invoices/${raceId}/remind`, {
+				token: admin.token,
+				body: { to: 'lea@example.ch', method: 'attachment' },
+			}),
+		]);
+		assert.deepEqual([r1.status, r2.status].sort(), [201, 400]);
 	});
 });
 
@@ -387,5 +404,42 @@ describe('bank files', () => {
 		assert.equal(exported.bankEntries.length, 3);
 		assert.ok(exported.invoiceSends.length > 0);
 		assert.equal('token' in exported.invoiceSends[0], false);
+	});
+
+	it('serializes concurrent duplicate imports and concurrent assign calls, and accepts >1 MB CAMT archives', async () => {
+		const contactId = uuid();
+		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		const invId = uuid();
+		await call('POST', '/sync/write', {
+			ops: [{ op: 'PUT', table: 'invoices', id: invId, data: invoiceRow(contactId, { status: 'open' }) }],
+		});
+		const camtRace = `<Document><BkToCstmrDbtCdtNtfctn><Ntfctn><Ntry><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-06</Dt></BookgDt><AcctSvcrRef>RACE-REF-1</AcctSvcrRef><Amt Ccy="CHF">120.00</Amt><NtryDtls><TxDtls><Refs><AcctSvcrRef>RACE-TX-1</AcctSvcrRef></Refs><Amt Ccy="CHF">120.00</Amt><RltdPties><Dbtr><Nm>Race Payer</Nm></Dbtr></RltdPties><RmtInf><Ustrd>${' '.repeat(1_050_000)}note</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>`;
+		const [i1, i2] = await Promise.all([
+			admin.browser.call('POST', '/finance/bank-imports', {
+				token: admin.token,
+				body: { fileName: 'large.xml', content: camtRace },
+			}),
+			api.client().call('POST', '/finance/bank-imports', {
+				token: admin.token,
+				body: { fileName: 'large.xml', content: camtRace },
+			}),
+		]);
+		assert.equal(i1.status, 201, JSON.stringify(i1.body));
+		assert.equal(i2.status, 201, JSON.stringify(i2.body));
+		assert.deepEqual([i1.body.repeated, i2.body.repeated].sort(), [false, true]);
+
+		const open = (await call('GET', '/finance/bank-entries')).body;
+		assert.equal(open.length, 1);
+		const [a1, a2] = await Promise.all([
+			admin.browser.call('POST', `/finance/bank-entries/${open[0].id}/assign`, {
+				token: admin.token,
+				body: { invoiceId: invId },
+			}),
+			api.client().call('POST', `/finance/bank-entries/${open[0].id}/assign`, {
+				token: admin.token,
+				body: { invoiceId: invId },
+			}),
+		]);
+		assert.deepEqual([a1.status, a2.status].sort(), [204, 409]);
 	});
 });
