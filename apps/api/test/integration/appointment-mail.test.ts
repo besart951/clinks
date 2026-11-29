@@ -188,4 +188,49 @@ describe('appointment mail', () => {
 		assert.equal(await reminderOf(id), undefined);
 		assert.deepEqual((await call('GET', '/mail/appointment-settings')).body, { ...settings, reminder: false });
 	});
+
+	it('uses only the active tenant’s settings and name when the caller belongs to multiple tenants', async () => {
+		const multi = await api.administrator('multi-a@example.ch', 'Praxis Alpha');
+		const second = await multi.browser.call('POST', '/tenants', {
+			token: multi.token,
+			body: { name: 'Praxis Beta', industry: 'physio', modules: ['finance', 'planner', 'mail', 'physio'] },
+		});
+		assert.equal(second.status, 201);
+		const betaToken = (
+			await multi.browser.call('POST', '/me/tenant', {
+				token: multi.token,
+				body: { tenantId: second.body.tenantId },
+			})
+		).body.accessToken as string;
+		await multi.browser.call('POST', '/mail/appointment-settings', {
+			token: betaToken,
+			body: { ...settings, confirmation: true, reminder: true, text: 'BETA-ONLY-TEXT' },
+		});
+
+		const alphaToken = (
+			await multi.browser.call('POST', '/me/tenant', {
+				token: multi.token,
+				body: { tenantId: multi.tenantId },
+			})
+		).body.accessToken as string;
+		await multi.browser.call('POST', '/mail/appointment-settings', {
+			token: alphaToken,
+			body: { ...settings, confirmation: true, reminder: false, text: 'ALPHA-ONLY-TEXT' },
+		});
+		const contactId = uuid();
+		const apptId = uuid();
+		await multi.browser.call('POST', '/sync/write', {
+			token: alphaToken,
+			body: {
+				ops: [
+					{ op: 'PUT', table: 'contacts', id: contactId, data: { ...contactRow, email: 'alpha-lea@example.ch' } },
+					{ op: 'PUT', table: 'appointments', id: apptId, data: appointment(contactId, inDays(4)) },
+				],
+			},
+		});
+		const mail = api.mailer.last('alpha-lea@example.ch');
+		assert.match(mail.text, /Praxis Alpha/);
+		assert.match(mail.text, /ALPHA-ONLY-TEXT/);
+		assert.doesNotMatch(mail.text, /Praxis Beta|BETA-ONLY-TEXT/);
+	});
 });

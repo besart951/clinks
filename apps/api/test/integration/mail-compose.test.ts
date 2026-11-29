@@ -263,4 +263,69 @@ describe('sending from the mail module', () => {
 		assert.equal(many.filter((response) => response.status === 429).length, 1);
 		assert.equal(many.find((response) => response.status === 429)!.body.error.code, 'error.ws.mail_limit');
 	});
+
+	it('requires documents.read to attach documents and enforces booked module entitlements on REST routes', async () => {
+		const documentId = uuid();
+		await call('POST', '/sync/write', {
+			ops: [
+				{
+					op: 'PUT',
+					table: 'documents',
+					id: documentId,
+					data: {
+						name: 'vertraulich.txt',
+						folder_id: null,
+						mime_type: 'text/plain',
+						size: 4,
+						data_url: `data:text/plain;base64,${Buffer.from('test').toString('base64')}`,
+						targets: '[]',
+						uploaded_by: (await call('GET', '/me')).body.user.id,
+					},
+				},
+			],
+		});
+		const senderOnly = await api.member(admin, 'mail-only@example.ch', ['mail.write']);
+		const denied = await send(
+			{ to: ['lea@example.ch'], subject: 'Leak', body: 'Body', attachmentIds: [documentId] },
+			senderOnly.token,
+		);
+		assert.equal(denied.status, 403);
+
+		const reader = await api.member(admin, 'mail-and-docs@example.ch', ['mail.write', 'documents.read']);
+		const allowed = await send(
+			{ to: ['lea@example.ch'], subject: 'Ok', body: 'Body', attachmentIds: [documentId] },
+			reader.token,
+		);
+		assert.equal(allowed.status, 201);
+
+		// A tenant without the mail or finance module cannot call their REST endpoints.
+		const starter = await api.signedUp('starter-only@example.ch');
+		const created = await starter.browser.call('POST', '/tenants', {
+			token: starter.token,
+			body: { name: 'Starter GmbH', industry: 'services', modules: [] },
+		});
+		const switched = await starter.browser.call('POST', '/me/tenant', {
+			token: starter.token,
+			body: { tenantId: created.body.tenantId },
+		});
+		const starterToken = switched.body.accessToken as string;
+		assert.equal(
+			(
+				await starter.browser.call('POST', '/mail/send', {
+					token: starterToken,
+					body: {
+						senderId: null,
+						to: ['lea@example.ch'],
+						subject: 'No module',
+						body: 'No',
+						attachmentIds: [],
+						replyToId: null,
+						draftId: null,
+					},
+				})
+			).status,
+			403,
+		);
+		assert.equal((await starter.browser.call('GET', '/finance/bank-entries', { token: starterToken })).status, 403);
+	});
 });

@@ -132,20 +132,7 @@ export class TenantService {
 		const { now } = this.#services;
 		const { invitation, token, tenant, roleName } = await this.#asManager(claims, async (tx, tenantId) => {
 			this.#limit(`invite:tenant:${tenantId}`, 30);
-			const role = await tx
-				.selectFrom('roles')
-				.select(['id', 'permissions', 'kind', 'template', 'name'])
-				.where('id', '=', input.roleId)
-				.where('tenantId', '=', tenantId)
-				.executeTakeFirst();
-			if (!role) throw new ApiError(404, 'error.role_not_found', { roleId: 'error.role_not_found' });
-			await assertRoleAvailable(tx, tenantId, role);
-			const actor = await activeRole(tx, tenantId, claims.sub);
-			if (
-				actor?.kind !== 'administrator' &&
-				(role.kind === 'administrator' || role.permissions.some((p) => !roleGrants(actor, p as Permission)))
-			)
-				throw forbidden();
+			const role = await this.#manageableRole(tx, tenantId, claims.sub, input.roleId, true);
 			const member = await tx
 				.selectFrom('memberships')
 				.innerJoin('users', 'users.id', 'memberships.userId')
@@ -184,13 +171,22 @@ export class TenantService {
 		this.#limit(`invite:user:${claims.sub}`, 20);
 		this.#limit(`invite:resend:${id}`, 5);
 		const { email, tenant, roleName, token } = await this.#asManager(claims, async (tx, tenantId) => {
+			const existing = await tx
+				.selectFrom('invitations')
+				.select(['roleId'])
+				.where('tenantId', '=', tenantId)
+				.where('id', '=', id)
+				.where('status', '=', 'pending')
+				.executeTakeFirst();
+			if (!existing) throw new ApiError(404, 'error.invitation_invalid');
+			const role = await this.#manageableRole(tx, tenantId, claims.sub, existing.roleId, true);
 			const row = await tx
 				.updateTable('invitations')
 				.set({ expiresAt: new Date(this.#services.now().getTime() + lifetimes.invitation) })
 				.where('tenantId', '=', tenantId)
 				.where('id', '=', id)
 				.where('status', '=', 'pending')
-				.returning(['email', 'roleId'])
+				.returning(['email'])
 				.executeTakeFirst();
 			if (!row) throw new ApiError(404, 'error.invitation_invalid');
 			await tx
@@ -211,12 +207,6 @@ export class TenantService {
 				.where('id', '=', tenantId)
 				.executeTakeFirstOrThrow();
 			await audit(tx, { tenantId, actorId: claims.sub, action: 'invitation.resent', target: id }, caller);
-			const role = await tx
-				.selectFrom('roles')
-				.select('name')
-				.where('id', '=', row.roleId)
-				.where('tenantId', '=', tenantId)
-				.executeTakeFirstOrThrow();
 			return { email: row.email, tenant, roleName: role.name, token: link.token };
 		});
 		await this.#sendInvitation(email, tenant, roleName, token, caller);
@@ -242,6 +232,15 @@ export class TenantService {
 
 	async revokeInvitation(claims: AccessClaims, id: string, caller: Caller) {
 		await this.#asManager(claims, async (tx, tenantId) => {
+			const existing = await tx
+				.selectFrom('invitations')
+				.select(['roleId'])
+				.where('id', '=', id)
+				.where('tenantId', '=', tenantId)
+				.where('status', '=', 'pending')
+				.executeTakeFirst();
+			if (!existing) throw new ApiError(404, 'error.invitation_invalid');
+			await this.#manageableRole(tx, tenantId, claims.sub, existing.roleId, false);
 			const current = this.#services.now();
 			const revoked = await tx
 				.updateTable('invitations')
@@ -259,6 +258,24 @@ export class TenantService {
 				.execute();
 			await audit(tx, { action: 'invitation.revoked', actorId: claims.sub, tenantId, target: id }, caller);
 		});
+	}
+
+	async #manageableRole(tx: Tx, tenantId: string, actorUserId: string, roleId: string, checkAvailable: boolean) {
+		const role = await tx
+			.selectFrom('roles')
+			.select(['id', 'permissions', 'kind', 'template', 'name'])
+			.where('id', '=', roleId)
+			.where('tenantId', '=', tenantId)
+			.executeTakeFirst();
+		if (!role) throw new ApiError(404, 'error.role_not_found', { roleId: 'error.role_not_found' });
+		if (checkAvailable) await assertRoleAvailable(tx, tenantId, role);
+		const actor = await activeRole(tx, tenantId, actorUserId);
+		if (
+			actor?.kind !== 'administrator' &&
+			(role.kind === 'administrator' || role.permissions.some((p) => !roleGrants(actor, p as Permission)))
+		)
+			throw forbidden();
+		return role;
 	}
 
 	async invitationDetails(token: string): Promise<InvitationDetails> {

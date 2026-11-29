@@ -47,4 +47,16 @@ it('adds the role templates of booked products, hides them without the product a
 	const invited = await call('POST', '/tenant/invitations', { email: 'therapist@example.ch', roleId: therapy.id });
 	assert.equal(invited.status, 409, JSON.stringify(invited.body));
 	assert.equal((await call('POST', '/tenant/invitations', { email: 'nurse@example.ch', roleId: care.id })).status, 201);
+
+	// A non-admin with roles.manage cannot reset a template role whose current rights exceed their own.
+	await call('POST', '/tenant/roles', {
+		id: care.id,
+		name: 'Pflege',
+		permissions: ['spitex.own.read', 'finance.write'],
+	});
+	const roleManager = await api.member(admin, 'role-mgr@example.ch', ['roles.manage']);
+	assert.equal(
+		(await roleManager.browser.call('POST', `/tenant/roles/${care.id}/reset`, { token: roleManager.token })).status,
+		403,
+	);
 });

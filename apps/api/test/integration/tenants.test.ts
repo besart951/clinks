@@ -189,4 +189,36 @@ describe('invitations', () => {
 		assert.equal(statuses[0], 200);
 		assert.ok(statuses[1] === 404 || statuses[1] === 409);
 	});
+
+	it('prevents non-admin team managers from resending or revoking invitations for roles above their own', async () => {
+		const owner = await api.administrator('dom-owner@example.ch', 'Dominanz AG');
+		const roles = (await api.client().call('GET', '/me', { token: owner.token })).body.roles as {
+			id: string;
+			kind: string;
+		}[];
+		const adminRole = roles.find((role) => role.kind === 'administrator')!;
+		const invite = await api.client().call('POST', '/tenant/invitations', {
+			token: owner.token,
+			body: { email: 'future-admin@example.ch', roleId: adminRole.id },
+		});
+		assert.equal(invite.status, 201);
+
+		const manager = await api.member(owner, 'team-mgr@example.ch', ['team.manage']);
+		assert.equal(
+			(
+				await manager.browser.call('POST', `/tenant/invitations/${invite.body.id}/resend`, {
+					token: manager.token,
+				})
+			).status,
+			403,
+		);
+		assert.equal(
+			(
+				await manager.browser.call('DELETE', `/tenant/invitations/${invite.body.id}`, {
+					token: manager.token,
+				})
+			).status,
+			403,
+		);
+	});
 });

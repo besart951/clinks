@@ -51,7 +51,11 @@ export class Unsubscribe {
 	view(token: string): Promise<UnsubscribeView> {
 		const target = this.#target(token);
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {
-			const tenant = await tx.selectFrom('tenants').select('name').executeTakeFirstOrThrow();
+			const tenant = await tx
+				.selectFrom('tenants')
+				.select('name')
+				.where('id', '=', target.tenantId)
+				.executeTakeFirstOrThrow();
 			const contact = await tx
 				.selectFrom('contacts')
 				.select('newsletter')
