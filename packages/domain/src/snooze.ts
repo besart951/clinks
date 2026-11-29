@@ -16,6 +16,6 @@ export function snoozeChoices(now: Date): { choice: SnoozeChoice; until: Date }[
 	return [
 		...(now.getHours() < 17 ? [{ choice: 'evening' as const, until: at(0, 18) }] : []),
 		{ choice: 'tomorrow', until: at(1, 8) },
-		{ choice: 'monday', until: at(toMonday, 8) },
+		...(toMonday === 1 ? [] : [{ choice: 'monday' as const, until: at(toMonday, 8) }]),
 	];
 }

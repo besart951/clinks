@@ -58,8 +58,10 @@ export function nextInvoiceNumber(existing: readonly Pick<Invoice, 'number'>[], 
 	const prefix = `${year}-`;
 	const highest = existing
 		.filter((invoice) => invoice.number.startsWith(prefix))
-		.map((invoice) => Number(invoice.number.slice(prefix.length)))
-		.filter(Number.isFinite)
+		.map((invoice) => invoice.number.slice(prefix.length))
+		.filter((suffix) => /^\d+$/.test(suffix))
+		.map(Number)
+		.filter(Number.isSafeInteger)
 		.reduce((max, value) => Math.max(max, value), 0);
 	return `${prefix}${String(highest + 1).padStart(4, '0')}`;
 }

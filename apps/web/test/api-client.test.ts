@@ -90,3 +90,46 @@ describe('ApiClient', () => {
 		assert.equal(client.signedIn, true);
 	});
 });
+
+it('ignores a refresh whose response body finishes after sign-out', async () => {
+	const body = deferred<{ accessToken: string; expiresAt: string }>();
+	const reading = deferred<void>();
+	const response = new Response(null);
+	response.json = () => {
+		reading.resolve();
+		return body.promise;
+	};
+	globalThis.fetch = async () => response;
+	const client = new ApiClient(
+		'https://example.org',
+		() => 'de-CH',
+		(key) => key,
+	);
+	const refresh = client.refresh();
+	await reading.promise;
+	client.forget();
+	body.resolve({ accessToken: 'old', expiresAt: '2050-01-01T00:00:00Z' });
+	assert.equal(await refresh, false);
+	assert.equal(client.signedIn, false);
+});
+
+it('does not retry a pending write in a different tenant', async () => {
+	const first = deferred<Response>();
+	let requests = 0;
+	globalThis.fetch = async () => {
+		requests++;
+		return first.promise;
+	};
+	const client = new ApiClient(
+		'https://example.org',
+		() => 'de-CH',
+		(key) => key,
+	);
+	const expiresAt = new Date(Date.now() + 600000).toISOString();
+	client.adopt({ accessToken: 'old', expiresAt });
+	const pending = client.request('POST', '/tenant/settings', {});
+	client.adopt({ accessToken: 'new', expiresAt });
+	first.resolve(new Response(null, { status: 401 }));
+	await assert.rejects(pending, MockApiError);
+	assert.equal(requests, 1);
+});

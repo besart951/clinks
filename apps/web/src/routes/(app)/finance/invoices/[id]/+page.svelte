@@ -268,11 +268,11 @@
 									</Tabs.Trigger><Tabs.Trigger value="activity">{workspace.t('ui.ws.nav.activity')}</Tabs.Trigger>
 								</Tabs.List>
 								<Tabs.Content value="comments">
-									<CommentThread
-										target={{ kind: 'invoice', id: invoice.id }}
-										context={{ label: invoice.number, path: `/finance/invoices/${invoice.id}` }}
-										{people}
-									/>
+									{#key invoice.id}<CommentThread
+											target={{ kind: 'invoice', id: invoice.id }}
+											context={{ label: invoice.number, path: `/finance/invoices/${invoice.id}` }}
+											{people}
+										/>{/key}
 								</Tabs.Content>
 								<Tabs.Content value="files">
 									<AttachmentPanel target={{ kind: 'invoice', id: invoice.id }} />

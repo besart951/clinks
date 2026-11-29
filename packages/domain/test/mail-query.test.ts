@@ -66,3 +66,12 @@ describe('snoozing', () => {
 		expect(threads([newer, back]).map((thread) => thread.latest.id)).toEqual(['a', 'b']);
 	});
 });
+
+it('offers a single Monday reminder on Sunday', () => {
+	const choices = snoozeChoices(new Date(2026, 10, 29, 19));
+	expect(choices.map(({ choice }) => choice)).toEqual(['tomorrow']);
+});
+
+it('preserves unknown filters as text', () => {
+	expect(parseMailQuery('constructor:2026-01-01').words).toEqual(['constructor:2026-01-01']);
+});

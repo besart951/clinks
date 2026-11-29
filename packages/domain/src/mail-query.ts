@@ -1,3 +1,4 @@
+import { toCalendarDate } from './dates.ts';
 import type { MailMessage } from './types.ts';
 
 /**
@@ -35,7 +36,7 @@ export function parseMailQuery(text: string): MailQuery {
 	const query: MailQuery = { words: [], from: [], to: [], unread: false, starred: false, after: null, before: null };
 	for (const match of text.matchAll(token)) {
 		const [, name, quoted, plain, phrase, word] = match;
-		const filter = name ? filters[name.toLowerCase()] : undefined;
+		const filter = name && Object.hasOwn(filters, name.toLowerCase()) ? filters[name.toLowerCase()] : undefined;
 		const value = (quoted ?? plain ?? '').toLowerCase();
 		if (!filter) {
 			const text = (phrase ?? word ?? match[0]).toLowerCase();
@@ -55,7 +56,7 @@ export function matchesMailQuery(mail: MailMessage, query: MailQuery): boolean {
 	const text = `${mail.subject} ${mail.fromName} ${mail.from} ${mail.to.join(' ')} ${mail.body}`.toLowerCase();
 	const sender = `${mail.fromName} ${mail.from}`.toLowerCase();
 	const recipients = mail.to.join(' ').toLowerCase();
-	const day = mail.sentAt.slice(0, 10);
+	const day = toCalendarDate(mail.sentAt);
 	return (
 		query.words.every((word) => text.includes(word)) &&
 		query.from.every((part) => sender.includes(part)) &&

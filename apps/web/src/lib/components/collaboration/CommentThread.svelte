@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createOptionSearch } from '../common/option-search';
-	import { onMount } from 'svelte';
+	import { tick, onMount, untrack } from 'svelte';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -16,8 +16,7 @@
 		people,
 	}: { target: CommentTarget; context: { label: string; path: string }; people: PeopleDirectory } = $props();
 	const workspace = useWorkspace();
-	// svelte-ignore state_referenced_locally
-	const model = new CommentThreadModel(workspace, target, context);
+	const model = untrack(() => new CommentThreadModel(workspace, target, context));
 	let mentionQuery = $state<string | null>(null);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 	const searchPeople = $derived(
@@ -39,8 +38,13 @@
 		mentionQuery = match ? match[1] : null;
 	}
 
-	function insertMention(name: string) {
-		model.draft = model.draft.replace(/@([\p{L} ]{0,20})$/u, `@${name} `);
+	async function insertMention(name: string) {
+		const end = textarea?.selectionStart ?? model.draft.length;
+		const prefix = model.draft.slice(0, end);
+		const filled = prefix.replace(/@([\p{L} ]{0,20})$/u, () => `@${name} `);
+		model.draft = filled + model.draft.slice(end);
+		await tick();
+		textarea?.setSelectionRange(filled.length, filled.length);
 		mentionQuery = null;
 		textarea?.focus();
 	}

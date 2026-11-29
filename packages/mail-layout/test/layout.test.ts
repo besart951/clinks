@@ -48,3 +48,19 @@ describe('mail layout', () => {
 		assert.match(dark.html, /background:#0f766e;color:#ffffff/);
 	});
 });
+
+it('keeps only HTTP(S) links and separates URL markup from surrounding text', () => {
+	const mail = renderMail(
+		{
+			blocks: [
+				{ kind: 'button', label: 'Contact', href: 'mailto:foo@example.com' },
+				{ kind: 'text', text: 'See <https://example.org/doc?x=1&y=2>.' },
+			],
+		},
+		brand,
+		{ unsubscribe: { label: 'End', href: 'file:///missing' } },
+	);
+	assert.doesNotMatch(mail.html, /href="(?:mailto:|file:)/);
+	assert.match(mail.html, /href="https:\/\/example.org\/doc\?x=1&#38;y=2"/);
+	assert.match(mail.html, /<\/a>&#62;\./);
+});
