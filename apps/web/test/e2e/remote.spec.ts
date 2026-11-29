@@ -603,7 +603,29 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	const owner = `newsletter-${newId()}@example.ch`;
 	const reader = `leserin-${newId()}@example.org`;
 	await signUpAndOnboard(page, owner, 'Praxis Rundbrief');
-	await page.goto('/#/settings/mail');
+	await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
+		await page.goto('about:blank');
+		const release = Promise.withResolvers<void>();
+		await page.route(
+			'**/me/tenant',
+			async (route) => {
+				await release.promise;
+				await route.continue();
+			},
+			{ times: 1 },
+		);
+		const selecting = page.waitForRequest(
+			(request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/me/tenant'),
+		);
+		try {
+			await page.goto('/#/settings/mail', { waitUntil: 'domcontentloaded' });
+			await selecting;
+			await expect(page.getByRole('heading', { name: 'E-Mail', exact: true })).toHaveCount(0);
+		} finally {
+			release.resolve();
+		}
+		await expect(page.getByRole('button', { name: 'Anmeldeformular erstellen' })).toBeVisible();
+	});
 	await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
 	await page.getByRole('dialog', { name: 'Anmeldeformular' }).getByRole('button', { name: 'Speichern' }).click();
 	const form = await page.getByRole('link', { name: /#\/newsletter\// }).getAttribute('href');
