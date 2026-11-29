@@ -1,6 +1,7 @@
 import { defaultDelivery, type DeliveryMethod } from '@clinks/domain/invoicing';
 import type { InvoiceId } from '@clinks/domain/ids';
 import type { CalendarDate, Contact, Invoice, InvoiceSend, Rappen } from '@clinks/domain/types';
+import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** What a reminder will charge and ask for, shown before it is sent. */
@@ -19,13 +20,13 @@ export class InvoiceSendModel {
 	method = $state<DeliveryMethod>('link');
 	zip = $state('');
 	busy = $state(false);
-	sends = $state<InvoiceSend[] | null>(null);
+	readonly history: Resource<InvoiceSend[]>;
+	#pollGeneration = 0;
 	readonly #workspace: Workspace;
-	readonly #invoiceId: InvoiceId;
 
 	constructor(workspace: Workspace, invoiceId: InvoiceId) {
 		this.#workspace = workspace;
-		this.#invoiceId = invoiceId;
+		this.history = new Resource(workspace.db, ['invoiceSends'], () => workspace.invoiceDelivery.sends(invoiceId));
 	}
 
 	/** A link opens only with the postcode, so it cannot go to a contact without one. */
@@ -38,16 +39,21 @@ export class InvoiceSendModel {
 		return tenant?.invoiceSettings.replyTo || this.#workspace.session.user?.email || '';
 	}
 
-	async load() {
-		const sends = await this.#workspace.run(() => this.#workspace.invoiceDelivery.sends(this.#invoiceId));
-		if (sends) this.sends = sends;
+	connect() {
+		const disconnect = this.history.connect();
+		return () => {
+			this.#pollGeneration++;
+			disconnect();
+		};
 	}
 
-	/** The outbox sends within seconds; the log follows until nothing is waiting any more (at most half a minute). */
+	/** The outbox sends within seconds; check queued deliveries while the log is on screen. */
 	async #follow() {
-		for (let round = 0; round < 10 && this.sends?.some((send) => send.delivery === 'queued'); round++) {
+		const generation = ++this.#pollGeneration;
+		for (let round = 0; round < 10 && this.history.data?.some((send) => send.delivery === 'queued'); round++) {
 			await new Promise((resolve) => setTimeout(resolve, 3000));
-			await this.load();
+			if (generation !== this.#pollGeneration) return;
+			await this.history.reload(true);
 		}
 	}
 
@@ -63,6 +69,7 @@ export class InvoiceSendModel {
 	async submit(invoice: Invoice) {
 		if (this.blocked || this.busy) return;
 		this.busy = true;
+		const generation = this.#pollGeneration;
 		try {
 			const to = this.to.trim();
 			const input = { to, method: this.method };
@@ -79,8 +86,10 @@ export class InvoiceSendModel {
 			);
 			if (!sent) return;
 			this.open = false;
-			this.sends = [sent, ...(this.sends ?? [])];
-			void this.#follow();
+			if (generation !== this.#pollGeneration) return;
+			this.history.patch((entries) => [sent, ...entries.filter((entry) => entry.id !== sent.id)]);
+			await this.history.reload(true);
+			if (generation === this.#pollGeneration) void this.#follow();
 		} finally {
 			this.busy = false;
 		}

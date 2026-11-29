@@ -13,6 +13,14 @@ const cacheKey = 'clinks.workspace.session.cache';
 
 type SessionSnapshot = Awaited<ReturnType<AccountApi['snapshotFor']>>;
 
+function selectedTenant(snapshot: SessionSnapshot, preferred: TenantId | null) {
+	return (
+		snapshot.memberships.find((member) => member.tenantId === preferred)?.tenantId ??
+		snapshot.memberships[0]?.tenantId ??
+		null
+	);
+}
+
 function parse<T>(raw: string | null): T | null {
 	try {
 		return raw === null ? null : (JSON.parse(raw) as T);
@@ -85,11 +93,10 @@ export class Session {
 		try {
 			const resumed = await this.#gateway.resume(stored);
 			if (!resumed) return this.#clear();
-			this.user = { id: resumed.userId } as User;
-			this.status = resumed.verified ? 'authenticated' : 'verify_email';
-			await this.#load(resumed.userId, stored?.tenantId ?? null);
+			await this.#load(resumed.userId, stored?.tenantId ?? null, true);
 			this.impersonatorId = stored?.userId === resumed.userId ? stored.impersonatorId : null;
-			await this.#selectTenant();
+			this.status = resumed.verified ? 'authenticated' : 'verify_email';
+			this.#persist(resumed.verified);
 		} catch (error) {
 			// Offline or a flaky connection: the last snapshot still opens the workspace.
 			const cached =
@@ -98,7 +105,7 @@ export class Session {
 					: null;
 			if (!cached || !stored) return this.#clear();
 			this.status = stored.verified ? 'authenticated' : 'verify_email';
-			this.#apply(cached, stored.tenantId);
+			this.#apply(cached, selectedTenant(cached, stored.tenantId));
 			this.impersonatorId = stored.impersonatorId;
 		}
 	}
@@ -132,7 +139,9 @@ export class Session {
 	}
 
 	async verifyEmail(code: string) {
-		await this.#establish(await this.#gateway.verifyEmail(code, this.user?.id ?? null));
+		const userId = await this.#gateway.verifyEmail(code, this.user?.id ?? null);
+		if (userId) await this.#establish(userId);
+		else this.status = 'anonymous';
 	}
 
 	resendVerification() {
@@ -140,7 +149,7 @@ export class Session {
 	}
 
 	async switchTenant(tenantId: TenantId) {
-		if (!this.memberships.some((membership) => membership.tenantId === tenantId)) return;
+		if (tenantId === this.tenantId || !this.memberships.some((membership) => membership.tenantId === tenantId)) return;
 		await this.#gateway.switchTenant(tenantId);
 		this.tenantId = tenantId;
 		this.#persist(true);
@@ -148,13 +157,14 @@ export class Session {
 
 	/** Re-reads user, tenants and roles after they were changed elsewhere. */
 	async refresh() {
-		if (this.user && this.status === 'authenticated') await this.#load(this.user.id, this.tenantId);
+		if (!this.user || this.status !== 'authenticated') return;
+		await this.#load(this.user.id, this.tenantId);
+		this.#persist(true);
 	}
 
 	/** Signs in as an account the gateway has just opened (e.g. by accepting an invitation). */
 	async adopt(userId: UserId, tenantId: TenantId) {
-		await this.#establish(userId);
-		await this.switchTenant(tenantId);
+		await this.#establish(userId, tenantId);
 	}
 
 	async impersonate(userId: UserId, tenantId: TenantId) {
@@ -178,39 +188,34 @@ export class Session {
 		await this.#clear();
 	}
 
-	async #establish(userId: UserId) {
+	async #establish(userId: UserId, preferredTenant: TenantId | null = null) {
 		const stored = parse<StoredSession>(this.#secure.read(storageKey));
 		const cached = parse<SessionSnapshot>(this.#secure.read(cacheKey));
 		const previousUserId = this.user?.id ?? stored?.userId ?? cached?.user.id ?? null;
 		if (previousUserId && previousUserId !== userId) {
 			await this.#onClear?.(this.#knownTenantIds(stored, cached));
 		}
-		this.user = { id: userId } as User;
+		await this.#load(userId, preferredTenant, true);
 		this.status = 'authenticated';
-		await this.#load(userId, null);
-		await this.#selectTenant();
 		this.#persist(true);
 	}
 
-	/** The gateway works in the same tenant as the session (the API's token carries it). */
-	async #selectTenant() {
-		if (this.tenantId) await this.#gateway.switchTenant(this.tenantId);
-	}
-
-	async #load(userId: UserId, preferredTenant: TenantId | null) {
+	async #load(userId: UserId, preferredTenant: TenantId | null, selectOnGateway = false) {
 		const snapshot = await this.#account.snapshotFor(userId);
+		const tenantId = selectedTenant(snapshot, preferredTenant);
+		// Publishing tenantId mounts its screens. Their first reads must use the selected tenant's token.
+		if (tenantId && (selectOnGateway || tenantId !== this.tenantId)) await this.#gateway.switchTenant(tenantId);
 		this.#secure.write(cacheKey, JSON.stringify(snapshot));
-		this.#apply(snapshot, preferredTenant);
+		this.#apply(snapshot, tenantId);
 	}
 
 	/** Uses a session snapshot, from the API or from the offline cache. */
-	#apply(snapshot: SessionSnapshot, preferredTenant: TenantId | null) {
+	#apply(snapshot: SessionSnapshot, tenantId: TenantId | null) {
 		this.user = snapshot.user;
 		this.memberships = snapshot.memberships;
 		this.tenants = snapshot.tenants;
 		this.roles = snapshot.roles;
-		const available = snapshot.memberships.map((membership) => membership.tenantId);
-		this.tenantId = preferredTenant && available.includes(preferredTenant) ? preferredTenant : (available[0] ?? null);
+		this.tenantId = tenantId;
 	}
 
 	/** The last session snapshot, so an offline reload still opens the workspace. */

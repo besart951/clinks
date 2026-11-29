@@ -42,14 +42,18 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await expect(page).toHaveURL(/#\/dashboard/);
 }
 
-/** The same account on another device: a fresh browser context. */
-async function secondDevice(browser: Browser, email: string): Promise<Page> {
-	const page = await (await browser.newContext()).newPage();
+async function signInOnDevice(page: Page, email: string) {
 	await page.goto('/#/login');
 	await page.getByLabel('E-Mail-Adresse').fill(email);
 	await page.getByLabel('Passwort', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page).toHaveURL(/#\/dashboard/);
+}
+
+/** The same account on another device: a fresh browser context. */
+async function secondDevice(browser: Browser, email: string): Promise<Page> {
+	const page = await (await browser.newContext()).newPage();
+	await signInOnDevice(page, email);
 	return page;
 }
 
@@ -64,6 +68,50 @@ async function saveContact(page: Page, firstName: string, lastName: string) {
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: `${firstName} ${lastName}` })).toBeVisible();
 }
+
+test('continues from email verification to a fresh sign-in with the second factor', async ({ page }) => {
+	// The integration suite covers the server transition. Exercise both client responses without depending on a legacy account.
+	const verificationId = newId();
+	let verified = false;
+	await page.route('**/auth/refresh', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/auth/sign-in', (route) =>
+		route.fulfill({
+			json: verified ? { status: 'two_factor', challengeId: newId() } : { status: 'verify_email', verificationId },
+		}),
+	);
+	await page.route('**/auth/verify-email', (route) => {
+		const input = route.request().postDataJSON();
+		expect(input.verificationId).toBe(verificationId);
+		verified = input.code === '654321';
+		return route.fulfill(
+			verified
+				? {
+						status: 401,
+						json: { error: { code: 'error.verified_sign_in_required', message: 'Please sign in.' } },
+					}
+				: { status: 400, json: { error: { code: 'error.ws.invalid_code', message: 'Code invalid.' } } },
+		);
+	});
+	const signIn = async () => {
+		await page.getByLabel('E-Mail-Adresse').fill('second-factor@example.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill(password);
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+	};
+	await page.goto('/#/login');
+	await signIn();
+	const code = page.getByLabel('Code');
+	await code.fill('000000');
+	await page.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(page.getByText('Code invalid.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeVisible();
+	await code.fill('654321');
+	await page.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(code).toHaveCount(0);
+	await page.getByRole('link', { name: 'Anmelden' }).click();
+	await signIn();
+	await expect(page).toHaveURL(/#\/two-factor/);
+	await expect(page.getByLabel('Code')).toBeVisible();
+});
 
 test('signs up against the API, onboards, survives a reload and signs out', async ({ page }) => {
 	await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
@@ -163,12 +211,15 @@ test('syncs a document uploaded offline to another device', async ({ page, brows
 test('moves an existing local task to sync on the next sign-in', async ({ page, browser }) => {
 	const email = `upgrade-${Date.now()}@example.ch`;
 	await signUpAndOnboard(page, email, 'Migration Praxis');
+	const storedTenant = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('clinks.workspace.session')!).tenantId,
+	);
+	expect(storedTenant).toMatch(/^[a-f0-9-]{36}$/);
 	const title = 'Aufgabe aus Phase 3';
 	await page.evaluate(
-		({ id, title }) => {
+		({ id, title, tenantId }) => {
 			const key = 'clinks.workspace.database.v1';
 			const data = JSON.parse(localStorage.getItem(key) ?? '{"tasks":[]}');
-			const { tenantId } = JSON.parse(localStorage.getItem('clinks.workspace.session')!);
 			const now = new Date().toISOString();
 			data.tasks.push({
 				id,
@@ -189,7 +240,7 @@ test('moves an existing local task to sync on the next sign-in', async ({ page, 
 			});
 			localStorage.setItem(key, JSON.stringify(data));
 		},
-		{ id: newId(), title },
+		{ id: newId(), title, tenantId: storedTenant },
 	);
 	await page.reload();
 	await expect
@@ -405,7 +456,7 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 
 test('sends an invoice as a secure link the recipient opens, and books its payment from a camt.054', async ({
 	browser,
-	page,
+	page: office,
 }) => {
 	test.setTimeout(180_000);
 	const email = `rechnung-${Date.now()}@example.ch`;
@@ -474,7 +525,7 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 	});
 
 	// The workspace sends it from the invoice page; Physio picks the secure link.
-	const office = await secondDevice(browser, email);
+	await signInOnDevice(office, email);
 	await office.goto(`/#/finance/invoices/${invoiceId}`);
 	await expect(office.getByText('PDF/A archiviert')).toBeVisible({ timeout: 20_000 });
 	const number = (await office.getByRole('heading', { level: 1 }).innerText()).replace('Rechnung ', '');
@@ -495,15 +546,22 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 		)
 		.toBe('sent');
 	const link = /(\/#\/invoice-link\/[A-Za-z0-9_%-]+)/.exec(mail)![1];
-	await page.goto(link);
-	await expect(page.getByRole('heading', { level: 1, name: `Rechnung ${number}` })).toBeVisible();
-	await page.getByLabel('Postleitzahl').fill('3251');
-	await page.getByRole('button', { name: 'PDF herunterladen' }).click();
-	await expect(page.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
-	await page.getByLabel('Postleitzahl').fill('3250');
-	const download = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'PDF herunterladen' }).click();
-	expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
+	await test.step('The recipient downloads the archived invoice', async () => {
+		const guest = await browser.newPage();
+		try {
+			await guest.goto(link);
+			await expect(guest.getByRole('heading', { level: 1, name: `Rechnung ${number}` })).toBeVisible();
+			await guest.getByLabel('Postleitzahl').fill('3251');
+			await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
+			await expect(guest.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
+			await guest.getByLabel('Postleitzahl').fill('3250');
+			const download = guest.waitForEvent('download');
+			await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
+			expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
+		} finally {
+			await guest.close();
+		}
+	});
 
 	// The bank file books the payment by its Creditor Reference.
 	const { creditorReference } = await import('@clinks/domain/qr-bill');
@@ -515,12 +573,28 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 		.replace('RF61 2026 0043', creditorReference(number))
 		.replaceAll('>50.00<', '>120.00<')
 		.replaceAll('ZV20261205', `ZV${Date.now()}`);
-	await office.goto('/#/finance/payments');
+	await office.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Finanzen' }).click();
+	const finance = office.getByRole('navigation', { name: 'Finanzen', exact: true });
+	await finance.getByRole('link', { name: 'Zahlungseingang' }).click();
+	await expect(office.getByRole('heading', { name: 'Bankdatei importieren' })).toBeVisible();
 	await office
 		.getByLabel('Datei wählen')
 		.setInputFiles({ name: 'camt054.xml', mimeType: 'application/xml', buffer: Buffer.from(content) });
 	await expect(office.getByText(/camt054\.xml: 3 Gutschriften, 1 verbucht/)).toBeVisible();
-	await office.goto(`/#/finance/invoices/${invoiceId}`);
+	await finance.getByRole('link', { name: 'Rechnungen' }).click();
+	// The payment and the delivery history load independently. A temporary history outage must offer a retry.
+	const sendsPath = '/finance/invoices/' + invoiceId + '/sends';
+	await office.route('**' + sendsPath, (route) => route.fulfill({ status: 503 }), { times: 1 });
+	await office.getByRole('link', { name: number, exact: true }).click();
+	const retry = office.getByRole('alert').getByRole('button', { name: 'Erneut versuchen' });
+	await expect(retry).toBeVisible();
+	const log = office.waitForResponse((response) => new URL(response.url()).pathname.endsWith(sendsPath));
+	await retry.click();
+	const response = await log;
+	expect(response.status()).toBe(200);
+	expect(await response.json()).toEqual(
+		expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 1 })]),
+	);
 	await expect(office.getByText('Bezahlt', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
 	await expect(office.getByText(/^Geöffnet am /)).toBeVisible();
 });
@@ -532,7 +606,29 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	const owner = `newsletter-${newId()}@example.ch`;
 	const reader = `leserin-${newId()}@example.org`;
 	await signUpAndOnboard(page, owner, 'Praxis Rundbrief');
-	await page.goto('/#/settings/mail');
+	await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
+		await page.goto('about:blank');
+		const release = Promise.withResolvers<void>();
+		await page.route(
+			'**/me/tenant',
+			async (route) => {
+				await release.promise;
+				await route.continue();
+			},
+			{ times: 1 },
+		);
+		const selecting = page.waitForRequest(
+			(request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/me/tenant'),
+		);
+		try {
+			await page.goto('/#/settings/mail', { waitUntil: 'domcontentloaded' });
+			await selecting;
+			await expect(page.getByRole('heading', { name: 'E-Mail', exact: true })).toHaveCount(0);
+		} finally {
+			release.resolve();
+		}
+		await expect(page.getByRole('button', { name: 'Anmeldeformular erstellen' })).toBeVisible();
+	});
 	await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
 	await page.getByRole('dialog', { name: 'Anmeldeformular' }).getByRole('button', { name: 'Speichern' }).click();
 	const form = await page.getByRole('link', { name: /#\/newsletter\// }).getAttribute('href');

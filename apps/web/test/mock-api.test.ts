@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'vitest';
+import { beforeEach, describe, it, vi } from 'vitest';
+import { Session } from '../src/lib/session/session.svelte.ts';
+import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
+import { MockAuthGateway } from '../src/lib/session/mock-auth.ts';
 import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
 import { MockApiError, MockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { contactSchema } from '@clinks/contracts/schemas';
@@ -70,6 +73,44 @@ describe('mock API', () => {
 	let env: ReturnType<typeof setup>;
 	beforeEach(() => {
 		env = setup();
+	});
+
+	it('waits for the fallback workspace if the active membership disappears during refresh', async () => {
+		const gateway: AuthGateway = new MockAuthGateway(env.account, localize);
+		const selection = vi.spyOn(gateway, 'switchTenant');
+		const session = new Session(env.account, gateway, {
+			read: (key) => env.storage.getItem(key),
+			write: (key, value) => env.storage.setItem(key, value),
+			remove: (key) => env.storage.removeItem(key),
+		});
+		await session.signIn('besi@stille.ch', demoPassword);
+		const original = session.tenantId;
+		const remaining = session.memberships.find((member) => member.tenantId !== original);
+		assert.ok(original && remaining);
+		selection.mockClear();
+		await session.refresh();
+		await session.switchTenant(original);
+		assert.equal(selection.mock.calls.length, 0);
+		env.db.replace(
+			'memberships',
+			env.db
+				.table('memberships')
+				.filter((member) => member.userId !== session.user?.id || member.tenantId !== original),
+		);
+		const started = Promise.withResolvers<void>();
+		const selected = Promise.withResolvers<void>();
+		selection.mockImplementationOnce(async () => {
+			started.resolve();
+			await selected.promise;
+		});
+		const refreshing = session.refresh();
+		await started.promise;
+		assert.equal(session.tenantId, original);
+		selected.resolve();
+		await refreshing;
+		assert.deepEqual(selection.mock.calls, [[remaining.tenantId]]);
+		assert.equal(session.tenantId, remaining.tenantId);
+		assert.equal(JSON.parse(env.storage.getItem('clinks.workspace.session')!).tenantId, remaining.tenantId);
 	});
 
 	it('keeps tenants apart', async () => {

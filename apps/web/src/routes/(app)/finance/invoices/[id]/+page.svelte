@@ -47,10 +47,7 @@
 	let paymentDate = $state(today());
 	let confirm = $state<ConfirmRequest | null>(null);
 
-	onMount(() => {
-		void sending.load();
-		return model.resource.connect();
-	});
+	onMount(() => model.resource.connect());
 
 	function openPayment() {
 		paymentAmount = ((model.totals?.balance ?? 0) / 100).toFixed(2);
