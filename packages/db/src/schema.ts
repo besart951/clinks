@@ -335,6 +335,7 @@ export interface Database {
 		documentId: string;
 		tenantId: string;
 		queuedAt: Defaulted<Date>;
+		lockedUntil: Date | null;
 	};
 	'auth.mailRetention': {
 		tenantId: string;
@@ -344,11 +345,13 @@ export interface Database {
 		appointmentId: string;
 		tenantId: string;
 		dueAt: Date;
+		lockedUntil: Date | null;
 	};
 	'auth.campaignQueue': {
 		campaignId: string;
 		tenantId: string;
 		dueAt: Date;
+		lockedUntil: Date | null;
 	};
 	'auth.mailQueue': {
 		outboxId: string;

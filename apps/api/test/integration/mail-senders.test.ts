@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { ownIdentity } from '../../src/services/mail-senders.ts';
 import { startApi, type Api } from './harness.ts';
 import { contactRow, invoiceRow } from './fixtures.ts';
 
@@ -152,5 +153,6 @@ describe('sender domains and senders', () => {
 		const otherSettings = await other.browser.call('GET', '/mail/settings', { token: other.token });
 		assert.equal(otherSettings.status, 200);
 		assert.equal(otherSettings.body.filingAddress, null);
+		assert.equal(await ownIdentity({ db: api.owner, relay: undefined } as never, admin.tenantId, uuid()), null);
 	});
 });

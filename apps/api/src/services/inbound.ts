@@ -1,3 +1,4 @@
+import { maxDocumentBytes } from '@clinks/contracts/workspace-schemas';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import { uuid } from '../crypto.ts';
@@ -27,6 +28,9 @@ export interface InboundSource {
 /** Larger messages are not filed; their senders use a file transfer instead. */
 const maxMessageBytes = 10 * 1024 * 1024;
 
+const folderName = { 'de-CH': 'E-Mail-Ablage', 'en-US': 'Mail filing' } as const;
+const validMime = /^[\w.+-]+\/[\w.+-]+$/u;
+
 /**
  * Reads the catch-all mailbox: bounces mark their mail undeliverable and block the address after a hard bounce;
  * mail to a filing address is filed at the matching contact. Everything else is dropped. Each message is handled
@@ -43,15 +47,26 @@ export class InboundMail {
 		this.#domain = domain.toLowerCase();
 	}
 
-	/** Handles up to 50 messages; returns how many. A message that fails stays for the next round. */
+	/** Handles up to 50 messages; returns how many succeeded. A failing message is logged and left for the next poll without blocking subsequent messages. */
 	async poll(): Promise<number> {
 		const batch = await this.#source.batch(50);
+		let handled = 0;
 		try {
 			for (const message of batch.messages) {
-				if (message.raw.length <= maxMessageBytes) await this.#handle(await simpleParser(message.raw));
-				await batch.remove(message.id);
+				try {
+					if (message.raw.length <= maxMessageBytes) await this.#handle(await simpleParser(message.raw));
+					await batch.remove(message.id);
+					handled++;
+				} catch (error) {
+					console.error(
+						JSON.stringify({
+							event: 'mail.inbound_message_failed',
+							errorType: (error as Error)?.name ?? 'Error',
+						}),
+					);
+				}
 			}
-			return batch.messages.length;
+			return handled;
 		} finally {
 			await batch.close();
 		}
@@ -95,7 +110,7 @@ export class InboundMail {
 		];
 	}
 
-	/** A hard bounce (5.x.x) blocks the address for all mail of the workspace; a soft one only marks the mail. */
+	/** A hard bounce (5.x.x) marks the mail bounced and blocks the address for all mail of the workspace; a soft one changes nothing. */
 	async #bounce(outboxId: string, tenantId: string, parsed: ParsedMail) {
 		const hard = isHardBounce(
 			[parsed.text ?? '', ...parsed.attachments.map((file) => file.content.toString('utf8'))].join('\n'),
@@ -154,20 +169,37 @@ export class InboundMail {
 					updatedAt: now,
 				})
 				.execute();
-			for (const file of parsed.attachments.filter((attachment) => attachment.contentDisposition === 'attachment'))
+			const tenant = await tx
+				.selectFrom('tenants')
+				.select('locale')
+				.where('id', '=', tenantId)
+				.executeTakeFirstOrThrow();
+			const locale = tenant.locale === 'en-US' ? 'en-US' : 'de-CH';
+			const folder = folderName[locale];
+			const defaultFilename = locale === 'en-US' ? 'Attachment' : 'Anhang';
+			for (const file of parsed.attachments.filter((attachment) => attachment.contentDisposition === 'attachment')) {
+				if (file.content.length > maxDocumentBytes) {
+					console.warn(JSON.stringify({ event: 'mail.inbound_attachment_too_large', size: file.content.length }));
+					continue;
+				}
+				const type =
+					validMime.test(file.contentType) && file.contentType.length <= 128
+						? file.contentType
+						: 'application/octet-stream';
 				await storeFile(
 					tx,
 					this.#services,
 					{ tenantId, userId: createdBy },
 					{
-						name: file.filename ?? 'Anhang',
-						folder: 'E-Mail-Ablage',
+						name: (file.filename ?? defaultFilename).slice(0, 255),
+						folder,
 						bytes: new Uint8Array(file.content),
-						type: file.contentType,
+						type,
 						targets: contactId ? [{ kind: 'contact', id: contactId }] : [],
 						locked: false,
 					},
 				);
+			}
 		});
 	}
 }

@@ -84,6 +84,56 @@ describe('filing address', () => {
 		assert.equal((await filed()).filter((mail) => mail.subject === 'Spam').length, 0);
 		assert.equal(api.mailbox.size, 0);
 	});
+
+	it('skips oversized attachments, sanitizes invalid MIME, and still delivers later mail in the batch', async () => {
+		const warn = console.warn;
+		console.warn = () => {};
+		try {
+			api.mailbox.deliver(
+				await new MailComposer({
+					from: 'lea@example.ch',
+					to: filing,
+					subject: 'Grosser Anhang',
+					text: 'Nachricht mit zu grossem Anhang und kleinem Anhang',
+					attachments: [
+						{ filename: 'zu-gross.bin', content: Buffer.alloc(1_050_000, 1), contentType: 'application/octet-stream' },
+						{
+							filename: 'notiz.txt',
+							content: Buffer.from('klein genug'),
+							contentDisposition: 'attachment',
+							headers: { 'Content-Type': 'invalid mime; charset=utf-8' },
+						},
+					],
+				})
+					.compile()
+					.build(),
+			);
+			api.mailbox.deliver(
+				await new MailComposer({
+					from: 'lea@example.ch',
+					to: filing,
+					subject: 'Folgenachricht im selben Batch',
+					text: 'Auch zugestellt',
+				})
+					.compile()
+					.build(),
+			);
+			assert.equal(await api.inbound.poll(), 2);
+		} finally {
+			console.warn = warn;
+		}
+		const docs = await api.owner.selectFrom('documents').select(['name', 'mimeType']).execute();
+		assert.equal(
+			docs.some((doc) => doc.name === 'zu-gross.bin'),
+			false,
+		);
+		assert.equal(
+			docs.some((doc) => doc.name === 'notiz.txt'),
+			true,
+		);
+		assert.equal((await filed()).filter((mail) => mail.subject === 'Folgenachricht im selben Batch').length, 1);
+		assert.equal(api.mailbox.size, 0);
+	});
 });
 
 describe('bounces', () => {

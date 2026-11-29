@@ -28,12 +28,17 @@ export function keyContext(domainId: string) {
 	return `dkim:${domainId}`;
 }
 
-/** Looks the domain's records up and stores the result; returns whether it is verified now. */
-export async function verifyDomain(
-	tx: Tx,
+export interface DomainProbeResult {
+	checks: DomainCheck[];
+	verified: boolean;
+	status: 'verified' | 'pending' | 'failing';
+}
+
+/** Looks the domain's DNS records up outside any DB transaction. */
+export async function probeDomainRecords(
 	services: Services,
-	domain: { id: string; domain: string; selector: string; dkimPublicKey: string; status: string },
-): Promise<boolean> {
+	domain: { domain: string; selector: string; dkimPublicKey: string; status: string },
+): Promise<DomainProbeResult> {
 	const include = spfInclude(services);
 	const expected = expectedRecords(
 		domain.domain,
@@ -51,10 +56,14 @@ export async function verifyDomain(
 	const verified = domainVerified(checks);
 	// Once verified, a later failure is «failing» (it used to work) rather than «pending».
 	const status = verified ? 'verified' : domain.status === 'pending' ? 'pending' : 'failing';
-	await tx
+	return { checks, verified, status };
+}
+
+/** Stores a domain's probed DNS check result. */
+export async function recordDomainCheck(tx: Tx, services: Services, domainId: string, result: DomainProbeResult) {
+	return tx
 		.updateTable('mailDomains')
-		.set({ checks: JSON.stringify(checks) as never, status, checkedAt: services.now() })
-		.where('id', '=', domain.id)
-		.execute();
-	return verified;
+		.set({ checks: JSON.stringify(result.checks) as never, status: result.status, checkedAt: services.now() })
+		.where('id', '=', domainId)
+		.executeTakeFirst();
 }

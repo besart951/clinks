@@ -98,15 +98,27 @@ export class AppointmentReminders {
 	async dispatch(): Promise<number> {
 		const now = this.#services.now();
 		const due = await claimDue(this.#services.db, now);
-		for (const row of due)
-			await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, (tx) =>
-				this.#remind(tx, row.tenantId, row.appointmentId, now),
-			);
-		return due.length;
+		let handled = 0;
+		for (const row of due) {
+			try {
+				await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, (tx) =>
+					this.#remind(tx, row.tenantId, row.appointmentId, now),
+				);
+				handled++;
+			} catch (error) {
+				console.error(JSON.stringify({ event: 'mail.reminder_failed', errorType: (error as Error)?.name ?? 'Error' }));
+			}
+		}
+		return handled;
+	}
+
+	async #remind(tx: Tx, tenantId: string, appointmentId: string, now: Date) {
+		await this.#processReminder(tx, tenantId, appointmentId, now);
+		await tx.deleteFrom('auth.appointmentReminders').where('appointmentId', '=', appointmentId).execute();
 	}
 
 	/** Checked again at sending: the contact may have turned reminders off, the appointment may be cancelled. */
-	async #remind(tx: Tx, tenantId: string, appointmentId: string, now: Date) {
+	async #processReminder(tx: Tx, tenantId: string, appointmentId: string, now: Date) {
 		const appointment = (await tx
 			.selectFrom('appointments')
 			.select(['id', 'kind', 'status', 'startsAt as start', 'arrivalWindow', 'contactId', 'remindedAt', 'published'])
@@ -149,21 +161,17 @@ async function reschedule(tx: Tx, tenantId: string, settings: AppointmentMailSet
 }
 
 async function claimDue(db: Db, now: Date) {
-	return db
-		.deleteFrom('auth.appointmentReminders')
-		.where(
-			'appointmentId',
-			'in',
-			db
-				.selectFrom('auth.appointmentReminders')
-				.select('appointmentId')
-				.where('dueAt', '<=', now)
-				.limit(50)
-				.forUpdate()
-				.skipLocked(),
+	const lockUntil = new Date(now.getTime() + 5 * 60_000);
+	const { rows } = await sql<{ appointmentId: string; tenantId: string }>`
+		UPDATE auth.appointment_reminders SET locked_until = ${lockUntil}
+		WHERE appointment_id IN (
+			SELECT appointment_id FROM auth.appointment_reminders
+			WHERE due_at <= ${now} AND (locked_until IS NULL OR locked_until < ${now})
+			ORDER BY due_at LIMIT 50
+			FOR UPDATE SKIP LOCKED
 		)
-		.returning(['appointmentId', 'tenantId'])
-		.execute();
+		RETURNING appointment_id, tenant_id`.execute(db);
+	return rows;
 }
 
 async function settingsOf(tx: Tx, tenantId: string): Promise<AppointmentMailSettings> {

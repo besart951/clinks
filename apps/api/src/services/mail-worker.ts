@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { sql } from 'kysely';
 import { isPermanentFailure, type MailAttachment } from '../mailer.ts';
 import type { Services } from './context.ts';
-import { documentBytes } from './files.ts';
+import { documentByteSource } from './files.ts';
 import { ownIdentity } from './mail-senders.ts';
 import { bounceAddress, dequeue, outboxMessageId, settle } from './outbox.ts';
 
@@ -81,32 +81,49 @@ export class MailWorker {
 	}
 
 	async #send(outboxId: string, tenantId: string) {
-		await inScope(this.#services.db, { tenantId, userId: null }, async (tx) => {
+		const prepared = await inScope(this.#services.db, { tenantId, userId: null }, async (tx) => {
 			const mail = await tx.selectFrom('mailOutbox').selectAll().where('id', '=', outboxId).executeTakeFirst();
-			if (!mail || mail.status !== 'queued') return dequeue(tx, outboxId);
-			const messageId = mail.messageId ?? outboxMessageId(mail.id);
-			try {
-				const own = mail.senderId ? await ownIdentity(tx, this.#services, mail.senderId) : null;
-				const transport = own ? this.#services.relay! : this.#services.mailer;
-				await transport.send({
-					from: own?.from,
-					dkim: own?.dkim,
-					to: mail.recipient,
-					subject: mail.subject,
-					text: mail.textBody,
-					html: mail.htmlBody,
-					fromName: mail.fromName,
-					replyTo: mail.replyTo ?? undefined,
-					headers: mail.headers,
-					messageId,
-					returnPath: this.#services.config.INBOUND_DOMAIN
-						? bounceAddress(mail.id, tenantId, this.#services.config.INBOUND_DOMAIN)
-						: undefined,
-					attachments: await Promise.all(mail.attachments.map((attachment) => this.#attachment(tx, attachment))),
-				});
-			} catch (error) {
-				return this.#failed(tx, outboxId, mail.attempts + 1, error);
+			if (!mail || mail.status !== 'queued') {
+				await dequeue(tx, outboxId);
+				return null;
 			}
+			const sources = await Promise.all(
+				mail.attachments.map(async (attachment) => ({
+					attachment,
+					source: await documentByteSource(tx, this.#services, attachment.documentId),
+				})),
+			);
+			return { mail, sources };
+		});
+		if (!prepared) return;
+		const { mail, sources } = prepared;
+		const own = mail.senderId ? await ownIdentity(this.#services, tenantId, mail.senderId) : null;
+		const messageId = mail.messageId ?? outboxMessageId(mail.id);
+		let sendError: unknown = null;
+		try {
+			const transport = own && this.#services.relay ? this.#services.relay : this.#services.mailer;
+			const attachments = await Promise.all(sources.map((entry) => this.#attachment(entry.attachment, entry.source)));
+			await transport.send({
+				from: own?.from,
+				dkim: own?.dkim,
+				to: mail.recipient,
+				subject: mail.subject,
+				text: mail.textBody,
+				html: mail.htmlBody,
+				fromName: mail.fromName,
+				replyTo: mail.replyTo ?? undefined,
+				headers: mail.headers,
+				messageId,
+				returnPath: this.#services.config.INBOUND_DOMAIN
+					? bounceAddress(mail.id, tenantId, this.#services.config.INBOUND_DOMAIN)
+					: undefined,
+				attachments,
+			});
+		} catch (error) {
+			sendError = error;
+		}
+		await inScope(this.#services.db, { tenantId, userId: null }, async (tx) => {
+			if (sendError !== null) return this.#failed(tx, outboxId, mail.attempts + 1, sendError);
 			await tx
 				.updateTable('mailOutbox')
 				.set({ attempts: mail.attempts + 1, sentAt: this.#services.now(), error: null })
@@ -129,8 +146,12 @@ export class MailWorker {
 		await tx.updateTable('auth.mailQueue').set({ dueAt, lockedUntil: null }).where('outboxId', '=', outboxId).execute();
 	}
 
-	async #attachment(tx: Tx, attachment: OutboxAttachment): Promise<MailAttachment> {
-		const content = await documentBytes(tx, this.#services, attachment.documentId);
+	async #attachment(
+		attachment: OutboxAttachment,
+		source: { read: () => Promise<Uint8Array> } | null,
+	): Promise<MailAttachment> {
+		if (!source) throw new ArchiveMismatch();
+		const content = await source.read();
 		if (attachment.sha256 && createHash('sha256').update(content).digest('hex') !== attachment.sha256)
 			throw new ArchiveMismatch();
 		return { filename: attachment.filename, content, contentType: attachment.contentType };

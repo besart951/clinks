@@ -14,23 +14,37 @@ export function imapSource(url: string): InboundSource {
 				logger: false,
 			});
 			await client.connect();
-			const lock = await client.getMailboxLock('INBOX');
-			const messages: InboundMessage[] = [];
-			// Read first, act after: IMAP takes no other command while a fetch runs.
-			for await (const message of client.fetch('1:*', { uid: true, source: true }, { uid: false })) {
-				if (message.source) messages.push({ id: String(message.uid), raw: message.source });
-				if (messages.length >= limit) break;
-			}
-			return {
-				messages,
-				remove: async (id) => {
-					await client.messageDelete(id, { uid: true });
-				},
-				close: async () => {
+			try {
+				const lock = await client.getMailboxLock('INBOX');
+				const messages: InboundMessage[] = [];
+				try {
+					const total = client.mailbox && typeof client.mailbox === 'object' ? client.mailbox.exists : 0;
+					if (total > 0 && limit > 0) {
+						const end = Math.min(total, limit);
+						// Read first, act after: IMAP takes no other command while a fetch runs.
+						for await (const message of client.fetch(`1:${end}`, { uid: true, source: true }, { uid: false })) {
+							if (message.source) messages.push({ id: String(message.uid), raw: message.source });
+							if (messages.length >= limit) break;
+						}
+					}
+					return {
+						messages,
+						remove: async (id) => {
+							await client.messageDelete(id, { uid: true });
+						},
+						close: async () => {
+							lock.release();
+							await client.logout();
+						},
+					};
+				} catch (error) {
 					lock.release();
-					await client.logout();
-				},
-			};
+					throw error;
+				}
+			} catch (error) {
+				await client.logout().catch(() => {});
+				throw error;
+			}
 		},
 	};
 }
