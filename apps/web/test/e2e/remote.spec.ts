@@ -65,6 +65,50 @@ async function saveContact(page: Page, firstName: string, lastName: string) {
 	await expect(page.getByRole('heading', { level: 1, name: `${firstName} ${lastName}` })).toBeVisible();
 }
 
+test('continues from email verification to a fresh sign-in with the second factor', async ({ page }) => {
+	// The integration suite covers the server transition. Exercise both client responses without depending on a legacy account.
+	const verificationId = newId();
+	let verified = false;
+	await page.route('**/auth/refresh', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/auth/sign-in', (route) =>
+		route.fulfill({
+			json: verified ? { status: 'two_factor', challengeId: newId() } : { status: 'verify_email', verificationId },
+		}),
+	);
+	await page.route('**/auth/verify-email', (route) => {
+		const input = route.request().postDataJSON();
+		expect(input.verificationId).toBe(verificationId);
+		verified = input.code === '654321';
+		return route.fulfill(
+			verified
+				? {
+						status: 401,
+						json: { error: { code: 'error.verified_sign_in_required', message: 'Please sign in.' } },
+					}
+				: { status: 400, json: { error: { code: 'error.ws.invalid_code', message: 'Code invalid.' } } },
+		);
+	});
+	const signIn = async () => {
+		await page.getByLabel('E-Mail-Adresse').fill('second-factor@example.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill(password);
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+	};
+	await page.goto('/#/login');
+	await signIn();
+	const code = page.getByLabel('Code');
+	await code.fill('000000');
+	await page.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(page.getByText('Code invalid.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeVisible();
+	await code.fill('654321');
+	await page.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(code).toHaveCount(0);
+	await page.getByRole('link', { name: 'Anmelden' }).click();
+	await signIn();
+	await expect(page).toHaveURL(/#\/two-factor/);
+	await expect(page.getByLabel('Code')).toBeVisible();
+});
+
 test('signs up against the API, onboards, survives a reload and signs out', async ({ page }) => {
 	await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
 	await expect(page.getByText('E2E Praxis').first()).toBeVisible();

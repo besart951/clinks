@@ -4,7 +4,7 @@ import type { MembershipId, RoleId, TenantId, UserId } from '@clinks/domain/ids'
 import type { Membership, Permission, PlanCode, Role, Tenant, User } from '@clinks/domain/types';
 import { importWorkspace } from '../data/import-workspace.ts';
 import type { ApiClient } from '../data/api-client.ts';
-import type { WorkspaceCache, Snapshot } from '../data/database.ts';
+import { MockApiError, type WorkspaceCache, type Snapshot } from '../data/database.ts';
 import type { SyncEngine } from '../sync/sync-engine.svelte.ts';
 import type { AuthGateway, NewTenant, SignInStep } from './auth-gateway.ts';
 
@@ -72,11 +72,18 @@ export class RemoteAuthGateway implements AuthGateway {
 		return null;
 	}
 
-	async verifyEmail(code: string): Promise<UserId> {
-		const session = await this.#client.request<SessionResponse>('POST', '/auth/verify-email', {
-			verificationId: this.#verificationId,
-			code,
-		});
+	async verifyEmail(code: string): Promise<UserId | null> {
+		let session: SessionResponse;
+		try {
+			session = await this.#client.request<SessionResponse>('POST', '/auth/verify-email', {
+				verificationId: this.#verificationId,
+				code,
+			});
+		} catch (error) {
+			if (!(error instanceof MockApiError) || error.serverCode !== 'error.verified_sign_in_required') throw error;
+			this.#verificationId = null;
+			return null;
+		}
 		this.#verificationId = null;
 		return this.#adopt(session);
 	}

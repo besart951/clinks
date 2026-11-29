@@ -160,12 +160,14 @@ export type ErrorCode =
 /** Carries a message that is already localized, like errors from the real API. */
 export class MockApiError extends Error {
 	readonly code: ErrorCode;
+	readonly serverCode?: string;
 	readonly fields: { [field: string]: string };
 
-	constructor(code: ErrorCode, message: string, fields: { [field: string]: string } = {}) {
+	constructor(code: ErrorCode, message: string, fields: { [field: string]: string } = {}, serverCode?: string) {
 		super(message);
 		this.name = 'MockApiError';
 		this.code = code;
+		this.serverCode = serverCode;
 		this.fields = fields;
 	}
 }

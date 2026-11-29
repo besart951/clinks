@@ -132,7 +132,9 @@ export class Session {
 	}
 
 	async verifyEmail(code: string) {
-		await this.#establish(await this.#gateway.verifyEmail(code, this.user?.id ?? null));
+		const userId = await this.#gateway.verifyEmail(code, this.user?.id ?? null);
+		if (userId) await this.#establish(userId);
+		else this.status = 'anonymous';
 	}
 
 	resendVerification() {

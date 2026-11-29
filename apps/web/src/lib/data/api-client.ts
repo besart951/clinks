@@ -132,5 +132,10 @@ export class ApiClient {
 async function toError(response: Response, fallback: string): Promise<MockApiError> {
 	const parsed = (await response.json().catch(() => null)) as Partial<ErrorResponse> | null;
 	const code = statusCodes[response.status] ?? 'internal';
-	return new MockApiError(code, parsed?.error?.message || response.statusText || fallback, parsed?.error?.fields ?? {});
+	return new MockApiError(
+		code,
+		parsed?.error?.message || response.statusText || fallback,
+		parsed?.error?.fields ?? {},
+		parsed?.error?.code,
+	);
 }

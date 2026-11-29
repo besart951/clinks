@@ -39,7 +39,8 @@ export interface AuthGateway {
 	 * pending sign-up survives a reload; the API keeps unverified accounts to itself and returns null.
 	 */
 	signUp(input: { firstName: string; lastName: string; email: string; password: string }): Promise<User | null>;
-	verifyEmail(code: string, pendingUserId: UserId | null): Promise<UserId>;
+	/** Null when the address was confirmed but the enrolled second factor requires a fresh sign-in. */
+	verifyEmail(code: string, pendingUserId: UserId | null): Promise<UserId | null>;
 	resendVerification(): Promise<void>;
 	switchTenant(tenantId: TenantId): Promise<void>;
 	signOut(): Promise<void>;
