@@ -32,6 +32,7 @@ export class BankImportService {
 		return withPermission(this.#services.db, claims, 'finance.write', async (tx, scope) => {
 			const bytes = new TextEncoder().encode(input.content);
 			const sha256 = createHash('sha256').update(bytes).digest('hex');
+			await sql`SELECT pg_advisory_xact_lock(hashtext(${`bank_import:${scope.tenantId}:${sha256}`}))`.execute(tx);
 			const known = await tx.selectFrom('bankImports').select('id').where('sha256', '=', sha256).executeTakeFirst();
 			if (known) return { ...(await this.#importView(tx, known.id)), repeated: true };
 			let file;
@@ -75,18 +76,13 @@ export class BankImportService {
 			let booked = 0;
 			let duplicates = 0;
 			for (const credit of file.credits) {
-				const seen = await tx
-					.selectFrom('bankEntries')
-					.select('id')
-					.where('bankRef', '=', credit.bankRef)
-					.executeTakeFirst();
-				if (seen) {
+				const invoice = credit.currency === 'CHF' ? matchCredit(credit, invoices) : null;
+				const id = uuid();
+				const inserted = await this.#insertEntry(tx, scope, importId, id, credit, invoice?.id ?? null);
+				if (!inserted) {
 					duplicates++;
 					continue;
 				}
-				const invoice = credit.currency === 'CHF' ? matchCredit(credit, invoices) : null;
-				const id = uuid();
-				await this.#insertEntry(tx, scope, importId, id, credit, invoice?.id ?? null);
 				if (invoice) {
 					await this.#book(tx, scope, caller, invoice.id, { date: credit.date, amount: credit.amount, entryId: id });
 					// Later credits in the same file see this payment.
@@ -148,7 +144,11 @@ export class BankImportService {
 			const name = (invoice: Invoice) => contacts.get(invoice.contactId) ?? '';
 			return entries.map((entry) => ({
 				...entryView(entry),
-				suggestions: suggestInvoices({ amount: entry.amount, debtor: entry.debtor }, invoices, name).map((invoice) => ({
+				suggestions: suggestInvoices(
+					{ amount: entry.amount, debtor: entry.debtor, currency: entry.currency },
+					invoices,
+					name,
+				).map((invoice) => ({
 					invoiceId: invoice.id,
 					number: invoice.number,
 					recipient: name(invoice),
@@ -166,7 +166,13 @@ export class BankImportService {
 			if (!invoice) throw new ApiError(404, 'error.ws.not_found');
 			if (invoice.status === 'draft' || invoice.status === 'cancelled')
 				throw new ApiError(400, 'error.ws.invoice_not_issued');
-			await tx.updateTable('bankEntries').set({ status: 'booked', invoiceId }).where('id', '=', entryId).execute();
+			const updated = await tx
+				.updateTable('bankEntries')
+				.set({ status: 'booked', invoiceId })
+				.where('id', '=', entryId)
+				.where('status', '=', 'open')
+				.executeTakeFirst();
+			if (updated.numUpdatedRows !== 1n) throw new ApiError(409, 'error.ws.bank_entry_done');
 			await this.#book(tx, scope, caller, invoiceId, { date: entry.bookedOn, amount: entry.amount, entryId });
 		});
 	}
@@ -175,7 +181,13 @@ export class BankImportService {
 	ignore(claims: AccessClaims, entryId: string, caller: Caller) {
 		return withPermission(this.#services.db, claims, 'finance.write', async (tx, scope) => {
 			await this.#openEntry(tx, entryId);
-			await tx.updateTable('bankEntries').set({ status: 'ignored' }).where('id', '=', entryId).execute();
+			const updated = await tx
+				.updateTable('bankEntries')
+				.set({ status: 'ignored' })
+				.where('id', '=', entryId)
+				.where('status', '=', 'open')
+				.executeTakeFirst();
+			if (updated.numUpdatedRows !== 1n) throw new ApiError(409, 'error.ws.bank_entry_done');
 			await audit(
 				tx,
 				{ action: 'bank_entry.ignored', actorId: scope.userId, tenantId: scope.tenantId, target: entryId },
@@ -185,7 +197,12 @@ export class BankImportService {
 	}
 
 	async #openEntry(tx: Tx, entryId: string) {
-		const entry = await tx.selectFrom('bankEntries').selectAll().where('id', '=', entryId).executeTakeFirst();
+		const entry = await tx
+			.selectFrom('bankEntries')
+			.selectAll()
+			.where('id', '=', entryId)
+			.forUpdate()
+			.executeTakeFirst();
 		if (!entry) throw new ApiError(404, 'error.ws.not_found');
 		if (entry.status !== 'open') throw new ApiError(409, 'error.ws.bank_entry_done');
 		return entry;
@@ -198,8 +215,8 @@ export class BankImportService {
 		id: string,
 		credit: BankCredit,
 		invoiceId: string | null,
-	) {
-		await tx
+	): Promise<boolean> {
+		const inserted = await tx
 			.insertInto('bankEntries')
 			.values({
 				id,
@@ -215,7 +232,10 @@ export class BankImportService {
 				status: invoiceId ? 'booked' : 'open',
 				invoiceId,
 			})
-			.execute();
+			.onConflict((oc) => oc.columns(['tenantId', 'bankRef']).doNothing())
+			.returning('id')
+			.executeTakeFirst();
+		return inserted !== undefined;
 	}
 
 	/** Appends the payment to the invoice (payments stay open to change after issue, see migration 0018). */

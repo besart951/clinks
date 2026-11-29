@@ -45,6 +45,7 @@ export class InvoiceService {
 				.selectFrom('invoices')
 				.select(['status', 'documentId', 'pdfSha256'])
 				.where('id', '=', invoiceId)
+				.forUpdate()
 				.executeTakeFirst();
 			if (!invoice) throw new ApiError(404, 'error.ws.not_found');
 			if (invoice.status === 'draft' || invoice.status === 'cancelled')
@@ -75,7 +76,12 @@ export class InvoiceService {
 	 */
 	remind(claims: AccessClaims, invoiceId: string, input: InvoiceSendInput, caller: Caller) {
 		return withPermission(this.#services.db, claims, 'finance.write', async (tx, scope) => {
-			const row = await tx.selectFrom('invoices').selectAll().where('id', '=', invoiceId).executeTakeFirst();
+			const row = await tx
+				.selectFrom('invoices')
+				.selectAll()
+				.where('id', '=', invoiceId)
+				.forUpdate()
+				.executeTakeFirst();
 			if (!row) throw new ApiError(404, 'error.ws.not_found');
 			const invoice = row as unknown as Invoice;
 			const tenant = await tx

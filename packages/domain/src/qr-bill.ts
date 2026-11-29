@@ -21,10 +21,10 @@ export function compactIban(iban: string): string {
 	return iban.replace(/\s+/g, '').toUpperCase();
 }
 
-/** Validates the ISO 13616 checksum; QR bills require a Swiss or Liechtenstein IBAN. */
+/** Validates the ISO 13616 checksum and Swiss/Liechtenstein 5-digit IID; QR bills require CH or LI. */
 export function isValidSwissIban(iban: string): boolean {
 	const value = compactIban(iban);
-	if (!/^(CH|LI)\d{2}[0-9A-Z]{17}$/.test(value)) return false;
+	if (!/^(CH|LI)\d{2}\d{5}[0-9A-Z]{12}$/.test(value)) return false;
 	const rearranged = value.slice(4) + value.slice(0, 4);
 	const digits = rearranged.replace(/[A-Z]/g, (letter) => String(letter.charCodeAt(0) - 55));
 	let remainder = 0;
@@ -61,9 +61,13 @@ export function qrReference(invoiceNumber: string): string {
 	return body + modulo10(body);
 }
 
-/** The ISO 11649 creditor reference (`RF…`) for an invoice number: its digits behind two check digits. */
+/** The ISO 11649 creditor reference (`RF…`) for an invoice number: up to 21 chars behind two check digits. */
 export function creditorReference(invoiceNumber: string): string {
-	const body = invoiceNumber.replace(/[^0-9A-Z]/gi, '').toUpperCase();
+	const body = invoiceNumber
+		.replace(/[^0-9A-Z]/gi, '')
+		.toUpperCase()
+		.slice(-21);
+	if (!body) throw new Error('creditor reference requires alphanumeric characters');
 	const check = 98 - modulo97(`${body}RF00`);
 	return `RF${String(check).padStart(2, '0')}${body}`;
 }
@@ -84,12 +88,12 @@ export function paymentDetails(
 	tenant: { iban: string; qrIban: string },
 	invoiceNumber: string,
 ): { iban: string; reference: PaymentReference | null } | null {
-	if (invoiceNumber && isQrIban(tenant.qrIban))
+	if (/\d/.test(invoiceNumber) && isQrIban(tenant.qrIban))
 		return { iban: tenant.qrIban, reference: { type: 'QRR', value: qrReference(invoiceNumber) } };
 	if (!isValidSwissIban(tenant.iban) || isQrIban(tenant.iban)) return null;
 	return {
 		iban: tenant.iban,
-		reference: invoiceNumber ? { type: 'SCOR', value: creditorReference(invoiceNumber) } : null,
+		reference: /[0-9A-Z]/i.test(invoiceNumber) ? { type: 'SCOR', value: creditorReference(invoiceNumber) } : null,
 	};
 }
 
@@ -107,27 +111,41 @@ export function formatIban(iban: string): string {
 		.trim();
 }
 
-function addressLines(party: { name: string; address: Address }) {
+function cleanField(value: string, max: number): string {
+	return value
+		.replace(/[\r\n]+/gu, ' ')
+		.trim()
+		.slice(0, max);
+}
+
+function partyCountry(zip: string, fallback: 'CH' | 'LI' = 'CH'): 'CH' | 'LI' {
+	return /^94(8[5-9]|9[0-8])$/.test(zip) ? 'LI' : fallback;
+}
+
+function addressLines(party: { name: string; address: Address }, fallbackCountry: 'CH' | 'LI' = 'CH') {
+	const zip = cleanField(party.address.zip, 16);
 	return [
 		'S',
-		party.name,
-		party.address.street,
-		party.address.houseNumber ?? '',
-		party.address.zip,
-		party.address.city,
-		'CH',
+		cleanField(party.name, 70),
+		cleanField(party.address.street, 70),
+		cleanField(party.address.houseNumber ?? '', 16),
+		zip,
+		cleanField(party.address.city, 35),
+		partyCountry(zip, fallbackCountry),
 	];
 }
 
 /** Builds the Swiss Payment Standards payload (SPC 0200) for the QR code of a QR bill. */
 export function qrBillPayload(input: QrBillInput): string {
 	const emptyDebtor = ['', '', '', '', '', '', ''];
+	const iban = compactIban(input.iban);
+	const creditorCountry = iban.startsWith('LI') ? 'LI' : 'CH';
 	return [
 		'SPC',
 		'0200',
 		'1',
-		compactIban(input.iban),
-		...addressLines(input.creditor),
+		iban,
+		...addressLines(input.creditor, creditorCountry),
 		'',
 		'',
 		'',
@@ -135,12 +153,12 @@ export function qrBillPayload(input: QrBillInput): string {
 		'',
 		'',
 		'',
-		input.amount === null ? '' : (input.amount / 100).toFixed(2),
+		input.amount === null || input.amount <= 0 ? '' : (input.amount / 100).toFixed(2),
 		'CHF',
 		...(input.debtor ? addressLines(input.debtor) : emptyDebtor),
 		input.reference?.type ?? 'NON',
 		input.reference?.value ?? '',
-		input.message,
+		cleanField(input.message, 140),
 		'EPD',
 	].join('\n');
 }

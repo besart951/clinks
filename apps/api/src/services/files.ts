@@ -317,6 +317,7 @@ export async function storeFile(
 }
 
 async function topFolder(tx: Tx, tenantId: string, name: string) {
+	await sql`SELECT pg_advisory_xact_lock(hashtext(${`folder:${tenantId}:${name}`}))`.execute(tx);
 	const existing = await tx
 		.selectFrom('folders')
 		.select('id')
