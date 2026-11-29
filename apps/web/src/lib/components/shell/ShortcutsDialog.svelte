@@ -1,10 +1,13 @@
 <script lang="ts">
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
-	import { allNavigationItems } from '#lib/features/shell/navigation-items';
+	import { allNavigationItems, canNavigate } from '#lib/features/shell/navigation-items';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 	const workspace = useWorkspace();
+	const destinations = $derived(
+		allNavigationItems.filter((item) => item.shortcut && canNavigate(item, workspace.session)),
+	);
 	const general = [
 		{ keys: ['⌘', 'K'], label: 'ui.ws.shortcuts.palette' },
 		{ keys: ['?'], label: 'ui.ws.shortcuts.help' },
@@ -47,7 +50,7 @@
 				{/each}
 			</dl>
 			<dl class="space-y-2 text-sm">
-				{#each allNavigationItems.filter((item) => item.shortcut) as item (item.path)}
+				{#each destinations as item (item.path)}
 					<div class="flex items-center justify-between gap-2">
 						<dt>{workspace.t(item.label)}</dt>
 						<dd class="flex gap-1">

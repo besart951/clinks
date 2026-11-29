@@ -1291,22 +1291,64 @@ test('groups the rights of each role by booked product and resets a template rol
 	await expect(dialog.getByRole('group', { name: 'Spitex' }).getByRole('checkbox').nth(2)).toBeChecked();
 });
 
-test('hides areas without rights in the navigation and names them «Kein Zugriff» in the search', async ({ page }) => {
+test('shows only the current workspace’s booked modules and keeps subscription management accessible', async ({
+	page,
+}) => {
+	await signIn(page);
+	const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+	await expect(navigation.getByRole('link', { name: /^Physio\b/ })).toBeVisible();
+	await expect(navigation.locator('a').filter({ hasText: /Spitex|Meine Einsätze/ })).toHaveCount(0);
+
+	// An owner following an old bookmark can still manage the subscription.
+	await page.goto('/#/spitex');
+	await expect(page.getByText('Spitex ist nicht gebucht', { exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Abo anpassen' }).click();
+	await expect(page).toHaveURL(/#\/settings\/billing\?module=spitex/);
+
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await expect(navigation.getByRole('link', { name: /^Spitex/ })).toBeVisible();
+	await expect(navigation.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+	await expect(navigation.locator('a').filter({ hasText: 'Physio' })).toHaveCount(0);
+});
+
+test('hides unavailable destinations from a care worker’s navigation, commands and shortcuts', async ({ page }) => {
 	await signIn(page, 'daniel.moser@spitex-seeland.ch');
 	const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
 	await expect(navigation.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
-	// Neither booked areas without rights nor unbooked ones show up for staff.
 	for (const name of ['Kontakte', 'Finanzen', 'Physio'])
-		await expect(navigation.getByRole('link', { name })).toHaveCount(0);
+		await expect(navigation.locator('a').filter({ hasText: name })).toHaveCount(0);
 
 	await page.keyboard.press('ControlOrMeta+k');
 	const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
-	await palette.getByRole('combobox').fill('Finanzen');
-	const finance = palette.getByRole('option', { name: /Finanzen/ });
-	await expect(finance).toContainText('Kein Zugriff');
-	await expect(finance).toHaveAttribute('aria-disabled', 'true');
-	await palette.getByRole('combobox').fill('Physio');
-	await expect(palette.getByRole('option', { name: /Physio/ })).toHaveCount(0);
+	const search = palette.getByRole('combobox');
+	const unavailable = ['Finanzen', 'Physio', 'Neue Rechnung', 'Neuer Kontakt'];
+	await expect(palette.getByRole('option', { name: 'Meine Einsätze' })).toBeVisible();
+	for (const name of unavailable) await expect(palette.getByRole('option', { name, exact: true })).toHaveCount(0);
+	await search.fill('Meine Einsätze');
+	await expect(palette.getByRole('option', { name: /Meine Einsätze/ })).toBeVisible();
+	for (const name of unavailable) {
+		await search.fill(name);
+		await expect(palette.getByRole('option').filter({ hasText: name })).toHaveCount(0);
+	}
+	await search.press('Escape');
+	await expect(palette).toBeHidden();
+
+	await navigation.getByRole('link', { name: 'Meine Einsätze' }).click();
+	await expect(page).toHaveURL(/#\/visits$/);
+	await page.keyboard.press('g');
+	await page.keyboard.press('f');
+	await page.keyboard.press('?');
+	const shortcuts = page.getByRole('dialog', { name: 'Tastenkürzel' });
+	await expect(shortcuts.getByText('Start', { exact: true })).toBeVisible();
+	await expect(shortcuts.getByText('Finanzen', { exact: true })).toHaveCount(0);
+	await expect(shortcuts.getByText('Physio', { exact: true })).toHaveCount(0);
+	await expect(page).toHaveURL(/#\/visits$/);
+	await page.keyboard.press('Escape');
+	await expect(shortcuts).toBeHidden();
+	await page.keyboard.press('g');
+	await page.keyboard.press('d');
+	await expect(page).toHaveURL(/#\/dashboard$/);
 });
 
 test('acts on mails from the list: hover buttons, Ctrl-click, right-click and undo', async ({ page }) => {

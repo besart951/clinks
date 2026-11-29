@@ -98,6 +98,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 - [x] Move domain, schemas, UI kit and catalog into `packages/*`
 - [x] Define repository interfaces in `packages/contracts`; mock database implements them
 - [x] Platform interfaces (`FileStore`, `SecureStorage`, `Notifier`, `Updater`) with web implementation
+- [x] Workspace navigation lists destinations enabled for the current tenant and role.
 
 ### Phase 2 · Own login and tenants
 

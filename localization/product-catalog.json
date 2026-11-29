@@ -538,10 +538,6 @@
         "de-CH": "Hauptnavigation",
         "en-US": "Main navigation"
       },
-      "ui.ws.shell.not_booked": {
-        "de-CH": "Nicht gebucht",
-        "en-US": "Not booked"
-      },
       "ui.ws.shell.switched_tenant": {
         "de-CH": "Du arbeitest jetzt in {name}.",
         "en-US": "You are now working in {name}."
@@ -6005,10 +6001,6 @@
       "ui.ws.roles.none": {
         "de-CH": "Kein Zugriff",
         "en-US": "No access"
-      },
-      "ui.ws.gate.not_booked": {
-        "de-CH": "Nicht gebucht",
-        "en-US": "Not booked"
       },
       "ui.ws.settings.qr_iban": {
         "de-CH": "QR-IBAN (optional)",

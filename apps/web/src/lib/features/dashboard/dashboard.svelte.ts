@@ -3,6 +3,7 @@ import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
 import { contactName } from '../../data/workspace-api.ts';
 import type { Appointment, AuditEntry, Contact, Invoice, Rappen, Task } from '@clinks/domain/types';
+import { canNavigate } from '../shell/navigation-items.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -125,6 +126,14 @@ export class DashboardModel {
 		);
 	}
 
+	/** Staff with only their own visit plan open it directly from the agenda. */
+	get agendaPath() {
+		const { session } = this.#workspace;
+		if (canNavigate({ module: 'calendar', permission: 'calendar.read' }, session)) return '/calendar';
+		if (canNavigate({ module: 'spitex', permission: 'spitex.own.read' }, session)) return '/visits';
+		return null;
+	}
+
 	greeting(now: Date = new Date()): string {
 		const hour = now.getHours();
 		return hour < 11
@@ -144,9 +153,13 @@ export class DashboardModel {
 		const me = session.user!.id;
 		const day = today();
 		const can = (module: Parameters<typeof session.hasModule>[0], permission: Parameters<typeof session.can>[0]) =>
-			session.hasModule(module) && session.can(permission);
+			canNavigate({ module, permission }, session);
+		const agendaPath = this.agendaPath;
+		const canOpenCalendar = agendaPath === '/calendar';
+		const canOpenSpitex = can('spitex', 'spitex.read');
+		const canOpenPhysio = can('physio', 'physio.read');
 		const [appointments, tasks, mails, invoices, activity, contacts, members, attention] = await Promise.all([
-			can('calendar', 'calendar.read')
+			canOpenCalendar
 				? optional(
 						true,
 						() =>
@@ -156,7 +169,7 @@ export class DashboardModel {
 						[],
 					)
 				: // Staff without the calendar still see their own released visits of today.
-					optional(can('spitex', 'spitex.own.read'), async () => (await api.myVisits()).visits, []),
+					optional(agendaPath === '/visits', async () => (await api.myVisits()).visits, []),
 			optional(can('planner', 'planner.read'), () => api.tasks.list(), []),
 			optional(can('mail', 'mail.read'), () => api.mails.list((row) => row.folder === 'inbox'), []),
 			optional(can('finance', 'finance.read'), () => api.invoices.list(), []),
@@ -164,12 +177,12 @@ export class DashboardModel {
 			optional(session.can('contacts.read'), () => api.contacts.list(), []),
 			optional(session.can('team.manage'), () => this.#workspace.account.members(), null),
 			optional(
-				session.can('calendar.read'),
+				canOpenCalendar && (canOpenPhysio || canOpenSpitex),
 				() =>
 					api.appointments.list(
 						(row) =>
-							(row.kind === 'physio' && row.status === 'done' && row.billedInvoiceId === null) ||
-							(row.kind === 'spitex' && row.assigneeId === null),
+							(canOpenPhysio && row.kind === 'physio' && row.status === 'done' && row.billedInvoiceId === null) ||
+							(canOpenSpitex && row.kind === 'spitex' && row.assigneeId === null),
 					),
 				[],
 			),
@@ -184,6 +197,21 @@ export class DashboardModel {
 			['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, day)),
 		);
 		const tenant = session.tenant!;
+		const setup: SetupStep[] = [{ key: 'logo', done: tenant.logoDataUrl !== null, path: '/settings' }];
+		if (can('contacts', 'contacts.read') && session.can('contacts.write'))
+			setup.push({ key: 'contact', done: contacts.length > 0, path: '/contacts?new=1' });
+		if (canOpenCalendar && session.can('calendar.write'))
+			setup.push({ key: 'appointment', done: appointments.length > 0, path: '/calendar?new=1' });
+		if (can('finance', 'finance.write'))
+			setup.push({ key: 'invoice', done: invoices.length > 0, path: '/finance/invoices/new' });
+		if (session.can('team.manage'))
+			setup.push({
+				key: 'team',
+				done: members === null || members.members.length > 1 || members.invitations.length > 0,
+				path: '/settings/team',
+			});
+		if (session.can('billing.manage'))
+			setup.push({ key: 'payment', done: tenant.paymentMethod !== null, path: '/settings/billing' });
 		return {
 			appointmentsToday:
 				appointmentsToday.filter((row) => row.assigneeId === me).length > 0
@@ -204,24 +232,13 @@ export class DashboardModel {
 			hints: dashboardHints({
 				invoices,
 				tasks,
-				appointments: attention.filter((row) => row.kind !== 'physio' || session.hasModule('physio')),
+				appointments: attention,
 				contacts: contactMap,
 				me,
 				now: new Date(),
 			}),
 			contacts: contactMap,
-			setup: [
-				{ key: 'logo', done: tenant.logoDataUrl !== null, path: '/settings' },
-				{ key: 'contact', done: contacts.length > 0, path: '/contacts?new=1' },
-				{ key: 'appointment', done: appointments.length > 0, path: '/calendar?new=1' },
-				{ key: 'invoice', done: invoices.length > 0, path: '/finance/invoices/new' },
-				{
-					key: 'team',
-					done: members === null || members.members.length > 1 || members.invitations.length > 0,
-					path: '/settings/team',
-				},
-				{ key: 'payment', done: tenant.paymentMethod !== null, path: '/settings/billing' },
-			],
+			setup,
 		};
 	}
 }

@@ -31,6 +31,18 @@ test('keeps the closed phone sidebar out of keyboard and screen-reader navigatio
 	await expect(navigation).toBeVisible();
 });
 
+test('shows a care worker’s booked visits on the phone without links to hidden modules', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page, 'daniel.moser@spitex-seeland.ch');
+	const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
+	await expect(shortcuts.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+	await expect(shortcuts.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
+	await shortcuts.getByRole('button', { name: 'Mehr' }).click();
+	const menu = page.getByRole('navigation', { name: 'Hauptnavigation' });
+	await expect(menu.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+	await expect(menu.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
+});
+
 test('finds the way around the calendar on a phone', async ({ page }) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });

@@ -61,11 +61,9 @@ what a person sees. Decided with the owner on 26.11.2026.
 
 ### 4 · Hiding and dormant data
 
-- [x] Navigation (sidebar and phone bar) shows only places the person may open; an unbooked product appears as
-      «locked» only to those who may book it (`billing.manage`), for everyone else it is hidden.
-- [x] Search (⌘K) lists a booked area without the right as «Kein Zugriff», not selectable; unbooked areas only for
-      those who may book them («Nicht gebucht»); create actions need the write right. The palette now loads its
-      entries however it is opened (shortcut, button).
+- [x] The sidebar, phone navigation, command palette and keyboard shortcuts offer destinations available to
+      the workspace and role. Administrators can book additional products in Settings › Billing.
+- [x] Create actions in the command palette require the module and its write permission.
 - [x] Direct link without right: «Kein Zugriff» (`ModuleGate`); dashboard widgets already check product + right.
 - [x] Contact page: the buttons to the Physio record and the Spitex client need `physio.read` / `spitex.read`.
 - [ ] Cancelled product: data kept, export in Settings › Datenschutz, booking again restores roles and data.
