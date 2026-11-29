@@ -862,6 +862,41 @@ test('opens appointments in a dialog on a double click', async ({ page }) => {
 	await expect(second).not.toHaveAttribute('aria-current');
 });
 
+test('scales the time axis with Ctrl and the mouse wheel, keeping the time under the pointer', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/calendar?view=week');
+	const track = page.getByRole('grid').first();
+	const height = async () => (await track.boundingBox())!.height;
+	const fitted = await height();
+	const box = (await track.boundingBox())!;
+	const pointer = { x: box.x + box.width / 2, y: box.y + box.height * 0.6 };
+	/** The time under the pointer, as a share of the day. */
+	const share = async () => {
+		const now = (await track.boundingBox())!;
+		return (pointer.y - now.y) / now.height;
+	};
+	const before = await share();
+	// A plain wheel scrolls; with Ctrl it stretches the axis instead of zooming the page.
+	await page.mouse.move(pointer.x, pointer.y);
+	await page.keyboard.down('Control');
+	await page.mouse.wheel(0, -300);
+	await page.keyboard.up('Control');
+	await expect.poll(height).toBeGreaterThan(fitted * 1.8);
+	await expect.poll(share).toBeCloseTo(before, 1);
+	expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
+	// The day headers stay in view while the stretched day scrolls.
+	await page.mouse.wheel(0, 400);
+	await expect(page.getByRole('button', { name: 'Zeitachse verkleinern (Ctrl + Mausrad)' })).toBeInViewport();
+	// The zoom stays after a reload; the buttons do the same by keyboard.
+	await page.reload();
+	await expect.poll(height).toBeGreaterThan(fitted * 1.8);
+	const shrink = page.getByRole('button', { name: 'Zeitachse verkleinern (Ctrl + Mausrad)' });
+	while (await shrink.isEnabled()) await shrink.click();
+	await expect.poll(height).toBeCloseTo(fitted, 0);
+	await page.getByRole('button', { name: 'Zeitachse vergrössern (Ctrl + Mausrad)' }).click();
+	await expect.poll(height).toBeCloseTo(fitted * 1.25, 0);
+});
+
 test('opens a task on its own page and edits it there', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/planner?view=list');
