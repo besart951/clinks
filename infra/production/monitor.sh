@@ -16,7 +16,7 @@ DO $$ BEGIN
  AND (SELECT count(*) FILTER (WHERE status='failed')::float/greatest(count(*),1) FROM mail_outbox
  WHERE created_at>now()-interval '1 hour' AND status IN ('sent','bounced','failed'))>0.01
  THEN RAISE EXCEPTION 'more than 1 %% of mails failed in the last hour'; END IF;
- IF EXISTS (SELECT 1 FROM auth.mail_queue WHERE due_at<now()-interval '30 minutes' AND locked_until IS NULL)
+ IF EXISTS (SELECT 1 FROM auth.mail_queue WHERE due_at<now()-interval '30 minutes' AND (locked_until IS NULL OR locked_until < now()))
  THEN RAISE EXCEPTION 'mail queue stalled: no MAIL_WORKER is sending'; END IF;
 END $$;
 SQL
