@@ -110,6 +110,7 @@ describe('mock API', () => {
 		await refreshing;
 		assert.deepEqual(selection.mock.calls, [[remaining.tenantId]]);
 		assert.equal(session.tenantId, remaining.tenantId);
+		assert.equal(JSON.parse(env.storage.getItem('clinks.workspace.session')!).tenantId, remaining.tenantId);
 	});
 
 	it('keeps tenants apart', async () => {

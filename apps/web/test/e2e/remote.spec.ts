@@ -211,12 +211,15 @@ test('syncs a document uploaded offline to another device', async ({ page, brows
 test('moves an existing local task to sync on the next sign-in', async ({ page, browser }) => {
 	const email = `upgrade-${Date.now()}@example.ch`;
 	await signUpAndOnboard(page, email, 'Migration Praxis');
+	const storedTenant = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('clinks.workspace.session')!).tenantId,
+	);
+	expect(storedTenant).toMatch(/^[a-f0-9-]{36}$/);
 	const title = 'Aufgabe aus Phase 3';
 	await page.evaluate(
-		({ id, title }) => {
+		({ id, title, tenantId }) => {
 			const key = 'clinks.workspace.database.v1';
 			const data = JSON.parse(localStorage.getItem(key) ?? '{"tasks":[]}');
-			const { tenantId } = JSON.parse(localStorage.getItem('clinks.workspace.session')!);
 			const now = new Date().toISOString();
 			data.tasks.push({
 				id,
@@ -237,7 +240,7 @@ test('moves an existing local task to sync on the next sign-in', async ({ page, 
 			});
 			localStorage.setItem(key, JSON.stringify(data));
 		},
-		{ id: newId(), title },
+		{ id: newId(), title, tenantId: storedTenant },
 	);
 	await page.reload();
 	await expect

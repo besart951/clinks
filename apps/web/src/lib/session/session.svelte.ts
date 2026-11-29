@@ -96,6 +96,7 @@ export class Session {
 			await this.#load(resumed.userId, stored?.tenantId ?? null, true);
 			this.impersonatorId = stored?.userId === resumed.userId ? stored.impersonatorId : null;
 			this.status = resumed.verified ? 'authenticated' : 'verify_email';
+			this.#persist(resumed.verified);
 		} catch (error) {
 			// Offline or a flaky connection: the last snapshot still opens the workspace.
 			const cached =
@@ -156,7 +157,9 @@ export class Session {
 
 	/** Re-reads user, tenants and roles after they were changed elsewhere. */
 	async refresh() {
-		if (this.user && this.status === 'authenticated') await this.#load(this.user.id, this.tenantId);
+		if (!this.user || this.status !== 'authenticated') return;
+		await this.#load(this.user.id, this.tenantId);
+		this.#persist(true);
 	}
 
 	/** Signs in as an account the gateway has just opened (e.g. by accepting an invitation). */
