@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { watchInactivity } from '#lib/session/idle';
 	import { navigate } from '#lib/navigation';
 	import { onMount, type Snippet } from 'svelte';
@@ -11,6 +12,7 @@
 	const workspace = new Workspace();
 	setWorkspace(workspace);
 	void workspace.session.restore();
+	const publicParamKey = $derived(page.route.id?.startsWith('/(app)') ? '' : JSON.stringify(page.params));
 
 	onMount(() => {
 		document.documentElement.lang = workspace.i18n.locale;
@@ -42,6 +44,8 @@
 </script>
 
 <TooltipProvider delayDuration={300}>
-	{@render children()}
+	{#key publicParamKey}
+		{@render children()}
+	{/key}
 </TooltipProvider>
 <Toaster position="bottom-right" closeButton />

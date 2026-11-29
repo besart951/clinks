@@ -1,3 +1,4 @@
+import type { Preferences } from '../../platform/types.ts';
 import type { FolderId } from '@clinks/domain/ids';
 import type { Contact, Folder, StoredDocument } from '@clinks/domain/types';
 import { Resource } from '../../state/resource.svelte.ts';
@@ -21,6 +22,15 @@ import { excerpt } from '@clinks/domain/search-text';
 export type DocumentView = 'table' | 'cards';
 
 const prefix = 'clinks.workspace.documents.';
+const tenantScopedKeys = ['pinned', 'offline', 'recent'] as const;
+
+export function clearDocumentPreferences(preferences: Preferences, tenantIds: readonly string[]) {
+	for (const key of tenantScopedKeys) preferences.remove(`${prefix}${key}`);
+	for (const tenantId of tenantIds) {
+		if (!tenantId) continue;
+		for (const key of tenantScopedKeys) preferences.remove(`${prefix}${tenantId}.${key}`);
+	}
+}
 
 export interface DocumentsData {
 	folders: Folder[];
@@ -51,9 +61,9 @@ export class DocumentsModel {
 		const preferences = workspace.platform.preferences;
 		this.sort = preferences.read(`${prefix}sort`, defaultSort);
 		this.view = preferences.read<DocumentView>(`${prefix}view`, 'table');
-		this.pinned = preferences.read<FolderId[]>(`${prefix}pinned`, []);
-		this.offline = preferences.read<FolderId[]>(`${prefix}offline`, []);
-		this.recent = preferences.read<DocumentId[]>(`${prefix}recent`, []);
+		this.pinned = preferences.read<FolderId[]>(this.#tenantKey('pinned'), []);
+		this.offline = preferences.read<FolderId[]>(this.#tenantKey('offline'), []);
+		this.recent = preferences.read<DocumentId[]>(this.#tenantKey('recent'), []);
 		this.resource = new Resource(workspace.db, ['folders', 'documents', 'contacts'], async () => {
 			const [folders, documents, contacts] = await Promise.all([
 				workspace.api.folders.list(),
@@ -139,12 +149,12 @@ export class DocumentsModel {
 
 	setSort(key: DocumentSortKey) {
 		this.sort = nextSort(this.sort, key);
-		this.#keep('sort', this.sort);
+		this.#workspace.platform.preferences.write(`${prefix}sort`, $state.snapshot(this.sort));
 	}
 
 	setView(view: DocumentView) {
 		this.view = view;
-		this.#keep('view', view);
+		this.#workspace.platform.preferences.write(`${prefix}view`, $state.snapshot(view));
 	}
 
 	get pinnedFolders(): Folder[] {
@@ -234,8 +244,13 @@ export class DocumentsModel {
 		return picture;
 	}
 
-	#keep(key: string, value: unknown) {
-		this.#workspace.platform.preferences.write(`${prefix}${key}`, $state.snapshot(value));
+	#tenantKey(key: (typeof tenantScopedKeys)[number]) {
+		const tenantId = this.#workspace.session.tenantId;
+		return tenantId ? `${prefix}${tenantId}.${key}` : `${prefix}${key}`;
+	}
+
+	#keep(key: (typeof tenantScopedKeys)[number], value: unknown) {
+		this.#workspace.platform.preferences.write(this.#tenantKey(key), $state.snapshot(value));
 	}
 
 	count(folderId: FolderId): number {

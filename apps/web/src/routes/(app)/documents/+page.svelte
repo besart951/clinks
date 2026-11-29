@@ -130,14 +130,25 @@
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
 
+	let takingInbox = false;
+	async function checkInbox() {
+		if (takingInbox) return;
+		takingInbox = true;
+		try {
+			const files = await workspace.platform.inbox.take();
+			if (files.length > 0) shared = [...shared, ...files];
+			if (routeQuery(page.url).get('shared') === '1') void setQuery(page.url, { shared: null });
+		} finally {
+			takingInbox = false;
+		}
+	}
+
 	onMount(() => {
 		const stop = model.resource.connect();
 		const stopShortcut = workspace.registerNewAction(() => canWrite && fileInput?.click());
-		// Opened by «Teilen → CLinks» (manifest share_target): the shared files wait for a folder.
-		if (routeQuery(page.url).get('shared') === '1') {
-			void workspace.platform.inbox.take().then((files) => (shared = files));
-			void setQuery(page.url, { shared: null });
-		}
+		// Opened by «Teilen → CLinks» (manifest share_target) or returning focus with pending shares.
+		void checkInbox();
+		window.addEventListener('focus', checkInbox);
 		const stopKeys = workspace.registerPageKeys(
 			combineKeys(
 				list,
@@ -153,6 +164,7 @@
 			),
 		);
 		return () => {
+			window.removeEventListener('focus', checkInbox);
 			stop();
 			stopShortcut();
 			stopKeys();

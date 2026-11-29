@@ -16,6 +16,7 @@ export interface Platform {
 /** Files another app shared into CLinks («Teilen → CLinks»), waiting to be saved; taken once. */
 export interface SharedInbox {
 	take(): Promise<File[]>;
+	clear(): Promise<void>;
 }
 
 /** Copies of files kept on the device, so they open without a connection. Keys name a file's version. */
@@ -24,6 +25,7 @@ export interface OfflineFiles {
 	put(key: string, content: Blob): Promise<void>;
 	keys(): Promise<string[]>;
 	remove(key: string): Promise<void>;
+	clear(): Promise<void>;
 }
 
 /** Small, non-secret settings such as theme, language and open sections. Synchronous for the first render. */

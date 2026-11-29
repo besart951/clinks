@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { insideOverlay } from '#lib/features/shell/page-keys';
 	import { onMount, type Snippet } from 'svelte';
 	import Search from '@lucide/svelte/icons/search';
@@ -99,17 +100,21 @@
 				</Button>
 			</header>
 			<main class="w-full min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
-				{@render children()}
+				{#key `${session.tenantId}:${JSON.stringify(page.params)}`}
+					{@render children()}
+				{/key}
 			</main>
 		</SidebarInset>
 		<MobileNav />
-		<CommandPalette bind:open={paletteOpen} />
+		{#key session.tenantId}
+			<CommandPalette bind:open={paletteOpen} />
+			{#if !workspace.remote}
+				<DevPanel />
+			{/if}
+			<QuickCreateSheets {quick} />
+			<WriteMailDialog model={writeMail} />
+		{/key}
 		<ShortcutsDialog bind:open={shortcutsOpen} />
-		{#if !workspace.remote}
-			<DevPanel />
-		{/if}
-		<QuickCreateSheets {quick} />
-		<WriteMailDialog model={writeMail} />
 	</SidebarProvider>
 {:else}
 	<div class="mx-auto max-w-2xl p-10"><SkeletonRows /></div>

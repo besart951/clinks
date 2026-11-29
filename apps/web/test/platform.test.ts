@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { StoragePreferences, StorageSecrets, type KeyValueStorage } from '../src/lib/platform/web-storage.ts';
 import { rememberSection, sectionOpen } from '../src/lib/components/kit/section-memory.ts';
+import { clearDocumentPreferences } from '../src/lib/features/documents/documents.svelte.ts';
+import { Session } from '../src/lib/session/session.svelte.ts';
+import type { TenantId, UserId } from '@clinks/domain/ids';
 
 function memoryStorage(): KeyValueStorage & { items: Map<string, string> } {
 	const items = new Map<string, string>();
@@ -55,5 +58,54 @@ describe('web platform storage', () => {
 		rememberSection(preferences, 'contact.notes', true);
 		assert.equal(sectionOpen(preferences, 'contact.master', true), false);
 		assert.equal(sectionOpen(preferences, 'contact.notes', false), true);
+	});
+
+	it('clears tenant-scoped and legacy document preferences without touching sort/view', () => {
+		const storage = memoryStorage();
+		const preferences = new StoragePreferences(storage);
+		preferences.write('clinks.workspace.documents.sort', { key: 'name', direction: 'asc' });
+		preferences.write('clinks.workspace.documents.pinned', ['legacy']);
+		preferences.write('clinks.workspace.documents.t1.offline', ['f1']);
+		preferences.write('clinks.workspace.documents.t2.recent', ['d1']);
+		clearDocumentPreferences(preferences, ['t1', 't2']);
+		assert.deepEqual(preferences.read('clinks.workspace.documents.sort', null), { key: 'name', direction: 'asc' });
+		assert.equal(preferences.read('clinks.workspace.documents.pinned', null), null);
+		assert.equal(preferences.read('clinks.workspace.documents.t1.offline', null), null);
+		assert.equal(preferences.read('clinks.workspace.documents.t2.recent', null), null);
+	});
+
+	it('invokes Session onClear on signOut and user change', async () => {
+		const storage = memoryStorage();
+		const secure = new StorageSecrets(storage);
+		const cleared: TenantId[][] = [];
+		let activeUser = 'u1' as UserId;
+		const account = {
+			snapshotFor: async (userId: UserId) => ({
+				user: { id: userId, firstName: 'A', lastName: 'B' },
+				memberships: [{ tenantId: (userId === 'u1' ? 't1' : 't2') as TenantId, roleId: 'r1' }],
+				tenants: [{ id: (userId === 'u1' ? 't1' : 't2') as TenantId, name: 'T' }],
+				roles: [{ id: 'r1', kind: 'administrator', permissions: [] }],
+			}),
+		} as never;
+		const gateway = {
+			remote: true,
+			resume: async () => ({ userId: activeUser, verified: true }),
+			signIn: async () => ({ status: 'authenticated' as const, userId: activeUser }),
+			confirmTwoFactor: async () => activeUser,
+			signUp: async () => null,
+			verifyEmail: async () => activeUser,
+			resendVerification: async () => undefined,
+			switchTenant: async () => undefined,
+			signOut: async () => undefined,
+		} as never;
+		const session = new Session(account, gateway, secure, (tenantIds) => {
+			cleared.push([...tenantIds]);
+		});
+		await session.signIn('u1@example.ch', 'pw');
+		activeUser = 'u2' as UserId;
+		await session.signIn('u2@example.ch', 'pw');
+		assert.deepEqual(cleared, [['t1']]);
+		await session.signOut();
+		assert.deepEqual(cleared, [['t1'], ['t2']]);
 	});
 });
