@@ -1,9 +1,10 @@
 import type { Db } from '@clinks/db/client';
 import { inScope } from '@clinks/db/scope';
 import { searchableText } from '@clinks/domain/search-text';
+import { sql } from 'kysely';
 import { extractText, getDocumentProxy } from 'unpdf';
 import type { Services } from './context.ts';
-import { documentBytes } from './files.ts';
+import { documentByteSource } from './files.ts';
 
 /**
  * The text of a file for the search: text files as they are, PDFs from their text layer. Pictures and scans
@@ -14,7 +15,12 @@ export async function readText(bytes: Uint8Array, mimeType: string): Promise<str
 	if (mimeType.startsWith('text/') || mimeType === 'application/json') text = new TextDecoder().decode(bytes);
 	else if (mimeType === 'application/pdf') {
 		const pdf = await getDocumentProxy(new Uint8Array(bytes));
-		text = (await extractText(pdf, { mergePages: true })).text;
+		try {
+			text = (await extractText(pdf, { mergePages: true })).text;
+		} finally {
+			await pdf.cleanup(false);
+			await pdf.loadingTask?.destroy();
+		}
 	}
 	return text === null ? null : searchableText(text);
 }
@@ -31,27 +37,37 @@ export class DocumentText {
 	}
 
 	async run(): Promise<number> {
-		const due = await claim(this.#services.db);
-		for (const row of due)
-			await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, async (tx) => {
-				const document = await tx
-					.selectFrom('documents')
-					.select(['mimeType'])
-					.where('id', '=', row.documentId)
-					.executeTakeFirst();
-				if (!document) return;
-				const text = await documentBytes(tx, this.#services, row.documentId)
-					.then((bytes) => readText(bytes, String(document.mimeType)))
-					.catch((error: unknown) => {
-						console.error(
-							JSON.stringify({ event: 'documents.text_failed', errorType: (error as Error)?.name ?? 'Error' }),
-						);
-						return null;
-					});
-				// No new revision: the text belongs to the version already there and must not clash with edits.
-				await tx.updateTable('documents').set({ searchText: text }).where('id', '=', row.documentId).execute();
-			});
-		return due.length;
+		const due = await claim(this.#services.db, this.#services.now());
+		let handled = 0;
+		for (const row of due) {
+			try {
+				const source = await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, (tx) =>
+					documentByteSource(tx, this.#services, row.documentId).catch(() => null),
+				);
+				const text = source
+					? await source
+							.read()
+							.then((bytes) => readText(bytes, source.mimeType))
+							.catch((error: unknown) => {
+								console.error(
+									JSON.stringify({ event: 'documents.text_failed', errorType: (error as Error)?.name ?? 'Error' }),
+								);
+								return null;
+							})
+					: null;
+				await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, async (tx) => {
+					if (source) {
+						// No new revision: the text belongs to the version already there and must not clash with edits.
+						await tx.updateTable('documents').set({ searchText: text }).where('id', '=', row.documentId).execute();
+					}
+					await tx.deleteFrom('auth.documentTextQueue').where('documentId', '=', row.documentId).execute();
+				});
+				handled++;
+			} catch (error) {
+				console.error(JSON.stringify({ event: 'documents.text_failed', errorType: (error as Error)?.name ?? 'Error' }));
+			}
+		}
+		return handled;
 	}
 
 	/** Until nothing waits: for tests. */
@@ -60,20 +76,16 @@ export class DocumentText {
 	}
 }
 
-async function claim(db: Db) {
-	return db
-		.deleteFrom('auth.documentTextQueue')
-		.where(
-			'documentId',
-			'in',
-			db
-				.selectFrom('auth.documentTextQueue')
-				.select('documentId')
-				.orderBy('queuedAt')
-				.limit(20)
-				.forUpdate()
-				.skipLocked(),
+async function claim(db: Db, now: Date) {
+	const lockUntil = new Date(now.getTime() + 5 * 60_000);
+	const { rows } = await sql<{ documentId: string; tenantId: string }>`
+		UPDATE auth.document_text_queue SET locked_until = ${lockUntil}
+		WHERE document_id IN (
+			SELECT document_id FROM auth.document_text_queue
+			WHERE locked_until IS NULL OR locked_until < ${now}
+			ORDER BY queued_at LIMIT 20
+			FOR UPDATE SKIP LOCKED
 		)
-		.returning(['documentId', 'tenantId'])
-		.execute();
+		RETURNING document_id, tenant_id`.execute(db);
+	return rows;
 }

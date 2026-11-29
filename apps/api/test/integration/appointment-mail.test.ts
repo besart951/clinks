@@ -233,4 +233,33 @@ describe('appointment mail', () => {
 		assert.match(mail.text, /ALPHA-ONLY-TEXT/);
 		assert.doesNotMatch(mail.text, /Praxis Beta|BETA-ONLY-TEXT/);
 	});
+
+	it('keeps leased reminders in the queue and re-claims them after lease expiry when handling fails', async () => {
+		await call('POST', '/mail/appointment-settings', settings);
+		const contactId = uuid();
+		await write([
+			{ op: 'PUT', table: 'contacts', id: contactId, data: { ...contactRow, email: 'lease-lea@example.ch' } },
+		]);
+		const start = inDays(4);
+		const id = uuid();
+		await write([{ op: 'PUT', table: 'appointments', id, data: appointment(contactId, start) }]);
+		const before = mailsTo('lease-lea@example.ch').length;
+		// Simulate another worker holding a 5-minute lease while the reminder is due.
+		api.clock.offset = Date.parse(start) - Date.now() - 23 * 3_600_000;
+		const futureLock = new Date(Date.now() + api.clock.offset + 5 * 60_000);
+		await api.owner
+			.updateTable('auth.appointmentReminders')
+			.set({ lockedUntil: futureLock })
+			.where('appointmentId', '=', id)
+			.execute();
+		await remind();
+		assert.equal(mailsTo('lease-lea@example.ch').length, before, 'active lease prevents double-claim');
+		assert.ok(await reminderOf(id), 'leased row stays in queue');
+
+		// Once the lease expires, dispatch claims and completes it.
+		api.clock.offset += 6 * 60_000;
+		await remind();
+		assert.equal(mailsTo('lease-lea@example.ch').length, before + 1);
+		assert.equal(await reminderOf(id), undefined);
+	});
 });

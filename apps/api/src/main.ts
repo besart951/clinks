@@ -65,24 +65,51 @@ const inbound =
 	inboundSource && config.MAIL_WORKER && config.INBOUND_DOMAIN
 		? new InboundMail(services, inboundSource, config.INBOUND_DOMAIN)
 		: null;
+let inboundRunning = false;
 const inboundTimer = inbound
 	? setInterval(() => {
+			if (inboundRunning) return;
+			inboundRunning = true;
 			void inbound
 				.poll()
 				.catch((error: unknown) =>
 					console.error(JSON.stringify({ event: 'mail.inbound_failed', errorType: (error as Error)?.name ?? 'Error' })),
-				);
+				)
+				.finally(() => {
+					inboundRunning = false;
+				});
 		}, 30_000)
 	: undefined;
 inboundTimer?.unref();
 const campaigns = new CampaignDispatcher(services);
 const reminders = new AppointmentReminders(services);
 const documentText = new DocumentText(services);
+let scheduleRunning = false;
 const scheduleTimer = config.MAIL_WORKER
 	? setInterval(() => {
-			void Promise.all([campaigns.dispatch(), reminders.dispatch(), documentText.run()]).catch((error: unknown) =>
-				console.error(JSON.stringify({ event: 'mail.schedule_failed', errorType: (error as Error)?.name ?? 'Error' })),
-			);
+			if (scheduleRunning) return;
+			scheduleRunning = true;
+			const jobs = [
+				['campaigns', () => campaigns.dispatch()],
+				['reminders', () => reminders.dispatch()],
+				['document_text', () => documentText.run()],
+			] as const;
+			void Promise.allSettled(jobs.map(([, run]) => run()))
+				.then((results) => {
+					for (const [index, result] of results.entries()) {
+						if (result.status === 'rejected')
+							console.error(
+								JSON.stringify({
+									event: 'mail.schedule_failed',
+									job: jobs[index][0],
+									errorType: (result.reason as Error)?.name ?? 'Error',
+								}),
+							);
+					}
+				})
+				.finally(() => {
+					scheduleRunning = false;
+				});
 		}, 30_000)
 	: undefined;
 scheduleTimer?.unref();

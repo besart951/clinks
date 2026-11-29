@@ -13,7 +13,7 @@ import { ApiError } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
-import { dkimKey, keyContext, spfInclude, verifyDomain } from './mail-domains.ts';
+import { dkimKey, keyContext, probeDomainRecords, recordDomainCheck, spfInclude } from './mail-domains.ts';
 import { withPermission, type MemberScope } from './permissions.ts';
 
 /** Settings › E-Mail: the workspace's sender domains (with their DNS records) and its sender addresses. */
@@ -60,12 +60,17 @@ export class MailSettingsService {
 		});
 	}
 
-	checkDomain(claims: AccessClaims, id: string) {
+	async checkDomain(claims: AccessClaims, id: string) {
+		const domain = await this.#manage(claims, async (tx) => {
+			const row = await tx.selectFrom('mailDomains').selectAll().where('id', '=', id).executeTakeFirst();
+			if (!row) throw new ApiError(404, 'error.ws.not_found');
+			return row;
+		});
+		const probed = await probeDomainRecords(this.#services, domain);
 		return this.#manage(claims, async (tx) => {
-			const domain = await tx.selectFrom('mailDomains').selectAll().where('id', '=', id).executeTakeFirst();
-			if (!domain) throw new ApiError(404, 'error.ws.not_found');
-			await verifyDomain(tx, this.#services, domain);
-			return this.#domainView(tx, id);
+			const updated = await recordDomainCheck(tx, this.#services, domain.id, probed);
+			if (updated.numUpdatedRows === 0n) throw new ApiError(404, 'error.ws.not_found');
+			return this.#domainView(tx, domain.id);
 		});
 	}
 

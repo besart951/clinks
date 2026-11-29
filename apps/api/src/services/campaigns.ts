@@ -75,6 +75,7 @@ export class Campaigns {
 			await tx
 				.insertInto('auth.campaignQueue')
 				.values({ campaignId: id, tenantId: scope.tenantId, dueAt: due })
+				.onConflict((oc) => oc.column('campaignId').doUpdateSet({ dueAt: due, lockedUntil: null }))
 				.execute();
 			return { scheduledAt: due };
 		});
@@ -150,21 +151,30 @@ export class CampaignDispatcher {
 	async dispatch(): Promise<number> {
 		const now = this.#services.now();
 		const due = await claimDue(this.#services.db, now);
-		for (const row of due)
-			await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, (tx) =>
-				this.#send(tx, row.tenantId, row.campaignId, now),
-			);
-		return due.length;
+		let handled = 0;
+		for (const row of due) {
+			try {
+				await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, (tx) =>
+					this.#send(tx, row.tenantId, row.campaignId, now),
+				);
+				handled++;
+			} catch (error) {
+				console.error(JSON.stringify({ event: 'mail.campaign_failed', errorType: (error as Error)?.name ?? 'Error' }));
+			}
+		}
+		return handled;
 	}
 
 	async #send(tx: Tx, tenantId: string, campaignId: string, now: Date) {
 		const campaign = await findCampaign(tx, campaignId, true);
-		if (campaign?.status !== 'scheduled') return;
-		const compose = await campaignComposer(tx, this.#services, tenantId, campaign);
-		for (const recipient of await subscribedWithTag(tx, campaign.audienceTag, true))
-			await enqueueMail(tx, tenantId, compose(recipient, { contactId: recipient.id, campaignId: campaign.id }));
-		await tx.updateTable('campaigns').set({ status: 'sent', sentAt: now }).where('id', '=', campaignId).execute();
-		await refreshCampaignStats(tx, campaignId, now);
+		if (campaign?.status === 'scheduled') {
+			const compose = await campaignComposer(tx, this.#services, tenantId, campaign);
+			for (const recipient of await subscribedWithTag(tx, campaign.audienceTag, true))
+				await enqueueMail(tx, tenantId, compose(recipient, { contactId: recipient.id, campaignId: campaign.id }));
+			await tx.updateTable('campaigns').set({ status: 'sent', sentAt: now }).where('id', '=', campaignId).execute();
+			await refreshCampaignStats(tx, campaignId, now);
+		}
+		await tx.deleteFrom('auth.campaignQueue').where('campaignId', '=', campaignId).execute();
 	}
 }
 
@@ -178,23 +188,19 @@ async function findCampaign(tx: Tx, id: string, lock: boolean): Promise<StoredCa
 	return (await query.executeTakeFirst()) as unknown as StoredCampaign | undefined;
 }
 
-/** Takes the due campaigns off the queue in one statement; a crash before the commit puts them back. */
+/** Leases due campaigns with SKIP LOCKED; each worker deletes its row inside the tenant transaction once handled. */
 async function claimDue(db: Db, now: Date) {
-	return db
-		.deleteFrom('auth.campaignQueue')
-		.where(
-			'campaignId',
-			'in',
-			db
-				.selectFrom('auth.campaignQueue')
-				.select('campaignId')
-				.where('dueAt', '<=', now)
-				.limit(20)
-				.forUpdate()
-				.skipLocked(),
+	const lockUntil = new Date(now.getTime() + 5 * 60_000);
+	const { rows } = await sql<{ campaignId: string; tenantId: string }>`
+		UPDATE auth.campaign_queue SET locked_until = ${lockUntil}
+		WHERE campaign_id IN (
+			SELECT campaign_id FROM auth.campaign_queue
+			WHERE due_at <= ${now} AND (locked_until IS NULL OR locked_until < ${now})
+			ORDER BY due_at LIMIT 20
+			FOR UPDATE SKIP LOCKED
 		)
-		.returning(['campaignId', 'tenantId'])
-		.execute();
+		RETURNING campaign_id, tenant_id`.execute(db);
+	return rows;
 }
 
 /**

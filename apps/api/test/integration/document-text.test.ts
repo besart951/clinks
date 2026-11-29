@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { DocumentText } from '../../src/services/document-text.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -49,6 +50,39 @@ describe('full-text search', () => {
 		assert.equal((await text()).searchText, 'Kostengutsprache der Krankenkasse');
 		await put('Bild.png', 'image/png', 'not really a picture');
 		assert.equal((await text()).searchText, null);
+	});
+
+	it('skips actively leased queue rows until their lease expires', async () => {
+		const id = uuid();
+		await api.owner
+			.insertInto('documents')
+			.values({
+				id,
+				tenantId: admin.tenantId,
+				name: 'Lease.txt',
+				mimeType: 'text/plain',
+				size: 10,
+				dataUrl: `data:text/plain;base64,${Buffer.from('Leased text').toString('base64')}`,
+				targets: '[]',
+				uploadedBy: userId,
+			})
+			.execute();
+		const now = new Date(Date.now() + api.clock.offset);
+		await api.owner
+			.updateTable('auth.documentTextQueue')
+			.set({ lockedUntil: new Date(now.getTime() + 5 * 60_000) })
+			.where('documentId', '=', id)
+			.execute();
+		const worker = new DocumentText({ db: api.owner, now: () => new Date(Date.now() + api.clock.offset) } as never);
+		assert.equal(await worker.run(), 0);
+		api.clock.offset += 6 * 60_000;
+		assert.equal(await worker.run(), 1);
+		const doc = await api.owner
+			.selectFrom('documents')
+			.select('searchText')
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow();
+		assert.equal(doc.searchText, 'Leased text');
 	});
 });
 

@@ -237,16 +237,46 @@ export async function documentUrl(tx: Tx, services: Services, documentId: string
 	return required(await tenantStores(services).of(tx, row.storageId)).download(row.objectKey, row.objectVersion);
 }
 
+/** Where a document's bytes can be read without keeping a Postgres transaction open during DNS/S3 I/O. */
+export async function documentByteSource(
+	tx: Tx,
+	services: Services,
+	documentId: string,
+): Promise<{ read: () => Promise<Uint8Array>; mimeType: string } | null> {
+	const doc = await tx
+		.selectFrom('documents')
+		.select(['dataUrl', 'mimeType'])
+		.where('id', '=', documentId)
+		.executeTakeFirst();
+	if (!doc) return null;
+	const ref = String(doc.dataUrl);
+	const mimeType = String(doc.mimeType);
+	if (ref.startsWith('data:')) {
+		const bytes = new Uint8Array(Buffer.from(ref.slice(ref.indexOf(',') + 1), 'base64'));
+		return { mimeType, read: async () => bytes };
+	}
+	if (!ref.startsWith('version:')) return null;
+	const row = await getVersion(tx, documentId, ref.slice(8));
+	if (!row) return null;
+	const storageRow =
+		row.storageId === null
+			? null
+			: await tx.selectFrom('auth.storageConfigs').selectAll().where('id', '=', row.storageId).executeTakeFirst();
+	if (row.storageId !== null && !storageRow) return null;
+	return {
+		mimeType,
+		read: async () => {
+			const store = required(storageRow ? await tenantStores(services).open(storageRow) : services.objects);
+			return store.read(row.objectKey, row.objectVersion);
+		},
+	};
+}
+
 /** The bytes of a document's current version: from the bucket, or decoded when it is kept inline. */
 export async function documentBytes(tx: Tx, services: Services, documentId: string): Promise<Uint8Array> {
-	const doc = await tx.selectFrom('documents').select('dataUrl').where('id', '=', documentId).executeTakeFirst();
-	if (!doc) throw new ApiError(404, 'error.ws.not_found');
-	const ref = String(doc.dataUrl);
-	if (ref.startsWith('data:')) return new Uint8Array(Buffer.from(ref.slice(ref.indexOf(',') + 1), 'base64'));
-	if (!ref.startsWith('version:')) throw new ApiError(404, 'error.ws.not_found');
-	const row = await getVersion(tx, documentId, ref.slice(8));
-	if (!row) throw new ApiError(404, 'error.ws.not_found');
-	return required(await tenantStores(services).of(tx, row.storageId)).read(row.objectKey, row.objectVersion);
+	const source = await documentByteSource(tx, services, documentId);
+	if (!source) throw new ApiError(404, 'error.ws.not_found');
+	return source.read();
 }
 
 /**

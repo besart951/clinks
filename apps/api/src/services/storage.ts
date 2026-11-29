@@ -227,30 +227,30 @@ export class StorageService {
 		});
 	}
 
-	/** Writes, reads and removes a probe object in the active bucket and records the outcome. */
-	test(claims: AccessClaims): Promise<StorageCheck> {
-		return this.#tenant(claims, async (tx, tenantId) => {
-			const row = await this.#active(tx, tenantId);
-			const at = this.#services.now();
-			if (!row) {
-				const problems = this.#services.objects
-					? await this.#services.objects.check(this.#services.config.WEB_ORIGIN)
-					: (['unreachable'] as const);
-				return { at: at.toISOString(), ok: problems.length === 0, problems: [...problems] };
-			}
-			let problems: StorageCheck['problems'];
-			try {
-				problems = await (await tenantStores(this.#services).open(row)).check(this.#services.config.WEB_ORIGIN);
-			} catch (error) {
-				if (!(error instanceof ApiError)) throw error;
-				problems = [error.key === 'error.ws.storage_secret' ? 'secret' : 'unreachable'];
-			}
+	/** Writes, reads and removes a probe object in the active bucket outside any DB transaction and records the outcome. */
+	async test(claims: AccessClaims): Promise<StorageCheck> {
+		const row = await this.#tenant(claims, (tx, tenantId) => this.#active(tx, tenantId));
+		const at = this.#services.now();
+		if (!row) {
+			const problems = this.#services.objects
+				? await this.#services.objects.check(this.#services.config.WEB_ORIGIN)
+				: (['unreachable'] as const);
+			return { at: at.toISOString(), ok: problems.length === 0, problems: [...problems] };
+		}
+		let problems: StorageCheck['problems'];
+		try {
+			problems = await (await tenantStores(this.#services).open(row)).check(this.#services.config.WEB_ORIGIN);
+		} catch (error) {
+			if (!(error instanceof ApiError)) throw error;
+			problems = [error.key === 'error.ws.storage_secret' ? 'secret' : 'unreachable'];
+		}
+		await this.#tenant(claims, async (tx) => {
 			await tx
 				.updateTable('auth.storageConfigs')
 				.set({ lastCheckAt: at, lastCheckOk: problems.length === 0 })
 				.where('id', '=', row.id)
 				.execute();
-			return { at: at.toISOString(), ok: problems.length === 0, problems };
 		});
+		return { at: at.toISOString(), ok: problems.length === 0, problems };
 	}
 }
