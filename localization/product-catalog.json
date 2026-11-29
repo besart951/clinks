@@ -4558,13 +4558,9 @@
         "de-CH": "Support kontaktieren",
         "en-US": "Contact support"
       },
-      "ui.ws.help.contact_text": {
-        "de-CH": "Wir antworten werktags innert 4 Stunden.",
-        "en-US": "We answer within 4 hours on working days."
-      },
-      "ui.ws.help.sent": {
-        "de-CH": "Nachricht an den Support gesendet",
-        "en-US": "Message sent to support"
+      "ui.ws.help.contact_admin": {
+        "de-CH": "Bei Fragen wende dich an die Administration deines Arbeitsbereichs.",
+        "en-US": "For help, contact your workspace administrator."
       },
       "ui.ws.help.version": {
         "de-CH": "Version {version}",

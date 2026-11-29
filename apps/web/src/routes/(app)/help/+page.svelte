@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { toast } from 'svelte-sonner';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import FormField from '#lib/components/common/FormField.svelte';
+	import { useWriteMail } from '#lib/features/mail/write-mail.svelte';
 	import { routeQuery, setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -18,14 +16,8 @@
 		{ version: '0.3', date: '2026-11-14', items: ['ui.ws.help.release_three_a', 'ui.ws.help.release_three_b'] },
 		{ version: '0.2', date: '2026-11-03', items: ['ui.ws.help.release_two_a'] },
 	];
-	let message = $state('');
-
-	function send(event: SubmitEvent) {
-		event.preventDefault();
-		if (!message.trim()) return;
-		toast.success(workspace.t('ui.ws.help.sent'));
-		message = '';
-	}
+	const writeMail = useWriteMail();
+	const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim();
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.help.title')} · CLinks</title></svelte:head>
@@ -49,18 +41,16 @@
 			</div>
 			<Card.Root class="h-fit">
 				<Card.Header>
-					<Card.Title>{workspace.t('ui.ws.help.contact')}</Card.Title><Card.Description>
-						{workspace.t('ui.ws.help.contact_text')}
+					<Card.Title>{workspace.t('ui.ws.help.contact')}</Card.Title>
+					<Card.Description class="[overflow-wrap:anywhere]">
+						{supportEmail || workspace.t('ui.ws.help.contact_admin')}
 					</Card.Description>
 				</Card.Header>
-				<Card.Content>
-					<form class="space-y-3" onsubmit={send}>
-						<FormField id="help-message" label={workspace.t('ui.ws.mail.message')}>
-							<Textarea id="help-message" rows={5} bind:value={message} />
-						</FormField>
-						<Button type="submit" class="w-full" disabled={!message.trim()}>{workspace.t('ui.ws.mail.send')}</Button>
-					</form>
-				</Card.Content>
+				{#if supportEmail}
+					<Card.Content>
+						<Button onclick={() => writeMail.write(supportEmail)}>{workspace.t('ui.ws.person.write_mail')}</Button>
+					</Card.Content>
+				{/if}
 			</Card.Root>
 		</div>
 	</Tabs.Content>

@@ -26,6 +26,8 @@ Die Basisdomain für das Web-Build, die Dienste und Caddy steht in `infra/produc
 
 ## Betrieb
 
+Die optionale GitHub-Variable `CLINKS_SUPPORT_EMAIL` im Environment `production` bestimmt die öffentliche Kontaktadresse unter «Hilfe». Sie wirkt ab dem nächsten Web-Build. Ohne Adresse verweist die Hilfe auf die Administration des Arbeitsbereichs.
+
 Auf debi läuft PostgreSQL in `clinks-storage` mit einem eigenen Volume und internem Docker-Netz ohne veröffentlichten Port. Die lokalen Datenbankverbindungen laufen über dieses Netz. Unter `/srv/clinks/config` liegen auch der dauerhafte Signatur- und Verschlüsselungsschlüssel. Diese Dateien und die neue Datenbank gehören in die Produktionssicherung.
 
 Der SSH-Schlüssel darf über `gate.sh` nur Provider-Konfiguration und Releases annehmen. `receive.sh` akzeptiert für ein Release nur den aktuellen Stand von `main`. Caddy veröffentlicht HTTP und HTTPS auf den Ports 80 und 443 und verwaltet die Zertifikate im persistenten Volume `clinks-live_caddy_data`. Der DNS-Eintrag für `clinks.ch` muss ebenfalls auf debi zeigen. Die Besmir-App benötigt im externen Docker-Netz `clinks-ingress` den Alias `besmir-app`. Der Deployment-Job prüft die öffentliche Startseite und die PlanerLink-Anmeldung. Der Zugangsmarker und die Planer-Downloads werden schreibgeschützt eingebunden. Bei Änderungen an `receive.sh` auch die installierte Version unter `/usr/local/sbin/clinks-receive` aktualisieren.

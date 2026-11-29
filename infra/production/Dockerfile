@@ -9,7 +9,8 @@ ARG WEB_ORIGIN
 ARG API_ORIGIN
 ARG SYNC_ORIGIN
 ARG COLLAB_ORIGIN
-RUN test -n "$API_ORIGIN" && test -n "$SYNC_ORIGIN" && test -n "$COLLAB_ORIGIN" && VITE_API_URL="$API_ORIGIN" VITE_POWERSYNC_URL="$SYNC_ORIGIN" VITE_COLLAB_URL="$COLLAB_ORIGIN" pnpm --filter @clinks/web build
+ARG SUPPORT_EMAIL
+RUN test -n "$API_ORIGIN" && test -n "$SYNC_ORIGIN" && test -n "$COLLAB_ORIGIN" && VITE_API_URL="$API_ORIGIN" VITE_POWERSYNC_URL="$SYNC_ORIGIN" VITE_COLLAB_URL="$COLLAB_ORIGIN" VITE_SUPPORT_EMAIL="$SUPPORT_EMAIL" pnpm --filter @clinks/web build
 
 FROM base AS workspace
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
