@@ -96,6 +96,9 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 
 	async remove(id: Row['id']): Promise<void> {
 		const tenantId = this.#authorize(this.#config.write);
+		const row = await this.#find(id, tenantId);
+		if (!row || this.#config.visible?.(row) === false)
+			throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
 		const database = await this.#engine.database();
 		await database.execute(`DELETE FROM ${this.#config.table} WHERE id = ? AND tenant_id = ?`, [id, tenantId]);
 	}

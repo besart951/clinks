@@ -222,5 +222,13 @@ describe('campaigns', () => {
 		assert.equal(opened.headers.get('location'), `http://web.test/#/unsubscribe/${token}`);
 		const tampered = `${token.slice(0, -2)}${token.endsWith('aa') ? 'bb' : 'aa'}`;
 		assert.equal((await visitor().call('POST', `/mail/unsubscribe/${tampered}`)).status, 404);
+
+		// Deleting the campaign afterwards leaves a null campaignId on unsubscribe rather than breaking on FK/update.
+		await api.owner.deleteFrom('campaigns').where('id', '=', campaignId).execute();
+		const tokenTwo = /^<http:\/\/api\.test(\/mail\/unsubscribe\/[^>]+)>$/.exec(
+			api.mailer.last('nina@example.ch').headers!['List-Unsubscribe'],
+		)![1];
+		assert.equal((await visitor().call('POST', tokenTwo, { body: undefined })).status, 204);
+		assert.equal((await contactBy('nina@example.ch'))!.newsletter, 'unsubscribed');
 	});
 });

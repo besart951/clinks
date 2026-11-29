@@ -102,3 +102,80 @@ it('shows sign-in activity, signs a person out, and hands back their future visi
 	assert.deepEqual(log[1].meta, { devices: 0, visits: 1 });
 	assert.equal((log[2].meta as { from: string }).from, 'Pflege');
 });
+
+it('releases future spitex visits even when the deactivating team manager has no spitex permission', async () => {
+	const admin = await api.administrator('team-sys-admin@example.ch', 'SysTeam AG');
+	const hr = await api.signedUp('team-hr@example.ch');
+	const hrRoleId = uuid();
+	await api.owner
+		.insertInto('roles')
+		.values({
+			id: hrRoleId,
+			tenantId: admin.tenantId,
+			kind: 'custom',
+			name: 'HR',
+			permissions: ['team.read', 'team.manage'],
+		})
+		.execute();
+	const hrId = (
+		await api.owner.selectFrom('users').select('id').where('email', '=', 'team-hr@example.ch').executeTakeFirstOrThrow()
+	).id;
+	await api.owner
+		.insertInto('memberships')
+		.values({ id: uuid(), tenantId: admin.tenantId, userId: hrId, roleId: hrRoleId })
+		.execute();
+	const hrToken = (await hr.browser.call('POST', '/me/tenant', { token: hr.token, body: { tenantId: admin.tenantId } }))
+		.body.accessToken as string;
+
+	await api.signedUp('team-worker@example.ch');
+	const workerId = (
+		await api.owner
+			.selectFrom('users')
+			.select('id')
+			.where('email', '=', 'team-worker@example.ch')
+			.executeTakeFirstOrThrow()
+	).id;
+	const workerRoleId = uuid();
+	await api.owner
+		.insertInto('roles')
+		.values({
+			id: workerRoleId,
+			tenantId: admin.tenantId,
+			kind: 'custom',
+			name: 'Spitex',
+			permissions: [],
+		})
+		.execute();
+	const workerMembership = uuid();
+	await api.owner
+		.insertInto('memberships')
+		.values({ id: workerMembership, tenantId: admin.tenantId, userId: workerId, roleId: workerRoleId })
+		.execute();
+
+	const futureVisit = uuid();
+	await api.owner
+		.insertInto('appointments')
+		.values({
+			id: futureVisit,
+			tenantId: admin.tenantId,
+			title: 'Future Visit',
+			kind: 'spitex',
+			status: 'planned',
+			assigneeId: workerId,
+			startsAt: '2027-04-01T08:00:00.000Z',
+			endsAt: '2027-04-01T08:45:00.000Z',
+		})
+		.execute();
+
+	const res = await hr.browser.call('POST', `/tenant/members/${workerMembership}`, {
+		token: hrToken,
+		body: { status: 'inactive', releaseVisits: true },
+	});
+	assert.equal(res.status, 204);
+	const row = await api.owner
+		.selectFrom('appointments')
+		.select('assigneeId')
+		.where('id', '=', futureVisit)
+		.executeTakeFirstOrThrow();
+	assert.equal(row.assigneeId, null);
+});

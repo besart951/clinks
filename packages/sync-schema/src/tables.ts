@@ -15,6 +15,8 @@ export interface Column {
 	readonly field: string;
 	readonly type: ColumnType;
 	readonly nullable?: boolean;
+	/** Optional `?` domain field: stripped when `null` in SQLite; non-optional `| null` fields keep `null`. */
+	readonly optional?: boolean;
 	/** Another synced table this column points to; the API checks the target is in the same tenant. */
 	readonly references?: 'contacts' | 'appointments' | 'folders' | 'documents' | 'invoices' | 'users';
 	/** Set by the server only: synced down, but a client's value is ignored on upload. */
@@ -30,7 +32,13 @@ export interface SyncedTable {
 	readonly audit: string | null;
 }
 
-const text = (column: string, field: string, nullable = false): Column => ({ column, field, type: 'text', nullable });
+const text = (column: string, field: string, nullable = false, optional = false): Column => ({
+	column,
+	field,
+	type: 'text',
+	nullable,
+	optional,
+});
 
 const clinicalNoteColumns = [
 	text('kind', 'kind'),
@@ -69,14 +77,14 @@ export const syncedTables = {
 			{ column: 'tags', field: 'tags', type: 'json' },
 			text('notes', 'notes'),
 			{ column: 'archived', field: 'archived', type: 'boolean' },
-			text('ahv_number', 'ahvNumber', true),
-			text('insurance_number', 'insuranceNumber', true),
-			text('language', 'language', true),
-			text('billing_mode', 'billingMode', true),
+			text('ahv_number', 'ahvNumber', true, true),
+			text('insurance_number', 'insuranceNumber', true, true),
+			text('language', 'language', true, true),
+			text('billing_mode', 'billingMode', true, true),
 			// Absent on a contact created on this device until the server's row syncs back (default «none»).
-			{ column: 'newsletter', field: 'newsletter', type: 'text', nullable: true, serverSet: true },
-			{ column: 'reminders', field: 'reminders', type: 'boolean', nullable: true },
-			text('mobile', 'mobile', true),
+			{ column: 'newsletter', field: 'newsletter', type: 'text', nullable: true, optional: true, serverSet: true },
+			{ column: 'reminders', field: 'reminders', type: 'boolean', nullable: true, optional: true },
+			text('mobile', 'mobile', true, true),
 		],
 	},
 	appointments: {
@@ -123,7 +131,7 @@ export const syncedTables = {
 			{ column: 'uploaded_by', field: 'uploadedBy', type: 'uuid', references: 'users' },
 			{ column: 'locked', field: 'locked', type: 'boolean', serverSet: true },
 			// Read by the server from the file (services/document-text.ts), for the full-text search.
-			{ column: 'search_text', field: 'searchText', type: 'text', nullable: true, serverSet: true },
+			{ column: 'search_text', field: 'searchText', type: 'text', nullable: true, optional: true, serverSet: true },
 		],
 	},
 	invoices: {

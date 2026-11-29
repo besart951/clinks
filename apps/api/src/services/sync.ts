@@ -121,10 +121,26 @@ export class SyncService {
 		if (check === 'skip') return null;
 		if (deferred) deferred.push({ table, fields });
 		else await checkReferences(tx, scope.tenantId, table, fields);
+		const existingVisitIds =
+			table === 'spitex_visit_needs' && !deferred
+				? new Set(
+						(await tx.selectFrom('appointments').select('id').where('seriesId', '=', op.id).execute()).map((row) =>
+							String(row.id),
+						),
+					)
+				: null;
 		const action = await this.#persistRow(tx, scope, table, op, existing, fields, merged);
 		// Imports bring old and future appointments at once: they confirm nothing.
 		if (table === 'appointments' && !deferred)
 			await this.#appointmentChanged(tx, scope.tenantId, op.id, existing, merged);
+		if (existingVisitIds) {
+			const visits = await tx.selectFrom('appointments').selectAll().where('seriesId', '=', op.id).execute();
+			for (const visit of visits) {
+				const visitId = String(visit.id);
+				if (!existingVisitIds.has(visitId))
+					await this.#appointmentChanged(tx, scope.tenantId, visitId, undefined, dbToFields('appointments', visit));
+			}
+		}
 		return action;
 	}
 
@@ -143,6 +159,7 @@ export class SyncService {
 		const { plan } = scope;
 		const row = await tx.selectFrom(table).selectAll().where('id', '=', id).executeTakeFirst();
 		const stored = row ? dbToFields(table, row) : null;
+		if (table === 'campaigns' && stored && !['draft', 'review'].includes(String(stored.status))) throw forbidden();
 		plan.check(table, 'DELETE', stored, null);
 		if (stored) await plan.changing(tx, table, id, stored, null);
 		const deleted = await tx.deleteFrom(table).where('id', '=', id).executeTakeFirst();
@@ -181,8 +198,8 @@ export class SyncService {
 			throw forbidden();
 		// Once approved, a campaign's content is what was approved: back to draft first (withdraw) to change it.
 		if (table === 'campaigns' && stored && !['draft', 'review'].includes(String(stored.status))) throw forbidden();
-		// Only «Senden» files a mail under Gesendet: a new row or a draft cannot pretend to be sent.
-		if (table === 'mails' && merged.folder === 'sent' && (stored?.folder ?? 'drafts') === 'drafts') throw forbidden();
+		// Only «Senden» files a mail under Gesendet: a new row or a mail from another folder cannot become sent via sync.
+		if (table === 'mails' && merged.folder === 'sent' && stored?.folder !== 'sent') throw forbidden();
 		if (
 			table === 'notifications' &&
 			existing &&
@@ -210,23 +227,23 @@ export class SyncService {
 		)
 			Object.assign(values, await storeDocument(tx, this.#services, scope, op.id, merged, existing?.dataUrl));
 		await scope.plan.changing(tx, table, op.id, stored, merged);
-		if (existing) {
-			await tx
-				.updateTable(table)
-				.set({ ...values, revision: (existing.revision as number) + 1, updatedAt: now })
-				.where('id', '=', op.id)
-				.execute();
-		} else {
-			try {
+		try {
+			if (existing) {
+				await tx
+					.updateTable(table)
+					.set({ ...values, revision: (existing.revision as number) + 1, updatedAt: now })
+					.where('id', '=', op.id)
+					.execute();
+			} else {
 				await tx
 					.insertInto(table)
 					.values({ ...values, id: op.id, tenantId: scope.tenantId, revision: 1, createdAt: now, updatedAt: now })
 					.execute();
-			} catch (error) {
-				// The id exists, but row-level security hides it: it belongs to another tenant.
-				if ((error as { code?: string }).code === '23505') throw new ApiError(409, 'error.conflict');
-				throw error;
 			}
+		} catch (error) {
+			// The key violates a unique constraint (e.g. id owned by another tenant via RLS, or unique column conflict).
+			if ((error as { code?: string }).code === '23505') throw new ApiError(409, 'error.conflict');
+			throw error;
 		}
 		// Issued now: the PDF/A is archived with the invoice, in the same transaction.
 		if (table === 'invoices' && (stored?.status ?? 'draft') === 'draft' && merged.status !== 'draft')

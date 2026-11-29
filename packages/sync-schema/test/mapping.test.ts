@@ -45,4 +45,41 @@ describe('row mapping', () => {
 		assert.deepEqual(fields, { archived: false, tags: ['a'] });
 		assert.deepEqual(unknown, ['password']);
 	});
+
+	it('keeps explicit null on non-optional nullable columns while omitting optional ones', () => {
+		const contact = rowToRecord<Record<string, unknown>>('contacts', {
+			id: 'c1',
+			kind: 'person',
+			ahv_number: null,
+			mobile: null,
+			birth_date: null,
+		});
+		assert.equal('ahvNumber' in contact, false);
+		assert.equal('mobile' in contact, false);
+		assert.equal(contact.birthDate, null);
+
+		const appointment = rowToRecord<Record<string, unknown>>('appointments', {
+			id: 'a1',
+			service: null,
+			series_id: null,
+		});
+		assert.equal(appointment.service, null);
+		assert.equal(appointment.seriesId, null);
+
+		const mail = rowToRecord<Record<string, unknown>>('mails', {
+			id: 'm1',
+			message_id: null,
+			delivery: null,
+		});
+		assert.equal(mail.messageId, null);
+		assert.equal(mail.delivery, null);
+	});
+
+	it('rejects empty strings, booleans and non-integers for integer columns', () => {
+		for (const bad of ['', '   ', 'abc', 1.5, true, false]) {
+			const { fields, unknown } = uploadToFields('expenses', { amount: bad });
+			assert.deepEqual(fields, {});
+			assert.deepEqual(unknown, ['amount']);
+		}
+	});
 });

@@ -1,4 +1,4 @@
-import { inScope, type Tx } from '@clinks/db/scope';
+import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
 import type { Permission } from '@clinks/domain/types';
 import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
@@ -179,7 +179,12 @@ export class SettingsService {
 				.updateTable('memberships')
 				.set((tx) => ({ ...changes, revision: tx('revision', '+', 1), updatedAt: this.#services.now() }))
 				.where('id', '=', id)
-				.execute();
+				.execute()
+				.catch((error: { code?: string }) => {
+					if (error.code === '23503') throw new ApiError(404, 'error.role_not_found');
+					if (error.code === '23505') throw new ApiError(409, 'error.conflict');
+					throw error;
+				});
 			const admin = await tx
 				.selectFrom('memberships')
 				.innerJoin('roles', 'roles.id', 'memberships.roleId')
@@ -194,7 +199,7 @@ export class SettingsService {
 			if (changes.roleId && changes.roleId !== current.roleId) await log('membership.role_changed', { from, to });
 			if (changes.status === 'inactive' && current.status === 'active') {
 				const devices = await this.#signOut(tx, tenantId, current.userId);
-				const visits = releaseVisits ? await this.#releaseVisits(tx, tenantId, current.userId) : 0;
+				const visits = releaseVisits ? await this.#releaseVisits(tx, tenantId, claims.sub, current.userId) : 0;
 				await log('membership.deactivated', { devices, visits });
 			}
 			if (changes.status === 'active' && current.status === 'inactive') await log('membership.reactivated');
@@ -213,17 +218,19 @@ export class SettingsService {
 		});
 	}
 	/** Future Spitex visits of someone who leaves go back to the open visits, to be planned again. */
-	async #releaseVisits(tx: Tx, tenantId: string, userId: string) {
-		const released = await tx
-			.updateTable('appointments')
-			.set((tx) => ({ assigneeId: null, revision: tx('revision', '+', 1), updatedAt: this.#services.now() }))
-			.where('tenantId', '=', tenantId)
-			.where('assigneeId', '=', userId)
-			.where('kind', '=', 'spitex')
-			.where('startsAt', '>=', this.#services.now())
-			.returning('id')
-			.execute();
-		return released.length;
+	#releaseVisits(tx: Tx, tenantId: string, actorId: string, userId: string) {
+		return asTenantSystem(tx, { tenantId, userId: actorId }, async () => {
+			const released = await tx
+				.updateTable('appointments')
+				.set((tx) => ({ assigneeId: null, revision: tx('revision', '+', 1), updatedAt: this.#services.now() }))
+				.where('tenantId', '=', tenantId)
+				.where('assigneeId', '=', userId)
+				.where('kind', '=', 'spitex')
+				.where('startsAt', '>=', this.#services.now())
+				.returning('id')
+				.execute();
+			return released.length;
+		});
 	}
 	role(claims: AccessClaims, id: string, input?: z.infer<typeof roleUpdate>, caller: Caller | null = null) {
 		return this.#tenant(claims, 'roles.manage', async (tx, tenantId) => {
@@ -255,12 +262,20 @@ export class SettingsService {
 						updatedAt: this.#services.now(),
 					}))
 					.where('id', '=', id)
-					.execute();
+					.execute()
+					.catch((error: { code?: string }) => {
+						if (error.code === '23505') throw new ApiError(409, 'error.conflict');
+						throw error;
+					});
 			} else
 				await tx
 					.insertInto('roles')
 					.values({ tenantId, id, kind: 'custom', name: input.name, permissions: input.permissions })
-					.execute();
+					.execute()
+					.catch((error: { code?: string }) => {
+						if (error.code === '23505') throw new ApiError(409, 'error.conflict');
+						throw error;
+					});
 			await audit(
 				tx,
 				{

@@ -371,4 +371,79 @@ describe('module uploads', () => {
 			200,
 		);
 	});
+
+	it('forbids deleting approved campaigns, moving inbox mail to sent via sync, and writing locked documents', async () => {
+		const admin = await api.administrator('sync-guards@example.ch', 'Wächter AG');
+		const campaignId = uuid();
+		await api.owner
+			.insertInto('campaigns')
+			.values({
+				id: campaignId,
+				tenantId: admin.tenantId,
+				name: 'Approved',
+				subject: 'S',
+				previewText: '',
+				body: 'Body',
+				audienceTag: '',
+				status: 'approved',
+				stats: '{}',
+			})
+			.execute();
+		assert.equal((await write(admin.token, [{ op: 'DELETE', table: 'campaigns', id: campaignId }])).status, 403);
+
+		const mailId = uuid();
+		assert.equal(
+			(
+				await write(admin.token, [
+					{
+						op: 'PUT',
+						table: 'mails',
+						id: mailId,
+						data: {
+							folder: 'inbox',
+							sender: 'a@example.ch',
+							from_name: 'A',
+							recipients: JSON.stringify(['b@example.ch']),
+							subject: 'S',
+							body: 'B',
+							sent_at: '2026-11-22T10:00:00.000Z',
+							is_read: 0,
+							starred: 0,
+						},
+					},
+				])
+			).status,
+			200,
+		);
+		assert.equal(
+			(await write(admin.token, [{ op: 'PATCH', table: 'mails', id: mailId, data: { folder: 'sent' } }])).status,
+			403,
+		);
+
+		const docId = uuid();
+		const member = await api.owner
+			.selectFrom('memberships')
+			.select('userId')
+			.where('tenantId', '=', admin.tenantId)
+			.executeTakeFirstOrThrow();
+		await api.owner
+			.insertInto('documents')
+			.values({
+				id: docId,
+				tenantId: admin.tenantId,
+				name: 'locked.pdf',
+				mimeType: 'application/pdf',
+				size: 10,
+				dataUrl: 'data:text/plain;base64,SGk=',
+				targets: '[]',
+				uploadedBy: member.userId,
+				locked: true,
+			})
+			.execute();
+		const uploadRes = await admin.browser.call('POST', `/documents/${docId}/versions/upload`, {
+			token: admin.token,
+			body: { mimeType: 'application/pdf', size: 100 },
+		});
+		assert.equal(uploadRes.status, 400);
+	});
 });

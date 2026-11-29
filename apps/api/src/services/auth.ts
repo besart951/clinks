@@ -52,7 +52,11 @@ export class AuthService {
 					globalRole: null,
 					emailVerifiedAt: null,
 				})
-				.execute();
+				.execute()
+				.catch((error: { code?: string }) => {
+					if (error.code === '23505') throw new ApiError(409, 'error.email_taken', { email: 'error.email_taken' });
+					throw error;
+				});
 			await tx
 				.insertInto('auth.credentials')
 				.values({ userId, passwordHash, totpSecret: null, totpEnabledAt: null, lockedUntil: null })
