@@ -162,7 +162,7 @@
 		initial={period.unit}
 		onpick={(unit, date) => period.pick(unit, date)}
 	/>
-	<h2 class="min-w-0 text-base font-semibold capitalize" aria-live="polite" {title}>
+	<h2 class="min-w-0 text-base font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
 		{#if compactDayTitle && period.unit === 'day'}
 			<span class="hidden @min-[47rem]/calendar:inline">{title}</span>
 			<span class="@min-[47rem]/calendar:hidden">
