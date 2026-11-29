@@ -111,7 +111,7 @@ export class AuthService {
 		const challenge = await openChallenge(this.#services.db, input.challengeId, this.#services.now());
 		if (!(await this.#checkSecondFactor(challenge.userId, input.code)))
 			throw new ApiError(400, 'error.ws.invalid_code');
-		await challenge.close();
+		if (!(await challenge.close())) throw new ApiError(400, 'error.ws.invalid_code');
 		const opened = await this.#sessions.open(challenge.userId, caller);
 		await audit(
 			this.#services.db,

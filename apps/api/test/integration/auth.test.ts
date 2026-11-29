@@ -145,6 +145,40 @@ describe('tokens', () => {
 		);
 	});
 
+	it('preserves the cookie on concurrent refresh within grace and prevents refresh/sign-out resurrection', async () => {
+		const { browser } = await api.signedUp('concurrent-refresh@example.ch');
+		const cookie = browser.cookie;
+		const tab1 = api.client();
+		const tab2 = api.client();
+		tab1.cookie = cookie;
+		tab2.cookie = cookie;
+
+		const [res1, res2] = await Promise.all([
+			tab1.call('POST', '/auth/refresh', { body: {} }),
+			tab2.call('POST', '/auth/refresh', { body: {} }),
+		]);
+		const winner = res1.status === 200 ? res1 : res2;
+		const loser = res1.status === 200 ? res2 : res1;
+		assert.equal(winner.status, 200);
+		assert.equal(loser.status, 401);
+		assert.equal(loser.headers.get('set-cookie'), null, 'concurrent refresh within grace does not wipe the cookie');
+
+		const winnerCookie = res1.status === 200 ? tab1.cookie : tab2.cookie;
+		const followUp = api.client();
+		followUp.cookie = winnerCookie;
+		assert.equal((await followUp.call('POST', '/auth/refresh', { body: {} })).status, 200);
+
+		// Concurrent sign-out vs refresh must never leave an active unrevoked token.
+		const latestCookie = followUp.cookie;
+		const racer = api.client();
+		racer.cookie = latestCookie;
+		await Promise.all([
+			followUp.call('POST', '/auth/sign-out', { body: {} }),
+			racer.call('POST', '/auth/refresh', { body: {} }),
+		]);
+		assert.equal((await racer.call('POST', '/auth/refresh', { body: {} })).status, 401);
+	});
+
 	it('refuses refresh and sign-out without the client header (no cross-site forms)', async () => {
 		const { browser } = await api.signedUp('csrf@example.ch');
 		const refreshResult = await browser.call('POST', '/auth/refresh', { body: {}, headers: { 'X-Clinks-Client': '' } });
@@ -261,6 +295,24 @@ describe('two-factor sign-in', () => {
 			body: { challengeId: freshChallenge.body.challengeId, code: api.totp(setup.body.secret) },
 		});
 		assert.equal(replayChallenge.status, 400, 'a challenge works once');
+
+		// Concurrent confirmations on the same challengeId with distinct valid recovery codes can succeed at most once.
+		api.clock.offset += 30_000;
+		const raceSignIn = await api
+			.client()
+			.call('POST', '/auth/sign-in', { body: { email: 'totp@example.ch', password } });
+		const [raceA, raceB] = await Promise.all([
+			api.client().call('POST', '/auth/two-factor', {
+				body: { challengeId: raceSignIn.body.challengeId, code: enabled.body.recoveryCodes[1] },
+			}),
+			api.client().call('POST', '/auth/two-factor', {
+				body: { challengeId: raceSignIn.body.challengeId, code: enabled.body.recoveryCodes[2] },
+			}),
+		]);
+		assert.deepEqual(
+			[raceA.status, raceB.status].sort((a, b) => a - b),
+			[200, 400],
+		);
 
 		const recovery = enabled.body.recoveryCodes[0];
 		const second = await api.client().call('POST', '/auth/sign-in', { body: { email: 'totp@example.ch', password } });

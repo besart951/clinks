@@ -1,6 +1,7 @@
-import { inScope, type Tx } from '@clinks/db/scope';
+import { inScope, setScope, type Tx } from '@clinks/db/scope';
 import type { InvoiceLinkDetails, InvoiceLinkFile } from '@clinks/contracts/finance';
 import { linkAttempts, samePostcode } from '@clinks/domain/invoicing';
+import { hashSecret } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import { enforceRateLimit } from '../rate-limit.ts';
 import { audit } from './audit.ts';
@@ -39,43 +40,54 @@ export class InvoiceLinks {
 	 */
 	async open(token: string, postcode: string, caller: Caller): Promise<InvoiceLinkFile> {
 		enforceRateLimit(this.#services.limiter, `invoice-link:${caller.ip ?? 'unknown'}`, 20);
-		const link = await this.#link(token);
-		if (link.attempts >= linkAttempts) throw new ApiError(410, 'error.ws.invoice_link_locked');
-		const opened = await inScope(this.#services.db, { tenantId: link.tenantId, userId: null }, async (tx) => {
-			const row = await this.#linkRow(tx, link.sendId);
+		const now = this.#services.now();
+		const result = await this.#services.db.transaction().execute(async (tx) => {
+			const link = await tx
+				.selectFrom('auth.oneTimeTokens')
+				.select(['id', 'tenantId', 'invoiceSendId', 'attempts', 'expiresAt', 'usedAt'])
+				.where('tokenHash', '=', hashSecret(token))
+				.where('purpose', '=', 'invoice_link')
+				.forUpdate()
+				.executeTakeFirst();
+			if (!link || link.usedAt || link.expiresAt <= now || !link.tenantId || !link.invoiceSendId)
+				throw new ApiError(404, 'error.ws.invoice_link_invalid');
+			if (link.attempts >= linkAttempts) throw new ApiError(410, 'error.ws.invoice_link_locked');
+			const tenantId = link.tenantId;
+			const sendId = link.invoiceSendId;
+			await setScope(tx, { tenantId, userId: null });
+			const row = await this.#linkRow(tx, sendId);
 			if (!samePostcode(postcode, row.postcode)) {
 				// Counted in this transaction, which commits: the refusal is thrown after it.
 				await tx
 					.updateTable('auth.oneTimeTokens')
-					.set((eb) => ({ attempts: eb('attempts', '+', 1) }))
+					.set({ attempts: link.attempts + 1 })
 					.where('id', '=', link.id)
 					.execute();
-				return null;
+				return { ok: false as const, locked: link.attempts + 1 >= linkAttempts };
 			}
-			const now = this.#services.now();
 			await tx
 				.updateTable('invoiceSends')
 				.set((eb) => ({ openedAt: eb.fn.coalesce('openedAt', eb.val(now)), openCount: eb('openCount', '+', 1) }))
-				.where('id', '=', link.sendId)
+				.where('id', '=', sendId)
 				.execute();
 			await audit(
 				tx,
 				{
 					action: 'invoice.link_opened',
 					actorId: null,
-					tenantId: link.tenantId,
+					tenantId,
 					target: row.invoiceId,
-					meta: { send: link.sendId },
+					meta: { send: sendId },
 				},
 				caller,
 			);
-			return { name: row.fileName, url: await documentUrl(tx, this.#services, row.documentId) };
+			return {
+				ok: true as const,
+				file: { name: row.fileName, url: await documentUrl(tx, this.#services, row.documentId) },
+			};
 		});
-		if (opened) return opened;
-		throw new ApiError(
-			400,
-			link.attempts + 1 >= linkAttempts ? 'error.ws.invoice_link_locked' : 'error.ws.invoice_link_postcode',
-		);
+		if (result.ok) return result.file;
+		throw new ApiError(400, result.locked ? 'error.ws.invoice_link_locked' : 'error.ws.invoice_link_postcode');
 	}
 
 	async #link(token: string) {

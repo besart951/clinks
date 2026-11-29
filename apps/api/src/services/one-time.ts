@@ -114,7 +114,7 @@ export async function openChallenge(db: Db, id: string, now: Date) {
 			.execute();
 		return {
 			userId: row.userId,
-			close: () => db.updateTable('auth.oneTimeTokens').set({ usedAt: now }).where('id', '=', id).execute(),
+			close: () => useUp(db, id, now),
 		};
 	});
 }
