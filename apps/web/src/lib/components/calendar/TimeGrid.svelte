@@ -1,6 +1,8 @@
 <script lang="ts" module>
 	import type { UserId } from '@clinks/domain/ids';
 	import type { Appointment, CalendarDate } from '@clinks/domain/types';
+	import type { Snippet } from 'svelte';
+	import type { TimeZoom as SharedZoom } from '#lib/features/calendar/zoom.svelte';
 
 	export interface GridColumn {
 		key: string;
@@ -10,6 +12,8 @@
 		assigneeId?: UserId | null;
 		appointments: Appointment[];
 		highlight?: boolean;
+		/** Draws the current time across this row or column; implied by `highlight` (today in the calendar). */
+		now?: boolean;
 		/** Makes the label a link, e.g. to the staff member's page. */
 		href?: string;
 		/** A button shown on hover that hides this column, e.g. a weekday. */
@@ -23,6 +27,8 @@
 		/** New start and end after dragging the top or bottom edge of an appointment. */
 		resize(appointment: Appointment, times: { start: string; end: string }): void;
 		label?(appointment: Appointment): string;
+		/** A second, quieter line under the start and label, e.g. the service. */
+		detail?(appointment: Appointment): string | null;
 		color(appointment: Appointment): string;
 		/** Name of the person the appointment is assigned to, for the info card on hover. */
 		assignee(appointment: Appointment): string | null;
@@ -31,6 +37,18 @@
 	}
 
 	export type TimeAxis = 'vertical' | 'horizontal';
+
+	/** How a page dresses the grid; everything optional. */
+	export interface GridView {
+		/** A zoom the page shares with its own controls (`ZoomControl`); the grid then shows none of its own. */
+		zoom?: SharedZoom;
+		/** Fills the top-left cell of the horizontal layout, e.g. the day and its planned hours. */
+		corner?: Snippet;
+		/** Replaces the row label (horizontal) or column head (vertical). */
+		head?: Snippet<[GridColumn]>;
+		/** Width of the row labels in the horizontal layout, in pixels. */
+		labelWidth?: number;
+	}
 </script>
 
 <script lang="ts">
@@ -53,36 +71,38 @@
 		editable,
 		axis = 'vertical',
 		dragging = $bindable(null),
-		focus = null,
 		selectedId = $bindable(null),
+		view = {},
 	}: {
 		columns: GridColumn[];
 		handlers: GridHandlers;
 		editable: boolean;
 		/** Vertical: time runs down, one column per person or day. Horizontal: time runs right, one row each. */
 		axis?: TimeAxis;
-		/** The appointment being dragged; bindable so a list outside the grid can drag onto it. */
+		/** The appointment being dragged; bindable so the page can follow it. */
 		dragging?: Appointment | null;
-		/** An appointment pointed at outside the grid (an open visit in a list): its arrival window shows. */
-		focus?: Appointment | null;
 		/** The marked appointment: a click marks it, a double click opens it (see `appointmentPress`). */
 		selectedId?: string | null;
+		view?: GridView;
 	} = $props();
 	const workspace = useWorkspace();
 	const horizontal = $derived(axis === 'horizontal');
-	/** Width of the row labels in the horizontal layout. */
-	const labelWidth = 160;
 	const range = dayEndMinutes - dayStartMinutes;
 	let frame: HTMLElement;
 	let header = $state(44);
 	let available = $state(0);
 	let width = $state(0);
+	/** Width of the row labels in the horizontal layout; narrower on a phone. */
+	const labelWidth = $derived(
+		width > 0 && width < 640 ? Math.min(view.labelWidth ?? 160, 128) : (view.labelWidth ?? 160),
+	);
 	/**
 	 * Never smaller than this, so short appointments stay readable; grows to fill the window. On a phone a
 	 * half-hour visit needs room for two lines it can be tapped on.
 	 */
 	const minPixelsPerMinute = $derived(horizontal ? 1.2 : width > 0 && width < 640 ? 1.5 : 0.9);
-	const zoom = new TimeZoom(workspace.platform.preferences);
+	const ownZoom = new TimeZoom(workspace.platform.preferences);
+	const zoom = $derived(view.zoom ?? ownZoom);
 	const zoomed = $derived(zoom.of(axis) > 1);
 	/** Fits the day into the window, then stretched by the zoom (Ctrl + wheel or the buttons above the grid). */
 	const pixelsPerMinute = $derived(
@@ -119,13 +139,13 @@
 		else frame.scrollTop += moved;
 	}
 
-	/** The buttons zoom around the middle of the visible part of the grid. */
-	function stepZoom(direction: 1 | -1) {
+	/** The buttons zoom around the middle of the visible part of the grid; a page's own controls call this too. */
+	export function stepZoom(direction: 1 | -1 | 0) {
 		const rect = frame.getBoundingClientRect();
 		const middle = horizontal
 			? (Math.max(rect.left + labelWidth, 0) + Math.min(rect.right, innerWidth)) / 2
 			: (Math.max(rect.top + header, 0) + Math.min(rect.bottom, innerHeight)) / 2;
-		void zoomAround(middle, () => zoom.step(axis, direction));
+		void zoomAround(middle, () => (direction === 0 ? zoom.reset(axis) : zoom.step(axis, direction)));
 	}
 
 	/** Measures the space the grid can fill: the window's height (vertical) or the frame's width (DOM only). */
@@ -155,8 +175,8 @@
 	let hover = $state<{ key: string; minutes: number } | null>(null);
 	/** The appointment under the pointer in the grid, for its arrival window. */
 	let pointed = $state<Appointment | null>(null);
-	/** Whose arrival window shows: the one being dragged, else the one pointed at here or in a list. */
-	const windowed = $derived(dragging ?? focus ?? pointed);
+	/** Whose arrival window shows: the one being dragged, else the one pointed at. */
+	const windowed = $derived(dragging ?? pointed);
 	const arrival = $derived(
 		windowed?.arrivalWindow
 			? {
@@ -209,6 +229,7 @@
 
 	const now = new Date();
 	const nowMinutes = now.getHours() * 60 + now.getMinutes();
+	const nowShown = nowMinutes > dayStartMinutes && nowMinutes < dayEndMinutes;
 
 	/** Distance of the pointer from the start of a track, along the time axis. */
 	function along(event: MouseEvent, element: HTMLElement) {
@@ -360,6 +381,10 @@
 />
 
 {#snippet columnLabel(column: GridColumn)}
+	{#if view.head}{@render view.head(column)}{:else}{@render defaultLabel(column)}{/if}
+{/snippet}
+
+{#snippet defaultLabel(column: GridColumn)}
 	{#if column.hide}
 		<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
 		<button
@@ -397,7 +422,7 @@
 		ondragleave={() => (hover = null)}
 		ondrop={(event) => onDrop(event, column)}
 	>
-		{#if column.highlight && nowMinutes > dayStartMinutes && nowMinutes < dayEndMinutes}
+		{#if (column.highlight || column.now) && nowShown}
 			<div
 				class="pointer-events-none absolute z-[5] bg-red-500 {horizontal ? 'inset-y-0 w-px' : 'inset-x-0 h-px'}"
 				style:top={horizontal ? undefined : `${(nowMinutes - dayStartMinutes) * pixelsPerMinute}px`}
@@ -488,21 +513,22 @@
 							aria-keyshortcuts={editable
 								? `Alt+${earlierKey} Alt+${laterKey} Alt+Shift+${earlierKey} Alt+Shift+${laterKey}`
 								: undefined}
-							class="group/appointment absolute z-[3] overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {horizontal
-								? 'border-t-[3px]'
+							class="group/appointment absolute z-[3] overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {appointment.assigneeId ===
+							null
+								? 'border border-dashed'
 								: 'border-l-[3px]'} {appointment.status === 'cancelled'
 								? 'line-through opacity-50'
-								: ''} {appointment.assigneeId === null ? 'border-dashed' : ''} {dragging?.id === appointment.id
-								? 'opacity-40'
-								: ''} {live ? 'z-[7] shadow-md ring-2 ring-[var(--ring)]' : ''} {selectedId === appointment.id
-								? 'ring-primary z-[6] ring-2'
-								: ''}"
+								: ''} {dragging?.id === appointment.id ? 'opacity-40' : ''} {live
+								? 'z-[7] shadow-md ring-2 ring-[var(--ring)]'
+								: ''} {selectedId === appointment.id ? 'ring-primary z-[6] ring-2' : ''}"
 							style:top={box.top}
 							style:left={box.left}
 							style:width={box.width}
 							style:height={box.height}
 							style:border-color={color}
-							style:background-color="color-mix(in oklab, {color} 14%, var(--background))"
+							style:background-color={appointment.assigneeId === null
+								? 'var(--background)'
+								: `color-mix(in oklab, ${color} 12%, var(--background))`}
 							aria-label="{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(
 								appointment.end,
 							)} {handlers.label?.(appointment) ?? appointment.title}{mark ? ` (${mark})` : ''}"
@@ -512,11 +538,14 @@
 									title={mark}
 									aria-hidden="true"
 								></span>{/if}
-							<!-- The start and the title only; the end, the person and the service are in the info card. -->
+							<!-- The start and the title (and a quiet detail where the page gives one); the rest is in the info card. -->
 							<span class="block truncate {mark ? 'pe-2.5' : ''}">
 								<span class="text-muted-foreground tabular-nums">{workspace.i18n.time(appointment.start)}</span>
 								<span class="font-medium">{handlers.label?.(appointment) ?? appointment.title}</span>
 							</span>
+							{#if !live && handlers.detail?.(appointment)}
+								<span class="text-muted-foreground block truncate">{handlers.detail(appointment)}</span>
+							{/if}
 							{#if live}
 								<span class="block truncate font-medium tabular-nums">{label(live.start)}–{label(live.end)}</span>
 							{/if}
@@ -554,28 +583,28 @@
 	</div>
 {/snippet}
 
-<div class="mb-1 flex items-center justify-end gap-1">
-	<button
-		type="button"
-		class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
-		aria-label={workspace.t('ui.ws.calendar.zoom_out')}
-		title={workspace.t('ui.ws.calendar.zoom_out')}
-		disabled={!zoomed}
-		onclick={() => stepZoom(-1)}
-	>
-		<Minus class="size-4" aria-hidden="true" />
-	</button>
-	<button
-		type="button"
-		class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
-		aria-label={workspace.t('ui.ws.calendar.zoom_in')}
-		title={workspace.t('ui.ws.calendar.zoom_in')}
-		disabled={zoom.of(axis) >= maxZoom}
-		onclick={() => stepZoom(1)}
-	>
-		<Plus class="size-4" aria-hidden="true" />
-	</button>
-</div>
+{#if !view.zoom}<div class="mb-1 flex items-center justify-end gap-1">
+		<button
+			type="button"
+			class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
+			aria-label={workspace.t('ui.ws.calendar.zoom_out')}
+			title={workspace.t('ui.ws.calendar.zoom_out')}
+			disabled={!zoomed}
+			onclick={() => stepZoom(-1)}
+		>
+			<Minus class="size-4" aria-hidden="true" />
+		</button>
+		<button
+			type="button"
+			class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
+			aria-label={workspace.t('ui.ws.calendar.zoom_in')}
+			title={workspace.t('ui.ws.calendar.zoom_in')}
+			disabled={zoom.of(axis) >= maxZoom}
+			onclick={() => stepZoom(1)}
+		>
+			<Plus class="size-4" aria-hidden="true" />
+		</button>
+	</div>{/if}
 
 <!--
 	Reserves room below for the hint line and the page padding. Zoomed in, the grid scrolls inside the window's height
@@ -590,11 +619,20 @@
 >
 	{#if horizontal}
 		<div class="grid w-max min-w-full" style:grid-template-columns="{labelWidth}px {range * pixelsPerMinute}px">
-			<div class="bg-background sticky left-0 z-10 flex items-center justify-end px-1"></div>
-			<div data-grid-head class="relative h-7">
+			<div class="bg-background sticky left-0 z-10 flex items-center border-r px-3">{@render view.corner?.()}</div>
+			<div data-grid-head class="relative {view.corner ? 'h-9' : 'h-7'}">
+				{#if nowShown && columns.some((column) => column.highlight || column.now)}
+					<span
+						class="pointer-events-none absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-red-500"
+						style:left="{(nowMinutes - dayStartMinutes) * pixelsPerMinute}px"
+						aria-hidden="true"
+					></span>
+				{/if}
 				{#each hours as hour (hour)}
 					<span
-						class="text-muted-foreground absolute top-1.5 -translate-x-1/2 text-[11px] tabular-nums"
+						class="text-muted-foreground absolute -translate-x-1/2 text-[11px] tabular-nums {view.corner
+							? 'top-2.5'
+							: 'top-1.5'}"
 						style:left="{(hour * 60 - dayStartMinutes) * pixelsPerMinute}px"
 					>
 						{hour > dayStartMinutes / 60 ? `${hour}:00` : ''}

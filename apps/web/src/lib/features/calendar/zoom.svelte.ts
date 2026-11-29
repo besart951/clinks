@@ -47,6 +47,11 @@ export class TimeZoom {
 		this.#set(axis, next < 1.03 ? 1 : Math.round(next * 100) / 100);
 	}
 
+	/** Back to the whole day in the window. */
+	reset(axis: TimeAxis) {
+		this.#set(axis, 1);
+	}
+
 	#set(axis: TimeAxis, zoom: number) {
 		if (zoom === this.#values[axis]) return;
 		this.#values[axis] = zoom;

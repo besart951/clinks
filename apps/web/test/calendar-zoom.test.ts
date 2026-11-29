@@ -40,6 +40,9 @@ describe('calendar zoom', () => {
 		assert.equal(again.of('vertical'), zoom.of('vertical'));
 		zoom.step('horizontal', -1);
 		assert.equal(zoom.of('horizontal'), 1);
+		zoom.reset('vertical');
+		assert.equal(zoom.of('vertical'), 1);
+		assert.equal(new TimeZoom(preferences).of('vertical'), 1);
 	});
 
 	it('ignores stored values that are out of range or not numbers', () => {

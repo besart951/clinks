@@ -134,6 +134,13 @@ export class PlanningModel {
 			.reduce((sum, row) => sum + minutesBetween(row.start, row.end), 0);
 	}
 
+	/** Planned time of everyone on the day on show. */
+	get dayMinutes(): number {
+		return this.day
+			.filter((row) => row.assigneeId !== null && row.status !== 'cancelled')
+			.reduce((sum, row) => sum + minutesBetween(row.start, row.end), 0);
+	}
+
 	openOn(date: CalendarDate): number {
 		return (this.resource.data?.visits ?? []).filter(
 			(row) => row.assigneeId === null && toCalendarDate(row.start) === date && row.status !== 'cancelled',
