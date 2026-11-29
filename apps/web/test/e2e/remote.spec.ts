@@ -42,14 +42,18 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await expect(page).toHaveURL(/#\/dashboard/);
 }
 
-/** The same account on another device: a fresh browser context. */
-async function secondDevice(browser: Browser, email: string): Promise<Page> {
-	const page = await (await browser.newContext()).newPage();
+async function signInOnDevice(page: Page, email: string) {
 	await page.goto('/#/login');
 	await page.getByLabel('E-Mail-Adresse').fill(email);
 	await page.getByLabel('Passwort', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page).toHaveURL(/#\/dashboard/);
+}
+
+/** The same account on another device: a fresh browser context. */
+async function secondDevice(browser: Browser, email: string): Promise<Page> {
+	const page = await (await browser.newContext()).newPage();
+	await signInOnDevice(page, email);
 	return page;
 }
 
@@ -449,7 +453,7 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 
 test('sends an invoice as a secure link the recipient opens, and books its payment from a camt.054', async ({
 	browser,
-	page,
+	page: office,
 }) => {
 	test.setTimeout(180_000);
 	const email = `rechnung-${Date.now()}@example.ch`;
@@ -518,7 +522,7 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 	});
 
 	// The workspace sends it from the invoice page; Physio picks the secure link.
-	const office = await secondDevice(browser, email);
+	await signInOnDevice(office, email);
 	await office.goto(`/#/finance/invoices/${invoiceId}`);
 	await expect(office.getByText('PDF/A archiviert')).toBeVisible({ timeout: 20_000 });
 	const number = (await office.getByRole('heading', { level: 1 }).innerText()).replace('Rechnung ', '');
@@ -539,15 +543,22 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 		)
 		.toBe('sent');
 	const link = /(\/#\/invoice-link\/[A-Za-z0-9_%-]+)/.exec(mail)![1];
-	await page.goto(link);
-	await expect(page.getByRole('heading', { level: 1, name: `Rechnung ${number}` })).toBeVisible();
-	await page.getByLabel('Postleitzahl').fill('3251');
-	await page.getByRole('button', { name: 'PDF herunterladen' }).click();
-	await expect(page.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
-	await page.getByLabel('Postleitzahl').fill('3250');
-	const download = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'PDF herunterladen' }).click();
-	expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
+	await test.step('The recipient downloads the archived invoice', async () => {
+		const guest = await browser.newPage();
+		try {
+			await guest.goto(link);
+			await expect(guest.getByRole('heading', { level: 1, name: `Rechnung ${number}` })).toBeVisible();
+			await guest.getByLabel('Postleitzahl').fill('3251');
+			await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
+			await expect(guest.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
+			await guest.getByLabel('Postleitzahl').fill('3250');
+			const download = guest.waitForEvent('download');
+			await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
+			expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
+		} finally {
+			await guest.close();
+		}
+	});
 
 	// The bank file books the payment by its Creditor Reference.
 	const { creditorReference } = await import('@clinks/domain/qr-bill');
@@ -559,12 +570,28 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 		.replace('RF61 2026 0043', creditorReference(number))
 		.replaceAll('>50.00<', '>120.00<')
 		.replaceAll('ZV20261205', `ZV${Date.now()}`);
-	await office.goto('/#/finance/payments');
+	await office.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Finanzen' }).click();
+	const finance = office.getByRole('navigation', { name: 'Finanzen', exact: true });
+	await finance.getByRole('link', { name: 'Zahlungseingang' }).click();
+	await expect(office.getByRole('heading', { name: 'Bankdatei importieren' })).toBeVisible();
 	await office
 		.getByLabel('Datei wählen')
 		.setInputFiles({ name: 'camt054.xml', mimeType: 'application/xml', buffer: Buffer.from(content) });
 	await expect(office.getByText(/camt054\.xml: 3 Gutschriften, 1 verbucht/)).toBeVisible();
-	await office.goto(`/#/finance/invoices/${invoiceId}`);
+	await finance.getByRole('link', { name: 'Rechnungen' }).click();
+	// The payment and the delivery history load independently. A temporary history outage must offer a retry.
+	const sendsPath = '/finance/invoices/' + invoiceId + '/sends';
+	await office.route('**' + sendsPath, (route) => route.fulfill({ status: 503 }), { times: 1 });
+	await office.getByRole('link', { name: number, exact: true }).click();
+	const retry = office.getByRole('alert').getByRole('button', { name: 'Erneut versuchen' });
+	await expect(retry).toBeVisible();
+	const log = office.waitForResponse((response) => new URL(response.url()).pathname.endsWith(sendsPath));
+	await retry.click();
+	const response = await log;
+	expect(response.status()).toBe(200);
+	expect(await response.json()).toEqual(
+		expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 1 })]),
+	);
 	await expect(office.getByText('Bezahlt', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
 	await expect(office.getByText(/^Geöffnet am /)).toBeVisible();
 });
