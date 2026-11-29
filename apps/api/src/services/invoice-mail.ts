@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { DeliveryMethod, InvoiceSettings } from '@clinks/domain/invoicing';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
@@ -47,7 +48,7 @@ export async function invoiceMailContext(
 	const documents = await tx
 		.selectFrom('documents')
 		.select(['id', 'name'])
-		.where('targets', '@>', JSON.stringify([{ kind: 'invoice', id: invoiceId }]))
+		.where((eb) => sql<boolean>`${eb.ref('targets')} @> ${JSON.stringify([{ kind: 'invoice', id: invoiceId }])}::jsonb`)
 		.execute();
 	const files = new Map(documents.map((doc) => [String(doc.id), String(doc.name)]));
 	const number = String(invoice.number);

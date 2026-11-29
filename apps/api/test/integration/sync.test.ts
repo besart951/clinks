@@ -53,6 +53,31 @@ describe('sync schema', () => {
 });
 
 describe('sync write endpoint', () => {
+	it('validates contact tags and appointment kind and arrival window on write', async () => {
+		const owner = await api.administrator('sync-typed-fields@example.ch', 'Typed fields');
+		const appointment = {
+			title: 'Pflege',
+			kind: 'spitex',
+			status: 'planned',
+			starts_at: '2026-12-01T09:00:00Z',
+			ends_at: '2026-12-01T10:00:00Z',
+			location: '',
+			notes: '',
+		};
+		for (const [table, data, field] of [
+			['contacts', contact({ tags: JSON.stringify([12]) }), 'tags.0'],
+			['appointments', { ...appointment, kind: 'unknown' }, 'kind'],
+			[
+				'appointments',
+				{ ...appointment, arrival_window: JSON.stringify({ from: '18:00', to: '08:00' }) },
+				'arrivalWindow',
+			],
+		] as const) {
+			const response = await write(owner.token, [{ op: 'PUT', table, id: uuid(), data }]);
+			assert.equal(response.status, 400);
+			assert.ok(response.body.error.fields[field]);
+		}
+	});
 	it('applies puts and patches with revisions, json and audit entries', async () => {
 		const owner = await api.administrator('sync-owner@example.ch', 'Sync AG');
 		const id = uuid();
