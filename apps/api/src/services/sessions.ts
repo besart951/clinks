@@ -37,10 +37,15 @@ export class SessionService {
 
 	/** Signs a user in on a new device, in their preferred tenant or their first one. */
 	async open(userId: string, caller: Caller, preferredTenant: string | null = null): Promise<OpenedSession> {
-		const tenantId = preferredTenant ?? (await this.#firstTenant(userId));
+		return this.#services.db.transaction().execute((tx) => this.openIn(tx, userId, caller, preferredTenant));
+	}
+
+	/** Bind issuing the session to the credential transition that authorized it. */
+	async openIn(tx: Tx, userId: string, caller: Caller, preferredTenant: string | null = null): Promise<OpenedSession> {
+		const tenantId = preferredTenant ?? (await this.#firstTenant(tx, userId));
 		const familyId = uuid();
-		const refreshToken = await this.#storeRefreshToken({ familyId, userId, tenantId, caller });
-		return { ...(await this.#access(userId, tenantId, familyId)), refreshToken, familyId };
+		const refreshToken = await this.#storeRefreshToken({ familyId, userId, tenantId, caller }, tx);
+		return { ...(await this.#access(userId, tenantId, familyId, tx)), refreshToken, familyId };
 	}
 
 	async refresh(refreshToken: string, caller: Caller): Promise<OpenedSession> {
@@ -49,10 +54,17 @@ export class SessionService {
 		const outcome = await db.transaction().execute(async (tx) => {
 			const initial = await tx
 				.selectFrom('auth.refreshTokens')
-				.select(['id', 'familyId'])
+				.select(['id', 'familyId', 'userId'])
 				.where('tokenHash', '=', hashSecret(refreshToken))
 				.executeTakeFirst();
 			if (!initial) return { status: 'invalid' as const };
+			// A password reset/change takes the credential write lock before revoking device sessions.
+			await tx
+				.selectFrom('auth.credentials')
+				.select('userId')
+				.where('userId', '=', initial.userId)
+				.forShare()
+				.executeTakeFirstOrThrow();
 			await lockSessionFamily(tx, initial.familyId);
 			const row = await tx
 				.selectFrom('auth.refreshTokens')
@@ -182,8 +194,8 @@ export class SessionService {
 		await query.execute();
 	}
 
-	async #access(userId: string, tenantId: string | null, familyId: string): Promise<SessionResponse> {
-		const role = tenantId ? await this.#roleIn(userId, tenantId) : null;
+	async #access(userId: string, tenantId: string | null, familyId: string, tx?: Tx): Promise<SessionResponse> {
+		const role = tenantId ? await this.#roleIn(userId, tenantId, tx) : null;
 		const { token, expiresAt } = await this.#services.tokens.issue(
 			{ sub: userId, tenant_id: role ? tenantId : null, role, sid: familyId },
 			this.#services.now(),
@@ -231,16 +243,16 @@ export class SessionService {
 		return tx ? query(tx) : inScope(this.#services.db, { tenantId, userId }, query);
 	}
 
-	async #firstTenant(userId: string): Promise<string | null> {
-		const row = await inScope(this.#services.db, { tenantId: null, userId }, (tx) =>
-			tx
-				.selectFrom('memberships')
-				.select('tenantId')
-				.where('userId', '=', userId)
-				.where('status', '=', 'active')
-				.orderBy('createdAt')
-				.executeTakeFirst(),
-		);
+	async #firstTenant(tx: Tx, userId: string): Promise<string | null> {
+		await setScope(tx, { tenantId: null, userId });
+		const row = await tx
+			.selectFrom('memberships')
+			.select('tenantId')
+			.where('userId', '=', userId)
+			.where('status', '=', 'active')
+			.orderBy('createdAt')
+			.executeTakeFirst();
+		await setScope(tx, { tenantId: null, userId: null });
 		return row?.tenantId ?? null;
 	}
 }
