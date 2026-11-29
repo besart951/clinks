@@ -11,7 +11,13 @@ function fromSqlite(column: Column, value: unknown): unknown {
 	if (value === null || value === undefined) return column.nullable ? null : column.type === 'boolean' ? false : value;
 	if (column.type === 'boolean') return value === true || value === 1 || value === '1' || value === 'true';
 	if (column.type === 'json') return typeof value === 'string' ? JSON.parse(value) : value;
-	if (column.type === 'integer') return Number(value);
+	if (column.type === 'integer') {
+		if (typeof value === 'boolean' || (typeof value === 'string' && value.trim() === ''))
+			throw new RangeError(`Expected integer for ${column.column}`);
+		const num = Number(value);
+		if (!Number.isInteger(num)) throw new RangeError(`Expected integer for ${column.column}`);
+		return num;
+	}
 	return value;
 }
 
@@ -29,7 +35,7 @@ export function rowToRecord<T>(table: SyncedTableName, row: SqliteRow): T {
 	for (const column of columnsOf(table)) {
 		const value = fromSqlite(column, row[column.column]);
 		// Optional domain fields stay absent rather than null, as the mock API stores them.
-		if (value === null && column.nullable && (column.type === 'text' || column.type === 'boolean')) continue;
+		if (value === null && column.optional) continue;
 		record[column.field] = value;
 	}
 	return record as T;

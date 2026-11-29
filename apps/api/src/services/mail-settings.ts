@@ -46,7 +46,11 @@ export class MailSettingsService {
 					selector: key.selector,
 					dkimPublicKey: key.publicKey,
 				})
-				.execute();
+				.execute()
+				.catch((error: { code?: string }) => {
+					if (error.code === '23505') throw new ApiError(409, 'error.ws.mail_domain_taken');
+					throw error;
+				});
 			await tx
 				.insertInto('auth.mailDomainKeys')
 				.values({
@@ -91,7 +95,15 @@ export class MailSettingsService {
 			if (input.isDefault && input.kind !== 'personal')
 				await tx.updateTable('mailSenders').set({ isDefault: false }).where('kind', '=', input.kind).execute();
 			if (id) {
-				const updated = await tx.updateTable('mailSenders').set(values).where('id', '=', id).executeTakeFirst();
+				const updated = await tx
+					.updateTable('mailSenders')
+					.set(values)
+					.where('id', '=', id)
+					.executeTakeFirst()
+					.catch((error: { code?: string }) => {
+						if (error.code === '23505') throw new ApiError(409, 'error.ws.mail_sender_taken');
+						throw error;
+					});
 				if (updated.numUpdatedRows === 0n) throw new ApiError(404, 'error.ws.not_found');
 			} else {
 				id = uuid();

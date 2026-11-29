@@ -136,9 +136,10 @@ export class FileService {
 		const scope = { tenantId: claims.tenant_id, userId: claims.sub };
 		return inScope(this.#services.db, scope, async (tx) => {
 			await requirePermission(tx, scope.tenantId, scope.userId, write ? 'documents.write' : 'documents.read');
-			const query = tx.selectFrom('documents').select(['id', 'dataUrl']).where('id', '=', id);
+			const query = tx.selectFrom('documents').select(['id', 'dataUrl', 'locked']).where('id', '=', id);
 			const doc = await (write ? query.forUpdate() : query).executeTakeFirst();
 			if (!doc) throw new ApiError(404, 'error.ws.not_found');
+			if (write && doc.locked) throw new ApiError(400, 'error.validation');
 			return work(tx, scope, String(doc.dataUrl));
 		});
 	}
@@ -181,20 +182,25 @@ export class FileService {
 			if (object.size === undefined || object.size > maxDocumentBytes || !mimeType.safeParse(object.mimeType).success)
 				throw new ApiError(400, 'error.validation');
 			const fields = { size: object.size, mimeType: object.mimeType! };
-			await tx
-				.insertInto('documentVersions')
-				.values({
-					id,
-					tenantId: scope.tenantId,
-					authorId: scope.userId,
-					documentId: doc,
-					objectKey: saved?.objectKey ?? key,
-					objectVersion: object.objectVersion,
-					// A restore points at the bytes it restores, wherever they live.
-					storageId: saved ? saved.storageId : storageId,
-					...fields,
-				})
-				.execute();
+			try {
+				await tx
+					.insertInto('documentVersions')
+					.values({
+						id,
+						tenantId: scope.tenantId,
+						authorId: scope.userId,
+						documentId: doc,
+						objectKey: saved?.objectKey ?? key,
+						objectVersion: object.objectVersion,
+						// A restore points at the bytes it restores, wherever they live.
+						storageId: saved ? saved.storageId : storageId,
+						...fields,
+					})
+					.execute();
+			} catch (error) {
+				if ((error as { code?: string }).code === '23505') return { id };
+				throw error;
+			}
 			await tx
 				.updateTable('documents')
 				.set({

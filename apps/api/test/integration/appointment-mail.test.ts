@@ -262,4 +262,91 @@ describe('appointment mail', () => {
 		assert.equal(mailsTo('lease-lea@example.ch').length, before + 1);
 		assert.equal(await reminderOf(id), undefined);
 	});
+
+	it('queues reminders for generated spitex visit needs and reschedules when managed without calendar permission', async () => {
+		const startDate = new Date(Date.now() + 4 * 86_400_000);
+		const isoDay = startDate.toISOString().slice(0, 10);
+		const dow = ((startDate.getUTCDay() + 6) % 7) + 1;
+		await write([
+			{
+				op: 'PUT',
+				table: 'spitex_visit_needs',
+				id: uuid(),
+				data: {
+					contact_id: lea,
+					title: 'Bedarf Reminder',
+					notes: '',
+					starts_on: isoDay,
+					ends_on: isoDay,
+					weekdays: JSON.stringify([dow]),
+					start_time: '09:00',
+					duration_minutes: 30,
+				},
+			},
+		]);
+		assert.equal((await call('POST', '/mail/appointment-settings', { ...settings, spitexVisits: true })).status, 204);
+
+		const needId = uuid();
+		await write([
+			{
+				op: 'PUT',
+				table: 'spitex_visit_needs',
+				id: needId,
+				data: {
+					contact_id: lea,
+					title: 'Bedarf Aktiv',
+					notes: '',
+					starts_on: isoDay,
+					ends_on: isoDay,
+					weekdays: JSON.stringify([dow]),
+					start_time: '11:00',
+					duration_minutes: 30,
+				},
+			},
+		]);
+		const generated = await api.owner.selectFrom('appointments').select('id').where('seriesId', '=', needId).execute();
+		assert.equal(generated.length, 1);
+		assert.ok(await reminderOf(String(generated[0].id)), 'new recurring spitex visit queued a reminder');
+
+		// A settings manager without calendar.read/spitex.read still reschedules all tenant reminders cleanly.
+		const manager = await api.signedUp('settings-no-cal@example.ch');
+		const mgrRoleId = uuid();
+		await api.owner
+			.insertInto('roles')
+			.values({
+				id: mgrRoleId,
+				tenantId: admin.tenantId,
+				kind: 'custom',
+				name: 'SettingsOnly',
+				permissions: ['settings.manage'],
+			})
+			.execute();
+		const mgrUserId = (
+			await api.owner
+				.selectFrom('users')
+				.select('id')
+				.where('email', '=', 'settings-no-cal@example.ch')
+				.executeTakeFirstOrThrow()
+		).id;
+		await api.owner
+			.insertInto('memberships')
+			.values({ id: uuid(), tenantId: admin.tenantId, userId: mgrUserId, roleId: mgrRoleId })
+			.execute();
+		const switched = await manager.browser.call('POST', '/me/tenant', {
+			token: manager.token,
+			body: { tenantId: admin.tenantId },
+		});
+		assert.equal(switched.status, 200);
+		assert.equal(
+			(
+				await manager.browser.call('POST', '/mail/appointment-settings', {
+					token: switched.body.accessToken as string,
+					body: { ...settings, spitexVisits: true, hoursBefore: 12 },
+				})
+			).status,
+			204,
+		);
+		const updatedReminder = await reminderOf(String(generated[0].id));
+		assert.ok(updatedReminder);
+	});
 });

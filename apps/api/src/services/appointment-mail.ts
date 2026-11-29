@@ -1,5 +1,5 @@
 import type { Db } from '@clinks/db/client';
-import { inScope, type Tx } from '@clinks/db/scope';
+import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import {
 	appointmentWhen,
 	defaultAppointmentMail,
@@ -42,7 +42,7 @@ export async function appointmentChanged(
 	await tx.deleteFrom('auth.appointmentReminders').where('appointmentId', '=', id).execute();
 	if (!after) return;
 	const now = services.now();
-	const moved = !before || before.start !== after.start;
+	const moved = !before || new Date(before.start).getTime() !== new Date(after.start).getTime();
 	if (moved && before?.remindedAt)
 		await tx.updateTable('appointments').set({ remindedAt: null }).where('id', '=', id).execute();
 	const settings = await settingsOf(tx, tenantId);
@@ -78,7 +78,9 @@ export class AppointmentMailService {
 				}))
 				.where('id', '=', scope.tenantId)
 				.execute();
-			await reschedule(tx, scope.tenantId, input, this.#services.now());
+			await asTenantSystem(tx, { tenantId: scope.tenantId, userId: scope.userId }, () =>
+				reschedule(tx, scope.tenantId, input, this.#services.now()),
+			);
 			await audit(
 				tx,
 				{ action: 'tenant.appointment_mail', actorId: scope.userId, tenantId: scope.tenantId, target: scope.tenantId },

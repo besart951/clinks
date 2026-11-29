@@ -27,3 +27,15 @@ export function inScope<T>(db: Db, scope: Scope, work: (tx: Tx) => Promise<T>): 
 		return work(tx);
 	});
 }
+
+/**
+ * Runs `work` within an existing scoped transaction with `app.user_id` temporarily cleared so tenant-wide
+ * system operations (e.g. offboarding visit release, reminder rescheduling) bypass per-user row filters while
+ * staying inside the tenant. Restores `scope` once `work` completes cleanly.
+ */
+export async function asTenantSystem<T>(tx: Tx, scope: Scope, work: (tx: Tx) => Promise<T>): Promise<T> {
+	await setScope(tx, { tenantId: scope.tenantId, userId: null });
+	const result = await work(tx);
+	await setScope(tx, scope);
+	return result;
+}

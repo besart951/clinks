@@ -153,7 +153,12 @@ export class TenantService {
 					invitedBy: claims.sub,
 				})
 				.returningAll()
-				.executeTakeFirstOrThrow();
+				.executeTakeFirstOrThrow()
+				.catch((error: { code?: string }) => {
+					if (error.code === '23505') throw new ApiError(409, 'error.conflict');
+					if (error.code === '23503') throw new ApiError(404, 'error.role_not_found');
+					throw error;
+				});
 			const link = await issueLink(tx, { purpose: 'invitation', invitationId: id, tenantId, now: now() });
 			const tenant = await tx
 				.selectFrom('tenants')
@@ -338,7 +343,11 @@ export class TenantService {
 						globalRole: null,
 						emailVerifiedAt: current,
 					})
-					.execute();
+					.execute()
+					.catch((error: { code?: string }) => {
+						if (error.code === '23505') throw new ApiError(409, 'error.email_taken');
+						throw error;
+					});
 				await tx
 					.insertInto('auth.credentials')
 					.values({ userId, passwordHash, totpSecret: null, totpEnabledAt: null, lockedUntil: null })
@@ -347,7 +356,12 @@ export class TenantService {
 			await tx
 				.insertInto('memberships')
 				.values({ id: uuid(), tenantId: invitation.tenantId, userId, roleId: invitation.roleId })
-				.execute();
+				.execute()
+				.catch((error: { code?: string }) => {
+					if (error.code === '23505') throw new ApiError(409, 'error.ws.already_member');
+					if (error.code === '23503') throw new ApiError(404, 'error.role_not_found');
+					throw error;
+				});
 			await audit(
 				tx,
 				{ action: 'invitation.accepted', actorId: userId, tenantId: invitation.tenantId, target: invitation.id },

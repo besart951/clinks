@@ -77,6 +77,9 @@ export class Unsubscribe {
 				.forUpdate()
 				.executeTakeFirst();
 			if (!contact || contact.newsletter === 'unsubscribed') return;
+			const campaign = target.campaignId
+				? await tx.selectFrom('campaigns').select('id').where('id', '=', target.campaignId).executeTakeFirst()
+				: null;
 			await recordConsent(
 				tx,
 				{
@@ -84,7 +87,7 @@ export class Unsubscribe {
 					contactId: target.contactId,
 					status: 'unsubscribed',
 					source: 'unsubscribe_link',
-					campaignId: target.campaignId,
+					campaignId: campaign ? target.campaignId : null,
 				},
 				this.#services.now(),
 			);
