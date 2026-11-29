@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import {
+	formatHours,
+	hoursByPerson,
+	hoursColumns,
+	rangeWeeks,
+	reportRange,
+	reportVisits,
+} from '../src/spitex-report.ts';
+import type { Appointment } from '../src/types.ts';
+
+const visit = (id: string, assigneeId: string | null, start: string, end: string, status = 'planned') =>
+	({ id, kind: 'spitex', status, assigneeId, start, end }) as unknown as Appointment;
+
+describe('Spitex printouts', () => {
+	it('spans a day, a week from Monday and a whole month', () => {
+		expect(reportRange('day', '2026-11-25').days).toEqual(['2026-11-25']);
+		const week = reportRange('week', '2026-11-25');
+		expect([week.from, week.to, week.days.length]).toEqual(['2026-11-23', '2026-11-29', 7]);
+		const month = reportRange('month', '2026-02-10');
+		expect([month.from, month.to, month.days.length]).toEqual(['2026-02-01', '2026-02-28', 28]);
+	});
+
+	it('keeps the chosen people, drops cancelled visits and open ones unless everyone is printed', () => {
+		const visits = [
+			visit('b', 'ruth', '2026-11-25T10:00:00', '2026-11-25T10:30:00'),
+			visit('a', 'fatma', '2026-11-25T08:00:00', '2026-11-25T09:00:00'),
+			visit('c', 'fatma', '2026-11-25T11:00:00', '2026-11-25T11:30:00', 'cancelled'),
+			visit('d', null, '2026-11-25T12:00:00', '2026-11-25T12:30:00'),
+			visit('e', 'fatma', '2026-12-01T08:00:00', '2026-12-01T09:00:00'),
+		];
+		const week = reportRange('week', '2026-11-25');
+		expect(reportVisits(visits, week, new Set(['fatma'])).map((entry) => entry.id)).toEqual(['a']);
+		expect(reportVisits(visits, week, null).map((entry) => entry.id)).toEqual(['a', 'b', 'd']);
+	});
+
+	it('sums the hours per day, and per calendar week for a month', () => {
+		const visits = [
+			visit('a', 'fatma', '2026-11-23T08:00:00', '2026-11-23T09:30:00'),
+			visit('b', 'fatma', '2026-11-30T08:00:00', '2026-11-30T08:45:00'),
+			visit('c', 'ruth', '2026-11-23T08:00:00', '2026-11-23T08:30:00'),
+		];
+		const month = reportRange('month', '2026-11-10');
+		const columns = hoursColumns('month', month);
+		expect(columns.map((column) => column.week)).toEqual([44, 45, 46, 47, 48, 49]);
+		const [fatma] = hoursByPerson(visits, ['fatma'], columns);
+		expect([fatma.minutes.at(-2), fatma.minutes.at(-1), fatma.total]).toEqual([90, 45, 135]);
+		expect(formatHours(fatma.total)).toBe('2:15');
+		expect(rangeWeeks(month)).toHaveLength(6);
+	});
+});

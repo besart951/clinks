@@ -14,7 +14,7 @@ import {
 	type DocumentSort,
 	type DocumentSortKey,
 } from './document-sort.ts';
-import { zipFiles } from './zip.ts';
+import { zipFiles } from '../export/zip.ts';
 import { excerpt } from '@clinks/domain/search-text';
 
 /** How the files show: rows with columns, or tiles with a picture. */

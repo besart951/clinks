@@ -10,6 +10,9 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
 	import { MyVisitsModel } from '#lib/features/spitex/my-visits.svelte';
+	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
+	import Printer from '@lucide/svelte/icons/printer';
+	import { Button } from '@clinks/ui/components/ui/button';
 	import { visitLabel } from '@clinks/domain/contacts';
 	import { formatAddress } from '@clinks/domain/address';
 	import { isoWeek, minutesBetween, today } from '@clinks/domain/dates';
@@ -20,6 +23,7 @@
 	const workspace = useWorkspace();
 	// A notification links to its week.
 	const linked = routeQuery(page.url).get('week');
+	let reporting = $state(false);
 	const model = new MyVisitsModel(workspace, linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : undefined);
 	const week = $derived(isoWeek(model.week));
 	onMount(() => model.resource.connect());
@@ -28,7 +32,13 @@
 <svelte:head><title>{workspace.t('ui.ws.visits.title')} · CLinks</title></svelte:head>
 
 <ModuleGate module="spitex" permission="spitex.own.read">
-	<PageHeader title={workspace.t('ui.ws.visits.title')} description={workspace.t('ui.ws.visits.text')} />
+	<PageHeader title={workspace.t('ui.ws.visits.title')} description={workspace.t('ui.ws.visits.text')}>
+		{#snippet actions()}
+			<Button variant="outline" onclick={() => (reporting = true)}>
+				<Printer class="size-4" /><span class="hidden sm:inline">{workspace.t('ui.ws.spitex.print_plan')}</span>
+			</Button>
+		{/snippet}
+	</PageHeader>
 
 	<CalendarToolbar period={model.period} />
 
@@ -131,6 +141,8 @@
 		{/if}
 	</AsyncView>
 </ModuleGate>
+
+<ReportDialog bind:open={reporting} anchor={model.period.anchor} own />
 
 <style>
 	/* A fingertip needs 44px; with a mouse the controls stay compact. */

@@ -1,0 +1,151 @@
+<script lang="ts">
+	import Route from '@lucide/svelte/icons/route';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import Clock from '@lucide/svelte/icons/clock';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Sheet from '@lucide/svelte/icons/sheet';
+	import * as Dialog from '@clinks/ui/components/ui/dialog';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
+	import { reportSpans, reportTemplates } from '@clinks/domain/spitex-report';
+	import type { CalendarDate } from '@clinks/domain/types';
+	import type { Person } from '#lib/features/collaboration/people.svelte';
+	import { SpitexReportModel } from '#lib/features/spitex/report.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	/**
+	 * «Drucken / Exportieren» of the Spitex plan: which printout, for a day, a week or a month, for whom; then a
+	 * PDF or an Excel table. `own`: a staff member's own plan, without choosing people.
+	 */
+	let {
+		open = $bindable(false),
+		anchor,
+		people = [],
+		own = false,
+	}: { open: boolean; anchor: CalendarDate; people?: Person[]; own?: boolean } = $props();
+	const workspace = useWorkspace();
+	const model = $derived(open ? new SpitexReportModel(workspace, { anchor, own }) : null);
+	const icons = { tour: Route, grid: LayoutGrid, client: UserRound, hours: Clock };
+	/** Staff print their own tour and hours; the team grid and the client plans are for planners. */
+	const templates = $derived(
+		own ? reportTemplates.filter((template) => template === 'tour' || template === 'hours') : reportTemplates,
+	);
+</script>
+
+<Dialog.Root bind:open>
+	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+		{#if model}
+			<Dialog.Header>
+				<Dialog.Title>{workspace.t('ui.ws.spitex.report.title')}</Dialog.Title>
+				<Dialog.Description>{workspace.t('ui.ws.spitex.report.text')}</Dialog.Description>
+			</Dialog.Header>
+
+			<fieldset class="space-y-2">
+				<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.spitex.report.template_label')}</legend>
+				<div
+					class="grid gap-2 sm:grid-cols-2"
+					role="radiogroup"
+					aria-label={workspace.t('ui.ws.spitex.report.template_label')}
+				>
+					{#each templates as template (template)}
+						{@const Icon = icons[template]}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={model.template === template}
+							class="hover:bg-muted/60 aria-checked:border-primary aria-checked:bg-primary/5 flex items-start gap-3 rounded-lg border p-3 text-left"
+							onclick={() => (model.template = template)}
+						>
+							<Icon class="text-muted-foreground mt-0.5 size-4 shrink-0" />
+							<span>
+								<span class="block text-sm font-medium">{workspace.t(`ui.ws.spitex.report.template.${template}`)}</span>
+								<span class="text-muted-foreground block text-xs">
+									{workspace.t(`ui.ws.spitex.report.about.${template}`)}
+								</span>
+							</span>
+						</button>
+					{/each}
+				</div>
+			</fieldset>
+
+			<fieldset class="space-y-2">
+				<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.spitex.report.span_label')}</legend>
+				<div class="flex flex-wrap items-center gap-2">
+					<div
+						class="bg-muted inline-flex rounded-lg p-0.5"
+						role="group"
+						aria-label={workspace.t('ui.ws.spitex.report.span_label')}
+					>
+						{#each reportSpans as span (span)}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="aria-pressed:bg-background aria-pressed:shadow-xs"
+								aria-pressed={model.span === span}
+								onclick={() => (model.span = span)}
+							>
+								{workspace.t(`ui.ws.spitex.report.span.${span}`)}
+							</Button>
+						{/each}
+					</div>
+					<div class="flex items-center gap-1">
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							onclick={() => model.move(-1)}
+							aria-label={workspace.t('ui.ws.calendar.previous')}
+						>
+							<ChevronLeft class="size-4" />
+						</Button>
+						<span class="min-w-40 text-center text-sm tabular-nums" aria-live="polite">{model.period}</span>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							onclick={() => model.move(1)}
+							aria-label={workspace.t('ui.ws.calendar.next')}
+						>
+							<ChevronRight class="size-4" />
+						</Button>
+					</div>
+				</div>
+			</fieldset>
+
+			{#if !own}
+				<fieldset class="space-y-2">
+					<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.spitex.report.people_label')}</legend>
+					<label class="flex items-center gap-2 text-sm">
+						<Checkbox checked={model.everyone} onCheckedChange={(checked) => (model.everyone = checked === true)} />
+						{workspace.t('ui.ws.spitex.report.everyone')}
+					</label>
+					{#if !model.everyone}
+						<ul class="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
+							{#each people as person (person.id)}
+								<li>
+									<label class="hover:bg-muted/60 flex items-center gap-2 rounded px-1.5 py-1 text-sm">
+										<Checkbox
+											checked={model.chosen.includes(person.id)}
+											onCheckedChange={() => model.toggle(person.id)}
+										/>
+										<span class="truncate">{person.name}</span>
+									</label>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</fieldset>
+			{/if}
+
+			<Dialog.Footer class="gap-2">
+				<Button variant="outline" disabled={!model.ready || model.busy} onclick={() => model.excel()}>
+					<Sheet class="size-4" />{workspace.t('ui.ws.spitex.report.excel')}
+				</Button>
+				<Button disabled={!model.ready || model.busy} onclick={() => model.pdf()}>
+					<FileText class="size-4" />{workspace.t('ui.ws.spitex.report.pdf')}
+				</Button>
+			</Dialog.Footer>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crc32, uniqueNames, zipFiles } from '../src/lib/features/documents/zip';
+import { crc32, uniqueNames, zipFiles } from '../src/lib/features/export/zip';
 
 describe('zip', () => {
 	it('computes CRC-32 as ZIP needs it', () => {

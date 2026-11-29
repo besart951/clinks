@@ -1676,3 +1676,41 @@ for (const width of [390, 1440]) {
 		await expect(trigger).toContainText('Besi Morina');
 	});
 }
+
+test('prints the Spitex plan as PDF and exports it to Excel, by layout, period and people', async ({
+	page,
+}, testInfo) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+	await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Drucken / Exportieren' });
+	await dialog.getByRole('radio', { name: /^Team-Raster/ }).click();
+	await expect(dialog.getByRole('radio', { name: /^Team-Raster/ })).toHaveAttribute('aria-checked', 'true');
+	await dialog.getByRole('button', { name: 'Woche' }).click();
+	await expect(dialog.getByText(/^KW \d+ · /)).toBeVisible();
+	const pdf = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: 'PDF herunterladen' }).click();
+	const file = await pdf;
+	expect(file.suggestedFilename()).toMatch(/^Team-Raster \d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.pdf$/);
+	const bytes = await (await import('node:fs/promises')).readFile((await file.path())!);
+	expect(new TextDecoder().decode(bytes.subarray(0, 8))).toBe('%PDF-1.7');
+	await file.saveAs(testInfo.outputPath('raster.pdf'));
+
+	// Only some people, the hours of the month, as Excel.
+	await dialog.getByRole('radio', { name: /^Stundenauswertung/ }).click();
+	await dialog.getByRole('button', { name: 'Monat' }).click();
+	await dialog.getByRole('checkbox', { name: /Alle Mitarbeitenden/ }).click();
+	await expect(dialog.getByRole('button', { name: 'Excel herunterladen' })).toBeDisabled();
+	await dialog.getByRole('checkbox', { name: 'Fatma Yilmaz' }).click();
+	const excel = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: 'Excel herunterladen' }).click();
+	expect((await excel).suggestedFilename()).toMatch(/^Stundenauswertung \d{4}-\d{2}-01_\d{4}-\d{2}-\d{2}\.xlsx$/);
+	await (await excel).saveAs(testInfo.outputPath('stunden.xlsx'));
+	const tour = page.waitForEvent('download');
+	await dialog.getByRole('radio', { name: /^Tourenplan/ }).click();
+	await dialog.getByRole('button', { name: 'PDF herunterladen' }).click();
+	await (await tour).saveAs(testInfo.outputPath('tour.pdf'));
+});
