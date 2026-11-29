@@ -208,6 +208,24 @@ describe('sending', () => {
 		for (let attempt = 0; attempt < 4; attempt++) await anonymous('POST', { postcode: '0000' });
 		assert.equal((await anonymous('POST', { postcode: '3000' })).status, 410);
 		assert.equal((await admin.browser.call('GET', '/invoice-links/not-a-real-token-at-all', {})).status, 404);
+
+		// Concurrent wrong postcodes serialize under FOR UPDATE and cannot bypass the 5-attempt lockout.
+		const { id: id2 } = await issued();
+		await call('POST', `/finance/invoices/${id2}/send`, { to: 'lea@example.ch', method: 'link' });
+		const mail2 = api.mailer.last('lea@example.ch');
+		const token2 = decodeURIComponent(/invoice-link\/([A-Za-z0-9_%-]+)/.exec(mail2.text)![1]);
+		const attempts = await Promise.all(
+			Array.from({ length: 8 }, () =>
+				api.client().call('POST', `/invoice-links/${encodeURIComponent(token2)}`, { body: { postcode: '9999' } }),
+			),
+		);
+		assert.equal(attempts.filter((res) => res.status === 400).length, 5);
+		assert.equal(attempts.filter((res) => res.status === 410).length, 3);
+		assert.equal(
+			(await api.client().call('POST', `/invoice-links/${encodeURIComponent(token2)}`, { body: { postcode: '3000' } }))
+				.status,
+			410,
+		);
 	});
 
 	it('sends nothing for drafts, without the finance right or across workspaces', async () => {

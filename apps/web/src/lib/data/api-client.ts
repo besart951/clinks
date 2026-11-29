@@ -23,6 +23,7 @@ export class ApiClient {
 	readonly #localize: (key: string) => string;
 	#accessToken: string | null = null;
 	#expiresAt = 0;
+	#generation = 0;
 	#refreshing: Promise<boolean> | null = null;
 
 	constructor(baseUrl: string, locale: () => string, localize: (key: string) => string) {
@@ -44,7 +45,7 @@ export class ApiClient {
 		let response = await this.#send(method, path, body);
 		if (response.status === 401 && this.#accessToken && !path.startsWith('/auth/') && (await this.refresh()))
 			response = await this.#send(method, path, body);
-		if (!response.ok) throw await toError(response);
+		if (!response.ok) throw await toError(response, this.#localize('error.internal'));
 		// 202 and 204 may come without a body (e.g. a newsletter sign-up, which answers the same whatever happened).
 		const text = response.status === 204 ? '' : await response.text();
 		return (text ? JSON.parse(text) : undefined) as T;
@@ -52,6 +53,8 @@ export class ApiClient {
 
 	/** Keeps the session the API just opened. */
 	adopt(session: SessionResponse) {
+		this.#generation += 1;
+		this.#refreshing = null;
 		this.#accessToken = session.accessToken;
 		this.#expiresAt = new Date(session.expiresAt).getTime();
 	}
@@ -64,21 +67,33 @@ export class ApiClient {
 
 	/** A new access token from the refresh cookie; one request at a time, even if many calls hit a 401 together. */
 	refresh(): Promise<boolean> {
-		this.#refreshing ??= this.#send('POST', '/auth/refresh', {})
-			.then(async (response) => {
-				if (!response.ok) {
-					this.#accessToken = null;
-					if (response.status !== 401) throw await toError(response);
-					return false;
-				}
-				this.adopt((await response.json()) as SessionResponse);
-				return true;
-			})
-			.finally(() => (this.#refreshing = null));
+		if (!this.#refreshing) {
+			const generation = this.#generation;
+			const pending = this.#send('POST', '/auth/refresh', {})
+				.then(async (response) => {
+					if (generation !== this.#generation) return false;
+					if (!response.ok) {
+						if (response.status === 401) {
+							this.#accessToken = null;
+							this.#expiresAt = 0;
+						}
+						if (response.status !== 401) throw await toError(response, this.#localize('error.internal'));
+						return false;
+					}
+					this.adopt((await response.json()) as SessionResponse);
+					return true;
+				})
+				.finally(() => {
+					if (this.#refreshing === pending) this.#refreshing = null;
+				});
+			this.#refreshing = pending;
+		}
 		return this.#refreshing;
 	}
 
 	forget() {
+		this.#generation += 1;
+		this.#refreshing = null;
 		this.#accessToken = null;
 		this.#expiresAt = 0;
 	}
@@ -100,8 +115,8 @@ export class ApiClient {
 	}
 }
 
-async function toError(response: Response): Promise<MockApiError> {
+async function toError(response: Response, fallback: string): Promise<MockApiError> {
 	const parsed = (await response.json().catch(() => null)) as Partial<ErrorResponse> | null;
 	const code = statusCodes[response.status] ?? 'internal';
-	return new MockApiError(code, parsed?.error?.message ?? response.statusText, parsed?.error?.fields ?? {});
+	return new MockApiError(code, parsed?.error?.message || response.statusText || fallback, parsed?.error?.fields ?? {});
 }

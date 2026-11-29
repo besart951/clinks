@@ -1,4 +1,6 @@
 import * as contract from '@clinks/contracts/auth';
+import { ApiError } from '../errors.ts';
+import { ConcurrentRefreshError } from '../services/sessions.ts';
 import { getCookie } from 'hono/cookie';
 import { z } from 'zod';
 import {
@@ -144,7 +146,8 @@ export function registerAuthRoutes(app: Router, deps: RouteDeps) {
 			const opened = await sessions
 				.refresh(presentedRefreshToken(c, c.req.valid('json')), caller(c))
 				.catch((error: unknown) => {
-					clearRefreshCookie(c);
+					if (error instanceof ApiError && error.status === 401 && !(error instanceof ConcurrentRefreshError))
+						clearRefreshCookie(c);
 					throw error;
 				});
 			return c.json(deliver(c, opened), 200);

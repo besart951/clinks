@@ -1,14 +1,23 @@
 import type { DeviceSessionDto, SessionResponse } from '@clinks/contracts/auth';
 import type { Db } from '@clinks/db/client';
-import { inScope, type Tx } from '@clinks/db/scope';
+import { inScope, setScope, type Tx } from '@clinks/db/scope';
+import { sql } from 'kysely';
 import { hashSecret, randomToken, uuid } from '../crypto.ts';
-import { unauthorized } from '../errors.ts';
+import { ApiError, unauthorized } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Caller, Services } from './context.ts';
 
 const refreshTokenLifetime = 30 * 24 * 60 * 60_000;
 /** Two tabs may refresh with the same cookie at once; a reuse this soon is not treated as theft. */
 const reuseGrace = 30_000;
+
+/** Concurrent refresh within the grace window: rejected like 401 without revoking the session or wiping the cookie. */
+export class ConcurrentRefreshError extends ApiError {
+	constructor() {
+		super(401, 'error.unauthorized');
+		this.name = 'ConcurrentRefreshError';
+	}
+}
 
 export interface OpenedSession extends SessionResponse {
 	refreshToken: string;
@@ -37,26 +46,60 @@ export class SessionService {
 	async refresh(refreshToken: string, caller: Caller): Promise<OpenedSession> {
 		const { db, now } = this.#services;
 		const current = now();
-		const row = await db
-			.selectFrom('auth.refreshTokens')
-			.selectAll()
-			.where('tokenHash', '=', hashSecret(refreshToken))
-			.executeTakeFirst();
-		if (!row || row.revokedAt || row.expiresAt <= current) throw unauthorized();
-		if (row.replacedAt) {
-			if (current.getTime() - row.replacedAt.getTime() > reuseGrace) await this.revokeFamily(row.userId, row.familyId);
-			throw unauthorized();
-		}
-		const replaced = await db
-			.updateTable('auth.refreshTokens')
-			.set({ replacedAt: current })
-			.where('id', '=', row.id)
-			.where('replacedAt', 'is', null)
-			.executeTakeFirst();
-		if (replaced.numUpdatedRows === 0n) throw unauthorized();
-		const tenantId = row.tenantId && (await this.#roleIn(row.userId, row.tenantId)) !== null ? row.tenantId : null;
-		const next = await this.#storeRefreshToken({ familyId: row.familyId, userId: row.userId, tenantId, caller });
-		return { ...(await this.#access(row.userId, tenantId, row.familyId)), refreshToken: next, familyId: row.familyId };
+		const outcome = await db.transaction().execute(async (tx) => {
+			const initial = await tx
+				.selectFrom('auth.refreshTokens')
+				.select(['id', 'familyId'])
+				.where('tokenHash', '=', hashSecret(refreshToken))
+				.executeTakeFirst();
+			if (!initial) return { status: 'invalid' as const };
+			await lockSessionFamily(tx, initial.familyId);
+			const row = await tx
+				.selectFrom('auth.refreshTokens')
+				.selectAll()
+				.where('id', '=', initial.id)
+				.forUpdate()
+				.executeTakeFirst();
+			if (!row || row.revokedAt || row.expiresAt <= current) return { status: 'invalid' as const };
+			if (row.replacedAt) {
+				if (current.getTime() - row.replacedAt.getTime() > reuseGrace) {
+					await this.revokeFamily(row.userId, row.familyId, tx);
+					return { status: 'theft' as const };
+				}
+				return { status: 'grace' as const };
+			}
+			const replaced = await tx
+				.updateTable('auth.refreshTokens')
+				.set({ replacedAt: current })
+				.where('id', '=', row.id)
+				.where('replacedAt', 'is', null)
+				.where('revokedAt', 'is', null)
+				.executeTakeFirst();
+			if (replaced.numUpdatedRows === 0n) return { status: 'invalid' as const };
+			const role = row.tenantId ? await this.#roleIn(row.userId, row.tenantId, tx) : null;
+			const tenantId = role ? row.tenantId : null;
+			const next = await this.#storeRefreshToken({ familyId: row.familyId, userId: row.userId, tenantId, caller }, tx);
+			return {
+				status: 'ok' as const,
+				userId: row.userId,
+				tenantId,
+				familyId: row.familyId,
+				role,
+				refreshToken: next,
+			};
+		});
+		if (outcome.status === 'invalid' || outcome.status === 'theft') throw unauthorized();
+		if (outcome.status === 'grace') throw new ConcurrentRefreshError();
+		const { token, expiresAt } = await this.#services.tokens.issue(
+			{ sub: outcome.userId, tenant_id: outcome.tenantId, role: outcome.role, sid: outcome.familyId },
+			current,
+		);
+		return {
+			accessToken: token,
+			expiresAt: expiresAt.toISOString(),
+			refreshToken: outcome.refreshToken,
+			familyId: outcome.familyId,
+		};
 	}
 
 	/** A new access token for another tenant of the same user; the device keeps its refresh token. */
@@ -79,6 +122,7 @@ export class SessionService {
 			.where('familyId', '=', claims.sid)
 			.where('userId', '=', claims.sub)
 			.where('revokedAt', 'is', null)
+			.where('replacedAt', 'is', null)
 			.where('expiresAt', '>', this.#services.now())
 			.executeTakeFirst();
 		return row !== undefined;
@@ -103,14 +147,19 @@ export class SessionService {
 		}));
 	}
 
-	async revokeFamily(userId: string, familyId: string) {
-		await this.#services.db
-			.updateTable('auth.refreshTokens')
-			.set({ revokedAt: this.#services.now() })
-			.where('familyId', '=', familyId)
-			.where('userId', '=', userId)
-			.where('revokedAt', 'is', null)
-			.execute();
+	async revokeFamily(userId: string, familyId: string, tx?: Tx) {
+		const work = async (dbTx: Tx) => {
+			await lockSessionFamily(dbTx, familyId);
+			await dbTx
+				.updateTable('auth.refreshTokens')
+				.set({ revokedAt: this.#services.now() })
+				.where('familyId', '=', familyId)
+				.where('userId', '=', userId)
+				.where('revokedAt', 'is', null)
+				.execute();
+		};
+		if (tx) await work(tx);
+		else await this.#services.db.transaction().execute(work);
 	}
 
 	async revokeByToken(refreshToken: string) {
@@ -142,9 +191,12 @@ export class SessionService {
 		return { accessToken: token, expiresAt: expiresAt.toISOString() };
 	}
 
-	async #storeRefreshToken(input: { familyId: string; userId: string; tenantId: string | null; caller: Caller }) {
+	async #storeRefreshToken(
+		input: { familyId: string; userId: string; tenantId: string | null; caller: Caller },
+		tx?: Tx,
+	) {
 		const token = randomToken();
-		await this.#services.db
+		await (tx ?? this.#services.db)
 			.insertInto('auth.refreshTokens')
 			.values({
 				id: uuid(),
@@ -163,17 +215,20 @@ export class SessionService {
 	}
 
 	/** The role id of an active membership, or null. */
-	async #roleIn(userId: string, tenantId: string): Promise<string | null> {
-		const row = await inScope(this.#services.db, { tenantId, userId }, (tx) =>
-			tx
+	async #roleIn(userId: string, tenantId: string, tx?: Tx): Promise<string | null> {
+		const query = async (dbTx: Tx) => {
+			if (tx) await setScope(dbTx, { tenantId, userId });
+			const row = await dbTx
 				.selectFrom('memberships')
 				.select('roleId')
 				.where('tenantId', '=', tenantId)
 				.where('userId', '=', userId)
 				.where('status', '=', 'active')
-				.executeTakeFirst(),
-		);
-		return row?.roleId ?? null;
+				.executeTakeFirst();
+			if (tx) await setScope(dbTx, { tenantId: null, userId: null });
+			return row?.roleId ?? null;
+		};
+		return tx ? query(tx) : inScope(this.#services.db, { tenantId, userId }, query);
 	}
 
 	async #firstTenant(userId: string): Promise<string | null> {
@@ -196,4 +251,8 @@ export async function pruneExpiredTokens(db: Db, now: Date): Promise<{ refreshTo
 		db.deleteFrom('auth.oneTimeTokens').where('expiresAt', '<=', now).executeTakeFirst(),
 	]);
 	return { refreshTokens: Number(refresh.numDeletedRows), oneTimeTokens: Number(oneTime.numDeletedRows) };
+}
+
+async function lockSessionFamily(tx: Tx, familyId: string) {
+	await sql`select pg_advisory_xact_lock(hashtext(${`session:${familyId}`}))`.execute(tx);
 }
