@@ -764,6 +764,56 @@ test('connects an own Infomaniak bucket per tenant', async ({ page }) => {
 	await expect(page.getByText('Verbindung zum Bucket funktioniert.')).toBeVisible();
 });
 
+test('resizes both planning panes and reclaims calendar space when open visits are collapsed', async ({ page }) => {
+	await page.setViewportSize({ width: 1588, height: 940 });
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+
+	const section = page.getByRole('navigation', { name: 'Spitex', exact: true });
+	const today = page.getByRole('button', { name: 'Heute', exact: true });
+	const staff = page.getByRole('button', { name: /Mitarbeitende/ });
+	const openGrid = page.getByRole('grid', { name: /Offene Einsätze/ });
+	await expect(openGrid).toBeVisible();
+	const boxes = await Promise.all([section, today, staff].map((control) => control.boundingBox()));
+	const centers = boxes.map((box) => box!.y + box!.height / 2);
+	expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(5);
+
+	const side = page.getByLabel('Breite der Hauptnavigation', { exact: true });
+	const panel = page.getByLabel('Breite der offenen Einsätze anpassen', { exact: true });
+	const firstX = () => openGrid.evaluate((el) => el.getBoundingClientRect().left);
+	const startingX = await firstX();
+	await side.press('ArrowRight');
+	await expect.poll(firstX).toBeGreaterThan(startingX);
+	const afterSidebar = await firstX();
+	const handle = (await panel.boundingBox())!;
+	const x = handle.x + handle.width / 2;
+	const y = Math.max(handle.y, 0) + 80;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 64, y, { steps: 8 });
+	await page.mouse.up();
+	await expect.poll(firstX).toBeGreaterThan(afterSidebar + 45);
+	const expandedX = await firstX();
+
+	const hide = page.getByRole('button', { name: 'Offene Einsätze ausblenden' });
+	await page.mouse.move(0, 0);
+	await expect(hide).toHaveCSS('opacity', '0');
+	await hide.hover();
+	await expect(hide).toHaveCSS('opacity', '1');
+	await hide.click();
+	await expect(panel).toBeHidden();
+	await expect.poll(firstX).toBeLessThan(expandedX - 180);
+	await page.reload();
+	const show = page.getByRole('button', { name: 'Offene Einsätze einblenden' });
+	await expect(show).toHaveAttribute('aria-expanded', 'false');
+	await show.focus();
+	await show.press('Enter');
+	await expect(hide).toHaveAttribute('aria-expanded', 'true');
+	await expect.poll(firstX).toBeCloseTo(expandedX, 0);
+});
+
 test('moves Spitex visits by drag and drop, from the list and with time running left to right', async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();

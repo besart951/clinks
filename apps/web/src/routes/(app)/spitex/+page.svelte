@@ -13,6 +13,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
+	import VisitBoard from '#lib/components/spitex/VisitBoard.svelte';
 	import WeekRelease from '#lib/components/spitex/WeekRelease.svelte';
 	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
@@ -202,42 +203,45 @@
 			<WeekRelease {model} {people} part="actions" />
 		{/snippet}
 	</PageHeader>
-	<SpitexNav />
-
-	<CalendarToolbar period={model.period} {axis}>
-		{#snippet status()}<WeekRelease {model} {people} part="status" />{/snippet}
-		{#snippet actions()}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}<Button {...props} variant="outline" size="sm">
-							<Users class="size-4" />{workspace.t('ui.ws.spitex.staff')}
-							<span class="text-muted-foreground tabular-nums">
-								{workspace.t('ui.ws.spitex.staff_shown', { shown: shown.length, total: staff.length })}
-							</span>
-						</Button>{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-64">
-					<DropdownMenu.Label>{workspace.t('ui.ws.spitex.staff')}</DropdownMenu.Label>
-					{#each staff as person (person.id)}
-						<DropdownMenu.CheckboxItem
-							checked={!model.hiddenPeople.includes(person.id)}
-							onCheckedChange={() => model.togglePerson(person.id)}
-							closeOnSelect={false}
-						>
-							<span class="size-2.5 shrink-0 rounded-full" style:background-color={person.avatarColor}></span>
-							<span class="truncate">{person.name}</span>
-						</DropdownMenu.CheckboxItem>
-					{/each}
-					{#if model.hiddenPeople.length > 0}
-						<DropdownMenu.Separator />
-						<DropdownMenu.Item onclick={() => (model.hiddenPeople = [])}>
-							{workspace.t('ui.ws.spitex.show_all')}
-						</DropdownMenu.Item>
-					{/if}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		{/snippet}
-	</CalendarToolbar>
+	<div class="flex min-w-0 flex-wrap items-center gap-x-4">
+		<SpitexNav />
+		<div class="min-w-0 flex-[1_1_38rem]">
+			<CalendarToolbar period={model.period} {axis} compactDayTitle>
+				{#snippet status()}<WeekRelease {model} {people} part="status" />{/snippet}
+				{#snippet actions()}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}<Button {...props} variant="outline" size="sm">
+									<Users class="size-4" />{workspace.t('ui.ws.spitex.staff')}
+									<span class="text-muted-foreground tabular-nums">
+										{workspace.t('ui.ws.spitex.staff_shown', { shown: shown.length, total: staff.length })}
+									</span>
+								</Button>{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-64">
+							<DropdownMenu.Label>{workspace.t('ui.ws.spitex.staff')}</DropdownMenu.Label>
+							{#each staff as person (person.id)}
+								<DropdownMenu.CheckboxItem
+									checked={!model.hiddenPeople.includes(person.id)}
+									onCheckedChange={() => model.togglePerson(person.id)}
+									closeOnSelect={false}
+								>
+									<span class="size-2.5 shrink-0 rounded-full" style:background-color={person.avatarColor}></span>
+									<span class="truncate">{person.name}</span>
+								</DropdownMenu.CheckboxItem>
+							{/each}
+							{#if model.hiddenPeople.length > 0}
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item onclick={() => (model.hiddenPeople = [])}>
+									{workspace.t('ui.ws.spitex.show_all')}
+								</DropdownMenu.Item>
+							{/if}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/snippet}
+			</CalendarToolbar>
+		</div>
+	</div>
 
 	<AsyncView resource={model.resource} skeleton="detail">
 		<div
@@ -274,14 +278,13 @@
 			{/each}
 		</div>
 
-		<div class="grid gap-4 xl:grid-cols-[18rem_1fr]">
-			<!-- Phones: open visits, then the plan, then the week's load; wide screens keep the side column. -->
-			<div class="space-y-4 max-xl:contents">
-				<Card.Root class="group/open h-fit max-xl:order-1 print:hidden">
+		<VisitBoard>
+			{#snippet visits(toggleControl)}
+				<Card.Root class="group/open h-fit">
 					<Card.Header>
 						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
-						{#if canAddClient}
-							<Card.Action>
+						<Card.Action class="flex items-center">
+							{#if canAddClient}
 								<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
 								<Button
 									variant="ghost"
@@ -293,8 +296,9 @@
 								>
 									<Plus class="size-4" />
 								</Button>
-							</Card.Action>
-						{/if}
+							{/if}
+							{@render toggleControl()}
+						</Card.Action>
 					</Card.Header>
 					<Card.Content>
 						<ul class="space-y-2">
@@ -368,7 +372,9 @@
 						</ul>
 					</Card.Content>
 				</Card.Root>
-				<Card.Root class="h-fit max-xl:order-3">
+			{/snippet}
+			{#snippet workload()}
+				<Card.Root class="h-fit">
 					<Card.Header>
 						<Card.Title>{workspace.t('ui.ws.spitex.week_load_title')}</Card.Title>
 					</Card.Header>
@@ -422,8 +428,8 @@
 						</table>
 					</Card.Content>
 				</Card.Root>
-			</div>
-			<div class="min-w-0 max-xl:order-2">
+			{/snippet}
+			{#snippet calendar()}
 				<TimeGrid
 					{columns}
 					{handlers}
@@ -433,8 +439,8 @@
 					focus={pointedVisit}
 					editable={canWrite}
 				/>
-			</div>
-		</div>
+			{/snippet}
+		</VisitBoard>
 	</AsyncView>
 	<AppointmentSheet
 		bind:this={sheet}

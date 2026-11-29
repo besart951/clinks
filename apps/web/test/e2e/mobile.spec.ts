@@ -334,3 +334,28 @@ test.describe('calendar zoom on a touch screen', () => {
 		await expect(minus).toBeDisabled();
 	});
 });
+
+test.describe('touch planning', () => {
+	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+	test('opens and collapses the visit list without hover', async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Mehr' }).click();
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex');
+		const hide = page.getByRole('button', { name: 'Offene Einsätze ausblenden' });
+		await expect(hide).toHaveCSS('opacity', '1');
+		await hide.tap();
+		const show = page.getByRole('button', { name: 'Offene Einsätze einblenden' });
+		await expect(show).toHaveCSS('opacity', '1');
+		await show.tap();
+		await expect(hide).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.getByRole('grid', { name: /Offene Einsätze/ })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+		await page.setViewportSize({ width: 320, height: 800 });
+		await hide.tap();
+		await expect(show).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+	});
+});

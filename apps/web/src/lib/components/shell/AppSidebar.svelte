@@ -8,6 +8,7 @@
 	import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
 	import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open';
 	import { Sidebar, SidebarContent, getSidebarContext } from '@clinks/ui/components/ui/sidebar';
+	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import TenantSwitcher from './TenantSwitcher.svelte';
 	import NotificationBell from './NotificationBell.svelte';
 	import SyncStatus from './SyncStatus.svelte';
@@ -25,12 +26,16 @@
 	const session = workspace.session;
 	const badges = new NavBadges(workspace);
 	const sidebarKey = 'clinks.workspace.sidebar.open';
+	const widthKey = 'clinks.workspace.sidebar.width';
+	const sidebarId = $props.id();
 	let dark = $state(false);
 	/** Collapsed on a wide screen: an icon rail with tooltips instead of the full menu. */
 	const rail = $derived(!sidebar.mobile && !sidebar.open);
 
 	onMount(() => {
 		dark = document.documentElement.classList.contains('dark');
+		const storedWidth = workspace.platform.preferences.read<unknown>(widthKey, sidebar.preferredWidth);
+		if (typeof storedWidth === 'number' && Number.isFinite(storedWidth)) sidebar.preferredWidth = storedWidth;
 		if (!sidebar.mobile) sidebar.open = workspace.platform.preferences.read(sidebarKey, true);
 		return badges.resource.connect();
 	});
@@ -84,7 +89,18 @@
 	></button>
 {/if}
 
-<Sidebar class="border-r">
+<Sidebar id={sidebarId} class="border-r">
+	{#if !sidebar.mobile && sidebar.open}
+		<ResizeHandle
+			label={workspace.t('ui.ws.shell.resize_sidebar')}
+			controls={sidebarId}
+			value={sidebar.width}
+			min={sidebar.minWidth}
+			max={sidebar.maxWidth}
+			onresize={(width) => (sidebar.preferredWidth = width)}
+			oncommit={(width) => workspace.platform.preferences.write(widthKey, width)}
+		/>
+	{/if}
 	<div class="flex shrink-0 items-center gap-1 pt-4 pb-2 {rail ? 'justify-center px-2' : 'px-3'}">
 		{#if !rail}
 			<TenantSwitcher />

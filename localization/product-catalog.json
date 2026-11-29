@@ -3534,6 +3534,18 @@
         "de-CH": "Zeiterfassung",
         "en-US": "Time tracking"
       },
+      "ui.ws.spitex.show_open_visits": {
+        "de-CH": "Offene Einsätze einblenden",
+        "en-US": "Show unassigned visits"
+      },
+      "ui.ws.spitex.hide_open_visits": {
+        "de-CH": "Offene Einsätze ausblenden",
+        "en-US": "Hide unassigned visits"
+      },
+      "ui.ws.spitex.resize_open_visits": {
+        "de-CH": "Breite der offenen Einsätze anpassen",
+        "en-US": "Resize unassigned visits"
+      },
       "ui.ws.spitex.open_visits": {
         "de-CH": "Offene Einsätze",
         "en-US": "Open visits"
@@ -7597,6 +7609,10 @@
       "mail.invite.footer": {
         "de-CH": "Versendet über CLinks für {tenant}",
         "en-US": "Sent via CLinks for {tenant}"
+      },
+      "ui.ws.shell.resize_sidebar": {
+        "de-CH": "Breite der Hauptnavigation",
+        "en-US": "Main navigation width"
       },
       "ui.ws.shell.toggle_sidebar": {
         "de-CH": "Seitenleiste ein- oder ausblenden",

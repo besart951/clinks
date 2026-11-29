@@ -101,6 +101,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
   - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
 - [x] **7 · Native clients** — Tauri desktop shell and Flutter contact directory. Native signing, iOS validation and distribution remain release steps.
 
+- [x] Spitex-Einsatzplanung mit einblendbaren offenen Einsätzen, verstellbaren Spaltenbreiten und gemeinsamer Werkzeugleiste.
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](docs/product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.

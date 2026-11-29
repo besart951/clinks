@@ -7,8 +7,8 @@
 </script>
 
 <main
-	class="flex-1 transition-all duration-200 {className}"
-	class:ml-64={ctx.open && !ctx.mobile}
+	class="flex-1 {className}"
+	style:margin-left={!ctx.mobile && ctx.open ? `${ctx.width}px` : undefined}
 	class:ml-14={!ctx.open && !ctx.mobile}
 >
 	{@render children()}
