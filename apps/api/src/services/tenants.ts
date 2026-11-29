@@ -31,7 +31,7 @@ export class TenantService {
 	}
 
 	async me(claims: AccessClaims): Promise<MeResponse> {
-		return inScope(this.#services.db, { tenantId: claims.tenant_id, userId: claims.sub }, async (tx) => {
+		return inScope(this.#services.db, { tenantId: null, userId: claims.sub }, async (tx) => {
 			const user = await tx.selectFrom('users').selectAll().where('id', '=', claims.sub).executeTakeFirst();
 			if (!user) throw unauthorized();
 			const credentials = await tx
@@ -43,6 +43,7 @@ export class TenantService {
 				.selectFrom('memberships')
 				.selectAll()
 				.where('userId', '=', claims.sub)
+				.where('status', '=', 'active')
 				.orderBy('createdAt')
 				.execute();
 			const tenantIds = memberships.map((membership) => membership.tenantId);
@@ -53,7 +54,7 @@ export class TenantService {
 			const roles = roleIds.length ? await tx.selectFrom('roles').selectAll().where('id', 'in', roleIds).execute() : [];
 			return {
 				user: userDto(user, credentials?.totpEnabledAt != null),
-				tenantId: claims.tenant_id,
+				tenantId: claims.tenant_id && tenantIds.includes(claims.tenant_id) ? claims.tenant_id : null,
 				tenants: tenants.map(tenantDto),
 				roles: roles.map(roleDto),
 				memberships: memberships.map(({ id, tenantId, userId, roleId, status, jobTitle }) => ({

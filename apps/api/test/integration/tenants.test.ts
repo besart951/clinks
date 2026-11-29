@@ -29,6 +29,60 @@ describe('tenants', () => {
 		assert.equal(claims.role, role.id);
 	});
 
+	it('lists only active workspaces after one of two memberships is deactivated', async () => {
+		const former = await api.administrator('former-admin@example.ch', 'Previous workplace');
+		const member = await api.member(former, 'two-workplaces@example.ch', ['contacts.read']);
+		const initial = (await member.browser.call('GET', '/me', { token: member.token })).body;
+		const membership = initial.memberships[0];
+		const created = await member.browser.call('POST', '/tenants', {
+			token: member.token,
+			body: { name: 'Current workplace', industry: 'physio', modules: ['physio'] },
+		});
+		assert.equal(created.status, 201);
+		const active = created.body.tenantId;
+		const switched = await member.browser.call('POST', '/me/tenant', {
+			token: member.token,
+			body: { tenantId: active },
+		});
+		assert.equal(switched.status, 200);
+		const removed = await former.browser.call('POST', '/tenant/members/' + membership.id, {
+			token: former.token,
+			body: { status: 'inactive' },
+		});
+		assert.equal(removed.status, 204);
+		for (const [token, expectedCurrent] of [
+			[member.token, null],
+			[switched.body.accessToken, active],
+		] as const) {
+			const me = await member.browser.call('GET', '/me', { token });
+			assert.equal(me.status, 200);
+			assert.equal(me.body.tenantId, expectedCurrent);
+			assert.deepEqual(
+				me.body.tenants.map((t: { id: string }) => t.id),
+				[active],
+			);
+			assert.deepEqual(
+				me.body.roles.map((r: { tenantId: string }) => r.tenantId),
+				[active],
+			);
+			assert.deepEqual(
+				me.body.memberships.map((m: { tenantId: string }) => m.tenantId),
+				[active],
+			);
+		}
+		await inScope(api.db, { tenantId: null, userId: initial.user.id }, async (tx) => {
+			assert.deepEqual(await tx.selectFrom('tenants').select('id').execute(), [{ id: active }]);
+			assert.deepEqual(await tx.selectFrom('roles').select('tenantId').execute(), [{ tenantId: active }]);
+		});
+		const team = (await former.browser.call('GET', '/tenant/team', { token: former.token })).body;
+		assert.ok(
+			team.people.some(
+				(p: { membership: { id: string; status: string } }) =>
+					p.membership.id === membership.id && p.membership.status === 'inactive',
+			),
+		);
+	});
+
 	it('refuses to switch into a tenant without membership', async () => {
 		const a = await api.administrator('switch-a@example.ch', 'Tenant A');
 		const b = await api.administrator('switch-b@example.ch', 'Tenant B');
