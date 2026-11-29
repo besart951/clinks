@@ -26,7 +26,9 @@ export class SettingsService {
 		const tenantId = claims.tenant_id;
 		if (!tenantId) throw forbidden();
 		return inScope(this.#services.db, { tenantId, userId: claims.sub }, async (tx) => {
-			await tx.selectFrom('tenants').select('id').where('id', '=', tenantId).forUpdate().executeTakeFirstOrThrow();
+			// Team reads accept either management right. Only mutations serialize on the tenant.
+			if (permission)
+				await tx.selectFrom('tenants').select('id').where('id', '=', tenantId).forUpdate().executeTakeFirstOrThrow();
 			const role = await activeRole(tx, tenantId, claims.sub);
 			if (
 				permission

@@ -62,6 +62,11 @@ describe('Stripe tenant subscriptions', () => {
 		assert.equal((await tenant()).plan, 'team');
 		assert.equal((await tenant()).billingCycle, 'yearly');
 		assert.ok((await tenant()).enabledModules.includes('finance'));
+		subscriptions[0]!.status = 'past_due';
+		const grace = raw.replace('evt_signed', 'evt_retrying');
+		assert.equal((await post(grace, stripe.webhooks.generateTestHeaderString({ payload: grace, secret }))).status, 204);
+		assert.equal((await tenant()).plan, 'team');
+		assert.ok((await tenant()).enabledModules.includes('finance'));
 		subscriptions = [];
 		const cancel = raw.replace('evt_signed', 'evt_closed').replace('subscription.updated', 'subscription.deleted');
 		assert.equal(

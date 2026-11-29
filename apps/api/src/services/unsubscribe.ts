@@ -48,7 +48,8 @@ export class Unsubscribe {
 		this.#services = services;
 	}
 
-	view(token: string): Promise<UnsubscribeView> {
+	view(token: string, caller: Caller): Promise<UnsubscribeView> {
+		enforceRateLimit(this.#services.limiter, `unsubscribe-view:${caller.ip ?? 'unknown'}`, 60);
 		const target = this.#target(token);
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {
 			const tenant = await tx
