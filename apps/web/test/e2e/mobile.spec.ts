@@ -273,3 +273,26 @@ test('lets a phone announce new mail per mailbox once notifications are allowed'
 	await expect(page.getByRole('switch', { name: 'Alle übrigen Adressen' })).toBeChecked();
 	await context.close();
 });
+
+test.describe('calendar zoom on a touch screen', () => {
+	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+	test('zooms the time axis by tapping plus and minus', async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/calendar?view=day');
+		const grid = page.locator('[data-zoom]');
+		const plus = page.getByRole('button', { name: /Zeitachse vergrössern/ });
+		const minus = page.getByRole('button', { name: /Zeitachse verkleinern/ });
+		await expect(minus).toBeDisabled();
+		for (const button of [plus, minus]) {
+			await expect(button).toBeInViewport();
+			const box = (await button.boundingBox())!;
+			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+		}
+		await plus.tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1.25');
+		await minus.tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1');
+		await expect(minus).toBeDisabled();
+	});
+});

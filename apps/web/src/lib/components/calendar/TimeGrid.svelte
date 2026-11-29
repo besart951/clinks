@@ -43,8 +43,8 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import ZoomIn from '@lucide/svelte/icons/zoom-in';
-	import ZoomOut from '@lucide/svelte/icons/zoom-out';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Minus from '@lucide/svelte/icons/minus';
 	import { tick } from 'svelte';
 
 	let {
@@ -84,7 +84,7 @@
 	const minPixelsPerMinute = $derived(horizontal ? 1.2 : width > 0 && width < 640 ? 1.5 : 0.9);
 	const zoom = new TimeZoom(workspace.platform.preferences);
 	const zoomed = $derived(zoom.of(axis) > 1);
-	/** Fits the day into the window, then stretched by the zoom (Ctrl + wheel or the buttons in the corner). */
+	/** Fits the day into the window, then stretched by the zoom (Ctrl + wheel or the buttons above the grid). */
 	const pixelsPerMinute = $derived(
 		Math.max(minPixelsPerMinute, horizontal ? (width - labelWidth) / range : (available - header) / range) *
 			zoom.of(axis),
@@ -380,7 +380,7 @@
 		<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
 		<button
 			type="button"
-			class="text-muted-foreground hover:text-foreground hover:bg-accent absolute end-1 top-1 grid size-6 place-items-center rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+			class="text-muted-foreground hover:text-foreground hover:bg-accent absolute end-1 top-1 grid size-8 place-items-center rounded-md border pointer-coarse:size-11 opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 			aria-label={column.hide.label}
 			title={column.hide.label}
 			onclick={column.hide.run}
@@ -619,30 +619,28 @@
 	</div>
 {/snippet}
 
-{#snippet zoomButtons()}
-	<div class="flex items-center justify-center gap-0.5">
-		<button
-			type="button"
-			class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
-			aria-label={workspace.t('ui.ws.calendar.zoom_out')}
-			title={workspace.t('ui.ws.calendar.zoom_out')}
-			disabled={!zoomed}
-			onclick={() => stepZoom(-1)}
-		>
-			<ZoomOut class="size-3.5" />
-		</button>
-		<button
-			type="button"
-			class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
-			aria-label={workspace.t('ui.ws.calendar.zoom_in')}
-			title={workspace.t('ui.ws.calendar.zoom_in')}
-			disabled={zoom.of(axis) >= maxZoom}
-			onclick={() => stepZoom(1)}
-		>
-			<ZoomIn class="size-3.5" />
-		</button>
-	</div>
-{/snippet}
+<div class="mb-1 flex items-center justify-end gap-1">
+	<button
+		type="button"
+		class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
+		aria-label={workspace.t('ui.ws.calendar.zoom_out')}
+		title={workspace.t('ui.ws.calendar.zoom_out')}
+		disabled={!zoomed}
+		onclick={() => stepZoom(-1)}
+	>
+		<Minus class="size-4" aria-hidden="true" />
+	</button>
+	<button
+		type="button"
+		class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
+		aria-label={workspace.t('ui.ws.calendar.zoom_in')}
+		title={workspace.t('ui.ws.calendar.zoom_in')}
+		disabled={zoom.of(axis) >= maxZoom}
+		onclick={() => stepZoom(1)}
+	>
+		<Plus class="size-4" aria-hidden="true" />
+	</button>
+</div>
 
 <!--
 	Reserves room below for the hint line and the page padding. Zoomed in, the grid scrolls inside the window's height
@@ -657,7 +655,7 @@
 >
 	{#if horizontal}
 		<div class="grid w-max min-w-full" style:grid-template-columns="{labelWidth}px {range * pixelsPerMinute}px">
-			<div class="bg-background sticky left-0 z-10 flex items-center justify-end px-1">{@render zoomButtons()}</div>
+			<div class="bg-background sticky left-0 z-10 flex items-center justify-end px-1"></div>
 			<div data-grid-head class="relative h-7">
 				{#each hours as hour (hour)}
 					<span
@@ -681,7 +679,7 @@
 		</div>
 	{:else}
 		<div class="grid min-w-0" style:grid-template-columns="3.5rem repeat({columns.length}, minmax(7rem, 1fr))">
-			<div class="bg-background sticky top-0 z-10 flex items-center border-b">{@render zoomButtons()}</div>
+			<div class="bg-background sticky top-0 z-10 flex items-center border-b"></div>
 			{#each columns as column (column.key)}
 				<div
 					data-grid-head
