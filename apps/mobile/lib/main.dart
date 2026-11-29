@@ -1,8 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
 import 'strings.g.dart';
+
+String contactDisplayName(Map<String, Object?> row) => row['kind'] == 'company'
+    ? (row['company_name'] as String? ?? '')
+    : [
+        row['first_name'],
+        row['last_name'],
+      ].whereType<String>().where((part) => part.isNotEmpty).join(' ');
 
 void main() => runApp(const MaterialApp(home: WorkspacePage()));
 
@@ -18,10 +27,20 @@ class _WorkspacePageState extends State<WorkspacePage> {
       code = TextEditingController();
   late final bool english =
       WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'de';
-  late final backend = MobileBackend(english ? 'en-US' : 'de-CH');
+  late final backend = MobileBackend(
+    english ? 'en-US' : 'de-CH',
+    onSessionExpired: () {
+      if (mounted) {
+        setState(() {
+          contacts = null;
+        });
+      }
+    },
+  );
+  Stream<List<String>>? contacts;
   bool busy = false;
   bool showPassword = false;
-  String? error, tenantId;
+  String? error;
   String t(String key) => labels[key]![english ? 1 : 0];
   bool valid(String origin) {
     final uri = Uri.tryParse(origin);
@@ -43,7 +62,11 @@ class _WorkspacePageState extends State<WorkspacePage> {
     } catch (_) {
       error = t('error.ws.offline');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      } else {
+        await backend.close();
+      }
     }
   }
 
@@ -64,6 +87,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
 
   @override
   void dispose() {
+    if (!busy) unawaited(backend.close());
     email.dispose();
     password.dispose();
     code.dispose();
@@ -96,7 +120,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       try {
                         await backend.logout();
                       } finally {
-                        tenantId = null;
+                        contacts = null;
                       }
                     }),
             ),
@@ -110,13 +134,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
             children: [
               if (busy) const LinearProgressIndicator(),
               if (error != null) Text(error!, semanticsLabel: error),
-              if (db != null && tenantId != null)
+              if (db != null && contacts != null)
                 Expanded(
                   child: StreamBuilder(
-                    stream: db.watch(
-                      'SELECT first_name,last_name,company_name FROM contacts WHERE tenant_id=? AND archived=0 ORDER BY last_name,first_name',
-                      parameters: [tenantId],
-                    ),
+                    stream: contacts,
                     builder: (context, snapshot) {
                       final rows = snapshot.data ?? [];
                       if (rows.isEmpty) {
@@ -126,15 +147,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       }
                       return ListView(
                         children: [
-                          for (final row in rows)
-                            ListTile(
-                              title: Text(
-                                (row['company_name'] as String?)?.isNotEmpty ==
-                                        true
-                                    ? row['company_name']
-                                    : '${row['first_name']} ${row['last_name']}',
-                              ),
-                            ),
+                          for (final name in rows) ListTile(title: Text(name)),
                         ],
                       );
                     },
@@ -149,7 +162,17 @@ class _WorkspacePageState extends State<WorkspacePage> {
                         ? null
                         : () => run(() async {
                             await backend.open(tenant);
-                            tenantId = tenant.id;
+                            contacts = backend.database!
+                                .watch(
+                                  'SELECT kind,first_name,last_name,company_name FROM contacts WHERE tenant_id=? AND COALESCE(archived,0)=0 ORDER BY last_name,first_name',
+                                  parameters: [tenant.id],
+                                )
+                                .map(
+                                  (rows) => [
+                                    for (final row in rows)
+                                      contactDisplayName(row),
+                                  ],
+                                );
                           }),
                   ),
               ] else ...[
@@ -179,7 +202,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                               : 'ui.ws.auth.show_password',
                         ),
                         icon: Icon(
-                          showPassword ? Icons.visibility_off : Icons.visibility,
+                          showPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                         ),
                         onPressed: () =>
                             setState(() => showPassword = !showPassword),

@@ -24,7 +24,21 @@ class MobileBackend extends PowerSyncBackendConnector {
   String? challenge;
   String? verification;
   List<TenantSummary> tenants = [];
-  MobileBackend(this.locale);
+  final void Function()? onSessionExpired;
+  Future<void> cleanup = Future.value();
+  MobileBackend(this.locale, {this.onSessionExpired});
+
+  Future<dynamic> authorized(String path, {Map<String, dynamic>? body}) async {
+    final previous = session;
+    try {
+      return await request(path, body: body);
+    } on ApiFailure catch (error) {
+      if (previous == null || error.status != 401 || session == null) rethrow;
+      if (identical(session, previous)) await refresh();
+      if (session == null) rethrow;
+      return request(path, body: body);
+    }
+  }
 
   Future<dynamic> request(String path, {Map<String, dynamic>? body}) async {
     final url = Uri.parse('$api$path');
@@ -95,15 +109,21 @@ class MobileBackend extends PowerSyncBackendConnector {
   }
 
   Future<void> loadTenants() async {
-    final account = await request('/me');
+    final account = await authorized('/me');
     tenants = [
       for (final tenant in account['tenants']) TenantSummary.fromJson(tenant),
     ];
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh() =>
+      refreshing ??= _refresh().whenComplete(() => refreshing = null);
+
+  Future<void> _refresh() async {
     final token = await store.read(key: 'refresh');
-    if (token == null) return;
+    if (token == null) {
+      if (session != null) _expire();
+      return;
+    }
     try {
       await adopt(
         await request('/auth/refresh', body: {'refreshToken': token}),
@@ -111,14 +131,15 @@ class MobileBackend extends PowerSyncBackendConnector {
     } on ApiFailure catch (error) {
       if (error.status == 401) {
         await store.delete(key: 'refresh');
-        session = null;
+        _expire();
       }
       rethrow;
     }
   }
 
   Future<void> open(TenantSummary tenant, {String? databasePath}) async {
-    await adopt(await request('/me/tenant', body: {'tenantId': tenant.id}));
+    await cleanup;
+    await adopt(await authorized('/me/tenant', body: {'tenantId': tenant.id}));
     final previous = database;
     database = null;
     await previous?.disconnectAndClear();
@@ -130,6 +151,7 @@ class MobileBackend extends PowerSyncBackendConnector {
       schema: const Schema([
         Table('contacts', [
           Column.text('tenant_id'),
+          Column.text('kind'),
           Column.text('first_name'),
           Column.text('last_name'),
           Column.text('company_name'),
@@ -138,11 +160,16 @@ class MobileBackend extends PowerSyncBackendConnector {
       ]),
       path: path,
     );
-    database = db;
-    await db.initialize();
-    // Clear records from an interrupted prior session before publishing the new query.
-    await db.disconnectAndClear();
-    await db.connect(connector: this);
+    try {
+      await db.initialize();
+      // Clear records from an interrupted prior session before publishing the new query.
+      await db.disconnectAndClear();
+      await db.connect(connector: this);
+      database = db;
+    } catch (_) {
+      await db.close();
+      rethrow;
+    }
   }
 
   @override
@@ -150,7 +177,7 @@ class MobileBackend extends PowerSyncBackendConnector {
     if (session == null ||
         DateTime.parse(session!.expiresAt)
             .isBefore(DateTime.now().add(const Duration(minutes: 1)))) {
-      await (refreshing ??= refresh().whenComplete(() => refreshing = null));
+      await refresh();
     }
     return session == null
         ? null
@@ -166,18 +193,28 @@ class MobileBackend extends PowerSyncBackendConnector {
   Future<void> uploadData(PowerSyncDatabase database) async {
     final tx = await database.getNextCrudTransaction();
     if (tx == null) return;
+    await uploadTransaction(tx, database.getCrudBatch);
+  }
+
+  Future<void> uploadTransaction(
+    CrudTransaction tx,
+    Future<CrudBatch?> Function({int limit}) readBatch,
+  ) async {
+    final batch = tx.crud.length > 500 ? await readBatch(limit: 500) : null;
+    if (tx.crud.length > 500 && batch == null) return;
+    final entries = batch?.crud ?? tx.crud;
     await fetchCredentials();
     try {
-      await request(
+      await authorized(
         '/sync/write',
         body: {
           'ops': [
-            for (final op in tx.crud)
+            for (final op in entries)
               {
                 'op': op.op.json,
                 'table': op.table,
                 'id': op.id,
-                'data': op.opData,
+                if (op.opData != null) 'data': op.opData,
               },
           ],
         },
@@ -185,14 +222,46 @@ class MobileBackend extends PowerSyncBackendConnector {
     } on ApiFailure catch (error) {
       if (!_permanentSyncStatuses.contains(error.status)) rethrow;
     }
-    await tx.complete();
+    await (batch?.complete ?? tx.complete)();
+  }
+
+  void _expire() {
+    session = null;
+    tenants = [];
+    challenge = verification = null;
+    final db = database;
+    database = null;
+    onSessionExpired?.call();
+    if (db != null) {
+      // Leave the connector callback before disconnecting its database.
+      cleanup = Future(() => _close(db, clear: true));
+    }
+  }
+
+  Future<void> _close(PowerSyncDatabase db, {required bool clear}) async {
+    try {
+      if (clear) await db.disconnectAndClear();
+    } finally {
+      await db.close();
+    }
+  }
+
+  Future<void> close() async {
+    final db = database;
+    database = null;
+    if (db != null) await _close(db, clear: false);
+    await cleanup;
   }
 
   Future<void> logout() async {
     final db = database;
     database = null;
-    await db?.disconnectAndClear();
-    await db?.close();
+    if (db != null) await _close(db, clear: true);
+    try {
+      await refreshing;
+    } on ApiFailure {
+      /* Finish local sign-out. */
+    }
     final token = await store.read(key: 'refresh');
     try {
       if (token != null) {

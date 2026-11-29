@@ -59,7 +59,7 @@ emit(
 		keys
 			.map(
 				(key) =>
-					`  '${key}': [${['de-CH', 'en-US'].map((locale) => JSON.stringify(catalog[key][locale])).join(', ')}],`,
+					`  '${key}': [${['de-CH', 'en-US'].map((locale) => JSON.stringify(catalog[key][locale]).replaceAll('$', '\\$')).join(', ')}],`,
 			)
 			.join('\n') +
 		'\n};\n',
