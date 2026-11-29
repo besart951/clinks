@@ -12,4 +12,4 @@ CREATE TABLE system_status (
 INSERT INTO system_status (id, message) VALUES ('dev', 'PowerSync replication is running');
 
 -- PowerSync replicates every table in this publication.
-CREATE PUBLICATION powersync FOR ALL TABLES;
+CREATE PUBLICATION powersync FOR TABLE system_status;

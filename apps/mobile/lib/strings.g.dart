@@ -6,6 +6,7 @@ const labels = <String, List<String>>{
   'ui.sign_out': ["Abmelden", "Sign out"],
   'ui.tenants': ["Mandanten", "Tenants"],
   'ui.ws.auth.code': ["Code", "Code"],
+  'ui.ws.auth.back_to_login': ["Zurück zur Anmeldung", "Back to sign-in"],
   'ui.ws.auth.show_password': ["Passwort anzeigen", "Show password"],
   'ui.ws.auth.hide_password': ["Passwort verbergen", "Hide password"],
   'ui.ws.module.contacts': ["Kontakte", "Contacts"],

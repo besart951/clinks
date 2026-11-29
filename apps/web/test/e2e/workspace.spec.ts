@@ -985,6 +985,47 @@ test('switches the Spitex client list between table and cards', async ({ page })
 	await expect(page).toHaveURL(/#\/spitex\/clients\/[0-9a-f-]+/);
 });
 
+test('reveals and hides a masked inline value with the keyboard without editing it', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/physio');
+	await page.getByRole('table').getByRole('link').first().click();
+	const fields = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+	await fields.getByRole('button', { name: 'Feld hinzufügen' }).click();
+	await page.getByRole('menuitem', { name: 'AHV-Nr.' }).click();
+	const input = fields.getByRole('textbox', { name: 'AHV-Nr.' });
+	const number = '756.1234.5678.90';
+	await input.fill(number);
+	await input.press('Enter');
+	await fields.getByRole('button', { name: 'Anzeigen' }).press('Space');
+	await expect(fields.getByRole('button', { name: number })).toBeVisible();
+	await fields.getByRole('button', { name: 'Verbergen' }).press('Enter');
+	await expect(fields.getByRole('button', { name: number })).toHaveCount(0);
+	await expect(input).toHaveCount(0);
+});
+
+test('chooses a comment mention at the caret with the keyboard', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page
+		.getByRole('link')
+		.filter({ hasText: /Baumann/ })
+		.first()
+		.click();
+	const comment = page.getByRole('textbox', { name: 'Neuer Kommentar' });
+	await comment.fill(' links');
+	await comment.press('Home');
+	await comment.pressSequentially('@');
+	const suggestion = page.getByRole('list', { name: 'Person erwähnen' }).getByRole('button').first();
+	await expect(suggestion).toBeVisible();
+	const name = await suggestion.getAttribute('aria-label');
+	await comment.press('Tab');
+	await expect(suggestion).toBeFocused();
+	await suggestion.press('Enter');
+	await expect(comment).toBeFocused();
+	await expect(comment).toHaveValue('@' + name + '  links');
+	await expect(suggestion).toHaveCount(0);
+});
+
 test('suggests existing tags and keeps a contact’s tags a set', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/contacts');

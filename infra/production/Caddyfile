@@ -21,11 +21,15 @@
 	route {
 		import /etc/caddy/web-routes/*.caddy
 		try_files {path} /index.html
+		@appShell path / /index.html
+		header @appShell Cache-Control "no-cache"
 		file_server
 	}
 }
 {$API_HOST} {
 	import security
+	header Content-Security-Policy "frame-ancestors 'none'"
+	header X-Frame-Options DENY
 	reverse_proxy api:8787
 }
 {$SYNC_HOST} {

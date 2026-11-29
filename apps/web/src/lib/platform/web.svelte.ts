@@ -18,9 +18,9 @@ const browserFiles: FileStore = {
 		link.click();
 		URL.revokeObjectURL(link.href);
 	},
-	open(url) {
+	open(url, target) {
 		// A mail link hands over to the mail program; a new tab would stay empty.
-		if (url.startsWith('mailto:')) window.location.assign(url);
+		if (target === 'current-tab' || url.startsWith('mailto:')) window.location.assign(url);
 		else window.open(url, '_blank', 'noopener');
 	},
 	print() {
@@ -84,14 +84,14 @@ const offlineCache = 'clinks-offline-files';
 const offlineKey = (key: string) => `/offline/${encodeURIComponent(key)}`;
 
 const browserInbox: SharedInbox = {
-	async take() {
+	async take(fallbackFilename) {
 		if (typeof caches === 'undefined') return [];
 		const cache = await caches.open(sharedCache);
 		const files: File[] = [];
 		for (const request of await cache.keys()) {
 			const response = await cache.match(request);
 			if (response) {
-				const name = decodeURIComponent(response.headers.get('x-file-name') ?? 'Datei');
+				const name = decodeURIComponent(response.headers.get('x-file-name') ?? fallbackFilename);
 				files.push(new File([await response.blob()], name, { type: response.headers.get('content-type') ?? '' }));
 			}
 			await cache.delete(request);

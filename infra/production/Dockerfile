@@ -4,7 +4,7 @@ RUN npm install -g pnpm@12.21.0
 
 FROM base AS web
 COPY . .
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --filter @clinks/web... --frozen-lockfile
 ARG WEB_ORIGIN
 ARG API_ORIGIN
 ARG SYNC_ORIGIN

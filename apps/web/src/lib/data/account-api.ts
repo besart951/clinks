@@ -73,6 +73,17 @@ export interface MemberChanges {
 	releaseVisits?: boolean;
 }
 
+export interface BillingSelection {
+	plan: PlanCode;
+	cycle: 'monthly' | 'yearly';
+}
+
+export interface TwoFactorChange {
+	enabled: boolean;
+	code: string;
+	password: string;
+}
+
 export interface PlatformInvoice {
 	number: string;
 	date: string;
@@ -310,14 +321,21 @@ export class AccountApi {
 		}, ['users']);
 	}
 
-	setTwoFactor(enabled: boolean, code: string): Promise<User> {
+	readonly billingLink?: (selection?: BillingSelection) => Promise<{ url: string }>;
+
+	startTwoFactor(): Promise<{ secret: string }> {
+		return Promise.resolve({ secret: '' });
+	}
+
+	setTwoFactor({ enabled, code }: TwoFactorChange): Promise<string[]> {
 		return this.#db.request(() => {
 			if (enabled && code.trim() !== '123456') {
 				throw new MockApiError('validation', this.#localize('error.validation'), {
 					code: this.#localize('error.ws.invalid_code'),
 				});
 			}
-			return this.#patchUser(this.#requireUser(), { twoFactorEnabled: enabled });
+			this.#patchUser(this.#requireUser(), { twoFactorEnabled: enabled });
+			return [];
 		}, ['users']);
 	}
 

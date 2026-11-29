@@ -32,8 +32,9 @@
 
 	onMount(() => model.resource.connect());
 
-	function onInput() {
-		const value = model.draft.slice(0, textarea?.selectionStart ?? model.draft.length);
+	function onInput(event: Event & { currentTarget: HTMLTextAreaElement }) {
+		const input = event.currentTarget;
+		const value = input.value.slice(0, input.selectionStart);
 		const match = value.match(/@([\p{L} ]{0,20})$/u);
 		mentionQuery = match ? match[1] : null;
 	}
@@ -107,15 +108,21 @@
 		{#if suggestions.length > 0}
 			<ul
 				class="bg-popover absolute bottom-full left-0 z-10 mb-1 w-64 rounded-lg border p-1 shadow-md"
-				role="listbox"
 				aria-label={workspace.t('ui.ws.comments.mention')}
 			>
 				{#each suggestions as person (person.id)}
 					<li>
 						<button
 							type="button"
+							aria-label={person.name}
 							class="hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm"
 							onclick={() => insertMention(person.name)}
+							onkeydown={(event) => {
+								if (event.key === 'Escape') {
+									mentionQuery = null;
+									textarea?.focus();
+								}
+							}}
 						>
 							<PersonAvatar {person} size="xs" />{person.name}
 						</button>

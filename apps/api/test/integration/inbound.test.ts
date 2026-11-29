@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import assert from 'node:assert/strict';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -178,7 +179,7 @@ describe('bounces', () => {
 		const atContact = await api.owner
 			.selectFrom('mails')
 			.select('delivery')
-			.where('recipients', '@>', JSON.stringify(['weg@example.ch']))
+			.where((eb) => sql<boolean>`${eb.ref('recipients')} @> ${JSON.stringify(['weg@example.ch'])}::jsonb`)
 			.executeTakeFirstOrThrow();
 		assert.equal(atContact.delivery, 'bounced');
 

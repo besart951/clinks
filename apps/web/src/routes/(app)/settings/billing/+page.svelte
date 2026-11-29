@@ -32,7 +32,7 @@
 			.members()
 			.then((data) => (memberCount = data.members.filter((member) => member.membership.status === 'active').length))
 			.catch(() => undefined);
-		if (!workspace.remote) return model.history.connect();
+		if (!model.hostedBilling) return model.history.connect();
 	});
 
 	async function saveCard(event: SubmitEvent) {
@@ -103,7 +103,7 @@
 								<Check class="size-4 text-emerald-600" />{workspace.t(`ui.ws.module.${module}`)}
 							</li>{/each}
 					</ul>
-					{#if workspace.remote || !current || tenant.billingCycle !== model.cycle}<Button
+					{#if model.hostedBilling || !current || tenant.billingCycle !== model.cycle}<Button
 							class="w-full"
 							variant={current ? 'outline' : 'default'}
 							disabled={model.busy}
@@ -116,7 +116,7 @@
 		{/each}
 	</div>
 
-	{#if workspace.remote}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
+	{#if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
 			{workspace.t('ui.ws.billing.portal')}
 		</Button>{:else}
 		<div class="grid gap-6 lg:grid-cols-2">

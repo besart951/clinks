@@ -7,6 +7,7 @@
 </script>
 
 <aside
+	inert={ctx.mobile && !ctx.open}
 	class="bg-sidebar text-sidebar-foreground fixed inset-y-0 left-0 z-30 flex flex-col border-r border-sidebar-border transition-all duration-200 {className}"
 	class:max-md:w-72={ctx.mobile}
 	class:max-md:translate-x-0={ctx.mobile && ctx.open}

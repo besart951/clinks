@@ -1,4 +1,4 @@
-import type { Address } from './types';
+import type { Address } from './types.ts';
 
 /** «57», «12a», «3-5», «14/2». */
 const houseNumber = /^(.*\S)\s+(\d+\s?[a-z]?(?:[-/]\d+[a-z]?)?)$/iu;

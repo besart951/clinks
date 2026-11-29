@@ -20,6 +20,7 @@ pnpm test:integration    # API + DB against real Postgres (needs dev:services)
 pnpm test:e2e            # Playwright on the mock
 pnpm --filter @clinks/web test:e2e:remote   # Playwright against the API (needs dev:services + dev:api)
 pnpm format              # Prettier write
+pnpm build:artifact      # UI prototype as one HTML file on the mock: apps/web/build-artifact/index.html
 pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private env files and services (German output)
 ```
 
@@ -66,6 +67,14 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 
 Workflow files under `.github/workflows` are maintained by hand (agents in sandboxes may be unable to push them).
 
+## UI prototype
+
+The prototype is the web app in one self-contained HTML file on the in-browser mock (demo sign-in, see
+[apps/web/AGENTS.md](apps/web/AGENTS.md)), for showing and reviewing the UI without a backend. Every tool builds it the
+same way: `pnpm build:artifact`. After each push to `main`, `.github/workflows/prototype.yml` builds it on GitHub's
+runners and publishes it to GitHub Pages: <https://besart951.github.io/clinks/>. Agents do not publish it by hand;
+a Claude session may additionally republish it as a claude.ai artifact when the owner asks.
+
 ## Skills
 
 Agent skills live in `.agents/skills` (locked in `skills-lock.json`). `modern-web-guidance` is mandatory for every
@@ -88,6 +97,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] **4 · All modules on sync** — server-issued invoice numbers, append-only clinical notes and all eight workspace modules. The standalone demo keeps its seed and isolated mock.
 - [x] **5 · Files and collaboration** — versioned objects, offline uploads, restore, planning-board presence and shared notes.
 - [ ] **6 · Production, billing, pilot** — deployment, backups, restore drills, monitoring probes and Stripe integration implemented. Internal security review done ([docs/security-review.md](docs/security-review.md)). Provider setup ([docs/ops/livegang.md](docs/ops/livegang.md)), commercial configuration, alert delivery, external penetration test and real pilot remain open.
+  - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
 - [x] **7 · Native clients** — Tauri desktop shell and Flutter contact directory. Native signing, iOS validation and distribution remain release steps.
 
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](docs/product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)

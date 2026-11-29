@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { vatRates } from '@clinks/domain/types';
+import { vatRates, appointmentKinds, newsletterStatuses, spitexServices, physioServices } from '@clinks/domain/types';
 import { parseR2Endpoint, storageProviders } from '@clinks/domain/storage';
 
 const required = z.string().trim().min(1, { error: 'error.ws.required' });
@@ -21,7 +21,17 @@ export const contactSchema = z
 			.regex(/^[+\d\s()/-]*$/, { error: 'error.ws.invalid_phone' })
 			.nullable()
 			.optional(),
-		reminders: z.boolean().nullable().optional(),
+		reminders: z.boolean().nullish(),
+		birthDate: z.iso.date().nullish(),
+		insurer: z.string().optional(),
+		tags: z.array(z.string()).optional(),
+		notes: z.string().optional(),
+		archived: z.boolean().optional(),
+		ahvNumber: z.string().nullish(),
+		insuranceNumber: z.string().nullish(),
+		language: z.string().nullish(),
+		billingMode: z.string().nullish(),
+		newsletter: z.enum(newsletterStatuses).nullish(),
 		address: z.object({
 			street: z.string(),
 			houseNumber: z.string().default(''),
@@ -39,8 +49,28 @@ export const contactSchema = z
 		}
 	});
 
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
+
 export const appointmentSchema = z
-	.object({ title: required, start: z.iso.datetime(), end: z.iso.datetime() })
+	.object({
+		title: required,
+		start: z.iso.datetime(),
+		end: z.iso.datetime(),
+		kind: z.enum(appointmentKinds).optional(),
+		status: z.enum(['planned', 'confirmed', 'done', 'cancelled']).optional(),
+		contactId: z.uuid().nullish(),
+		assigneeId: z.uuid().nullish(),
+		seriesId: z.uuid().nullish(),
+		service: z.enum([...spitexServices, ...physioServices]).nullish(),
+		location: z.string().optional(),
+		notes: z.string().optional(),
+		billedInvoiceId: z.uuid().nullish(),
+		remindedAt: z.iso.datetime().nullish(),
+		arrivalWindow: z
+			.object({ from: clockTime, to: clockTime })
+			.refine((window) => window.from <= window.to)
+			.nullish(),
+	})
 	.loose()
 	.refine((value) => new Date(value.end) > new Date(value.start), {
 		path: ['end'],
