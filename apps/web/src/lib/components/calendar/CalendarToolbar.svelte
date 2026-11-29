@@ -23,9 +23,16 @@
 	let {
 		period,
 		axis,
+		compactDayTitle = false,
 		status,
 		actions,
-	}: { period: CalendarPeriod; axis?: AxisSetting; status?: Snippet; actions?: Snippet } = $props();
+	}: {
+		period: CalendarPeriod;
+		axis?: AxisSetting;
+		compactDayTitle?: boolean;
+		status?: Snippet;
+		actions?: Snippet;
+	} = $props();
 	const workspace = useWorkspace();
 	const format = (day: string, options: Intl.DateTimeFormatOptions) => workspace.i18n.format(day, options);
 
@@ -132,7 +139,9 @@
 	</div>
 </div>
 
-<div class="mb-4 hidden flex-wrap items-center gap-2 md:flex print:hidden">
+<div
+	class="mb-4 hidden flex-wrap items-center gap-2 md:flex print:hidden {compactDayTitle ? '@container/calendar' : ''}"
+>
 	<Button variant="outline" size="sm" onclick={() => period.go(0)}>{workspace.t('ui.ws.calendar.today')}</Button>
 	<div class="flex">
 		<Button
@@ -153,7 +162,16 @@
 		initial={period.unit}
 		onpick={(unit, date) => period.pick(unit, date)}
 	/>
-	<h2 class="min-w-0 text-base font-semibold capitalize" aria-live="polite">{title}</h2>
+	<h2 class="min-w-0 text-base font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
+		{#if compactDayTitle && period.unit === 'day'}
+			<span class="hidden @min-[47rem]/calendar:inline">{title}</span>
+			<span class="@min-[47rem]/calendar:hidden">
+				{format(period.anchor, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}
+			</span>
+		{:else}
+			{title}
+		{/if}
+	</h2>
 	{@render status?.()}
 	<div class="flex-1"></div>
 	{@render showHidden()}
