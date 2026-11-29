@@ -286,7 +286,8 @@ export class SettingsService {
 			const template = templateFor(saved?.template);
 			if (!saved || !template) throw new ApiError(404, 'error.role_not_found');
 			const actor = await activeRole(tx, tenantId, claims.sub);
-			if (template.permissions.some((p) => !roleGrants(actor, p))) throw forbidden();
+			if ([...(saved.permissions as Permission[]), ...template.permissions].some((p) => !roleGrants(actor, p)))
+				throw forbidden();
 			await tx
 				.updateTable('roles')
 				.set((tx) => ({

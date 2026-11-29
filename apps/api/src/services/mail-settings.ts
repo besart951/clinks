@@ -24,7 +24,7 @@ export class MailSettingsService {
 	}
 
 	settings(claims: AccessClaims): Promise<MailSettingsView> {
-		return this.#manage(claims, (tx) => this.#view(tx));
+		return this.#manage(claims, (tx, scope) => this.#view(tx, scope.tenantId));
 	}
 
 	addDomain(claims: AccessClaims, input: { domain: string; purpose: DomainPurpose }, caller: Caller) {
@@ -81,7 +81,7 @@ export class MailSettingsService {
 
 	saveSender(claims: AccessClaims, id: string | null, input: MailSenderInput, caller: Caller) {
 		return this.#manage(claims, async (tx, scope) => {
-			const domainId = await this.#domainFor(tx, input);
+			const domainId = await this.#domainFor(tx, scope.tenantId, input);
 			const values = { ...input, address: input.address.toLowerCase(), domainId };
 			if (input.isDefault && input.kind !== 'personal')
 				await tx.updateTable('mailSenders').set({ isDefault: false }).where('kind', '=', input.kind).execute();
@@ -100,7 +100,7 @@ export class MailSettingsService {
 					});
 			}
 			await this.#audit(tx, scope, caller, 'mail_sender.saved', id, { address: values.address });
-			return (await this.#view(tx)).senders.find((sender) => sender.id === id)!;
+			return (await this.#view(tx, scope.tenantId)).senders.find((sender) => sender.id === id)!;
 		});
 	}
 
@@ -118,7 +118,7 @@ export class MailSettingsService {
 				.values({ localPart: `ablage-${randomLocalPart(10)}`, tenantId: scope.tenantId, createdBy: scope.userId })
 				.execute();
 			await this.#audit(tx, scope, caller, 'mail_filing.rotated', scope.tenantId);
-			return this.#view(tx);
+			return this.#view(tx, scope.tenantId);
 		});
 	}
 
@@ -131,7 +131,7 @@ export class MailSettingsService {
 	}
 
 	/** The domain an address belongs to: one of the workspace's, of the purpose the sender kind needs. */
-	async #domainFor(tx: Tx, input: MailSenderInput) {
+	async #domainFor(tx: Tx, tenantId: string, input: MailSenderInput) {
 		const domain = input.address.split('@')[1].toLowerCase();
 		const row = await tx
 			.selectFrom('mailDomains')
@@ -144,6 +144,7 @@ export class MailSettingsService {
 			const member = await tx
 				.selectFrom('memberships')
 				.select('id')
+				.where('tenantId', '=', tenantId)
 				.where('userId', '=', input.userId)
 				.where('status', '=', 'active')
 				.executeTakeFirst();
@@ -152,7 +153,7 @@ export class MailSettingsService {
 		return row.id;
 	}
 
-	async #view(tx: Tx): Promise<MailSettingsView> {
+	async #view(tx: Tx, tenantId: string): Promise<MailSettingsView> {
 		const domains = await tx.selectFrom('mailDomains').selectAll().orderBy('createdAt').execute();
 		const senders = await tx.selectFrom('mailSenders').selectAll().orderBy('kind').orderBy('address').execute();
 		const verified = new Set(domains.filter((domain) => domain.status === 'verified').map((domain) => domain.id));
@@ -162,6 +163,7 @@ export class MailSettingsService {
 			? await tx
 					.selectFrom('auth.mailInboundAddresses')
 					.select('localPart')
+					.where('tenantId', '=', tenantId)
 					.where('active', '=', true)
 					.executeTakeFirst()
 			: undefined;

@@ -45,7 +45,7 @@ export async function appointmentChanged(
 	const moved = !before || before.start !== after.start;
 	if (moved && before?.remindedAt)
 		await tx.updateTable('appointments').set({ remindedAt: null }).where('id', '=', id).execute();
-	const settings = await settingsOf(tx);
+	const settings = await settingsOf(tx, tenantId);
 	const contact = await recipientOf(tx, after.contactId);
 	if (!mailable(after, contact, settings) || new Date(after.start) <= now) return;
 	const due = reminderDue(after.start, settings);
@@ -53,7 +53,7 @@ export async function appointmentChanged(
 		await tx.insertInto('auth.appointmentReminders').values({ appointmentId: id, tenantId, dueAt: due }).execute();
 	// Spitex plans are drafts until the week is released and change often: visits get reminders, no confirmations.
 	if (moved && settings.confirmation && after.kind !== 'spitex')
-		await enqueueMail(tx, tenantId, await appointmentMail(tx, 'confirmation', after, contact!));
+		await enqueueMail(tx, tenantId, await appointmentMail(tx, tenantId, 'confirmation', after, contact!));
 }
 
 /** Settings › E-Mail › Termine. Saving puts the reminders of upcoming appointments on the new schedule. */
@@ -64,7 +64,7 @@ export class AppointmentMailService {
 	}
 
 	get(claims: AccessClaims): Promise<AppointmentMailSettings> {
-		return withPermission(this.#services.db, claims, 'settings.manage', settingsOf);
+		return withPermission(this.#services.db, claims, 'settings.manage', (tx, scope) => settingsOf(tx, scope.tenantId));
 	}
 
 	save(claims: AccessClaims, input: AppointmentMailSettings, caller: Caller): Promise<void> {
@@ -116,10 +116,14 @@ export class AppointmentReminders {
 		// A visit of a week not released yet may still move: it is not reminded.
 		if (!appointment || appointment.remindedAt || (appointment.kind === 'spitex' && !appointment.published)) return;
 		const start = new Date(appointment.start).toISOString();
-		const settings = await settingsOf(tx);
+		const settings = await settingsOf(tx, tenantId);
 		const contact = await recipientOf(tx, appointment.contactId);
 		if (!settings.reminder || !mailable(appointment, contact, settings) || new Date(start) <= now) return;
-		await enqueueMail(tx, tenantId, await appointmentMail(tx, 'reminder', { ...appointment, start }, contact!));
+		await enqueueMail(
+			tx,
+			tenantId,
+			await appointmentMail(tx, tenantId, 'reminder', { ...appointment, start }, contact!),
+		);
 		await tx.updateTable('appointments').set({ remindedAt: now }).where('id', '=', appointmentId).execute();
 	}
 }
@@ -162,8 +166,12 @@ async function claimDue(db: Db, now: Date) {
 		.execute();
 }
 
-async function settingsOf(tx: Tx): Promise<AppointmentMailSettings> {
-	const tenant = await tx.selectFrom('tenants').select('appointmentMail').executeTakeFirstOrThrow();
+async function settingsOf(tx: Tx, tenantId: string): Promise<AppointmentMailSettings> {
+	const tenant = await tx
+		.selectFrom('tenants')
+		.select('appointmentMail')
+		.where('id', '=', tenantId)
+		.executeTakeFirstOrThrow();
 	return { ...defaultAppointmentMail, ...(tenant.appointmentMail as Partial<AppointmentMailSettings> | null) };
 }
 
@@ -184,6 +192,7 @@ async function recipientOf(tx: Tx, contactId: string | null): Promise<Recipient 
  */
 async function appointmentMail(
 	tx: Tx,
+	tenantId: string,
 	kind: 'confirmation' | 'reminder',
 	appointment: MailedAppointment,
 	contact: Recipient,
@@ -191,6 +200,7 @@ async function appointmentMail(
 	const tenant = await tx
 		.selectFrom('tenants')
 		.select(['name', 'address', 'locale', 'timeZone', 'appointmentMail'])
+		.where('id', '=', tenantId)
 		.executeTakeFirstOrThrow();
 	const locale = pickLocale(contact.language || tenant.locale);
 	const when = appointmentWhen(appointment, tenant.timeZone || 'Europe/Zurich', locale);

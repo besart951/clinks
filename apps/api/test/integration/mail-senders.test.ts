@@ -142,4 +142,15 @@ describe('sender domains and senders', () => {
 		assert.equal((await call('DELETE', `/mail/domains/${domain.id}`)).status, 204);
 		assert.equal((await call('GET', '/mail/settings')).body.domains.length, 0);
 	});
+
+	it('never leaks another tenant’s active inbound filing address in mail settings', async () => {
+		const rotated = await call('POST', '/mail/filing-address');
+		assert.equal(rotated.status, 200);
+		assert.ok(rotated.body.filingAddress);
+
+		const other = await api.administrator('other-mail@example.ch', 'Praxis Mond');
+		const otherSettings = await other.browser.call('GET', '/mail/settings', { token: other.token });
+		assert.equal(otherSettings.status, 200);
+		assert.equal(otherSettings.body.filingAddress, null);
+	});
 });

@@ -203,7 +203,11 @@ async function claimDue(db: Db, now: Date) {
  * contact, so its link opens a page that says the link is not valid.
  */
 async function campaignComposer(tx: Tx, services: Services, tenantId: string, campaign: StoredCampaign) {
-	const tenant = await tx.selectFrom('tenants').select(['name', 'locale']).executeTakeFirstOrThrow();
+	const tenant = await tx
+		.selectFrom('tenants')
+		.select(['name', 'locale'])
+		.where('id', '=', tenantId)
+		.executeTakeFirstOrThrow();
 	const sender = await defaultSender(tx, 'newsletter');
 	const label = translate(pickLocale(tenant.locale), 'mail.newsletter.unsubscribe');
 	return (recipient: Recipient, link: { contactId: string; campaignId: string | null } | null) => {

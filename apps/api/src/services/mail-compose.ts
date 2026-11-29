@@ -11,7 +11,7 @@ import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import type { Sender } from './mail-senders.ts';
 import { enqueueMail, outboxMessageId } from './outbox.ts';
-import { activeRole, withPermission, type MemberScope } from './permissions.ts';
+import { activeRole, requirePermission, withPermission, type MemberScope } from './permissions.ts';
 
 /**
  * The mail module's «Senden»: each recipient gets a mail of their own, with the placeholders filled for them, from
@@ -59,7 +59,7 @@ export class MailComposeService {
 		return withPermission(this.#services.db, claims, 'mail.write', async (tx, scope) => {
 			await this.#withinLimit(tx, scope.tenantId, input.to.length);
 			const sender = await this.#sender(tx, scope, input.senderId);
-			const attachments = await this.#attachments(tx, input.attachmentIds);
+			const attachments = await this.#attachments(tx, scope, input.attachmentIds);
 			const headers = await this.#threading(tx, input.replyToId);
 			const tenant = await tx
 				.selectFrom('tenants')
@@ -202,14 +202,17 @@ export class MailComposeService {
 		return roleGrants(await activeRole(tx, scope.tenantId, scope.userId), 'mail.business');
 	}
 
-	async #attachments(tx: Tx, ids: string[]) {
+	async #attachments(tx: Tx, scope: MemberScope, ids: string[]) {
 		if (ids.length === 0) return [];
+		await requirePermission(tx, scope.tenantId, scope.userId, 'documents.read');
 		const documents = await tx
 			.selectFrom('documents')
-			.select(['id', 'name', 'mimeType'])
+			.select(['id', 'name', 'mimeType', 'size'])
 			.where('id', 'in', ids)
 			.execute();
 		if (documents.length !== new Set(ids).size) throw new ApiError(400, 'error.ws.mail_attachment_invalid');
+		const totalSize = documents.reduce((sum, doc) => sum + Number(doc.size ?? 0), 0);
+		if (totalSize > 10 * 1024 * 1024) throw new ApiError(400, 'error.validation');
 		return documents.map((doc) => ({
 			documentId: String(doc.id),
 			filename: String(doc.name),

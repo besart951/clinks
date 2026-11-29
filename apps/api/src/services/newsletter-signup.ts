@@ -88,8 +88,8 @@ export class NewsletterSignUp {
 	}
 
 	form(token: string): Promise<PublicFormView> {
-		return this.#inForm(token, async (tx, form) => ({
-			tenantName: await tenantName(tx),
+		return this.#inForm(token, async (tx, form, tenantId) => ({
+			tenantName: await tenantName(tx, tenantId),
 			title: form.title,
 			intro: form.intro,
 			consentText: form.consentText,
@@ -117,7 +117,11 @@ export class NewsletterSignUp {
 				})
 				.execute();
 			const link = await issueLink(tx, { purpose: 'newsletter_optin', tenantId, newsletterRequestId: requestId, now });
-			const tenant = await tx.selectFrom('tenants').select(['name', 'locale']).executeTakeFirstOrThrow();
+			const tenant = await tx
+				.selectFrom('tenants')
+				.select(['name', 'locale'])
+				.where('id', '=', tenantId)
+				.executeTakeFirstOrThrow();
 			const locale = pickLocale(tenant.locale);
 			const params = {
 				tenant: tenant.name,
@@ -176,7 +180,7 @@ export class NewsletterSignUp {
 			);
 			await tx.deleteFrom('newsletterRequests').where('id', '=', newsletterRequestId).execute();
 			await audit(tx, { action: 'newsletter.confirmed', actorId: null, tenantId, target: contactId }, caller);
-			return { tenantName: await tenantName(tx) };
+			return { tenantName: await tenantName(tx, tenantId) };
 		});
 	}
 
@@ -229,8 +233,8 @@ function tenantOfFormToken(token: string) {
 	return match ? uuidFromBase32(match[1]) : null;
 }
 
-async function tenantName(tx: Tx) {
-	return (await tx.selectFrom('tenants').select('name').executeTakeFirstOrThrow()).name;
+async function tenantName(tx: Tx, tenantId: string) {
+	return (await tx.selectFrom('tenants').select('name').where('id', '=', tenantId).executeTakeFirstOrThrow()).name;
 }
 
 /** The contact with this address, given the form's tags, or a new one. */
