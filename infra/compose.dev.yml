@@ -71,7 +71,7 @@ services:
 
   # Catches every mail the API sends; web UI on http://localhost:8025
   mail:
-    image: ghcr.io/axllent/mailpit:${MAILPIT_VERSION:-v1}
+    image: ghcr.io/axllent/mailpit:${MAILPIT_VERSION:-v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e}
     restart: unless-stopped
     ports:
       - '127.0.0.1:${SMTP_PORT:-1025}:1025'
@@ -80,7 +80,7 @@ services:
   # Forwards Stripe test webhooks to the API: `docker compose -f infra/compose.dev.yml --profile payments up -d`
   stripe:
     profiles: ['payments']
-    image: stripe/stripe-cli:${STRIPE_CLI_VERSION:-latest}
+    image: stripe/stripe-cli:${STRIPE_CLI_VERSION:-v1.55.15@sha256:2f6ee3ee0c32ca496a92f3afef355d33db6424440c3929ad231baf715ec53cd6}
     command: ['listen', '--forward-to', 'http://host.docker.internal:8787/webhooks/stripe']
     environment:
       STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
