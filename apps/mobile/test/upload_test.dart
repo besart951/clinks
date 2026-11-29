@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clinks_mobile/backend.dart';
 import 'package:clinks_mobile/main.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +52,28 @@ class ExpiredBackend extends MobileBackend {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'a failing refresh cannot retain the local session during logout',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final backend = MobileBackend('de-CH');
+      await backend.adopt({
+        'accessToken': 'old',
+        'refreshToken': 'old',
+        'expiresAt': '2030-01-01T00:00:00Z',
+      });
+      final delayed = Completer<void>();
+      backend.refreshing = delayed.future;
+      final result = expectLater(
+        backend.logout(),
+        throwsA(isA<TimeoutException>()),
+      );
+      delayed.completeError(TimeoutException('test'));
+      await result;
+      expect(backend.session, isNull);
+      expect(await backend.store.read(key: 'refresh'), isNull);
+    },
+  );
   test('a rejected refresh clears the session and returns the directory to sign-in', () async {
     FlutterSecureStorage.setMockInitialValues({});
     var expired = false;

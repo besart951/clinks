@@ -142,8 +142,7 @@ class MobileBackend extends PowerSyncBackendConnector {
     await adopt(await authorized('/me/tenant', body: {'tenantId': tenant.id}));
     final previous = database;
     database = null;
-    await previous?.disconnectAndClear();
-    await previous?.close();
+    if (previous != null) await _close(previous, clear: true);
     final path =
         databasePath ??
         '${(await getApplicationSupportDirectory()).path}/workspace.db';
@@ -256,23 +255,20 @@ class MobileBackend extends PowerSyncBackendConnector {
   Future<void> logout() async {
     final db = database;
     database = null;
-    if (db != null) await _close(db, clear: true);
     try {
+      if (db != null) await _close(db, clear: true);
+      // A successful in-flight refresh may have rotated the token.
       await refreshing;
-    } on ApiFailure {
-      /* Finish local sign-out. */
-    }
-    final token = await store.read(key: 'refresh');
-    try {
+      final token = await store.read(key: 'refresh');
       if (token != null) {
         await request('/auth/sign-out', body: {'refreshToken': token});
       }
     } finally {
-      await store.delete(key: 'refresh');
       session = null;
       tenants = [];
       challenge = null;
       verification = null;
+      await store.delete(key: 'refresh');
     }
   }
 }

@@ -74,6 +74,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       if (!valid(MobileBackend.api) || !valid(MobileBackend.syncEndpoint)) {
         setState(() => error = t('ui.ws.mobile.config'));
         return;
@@ -225,11 +226,11 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       : () => run(() async {
                           if (challenge) {
                             await backend.confirm(code.text);
-                            code.clear();
+                            if (mounted) code.clear();
                           } else {
                             setState(() => showPassword = false);
                             await backend.login(email.text, password.text);
-                            password.clear();
+                            if (mounted) password.clear();
                           }
                         }),
                   child: Text(
