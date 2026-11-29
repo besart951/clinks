@@ -42,12 +42,21 @@ export class ApiClient {
 
 	/** Errors come back as `MockApiError` with the API's localized message, like the mock API's. */
 	async request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+		const generation = this.#generation;
 		let response = await this.#send(method, path, body);
-		if (response.status === 401 && this.#accessToken && !path.startsWith('/auth/') && (await this.refresh()))
+		if (
+			response.status === 401 &&
+			generation === this.#generation &&
+			this.#accessToken &&
+			!path.startsWith('/auth/') &&
+			(await this.refresh()) &&
+			generation === this.#generation
+		)
 			response = await this.#send(method, path, body);
 		if (!response.ok) throw await toError(response, this.#localize('error.internal'));
 		// 202 and 204 may come without a body (e.g. a newsletter sign-up, which answers the same whatever happened).
 		const text = response.status === 204 ? '' : await response.text();
+		if (generation !== this.#generation) throw this.localError('error.ws.unavailable');
 		return (text ? JSON.parse(text) : undefined) as T;
 	}
 
@@ -55,6 +64,9 @@ export class ApiClient {
 	adopt(session: SessionResponse) {
 		this.#generation += 1;
 		this.#refreshing = null;
+		this.#setToken(session);
+	}
+	#setToken(session: SessionResponse) {
 		this.#accessToken = session.accessToken;
 		this.#expiresAt = new Date(session.expiresAt).getTime();
 	}
@@ -82,7 +94,7 @@ export class ApiClient {
 					}
 					const session = (await response.json()) as SessionResponse;
 					if (generation !== this.#generation) return false;
-					this.adopt(session);
+					this.#setToken(session);
 					return true;
 				})
 				.finally(() => {

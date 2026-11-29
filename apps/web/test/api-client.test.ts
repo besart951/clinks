@@ -112,3 +112,24 @@ it('ignores a refresh whose response body finishes after sign-out', async () => 
 	assert.equal(await refresh, false);
 	assert.equal(client.signedIn, false);
 });
+
+it('does not retry a pending write in a different tenant', async () => {
+	const first = deferred<Response>();
+	let requests = 0;
+	globalThis.fetch = async () => {
+		requests++;
+		return first.promise;
+	};
+	const client = new ApiClient(
+		'https://example.org',
+		() => 'de-CH',
+		(key) => key,
+	);
+	const expiresAt = new Date(Date.now() + 600000).toISOString();
+	client.adopt({ accessToken: 'old', expiresAt });
+	const pending = client.request('POST', '/tenant/settings', {});
+	client.adopt({ accessToken: 'new', expiresAt });
+	first.resolve(new Response(null, { status: 401 }));
+	await assert.rejects(pending, MockApiError);
+	assert.equal(requests, 1);
+});

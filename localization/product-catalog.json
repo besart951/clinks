@@ -5186,6 +5186,10 @@
         "de-CH": "{count} Änderungen sind noch auf diesem Gerät. Beim Abmelden werden sie gelöscht. Trotzdem abmelden?",
         "en-US": "{count} changes are still on this device. Signing out deletes them. Sign out anyway?"
       },
+      "error.ws.sync.pending_upload": {
+        "de-CH": "Änderungen warten auf die Synchronisation. Versuche es erneut, sobald sie hochgeladen sind.",
+        "en-US": "Changes are waiting to sync. Try again once they have been uploaded."
+      },
       "error.ws.sync.switch_pending": {
         "de-CH": "Warte auf die Synchronisierung der Änderungen, bevor du den Mandanten wechselst.",
         "en-US": "Wait for pending changes to sync before switching workspaces."
