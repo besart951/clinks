@@ -5082,6 +5082,10 @@
         "de-CH": "Der Link ist ungültig oder abgelaufen. Fordere einen neuen an.",
         "en-US": "The link is invalid or has expired. Request a new one."
       },
+      "error.verified_sign_in_required": {
+        "de-CH": "Deine E-Mail-Adresse ist bestätigt. Melde dich mit deinem Passwort und deinem zweiten Faktor an.",
+        "en-US": "Your email is verified. Sign in with your password and second factor."
+      },
       "error.two_factor_enabled": {
         "de-CH": "Die Zwei-Faktor-Anmeldung ist bereits aktiv.",
         "en-US": "Two-factor sign-in is already enabled."

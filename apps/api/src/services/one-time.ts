@@ -72,26 +72,24 @@ async function insert(db: Db | Tx, id: string, tokenHash: Buffer, issue: Issue) 
 }
 
 /** Spends one guess on the row and returns it when `code` matches; the row is then used up. */
-export async function consumeCode(db: Db, id: string, purpose: OneTimePurpose, code: string, now: Date) {
-	return db.transaction().execute(async (tx) => {
-		const row = await tx
-			.selectFrom('auth.oneTimeTokens')
-			.selectAll()
-			.where('id', '=', id)
-			.where('purpose', '=', purpose)
-			.forUpdate()
-			.executeTakeFirst();
-		if (!row || row.usedAt || row.attempts >= maxAttempts) throw new ApiError(400, 'error.ws.invalid_code');
-		if (row.expiresAt <= now) throw new ApiError(400, 'error.code_expired');
-		await tx
-			.updateTable('auth.oneTimeTokens')
-			.set({ attempts: row.attempts + 1 })
-			.where('id', '=', id)
-			.execute();
-		if (!sameBytes(row.tokenHash, codeHash(id, code))) return null;
-		await tx.updateTable('auth.oneTimeTokens').set({ usedAt: now }).where('id', '=', id).execute();
-		return row;
-	});
+export async function consumeCode(tx: Tx, id: string, purpose: OneTimePurpose, code: string, now: Date) {
+	const row = await tx
+		.selectFrom('auth.oneTimeTokens')
+		.selectAll()
+		.where('id', '=', id)
+		.where('purpose', '=', purpose)
+		.forUpdate()
+		.executeTakeFirst();
+	if (!row || row.usedAt || row.attempts >= maxAttempts) throw new ApiError(400, 'error.ws.invalid_code');
+	if (row.expiresAt <= now) throw new ApiError(400, 'error.code_expired');
+	await tx
+		.updateTable('auth.oneTimeTokens')
+		.set({ attempts: row.attempts + 1 })
+		.where('id', '=', id)
+		.execute();
+	if (!sameBytes(row.tokenHash, codeHash(id, code))) return null;
+	await tx.updateTable('auth.oneTimeTokens').set({ usedAt: now }).where('id', '=', id).execute();
+	return row;
 }
 
 /** For two-factor challenges: the row is valid but the check (TOTP) happens elsewhere. */
@@ -114,7 +112,6 @@ export async function openChallenge(db: Db, id: string, now: Date) {
 			.execute();
 		return {
 			userId: row.userId,
-			close: () => useUp(db, id, now),
 		};
 	});
 }
