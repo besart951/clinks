@@ -49,11 +49,7 @@
 			{#if entries.length > 0}
 				<Command.Group heading={workspace.t(`ui.ws.command.group_${group}`)}>
 					{#each entries as entry (entry.id)}
-						<Command.Item
-							value={`${entry.label} ${entry.detail} ${entry.id}`}
-							disabled={entry.denied}
-							onSelect={() => choose(entry)}
-						>
+						<Command.Item value={`${entry.label} ${entry.detail} ${entry.id}`} onSelect={() => choose(entry)}>
 							<span class="truncate">{entry.label}</span>
 							{#if entry.detail}<span class="text-muted-foreground ml-auto truncate text-xs">{entry.detail}</span>{/if}
 						</Command.Item>

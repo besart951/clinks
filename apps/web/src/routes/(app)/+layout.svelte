@@ -14,7 +14,7 @@
 	import ShortcutsDialog from '#lib/components/shell/ShortcutsDialog.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
 	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
-	import { allNavigationItems } from '#lib/features/shell/navigation-items';
+	import { allNavigationItems, canNavigate } from '#lib/features/shell/navigation-items';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import QuickCreateSheets from '#lib/components/shell/QuickCreateSheets.svelte';
@@ -67,7 +67,7 @@
 		} else if (leading) {
 			const item = allNavigationItems.find((candidate) => candidate.shortcut === event.key);
 			leader = 0;
-			if (item) void navigate(item.path);
+			if (item && canNavigate(item, session)) void navigate(item.path);
 		} else if (event.key === 'n' && workspace.newAction) {
 			event.preventDefault();
 			workspace.newAction();

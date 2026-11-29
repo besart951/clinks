@@ -92,6 +92,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] **0 · Foundation** — monorepo, tooling, Compose dev stack, CI
   - [ ] Infomaniak: Public Cloud project; confirm logical replication on managed Postgres (owner: Besi)
 - [x] **1 · Migrate prototype** — SvelteKit 3, packages split, repository + platform interfaces
+  - [x] Workspace menus, search and navigation shortcuts respect module availability and role permissions.
 - [x] **2 · Own login and tenants** — argon2id, TOTP, EdDSA JWT + JWKS, invitations, RLS tests
 - [x] **3 · Sync core** — contacts + appointments on PowerSync, `/sync/write`, sync status
 - [x] **4 · All modules on sync** — server-issued invoice numbers, append-only clinical notes and all eight workspace modules. The standalone demo keeps its seed and isolated mock.

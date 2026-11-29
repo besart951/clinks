@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import Lock from '@lucide/svelte/icons/lock';
 	import Search from '@lucide/svelte/icons/search';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
@@ -13,7 +12,7 @@
 	import NotificationBell from './NotificationBell.svelte';
 	import SyncStatus from './SyncStatus.svelte';
 	import UserMenu from './UserMenu.svelte';
-	import { navigationAccess, navigationGroups, type NavigationItem } from '#lib/features/shell/navigation-items';
+	import { canNavigate, navigationGroups, type NavigationItem } from '#lib/features/shell/navigation-items';
 	import { NavBadges } from '#lib/features/shell/nav-badges.svelte';
 	import LocalePicker from './LocalePicker.svelte';
 	import { href, routePath } from '#lib/navigation';
@@ -40,25 +39,15 @@
 		navigationGroups
 			.map((group) => ({
 				...group,
-				items: group.items.filter(
-					(item) => item.path !== '/settings' && ['open', 'locked'].includes(navigationAccess(item, session)),
-				),
+				items: group.items.filter((item) => item.path !== '/settings' && canNavigate(item, session)),
 			}))
 			.filter((group) => group.items.length > 0),
 	);
 	const settingsActive = $derived(routePath(page.url).startsWith('/settings'));
 
-	function locked(item: NavigationItem) {
-		return navigationAccess(item, session) === 'locked';
-	}
-
 	function active(item: NavigationItem) {
 		const path = routePath(page.url);
 		return path === item.path || path.startsWith(`${item.path}/`);
-	}
-
-	function target(item: NavigationItem) {
-		return locked(item) ? `/settings/billing?module=${item.module}` : item.path;
 	}
 
 	function closeOnMobile() {
@@ -140,22 +129,18 @@
 						<hr class="mx-1 mb-1" />
 					{/if}
 					{#each group.items as item (item.path)}
-						{@const badge = locked(item) ? undefined : badges.get(item.path)}
+						{@const badge = badges.get(item.path)}
 						<a
-							href={href(target(item))}
+							href={href(item.path)}
 							onclick={closeOnMobile}
 							aria-current={active(item) ? 'page' : undefined}
 							title={rail ? workspace.t(item.label) : undefined}
 							class="hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent text-foreground/80 aria-[current=page]:text-foreground relative flex h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors aria-[current=page]:font-medium {rail
 								? 'justify-center'
-								: ''} {locked(item) ? 'text-muted-foreground' : ''}"
+								: ''}"
 						>
 							<item.icon class="size-4 shrink-0 opacity-80" />
 							<span class="flex-1 truncate {rail ? 'sr-only' : ''}">{workspace.t(item.label)}</span>
-							{#if locked(item) && !rail}<Lock
-									class="size-3.5"
-									aria-label={workspace.t('ui.ws.shell.not_booked')}
-								/>{/if}
 							{#if badge && rail}
 								<span
 									class="absolute top-1 right-1 size-2 rounded-full {badge.tone === 'attention'

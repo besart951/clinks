@@ -1,7 +1,7 @@
 import { contactName } from '../../data/workspace-api.ts';
 import { addDays, today } from '@clinks/domain/dates';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { allNavigationItems, navigationAccess } from './navigation-items.ts';
+import { allNavigationItems, canNavigate } from './navigation-items.ts';
 
 export interface CommandEntry {
 	id: string;
@@ -11,8 +11,6 @@ export interface CommandEntry {
 	path: string;
 	/** Opens a create sheet on the current page instead of going to `path`. */
 	create?: 'appointment' | 'task' | 'mail';
-	/** A booked area the role does not allow: listed as «Kein Zugriff», not selectable. */
-	denied?: boolean;
 }
 
 /** Collects everything the command palette can jump to; each source respects the caller's rights. */
@@ -45,7 +43,7 @@ export class CommandSearch {
 				['new-invoice', 'ui.ws.command.new_invoice', '/finance/invoices/new', 'finance', 'finance.write', undefined],
 			] as const
 		)
-			.filter(([, , , module, permission]) => navigationAccess({ module, permission }, session) === 'open')
+			.filter(([, , , module, permission]) => canNavigate({ module, permission }, session))
 			.map(([id, label, path, , , create]) => ({
 				id,
 				group: 'actions' as const,
@@ -54,21 +52,15 @@ export class CommandSearch {
 				path,
 				create,
 			}));
-		const pages = allNavigationItems.flatMap((item) => {
-			const access = navigationAccess(item, session);
-			if (access === 'hidden') return [];
-			return [
-				{
-					id: `page-${item.path}`,
-					group: 'pages' as const,
-					label: w.t(item.label),
-					detail:
-						access === 'open' ? '' : w.t(access === 'denied' ? 'ui.ws.state.forbidden_title' : 'ui.ws.gate.not_booked'),
-					path: access === 'locked' ? `/settings/billing?module=${item.module}` : item.path,
-					denied: access === 'denied',
-				},
-			];
-		});
+		const pages = allNavigationItems
+			.filter((item) => canNavigate(item, session))
+			.map((item) => ({
+				id: `page-${item.path}`,
+				group: 'pages' as const,
+				label: w.t(item.label),
+				detail: '',
+				path: item.path,
+			}));
 		const optional = async <T>(enabled: boolean, load: () => Promise<T[]>): Promise<T[]> => {
 			if (!enabled) return [];
 			try {

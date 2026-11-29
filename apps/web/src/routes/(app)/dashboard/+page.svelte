@@ -33,9 +33,8 @@
 	const workspace = useWorkspace();
 	const quick = useQuickCreate();
 	const session = workspace.session;
-	/** Where today's appointments lead: the calendar, or the own plan for staff without it. */
-	const agendaPath = $derived(session.can('calendar.read') ? '/calendar' : '/visits');
 	const model = new DashboardModel(workspace);
+	const agendaPath = $derived(model.agendaPath);
 	let actors = $state(new Map<string, Actor>());
 
 	const hintIcons = { invoice: ReceiptText, task: Flag, visit: House, billing: Banknote };
@@ -127,9 +126,9 @@
 		{/if}
 
 		<div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-			{#if session.hasModule('calendar')}
+			{#if agendaPath}
 				<KpiCard
-					path="/calendar"
+					path={agendaPath}
 					kpi={{
 						icon: CalendarDays,
 						label: workspace.t('ui.ws.dashboard.appointments_today'),
@@ -139,7 +138,7 @@
 					}}
 				/>
 				<KpiCard
-					path="/calendar"
+					path={agendaPath}
 					kpi={{
 						icon: Clock,
 						label: workspace.t('ui.ws.dashboard.up_next'),
@@ -205,28 +204,71 @@
 			</a>
 		{/snippet}
 		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-			<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
-				<header class="mb-2 flex items-center gap-2">
-					<h2 class="text-sm font-semibold">{workspace.t('ui.ws.dashboard.agenda')}</h2>
-					<span class="text-muted-foreground text-sm">
-						{workspace.t('ui.ws.dashboard.appointment_count', { count: data.appointmentsToday.length })}
-					</span>
-					<Button variant="ghost" size="sm" class="ml-auto" href={href(agendaPath)}>
-						{workspace.t(session.can('calendar.read') ? 'ui.ws.module.calendar' : 'ui.ws.visits.title')}<ChevronRight
-							class="size-4"
-						/>
-					</Button>
-				</header>
-				{#if data.appointmentsToday.length === 0}
-					<p class="text-muted-foreground py-10 text-center text-sm">
-						{workspace.t('ui.ws.dashboard.no_appointments')}
-					</p>
-				{:else}
-					<ol class="grid">
-						{#each data.appointmentsToday as appointment, index (appointment.id)}
-							{@const contact = appointment.contactId ? data.contacts.get(appointment.contactId) : undefined}
-							{@const past = appointment.end < now}
-							{#if appointment.start > now && (index === 0 || data.appointmentsToday[index - 1].start <= now)}
+			{#if agendaPath}
+				<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
+					<header class="mb-2 flex items-center gap-2">
+						<h2 class="text-sm font-semibold">{workspace.t('ui.ws.dashboard.agenda')}</h2>
+						<span class="text-muted-foreground text-sm">
+							{workspace.t('ui.ws.dashboard.appointment_count', { count: data.appointmentsToday.length })}
+						</span>
+						<Button variant="ghost" size="sm" class="ml-auto" href={href(agendaPath)}>
+							{workspace.t(agendaPath === '/calendar' ? 'ui.ws.module.calendar' : 'ui.ws.visits.title')}<ChevronRight
+								class="size-4"
+							/>
+						</Button>
+					</header>
+					{#if data.appointmentsToday.length === 0}
+						<p class="text-muted-foreground py-10 text-center text-sm">
+							{workspace.t('ui.ws.dashboard.no_appointments')}
+						</p>
+					{:else}
+						<ol class="grid">
+							{#each data.appointmentsToday as appointment, index (appointment.id)}
+								{@const contact = appointment.contactId ? data.contacts.get(appointment.contactId) : undefined}
+								{@const past = appointment.end < now}
+								{#if appointment.start > now && (index === 0 || data.appointmentsToday[index - 1].start <= now)}
+									<li
+										class="relative my-1 ml-14 h-px bg-[var(--destructive)]"
+										aria-label={workspace.t('ui.ws.dashboard.now')}
+									>
+										<span class="absolute -top-[3px] -left-1 size-[7px] rounded-full bg-[var(--destructive)]"></span>
+									</li>
+								{/if}
+								<li class="rise" style:--i={index}>
+									<a
+										class="hover:bg-accent grid grid-cols-[3.5rem_3px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-2 {past
+											? 'opacity-60'
+											: ''}"
+										href={href(
+											agendaPath === '/calendar'
+												? `/calendar?date=${today()}&appointment=${appointment.id}`
+												: agendaPath,
+										)}
+									>
+										<span class="grid text-[13px] leading-tight">
+											<b class="font-semibold tabular-nums">{workspace.i18n.time(appointment.start)}</b><span
+												class="text-muted-foreground text-xs"
+											>
+												{minutesBetween(appointment.start, appointment.end)} min
+											</span>
+										</span>
+										<span class="h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}></span>
+										<span class="grid min-w-0 text-sm leading-tight">
+											<span class="truncate">{contact ? contactName(contact) : appointment.title}</span>
+											<span class="text-muted-foreground flex items-center gap-1.5 truncate text-[13px]">
+												<span class="size-1.5 shrink-0 rounded-full" style:background={statusColor[appointment.status]}
+												></span>{contact
+													? appointment.title
+													: appointment.location || workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
+											</span>
+										</span>
+										<span class="text-muted-foreground text-xs">
+											{workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
+										</span>
+									</a>
+								</li>
+							{/each}
+							{#if data.appointmentsToday.every((row) => row.start <= now)}
 								<li
 									class="relative my-1 ml-14 h-px bg-[var(--destructive)]"
 									aria-label={workspace.t('ui.ws.dashboard.now')}
@@ -234,51 +276,10 @@
 									<span class="absolute -top-[3px] -left-1 size-[7px] rounded-full bg-[var(--destructive)]"></span>
 								</li>
 							{/if}
-							<li class="rise" style:--i={index}>
-								<a
-									class="hover:bg-accent grid grid-cols-[3.5rem_3px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-2 {past
-										? 'opacity-60'
-										: ''}"
-									href={href(
-										session.can('calendar.read')
-											? `/calendar?date=${today()}&appointment=${appointment.id}`
-											: agendaPath,
-									)}
-								>
-									<span class="grid text-[13px] leading-tight">
-										<b class="font-semibold tabular-nums">{workspace.i18n.time(appointment.start)}</b><span
-											class="text-muted-foreground text-xs"
-										>
-											{minutesBetween(appointment.start, appointment.end)} min
-										</span>
-									</span>
-									<span class="h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}></span>
-									<span class="grid min-w-0 text-sm leading-tight">
-										<span class="truncate">{contact ? contactName(contact) : appointment.title}</span>
-										<span class="text-muted-foreground flex items-center gap-1.5 truncate text-[13px]">
-											<span class="size-1.5 shrink-0 rounded-full" style:background={statusColor[appointment.status]}
-											></span>{contact
-												? appointment.title
-												: appointment.location || workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
-										</span>
-									</span>
-									<span class="text-muted-foreground text-xs">
-										{workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
-									</span>
-								</a>
-							</li>
-						{/each}
-						{#if data.appointmentsToday.every((row) => row.start <= now)}
-							<li
-								class="relative my-1 ml-14 h-px bg-[var(--destructive)]"
-								aria-label={workspace.t('ui.ws.dashboard.now')}
-							>
-								<span class="absolute -top-[3px] -left-1 size-[7px] rounded-full bg-[var(--destructive)]"></span>
-							</li>
-						{/if}
-					</ol>
-				{/if}
-			</section>
+						</ol>
+					{/if}
+				</section>
+			{/if}
 
 			<SideCard card={{ title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
 				{#if data.hints.length === 0}
@@ -309,7 +310,7 @@
 					<div class="grid">
 						{#each data.myTasks as task (task.id)}
 							<a
-								class="hover:bg-accent flex h-9 items-center gap-2 rounded-md px-1 text-sm"
+								class="min-w-0 hover:bg-accent flex h-9 items-center gap-2 rounded-md px-1 text-sm"
 								href={href(`/planner/${task.id}`)}
 							>
 								<span class="bg-input size-2 shrink-0 rounded-full"></span>
