@@ -22,6 +22,7 @@
 	const workspace = useWorkspace();
 	const form = new ComposeModel(workspace, () => (open = true));
 	let open = $state(false);
+	let recipientInput: HTMLInputElement;
 	let confirm = $state<ConfirmRequest | null>(null);
 	const searchRecipients = $derived(
 		createOptionSearch(
@@ -89,6 +90,16 @@
 		if (await form.send()) finish();
 	}
 
+	function finishRecipient(event: FocusEvent & { currentTarget: HTMLDivElement }) {
+		if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+		if (form.recipientInput.includes('@')) form.addRecipient();
+	}
+
+	function selectRecipient(email: string) {
+		form.addRecipient(email);
+		recipientInput.focus();
+	}
+
 	function onRecipientKey(event: KeyboardEvent) {
 		if (['Enter', ',', ';'].includes(event.key)) {
 			event.preventDefault();
@@ -124,15 +135,16 @@
 				label={workspace.t('ui.ws.mail.to')}
 				error={form.fields.to ?? Object.entries(form.fields).find(([key]) => key.startsWith('to.'))?.[1]}
 			>
-				<div class="relative">
+				<div class="relative" onfocusout={finishRecipient}>
 					<div
 						class="border-input focus-within:ring-ring/50 flex min-h-8 flex-wrap items-center gap-1 rounded-lg border px-1.5 py-1 focus-within:ring-3"
 					>
 						{#each form.to as email (email)}
-							<span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
-								{email}<button
+							<span class="bg-muted inline-flex max-w-full items-center gap-1 rounded-lg py-0.5 pr-1 pl-2 text-xs">
+								<span class="min-w-0 wrap-anywhere">{email}</span>
+								<button
 									type="button"
-									class="rounded-full p-0.5 hover:bg-background"
+									class="hover:bg-background inline-grid size-6 shrink-0 place-items-center rounded-full"
 									onclick={() => form.removeRecipient(email)}
 									aria-label={workspace.t('ui.ws.contacts.remove_tag', { tag: email })}
 								>
@@ -142,10 +154,10 @@
 						{/each}
 						<input
 							id="m-to"
+							bind:this={recipientInput}
 							class="min-w-32 flex-1 bg-transparent text-sm outline-none"
 							bind:value={form.recipientInput}
 							onkeydown={onRecipientKey}
-							onblur={() => form.recipientInput.includes('@') && form.addRecipient()}
 							autocomplete="off"
 						/>
 					</div>
@@ -155,11 +167,9 @@
 								<li>
 									<button
 										type="button"
-										class="hover:bg-muted flex w-full justify-between gap-2 rounded-md px-2 py-1 text-left text-sm"
-										onmousedown={(event) => {
-											event.preventDefault();
-											form.addRecipient(contact.email);
-										}}
+										class="hover:bg-muted grid w-full gap-0.5 rounded-md px-2 py-1.5 text-left text-sm wrap-anywhere"
+										onmousedown={(event) => event.preventDefault()}
+										onclick={() => selectRecipient(contact.email)}
 									>
 										<span>{contactName(contact)}</span><span class="text-muted-foreground">{contact.email}</span>
 									</button>

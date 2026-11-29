@@ -9,7 +9,7 @@
 		allNavigationItems.filter((item) => item.shortcut && canNavigate(item, workspace.session)),
 	);
 	const general = [
-		{ keys: ['⌘', 'K'], label: 'ui.ws.shortcuts.palette' },
+		{ keys: ['Ctrl / ⌘', 'K'], label: 'ui.ws.shortcuts.palette' },
 		{ keys: ['?'], label: 'ui.ws.shortcuts.help' },
 		{ keys: ['N'], label: 'ui.ws.shortcuts.new' },
 		{ keys: ['Esc'], label: 'ui.ws.shortcuts.close' },

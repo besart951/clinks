@@ -11,7 +11,8 @@
 	variant="ghost"
 	size="icon"
 	class="h-8 w-8"
-	onclick={() => ctx.toggle()}
+	onclick={(event) => ctx.toggle(event.currentTarget)}
+	aria-haspopup={ctx.mobile ? 'dialog' : undefined}
 	aria-expanded={ctx.open}
 	aria-label={label}
 >

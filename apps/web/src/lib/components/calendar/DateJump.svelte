@@ -172,12 +172,17 @@
 				<Button
 					{...props}
 					variant="ghost"
-					class="h-10 min-w-0 gap-2 px-2 text-base font-semibold capitalize"
+					class="h-11 min-w-0 max-w-full gap-2 px-2 text-base font-semibold capitalize"
 					title={workspace.t('ui.ws.calendar.jump')}
 				>
-					<CalendarDays class="size-4 shrink-0" />
-					<span class="truncate" aria-live="polite">{label}</span>
-					<ChevronDown class="text-muted-foreground size-4 shrink-0" />
+					<CalendarDays class="size-4 shrink-0 @max-[12rem]/period:hidden" />
+					<span
+						class="min-w-0 truncate @max-[12rem]/period:whitespace-normal @max-[12rem]/period:leading-tight"
+						aria-live="polite"
+					>
+						{label}
+					</span>
+					<ChevronDown class="text-muted-foreground size-4 shrink-0 @max-[12rem]/period:hidden" />
 					<span class="sr-only">– {workspace.t('ui.ws.calendar.jump')}</span>
 				</Button>
 			{:else}

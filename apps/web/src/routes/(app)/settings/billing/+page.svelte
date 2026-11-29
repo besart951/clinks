@@ -62,11 +62,14 @@
 			{workspace.t('ui.ws.billing.highlight', { module: workspace.t(`ui.ws.module.${highlight}`) })}
 		</p>{/if}
 
-	<div class="mb-4 flex items-center justify-between gap-3">
+	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 		<h2 class="font-semibold">{workspace.t('ui.ws.billing.plans')}</h2>
-		<Tabs.Root bind:value={model.cycle}>
-			<Tabs.List>
-				<Tabs.Trigger value="monthly">{workspace.t('ui.ws.billing.monthly')}</Tabs.Trigger><Tabs.Trigger value="yearly">
+		<Tabs.Root class="max-w-full" bind:value={model.cycle}>
+			<Tabs.List class="max-w-full group-data-horizontal/tabs:h-auto">
+				<Tabs.Trigger value="monthly">{workspace.t('ui.ws.billing.monthly')}</Tabs.Trigger><Tabs.Trigger
+					value="yearly"
+					class="whitespace-normal"
+				>
 					{workspace.t('ui.ws.billing.yearly')}
 				</Tabs.Trigger>
 			</Tabs.List>
@@ -119,7 +122,7 @@
 	{#if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
 			{workspace.t('ui.ws.billing.portal')}
 		</Button>{:else}
-		<div class="grid gap-6 lg:grid-cols-2">
+		<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{workspace.t('ui.ws.billing.modules')}</Card.Title><Card.Description>
@@ -177,7 +180,7 @@
 					<Card.Content>
 						<ul class="divide-y text-sm">
 							{#each model.history.data ?? [] as invoice (invoice.number)}
-								<li class="flex items-center gap-3 py-2">
+								<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
 									<span class="flex-1">{invoice.number}</span><span class="text-muted-foreground">
 										{workspace.i18n.date(invoice.date)}
 									</span><span class="tabular-nums">{workspace.i18n.money(invoice.amount)}</span><StatusBadge

@@ -33,7 +33,7 @@
 	const active = $derived(visible.find((item) => item.path === current));
 </script>
 
-<div class="grid gap-4 lg:grid-cols-[13rem_1fr] lg:gap-6">
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
 	<!-- Phones: one button with the current section opens the others, instead of three rows of links. -->
 	{#if active}
 		<DropdownMenu.Root>
@@ -43,10 +43,12 @@
 						{...props}
 						class="bg-muted flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium lg:hidden"
 					>
-						<active.icon class="size-4" />
-						<span class="text-muted-foreground font-normal">{workspace.t('ui.ws.nav.settings')} ·</span>
-						{workspace.t(active.label)}
-						<ChevronDown class="text-muted-foreground ms-auto size-4" />
+						<active.icon class="size-4 shrink-0" />
+						<span class="min-w-0 flex-1 text-start">
+							<span class="text-muted-foreground font-normal">{workspace.t('ui.ws.nav.settings')} ·</span>
+							{workspace.t(active.label)}
+						</span>
+						<ChevronDown class="text-muted-foreground size-4 shrink-0" />
 					</button>
 				{/snippet}
 			</DropdownMenu.Trigger>

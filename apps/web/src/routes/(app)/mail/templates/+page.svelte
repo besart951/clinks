@@ -74,17 +74,21 @@
 		{#snippet children(templates)}
 			<ul class="divide-y rounded-xl border">
 				{#each templates as template (template.id)}
-					<li class="flex items-center gap-3 px-4 py-3 text-sm">
+					<li
+						class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+					>
 						<FileText class="text-muted-foreground size-4" />
-						<div class="min-w-0 flex-1">
-							<p class="font-medium">{template.name}</p>
+						<div class="min-w-0">
+							<p class="font-medium wrap-anywhere">{template.name}</p>
 							<p class="text-muted-foreground truncate">{template.subject}</p>
 						</div>
 						{#if canWrite}
-							<Button variant="ghost" size="sm" onclick={() => edit(template)}>{workspace.t('ui.ws.edit')}</Button>
-							<Button variant="ghost" size="sm" class="text-destructive" onclick={() => remove(template)}>
-								{workspace.t('ui.ws.delete')}
-							</Button>
+							<div class="col-span-2 flex flex-wrap gap-1 sm:col-span-1">
+								<Button variant="ghost" size="sm" onclick={() => edit(template)}>{workspace.t('ui.ws.edit')}</Button>
+								<Button variant="ghost" size="sm" class="text-destructive" onclick={() => remove(template)}>
+									{workspace.t('ui.ws.delete')}
+								</Button>
+							</div>
 						{/if}
 					</li>
 				{/each}

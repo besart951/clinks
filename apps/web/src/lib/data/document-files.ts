@@ -12,6 +12,8 @@ export interface DocumentVersion {
 	createdAt: string;
 }
 
+export type DocumentPreview = StoredDocument & { text: string };
+
 /** A version's copy on the device: a new version is a new key. */
 function offlineKey(doc: StoredDocument) {
 	return `${doc.id}:${doc.dataUrl}`;
@@ -58,7 +60,7 @@ export class DocumentFiles {
 		});
 		return new File([new Uint8Array(bytes)], doc.name, { type: doc.mimeType });
 	}
-	async preview(doc: StoredDocument) {
+	async preview(doc: StoredDocument): Promise<DocumentPreview> {
 		const file = await this.blob(doc);
 		return {
 			...doc,

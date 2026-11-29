@@ -95,7 +95,7 @@
 									invalid={!!model.fields.contactId}
 								/>
 							</FormField>
-							<div class="grid grid-cols-2 gap-3">
+							<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
 								<FormField id="inv-date" label={workspace.t('ui.ws.finance.issue_date')}>
 									<Input id="inv-date" type="date" bind:value={model.issueDate} />
 								</FormField>
@@ -103,7 +103,7 @@
 									<Input id="inv-days" type="number" min="0" bind:value={model.paymentDays} />
 								</FormField>
 							</div>
-							<div class="grid grid-cols-2 gap-3">
+							<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
 								<FormField id="inv-from" label={workspace.t('ui.ws.invoice.service_from')}>
 									<Input
 										id="inv-from"
@@ -132,7 +132,7 @@
 						{#if model.fields.lines}<p class="text-destructive mb-2 text-xs">{model.fields.lines}</p>{/if}
 						<div class="grid gap-2">
 							{#each model.lines as line, index (index)}
-								<div class="bg-sunken reveal-scope grid gap-2 rounded-lg border p-2.5">
+								<div class="bg-sunken reveal-scope @container/line grid gap-2 rounded-lg border p-2.5">
 									<Input
 										bind:value={line.description}
 										placeholder={workspace.t('ui.ws.planner.description')}
@@ -140,7 +140,7 @@
 										aria-invalid={!!model.fields[`lines.${index}.description`]}
 										class="bg-field"
 									/>
-									<div class="grid grid-cols-[4.5rem_minmax(0,1fr)_6rem] gap-2">
+									<div class="grid grid-cols-2 gap-2 @min-[18rem]/line:grid-cols-[4.5rem_minmax(0,1fr)_6rem]">
 										<label class="grid gap-1">
 											<span class="text-muted-foreground text-[11px]">
 												{workspace.t('ui.ws.invoice.quantity')}
@@ -185,7 +185,7 @@
 									</div>
 								</div>
 							{/each}
-							<div class="flex gap-2">
+							<div class="flex flex-wrap gap-2">
 								<Button variant="outline" size="sm" class="flex-1" onclick={() => model.addLine()}>
 									<Plus class="size-4" />{workspace.t('ui.ws.finance.add_line')}
 								</Button>

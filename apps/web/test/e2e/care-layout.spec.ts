@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+import { failOnCspViolations } from './csp-guard.ts';
+import { signIn } from './helpers.ts';
+
+test.skip(!!process.env.VITE_API_URL, 'Exercises the populated Physio and Spitex demo workspaces.');
+failOnCspViolations();
+
+test('keeps native date and time fields legible in the narrow Physio forms', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/physio');
+	await page.getByRole('link', { name: 'Giuseppe Baumann' }).click();
+	await page.setViewportSize({ width: 320, height: 710 });
+	for (const [action, fields] of [
+		['Serie planen', ['Erster Tag', 'Uhrzeit']],
+		['Neue Verordnung', ['Ausgestellt am', 'Gültig bis']],
+	] as const) {
+		await page.getByRole('button', { name: action, exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: action });
+		await expect(dialog).toBeVisible();
+		const first = (await dialog.getByLabel(fields[0]).boundingBox())!;
+		const second = (await dialog.getByLabel(fields[1]).boundingBox())!;
+		expect(first.width).toBeGreaterThan(144);
+		expect(second.width).toBeGreaterThan(144);
+		expect(first.y + first.height).toBeLessThanOrEqual(second.y);
+		await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+		await expect(dialog).toBeHidden();
+	}
+});
+
+test('names the phone report actions and separates the team period controls', async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.setViewportSize({ width: 320, height: 710 });
+	for (const route of ['/visits', '/spitex']) {
+		await page.goto('/#' + route);
+		await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Drucken / Exportieren' });
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+	}
+
+	await page.getByRole('link', { name: 'Fatma Yilmaz' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Fatma Yilmaz' })).toBeVisible();
+	const previous = page.getByRole('button', { name: 'Zurück', exact: true });
+	const picker = page.getByRole('button', { name: /Datum wählen/ });
+	const next = page.getByRole('button', { name: 'Weiter', exact: true });
+	const left = (await previous.boundingBox())!;
+	const middle = (await picker.boundingBox())!;
+	const right = (await next.boundingBox())!;
+	expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
+	expect(middle.x + middle.width).toBeLessThanOrEqual(right.x);
+	await picker.click();
+	await expect(page.getByRole('dialog', { name: 'Datum wählen' })).toBeVisible();
+});

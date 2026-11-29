@@ -12,6 +12,7 @@
 		title = 'Command Palette',
 		description = 'Search for a command to run...',
 		showCloseButton = false,
+		closeLabel,
 		portalProps,
 		children,
 		class: className,
@@ -23,20 +24,28 @@
 			title?: string;
 			description?: string;
 			showCloseButton?: boolean;
+			closeLabel?: string;
 			class?: string;
 		} = $props();
 </script>
 
 <Dialog.Root bind:open {...restProps}>
-	<Dialog.Header class="sr-only">
-		<Dialog.Title>{title}</Dialog.Title>
-		<Dialog.Description>{description}</Dialog.Description>
-	</Dialog.Header>
 	<Dialog.Content
-		class={cn('rounded-xl! top-1/3 translate-y-0 overflow-hidden p-0', className)}
+		class={cn('grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0', className)}
 		{showCloseButton}
+		{closeLabel}
 		{portalProps}
 	>
-		<Command {...restProps} bind:value bind:ref {children} />
+		<Dialog.Header class="sr-only">
+			<Dialog.Title>{title}</Dialog.Title>
+			<Dialog.Description>{description}</Dialog.Description>
+		</Dialog.Header>
+		<Command
+			{...restProps}
+			class={cn('min-h-0', showCloseButton && '[&_[data-slot=command-input-wrapper]]:pe-10')}
+			bind:value
+			bind:ref
+			{children}
+		/>
 	</Dialog.Content>
 </Dialog.Root>

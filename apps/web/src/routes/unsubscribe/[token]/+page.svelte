@@ -26,7 +26,9 @@
 	icon={MailX}
 	title={model.view?.done
 		? workspace.t('ui.ws.unsubscribe.done_title')
-		: workspace.t('ui.ws.unsubscribe.title', { tenant: model.view?.tenantName ?? '' })}
+		: model.view
+			? workspace.t('ui.ws.unsubscribe.title', { tenant: model.view.tenantName })
+			: workspace.t('mail.newsletter.unsubscribe')}
 >
 	{#if model.fatal}
 		<Alert.Root variant="destructive"><Alert.Description>{model.fatal}</Alert.Description></Alert.Root>

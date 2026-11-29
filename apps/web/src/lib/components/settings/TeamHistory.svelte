@@ -25,7 +25,7 @@
 					<span class="text-muted-foreground w-32 shrink-0 tabular-nums">
 						{workspace.i18n.dateTime(entry.createdAt)}
 					</span>
-					<span>
+					<span class="min-w-0 max-w-full wrap-anywhere">
 						<span class="font-medium">{people.get(entry.actorId)?.name ?? '–'}</span>
 						{workspace.t(auditKey(entry), { target: model.targetName(entry), action: entry.action })}
 					</span>

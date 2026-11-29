@@ -194,7 +194,7 @@
 					<ul class="divide-y">
 						{#each invitations as invitation (invitation.id)}
 							<li class="flex flex-wrap items-center gap-3 py-2 text-sm">
-								<span class="flex-1 font-medium">{invitation.email}</span>
+								<span class="min-w-0 flex-[1_1_14rem] font-medium wrap-anywhere">{invitation.email}</span>
 								<span class="text-muted-foreground">{roles.find((role) => role.id === invitation.roleId)?.name}</span>
 								<span class="text-muted-foreground text-xs">
 									{workspace.t('ui.ws.team.expires', { date: workspace.i18n.date(invitation.expiresAt) })}

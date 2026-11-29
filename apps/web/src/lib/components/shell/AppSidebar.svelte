@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import Search from '@lucide/svelte/icons/search';
+	import X from '@lucide/svelte/icons/x';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
@@ -59,6 +61,9 @@
 		if (sidebar.mobile) sidebar.close();
 	}
 
+	// Also dismiss after navigation from portalled menus, such as the account menu or notifications.
+	afterNavigate(closeOnMobile);
+
 	/** Cmd/Ctrl + B, like most editors; ignored while typing so rich text keeps its bold shortcut. */
 	function onKeydown(event: KeyboardEvent) {
 		if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'b' || sidebar.mobile) return;
@@ -81,15 +86,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-{#if sidebar.mobile && sidebar.open}
-	<button
-		class="fixed inset-0 z-20 bg-black/40 md:hidden"
-		aria-label={workspace.t('ui.ws.shell.close_menu')}
-		onclick={() => sidebar.close()}
-	></button>
-{/if}
-
-<Sidebar id={sidebarId} class="border-r">
+<Sidebar id={sidebarId} label={workspace.t('ui.ws.shell.main_navigation')} class="border-r">
 	{#if !sidebar.mobile && sidebar.open}
 		<ResizeHandle
 			label={workspace.t('ui.ws.shell.resize_sidebar')}
@@ -106,7 +103,16 @@
 			<TenantSwitcher />
 			<NotificationBell />
 		{/if}
-		{#if !sidebar.mobile}
+		{#if sidebar.mobile}
+			<button
+				type="button"
+				class="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground grid size-11 shrink-0 place-items-center rounded-md"
+				aria-label={workspace.t('ui.ws.shell.close_menu')}
+				onclick={closeOnMobile}
+			>
+				<X class="size-4" />
+			</button>
+		{:else}
 			<button
 				type="button"
 				class="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground grid size-8 shrink-0 place-items-center rounded-md"
@@ -127,15 +133,19 @@
 				? 'justify-center'
 				: 'px-2.5'}"
 			onclick={actions.search}
-			aria-keyshortcuts="Meta+K"
+			aria-keyshortcuts="Control+K Meta+K"
 			title={rail ? workspace.t('ui.ws.shell.search_actions') : undefined}
 		>
 			<Search class="size-3.5" />
 			<span class="flex-1 text-left {rail ? 'sr-only' : ''}">{workspace.t('ui.ws.shell.search_actions')}</span>
-			{#if !rail}<kbd class="bg-muted rounded border px-1 font-sans text-[10px]">⌘K</kbd>{/if}
+			{#if !rail}<kbd class="bg-muted rounded border px-1 font-sans text-[10px]">Ctrl / ⌘ K</kbd>{/if}
 		</button>
 	</div>
-	<SidebarContent class={rail ? 'px-2' : 'px-3'}>
+	<SidebarContent
+		class="{rail ? 'px-2' : 'px-3'} {sidebar.mobile
+			? '[@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible'
+			: ''}"
+	>
 		<nav aria-label={workspace.t('ui.ws.shell.main_navigation')} class="grid gap-4 py-2">
 			{#each groups as group, index (group.label)}
 				<div class="grid gap-0.5">

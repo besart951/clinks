@@ -5,29 +5,82 @@ import { signIn } from './helpers.ts';
 // Phones and touch screens: layout, navigation and target sizes.
 failOnCspViolations();
 
-test('keeps the closed phone sidebar out of keyboard and screen-reader navigation', async ({ page }) => {
+test('keeps the platform name and account actions visible in the mobile admin header', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.goto('/#/login');
+	await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
+	await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	const header = page.getByRole('banner');
+	const title = header.getByText('CLinks Plattform', { exact: true });
+	await expect(title).toBeVisible();
+	expect(await title.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
+	await header.getByRole('button', { name: /Sprachen/ }).click();
+	await expect(page.getByRole('menu')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(header.getByRole('button', { name: 'Abmelden' })).toBeInViewport();
+});
+
+test('fits billing choices, storage providers and long team invitations on a narrow phone', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await signIn(page);
+	const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+
+	await page.goto('/#/settings/billing');
+	const yearly = page.getByRole('tab', { name: /Jährlich/ });
+	await yearly.click();
+	await expect(yearly).toHaveAttribute('aria-selected', 'true');
+	await expect.poll(pageWidth).toBe(320);
+
+	await page.goto('/#/settings/storage');
+	await page.getByRole('radio', { name: /Infomaniak/ }).check();
+	await expect(page.getByRole('radio', { name: /Infomaniak/ })).toBeChecked();
+	await expect.poll(pageWidth).toBe(320);
+
+	await page.goto('/#/settings/team');
+	await page.getByRole('button', { name: 'Benutzer einladen' }).click();
+	const invite = page.getByRole('dialog', { name: 'Benutzer einladen' });
+	const email = 'planung.therapiedokumentation.regionalkoordination@gesundheitsorganisation.example';
+	await invite.getByRole('textbox', { name: 'E-Mail-Adresse' }).fill(email);
+	await invite.getByRole('button', { name: 'Einladung senden' }).click();
+	await expect(invite).toBeHidden();
+	await expect(page.getByText(email, { exact: true })).toBeVisible();
+	await expect.poll(pageWidth).toBe(320);
+});
+
+test('keeps keyboard focus inside the open phone navigation and restores the opener', async ({ page }) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
-	const trigger = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
+	const header = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
+	const more = page.getByRole('button', { name: 'Mehr', exact: true });
+	const drawer = page.getByRole('dialog', { name: 'Hauptnavigation' });
 	const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-	const sidebar = page.locator('aside').filter({ has: page.locator('nav[aria-label="Hauptnavigation"]') });
-	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar).toHaveJSProperty('inert', true);
-	await trigger.focus();
-	await sidebar
-		.locator('nav a')
-		.first()
-		.evaluate((link) => (link as HTMLAnchorElement).focus());
-	await expect(trigger).toBeFocused();
-	await trigger.press('Enter');
-	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-	await expect(sidebar).toHaveJSProperty('inert', false);
-	await expect(navigation).toBeVisible();
-	await page.getByRole('button', { name: 'Menü schliessen' }).press('Enter');
-	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar).toHaveJSProperty('inert', true);
+	await expect(navigation).toBeHidden();
+
+	for (const opener of [header, more]) {
+		await opener.press('Enter');
+		await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(drawer.locator(':focus')).toHaveCount(1);
+		await page.keyboard.press('Tab');
+		await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(drawer).toBeHidden();
+		await expect(opener).toBeFocused();
+		await expect(opener).toHaveAttribute('aria-expanded', 'false');
+	}
+	await more.click();
+	await drawer.getByRole('button', { name: /Suchen & Aktionen/ }).click();
+	const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
+	await expect(palette.getByRole('combobox')).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(drawer.getByRole('button', { name: /Suchen & Aktionen/ })).toBeFocused();
+	await drawer.getByRole('button', { name: 'Kontomenü' }).click();
+	await page.getByRole('menuitem', { name: 'Profil', exact: true }).click();
+	await expect(page).toHaveURL(/#\/settings\/profile/);
+	await expect(drawer).toBeHidden();
+
 	await page.setViewportSize({ width: 1400, height: 900 });
-	await expect(sidebar).toHaveJSProperty('inert', false);
 	await expect(navigation).toBeVisible();
 });
 

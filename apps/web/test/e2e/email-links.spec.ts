@@ -6,3 +6,9 @@ for (const path of ['/forgot-password', '/reset-password']) {
 		await expect(page.locator('input[autocomplete="new-password"]')).toBeVisible();
 	});
 }
+
+test('names an unavailable unsubscribe link without an empty tenant name', async ({ page }) => {
+	await page.goto('/#/unsubscribe/expired-example');
+	await expect(page.getByRole('alert')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Vom Newsletter abmelden', exact: true })).toBeVisible();
+});

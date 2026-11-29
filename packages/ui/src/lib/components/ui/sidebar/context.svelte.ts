@@ -11,9 +11,12 @@ export class SidebarState {
 	readonly width = $derived(Math.max(this.minWidth, Math.min(this.maxWidth, this.preferredWidth)));
 	variant = $derived(this.open ? ('expanded' as const) : ('collapsed' as const));
 
-	toggle() {
-		if (this.mobile) this.open = true;
-		else this.open = !this.open;
+	toggle(opener?: HTMLElement) {
+		if (this.mobile) {
+			// Some browsers leave focus on the page when a button is tapped. Give the sheet its return target.
+			opener?.focus({ preventScroll: true });
+			this.open = true;
+		} else this.open = !this.open;
 	}
 	close() {
 		this.open = false;
