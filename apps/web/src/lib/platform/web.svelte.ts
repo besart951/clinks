@@ -84,14 +84,14 @@ const offlineCache = 'clinks-offline-files';
 const offlineKey = (key: string) => `/offline/${encodeURIComponent(key)}`;
 
 const browserInbox: SharedInbox = {
-	async take() {
+	async take(fallbackFilename) {
 		if (typeof caches === 'undefined') return [];
 		const cache = await caches.open(sharedCache);
 		const files: File[] = [];
 		for (const request of await cache.keys()) {
 			const response = await cache.match(request);
 			if (response) {
-				const name = decodeURIComponent(response.headers.get('x-file-name') ?? 'Datei');
+				const name = decodeURIComponent(response.headers.get('x-file-name') ?? fallbackFilename);
 				files.push(new File([await response.blob()], name, { type: response.headers.get('content-type') ?? '' }));
 			}
 			await cache.delete(request);

@@ -15,7 +15,7 @@ export interface Platform {
 
 /** Files another app shared into CLinks («Teilen → CLinks»), waiting to be saved; taken once. */
 export interface SharedInbox {
-	take(): Promise<File[]>;
+	take(fallbackFilename: string): Promise<File[]>;
 	clear(): Promise<void>;
 }
 

@@ -135,7 +135,7 @@
 		if (takingInbox) return;
 		takingInbox = true;
 		try {
-			const files = await workspace.platform.inbox.take();
+			const files = await workspace.platform.inbox.take(workspace.t('ui.ws.documents.unnamed_file'));
 			if (files.length > 0) shared = [...shared, ...files];
 			if (routeQuery(page.url).get('shared') === '1') void setQuery(page.url, { shared: null });
 		} finally {
