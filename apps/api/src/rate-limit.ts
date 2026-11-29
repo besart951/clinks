@@ -9,18 +9,25 @@ export const defaultLimitWindow = 15 * 60_000;
 export class RateLimiter {
 	readonly #windows = new Map<string, { count: number; resetAt: number }>();
 	readonly #now: () => number;
+	readonly #capacity: number;
+	#nextSweep = 0;
 
-	constructor(now: () => number = Date.now) {
+	constructor(now: () => number = Date.now, capacity = 10_000) {
+		this.#capacity = capacity;
 		this.#now = now;
 	}
 
 	/** Counts one attempt; false once `limit` attempts happened within `windowMs`. */
 	attempt(key: string, limit: number, windowMs: number): boolean {
 		const now = this.#now();
-		if (this.#windows.size > 10_000) this.#sweep(now);
 		const window = this.#windows.get(key);
 		if (!window || window.resetAt <= now) {
+			if (!window && this.#windows.size >= this.#capacity) {
+				if (now >= this.#nextSweep) this.#sweep(now);
+				if (this.#windows.size >= this.#capacity) return false;
+			}
 			this.#windows.set(key, { count: 1, resetAt: now + windowMs });
+			this.#nextSweep = Math.min(this.#nextSweep, now + windowMs);
 			return true;
 		}
 		window.count += 1;
@@ -32,7 +39,11 @@ export class RateLimiter {
 	}
 
 	#sweep(now: number) {
-		for (const [key, window] of this.#windows) if (window.resetAt <= now) this.#windows.delete(key);
+		this.#nextSweep = Infinity;
+		for (const [key, window] of this.#windows) {
+			if (window.resetAt <= now) this.#windows.delete(key);
+			else this.#nextSweep = Math.min(this.#nextSweep, window.resetAt);
+		}
 	}
 }
 

@@ -67,7 +67,7 @@ export function registerShareRoutes(app: Router, me: Router, { documentShares, c
 		}),
 		async (c) => {
 			c.header('Cache-Control', 'no-store');
-			return c.json(await documentShares.details(c.req.valid('param').token), 200);
+			return c.json(await documentShares.details(c.req.valid('param').token, caller(c)), 200);
 		},
 	);
 

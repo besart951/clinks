@@ -180,7 +180,7 @@ export function registerFinanceRoutes(
 		}),
 		async (c) => {
 			c.header('Cache-Control', 'no-store');
-			return c.json(await invoiceLinks.details(c.req.valid('param').token), 200);
+			return c.json(await invoiceLinks.details(c.req.valid('param').token, caller(c)), 200);
 		},
 	);
 

@@ -6,6 +6,7 @@ import { Database } from '@hocuspocus/extension-database';
 import { Server } from '@hocuspocus/server';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
+import { connectionAccess, accessIntervalMs } from './connection-access.ts';
 
 const env = z
 	.object({
@@ -48,7 +49,7 @@ async function access(identity: Identity) {
 	});
 }
 
-const server = new Server<Identity>({
+const server = new Server<Identity & { canWrite: () => Promise<boolean> }>({
 	port: env.PORT,
 	stopOnSignals: false,
 	async onAuthenticate({ token, documentName, connectionConfig }) {
@@ -59,17 +60,19 @@ const server = new Server<Identity>({
 		});
 		const identity = claims.parse(payload);
 		if (documentName !== 'planner/' + identity.tenant_id) throw Error('forbidden');
-		connectionConfig.readOnly = !(await access(identity));
-		return identity;
+		const canWrite = connectionAccess(identity.exp, () => access(identity));
+		connectionConfig.readOnly = !(await canWrite());
+		return { ...identity, canWrite };
 	},
 	async connected({ connection, context }) {
 		const timer = setInterval(() => {
-			void access(context)
+			void context
+				.canWrite()
 				.then((write) => {
 					connection.readOnly = !write;
 				})
 				.catch(() => connection.close());
-		}, 15000);
+		}, accessIntervalMs);
 		timer.unref();
 
 		connection.onClose(() => {
@@ -77,7 +80,7 @@ const server = new Server<Identity>({
 		});
 	},
 	async beforeHandleMessage({ context, connection }) {
-		connection.readOnly = !(await access(context));
+		connection.readOnly = !(await context.canWrite());
 	},
 	extensions: [
 		new Database({
