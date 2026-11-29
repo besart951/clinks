@@ -29,6 +29,7 @@
 	import { contactName, visitLabel } from '@clinks/domain/contacts';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
+	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
 	import { minutesToTime } from '@clinks/domain/dates';
 	import { firstFreeStart } from '@clinks/domain/scheduling';
 	import type { Appointment, Contact } from '@clinks/domain/types';
@@ -41,6 +42,7 @@
 	const model = new PlanningModel(workspace, query.get('date') ?? undefined);
 	const axis = new AxisSetting(page.url);
 	const people = new PeopleDirectory(workspace);
+	let reporting = $state(false);
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
 	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write'));
 	const canEditClients = $derived(workspace.session.can('contacts.write'));
@@ -181,8 +183,8 @@
 <ModuleGate module="spitex" permission="spitex.read">
 	<PageHeader title={workspace.t('ui.ws.module.spitex')}>
 		{#snippet actions()}
-			<Button variant="outline" class="hidden md:inline-flex" onclick={() => workspace.platform.files.print()}>
-				<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}
+			<Button variant="outline" onclick={() => (reporting = true)}>
+				<Printer class="size-4" /><span class="hidden sm:inline">{workspace.t('ui.ws.spitex.print_plan')}</span>
 			</Button>
 			{#if canWrite}
 				<Button variant="outline" disabled={model.open.length === 0} onclick={() => model.autoAssign(shown)}>
@@ -454,3 +456,5 @@
 	{/if}
 </ModuleGate>
 <ContactFormSheet bind:this={clientSheet} onSaved={(client, created) => created && planFirstVisit(client)} />
+
+<ReportDialog bind:open={reporting} anchor={model.date} people={people.people} />

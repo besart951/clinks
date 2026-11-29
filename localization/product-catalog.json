@@ -3546,9 +3546,177 @@
         "de-CH": "{count} Einsätze",
         "en-US": "{count} visits"
       },
+      "ui.ws.spitex.report.title": {
+        "de-CH": "Drucken / Exportieren",
+        "en-US": "Print / export"
+      },
+      "ui.ws.spitex.report.text": {
+        "de-CH": "Wähle die Vorlage, den Zeitraum und die Personen. Das PDF ist zum Drucken, die Excel-Tabelle zum Filtern und Weiterrechnen.",
+        "en-US": "Choose the layout, the period and the people. The PDF is for printing, the Excel table for filtering and further calculation."
+      },
+      "ui.ws.spitex.report.template_label": {
+        "de-CH": "Vorlage",
+        "en-US": "Layout"
+      },
+      "ui.ws.spitex.report.template.tour": {
+        "de-CH": "Tourenplan",
+        "en-US": "Tour plan"
+      },
+      "ui.ws.spitex.report.template.grid": {
+        "de-CH": "Team-Raster",
+        "en-US": "Team grid"
+      },
+      "ui.ws.spitex.report.template.client": {
+        "de-CH": "Einsatzplan für Klienten",
+        "en-US": "Visit plan for clients"
+      },
+      "ui.ws.spitex.report.template.hours": {
+        "de-CH": "Stundenauswertung",
+        "en-US": "Hours"
+      },
+      "ui.ws.spitex.report.about.tour": {
+        "de-CH": "Pro Person ihre Einsätze mit Zeit, Ankunftsfenster, Klient, Adresse, Leistung und Notiz",
+        "en-US": "Per person their visits with time, arrival window, client, address, service and note"
+      },
+      "ui.ws.spitex.report.about.grid": {
+        "de-CH": "Alle Personen × Tage, wie der Plan am Bildschirm",
+        "en-US": "All people × days, like the plan on screen"
+      },
+      "ui.ws.spitex.report.about.client": {
+        "de-CH": "Pro Klient, wann jemand kommt – zum Abgeben, ohne interne Notizen",
+        "en-US": "Per client when someone comes – to hand over, without internal notes"
+      },
+      "ui.ws.spitex.report.about.hours": {
+        "de-CH": "Einsatzzeit pro Person und Tag (im Monat pro Woche) mit Summen",
+        "en-US": "Visit time per person and day (per week for a month) with totals"
+      },
+      "ui.ws.spitex.report.span_label": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.spitex.report.span.day": {
+        "de-CH": "Tag",
+        "en-US": "Day"
+      },
+      "ui.ws.spitex.report.span.week": {
+        "de-CH": "Woche",
+        "en-US": "Week"
+      },
+      "ui.ws.spitex.report.span.month": {
+        "de-CH": "Monat",
+        "en-US": "Month"
+      },
+      "ui.ws.spitex.report.people_label": {
+        "de-CH": "Personen",
+        "en-US": "People"
+      },
+      "ui.ws.spitex.report.everyone": {
+        "de-CH": "Alle Mitarbeitenden (mit offenen Einsätzen)",
+        "en-US": "All staff (with open visits)"
+      },
+      "ui.ws.spitex.report.pdf": {
+        "de-CH": "PDF herunterladen",
+        "en-US": "Download PDF"
+      },
+      "ui.ws.spitex.report.excel": {
+        "de-CH": "Excel herunterladen",
+        "en-US": "Download Excel"
+      },
+      "ui.ws.spitex.report.draft": {
+        "de-CH": "Entwurf: Ein Teil des Zeitraums ist noch nicht freigegeben.",
+        "en-US": "Draft: part of the period is not released yet."
+      },
+      "ui.ws.spitex.report.empty": {
+        "de-CH": "Keine Einsätze in diesem Zeitraum",
+        "en-US": "No visits in this period"
+      },
+      "ui.ws.spitex.report.printed": {
+        "de-CH": "Gedruckt am {date}",
+        "en-US": "Printed on {date}"
+      },
+      "ui.ws.spitex.report.page": {
+        "de-CH": "Seite {page} von {pages}",
+        "en-US": "Page {page} of {pages}"
+      },
+      "ui.ws.spitex.report.week": {
+        "de-CH": "KW {week} · {from}–{to}",
+        "en-US": "Week {week} · {from}–{to}"
+      },
+      "ui.ws.spitex.report.week_heading": {
+        "de-CH": "KW {week}",
+        "en-US": "Week {week}"
+      },
+      "ui.ws.spitex.report.total": {
+        "de-CH": "Total",
+        "en-US": "Total"
+      },
+      "ui.ws.spitex.report.open": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.ws.spitex.report.between": {
+        "de-CH": "zwischen {from} und {to}",
+        "en-US": "between {from} and {to}"
+      },
+      "ui.ws.spitex.report.sheet": {
+        "de-CH": "Einsätze",
+        "en-US": "Visits"
+      },
+      "ui.ws.spitex.report.col.date": {
+        "de-CH": "Datum",
+        "en-US": "Date"
+      },
+      "ui.ws.spitex.report.col.weekday": {
+        "de-CH": "Tag",
+        "en-US": "Day"
+      },
+      "ui.ws.spitex.report.col.start": {
+        "de-CH": "Beginn",
+        "en-US": "Start"
+      },
+      "ui.ws.spitex.report.col.end": {
+        "de-CH": "Ende",
+        "en-US": "End"
+      },
+      "ui.ws.spitex.report.col.minutes": {
+        "de-CH": "Minuten",
+        "en-US": "Minutes"
+      },
+      "ui.ws.spitex.report.col.time": {
+        "de-CH": "Zeit",
+        "en-US": "Time"
+      },
+      "ui.ws.spitex.report.col.when": {
+        "de-CH": "Wann",
+        "en-US": "When"
+      },
+      "ui.ws.spitex.report.col.person": {
+        "de-CH": "Mitarbeitende",
+        "en-US": "Staff"
+      },
+      "ui.ws.spitex.report.col.client": {
+        "de-CH": "Klient",
+        "en-US": "Client"
+      },
+      "ui.ws.spitex.report.col.address": {
+        "de-CH": "Adresse",
+        "en-US": "Address"
+      },
+      "ui.ws.spitex.report.col.arrival": {
+        "de-CH": "Ankunft",
+        "en-US": "Arrival"
+      },
+      "ui.ws.spitex.report.col.service": {
+        "de-CH": "Leistung",
+        "en-US": "Service"
+      },
+      "ui.ws.spitex.report.col.notes": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
       "ui.ws.spitex.print_plan": {
-        "de-CH": "Einsatzplan drucken",
-        "en-US": "Print visit plan"
+        "de-CH": "Drucken / Exportieren",
+        "en-US": "Print / export"
       },
       "ui.ws.spitex.auto_assign": {
         "de-CH": "Automatisch zuweisen",
