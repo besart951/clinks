@@ -1,5 +1,5 @@
 import { groupValue, readGroup, type InlineFieldSpec, type InlinePart } from '@clinks/ui/kit/inline-edit';
-import { formatAddress, splitStreet } from '@clinks/domain/address';
+import { emptyAddress, formatAddress, splitStreet } from '@clinks/domain/address';
 import { ageOn, today } from '@clinks/domain/dates';
 import { contactableSources } from '@clinks/domain/party-contactable';
 import { contactLanguages, isContactLanguage, type Address, type CalendarDate } from '@clinks/domain/types';
@@ -11,8 +11,6 @@ export interface FieldText {
 	t: (key: string, params?: { [name: string]: string | number }) => string;
 	date: (value: CalendarDate) => string;
 }
-
-const emptyAddress: Address = { street: '', houseNumber: '', zip: '', city: '' };
 
 /** Street, house number, postal code and city as one row that edits in four inputs. */
 export function addressField(address: Address, text: FieldText): InlineFieldSpec {
@@ -116,7 +114,7 @@ export function contactFields(view: PartyView, text: FieldText): InlineFieldSpec
 			kind: 'email',
 			mail: contactable.email || undefined,
 		},
-		addressField(contactable.address ?? emptyAddress, text),
+		addressField(contactable.address ?? emptyAddress(), text),
 		languageField(view, text),
 	];
 }

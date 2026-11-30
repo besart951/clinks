@@ -1,5 +1,10 @@
 import type { Address } from './types.ts';
 
+/** An address with nothing in it yet; a new object each time, as forms edit it in place. */
+export function emptyAddress(): Address {
+	return { street: '', houseNumber: '', zip: '', city: '' };
+}
+
 /** «57», «12a», «3-5», «14/2». */
 const houseNumber = /^(.*\S)\s+(\d+\s?[a-z]?(?:[-/]\d+[a-z]?)?)$/iu;
 

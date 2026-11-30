@@ -2,8 +2,7 @@ import type { ReportDocument, ReportTable } from '@clinks/invoice-pdf/report';
 import { formatAddress } from '@clinks/domain/address';
 import { addDays, addMonths, isoWeek, minutesBetween, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
-import { bestPhone } from '@clinks/domain/party-contactable';
-import { isReleased } from '@clinks/domain/spitex-release';
+import { isReleased, toVisitParty } from '@clinks/domain/spitex-release';
 import {
 	formatHours,
 	hoursByPerson,
@@ -15,24 +14,10 @@ import {
 	type ReportSpan,
 	type ReportTemplate,
 } from '@clinks/domain/spitex-report';
-import type { Address, Appointment, CalendarDate, VisitParty, WeekRelease } from '@clinks/domain/types';
-import { loadPartyViews, type PartyView } from '../../data/parties.ts';
+import type { Appointment, CalendarDate, VisitParty, WeekRelease } from '@clinks/domain/types';
+import { loadPartyViews } from '../../data/parties.ts';
 import type { XlsxSheet } from '../export/xlsx.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-const noAddress: Address = { street: '', houseNumber: '', zip: '', city: '' };
-
-/** What a printout shows of a client: the name, and where and how to reach them for care. */
-function visitPartyOf(view: PartyView): VisitParty {
-	return {
-		id: view.id,
-		tenantId: view.party.tenantId,
-		kind: view.party.kind,
-		displayName: view.name,
-		phone: bestPhone(view.care) ?? '',
-		address: view.care.address ?? noAddress,
-	};
-}
 
 /** Who a printout is about: the people chosen, or everyone (open visits included). */
 export interface ReportPerson {
@@ -412,7 +397,7 @@ export class SpitexReportModel {
 		]);
 		return {
 			visits,
-			clients: parties.map(visitPartyOf),
+			clients: parties.map((view) => toVisitParty({ ...view.party, displayName: view.name }, view.aggregate)),
 			people: people.map(({ id, name }) => ({ id, name })),
 			releases,
 		};

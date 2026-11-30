@@ -1,5 +1,10 @@
+import { emptyAddress } from './address.ts';
 import { startOfWeek } from './dates.ts';
 import type { PartyId, UserId } from './ids.ts';
+import type { Party } from './party.ts';
+import { toAddress, type PartyAddress } from './party-addresses.ts';
+import { contactableSources } from './party-contactable.ts';
+import type { PartyContactPoint } from './party-contact-points.ts';
 import type { PartyLink } from './party-links.ts';
 import type { Appointment, CalendarDate, CareContact, MyVisits, Timestamp, VisitParty, WeekRelease } from './types.ts';
 
@@ -28,6 +33,28 @@ export function visitWeek(start: Timestamp, timeZone: string): CalendarDate {
 
 export function isReleased(releases: readonly Pick<WeekRelease, 'weekStart'>[], weekStart: CalendarDate): boolean {
 	return releases.some((release) => release.weekStart === weekStart);
+}
+
+/** The number to call on a visit: the phone of the care entries, else the mobile. */
+export function carePhone(contactPoints: readonly PartyContactPoint[]): string {
+	const { phone, mobile } = contactableSources({ contactPoints, addresses: [], employments: [] }, 'care');
+	return phone?.value ?? mobile?.value ?? '';
+}
+
+/** What staff see of a client on a visit, read from the party's care entries. */
+export function toVisitParty(
+	party: Pick<Party, 'id' | 'tenantId' | 'kind' | 'displayName'>,
+	parts: { contactPoints: readonly PartyContactPoint[]; addresses: readonly PartyAddress[] },
+): VisitParty {
+	const { address } = contactableSources({ ...parts, employments: [] }, 'care');
+	return {
+		id: party.id,
+		tenantId: party.tenantId,
+		kind: party.kind,
+		displayName: party.displayName,
+		phone: carePhone(parts.contactPoints),
+		address: address ? toAddress(address) : emptyAddress(),
+	};
 }
 
 /** Reduces a party projection to the six fields visit staff need. */

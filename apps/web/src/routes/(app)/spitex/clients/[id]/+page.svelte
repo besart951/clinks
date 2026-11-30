@@ -154,7 +154,8 @@
 							label: workspace.t('ui.ws.spitex.access_note'),
 						}}
 						readonly={!canWrite}
-						onsave={(value) => model.saveAccessNote(client, value, workspace.t('ui.ws.spitex.access_note'))}
+						onsave={(value) =>
+							model.saveField(client, { key: 'notes', value, label: workspace.t('ui.ws.spitex.access_note') })}
 					/>
 				</div>
 			</div>

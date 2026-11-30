@@ -1,4 +1,5 @@
 import { bundleFor, interpolate, type Locale } from '@clinks/i18n-types/catalog';
+import { emptyAddress } from '@clinks/domain/address';
 import { newId, type DocumentId, type FolderId } from '@clinks/domain/ids';
 import { toContactable } from '@clinks/domain/party-contactable';
 import type { Folder, Invoice, StoredDocument } from '@clinks/domain/types';
@@ -46,7 +47,6 @@ export class MockInvoiceArchive {
 		if (!invoice || !tenant || !actorId) return null;
 		const agg = buildPartyAggregateFromCache(this.#db, tenant.id, invoice.partyId);
 		const billing = agg ? toContactable(agg, 'billing') : null;
-		const emptyAddress = { street: '', houseNumber: '', zip: '', city: '' };
 		const locale: Locale = tenant.locale === 'en-US' ? 'en-US' : 'de-CH';
 		const bundle = bundleFor(locale);
 		const t = (key: string, params?: Record<string, string | number>) => interpolate(bundle.get(key) ?? key, params);
@@ -58,7 +58,7 @@ export class MockInvoiceArchive {
 		const bytes = await renderInvoicePdf(
 			{
 				tenant,
-				recipient: billing ? { name: billing.displayName, address: billing.address ?? emptyAddress } : null,
+				recipient: billing ? { name: billing.displayName, address: billing.address ?? emptyAddress() } : null,
 				invoice,
 				reminder: reminder ?? undefined,
 				locale,

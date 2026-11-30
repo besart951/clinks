@@ -1,6 +1,8 @@
 # Kontakte einordnen: Rollen und Merkmale statt freier Tags
 
-Stand 30.11.2026. Umgesetzt in sechs Etappen (siehe unten). Eine Kontaktliste für alle Module bleibt das Ziel (Backlog §2);
+Stand 30.11.2026. Umgesetzt in sechs Etappen (siehe unten). Seit dem [Party-Modell](party-modell.md) heissen die
+Tabellen `parties`, `party_roles` und `party_links` und die Typen `PartyRole` und `PartyLink`; die Regeln hier gelten
+unverändert. Eine Kontaktliste für alle Module bleibt das Ziel (Backlog §2);
 geändert wird, _wie_ ein Kontakt eingeordnet wird.
 
 ## Ausgangslage

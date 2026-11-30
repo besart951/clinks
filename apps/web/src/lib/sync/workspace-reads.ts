@@ -1,9 +1,9 @@
 import type { PartyId, TenantId, UserId } from '@clinks/domain/ids';
 import type { PartyKind } from '@clinks/domain/party';
-import { primaryAddress, toAddress, type PartyAddress } from '@clinks/domain/party-addresses';
-import { primaryContactPoint, type PartyContactPoint } from '@clinks/domain/party-contact-points';
+import type { PartyAddress } from '@clinks/domain/party-addresses';
+import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
 import type { PartyLink } from '@clinks/domain/party-links';
-import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
+import { carePhone, myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import type { Appointment, AuditEntry, AuditTargetKind, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/types';
 import { rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
 import { syncedTableNames, syncedTables } from '@clinks/sync-schema/tables';
@@ -21,15 +21,6 @@ type MinimalPartyRow = {
 
 function dedupeById<T extends { id: string }>(rows: readonly T[]): T[] {
 	return [...new Map(rows.map((row) => [row.id, row])).values()];
-}
-
-function carePhone(points: readonly PartyContactPoint[]): string {
-	const careContexts = ['care', 'private', 'emergency', 'business', 'billing'] as const;
-	return (
-		primaryContactPoint(points, 'phone', careContexts)?.value ??
-		primaryContactPoint(points, 'mobile', careContexts)?.value ??
-		''
-	);
 }
 
 /** Read-only projections of server-owned data, scoped just like writable repositories. */
@@ -152,20 +143,12 @@ export class SyncedWorkspaceReads {
 			...visitLinkedPts.map((row) => rowToRecord<PartyContactPoint>('party_contact_points', row)),
 		]);
 
-		const emptyAddress = { street: '', houseNumber: '', zip: '', city: '' };
-		const clients: VisitParty[] = parties.map((party) => {
-			const partyAddrs = addresses.filter((row) => row.partyId === party.id);
-			const partyPts = points.filter((row) => row.partyId === party.id);
-			const bestAddr = primaryAddress(partyAddrs, ['care', 'private', 'business', 'mailing', 'billing']);
-			return {
-				id: party.id,
-				tenantId: party.tenantId,
-				kind: party.kind,
-				displayName: party.displayName,
-				phone: carePhone(partyPts),
-				address: bestAddr ? toAddress(bestAddr) : emptyAddress,
-			};
-		});
+		const clients: VisitParty[] = parties.map((party) =>
+			toVisitParty(party, {
+				contactPoints: points.filter((row) => row.partyId === party.id),
+				addresses: addresses.filter((row) => row.partyId === party.id),
+			}),
+		);
 
 		const links = dedupeById([
 			...visitLinks.map((row) => rowToRecord<PartyLink>('party_links', row)),

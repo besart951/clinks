@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { streetLine } from '@clinks/domain/address';
+	import { emptyAddress, streetLine } from '@clinks/domain/address';
 	import QRCode from 'qrcode';
 	import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
 	import type { Contactable } from '@clinks/domain/party-contactable';
-	import type { Address, Rappen, Tenant } from '@clinks/domain/types';
+	import type { Rappen, Tenant } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
@@ -15,7 +15,6 @@
 	}: { tenant: Tenant; recipient: Contactable | null; amount: Rappen; number: string; message: string } = $props();
 	const workspace = useWorkspace();
 	/** A recipient without an address is still named as the debtor, with the address fields left empty. */
-	const noAddress: Address = { street: '', houseNumber: '', zip: '', city: '' };
 	/** Account and reference: a QR reference with a QR-IBAN, else a creditor reference; a draft has no number yet. */
 	const details = $derived(paymentDetails(tenant, number));
 	const valid = $derived(details !== null);
@@ -24,7 +23,7 @@
 			? qrBillPayload({
 					iban: details.iban,
 					creditor: { name: tenant.name, address: tenant.address },
-					debtor: recipient ? { name: recipient.displayName, address: recipient.address ?? noAddress } : null,
+					debtor: recipient ? { name: recipient.displayName, address: recipient.address ?? emptyAddress() } : null,
 					amount,
 					reference: details.reference,
 					message,

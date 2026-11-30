@@ -5,7 +5,7 @@ import {
 	partyContactPointSchema,
 	personProfileSchema,
 } from '@clinks/contracts/schemas';
-import { splitStreet } from '@clinks/domain/address';
+import { emptyAddress, splitStreet } from '@clinks/domain/address';
 import { defaultClientStatus } from '@clinks/domain/client-status';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import { computePartyDisplayName, type Party, type PartyKind } from '@clinks/domain/party';
@@ -51,7 +51,7 @@ export function emptyPartyForm(kind: PartyKind = 'person'): PartyFormValue {
 		email: '',
 		phone: '',
 		mobile: '',
-		address: { street: '', houseNumber: '', zip: '', city: '' },
+		address: emptyAddress(),
 		language: null,
 		notes: '',
 		labels: [],
@@ -69,7 +69,7 @@ export function partyFormOf(view: PartyView): PartyFormValue {
 		email: contactable.email ?? '',
 		phone: contactable.phone ?? '',
 		mobile: contactable.mobile ?? '',
-		address: { ...(contactable.address ?? emptyPartyForm().address) },
+		address: { ...(contactable.address ?? emptyAddress()) },
 		language: party.language,
 		notes: party.notes,
 		labels: [...party.labels],
@@ -223,6 +223,14 @@ export async function writeAddress(
 	} else if (hasAddress(next)) await api.partyAddresses.create(addressDraft(party, next));
 }
 
+/** The fields of `next` that differ from `current`, so an unchanged record is not written; `null` when none does. */
+function changes<Row extends object>(current: Row, next: Partial<Row>): Partial<Row> | null {
+	const changed = Object.entries(next).filter(
+		([field, value]) => JSON.stringify(value) !== JSON.stringify(current[field as keyof Row]),
+	);
+	return changed.length > 0 ? (Object.fromEntries(changed) as Partial<Row>) : null;
+}
+
 /** Saves what the form changed on an existing party; a party keeps its kind. */
 export async function updateParty(
 	api: WorkspaceApi,
@@ -235,22 +243,19 @@ export async function updateParty(
 	const { identity } = aggregate;
 	if (identity.kind === 'person') {
 		const { partyId: _partyId, ...profile } = personDraft(party.id, value);
-		await api.partyPeople.update(identity.person.id, identity.person.revision, profile);
+		const patch = changes(identity.person, profile);
+		if (patch) await api.partyPeople.update(identity.person.id, identity.person.revision, patch);
 	} else {
-		await api.partyOrganizations.update(identity.organization.id, identity.organization.revision, {
-			name: value.organizationName.trim(),
-		});
+		const patch = changes(identity.organization, { name: value.organizationName.trim() });
+		if (patch) await api.partyOrganizations.update(identity.organization.id, identity.organization.revision, patch);
 	}
 	const sources = contactableSources(aggregate);
 	await Promise.all([
 		...formChannels.map((channel) => writeContactPoint(api, party, channel, value[channel], sources[channel])),
 		writeAddress(api, party, value.address, sources.address),
 	]);
-	return api.parties.update(party.id, party.revision, {
-		language: value.language,
-		notes: value.notes,
-		labels: value.labels,
-	});
+	const patch = changes(party, { language: value.language, notes: value.notes, labels: value.labels });
+	return patch ? api.parties.update(party.id, party.revision, patch) : party;
 }
 
 /** Makes sure a client has the record for the client's own fields, and saves `patch` on it. */

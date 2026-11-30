@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Tx } from '@clinks/db/scope';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
 import { renderInvoicePdf, type InvoicePdfInput, type PdfReminder } from '@clinks/invoice-pdf/render';
+import { emptyAddress } from '@clinks/domain/address';
 import { toContactable } from '@clinks/domain/party-contactable';
 import type { Invoice, Tenant } from '@clinks/domain/types';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
@@ -73,7 +74,7 @@ export class InvoiceArchive {
 			recipient: billing
 				? {
 						name: billing.displayName,
-						address: billing.address ?? { street: '', houseNumber: '', zip: '', city: '' },
+						address: billing.address ?? emptyAddress(),
 					}
 				: null,
 			// `date` columns arrive as text (see @clinks/db client), as the PDF wants them.

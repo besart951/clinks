@@ -3,12 +3,11 @@ import type { MergePartiesResponse } from '@clinks/contracts/parties';
 import type { Repository } from '@clinks/contracts/repository';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import { newId, type LabelId, type PartyId, type PartyRoleId, type UserId } from '@clinks/domain/ids';
-import { bestPhone, toContactable } from '@clinks/domain/party-contactable';
 import { canSeeFacet, canSetFacet } from '@clinks/domain/party-facets';
 import { computePartyDisplayName } from '@clinks/domain/party';
 import { planPartyMerge } from '@clinks/domain/party-merge';
 import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
-import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
+import { myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import type {
 	AppNotification,
 	CommentTarget,
@@ -663,24 +662,16 @@ export class WorkspaceApi {
 			if (!tenantId || !actorId || !this.#context.can('spitex.own.read'))
 				throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
 			const own = <T extends { tenantId: string }>(rows: T[]) => rows.filter((row) => row.tenantId === tenantId);
-			const emptyAddress = { street: '', houseNumber: '', zip: '', city: '' };
-			const parties = own(this.#db.table('parties'));
 			const clients: VisitParty[] = [];
 			const linked: VisitLinkedParty[] = [];
-			for (const party of parties) {
-				const agg = buildPartyAggregateFromCache(this.#db, tenantId, party.id);
-				if (!agg) continue;
-				const care = toContactable(agg, 'care');
-				const phone = bestPhone(care) ?? '';
-				clients.push({
-					id: party.id,
-					tenantId: party.tenantId,
-					kind: party.kind,
-					displayName: care.displayName,
-					phone,
-					address: care.address ?? emptyAddress,
-				});
-				linked.push({ id: party.id, displayName: care.displayName, phone });
+			for (const party of own(this.#db.table('parties'))) {
+				const parts = {
+					contactPoints: this.#db.table('partyContactPoints').filter((row) => row.partyId === party.id),
+					addresses: this.#db.table('partyAddresses').filter((row) => row.partyId === party.id),
+				};
+				const client = toVisitParty(party, parts);
+				clients.push(client);
+				linked.push({ id: party.id, displayName: party.displayName, phone: client.phone });
 			}
 			return myVisits(
 				{

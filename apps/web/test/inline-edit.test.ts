@@ -111,8 +111,8 @@ describe('sidebar badges', () => {
 				] as never,
 				invoices: [],
 				appointments: [
-					{ kind: 'physio', status: 'done', billedInvoiceId: null, contactId: 'c1' },
-					{ kind: 'physio', status: 'done', billedInvoiceId: null, contactId: 'c1' },
+					{ kind: 'physio', status: 'done', billedInvoiceId: null, partyId: 'c1' },
+					{ kind: 'physio', status: 'done', billedInvoiceId: null, partyId: 'c1' },
 					{ kind: 'spitex', assigneeId: null, start: '2026-11-22T08:00:00.000Z' },
 				] as never,
 			},

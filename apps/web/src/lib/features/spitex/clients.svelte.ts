@@ -132,11 +132,6 @@ export class ClientFileModel {
 		return savePatientField(this.#workspace, client, 'client', edit);
 	}
 
-	/** The access note («Schlüssel im Briefkasten») is the party's note. */
-	saveAccessNote(client: PartyView, value: string, label: string) {
-		return this.#workspace.patch(this.#workspace.api.parties, client.party, { notes: value }, label);
-	}
-
 	async addNote(): Promise<boolean> {
 		if (!Object.values(this.draft).some((value) => value.trim())) return false;
 		this.busy = true;

@@ -16,6 +16,7 @@ import {
 	type RoleId,
 	type TenantId,
 } from '@clinks/domain/ids';
+import { canPlanVisit } from '@clinks/domain/client-status';
 import { invoiceTotals } from '@clinks/domain/money';
 import type { Party } from '@clinks/domain/party';
 import type { PartyRole } from '@clinks/domain/party-roles';
@@ -23,6 +24,7 @@ import { administratorPermissions, userPermissions } from '@clinks/domain/permis
 import { templatesFor } from '@clinks/domain/products';
 import { defaultInvoiceSettings } from '@clinks/domain/invoicing';
 import type {
+	AuditEntry,
 	Address,
 	Appointment,
 	RecordMeta,
@@ -252,7 +254,7 @@ function seedCareLinks(context: SeedContext) {
 	}
 }
 
-/** Most clients are active in care; four of them show the other statuses. */
+/** Most clients are active in care; four of them show the other statuses, and what follows from them. */
 function seedClientStatuses(context: SeedContext) {
 	const clients = context.snapshot.partyRoles.filter((entry) => entry.role === 'client');
 	const others = ['inquiry', 'paused', 'hospital', 'ended'] as const;
@@ -262,6 +264,12 @@ function seedClientStatuses(context: SeedContext) {
 		entry.status = status;
 		const facet = context.snapshot.clientFacets.find((f) => f.partyId === entry.partyId);
 		if (facet) facet.status = status;
+		// Nobody visits a client who is paused, in hospital or no longer in care: the plan from today on is theirs no more.
+		if (!canPlanVisit(status))
+			context.snapshot.appointments = context.snapshot.appointments.filter(
+				(visit) =>
+					visit.partyId !== entry.partyId || visit.kind !== 'spitex' || visit.start.slice(0, 10) < context.today,
+			);
 	}
 }
 
@@ -1128,21 +1136,29 @@ function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, parti
 }
 
 function seedActivity(context: SeedContext, tenantId: TenantId, staff: User[], parties: Party[], tasks: Task[]) {
-	const actions: [string, 'party' | 'task' | 'invoice' | 'appointment', string][] = [
-		['party.created', 'party', parties[0].displayName],
-		['task.updated', 'task', tasks[1].title],
-		['appointment.updated', 'appointment', parties[2].displayName],
-		['invoice.created', 'invoice', `${context.now.getFullYear()}-0024`],
-		['party.updated', 'party', parties[3].displayName],
-		['task.created', 'task', tasks[3].title],
+	const own = <Row extends { tenantId: TenantId }>(rows: Row[]) => rows.filter((row) => row.tenantId === tenantId);
+	const visit = own(context.snapshot.appointments).find((row) => row.partyId === parties[2].id);
+	const [invoice] = own(context.snapshot.invoices);
+	// Every entry names a record that exists, so «Öffnen» in the activity leads somewhere.
+	const entries: { action: string; target: AuditEntry['target'] }[] = [
+		{ action: 'party.created', target: { kind: 'party', id: parties[0].id, label: parties[0].displayName } },
+		{ action: 'task.updated', target: { kind: 'task', id: tasks[1].id, label: tasks[1].title } },
+		...(visit
+			? [
+					{
+						action: 'appointment.updated',
+						target: { kind: 'appointment' as const, id: visit.id, label: parties[2].displayName },
+					},
+				]
+			: []),
+		...(invoice
+			? [{ action: 'invoice.created', target: { kind: 'invoice' as const, id: invoice.id, label: invoice.number } }]
+			: []),
+		{ action: 'party.updated', target: { kind: 'party', id: parties[3].id, label: parties[3].displayName } },
+		{ action: 'task.created', target: { kind: 'task', id: tasks[3].id, label: tasks[3].title } },
 	];
-	actions.forEach(([action, kind, label], index) => {
-		const row = add(context, 'audit', {
-			tenantId,
-			actorId: staff[index % staff.length].id,
-			action,
-			target: { kind, id: parties[index].id, label },
-		});
+	entries.forEach(({ action, target }, index) => {
+		const row = add(context, 'audit', { tenantId, actorId: staff[index % staff.length].id, action, target });
 		row.createdAt = new Date(context.now.getTime() - (index + 1) * 2.5 * 3_600_000).toISOString();
 	});
 	const me = staff[0];

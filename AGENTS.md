@@ -107,3 +107,4 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.
 - [x] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](docs/product/kontakt-merkmale.md)
+- [x] Party-Modell: eine Identität mit mehreren Rollen, typisierten Kontaktpunkten, Adressen und Arbeitsverhältnissen statt des flachen Kontakts. [Modell](docs/product/party-modell.md)

@@ -1,3 +1,4 @@
+import { emptyAddress } from '@clinks/domain/address';
 import { addDays, toCalendarDate } from '@clinks/domain/dates';
 import {
 	newId,
@@ -221,7 +222,7 @@ export class AccountApi {
 				industry: input.industry,
 				brandColor: input.industry === 'spitex' ? '#7c3aed' : '#0f766e',
 				logoDataUrl: null,
-				address: { street: '', houseNumber: '', zip: '', city: '' },
+				address: emptyAddress(),
 				vatNumber: '',
 				iban: '',
 				qrIban: '',
