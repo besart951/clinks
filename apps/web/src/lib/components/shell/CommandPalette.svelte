@@ -38,10 +38,15 @@
 <Command.Dialog
 	{open}
 	{onOpenChange}
+	showCloseButton
+	closeLabel={workspace.t('ui.ws.close')}
 	title={workspace.t('ui.ws.command.title')}
 	description={workspace.t('ui.ws.command.description')}
 >
-	<Command.Input placeholder={workspace.t('ui.ws.command.placeholder')} />
+	<Command.Input
+		aria-label={workspace.t('ui.ws.shell.search')}
+		placeholder={workspace.t('ui.ws.command.placeholder')}
+	/>
 	<Command.List>
 		<Command.Empty>{search.loading ? workspace.t('ui.loading') : workspace.t('ui.ws.command.empty')}</Command.Empty>
 		{#each groups as group (group)}

@@ -35,7 +35,7 @@
 	>
 		<ChevronLeft class="size-5" />
 	</Button>
-	<div class="flex min-w-0 flex-1 justify-center">
+	<div class="@container/period flex min-w-0 flex-1 justify-center">
 		<DateJump {value} {units} {initial} {label} {onpick} />
 	</div>
 	<Button

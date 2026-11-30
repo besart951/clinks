@@ -19,7 +19,7 @@
 
 <main class="bg-muted/40 grid min-h-dvh place-items-center p-4">
 	<div class="w-full max-w-md space-y-4">
-		<Card.Root>
+		<Card.Root class="wrap-anywhere">
 			<Card.Header>
 				<div class="bg-primary/10 text-primary mb-2 grid size-10 place-items-center rounded-xl">
 					<Icon class="size-5" aria-hidden="true" />

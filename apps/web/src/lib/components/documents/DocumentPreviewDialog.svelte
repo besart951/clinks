@@ -1,0 +1,52 @@
+<script lang="ts">
+	import * as Dialog from '@clinks/ui/components/ui/dialog';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import type { DocumentPreview } from '#lib/data/document-files';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	let pending = $state<Promise<DocumentPreview | null> | null>(null);
+	const workspace = useWorkspace();
+
+	export async function show(load: () => Promise<DocumentPreview | null>) {
+		const request = workspace.run(load);
+		pending = request;
+		const result = await request;
+		if (!result && pending === request) pending = null;
+	}
+</script>
+
+<Dialog.Root open={pending !== null} onOpenChange={(open) => !open && (pending = null)}>
+	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-3xl">
+		{#await pending}
+			<Dialog.Header>
+				<Dialog.Title>{workspace.t('ui.ws.documents.preview')}</Dialog.Title>
+				<Dialog.Description>{workspace.t('ui.loading')}</Dialog.Description>
+			</Dialog.Header>
+		{:then preview}
+			{#if preview}
+				<Dialog.Header>
+					<Dialog.Title>{preview.name}</Dialog.Title><Dialog.Description>
+						{formatBytes(preview.size, (value) => workspace.i18n.number(value))} · {workspace.i18n.dateTime(
+							preview.createdAt,
+						)}
+					</Dialog.Description>
+				</Dialog.Header>
+				<div class="bg-muted/40 max-h-[70vh] overflow-auto rounded-lg border">
+					{#if preview.mimeType.startsWith('image/')}
+						<img src={preview.dataUrl} alt={preview.name} class="mx-auto max-h-[68vh]" />
+					{:else if preview.mimeType === 'application/pdf'}
+						<iframe sandbox="" src={preview.dataUrl} title={preview.name} class="h-[68vh] w-full"></iframe>
+					{:else if preview.mimeType.startsWith('text/')}
+						<pre class="p-4 text-sm whitespace-pre-wrap">{preview.text}</pre>
+					{:else}
+						<p class="text-muted-foreground p-8 text-center text-sm">{workspace.t('ui.ws.documents.no_preview')}</p>
+					{/if}
+				</div>
+				<Dialog.Footer>
+					<Button href={preview.dataUrl} download={preview.name}>{workspace.t('ui.ws.documents.download')}</Button>
+				</Dialog.Footer>
+			{/if}
+		{/await}
+	</Dialog.Content>
+</Dialog.Root>

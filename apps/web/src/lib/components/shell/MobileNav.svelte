@@ -37,7 +37,9 @@
 	{/each}
 	<button
 		class="text-muted-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
-		onclick={() => sidebar.toggle()}
+		aria-expanded={sidebar.open}
+		aria-haspopup="dialog"
+		onclick={(event) => sidebar.toggle(event.currentTarget)}
 	>
 		<Menu class="size-5" />
 		{workspace.t('ui.ws.shell.more')}

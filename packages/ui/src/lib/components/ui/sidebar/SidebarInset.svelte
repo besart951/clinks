@@ -6,10 +6,10 @@
 	const ctx = getSidebarContext();
 </script>
 
-<main
+<div
 	class="flex-1 {className}"
 	style:margin-left={!ctx.mobile && ctx.open ? `${ctx.width}px` : undefined}
 	class:ml-14={!ctx.open && !ctx.mobile}
 >
 	{@render children()}
-</main>
+</div>

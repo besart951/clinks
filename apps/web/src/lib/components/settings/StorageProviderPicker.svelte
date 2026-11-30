@@ -13,13 +13,13 @@
 	}
 </script>
 
-<fieldset class="grid gap-3 sm:grid-cols-2">
+<fieldset class="grid min-w-0 gap-3 sm:grid-cols-2">
 	<legend class="mb-3 text-sm font-medium">{workspace.t('ui.ws.storage.provider')}</legend>
 	{#each storageProviders as provider (provider)}
 		<label
 			class="hover:bg-muted/50 has-[:checked]:border-foreground has-[:checked]:ring-foreground has-[:focus-visible]:ring-ring relative flex cursor-pointer flex-col gap-1 rounded-lg border p-4 has-[:checked]:ring-1 has-[:focus-visible]:ring-2"
 		>
-			<span class="flex items-center justify-between gap-3">
+			<span class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				<span class="flex items-center gap-2 font-medium">
 					<input
 						type="radio"

@@ -35,7 +35,7 @@
 	<PageHeader title={workspace.t('ui.ws.visits.title')} description={workspace.t('ui.ws.visits.text')}>
 		{#snippet actions()}
 			<Button variant="outline" onclick={() => (reporting = true)}>
-				<Printer class="size-4" /><span class="hidden sm:inline">{workspace.t('ui.ws.spitex.print_plan')}</span>
+				<Printer class="size-4" /><span class="max-sm:sr-only">{workspace.t('ui.ws.spitex.print_plan')}</span>
 			</Button>
 		{/snippet}
 	</PageHeader>

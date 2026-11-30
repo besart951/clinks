@@ -15,6 +15,7 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import DocumentPreviewDialog from '#lib/components/documents/DocumentPreviewDialog.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import { ExpensesModel } from '#lib/features/finance/expenses.svelte';
 	import { vatFromGross } from '@clinks/domain/money';
@@ -25,6 +26,7 @@
 	const model = new ExpensesModel(workspace);
 	const canWrite = $derived(workspace.session.can('finance.write'));
 	let open = $state(false);
+	let previewDialog: DocumentPreviewDialog;
 	onMount(() => {
 		const stop = model.resource.connect();
 		const stopShortcut = workspace.registerNewAction(() => canWrite && edit(null));
@@ -45,8 +47,7 @@
 	}
 
 	async function showReceipt(expense: Expense) {
-		const url = await model.receiptUrl(expense);
-		if (url) workspace.platform.files.open(url);
+		await previewDialog.show(() => model.receiptPreview(expense));
 	}
 </script>
 
@@ -124,42 +125,49 @@
 								{workspace.i18n.money(vatFromGross(expense.amount, expense.vatRate))}
 							</Table.Cell>
 							<Table.Cell class="hidden sm:table-cell">
-								<div class="flex items-center gap-1">
-									<StatusBadge
-										tone={expense.status === 'booked' ? 'success' : 'warning'}
-										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
-									/>{#if expense.receiptId}<button
-											onclick={() => showReceipt(expense)}
-											aria-label={workspace.t('ui.ws.expense.show_receipt')}
-										>
-											<Paperclip class="text-muted-foreground size-3.5" />
-										</button>{/if}
-								</div>
+								<StatusBadge
+									tone={expense.status === 'booked' ? 'success' : 'warning'}
+									label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
+								/>
 							</Table.Cell>
 							<Table.Cell>
-								{#if canWrite}
-									<DropdownMenu.Root>
-										<DropdownMenu.Trigger>
-											{#snippet child({ props })}<Button
-													{...props}
-													variant="ghost"
-													size="icon-xs"
-													aria-label={workspace.t('ui.ws.more_actions')}
-												>
-													<Ellipsis class="size-4" />
-												</Button>{/snippet}
-										</DropdownMenu.Trigger>
-										<DropdownMenu.Content align="end">
-											<DropdownMenu.Item onclick={() => edit(expense)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
-											{#if expense.status === 'open'}<DropdownMenu.Item onclick={() => model.book(expense)}>
-													{workspace.t('ui.ws.expense.book')}
-												</DropdownMenu.Item>{/if}
-											<DropdownMenu.Item variant="destructive" onclick={() => model.remove(expense)}>
-												{workspace.t('ui.ws.delete')}
-											</DropdownMenu.Item>
-										</DropdownMenu.Content>
-									</DropdownMenu.Root>
-								{/if}
+								<div class="flex flex-wrap items-center justify-end gap-1">
+									{#if expense.receiptId}
+										<Button
+											variant="ghost"
+											size="icon-xs"
+											aria-label={workspace.t('ui.ws.expense.show_receipt')}
+											title={workspace.t('ui.ws.expense.show_receipt')}
+											onclick={() => showReceipt(expense)}
+										>
+											<Paperclip aria-hidden="true" class="size-3.5" />
+										</Button>
+									{/if}
+
+									{#if canWrite}
+										<DropdownMenu.Root>
+											<DropdownMenu.Trigger>
+												{#snippet child({ props })}<Button
+														{...props}
+														variant="ghost"
+														size="icon-xs"
+														aria-label={workspace.t('ui.ws.more_actions')}
+													>
+														<Ellipsis class="size-4" />
+													</Button>{/snippet}
+											</DropdownMenu.Trigger>
+											<DropdownMenu.Content align="end">
+												<DropdownMenu.Item onclick={() => edit(expense)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
+												{#if expense.status === 'open'}<DropdownMenu.Item onclick={() => model.book(expense)}>
+														{workspace.t('ui.ws.expense.book')}
+													</DropdownMenu.Item>{/if}
+												<DropdownMenu.Item variant="destructive" onclick={() => model.remove(expense)}>
+													{workspace.t('ui.ws.delete')}
+												</DropdownMenu.Item>
+											</DropdownMenu.Content>
+										</DropdownMenu.Root>
+									{/if}
+								</div>
 							</Table.Cell>
 						</Table.Row>
 					{/each}
@@ -169,6 +177,7 @@
 	</AsyncView>
 </ModuleGate>
 
+<DocumentPreviewDialog bind:this={previewDialog} />
 <Sheet.Root bind:open>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-md">
 		<Sheet.Header>

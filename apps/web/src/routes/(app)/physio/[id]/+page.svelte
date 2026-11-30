@@ -358,7 +358,7 @@
 					: workspace.t('ui.ws.physio.new_prescription')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id="prescription-form" class="space-y-3" onsubmit={savePrescription} novalidate>
+		<form id="prescription-form" class="@container space-y-3" onsubmit={savePrescription} novalidate>
 			<FormField id="p-doctor" label={workspace.t('ui.ws.physio.doctor')} error={prescriptionForm.fields.doctor}>
 				<Input
 					id="p-doctor"
@@ -377,7 +377,7 @@
 					aria-invalid={!!prescriptionForm.fields.diagnosis}
 				/>
 			</FormField>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid gap-3 @min-[19rem]:grid-cols-2">
 				<FormField id="p-tariff" label={workspace.t('ui.ws.physio.tariff_label')}>
 					<Choice
 						id="p-tariff"
@@ -428,8 +428,8 @@
 				{workspace.t('ui.ws.physio.series_text')}
 			</Dialog.Description>
 		</Dialog.Header>
-		<form id="series-form" class="space-y-3" onsubmit={saveSeries}>
-			<div class="grid grid-cols-3 gap-3">
+		<form id="series-form" class="@container space-y-3" onsubmit={saveSeries}>
+			<div class="grid gap-3 @min-[19rem]:grid-cols-2 @min-[28rem]:grid-cols-3">
 				<FormField id="s-first" label={workspace.t('ui.ws.physio.first_date')}>
 					<Input id="s-first" type="date" bind:value={seriesForm.firstDate} />
 				</FormField>
@@ -442,7 +442,7 @@
 			</div>
 			<fieldset class="space-y-1.5">
 				<legend class="text-sm font-medium">{workspace.t('ui.ws.physio.weekdays')}</legend>
-				<div class="flex gap-1">
+				<div class="flex flex-wrap gap-1">
 					{#each weekdays as day (day)}<Button
 							type="button"
 							size="sm"
@@ -454,7 +454,7 @@
 						</Button>{/each}
 				</div>
 			</fieldset>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid gap-3 @sm:grid-cols-2">
 				<FormField id="s-service" label={workspace.t('ui.ws.calendar.service')}>
 					<Choice
 						id="s-service"

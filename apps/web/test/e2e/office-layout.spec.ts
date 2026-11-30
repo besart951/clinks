@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
+import { failOnCspViolations } from './csp-guard.ts';
+
+test.skip(!!process.env.VITE_API_URL, 'Uses the populated office demo.');
+failOnCspViolations();
+
+test('selects mail recipients by keyboard and keeps long addresses inside the compose field', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 320, height: 710 });
+	await page.goto('/#/mail');
+	await page.getByRole('button', { name: 'Neue Mail' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neue Mail' });
+	const to = sheet.getByLabel('An', { exact: true });
+	await to.fill('example');
+	const option = sheet.locator('ul button').first();
+	await to.press('Tab');
+	await expect(option).toBeFocused();
+	const email = (await option.innerText()).split('\n').at(-1)!;
+	await option.press('Enter');
+	await expect(sheet.getByRole('button', { name: email + ' entfernen' })).toBeVisible();
+	await expect(to).toBeFocused();
+	const long = 'therapiekoordination.ostschweiz@praxisgemeinschaft-beispiel.example.ch';
+	await to.fill(long);
+	await to.press('Enter');
+	const remove = sheet.getByRole('button', { name: long + ' entfernen' });
+	const field = await to.locator('..').boundingBox();
+	const action = await remove.boundingBox();
+	expect(action!.x + action!.width).toBeLessThanOrEqual(field!.x + field!.width);
+	await remove.click();
+	await expect(remove).toHaveCount(0);
+});
+
+test('keeps template actions clear of long names on phones', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 320, height: 710 });
+	await page.goto('/#/mail/templates');
+	const row = page.getByRole('listitem').filter({ hasText: 'Terminbestätigung' });
+	const title = row.getByText('Terminbestätigung', { exact: true });
+	await expect(title).toBeVisible();
+	const edit = row.getByRole('button', { name: 'Bearbeiten' });
+	const rect = await title.boundingBox();
+	const action = await edit.boundingBox();
+	expect(action!.y).toBeGreaterThanOrEqual(rect!.y + rect!.height);
+	await edit.click();
+	await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue('Terminbestätigung');
+});
+
+test('shows the complete invoice dates and keeps unit prices editable on a narrow phone', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 320, height: 710 });
+	await page.goto('/#/finance/invoices/new');
+	await page.getByRole('button', { name: 'Position hinzufügen' }).click();
+	for (const id of ['inv-date', 'inv-from', 'inv-to']) {
+		expect((await page.locator('#' + id).boundingBox())!.width).toBeGreaterThanOrEqual(144);
+	}
+	const price = page.getByRole('textbox', { name: 'Preis CHF' }).first();
+	await price.fill('1234.90');
+	expect((await price.boundingBox())!.width).toBeGreaterThanOrEqual(80);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('opens a receipt from the phone expense list and keeps a dismissed preview closed', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/#/finance/expenses');
+	await page.getByRole('button', { name: 'Neue Ausgabe' }).click();
+	const sheet = page.getByRole('dialog');
+	await sheet.locator('#e-description').fill('Büromaterial mit Beleg');
+	await sheet.locator('#e-amount').fill('16.50');
+	await sheet.locator('input[type=file]').setInputFiles({
+		name: 'beleg.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAwMCAOURh6sAAAAASUVORK5CYII=',
+			'base64',
+		),
+	});
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	const receipt = page
+		.getByRole('row')
+		.filter({ hasText: 'Büromaterial mit Beleg' })
+		.getByRole('button', { name: 'Beleg anzeigen' });
+	await receipt.click();
+	const preview = page.getByRole('dialog', { name: 'beleg.png' });
+	await expect(preview.getByRole('img', { name: 'beleg.png' })).toBeVisible();
+	await expect(preview.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute('download', 'beleg.png');
+	await page.keyboard.press('Escape');
+	await page.evaluate(() => {
+		const read = FileReader.prototype.readAsDataURL;
+		FileReader.prototype.readAsDataURL = function (file) {
+			FileReader.prototype.readAsDataURL = read;
+			document.documentElement.dataset.previewRead = 'waiting';
+			this.addEventListener(
+				'loadend',
+				() => {
+					document.documentElement.dataset.previewRead = 'finished';
+				},
+				{ once: true },
+			);
+			window.addEventListener('resume-preview', () => read.call(this, file), { once: true });
+		};
+	});
+	await receipt.click();
+	await expect(page.getByRole('dialog')).toContainText('Vorschau');
+	await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'waiting');
+	await page.keyboard.press('Escape');
+	await page.evaluate(() => window.dispatchEvent(new Event('resume-preview')));
+	await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'finished');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});

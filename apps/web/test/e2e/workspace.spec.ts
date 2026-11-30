@@ -439,12 +439,23 @@ test('signs up for the newsletter with double opt-in, sends a campaign with a se
 	await expect(page.getByRole('heading', { name: 'Unser Newsletter' })).toBeVisible();
 	await page.getByLabel('Vorname').fill('Mia');
 	await page.getByLabel('Nachname').fill('Sommer');
-	await page.getByRole('textbox', { name: 'E-Mail' }).fill('mia.sommer@example.org');
+	const email = 'mia.sommer.therapiedokumentation@regionale-gesundheitsorganisation.example';
+	await page.getByRole('textbox', { name: 'E-Mail' }).fill(email);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toBeVisible();
 	await page.getByRole('checkbox').check();
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page.getByRole('heading', { name: 'Bitte bestätigen Sie die Mail' })).toBeVisible();
+	const previousSize = page.viewportSize()!;
+	await page.setViewportSize({ width: 320, height: 800 });
+	const completeAddressFits = await page.getByText(email, { exact: false }).evaluate((description) => {
+		const text = document.createRange();
+		text.selectNodeContents(description);
+		const card = description.closest('[data-slot="card"]')!.getBoundingClientRect();
+		return [...text.getClientRects()].every((line) => line.left >= card.left && line.right <= card.right);
+	});
+	expect(completeAddressFits).toBe(true);
+	await page.setViewportSize(previousSize);
 	await page.getByRole('link', { name: /Bestätigungslink öffnen/ }).click();
 	await expect(page.getByText(/Danke! Sie erhalten ab jetzt den Newsletter von Stille Physio/)).toBeVisible();
 
@@ -1905,6 +1916,28 @@ test('remounts dynamic contact detail pages when params change and resets views 
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await expect(page.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Stille Spitex Seeland');
+});
+
+test('keeps global search results and dismissal inside a short viewport', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 844, height: 390 });
+	await expect(page.getByRole('main')).toHaveCount(1);
+	await expect(page.getByRole('button', { name: /Suchen & Aktionen/ })).toHaveAttribute(
+		'aria-keyshortcuts',
+		/Control\+K/,
+	);
+	await page.keyboard.press('Control+k');
+	const dialog = page.getByRole('dialog', { name: 'Befehle und Suche' });
+	const last = dialog.getByRole('option').last();
+	await expect(last).toBeAttached();
+	await last.scrollIntoViewIfNeeded();
+	const bounds = (await dialog.boundingBox())!;
+	const result = (await last.boundingBox())!;
+	expect(bounds.y).toBeGreaterThanOrEqual(0);
+	expect(bounds.y + bounds.height).toBeLessThanOrEqual(390);
+	expect(result.y + result.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+	await dialog.getByRole('button', { name: 'Schliessen' }).click();
+	await expect(dialog).toBeHidden();
 });
 
 test('explains where to get help when a support mailbox is unconfigured', async ({ page }) => {

@@ -31,7 +31,7 @@
 	import { printKey } from '#lib/features/list/list-model.svelte';
 	import FolderTree, { type FolderTreeActions } from '#lib/components/documents/FolderTree.svelte';
 	import { carriesFiles, carriesItem, readItem } from '#lib/features/documents/drag-item';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import DocumentPreviewDialog from '#lib/components/documents/DocumentPreviewDialog.svelte';
 	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/types';
 	import type { ContactId, FolderId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -39,12 +39,12 @@
 	const workspace = useWorkspace();
 	const model = new DocumentsModel(workspace);
 	const canWrite = $derived(workspace.session.can('documents.write'));
-	let preview = $state<(StoredDocument & { text: string }) | null>(null);
+	let previewDialog: DocumentPreviewDialog;
 	let versioned = $state<StoredDocument | null>(null);
 	let versions = $state<import('#lib/data/document-files').DocumentVersion[]>([]);
 	async function showPreview(doc: StoredDocument) {
 		model.opened(doc);
-		preview = await workspace.run(() => workspace.documentFiles.preview(doc));
+		await previewDialog.show(() => workspace.documentFiles.preview(doc));
 	}
 	async function showVersions(doc: StoredDocument) {
 		const list = await workspace.run(() => workspace.documentFiles.versions(doc));
@@ -320,33 +320,7 @@
 	</AsyncView>
 </ModuleGate>
 
-<Dialog.Root open={preview !== null} onOpenChange={(open) => !open && (preview = null)}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-3xl">
-		{#if preview}
-			<Dialog.Header>
-				<Dialog.Title>{preview.name}</Dialog.Title><Dialog.Description>
-					{formatBytes(preview.size, (value) => workspace.i18n.number(value))} · {workspace.i18n.dateTime(
-						preview.createdAt,
-					)}
-				</Dialog.Description>
-			</Dialog.Header>
-			<div class="bg-muted/40 max-h-[70vh] overflow-auto rounded-lg border">
-				{#if preview.mimeType.startsWith('image/')}
-					<img src={preview.dataUrl} alt={preview.name} class="mx-auto max-h-[68vh]" />
-				{:else if preview.mimeType === 'application/pdf'}
-					<iframe sandbox="" src={preview.dataUrl} title={preview.name} class="h-[68vh] w-full"></iframe>
-				{:else if preview.mimeType.startsWith('text/')}
-					<pre class="p-4 text-sm whitespace-pre-wrap">{preview.text}</pre>
-				{:else}
-					<p class="text-muted-foreground p-8 text-center text-sm">{workspace.t('ui.ws.documents.no_preview')}</p>
-				{/if}
-			</div>
-			<Dialog.Footer>
-				<Button href={preview.dataUrl} download={preview.name}>{workspace.t('ui.ws.documents.download')}</Button>
-			</Dialog.Footer>
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
+<DocumentPreviewDialog bind:this={previewDialog} />
 
 <Dialog.Root open={naming !== null} onOpenChange={(open) => !open && (naming = null)}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-sm">
