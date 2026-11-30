@@ -88,23 +88,23 @@ export function personPartyOps(options: PersonPartyOptions = {}) {
 	}
 	const addr = options.address ?? { street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' };
 	if (addr.street || addr.zip || addr.city) {
-			ops.push({
-				op: 'PUT',
-				table: 'party_addresses',
-				id: uuid(),
-				data: {
-					party_id: id,
-					context: 'private',
-					employment_id: null,
-					street: addr.street ?? 'Weg',
-					house_number: addr.houseNumber ?? '1',
-					zip: addr.zip ?? '3000',
-					city: addr.city ?? 'Bern',
-					country: addr.country ?? 'CH',
-					extra: '',
-					is_primary: 1,
-				},
-			});
+		ops.push({
+			op: 'PUT',
+			table: 'party_addresses',
+			id: uuid(),
+			data: {
+				party_id: id,
+				context: 'private',
+				employment_id: null,
+				street: addr.street ?? 'Weg',
+				house_number: addr.houseNumber ?? '1',
+				zip: addr.zip ?? '3000',
+				city: addr.city ?? 'Bern',
+				country: addr.country ?? 'CH',
+				extra: '',
+				is_primary: 1,
+			},
+		});
 	}
 	return { id, ops };
 }

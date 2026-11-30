@@ -153,10 +153,7 @@ function indexByParty<T extends { partyId: PartyId }>(rows: readonly T[]): Map<P
 }
 
 /** Assembles `PartyAggregate` instances for a list of parties from preloaded part collections. */
-export function assemblePartyAggregates(
-	parties: readonly Party[],
-	parts: PartyCollectionParts,
-): PartyAggregate[] {
+export function assemblePartyAggregates(parties: readonly Party[], parts: PartyCollectionParts): PartyAggregate[] {
 	const people = indexByParty(parts.people);
 	const organizations = indexByParty(parts.organizations);
 	const contactPoints = groupByParty(parts.contactPoints);
@@ -251,10 +248,7 @@ export function sessionRoleCheck(workspace: Workspace): RoleCheck {
 }
 
 /** Loads all visible parties with their roles, endpoints, addresses, employments and permitted facets. */
-export async function loadPartyViews(
-	workspace: Workspace,
-	where?: (party: Party) => boolean,
-): Promise<PartyView[]> {
+export async function loadPartyViews(workspace: Workspace, where?: (party: Party) => boolean): Promise<PartyView[]> {
 	const { api } = workspace;
 	const check = sessionRoleCheck(workspace);
 	const [

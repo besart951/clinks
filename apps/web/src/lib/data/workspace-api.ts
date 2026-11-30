@@ -33,7 +33,14 @@ import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } fro
 import { MockPlanNotices } from './mock-plan-notices.ts';
 import { generateVisits } from './mock-visit-needs.ts';
 import { buildPartyAggregateFromCache } from './parties.ts';
-import { allowedCaller, appendAudit, mockError, TenantRepository, type RepositoryConfig, type RequestContext } from './repository.ts';
+import {
+	allowedCaller,
+	appendAudit,
+	mockError,
+	TenantRepository,
+	type RepositoryConfig,
+	type RequestContext,
+} from './repository.ts';
 import { workspaceTable, type WorkspaceTable } from './workspace-tables.ts';
 
 /** The tables holding the parts of a party, which leave with it. */
@@ -428,7 +435,14 @@ export class WorkspaceApi {
 
 			const links = this.#db
 				.table('partyLinks')
-				.filter((row) => row.tenantId === tenantId && (row.partyId === keepId || row.partyId === mergeId || row.linkedPartyId === keepId || row.linkedPartyId === mergeId));
+				.filter(
+					(row) =>
+						row.tenantId === tenantId &&
+						(row.partyId === keepId ||
+							row.partyId === mergeId ||
+							row.linkedPartyId === keepId ||
+							row.linkedPartyId === mergeId),
+				);
 			const groupMap = new Map<LabelId | string, Pick<LabelGroup, 'id' | 'multiple'>>(
 				this.#db
 					.table('labelGroups')
@@ -512,13 +526,19 @@ export class WorkspaceApi {
 			this.#db.replace('partyContactPoints', [
 				...this.#db.table('partyContactPoints').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
 				...plan.contactPoints.map((pt) =>
-					bump({ ...pt, employmentId: pt.employmentId && survivingEmpSet.has(pt.employmentId) ? pt.employmentId : null }),
+					bump({
+						...pt,
+						employmentId: pt.employmentId && survivingEmpSet.has(pt.employmentId) ? pt.employmentId : null,
+					}),
 				),
 			]);
 			this.#db.replace('partyAddresses', [
 				...this.#db.table('partyAddresses').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
 				...plan.addresses.map((addr) =>
-					bump({ ...addr, employmentId: addr.employmentId && survivingEmpSet.has(addr.employmentId) ? addr.employmentId : null }),
+					bump({
+						...addr,
+						employmentId: addr.employmentId && survivingEmpSet.has(addr.employmentId) ? addr.employmentId : null,
+					}),
 				),
 			]);
 

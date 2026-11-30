@@ -1,13 +1,7 @@
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { PartyRole } from '@clinks/domain/party-roles';
 import type { Appointment, Invoice, MailMessage, Task } from '@clinks/domain/types';
-import {
-	loadPartyView,
-	partyEmails,
-	partyTableNames,
-	sessionRoleCheck,
-	type PartyView,
-} from '../../data/parties.ts';
+import { loadPartyView, partyEmails, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
 import { removeParty } from '../../data/party-writes.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

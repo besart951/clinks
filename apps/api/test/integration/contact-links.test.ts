@@ -93,10 +93,7 @@ describe('party links and schema checks', () => {
 		const again = await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: gp }]);
 		assert.equal(again.status, 409, 'the same link twice');
 		const self = { ...relative, linked_party_id: patient };
-		assert.equal(
-			(await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: self }])).status,
-			400,
-		);
+		assert.equal((await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: self }])).status, 400);
 		const unknown = { ...relative, kind: 'Nachbar' };
 		assert.equal(
 			(await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: unknown }])).status,
@@ -109,10 +106,7 @@ describe('party links and schema checks', () => {
 		assert.deepEqual(await kindsSeenBy(await userId('links-office@example.ch')), ['relative']);
 		assert.deepEqual(await kindsSeenBy(await userId('links-admin@example.ch')), ['gp', 'relative']);
 		const gp = { party_id: daughter, linked_party_id: doctor, kind: 'gp', role: 'patient', note: '' };
-		assert.equal(
-			(await write(office.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: gp }])).status,
-			403,
-		);
+		assert.equal((await write(office.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: gp }])).status, 403);
 		const plain = { ...gp, role: null };
 		assert.equal(
 			(await write(office.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: plain }])).status,

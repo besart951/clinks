@@ -250,8 +250,7 @@ async function subscribedWithLabels(tx: Tx, labels: readonly LabelId[], reachabl
 	const options = await labelOptions(tx, labels);
 	const unique = new Set(labels);
 	if (options.size < unique.size) return [];
-	for (const option of options.values())
-		if (option.group.role && partyRoleAccess[option.group.role].health) return [];
+	for (const option of options.values()) if (option.group.role && partyRoleAccess[option.group.role].health) return [];
 
 	const partyRows = await tx
 		.selectFrom('parties')

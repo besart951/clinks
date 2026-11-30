@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
-import { contactsFromCsv, duplicateKey, parseCsv } from '../src/lib/features/contacts/csv.ts';
+import { contactsFromCsv, importedName, parseCsv } from '../src/lib/features/contacts/csv.ts';
 import { buildReport } from '../src/lib/features/finance/reports.svelte.ts';
 import { prescriptionProgress } from '../src/lib/features/physio/physio.svelte.ts';
 import { mentionedPeople } from '../src/lib/features/collaboration/comments.svelte.ts';
@@ -22,16 +22,19 @@ describe('contacts import', () => {
 		assert.deepEqual(unknown, ['Neu'], 'names not in the catalog are reported');
 	});
 
-	it('recognises duplicates by email or by name and city', () => {
-		const base = {
-			email: '',
-			firstName: 'Anna',
-			lastName: 'Meier',
-			companyName: '',
-			address: { street: '', houseNumber: '', zip: '', city: 'Lyss' },
-		};
-		assert.equal(duplicateKey(base), duplicateKey({ ...base, firstName: 'anna' }));
-		assert.equal(duplicateKey({ ...base, email: 'A@x.ch' }), 'a@x.ch');
+	it('reads a person with their employer and an organisation on its own', () => {
+		const rows = parseCsv('Vorname,Nachname,Firma,Handy\nLea,Graf,Praxis Linde,079 555 00 00\n,,Kasse Nord,\n');
+		const {
+			drafts: [person, organization],
+		} = contactsFromCsv(rows);
+		assert.deepEqual(
+			[person.kind, person.employer, person.mobile, importedName(person)],
+			['person', 'Praxis Linde', '079 555 00 00', 'Lea Graf'],
+		);
+		assert.deepEqual(
+			[organization.kind, organization.employer, importedName(organization)],
+			['organization', '', 'Kasse Nord'],
+		);
 	});
 });
 
@@ -67,13 +70,13 @@ describe('finance report', () => {
 describe('physio', () => {
 	it('counts used sessions and warns when few are left', () => {
 		const prescription = {
-			contactId: 'p',
+			partyId: 'p',
 			issuedOn: '2026-11-01',
 			validUntil: '2026-12-31',
 			sessionsPrescribed: 3,
 		} as never;
 		const visit = (date: string) => ({
-			contactId: 'p',
+			partyId: 'p',
 			kind: 'physio',
 			status: 'done',
 			start: `${date}T08:00:00.000Z`,

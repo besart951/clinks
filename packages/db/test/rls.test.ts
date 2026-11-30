@@ -267,7 +267,15 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.execute();
 	await owner
 		.insertInto('party_addresses')
-		.values({ id: addressId, tenantId: tenantB, partyId, context: 'private', street: 'Weg 1', zip: '3000', city: 'Bern' })
+		.values({
+			id: addressId,
+			tenantId: tenantB,
+			partyId,
+			context: 'private',
+			street: 'Weg 1',
+			zip: '3000',
+			city: 'Bern',
+		})
 		.execute();
 	await owner
 		.insertInto('appointments')
@@ -653,26 +661,14 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.insertInto('party_roles')
 		.values({ id: roleEntryId, tenantId: tenantB, partyId, role: 'referrer' })
 		.execute();
-	await owner
-		.insertInto('client_facets')
-		.values({ id: clientFacetId, tenantId: tenantB, partyId })
-		.execute();
-	await owner
-		.insertInto('patient_facets')
-		.values({ id: patientFacetId, tenantId: tenantB, partyId })
-		.execute();
-	await owner
-		.insertInto('employee_facets')
-		.values({ id: employeeFacetId, tenantId: tenantB, partyId })
-		.execute();
+	await owner.insertInto('client_facets').values({ id: clientFacetId, tenantId: tenantB, partyId }).execute();
+	await owner.insertInto('patient_facets').values({ id: patientFacetId, tenantId: tenantB, partyId }).execute();
+	await owner.insertInto('employee_facets').values({ id: employeeFacetId, tenantId: tenantB, partyId }).execute();
 	await owner
 		.insertInto('finance_facets')
 		.values({ id: financeFacetId, tenantId: tenantB, partyId: orgPartyId })
 		.execute();
-	await owner
-		.insertInto('referrer_facets')
-		.values({ id: referrerFacetId, tenantId: tenantB, partyId })
-		.execute();
+	await owner.insertInto('referrer_facets').values({ id: referrerFacetId, tenantId: tenantB, partyId }).execute();
 	await owner
 		.insertInto('contact_label_groups')
 		.values({ id: labelGroupId, tenantId: tenantB, name: 'Group B', multiple: false, role: null, position: 0 })

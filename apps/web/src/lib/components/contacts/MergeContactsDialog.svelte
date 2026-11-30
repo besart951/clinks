@@ -17,9 +17,8 @@
 	 * the middle. Equal values are greyed out; a differing value is taken by its arrow or by dragging it into the
 	 * middle, and the middle can be edited.
 	 */
-	let {
-		onMerge,
-	}: { onMerge: (kept: PartyView, others: PartyView[], decided: PartyFormValue) => Promise<boolean> } = $props();
+	let { onMerge }: { onMerge: (kept: PartyView, others: PartyView[], decided: PartyFormValue) => Promise<boolean> } =
+		$props();
 	const workspace = useWorkspace();
 	const model = new ContactMergeModel();
 	let open = $state(false);

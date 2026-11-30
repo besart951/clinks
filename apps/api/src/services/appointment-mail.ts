@@ -135,11 +135,7 @@ export class AppointmentReminders {
 		const settings = await settingsOf(tx, tenantId);
 		const party = await recipientOf(tx, appointment.partyId, appointment.kind === 'spitex' ? 'care' : 'general');
 		if (!settings.reminder || !mailable(appointment, party, settings) || new Date(start) <= now) return;
-		await enqueueMail(
-			tx,
-			tenantId,
-			await appointmentMail(tx, tenantId, 'reminder', { ...appointment, start }, party!),
-		);
+		await enqueueMail(tx, tenantId, await appointmentMail(tx, tenantId, 'reminder', { ...appointment, start }, party!));
 		await tx.updateTable('appointments').set({ remindedAt: now }).where('id', '=', appointmentId).execute();
 	}
 }
@@ -187,11 +183,7 @@ async function settingsOf(tx: Tx, tenantId: string): Promise<AppointmentMailSett
 	return { ...defaultAppointmentMail, ...(tenant.appointmentMail as Partial<AppointmentMailSettings> | null) };
 }
 
-async function recipientOf(
-	tx: Tx,
-	partyId: string | null,
-	purpose: 'general' | 'care',
-): Promise<Recipient | null> {
+async function recipientOf(tx: Tx, partyId: string | null, purpose: 'general' | 'care'): Promise<Recipient | null> {
 	if (!partyId) return null;
 	const aggregate = await loadPartyAggregate(tx, partyId);
 	if (!aggregate) return null;

@@ -1,14 +1,7 @@
 import type { AppointmentMailSettings } from './appointment-mail.ts';
 import type { LabelColor } from './contact-labels.ts';
 import type { PartyKind } from './party.ts';
-import type { PartyLinkKind } from './party-links.ts';
 import type { PartyRole } from './party-roles.ts';
-import type { ClientStatus } from './client-status.ts';
-export type { LabelColor } from './contact-labels.ts';
-export type { PartyKind } from './party.ts';
-export type { PartyLinkKind } from './party-links.ts';
-export type { PartyRole } from './party-roles.ts';
-export type { ClientStatus } from './client-status.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
 	AppointmentId,

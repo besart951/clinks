@@ -1,5 +1,7 @@
 import type * as domain from '@clinks/domain/types';
 import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
+import type { ClientStatus } from '@clinks/domain/client-status';
+import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import type { PartyKind } from '@clinks/domain/party';
 import type { AddressContext } from '@clinks/domain/party-addresses';
@@ -564,7 +566,7 @@ export interface Database {
 	contact_labels: SyncedRow & {
 		groupId: string;
 		name: string;
-		color: Defaulted<domain.LabelColor>;
+		color: Defaulted<LabelColor>;
 		role: Defaulted<PartyRole | null>;
 		position: Defaulted<number>;
 		archived: Defaulted<boolean>;
@@ -632,11 +634,11 @@ export interface Database {
 	party_roles: SyncedRow & {
 		partyId: string;
 		role: PartyRole;
-		status: Defaulted<domain.ClientStatus | null>;
+		status: Defaulted<ClientStatus | null>;
 	};
 	client_facets: SyncedRow & {
 		partyId: string;
-		status: Defaulted<domain.ClientStatus>;
+		status: Defaulted<ClientStatus>;
 		ahvNumber: Defaulted<string>;
 		insuranceNumber: Defaulted<string>;
 		billingMode: BillingMode | null;

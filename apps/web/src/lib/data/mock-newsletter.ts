@@ -11,7 +11,14 @@ import type {
 	UnsubscribeView,
 } from '@clinks/contracts/newsletter';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
-import { newId, type CampaignId, type ContactPointId, type LabelId, type PartyId, type UserId } from '@clinks/domain/ids';
+import {
+	newId,
+	type CampaignId,
+	type ContactPointId,
+	type LabelId,
+	type PartyId,
+	type UserId,
+} from '@clinks/domain/ids';
 import { matchesLabels, uniteLabels } from '@clinks/domain/contact-labels';
 import type { Party, PersonProfile } from '@clinks/domain/party';
 import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
@@ -187,8 +194,7 @@ export class MockNewsletterForms {
 			requests.splice(index, 1);
 			const byEmail = partyEmailMap(this.#db, request.tenantId);
 			let party = byEmail.get(request.email.toLowerCase());
-			if (party)
-				party.labels = uniteLabels([form.labels as LabelId[], party.labels], (id) => groupOf(this.#db, id));
+			if (party) party.labels = uniteLabels([form.labels as LabelId[], party.labels], (id) => groupOf(this.#db, id));
 			else {
 				const partyId = newId<PartyId>();
 				party = stamp<Party>({

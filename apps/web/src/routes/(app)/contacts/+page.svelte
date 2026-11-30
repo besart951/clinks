@@ -232,8 +232,12 @@
 									{contact.name}
 								</a>
 							</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden md:table-cell">{contact.contactable.email ?? ''}</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden lg:table-cell">{contact.contactable.phone ?? contact.contactable.mobile ?? ''}</Table.Cell>
+							<Table.Cell class="text-muted-foreground hidden md:table-cell">
+								{contact.contactable.email ?? ''}
+							</Table.Cell>
+							<Table.Cell class="text-muted-foreground hidden lg:table-cell">
+								{contact.contactable.phone ?? contact.contactable.mobile ?? ''}
+							</Table.Cell>
 							<Table.Cell class="hidden sm:table-cell">{contact.contactable.address?.city ?? ''}</Table.Cell>
 							<Table.Cell class="hidden xl:table-cell">
 								<div class="flex flex-wrap gap-1">
@@ -261,8 +265,5 @@
 	catalog={model.catalog.data}
 	onImport={(drafts) => model.importContacts(drafts)}
 />
-<MergeContactsDialog
-	bind:this={mergeDialog}
-	onMerge={(kept, others, decided) => model.merge(kept, others, decided)}
-/>
+<MergeContactsDialog bind:this={mergeDialog} onMerge={(kept, others, decided) => model.merge(kept, others, decided)} />
 <ConfirmDialog bind:request={confirm} />

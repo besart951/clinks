@@ -3,13 +3,7 @@ import type { LabelId } from '@clinks/domain/ids';
 import type { Party } from '@clinks/domain/party';
 import type { PartyRole } from '@clinks/domain/party-roles';
 import type { PartyView } from '../../data/parties.ts';
-import {
-	createParty,
-	emptyPartyForm,
-	partyFormOf,
-	updateParty,
-	type PartyFormValue,
-} from '../../data/party-writes.ts';
+import { createParty, emptyPartyForm, partyFormOf, updateParty, type PartyFormValue } from '../../data/party-writes.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
 import { rolesOf, saveRoles, visibleRoles } from './contact-roles.ts';

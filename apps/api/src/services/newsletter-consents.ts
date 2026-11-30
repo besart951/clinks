@@ -72,7 +72,11 @@ export async function recordConsent(tx: Tx, entry: ConsentEntry, now: Date) {
 				.onConflict((conflict) => conflict.doNothing())
 				.execute();
 		if (entry.status === 'subscribed')
-			await tx.deleteFrom('mailSuppressions').where('address', '=', address).where('scope', '=', 'newsletter').execute();
+			await tx
+				.deleteFrom('mailSuppressions')
+				.where('address', '=', address)
+				.where('scope', '=', 'newsletter')
+				.execute();
 	}
 	if (entry.campaignId) await refreshCampaignStats(tx, entry.campaignId, now);
 }

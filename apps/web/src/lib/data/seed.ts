@@ -228,7 +228,15 @@ function seedCareLinks(context: SeedContext) {
 		doctorParty('Dr. med. Lena', 'Brunner', '+41 32 355 60 70'),
 	];
 	const link = (partyId: PartyId, linkedPartyId: PartyId, kind: 'gp' | 'emergency', note = '') =>
-		add(context, 'partyLinks', { id: id<PartyLinkId>(context), tenantId, partyId, linkedPartyId, kind, role: 'client', note });
+		add(context, 'partyLinks', {
+			id: id<PartyLinkId>(context),
+			tenantId,
+			partyId,
+			linkedPartyId,
+			kind,
+			role: 'client',
+			note,
+		});
 	for (const [index, client] of clients.entries()) {
 		link(client.id, doctors[index % doctors.length].id, 'gp');
 		if (index < 8) {
@@ -802,8 +810,7 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 					assigneeId: open ? null : worker.id,
 					start,
 					end,
-					location:
-						industry === 'spitex' && addr ? `${streetLine(addr)}, ${addr.city}` : 'Behandlungsraum 1',
+					location: industry === 'spitex' && addr ? `${streetLine(addr)}, ${addr.city}` : 'Behandlungsraum 1',
 					notes: '',
 					seriesId: null,
 					service,

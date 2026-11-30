@@ -516,11 +516,7 @@ async function checkPlannable(tx: Tx, table: SyncedTableName, op: SyncWriteReque
 			(op.data?.starts_on !== undefined && op.data.starts_on !== existing.startsOn);
 		if (!periodChanged) return;
 	}
-	const facet = await tx
-		.selectFrom('client_facets')
-		.select('status')
-		.where('partyId', '=', partyId)
-		.executeTakeFirst();
+	const facet = await tx.selectFrom('client_facets').select('status').where('partyId', '=', partyId).executeTakeFirst();
 	const roleEntry = facet
 		? null
 		: await tx

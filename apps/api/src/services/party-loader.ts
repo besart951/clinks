@@ -58,10 +58,7 @@ export async function loadPartyAggregate(tx: Tx, partyId: string): Promise<Party
 }
 
 /** Batch-loads composed `PartyAggregate` records (identity, roles, endpoints, addresses, employments, facets). */
-export async function loadPartyAggregates(
-	tx: Tx,
-	partyIds: readonly string[],
-): Promise<Map<PartyId, PartyAggregate>> {
+export async function loadPartyAggregates(tx: Tx, partyIds: readonly string[]): Promise<Map<PartyId, PartyAggregate>> {
 	const ids = [...new Set(partyIds)];
 	if (ids.length === 0) return new Map();
 
@@ -314,10 +311,7 @@ export async function bootstrapEmployeeParty(
 
 	const partyId = uuid() as PartyId;
 	const displayName = `${user.firstName} ${user.lastName}`.trim() || user.email;
-	await tx
-		.insertInto('parties')
-		.values({ id: partyId, tenantId, kind: 'person', displayName })
-		.execute();
+	await tx.insertInto('parties').values({ id: partyId, tenantId, kind: 'person', displayName }).execute();
 	await tx
 		.insertInto('party_people')
 		.values({
@@ -345,10 +339,7 @@ export async function bootstrapEmployeeParty(
 			})
 			.execute();
 	}
-	await tx
-		.insertInto('party_roles')
-		.values({ id: uuid(), tenantId, partyId, role: 'employee' })
-		.execute();
+	await tx.insertInto('party_roles').values({ id: uuid(), tenantId, partyId, role: 'employee' }).execute();
 	await tx
 		.insertInto('employee_facets')
 		.values({

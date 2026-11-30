@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
 import { InlineEditor, maskValue } from '@clinks/ui/kit/inline-edit';
-import { addressField, contactPatch } from '../src/lib/features/contacts/contact-fields.ts';
+import { addressField, readAddress } from '../src/lib/features/contacts/contact-fields.ts';
 import { validAhv } from '../src/lib/features/physio/patient-fields.ts';
 import { badgeCounts } from '../src/lib/features/shell/nav-badges.svelte.ts';
 import { visitWeekdays } from '../src/lib/features/spitex/clients.svelte.ts';
@@ -75,23 +75,15 @@ describe('contact fields', () => {
 		assert.equal(field.validate?.(field.value), null);
 	});
 
-	it('turns edited rows into patches', () => {
-		assert.deepEqual(contactPatch('birthDate', ''), { birthDate: null });
-		assert.deepEqual(contactPatch('phone', '079 1'), { phone: '079 1' });
-		assert.deepEqual(
-			contactPatch('address', JSON.stringify({ street: ' Weg ', houseNumber: '2', zip: '2500', city: 'Biel' })).address,
-			{
-				street: 'Weg',
-				houseNumber: '2',
-				zip: '2500',
-				city: 'Biel',
-			},
-		);
+	it('reads an edited address back', () => {
+		assert.deepEqual(readAddress(JSON.stringify({ street: ' Weg ', houseNumber: '2', zip: '2500', city: 'Biel' })), {
+			street: 'Weg',
+			houseNumber: '2',
+			zip: '2500',
+			city: 'Biel',
+		});
 		// A number left in the street moves to the house number.
-		assert.equal(
-			contactPatch('address', JSON.stringify({ street: 'Weg 2', zip: '', city: '' })).address?.houseNumber,
-			'2',
-		);
+		assert.equal(readAddress(JSON.stringify({ street: 'Weg 2', zip: '', city: '' })).houseNumber, '2');
 	});
 
 	it('validates AHV numbers and computes ages', () => {

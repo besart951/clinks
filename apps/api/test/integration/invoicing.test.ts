@@ -249,13 +249,19 @@ describe('sending', () => {
 		const billingMail = api.mailer.last('billing@example.ch');
 		const billingToken = decodeURIComponent(/invoice-link\/([A-Za-z0-9_%-]+)/.exec(billingMail.text)![1]);
 		assert.equal(
-			(await api.client().call('POST', `/invoice-links/${encodeURIComponent(billingToken)}`, { body: { postcode: '3000' } }))
-				.status,
+			(
+				await api
+					.client()
+					.call('POST', `/invoice-links/${encodeURIComponent(billingToken)}`, { body: { postcode: '3000' } })
+			).status,
 			400,
 		);
 		assert.equal(
-			(await api.client().call('POST', `/invoice-links/${encodeURIComponent(billingToken)}`, { body: { postcode: '4051' } }))
-				.status,
+			(
+				await api
+					.client()
+					.call('POST', `/invoice-links/${encodeURIComponent(billingToken)}`, { body: { postcode: '4051' } })
+			).status,
 			200,
 		);
 	});

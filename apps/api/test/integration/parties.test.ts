@@ -58,7 +58,14 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 				op: 'PUT',
 				table: 'party_organizations',
 				id: orgId,
-				data: { party_id: orgId, name: 'Krankenkasse AG', legal_form: 'AG', uid_number: '', vat_number: '', industry: 'insurance' },
+				data: {
+					party_id: orgId,
+					name: 'Krankenkasse AG',
+					legal_form: 'AG',
+					uid_number: '',
+					vat_number: '',
+					industry: 'insurance',
+				},
 			},
 			...keep.ops,
 			...merge.ops,
@@ -242,7 +249,12 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 				op: 'PUT',
 				table: 'contact_comments',
 				id: commentId,
-				data: { target: JSON.stringify({ kind: 'party', id: merge.id }), author_id: adminUser.id, body: 'Hallo', mentions: '[]' },
+				data: {
+					target: JSON.stringify({ kind: 'party', id: merge.id }),
+					author_id: adminUser.id,
+					body: 'Hallo',
+					mentions: '[]',
+				},
 			},
 			{
 				op: 'PUT',
@@ -275,7 +287,10 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 			'spitex.read',
 			'spitex.write',
 		]);
-		assert.equal((await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id }, officeOnly.token)).status, 403);
+		assert.equal(
+			(await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id }, officeOnly.token)).status,
+			403,
+		);
 
 		// Admin merges atomically.
 		const merged = await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id });
@@ -283,7 +298,10 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		assert.deepEqual(merged.body, { partyId: keep.id, mergedId: merge.id });
 
 		// Merged party is gone; keep now holds both client + patient roles & facets and deduplicated links/points.
-		assert.equal(await api.owner.selectFrom('parties').select('id').where('id', '=', merge.id).executeTakeFirst(), undefined);
+		assert.equal(
+			await api.owner.selectFrom('parties').select('id').where('id', '=', merge.id).executeTakeFirst(),
+			undefined,
+		);
 		const roles = await api.owner.selectFrom('party_roles').select('role').where('partyId', '=', keep.id).execute();
 		assert.deepEqual(roles.map((r) => r.role).sort(), ['client', 'patient']);
 
@@ -296,17 +314,33 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		assert.equal(points.filter((p) => p.isPrimary).length, 1);
 		assert.equal(points.find((p) => p.value === 'anna@example.ch')?.isPrimary, true);
 
-		const addresses = await api.owner.selectFrom('party_addresses').select(['zip', 'isPrimary']).where('partyId', '=', keep.id).execute();
+		const addresses = await api.owner
+			.selectFrom('party_addresses')
+			.select(['zip', 'isPrimary'])
+			.where('partyId', '=', keep.id)
+			.execute();
 		assert.equal(addresses.length, 2);
 		assert.equal(addresses.filter((a) => a.isPrimary).length, 1);
 
-		const emps = await api.owner.selectFrom('party_employments').selectAll().where('personPartyId', '=', keep.id).execute();
+		const emps = await api.owner
+			.selectFrom('party_employments')
+			.selectAll()
+			.where('personPartyId', '=', keep.id)
+			.execute();
 		assert.equal(emps.length, 1);
 
-		const patientFacet = await api.owner.selectFrom('patient_facets').select('referralNote').where('partyId', '=', keep.id).executeTakeFirstOrThrow();
+		const patientFacet = await api.owner
+			.selectFrom('patient_facets')
+			.select('referralNote')
+			.where('partyId', '=', keep.id)
+			.executeTakeFirstOrThrow();
 		assert.equal(patientFacet.referralNote, 'Knie rechts');
 
-		const remainingLinks = await api.owner.selectFrom('party_links').select(['linkedPartyId', 'kind']).where('partyId', '=', keep.id).execute();
+		const remainingLinks = await api.owner
+			.selectFrom('party_links')
+			.select(['linkedPartyId', 'kind'])
+			.where('partyId', '=', keep.id)
+			.execute();
 		assert.deepEqual(remainingLinks, [{ linkedPartyId: orgId, kind: 'insurer' }]);
 
 		// Referencing records all point to keep.id (including append-only clinical notes and documents deduplicated).

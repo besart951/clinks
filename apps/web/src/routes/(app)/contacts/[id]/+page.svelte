@@ -81,8 +81,7 @@
 </script>
 
 <svelte:head>
-	<title
-		>{model.resource.data ? model.resource.data.contact.name : workspace.t('ui.ws.module.contacts')} · CLinks</title
+	<title>{model.resource.data ? model.resource.data.contact.name : workspace.t('ui.ws.module.contacts')} · CLinks</title
 	>
 </svelte:head>
 

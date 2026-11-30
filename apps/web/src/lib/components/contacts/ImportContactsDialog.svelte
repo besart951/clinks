@@ -33,9 +33,7 @@
 		),
 	);
 	const drafts = $derived(parsed.drafts);
-	const valid = $derived(
-		drafts.filter((draft) => (draft.kind === 'person' ? draft.lastName : draft.organizationName)),
-	);
+	const valid = $derived(drafts.filter((draft) => (draft.kind === 'person' ? draft.lastName : draft.organizationName)));
 
 	async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];

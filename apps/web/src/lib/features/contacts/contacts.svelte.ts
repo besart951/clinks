@@ -2,20 +2,8 @@ import { matchesLabels } from '@clinks/domain/contact-labels';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { PartyKind } from '@clinks/domain/party';
 import { isPartyRole, type PartyRole } from '@clinks/domain/party-roles';
-import {
-	byPartyName,
-	loadPartyViews,
-	partyTableNames,
-	sessionRoleCheck,
-	type PartyView,
-} from '../../data/parties.ts';
-import {
-	createParty,
-	emptyPartyForm,
-	removeParty,
-	updateParty,
-	type PartyFormValue,
-} from '../../data/party-writes.ts';
+import { byPartyName, loadPartyViews, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
+import { createParty, emptyPartyForm, removeParty, updateParty, type PartyFormValue } from '../../data/party-writes.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';

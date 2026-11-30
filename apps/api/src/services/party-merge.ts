@@ -6,7 +6,13 @@ import type { PartyLink } from '@clinks/domain/party-links';
 import { planPartyMerge, type PartyMergePlan } from '@clinks/domain/party-merge';
 import { canSetPartyRole, type PartyRole, type RoleCheck } from '@clinks/domain/party-roles';
 import { roleGrants } from '@clinks/domain/permissions';
-import { coreModules, type AttachmentTarget, type LabelGroup, type ModuleKey, type Permission } from '@clinks/domain/types';
+import {
+	coreModules,
+	type AttachmentTarget,
+	type LabelGroup,
+	type ModuleKey,
+	type Permission,
+} from '@clinks/domain/types';
 import { sql } from 'kysely';
 import { uuid } from '../crypto.ts';
 import { ApiError, forbidden } from '../errors.ts';
@@ -67,7 +73,12 @@ export class PartyService {
 				tx
 					.selectFrom('party_links')
 					.selectAll()
-					.where((eb) => eb.or([eb('partyId', 'in', [input.keepId, input.mergeId]), eb('linkedPartyId', 'in', [input.keepId, input.mergeId])]))
+					.where((eb) =>
+						eb.or([
+							eb('partyId', 'in', [input.keepId, input.mergeId]),
+							eb('linkedPartyId', 'in', [input.keepId, input.mergeId]),
+						]),
+					)
 					.execute(),
 				tx.selectFrom('contact_label_groups').select(['id', 'multiple']).execute(),
 			]);
@@ -87,13 +98,14 @@ export class PartyService {
 			const groups = new Map<LabelId | string, Pick<LabelGroup, 'id' | 'multiple'>>(
 				groupRows.map((group) => [group.id, { id: group.id as LabelGroup['id'], multiple: group.multiple }]),
 			);
-			const allLabels = keep.party.labels.length || merge.party.labels.length
-				? await tx
-						.selectFrom('contact_labels')
-						.select(['id', 'groupId'])
-						.where('id', 'in', [...new Set([...keep.party.labels, ...merge.party.labels])])
-						.execute()
-				: [];
+			const allLabels =
+				keep.party.labels.length || merge.party.labels.length
+					? await tx
+							.selectFrom('contact_labels')
+							.select(['id', 'groupId'])
+							.where('id', 'in', [...new Set([...keep.party.labels, ...merge.party.labels])])
+							.execute()
+					: [];
 			const groupOf = new Map(allLabels.map((label) => [label.id as LabelId, groups.get(label.groupId)]));
 
 			const plan = planPartyMerge(keep, merge, links, {
@@ -242,11 +254,7 @@ async function persistMergePlan(
 		.$if(survivingEmpIds.length > 0, (qb) => qb.where('id', 'not in', survivingEmpIds))
 		.execute();
 	if (survivingEmpIds.length > 0) {
-		await tx
-			.updateTable('party_employments')
-			.set({ isPrimary: false })
-			.where('id', 'in', survivingEmpIds)
-			.execute();
+		await tx.updateTable('party_employments').set({ isPrimary: false }).where('id', 'in', survivingEmpIds).execute();
 		for (const emp of plan.employments) {
 			await tx
 				.updateTable('party_employments')
@@ -298,11 +306,7 @@ async function persistMergePlan(
 		.$if(survivingAddrIds.length > 0, (qb) => qb.where('id', 'not in', survivingAddrIds))
 		.execute();
 	if (survivingAddrIds.length > 0) {
-		await tx
-			.updateTable('party_addresses')
-			.set({ isPrimary: false })
-			.where('id', 'in', survivingAddrIds)
-			.execute();
+		await tx.updateTable('party_addresses').set({ isPrimary: false }).where('id', 'in', survivingAddrIds).execute();
 		for (const address of plan.addresses) {
 			await tx
 				.updateTable('party_addresses')
@@ -561,11 +565,7 @@ async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: D
 			.set((eb) => ({ partyId: keepId, revision: eb('revision', '+', 1), updatedAt: now }))
 			.where('partyId', '=', mergeId)
 			.execute(),
-		tx
-			.updateTable('mailOutbox')
-			.set({ partyId: keepId })
-			.where('partyId', '=', mergeId)
-			.execute(),
+		tx.updateTable('mailOutbox').set({ partyId: keepId }).where('partyId', '=', mergeId).execute(),
 		tx
 			.updateTable('prescriptions')
 			.set((eb) => ({ partyId: keepId, revision: eb('revision', '+', 1), updatedAt: now }))

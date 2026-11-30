@@ -1,6 +1,12 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
 import type { PartyId, TenantId } from '@clinks/domain/ids';
-import type { ClientFacet, EmployeeFacet, FinanceFacet, PatientFacet, ReferrerFacet } from '@clinks/domain/party-facets';
+import type {
+	ClientFacet,
+	EmployeeFacet,
+	FinanceFacet,
+	PatientFacet,
+	ReferrerFacet,
+} from '@clinks/domain/party-facets';
 import type { PartyAddress } from '@clinks/domain/party-addresses';
 import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
 import type { PartyEmployment } from '@clinks/domain/party-employments';

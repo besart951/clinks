@@ -4,14 +4,7 @@ import { primaryAddress, toAddress, type PartyAddress } from '@clinks/domain/par
 import { primaryContactPoint, type PartyContactPoint } from '@clinks/domain/party-contact-points';
 import type { PartyLink } from '@clinks/domain/party-links';
 import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
-import type {
-	Appointment,
-	AuditEntry,
-	AuditTargetKind,
-	MyVisits,
-	VisitParty,
-	WeekRelease,
-} from '@clinks/domain/types';
+import type { Appointment, AuditEntry, AuditTargetKind, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/types';
 import { rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
 import { syncedTableNames, syncedTables } from '@clinks/sync-schema/tables';
 import { MockApiError } from '../data/database.ts';
@@ -124,19 +117,29 @@ export class SyncedWorkspaceReads {
 			kind: (row.kind === 'organization' ? 'organization' : 'person') as PartyKind,
 			displayName: String(row.display_name ?? ''),
 		});
-		const [visitParties, fullParties, visitAddrs, fullAddrs, visitPts, fullPts, visitLinks, fullLinks, visitLinked, visitLinkedPts] =
-			await Promise.all([
-				db.getAll<SqliteRow>('SELECT * FROM visit_parties WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM parties WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM visit_party_addresses WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM party_addresses WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM visit_party_contact_points WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM party_contact_points WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM party_links WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM visit_link_parties WHERE tenant_id = ?', [tenantId]),
-				db.getAll<SqliteRow>('SELECT * FROM visit_link_contact_points WHERE tenant_id = ?', [tenantId]),
-			]);
+		const [
+			visitParties,
+			fullParties,
+			visitAddrs,
+			fullAddrs,
+			visitPts,
+			fullPts,
+			visitLinks,
+			fullLinks,
+			visitLinked,
+			visitLinkedPts,
+		] = await Promise.all([
+			db.getAll<SqliteRow>('SELECT * FROM visit_parties WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM parties WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM visit_party_addresses WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM party_addresses WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM visit_party_contact_points WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM party_contact_points WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM party_links WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM visit_link_parties WHERE tenant_id = ?', [tenantId]),
+			db.getAll<SqliteRow>('SELECT * FROM visit_link_contact_points WHERE tenant_id = ?', [tenantId]),
+		]);
 
 		const parties = dedupeById([...visitParties.map(mapParty), ...fullParties.map(mapParty)]);
 		const addresses = dedupeById([
@@ -168,10 +171,7 @@ export class SyncedWorkspaceReads {
 			...visitLinks.map((row) => rowToRecord<PartyLink>('party_links', row)),
 			...fullLinks.map((row) => rowToRecord<PartyLink>('party_links', row)),
 		]);
-		const linked: VisitLinkedParty[] = dedupeById([
-			...visitLinked.map(mapParty),
-			...parties,
-		]).map((party) => ({
+		const linked: VisitLinkedParty[] = dedupeById([...visitLinked.map(mapParty), ...parties]).map((party) => ({
 			id: party.id,
 			displayName: party.displayName,
 			phone: carePhone(points.filter((row) => row.partyId === party.id)),
