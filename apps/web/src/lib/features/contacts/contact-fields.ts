@@ -1,7 +1,13 @@
 import { groupValue, readGroup, type InlineFieldSpec, type InlinePart } from '@clinks/ui/kit/inline-edit';
 import { formatAddress, splitStreet } from '@clinks/domain/address';
 import { ageOn, today } from '@clinks/domain/dates';
-import type { Address, CalendarDate, Contact } from '@clinks/domain/types';
+import {
+	contactLanguages,
+	isContactLanguage,
+	type Address,
+	type CalendarDate,
+	type Contact,
+} from '@clinks/domain/types';
 
 export interface FieldText {
 	t: (key: string, params?: { [name: string]: string | number }) => string;
@@ -86,6 +92,14 @@ export function contactFields(contact: Contact, text: FieldText): InlineFieldSpe
 		},
 		{ key: 'email', label: text.t('ui.email'), value: contact.email, kind: 'email', mail: contact.email || undefined },
 		addressField(contact.address, text),
+		{
+			key: 'language',
+			label: text.t('ui.ws.field.language'),
+			value: contact.language ?? '',
+			kind: 'select',
+			removable: true,
+			options: contactLanguages.map((code) => ({ value: code, label: text.t(`ui.ws.language.${code}`) })),
+		},
 		{ key: 'insurer', label: text.t('ui.ws.field.insurer'), value: contact.insurer, removable: true },
 		...(contact.kind === 'person'
 			? [
@@ -104,5 +118,6 @@ export function contactFields(contact: Contact, text: FieldText): InlineFieldSpe
 export function contactPatch(key: string, value: string): Partial<Contact> {
 	if (key === 'address') return { address: readAddress(value) };
 	if (key === 'birthDate') return { birthDate: (value || null) as CalendarDate | null };
+	if (key === 'language') return { language: isContactLanguage(value) ? value : null };
 	return { [key]: value } as Partial<Contact>;
 }

@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { vatRates, appointmentKinds, newsletterStatuses, spitexServices, physioServices } from '@clinks/domain/types';
+import {
+	vatRates,
+	appointmentKinds,
+	contactLanguages,
+	newsletterStatuses,
+	spitexServices,
+	physioServices,
+} from '@clinks/domain/types';
 import { parseR2Endpoint, storageProviders } from '@clinks/domain/storage';
 
 const required = z.string().trim().min(1, { error: 'error.ws.required' });
@@ -24,13 +31,12 @@ export const contactSchema = z
 		reminders: z.boolean().nullish(),
 		birthDate: z.iso.date().nullish(),
 		insurer: z.string().optional(),
-		tags: z.array(z.string()).optional(),
 		labels: z.array(z.uuid()).optional(),
 		notes: z.string().optional(),
 		archived: z.boolean().optional(),
 		ahvNumber: z.string().nullish(),
 		insuranceNumber: z.string().nullish(),
-		language: z.string().nullish(),
+		language: z.enum(contactLanguages).nullish(),
 		billingMode: z.string().nullish(),
 		newsletter: z.enum(newsletterStatuses).nullish(),
 		address: z.object({

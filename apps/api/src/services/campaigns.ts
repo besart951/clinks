@@ -3,6 +3,9 @@ import type { AudienceView } from '@clinks/contracts/newsletter';
 import type { Db } from '@clinks/db/client';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
+import { matchesLabels } from '@clinks/domain/contact-labels';
+import type { LabelId } from '@clinks/domain/ids';
+import { labelOptions } from './label-options.ts';
 import { roleGrants } from '@clinks/domain/permissions';
 import { fillPlaceholders } from '@clinks/domain/placeholders';
 import type { CampaignStatus, Contact, Permission, RoleKind } from '@clinks/domain/types';
@@ -31,19 +34,19 @@ export class Campaigns {
 		this.#services = services;
 	}
 
-	/** Who it reaches now: the tag's subscribed contacts with an address, minus blocked addresses. */
+	/** Who it reaches now: subscribed contacts with the labels and an address, minus blocked addresses. */
 	audience(claims: AccessClaims, id: string): Promise<AudienceView> {
 		return withPermission(this.#services.db, claims, 'mail.read', async (tx) => {
 			const campaign = await this.#campaign(tx, id);
-			const tagged = await subscribedWithTag(tx, campaign.audienceTag, false);
-			const reached = await subscribedWithTag(tx, campaign.audienceTag, true);
-			return { count: reached.length, suppressed: tagged.length - reached.length };
+			const labelled = await subscribedWithLabels(tx, campaign.audienceLabels, false);
+			const reached = await subscribedWithLabels(tx, campaign.audienceLabels, true);
+			return { count: reached.length, suppressed: labelled.length - reached.length };
 		});
 	}
 
 	review(claims: AccessClaims, id: string, caller: Caller) {
 		return this.#step(claims, id, ['draft'], 'review', caller, async (tx, campaign, scope) => {
-			const reached = await subscribedWithTag(tx, campaign.audienceTag, true);
+			const reached = await subscribedWithLabels(tx, campaign.audienceLabels, true);
 			if (campaignChecks(campaign, reached.length).some((check) => check.level === 'error'))
 				throw new ApiError(400, 'error.ws.campaign_not_ready');
 			return { submittedBy: scope.userId };
@@ -133,7 +136,7 @@ interface StoredCampaign {
 	subject: string;
 	previewText: string;
 	body: string;
-	audienceTag: string;
+	audienceLabels: LabelId[];
 	status: CampaignStatus;
 	submittedBy: string | null;
 }
@@ -169,7 +172,7 @@ export class CampaignDispatcher {
 		const campaign = await findCampaign(tx, campaignId, true);
 		if (campaign?.status === 'scheduled') {
 			const compose = await campaignComposer(tx, this.#services, tenantId, campaign);
-			for (const recipient of await subscribedWithTag(tx, campaign.audienceTag, true))
+			for (const recipient of await subscribedWithLabels(tx, campaign.audienceLabels, true))
 				await enqueueMail(tx, tenantId, compose(recipient, { contactId: recipient.id, campaignId: campaign.id }));
 			await tx.updateTable('campaigns').set({ status: 'sent', sentAt: now }).where('id', '=', campaignId).execute();
 			await refreshCampaignStats(tx, campaignId, now);
@@ -181,7 +184,7 @@ export class CampaignDispatcher {
 async function findCampaign(tx: Tx, id: string, lock: boolean): Promise<StoredCampaign | undefined> {
 	let query = tx
 		.selectFrom('campaigns')
-		.select(['id', 'subject', 'previewText', 'body', 'audienceTag', 'status', 'submittedBy'])
+		.select(['id', 'subject', 'previewText', 'body', 'audienceLabels', 'status', 'submittedBy'])
 		.where('id', '=', id);
 	if (lock) query = query.forUpdate();
 	// Synced columns are untyped in the schema.
@@ -238,15 +241,16 @@ async function campaignComposer(tx: Tx, services: Services, tenantId: string, ca
 }
 
 /** Contacts with the tag who subscribed; with `reachable`, only those whose address is not blocked. */
-async function subscribedWithTag(tx: Tx, tag: string, reachable: boolean): Promise<Recipient[]> {
-	if (!tag) return [];
+/** Subscribed contacts with any label of each group the campaign names (`matchesLabels`). */
+async function subscribedWithLabels(tx: Tx, labels: readonly LabelId[], reachable: boolean): Promise<Recipient[]> {
+	if (labels.length === 0) return [];
 	let query = tx
 		.selectFrom('contacts')
-		.select(['id', 'kind', 'firstName', 'lastName', 'companyName', 'email'])
+		.select(['id', 'kind', 'firstName', 'lastName', 'companyName', 'email', 'labels'])
 		.where('newsletter', '=', 'subscribed')
 		.where('archived', '=', false)
 		.where('email', '!=', '')
-		.where(sql<boolean>`tags @> ${JSON.stringify([tag])}::jsonb`);
+		.where(sql<boolean>`labels ?| ${sql.val([...labels])}::text[]`);
 	if (reachable)
 		query = query.where(({ not, exists, selectFrom }) =>
 			not(
@@ -258,7 +262,11 @@ async function subscribedWithTag(tx: Tx, tag: string, reachable: boolean): Promi
 				),
 			),
 		);
-	return (await query.execute()) as unknown as Recipient[];
+	const options = await labelOptions(tx, labels);
+	const rows = (await query.execute()) as unknown as (Recipient & { labels: LabelId[] })[];
+	return rows
+		.filter((row) => matchesLabels(row.labels, labels, (id) => options.get(id)?.group.id))
+		.map(({ labels: _, ...recipient }) => recipient);
 }
 
 /** Active members whose role may write mail: the four-eyes rule applies once there are two. */

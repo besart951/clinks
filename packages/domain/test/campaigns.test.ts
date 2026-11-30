@@ -4,7 +4,7 @@ import { campaignChecks, mayApprove } from '../src/campaigns.ts';
 
 describe('campaigns', () => {
 	it('blocks campaigns without subject or recipients and warns about spam words', () => {
-		const checks = campaignChecks({ subject: '', previewText: '', body: 'GRATIS!!', audienceTag: '' }, 0);
+		const checks = campaignChecks({ subject: '', previewText: '', body: 'GRATIS!!', audienceLabels: [] }, 0);
 		assert.ok(checks.some((check) => check.key.endsWith('subject_missing') && check.level === 'error'));
 		assert.ok(checks.some((check) => check.key.endsWith('no_recipients') && check.level === 'error'));
 		assert.ok(checks.some((check) => check.key.endsWith('spam')));

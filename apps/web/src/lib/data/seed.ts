@@ -24,7 +24,7 @@ import type {
 	Tenant,
 	User,
 } from '@clinks/domain/types';
-import { moveLegacyRoleTags, type Snapshot, type TableName, type Tables } from './database.ts';
+import { moveLegacyTags, tagLabel, type Snapshot, type TableName, type Tables } from './database.ts';
 
 /** Same demo data on every reset, shifted so that "today" is always the current day. */
 export function mulberry32(seed: number) {
@@ -128,6 +128,8 @@ interface SeedContext {
 	now: Date;
 	today: string;
 	snapshot: Snapshot;
+	/** Tags as the demo was first written («Klient:in», «Newsletter»): roles and labels once the catalog exists. */
+	tags: Map<string, string[]>;
 }
 
 function pick<T>(context: SeedContext, values: readonly T[]): T {
@@ -353,7 +355,7 @@ function person(context: SeedContext, tenantId: TenantId, tags: string[], extra:
 	const firstName = pick(context, firstNames);
 	const lastName = pick(context, lastNames);
 	const year = between(context, 1932, 1998);
-	return add(context, 'contacts', {
+	const contact = add(context, 'contacts', {
 		tenantId,
 		kind: 'person',
 		firstName,
@@ -367,17 +369,18 @@ function person(context: SeedContext, tenantId: TenantId, tags: string[], extra:
 		address: { street: pick(context, streets), houseNumber: String(between(context, 1, 80)), zip, city },
 		birthDate: `${year}-${String(between(context, 1, 12)).padStart(2, '0')}-${String(between(context, 1, 28)).padStart(2, '0')}`,
 		insurer: pick(context, insurers),
-		tags,
 		labels: [],
 		notes: '',
 		archived: false,
 		...extra,
 	});
+	context.tags.set(contact.id, tags);
+	return contact;
 }
 
 function company(context: SeedContext, tenantId: TenantId, name: string, tags: string[]): Contact {
 	const [zip, city] = pick(context, places);
-	return add(context, 'contacts', {
+	const contact = add(context, 'contacts', {
 		tenantId,
 		kind: 'company',
 		firstName: '',
@@ -388,11 +391,12 @@ function company(context: SeedContext, tenantId: TenantId, name: string, tags: s
 		address: { street: pick(context, streets), houseNumber: String(between(context, 1, 80)), zip, city },
 		birthDate: null,
 		insurer: '',
-		tags,
 		labels: [],
 		notes: '',
 		archived: false,
 	});
+	context.tags.set(contact.id, tags);
+	return contact;
 }
 
 function displayName(contact: Contact) {
@@ -646,7 +650,8 @@ function seedMail(context: SeedContext, tenantId: TenantId, tenantName: string, 
 			subject: `${name} bei ${tenantName}`,
 			previewText: 'Alles Wichtige auf einen Blick',
 			body: `Guten Tag {vorname}\n\n${name}: Hier finden Sie alle Informationen.\n\nFreundliche Grüsse\n${tenantName}`,
-			audienceTag: 'Newsletter',
+			// The option «Newsletter» comes with the labels at the end (`seedTagLabels`).
+			audienceLabels: [],
 			status,
 			scheduledAt: status === 'scheduled' ? new Date(context.now.getTime() + 3 * 86_400_000).toISOString() : null,
 			sentAt: status === 'sent' ? new Date(context.now.getTime() - 12 * 86_400_000).toISOString() : null,
@@ -869,7 +874,13 @@ function staffSeed(
 
 /** Builds the full demo data set for two tenants and one platform super administrator. */
 export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
-	const context: SeedContext = { random: mulberry32(seed), now, today: toCalendarDate(now), snapshot: emptySnapshot() };
+	const context: SeedContext = {
+		random: mulberry32(seed),
+		now,
+		today: toCalendarDate(now),
+		snapshot: emptySnapshot(),
+		tags: new Map(),
+	};
 	user(context, { first: 'Plattform', last: 'Admin', email: 'admin@clinks.ch', superAdmin: true });
 	const besi = user(context, { first: 'Besi', last: 'Morina', email: 'besi@stille.ch' });
 
@@ -894,7 +905,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	const physioCompanies = ['Helsana', 'Visana', 'Suva', 'Hausarztpraxis Seeland'].map((name) =>
 		company(context, physioId, name, ['Kostenträger']),
 	);
-	for (const patient of patients.slice(0, 20)) patient.tags.push('Newsletter');
+	for (const patient of patients.slice(0, 20)) context.tags.get(patient.id)!.push('Newsletter');
 	// Most of them agreed to the newsletter in the practice's previous program; the rest only carry the tag. Written
 	// without drawing from the seeded random numbers, so the demo data after this stays as it was.
 	for (const patient of patients.slice(0, 16)) {
@@ -1021,8 +1032,16 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 			location: 'Lyss',
 			lastActiveAt: new Date(now.getTime() - (index === 2 ? 34 * 24 : index * 5 + 1) * 3_600_000).toISOString(),
 		});
-	moveLegacyRoleTags(context.snapshot, () => id(context));
+	const tags = moveLegacyTags(
+		context.snapshot,
+		(contact) => context.tags.get(contact.id),
+		() => id(context),
+	);
 	seedLabels(context);
+	tags.toLabels();
+	// Campaigns go to who carries «Newsletter».
+	for (const campaign of context.snapshot.campaigns)
+		campaign.audienceLabels = [tagLabel(context.snapshot, campaign.tenantId, 'Newsletter', () => id(context))];
 	return context.snapshot;
 }
 
@@ -1044,7 +1063,13 @@ function templateRoles(context: SeedContext, tenant: Tenant): Record<string, Rol
 
 /** A small starter set for a tenant created in onboarding with "add demo data". */
 export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): Partial<Snapshot> {
-	const context: SeedContext = { random: mulberry32(7), now, today: toCalendarDate(now), snapshot: emptySnapshot() };
+	const context: SeedContext = {
+		random: mulberry32(7),
+		now,
+		today: toCalendarDate(now),
+		snapshot: emptySnapshot(),
+		tags: new Map(),
+	};
 	const contacts = Array.from({ length: 8 }, () => person(context, tenantId, ['Demo']));
 	seedTasks(context, tenantId, [], contacts);
 	for (let index = 0; index < 5; index++) {

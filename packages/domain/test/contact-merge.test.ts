@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { blankMerge, conflicting, initialMerge, mergeFields, mergePatch, mergeValue } from '../src/contact-merge.ts';
+import type { LabelGroupId, LabelId } from '../src/ids.ts';
 import type { Contact } from '../src/types.ts';
 
 const contact = (overrides: Partial<Omit<Contact, 'id'>> & { id?: string }): Contact =>
@@ -19,11 +20,11 @@ const contact = (overrides: Partial<Omit<Contact, 'id'>> & { id?: string }): Con
 		address: { street: '', houseNumber: '', zip: '', city: '' },
 		birthDate: null,
 		insurer: '',
-		tags: [],
+		labels: [],
 		notes: '',
 		archived: false,
 		...overrides,
-	}) as Contact;
+	}) as unknown as Contact;
 
 describe('contact merge', () => {
 	const kept = contact({
@@ -31,7 +32,7 @@ describe('contact merge', () => {
 		email: 'lea@example.ch',
 		phone: '032 111 11 11',
 		address: { street: 'Seeweg', houseNumber: '5', zip: '2502', city: 'Biel' },
-		tags: ['Patient:in'],
+		labels: ['vip', 'biel'] as LabelId[],
 		notes: 'Allergie: Nüsse',
 	});
 	const other = contact({
@@ -40,7 +41,7 @@ describe('contact merge', () => {
 		mobile: '079 222 22 22',
 		insurer: 'Helsana',
 		address: { street: 'Seeweg', houseNumber: '7', zip: '2502', city: 'Biel' },
-		tags: ['Newsletter', 'Patient:in'],
+		labels: ['news', 'lyss', 'vip'] as LabelId[],
 		notes: 'Allergie: Nüsse',
 	});
 
@@ -66,12 +67,15 @@ describe('contact merge', () => {
 		assert.ok(Object.values(blankMerge()).every((value) => value === ''));
 	});
 
-	it('builds the update with the address from its parts and every tag', () => {
-		const values = { ...initialMerge(kept, [other]), email: 'lea.muster@example.ch', birthDate: '' };
-		const patch = mergePatch(values, [kept, other]);
+	it('builds the update with the address from its parts and the labels of both', () => {
+		const values = { ...initialMerge(kept, [other]), email: 'lea.muster@example.ch', birthDate: '', language: 'xx' };
+		// «Region» takes one option: the kept contact's Biel wins over Lyss.
+		const region = { id: 'region' as LabelGroupId, multiple: false };
+		const patch = mergePatch(values, [kept, other], (id) => (id === 'biel' || id === 'lyss' ? region : undefined));
 		assert.equal(patch.email, 'lea.muster@example.ch');
 		assert.deepEqual(patch.address, { street: 'Seeweg', houseNumber: '5', zip: '2502', city: 'Biel' });
-		assert.deepEqual(patch.tags, ['Patient:in', 'Newsletter']);
+		assert.deepEqual(patch.labels, ['vip', 'biel', 'news']);
+		assert.equal(patch.language, undefined, 'only a known language');
 		assert.equal(patch.birthDate, null);
 		assert.equal(patch.ahvNumber, undefined);
 	});

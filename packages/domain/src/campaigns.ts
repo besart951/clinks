@@ -8,7 +8,7 @@ const spamWords = ['gratis', 'kostenlos!!', 'gewinn', '100%', 'jetzt kaufen', 'f
 
 /** Content checks shown next to the campaign editor; an `error` keeps it from going to review. */
 export function campaignChecks(
-	campaign: { subject: string; previewText: string; body: string; audienceTag: string },
+	campaign: { subject: string; previewText: string; body: string; audienceLabels: readonly string[] },
 	recipients: number,
 ): CampaignCheck[] {
 	const checks: CampaignCheck[] = [];
@@ -26,7 +26,7 @@ export function campaignChecks(
 	if (!campaign.previewText.trim()) checks.push({ key: 'ui.ws.campaign.check_preview_missing', level: 'warning' });
 	if (/\{(vorname|anrede)\}/.test(campaign.body)) checks.push({ key: 'ui.ws.campaign.check_personal', level: 'ok' });
 	else checks.push({ key: 'ui.ws.campaign.check_not_personal', level: 'warning' });
-	if (!campaign.audienceTag || recipients === 0)
+	if (campaign.audienceLabels.length === 0 || recipients === 0)
 		checks.push({ key: 'ui.ws.campaign.check_no_recipients', level: 'error' });
 	else checks.push({ key: 'ui.ws.campaign.check_recipients', level: 'ok', params: { count: recipients } });
 	checks.push({ key: 'ui.ws.campaign.check_unsubscribe', level: 'ok' });

@@ -59,6 +59,15 @@ export async function loadLabelCatalog(workspace: Workspace): Promise<LabelCatal
 	};
 }
 
+/** Finds an option by name (any case) among the groups for all contacts, e.g. for a CSV column. */
+export function labelNamed(catalog: LabelCatalog | null, name: string): LabelId | undefined {
+	const wanted = name.trim().toLocaleLowerCase('de');
+	return catalog?.groups
+		.filter((group) => group.role === null && !group.archived)
+		.flatMap((group) => group.options)
+		.find((option) => !option.archived && option.name.toLocaleLowerCase('de') === wanted)?.id;
+}
+
 /** The groups a contact with these roles can take: not archived, and for a role the contact has. */
 export function groupsFor(catalog: LabelCatalog, roles: readonly ContactRole[]) {
 	return catalog.groups.filter((group) => !group.archived && (group.role === null || roles.includes(group.role)));

@@ -2,13 +2,17 @@ import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { ConsentImportResult, NewsletterFormInput, NewsletterFormView } from '@clinks/contracts/newsletter';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { labelNamed, loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
+import type { LabelId } from '@clinks/domain/ids';
 
-/** The form being edited; tags are typed as a comma-separated list. */
-export type FormDraft = Omit<NewsletterFormInput, 'tags'> & { id: string | null; tags: string };
+/** The form being edited. */
+export type FormDraft = Omit<NewsletterFormInput, 'labels'> & { id: string | null; labels: LabelId[] };
 
 /** Settings › E-Mail › Newsletter: sign-up forms with their public link, and importing consents gathered elsewhere. */
 export class NewsletterFormsModel {
 	readonly resource: Resource<NewsletterFormView[]>;
+	/** The labels a form can give: groups for all contacts (a stranger has no role). */
+	readonly catalog: Resource<LabelCatalog>;
 	draft = $state<FormDraft | null>(null);
 	draftErrors = $state<Record<string, string>>({});
 	importing = $state<{ emails: string; note: string; result: ConsentImportResult | null } | null>(null);
@@ -18,6 +22,25 @@ export class NewsletterFormsModel {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.resource = new Resource(workspace.db, ['newsletterForms'], () => workspace.newsletterForms.list());
+		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], async () => {
+			const catalog = await loadLabelCatalog(workspace);
+			return { ...catalog, groups: catalog.groups.filter((group) => group.role === null) };
+		});
+	}
+
+	connect() {
+		const stops = [this.resource.connect(), this.catalog.connect()];
+		return () => stops.forEach((stop) => stop());
+	}
+
+	/** The labels a form gives, by name. */
+	labelsOf(form: Pick<NewsletterFormView, 'labels'>): string {
+		const catalog = this.catalog.data;
+		return catalog
+			? namedLabels(catalog, form.labels as LabelId[])
+					.map((label) => label.name)
+					.join(', ')
+			: '';
 	}
 
 	/** The page people sign up on; it goes on the practice's website, in mails or as QR code at the desk. */
@@ -31,7 +54,8 @@ export class NewsletterFormsModel {
 			id: null,
 			title: this.#workspace.t('ui.ws.newsletter_forms.default_title'),
 			intro: '',
-			tags: 'Newsletter',
+			// The option «Newsletter», where the catalog has one.
+			labels: [labelNamed(this.catalog.data, 'Newsletter')].filter((id): id is LabelId => !!id),
 			consentText: this.#workspace.t('ui.ws.newsletter_forms.default_consent', {
 				tenant: this.#workspace.session.tenant?.name ?? '',
 			}),
@@ -42,24 +66,14 @@ export class NewsletterFormsModel {
 	edit(form: NewsletterFormView) {
 		const { token: _token, ...fields } = form;
 		this.draftErrors = {};
-		this.draft = { ...fields, tags: form.tags.join(', ') };
+		this.draft = { ...fields, labels: [...(form.labels as LabelId[])] };
 	}
 
 	async save() {
 		const draft = this.draft;
 		if (!draft) return;
-		const { id, tags, ...fields } = draft;
-		const input = {
-			...fields,
-			tags: [
-				...new Set(
-					tags
-						.split(',')
-						.map((tag) => tag.trim())
-						.filter(Boolean),
-				),
-			],
-		};
+		// A plain copy: the store clones what it keeps, which a reactive proxy does not survive.
+		const { id, ...input } = $state.snapshot(draft);
 		await this.#busy(async () => {
 			try {
 				await this.#workspace.newsletterForms.save(id, input);

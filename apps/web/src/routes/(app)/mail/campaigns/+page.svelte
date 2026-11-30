@@ -22,7 +22,7 @@
 	const canWrite = $derived(workspace.session.can('mail.write'));
 
 	onMount(() => {
-		const stop = model.resource.connect();
+		const stop = model.connect();
 		const stopShortcut = workspace.registerNewAction(() => canWrite && void create());
 		return () => {
 			stop();
@@ -100,7 +100,7 @@
 								</p>
 							{:else}
 								<p class="text-muted-foreground">
-									{workspace.t('ui.ws.campaign.audience_label', { tag: campaign.audienceTag || '—' })}
+									{workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
 								</p>
 							{/if}
 							{#if canWrite}

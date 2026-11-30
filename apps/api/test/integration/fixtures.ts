@@ -9,7 +9,6 @@ export const contactRow = {
 	address: JSON.stringify({ street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' }),
 	birth_date: null,
 	insurer: '',
-	tags: '[]',
 	notes: '',
 	archived: 0,
 };

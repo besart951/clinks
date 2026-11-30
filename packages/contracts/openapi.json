@@ -13654,12 +13654,11 @@
 												"type": "string",
 												"maxLength": 1000
 											},
-											"tags": {
+											"labels": {
 												"type": "array",
 												"items": {
 													"type": "string",
-													"minLength": 1,
-													"maxLength": 60
+													"format": "uuid"
 												},
 												"maxItems": 10
 											},
@@ -13682,7 +13681,7 @@
 										"required": [
 											"title",
 											"intro",
-											"tags",
+											"labels",
 											"consentText",
 											"active",
 											"id",
@@ -13829,12 +13828,11 @@
 										"type": "string",
 										"maxLength": 1000
 									},
-									"tags": {
+									"labels": {
 										"type": "array",
 										"items": {
 											"type": "string",
-											"minLength": 1,
-											"maxLength": 60
+											"format": "uuid"
 										},
 										"maxItems": 10
 									},
@@ -13850,7 +13848,7 @@
 								"required": [
 									"title",
 									"intro",
-									"tags",
+									"labels",
 									"consentText",
 									"active"
 								],
@@ -13876,12 +13874,11 @@
 											"type": "string",
 											"maxLength": 1000
 										},
-										"tags": {
+										"labels": {
 											"type": "array",
 											"items": {
 												"type": "string",
-												"minLength": 1,
-												"maxLength": 60
+												"format": "uuid"
 											},
 											"maxItems": 10
 										},
@@ -13904,7 +13901,7 @@
 									"required": [
 										"title",
 										"intro",
-										"tags",
+										"labels",
 										"consentText",
 										"active",
 										"id",
@@ -14063,12 +14060,11 @@
 										"type": "string",
 										"maxLength": 1000
 									},
-									"tags": {
+									"labels": {
 										"type": "array",
 										"items": {
 											"type": "string",
-											"minLength": 1,
-											"maxLength": 60
+											"format": "uuid"
 										},
 										"maxItems": 10
 									},
@@ -14084,7 +14080,7 @@
 								"required": [
 									"title",
 									"intro",
-									"tags",
+									"labels",
 									"consentText",
 									"active"
 								],
@@ -14110,12 +14106,11 @@
 											"type": "string",
 											"maxLength": 1000
 										},
-										"tags": {
+										"labels": {
 											"type": "array",
 											"items": {
 												"type": "string",
-												"minLength": 1,
-												"maxLength": 60
+												"format": "uuid"
 											},
 											"maxItems": 10
 										},
@@ -14138,7 +14133,7 @@
 									"required": [
 										"title",
 										"intro",
-										"tags",
+										"labels",
 										"consentText",
 										"active",
 										"id",

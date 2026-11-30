@@ -1,8 +1,7 @@
 import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
-import type { Contact } from '@clinks/domain/types';
+import { contactLanguages, type Contact } from '@clinks/domain/types';
 import { contactFields, type FieldText } from '../contacts/contact-fields.ts';
 
-export const patientLanguages = ['de', 'fr', 'it', 'en'] as const;
 export const billingModes = ['tiers_garant', 'tiers_payant'] as const;
 
 /** AHV numbers: 756.XXXX.XXXX.XX */
@@ -12,7 +11,7 @@ export function validAhv(value: string): boolean {
 
 /** Master data of a patient or Spitex client: the contact rows plus language and AHV number. */
 export function patientMasterFields(contact: Contact, text: FieldText): InlineFieldSpec[] {
-	const base = contactFields(contact, text).filter((field) => field.key !== 'insurer');
+	const base = contactFields(contact, text).filter((field) => field.key !== 'insurer' && field.key !== 'language');
 	const birthIndex = base.findIndex((field) => field.key === 'birthDate');
 	const extra: InlineFieldSpec[] = [
 		{
@@ -30,7 +29,7 @@ export function patientMasterFields(contact: Contact, text: FieldText): InlineFi
 		value: contact.language ?? '',
 		kind: 'select',
 		removable: true,
-		options: patientLanguages.map((code) => ({ value: code, label: text.t(`ui.ws.language.${code}`) })),
+		options: contactLanguages.map((code) => ({ value: code, label: text.t(`ui.ws.language.${code}`) })),
 	};
 	return [...base.slice(0, birthIndex + 1), ...extra, ...base.slice(birthIndex + 1), language].sort(
 		(left, right) => Number(left.key === 'companyName') - Number(right.key === 'companyName'),

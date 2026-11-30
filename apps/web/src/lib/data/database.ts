@@ -1,5 +1,6 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
-import { newId, type ContactRoleId, type TenantId } from '@clinks/domain/ids';
+import { newId, type ContactRoleId, type LabelGroupId, type LabelId, type TenantId } from '@clinks/domain/ids';
+import { labelColors } from '@clinks/domain/contact-labels';
 import { rolesFromLegacyTags } from '@clinks/domain/contact-roles';
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
 import type { MailSenderView, StoredMailDomain } from '@clinks/contracts/mail';
@@ -211,26 +212,83 @@ function defaultSleep(milliseconds: number) {
 }
 
 /**
- * Demo data saved before contact roles existed: the role tags («Klient:in», …) become rows of `contactRoles`, as
- * the server's migration does.
+ * Demo data saved before roles and labels: the role tags («Klient:in», …) become rows of `contactRoles`, the other
+ * tags options of the group «Etiketten», as the server's migrations 0038 and 0040 do. `tagsOf` gives a contact's
+ * old tags; each contact's are handled once.
  */
-export function moveLegacyRoleTags(snapshot: Snapshot, makeId: () => string = () => newId<ContactRoleId>()) {
+export function moveLegacyTags(
+	snapshot: Snapshot,
+	tagsOf: (contact: Contact) => readonly string[] | undefined,
+	makeId: () => string = () => newId(),
+) {
 	const now = new Date().toISOString();
+	const stamp = { revision: 1, createdAt: now, updatedAt: now };
+	const rest = new Map<Contact, string[]>();
 	for (const contact of snapshot.contacts) {
-		const { roles, tags } = rolesFromLegacyTags(contact.tags);
-		if (!roles.length) continue;
-		contact.tags = tags;
+		const { roles, tags } = rolesFromLegacyTags(tagsOf(contact) ?? []);
+		if (tags.length) rest.set(contact, tags);
 		for (const role of roles)
 			snapshot.contactRoles.push({
 				id: makeId() as ContactRoleId,
 				tenantId: contact.tenantId,
 				contactId: contact.id,
 				role,
-				revision: 1,
-				createdAt: now,
-				updatedAt: now,
+				...stamp,
 			});
 	}
+	return {
+		/** Gives the other tags as options of «Etiketten»; run after the catalog exists (or it adds the group). */
+		toLabels() {
+			for (const [contact, tags] of rest)
+				contact.labels = [
+					...new Set([...contact.labels, ...tags.map((tag) => tagLabel(snapshot, contact.tenantId, tag, makeId))]),
+				];
+		},
+	};
+}
+
+/** The option of «Etiketten» named like the tag, added (with the group) if the workspace has none. */
+export function tagLabel(
+	snapshot: Snapshot,
+	tenantId: TenantId,
+	tag: string,
+	makeId: () => string = () => newId(),
+): LabelId {
+	const now = new Date().toISOString();
+	const stamp = { revision: 1, createdAt: now, updatedAt: now };
+	let group = snapshot.labelGroups.find(
+		(row) => row.tenantId === tenantId && row.role === null && row.name === 'Etiketten',
+	);
+	if (!group) {
+		group = {
+			id: makeId() as LabelGroupId,
+			tenantId,
+			name: 'Etiketten',
+			multiple: true,
+			role: null,
+			position: snapshot.labelGroups.filter((row) => row.tenantId === tenantId).length,
+			archived: false,
+			...stamp,
+		};
+		snapshot.labelGroups.push(group);
+	}
+	const options = snapshot.labels.filter((row) => row.groupId === group.id);
+	const name = tag.trim();
+	const found = options.find((row) => row.name.toLowerCase() === name.toLowerCase());
+	if (found) return found.id;
+	const option: ContactLabel = {
+		id: makeId() as LabelId,
+		tenantId,
+		groupId: group.id,
+		name,
+		color: labelColors[(options.length + 1) % labelColors.length],
+		role: null,
+		position: options.length,
+		archived: false,
+		...stamp,
+	};
+	snapshot.labels.push(option);
+	return option.id;
 }
 
 export function emptySnapshot(): Snapshot {
@@ -373,9 +431,29 @@ export class WorkspaceCache {
 			const snapshot = emptySnapshot();
 			for (const name of tableNames)
 				if (Array.isArray(parsed[name])) (snapshot as { [key: string]: unknown })[name] = parsed[name];
-			if (!Array.isArray(parsed.contactRoles)) moveLegacyRoleTags(snapshot);
-			// Saved before contacts had labels.
+			// Saved before contacts had labels, or roles.
 			for (const contact of snapshot.contacts) contact.labels ??= [];
+			const tagsOf = (contact: Contact) => (contact as Contact & { tags?: string[] }).tags;
+			if (Array.isArray(parsed.contactRoles))
+				for (const contact of snapshot.contacts) {
+					// Roles already moved: only the remaining tags become labels.
+					const tags = tagsOf(contact) ?? [];
+					contact.labels = [
+						...new Set([...contact.labels, ...tags.map((tag) => tagLabel(snapshot, contact.tenantId, tag))]),
+					];
+				}
+			else moveLegacyTags(snapshot, tagsOf).toLabels();
+			for (const contact of snapshot.contacts) delete (contact as Contact & { tags?: string[] }).tags;
+			for (const campaign of snapshot.campaigns as (Campaign & { audienceTag?: string })[]) {
+				campaign.audienceLabels ??= campaign.audienceTag
+					? [tagLabel(snapshot, campaign.tenantId, campaign.audienceTag)]
+					: [];
+				delete campaign.audienceTag;
+			}
+			for (const form of snapshot.newsletterForms as (MockNewsletterForm & { tags?: string[] })[]) {
+				form.labels ??= (form.tags ?? []).map((tag) => tagLabel(snapshot, form.tenantId, tag));
+				delete form.tags;
+			}
 			return snapshot;
 		} catch {
 			return null;

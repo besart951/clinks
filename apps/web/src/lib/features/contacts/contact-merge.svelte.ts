@@ -74,7 +74,8 @@ export class ContactMergeModel {
 	}
 
 	patch(): Partial<Contact> {
-		return mergePatch($state.snapshot(this.values), this.contacts);
+		const kept = this.kept;
+		return mergePatch($state.snapshot(this.values), kept ? [kept, ...this.others] : this.contacts);
 	}
 
 	#reset() {

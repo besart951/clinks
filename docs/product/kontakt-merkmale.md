@@ -171,7 +171,8 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
 2. **Katalog** (umgesetzt): Tabellen, API mit Prüfungen und dem Recht `contacts.labels.manage` (Administration und
    Büro), Sync, Einstellungsseite «Merkmale» und Branchenvorschläge. Vorgezogen aus Etappe 3: die Auswahl im
    Formular und auf der Kontaktseite, Merkmale in der Liste und der Filter.
-3. **Auswahl am Kontakt:** Migration der freien Tags nach «Etiketten»; der `TagEditor` wird entfernt.
+3. **Auswahl am Kontakt** (umgesetzt, mit Etappe 5): Migration 0040 macht aus jedem freien Tag eine Option der
+   Gruppe «Etiketten» (auch in Anmeldeformularen und Kampagnen); die Textspalten und der `TagEditor` sind entfernt.
 4. **Beziehungen zwischen Kontakten** (vorgezogen, weil Angehörige, Hausärztin und Krankenkasse für den
    Spitex-Alltag zentral sind):
    - Tabelle `contact_links` (Kontakt A, Kontakt B, Art als feste Aufzählung: Angehörige:r, Hausärzt:in,
@@ -179,8 +180,10 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
    - Anzeige und Pflege auf beiden Kontaktseiten.
    - Für Mitarbeitende im Einsatz: Notfallkontakt und Hausärztin mit Telefon, nur zur Klientin der eigenen Einsätze.
    - Die Arten folgen denselben Sichtbarkeitsregeln: Die Hausärztin einer Klientin sieht nur, wer die Klientin sieht.
-5. **Folgen:** Kampagnen-Zielgruppe, Newsletter-Formulare, CSV-Import, Zusammenführen, Sprache als Auswahl;
-   Versicherer als Beziehung zur Krankenkasse statt Text.
+5. **Folgen** (umgesetzt bis auf den Versicherer): Kampagnen wählen ihre Zielgruppe nach Merkmalen (eines pro Gruppe,
+   alle Gruppen), Anmeldeformulare geben Merkmale für alle Kontakte, der CSV-Import liest eine Spalte «Merkmale»,
+   Zusammenführen vereinigt die Merkmale (bei einer Auswahl gewinnt der behaltene Kontakt), die Sprache ist eine
+   feste Auswahl. Der Versicherer als Beziehung zur Krankenkasse folgt mit Etappe 4.
 6. **Spitex:** Region und Klient:innen-Status in Klient:innenliste und Planung (zum Beispiel beendete
    Klient:innen nicht mehr in der Kontaktauswahl, Bedarf nur bei «aktiv», während «pausiert» oder «im Spital» keine
    neuen Einsätze).

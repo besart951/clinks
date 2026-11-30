@@ -25,7 +25,6 @@ const contact = (overrides: Record<string, unknown> = {}) => ({
 	address: JSON.stringify({ street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' }),
 	birth_date: '1980-05-01',
 	insurer: '',
-	tags: JSON.stringify(['vip']),
 	notes: '',
 	archived: 0,
 	...overrides,
@@ -53,7 +52,7 @@ describe('sync schema', () => {
 });
 
 describe('sync write endpoint', () => {
-	it('validates contact tags and appointment kind and arrival window on write', async () => {
+	it('validates contact language and appointment kind and arrival window on write', async () => {
 		const owner = await api.administrator('sync-typed-fields@example.ch', 'Typed fields');
 		const appointment = {
 			title: 'Pflege',
@@ -65,7 +64,7 @@ describe('sync write endpoint', () => {
 			notes: '',
 		};
 		for (const [table, data, field] of [
-			['contacts', contact({ tags: JSON.stringify([12]) }), 'tags.0'],
+			['contacts', contact({ language: 'Klingonisch' }), 'language'],
 			['appointments', { ...appointment, kind: 'unknown' }, 'kind'],
 			[
 				'appointments',
@@ -107,7 +106,7 @@ describe('sync write endpoint', () => {
 		assert.equal(row.tenantId, owner.tenantId);
 		assert.equal(row.revision, 2);
 		assert.equal(row.notes, 'Rückruf');
-		assert.deepEqual(row.tags, ['vip']);
+		assert.deepEqual(row.labels, []);
 		assert.equal(row.birthDate, '1980-05-01');
 		const appointment = await api.owner
 			.selectFrom('appointments')
@@ -409,7 +408,7 @@ describe('module uploads', () => {
 				subject: 'S',
 				previewText: '',
 				body: 'Body',
-				audienceTag: '',
+				audienceLabels: '[]',
 				status: 'approved',
 				stats: '{}',
 			})

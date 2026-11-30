@@ -1,5 +1,5 @@
-import type { ContactId, LabelId } from '@clinks/domain/ids';
-import { matchesLabels } from '@clinks/domain/contact-labels';
+import type { ContactId, LabelGroupId, LabelId } from '@clinks/domain/ids';
+import { matchesLabels, uniteLabels } from '@clinks/domain/contact-labels';
 import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
 import type { Contact } from '@clinks/domain/types';
 import { isContactRole, type ContactRole } from '@clinks/domain/contact-roles';
@@ -18,7 +18,6 @@ export class ContactsModel {
 	/** The roles of all contacts the caller may see, by contact. */
 	readonly roles: Resource<Map<ContactId, ContactRole[]>>;
 	search = $state('');
-	tag = $state('');
 	/** Only contacts with this role; `''` for all. */
 	role = $state<ContactRole | ''>('');
 	/** Only contacts with these labels (any within a group, every group). */
@@ -56,12 +55,6 @@ export class ContactsModel {
 		return () => stops.forEach((stop) => stop());
 	}
 
-	get tags(): string[] {
-		return [...new Set((this.resource.data ?? []).flatMap((contact) => contact.tags))].sort((left, right) =>
-			left.localeCompare(right),
-		);
-	}
-
 	get visible(): Contact[] {
 		const query = this.search.trim().toLowerCase();
 		const byId = this.catalog.data?.byId;
@@ -70,7 +63,6 @@ export class ContactsModel {
 			(contact) =>
 				contact.archived === this.showArchived &&
 				(this.kind === 'all' || contact.kind === this.kind) &&
-				(!this.tag || contact.tags.includes(this.tag)) &&
 				(!this.role || (this.roles.data?.get(contact.id) ?? []).includes(this.role)) &&
 				(this.labels.length === 0 || matchesLabels(contact.labels, this.labels, groupOf)) &&
 				(!query ||
@@ -172,7 +164,14 @@ export class ContactsModel {
 				if (this.#workspace.session.can('finance.read')) {
 					await repoint(await api.invoices.list(), (id, revision, patch) => api.invoices.update(id, revision, patch));
 				}
-				await api.contacts.update(primary.id, primary.revision, patch);
+				// The kept contact's option wins in a single-choice group (`uniteLabels`).
+				const groups = new Map(this.catalog.data?.groups.map((group) => [group.id, group]));
+				const groupOf = (id: LabelId) => groups.get(this.catalog.data?.byId.get(id)?.groupId as LabelGroupId);
+				const labels = uniteLabels(
+					[primary, ...others].map((contact) => contact.labels),
+					groupOf,
+				);
+				await api.contacts.update(primary.id, primary.revision, { ...patch, labels });
 				// The kept contact takes every role of the others the caller may set; others stay with their contact.
 				const roles = await api.contactRoles.list((row) => row.contactId === primary.id || otherIds.has(row.contactId));
 				await saveRoles(this.#workspace, primary.id, [...new Set(roles.map((row) => row.role))]);

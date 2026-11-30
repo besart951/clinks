@@ -122,16 +122,6 @@
 			<LabelFilter catalog={model.catalog.data} bind:value={model.labels} />
 		{/if}
 		<Choice
-			bind:value={model.tag}
-			class="w-44"
-			label={workspace.t('ui.ws.field.tags')}
-			placeholder={workspace.t('ui.ws.contacts.all_tags')}
-			options={[
-				{ value: '', label: workspace.t('ui.ws.contacts.all_tags') },
-				...model.tags.map((tag) => ({ value: tag, label: tag })),
-			]}
-		/>
-		<Choice
 			bind:value={model.sort}
 			class="w-40"
 			label={workspace.t('ui.ws.sort')}
@@ -213,7 +203,7 @@
 						<Table.Head class="hidden md:table-cell">{workspace.t('ui.email')}</Table.Head>
 						<Table.Head class="hidden lg:table-cell">{workspace.t('ui.ws.field.phone')}</Table.Head>
 						<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.field.city')}</Table.Head>
-						<Table.Head class="hidden xl:table-cell">{workspace.t('ui.ws.field.tags')}</Table.Head>
+						<Table.Head class="hidden xl:table-cell">{workspace.t('ui.ws.labels.title')}</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -252,9 +242,6 @@
 												{label}
 											/>{/each}
 									{/if}
-									{#each contact.tags as tag (tag)}<span class="bg-muted rounded-full px-2 py-0.5 text-xs">
-											{tag}
-										</span>{/each}
 								</div>
 							</Table.Cell>
 						</Table.Row>
@@ -269,7 +256,11 @@
 </ModuleGate>
 
 <ContactFormSheet bind:this={sheet} onSaved={(contact) => navigate(`/contacts/${contact.id}`)} />
-<ImportContactsDialog bind:open={importOpen} onImport={(drafts) => model.importContacts(drafts)} />
+<ImportContactsDialog
+	bind:open={importOpen}
+	catalog={model.catalog.data}
+	onImport={(drafts) => model.importContacts(drafts)}
+/>
 <MergeContactsDialog
 	bind:this={mergeDialog}
 	onMerge={(primary, others, patch) => model.merge(primary, others, patch)}

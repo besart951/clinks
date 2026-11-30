@@ -29,7 +29,6 @@
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
 	import InlineText from '#lib/components/kit/InlineText.svelte';
-	import TagEditor from '#lib/components/kit/TagEditor.svelte';
 	import ContactLabelFields from '#lib/components/contacts/ContactLabelFields.svelte';
 	import LabelChip from '#lib/components/contacts/LabelChip.svelte';
 	import { groupsFor, namedLabels } from '#lib/features/contacts/contact-labels';
@@ -242,16 +241,6 @@
 							{/if}
 						</AccordionSection>
 					{/if}
-					<AccordionSection
-						section={{ id: 'contact.tags', title: workspace.t('ui.ws.field.tags'), count: contact.tags.length }}
-					>
-						<TagEditor
-							tags={contact.tags}
-							suggestions={model.resource.value.knownTags}
-							readonly={!canWrite}
-							onsave={(tags) => model.saveTags(contact, tags)}
-						/>
-					</AccordionSection>
 					<AccordionSection section={{ id: 'contact.notes', title: workspace.t('ui.ws.field.notes') }}>
 						<InlineText
 							text={{

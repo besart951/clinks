@@ -1,6 +1,8 @@
-import type { Address, Contact } from './types.ts';
+import { uniteLabels } from './contact-labels.ts';
+import type { LabelId } from './ids.ts';
+import { isContactLanguage, type Address, type Contact, type LabelGroup } from './types.ts';
 
-/** The fields a merge decides one by one. Tags are always united; notes are joined and can be edited. */
+/** The fields a merge decides one by one. Labels are always united; notes are joined and can be edited. */
 export const mergeFields = [
 	'firstName',
 	'lastName',
@@ -65,8 +67,16 @@ export function initialMerge(kept: Contact, others: readonly Contact[]): MergeVa
 	return values;
 }
 
-/** The kept contact's update: the decided values, its address from the parts, and every tag of all contacts. */
-export function mergePatch(values: MergeValues, contacts: readonly Contact[]): Partial<Contact> {
+/**
+ * The kept contact's update: the decided values, its address from the parts, and the labels of all contacts (kept
+ * contact first, so its option wins in a single-choice group).
+ */
+export function mergePatch(
+	values: MergeValues,
+	contacts: readonly Contact[],
+	groupOf: (id: LabelId) => Pick<LabelGroup, 'id' | 'multiple'> | undefined = () => undefined,
+): Partial<Contact> {
+	const language = values.language.trim();
 	const address: Address = {
 		street: values.street.trim(),
 		houseNumber: values.houseNumber.trim(),
@@ -86,8 +96,11 @@ export function mergePatch(values: MergeValues, contacts: readonly Contact[]): P
 		insurer: text('insurer'),
 		ahvNumber: text('ahvNumber') || undefined,
 		insuranceNumber: text('insuranceNumber') || undefined,
-		language: text('language') || undefined,
+		language: isContactLanguage(language) ? language : undefined,
 		notes: values.notes.trim(),
-		tags: [...new Set(contacts.flatMap((contact) => contact.tags))],
+		labels: uniteLabels(
+			contacts.map((contact) => contact.labels),
+			groupOf,
+		),
 	};
 }

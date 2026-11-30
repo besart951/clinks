@@ -124,7 +124,7 @@ export const workspaceSchemas = {
 		subject: text,
 		previewText: text,
 		body: text,
-		audienceTag: text,
+		audienceLabels: z.array(id).max(20),
 		// Set by the server (POST /mail/campaigns/{id}/…); sync ignores them on upload.
 		status: z.enum(campaignStatuses).optional(),
 		scheduledAt: timestamp.nullable().optional(),

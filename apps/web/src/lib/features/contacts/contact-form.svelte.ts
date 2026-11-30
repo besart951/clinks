@@ -18,7 +18,6 @@ export class ContactFormModel {
 	catalog = $state<LabelCatalog | null>(null);
 	/** The roles the contact has saved, so role-bound labels wait until the role exists. */
 	#savedRoles: ContactRole[] = [];
-	tagInput = $state('');
 	busy = $state(false);
 	fields = $state<{ [field: string]: string }>({});
 	#original: Contact | null = null;
@@ -46,7 +45,6 @@ export class ContactFormModel {
 		this.roles = [...roles];
 		this.#initial = JSON.stringify([this.value, this.roles]);
 		this.fields = {};
-		this.tagInput = '';
 		this.#savedRoles = [];
 		if (contact) void this.#loadRoles(contact);
 		void loadLabelCatalog(this.#workspace).then((catalog) => (this.catalog = catalog));
@@ -83,16 +81,6 @@ export class ContactFormModel {
 	toggleRole(role: ContactRole, on: boolean) {
 		this.roles = on ? [...new Set([...this.roles, role])] : this.roles.filter((candidate) => candidate !== role);
 		this.#dropOrphanLabels();
-	}
-
-	addTag() {
-		const tag = this.tagInput.trim();
-		if (tag && !this.value.tags.includes(tag)) this.value.tags = [...this.value.tags, tag];
-		this.tagInput = '';
-	}
-
-	removeTag(tag: string) {
-		this.value.tags = this.value.tags.filter((candidate) => candidate !== tag);
 	}
 
 	async save(): Promise<Contact | null> {
