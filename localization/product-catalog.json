@@ -8273,6 +8273,50 @@
       "ui.ws.link.call": {
         "de-CH": "{name} anrufen ({phone})",
         "en-US": "Call {name} ({phone})"
+      },
+      "error.ws.client_not_plannable": {
+        "de-CH": "Für diese Klient:in werden zurzeit keine neuen Einsätze geplant (Status pausiert, im Spital oder beendet).",
+        "en-US": "No new visits are planned for this client at the moment (paused, in hospital or ended)."
+      },
+      "error.ws.client_need_inactive": {
+        "de-CH": "Einen wiederkehrenden Bedarf gibt es nur für aktive Klient:innen.",
+        "en-US": "A recurring need is only set up for active clients."
+      },
+      "ui.ws.client_status.title": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.client_status.inquiry": {
+        "de-CH": "Anfrage",
+        "en-US": "Inquiry"
+      },
+      "ui.ws.client_status.active": {
+        "de-CH": "Aktiv",
+        "en-US": "Active"
+      },
+      "ui.ws.client_status.paused": {
+        "de-CH": "Pausiert",
+        "en-US": "Paused"
+      },
+      "ui.ws.client_status.hospital": {
+        "de-CH": "Im Spital",
+        "en-US": "In hospital"
+      },
+      "ui.ws.client_status.ended": {
+        "de-CH": "Beendet",
+        "en-US": "Ended"
+      },
+      "ui.ws.client_status.all": {
+        "de-CH": "Alle ausser beendet",
+        "en-US": "All but ended"
+      },
+      "ui.ws.client_status.changed": {
+        "de-CH": "Status: {status}",
+        "en-US": "Status: {status}"
+      },
+      "ui.ws.client_status.no_visits": {
+        "de-CH": "Zurzeit keine neuen Einsätze: {status}.",
+        "en-US": "No new visits at the moment: {status}."
       }
     }
   }

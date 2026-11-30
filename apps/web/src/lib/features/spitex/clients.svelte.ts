@@ -2,7 +2,11 @@ import { today, toCalendarDate } from '@clinks/domain/dates';
 import type { ContactId } from '@clinks/domain/ids';
 import type { Appointment, ClinicalNote, Contact, TimeEntry, VisitNeed } from '@clinks/domain/types';
 import { contactPatch } from '../contacts/contact-fields.ts';
-import { contactsWithRole } from '../contacts/contact-roles.ts';
+import { clientStatusesById, contactsWithRole, setClientStatus } from '../contacts/contact-roles.ts';
+import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
+import { matchesLabels } from '@clinks/domain/contact-labels';
+import { defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
+import type { LabelId } from '@clinks/domain/ids';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -13,39 +17,67 @@ export function visitWeekdays(visits: Appointment[]): boolean[] {
 	return days;
 }
 
+export interface ClientRow {
+	client: Contact;
+	status: ClientStatus;
+	next: Appointment | null;
+	perWeek: number;
+	weekdays: boolean[];
+}
+
 export class ClientsModel {
-	readonly resource: Resource<{ client: Contact; next: Appointment | null; perWeek: number; weekdays: boolean[] }[]>;
+	readonly resource: Resource<{ rows: ClientRow[]; catalog: LabelCatalog }>;
 	search = $state('');
+	/** One status, or `current` for everyone but the ended clients. */
+	status = $state<ClientStatus | 'current'>('current');
+	/** Only clients with these labels, e.g. a region. */
+	labels = $state<LabelId[]>([]);
 
 	constructor(workspace: Workspace) {
-		this.resource = new Resource(workspace.db, ['contacts', 'contactRoles', 'appointments'], async () => {
-			const [clients, visits] = await Promise.all([
-				contactsWithRole(workspace, 'client'),
-				workspace.api.appointments.list((row) => row.kind === 'spitex' && row.status !== 'cancelled'),
-			]);
-			const now = new Date().toISOString();
-			const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
-			return clients.map((client) => {
-				const own = visits
-					.filter((visit) => visit.contactId === client.id)
-					.sort((left, right) => left.start.localeCompare(right.start));
-				return {
-					client,
-					next: own.find((visit) => visit.start >= now) ?? null,
-					perWeek: own.filter((visit) => visit.start >= weekAgo && visit.start < now).length,
-					weekdays: visitWeekdays(own.filter((visit) => visit.start >= weekAgo && visit.start < now)),
-				};
-			});
-		});
+		this.resource = new Resource(
+			workspace.db,
+			['contacts', 'contactRoles', 'appointments', 'labelGroups', 'labels'],
+			async () => {
+				const [clients, visits, statuses, catalog] = await Promise.all([
+					contactsWithRole(workspace, 'client'),
+					workspace.api.appointments.list((row) => row.kind === 'spitex' && row.status !== 'cancelled'),
+					clientStatusesById(workspace),
+					loadLabelCatalog(workspace),
+				]);
+				const now = new Date().toISOString();
+				const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+				const rows = clients.map((client): ClientRow => {
+					const own = visits
+						.filter((visit) => visit.contactId === client.id)
+						.sort((left, right) => left.start.localeCompare(right.start));
+					return {
+						client,
+						status: statuses.get(client.id) ?? defaultClientStatus,
+						next: own.find((visit) => visit.start >= now) ?? null,
+						perWeek: own.filter((visit) => visit.start >= weekAgo && visit.start < now).length,
+						weekdays: visitWeekdays(own.filter((visit) => visit.start >= weekAgo && visit.start < now)),
+					};
+				});
+				return { rows, catalog };
+			},
+		);
 	}
 
-	get rows() {
+	get catalog(): LabelCatalog | null {
+		return this.resource.data?.catalog ?? null;
+	}
+
+	get rows(): ClientRow[] {
 		const query = this.search.trim().toLowerCase();
-		return (this.resource.data ?? [])
+		const byId = this.catalog?.byId;
+		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
+		return (this.resource.data?.rows ?? [])
 			.filter(
 				(row) =>
-					!query ||
-					`${row.client.firstName} ${row.client.lastName} ${row.client.address.city}`.toLowerCase().includes(query),
+					(this.status === 'current' ? row.status !== 'ended' : row.status === this.status) &&
+					(this.labels.length === 0 || matchesLabels(row.client.labels, this.labels, groupOf)) &&
+					(!query ||
+						`${row.client.firstName} ${row.client.lastName} ${row.client.address.city}`.toLowerCase().includes(query)),
 			)
 			.sort((left, right) => left.client.lastName.localeCompare(right.client.lastName, 'de'));
 	}
@@ -53,7 +85,13 @@ export class ClientsModel {
 
 /** A client's file: care documentation and visits. */
 export class ClientFileModel {
-	readonly resource: Resource<{ client: Contact; visits: Appointment[]; notes: ClinicalNote[]; needs: VisitNeed[] }>;
+	readonly resource: Resource<{
+		client: Contact;
+		status: ClientStatus;
+		visits: Appointment[];
+		notes: ClinicalNote[];
+		needs: VisitNeed[];
+	}>;
 	draft = $state({ subjective: '', objective: '', assessment: '', plan: '' });
 	busy = $state(false);
 	#workspace: Workspace;
@@ -62,22 +100,32 @@ export class ClientFileModel {
 	constructor(workspace: Workspace, id: ContactId) {
 		this.#workspace = workspace;
 		this.#id = id;
-		this.resource = new Resource(workspace.db, ['contacts', 'appointments', 'notes', 'visitNeeds'], async () => {
-			const [client, visits, notes, needs] = await Promise.all([
-				workspace.api.contacts.get(id),
-				workspace.api.appointments.list((row) => row.contactId === id),
-				workspace.api.spitexNotes.list((row) => row.contactId === id && row.kind === 'spitex'),
-				workspace.api.visitNeeds.list((row) => row.contactId === id),
-			]);
-			return {
-				client,
-				needs,
-				visits: visits.sort((left, right) => right.start.localeCompare(left.start)),
-				notes: notes.sort(
-					(left, right) => right.date.localeCompare(left.date) || right.createdAt.localeCompare(left.createdAt),
-				),
-			};
-		});
+		this.resource = new Resource(
+			workspace.db,
+			['contacts', 'contactRoles', 'appointments', 'notes', 'visitNeeds'],
+			async () => {
+				const [client, visits, notes, needs, roles] = await Promise.all([
+					workspace.api.contacts.get(id),
+					workspace.api.appointments.list((row) => row.contactId === id),
+					workspace.api.spitexNotes.list((row) => row.contactId === id && row.kind === 'spitex'),
+					workspace.api.visitNeeds.list((row) => row.contactId === id),
+					workspace.api.contactRoles.list((row) => row.contactId === id && row.role === 'client'),
+				]);
+				return {
+					client,
+					status: roles[0]?.status ?? defaultClientStatus,
+					needs,
+					visits: visits.sort((left, right) => right.start.localeCompare(left.start)),
+					notes: notes.sort(
+						(left, right) => right.date.localeCompare(left.date) || right.createdAt.localeCompare(left.createdAt),
+					),
+				};
+			},
+		);
+	}
+
+	setStatus(status: ClientStatus) {
+		return setClientStatus(this.#workspace, this.#id, status);
 	}
 
 	saveField(client: Contact, key: string, value: string, label: string) {

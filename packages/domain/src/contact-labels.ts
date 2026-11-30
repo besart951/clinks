@@ -118,18 +118,6 @@ export const labelSuggestions = {
 				{ name: 'Aarberg', color: 'violet' },
 			],
 		},
-		{
-			name: 'Klient:innen-Status',
-			multiple: false,
-			role: 'client',
-			options: [
-				{ name: 'Anfrage', color: 'gray' },
-				{ name: 'Aktiv', color: 'green' },
-				{ name: 'Pausiert', color: 'amber' },
-				{ name: 'Im Spital', color: 'red' },
-				{ name: 'Beendet', color: 'gray' },
-			],
-		},
 		referral('client'),
 		{
 			name: 'KLV-Leistungsgruppen',

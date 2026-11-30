@@ -1,6 +1,7 @@
 import { contactRoles } from '@clinks/domain/contact-roles';
 import { labelColors } from '@clinks/domain/contact-labels';
 import { contactLinkKinds } from '@clinks/domain/contact-links';
+import { clientStatuses } from '@clinks/domain/client-status';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
 import { z } from 'zod';
 import {
@@ -168,7 +169,9 @@ export const workspaceSchemas = {
 				visitNeedDays(v).length > 0 &&
 				(!v.arrivalWindow || (v.arrivalWindow.from <= v.startTime && v.startTime <= v.arrivalWindow.to)),
 		),
-	contact_roles: z.object({ contactId: id, role: z.enum(contactRoles) }),
+	contact_roles: z
+		.object({ contactId: id, role: z.enum(contactRoles), status: z.enum(clientStatuses).nullable().optional() })
+		.refine((entry) => !entry.status || entry.role === 'client', { error: 'error.validation', path: ['status'] }),
 	contact_links: z
 		.object({
 			contactId: id,

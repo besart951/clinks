@@ -1229,7 +1229,7 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	// Settings › Merkmale: the Spitex suggestions are there; a region is added.
 	await page.goto('/#/settings/labels');
 	const region = page.getByRole('region', { name: 'Region', exact: true });
-	await expect(page.getByRole('region', { name: 'Klient:innen-Status' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'KLV-Leistungsgruppen' })).toBeVisible();
 	await region.getByRole('textbox', { name: 'Neuer Wert in «Region»' }).fill('Ins');
 	await region.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(region.getByRole('textbox', { name: 'Name des Werts' }).last()).toHaveValue('Ins');
@@ -1240,18 +1240,18 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	const form = page.getByRole('dialog', { name: 'Neuer Kontakt' });
 	await form.getByLabel('Vorname').fill('Lena');
 	await form.getByLabel('Nachname').fill('Merkmal');
-	await expect(form.getByRole('combobox', { name: 'Klient:innen-Status' })).toHaveCount(0);
+	await expect(form.getByRole('combobox', { name: 'Zuweisung durch' })).toHaveCount(0);
 	await form.getByRole('combobox', { name: 'Region' }).click();
 	await page.getByRole('option', { name: 'Ins' }).click();
 	await form.getByRole('group', { name: 'Rollen' }).getByRole('switch', { name: 'Klient:in' }).click();
-	await form.getByRole('combobox', { name: 'Klient:innen-Status' }).click();
-	await page.getByRole('option', { name: 'Aktiv' }).click();
+	await form.getByRole('combobox', { name: 'Zuweisung durch' }).click();
+	await page.getByRole('option', { name: 'Spital' }).click();
 	await form.getByRole('button', { name: 'C Grundpflege' }).click();
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form).toBeHidden();
 
 	// Her page shows the labels, the role-bound ones included.
-	await expect(page.getByRole('combobox', { name: 'Klient:innen-Status' })).toHaveText('Aktiv');
+	await expect(page.getByRole('combobox', { name: 'Zuweisung durch' })).toHaveText('Spital');
 	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveText('Ins');
 	await expect(page.getByRole('button', { name: 'C Grundpflege' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -1292,6 +1292,35 @@ test('links contacts to each other: the GP of a patient shows on both pages, the
 	// The other way round on the practice's page.
 	await row.getByRole('link', { name: 'Hausarztpraxis Seeland', exact: true }).click();
 	await expect(page.getByRole('listitem').filter({ hasText: patient }).last()).toContainText('Hausärzt:in von');
+});
+
+test('keeps a client’s status on the role: ended clients leave the list and the plan, paused ones get no visits', async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex/clients');
+	const rows = page.getByRole('main').getByRole('row');
+	await expect(rows.nth(1)).toBeVisible();
+	const shown = await rows.count();
+	// The demo has one ended client: shown only when asked for.
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Beendet', exact: true }).click();
+	await expect(rows).toHaveCount(2);
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Alle ausser beendet' }).click();
+	await expect(rows).toHaveCount(shown);
+
+	// Pausing a client on their page: no new visit can be planned for them.
+	const row = rows.filter({ hasText: 'Aktiv' }).first();
+	const name = (await row.getByRole('link').first().innerText()).trim();
+	await row.getByRole('link').first().click();
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Pausiert' }).click();
+	await expect(page.getByRole('combobox', { name: 'Status' })).toHaveText('Pausiert');
+	await page.goto('/#/spitex/clients');
+	await expect(rows.filter({ hasText: name })).toContainText('Pausiert');
 });
 
 test('adds a client from the open visits and plans their first visit', async ({ page }) => {

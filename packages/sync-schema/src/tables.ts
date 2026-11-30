@@ -223,7 +223,11 @@ export const syncedTables = {
 		read: 'contacts.read',
 		write: 'contacts.read',
 		audit: 'contact_role',
-		columns: [{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' }, text('role', 'role')],
+		columns: [
+			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
+			text('role', 'role'),
+			text('status', 'status', true),
+		],
 	},
 	/** Relationships between contacts; a link made for a role follows that role (RLS, streams, write check). */
 	contact_links: {

@@ -566,6 +566,7 @@ export interface Database {
 	contact_roles: SyncedRow & {
 		contactId: string;
 		role: domain.ContactRole;
+		status: Defaulted<domain.ClientStatus | null>;
 	};
 	contact_links: SyncedRow & {
 		contactId: string;

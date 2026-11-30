@@ -106,4 +106,4 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](docs/product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.
-- [ ] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](docs/product/kontakt-merkmale.md)
+- [x] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](docs/product/kontakt-merkmale.md)

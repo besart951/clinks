@@ -1,3 +1,4 @@
+import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 import { generateVisits } from './mock-visit-needs.ts';
 import { MockDocumentShares } from './mock-document-shares.ts';
 import type { UserId } from '@clinks/domain/ids';
@@ -89,11 +90,12 @@ export class WorkspaceApi {
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
+				check?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>]) => void;
 				/** Demo backend only: runs inside the write, like a trigger on the server. */
 				after?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>] | null) => void;
 			} = {},
 		): Repository<Tables[WorkspaceTable<Name>]> {
-			const { label, visible, allows, after } = options;
+			const { label, visible, allows, check, after } = options;
 			const { read, write, audit } = syncedTables[table];
 			const schema = workspaceSchemas[table];
 			if (engine) return new SyncedRepository(engine, context, { table, read, write, schema, visible });
@@ -104,6 +106,7 @@ export class WorkspaceApi {
 				schema,
 				visible,
 				allows,
+				check,
 			};
 			if (audit && label) config.audit = { kind: audit, label };
 			if (after) config.after = { run: after, touches: options.touches ?? ['notifications'] };
@@ -120,6 +123,9 @@ export class WorkspaceApi {
 			visible: (row) => canSeeContactRole(row.role, roleCheck),
 			allows: (row) => canSetContactRole(row.role, roleCheck),
 		});
+		const statusOf = (contactId: string) =>
+			db.table('contactRoles').find((entry) => entry.contactId === contactId && entry.role === 'client')?.status ??
+			null;
 		const seesRole = (row: { role: ContactRole | null }) => row.role === null || canSeeContactRole(row.role, roleCheck);
 		this.labelGroups = repository('contact_label_groups', { visible: seesRole });
 		this.contactLinks = repository('contact_links', {
@@ -142,6 +148,16 @@ export class WorkspaceApi {
 		this.appointments = repository('appointments', {
 			label: (row) => row.title,
 			visible: (row) => row.kind !== 'spitex' || context.can('spitex.read'),
+			// Like the API: a new client for a Spitex visit has to be one visits are planned for.
+			check: (before, after) => {
+				if (
+					after.kind === 'spitex' &&
+					after.contactId &&
+					before?.contactId !== after.contactId &&
+					!canPlanVisit(statusOf(after.contactId))
+				)
+					throw new MockApiError('validation', context.localize('error.ws.client_not_plannable'));
+			},
 			after: (before, after) => plan.visitChanged(before, after),
 		});
 		this.folders = repository('folders');
@@ -167,6 +183,10 @@ export class WorkspaceApi {
 		this.timeEntries = repository('time_entries');
 		this.visitNeeds = repository('spitex_visit_needs', {
 			label: (row) => row.title,
+			check: (before, after) => {
+				if (before?.contactId !== after.contactId && !canPlanNeed(statusOf(after.contactId)))
+					throw new MockApiError('validation', context.localize('error.ws.client_need_inactive'));
+			},
 			touches: ['appointments'],
 			after: (before, after) => {
 				if (after && (!before || after.startsOn > before.endsOn)) generateVisits(db, after);
