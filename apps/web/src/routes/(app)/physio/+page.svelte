@@ -86,7 +86,7 @@
 									</span>
 								</span>
 							</Table.Cell>
-							<Table.Cell class="hidden md:table-cell">{row.patient.insurer || '—'}</Table.Cell>
+							<Table.Cell class="hidden md:table-cell">{row.insurer || '—'}</Table.Cell>
 							<Table.Cell>{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}</Table.Cell>
 							<Table.Cell class="hidden lg:table-cell">
 								{#if row.progress}

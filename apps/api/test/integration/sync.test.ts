@@ -24,7 +24,6 @@ const contact = (overrides: Record<string, unknown> = {}) => ({
 	phone: '',
 	address: JSON.stringify({ street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' }),
 	birth_date: '1980-05-01',
-	insurer: '',
 	notes: '',
 	archived: 0,
 	...overrides,

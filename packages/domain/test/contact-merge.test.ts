@@ -19,7 +19,6 @@ const contact = (overrides: Partial<Omit<Contact, 'id'>> & { id?: string }): Con
 		phone: '',
 		address: { street: '', houseNumber: '', zip: '', city: '' },
 		birthDate: null,
-		insurer: '',
 		labels: [],
 		notes: '',
 		archived: false,
@@ -39,7 +38,7 @@ describe('contact merge', () => {
 		id: 'b',
 		email: 'lea.muster@example.ch',
 		mobile: '079 222 22 22',
-		insurer: 'Helsana',
+		ahvNumber: '756.1234.5678.97',
 		address: { street: 'Seeweg', houseNumber: '7', zip: '2502', city: 'Biel' },
 		labels: ['news', 'lyss', 'vip'] as LabelId[],
 		notes: 'Allergie: Nüsse',
@@ -49,7 +48,7 @@ describe('contact merge', () => {
 		const values = initialMerge(kept, [other]);
 		assert.equal(values.email, 'lea@example.ch');
 		assert.equal(values.mobile, '079 222 22 22');
-		assert.equal(values.insurer, 'Helsana');
+		assert.equal(values.ahvNumber, '756.1234.5678.97');
 		assert.equal(values.houseNumber, '5');
 		assert.equal(values.notes, 'Allergie: Nüsse', 'the same note only once');
 	});
@@ -58,7 +57,7 @@ describe('contact merge', () => {
 		assert.equal(conflicting(kept, other, 'email'), true);
 		assert.equal(conflicting(kept, other, 'houseNumber'), true);
 		assert.equal(conflicting(kept, other, 'street'), false, 'equal');
-		assert.equal(conflicting(kept, other, 'insurer'), false, 'only one has it');
+		assert.equal(conflicting(kept, other, 'ahvNumber'), false, 'only one has it');
 		assert.equal(mergeValue(other, 'zip'), '2502');
 	});
 
@@ -77,6 +76,6 @@ describe('contact merge', () => {
 		assert.deepEqual(patch.labels, ['vip', 'biel', 'news']);
 		assert.equal(patch.language, undefined, 'only a known language');
 		assert.equal(patch.birthDate, null);
-		assert.equal(patch.ahvNumber, undefined);
+		assert.equal(patch.insuranceNumber, undefined);
 	});
 });

@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import type { UserId } from '../src/ids.ts';
+import type { ContactId, ContactLinkId, UserId } from '../src/ids.ts';
 import { permissionAreas, roleGrants, userPermissions } from '../src/permissions.ts';
 import {
 	changedVisitRecipients,
 	isReleased,
+	myVisits,
 	ownReleasedVisits,
 	visitClient,
 	visitWeek,
 } from '../src/spitex-release.ts';
-import type { Contact } from '../src/types.ts';
+import type { Appointment, CareLink, Contact, VisitClient, WeekRelease } from '../src/types.ts';
 
 const anna = 'anna' as UserId;
 const beat = 'beat' as UserId;
@@ -93,6 +94,36 @@ describe('releasing the Spitex plan', () => {
 			'lastName',
 			'phone',
 			'tenantId',
+		]);
+	});
+
+	it('gives staff the emergency contact and GP of the clients they visit, and nobody else’s', () => {
+		const person = (id: string, firstName: string, phone = ''): VisitClient =>
+			({ id: id as ContactId, kind: 'person', firstName, lastName: 'Keller', companyName: '', phone }) as VisitClient;
+		const link = (id: string, contactId: string, linkedId: string, kind: CareLink['kind']): CareLink => ({
+			id: id as ContactLinkId,
+			contactId: contactId as ContactId,
+			linkedId: linkedId as ContactId,
+			kind,
+		});
+		const mine = { ...visit(anna), contactId: 'fritz' } as unknown as Appointment;
+		const plan = myVisits(
+			{
+				appointments: [mine],
+				clients: [person('fritz', 'Fritz'), person('other', 'Olga')],
+				releases: [{ weekStart: '2026-12-07' } as WeekRelease],
+				links: [
+					link('1', 'fritz', 'ruth', 'emergency'),
+					link('2', 'other', 'ruth', 'emergency'),
+					link('3', 'fritz', 'helsana', 'insurer'),
+				],
+				linked: [person('ruth', 'Ruth', '079 111 22 33'), person('helsana', 'Helsana')],
+			},
+			anna,
+			'Europe/Zurich',
+		);
+		assert.deepEqual(plan.careContacts, [
+			{ clientId: 'fritz', kind: 'emergency', name: 'Ruth Keller', phone: '079 111 22 33' },
 		]);
 	});
 

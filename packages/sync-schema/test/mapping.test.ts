@@ -18,7 +18,6 @@ describe('row mapping', () => {
 			phone: '',
 			address: { street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' },
 			birthDate: null,
-			insurer: '',
 			labels: ['l1'],
 			notes: '',
 			archived: true,

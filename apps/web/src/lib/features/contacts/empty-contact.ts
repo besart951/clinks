@@ -11,7 +11,6 @@ export function emptyContact(kind: ContactKind = 'person'): Draft<Contact> {
 		phone: '',
 		address: { street: '', houseNumber: '', zip: '', city: '' },
 		birthDate: null,
-		insurer: '',
 		labels: [],
 		notes: '',
 		archived: false,

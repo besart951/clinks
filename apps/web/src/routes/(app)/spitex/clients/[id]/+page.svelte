@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
+	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import VisitNeeds from '#lib/components/spitex/VisitNeeds.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
@@ -35,6 +37,7 @@
 
 	const workspace = useWorkspace();
 	const model = new ClientFileModel(workspace, page.params.id as ContactId);
+	const links = new ContactLinksModel(workspace, page.params.id as ContactId, () => ['client']);
 	const people = new PeopleDirectory(workspace);
 	const canWrite = $derived(workspace.session.can('spitex.write'));
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
@@ -48,7 +51,8 @@
 	let composing = $state(false);
 
 	onMount(() => {
-		return model.resource.connect();
+		const stops = [model.resource.connect(), links.connect()];
+		return () => stops.forEach((stop) => stop());
 	});
 
 	async function submit(event: SubmitEvent) {
@@ -101,7 +105,7 @@
 						client.birthDate ? workspace.t('ui.ws.inline.age', { years: ageOn(client.birthDate, today()) }) : '',
 						formatAddress(client.address),
 					].filter(Boolean),
-					badges: [client.insurer].filter(Boolean),
+					badges: [links.insurer].filter(Boolean),
 				}}
 			>
 				{#snippet actions()}
@@ -192,7 +196,7 @@
 						section={{
 							id: 'client.insurance',
 							title: workspace.t('ui.ws.physio.insurance'),
-							count: client.insurer,
+							count: links.insurer,
 							defaultOpen: false,
 						}}
 					>
@@ -200,6 +204,11 @@
 							list={{ fields: insuranceFields(client, text), readonly: !canWrite }}
 							onsave={(field, value) => model.saveField(client, field.key, value, field.label)}
 						/>
+					</AccordionSection>
+					<AccordionSection
+						section={{ id: 'client.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
+					>
+						<ContactLinks model={links} readonly={!workspace.session.can('contacts.write')} />
 					</AccordionSection>
 					<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
 						<AttachmentPanel target={{ kind: 'contact', id: client.id }} />

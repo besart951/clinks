@@ -173,14 +173,16 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
    Formular und auf der Kontaktseite, Merkmale in der Liste und der Filter.
 3. **Auswahl am Kontakt** (umgesetzt, mit Etappe 5): Migration 0040 macht aus jedem freien Tag eine Option der
    Gruppe «Etiketten» (auch in Anmeldeformularen und Kampagnen); die Textspalten und der `TagEditor` sind entfernt.
-4. **Beziehungen zwischen Kontakten** (vorgezogen, weil Angehörige, Hausärztin und Krankenkasse für den
+4. **Beziehungen zwischen Kontakten** (umgesetzt: Tabelle `contact_links` mit Rolle wie die Merkmale, Abschnitt
+   «Beziehungen» auf Kontakt-, Klient:innen- und Patient:innenseite, Notfallkontakt und Hausärzt:in in «Meine Einsätze»;
+   Migration 0041 macht aus dem Versicherer-Text eine Beziehung «Krankenkasse» zu einer Firma; vorgezogen, weil Angehörige, Hausärztin und Krankenkasse für den
    Spitex-Alltag zentral sind):
    - Tabelle `contact_links` (Kontakt A, Kontakt B, Art als feste Aufzählung: Angehörige:r, Hausärzt:in,
      Kostenträger, Beistand, Notfallkontakt).
    - Anzeige und Pflege auf beiden Kontaktseiten.
    - Für Mitarbeitende im Einsatz: Notfallkontakt und Hausärztin mit Telefon, nur zur Klientin der eigenen Einsätze.
    - Die Arten folgen denselben Sichtbarkeitsregeln: Die Hausärztin einer Klientin sieht nur, wer die Klientin sieht.
-5. **Folgen** (umgesetzt bis auf den Versicherer): Kampagnen wählen ihre Zielgruppe nach Merkmalen (eines pro Gruppe,
+5. **Folgen** (umgesetzt; der Versicherer kam mit Etappe 4): Kampagnen wählen ihre Zielgruppe nach Merkmalen (eines pro Gruppe,
    alle Gruppen), Anmeldeformulare geben Merkmale für alle Kontakte, der CSV-Import liest eine Spalte «Merkmale»,
    Zusammenführen vereinigt die Merkmale (bei einer Auswahl gewinnt der behaltene Kontakt), die Sprache ist eine
    feste Auswahl. Der Versicherer als Beziehung zur Krankenkasse folgt mit Etappe 4.

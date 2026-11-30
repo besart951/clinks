@@ -1,4 +1,12 @@
-import type { Appointment, AuditEntry, AuditTargetKind, Contact, MyVisits, WeekRelease } from '@clinks/domain/types';
+import type {
+	Appointment,
+	AuditEntry,
+	AuditTargetKind,
+	Contact,
+	ContactLink,
+	MyVisits,
+	WeekRelease,
+} from '@clinks/domain/types';
 import { myVisits } from '@clinks/domain/spitex-release';
 import { syncedTables, syncedTableNames } from '@clinks/sync-schema/tables';
 import { rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
@@ -90,7 +98,15 @@ export class SyncedWorkspaceReads {
 			...(await db.getAll<SqliteRow>('SELECT * FROM visit_clients WHERE tenant_id = ?', [tenantId])),
 			...(await db.getAll<SqliteRow>('SELECT * FROM contacts WHERE tenant_id = ?', [tenantId])),
 		].map((row) => rowToRecord<Contact>('contacts', row));
-		return myVisits({ appointments: assigned, clients, releases }, actorId, timeZone);
+		// Staff have the care links of their clients in `visit_links`; planners have all links.
+		const links = [
+			...(await db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId])),
+			...(await db.getAll<SqliteRow>('SELECT * FROM contact_links WHERE tenant_id = ?', [tenantId])),
+		].map((row) => rowToRecord<ContactLink>('contact_links', row));
+		const linked = (await db.getAll<SqliteRow>('SELECT * FROM visit_link_contacts WHERE tenant_id = ?', [tenantId]))
+			.map((row) => rowToRecord<Contact>('contacts', row))
+			.concat(clients);
+		return myVisits({ appointments: assigned, clients, releases, links, linked }, actorId, timeZone);
 	}
 	async people() {
 		const tenantId = this.#context.tenantId();

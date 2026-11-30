@@ -30,7 +30,6 @@ export const contactSchema = z
 			.optional(),
 		reminders: z.boolean().nullish(),
 		birthDate: z.iso.date().nullish(),
-		insurer: z.string().optional(),
 		labels: z.array(z.uuid()).optional(),
 		notes: z.string().optional(),
 		archived: z.boolean().optional(),

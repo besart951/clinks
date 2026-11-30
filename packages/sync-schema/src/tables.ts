@@ -74,7 +74,6 @@ export const syncedTables = {
 			text('phone', 'phone'),
 			{ column: 'address', field: 'address', type: 'json' },
 			{ column: 'birth_date', field: 'birthDate', type: 'date', nullable: true },
-			text('insurer', 'insurer'),
 			{ column: 'labels', field: 'labels', type: 'json' },
 			text('notes', 'notes'),
 			{ column: 'archived', field: 'archived', type: 'boolean' },
@@ -225,6 +224,19 @@ export const syncedTables = {
 		write: 'contacts.read',
 		audit: 'contact_role',
 		columns: [{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' }, text('role', 'role')],
+	},
+	/** Relationships between contacts; a link made for a role follows that role (RLS, streams, write check). */
+	contact_links: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: 'contact_link',
+		columns: [
+			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
+			{ column: 'linked_id', field: 'linkedId', type: 'uuid', references: 'contacts' },
+			text('kind', 'kind'),
+			text('role', 'role', true),
+			text('note', 'note'),
+		],
 	},
 	contact_comments: { read: 'contacts.read', write: 'contacts.read', audit: null, columns: commentColumns },
 	task_comments: { read: 'planner.read', write: 'planner.read', audit: null, columns: commentColumns },
@@ -384,6 +396,9 @@ export const readOnlyColumns = {
 	memberships: ['tenant_id', 'user_id', 'job_title'],
 	/** The part of a client's contact that staff get for their released visits. */
 	visit_clients: ['tenant_id', 'kind', 'first_name', 'last_name', 'company_name', 'phone', 'address'],
+	/** Emergency contact and GP links of those clients (`careKinds`), and the contacts they point at. */
+	visit_links: ['tenant_id', 'contact_id', 'linked_id', 'kind'],
+	visit_link_contacts: ['tenant_id', 'kind', 'first_name', 'last_name', 'company_name', 'phone'],
 } as const;
 
 export type LocalTableName = SyncedTableName | keyof typeof readOnlyColumns;
@@ -393,4 +408,6 @@ export const localTableNames: LocalTableName[] = [
 	'users',
 	'memberships',
 	'visit_clients',
+	'visit_links',
+	'visit_link_contacts',
 ];

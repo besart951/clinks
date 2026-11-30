@@ -1,5 +1,7 @@
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import { contactsWithRole } from '../contacts/contact-roles.ts';
+import { insurerOf } from '@clinks/domain/contact-links';
+import { contactName } from '../../data/workspace-api.ts';
 import type { ContactId } from '@clinks/domain/ids';
 import type { Appointment, ClinicalNote, Contact, Invoice, Prescription } from '@clinks/domain/types';
 import { contactPatch } from '../contacts/contact-fields.ts';
@@ -55,6 +57,8 @@ export function activePrescription(
 
 export interface PatientRow {
 	patient: Contact;
+	/** The insurer's name, from the patient's links. */
+	insurer: string;
 	next: Appointment | null;
 	last: Appointment | null;
 	progress: PrescriptionProgress | null;
@@ -70,13 +74,19 @@ export class PatientsModel {
 	constructor(workspace: Workspace) {
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'contactRoles', 'appointments', 'prescriptions'],
+			['contacts', 'contactRoles', 'contactLinks', 'appointments', 'prescriptions'],
 			async () => {
-				const [contacts, appointments, prescriptions] = await Promise.all([
+				const [contacts, appointments, prescriptions, links, everyone] = await Promise.all([
 					contactsWithRole(workspace, 'patient'),
 					workspace.api.appointments.list((row) => row.kind === 'physio'),
 					workspace.api.prescriptions.list(),
+					workspace.api.contactLinks.list((link) => link.kind === 'insurer'),
+					workspace.api.contacts.list(),
 				]);
+				const insurerName = (id: ContactId) => {
+					const insurer = everyone.find((contact) => contact.id === insurerOf(id, links));
+					return insurer ? contactName(insurer) : '';
+				};
 				const now = new Date().toISOString();
 				return contacts.map((patient) => {
 					const own = appointments
@@ -86,6 +96,7 @@ export class PatientsModel {
 					const progress = active ? prescriptionProgress(active, appointments) : null;
 					return {
 						patient,
+						insurer: insurerName(patient.id),
 						next: own.find((row) => row.start >= now) ?? null,
 						last: [...own].reverse().find((row) => row.start < now) ?? null,
 						progress,
@@ -103,7 +114,7 @@ export class PatientsModel {
 			.filter(
 				(row) =>
 					!query ||
-					`${row.patient.firstName} ${row.patient.lastName} ${row.patient.insurer} ${row.patient.phone}`
+					`${row.patient.firstName} ${row.patient.lastName} ${row.insurer} ${row.patient.phone}`
 						.toLowerCase()
 						.includes(query),
 			)

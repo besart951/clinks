@@ -130,6 +130,10 @@ interface SeedContext {
 	snapshot: Snapshot;
 	/** Tags as the demo was first written («Klient:in», «Newsletter»): roles and labels once the catalog exists. */
 	tags: Map<string, string[]>;
+	/** Insurers by contact, linked to company contacts at the end (`seedInsurers`). */
+	insurers: Map<string, string>;
+	/** The insurer drawn for the contact being added, until its id is known. */
+	insurer?: string;
 }
 
 function pick<T>(context: SeedContext, values: readonly T[]): T {
@@ -156,6 +160,88 @@ function add<Name extends TableName>(
 	const record = { id: id(context), ...row, revision: 1, createdAt: created, updatedAt: created } as Tables[Name];
 	(context.snapshot[table] as Tables[Name][]).push(record);
 	return record;
+}
+
+/** The insurer becomes a link to a company contact of that name (added if missing), as migration 0041 does. */
+function seedInsurers(context: SeedContext) {
+	const { snapshot } = context;
+	for (const [contactId, name] of context.insurers) {
+		const contact = snapshot.contacts.find((row) => row.id === contactId)!;
+		const company =
+			snapshot.contacts.find(
+				(row) => row.tenantId === contact.tenantId && row.kind === 'company' && row.companyName === name,
+			) ??
+			add(context, 'contacts', { ...companyFields(contact.tenantId, name), labels: [], notes: '', archived: false });
+		const role =
+			snapshot.contactRoles.find(
+				(entry) => entry.contactId === contactId && (entry.role === 'patient' || entry.role === 'client'),
+			)?.role ?? null;
+		add(context, 'contactLinks', {
+			tenantId: contact.tenantId,
+			contactId: contact.id,
+			linkedId: company.id,
+			kind: 'insurer',
+			role,
+			note: '',
+		});
+	}
+}
+
+/**
+ * Spitex clients get their GP (three practices of the region) and the first ones an emergency contact, so staff see
+ * whom to call on their visits.
+ */
+function seedCareLinks(context: SeedContext) {
+	const { snapshot } = context;
+	const clientIds = new Set(
+		snapshot.contactRoles.filter((entry) => entry.role === 'client').map((entry) => entry.contactId),
+	);
+	const clients = snapshot.contacts.filter((contact) => clientIds.has(contact.id));
+	const tenantId = clients[0]?.tenantId;
+	if (!tenantId) return;
+	const person = (firstName: string, lastName: string, phone: string) =>
+		add(context, 'contacts', {
+			...companyFields(tenantId, ''),
+			kind: 'person',
+			firstName,
+			lastName,
+			phone,
+			labels: [],
+			notes: '',
+			archived: false,
+		});
+	const doctors = [
+		person('Dr. med. Anna', 'Rüegg', '+41 32 384 11 20'),
+		person('Dr. med. Peter', 'Hofstetter', '+41 32 391 44 50'),
+		person('Dr. med. Lena', 'Brunner', '+41 32 355 60 70'),
+	];
+	const link = (contactId: ContactId, linkedId: ContactId, kind: 'gp' | 'emergency', note = '') =>
+		add(context, 'contactLinks', { tenantId, contactId, linkedId, kind, role: 'client', note });
+	for (const [index, client] of clients.entries()) {
+		link(client.id, doctors[index % doctors.length].id, 'gp');
+		if (index < 8) {
+			const relative = person(
+				pick(context, firstNames),
+				client.lastName,
+				`+41 79 ${between(context, 100, 999)} ${between(context, 10, 99)} ${between(context, 10, 99)}`,
+			);
+			link(client.id, relative.id, 'emergency', index % 2 ? 'Sohn' : 'Tochter');
+		}
+	}
+}
+
+function companyFields(tenantId: TenantId, name: string) {
+	return {
+		tenantId,
+		kind: 'company' as const,
+		firstName: '',
+		lastName: '',
+		companyName: name,
+		email: '',
+		phone: '',
+		address: { street: '', houseNumber: '', zip: '', city: '' },
+		birthDate: null,
+	};
 }
 
 /** Each demo workspace gets its industry's label groups; clients and patients get a few labels to filter by. */
@@ -231,6 +317,7 @@ function emptySnapshot(): Snapshot {
 		timeEntries: [],
 		visitNeeds: [],
 		contactRoles: [],
+		contactLinks: [],
 		labelGroups: [],
 		labels: [],
 		weekReleases: [],
@@ -368,14 +455,22 @@ function person(context: SeedContext, tenantId: TenantId, tags: string[], extra:
 		phone: `+41 32 ${between(context, 300, 399)} ${between(context, 10, 99)} ${between(context, 10, 99)}`,
 		address: { street: pick(context, streets), houseNumber: String(between(context, 1, 80)), zip, city },
 		birthDate: `${year}-${String(between(context, 1, 12)).padStart(2, '0')}-${String(between(context, 1, 28)).padStart(2, '0')}`,
-		insurer: pick(context, insurers),
+		// Drawn here, where the text field used to be, so the demo data stays as it was.
+		...drawInsurer(context),
 		labels: [],
 		notes: '',
 		archived: false,
 		...extra,
 	});
 	context.tags.set(contact.id, tags);
+	if (context.insurer) context.insurers.set(contact.id, context.insurer);
+	context.insurer = undefined;
 	return contact;
+}
+
+function drawInsurer(context: SeedContext): object {
+	context.insurer = pick(context, insurers);
+	return {};
 }
 
 function company(context: SeedContext, tenantId: TenantId, name: string, tags: string[]): Contact {
@@ -390,7 +485,6 @@ function company(context: SeedContext, tenantId: TenantId, name: string, tags: s
 		phone: `+41 32 ${between(context, 300, 399)} ${between(context, 10, 99)} 00`,
 		address: { street: pick(context, streets), houseNumber: String(between(context, 1, 80)), zip, city },
 		birthDate: null,
-		insurer: '',
 		labels: [],
 		notes: '',
 		archived: false,
@@ -880,6 +974,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 		today: toCalendarDate(now),
 		snapshot: emptySnapshot(),
 		tags: new Map(),
+		insurers: new Map(),
 	};
 	user(context, { first: 'Plattform', last: 'Admin', email: 'admin@clinks.ch', superAdmin: true });
 	const besi = user(context, { first: 'Besi', last: 'Morina', email: 'besi@stille.ch' });
@@ -1039,6 +1134,8 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	);
 	seedLabels(context);
 	tags.toLabels();
+	seedInsurers(context);
+	seedCareLinks(context);
 	// Campaigns go to who carries «Newsletter».
 	for (const campaign of context.snapshot.campaigns)
 		campaign.audienceLabels = [tagLabel(context.snapshot, campaign.tenantId, 'Newsletter', () => id(context))];
@@ -1069,6 +1166,7 @@ export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): Partial
 		today: toCalendarDate(now),
 		snapshot: emptySnapshot(),
 		tags: new Map(),
+		insurers: new Map(),
 	};
 	const contacts = Array.from({ length: 8 }, () => person(context, tenantId, ['Demo']));
 	seedTasks(context, tenantId, [], contacts);

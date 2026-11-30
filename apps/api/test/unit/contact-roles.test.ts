@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'vitest';
 import { contactRoleAccess, contactRoles } from '@clinks/domain/contact-roles';
+import { careKinds } from '@clinks/domain/contact-links';
 
 const config = readFileSync(new URL('../../../../infra/powersync/sync-config.yaml', import.meta.url), 'utf8');
 
@@ -21,8 +22,15 @@ describe('contact role streams', () => {
 		assert.deepEqual(synced('contact_roles'), expected);
 	});
 
-	it('sync label groups and options bound to a role like the role, the rest with the contacts', () => {
-		for (const table of ['contact_label_groups', 'contact_labels'])
+	it('sync label groups, options and links bound to a role like the role, the rest with the contacts', () => {
+		for (const table of ['contact_label_groups', 'contact_labels', 'contact_links'])
 			assert.deepEqual(synced(table), { ...expected, none: 'contacts.read' }, table);
+	});
+
+	it('give staff exactly the care kinds of their clients’ links, and their contacts', () => {
+		for (const stream of ['FROM contact_links AS visit_links', 'FROM contact_links l']) {
+			const kinds = [...config.matchAll(new RegExp(`${stream}[\\s\\S]*?kind = '(\\w+)'`, 'g'))].map(([, kind]) => kind);
+			assert.deepEqual(kinds.sort(), [...careKinds].sort(), stream);
+		}
 	});
 });

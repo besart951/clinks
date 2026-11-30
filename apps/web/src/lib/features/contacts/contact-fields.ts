@@ -100,7 +100,6 @@ export function contactFields(contact: Contact, text: FieldText): InlineFieldSpe
 			removable: true,
 			options: contactLanguages.map((code) => ({ value: code, label: text.t(`ui.ws.language.${code}`) })),
 		},
-		{ key: 'insurer', label: text.t('ui.ws.field.insurer'), value: contact.insurer, removable: true },
 		...(contact.kind === 'person'
 			? [
 					{

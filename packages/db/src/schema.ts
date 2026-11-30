@@ -567,6 +567,13 @@ export interface Database {
 		contactId: string;
 		role: domain.ContactRole;
 	};
+	contact_links: SyncedRow & {
+		contactId: string;
+		linkedId: string;
+		kind: domain.ContactLinkKind;
+		role: domain.ContactRole | null;
+		note: Defaulted<string>;
+	};
 	spitex_week_releases: SyncedRow & {
 		weekStart: string;
 		releasedBy: string;
@@ -587,7 +594,6 @@ export interface Database {
 		phone: Defaulted<string>;
 		address: Json<domain.Contact['address'], undefined>;
 		birthDate: string | null;
-		insurer: Defaulted<string>;
 		labels: Json<domain.Contact['labels'], undefined>;
 		notes: Defaulted<string>;
 		archived: Defaulted<boolean>;
