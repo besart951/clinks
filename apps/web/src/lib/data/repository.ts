@@ -28,6 +28,8 @@ export interface RepositoryConfig<T> {
 	visible?: (row: T) => boolean;
 	/** A write check per row on top of `write`, like the real API's (e.g. a contact role's own write right). */
 	allows?: (row: T) => boolean;
+	/** A business rule the API checks before writing; throws its `MockApiError` (e.g. a paused client's visit). */
+	check?: (before: T | null, after: T) => void;
 	audit?: { kind: AuditTargetKind; label(record: T): string };
 	/**
 	 * Runs inside the write, like a trigger on the real server: `before` is `null` for a new record, `after`
@@ -83,6 +85,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			this.#validate(draft);
 			const record = stamp<Row<Name>>({ ...draft, id: newId(), tenantId } as unknown as Row<Name>);
 			this.#allow(record);
+			this.#config.check?.(null, record);
 			this.#rows().push(record);
 			this.#record('created', record);
 			this.#config.after?.run(null, record);
@@ -106,6 +109,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			this.#validate(next);
 			this.#allow(current);
 			this.#allow(next);
+			this.#config.check?.(current, next);
 			this.#db.replace(this.#config.table, this.#rows().map((row) => (row.id === id ? next : row)) as never);
 			this.#record('updated', next);
 			this.#config.after?.run(current, next);

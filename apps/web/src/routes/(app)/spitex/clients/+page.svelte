@@ -1,4 +1,11 @@
 <script lang="ts">
+	import { clientStatuses } from '@clinks/domain/client-status';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
+	import { clientStatusTone } from '#lib/components/common/tones';
+	import LabelChip from '#lib/components/contacts/LabelChip.svelte';
+	import LabelFilter from '#lib/components/contacts/LabelFilter.svelte';
+	import { namedLabels } from '#lib/features/contacts/contact-labels';
 	import { visitCount } from '#lib/features/spitex/load';
 	import { streetLine } from '@clinks/domain/address';
 	import { onMount } from 'svelte';
@@ -46,6 +53,16 @@
 	<SpitexNav />
 	<div class="mb-4 flex flex-wrap items-center gap-2">
 		<SearchInput bind:value={model.search} label={workspace.t('ui.ws.contacts.search')} class="w-full sm:w-72" />
+		<Choice
+			bind:value={model.status}
+			class="w-48"
+			label={workspace.t('ui.ws.client_status.title')}
+			options={[
+				{ value: 'current', label: workspace.t('ui.ws.client_status.all') },
+				...clientStatuses.map((status) => ({ value: status, label: workspace.t(`ui.ws.client_status.${status}`) })),
+			]}
+		/>
+		{#if model.catalog}<LabelFilter catalog={model.catalog} bind:value={model.labels} />{/if}
 		<div class="ms-auto"><ViewToggle {view} onchange={changeView} /></div>
 	</div>
 	<AsyncView resource={model.resource} skeleton={view === 'cards' ? 'cards' : 'list'}>
@@ -60,7 +77,13 @@
 							<span class="flex items-center gap-2.5">
 								<Initials name={contactName(row.client)} />
 								<span class="grid min-w-0">
-									<span class="truncate font-medium">{contactName(row.client)}</span>
+									<span class="flex items-center gap-2">
+										<span class="truncate font-medium">{contactName(row.client)}</span>
+										<StatusBadge
+											tone={clientStatusTone[row.status]}
+											label={workspace.t(`ui.ws.client_status.${row.status}`)}
+										/>
+									</span>
 									{#if row.client.notes}<span class="text-muted-foreground line-clamp-2 text-xs">
 											{row.client.notes}
 										</span>{/if}
@@ -78,6 +101,11 @@
 									</span>
 								</span>
 							</span>
+							{#if model.catalog && row.client.labels.length > 0}
+								<span class="flex flex-wrap gap-1">
+									{#each namedLabels(model.catalog, row.client.labels) as label (label.id)}<LabelChip {label} />{/each}
+								</span>
+							{/if}
 							<span class="mt-auto flex items-center gap-3 border-t pt-3 text-xs">
 								<span class="text-muted-foreground">{workspace.t('ui.ws.spitex.last_week')}</span>
 								<span class="ms-auto flex gap-[3px]" aria-hidden="true">
@@ -98,9 +126,9 @@
 						<Table.Row>
 							<Table.Head>{workspace.t('ui.ws.contacts.name')}</Table.Head><Table.Head class="hidden md:table-cell">
 								{workspace.t('ui.ws.contacts.address')}
-							</Table.Head><Table.Head>{workspace.t('ui.ws.spitex.next_visit')}</Table.Head><Table.Head
-								class="hidden sm:table-cell"
-							>
+							</Table.Head><Table.Head>{workspace.t('ui.ws.client_status.title')}</Table.Head><Table.Head>
+								{workspace.t('ui.ws.spitex.next_visit')}
+							</Table.Head><Table.Head class="hidden sm:table-cell">
 								{workspace.t('ui.ws.spitex.last_week')}
 							</Table.Head>
 						</Table.Row>
@@ -125,6 +153,19 @@
 								</Table.Cell>
 								<Table.Cell class="hidden md:table-cell">
 									{streetLine(row.client.address)}, {row.client.address.city}
+									{#if model.catalog && row.client.labels.length > 0}
+										<span class="mt-1 flex flex-wrap gap-1">
+											{#each namedLabels(model.catalog, row.client.labels) as label (label.id)}<LabelChip
+													{label}
+												/>{/each}
+										</span>
+									{/if}
+								</Table.Cell>
+								<Table.Cell>
+									<StatusBadge
+										tone={clientStatusTone[row.status]}
+										label={workspace.t(`ui.ws.client_status.${row.status}`)}
+									/>
 								</Table.Cell>
 								<Table.Cell>{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}</Table.Cell>
 								<Table.Cell class="hidden sm:table-cell">

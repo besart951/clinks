@@ -1,6 +1,6 @@
 # Kontakte einordnen: Rollen und Merkmale statt freier Tags
 
-Stand 30.11.2026. Ein Plan, in Etappen umgesetzt (siehe unten). Eine Kontaktliste für alle Module bleibt das Ziel (Backlog §2);
+Stand 30.11.2026. Umgesetzt in sechs Etappen (siehe unten). Eine Kontaktliste für alle Module bleibt das Ziel (Backlog §2);
 geändert wird, _wie_ ein Kontakt eingeordnet wird.
 
 ## Ausgangslage
@@ -90,7 +90,8 @@ Diese Tabelle lebt als Code in `packages/domain` (siehe [Code](#code-feste-aufz�
 - **Vorschläge beim Anlegen des Betriebs, je Branche** (der Betrieb kann alles umbenennen oder löschen):
   - Spitex, bewusst schlank:
     - «Region» (eine, z. B. Biel, Lyss, Aarberg).
-    - «Klient:innen-Status» (eine: Anfrage, aktiv, pausiert, im Spital, beendet).
+    - Der Klient:innen-Status (Anfrage, aktiv, pausiert, im Spital, beendet) ist kein Merkmal, sondern ein fester
+      Wert der Rolle, weil die Planung davon abhängt (Etappe 6).
     - «Zuweisung durch» (eine: Hausarzt, Spital, Angehörige, selbst).
     - «KLV-Leistungsgruppen» (mehrere, nur bei Klient:innen): A Abklärung, Beratung und Koordination,
       B Untersuchung und Behandlung, C Grundpflege (Art. 7 Abs. 2 KLV). Die Gruppe B braucht eine ärztliche Anordnung,
@@ -186,7 +187,9 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
    alle Gruppen), Anmeldeformulare geben Merkmale für alle Kontakte, der CSV-Import liest eine Spalte «Merkmale»,
    Zusammenführen vereinigt die Merkmale (bei einer Auswahl gewinnt der behaltene Kontakt), die Sprache ist eine
    feste Auswahl. Der Versicherer als Beziehung zur Krankenkasse folgt mit Etappe 4.
-6. **Spitex:** Region und Klient:innen-Status in Klient:innenliste und Planung (zum Beispiel beendete
+6. **Spitex** (umgesetzt: der Status ist ein fester Wert der Klient:innen-Rolle, `client-status.ts`, Migration 0042
+   übernimmt die Optionen der Gruppe «Klient:innen-Status»; Liste mit Status- und Merkmalfilter, Status auf der
+   Klient:innenseite, API und Demo prüfen Einsätze und Bedarf): Region und Klient:innen-Status in Klient:innenliste und Planung (zum Beispiel beendete
    Klient:innen nicht mehr in der Kontaktauswahl, Bedarf nur bei «aktiv», während «pausiert» oder «im Spital» keine
    neuen Einsätze).
 

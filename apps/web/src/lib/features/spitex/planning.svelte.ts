@@ -1,5 +1,6 @@
+import { isOffered } from '@clinks/domain/client-status';
 import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
-import { contactsWithRole } from '../contacts/contact-roles.ts';
+import { clientStatusesById, contactsWithRole } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
 import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
@@ -14,7 +15,7 @@ export interface PlanningData {
 	weekStart: CalendarDate;
 	visits: Appointment[];
 	contacts: Map<string, Contact>;
-	/** The active clients, to plan visits for. */
+	/** The clients to choose from: everyone but the ended ones (`isOffered`); the API refuses paused ones. */
 	clients: Contact[];
 	/** The release of the week on show, if it is released to the staff. */
 	release: WeekRelease | null;
@@ -47,19 +48,20 @@ export class PlanningModel {
 			async () => {
 				const from = startOfWeek(this.date);
 				const to = addDays(from, 6);
-				const [visits, contacts, clients, releases] = await Promise.all([
+				const [visits, contacts, clients, releases, statuses] = await Promise.all([
 					workspace.api.appointments.list(
 						(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
 					),
 					workspace.api.contacts.list(),
 					contactsWithRole(workspace, 'client'),
 					workspace.api.weekReleases.list((row) => row.weekStart === from),
+					clientStatusesById(workspace),
 				]);
 				return {
 					weekStart: from,
 					visits,
 					contacts: new Map(contacts.map((contact) => [contact.id, contact])),
-					clients,
+					clients: clients.filter((client) => isOffered(statuses.get(client.id))),
 					release: releases[0] ?? null,
 				};
 			},

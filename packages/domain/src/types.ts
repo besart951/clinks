@@ -2,9 +2,11 @@ import type { AppointmentMailSettings } from './appointment-mail.ts';
 import type { ContactRole } from './contact-roles.ts';
 import type { LabelColor } from './contact-labels.ts';
 import type { ContactLinkKind } from './contact-links.ts';
+import type { ClientStatus } from './client-status.ts';
 export type { LabelColor } from './contact-labels.ts';
 export type { ContactRole } from './contact-roles.ts';
 export type { ContactLinkKind } from './contact-links.ts';
+export type { ClientStatus } from './client-status.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
 	AppointmentId,
@@ -239,6 +241,8 @@ export interface Contact extends TenantRecord<ContactId> {
 export interface ContactRoleEntry extends TenantRecord<ContactRoleId> {
 	contactId: ContactId;
 	role: ContactRole;
+	/** Only for the client role (`client-status.ts`); `null` elsewhere. */
+	status: ClientStatus | null;
 }
 
 /**

@@ -244,6 +244,7 @@ export function moveLegacyTags(
 				tenantId: contact.tenantId,
 				contactId: contact.id,
 				role,
+				status: role === 'client' ? 'active' : null,
 				...stamp,
 			});
 	}

@@ -230,6 +230,16 @@ function seedCareLinks(context: SeedContext) {
 	}
 }
 
+/** Most clients are in care; four of them show the other statuses (the last ones, so the plan stays as it was). */
+function seedClientStatuses(context: SeedContext) {
+	const clients = context.snapshot.contactRoles.filter((entry) => entry.role === 'client');
+	const others = ['inquiry', 'paused', 'hospital', 'ended'] as const;
+	for (const [index, status] of others.entries()) {
+		const entry = clients[clients.length - others.length + index];
+		if (entry) entry.status = status;
+	}
+}
+
 function companyFields(tenantId: TenantId, name: string) {
 	return {
 		tenantId,
@@ -278,9 +288,7 @@ function seedLabels(context: SeedContext) {
 			const chosen: ContactLabel[] = [];
 			if (roles.includes('client')) {
 				const region = options('Region');
-				const status = options('Klient:innen-Status').find((option) => option.name === 'Aktiv');
 				if (region.length) chosen.push(pick(context, region));
-				if (status) chosen.push(status);
 				const klv = options('KLV-Leistungsgruppen');
 				if (klv.length) chosen.push(klv[2], ...(context.random() < 0.4 ? [klv[1]] : []));
 			}
@@ -1134,6 +1142,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	);
 	seedLabels(context);
 	tags.toLabels();
+	seedClientStatuses(context);
 	seedInsurers(context);
 	seedCareLinks(context);
 	// Campaigns go to who carries «Newsletter».

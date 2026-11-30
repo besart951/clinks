@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { clientStatuses, isClientStatus } from '@clinks/domain/client-status';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
+	import { clientStatusTone } from '#lib/components/common/tones';
+	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import VisitNeeds from '#lib/components/spitex/VisitNeeds.svelte';
@@ -109,6 +114,23 @@
 				}}
 			>
 				{#snippet actions()}
+					{#if canSetRole(workspace, 'client')}
+						<Choice
+							value={model.resource.value.status}
+							class="h-8 w-36"
+							label={workspace.t('ui.ws.client_status.title')}
+							options={clientStatuses.map((status) => ({
+								value: status,
+								label: workspace.t(`ui.ws.client_status.${status}`),
+							}))}
+							onchange={(value) => isClientStatus(value) && model.setStatus(value)}
+						/>
+					{:else}
+						<StatusBadge
+							tone={clientStatusTone[model.resource.value.status]}
+							label={workspace.t(`ui.ws.client_status.${model.resource.value.status}`)}
+						/>
+					{/if}
 					{#if client.phone}<Button variant="ghost" size="icon-sm" href="tel:{client.phone}" aria-label={client.phone}>
 							<Phone class="size-4" />
 						</Button>{/if}

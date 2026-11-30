@@ -5,7 +5,16 @@ import type {
 	NewsletterStatus,
 	TaskPriority,
 } from '@clinks/domain/types';
+import type { ClientStatus } from '@clinks/domain/client-status';
 import type { Tone } from './StatusBadge.svelte';
+
+export const clientStatusTone: { [status in ClientStatus]: Tone } = {
+	inquiry: 'info',
+	active: 'success',
+	paused: 'warning',
+	hospital: 'danger',
+	ended: 'neutral',
+};
 
 export const invoiceTone: { [status in InvoiceStatus]: Tone } = {
 	draft: 'neutral',

@@ -187,6 +187,7 @@ export const contact_roles = new Table(
 		updated_at: column.text,
 		contact_id: column.text,
 		role: column.text,
+		status: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );

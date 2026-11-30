@@ -209,4 +209,4 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.
-- [ ] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](product/kontakt-merkmale.md)
+- [x] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](product/kontakt-merkmale.md)

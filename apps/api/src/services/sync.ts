@@ -1,3 +1,4 @@
+import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
 import { coreModules } from '@clinks/domain/types';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
@@ -80,6 +81,7 @@ export class SyncService {
 					})) === 'skip'
 				)
 					continue;
+				if (mode === 'upload') await checkPlannable(tx, table, op);
 				if (table === 'contact_links')
 					await contactLinkWrite(tx, op, {
 						grants: (permission) => roleGrants(role, permission),
@@ -278,8 +280,15 @@ export class SyncService {
  * Setting a role the contact already has changes nothing, whichever device sent it first.
  */
 async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
-	if (op.op === 'PATCH') throw forbidden();
 	const existing = await tx.selectFrom('contact_roles').select(['role']).where('id', '=', op.id).executeTakeFirst();
+	// A role is added or removed; only a client's status changes in place.
+	if (op.op === 'PATCH') {
+		const onlyStatus = Object.keys(op.data ?? {}).every((key) => key === 'status');
+		if (!onlyStatus || existing?.role !== 'client' || !canSetContactRole('client', check)) throw forbidden();
+		if (op.data?.status !== null && !isClientStatus(op.data?.status))
+			throw new ApiError(400, 'error.validation', { status: 'error.validation' });
+		return 'apply';
+	}
 	const role = op.op === 'DELETE' ? existing?.role : op.data?.role;
 	if (role === undefined && op.op === 'DELETE') return 'apply';
 	if (!isContactRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
@@ -307,6 +316,35 @@ async function contactLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], che
 	if (role === null || role === undefined) return;
 	if (!isContactRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
 	if (!canSetContactRole(role, check)) throw forbidden();
+}
+
+/**
+ * The plan follows the client's status (`client-status.ts`): a Spitex visit only for an inquiry or an active client,
+ * a recurring need only for an active one. Checked when a visit or need gets its client, not for imports.
+ */
+async function checkPlannable(tx: Tx, table: SyncedTableName, op: SyncWriteRequest['ops'][number]) {
+	if ((table !== 'appointments' && table !== 'spitex_visit_needs') || op.op === 'DELETE') return;
+	const contactId = op.data?.contact_id;
+	if (typeof contactId !== 'string') return;
+	if (table === 'appointments') {
+		const existing = await tx
+			.selectFrom('appointments')
+			.select(['kind', 'contactId'])
+			.where('id', '=', op.id)
+			.executeTakeFirst();
+		if ((op.data?.kind ?? existing?.kind) !== 'spitex' || existing?.contactId === contactId) return;
+	}
+	const client = await tx
+		.selectFrom('contact_roles')
+		.select('status')
+		.where('contactId', '=', contactId)
+		.where('role', '=', 'client')
+		.executeTakeFirst();
+	if (!client) return;
+	if (table === 'appointments' && !canPlanVisit(client.status))
+		throw new ApiError(400, 'error.ws.client_not_plannable', { contactId: 'error.ws.client_not_plannable' });
+	if (table === 'spitex_visit_needs' && !canPlanNeed(client.status))
+		throw new ApiError(400, 'error.ws.client_need_inactive', { contactId: 'error.ws.client_need_inactive' });
 }
 
 const labelErrors = {
