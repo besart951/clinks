@@ -1,0 +1,80 @@
+import type { EmploymentId, PartyAddressId, PartyId } from './ids.ts';
+import type { Address, TenantOwned } from './types.ts';
+
+export const addressContexts = ['private', 'business', 'billing', 'care', 'mailing'] as const;
+export type AddressContext = (typeof addressContexts)[number];
+
+/** A structured postal address attached to a party and optionally scoped to an employment relation. */
+export type PartyAddress = TenantOwned<PartyAddressId> & {
+	partyId: PartyId;
+	context: AddressContext;
+	employmentId: EmploymentId | null;
+	street: string;
+	houseNumber: string;
+	zip: string;
+	city: string;
+	country: string;
+	extra: string;
+	isPrimary: boolean;
+};
+
+export function isAddressContext(value: unknown): value is AddressContext {
+	return typeof value === 'string' && (addressContexts as readonly string[]).includes(value);
+}
+
+/** Projects a rich `PartyAddress` down to the core structured `Address` value object (e.g. for QR bills). */
+export function toAddress(address: Pick<PartyAddress, 'street' | 'houseNumber' | 'zip' | 'city'>): Address {
+	return {
+		street: address.street,
+		houseNumber: address.houseNumber,
+		zip: address.zip,
+		city: address.city,
+	};
+}
+
+function hasAddressContent(address: Pick<PartyAddress, 'street' | 'zip' | 'city'>): boolean {
+	return Boolean(address.street.trim() || address.zip.trim() || address.city.trim());
+}
+
+function sameAddressPrimaryScope(a: PartyAddress, b: PartyAddress): boolean {
+	return (
+		a.tenantId === b.tenantId && a.partyId === b.partyId && a.context === b.context && a.employmentId === b.employmentId
+	);
+}
+
+/** Selects the best address according to `preferredContexts`, preferring `isPrimary` entries first. */
+export function primaryAddress(
+	addresses: readonly PartyAddress[],
+	preferredContexts: readonly AddressContext[],
+	employmentId: EmploymentId | null = null,
+): PartyAddress | null {
+	const populated = addresses.filter(hasAddressContent);
+	if (populated.length === 0) return null;
+
+	const pickBest = (pool: readonly PartyAddress[]) => pool.find((item) => item.isPrimary) ?? pool[0] ?? null;
+
+	if (employmentId !== null) {
+		const forEmployment = populated.filter((item) => item.employmentId === employmentId);
+		const match = pickBest(forEmployment);
+		if (match) return match;
+	}
+
+	for (const context of preferredContexts) {
+		const inContext = populated.filter((item) => item.context === context);
+		const match = pickBest(inContext);
+		if (match) return match;
+	}
+
+	return pickBest(populated);
+}
+
+/** Upserts `next` and demotes any conflicting `isPrimary` address sharing `(tenantId, partyId, context, employmentId)`. */
+export function enforceSinglePrimaryAddress(addresses: readonly PartyAddress[], next: PartyAddress): PartyAddress[] {
+	const others = addresses.filter((address) => address.id !== next.id);
+	const adjusted = next.isPrimary
+		? others.map((address) =>
+				sameAddressPrimaryScope(address, next) && address.isPrimary ? { ...address, isPrimary: false } : address,
+			)
+		: others;
+	return [...adjusted, next];
+}
