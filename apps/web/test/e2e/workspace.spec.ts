@@ -630,7 +630,10 @@ test('merges duplicates in three columns: equal values greyed, others taken by a
 	}
 	await page.goto('/#/contacts');
 	await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Doppelt');
-	for (const box of await page.getByRole('checkbox', { name: 'Dora Doppelt auswählen' }).all()) await box.check();
+	const boxes = page.getByRole('checkbox', { name: 'Dora Doppelt auswählen' });
+	// Both rows first: `all()` does not wait for the list to settle.
+	await expect(boxes).toHaveCount(2);
+	for (const box of await boxes.all()) await box.check();
 	await page.getByRole('region', { name: 'Auswahl' }).getByRole('button', { name: 'Zusammenführen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Kontakte zusammenführen' });
 	await expect(dialog.getByText('1 Felder unterscheiden sich.')).toBeVisible();
