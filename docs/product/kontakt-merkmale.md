@@ -88,13 +88,18 @@ Diese Tabelle lebt als Code in `packages/domain` (siehe [Code](#code-feste-aufz�
     «Pflegestufe» nur bei Klient:innen), Reihenfolge, archiviert.
   - Option: Bezeichnung, Farbe, Reihenfolge, archiviert.
 - **Vorschläge beim Anlegen des Betriebs, je Branche** (der Betrieb kann alles umbenennen oder löschen):
-  - Spitex: «Region» (eine, z. B. Biel, Lyss, Aarberg), «Klient:innen-Status» (eine: Anfrage, Warteliste, aktiv,
-    pausiert, beendet), «Zuweisung durch» (eine: Hausarzt, Spital, Angehörige, selbst).
+  - Spitex, bewusst schlank:
+    - «Region» (eine, z. B. Biel, Lyss, Aarberg).
+    - «Klient:innen-Status» (eine: Anfrage, aktiv, pausiert, im Spital, beendet).
+    - «Zuweisung durch» (eine: Hausarzt, Spital, Angehörige, selbst).
+    - «KLV-Leistungsgruppen» (mehrere, nur bei Klient:innen): A Abklärung, Beratung und Koordination,
+      B Untersuchung und Behandlung, C Grundpflege (Art. 7 Abs. 2 KLV). Die Gruppe B braucht eine ärztliche Anordnung,
+      die Gruppen A und C nicht. Das ist eine Grundlage für eine spätere Prüfung der Qualifikation beim Zuweisen.
   - Physio: «Zuweisung durch», «Schwerpunkt» (mehrere).
   - Alle: «Etiketten» (mehrere), der Ersatz für die freien Tags.
 - Im Kontakt wählt man pro Kategorie nur aus den Optionen: ein Auswahlfeld bei _eine_, eine Mehrfachauswahl mit
-  Suche bei _mehrere_. «Neue Option …» erscheint nur mit dem neuen Recht `contacts.labels.manage`. Wer es nicht hat,
-  sieht nur die bestehenden Optionen.
+  Suche bei _mehrere_. «Neue Option …» erscheint nur mit dem neuen Recht `contacts.labels.manage`. Dieses Recht steckt
+  standardmässig in den Rollen Administration und Büro. Wer es nicht hat, sieht nur die bestehenden Optionen.
 - **Umbenennen** wirkt überall, denn gespeichert ist die ID der Option, nicht ihr Text.
 - **Archivieren:** Die Option bleibt an bisherigen Kontakten sichtbar (grau), lässt sich aber nicht mehr neu wählen.
 - **Zusammenführen** von zwei Optionen räumt Doppel auf.
@@ -163,13 +168,22 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
      Integrationstests (RLS, Sync, «Physio nicht in Spitex»).
    - Schalter im Formular, Klient:innen- und Patient:innenlisten auf Rollen.
    - Dazu der Fix «1 Einsätze» → «1 Einsatz».
-2. **Katalog:** Tabellen, API mit Prüfungen und Recht, Sync, Einstellungsseite «Merkmale» und
-   Branchenvorschläge.
+2. **Katalog:** Tabellen, API mit Prüfungen und dem Recht `contacts.labels.manage` (Administration und Büro), Sync,
+   Einstellungsseite «Merkmale» und Branchenvorschläge.
 3. **Auswahl am Kontakt:** Formular, Kontaktseite, Liste und Filter; Migration der freien Tags nach «Etiketten».
    Der `TagEditor` wird entfernt.
-4. **Folgen:** Kampagnen-Zielgruppe, Newsletter-Formulare, CSV-Import, Zusammenführen, Sprache als Auswahl.
-5. **Spitex:** Region und Klient:innen-Status in Klient:innenliste und Planung (zum Beispiel beendete
-   Klient:innen nicht mehr in der Kontaktauswahl und Bedarf nur bei «aktiv»).
+4. **Beziehungen zwischen Kontakten** (vorgezogen, weil Angehörige, Hausärztin und Krankenkasse für den
+   Spitex-Alltag zentral sind):
+   - Tabelle `contact_links` (Kontakt A, Kontakt B, Art als feste Aufzählung: Angehörige:r, Hausärzt:in,
+     Kostenträger, Beistand, Notfallkontakt).
+   - Anzeige und Pflege auf beiden Kontaktseiten.
+   - Für Mitarbeitende im Einsatz: Notfallkontakt und Hausärztin mit Telefon, nur zur Klientin der eigenen Einsätze.
+   - Die Arten folgen denselben Sichtbarkeitsregeln: Die Hausärztin einer Klientin sieht nur, wer die Klientin sieht.
+5. **Folgen:** Kampagnen-Zielgruppe, Newsletter-Formulare, CSV-Import, Zusammenführen, Sprache als Auswahl;
+   Versicherer als Beziehung zur Krankenkasse statt Text.
+6. **Spitex:** Region und Klient:innen-Status in Klient:innenliste und Planung (zum Beispiel beendete
+   Klient:innen nicht mehr in der Kontaktauswahl, Bedarf nur bei «aktiv», während «pausiert» oder «im Spital» keine
+   neuen Einsätze).
 
 Jede Etappe bringt ihre Tests mit: Regeln in `domain` (Unit), API-Prüfungen und RLS (Integration) und die Bedienung
 (e2e, Desktop und Handy).
@@ -215,18 +229,11 @@ export function isContactRole(value: string): value is ContactRole {
   Das Muster gilt schon für `appointmentKinds` und `invoiceStatuses` und wird hier zur Regel
   ([`packages/domain/AGENTS.md`](../../packages/domain/AGENTS.md)).
 
-## Später: Beziehungen zwischen Kontakten
+## Entscheide (30.11.2026)
 
-Rollen sagen, _was_ ein Kontakt ist. Für die Pflege zählt aber auch, _zu wem_ er gehört: die Angehörigen einer
-Klientin, ihre Hausärztin und ihre Krankenkasse. Das wird eine eigene Tabelle `contact_links` (Kontakt A, Kontakt B,
-Art: Angehörige:r, Hausärzt:in, Kostenträger, Beistand). Sie zeigt auf beiden Kontaktseiten und kann später auch
-Rechnungsempfänger und Notfallkontakt liefern.
-
-## Offene Fragen an den Owner
-
-1. Wer darf Optionen anlegen: nur die Administration, oder zusätzlich eine Rolle «Büro»?
-2. Welche Kategorien sollen die Branchenvorschläge enthalten? Fehlt etwas Typisches, zum Beispiel
-   «Pflegestufe/Bedarfsstufe» bei Spitex?
-3. Soll eine beendete Klientin automatisch die Rolle verlieren, oder bleibt die Rolle mit dem Status «beendet»?
-   Vorschlag: Die Rolle bleibt, wegen Verlauf und Rechnungen.
-4. Sollen «Beziehungen» vor Etappe 4 kommen, weil Angehörige für die Pflege wichtig sind?
+1. **Optionen anlegen:** ein eigenes Recht `contacts.labels.manage`, standardmässig in den Rollen Administration und
+   Büro.
+2. **Branchenvorschläge:** schlank halten. Für Spitex kommen die KLV-Leistungsgruppen dazu.
+3. **Beendete Klient:innen:** Die Rolle `client` bleibt erhalten, der Status geht auf «beendet». «Pausiert» und
+   «im Spital» sind von Anfang an im Status vorgesehen.
+4. **Beziehungen:** werden als Etappe 4 vor die übrigen Folgen gezogen.
