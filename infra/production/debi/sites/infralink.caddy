@@ -1,0 +1,3 @@
+infralink.clinks.ch {
+	reverse_proxy infralink-pilot-web:19870
+}
