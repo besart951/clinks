@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
 import { contactRoleAccess, contactRoles } from '@clinks/domain/contact-roles';
+import { clientStatuses } from '@clinks/domain/client-status';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
@@ -51,8 +52,12 @@ describe('contact roles', () => {
 		const check = await sql<{ definition: string }>`
 			SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
 			WHERE conrelid = 'contact_roles'::regclass AND contype = 'c'`.execute(api.owner);
-		const allowed = [...check.rows[0]!.definition.matchAll(/'(\w+)'/g)].map((match) => match[1]).sort();
-		assert.deepEqual(allowed, [...contactRoles].sort());
+		const values = (definition: string) => [...definition.matchAll(/'(\w+)'/g)].map((match) => match[1]).sort();
+		const roles = check.rows.find((row) => !row.definition.includes('status'))!;
+		assert.deepEqual(values(roles.definition), [...contactRoles].sort());
+		// The status check names the client role and the statuses of `client-status.ts`.
+		const statuses = check.rows.find((row) => row.definition.includes('status'))!;
+		assert.deepEqual(values(statuses.definition), ['client', ...clientStatuses].sort());
 		for (const role of contactRoles) {
 			const permission = await sql<{
 				permission: string;
