@@ -1,0 +1,120 @@
+<script lang="ts">
+	import type { Role } from '@clinks/domain/types';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Switch } from '@clinks/ui/components/ui/switch';
+	import { Label } from '@clinks/ui/components/ui/label';
+	import SearchInput from '#lib/components/common/SearchInput.svelte';
+	import RightControl from './RightControl.svelte';
+	import type { GroupLevel, RightArea, RolesModel } from '#lib/features/settings/roles.svelte';
+	import { href } from '#lib/navigation';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	/** A role's rights in sections per product, with search, a filter per section and quick settings per section. */
+	let { model, role }: { model: RolesModel; role: Role | null } = $props();
+	const workspace = useWorkspace();
+	/** A new role, or a role of the workspace's own; protected roles only show their rights. */
+	const editable = $derived(role === null || model.editable(role));
+	const label = (area: RightArea) => workspace.t(`ui.ws.roles.area_${area.area}`);
+	const quick = [
+		{ level: 'none', key: 'ui.ws.roles.group_none' },
+		{ level: 'read', key: 'ui.ws.roles.group_read' },
+		{ level: 'full', key: 'ui.ws.roles.group_full' },
+	] as const satisfies readonly { level: GroupLevel; key: string }[];
+</script>
+
+<div class="space-y-3">
+	<div class="flex flex-wrap items-center gap-2">
+		<SearchInput
+			bind:value={model.rightSearch}
+			label={workspace.t('ui.ws.roles.search_rights')}
+			class="min-w-48 flex-1"
+		/>
+		<div class="flex items-center gap-2 rounded-md border px-2.5 py-1.5">
+			<Switch id="only-active" bind:checked={model.onlyActive} />
+			<Label for="only-active" class="text-xs">{workspace.t('ui.ws.roles.only_active')}</Label>
+		</div>
+	</div>
+	<div class="flex flex-wrap gap-1.5" role="group" aria-label={workspace.t('ui.ws.roles.sections')}>
+		<Button
+			size="xs"
+			variant={model.group === null ? 'default' : 'outline'}
+			aria-pressed={model.group === null}
+			onclick={() => (model.group = null)}
+		>
+			{workspace.t('ui.ws.roles.all_sections')}
+		</Button>
+		{#each model.groups as group (group.product)}
+			<Button
+				size="xs"
+				variant={model.group === group.product ? 'default' : 'outline'}
+				aria-pressed={model.group === group.product}
+				onclick={() => (model.group = group.product)}
+			>
+				{workspace.t(`ui.ws.roles.group_${group.product}`)}
+			</Button>
+		{/each}
+	</div>
+
+	{#each model.shownGroups(role, label) as group (group.product)}
+		{@const all = model.groups.find((candidate) => candidate.product === group.product)!.areas}
+		<section class="bg-card overflow-hidden rounded-xl border" aria-labelledby="rights-{group.product}">
+			<header class="bg-muted/40 flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+				<h3 id="rights-{group.product}" class="text-sm font-semibold">
+					{workspace.t(`ui.ws.roles.group_${group.product}`)}
+				</h3>
+				<span class="text-muted-foreground rounded border px-1.5 text-[11px] tabular-nums">
+					{workspace.t('ui.ws.roles.active_count', { active: model.active(role, all), total: all.length })}
+				</span>
+				{#if editable}
+					<div
+						class="ms-auto flex gap-1"
+						role="group"
+						aria-label={workspace.t('ui.ws.roles.quick', { group: workspace.t(`ui.ws.roles.group_${group.product}`) })}
+					>
+						{#each quick as option (option.level)}
+							<Button
+								variant="ghost"
+								size="xs"
+								class="text-muted-foreground"
+								onclick={() => model.setGroup(role, all, option.level)}
+							>
+								{workspace.t(option.key)}
+							</Button>
+						{/each}
+					</div>
+				{/if}
+			</header>
+			<ul class="divide-y">
+				{#each group.areas as area (area.area)}
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
+						<div class="min-w-0 flex-1">
+							<p class="text-sm font-medium">{label(area)}</p>
+							<p class="text-muted-foreground text-xs">{workspace.t(`ui.ws.roles.area_hint_${area.area}`)}</p>
+						</div>
+						<RightControl
+							{area}
+							level={model.level(role, area)}
+							label={label(area)}
+							disabled={!editable}
+							onchange={(level) => model.setLevel(role, area, level)}
+						/>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{:else}
+		<p class="text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm">
+			{workspace.t('ui.ws.roles.no_rights')}
+		</p>
+	{/each}
+	{#if model.hiddenProducts.length > 0}
+		<p class="text-muted-foreground rounded-lg border px-3 py-2 text-xs">
+			{workspace.t('ui.ws.roles.hidden_products', {
+				products: model.hiddenProducts.map((key) => workspace.t(`ui.ws.roles.group_${key}`)).join(', '),
+			})}
+			<a class="text-foreground ms-1 underline" href={href('/settings/billing')}>
+				{workspace.t('ui.ws.roles.book_more')}
+			</a>
+		</p>
+	{/if}
+</div>

@@ -1458,7 +1458,8 @@ test('signs a team member out and deactivates them, handing their visits back to
 test('groups the rights of each role by booked product and resets a template role', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/settings/roles');
-	// Stille Physio has no Spitex: no Spitex section, and the reception's Spitex right rests.
+	// The matrix compares all roles. Stille Physio has no Spitex: no Spitex section, the reception's Spitex right rests.
+	await page.getByRole('button', { name: 'Matrix-Vergleich' }).click();
 	const matrix = page.getByRole('table', { name: 'Rechte pro Rolle, nach Produkt gruppiert' });
 	await expect(matrix.getByRole('rowheader', { name: 'Physio', exact: true })).toBeVisible();
 	await expect(matrix.getByRole('rowheader', { name: 'Spitex', exact: true })).toHaveCount(0);
@@ -1469,21 +1470,57 @@ test('groups the rights of each role by booked product and resets a template rol
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/settings/roles');
-	await expect(matrix.getByRole('rowheader', { name: 'Spitex', exact: true })).toBeVisible();
-	await expect(matrix.getByRole('rowheader', { name: 'Physio', exact: true })).toHaveCount(0);
-	const care = matrix.getByRole('columnheader', { name: /Spitex-Pflege/ });
-	await expect(care).toContainText('Vorlage Spitex');
-
-	await care.getByRole('button', { name: 'Spitex-Pflege' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Rolle bearbeiten' });
-	await dialog.getByRole('group', { name: 'Grundfunktionen' }).getByRole('checkbox').first().click();
-	await dialog.getByRole('button', { name: 'Speichern' }).click();
-	await care.getByRole('button', { name: 'Spitex-Pflege' }).click();
-	await dialog.getByRole('button', { name: 'Auf Vorlage zurücksetzen' }).click();
+	// The detail view: the roles by kind on the left, one role's rights per section on the right.
+	const list = page.getByRole('navigation', { name: 'Rollen & Rechte' });
+	await expect(list.getByRole('heading', { name: /Branchen-Vorlagen/ })).toBeVisible();
+	await list.getByRole('button', { name: /Spitex-Pflege/ }).click();
+	await expect(page.getByText('Vorlage Spitex', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Physio', exact: true })).toHaveCount(0);
+	await expect(page.getByText('Nicht gebucht und ausgeblendet: Physio.')).toBeVisible();
+	const contacts = page.getByRole('radiogroup', { name: 'Kontakte' });
+	await expect(contacts.getByRole('radio', { name: 'Kein Zugriff' })).toBeChecked();
+	await contacts.getByText('Sehen').click();
+	await expect(contacts.getByRole('radio', { name: 'Sehen' })).toBeChecked();
+	await page
+		.getByRole('region', { name: 'Ungespeicherte Änderungen' })
+		.getByRole('button', { name: 'Speichern' })
+		.click();
+	await expect(page.getByText('Rolle gespeichert')).toBeVisible();
+	await page.reload();
+	await list.getByRole('button', { name: /Spitex-Pflege/ }).click();
+	await expect(contacts.getByRole('radio', { name: 'Sehen' })).toBeChecked();
+	await page.getByRole('button', { name: 'Auf Vorlage zurücksetzen' }).click();
 	await expect(page.getByText('Rolle auf Vorlage zurückgesetzt')).toBeVisible();
-	await care.getByRole('button', { name: 'Spitex-Pflege' }).click();
-	await expect(dialog.getByRole('group', { name: 'Grundfunktionen' }).getByRole('checkbox').first()).not.toBeChecked();
-	await expect(dialog.getByRole('group', { name: 'Spitex' }).getByRole('checkbox').nth(2)).toBeChecked();
+	await expect(contacts.getByRole('radio', { name: 'Kein Zugriff' })).toBeChecked();
+	await expect(page.getByRole('switch', { name: 'Nur eigene Einsätze, in freigegebenen Wochen' })).toBeChecked();
+	// Quick settings per section, and the search with «Nur aktive Rechte».
+	await page
+		.getByRole('group', { name: 'Schnellwahl für Grundfunktionen' })
+		.getByRole('button', { name: 'Alles sehen' })
+		.click();
+	await expect(page.getByRole('radiogroup', { name: 'Kalender' }).getByRole('radio', { name: 'Sehen' })).toBeChecked();
+	await page.getByRole('button', { name: 'Verwerfen' }).click();
+	await page.getByRole('switch', { name: 'Nur aktive Rechte' }).click();
+	await expect(page.getByRole('radiogroup', { name: 'Kalender' })).toHaveCount(0);
+	await page.getByRole('switch', { name: 'Nur aktive Rechte' }).click();
+
+	// A protected role is shown, not changed; a copy of it becomes a role of the workspace's own.
+	await list.getByRole('button', { name: /Administrator/ }).click();
+	await expect(
+		page.getByText('Geschützte Rolle: Die Rechte lassen sich ansehen, nicht ändern.', { exact: false }),
+	).toBeVisible();
+	await expect(
+		page.getByRole('radiogroup', { name: 'Kontakte' }).getByRole('radio', { name: 'Bearbeiten' }),
+	).toBeDisabled();
+	await page.getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(page.getByLabel('Name der Rolle')).toHaveValue('Administrator (Kopie)');
+	await page
+		.getByRole('region', { name: 'Ungespeicherte Änderungen' })
+		.getByRole('button', { name: 'Speichern' })
+		.click();
+	await expect(list.getByRole('button', { name: /Administrator \(Kopie\)/ })).toBeVisible();
+	await page.getByRole('tab', { name: /Mitglieder/ }).click();
+	await expect(page.getByText('Noch niemand hat diese Rolle.')).toBeVisible();
 });
 
 test('shows only the current workspace’s booked modules and keeps subscription management accessible', async ({

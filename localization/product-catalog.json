@@ -7721,6 +7721,258 @@
       "ui.ws.spitex.count_one": {
         "de-CH": "1 Einsatz",
         "en-US": "1 visit"
+      },
+      "ui.ws.roles.search_roles": {
+        "de-CH": "Rollen suchen",
+        "en-US": "Search roles"
+      },
+      "ui.ws.roles.section_system": {
+        "de-CH": "Systemrollen",
+        "en-US": "System roles"
+      },
+      "ui.ws.roles.section_template": {
+        "de-CH": "Branchen-Vorlagen",
+        "en-US": "Industry templates"
+      },
+      "ui.ws.roles.section_custom": {
+        "de-CH": "Eigene Rollen",
+        "en-US": "Own roles"
+      },
+      "ui.ws.roles.members_short": {
+        "de-CH": "{count} Mitgl.",
+        "en-US": "{count} members"
+      },
+      "ui.ws.roles.kind_system": {
+        "de-CH": "Systemrolle",
+        "en-US": "System role"
+      },
+      "ui.ws.roles.kind_template": {
+        "de-CH": "Vorlage",
+        "en-US": "Template"
+      },
+      "ui.ws.roles.kind_custom": {
+        "de-CH": "Eigene Rolle",
+        "en-US": "Own role"
+      },
+      "ui.ws.roles.about_administrator": {
+        "de-CH": "Darf alles, auch Abo, Team und Rollen. Geschützt.",
+        "en-US": "May do everything, including billing, team and roles. Protected."
+      },
+      "ui.ws.roles.about_user": {
+        "de-CH": "Sieht alle gebuchten Bereiche und arbeitet in den Grundfunktionen mit. Geschützt.",
+        "en-US": "Sees every booked area and works in the basics. Protected."
+      },
+      "ui.ws.roles.about_custom": {
+        "de-CH": "Vom Betrieb angelegt, mit genau den Rechten, die ein Team braucht.",
+        "en-US": "Created by the business, with exactly the rights a team needs."
+      },
+      "ui.ws.roles.about_new": {
+        "de-CH": "Neue Rolle: Name und Rechte wählen, dann speichern.",
+        "en-US": "New role: choose a name and rights, then save."
+      },
+      "ui.ws.roles.about_spitex_lead": {
+        "de-CH": "Leitet die Spitex: plant, gibt Wochen frei und sieht Aufgaben.",
+        "en-US": "Leads home care: plans, releases weeks and sees tasks."
+      },
+      "ui.ws.roles.about_spitex_planning": {
+        "de-CH": "Plant tägliche Einsätze, kommuniziert per Geschäftsmail und gibt Wochen frei.",
+        "en-US": "Plans daily visits, writes from business addresses and releases weeks."
+      },
+      "ui.ws.roles.about_spitex_care": {
+        "de-CH": "Sieht nur die eigenen Einsätze in freigegebenen Wochen.",
+        "en-US": "Sees only their own visits in released weeks."
+      },
+      "ui.ws.roles.about_physio_lead": {
+        "de-CH": "Leitet die Praxis: Behandlungen, Verordnungen und Aufgaben.",
+        "en-US": "Leads the practice: treatments, prescriptions and tasks."
+      },
+      "ui.ws.roles.about_physio_therapy": {
+        "de-CH": "Behandelt und dokumentiert, mit Kalender und Kontakten.",
+        "en-US": "Treats and documents, with calendar and contacts."
+      },
+      "ui.ws.roles.about_physio_reception": {
+        "de-CH": "Empfang: Termine, Kontakte und Post.",
+        "en-US": "Reception: appointments, contacts and mail."
+      },
+      "ui.ws.roles.name": {
+        "de-CH": "Name der Rolle",
+        "en-US": "Role name"
+      },
+      "ui.ws.roles.copy_name": {
+        "de-CH": "{name} (Kopie)",
+        "en-US": "{name} (copy)"
+      },
+      "ui.ws.roles.duplicate": {
+        "de-CH": "Duplizieren",
+        "en-US": "Duplicate"
+      },
+      "ui.ws.roles.delete_title": {
+        "de-CH": "Rolle «{name}» löschen?",
+        "en-US": "Delete the role “{name}”?"
+      },
+      "ui.ws.roles.delete_text": {
+        "de-CH": "Mitglieder mit dieser Rolle brauchen zuerst eine andere.",
+        "en-US": "Members with this role need another one first."
+      },
+      "ui.ws.roles.read_only": {
+        "de-CH": "Geschützte Rolle: Die Rechte lassen sich ansehen, nicht ändern. Für eine Abwandlung «Duplizieren».",
+        "en-US": "Protected role: its rights can be viewed, not changed. For a variant, use “Duplicate”."
+      },
+      "ui.ws.roles.tab_rights": {
+        "de-CH": "Berechtigungen",
+        "en-US": "Permissions"
+      },
+      "ui.ws.roles.tab_members": {
+        "de-CH": "Mitglieder",
+        "en-US": "Members"
+      },
+      "ui.ws.roles.unsaved": {
+        "de-CH": "Ungespeicherte Änderungen",
+        "en-US": "Unsaved changes"
+      },
+      "ui.ws.roles.unsaved_new": {
+        "de-CH": "Neue Rolle, noch nicht gespeichert",
+        "en-US": "New role, not saved yet"
+      },
+      "ui.ws.roles.discard": {
+        "de-CH": "Verwerfen",
+        "en-US": "Discard"
+      },
+      "ui.ws.roles.search_rights": {
+        "de-CH": "Rechte durchsuchen",
+        "en-US": "Search permissions"
+      },
+      "ui.ws.roles.only_active": {
+        "de-CH": "Nur aktive Rechte",
+        "en-US": "Active only"
+      },
+      "ui.ws.roles.sections": {
+        "de-CH": "Bereiche",
+        "en-US": "Areas"
+      },
+      "ui.ws.roles.all_sections": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.roles.active_count": {
+        "de-CH": "{active} / {total} aktiv",
+        "en-US": "{active} / {total} active"
+      },
+      "ui.ws.roles.quick": {
+        "de-CH": "Schnellwahl für {group}",
+        "en-US": "Quick settings for {group}"
+      },
+      "ui.ws.roles.group_none": {
+        "de-CH": "Kein Zugriff",
+        "en-US": "No access"
+      },
+      "ui.ws.roles.group_read": {
+        "de-CH": "Alles sehen",
+        "en-US": "See all"
+      },
+      "ui.ws.roles.group_full": {
+        "de-CH": "Vollzugriff",
+        "en-US": "Full access"
+      },
+      "ui.ws.roles.no_rights": {
+        "de-CH": "Keine Rechte passen zur Suche.",
+        "en-US": "No permissions match the search."
+      },
+      "ui.ws.roles.hidden_products": {
+        "de-CH": "Nicht gebucht und ausgeblendet: {products}.",
+        "en-US": "Not booked and hidden: {products}."
+      },
+      "ui.ws.roles.book_more": {
+        "de-CH": "Abo anpassen",
+        "en-US": "Change subscription"
+      },
+      "ui.ws.roles.no_members": {
+        "de-CH": "Noch niemand hat diese Rolle.",
+        "en-US": "Nobody has this role yet."
+      },
+      "ui.ws.roles.members_hint": {
+        "de-CH": "Wer welche Rolle hat, legst du im Team fest:",
+        "en-US": "You decide who has which role in the team:"
+      },
+      "ui.ws.roles.view_detail": {
+        "de-CH": "Detail-Ansicht",
+        "en-US": "Detail view"
+      },
+      "ui.ws.roles.view_matrix": {
+        "de-CH": "Matrix-Vergleich",
+        "en-US": "Matrix"
+      },
+      "ui.ws.roles.choose": {
+        "de-CH": "Rolle",
+        "en-US": "Role"
+      },
+      "ui.ws.roles.off": {
+        "de-CH": "Aus",
+        "en-US": "Off"
+      },
+      "ui.ws.roles.area_hint_contacts": {
+        "de-CH": "Adressbuch mit Personen und Organisationen. Bearbeiten schliesst Lesen ein.",
+        "en-US": "Address book of people and organisations. Editing includes viewing."
+      },
+      "ui.ws.roles.area_hint_calendar": {
+        "de-CH": "Gemeinsamer Kalender und Termine.",
+        "en-US": "Shared calendar and appointments."
+      },
+      "ui.ws.roles.area_hint_documents": {
+        "de-CH": "Dateien im gemeinsamen Dokumentenspeicher öffnen und hochladen.",
+        "en-US": "Open and upload files in the shared document storage."
+      },
+      "ui.ws.roles.area_hint_mail": {
+        "de-CH": "Gemeinsame Postfächer und Konversationen.",
+        "en-US": "Shared mailboxes and conversations."
+      },
+      "ui.ws.roles.area_hint_mail_business": {
+        "de-CH": "Im Namen von info@ oder Team-Adressen senden.",
+        "en-US": "Send on behalf of info@ or team addresses."
+      },
+      "ui.ws.roles.area_hint_finance": {
+        "de-CH": "Rechnungen, Zahlungen und Belege.",
+        "en-US": "Invoices, payments and receipts."
+      },
+      "ui.ws.roles.area_hint_planner": {
+        "de-CH": "Aufgaben des Teams einsehen, erstellen und abschliessen.",
+        "en-US": "View, create and complete the team’s tasks."
+      },
+      "ui.ws.roles.area_hint_physio": {
+        "de-CH": "Behandlungsnotizen, Verordnungen und Patient:innen.",
+        "en-US": "Treatment notes, prescriptions and patients."
+      },
+      "ui.ws.roles.area_hint_spitex": {
+        "de-CH": "Tages- und Wochenpläne aller Mitarbeitenden, Klient:innen und Bedarf.",
+        "en-US": "Daily and weekly plans of all staff, clients and needs."
+      },
+      "ui.ws.roles.area_hint_spitex_own": {
+        "de-CH": "Nur die eigenen Einsätze, sobald die Woche freigegeben ist.",
+        "en-US": "Only one’s own visits, once the week is released."
+      },
+      "ui.ws.roles.area_hint_spitex_release": {
+        "de-CH": "Geplante Wochen für die Pflege sichtbar machen und wieder entziehen.",
+        "en-US": "Make planned weeks visible to the care staff and withdraw them."
+      },
+      "ui.ws.roles.area_hint_team": {
+        "de-CH": "Mitarbeitende einladen, deaktivieren und Rollen zuweisen.",
+        "en-US": "Invite and deactivate staff, assign roles."
+      },
+      "ui.ws.roles.area_hint_roles": {
+        "de-CH": "Eigene Rollen anlegen, anpassen und löschen.",
+        "en-US": "Create, change and delete own roles."
+      },
+      "ui.ws.roles.area_hint_billing": {
+        "de-CH": "Produkte buchen und kündigen, Zahlungsmittel pflegen.",
+        "en-US": "Book and cancel products, manage payment methods."
+      },
+      "ui.ws.roles.area_hint_settings": {
+        "de-CH": "Firmendaten, Mail-Domains und Anbindungen.",
+        "en-US": "Company details, mail domains and connections."
+      },
+      "ui.ws.roles.area_hint_audit": {
+        "de-CH": "Nachvollziehbare Änderungen im Betrieb.",
+        "en-US": "Traceable changes in the business."
       }
     }
   }

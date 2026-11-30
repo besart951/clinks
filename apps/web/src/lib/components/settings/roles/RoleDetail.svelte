@@ -1,0 +1,153 @@
+<script lang="ts">
+	import Copy from '@lucide/svelte/icons/copy';
+	import Lock from '@lucide/svelte/icons/lock';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import type { Role } from '@clinks/domain/types';
+	import * as Tabs from '@clinks/ui/components/ui/tabs';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import FormField from '#lib/components/common/FormField.svelte';
+	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import RoleRights from './RoleRights.svelte';
+	import RoleMembers from './RoleMembers.svelte';
+	import type { RolesModel } from '#lib/features/settings/roles.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	/** One role: name, kind and what it is for, then its rights or its members; changes are saved together. */
+	let { model, role, roles }: { model: RolesModel; role: Role | null; roles: Role[] } = $props();
+	const workspace = useWorkspace();
+	let confirm = $state<ConfirmRequest | null>(null);
+	/** A new role or a copy, not saved yet. */
+	const draft = $derived(model.editing?.id === null);
+	const shown = $derived(draft ? null : role);
+	const section = $derived(shown ? model.section(shown) : 'custom');
+	const product = $derived(shown ? model.templateProduct(shown) : null);
+	const dormant = $derived(shown ? model.dormant(shown) : []);
+	const about = $derived(
+		!shown
+			? workspace.t('ui.ws.roles.about_new')
+			: shown.kind !== 'custom'
+				? workspace.t(`ui.ws.roles.about_${shown.kind}`)
+				: shown.template
+					? workspace.t(`ui.ws.roles.about_${shown.template.replace('.', '_')}`)
+					: workspace.t('ui.ws.roles.about_custom'),
+	);
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		await model.save();
+	}
+
+	function askDelete(target: Role) {
+		confirm = {
+			title: workspace.t('ui.ws.roles.delete_title', { name: target.name }),
+			description: workspace.t('ui.ws.roles.delete_text'),
+			confirmLabel: workspace.t('ui.ws.delete'),
+			destructive: true,
+			onConfirm: () => model.remove(target),
+		};
+	}
+</script>
+
+<form id="role-form" class="min-w-0 space-y-4" onsubmit={save} novalidate>
+	<header class="space-y-2">
+		<div class="flex flex-wrap items-end gap-3">
+			<div class="min-w-0 flex-1">
+				{#if !shown || model.editable(shown)}
+					<FormField id="role-name" label={workspace.t('ui.ws.roles.name')} error={model.fields.name}>
+						<Input
+							id="role-name"
+							class="max-w-sm text-base font-semibold"
+							value={model.nameOf(shown)}
+							oninput={(event) => model.rename(shown, event.currentTarget.value)}
+							aria-invalid={!!model.fields.name}
+						/>
+					</FormField>
+				{:else}
+					<h2 class="flex items-center gap-2 text-lg font-semibold">
+						{shown.name}{#if shown.kind !== 'custom'}<Lock
+								class="text-muted-foreground size-4"
+								aria-hidden="true"
+							/>{/if}
+					</h2>
+				{/if}
+			</div>
+			{#if shown}
+				<div class="flex flex-wrap gap-2">
+					<Button
+						variant="outline"
+						size="sm"
+						onclick={() => model.duplicate(shown, workspace.t('ui.ws.roles.copy_name', { name: shown.name }))}
+					>
+						<Copy class="size-4" />{workspace.t('ui.ws.roles.duplicate')}
+					</Button>
+					{#if shown.template}<Button variant="outline" size="sm" onclick={() => model.reset(shown)}>
+							<RotateCcw class="size-4" />{workspace.t('ui.ws.roles.reset')}
+						</Button>{/if}
+					{#if model.editable(shown)}<Button
+							variant="ghost"
+							size="sm"
+							class="text-destructive"
+							aria-label={workspace.t('ui.ws.roles.delete_title', { name: shown.name })}
+							title={workspace.t('ui.ws.delete')}
+							onclick={() => askDelete(shown)}
+						>
+							<Trash2 class="size-4" />
+						</Button>{/if}
+				</div>
+			{/if}
+		</div>
+		<p class="flex flex-wrap items-center gap-2 text-sm">
+			<span
+				class="rounded border px-1.5 py-0.5 text-[11px] font-medium {section === 'template'
+					? 'border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-200'
+					: section === 'system'
+						? 'bg-muted'
+						: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'}"
+			>
+				{product
+					? workspace.t('ui.ws.roles.template', { product: workspace.t(`ui.ws.roles.group_${product}`) })
+					: workspace.t(`ui.ws.roles.kind_${section}`)}
+			</span>
+			<span class="text-muted-foreground">{about}</span>
+		</p>
+		{#if dormant.length > 0}<p class="text-xs text-amber-700 dark:text-amber-400">
+				{workspace.t('ui.ws.roles.dormant', {
+					products: dormant.map((key) => workspace.t(`ui.ws.roles.group_${key}`)).join(', '),
+				})}
+			</p>{/if}
+	</header>
+	{#if shown && !model.editable(shown)}
+		<p class="text-muted-foreground bg-muted/50 rounded-md px-3 py-2 text-xs">{workspace.t('ui.ws.roles.read_only')}</p>
+	{/if}
+
+	<Tabs.Root bind:value={model.tab}>
+		<Tabs.List>
+			<Tabs.Trigger value="rights">{workspace.t('ui.ws.roles.tab_rights')}</Tabs.Trigger>
+			{#if shown}<Tabs.Trigger value="members">
+					{workspace.t('ui.ws.roles.tab_members')}<span class="bg-muted ms-1.5 rounded px-1.5 text-[11px] tabular-nums">
+						{model.usage(shown.id)}
+					</span>
+				</Tabs.Trigger>{/if}
+		</Tabs.List>
+		<Tabs.Content value="rights" class="pt-3"><RoleRights {model} role={shown} /></Tabs.Content>
+		{#if shown}<Tabs.Content value="members" class="pt-3"><RoleMembers {model} role={shown} /></Tabs.Content>{/if}
+	</Tabs.Root>
+
+	{#if model.dirty || draft}
+		<div
+			class="bg-background/95 sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 md:bottom-3 flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 shadow-lg backdrop-blur"
+			role="region"
+			aria-label={workspace.t('ui.ws.roles.unsaved')}
+		>
+			<span class="text-sm font-medium">{workspace.t(draft ? 'ui.ws.roles.unsaved_new' : 'ui.ws.roles.unsaved')}</span>
+			<span class="flex-1"></span>
+			<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
+				{workspace.t('ui.ws.roles.discard')}
+			</Button>
+			<Button type="submit" size="sm" disabled={model.busy}>{workspace.t('ui.save')}</Button>
+		</div>
+	{/if}
+</form>
+<ConfirmDialog bind:request={confirm} />
