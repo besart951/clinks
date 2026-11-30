@@ -7661,6 +7661,18 @@
       "ui.ws.spitex.edit_client": {
         "de-CH": "Angaben von {name} bearbeiten",
         "en-US": "Edit the details of {name}"
+      },
+      "ui.ws.spitex.resize_open_row": {
+        "de-CH": "Höhe der offenen Einsätze anpassen",
+        "en-US": "Resize the open visits row"
+      },
+      "ui.ws.spitex.resize_staff": {
+        "de-CH": "Breite der Mitarbeitenden-Spalte anpassen",
+        "en-US": "Resize the staff column"
+      },
+      "ui.ws.spitex.day_hours": {
+        "de-CH": "Tag: {time} / {target} h",
+        "en-US": "Day: {time} / {target} h"
       }
     }
   }

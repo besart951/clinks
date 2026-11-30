@@ -14,6 +14,8 @@
 		highlight?: boolean;
 		/** Draws the current time across this row or column; implied by `highlight` (today in the calendar). */
 		now?: boolean;
+		/** Height of this row in the horizontal layout, in pixels (64 by default). */
+		size?: number;
 		/** Makes the label a link, e.g. to the staff member's page. */
 		href?: string;
 		/** A button shown on hover that hides this column, e.g. a weekday. */
@@ -43,11 +45,13 @@
 		/** A zoom the page shares with its own controls (`ZoomControl`); the grid then shows none of its own. */
 		zoom?: SharedZoom;
 		/** Fills the top-left cell of the horizontal layout, e.g. the day and its planned hours. */
-		corner?: Snippet;
-		/** Replaces the row label (horizontal) or column head (vertical). */
-		head?: Snippet<[GridColumn]>;
+		corner?: Snippet<[number]>;
+		/** Replaces the row label (horizontal) or column head (vertical); gets the label width it has (horizontal). */
+		head?: Snippet<[GridColumn, number]>;
 		/** Width of the row labels in the horizontal layout, in pixels. */
 		labelWidth?: number;
+		/** Makes the row labels' width draggable (horizontal layout); the page keeps the width. */
+		labelResize?: { label: string; min: number; max: number; onresize(width: number): void; oncommit(): void };
 	}
 </script>
 
@@ -61,6 +65,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Minus from '@lucide/svelte/icons/minus';
 	import { tick } from 'svelte';
@@ -95,6 +100,9 @@
 	let header = $state(44);
 	let available = $state(0);
 	let width = $state(0);
+	const gridId = $props.id();
+	/** Height of the horizontal layout's rows, for the label column's resize handle. */
+	let rowsHeight = $state(0);
 	/** Width of the row labels in the horizontal layout; narrower on a phone. */
 	const labelWidth = $derived(
 		width > 0 && width < 640 ? Math.min(view.labelWidth ?? 160, 128) : (view.labelWidth ?? 160),
@@ -384,7 +392,7 @@
 />
 
 {#snippet columnLabel(column: GridColumn)}
-	{#if view.head}{@render view.head(column)}{:else}{@render defaultLabel(column)}{/if}
+	{#if view.head}{@render view.head(column, labelWidth)}{:else}{@render defaultLabel(column)}{/if}
 {/snippet}
 
 {#snippet defaultLabel(column: GridColumn)}
@@ -412,8 +420,8 @@
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div
 		data-grid-column
-		class="relative {horizontal ? 'h-16 border-t' : 'border-l'} {editable ? 'cursor-copy' : ''}"
-		style:height={horizontal ? undefined : `${range * pixelsPerMinute}px`}
+		class="relative {horizontal ? 'border-t' : 'border-l'} {editable ? 'cursor-copy' : ''}"
+		style:height={horizontal ? `${column.size ?? 64}px` : `${range * pixelsPerMinute}px`}
 		style:width={horizontal ? `${range * pixelsPerMinute}px` : undefined}
 		style:background-image="repeating-linear-gradient(to {horizontal ? 'right' : 'bottom'}, var(--border) 0,
 		var(--border) 1px, transparent 1px, transparent {60 * pixelsPerMinute}px)"
@@ -621,8 +629,29 @@
 	style:max-height={zoomed && !horizontal ? `${Math.max(320, available)}px` : undefined}
 >
 	{#if horizontal}
-		<div class="grid w-max min-w-full" style:grid-template-columns="{labelWidth}px {range * pixelsPerMinute}px">
-			<div class="bg-background sticky left-0 z-10 flex items-center border-r px-3">{@render view.corner?.()}</div>
+		<div
+			id="{gridId}-rows"
+			class="grid w-max min-w-full"
+			style:grid-template-columns="{labelWidth}px {range * pixelsPerMinute}px"
+			bind:clientHeight={rowsHeight}
+		>
+			<div class="bg-background sticky left-0 z-[11] flex items-center border-r px-3">
+				{@render view.corner?.(labelWidth)}
+				{#if view.labelResize}
+					<!-- Down the whole label column, kept beside it while the plan scrolls sideways. -->
+					<ResizeHandle
+						label={view.labelResize.label}
+						controls="{gridId}-rows"
+						value={labelWidth}
+						min={view.labelResize.min}
+						max={view.labelResize.max}
+						onresize={view.labelResize.onresize}
+						oncommit={view.labelResize.oncommit}
+						class="print:hidden"
+						style="height: {rowsHeight}px"
+					/>
+				{/if}
+			</div>
 			<div data-grid-head class="relative {view.corner ? 'h-9' : 'h-7'}">
 				{#if nowShown && columns.some((column) => column.highlight || column.now)}
 					<span

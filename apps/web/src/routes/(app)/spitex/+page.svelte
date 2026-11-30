@@ -35,6 +35,9 @@
 	import { contactName, visitLabel } from '@clinks/domain/contacts';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { dayLoad, dayTargetMinutes, workHours } from '#lib/features/spitex/load';
+	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
+	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
+	import * as Tooltip from '@clinks/ui/components/ui/tooltip';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
 	import { today } from '@clinks/domain/dates';
@@ -49,6 +52,7 @@
 	/** People in rows and time running right reads like a tour plan; the columns view stays a choice. */
 	const axis = new AxisSetting(page.url, 'horizontal');
 	const zoom = new TimeZoom(workspace.platform.preferences);
+	const layout = new PlanLayout(workspace.platform.preferences);
 	const people = new PeopleDirectory(workspace);
 	let reporting = $state(false);
 	let weekLoad = $state(false);
@@ -130,6 +134,7 @@
 			assigneeId: null,
 			appointments: model.open,
 			now: model.date === today(),
+			size: layout.openHeight,
 		},
 		...shown.map((person) => ({
 			key: person.id,
@@ -266,77 +271,132 @@
 	</DropdownMenu.Root>
 {/snippet}
 
-<!-- The day on show and its planned hours, above the row labels. -->
-{#snippet corner()}
+<!-- The day on show and its planned hours, above the row labels; just the hours when the column is narrow. -->
+{#snippet corner(width: number)}
 	<div class="text-muted-foreground flex w-full items-baseline justify-between gap-2 text-[11px] font-semibold">
-		<span class="truncate uppercase max-sm:hidden">
-			{workspace.i18n.format(model.date, { weekday: 'long', day: 'numeric', month: 'short' })}
-		</span>
-		<span class="uppercase sm:hidden">{dayName(model.date)}</span>
+		{#if PlanLayout.detail(width) === 'full'}
+			<span class="truncate uppercase max-sm:hidden">
+				{workspace.i18n.format(model.date, { weekday: 'long', day: 'numeric', month: 'short' })}
+			</span>
+			<span class="uppercase sm:hidden">{dayName(model.date)}</span>
+		{:else if PlanLayout.detail(width) === 'short'}
+			<span class="uppercase">{dayName(model.date)}</span>
+		{/if}
 		<span class="shrink-0 tabular-nums" title={workspace.t('ui.ws.spitex.day_total')}>
 			{workHours(model.dayMinutes)} h
 		</span>
 	</div>
 {/snippet}
 
-<!-- A row label: the open visits with their count and the automatic assignment, or a person with the day's load. -->
-{#snippet rowHead(column: GridColumn)}
+<!--
+	A row label: the open visits with their count and the automatic assignment, or a person with the day's load. The
+	narrower the column, the less it shows; what is left out appears on hover or focus.
+-->
+{#snippet rowHead(column: GridColumn, width: number)}
+	{@const detail = horizontal ? PlanLayout.detail(width) : 'short'}
 	{#if column.assigneeId === null}
-		<div class="flex min-w-0 flex-col gap-1.5 text-start">
+		<div class="flex min-w-0 flex-col gap-1.5 text-start {detail === 'avatar' ? 'items-center' : ''}">
 			<p class="flex items-center gap-1.5 text-xs font-semibold">
-				<span class="truncate">{column.label}</span>
-				<span class="rounded bg-amber-500/15 px-1.5 text-amber-700 tabular-nums dark:text-amber-300" aria-hidden="true">
+				<span class="truncate {detail === 'avatar' ? 'sr-only' : ''}">{column.label}</span>
+				<span
+					class="rounded bg-amber-500/15 px-1.5 text-amber-700 tabular-nums dark:text-amber-300"
+					title={workspace.t('ui.ws.spitex.count', { count: model.open.length })}
+					aria-hidden="true"
+				>
 					{model.open.length}
 				</span>
 			</p>
 			{#if canWrite}
 				<Button
 					variant="outline"
-					size="xs"
-					class="w-full"
+					size={detail === 'avatar' ? 'icon-xs' : 'xs'}
+					class={detail === 'avatar' ? '' : 'w-full'}
 					disabled={model.open.length === 0}
 					title={workspace.t('ui.ws.spitex.auto_assign')}
 					onclick={() => model.autoAssign(shown)}
 				>
-					<Wand /><span class="truncate {horizontal ? 'max-sm:sr-only' : 'sr-only'}">
+					<Wand /><span class="truncate {detail === 'full' ? 'max-sm:sr-only' : 'sr-only'}">
 						{workspace.t('ui.ws.spitex.auto_assign')}
 					</span>
 				</Button>
 			{/if}
 		</div>
+		{#if horizontal}
+			<ResizeHandle
+				orientation="horizontal"
+				label={workspace.t('ui.ws.spitex.resize_open_row')}
+				controls="spitex-plan"
+				value={layout.openHeight}
+				min={openRowLimits.min}
+				max={openRowLimits.max}
+				onresize={(height) => layout.resizeOpenRow(height)}
+				oncommit={() => layout.save()}
+				class="print:hidden"
+			/>
+		{/if}
 	{:else}
 		{@const person = people.get(column.assigneeId)}
 		{@const minutes = model.minutesFor(column.assigneeId!, model.date)}
 		{@const load = dayLoad(minutes)}
+		{@const week = weekMinutes(column.assigneeId!)}
 		{@const color = person?.avatarColor ?? '#a1a1aa'}
-		<div class="flex min-w-0 items-center gap-2.5 text-start">
-			<span
-				class="grid size-8 shrink-0 place-items-center rounded-full border-2 text-[11px] font-semibold max-sm:hidden"
-				style:border-color={color}
-				style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
-				aria-hidden="true"
-			>
-				{personBadge(column.label).initials}
-			</span>
-			<div class="min-w-0 flex-1">
-				<a class="block truncate text-sm font-medium hover:underline" href={column.href}>{column.label}</a>
-				<p class="text-muted-foreground flex justify-between gap-2 text-[11px] whitespace-nowrap tabular-nums">
-					<span class={load.over ? 'text-destructive font-semibold' : ''}>
-						{workHours(minutes)} / {workHours(dayTargetMinutes)} h
-					</span>
-					{#if horizontal}<span class="shrink-0 max-sm:hidden">
-							{workspace.t('ui.ws.spitex.week_hours', { time: workHours(weekMinutes(column.assigneeId!)) })}
-						</span>{/if}
-				</p>
-				<div class="bg-muted mt-1 h-1 overflow-hidden rounded-full" aria-hidden="true">
+		<Tooltip.Root disabled={detail === 'full'}>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
 					<div
-						class="h-full rounded-full"
-						style:width="{load.share * 100}%"
-						style:background-color={load.over ? 'var(--destructive)' : color}
-					></div>
-				</div>
-			</div>
-		</div>
+						{...props}
+						class="flex min-w-0 items-center gap-2.5 text-start {detail === 'avatar' ? 'justify-center' : ''}"
+					>
+						{#if detail === 'avatar'}
+							<!-- Only the avatar: it is the link, with the load as its ring's fill. -->
+							<a
+								href={column.href}
+								class="grid size-8 shrink-0 place-items-center rounded-full border-2 text-[11px] font-semibold"
+								style:border-color={load.over ? 'var(--destructive)' : color}
+								style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
+								aria-label="{column.label}, {column.sublabel}"
+							>
+								{personBadge(column.label).initials}
+							</a>
+						{:else}
+							<span
+								class="grid size-8 shrink-0 place-items-center rounded-full border-2 text-[11px] font-semibold max-sm:hidden"
+								style:border-color={color}
+								style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
+								aria-hidden="true"
+							>
+								{personBadge(column.label).initials}
+							</span>
+							<div class="min-w-0 flex-1">
+								<a class="block truncate text-sm font-medium hover:underline" href={column.href}>{column.label}</a>
+								<p class="text-muted-foreground flex justify-between gap-2 text-[11px] whitespace-nowrap tabular-nums">
+									<span class={load.over ? 'text-destructive font-semibold' : ''}>
+										{workHours(minutes)} / {workHours(dayTargetMinutes)} h
+									</span>
+									{#if detail === 'full' && horizontal}<span class="shrink-0 max-sm:hidden">
+											{workspace.t('ui.ws.spitex.week_hours', { time: workHours(week) })}
+										</span>{/if}
+								</p>
+								<div class="bg-muted mt-1 h-1 overflow-hidden rounded-full" aria-hidden="true">
+									<div
+										class="h-full rounded-full"
+										style:width="{load.share * 100}%"
+										style:background-color={load.over ? 'var(--destructive)' : color}
+									></div>
+								</div>
+							</div>
+						{/if}
+					</div>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="right" class="flex-col items-start gap-0.5">
+				<p class="font-medium">{column.label}</p>
+				<p class="tabular-nums">
+					{workspace.t('ui.ws.spitex.day_hours', { time: workHours(minutes), target: workHours(dayTargetMinutes) })}
+				</p>
+				<p class="tabular-nums">{workspace.t('ui.ws.spitex.week_hours', { time: workHours(week) })}</p>
+			</Tooltip.Content>
+		</Tooltip.Root>
 	{/if}
 {/snippet}
 
@@ -477,17 +537,33 @@
 				</Card.Root>
 			{/snippet}
 			{#snippet calendar()}
-				<TimeGrid
-					bind:this={grid}
-					{columns}
-					{handlers}
-					axis={axis.value}
-					bind:selectedId
-					bind:dragging
-					focus={pointedVisit}
-					editable={canWrite}
-					view={{ zoom, corner, head: rowHead, labelWidth: 232 }}
-				/>
+				<div id="spitex-plan">
+					<Tooltip.Provider delayDuration={200}>
+						<TimeGrid
+							bind:this={grid}
+							{columns}
+							{handlers}
+							axis={axis.value}
+							bind:selectedId
+							bind:dragging
+							focus={pointedVisit}
+							editable={canWrite}
+							view={{
+								zoom,
+								corner,
+								head: rowHead,
+								labelWidth: layout.labelWidth,
+								labelResize: {
+									label: workspace.t('ui.ws.spitex.resize_staff'),
+									min: labelLimits.min,
+									max: labelLimits.max,
+									onresize: (width) => layout.resizeLabel(width),
+									oncommit: () => layout.save(),
+								},
+							}}
+						/>
+					</Tooltip.Provider>
+				</div>
 			{/snippet}
 		</VisitBoard>
 	</AsyncView>
