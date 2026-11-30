@@ -205,7 +205,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 | Health data on staff devices                                                                                              | Data protection                       | Working window only, wipe on sign-out, server-only data class for sensitive notes                                                    |
 
 - [x] Responsive Bedienung und zugängliche Navigation in Pflege, Büro, Einstellungen und öffentlicher Web-App geprüft.
-- [x] Kompakte Spitex-Einsatzplanung: Personen als Zeilen mit Tages- und Wochenlast, offene Einsätze als erste Zeile, Woche, Zoom und Freigabe in einer Werkzeugleiste, Wochenauslastung als Seitenpanel.
+- [x] Kompakte Spitex-Einsatzplanung: Personen als Zeilen mit Tages- und Wochenlast, offene Einsätze als erste Zeile und als einblendbare, verstellbare Liste zum Ziehen, Woche, Zoom und Freigabe in einer Werkzeugleiste, Wochenauslastung als Seitenpanel.
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.

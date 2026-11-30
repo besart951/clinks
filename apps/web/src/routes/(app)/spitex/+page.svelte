@@ -6,9 +6,15 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Check from '@lucide/svelte/icons/check';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
-	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import Users from '@lucide/svelte/icons/users';
+	import * as Card from '@clinks/ui/components/ui/card';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
+	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
+	import Grip from '@lucide/svelte/icons/grip-vertical';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import VisitBoard from '#lib/components/spitex/VisitBoard.svelte';
+	import { firstFreeStart } from '@clinks/domain/scheduling';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
@@ -48,6 +54,7 @@
 	let weekLoad = $state(false);
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
 	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write'));
+	const canEditClients = $derived(workspace.session.can('contacts.write'));
 	let clientSheet: ContactFormSheet;
 	let grid = $state<TimeGrid>();
 	const staff = $derived(people.people);
@@ -61,8 +68,19 @@
 	let sheet: AppointmentSheet;
 	/** The marked visit in the plan. */
 	let selectedId = $state<string | null>(null);
-	/** The visit being dragged inside the plan. */
+	/** The visit being dragged, from the list or inside the plan. */
 	let dragging = $state<Appointment | null>(null);
+	/** The open visit pointed at in the list: the plan shows its arrival window. */
+	let pointedVisit = $state<Appointment | null>(null);
+
+	/** Drags the whole card, not just the handle, so the drag image shows what is being assigned. */
+	function startDrag(event: DragEvent, visit: Appointment) {
+		const card = (event.currentTarget as HTMLElement).closest('li');
+		if (card) event.dataTransfer?.setDragImage(card, 16, 16);
+		event.dataTransfer?.setData('text/plain', visit.id);
+		dragging = visit;
+		pointedVisit = null;
+	}
 
 	onMount(() => {
 		const stop = model.resource.connect();
@@ -140,6 +158,31 @@
 
 	function weekMinutes(userId: UserId) {
 		return model.week.reduce((sum, day) => sum + model.minutesFor(userId, day), 0);
+	}
+
+	function assignTo(visit: Appointment, assigneeId: UserId) {
+		const start = firstFreeStart(visit, model.date, assigneeId, model.day);
+		if (!start) {
+			void model.assign(visit, assigneeId, null);
+			return;
+		}
+		const date = new Date(start);
+		void model.assign(visit, assigneeId, date.getHours() * 60 + date.getMinutes());
+	}
+
+	/** Staff for «Zuweisen»: whoever has the earliest free start first, those without room last. */
+	function candidates(visit: Appointment) {
+		return staff
+			.map((person) => ({ person, slot: firstFreeStart(visit, model.date, person.id, model.day) }))
+			.sort((left, right) =>
+				left.slot && right.slot ? left.slot.localeCompare(right.slot) : left.slot ? -1 : right.slot ? 1 : 0,
+			);
+	}
+
+	function windowLabel(visit: Appointment) {
+		return visit.arrivalWindow
+			? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}`
+			: workspace.i18n.time(visit.start);
 	}
 
 	function clientOf(visit: Appointment) {
@@ -245,18 +288,6 @@
 				<span class="rounded bg-amber-500/15 px-1.5 text-amber-700 tabular-nums dark:text-amber-300" aria-hidden="true">
 					{model.open.length}
 				</span>
-				{#if canAddClient}
-					<Button
-						variant="ghost"
-						size="icon-xs"
-						class="ms-auto max-sm:hidden"
-						aria-label={workspace.t('ui.ws.spitex.new_client')}
-						title={workspace.t('ui.ws.spitex.new_client')}
-						onclick={() => clientSheet.show(null, { tags: [clientTag] })}
-					>
-						<UserPlus />
-					</Button>
-				{/if}
 			</p>
 			{#if canWrite}
 				<Button
@@ -350,16 +381,115 @@
 	</CalendarToolbar>
 
 	<AsyncView resource={model.resource} skeleton="detail">
-		<TimeGrid
-			bind:this={grid}
-			{columns}
-			{handlers}
-			axis={axis.value}
-			bind:selectedId
-			bind:dragging
-			editable={canWrite}
-			view={{ zoom, corner, head: rowHead, labelWidth: 232 }}
-		/>
+		<VisitBoard>
+			{#snippet visits(toggleControl)}
+				<Card.Root class="group/open h-fit">
+					<Card.Header>
+						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
+						<Card.Action class="flex items-center">
+							{#if canAddClient}
+								<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+									aria-label={workspace.t('ui.ws.spitex.new_client')}
+									title={workspace.t('ui.ws.spitex.new_client')}
+									onclick={() => clientSheet.show(null, { tags: [clientTag] })}
+								>
+									<Plus class="size-4" />
+								</Button>
+							{/if}
+							{@render toggleControl()}
+						</Card.Action>
+					</Card.Header>
+					<Card.Content>
+						<ul class="space-y-2">
+							{#each model.open as visit (visit.id)}
+								{@const name = openVisitName(visit)}
+								<li
+									class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite
+										? 'ps-7'
+										: ''} {dragging?.id === visit.id ? 'opacity-40' : ''}"
+									onpointerenter={() => (pointedVisit = visit)}
+									onpointerleave={() => (pointedVisit = null)}
+								>
+									{#if canWrite}
+										<!-- Pointer only; «Zuweisen» below is the keyboard and screen-reader way to do the same. -->
+										<span
+											draggable="true"
+											aria-hidden="true"
+											title={workspace.t('ui.ws.spitex.drag_visit', { title: name })}
+											class="text-muted-foreground hover:bg-muted hover:text-foreground absolute inset-y-1 start-1 flex w-5 cursor-grab items-center justify-center rounded select-none active:cursor-grabbing"
+											ondragstart={(event) => startDrag(event, visit)}
+											ondragend={() => (dragging = null)}
+										>
+											<Grip class="size-4" />
+										</span>
+									{/if}
+									{#if canEditClients && clientOf(visit)}
+										{@const client = clientOf(visit)!}
+										<Button
+											size="icon-xs"
+											variant="ghost"
+											class="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within/visit:opacity-100 group-hover/visit:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+											aria-label={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
+											title={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
+											onclick={() => clientSheet.show(client)}
+										>
+											<Pencil class="size-3.5" />
+										</Button>
+									{/if}
+									<p class="pe-6 font-medium">{name}</p>
+									<p class="text-muted-foreground text-xs">
+										{workspace.t('ui.ws.spitex.window', { window: windowLabel(visit) })} · {visit.service
+											? workspace.t(`ui.ws.spitex.service.${visit.service}`)
+											: ''}
+									</p>
+									{#if canWrite}
+										<SearchPicker
+											value=""
+											size="sm"
+											class="mt-2 w-auto"
+											display={workspace.t('ui.ws.spitex.assign')}
+											searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
+											options={candidates(visit).map(({ person, slot }) => ({
+												value: person.id,
+												label: person.name,
+												detail: [
+													person.jobTitle,
+													slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot'),
+												]
+													.filter(Boolean)
+													.join(' · '),
+											}))}
+											onchange={(id) => assignTo(visit, id as UserId)}
+										/>
+									{/if}
+								</li>
+							{:else}
+								<li class="text-muted-foreground flex items-center gap-2 text-sm">
+									<CircleCheck class="size-4 text-emerald-600" />{workspace.t('ui.ws.spitex.none_open')}
+								</li>
+							{/each}
+						</ul>
+					</Card.Content>
+				</Card.Root>
+			{/snippet}
+			{#snippet calendar()}
+				<TimeGrid
+					bind:this={grid}
+					{columns}
+					{handlers}
+					axis={axis.value}
+					bind:selectedId
+					bind:dragging
+					focus={pointedVisit}
+					editable={canWrite}
+					view={{ zoom, corner, head: rowHead, labelWidth: 232 }}
+				/>
+			{/snippet}
+		</VisitBoard>
 	</AsyncView>
 	<WeekLoadSheet bind:open={weekLoad} {model} people={shown} />
 	<AppointmentSheet
