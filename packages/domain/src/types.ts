@@ -1,5 +1,7 @@
 import type { AppointmentMailSettings } from './appointment-mail.ts';
 import type { ContactRole } from './contact-roles.ts';
+import type { LabelColor } from './contact-labels.ts';
+export type { LabelColor } from './contact-labels.ts';
 export type { ContactRole } from './contact-roles.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
@@ -9,6 +11,8 @@ import type {
 	CommentId,
 	ContactId,
 	ContactRoleId,
+	LabelGroupId,
+	LabelId,
 	DocumentId,
 	ExpenseId,
 	FolderId,
@@ -127,6 +131,8 @@ export interface User extends BaseRecord<UserId> {
 export const permissions = [
 	'contacts.read',
 	'contacts.write',
+	/** Create, rename, order and archive the workspace's contact labels (Einstellungen › Merkmale). */
+	'contacts.labels.manage',
 	'calendar.read',
 	'calendar.write',
 	'documents.read',
@@ -202,6 +208,8 @@ export interface Contact extends TenantRecord<ContactId> {
 	birthDate: CalendarDate | null;
 	insurer: string;
 	tags: string[];
+	/** Options of the workspace's label catalog (`contact-labels.ts`), never free text. */
+	labels: LabelId[];
 	notes: string;
 	archived: boolean;
 	/** Optional health-care details, added on demand under "Feld hinzufügen". */
@@ -221,6 +229,26 @@ export interface Contact extends TenantRecord<ContactId> {
 export interface ContactRoleEntry extends TenantRecord<ContactRoleId> {
 	contactId: ContactId;
 	role: ContactRole;
+}
+
+/** A category of the workspace's contact labels, e.g. «Region»; `role` limits it to contacts of that role. */
+export interface LabelGroup extends TenantRecord<LabelGroupId> {
+	name: string;
+	/** Several options per contact, or one. */
+	multiple: boolean;
+	role: ContactRole | null;
+	position: number;
+	archived: boolean;
+}
+
+/** An option of a label group, e.g. «Biel». `role` repeats the group's, for the sync streams. */
+export interface ContactLabel extends TenantRecord<LabelId> {
+	groupId: LabelGroupId;
+	name: string;
+	color: LabelColor;
+	role: ContactRole | null;
+	position: number;
+	archived: boolean;
 }
 
 export const newsletterStatuses = ['none', 'pending', 'subscribed', 'unsubscribed'] as const;

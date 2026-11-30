@@ -30,6 +30,9 @@
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
 	import InlineText from '#lib/components/kit/InlineText.svelte';
 	import TagEditor from '#lib/components/kit/TagEditor.svelte';
+	import ContactLabelFields from '#lib/components/contacts/ContactLabelFields.svelte';
+	import LabelChip from '#lib/components/contacts/LabelChip.svelte';
+	import { groupsFor, namedLabels } from '#lib/features/contacts/contact-labels';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
@@ -81,7 +84,7 @@
 
 <ModuleGate permission="contacts.read">
 	<AsyncView resource={model.resource} skeleton="detail">
-		{#snippet children({ contact, appointments, invoices, mails, tasks, roles })}
+		{#snippet children({ contact, appointments, invoices, mails, tasks, roles, catalog })}
 			{@const now = new Date().toISOString()}
 			{@const upcoming = appointments.filter((entry) => entry.start >= now).reverse()}
 			{@const past = appointments.filter((entry) => entry.start < now)}
@@ -217,6 +220,28 @@
 							onsave={(field, value) => model.saveField(contact, field.key, value, field.label)}
 						/>
 					</AccordionSection>
+					{#if groupsFor(catalog, roles).length > 0}
+						{@const labels = namedLabels(catalog, contact.labels)}
+						<AccordionSection
+							section={{ id: 'contact.labels', title: workspace.t('ui.ws.labels.title'), count: labels.length }}
+						>
+							{#if canWrite}
+								<ContactLabelFields
+									rows
+									{catalog}
+									labels={contact.labels}
+									{roles}
+									onchange={(next) => model.saveLabels(contact, next)}
+								/>
+							{:else if labels.length > 0}
+								<div class="flex flex-wrap gap-1.5">
+									{#each labels as label (label.id)}<LabelChip {label} />{/each}
+								</div>
+							{:else}
+								<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.labels.empty')}</p>
+							{/if}
+						</AccordionSection>
+					{/if}
 					<AccordionSection
 						section={{ id: 'contact.tags', title: workspace.t('ui.ws.field.tags'), count: contact.tags.length }}
 					>

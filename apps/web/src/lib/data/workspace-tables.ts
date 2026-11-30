@@ -7,6 +7,8 @@ const sharedTableNames = {
 	time_entries: 'timeEntries',
 	spitex_visit_needs: 'visitNeeds',
 	contact_roles: 'contactRoles',
+	contact_label_groups: 'labelGroups',
+	contact_labels: 'labels',
 	spitex_week_releases: 'weekReleases',
 	visit_clients: 'contacts',
 	contact_comments: 'comments',

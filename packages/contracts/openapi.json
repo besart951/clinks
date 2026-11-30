@@ -2483,6 +2483,7 @@
 															"enum": [
 																"contacts.read",
 																"contacts.write",
+																"contacts.labels.manage",
 																"calendar.read",
 																"calendar.write",
 																"documents.read",
@@ -4648,6 +4649,7 @@
 															"enum": [
 																"contacts.read",
 																"contacts.write",
+																"contacts.labels.manage",
 																"calendar.read",
 																"calendar.write",
 																"documents.read",
@@ -4957,6 +4959,7 @@
 											"enum": [
 												"contacts.read",
 												"contacts.write",
+												"contacts.labels.manage",
 												"calendar.read",
 												"calendar.write",
 												"documents.read",
@@ -4981,7 +4984,7 @@
 												"audit.read"
 											]
 										},
-										"maxItems": 24
+										"maxItems": 25
 									}
 								},
 								"required": [

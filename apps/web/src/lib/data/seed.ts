@@ -1,4 +1,5 @@
 import { searchableText } from '@clinks/domain/search-text';
+import { labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import { streetLine } from '@clinks/domain/address';
 import { addDays, atTime, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import { newId, type ContactId, type FolderId, type RoleId, type TenantId } from '@clinks/domain/ids';
@@ -10,6 +11,7 @@ import type {
 	Appointment,
 	BaseRecord,
 	Contact,
+	ContactLabel,
 	Industry,
 	Invoice,
 	InvoiceLine,
@@ -154,6 +156,55 @@ function add<Name extends TableName>(
 	return record;
 }
 
+/** Each demo workspace gets its industry's label groups; clients and patients get a few labels to filter by. */
+function seedLabels(context: SeedContext) {
+	const { snapshot } = context;
+	for (const tenant of snapshot.tenants) {
+		const groups = labelSuggestionsFor(tenant.industry, tenant.enabledModules).map((suggestion, position) => {
+			const group = add(context, 'labelGroups', {
+				tenantId: tenant.id,
+				name: suggestion.name,
+				multiple: suggestion.multiple,
+				role: suggestion.role,
+				position,
+				archived: false,
+			});
+			const options = suggestion.options.map((option, index) =>
+				add(context, 'labels', {
+					tenantId: tenant.id,
+					groupId: group.id,
+					name: option.name,
+					color: option.color,
+					role: suggestion.role,
+					position: index,
+					archived: false,
+				}),
+			);
+			return { name: suggestion.name, options };
+		});
+		const options = (name: string) => groups.find((group) => group.name === name)?.options ?? [];
+		const rolesOf = (contactId: string) =>
+			snapshot.contactRoles.filter((entry) => entry.contactId === contactId).map((entry) => entry.role);
+		for (const contact of snapshot.contacts.filter((row) => row.tenantId === tenant.id)) {
+			const roles = rolesOf(contact.id);
+			const chosen: ContactLabel[] = [];
+			if (roles.includes('client')) {
+				const region = options('Region');
+				const status = options('Klient:innen-Status').find((option) => option.name === 'Aktiv');
+				if (region.length) chosen.push(pick(context, region));
+				if (status) chosen.push(status);
+				const klv = options('KLV-Leistungsgruppen');
+				if (klv.length) chosen.push(klv[2], ...(context.random() < 0.4 ? [klv[1]] : []));
+			}
+			if (roles.includes('patient')) {
+				const referral = options('Zuweisung durch');
+				if (referral.length && context.random() < 0.7) chosen.push(pick(context, referral));
+			}
+			contact.labels = chosen.map((option) => option.id);
+		}
+	}
+}
+
 function emptySnapshot(): Snapshot {
 	return {
 		tenants: [],
@@ -178,6 +229,8 @@ function emptySnapshot(): Snapshot {
 		timeEntries: [],
 		visitNeeds: [],
 		contactRoles: [],
+		labelGroups: [],
+		labels: [],
 		weekReleases: [],
 		notifications: [],
 		audit: [],
@@ -315,6 +368,7 @@ function person(context: SeedContext, tenantId: TenantId, tags: string[], extra:
 		birthDate: `${year}-${String(between(context, 1, 12)).padStart(2, '0')}-${String(between(context, 1, 28)).padStart(2, '0')}`,
 		insurer: pick(context, insurers),
 		tags,
+		labels: [],
 		notes: '',
 		archived: false,
 		...extra,
@@ -335,6 +389,7 @@ function company(context: SeedContext, tenantId: TenantId, name: string, tags: s
 		birthDate: null,
 		insurer: '',
 		tags,
+		labels: [],
 		notes: '',
 		archived: false,
 	});
@@ -967,6 +1022,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 			lastActiveAt: new Date(now.getTime() - (index === 2 ? 34 * 24 : index * 5 + 1) * 3_600_000).toISOString(),
 		});
 	moveLegacyRoleTags(context.snapshot, () => id(context));
+	seedLabels(context);
 	return context.snapshot;
 }
 

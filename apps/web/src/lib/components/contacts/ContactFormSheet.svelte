@@ -12,6 +12,7 @@
 	import type { ContactRole } from '@clinks/domain/contact-roles';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
+	import ContactLabelFields from './ContactLabelFields.svelte';
 	import type { Draft } from '@clinks/contracts/repository';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -157,6 +158,14 @@
 						{/each}
 					</div>
 				</fieldset>
+			{/if}
+			{#if form.catalog}
+				<ContactLabelFields
+					catalog={form.catalog}
+					labels={form.value.labels}
+					roles={form.roles}
+					onchange={(labels) => (form.value.labels = labels)}
+				/>
 			{/if}
 			<FormField id="c-tags" label={workspace.t('ui.ws.field.tags')} hint={workspace.t('ui.ws.contacts.tags_hint')}>
 				<div class="space-y-2">

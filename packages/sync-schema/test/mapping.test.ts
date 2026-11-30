@@ -20,6 +20,7 @@ describe('row mapping', () => {
 			birthDate: null,
 			insurer: '',
 			tags: ['vip'],
+			labels: ['l1'],
 			notes: '',
 			archived: true,
 		};

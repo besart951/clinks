@@ -36,7 +36,7 @@ export const products: readonly Product[] = [
 		key: 'core',
 		availability: 'always',
 		modules: coreModules,
-		permissions: basics,
+		permissions: [...basics, 'contacts.labels.manage'],
 		templates: [],
 	},
 	{
@@ -88,6 +88,7 @@ export const products: readonly Product[] = [
 					'mail.read',
 					'mail.write',
 					'mail.business',
+					'contacts.labels.manage',
 				],
 			},
 			{
@@ -130,6 +131,7 @@ export const products: readonly Product[] = [
 					'mail.read',
 					'mail.write',
 					'mail.business',
+					'contacts.labels.manage',
 				],
 			},
 		],

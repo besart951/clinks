@@ -7973,6 +7973,218 @@
       "ui.ws.roles.area_hint_audit": {
         "de-CH": "Nachvollziehbare Änderungen im Betrieb.",
         "en-US": "Traceable changes in the business."
+      },
+      "error.ws.label_unknown": {
+        "de-CH": "Dieses Merkmal gibt es nicht (mehr).",
+        "en-US": "This label does not exist (any more)."
+      },
+      "error.ws.label_archived": {
+        "de-CH": "Dieses Merkmal ist archiviert und lässt sich nicht mehr neu wählen.",
+        "en-US": "This label is archived and can no longer be chosen."
+      },
+      "error.ws.label_single": {
+        "de-CH": "Aus dieser Kategorie ist nur ein Merkmal möglich.",
+        "en-US": "Only one label of this category is possible."
+      },
+      "error.ws.label_role": {
+        "de-CH": "Diese Kategorie gilt nur für Kontakte mit der passenden Rolle.",
+        "en-US": "This category only applies to contacts with the matching role."
+      },
+      "ui.ws.roles.area_contacts_labels": {
+        "de-CH": "Merkmale verwalten",
+        "en-US": "Manage labels"
+      },
+      "ui.ws.roles.area_hint_contacts_labels": {
+        "de-CH": "Gruppen und Werte der Kontakt-Merkmale anlegen, umbenennen und archivieren.",
+        "en-US": "Add, rename and archive the groups and options of contact labels."
+      },
+      "ui.ws.settings.labels": {
+        "de-CH": "Merkmale",
+        "en-US": "Labels"
+      },
+      "ui.ws.labels.title": {
+        "de-CH": "Merkmale",
+        "en-US": "Labels"
+      },
+      "ui.ws.labels.none": {
+        "de-CH": "Keine Angabe",
+        "en-US": "Not set"
+      },
+      "ui.ws.labels.empty": {
+        "de-CH": "Keine Merkmale gesetzt.",
+        "en-US": "No labels set."
+      },
+      "ui.ws.labels.filter_clear": {
+        "de-CH": "Filter zurücksetzen",
+        "en-US": "Clear filter"
+      },
+      "ui.ws.labels.color_gray": {
+        "de-CH": "Grau",
+        "en-US": "Grey"
+      },
+      "ui.ws.labels.color_red": {
+        "de-CH": "Rot",
+        "en-US": "Red"
+      },
+      "ui.ws.labels.color_amber": {
+        "de-CH": "Bernstein",
+        "en-US": "Amber"
+      },
+      "ui.ws.labels.color_green": {
+        "de-CH": "Grün",
+        "en-US": "Green"
+      },
+      "ui.ws.labels.color_teal": {
+        "de-CH": "Petrol",
+        "en-US": "Teal"
+      },
+      "ui.ws.labels.color_blue": {
+        "de-CH": "Blau",
+        "en-US": "Blue"
+      },
+      "ui.ws.labels.color_violet": {
+        "de-CH": "Violett",
+        "en-US": "Violet"
+      },
+      "ui.ws.labels.color_pink": {
+        "de-CH": "Pink",
+        "en-US": "Pink"
+      },
+      "ui.ws.labels.color_of": {
+        "de-CH": "Farbe von «{name}»",
+        "en-US": "Colour of “{name}”"
+      },
+      "ui.ws.labels.settings_text": {
+        "de-CH": "Feste Merkmale, mit denen Kontakte eingeordnet und gefiltert werden. Merkmale einer Rolle sieht nur, wer diese Rolle sehen darf.",
+        "en-US": "Fixed labels to sort and filter contacts by. Labels of a role are seen only by those who may see that role."
+      },
+      "ui.ws.labels.empty_title": {
+        "de-CH": "Noch keine Merkmale",
+        "en-US": "No labels yet"
+      },
+      "ui.ws.labels.empty_text": {
+        "de-CH": "Lege eine erste Gruppe an, z. B. «Region».",
+        "en-US": "Add a first group, e.g. “Region”."
+      },
+      "ui.ws.labels.empty_suggest": {
+        "de-CH": "Für deinen Betrieb passen: {groups}.",
+        "en-US": "Suggested for your business: {groups}."
+      },
+      "ui.ws.labels.take_suggestions": {
+        "de-CH": "Vorschläge übernehmen",
+        "en-US": "Use suggestions"
+      },
+      "ui.ws.labels.suggestions_taken": {
+        "de-CH": "Vorschläge übernommen.",
+        "en-US": "Suggestions added."
+      },
+      "ui.ws.labels.show_archived": {
+        "de-CH": "Archivierte zeigen",
+        "en-US": "Show archived"
+      },
+      "ui.ws.labels.new_group": {
+        "de-CH": "Neue Gruppe",
+        "en-US": "New group"
+      },
+      "ui.ws.labels.group_name": {
+        "de-CH": "Name der Gruppe",
+        "en-US": "Group name"
+      },
+      "ui.ws.labels.group_placeholder": {
+        "de-CH": "z. B. Region",
+        "en-US": "e.g. Region"
+      },
+      "ui.ws.labels.kind": {
+        "de-CH": "Auswahl",
+        "en-US": "Choice"
+      },
+      "ui.ws.labels.kind_single": {
+        "de-CH": "Ein Wert",
+        "en-US": "One option"
+      },
+      "ui.ws.labels.kind_multiple": {
+        "de-CH": "Mehrere Werte",
+        "en-US": "Several options"
+      },
+      "ui.ws.labels.make_single": {
+        "de-CH": "Nur einen Wert erlauben",
+        "en-US": "Allow one option only"
+      },
+      "ui.ws.labels.make_multiple": {
+        "de-CH": "Mehrere Werte erlauben",
+        "en-US": "Allow several options"
+      },
+      "ui.ws.labels.role": {
+        "de-CH": "Gilt für",
+        "en-US": "Applies to"
+      },
+      "ui.ws.labels.role_all": {
+        "de-CH": "Alle Kontakte",
+        "en-US": "All contacts"
+      },
+      "ui.ws.labels.add_group": {
+        "de-CH": "Gruppe anlegen",
+        "en-US": "Add group"
+      },
+      "ui.ws.labels.group_added": {
+        "de-CH": "Gruppe angelegt.",
+        "en-US": "Group added."
+      },
+      "ui.ws.labels.archived": {
+        "de-CH": "Archiviert",
+        "en-US": "Archived"
+      },
+      "ui.ws.labels.archive": {
+        "de-CH": "Archivieren",
+        "en-US": "Archive"
+      },
+      "ui.ws.labels.restore": {
+        "de-CH": "Wiederherstellen",
+        "en-US": "Restore"
+      },
+      "ui.ws.labels.archive_named": {
+        "de-CH": "«{name}» archivieren",
+        "en-US": "Archive “{name}”"
+      },
+      "ui.ws.labels.restore_named": {
+        "de-CH": "«{name}» wiederherstellen",
+        "en-US": "Restore “{name}”"
+      },
+      "ui.ws.labels.move_up": {
+        "de-CH": "Nach oben",
+        "en-US": "Move up"
+      },
+      "ui.ws.labels.move_down": {
+        "de-CH": "Nach unten",
+        "en-US": "Move down"
+      },
+      "ui.ws.labels.move_up_named": {
+        "de-CH": "«{name}» nach oben",
+        "en-US": "Move “{name}” up"
+      },
+      "ui.ws.labels.move_down_named": {
+        "de-CH": "«{name}» nach unten",
+        "en-US": "Move “{name}” down"
+      },
+      "ui.ws.labels.option_name": {
+        "de-CH": "Name des Werts",
+        "en-US": "Option name"
+      },
+      "ui.ws.labels.no_options": {
+        "de-CH": "Noch keine Werte.",
+        "en-US": "No options yet."
+      },
+      "ui.ws.labels.new_option": {
+        "de-CH": "Neuer Wert",
+        "en-US": "New option"
+      },
+      "ui.ws.labels.new_option_in": {
+        "de-CH": "Neuer Wert in «{group}»",
+        "en-US": "New option in “{group}”"
+      },
+      "ui.ws.labels.add": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
       }
     }
   }

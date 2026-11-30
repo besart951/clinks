@@ -1,0 +1,121 @@
+import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
+import type { ContactRole } from '@clinks/domain/contact-roles';
+import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
+import type { ContactLabel, LabelGroup } from '@clinks/domain/types';
+import { Resource } from '../../state/resource.svelte.ts';
+import type { Workspace } from '../../workspace.svelte.ts';
+import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
+import { visibleRoles } from '../contacts/contact-roles.ts';
+
+/** The label catalog in Settings › Merkmale: groups and their options, added, renamed, coloured, ordered, archived. */
+export class LabelSettingsModel {
+	readonly catalog: Resource<LabelCatalog>;
+	showArchived = $state(false);
+	#workspace: Workspace;
+
+	constructor(workspace: Workspace) {
+		this.#workspace = workspace;
+		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], () => loadLabelCatalog(workspace));
+	}
+
+	connect() {
+		return this.catalog.connect();
+	}
+
+	/** The roles a group can be bound to: those the caller sees. */
+	get roleOptions(): ContactRole[] {
+		return visibleRoles(this.#workspace);
+	}
+
+	get groups() {
+		const groups = this.catalog.data?.groups ?? [];
+		return this.showArchived ? groups : groups.filter((group) => !group.archived);
+	}
+
+	/** The suggestions for the workspace's industry and modules, offered while the catalog is empty. */
+	get suggestions() {
+		const tenant = this.#workspace.db.table('tenants').find((row) => row.id === this.#workspace.session.tenantId);
+		return tenant ? labelSuggestionsFor(tenant.industry, tenant.enabledModules) : [];
+	}
+
+	async takeSuggestions() {
+		const { api } = this.#workspace;
+		const start = this.catalog.data?.groups.length ?? 0;
+		await this.#workspace.run(
+			async () => {
+				for (const [index, suggestion] of this.suggestions.entries()) {
+					const group = await api.labelGroups.create({
+						name: suggestion.name,
+						multiple: suggestion.multiple,
+						role: suggestion.role,
+						position: start + index,
+						archived: false,
+					});
+					for (const [position, option] of suggestion.options.entries())
+						await api.labels.create({
+							groupId: group.id,
+							name: option.name,
+							color: option.color,
+							role: group.role,
+							position,
+							archived: false,
+						});
+				}
+			},
+			{ success: 'ui.ws.labels.suggestions_taken' },
+		);
+	}
+
+	addGroup(name: string, multiple: boolean, role: ContactRole | null) {
+		const position = this.catalog.data?.groups.length ?? 0;
+		return this.#workspace.run(
+			() => this.#workspace.api.labelGroups.create({ name: name.trim(), multiple, role, position, archived: false }),
+			{ success: 'ui.ws.labels.group_added' },
+		);
+	}
+
+	updateGroup(group: LabelGroup, patch: Partial<Pick<LabelGroup, 'name' | 'multiple' | 'archived'>>) {
+		return this.#workspace.run(() => this.#workspace.api.labelGroups.update(group.id, group.revision, patch));
+	}
+
+	addOption(group: LabelGroup & { options: ContactLabel[] }, name: string) {
+		// A new option takes the next colour so neighbours stay apart.
+		const color = labelColors[group.options.length % labelColors.length];
+		return this.#workspace.run(() =>
+			this.#workspace.api.labels.create({
+				groupId: group.id,
+				name: name.trim(),
+				color,
+				// Set by the server from the group; sent so the draft is whole.
+				role: group.role,
+				position: group.options.length,
+				archived: false,
+			}),
+		);
+	}
+
+	updateOption(option: ContactLabel, patch: Partial<Pick<ContactLabel, 'name' | 'color' | 'archived'>>) {
+		return this.#workspace.run(() => this.#workspace.api.labels.update(option.id, option.revision, patch));
+	}
+
+	/** Moves a group or an option one place up or down by renumbering its list. */
+	async move<Row extends { id: LabelGroupId | LabelId; revision: number; position: number }>(
+		rows: readonly Row[],
+		row: Row,
+		step: -1 | 1,
+	) {
+		const index = rows.indexOf(row);
+		const target = index + step;
+		if (index < 0 || target < 0 || target >= rows.length) return;
+		const order = [...rows];
+		[order[index], order[target]] = [order[target], order[index]];
+		const { api } = this.#workspace;
+		await this.#workspace.run(async () => {
+			for (const [position, item] of order.entries()) {
+				if (item.position === position) continue;
+				if ('groupId' in item) await api.labels.update(item.id as LabelId, item.revision, { position });
+				else await api.labelGroups.update(item.id as LabelGroupId, item.revision, { position });
+			}
+		});
+	}
+}

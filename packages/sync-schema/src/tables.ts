@@ -18,7 +18,8 @@ export interface Column {
 	/** Optional `?` domain field: stripped when `null` in SQLite; non-optional `| null` fields keep `null`. */
 	readonly optional?: boolean;
 	/** Another synced table this column points to; the API checks the target is in the same tenant. */
-	readonly references?: 'contacts' | 'appointments' | 'folders' | 'documents' | 'invoices' | 'users';
+	readonly references?:
+		'contacts' | 'appointments' | 'folders' | 'documents' | 'invoices' | 'users' | 'contact_label_groups';
 	/** Set by the server only: synced down, but a client's value is ignored on upload. */
 	readonly serverSet?: boolean;
 }
@@ -75,6 +76,7 @@ export const syncedTables = {
 			{ column: 'birth_date', field: 'birthDate', type: 'date', nullable: true },
 			text('insurer', 'insurer'),
 			{ column: 'tags', field: 'tags', type: 'json' },
+			{ column: 'labels', field: 'labels', type: 'json' },
 			text('notes', 'notes'),
 			{ column: 'archived', field: 'archived', type: 'boolean' },
 			text('ahv_number', 'ahvNumber', true, true),
@@ -187,6 +189,32 @@ export const syncedTables = {
 			{ column: 'sort_order', field: 'order', type: 'integer' },
 			{ column: 'contact_id', field: 'contactId', type: 'uuid', nullable: true, references: 'contacts' },
 			{ column: 'checklist', field: 'checklist', type: 'json' },
+		],
+	},
+	/** The workspace's label catalog; groups bound to a role follow that role's read right (RLS and streams). */
+	contact_label_groups: {
+		read: 'contacts.read',
+		write: 'contacts.labels.manage',
+		audit: null,
+		columns: [
+			text('name', 'name'),
+			{ column: 'multiple', field: 'multiple', type: 'boolean' },
+			text('role', 'role', true),
+			{ column: 'position', field: 'position', type: 'integer' },
+			{ column: 'archived', field: 'archived', type: 'boolean' },
+		],
+	},
+	contact_labels: {
+		read: 'contacts.read',
+		write: 'contacts.labels.manage',
+		audit: null,
+		columns: [
+			{ column: 'group_id', field: 'groupId', type: 'uuid', references: 'contact_label_groups' },
+			text('name', 'name'),
+			text('color', 'color'),
+			{ column: 'role', field: 'role', type: 'text', nullable: true, serverSet: true },
+			{ column: 'position', field: 'position', type: 'integer' },
+			{ column: 'archived', field: 'archived', type: 'boolean' },
 		],
 	},
 	/**

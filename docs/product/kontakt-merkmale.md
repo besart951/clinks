@@ -1,6 +1,6 @@
 # Kontakte einordnen: Rollen und Merkmale statt freier Tags
 
-Stand 30.11.2026. Ein Plan, noch nicht umgesetzt. Eine Kontaktliste für alle Module bleibt das Ziel (Backlog §2);
+Stand 30.11.2026. Ein Plan, in Etappen umgesetzt (siehe unten). Eine Kontaktliste für alle Module bleibt das Ziel (Backlog §2);
 geändert wird, _wie_ ein Kontakt eingeordnet wird.
 
 ## Ausgangslage
@@ -168,10 +168,10 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
      Integrationstests (RLS, Sync, «Physio nicht in Spitex»).
    - Schalter im Formular, Klient:innen- und Patient:innenlisten auf Rollen.
    - Dazu der Fix «1 Einsätze» → «1 Einsatz».
-2. **Katalog:** Tabellen, API mit Prüfungen und dem Recht `contacts.labels.manage` (Administration und Büro), Sync,
-   Einstellungsseite «Merkmale» und Branchenvorschläge.
-3. **Auswahl am Kontakt:** Formular, Kontaktseite, Liste und Filter; Migration der freien Tags nach «Etiketten».
-   Der `TagEditor` wird entfernt.
+2. **Katalog** (umgesetzt): Tabellen, API mit Prüfungen und dem Recht `contacts.labels.manage` (Administration und
+   Büro), Sync, Einstellungsseite «Merkmale» und Branchenvorschläge. Vorgezogen aus Etappe 3: die Auswahl im
+   Formular und auf der Kontaktseite, Merkmale in der Liste und der Filter.
+3. **Auswahl am Kontakt:** Migration der freien Tags nach «Etiketten»; der `TagEditor` wird entfernt.
 4. **Beziehungen zwischen Kontakten** (vorgezogen, weil Angehörige, Hausärztin und Krankenkasse für den
    Spitex-Alltag zentral sind):
    - Tabelle `contact_links` (Kontakt A, Kontakt B, Art als feste Aufzählung: Angehörige:r, Hausärzt:in,

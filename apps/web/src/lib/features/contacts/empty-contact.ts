@@ -13,6 +13,7 @@ export function emptyContact(kind: ContactKind = 'person'): Draft<Contact> {
 		birthDate: null,
 		insurer: '',
 		tags: [],
+		labels: [],
 		notes: '',
 		archived: false,
 	};
