@@ -34,7 +34,7 @@
 	const list = mailList(workspace, model, {
 		open,
 		reply: (mail) => compose.show({ replyTo: mail }),
-		appointment: (mail) => quick.appointment({ contactId: model.contactFor(mail)?.id ?? null }),
+		appointment: (mail) => quick.appointment({ partyId: model.contactFor(mail)?.id ?? null }),
 	});
 	const query = routeQuery(page.url);
 	if (query.get('folder')) model.folder = query.get('folder') as MailView;
@@ -98,7 +98,7 @@
 				drops={{
 					task: canPlan ? (mails) => mails.forEach((mail) => void model.toTask(mail)) : undefined,
 					appointment: workspace.session.can('calendar.write')
-						? (mails) => quick.appointment({ contactId: model.contactFor(mails[0])?.id ?? null })
+						? (mails) => quick.appointment({ partyId: model.contactFor(mails[0])?.id ?? null })
 						: undefined,
 				}}
 			/>

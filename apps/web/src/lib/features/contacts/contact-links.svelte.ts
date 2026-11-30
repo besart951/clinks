@@ -61,6 +61,11 @@ export class ContactLinksModel {
 		return this.resource.connect();
 	}
 
+	/** Every party the caller sees, also for the other sections of the page that name parties. */
+	get parties(): PartyView[] {
+		return this.resource.data?.parties ?? [];
+	}
+
 	get rows(): LinkRow[] {
 		const data = this.resource.data;
 		if (!data) return [];

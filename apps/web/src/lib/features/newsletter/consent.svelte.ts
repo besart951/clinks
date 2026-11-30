@@ -1,5 +1,5 @@
 import type { ConsentView } from '@clinks/contracts/newsletter';
-import type { ContactId } from '@clinks/domain/ids';
+import type { PartyId } from '@clinks/domain/ids';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -12,13 +12,13 @@ export class ConsentModel {
 	busy = $state(false);
 	readonly #workspace: Workspace;
 	/** Read when needed: the page may switch to another contact with the same card. */
-	readonly #contactId: () => ContactId;
+	readonly #partyId: () => PartyId;
 
-	constructor(workspace: Workspace, contactId: () => ContactId) {
+	constructor(workspace: Workspace, partyId: () => PartyId) {
 		this.#workspace = workspace;
-		this.#contactId = contactId;
-		this.history = new Resource(workspace.db, ['newsletterConsents', 'contacts'], () =>
-			workspace.newsletterConsents.history(contactId()),
+		this.#partyId = partyId;
+		this.history = new Resource(workspace.db, ['newsletterConsents', 'parties'], () =>
+			workspace.newsletterConsents.history(partyId()),
 		);
 	}
 
@@ -33,7 +33,7 @@ export class ConsentModel {
 		this.busy = true;
 		this.errors = {};
 		try {
-			await this.#workspace.newsletterConsents.record(this.#contactId(), $state.snapshot(draft));
+			await this.#workspace.newsletterConsents.record(this.#partyId(), $state.snapshot(draft));
 			this.draft = null;
 			await this.history.reload(true);
 		} catch (error) {

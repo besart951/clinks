@@ -1,6 +1,7 @@
 import { startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import { isReleased } from '@clinks/domain/spitex-release';
-import type { Appointment, CalendarDate, CareContact, MyVisits, VisitClient, WeekRelease } from '@clinks/domain/types';
+import type { Appointment, CalendarDate, CareContact, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/types';
+import { partyTableNames } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -17,7 +18,7 @@ export class MyVisitsModel {
 			anchor,
 			weekdays: { key: 'visits', preferences: workspace.platform.preferences },
 		});
-		this.resource = new Resource(workspace.db, ['appointments', 'contacts', 'contactLinks', 'weekReleases'], () =>
+		this.resource = new Resource(workspace.db, ['appointments', ...partyTableNames, 'partyLinks', 'weekReleases'], () =>
 			workspace.api.myVisits(),
 		);
 	}
@@ -43,13 +44,13 @@ export class MyVisitsModel {
 			.filter((day) => day.visits.length > 0);
 	}
 
-	client(visit: Appointment): VisitClient | null {
-		return this.resource.data?.clients.find((client) => client.id === visit.contactId) ?? null;
+	client(visit: Appointment): VisitParty | null {
+		return this.resource.data?.clients.find((client) => client.id === visit.partyId) ?? null;
 	}
 
 	/** Who to call for the visit's client: emergency contact and GP. */
 	careContacts(visit: Appointment): CareContact[] {
-		return (this.resource.data?.careContacts ?? []).filter((contact) => contact.clientId === visit.contactId);
+		return (this.resource.data?.careContacts ?? []).filter((contact) => contact.clientId === visit.partyId);
 	}
 
 	/** Planned («new») or changed after the week was released: the plan the person saw is out of date. */

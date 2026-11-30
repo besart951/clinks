@@ -32,16 +32,16 @@
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
 	import { formatAddress } from '@clinks/domain/address';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { ageOn, today } from '@clinks/domain/dates';
 	import type { Appointment } from '@clinks/domain/types';
-	import type { ContactId } from '@clinks/domain/ids';
+	import type { PartyId } from '@clinks/domain/ids';
+	import { bestPhone } from '@clinks/domain/party-contactable';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
-	const model = new ClientFileModel(workspace, page.params.id as ContactId);
-	const links = new ContactLinksModel(workspace, page.params.id as ContactId, () => ['client']);
+	const model = new ClientFileModel(workspace, page.params.id as PartyId);
+	const links = new ContactLinksModel(workspace, page.params.id as PartyId, () => ['client']);
 	const people = new PeopleDirectory(workspace);
 	const canWrite = $derived(workspace.session.can('spitex.write'));
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
@@ -66,9 +66,7 @@
 </script>
 
 <svelte:head>
-	<title
-		>{model.resource.data ? contactName(model.resource.data.client) : workspace.t('ui.ws.spitex.clients')} · CLinks</title
-	>
+	<title>{model.resource.data ? model.resource.data.client.name : workspace.t('ui.ws.spitex.clients')} · CLinks</title>
 </svelte:head>
 
 {#snippet visitRow(visit: Appointment)}
@@ -100,15 +98,18 @@
 			{@const now = new Date().toISOString()}
 			{@const upcoming = visits.filter((visit) => visit.start >= now).reverse()}
 			{@const past = visits.filter((visit) => visit.start < now)}
+			{@const { identity } = client.aggregate}
+			{@const birthday = identity.kind === 'person' ? identity.person.birthday : null}
+			{@const place = client.care.address ? formatAddress(client.care.address) : ''}
+			{@const phone = bestPhone(client.care)}
 			<DetailHeader
 				header={{
-					title: contactName(client),
+					title: client.name,
 					back: { label: workspace.t('ui.ws.spitex.clients'), path: '/spitex/clients' },
-					avatar: personBadge(contactName(client)),
-					meta: [
-						client.birthDate ? workspace.t('ui.ws.inline.age', { years: ageOn(client.birthDate, today()) }) : '',
-						formatAddress(client.address),
-					].filter(Boolean),
+					avatar: personBadge(client.name),
+					meta: [birthday ? workspace.t('ui.ws.inline.age', { years: ageOn(birthday, today()) }) : '', place].filter(
+						Boolean,
+					),
 					badges: [links.insurer].filter(Boolean),
 				}}
 			>
@@ -127,10 +128,10 @@
 					{:else}
 						<ClientStatusBadge status={model.resource.value.status} />
 					{/if}
-					{#if client.phone}<Button variant="ghost" size="icon-sm" href="tel:{client.phone}" aria-label={client.phone}>
+					{#if phone}<Button variant="ghost" size="icon-sm" href="tel:{phone}" aria-label={phone}>
 							<Phone class="size-4" />
 						</Button>{/if}
-					{#if formatAddress(client.address)}<MapLink place={formatAddress(client.address)} class="size-8" />{/if}
+					{#if place}<MapLink {place} class="size-8" />{/if}
 					<Button variant="outline" size="sm" href={href(`/contacts/${client.id}`)}>
 						<UserRound class="size-4" />{workspace.t('ui.ws.physio.contact_card')}
 					</Button>
@@ -138,25 +139,27 @@
 			</DetailHeader>
 
 			<div
-				class="mb-6 flex items-start gap-2 rounded-lg border px-3 py-1.5 {client.notes
+				class="mb-6 flex items-start gap-2 rounded-lg border px-3 py-1.5 {client.party.notes
 					? 'border-[var(--warning)]/40 bg-[var(--warning)]/10'
 					: 'border-dashed'}"
 			>
-				<KeyRound class="mt-2 size-4 shrink-0 {client.notes ? 'text-[var(--warning)]' : 'text-muted-foreground'}" />
+				<KeyRound
+					class="mt-2 size-4 shrink-0 {client.party.notes ? 'text-[var(--warning)]' : 'text-muted-foreground'}"
+				/>
 				<div class="min-w-0 flex-1">
 					<InlineText
 						text={{
-							value: client.notes,
+							value: client.party.notes,
 							placeholder: workspace.t('ui.ws.spitex.access_placeholder'),
 							label: workspace.t('ui.ws.spitex.access_note'),
 						}}
 						readonly={!canWrite}
-						onsave={(value) => model.saveField(client, 'notes', value, workspace.t('ui.ws.spitex.access_note'))}
+						onsave={(value) => model.saveAccessNote(client, value, workspace.t('ui.ws.spitex.access_note'))}
 					/>
 				</div>
 			</div>
 
-			<VisitNeeds contactId={client.id} {needs} status={model.resource.value.status} />
+			<VisitNeeds partyId={client.id} {needs} status={model.resource.value.status} />
 
 			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<Accordion>
@@ -206,8 +209,8 @@
 					</AccordionSection>
 					<AccordionSection section={{ id: 'client.master', title: workspace.t('ui.ws.contacts.master_data') }}>
 						<AttributeList
-							list={{ fields: patientMasterFields(client, text), readonly: !canWrite }}
-							onsave={(field, value) => model.saveField(client, field.key, value, field.label)}
+							list={{ fields: patientMasterFields(client, 'client', text), readonly: !canWrite }}
+							onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
 						/>
 					</AccordionSection>
 					<AccordionSection
@@ -219,8 +222,8 @@
 						}}
 					>
 						<AttributeList
-							list={{ fields: insuranceFields(client, text), readonly: !canWrite }}
-							onsave={(field, value) => model.saveField(client, field.key, value, field.label)}
+							list={{ fields: insuranceFields(client, 'client', text), readonly: !canWrite }}
+							onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
 						/>
 					</AccordionSection>
 					<AccordionSection
@@ -232,7 +235,7 @@
 						/>
 					</AccordionSection>
 					<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
-						<AttachmentPanel target={{ kind: 'contact', id: client.id }} />
+						<AttachmentPanel target={{ kind: 'party', id: client.id }} />
 					</AccordionSection>
 				</Accordion>
 

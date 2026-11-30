@@ -1,8 +1,8 @@
 import type { InvitationDetails } from '@clinks/contracts/auth';
 import type { InvitationId, TenantId, UserId } from '@clinks/domain/ids';
 import type { AccountApi } from '../data/account-api.ts';
-import { MockApiError, type Snapshot } from '../data/database.ts';
-import { demoPassword } from '../data/seed.ts';
+import { MockApiError } from '../data/database.ts';
+import { demoPassword, type DemoRows } from '../data/seed.ts';
 import type { AuthGateway, NewTenant, SignInStep, StoredSession } from './auth-gateway.ts';
 
 /** Sign-in against the in-browser database: demo codes, no mails, nothing leaves the browser. */
@@ -59,7 +59,7 @@ export class MockAuthGateway implements AuthGateway {
 		return this.#account.resetPassword(input.email, input.token, input.password);
 	}
 
-	async createTenant(input: NewTenant, demoRows: (tenantId: TenantId) => Partial<Snapshot>): Promise<TenantId> {
+	async createTenant(input: NewTenant, demoRows: (tenantId: TenantId) => DemoRows): Promise<TenantId> {
 		return (await this.#account.completeOnboarding(input, demoRows)).id;
 	}
 

@@ -14,7 +14,6 @@
 	import UnderlineTabs from '@clinks/ui/kit/UnderlineTabs.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { campaignStatuses } from '@clinks/domain/types';
 	import { href } from '#lib/navigation';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
@@ -319,9 +318,9 @@
 					<ul class="divide-y">
 						{#each model.recipients as recipient, index (recipient.id)}
 							<li class="rise flex items-center gap-3 px-4 py-2 text-sm" style:--i={Math.min(index, 20)}>
-								<Initials name={contactName(recipient)} />
+								<Initials name={recipient.displayName} />
 								<a class="flex-1 truncate font-medium hover:underline" href={href(`/contacts/${recipient.id}`)}>
-									{contactName(recipient)}
+									{recipient.displayName}
 								</a>
 								<span class="text-muted-foreground truncate">{recipient.email}</span>
 							</li>

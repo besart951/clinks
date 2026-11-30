@@ -7,7 +7,7 @@ import { bestPhone, toContactable } from '@clinks/domain/party-contactable';
 import { canSeeFacet, canSetFacet } from '@clinks/domain/party-facets';
 import { computePartyDisplayName } from '@clinks/domain/party';
 import { planPartyMerge } from '@clinks/domain/party-merge';
-import { canSeePartyRole, canSetPartyRole, type PartyRole } from '@clinks/domain/party-roles';
+import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
 import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import type {
 	AppNotification,
@@ -143,6 +143,8 @@ export class WorkspaceApi {
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
+				/** Demo backend only: a record others still need stays, like a restricting foreign key. */
+				removable?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				check?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>]) => void;
 				/** Demo backend only: runs inside the write, like a trigger on the server. */
 				after?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>] | null) => void;
@@ -159,6 +161,7 @@ export class WorkspaceApi {
 				schema,
 				visible,
 				allows,
+				removable,
 				check,
 			};
 			if (audit && label) config.audit = { kind: audit, label };
@@ -479,7 +482,15 @@ export class WorkspaceApi {
 			const keptRoleKinds = new Set(keepRoles.map((row) => row.role));
 			const newRoles = plan.roles
 				.filter((entry) => !keptRoleKinds.has(entry.role))
-				.map((entry) => stamp({ id: newId<PartyRoleId>(), tenantId, partyId: keepId, role: entry.role, status: entry.status }));
+				.map((entry) =>
+					stamp<PartyRoleEntry>({
+						id: newId<PartyRoleId>(),
+						tenantId,
+						partyId: keepId,
+						role: entry.role,
+						status: entry.status,
+					}),
+				);
 			this.#db.replace('partyRoles', [
 				...this.#db.table('partyRoles').filter((row) => row.partyId !== mergeId),
 				...newRoles,

@@ -31,7 +31,7 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import type { AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
-	import { contactName, visitLabel } from '@clinks/domain/contacts';
+	import { partyVisitLabel, type Party } from '@clinks/domain/party';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { dayLoad, dayTargetMinutes, workHours, visitCount } from '#lib/features/spitex/load';
 	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
@@ -40,7 +40,7 @@
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
 	import { today } from '@clinks/domain/dates';
-	import type { Appointment, CalendarDate, Contact } from '@clinks/domain/types';
+	import type { Appointment, CalendarDate } from '@clinks/domain/types';
 	import type { UserId } from '@clinks/domain/ids';
 	import { href, routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -106,12 +106,13 @@
 	}
 
 	/** A new client from the open visits: right after saving, their first (still open) visit can be planned. */
-	function planFirstVisit(client: Contact) {
-		createVisit({ contactId: client.id });
+	function planFirstVisit(client: Party) {
+		createVisit({ partyId: client.id });
 	}
 
 	const handlers: GridHandlers = {
-		label: (visit) => (visit.assigneeId === null ? openVisitName(visit) : visitLabel(visit, clientOf(visit))),
+		label: (visit) =>
+			visit.assigneeId === null ? openVisitName(visit) : partyVisitLabel(visit, clientOf(visit)?.name),
 		detail: (visit) => (visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : null),
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
@@ -190,12 +191,11 @@
 	}
 
 	function clientOf(visit: Appointment) {
-		return visit.contactId ? (model.resource.data?.contacts.get(visit.contactId) ?? null) : null;
+		return visit.partyId ? (model.resource.data?.parties.get(visit.partyId) ?? null) : null;
 	}
 
 	function openVisitName(visit: Appointment) {
-		const client = clientOf(visit);
-		return (client && contactName(client)) || workspace.t('ui.ws.spitex.no_linked_client');
+		return clientOf(visit)?.name || workspace.t('ui.ws.spitex.no_linked_client');
 	}
 </script>
 
@@ -492,8 +492,8 @@
 											size="icon-xs"
 											variant="ghost"
 											class="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within/visit:opacity-100 group-hover/visit:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-											aria-label={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
-											title={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
+											aria-label={workspace.t('ui.ws.spitex.edit_client', { name: client.name })}
+											title={workspace.t('ui.ws.spitex.edit_client', { name: client.name })}
 											onclick={() => clientSheet.show(client)}
 										>
 											<Pencil class="size-3.5" />

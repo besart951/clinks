@@ -23,7 +23,6 @@
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import { ClientsModel } from '#lib/features/spitex/clients.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -68,27 +67,28 @@
 		{#if view === 'cards'}
 			<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 				{#each model.rows as row (row.client.id)}
+					{@const address = row.client.care.address}
 					<li>
 						<a
 							class="bg-card hover:border-foreground/30 focus-visible:ring-ring/50 flex h-full flex-col gap-3 rounded-xl border p-4 shadow-[var(--shadow-sm)] transition-colors outline-none focus-visible:ring-3"
 							href={href(`/spitex/clients/${row.client.id}`)}
 						>
 							<span class="flex items-center gap-2.5">
-								<Initials name={contactName(row.client)} />
+								<Initials name={row.client.name} />
 								<span class="grid min-w-0">
 									<span class="flex items-center gap-2">
-										<span class="truncate font-medium">{contactName(row.client)}</span>
+										<span class="truncate font-medium">{row.client.name}</span>
 										<ClientStatusBadge status={row.status} />
 									</span>
-									{#if row.client.notes}<span class="text-muted-foreground line-clamp-2 text-xs">
-											{row.client.notes}
+									{#if row.client.party.notes}<span class="text-muted-foreground line-clamp-2 text-xs">
+											{row.client.party.notes}
 										</span>{/if}
 								</span>
 							</span>
 							<span class="text-muted-foreground grid gap-1.5 text-xs">
 								<span class="flex items-center gap-2">
 									<MapPin class="size-3.5 shrink-0" />
-									<span class="truncate">{streetLine(row.client.address)}, {row.client.address.city}</span>
+									<span class="truncate">{address ? `${streetLine(address)}, ${address.city}` : ''}</span>
 								</span>
 								<span class="flex items-center gap-2">
 									<CalendarClock class="size-3.5 shrink-0" />
@@ -97,9 +97,11 @@
 									</span>
 								</span>
 							</span>
-							{#if model.catalog && row.client.labels.length > 0}
+							{#if model.catalog && row.client.party.labels.length > 0}
 								<span class="flex flex-wrap gap-1">
-									{#each namedLabels(model.catalog, row.client.labels) as label (label.id)}<LabelChip {label} />{/each}
+									{#each namedLabels(model.catalog, row.client.party.labels) as label (label.id)}<LabelChip
+											{label}
+										/>{/each}
 								</span>
 							{/if}
 							<span class="mt-auto flex items-center gap-3 border-t pt-3 text-xs">
@@ -131,27 +133,30 @@
 					</Table.Header>
 					<Table.Body>
 						{#each model.rows as row (row.client.id)}
+							{@const address = row.client.care.address}
 							<Table.Row class="cursor-pointer" onclick={() => navigate(`/spitex/clients/${row.client.id}`)}>
 								<Table.Cell>
 									<span class="flex items-center gap-2.5">
-										<Initials name={contactName(row.client)} /><span class="grid min-w-0">
+										<Initials name={row.client.name} /><span class="grid min-w-0">
 											<a
 												class="font-medium hover:underline"
 												href={href(`/spitex/clients/${row.client.id}`)}
 												onclick={(event) => event.stopPropagation()}
 											>
-												{contactName(row.client)}
-											</a>{#if row.client.notes}<span class="text-muted-foreground block max-w-64 truncate text-xs">
-													{row.client.notes}
+												{row.client.name}
+											</a>{#if row.client.party.notes}<span
+													class="text-muted-foreground block max-w-64 truncate text-xs"
+												>
+													{row.client.party.notes}
 												</span>{/if}
 										</span>
 									</span>
 								</Table.Cell>
 								<Table.Cell class="hidden md:table-cell">
-									{streetLine(row.client.address)}, {row.client.address.city}
-									{#if model.catalog && row.client.labels.length > 0}
+									{address ? `${streetLine(address)}, ${address.city}` : ''}
+									{#if model.catalog && row.client.party.labels.length > 0}
 										<span class="mt-1 flex flex-wrap gap-1">
-											{#each namedLabels(model.catalog, row.client.labels) as label (label.id)}<LabelChip
+											{#each namedLabels(model.catalog, row.client.party.labels) as label (label.id)}<LabelChip
 													{label}
 												/>{/each}
 										</span>
@@ -178,4 +183,4 @@
 		{/if}
 	</AsyncView>
 </ModuleGate>
-<ContactFormSheet bind:this={sheet} onSaved={(contact) => navigate(`/spitex/clients/${contact.id}`)} />
+<ContactFormSheet bind:this={sheet} onSaved={(party) => navigate(`/spitex/clients/${party.id}`)} />

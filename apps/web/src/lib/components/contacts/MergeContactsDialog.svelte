@@ -5,12 +5,11 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import { contactLanguages } from '@clinks/domain/types';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import { contactName } from '#lib/data/workspace-api';
-	import { ContactMergeModel } from '#lib/features/contacts/contact-merge.svelte';
-	import { mergeValue, type MergeField } from '@clinks/domain/contact-merge';
-	import type { Contact } from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
+	import type { PartyFormValue } from '#lib/data/party-writes';
+	import { ContactMergeModel, mergeValue, type MergeField } from '#lib/features/contacts/contact-merge.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**
@@ -18,8 +17,9 @@
 	 * the middle. Equal values are greyed out; a differing value is taken by its arrow or by dragging it into the
 	 * middle, and the middle can be edited.
 	 */
-	let { onMerge }: { onMerge: (primary: Contact, others: Contact[], patch: Partial<Contact>) => Promise<boolean> } =
-		$props();
+	let {
+		onMerge,
+	}: { onMerge: (kept: PartyView, others: PartyView[], decided: PartyFormValue) => Promise<boolean> } = $props();
 	const workspace = useWorkspace();
 	const model = new ContactMergeModel();
 	let open = $state(false);
@@ -30,31 +30,22 @@
 	const labels: Record<MergeField, string> = {
 		firstName: 'ui.ws.field.first_name',
 		lastName: 'ui.ws.field.last_name',
-		companyName: 'ui.ws.field.company',
-		email: 'ui.email',
-		phone: 'ui.ws.field.phone',
-		mobile: 'ui.ws.field.mobile',
-		street: 'ui.ws.field.street',
-		houseNumber: 'ui.ws.field.house_number',
-		zip: 'ui.ws.field.zip',
-		city: 'ui.ws.field.city',
-		birthDate: 'ui.ws.field.birth_date',
-		ahvNumber: 'ui.ws.field.ahv',
-		insuranceNumber: 'ui.ws.field.insurance_number',
+		organizationName: 'ui.ws.field.company',
+		birthday: 'ui.ws.field.birth_date',
 		language: 'ui.ws.field.language',
-		notes: 'ui.ws.field.notes',
 	};
 
-	export function show(contacts: Contact[]) {
+	export function show(contacts: PartyView[]) {
 		model.start(contacts);
 		open = true;
 	}
 
 	async function merge() {
 		const kept = model.kept;
-		if (!kept) return;
+		const decided = model.decided();
+		if (!kept || !decided) return;
 		busy = true;
-		const ok = await onMerge(kept, model.others, model.patch());
+		const ok = await onMerge(kept, model.others, decided);
 		busy = false;
 		if (ok) open = false;
 	}
@@ -79,8 +70,9 @@
 	}
 </script>
 
-{#snippet side(field: MergeField, contact: Contact, direction: 'left' | 'right')}
-	{@const value = mergeValue(contact, field).trim()}
+{#snippet side(field: MergeField, contact: PartyView, direction: 'left' | 'right')}
+	{@const raw = mergeValue(contact, field).trim()}
+	{@const value = field === 'language' && raw ? workspace.t(`ui.ws.language.${raw}`) : raw}
 	{#if !value}
 		<span class="text-muted-foreground px-2 py-1.5 text-sm">—</span>
 	{:else if model.same(field)}
@@ -122,7 +114,7 @@
 				<div class="contents">
 					<div class="min-w-0 pb-2">
 						<span class="text-muted-foreground block text-xs">{workspace.t('ui.ws.contacts.merge_kept')}</span>
-						<span class="block truncate font-semibold">{contactName(kept)}</span>
+						<span class="block truncate font-semibold">{kept.name}</span>
 					</div>
 					<div class="pb-2 text-center">
 						<span class="text-muted-foreground block text-xs">{workspace.t('ui.ws.contacts.merge_result')}</span>
@@ -137,11 +129,11 @@
 								searchable
 								label={workspace.t('ui.ws.contacts.merge_merged')}
 								bind:value={model.otherId}
-								options={model.others.map((contact) => ({ value: contact.id, label: contactName(contact) }))}
+								options={model.others.map((contact) => ({ value: contact.id, label: contact.name }))}
 								size="sm"
 							/>
 						{:else}
-							<span class="block truncate font-semibold">{contactName(other)}</span>
+							<span class="block truncate font-semibold">{other.name}</span>
 						{/if}
 					</div>
 				</div>
@@ -153,12 +145,20 @@
 							<label class="text-muted-foreground mb-0.5 block text-[11px]" for="merge-{field}">
 								{workspace.t(labels[field])}
 							</label>
-							{#if field === 'notes'}
-								<Textarea id="merge-{field}" rows={2} bind:value={model.values[field]} {...dropZone(field)} />
+							{#if field === 'language'}
+								<Choice
+									id="merge-{field}"
+									bind:value={model.values[field]}
+									label={workspace.t(labels[field])}
+									options={[
+										{ value: '', label: '—' },
+										...contactLanguages.map((code) => ({ value: code, label: workspace.t(`ui.ws.language.${code}`) })),
+									]}
+								/>
 							{:else}
 								<Input
 									id="merge-{field}"
-									type={field === 'birthDate' ? 'date' : field === 'email' ? 'email' : 'text'}
+									type={field === 'birthday' ? 'date' : 'text'}
 									bind:value={model.values[field]}
 									{...dropZone(field)}
 								/>

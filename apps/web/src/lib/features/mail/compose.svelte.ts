@@ -1,7 +1,8 @@
 import { toast } from 'svelte-sonner';
 import type { OwnSenderView } from '@clinks/contracts/mail';
 import { placeholders } from '@clinks/domain/placeholders';
-import type { Contact, MailMessage, MailTemplate, StoredDocument } from '@clinks/domain/types';
+import type { MailMessage, MailTemplate, StoredDocument } from '@clinks/domain/types';
+import { partyEmails, type PartyView } from '../../data/parties.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** What was sent, to open the form with it again after «undo send». */
@@ -170,11 +171,13 @@ export class ComposeModel {
 	}
 
 	/** Drafts stay internal: a row under Entwürfe, synced like any other. */
-	async saveDraft(contacts: Contact[]): Promise<boolean> {
+	async saveDraft(contacts: PartyView[]): Promise<boolean> {
 		if (this.recipientInput.trim()) this.addRecipient();
 		return this.#busy(async () => {
 			const user = this.#workspace.session.user!;
-			const contact = contacts.find((candidate) => candidate.email && this.to.includes(candidate.email)) ?? null;
+			const recipients = new Set(this.to.map((email) => email.toLowerCase()));
+			const contact =
+				contacts.find((candidate) => partyEmails(candidate).some((email) => recipients.has(email))) ?? null;
 			const message = {
 				folder: 'drafts' as const,
 				from: user.email,
@@ -185,7 +188,7 @@ export class ComposeModel {
 				sentAt: new Date().toISOString(),
 				read: true,
 				starred: false,
-				contactId: contact?.id ?? this.replyTo?.contactId ?? null,
+				partyId: contact?.id ?? this.replyTo?.partyId ?? null,
 				messageId: null,
 				delivery: null,
 			};

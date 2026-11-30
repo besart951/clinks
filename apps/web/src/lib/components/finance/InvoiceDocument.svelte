@@ -2,11 +2,11 @@
 	import { streetLine } from '@clinks/domain/address';
 	import QrBill from './QrBill.svelte';
 	import { invoiceTotals, lineNet } from '@clinks/domain/money';
-	import { contactName } from '#lib/data/workspace-api';
-	import type { Contact, Invoice, Tenant } from '@clinks/domain/types';
+	import type { Contactable } from '@clinks/domain/party-contactable';
+	import type { Invoice, Tenant } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { invoice, contact, tenant }: { invoice: Invoice; contact: Contact | null; tenant: Tenant } = $props();
+	let { invoice, recipient, tenant }: { invoice: Invoice; recipient: Contactable | null; tenant: Tenant } = $props();
 	const workspace = useWorkspace();
 	const totals = $derived(invoiceTotals(invoice));
 	/** A4 at 96 dpi. Narrower screens show the whole page scaled down, as it will print. */
@@ -34,10 +34,11 @@
 					{tenant.address.city}<br />{tenant.vatNumber}
 				</p>
 			</div>
-			{#if contact}
+			{#if recipient}
+				{@const address = recipient.address}
 				<address class="pt-8 not-italic">
-					{contactName(contact)}<br />{streetLine(contact.address)}<br />{contact.address.zip}
-					{contact.address.city}
+					{recipient.displayName}{#if address}<br />{streetLine(address)}<br />{address.zip}
+						{address.city}{/if}
 				</address>
 			{/if}
 		</header>
@@ -113,7 +114,7 @@
 			</p>{/if}
 		<QrBill
 			{tenant}
-			{contact}
+			{recipient}
 			amount={totals.gross - totals.paid > 0 ? totals.gross - totals.paid : totals.gross}
 			number={invoice.status === 'draft' && !invoice.number.match(/^\d/) ? '' : invoice.number}
 			message={workspace.t('ui.ws.invoice.reference', { number: invoice.number })}

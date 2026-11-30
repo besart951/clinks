@@ -2,18 +2,20 @@
 	import { streetLine } from '@clinks/domain/address';
 	import QRCode from 'qrcode';
 	import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
-	import { contactName } from '#lib/data/workspace-api';
-	import type { Contact, Rappen, Tenant } from '@clinks/domain/types';
+	import type { Contactable } from '@clinks/domain/party-contactable';
+	import type { Address, Rappen, Tenant } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
 		tenant,
-		contact,
+		recipient,
 		amount,
 		number,
 		message,
-	}: { tenant: Tenant; contact: Contact | null; amount: Rappen; number: string; message: string } = $props();
+	}: { tenant: Tenant; recipient: Contactable | null; amount: Rappen; number: string; message: string } = $props();
 	const workspace = useWorkspace();
+	/** A recipient without an address is still named as the debtor, with the address fields left empty. */
+	const noAddress: Address = { street: '', houseNumber: '', zip: '', city: '' };
 	/** Account and reference: a QR reference with a QR-IBAN, else a creditor reference; a draft has no number yet. */
 	const details = $derived(paymentDetails(tenant, number));
 	const valid = $derived(details !== null);
@@ -22,7 +24,7 @@
 			? qrBillPayload({
 					iban: details.iban,
 					creditor: { name: tenant.name, address: tenant.address },
-					debtor: contact ? { name: contactName(contact), address: contact.address } : null,
+					debtor: recipient ? { name: recipient.displayName, address: recipient.address ?? noAddress } : null,
 					amount,
 					reference: details.reference,
 					message,
@@ -80,12 +82,15 @@
 			<dt class="font-bold">{workspace.t('ui.ws.invoice.additional_info')}</dt>
 			<dd>{message}</dd>
 		</div>
-		{#if contact}<div>
+		{#if recipient}
+			{@const address = recipient.address}
+			<div>
 				<dt class="font-bold">{workspace.t('ui.ws.invoice.payable_by')}</dt>
 				<dd>
-					{contactName(contact)}<br />{streetLine(contact.address)}<br />{contact.address.zip}
-					{contact.address.city}
+					{recipient.displayName}{#if address}<br />{streetLine(address)}<br />{address.zip}
+						{address.city}{/if}
 				</dd>
-			</div>{/if}
+			</div>
+		{/if}
 	</dl>
 </section>

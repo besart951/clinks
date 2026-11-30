@@ -1,11 +1,12 @@
 import { isOffered } from '@clinks/domain/client-status';
 import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
-import { clientStatusesById, contactsWithRole } from '../contacts/contact-roles.ts';
+import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
 import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
-import type { UserId } from '@clinks/domain/ids';
+import type { PartyId, UserId } from '@clinks/domain/ids';
 import { planAssignments, withinArrivalWindow } from '@clinks/domain/scheduling';
-import type { Appointment, CalendarDate, Contact, WeekRelease } from '@clinks/domain/types';
+import type { Appointment, CalendarDate, WeekRelease } from '@clinks/domain/types';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -14,9 +15,9 @@ import type { Person } from '../collaboration/people.svelte.ts';
 export interface PlanningData {
 	weekStart: CalendarDate;
 	visits: Appointment[];
-	contacts: Map<string, Contact>;
+	parties: Map<PartyId, PartyView>;
 	/** The clients to choose from: everyone but the ended ones (`isOffered`); the API refuses paused ones. */
-	clients: Contact[];
+	clients: PartyView[];
 	/** The release of the week on show, if it is released to the staff. */
 	release: WeekRelease | null;
 }
@@ -42,30 +43,26 @@ export class PlanningModel {
 					void this.resource.reload();
 			},
 		});
-		this.resource = new Resource(
-			workspace.db,
-			['appointments', 'contacts', 'contactRoles', 'weekReleases'],
-			async () => {
-				const from = startOfWeek(this.date);
-				const to = addDays(from, 6);
-				const [visits, contacts, clients, releases, statuses] = await Promise.all([
-					workspace.api.appointments.list(
-						(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
-					),
-					workspace.api.contacts.list(),
-					contactsWithRole(workspace, 'client'),
-					workspace.api.weekReleases.list((row) => row.weekStart === from),
-					clientStatusesById(workspace),
-				]);
-				return {
-					weekStart: from,
-					visits,
-					contacts: new Map(contacts.map((contact) => [contact.id, contact])),
-					clients: clients.filter((client) => isOffered(statuses.get(client.id))),
-					release: releases[0] ?? null,
-				};
-			},
-		);
+		this.resource = new Resource(workspace.db, ['appointments', ...partyTableNames, 'weekReleases'], async () => {
+			const from = startOfWeek(this.date);
+			const to = addDays(from, 6);
+			const [visits, parties, releases] = await Promise.all([
+				workspace.api.appointments.list(
+					(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
+				),
+				loadPartyViews(workspace),
+				workspace.api.weekReleases.list((row) => row.weekStart === from),
+			]);
+			return {
+				weekStart: from,
+				visits,
+				parties: new Map(parties.map((party) => [party.id, party])),
+				clients: parties.filter(
+					(party) => !party.party.archived && rolesOf(party).includes('client') && isOffered(clientStatusOf(party)),
+				),
+				release: releases[0] ?? null,
+			};
+		});
 	}
 
 	get date(): CalendarDate {

@@ -11,7 +11,6 @@
 	import DocumentPane from '#lib/components/documents/DocumentPane.svelte';
 	import SelectableList from '#lib/components/list/SelectableList.svelte';
 	import ListBar from '#lib/components/list/ListBar.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { StoredDocument } from '@clinks/domain/types';
@@ -30,7 +29,7 @@
 	function linkedContacts(document: StoredDocument) {
 		const contacts = model.resource.data?.contacts ?? [];
 		return document.targets.flatMap((target) =>
-			target.kind === 'contact' ? contacts.filter((contact) => contact.id === target.id) : [],
+			target.kind === 'party' ? contacts.filter((contact) => contact.id === target.id) : [],
 		);
 	}
 </script>
@@ -121,7 +120,7 @@
 								{#each linkedContacts(document) as contact (contact.id)}<span
 										class="bg-muted truncate rounded-full px-2 py-0.5 text-xs"
 									>
-										{contactName(contact)}
+										{contact.name}
 									</span>{/each}
 							</span>
 							<span class="text-muted-foreground">

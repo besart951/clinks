@@ -30,11 +30,9 @@ import {
 	type MockNewsletterRequest,
 	type MockDocumentShare,
 	type WorkspaceCache,
-	type Snapshot,
-	type TableName,
 } from './database.ts';
 import { appendAudit, validationError } from './repository.ts';
-import { demoPassword } from './seed.ts';
+import { demoPassword, demoTableNames, type DemoRows } from './seed.ts';
 import type { NewTenant } from '../session/auth-gateway.ts';
 import { invitationSchema, roleSchema, storageSettingsSchema } from '@clinks/contracts/schemas';
 import {
@@ -209,7 +207,7 @@ export class AccountApi {
 		});
 	}
 
-	completeOnboarding(input: NewTenant, seedDemo: (tenantId: TenantId) => Partial<Snapshot>): Promise<Tenant> {
+	completeOnboarding(input: NewTenant, seedDemo: (tenantId: TenantId) => DemoRows): Promise<Tenant> {
 		return this.#db.request(() => {
 			const userId = this.#requireUser();
 			if (!input.companyName.trim()) {
@@ -258,8 +256,7 @@ export class AccountApi {
 			}
 			if (input.demoData) {
 				const rows = seedDemo(tenant.id);
-				for (const [name, values] of Object.entries(rows))
-					this.#db.table(name as TableName).push(...(values as never[]));
+				for (const name of demoTableNames) this.#db.table(name).push(...(rows[name] as never[]));
 			}
 			appendAudit(this.#db, {
 				tenantId: tenant.id,
@@ -268,7 +265,7 @@ export class AccountApi {
 				target: { kind: 'tenant', id: tenant.id, label: tenant.name },
 			});
 			return tenant;
-		}, ['tenants', 'roles', 'memberships', 'invitations', 'contacts', 'appointments', 'tasks', 'audit']);
+		}, ['tenants', 'roles', 'memberships', 'invitations', ...demoTableNames, 'audit']);
 	}
 
 	updateTenant(changes: Partial<Omit<Tenant, 'id' | 'revision' | 'createdAt' | 'updatedAt'>>): Promise<Tenant> {
@@ -844,7 +841,7 @@ export class AccountApi {
 				tenant,
 				members: this.#db.table('memberships').filter((row) => row.tenantId === tenant.id && row.status === 'active')
 					.length,
-				contacts: this.#db.table('contacts').filter((row) => row.tenantId === tenant.id).length,
+				contacts: this.#db.table('parties').filter((row) => row.tenantId === tenant.id).length,
 				invoices: this.#db.table('invoices').filter((row) => row.tenantId === tenant.id).length,
 			}));
 		});

@@ -7,7 +7,8 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import type { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { taskStatuses, type Contact } from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
+	import { taskStatuses } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**
@@ -19,7 +20,7 @@
 		people,
 		contacts,
 		narrow = false,
-	}: { form: TaskFormModel; people: PeopleDirectory; contacts: Contact[]; narrow?: boolean } = $props();
+	}: { form: TaskFormModel; people: PeopleDirectory; contacts: PartyView[]; narrow?: boolean } = $props();
 	const workspace = useWorkspace();
 </script>
 
@@ -68,7 +69,7 @@
 	</div>
 </fieldset>
 <FormField id="t-contact" label={workspace.t('ui.ws.calendar.contact')}>
-	<ContactPicker id="t-contact" bind:value={form.value.contactId} {contacts} />
+	<ContactPicker id="t-contact" bind:value={form.value.partyId} {contacts} />
 </FormField>
 <FormField id="t-labels" label={workspace.t('ui.ws.planner.labels')}>
 	<div class="space-y-2">

@@ -1,8 +1,8 @@
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
 import type { InvoiceId } from '@clinks/domain/ids';
-import { contactName } from '@clinks/domain/contacts';
 import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 import { today } from '@clinks/domain/dates';
+import { loadPartyViews } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -27,16 +27,16 @@ export class PaymentsModel {
 				bank.imports(),
 				bank.openEntries(),
 				workspace.api.invoices.list(),
-				workspace.api.contacts.list().catch(() => []),
+				loadPartyViews(workspace).catch(() => []),
 			]);
-			const names = new Map(contacts.map((contact) => [contact.id, contactName(contact)]));
+			const names = new Map(contacts.map((contact) => [contact.id, contact.name]));
 			const day = today();
 			const open = invoices
 				.filter((invoice) => ['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, day)))
 				.sort((left, right) => left.number.localeCompare(right.number))
 				.map((invoice) => ({
 					id: invoice.id,
-					label: `${invoice.number} · ${names.get(invoice.contactId) ?? '—'} · ${workspace.i18n.money(invoiceTotals(invoice).balance)}`,
+					label: `${invoice.number} · ${names.get(invoice.partyId) ?? '—'} · ${workspace.i18n.money(invoiceTotals(invoice).balance)}`,
 				}));
 			return { imports, entries, invoices: open };
 		});

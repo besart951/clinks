@@ -11,7 +11,6 @@
 	import type { MailMessage } from '@clinks/domain/types';
 	import type { ListModel } from '#lib/features/list/list-model.svelte';
 	import type { MailboxModel } from '#lib/features/mail/mailbox.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import InlineReply from './InlineReply.svelte';
@@ -91,7 +90,7 @@
 					class="bg-muted text-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 hover:underline"
 					href={href(`/contacts/${contact.id}`)}
 				>
-					<UserRound class="size-3" />{contactName(contact)}
+					<UserRound class="size-3" />{contact.name}
 				</a>{/if}
 		</p>
 	</header>

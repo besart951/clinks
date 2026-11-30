@@ -17,9 +17,7 @@ import {
 	type TenantId,
 } from '@clinks/domain/ids';
 import { invoiceTotals } from '@clinks/domain/money';
-import type { OrganizationProfile, Party, PersonProfile } from '@clinks/domain/party';
-import type { PartyAddress } from '@clinks/domain/party-addresses';
-import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
+import type { Party } from '@clinks/domain/party';
 import type { PartyRole } from '@clinks/domain/party-roles';
 import { administratorPermissions, userPermissions } from '@clinks/domain/permissions';
 import { templatesFor } from '@clinks/domain/products';
@@ -1368,8 +1366,21 @@ function templateRoles(context: SeedContext, tenant: Tenant): Record<string, Rol
 	);
 }
 
+/** The tables of the starter set, in the order their references need. */
+export const demoTableNames = [
+	'labelGroups',
+	'labels',
+	'parties',
+	'partyPeople',
+	'partyContactPoints',
+	'partyAddresses',
+	'appointments',
+	'tasks',
+] as const satisfies readonly TableName[];
+export type DemoRows = Pick<Snapshot, (typeof demoTableNames)[number]>;
+
 /** A small starter set for a tenant created in onboarding with "add demo data". */
-export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): Partial<Snapshot> {
+export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): DemoRows {
 	const context: SeedContext = {
 		random: mulberry32(7),
 		now,
@@ -1406,14 +1417,5 @@ export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): Partial
 			billedInvoiceId: null,
 		});
 	}
-	return {
-		parties: context.snapshot.parties,
-		partyPeople: context.snapshot.partyPeople,
-		partyContactPoints: context.snapshot.partyContactPoints,
-		partyAddresses: context.snapshot.partyAddresses,
-		labelGroups: context.snapshot.labelGroups,
-		labels: context.snapshot.labels,
-		tasks: context.snapshot.tasks,
-		appointments: context.snapshot.appointments,
-	};
+	return Object.fromEntries(demoTableNames.map((name) => [name, context.snapshot[name]])) as DemoRows;
 }

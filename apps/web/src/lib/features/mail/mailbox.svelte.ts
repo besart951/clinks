@@ -1,16 +1,17 @@
 import type { MailId } from '@clinks/domain/ids';
-import type { Contact, MailFolder, MailMessage, MailTemplate } from '@clinks/domain/types';
+import type { MailFolder, MailMessage, MailTemplate } from '@clinks/domain/types';
 import { threadKey, threads, waiting, type MailThread } from '@clinks/domain/mail-threads';
 import { emptyQuery, matchesMailQuery, parseMailQuery } from '@clinks/domain/mail-query';
 
 /** A folder, or «Zurückgestellt»: the snoozed mails of every folder until their time comes. */
 export type MailView = MailFolder | 'snoozed';
+import { loadPartyViews, partyEmails, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { RunOptions, Workspace } from '../../workspace.svelte.ts';
 
 export interface MailboxData {
 	mails: MailMessage[];
-	contacts: Contact[];
+	contacts: PartyView[];
 	templates: MailTemplate[];
 }
 
@@ -27,10 +28,10 @@ export class MailboxModel {
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['mails', 'contacts', 'templates'], async () => {
+		this.resource = new Resource(workspace.db, ['mails', ...partyTableNames, 'templates'], async () => {
 			const [mails, contacts, templates] = await Promise.all([
 				workspace.api.mails.list(),
-				workspace.session.can('contacts.read') ? workspace.api.contacts.list() : Promise.resolve([]),
+				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 				workspace.api.templates.list(),
 			]);
 			return { mails, contacts, templates };
@@ -47,6 +48,11 @@ export class MailboxModel {
 	});
 	/** Each conversation by the id of its newest mail, which stands for it in the list. */
 	readonly #byLatest = $derived(new Map(this.threads.map((thread) => [thread.latest.id, thread])));
+
+	/** Each contact with its e-mail addresses, to find who a mail is from or to. */
+	readonly #addressed = $derived.by(() =>
+		(this.resource.data?.contacts ?? []).map((contact) => ({ contact, emails: partyEmails(contact) })),
+	);
 
 	/** One entry per conversation: its newest mail. */
 	get messages(): MailMessage[] {
@@ -94,13 +100,13 @@ export class MailboxModel {
 		return view === 'snoozed' ? snoozed && mail.folder !== 'drafts' : mail.folder === view && !snoozed;
 	}
 
-	contactFor(mail: MailMessage): Contact | null {
-		const contacts = this.resource.data?.contacts ?? [];
-		return (
-			contacts.find((contact) => contact.id === mail.contactId) ??
-			contacts.find((contact) => contact.email && (contact.email === mail.from || mail.to.includes(contact.email))) ??
-			null
-		);
+	/** The party the mail is filed under, else the first one with an address the mail came from or went to. */
+	contactFor(mail: MailMessage): PartyView | null {
+		const addresses = new Set([mail.from, ...mail.to].map((address) => address.toLowerCase()));
+		const match =
+			this.#addressed.find(({ contact }) => contact.id === mail.partyId) ??
+			this.#addressed.find(({ emails }) => emails.some((email) => addresses.has(email)));
+		return match?.contact ?? null;
 	}
 
 	/** Opens a conversation and marks its unread mails read. */
@@ -238,7 +244,7 @@ export class MailboxModel {
 					dueDate: null,
 					labels: ['Mail'],
 					order: 0,
-					contactId: this.contactFor(mail)?.id ?? null,
+					partyId: this.contactFor(mail)?.id ?? null,
 					checklist: [],
 				}),
 			{ success: 'ui.ws.mail.task_created' },

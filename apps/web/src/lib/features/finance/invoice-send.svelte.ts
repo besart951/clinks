@@ -1,6 +1,7 @@
 import { defaultDelivery, type DeliveryMethod } from '@clinks/domain/invoicing';
 import type { InvoiceId } from '@clinks/domain/ids';
-import type { CalendarDate, Contact, Invoice, InvoiceSend, Rappen } from '@clinks/domain/types';
+import type { Contactable } from '@clinks/domain/party-contactable';
+import type { CalendarDate, Invoice, InvoiceSend, Rappen } from '@clinks/domain/types';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -57,11 +58,11 @@ export class InvoiceSendModel {
 		}
 	}
 
-	show(contact: Contact | null, reminder: ReminderPreview | null = null) {
+	show(recipient: Contactable | null, reminder: ReminderPreview | null = null) {
 		this.reminder = reminder;
 		const tenant = this.#workspace.session.tenant;
-		this.to = contact?.email ?? '';
-		this.zip = contact?.address.zip ?? '';
+		this.to = recipient?.email ?? '';
+		this.zip = recipient?.address?.zip ?? '';
 		this.method = tenant ? defaultDelivery(tenant.invoiceSettings, tenant) : 'link';
 		this.open = true;
 	}

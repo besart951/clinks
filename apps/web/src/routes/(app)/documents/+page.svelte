@@ -33,7 +33,7 @@
 	import { carriesFiles, carriesItem, readItem } from '#lib/features/documents/drag-item';
 	import DocumentPreviewDialog from '#lib/components/documents/DocumentPreviewDialog.svelte';
 	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/types';
-	import type { ContactId, FolderId } from '@clinks/domain/ids';
+	import type { FolderId, PartyId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
@@ -105,7 +105,7 @@
 	}
 	let naming = $state<{ title: string; value: string; save: (name: string) => Promise<unknown> } | null>(null);
 	let linking = $state<StoredDocument | null>(null);
-	let linkContact = $state<ContactId | null>(null);
+	let linkContact = $state<PartyId | null>(null);
 	let confirm = $state<ConfirmRequest | null>(null);
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);

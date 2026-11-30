@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Contact, MailMessage } from '@clinks/domain/types';
+	import type { MailMessage } from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
 	import SenderCard from './SenderCard.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import DeliveryNote from './DeliveryNote.svelte';
@@ -8,7 +9,7 @@
 	 * The mails of a conversation, oldest first; the earlier ones folded to one line, the newest open. Each
 	 * sender's name opens a card about them (`contactFor`).
 	 */
-	let { mails, contactFor }: { mails: MailMessage[]; contactFor: (mail: MailMessage) => Contact | null } = $props();
+	let { mails, contactFor }: { mails: MailMessage[]; contactFor: (mail: MailMessage) => PartyView | null } = $props();
 	const workspace = useWorkspace();
 </script>
 

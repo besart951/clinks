@@ -140,6 +140,7 @@ export function savePartyField(
 	const { party, aggregate } = view;
 	const { identity } = aggregate;
 	const saved = { success: 'ui.ws.inline.saved', successParams: { field: label } };
+	if (key === 'notes') return workspace.patch(api.parties, party, { notes: value }, label);
 	if (key === 'language')
 		return workspace.patch(api.parties, party, { language: isContactLanguage(value) ? value : null }, label);
 	if (key === 'organizationName' && identity.kind === 'organization')

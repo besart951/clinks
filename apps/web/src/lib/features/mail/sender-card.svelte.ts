@@ -1,5 +1,6 @@
 import { invoiceTotals } from '@clinks/domain/money';
-import type { Appointment, Contact, Invoice } from '@clinks/domain/types';
+import type { PartyId } from '@clinks/domain/ids';
+import type { Appointment, Invoice } from '@clinks/domain/types';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** What the card about a mail's sender shows from the other modules: the next appointment and what is owed. */
@@ -14,11 +15,11 @@ export class SenderCardModel {
 	facts = $state.raw<SenderFacts | null>(null);
 	#loading: Promise<void> | null = null;
 	readonly #workspace: Workspace;
-	readonly #contact: Contact;
+	readonly #partyId: PartyId;
 
-	constructor(workspace: Workspace, contact: Contact) {
+	constructor(workspace: Workspace, partyId: PartyId) {
 		this.#workspace = workspace;
-		this.#contact = contact;
+		this.#partyId = partyId;
 	}
 
 	load() {
@@ -28,14 +29,14 @@ export class SenderCardModel {
 
 	async #load() {
 		const { api, session } = this.#workspace;
-		const id = this.#contact.id;
+		const id = this.#partyId;
 		const now = new Date().toISOString();
 		const [appointments, invoices] = await Promise.all([
 			session.can('calendar.read')
-				? api.appointments.list((row) => row.contactId === id && row.start >= now && row.status !== 'cancelled')
+				? api.appointments.list((row) => row.partyId === id && row.start >= now && row.status !== 'cancelled')
 				: Promise.resolve(null),
 			session.can('finance.read') && session.hasModule('finance')
-				? api.invoices.list((row) => row.contactId === id && row.status !== 'draft' && row.status !== 'cancelled')
+				? api.invoices.list((row) => row.partyId === id && row.status !== 'draft' && row.status !== 'cancelled')
 				: Promise.resolve(null),
 		]).catch(() => [null, null] as const);
 		const owing = (invoices ?? []).filter((invoice: Invoice) => invoiceTotals(invoice).balance > 0);

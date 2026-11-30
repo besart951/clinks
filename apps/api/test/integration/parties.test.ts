@@ -499,4 +499,31 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 			.execute();
 		assert.equal(totalPartyCountForUser.length, 1);
 	});
+
+	it('names a party after its profile, whatever name the device sent', async () => {
+		const person = personPartyOps({ firstName: 'Rosa', lastName: 'Neu', displayName: 'veraltet', email: '' });
+		const orgId = uuid();
+		const created = await write([
+			...person.ops,
+			{ op: 'PUT', table: 'parties', id: orgId, data: { kind: 'organization', display_name: '' } },
+			{
+				op: 'PUT',
+				table: 'party_organizations',
+				id: orgId,
+				data: { party_id: orgId, name: ' Praxis Linde ', legal_form: '', uid_number: '', vat_number: '', industry: '' },
+			},
+		]);
+		assert.equal(created.status, 200, JSON.stringify(created.body));
+		const nameOf = async (id: string) =>
+			(await api.owner.selectFrom('parties').select('displayName').where('id', '=', id).executeTakeFirstOrThrow())
+				.displayName;
+		assert.equal(await nameOf(person.id), 'Rosa Neu');
+		assert.equal(await nameOf(orgId), 'Praxis Linde');
+
+		const renamed = await write([
+			{ op: 'PATCH', table: 'party_people', id: person.id, data: { last_name: 'Neu-Keller' } },
+		]);
+		assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
+		assert.equal(await nameOf(person.id), 'Rosa Neu-Keller');
+	});
 });

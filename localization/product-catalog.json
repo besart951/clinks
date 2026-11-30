@@ -4866,10 +4866,6 @@
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"
       },
-      "ui.ws.field.employer": {
-        "de-CH": "Arbeitgeber",
-        "en-US": "Employer"
-      },
       "ui.ws.field.insurance_number": {
         "de-CH": "Versichertennummer",
         "en-US": "Insurance number"
@@ -7459,8 +7455,8 @@
         "en-US": "No conflicting values."
       },
       "ui.ws.contacts.merge_rest": {
-        "de-CH": "Schlagwörter werden vereint; Termine, Aufgaben, Mails und Rechnungen wandern zum Kontakt, der bleibt.",
-        "en-US": "Tags are combined; appointments, tasks, mails and invoices move to the contact that stays."
+        "de-CH": "E-Mail-Adressen, Telefonnummern, Adressen, Rollen und Merkmale beider Kontakte bleiben erhalten, Notizen werden zusammengefügt. Termine, Aufgaben, Mails und Rechnungen wandern zum Kontakt, der bleibt.",
+        "en-US": "E-mail addresses, phone numbers, addresses, roles and labels of both contacts are kept, and notes are joined. Appointments, tasks, mails and invoices move to the contact that stays."
       },
       "ui.ws.contacts.merge_submit_count": {
         "de-CH": "{count} Kontakte zusammenführen",
@@ -8329,6 +8325,58 @@
       "ui.ws.link.call": {
         "de-CH": "{name} anrufen ({phone})",
         "en-US": "Call {name} ({phone})"
+      },
+      "ui.ws.employment.title": {
+        "de-CH": "Arbeitsverhältnisse",
+        "en-US": "Work relationships"
+      },
+      "ui.ws.employment.empty": {
+        "de-CH": "Noch kein Arbeitsverhältnis erfasst.",
+        "en-US": "No work relationship recorded yet."
+      },
+      "ui.ws.employment.add_title": {
+        "de-CH": "Arbeitsverhältnis hinzufügen",
+        "en-US": "Add a work relationship"
+      },
+      "ui.ws.employment.organization": {
+        "de-CH": "Organisation",
+        "en-US": "Organisation"
+      },
+      "ui.ws.employment.person": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.employment.choose_organization": {
+        "de-CH": "Organisation wählen",
+        "en-US": "Choose an organisation"
+      },
+      "ui.ws.employment.choose_person": {
+        "de-CH": "Person wählen",
+        "en-US": "Choose a person"
+      },
+      "ui.ws.employment.role_title": {
+        "de-CH": "Funktion",
+        "en-US": "Position"
+      },
+      "ui.ws.employment.add": {
+        "de-CH": "Arbeitsverhältnis hinzufügen",
+        "en-US": "Add work relationship"
+      },
+      "ui.ws.employment.added": {
+        "de-CH": "Arbeitsverhältnis hinzugefügt",
+        "en-US": "Work relationship added"
+      },
+      "ui.ws.employment.removed": {
+        "de-CH": "Arbeitsverhältnis entfernt",
+        "en-US": "Work relationship removed"
+      },
+      "ui.ws.employment.remove": {
+        "de-CH": "Arbeitsverhältnis mit {name} entfernen",
+        "en-US": "Remove work relationship with {name}"
+      },
+      "error.ws.employment_party_required": {
+        "de-CH": "Bitte einen Kontakt wählen.",
+        "en-US": "Choose a contact."
       },
       "error.ws.client_not_plannable": {
         "de-CH": "Für diese Klient:in werden zurzeit keine neuen Einsätze geplant (Status pausiert, im Spital oder beendet).",

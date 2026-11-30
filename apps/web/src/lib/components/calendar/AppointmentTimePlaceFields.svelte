@@ -2,9 +2,9 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { streetLine } from '@clinks/domain/address';
-	import type { Contact } from '@clinks/domain/types';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import type { PartyView } from '#lib/data/parties';
 	import type { AppointmentFormModel } from '#lib/features/calendar/appointment-form.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -13,10 +13,12 @@
 		contact,
 		canWrite,
 		editLocation = $bindable(),
-	}: { form: AppointmentFormModel; contact: Contact | null; canWrite: boolean; editLocation: boolean } = $props();
+	}: { form: AppointmentFormModel; contact: PartyView | null; canWrite: boolean; editLocation: boolean } = $props();
 	const workspace = useWorkspace();
+	/** Offered for a Spitex visit only: where the client is cared for. */
+	const careAddress = $derived(contact?.care.address ?? null);
 	const suggestedAddress = $derived(
-		contact ? [streetLine(contact.address), contact.address.city].filter(Boolean).join(', ') : '',
+		careAddress ? [streetLine(careAddress), careAddress.city].filter(Boolean).join(', ') : '',
 	);
 </script>
 

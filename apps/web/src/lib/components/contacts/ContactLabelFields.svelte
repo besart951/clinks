@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
-	import type { ContactRole } from '@clinks/domain/contact-roles';
+	import type { PartyRole } from '@clinks/domain/party-roles';
 	import type { LabelId } from '@clinks/domain/ids';
 	import { Label } from '@clinks/ui/components/ui/label';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -21,7 +21,7 @@
 	}: {
 		catalog: LabelCatalog;
 		labels: readonly LabelId[];
-		roles: readonly ContactRole[];
+		roles: readonly PartyRole[];
 		rows?: boolean;
 		onchange: (labels: LabelId[]) => void;
 	} = $props();

@@ -2,14 +2,18 @@
 	import Phone from '@lucide/svelte/icons/phone';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
-	import { companyOnlyKinds, contactLinkKinds, type ContactLinkKind } from '@clinks/domain/contact-links';
-	import type { ContactId } from '@clinks/domain/ids';
+	import { isPartyLinkKind, partyLinkKinds, type PartyLinkKind } from '@clinks/domain/party-links';
+	import type { PartyId } from '@clinks/domain/ids';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
-	import { contactName } from '#lib/data/workspace-api';
-	import { linkKindLabels, type ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
+	import { bestPhone } from '@clinks/domain/party-contactable';
+	import {
+		linkKindLabels,
+		organizationOnly,
+		type ContactLinksModel,
+	} from '#lib/features/contacts/contact-links.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -17,17 +21,14 @@
 	/** A contact's relationships: who is what to them and what they are to others, and adding one. */
 	let { model, readonly = false }: { model: ContactLinksModel; readonly?: boolean } = $props();
 	const workspace = useWorkspace();
-	let kind = $state<ContactLinkKind>('relative');
-	let linked = $state<ContactId | null>(null);
+	let kind = $state<PartyLinkKind>('relative');
+	let linked = $state<PartyId | null>(null);
 	let note = $state('');
 
 	function changeKind(next: string) {
-		kind = next as ContactLinkKind;
-		if (
-			(companyOnlyKinds as readonly ContactLinkKind[]).includes(kind) &&
-			linked &&
-			!model.candidates(kind).some((candidate) => candidate.id === linked)
-		)
+		if (!isPartyLinkKind(next)) return;
+		kind = next;
+		if (organizationOnly(kind) && linked && !model.candidates(kind).some((candidate) => candidate.id === linked))
 			linked = null;
 	}
 
@@ -44,7 +45,8 @@
 {#if model.rows.length > 0}
 	<ul class="divide-y">
 		{#each model.rows as row (row.link.id)}
-			{@const name = row.contact ? contactName(row.contact) : '…'}
+			{@const name = row.party?.name ?? '…'}
+			{@const phone = row.party ? bestPhone(row.party.contactable) : null}
 			<li class="flex min-h-10 items-center gap-2 px-1 py-1.5 text-sm">
 				<span class="text-muted-foreground w-36 shrink-0 text-[13px]">
 					{workspace.t(row.outgoing ? linkKindLabels[row.link.kind].to : linkKindLabels[row.link.kind].of)}
@@ -53,12 +55,12 @@
 					<a class="font-medium hover:underline" href={href(`/contacts/${row.other}`)}>{name}</a>
 					{#if row.link.note}<span class="text-muted-foreground"> · {row.link.note}</span>{/if}
 				</span>
-				{#if row.contact?.phone}
+				{#if phone}
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						href="tel:{row.contact.phone}"
-						aria-label={workspace.t('ui.ws.link.call', { name, phone: row.contact.phone })}
+						href="tel:{phone}"
+						aria-label={workspace.t('ui.ws.link.call', { name, phone })}
 					>
 						<Phone class="size-4" />
 					</Button>
@@ -90,7 +92,7 @@
 			value={kind}
 			onchange={changeKind}
 			label={workspace.t('ui.ws.link.kind')}
-			options={contactLinkKinds.map((value) => ({ value, label: workspace.t(linkKindLabels[value].to) }))}
+			options={partyLinkKinds.map((value) => ({ value, label: workspace.t(linkKindLabels[value].to) }))}
 		/>
 		<ContactPicker
 			bind:value={linked}

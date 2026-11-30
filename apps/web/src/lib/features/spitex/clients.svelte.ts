@@ -1,12 +1,12 @@
 import { today, toCalendarDate } from '@clinks/domain/dates';
-import type { ContactId } from '@clinks/domain/ids';
-import type { Appointment, ClinicalNote, Contact, TimeEntry, VisitNeed } from '@clinks/domain/types';
-import { contactPatch } from '../contacts/contact-fields.ts';
-import { clientStatusesById, contactsWithRole, setClientStatus } from '../contacts/contact-roles.ts';
+import type { LabelId, PartyId } from '@clinks/domain/ids';
+import type { Appointment, ClinicalNote, TimeEntry, VisitNeed } from '@clinks/domain/types';
+import { clientStatusOf, partiesWithRole, setClientStatus } from '../contacts/contact-roles.ts';
 import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
 import { matchesLabels } from '@clinks/domain/contact-labels';
-import { defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
-import type { LabelId } from '@clinks/domain/ids';
+import type { ClientStatus } from '@clinks/domain/client-status';
+import { byPartyName, loadPartyView, partyTableNames, type PartyView } from '../../data/parties.ts';
+import { savePatientField, type FieldEdit } from '../physio/patient-fields.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -18,7 +18,7 @@ export function visitWeekdays(visits: Appointment[]): boolean[] {
 }
 
 export interface ClientRow {
-	client: Contact;
+	client: PartyView;
 	status: ClientStatus;
 	next: Appointment | null;
 	perWeek: number;
@@ -36,23 +36,22 @@ export class ClientsModel {
 	constructor(workspace: Workspace) {
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'contactRoles', 'appointments', 'labelGroups', 'labels'],
+			[...partyTableNames, 'appointments', 'labelGroups', 'labels'],
 			async () => {
-				const [clients, visits, statuses, catalog] = await Promise.all([
-					contactsWithRole(workspace, 'client'),
+				const [clients, visits, catalog] = await Promise.all([
+					partiesWithRole(workspace, 'client'),
 					workspace.api.appointments.list((row) => row.kind === 'spitex' && row.status !== 'cancelled'),
-					clientStatusesById(workspace),
 					loadLabelCatalog(workspace),
 				]);
 				const now = new Date().toISOString();
 				const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
 				const rows = clients.map((client): ClientRow => {
 					const own = visits
-						.filter((visit) => visit.contactId === client.id)
+						.filter((visit) => visit.partyId === client.id)
 						.sort((left, right) => left.start.localeCompare(right.start));
 					return {
 						client,
-						status: statuses.get(client.id) ?? defaultClientStatus,
+						status: clientStatusOf(client),
 						next: own.find((visit) => visit.start >= now) ?? null,
 						perWeek: own.filter((visit) => visit.start >= weekAgo && visit.start < now).length,
 						weekdays: visitWeekdays(own.filter((visit) => visit.start >= weekAgo && visit.start < now)),
@@ -75,18 +74,17 @@ export class ClientsModel {
 			.filter(
 				(row) =>
 					(this.status === 'current' ? row.status !== 'ended' : row.status === this.status) &&
-					(this.labels.length === 0 || matchesLabels(row.client.labels, this.labels, groupOf)) &&
-					(!query ||
-						`${row.client.firstName} ${row.client.lastName} ${row.client.address.city}`.toLowerCase().includes(query)),
+					(this.labels.length === 0 || matchesLabels(row.client.party.labels, this.labels, groupOf)) &&
+					(!query || `${row.client.name} ${row.client.care.address?.city ?? ''}`.toLowerCase().includes(query)),
 			)
-			.sort((left, right) => left.client.lastName.localeCompare(right.client.lastName, 'de'));
+			.sort((left, right) => byPartyName(left.client, right.client));
 	}
 }
 
 /** A client's file: care documentation and visits. */
 export class ClientFileModel {
 	readonly resource: Resource<{
-		client: Contact;
+		client: PartyView;
 		status: ClientStatus;
 		visits: Appointment[];
 		notes: ClinicalNote[];
@@ -95,25 +93,24 @@ export class ClientFileModel {
 	draft = $state({ subjective: '', objective: '', assessment: '', plan: '' });
 	busy = $state(false);
 	#workspace: Workspace;
-	#id: ContactId;
+	#id: PartyId;
 
-	constructor(workspace: Workspace, id: ContactId) {
+	constructor(workspace: Workspace, id: PartyId) {
 		this.#workspace = workspace;
 		this.#id = id;
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'contactRoles', 'appointments', 'notes', 'visitNeeds'],
+			[...partyTableNames, 'appointments', 'notes', 'visitNeeds'],
 			async () => {
-				const [client, visits, notes, needs, roles] = await Promise.all([
-					workspace.api.contacts.get(id),
-					workspace.api.appointments.list((row) => row.contactId === id),
-					workspace.api.spitexNotes.list((row) => row.contactId === id && row.kind === 'spitex'),
-					workspace.api.visitNeeds.list((row) => row.contactId === id),
-					workspace.api.contactRoles.list((row) => row.contactId === id && row.role === 'client'),
+				const [client, visits, notes, needs] = await Promise.all([
+					loadPartyView(workspace, id),
+					workspace.api.appointments.list((row) => row.partyId === id),
+					workspace.api.spitexNotes.list((row) => row.partyId === id && row.kind === 'spitex'),
+					workspace.api.visitNeeds.list((row) => row.partyId === id),
 				]);
 				return {
 					client,
-					status: roles[0]?.status ?? defaultClientStatus,
+					status: clientStatusOf(client),
 					needs,
 					visits: visits.sort((left, right) => right.start.localeCompare(left.start)),
 					notes: notes.sort(
@@ -124,12 +121,20 @@ export class ClientFileModel {
 		);
 	}
 
-	setStatus(status: ClientStatus) {
-		return setClientStatus(this.#workspace, this.#id, status);
+	/** Sets the status on the client role; nothing to set for a party that is not (or no longer) a client. */
+	async setStatus(status: ClientStatus) {
+		const entry = this.resource.data?.client.aggregate.roles.find((candidate) => candidate.role === 'client');
+		return entry ? setClientStatus(this.#workspace, entry, status) : null;
 	}
 
-	saveField(client: Contact, key: string, value: string, label: string) {
-		return this.#workspace.patch(this.#workspace.api.contacts, client, contactPatch(key, value), label);
+	/** Saves one master-data or insurance row: on the client's own record or on the party. */
+	saveField(client: PartyView, edit: FieldEdit) {
+		return savePatientField(this.#workspace, client, 'client', edit);
+	}
+
+	/** The access note («Schlüssel im Briefkasten») is the party's note. */
+	saveAccessNote(client: PartyView, value: string, label: string) {
+		return this.#workspace.patch(this.#workspace.api.parties, client.party, { notes: value }, label);
 	}
 
 	async addNote(): Promise<boolean> {
@@ -139,7 +144,7 @@ export class ClientFileModel {
 			() =>
 				this.#workspace.api.spitexNotes.create({
 					kind: 'spitex',
-					contactId: this.#id,
+					partyId: this.#id,
 					appointmentId: null,
 					date: today(),
 					authorId: this.#workspace.session.user!.id,

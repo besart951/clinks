@@ -1,6 +1,6 @@
 import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
-import type { ContactRole } from '@clinks/domain/contact-roles';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
+import type { PartyRole } from '@clinks/domain/party-roles';
 import type { ContactLabel, LabelGroup } from '@clinks/domain/types';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -23,7 +23,7 @@ export class LabelSettingsModel {
 	}
 
 	/** The roles a group can be bound to: those the caller sees. */
-	get roleOptions(): ContactRole[] {
+	get roleOptions(): PartyRole[] {
 		return visibleRoles(this.#workspace);
 	}
 
@@ -70,7 +70,7 @@ export class LabelSettingsModel {
 		);
 	}
 
-	addGroup(name: string, multiple: boolean, role: ContactRole | null) {
+	addGroup(name: string, multiple: boolean, role: PartyRole | null) {
 		const position = this.catalog.data?.groups.length ?? 0;
 		return this.#workspace.run(
 			() => this.#workspace.api.labelGroups.create({ name: name.trim(), multiple, role, position, archived: false }),

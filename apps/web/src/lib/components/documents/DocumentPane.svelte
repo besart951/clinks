@@ -5,7 +5,6 @@
 	import type { StoredDocument } from '@clinks/domain/types';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import DocumentPicture from './DocumentPicture.svelte';
@@ -20,7 +19,7 @@
 	const pdf = $derived(document.mimeType === 'application/pdf');
 	const contacts = $derived(
 		(model.resource.data?.contacts ?? []).filter((contact) =>
-			document.targets.some((target) => target.kind === 'contact' && target.id === contact.id),
+			document.targets.some((target) => target.kind === 'party' && target.id === contact.id),
 		),
 	);
 </script>
@@ -52,7 +51,7 @@
 					class="bg-muted rounded-full px-2 py-0.5 text-xs hover:underline"
 					href={href(`/contacts/${contact.id}`)}
 				>
-					{contactName(contact)}
+					{contact.name}
 				</a>{/each}
 		</div>
 	{/if}

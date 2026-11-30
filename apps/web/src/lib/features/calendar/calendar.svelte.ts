@@ -1,8 +1,9 @@
 import { saveTimes, type AppointmentTimes } from './retime.ts';
 import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
 import { CalendarPeriod } from './calendar-period.svelte.ts';
-import type { AppointmentId, UserId } from '@clinks/domain/ids';
-import type { Appointment, AppointmentKind, CalendarDate, Contact } from '@clinks/domain/types';
+import type { AppointmentId, PartyId, UserId } from '@clinks/domain/ids';
+import type { Appointment, AppointmentKind, CalendarDate } from '@clinks/domain/types';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -13,7 +14,7 @@ export const dayEndMinutes = 20 * 60;
 
 export interface CalendarData {
 	appointments: Appointment[];
-	contacts: Map<string, Contact>;
+	contacts: Map<PartyId, PartyView>;
 }
 
 /** Calendar state: which range is shown (through the shared period), whose appointments, and moving them around. */
@@ -51,13 +52,13 @@ export class CalendarModel {
 				if (!this.#loaded || from < this.#loaded[0] || to > this.#loaded[1]) void this.resource.reload(true);
 			},
 		});
-		this.resource = new Resource(workspace.db, ['appointments', 'contacts'], async () => {
+		this.resource = new Resource(workspace.db, [...partyTableNames, 'appointments'], async () => {
 			const [from, to] = (this.#loaded = this.loadedRange);
 			const [appointments, contacts] = await Promise.all([
 				workspace.api.appointments.list(
 					(row) => row.start.slice(0, 10) >= addDays(from, -1) && row.start.slice(0, 10) <= addDays(to, 1),
 				),
-				workspace.session.can('contacts.read') ? workspace.api.contacts.list() : Promise.resolve([]),
+				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 			]);
 			return { appointments, contacts: new Map(contacts.map((contact) => [contact.id, contact])) };
 		});

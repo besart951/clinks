@@ -14,7 +14,7 @@ export function emptyTask(): Draft<Task> {
 		dueDate: null,
 		labels: [],
 		order: 0,
-		contactId: null,
+		partyId: null,
 		checklist: [],
 	};
 }

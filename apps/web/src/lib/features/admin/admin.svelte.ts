@@ -13,7 +13,7 @@ export class AdminModel {
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['tenants', 'memberships', 'contacts', 'invoices'], () =>
+		this.resource = new Resource(workspace.db, ['tenants', 'memberships', 'parties', 'invoices'], () =>
 			workspace.account.platformTenants(),
 		);
 	}

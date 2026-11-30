@@ -13,10 +13,9 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import { PatientsModel } from '#lib/features/physio/physio.svelte';
+	import { PatientsModel, birthdayOf } from '#lib/features/physio/physio.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import ProgressRing from '@clinks/ui/kit/ProgressRing.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -70,18 +69,19 @@
 				</Table.Header>
 				<Table.Body>
 					{#each model.rows as row (row.patient.id)}
+						{@const birthday = birthdayOf(row.patient)}
 						<Table.Row class="cursor-pointer" onclick={() => navigate(`/physio/${row.patient.id}`)}>
 							<Table.Cell>
 								<span class="flex items-center gap-2.5">
-									<Initials name={contactName(row.patient)} /><span class="grid min-w-0">
+									<Initials name={row.patient.name} /><span class="grid min-w-0">
 										<a
 											class="font-medium hover:underline"
 											href={href(`/physio/${row.patient.id}`)}
 											onclick={(event) => event.stopPropagation()}
 										>
-											{contactName(row.patient)}
-										</a>{#if row.patient.birthDate}<span class="text-muted-foreground block text-xs">
-												{workspace.i18n.date(row.patient.birthDate)}
+											{row.patient.name}
+										</a>{#if birthday}<span class="text-muted-foreground block text-xs">
+												{workspace.i18n.date(birthday)}
 											</span>{/if}
 									</span>
 								</span>
@@ -119,4 +119,4 @@
 	</AsyncView>
 </ModuleGate>
 
-<ContactFormSheet bind:this={sheet} onSaved={(contact) => navigate(`/physio/${contact.id}`)} />
+<ContactFormSheet bind:this={sheet} onSaved={(party) => navigate(`/physio/${party.id}`)} />

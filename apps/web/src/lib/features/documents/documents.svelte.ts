@@ -1,6 +1,7 @@
 import type { Preferences } from '../../platform/types.ts';
 import type { FolderId } from '@clinks/domain/ids';
-import type { Contact, Folder, StoredDocument } from '@clinks/domain/types';
+import type { Folder, StoredDocument } from '@clinks/domain/types';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { uploadDocument } from '../collaboration/attachments.svelte.ts';
@@ -35,7 +36,7 @@ export function clearDocumentPreferences(preferences: Preferences, tenantIds: re
 export interface DocumentsData {
 	folders: Folder[];
 	documents: StoredDocument[];
-	contacts: Contact[];
+	contacts: PartyView[];
 }
 
 /** Folder tree and files: upload, preview, rename, move and link to contacts. */
@@ -64,11 +65,11 @@ export class DocumentsModel {
 		this.pinned = preferences.read<FolderId[]>(this.#tenantKey('pinned'), []);
 		this.offline = preferences.read<FolderId[]>(this.#tenantKey('offline'), []);
 		this.recent = preferences.read<DocumentId[]>(this.#tenantKey('recent'), []);
-		this.resource = new Resource(workspace.db, ['folders', 'documents', 'contacts'], async () => {
+		this.resource = new Resource(workspace.db, ['folders', 'documents', ...partyTableNames], async () => {
 			const [folders, documents, contacts] = await Promise.all([
 				workspace.api.folders.list(),
 				workspace.api.documents.list(),
-				workspace.session.can('contacts.read') ? workspace.api.contacts.list() : Promise.resolve([]),
+				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 			]);
 			// The files of offline folders follow each change: new ones are kept, old versions dropped.
 			void this.#keepOffline(folders, documents);
@@ -365,12 +366,12 @@ export class DocumentsModel {
 		);
 	}
 
-	async link(document: StoredDocument, contact: Contact) {
-		if (document.targets.some((target) => target.kind === 'contact' && target.id === contact.id)) return;
+	async link(document: StoredDocument, contact: PartyView) {
+		if (document.targets.some((target) => target.kind === 'party' && target.id === contact.id)) return;
 		return this.#workspace.run(
 			() =>
 				this.#workspace.api.documents.update(document.id, document.revision, {
-					targets: [...document.targets, { kind: 'contact', id: contact.id }],
+					targets: [...document.targets, { kind: 'party', id: contact.id }],
 				}),
 			{ success: 'ui.ws.documents.linked' },
 		);

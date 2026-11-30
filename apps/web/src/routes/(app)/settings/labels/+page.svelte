@@ -3,7 +3,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Tags from '@lucide/svelte/icons/tags';
-	import type { ContactRole } from '@clinks/domain/contact-roles';
+	import type { PartyRole } from '@clinks/domain/party-roles';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Label } from '@clinks/ui/components/ui/label';
@@ -25,7 +25,7 @@
 
 	let name = $state('');
 	let kind = $state<'single' | 'multiple'>('single');
-	let role = $state<ContactRole | ''>('');
+	let role = $state<PartyRole | ''>('');
 
 	async function addGroup(event: SubmitEvent) {
 		event.preventDefault();
