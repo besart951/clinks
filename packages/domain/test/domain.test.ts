@@ -35,7 +35,7 @@ function appointment(overrides: Partial<Appointment>): Appointment {
 		title: 'Visit',
 		kind: 'spitex',
 		status: 'planned',
-		contactId: null,
+		partyId: null,
 		assigneeId: null,
 		start: atTime('2026-11-23', '08:00'),
 		end: atTime('2026-11-23', '08:30'),
@@ -447,7 +447,7 @@ function invoiceFixture(overrides: Partial<Invoice>): Invoice {
 		updatedAt: '',
 		number: '',
 		kind: 'invoice',
-		contactId: 'c' as Invoice['contactId'],
+		partyId: 'c' as Invoice['partyId'],
 		issueDate: '2026-11-01',
 		dueDate: '2026-12-01',
 		status: 'open',
@@ -500,14 +500,14 @@ describe('bank files', () => {
 	});
 
 	it('matches credits by QR or Creditor Reference and suggests invoices by amount and name', () => {
-		const make = (id: string, number: string, unitPrice: number, contactId: string) => ({
+		const make = (id: string, number: string, unitPrice: number, partyId: string) => ({
 			...invoiceFixture({
 				id: id as Invoice['id'],
 				number,
 				status: 'open',
 				lines: [{ description: 'x', quantity: 1, unitPrice, vatRate: 0 }],
 			}),
-			contactId: contactId as Invoice['contactId'],
+			partyId: partyId as Invoice['partyId'],
 		});
 		const invoices = [
 			make('a', '2026-0042', 12970, 'lea'),
@@ -523,14 +523,14 @@ describe('bank files', () => {
 		const suggested = suggestInvoices(
 			{ amount: 28045, debtor: 'Bruno Häfliger & Co' },
 			invoices,
-			(invoice) => names[invoice.contactId],
+			(invoice) => names[invoice.partyId],
 		);
 		assert.deepEqual(
 			suggested.map((invoice) => invoice.id),
 			['c'],
 		);
 		assert.deepEqual(
-			suggestInvoices({ amount: 5000, debtor: 'Anna Beispiel' }, invoices, (invoice) => names[invoice.contactId]).map(
+			suggestInvoices({ amount: 5000, debtor: 'Anna Beispiel' }, invoices, (invoice) => names[invoice.partyId]).map(
 				(invoice) => invoice.id,
 			),
 			['d', 'b'],
@@ -540,7 +540,7 @@ describe('bank files', () => {
 			suggestInvoices(
 				{ amount: 28045, debtor: 'Bruno Häfliger & Co', currency: 'EUR' },
 				invoices,
-				(invoice) => names[invoice.contactId],
+				(invoice) => names[invoice.partyId],
 			),
 			[],
 		);

@@ -97,7 +97,7 @@ export function invoiceReferences(number: string): string[] {
 	return [qrReference(number), creditorReference(number)];
 }
 
-type Matchable = Pick<Invoice, 'id' | 'number' | 'status' | 'lines' | 'payments' | 'reminders' | 'contactId'>;
+type Matchable = Pick<Invoice, 'id' | 'number' | 'status' | 'lines' | 'payments' | 'reminders' | 'partyId'>;
 
 /** The open invoice a credit pays, by its reference; null when the reference is missing, non-CHF or unknown. */
 export function matchCredit<T extends Matchable>(

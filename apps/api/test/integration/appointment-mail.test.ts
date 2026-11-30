@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { contactRow } from './fixtures.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -23,8 +23,8 @@ beforeAll(async () => {
 		address: { street: 'Seeweg', houseNumber: '5', zip: '2502', city: 'Biel/Bienne' },
 	});
 	await write([
-		{ op: 'PUT', table: 'contacts', id: lea, data: contactRow },
-		{ op: 'PUT', table: 'contacts', id: away, data: { ...contactRow, email: 'keine@example.ch', reminders: 0 } },
+		...personPartyOps({ id: lea }).ops,
+		...personPartyOps({ id: away, email: 'keine@example.ch', reminders: false }).ops,
 	]);
 	assert.equal((await call('POST', '/mail/appointment-settings', settings)).status, 204);
 });
@@ -46,11 +46,11 @@ const inDays = (days: number, hour = 9) => {
 	date.setUTCHours(hour, 30, 0, 0);
 	return date.toISOString();
 };
-const appointment = (contactId: string, start: string, overrides: Record<string, unknown> = {}) => ({
+const appointment = (partyId: string, start: string, overrides: Record<string, unknown> = {}) => ({
 	title: 'Physiotherapie Rücken',
 	kind: 'physio',
 	status: 'planned',
-	contact_id: contactId,
+	party_id: partyId,
 	assignee_id: null,
 	starts_at: start,
 	ends_at: new Date(Date.parse(start) + 30 * 60_000).toISOString(),
@@ -217,14 +217,14 @@ describe('appointment mail', () => {
 			token: alphaToken,
 			body: { ...settings, confirmation: true, reminder: false, text: 'ALPHA-ONLY-TEXT' },
 		});
-		const contactId = uuid();
+		const partyId = uuid();
 		const apptId = uuid();
 		await multi.browser.call('POST', '/sync/write', {
 			token: alphaToken,
 			body: {
 				ops: [
-					{ op: 'PUT', table: 'contacts', id: contactId, data: { ...contactRow, email: 'alpha-lea@example.ch' } },
-					{ op: 'PUT', table: 'appointments', id: apptId, data: appointment(contactId, inDays(4)) },
+					...personPartyOps({ id: partyId, email: 'alpha-lea@example.ch' }).ops,
+					{ op: 'PUT', table: 'appointments', id: apptId, data: appointment(partyId, inDays(4)) },
 				],
 			},
 		});
@@ -236,13 +236,11 @@ describe('appointment mail', () => {
 
 	it('keeps leased reminders in the queue and re-claims them after lease expiry when handling fails', async () => {
 		await call('POST', '/mail/appointment-settings', settings);
-		const contactId = uuid();
-		await write([
-			{ op: 'PUT', table: 'contacts', id: contactId, data: { ...contactRow, email: 'lease-lea@example.ch' } },
-		]);
+		const partyId = uuid();
+		await write(personPartyOps({ id: partyId, email: 'lease-lea@example.ch' }).ops);
 		const start = inDays(4);
 		const id = uuid();
-		await write([{ op: 'PUT', table: 'appointments', id, data: appointment(contactId, start) }]);
+		await write([{ op: 'PUT', table: 'appointments', id, data: appointment(partyId, start) }]);
 		const before = mailsTo('lease-lea@example.ch').length;
 		// Simulate another worker holding a 5-minute lease while the reminder is due.
 		api.clock.offset = Date.parse(start) - Date.now() - 23 * 3_600_000;
@@ -273,7 +271,7 @@ describe('appointment mail', () => {
 				table: 'spitex_visit_needs',
 				id: uuid(),
 				data: {
-					contact_id: lea,
+					party_id: lea,
 					title: 'Bedarf Reminder',
 					notes: '',
 					starts_on: isoDay,
@@ -293,7 +291,7 @@ describe('appointment mail', () => {
 				table: 'spitex_visit_needs',
 				id: needId,
 				data: {
-					contact_id: lea,
+					party_id: lea,
 					title: 'Bedarf Aktiv',
 					notes: '',
 					starts_on: isoDay,

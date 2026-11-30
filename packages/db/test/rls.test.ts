@@ -158,18 +158,22 @@ it('keeps operational access out of another team while retaining access to that 
 });
 
 it('keeps recurring client needs inside the planning tenant', async () => {
-	const contactId = randomUUID(),
+	const partyId = randomUUID(),
 		id = randomUUID();
 	await owner
-		.insertInto('contacts')
-		.values({ id: contactId, tenantId: tenantB, kind: 'person', lastName: 'Muster' })
+		.insertInto('parties')
+		.values({ id: partyId, tenantId: tenantB, kind: 'person', displayName: 'Rls Muster' })
+		.execute();
+	await owner
+		.insertInto('party_people')
+		.values({ id: partyId, tenantId: tenantB, partyId, kind: 'person', lastName: 'Muster' })
 		.execute();
 	await owner
 		.insertInto('spitex_visit_needs')
 		.values({
 			id,
 			tenantId: tenantB,
-			contactId,
+			partyId,
 			title: 'Einkaufen',
 			startsOn: '2027-04-05',
 			endsOn: '2027-04-05',
@@ -185,7 +189,7 @@ it('keeps recurring client needs inside the planning tenant', async () => {
 });
 
 it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', async () => {
-	const contactId = randomUUID();
+	const partyId = randomUUID();
 	const appointmentId = randomUUID();
 	const folderId = randomUUID();
 	const documentId = randomUUID();
@@ -219,13 +223,51 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 	const roleEntryId = randomUUID();
 	const labelGroupId = randomUUID();
 	const labelId = randomUUID();
-	const linkContactId = randomUUID();
+	const orgPartyId = randomUUID();
+	const employmentId = randomUUID();
+	const contactPointId = randomUUID();
+	const addressId = randomUUID();
+	const clientFacetId = randomUUID();
+	const patientFacetId = randomUUID();
+	const employeeFacetId = randomUUID();
+	const financeFacetId = randomUUID();
+	const referrerFacetId = randomUUID();
 	const linkId = randomUUID();
 	const billingEventId = `evt_${randomUUID()}`;
 
 	await owner
-		.insertInto('contacts')
-		.values({ id: contactId, tenantId: tenantB, kind: 'person', lastName: 'Rls' })
+		.insertInto('parties')
+		.values([
+			{ id: partyId, tenantId: tenantB, kind: 'person', displayName: 'Rls Person' },
+			{ id: orgPartyId, tenantId: tenantB, kind: 'organization', displayName: 'Kasse B' },
+		])
+		.execute();
+	await owner
+		.insertInto('party_people')
+		.values({ id: partyId, tenantId: tenantB, partyId, kind: 'person', lastName: 'Rls' })
+		.execute();
+	await owner
+		.insertInto('party_organizations')
+		.values({ id: orgPartyId, tenantId: tenantB, partyId: orgPartyId, kind: 'organization', name: 'Kasse B' })
+		.execute();
+	await owner
+		.insertInto('party_employments')
+		.values({ id: employmentId, tenantId: tenantB, personPartyId: partyId, organizationPartyId: orgPartyId })
+		.execute();
+	await owner
+		.insertInto('party_contact_points')
+		.values({
+			id: contactPointId,
+			tenantId: tenantB,
+			partyId,
+			channel: 'email',
+			context: 'private',
+			value: 'rls@b.ch',
+		})
+		.execute();
+	await owner
+		.insertInto('party_addresses')
+		.values({ id: addressId, tenantId: tenantB, partyId, context: 'private', street: 'Weg 1', zip: '3000', city: 'Bern' })
 		.execute();
 	await owner
 		.insertInto('appointments')
@@ -277,7 +319,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			tenantId: tenantB,
 			number: '2026-8888',
 			kind: 'invoice',
-			contactId,
+			partyId,
 			issueDate: '2026-11-01',
 			dueDate: '2026-12-01',
 			status: 'draft',
@@ -322,7 +364,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.values({
 			id: contactCommentId,
 			tenantId: tenantB,
-			target: JSON.stringify({ kind: 'contact', id: contactId }),
+			target: JSON.stringify({ kind: 'party', id: partyId }),
 			authorId: bob,
 			body: 'note',
 			mentions: '[]',
@@ -389,7 +431,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.values({
 			id: prescriptionId,
 			tenantId: tenantB,
-			contactId,
+			partyId,
 			doctor: 'Dr',
 			diagnosis: 'Dx',
 			tariff: '7301',
@@ -404,7 +446,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			id: physioNoteId,
 			tenantId: tenantB,
 			kind: 'physio',
-			contactId,
+			partyId,
 			date: '2026-11-01',
 			authorId: bob,
 			subjective: '',
@@ -419,7 +461,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			id: spitexNoteId,
 			tenantId: tenantB,
 			kind: 'spitex',
-			contactId,
+			partyId,
 			date: '2026-11-01',
 			authorId: bob,
 			subjective: '',
@@ -539,7 +581,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			subject: 'S',
 			textBody: 'T',
 			htmlBody: '<p>T</p>',
-			contactId: null,
+			partyId: null,
 			campaignId: null,
 			error: null,
 			messageId: null,
@@ -599,7 +641,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.values({
 			id: consentId,
 			tenantId: tenantB,
-			contactId,
+			partyId,
 			status: 'subscribed',
 			source: 'form',
 			ipHash: null,
@@ -608,12 +650,28 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		})
 		.execute();
 	await owner
-		.insertInto('contacts')
-		.values({ id: linkContactId, tenantId: tenantB, kind: 'company', companyName: 'Kasse B' })
+		.insertInto('party_roles')
+		.values({ id: roleEntryId, tenantId: tenantB, partyId, role: 'referrer' })
 		.execute();
 	await owner
-		.insertInto('contact_roles')
-		.values({ id: roleEntryId, tenantId: tenantB, contactId, role: 'referrer' })
+		.insertInto('client_facets')
+		.values({ id: clientFacetId, tenantId: tenantB, partyId })
+		.execute();
+	await owner
+		.insertInto('patient_facets')
+		.values({ id: patientFacetId, tenantId: tenantB, partyId })
+		.execute();
+	await owner
+		.insertInto('employee_facets')
+		.values({ id: employeeFacetId, tenantId: tenantB, partyId })
+		.execute();
+	await owner
+		.insertInto('finance_facets')
+		.values({ id: financeFacetId, tenantId: tenantB, partyId: orgPartyId })
+		.execute();
+	await owner
+		.insertInto('referrer_facets')
+		.values({ id: referrerFacetId, tenantId: tenantB, partyId })
 		.execute();
 	await owner
 		.insertInto('contact_label_groups')
@@ -624,12 +682,24 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.values({ id: labelId, tenantId: tenantB, groupId: labelGroupId, name: 'Opt B', color: 'blue', position: 0 })
 		.execute();
 	await owner
-		.insertInto('contact_links')
-		.values({ id: linkId, tenantId: tenantB, contactId, linkedId: linkContactId, kind: 'insurer', role: null })
+		.insertInto('party_links')
+		.values({ id: linkId, tenantId: tenantB, partyId, linkedPartyId: orgPartyId, kind: 'insurer', role: null })
 		.execute();
 
 	const tables = [
-		'contacts',
+		'parties',
+		'party_people',
+		'party_organizations',
+		'party_employments',
+		'party_contact_points',
+		'party_addresses',
+		'party_roles',
+		'client_facets',
+		'patient_facets',
+		'employee_facets',
+		'finance_facets',
+		'referrer_facets',
+		'party_links',
 		'appointments',
 		'folders',
 		'documents',
@@ -668,10 +738,8 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		'newsletter_forms',
 		'newsletter_requests',
 		'newsletter_consents',
-		'contact_roles',
 		'contact_label_groups',
 		'contact_labels',
-		'contact_links',
 	] as const;
 
 	await inScope(app, { tenantId: tenantA, userId: alice }, async (tx) => {
@@ -685,17 +753,17 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 
 	// Append-only audit trail: clinks_app cannot delete newsletter_consents even within its own tenant.
 	const consentAId = randomUUID();
-	const contactAId = randomUUID();
+	const partyAId = randomUUID();
 	await owner
-		.insertInto('contacts')
-		.values({ id: contactAId, tenantId: tenantA, kind: 'person', lastName: 'Consent' })
+		.insertInto('parties')
+		.values({ id: partyAId, tenantId: tenantA, kind: 'person', displayName: 'Consent Person' })
 		.execute();
 	await owner
 		.insertInto('newsletterConsents')
 		.values({
 			id: consentAId,
 			tenantId: tenantA,
-			contactId: contactAId,
+			partyId: partyAId,
 			status: 'subscribed',
 			source: 'manual',
 			ipHash: null,
@@ -708,5 +776,148 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			tx.deleteFrom('newsletterConsents').where('id', '=', consentAId).execute(),
 		),
 		/permission denied/,
+	);
+});
+
+it('enforces per-facet RLS isolation, composite (tenant_id, id) FKs, and kind discriminator FKs', async () => {
+	await owner
+		.updateTable('memberships')
+		.set({ status: 'active' })
+		.where('tenantId', '=', tenantA)
+		.where('userId', '=', alice)
+		.execute();
+	const personId = randomUUID();
+	const orgId = randomUUID();
+	await owner
+		.insertInto('parties')
+		.values([
+			{ id: personId, tenantId: tenantA, kind: 'person', displayName: 'Dual Role' },
+			{ id: orgId, tenantId: tenantA, kind: 'organization', displayName: 'Praxis AG' },
+		])
+		.execute();
+	await owner
+		.insertInto('party_people')
+		.values({ id: personId, tenantId: tenantA, partyId: personId, kind: 'person', firstName: 'Dual', lastName: 'Role' })
+		.execute();
+	await owner
+		.insertInto('party_roles')
+		.values([
+			{ id: randomUUID(), tenantId: tenantA, partyId: personId, role: 'client', status: 'active' },
+			{ id: randomUUID(), tenantId: tenantA, partyId: personId, role: 'patient', status: null },
+			{ id: randomUUID(), tenantId: tenantA, partyId: personId, role: 'employee', status: null },
+		])
+		.execute();
+	await owner
+		.insertInto('client_facets')
+		.values({ id: randomUUID(), tenantId: tenantA, partyId: personId, ahvNumber: '756.0000.0000.01' })
+		.execute();
+	await owner
+		.insertInto('patient_facets')
+		.values({ id: randomUUID(), tenantId: tenantA, partyId: personId, referralNote: 'Private Physio Note' })
+		.execute();
+	await owner
+		.insertInto('employee_facets')
+		.values({ id: randomUUID(), tenantId: tenantA, partyId: personId, employeeNumber: 'E-01' })
+		.execute();
+	await owner
+		.insertInto('finance_facets')
+		.values({ id: randomUUID(), tenantId: tenantA, partyId: personId, debtorNumber: 'D-01' })
+		.execute();
+
+	// 1. Alice with contacts.read only sees party/employee, zero client/patient/finance facets or health roles.
+	await inScope(app, { tenantId: tenantA, userId: alice }, async (tx) => {
+		await tx
+			.updateTable('roles')
+			.set({ permissions: ['contacts.read'] })
+			.where('id', '=', roleA)
+			.execute();
+		const [partiesSeen, empSeen, clientSeen, patientSeen, financeSeen, rolesSeen] = await Promise.all([
+			tx.selectFrom('parties').select('id').where('id', '=', personId).execute(),
+			tx.selectFrom('employee_facets').select('id').where('partyId', '=', personId).execute(),
+			tx.selectFrom('client_facets').select('id').execute(),
+			tx.selectFrom('patient_facets').select('id').execute(),
+			tx.selectFrom('finance_facets').select('id').execute(),
+			tx.selectFrom('party_roles').select('role').where('partyId', '=', personId).execute(),
+		]);
+		assert.equal(partiesSeen.length, 1);
+		assert.equal(empSeen.length, 1);
+		assert.equal(clientSeen.length, 0);
+		assert.equal(patientSeen.length, 0);
+		assert.equal(financeSeen.length, 0);
+		assert.deepEqual(
+			rolesSeen.map((r) => r.role),
+			['employee'],
+		);
+
+		// 2. Granting spitex.read reveals client_facets but NOT patient_facets.
+		await tx
+			.updateTable('tenants')
+			.set({ enabledModules: ['spitex'] })
+			.where('id', '=', tenantA)
+			.execute();
+		await tx
+			.updateTable('roles')
+			.set({ permissions: ['contacts.read', 'spitex.read'] })
+			.where('id', '=', roleA)
+			.execute();
+		assert.equal((await tx.selectFrom('client_facets').select('id').execute()).length, 1);
+		assert.equal((await tx.selectFrom('patient_facets').select('id').execute()).length, 0);
+	});
+
+	// 3. Cross-tenant Composite-FK enforcement raises SQLSTATE 23503.
+	const foreignPartyB = randomUUID();
+	await owner
+		.insertInto('parties')
+		.values({ id: foreignPartyB, tenantId: tenantB, kind: 'person', displayName: 'Foreign B' })
+		.execute();
+	await assert.rejects(
+		owner
+			.insertInto('party_roles')
+			.values({ id: randomUUID(), tenantId: tenantA, partyId: foreignPartyB, role: 'referrer' })
+			.execute(),
+		(err: { code?: string }) => err.code === '23503',
+	);
+	await assert.rejects(
+		owner
+			.insertInto('party_contact_points')
+			.values({
+				id: randomUUID(),
+				tenantId: tenantA,
+				partyId: foreignPartyB,
+				channel: 'email',
+				context: 'private',
+				value: 'cross@tenant.ch',
+			})
+			.execute(),
+		(err: { code?: string }) => err.code === '23503',
+	);
+	await assert.rejects(
+		owner
+			.insertInto('invoices')
+			.values({
+				id: randomUUID(),
+				tenantId: tenantA,
+				number: '2026-9999',
+				kind: 'invoice',
+				partyId: foreignPartyB,
+				issueDate: '2026-11-01',
+				dueDate: '2026-12-01',
+				status: 'draft',
+				lines: '[]',
+				payments: '[]',
+				notes: '',
+				appointmentIds: '[]',
+			})
+			.execute(),
+		(err: { code?: string }) => err.code === '23503',
+	);
+
+	// 4. Kind-discriminator Composite-FK rejects inserting into party_people for an organization party.
+	await assert.rejects(
+		owner
+			.insertInto('party_people')
+			.values({ id: orgId, tenantId: tenantA, partyId: orgId, kind: 'person', lastName: 'Mismatch' })
+			.execute(),
+		(err: { code?: string }) => err.code === '23503',
 	);
 });

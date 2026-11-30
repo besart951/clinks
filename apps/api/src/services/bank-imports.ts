@@ -2,9 +2,9 @@ import type { BankEntryView, BankImportInput, BankImportView } from '@clinks/con
 import type { Tx } from '@clinks/db/scope';
 import { sql } from 'kysely';
 import { CamtError, matchCredit, parseCamt, suggestInvoices, type BankCredit } from '@clinks/domain/camt';
-import { contactName } from '@clinks/domain/contacts';
 import { invoiceTotals } from '@clinks/domain/money';
-import type { Contact, Invoice, Payment } from '@clinks/domain/types';
+import { toContactable } from '@clinks/domain/party-contactable';
+import type { Invoice, Payment } from '@clinks/domain/types';
 import { createHash } from 'node:crypto';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
@@ -12,6 +12,7 @@ import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import { storeFile } from './files.ts';
+import { loadPartyAggregates } from './party-loader.ts';
 import { withPermission, type MemberScope } from './permissions.ts';
 
 /** Folder the bank files go into, per workspace language. */
@@ -136,12 +137,14 @@ export class BankImportService {
 				.execute();
 			if (entries.length === 0) return [];
 			const invoices = await this.#invoices(tx);
-			const contacts = new Map(
-				(await tx.selectFrom('contacts').select(['id', 'kind', 'firstName', 'lastName', 'companyName']).execute()).map(
-					(row) => [String(row.id), contactName(row as unknown as Contact)],
-				),
+			const aggregates = await loadPartyAggregates(
+				tx,
+				invoices.map((invoice) => invoice.partyId),
 			);
-			const name = (invoice: Invoice) => contacts.get(invoice.contactId) ?? '';
+			const name = (invoice: Invoice) => {
+				const agg = aggregates.get(invoice.partyId);
+				return agg ? toContactable(agg, 'billing').displayName : '';
+			};
 			return entries.map((entry) => ({
 				...entryView(entry),
 				suggestions: suggestInvoices(
@@ -265,7 +268,7 @@ export class BankImportService {
 	async #invoices(tx: Tx) {
 		const rows = await tx
 			.selectFrom('invoices')
-			.select(['id', 'number', 'status', 'lines', 'payments', 'reminders', 'contactId'])
+			.select(['id', 'number', 'status', 'lines', 'payments', 'reminders', 'partyId'])
 			.where('status', 'not in', ['draft', 'cancelled'])
 			.execute();
 		return rows as unknown as Invoice[];

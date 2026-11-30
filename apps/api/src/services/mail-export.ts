@@ -33,7 +33,7 @@ export class MailExport {
 					'fromName',
 					'status',
 					'attempts',
-					'contactId',
+					'partyId',
 					'campaignId',
 					'messageId',
 					'createdAt',

@@ -20,7 +20,7 @@ void main() {
       final tenant = client.tenants.first;
       await client.open(tenant, databasePath: '${dir.path}/workspace.db');
       final contacts = await client.database!
-          .watch('SELECT tenant_id FROM contacts')
+          .watch('SELECT tenant_id FROM parties')
           .firstWhere((rows) => rows.isNotEmpty)
           .timeout(const Duration(seconds: 45));
       expect(contacts.every((row) => row['tenant_id'] == tenant.id), isTrue);

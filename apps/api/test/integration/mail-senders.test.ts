@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
 import { ownIdentity } from '../../src/services/mail-senders.ts';
 import { startApi, type Api } from './harness.ts';
-import { contactRow, invoiceRow } from './fixtures.ts';
+import { invoiceRow, personPartyOps } from './fixtures.ts';
 
 let api: Api;
 let admin: Awaited<ReturnType<Api['administrator']>>;
@@ -80,11 +80,11 @@ describe('sender domains and senders', () => {
 		assert.equal(created.status, 201, JSON.stringify(created.body));
 		assert.deepEqual([created.body.address, created.body.active], ['rechnung@praxis-sonne.ch', true]);
 
-		const contactId = uuid();
+		const { id: partyId, ops } = personPartyOps();
 		const invoiceId = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		await call('POST', '/sync/write', { ops });
 		await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id: invoiceId, data: invoiceRow(contactId, { status: 'open' }) }],
+			ops: [{ op: 'PUT', table: 'invoices', id: invoiceId, data: invoiceRow(partyId, { status: 'open' }) }],
 		});
 		const sent = await call('POST', `/finance/invoices/${invoiceId}/send`, {
 			to: 'kundin@example.ch',
@@ -111,11 +111,11 @@ describe('sender domains and senders', () => {
 			.updateTable('mailDomains')
 			.set({ checkedAt: new Date(0) })
 			.execute();
-		const contactId = uuid();
+		const { id: partyId, ops } = personPartyOps();
 		const invoiceId = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		await call('POST', '/sync/write', { ops });
 		await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id: invoiceId, data: invoiceRow(contactId, { status: 'open' }) }],
+			ops: [{ op: 'PUT', table: 'invoices', id: invoiceId, data: invoiceRow(partyId, { status: 'open' }) }],
 		});
 		const relayed = api.relay.sent.length;
 		await call('POST', `/finance/invoices/${invoiceId}/send`, { to: 'fallback@example.ch', method: 'attachment' });

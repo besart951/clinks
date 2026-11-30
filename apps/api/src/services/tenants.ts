@@ -17,6 +17,7 @@ import { audit } from './audit.ts';
 import { addRoleTemplates, assertRoleAvailable } from './role-templates.ts';
 import type { Caller, Services } from './context.ts';
 import { findLink, issueLink, lifetimes, useUp } from './one-time.ts';
+import { bootstrapEmployeeParty } from './party-loader.ts';
 import type { OpenedSession, SessionService } from './sessions.ts';
 
 const trialDays = 14;
@@ -111,6 +112,12 @@ export class TenantService {
 				.insertInto('memberships')
 				.values({ id: uuid(), tenantId, userId: claims.sub, roleId: administrator })
 				.execute();
+			const creator = await tx
+				.selectFrom('users')
+				.select(['email', 'firstName', 'lastName'])
+				.where('id', '=', claims.sub)
+				.executeTakeFirstOrThrow();
+			await bootstrapEmployeeParty(tx, tenantId, { id: claims.sub, ...creator });
 			await addRoleTemplates(tx, tenantId);
 			await addLabelSuggestions(tx, tenantId, input.industry, input.modules);
 			await audit(tx, { action: 'tenant.created', actorId: claims.sub, tenantId }, caller);
@@ -314,7 +321,11 @@ export class TenantService {
 	): Promise<{ tenantId: string; session?: OpenedSession }> {
 		const { db, now } = this.#services;
 		const { invitation, linkId } = await this.#openInvitation(token);
-		const existing = await db.selectFrom('users').select('id').where('email', '=', invitation.email).executeTakeFirst();
+		const existing = await db
+			.selectFrom('users')
+			.select(['id', 'email', 'firstName', 'lastName'])
+			.where('email', '=', invitation.email)
+			.executeTakeFirst();
 		if (existing && claims?.sub !== existing.id) {
 			// A second, simultaneous accept finds the account the first one just created: the link is used, not foreign.
 			await this.#openInvitation(token);
@@ -365,6 +376,12 @@ export class TenantService {
 					if (error.code === '23503') throw new ApiError(404, 'error.role_not_found');
 					throw error;
 				});
+			await bootstrapEmployeeParty(tx, invitation.tenantId, {
+				id: userId,
+				email: existing?.email ?? invitation.email,
+				firstName: existing?.firstName ?? input.firstName,
+				lastName: existing?.lastName ?? input.lastName,
+			});
 			await audit(
 				tx,
 				{ action: 'invitation.accepted', actorId: userId, tenantId: invitation.tenantId, target: invitation.id },

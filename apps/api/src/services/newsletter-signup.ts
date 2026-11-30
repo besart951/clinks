@@ -24,6 +24,7 @@ import type { LabelId } from '@clinks/domain/ids';
 import { ipHash, recordConsent } from './newsletter-consents.ts';
 import { findLink, issueLink, useUp } from './one-time.ts';
 import { enqueueMail } from './outbox.ts';
+import { findPartyByEmail } from './party-loader.ts';
 import { withPermission } from './permissions.ts';
 
 const formColumns = ['id', 'token', 'title', 'intro', 'labels', 'consentText', 'active'] as const;
@@ -171,12 +172,12 @@ export class NewsletterSignUp {
 				.where('newsletterRequests.id', '=', newsletterRequestId)
 				.executeTakeFirst();
 			if (!request) throw new ApiError(410, 'error.ws.newsletter_link_invalid');
-			const contactId = await contactWithLabels(tx, tenantId, request, now);
+			const partyId = await partyWithLabels(tx, tenantId, request, now);
 			await recordConsent(
 				tx,
 				{
 					tenantId,
-					contactId,
+					partyId,
 					status: 'subscribed',
 					source: 'form',
 					consentText: request.consentText,
@@ -185,7 +186,7 @@ export class NewsletterSignUp {
 				now,
 			);
 			await tx.deleteFrom('newsletterRequests').where('id', '=', newsletterRequestId).execute();
-			await audit(tx, { action: 'newsletter.confirmed', actorId: null, tenantId, target: contactId }, caller);
+			await audit(tx, { action: 'newsletter.confirmed', actorId: null, tenantId, target: partyId }, caller);
 			return { tenantName: await tenantName(tx, tenantId) };
 		});
 	}
@@ -262,45 +263,72 @@ async function checkFormLabels(tx: Tx, ids: readonly string[]) {
 	}
 }
 
-/** The contact with this address, given the form's labels (the form's option wins a single-choice group), or a new one. */
-async function contactWithLabels(
+/** The party with this email address, given the form's labels (the form's option wins a single-choice group), or a new one. */
+async function partyWithLabels(
 	tx: Tx,
 	tenantId: string,
 	request: { firstName: string; lastName: string; email: string; labels: string[] },
 	now: Date,
 ): Promise<string> {
-	const existing = await tx
-		.selectFrom('contacts')
-		.select(['id', 'labels'])
-		.where((eb) => eb(eb.fn('lower', ['email']), '=', request.email))
-		.orderBy('createdAt')
-		.executeTakeFirst();
-	if (existing) {
+	const existingId = await findPartyByEmail(tx, request.email);
+	if (existingId) {
+		const existing = await tx
+			.selectFrom('parties')
+			.select(['id', 'labels'])
+			.where('id', '=', existingId)
+			.executeTakeFirstOrThrow();
 		const before = existing.labels as LabelId[];
 		const added = request.labels as LabelId[];
 		const options = await labelOptions(tx, [...before, ...added]);
 		const labels = uniteLabels([added, before], (id) => options.get(id)?.group);
 		await tx
-			.updateTable('contacts')
+			.updateTable('parties')
 			.set((eb) => ({ labels: JSON.stringify(labels) as never, revision: eb('revision', '+', 1), updatedAt: now }))
 			.where('id', '=', existing.id)
 			.execute();
 		return String(existing.id);
 	}
 	const id = uuid();
+	const displayName = `${request.firstName} ${request.lastName}`.trim() || request.email;
 	await tx
-		.insertInto('contacts')
+		.insertInto('parties')
 		.values({
 			id,
 			tenantId,
 			kind: 'person',
-			firstName: request.firstName,
-			lastName: request.lastName,
-			email: request.email,
+			displayName,
 			labels: sql`${JSON.stringify(request.labels)}::jsonb`,
 			createdAt: now,
 			updatedAt: now,
 		} as never)
+		.execute();
+	await tx
+		.insertInto('party_people')
+		.values({
+			id,
+			tenantId,
+			partyId: id,
+			kind: 'person',
+			firstName: request.firstName,
+			lastName: request.lastName,
+			createdAt: now,
+			updatedAt: now,
+		})
+		.execute();
+	await tx
+		.insertInto('party_contact_points')
+		.values({
+			id: uuid(),
+			tenantId,
+			partyId: id,
+			channel: 'email',
+			context: 'private',
+			employmentId: null,
+			value: request.email.trim().toLowerCase(),
+			isPrimary: true,
+			createdAt: now,
+			updatedAt: now,
+		})
 		.execute();
 	return id;
 }

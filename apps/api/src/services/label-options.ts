@@ -1,11 +1,11 @@
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
-import type { ContactRole } from '@clinks/domain/contact-roles';
+import type { PartyRole } from '@clinks/domain/party-roles';
 import type { Tx } from '@clinks/db/scope';
 
 /** An option of the label catalog with what its group says about it. */
 export interface LabelOption {
 	id: LabelId;
-	group: { id: LabelGroupId; multiple: boolean; role: ContactRole | null; archived: boolean };
+	group: { id: LabelGroupId; multiple: boolean; role: PartyRole | null; archived: boolean };
 	archived: boolean;
 }
 

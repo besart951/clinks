@@ -1,4 +1,4 @@
-import { contactRoleAccess, type ContactRole } from './contact-roles.ts';
+import { partyRoleAccess, type PartyRole } from './party-roles.ts';
 import type { LabelGroupId, LabelId } from './ids.ts';
 import type { ContactLabel, Industry, LabelGroup, ModuleKey } from './types.ts';
 
@@ -45,7 +45,7 @@ export function checkContactLabels(input: {
 	before: readonly LabelId[];
 	known: readonly Pick<ContactLabel, 'id' | 'groupId' | 'archived'>[];
 	groups: readonly Pick<LabelGroup, 'id' | 'multiple' | 'role' | 'archived'>[];
-	roles: readonly ContactRole[];
+	roles: readonly PartyRole[];
 }): LabelProblem | null {
 	const options = new Map(input.known.map((option) => [option.id, option]));
 	const groups = new Map(input.groups.map((group) => [group.id, group]));
@@ -90,12 +90,12 @@ export function matchesLabels(
 export interface LabelSuggestion {
 	name: string;
 	multiple: boolean;
-	role: ContactRole | null;
+	role: PartyRole | null;
 	options: readonly { name: string; color: LabelColor }[];
 }
 
 const tags: LabelSuggestion = { name: 'Etiketten', multiple: true, role: null, options: [] };
-const referral = (role: ContactRole): LabelSuggestion => ({
+const referral = (role: PartyRole): LabelSuggestion => ({
 	name: 'Zuweisung durch',
 	multiple: false,
 	role,
@@ -153,7 +153,7 @@ export const labelSuggestions = {
 /** The suggestions a workspace can take: groups bound to a role need that role's module. */
 export function labelSuggestionsFor(industry: Industry, modules: readonly ModuleKey[]): readonly LabelSuggestion[] {
 	return labelSuggestions[industry].filter((suggestion) => {
-		const module = suggestion.role ? contactRoleAccess[suggestion.role].module : null;
+		const module = suggestion.role ? partyRoleAccess[suggestion.role].module : null;
 		return module === null || modules.includes(module);
 	});
 }

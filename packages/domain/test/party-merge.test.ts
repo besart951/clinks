@@ -21,7 +21,7 @@ function makePersonAggregate(id: PartyId, firstName: string, lastName: string, e
 			language: null,
 			notes: '',
 			labels: [],
-			newsletterSubscribed: false,
+			newsletter: 'none',
 			newsletterConsentAt: null,
 			reminders: true,
 			archived: false,

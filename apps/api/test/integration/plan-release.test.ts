@@ -298,14 +298,14 @@ describe('releasing the Spitex plan', () => {
 	});
 });
 it('generates open visits once per period in tenant time and preserves a moved visit', async () => {
-	const contactId = uuid(),
+	const partyId = uuid(),
 		id = uuid();
 	await api.owner
-		.insertInto('contacts')
-		.values({ id: contactId, tenantId: admin.tenantId, kind: 'person', lastName: 'Muster' })
+		.insertInto('parties')
+		.values({ id: partyId, tenantId: admin.tenantId, kind: 'person', displayName: 'Muster' })
 		.execute();
 	const data = {
-		contact_id: contactId,
+		party_id: partyId,
 		title: 'Einkaufen',
 		notes: 'Tasche mitbringen',
 		starts_on: '2027-03-22',
@@ -328,7 +328,7 @@ it('generates open visits once per period in tenant time and preserves a moved v
 		created.map((v) => new Date(String(v.startsAt)).toISOString()),
 		['2027-03-22T08:00:00.000Z', '2027-03-29T07:00:00.000Z'],
 	);
-	assert.ok(created.every((v) => v.assigneeId === null && v.title === data.title && v.contactId === contactId));
+	assert.ok(created.every((v) => v.assigneeId === null && v.title === data.title && v.partyId === partyId));
 	await api.owner
 		.updateTable('appointments')
 		.set({ title: 'Individuell geändert' })

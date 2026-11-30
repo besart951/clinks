@@ -1,6 +1,7 @@
 import { inScope, setScope, type Tx } from '@clinks/db/scope';
 import type { InvoiceLinkDetails, InvoiceLinkFile } from '@clinks/contracts/finance';
 import { linkAttempts, samePostcode } from '@clinks/domain/invoicing';
+import { toContactable } from '@clinks/domain/party-contactable';
 import { hashSecret } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import { enforceRateLimit } from '../rate-limit.ts';
@@ -8,6 +9,7 @@ import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import { documentUrl } from './files.ts';
 import { findLink } from './one-time.ts';
+import { loadPartyAggregate } from './party-loader.ts';
 
 /**
  * The recipient's side of a secure invoice link: no account, only the token from the mail and the postcode of the
@@ -109,20 +111,21 @@ export class InvoiceLinks {
 			.innerJoin('invoices', 'invoices.id', 'invoiceSends.invoiceId')
 			.innerJoin('tenants', 'tenants.id', 'invoiceSends.tenantId')
 			.innerJoin('documents', 'documents.id', 'invoiceSends.documentId')
-			.leftJoin('contacts', 'contacts.id', 'invoices.contactId')
 			.select([
 				'invoiceSends.invoiceId',
 				'invoiceSends.kind',
 				'invoiceSends.level',
 				'invoiceSends.documentId',
 				'invoices.number',
+				'invoices.partyId',
 				'tenants.name as tenantName',
 				'documents.name as fileName',
-				'contacts.address',
 			])
 			.where('invoiceSends.id', '=', sendId)
 			.executeTakeFirst();
 		if (!row) throw new ApiError(404, 'error.ws.invoice_link_invalid');
+		const aggregate = row.partyId ? await loadPartyAggregate(tx, row.partyId) : null;
+		const billing = aggregate ? toContactable(aggregate, 'billing') : null;
 		return {
 			invoiceId: row.invoiceId,
 			kind: row.kind,
@@ -131,7 +134,7 @@ export class InvoiceLinks {
 			number: String(row.number),
 			tenantName: row.tenantName,
 			fileName: String(row.fileName),
-			postcode: (row.address as { zip?: string } | null)?.zip ?? '',
+			postcode: billing?.address?.zip ?? '',
 		};
 	}
 }

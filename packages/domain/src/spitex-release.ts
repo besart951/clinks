@@ -1,17 +1,17 @@
 import { startOfWeek } from './dates.ts';
-import type { UserId } from './ids.ts';
-import { contactName } from './contacts.ts';
-import type {
-	Appointment,
-	CalendarDate,
-	CareContact,
-	CareLink,
-	Contact,
-	MyVisits,
-	Timestamp,
-	VisitClient,
-	WeekRelease,
-} from './types.ts';
+import type { PartyId, UserId } from './ids.ts';
+import type { PartyLink } from './party-links.ts';
+import type { Appointment, CalendarDate, CareContact, MyVisits, Timestamp, VisitParty, WeekRelease } from './types.ts';
+
+/** Reduced link projection synced to visit staff (`visit_links`). */
+export type CareLink = Pick<PartyLink, 'id' | 'partyId' | 'linkedPartyId' | 'kind'>;
+
+/** Reduced contact projection for linked care contacts (`visit_link_parties`). */
+export type VisitLinkedParty = {
+	id: PartyId;
+	displayName: string;
+	phone: string;
+};
 
 /** The calendar date of a moment in a time zone, e.g. the tenant's, wherever the code runs. */
 function calendarDateIn(value: Timestamp, timeZone: string): CalendarDate {
@@ -30,10 +30,10 @@ export function isReleased(releases: readonly Pick<WeekRelease, 'weekStart'>[], 
 	return releases.some((release) => release.weekStart === weekStart);
 }
 
-/** Reduces a contact to what staff get of a client. */
-export function visitClient(contact: Contact | VisitClient): VisitClient {
-	const { id, tenantId, kind, firstName, lastName, companyName, phone, address } = contact;
-	return { id, tenantId, kind, firstName, lastName, companyName, phone, address };
+/** Reduces a party projection to the six fields visit staff need. */
+export function visitParty(party: VisitParty): VisitParty {
+	const { id, tenantId, kind, displayName, phone, address } = party;
+	return { id, tenantId, kind, displayName, phone, address };
 }
 
 /**
@@ -58,38 +58,36 @@ export function ownReleasedVisits<T extends Pick<Appointment, 'kind' | 'assignee
 export function myVisits(
 	data: {
 		appointments: readonly Appointment[];
-		clients: readonly (Contact | VisitClient)[];
+		clients: readonly VisitParty[];
 		releases: WeekRelease[];
-		/** Care links of the clients and the contacts they point at; both optional for callers without them. */
+		/** Care links of the clients and the parties they point at; both optional for callers without them. */
 		links?: readonly CareLink[];
-		linked?: readonly VisitClient[];
+		linked?: readonly VisitLinkedParty[];
 	},
 	userId: UserId,
 	timeZone: string,
 ): MyVisits {
 	const visits = ownReleasedVisits(data.appointments, userId, data.releases, (start) => visitWeek(start, timeZone));
-	const wanted = new Set(visits.map((visit) => visit.contactId));
+	const wanted = new Set(visits.map((visit) => visit.partyId));
 	return {
 		visits,
 		clients: [
 			...new Map(
-				data.clients.filter((client) => wanted.has(client.id)).map((client) => [client.id, visitClient(client)]),
+				data.clients.filter((client) => wanted.has(client.id)).map((client) => [client.id, visitParty(client)]),
 			).values(),
 		],
 		releases: data.releases,
 		careContacts: [...new Map((data.links ?? []).map((link) => [link.id, link])).values()].flatMap(
 			(link): CareContact[] => {
-				const other = data.linked?.find((contact) => contact.id === link.linkedId);
-				if (!wanted.has(link.contactId) || !other || (link.kind !== 'emergency' && link.kind !== 'gp')) return [];
-				return [
-					{ id: link.id, clientId: link.contactId, kind: link.kind, name: contactName(other), phone: other.phone },
-				];
+				const other = data.linked?.find((party) => party.id === link.linkedPartyId);
+				if (!wanted.has(link.partyId) || !other || (link.kind !== 'emergency' && link.kind !== 'gp')) return [];
+				return [{ id: link.id, clientId: link.partyId, kind: link.kind, name: other.displayName, phone: other.phone }];
 			},
 		),
 	};
 }
 
-type Visit = Pick<Appointment, 'kind' | 'assigneeId' | 'start' | 'end' | 'status' | 'location' | 'contactId'>;
+type Visit = Pick<Appointment, 'kind' | 'assigneeId' | 'start' | 'end' | 'status' | 'location' | 'partyId'>;
 
 /**
  * Who has to hear about a change to the plan: the people whose released visits changed. `before` or `after`
@@ -111,7 +109,7 @@ export function changedVisitRecipients(
 			from.end === to.end &&
 			from.status === to.status &&
 			from.location === to.location &&
-			from.contactId === to.contactId;
+			from.partyId === to.partyId;
 		if (same) return [];
 	}
 	return [...new Set([from?.assigneeId, to?.assigneeId].filter((id): id is UserId => id != null))];

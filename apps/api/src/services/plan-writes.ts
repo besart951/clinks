@@ -8,7 +8,7 @@ import type { Services } from './context.ts';
 import { changeWindow, recordPlanNotices, weekAssignees, type PlanNotice } from './plan-notices.ts';
 
 type Fields = { [field: string]: unknown };
-type Visit = Pick<Appointment, 'kind' | 'assigneeId' | 'start' | 'end' | 'status' | 'location' | 'contactId'>;
+type Visit = Pick<Appointment, 'kind' | 'assigneeId' | 'start' | 'end' | 'status' | 'location' | 'partyId'>;
 
 /**
  * The Spitex plan's rules for one sync upload: who may change visits and releases, and whom a change concerns.

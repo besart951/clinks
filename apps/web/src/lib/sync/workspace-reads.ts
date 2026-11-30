@@ -1,20 +1,43 @@
+import type { PartyId, TenantId, UserId } from '@clinks/domain/ids';
+import type { PartyKind } from '@clinks/domain/party';
+import { primaryAddress, toAddress, type PartyAddress } from '@clinks/domain/party-addresses';
+import { primaryContactPoint, type PartyContactPoint } from '@clinks/domain/party-contact-points';
+import type { PartyLink } from '@clinks/domain/party-links';
+import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import type {
 	Appointment,
 	AuditEntry,
 	AuditTargetKind,
-	Contact,
-	ContactLink,
 	MyVisits,
+	VisitParty,
 	WeekRelease,
 } from '@clinks/domain/types';
-import { myVisits } from '@clinks/domain/spitex-release';
-import { syncedTables, syncedTableNames } from '@clinks/sync-schema/tables';
 import { rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
-import { workspaceTable } from '../data/workspace-tables.ts';
-import type { UserId } from '@clinks/domain/ids';
+import { syncedTableNames, syncedTables } from '@clinks/sync-schema/tables';
 import { MockApiError } from '../data/database.ts';
 import type { RequestContext } from '../data/repository.ts';
+import { workspaceTable } from '../data/workspace-tables.ts';
 import type { SyncEngine } from './sync-engine.svelte.ts';
+
+type MinimalPartyRow = {
+	id: PartyId;
+	tenantId: TenantId;
+	kind: PartyKind;
+	displayName: string;
+};
+
+function dedupeById<T extends { id: string }>(rows: readonly T[]): T[] {
+	return [...new Map(rows.map((row) => [row.id, row])).values()];
+}
+
+function carePhone(points: readonly PartyContactPoint[]): string {
+	const careContexts = ['care', 'private', 'emergency', 'business', 'billing'] as const;
+	return (
+		primaryContactPoint(points, 'phone', careContexts)?.value ??
+		primaryContactPoint(points, 'mobile', careContexts)?.value ??
+		''
+	);
+}
 
 /** Read-only projections of server-owned data, scoped just like writable repositories. */
 export class SyncedWorkspaceReads {
@@ -76,7 +99,8 @@ export class SyncedWorkspaceReads {
 	}
 	/**
 	 * The caller's own released visits. Staff only have those on the device; planners have the whole plan, so
-	 * the same rule is applied here. Clients come from the reduced table staff get, or from the contacts.
+	 * the same rule is applied here. Clients and linked contacts come from the reduced `visit_*` projections
+	 * when full directory tables are absent, and deduplicated when both match.
 	 */
 	async myVisits(timeZone: string): Promise<MyVisits> {
 		const tenantId = this.#context.tenantId();
@@ -93,35 +117,66 @@ export class SyncedWorkspaceReads {
 				[tenantId, actorId],
 			)
 		).map((row) => rowToRecord<Appointment>('appointments', row));
-		// Staff have the reduced `visit_clients`, planners the full contacts; both map like a contact.
-		const clients = [
-			...new Map(
-				[
-					...(await db.getAll<SqliteRow>('SELECT * FROM visit_clients WHERE tenant_id = ?', [tenantId])),
-					...(await db.getAll<SqliteRow>('SELECT * FROM contacts WHERE tenant_id = ?', [tenantId])),
-				].map((row) => [row.id, rowToRecord<Contact>('contacts', row)]),
-			).values(),
-		];
-		// Staff have the care links of their clients in `visit_links`; planners have all links.
-		// Deduplicate by id because users with `spitex.read` also match `spitex.own.read` streams.
-		const links = [
-			...new Map(
-				[
-					...(await db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId])),
-					...(await db.getAll<SqliteRow>('SELECT * FROM contact_links WHERE tenant_id = ?', [tenantId])),
-				].map((row) => [row.id, rowToRecord<ContactLink>('contact_links', row)]),
-			).values(),
-		];
-		const linked = [
-			...new Map(
-				[
-					...(await db.getAll<SqliteRow>('SELECT * FROM visit_link_contacts WHERE tenant_id = ?', [tenantId])).map(
-						(row) => rowToRecord<Contact>('contacts', row),
-					),
-					...clients,
-				].map((contact) => [contact.id, contact]),
-			).values(),
-		];
+
+		const mapParty = (row: SqliteRow): MinimalPartyRow => ({
+			id: row.id as PartyId,
+			tenantId: row.tenant_id as TenantId,
+			kind: (row.kind === 'organization' ? 'organization' : 'person') as PartyKind,
+			displayName: String(row.display_name ?? ''),
+		});
+		const [visitParties, fullParties, visitAddrs, fullAddrs, visitPts, fullPts, visitLinks, fullLinks, visitLinked, visitLinkedPts] =
+			await Promise.all([
+				db.getAll<SqliteRow>('SELECT * FROM visit_parties WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM parties WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM visit_party_addresses WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM party_addresses WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM visit_party_contact_points WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM party_contact_points WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM party_links WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM visit_link_parties WHERE tenant_id = ?', [tenantId]),
+				db.getAll<SqliteRow>('SELECT * FROM visit_link_contact_points WHERE tenant_id = ?', [tenantId]),
+			]);
+
+		const parties = dedupeById([...visitParties.map(mapParty), ...fullParties.map(mapParty)]);
+		const addresses = dedupeById([
+			...visitAddrs.map((row) => rowToRecord<PartyAddress>('party_addresses', row)),
+			...fullAddrs.map((row) => rowToRecord<PartyAddress>('party_addresses', row)),
+		]);
+		const points = dedupeById([
+			...visitPts.map((row) => rowToRecord<PartyContactPoint>('party_contact_points', row)),
+			...fullPts.map((row) => rowToRecord<PartyContactPoint>('party_contact_points', row)),
+			...visitLinkedPts.map((row) => rowToRecord<PartyContactPoint>('party_contact_points', row)),
+		]);
+
+		const emptyAddress = { street: '', houseNumber: '', zip: '', city: '' };
+		const clients: VisitParty[] = parties.map((party) => {
+			const partyAddrs = addresses.filter((row) => row.partyId === party.id);
+			const partyPts = points.filter((row) => row.partyId === party.id);
+			const bestAddr = primaryAddress(partyAddrs, ['care', 'private', 'business', 'mailing', 'billing']);
+			return {
+				id: party.id,
+				tenantId: party.tenantId,
+				kind: party.kind,
+				displayName: party.displayName,
+				phone: carePhone(partyPts),
+				address: bestAddr ? toAddress(bestAddr) : emptyAddress,
+			};
+		});
+
+		const links = dedupeById([
+			...visitLinks.map((row) => rowToRecord<PartyLink>('party_links', row)),
+			...fullLinks.map((row) => rowToRecord<PartyLink>('party_links', row)),
+		]);
+		const linked: VisitLinkedParty[] = dedupeById([
+			...visitLinked.map(mapParty),
+			...parties,
+		]).map((party) => ({
+			id: party.id,
+			displayName: party.displayName,
+			phone: carePhone(points.filter((row) => row.partyId === party.id)),
+		}));
+
 		return myVisits({ appointments: assigned, clients, releases, links, linked }, actorId, timeZone);
 	}
 	async people() {

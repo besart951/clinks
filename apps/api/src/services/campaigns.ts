@@ -4,12 +4,13 @@ import type { Db } from '@clinks/db/client';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
 import { matchesLabels } from '@clinks/domain/contact-labels';
-import { contactRoleAccess } from '@clinks/domain/contact-roles';
+import { partyRoleAccess } from '@clinks/domain/party-roles';
+import { toContactable } from '@clinks/domain/party-contactable';
 import type { LabelId } from '@clinks/domain/ids';
 import { labelOptions } from './label-options.ts';
 import { roleGrants } from '@clinks/domain/permissions';
-import { fillPlaceholders } from '@clinks/domain/placeholders';
-import type { CampaignStatus, Contact, Permission, RoleKind } from '@clinks/domain/types';
+import { fillPlaceholders, placeholderRecipient, type PlaceholderRecipient } from '@clinks/domain/placeholders';
+import type { CampaignStatus, Permission, RoleKind } from '@clinks/domain/types';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { sql } from 'kysely';
 import { ApiError } from '../errors.ts';
@@ -20,10 +21,11 @@ import { refreshCampaignStats } from './campaign-stats.ts';
 import type { Caller, Services } from './context.ts';
 import { defaultSender } from './mail-senders.ts';
 import { enqueueMail } from './outbox.ts';
+import { loadPartyAggregates } from './party-loader.ts';
 import { withPermission, type MemberScope } from './permissions.ts';
 import { unsubscribeToken } from './unsubscribe.ts';
 
-type Recipient = Pick<Contact, 'kind' | 'firstName' | 'lastName' | 'companyName' | 'email'> & { id: string };
+type Recipient = PlaceholderRecipient & { id: string; email: string };
 
 /**
  * The newsletter workflow: draft → review → approved → scheduled → sent. Clients edit only the content (sync); every
@@ -95,7 +97,8 @@ export class Campaigns {
 				.where('id', '=', scope.userId)
 				.executeTakeFirstOrThrow();
 			const compose = await campaignComposer(tx, this.#services, scope.tenantId, campaign);
-			const mail = compose({ id: scope.userId, kind: 'person', companyName: '', ...me }, null);
+			const displayName = `${me.firstName} ${me.lastName}`.trim() || me.email;
+			const mail = compose({ id: scope.userId, kind: 'person', displayName, ...me }, null);
 			await enqueueMail(tx, scope.tenantId, { ...mail, subject: `[Test] ${mail.subject}` });
 		});
 	}
@@ -174,7 +177,7 @@ export class CampaignDispatcher {
 		if (campaign?.status === 'scheduled') {
 			const compose = await campaignComposer(tx, this.#services, tenantId, campaign);
 			for (const recipient of await subscribedWithLabels(tx, campaign.audienceLabels, true))
-				await enqueueMail(tx, tenantId, compose(recipient, { contactId: recipient.id, campaignId: campaign.id }));
+				await enqueueMail(tx, tenantId, compose(recipient, { partyId: recipient.id, campaignId: campaign.id }));
 			await tx.updateTable('campaigns').set({ status: 'sent', sentAt: now }).where('id', '=', campaignId).execute();
 			await refreshCampaignStats(tx, campaignId, now);
 		}
@@ -220,7 +223,7 @@ async function campaignComposer(tx: Tx, services: Services, tenantId: string, ca
 		.executeTakeFirstOrThrow();
 	const sender = await defaultSender(tx, 'newsletter');
 	const label = translate(pickLocale(tenant.locale), 'mail.newsletter.unsubscribe');
-	return (recipient: Recipient, link: { contactId: string; campaignId: string | null } | null) => {
+	return (recipient: Recipient, link: { partyId: string; campaignId: string | null } | null) => {
 		const token = link ? unsubscribeToken(services, { tenantId, ...link }) : 'test';
 		const oneClick = unsubscribeEndpoint(services.config.API_ORIGIN, token);
 		return {
@@ -232,7 +235,7 @@ async function campaignComposer(tx: Tx, services: Services, tenantId: string, ca
 				blocks: blocksFromText(fillPlaceholders(campaign.body, recipient, tenant.name)),
 			},
 			sender,
-			contactId: link?.contactId ?? null,
+			partyId: link?.partyId ?? null,
 			campaignId: link?.campaignId ?? undefined,
 			file: false,
 			headers: { 'List-Unsubscribe': `<${oneClick}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
@@ -241,37 +244,56 @@ async function campaignComposer(tx: Tx, services: Services, tenantId: string, ca
 	};
 }
 
-/** Contacts with the tag who subscribed; with `reachable`, only those whose address is not blocked. */
-/** Subscribed contacts with any label of each group the campaign names (`matchesLabels`). */
+/** Subscribed parties with any label of each group the campaign names (`matchesLabels`) and a reachable email. */
 async function subscribedWithLabels(tx: Tx, labels: readonly LabelId[], reachable: boolean): Promise<Recipient[]> {
 	if (labels.length === 0) return [];
-	let query = tx
-		.selectFrom('contacts')
-		.select(['id', 'kind', 'firstName', 'lastName', 'companyName', 'email', 'labels'])
-		.where('newsletter', '=', 'subscribed')
-		.where('archived', '=', false)
-		.where('email', '!=', '')
-		.where(sql<boolean>`labels ?| ${sql.val([...labels])}::text[]`);
-	if (reachable)
-		query = query.where(({ not, exists, selectFrom }) =>
-			not(
-				exists(
-					selectFrom('mailSuppressions')
-						.select('address')
-						.whereRef('mailSuppressions.address', '=', sql<string>`lower(contacts.email)`)
-						.where('mailSuppressions.scope', 'in', ['all', 'newsletter']),
-				),
-			),
-		);
 	const options = await labelOptions(tx, labels);
 	const unique = new Set(labels);
 	if (options.size < unique.size) return [];
 	for (const option of options.values())
-		if (option.group.role && contactRoleAccess[option.group.role].health) return [];
-	const rows = (await query.execute()) as unknown as (Recipient & { labels: LabelId[] })[];
-	return rows
-		.filter((row) => matchesLabels(row.labels, labels, (id) => options.get(id)?.group.id))
-		.map(({ labels: _, ...recipient }) => recipient);
+		if (option.group.role && partyRoleAccess[option.group.role].health) return [];
+
+	const partyRows = await tx
+		.selectFrom('parties')
+		.select(['id', 'labels'])
+		.where('newsletter', '=', 'subscribed')
+		.where('archived', '=', false)
+		.where(sql<boolean>`labels ?| ${sql.val([...labels])}::text[]`)
+		.execute();
+
+	const matchingIds = partyRows
+		.filter((row) => matchesLabels((row.labels ?? []) as LabelId[], labels, (id) => options.get(id)?.group.id))
+		.map((row) => row.id);
+	if (matchingIds.length === 0) return [];
+
+	const aggregates = await loadPartyAggregates(tx, matchingIds);
+	const suppressedAddresses = reachable
+		? new Set(
+				(
+					await tx
+						.selectFrom('mailSuppressions')
+						.select('address')
+						.where('scope', 'in', ['all', 'newsletter'])
+						.execute()
+				).map((row) => row.address.toLowerCase()),
+			)
+		: new Set<string>();
+
+	const recipients: Recipient[] = [];
+	for (const id of matchingIds) {
+		const agg = aggregates.get(id as Recipient['id'] & string as never);
+		if (!agg) continue;
+		const contactable = toContactable(agg, 'general');
+		const email = contactable.email?.trim() ?? '';
+		if (!email) continue;
+		if (reachable && suppressedAddresses.has(email.toLowerCase())) continue;
+		recipients.push({
+			id: agg.party.id,
+			email,
+			...placeholderRecipient(agg.identity),
+		});
+	}
+	return recipients;
 }
 
 /** Active members whose role may write mail: the four-eyes rule applies once there are two. */

@@ -1,7 +1,7 @@
 /**
  * Text messages for appointment reminders. Prepared only: the provider follows later, so the one transport is
  * `none` and the settings show SMS as «folgt». With a provider: add its transport here, put it on `Services`, send
- * from `AppointmentReminders` to `contacts.mobile`, and enable the channel choice.
+ * from `AppointmentReminders` to mobile `party_contact_points`, and enable the channel choice.
  */
 export interface SmsTransport {
 	readonly name: string;

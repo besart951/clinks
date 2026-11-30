@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
 import { expireSignUps } from '../../src/services/newsletter-signup.ts';
-import { contactRow } from './fixtures.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -53,14 +53,24 @@ const signUp = (email: string, extra: Record<string, unknown> = {}) =>
 	});
 const confirmToken = (email: string) =>
 	decodeURIComponent(/newsletter\/confirm\/([A-Za-z0-9_%-]+)/.exec(api.mailer.last(email).text)![1]);
-const contactBy = (email: string) =>
-	api.owner.selectFrom('contacts').selectAll().where('email', '=', email).executeTakeFirst();
+const partyBy = async (email: string) => {
+	const point = await api.owner
+		.selectFrom('party_contact_points')
+		.select('partyId')
+		.where('channel', '=', 'email')
+		.where('value', '=', email.toLowerCase())
+		.executeTakeFirst();
+	if (!point) return undefined;
+	const [party, person] = await Promise.all([
+		api.owner.selectFrom('parties').selectAll().where('id', '=', point.partyId).executeTakeFirst(),
+		api.owner.selectFrom('party_people').selectAll().where('partyId', '=', point.partyId).executeTakeFirst(),
+	]);
+	return party ? { ...party, firstName: person?.firstName ?? '', lastName: person?.lastName ?? '' } : undefined;
+};
 
-async function contact(email: string, labels: string[]) {
-	const id = uuid();
-	await call('POST', '/sync/write', {
-		ops: [{ op: 'PUT', table: 'contacts', id, data: { ...contactRow, email, labels: JSON.stringify(labels) } }],
-	});
+async function partyWithEmail(email: string, labels: string[]) {
+	const { id, ops } = personPartyOps({ email, labels });
+	await call('POST', '/sync/write', { ops });
 	return id;
 }
 
@@ -80,14 +90,14 @@ describe('double opt-in', () => {
 		assert.equal((await signUp('Nina@Example.ch')).status, 202);
 		const optin = api.mailer.last('Nina@Example.ch');
 		assert.match(optin.subject, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Brief/);
-		assert.equal(await contactBy('nina@example.ch'), undefined);
+		assert.equal(await partyBy('nina@example.ch'), undefined);
 
 		const token = confirmToken('Nina@Example.ch');
 		const confirmed = await visitor().call('POST', `/newsletter/confirm/${encodeURIComponent(token)}`);
 		assert.deepEqual(confirmed.body, { tenantName: 'Praxis Brief' });
-		const nina = (await contactBy('nina@example.ch'))!;
+		const nina = (await partyBy('nina@example.ch'))!;
 		assert.deepEqual([nina.newsletter, nina.labels, nina.firstName], ['subscribed', [newsletter], 'Nina']);
-		const history = (await call('GET', `/contacts/${nina.id}/newsletter`)).body;
+		const history = (await call('GET', `/parties/${nina.id}/newsletter`)).body;
 		assert.deepEqual(
 			history.map((entry: { status: string; source: string; consentText: string }) => [
 				entry.status,
@@ -126,19 +136,19 @@ describe('double opt-in', () => {
 	});
 
 	it('records consent by hand and imports consents for known addresses only', async () => {
-		const id = await contact('papier@example.ch', []);
-		const recorded = await call('POST', `/contacts/${id}/newsletter`, {
+		const id = await partyWithEmail('papier@example.ch', []);
+		const recorded = await call('POST', `/parties/${id}/newsletter`, {
 			status: 'subscribed',
 			note: 'Anmeldebogen am Empfang',
 		});
 		assert.equal(recorded.status, 204);
-		await contact('import@example.ch', []);
+		await partyWithEmail('import@example.ch', []);
 		const imported = await call('POST', '/mail/newsletter-consents/import', {
 			emails: ['IMPORT@example.ch', 'fremd@example.ch'],
 			note: 'Liste aus dem alten Programm',
 		});
 		assert.deepEqual(imported.body, { subscribed: 1, unknown: ['fremd@example.ch'] });
-		assert.equal((await contactBy('import@example.ch'))!.newsletter, 'subscribed');
+		assert.equal((await partyBy('import@example.ch'))!.newsletter, 'subscribed');
 	});
 });
 
@@ -148,12 +158,12 @@ describe('campaigns', () => {
 
 	it('reaches the subscribed contacts with the label, minus blocked addresses', async () => {
 		for (const email of ['ja@example.ch', 'gesperrt@example.ch', 'abgemeldet@example.ch']) {
-			const id = await contact(email, [newsletter]);
-			await call('POST', `/contacts/${id}/newsletter`, { status: 'subscribed', note: 'Telefonisch' });
+			const id = await partyWithEmail(email, [newsletter]);
+			await call('POST', `/parties/${id}/newsletter`, { status: 'subscribed', note: 'Telefonisch' });
 		}
-		await contact('ohne@example.ch', [newsletter]);
-		const gone = (await contactBy('abgemeldet@example.ch'))!;
-		await call('POST', `/contacts/${gone.id}/newsletter`, { status: 'unsubscribed', note: 'Telefonisch' });
+		await partyWithEmail('ohne@example.ch', [newsletter]);
+		const gone = (await partyBy('abgemeldet@example.ch'))!;
+		await call('POST', `/parties/${gone.id}/newsletter`, { status: 'unsubscribed', note: 'Telefonisch' });
 		await api.owner
 			.insertInto('mailSuppressions')
 			.values({ tenantId: admin.tenantId, address: 'gesperrt@example.ch', scope: 'all', reason: 'bounced' })
@@ -237,7 +247,7 @@ describe('campaigns', () => {
 		const token = oneClick.split('/').at(-1)!;
 		for (let round = 0; round < 2; round++)
 			assert.equal((await visitor().call('POST', oneClick, { body: undefined })).status, 204);
-		assert.equal((await contactBy('ja@example.ch'))!.newsletter, 'unsubscribed');
+		assert.equal((await partyBy('ja@example.ch'))!.newsletter, 'unsubscribed');
 		const after = await api.owner
 			.selectFrom('campaigns')
 			.select('stats')
@@ -260,6 +270,6 @@ describe('campaigns', () => {
 			api.mailer.last('nina@example.ch').headers!['List-Unsubscribe'],
 		)![1];
 		assert.equal((await visitor().call('POST', tokenTwo, { body: undefined })).status, 204);
-		assert.equal((await contactBy('nina@example.ch'))!.newsletter, 'unsubscribed');
+		assert.equal((await partyBy('nina@example.ch'))!.newsletter, 'unsubscribed');
 	});
 });

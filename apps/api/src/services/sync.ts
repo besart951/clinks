@@ -2,15 +2,16 @@ import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client
 import { coreModules } from '@clinks/domain/types';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
-import { inScope, type Tx } from '@clinks/db/scope';
+import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
 import {
-	canSeeContactRole,
-	canSetContactRole,
-	contactRoleAccess,
-	isContactRole,
+	canSeePartyRole,
+	canSetPartyRole,
+	isPartyRole,
+	partyRoleAccess,
 	type RoleCheck,
-} from '@clinks/domain/contact-roles';
+} from '@clinks/domain/party-roles';
+import { canSetFacet, type FacetKey } from '@clinks/domain/party-facets';
 import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import { activeRole } from './permissions.ts';
@@ -84,11 +85,13 @@ export class SyncService {
 					grants: (permission) => roleGrants(role, permission),
 					booked: (module) => modules.has(module),
 				};
-				if (table === 'contact_roles' && (await contactRoleWrite(tx, op, roleCheck)) === 'skip') continue;
+				const facet = facetForTable(table);
+				if (facet && !canSetFacet(facet, roleCheck)) throw forbidden();
+				if (table === 'party_roles' && (await partyRoleWrite(tx, op, roleCheck)) === 'skip') continue;
 				if (table === 'contact_label_groups' || table === 'contact_labels')
 					await labelCatalogWrite(tx, table, op, roleCheck);
 				if (mode === 'upload') await checkPlannable(tx, table, op);
-				if (table === 'contact_links') await contactLinkWrite(tx, op, roleCheck);
+				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -103,7 +106,8 @@ export class SyncService {
 						caller,
 					);
 			}
-			for (const { table, fields } of deferred) await checkReferences(tx, tenantId, table, fields);
+			for (const { table, fields } of deferred)
+				await checkReferences(tx, { tenantId, userId: claims.sub }, table, fields);
 			await plan.record(tx);
 		}).catch((error: unknown) => {
 			const code = (error as { code?: string }).code;
@@ -139,11 +143,14 @@ export class SyncService {
 		// PowerSync can omit null columns on insert.
 		const merged = { ...dbToFields(table, existing ?? {}), ...fields };
 		validate(table, merged);
+		if ((table === 'party_people' || table === 'party_organizations') && merged.partyId !== op.id) {
+			throw new ApiError(400, 'error.validation', { partyId: 'error.validation' });
+		}
 		const check = this.#enforceWriteInvariants(scope, table, op.op, existing, fields, merged);
 		if (check === 'skip') return null;
 		if (deferred) deferred.push({ table, fields });
-		else await checkReferences(tx, scope.tenantId, table, fields);
-		if (table === 'contacts' && Array.isArray(fields.labels))
+		else await checkReferences(tx, { tenantId: scope.tenantId, userId: scope.userId }, table, fields);
+		if (table === 'parties' && Array.isArray(fields.labels))
 			await checkLabels(tx, op.id, (existing?.labels ?? []) as LabelId[], fields.labels as LabelId[]);
 		if (table === 'campaigns' && Array.isArray(fields.audienceLabels))
 			await checkCampaignLabels(tx, (existing?.audienceLabels ?? []) as LabelId[], fields.audienceLabels as LabelId[]);
@@ -155,7 +162,9 @@ export class SyncService {
 						),
 					)
 				: null;
+		await demoteConflictingPrimaries(tx, table, op.id, merged, this.#services.now());
 		const action = await this.#persistRow(tx, scope, table, op, existing, fields, merged);
+		await syncClientStatus(tx, table, op.id, merged, this.#services.now());
 		// Imports bring old and future appointments at once: they confirm nothing.
 		if (table === 'appointments' && !deferred)
 			await this.#appointmentChanged(tx, scope.tenantId, op.id, existing, merged);
@@ -279,17 +288,103 @@ export class SyncService {
 }
 
 /** A reference must point into the same tenant; foreign keys alone would accept another tenant's id. */
+const tableToFacet: { readonly [K in SyncedTableName]?: FacetKey } = {
+	client_facets: 'client',
+	patient_facets: 'patient',
+	employee_facets: 'employee',
+	finance_facets: 'finance',
+	referrer_facets: 'referrer',
+};
+
+function facetForTable(table: SyncedTableName): FacetKey | undefined {
+	return tableToFacet[table];
+}
+
 /**
- * A contact role is set (PUT) or removed (DELETE), never changed, and only by who holds the role's write right with
- * its module booked. Rows the caller may not see are not visible here either (RLS), so they cannot be removed.
- * Setting a role the contact already has changes nothing, whichever device sent it first.
+ * Ensures at most one primary row exists in the target scope before persisting a row with `isPrimary: true`.
  */
-async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
-	const existing = await tx.selectFrom('contact_roles').select(['role']).where('id', '=', op.id).executeTakeFirst();
+async function demoteConflictingPrimaries(tx: Tx, table: SyncedTableName, id: string, merged: Fields, now: Date) {
+	if (merged.isPrimary !== true) return;
+	if (table === 'party_contact_points') {
+		await tx
+			.updateTable('party_contact_points')
+			.set((eb) => ({ isPrimary: false, revision: eb('revision', '+', 1), updatedAt: now }))
+			.where('partyId', '=', String(merged.partyId))
+			.where('channel', '=', merged.channel as never)
+			.where('context', '=', merged.context as never)
+			.$if(typeof merged.employmentId === 'string', (qb) => qb.where('employmentId', '=', String(merged.employmentId)))
+			.$if(!merged.employmentId, (qb) => qb.where('employmentId', 'is', null))
+			.where('isPrimary', '=', true)
+			.where('id', '!=', id)
+			.execute();
+	} else if (table === 'party_addresses') {
+		await tx
+			.updateTable('party_addresses')
+			.set((eb) => ({ isPrimary: false, revision: eb('revision', '+', 1), updatedAt: now }))
+			.where('partyId', '=', String(merged.partyId))
+			.where('context', '=', merged.context as never)
+			.$if(typeof merged.employmentId === 'string', (qb) => qb.where('employmentId', '=', String(merged.employmentId)))
+			.$if(!merged.employmentId, (qb) => qb.where('employmentId', 'is', null))
+			.where('isPrimary', '=', true)
+			.where('id', '!=', id)
+			.execute();
+	} else if (table === 'party_employments') {
+		await tx
+			.updateTable('party_employments')
+			.set((eb) => ({ isPrimary: false, revision: eb('revision', '+', 1), updatedAt: now }))
+			.where('personPartyId', '=', String(merged.personPartyId))
+			.where('isPrimary', '=', true)
+			.where('id', '!=', id)
+			.execute();
+	}
+}
+
+/** Keeps `client_facets.status` and `party_roles.status` (where `role = 'client'`) aligned across writes. */
+async function syncClientStatus(tx: Tx, table: SyncedTableName, id: string, merged: Fields, now: Date) {
+	if (table === 'client_facets' && isClientStatus(merged.status)) {
+		await tx
+			.updateTable('party_roles')
+			.set((eb) => ({ status: merged.status as never, revision: eb('revision', '+', 1), updatedAt: now }))
+			.where('partyId', '=', String(merged.partyId))
+			.where('role', '=', 'client')
+			.where((eb) => eb('status', 'is distinct from', merged.status as never))
+			.execute();
+	} else if (table === 'party_roles' && merged.role === 'client') {
+		if (isClientStatus(merged.status)) {
+			await tx
+				.updateTable('client_facets')
+				.set((eb) => ({ status: merged.status as never, revision: eb('revision', '+', 1), updatedAt: now }))
+				.where('partyId', '=', String(merged.partyId))
+				.where('status', '!=', merged.status as never)
+				.execute();
+		} else if (merged.status === null) {
+			const facet = await tx
+				.selectFrom('client_facets')
+				.select('status')
+				.where('partyId', '=', String(merged.partyId))
+				.executeTakeFirst();
+			if (facet) {
+				await tx
+					.updateTable('party_roles')
+					.set((eb) => ({ status: facet.status, revision: eb('revision', '+', 1), updatedAt: now }))
+					.where('id', '=', id)
+					.execute();
+			}
+		}
+	}
+}
+
+/**
+ * A party role is set (PUT) or removed (DELETE), never changed, and only by who holds the role's write right with
+ * its module booked. Rows the caller may not see are not visible here either (RLS), so they cannot be removed.
+ * Setting a role the party already has changes nothing, whichever device sent it first.
+ */
+async function partyRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
+	const existing = await tx.selectFrom('party_roles').select(['role']).where('id', '=', op.id).executeTakeFirst();
 	// A role is added or removed; only a client's status changes in place (no-op if already deleted).
 	if (op.op === 'PATCH') {
 		const onlyStatus = Object.keys(op.data ?? {}).every((key) => key === 'status');
-		if (!onlyStatus || !canSetContactRole('client', check)) throw forbidden();
+		if (!onlyStatus || !canSetPartyRole('client', check)) throw forbidden();
 		if (!existing) return 'skip';
 		if (existing.role !== 'client') throw forbidden();
 		if (op.data?.status !== null && !isClientStatus(op.data?.status))
@@ -298,14 +393,14 @@ async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], che
 	}
 	const role = op.op === 'DELETE' ? existing?.role : op.data?.role;
 	if (role === undefined && op.op === 'DELETE') return 'apply';
-	if (!isContactRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
-	if (!canSetContactRole(role, check)) throw forbidden();
+	if (!isPartyRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+	if (!canSetPartyRole(role, check)) throw forbidden();
 	if (op.op === 'PUT' && existing && existing.role !== role) throw forbidden();
-	if (op.op === 'PUT' && typeof op.data?.contact_id === 'string') {
+	if (op.op === 'PUT' && typeof op.data?.party_id === 'string') {
 		const same = await tx
-			.selectFrom('contact_roles')
+			.selectFrom('party_roles')
 			.select('id')
-			.where('contactId', '=', op.data.contact_id)
+			.where('partyId', '=', op.data.party_id)
 			.where('role', '=', role)
 			.executeTakeFirst();
 		if (same && same.id !== op.id) return 'skip';
@@ -329,10 +424,10 @@ async function labelCatalogWrite(
 			.select('role')
 			.where('id', '=', op.id)
 			.executeTakeFirst();
-		if (existing?.role && !canSeeContactRole(existing.role, check)) throw forbidden();
+		if (existing?.role && !canSeePartyRole(existing.role, check)) throw forbidden();
 		if (op.op !== 'DELETE' && op.data && 'role' in op.data && op.data.role !== null && op.data.role !== undefined) {
-			if (!isContactRole(op.data.role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
-			if (!canSeeContactRole(op.data.role, check)) throw forbidden();
+			if (!isPartyRole(op.data.role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+			if (!canSeePartyRole(op.data.role, check)) throw forbidden();
 		}
 		return;
 	}
@@ -341,7 +436,7 @@ async function labelCatalogWrite(
 		.select(['role', 'groupId'])
 		.where('id', '=', op.id)
 		.executeTakeFirst();
-	if (existing?.role && !canSeeContactRole(existing.role, check)) throw forbidden();
+	if (existing?.role && !canSeePartyRole(existing.role, check)) throw forbidden();
 	const groupId = typeof op.data?.group_id === 'string' ? op.data.group_id : existing?.groupId;
 	if (op.op !== 'DELETE' && typeof groupId === 'string' && z.uuid().safeParse(groupId).success) {
 		const group = await tx
@@ -349,7 +444,7 @@ async function labelCatalogWrite(
 			.select('role')
 			.where('id', '=', groupId)
 			.executeTakeFirst();
-		if (group?.role && !canSeeContactRole(group.role, check)) throw forbidden();
+		if (group?.role && !canSeePartyRole(group.role, check)) throw forbidden();
 	}
 }
 
@@ -357,12 +452,12 @@ async function labelCatalogWrite(
  * A link made for a role (the GP of a Spitex client) is changed only by who may set that role; one without a role
  * needs only the contacts' write right, checked with the table. A link that is not visible counts as missing.
  */
-async function contactLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
-	const existing = await tx.selectFrom('contact_links').select(['role']).where('id', '=', op.id).executeTakeFirst();
-	if (existing?.role && (!isContactRole(existing.role) || !canSetContactRole(existing.role, check))) throw forbidden();
+async function partyLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
+	const existing = await tx.selectFrom('party_links').select(['role']).where('id', '=', op.id).executeTakeFirst();
+	if (existing?.role && (!isPartyRole(existing.role) || !canSetPartyRole(existing.role, check))) throw forbidden();
 	if (op.op !== 'DELETE' && op.data && 'role' in op.data && op.data.role !== null && op.data.role !== undefined) {
-		if (!isContactRole(op.data.role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
-		if (!canSetContactRole(op.data.role, check)) throw forbidden();
+		if (!isPartyRole(op.data.role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+		if (!canSetPartyRole(op.data.role, check)) throw forbidden();
 	}
 }
 
@@ -372,43 +467,51 @@ async function contactLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], che
  */
 async function checkPlannable(tx: Tx, table: SyncedTableName, op: SyncWriteRequest['ops'][number]) {
 	if ((table !== 'appointments' && table !== 'spitex_visit_needs') || op.op === 'DELETE') return;
-	let contactId: unknown;
+	let partyId: unknown;
 	if (table === 'appointments') {
 		const existing = await tx
 			.selectFrom('appointments')
-			.select(['kind', 'contactId'])
+			.select(['kind', 'partyId'])
 			.where('id', '=', op.id)
 			.executeTakeFirst();
 		const kind = op.data?.kind ?? existing?.kind;
-		contactId = op.data && 'contact_id' in op.data ? op.data.contact_id : existing?.contactId;
-		if (kind !== 'spitex' || typeof contactId !== 'string') return;
-		if (existing?.kind === 'spitex' && existing.contactId === contactId) return;
+		partyId = op.data && 'party_id' in op.data ? op.data.party_id : existing?.partyId;
+		if (kind !== 'spitex' || typeof partyId !== 'string') return;
+		if (existing?.kind === 'spitex' && existing.partyId === partyId) return;
 	} else {
 		const existing = await tx
 			.selectFrom('spitex_visit_needs')
-			.select(['contactId', 'startsOn', 'endsOn'])
+			.select(['partyId', 'startsOn', 'endsOn'])
 			.where('id', '=', op.id)
 			.executeTakeFirst();
-		contactId = op.data && 'contact_id' in op.data ? op.data.contact_id : existing?.contactId;
-		if (typeof contactId !== 'string') return;
+		partyId = op.data && 'party_id' in op.data ? op.data.party_id : existing?.partyId;
+		if (typeof partyId !== 'string') return;
 		const periodChanged =
 			!existing ||
-			existing.contactId !== contactId ||
+			existing.partyId !== partyId ||
 			(op.data?.ends_on !== undefined && op.data.ends_on !== existing.endsOn) ||
 			(op.data?.starts_on !== undefined && op.data.starts_on !== existing.startsOn);
 		if (!periodChanged) return;
 	}
-	const client = await tx
-		.selectFrom('contact_roles')
+	const facet = await tx
+		.selectFrom('client_facets')
 		.select('status')
-		.where('contactId', '=', contactId)
-		.where('role', '=', 'client')
+		.where('partyId', '=', partyId)
 		.executeTakeFirst();
-	if (!client) return;
-	if (table === 'appointments' && !canPlanVisit(client.status))
-		throw new ApiError(400, 'error.ws.client_not_plannable', { contactId: 'error.ws.client_not_plannable' });
-	if (table === 'spitex_visit_needs' && !canPlanNeed(client.status))
-		throw new ApiError(400, 'error.ws.client_need_inactive', { contactId: 'error.ws.client_need_inactive' });
+	const roleEntry = facet
+		? null
+		: await tx
+				.selectFrom('party_roles')
+				.select('status')
+				.where('partyId', '=', partyId)
+				.where('role', '=', 'client')
+				.executeTakeFirst();
+	const status = facet?.status ?? roleEntry?.status;
+	if (!status) return;
+	if (table === 'appointments' && !canPlanVisit(status))
+		throw new ApiError(400, 'error.ws.client_not_plannable', { partyId: 'error.ws.client_not_plannable' });
+	if (table === 'spitex_visit_needs' && !canPlanNeed(status))
+		throw new ApiError(400, 'error.ws.client_need_inactive', { partyId: 'error.ws.client_need_inactive' });
 }
 
 const labelErrors = {
@@ -419,11 +522,11 @@ const labelErrors = {
 } as const satisfies Record<LabelProblem, ProductTranslationKey>;
 
 /**
- * A contact's labels come from the catalog the caller sees (RLS): new ids must be options they see, not archived,
- * one per single-choice group and only for contacts with the group's role. Ids the contact had stay, also those of
+ * A party's labels come from the catalog the caller sees (RLS): new ids must be options they see, not archived,
+ * one per single-choice group and only for parties with the group's role. Ids the party had stay, also those of
  * groups the caller cannot see.
  */
-async function checkLabels(tx: Tx, contactId: string, before: readonly LabelId[], next: readonly LabelId[]) {
+async function checkLabels(tx: Tx, partyId: string, before: readonly LabelId[], next: readonly LabelId[]) {
 	const ids = [...new Set(next)];
 	if (ids.some((id) => !z.uuid().safeParse(id).success)) throw new ApiError(400, 'error.validation');
 	const known = ids.length
@@ -437,7 +540,7 @@ async function checkLabels(tx: Tx, contactId: string, before: readonly LabelId[]
 				.where('id', 'in', groupIds)
 				.execute()
 		: [];
-	const roles = await tx.selectFrom('contact_roles').select('role').where('contactId', '=', contactId).execute();
+	const roles = await tx.selectFrom('party_roles').select('role').where('partyId', '=', partyId).execute();
 	const problem = checkContactLabels({
 		next: ids,
 		before,
@@ -462,13 +565,18 @@ async function checkCampaignLabels(tx: Tx, before: readonly LabelId[], next: rea
 		}
 		if (!kept && (option.archived || option.group.archived))
 			throw new ApiError(400, 'error.validation', { audienceLabels: 'error.ws.label_archived' });
-		if (option.group.role && contactRoleAccess[option.group.role].health)
+		if (option.group.role && partyRoleAccess[option.group.role].health)
 			throw new ApiError(400, 'error.validation', { audienceLabels: 'error.ws.label_role' });
 	}
 }
 
-async function checkReferences(tx: Tx, tenantId: string, table: SyncedTableName, fields: Fields) {
-	const targets = { contact: 'contacts', invoice: 'invoices', task: 'tasks', expense: 'expenses' } as const;
+async function checkReferences(
+	tx: Tx,
+	scope: { tenantId: string; userId: string },
+	table: SyncedTableName,
+	fields: Fields,
+) {
+	const targets = { party: 'parties', invoice: 'invoices', task: 'tasks', expense: 'expenses' } as const;
 	type Target = keyof typeof targets;
 	type Reference = NonNullable<Column['references']> | 'tasks' | 'expenses';
 	const references = new Map<Reference, Set<string>>();
@@ -485,23 +593,26 @@ async function checkReferences(tx: Tx, tenantId: string, table: SyncedTableName,
 	for (const id of (fields.assigneeIds ?? fields.mentions ?? []) as string[]) add('users', id);
 	const links = (fields.targets ?? (fields.target ? [fields.target] : [])) as { kind: Target; id: string }[];
 	for (const link of links) add(targets[link.kind], link.id);
-	for (const [target, ids] of references) {
-		const rows =
-			target === 'users'
-				? await tx
-						.selectFrom('memberships')
-						.select('userId')
-						.where('tenantId', '=', tenantId)
-						.where('status', '=', 'active')
-						.where('userId', 'in', [...ids])
-						.execute()
-				: await tx
-						.selectFrom(target)
-						.select('id')
-						.where('id', 'in', [...ids])
-						.execute();
-		if (rows.length !== ids.size) throw new ApiError(400, 'error.validation', { reference: 'error.ws.not_found' });
-	}
+	if (references.size === 0) return;
+	await asTenantSystem(tx, scope, async () => {
+		for (const [target, ids] of references) {
+			const rows =
+				target === 'users'
+					? await tx
+							.selectFrom('memberships')
+							.select('userId')
+							.where('tenantId', '=', scope.tenantId)
+							.where('status', '=', 'active')
+							.where('userId', 'in', [...ids])
+							.execute()
+					: await tx
+							.selectFrom(target)
+							.select('id')
+							.where('id', 'in', [...ids])
+							.execute();
+			if (rows.length !== ids.size) throw new ApiError(400, 'error.validation', { reference: 'error.ws.not_found' });
+		}
+	});
 }
 
 function validate(table: SyncedTableName, record: Fields) {

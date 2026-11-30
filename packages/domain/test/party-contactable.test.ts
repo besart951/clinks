@@ -23,7 +23,7 @@ describe('Contactable port & dual-role PartyAggregate', () => {
 				language: 'de',
 				notes: 'Mitarbeitende und Patientin zugleich',
 				labels: [],
-				newsletterSubscribed: true,
+				newsletter: 'subscribed',
 				newsletterConsentAt: ts,
 				reminders: true,
 				archived: false,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { contactRow, invoiceRow } from './fixtures.ts';
+import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -45,15 +45,11 @@ describe('payment details', () => {
 	});
 
 	it('stores the service period and refuses one that ends before it starts', async () => {
-		const contactId = uuid();
+		const { id: partyId, ops } = personPartyOps();
 		const [good, bad] = [uuid(), uuid()];
-		assert.equal(
-			(await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] }))
-				.status,
-			200,
-		);
+		assert.equal((await call('POST', '/sync/write', { ops })).status, 200);
 		const written = await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id: good, data: invoiceRow(contactId) }],
+			ops: [{ op: 'PUT', table: 'invoices', id: good, data: invoiceRow(partyId) }],
 		});
 		assert.equal(written.status, 200, JSON.stringify(written.body));
 		const row = await api.owner
@@ -69,7 +65,7 @@ describe('payment details', () => {
 					op: 'PUT',
 					table: 'invoices',
 					id: bad,
-					data: invoiceRow(contactId, { service_from: '2026-11-20', service_to: '2026-11-02' }),
+					data: invoiceRow(partyId, { service_from: '2026-11-20', service_to: '2026-11-02' }),
 				},
 			],
 		});
@@ -79,10 +75,10 @@ describe('payment details', () => {
 
 describe('archive', () => {
 	it('archives the PDF/A once when the invoice is issued and keeps it from changing', async () => {
-		const contactId = uuid();
+		const { id: partyId, ops } = personPartyOps();
 		const id = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(contactId) }] });
+		await call('POST', '/sync/write', { ops });
+		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(partyId) }] });
 		assert.equal((await call('GET', `/finance/invoices/${id}/pdf`)).status, 404);
 
 		const issued = await call('POST', '/sync/write', {
@@ -133,12 +129,33 @@ describe('archive', () => {
 });
 
 describe('sending', () => {
-	async function issued() {
-		const contactId = uuid();
+	async function issued(billingZip?: string) {
+		const { id: partyId, ops } = personPartyOps();
 		const id = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		const extraOps = billingZip
+			? [
+					{
+						op: 'PUT' as const,
+						table: 'party_addresses',
+						id: uuid(),
+						data: {
+							party_id: partyId,
+							context: 'billing',
+							employment_id: null,
+							street: 'Rechnungsweg',
+							house_number: '9',
+							zip: billingZip,
+							city: 'Basel',
+							country: 'CH',
+							extra: '',
+							is_primary: 1,
+						},
+					},
+				]
+			: [];
+		await call('POST', '/sync/write', { ops: [...ops, ...extraOps] });
 		await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(contactId, { status: 'open' }) }],
+			ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(partyId, { status: 'open' }) }],
 		});
 		const { number } = await api.owner
 			.selectFrom('invoices')
@@ -226,14 +243,29 @@ describe('sending', () => {
 				.status,
 			410,
 		);
+		// Dedicated billing address takes precedence over private address (e.g. for QR bills & secure links).
+		const billed = await issued('4051');
+		await call('POST', `/finance/invoices/${billed.id}/send`, { to: 'billing@example.ch', method: 'link' });
+		const billingMail = api.mailer.last('billing@example.ch');
+		const billingToken = decodeURIComponent(/invoice-link\/([A-Za-z0-9_%-]+)/.exec(billingMail.text)![1]);
+		assert.equal(
+			(await api.client().call('POST', `/invoice-links/${encodeURIComponent(billingToken)}`, { body: { postcode: '3000' } }))
+				.status,
+			400,
+		);
+		assert.equal(
+			(await api.client().call('POST', `/invoice-links/${encodeURIComponent(billingToken)}`, { body: { postcode: '4051' } }))
+				.status,
+			200,
+		);
 	});
 
 	it('sends nothing for drafts, without the finance right or across workspaces', async () => {
-		const contactId = uuid();
+		const { id: partyId, ops } = personPartyOps();
 		const draft = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		await call('POST', '/sync/write', { ops });
 		await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id: draft, data: invoiceRow(contactId) }],
+			ops: [{ op: 'PUT', table: 'invoices', id: draft, data: invoiceRow(partyId) }],
 		});
 		const input = { to: 'kunde@example.ch', method: 'attachment' };
 		assert.equal((await call('POST', `/finance/invoices/${draft}/send`, input)).status, 400);
@@ -264,10 +296,10 @@ describe('reminders', () => {
 			defaultInterest: true,
 		};
 		assert.equal((await call('POST', '/tenant/settings', { invoiceSettings: settings })).status, 204);
-		const contactId = uuid();
+		const { id: partyId, ops } = personPartyOps();
 		const id = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
-		const overdue = invoiceRow(contactId, { status: 'open', issue_date: '2026-01-05', due_date: '2026-02-04' });
+		await call('POST', '/sync/write', { ops });
+		const overdue = invoiceRow(partyId, { status: 'open', issue_date: '2026-01-05', due_date: '2026-02-04' });
 		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'invoices', id, data: overdue }] });
 		// Clients cannot set the level or forge reminders.
 		await call('POST', '/sync/write', {
@@ -327,12 +359,12 @@ describe('reminders', () => {
 
 describe('bank files', () => {
 	it('books credits by reference, keeps the rest to assign and never books a file twice', async () => {
-		const contactId = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		const { id: partyId, ops } = personPartyOps();
+		await call('POST', '/sync/write', { ops });
 		const issue = async () => {
 			const id = uuid();
 			await call('POST', '/sync/write', {
-				ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(contactId, { status: 'open' }) }],
+				ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(partyId, { status: 'open' }) }],
 			});
 			const row = await api.owner
 				.selectFrom('invoices')
@@ -407,11 +439,11 @@ describe('bank files', () => {
 	});
 
 	it('serializes concurrent duplicate imports and concurrent assign calls, and accepts >1 MB CAMT archives', async () => {
-		const contactId = uuid();
-		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+		const { id: partyId, ops } = personPartyOps();
+		await call('POST', '/sync/write', { ops });
 		const invId = uuid();
 		await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id: invId, data: invoiceRow(contactId, { status: 'open' }) }],
+			ops: [{ op: 'PUT', table: 'invoices', id: invId, data: invoiceRow(partyId, { status: 'open' }) }],
 		});
 		const camtRace = `<Document><BkToCstmrDbtCdtNtfctn><Ntfctn><Ntry><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-06</Dt></BookgDt><AcctSvcrRef>RACE-REF-1</AcctSvcrRef><Amt Ccy="CHF">120.00</Amt><NtryDtls><TxDtls><Refs><AcctSvcrRef>RACE-TX-1</AcctSvcrRef></Refs><Amt Ccy="CHF">120.00</Amt><RltdPties><Dbtr><Nm>Race Payer</Nm></Dbtr></RltdPties><RmtInf><Ustrd>${' '.repeat(1_050_000)}note</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>`;
 		const [i1, i2] = await Promise.all([

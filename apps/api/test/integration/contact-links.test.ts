@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
-import { contactLinkKinds } from '@clinks/domain/contact-links';
-import { contactRoles } from '@clinks/domain/contact-roles';
+import { clientStatuses } from '@clinks/domain/client-status';
+import { partyKinds } from '@clinks/domain/party';
+import { addressContexts } from '@clinks/domain/party-addresses';
+import { contactPointChannels, contactPointContexts } from '@clinks/domain/party-contact-points';
+import { billingModes } from '@clinks/domain/party-facets';
+import { partyLinkKinds } from '@clinks/domain/party-links';
+import { partyRoles } from '@clinks/domain/party-roles';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -24,21 +30,14 @@ function write(token: string, ops: unknown[]) {
 }
 
 async function person(lastName: string) {
-	const id = uuid();
-	const data = {
-		kind: 'person',
-		first_name: 'Rosa',
-		last_name: lastName,
-		company_name: '',
+	const { id, ops } = personPartyOps({
+		firstName: 'Rosa',
+		lastName,
 		email: '',
 		phone: '032 555 00 00',
-		address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
-		birth_date: null,
-		labels: '[]',
-		notes: '',
-		archived: 0,
-	};
-	assert.equal((await write(admin.token, [{ op: 'PUT', table: 'contacts', id, data }])).status, 200);
+		address: { street: '', houseNumber: '', zip: '', city: '' },
+	});
+	assert.equal((await write(admin.token, ops)).status, 200);
 	return id;
 }
 
@@ -49,7 +48,7 @@ async function userId(email: string) {
 /** The links a user sees under row-level security, by kind. */
 function kindsSeenBy(user: string) {
 	return inScope(api.db, { tenantId: admin.tenantId, userId: user }, async (tx) =>
-		(await tx.selectFrom('contact_links').select('kind').orderBy('kind').execute()).map((row) => row.kind),
+		(await tx.selectFrom('party_links').select('kind').orderBy('kind').execute()).map((row) => row.kind),
 	);
 }
 
@@ -64,35 +63,43 @@ async function checked(table: string, column: string) {
 	return [...definition.matchAll(/'(\w+)'/g)].map((match) => match[1]).sort();
 }
 
-describe('contact links', () => {
-	it('keep the database checks in step with the domain', async () => {
-		assert.deepEqual(await checked('contact_links', 'kind'), [...contactLinkKinds].sort());
-		assert.deepEqual(await checked('contact_links', 'role'), [...contactRoles].sort());
+describe('party links and schema checks', () => {
+	it('keep all party-role database CHECK constraints in step with the domain', async () => {
+		assert.deepEqual(await checked('parties', 'kind'), [...partyKinds].sort());
+		assert.deepEqual(await checked('party_contact_points', 'channel'), [...contactPointChannels].sort());
+		assert.deepEqual(await checked('party_contact_points', 'context'), [...contactPointContexts].sort());
+		assert.deepEqual(await checked('party_addresses', 'context'), [...addressContexts].sort());
+		assert.deepEqual(await checked('client_facets', 'status'), [...clientStatuses].sort());
+		assert.deepEqual(await checked('client_facets', 'billing_mode'), [...billingModes].sort());
+		assert.deepEqual(await checked('patient_facets', 'billing_mode'), [...billingModes].sort());
+		assert.deepEqual(await checked('finance_facets', 'billing_mode'), [...billingModes].sort());
+		assert.deepEqual(await checked('party_links', 'kind'), [...partyLinkKinds].sort());
+		assert.deepEqual(await checked('party_links', 'role'), [...partyRoles].sort());
 	});
 
 	let patient: string;
 	let doctor: string;
 	let daughter: string;
 
-	it('link two contacts of the workspace, once per kind', async () => {
+	it('link two parties of the workspace, once per kind', async () => {
 		[patient, doctor, daughter] = [await person('Patientin'), await person('Hausärztin'), await person('Tochter')];
-		const gp = { contact_id: patient, linked_id: doctor, kind: 'gp', role: 'patient', note: '' };
-		assert.equal((await write(admin.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: gp }])).status, 200);
-		const relative = { contact_id: patient, linked_id: daughter, kind: 'relative', role: null, note: 'Tochter' };
+		const gp = { party_id: patient, linked_party_id: doctor, kind: 'gp', role: 'patient', note: '' };
+		assert.equal((await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: gp }])).status, 200);
+		const relative = { party_id: patient, linked_party_id: daughter, kind: 'relative', role: null, note: 'Tochter' };
 		assert.equal(
-			(await write(admin.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: relative }])).status,
+			(await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: relative }])).status,
 			200,
 		);
-		const again = await write(admin.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: gp }]);
+		const again = await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: gp }]);
 		assert.equal(again.status, 409, 'the same link twice');
-		const self = { ...relative, linked_id: patient };
+		const self = { ...relative, linked_party_id: patient };
 		assert.equal(
-			(await write(admin.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: self }])).status,
+			(await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: self }])).status,
 			400,
 		);
 		const unknown = { ...relative, kind: 'Nachbar' };
 		assert.equal(
-			(await write(admin.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: unknown }])).status,
+			(await write(admin.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: unknown }])).status,
 			400,
 		);
 	});
@@ -101,14 +108,14 @@ describe('contact links', () => {
 		const office = await api.member(admin, 'links-office@example.ch', ['contacts.read', 'contacts.write']);
 		assert.deepEqual(await kindsSeenBy(await userId('links-office@example.ch')), ['relative']);
 		assert.deepEqual(await kindsSeenBy(await userId('links-admin@example.ch')), ['gp', 'relative']);
-		const gp = { contact_id: daughter, linked_id: doctor, kind: 'gp', role: 'patient', note: '' };
+		const gp = { party_id: daughter, linked_party_id: doctor, kind: 'gp', role: 'patient', note: '' };
 		assert.equal(
-			(await write(office.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: gp }])).status,
+			(await write(office.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: gp }])).status,
 			403,
 		);
 		const plain = { ...gp, role: null };
 		assert.equal(
-			(await write(office.token, [{ op: 'PUT', table: 'contact_links', id: uuid(), data: plain }])).status,
+			(await write(office.token, [{ op: 'PUT', table: 'party_links', id: uuid(), data: plain }])).status,
 			200,
 		);
 	});

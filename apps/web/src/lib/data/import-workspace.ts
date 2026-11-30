@@ -47,7 +47,7 @@ export async function importWorkspace(
 			if ('authorId' in row && row.authorId !== userId) continue;
 			if ('uploadedBy' in row && row.uploadedBy !== userId) continue;
 			if ('subjective' in row && table !== `${row.kind}_notes`) continue;
-			if ('mentions' in row && table !== `${row.target.kind}_comments`) continue;
+			if ('mentions' in row && table !== `${row.target.kind === 'party' ? 'contact' : row.target.kind}_comments`) continue;
 			const ids = imported.get(collection) ?? new Set<string>();
 			ids.add(row.id);
 			imported.set(collection, ids);

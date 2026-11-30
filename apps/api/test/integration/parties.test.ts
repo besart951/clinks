@@ -1,0 +1,502 @@
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { uuid } from '../../src/crypto.ts';
+import { invoiceRow, personPartyOps } from './fixtures.ts';
+import { startApi, type Api } from './harness.ts';
+
+let api: Api;
+let admin: Awaited<ReturnType<Api['administrator']>>;
+
+beforeAll(async () => {
+	api = await startApi();
+	admin = await api.administrator('parties-admin@example.ch', 'Praxis Komposition AG');
+});
+
+afterAll(async () => {
+	await api?.stop();
+});
+
+function write(ops: unknown[], token = admin.token) {
+	return api.client().call('POST', '/sync/write', { token, body: { ops } });
+}
+
+function call(method: string, path: string, body?: unknown, token = admin.token) {
+	return admin.browser.call(method, path, { token, body });
+}
+
+describe('parties: merge, single-primary demotion, dual roles and facets', () => {
+	it('atomically merges two person parties across roles, endpoints, facets, links and clinical records', async () => {
+		const adminUser = await api.owner
+			.selectFrom('users')
+			.select('id')
+			.where('email', '=', 'parties-admin@example.ch')
+			.executeTakeFirstOrThrow();
+
+		const orgId = uuid();
+		const keep = personPartyOps({ firstName: 'Anna', lastName: 'Meier', email: 'anna@example.ch' });
+		const merge = personPartyOps({
+			firstName: 'Anna',
+			lastName: 'Meier-Roth',
+			email: 'Anna@Example.ch',
+			address: { street: 'Nebenweg', houseNumber: '7', zip: '4000', city: 'Basel' },
+		});
+
+		const empKeep = uuid();
+		const empMergeDup = uuid();
+		const docId = uuid();
+		const commentId = uuid();
+		const physioNoteId = uuid();
+		const spitexNoteId = uuid();
+		const needId = uuid();
+		const apptId = uuid();
+		const invId = uuid();
+		const taskId = uuid();
+
+		const res = await write([
+			{ op: 'PUT', table: 'parties', id: orgId, data: { kind: 'organization', display_name: 'Krankenkasse AG' } },
+			{
+				op: 'PUT',
+				table: 'party_organizations',
+				id: orgId,
+				data: { party_id: orgId, name: 'Krankenkasse AG', legal_form: 'AG', uid_number: '', vat_number: '', industry: 'insurance' },
+			},
+			...keep.ops,
+			...merge.ops,
+			{
+				op: 'PUT',
+				table: 'party_contact_points',
+				id: uuid(),
+				data: {
+					party_id: merge.id,
+					channel: 'email',
+					context: 'private',
+					employment_id: null,
+					value: 'anna.zweit@example.ch',
+					label: 'Zweitadresse',
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_employments',
+				id: empKeep,
+				data: {
+					person_party_id: keep.id,
+					organization_party_id: orgId,
+					role_title: 'Beraterin',
+					department: '',
+					start_date: '2020-01-01',
+					end_date: null,
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_employments',
+				id: empMergeDup,
+				data: {
+					person_party_id: merge.id,
+					organization_party_id: orgId,
+					role_title: 'Beraterin',
+					department: '',
+					start_date: '2021-01-01',
+					end_date: null,
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_roles',
+				id: uuid(),
+				data: { party_id: keep.id, role: 'client', status: 'active' },
+			},
+			{
+				op: 'PUT',
+				table: 'client_facets',
+				id: uuid(),
+				data: {
+					party_id: keep.id,
+					status: 'active',
+					ahv_number: '756.1111.2222.33',
+					insurance_number: '',
+					billing_mode: 'tiers_payant',
+					care_level: 'C',
+					klv_note: '',
+					region: 'Bern',
+				},
+			},
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: merge.id, role: 'patient' } },
+			{
+				op: 'PUT',
+				table: 'patient_facets',
+				id: uuid(),
+				data: {
+					party_id: merge.id,
+					ahv_number: '756.1111.2222.33',
+					insurance_number: '998877',
+					billing_mode: 'tiers_garant',
+					referral_note: 'Knie rechts',
+				},
+			},
+			// Duplicate link to insurer + self-link that must be dropped after merge
+			{
+				op: 'PUT',
+				table: 'party_links',
+				id: uuid(),
+				data: { party_id: keep.id, linked_party_id: orgId, kind: 'insurer', role: 'client', note: '' },
+			},
+			{
+				op: 'PUT',
+				table: 'party_links',
+				id: uuid(),
+				data: { party_id: merge.id, linked_party_id: orgId, kind: 'insurer', role: 'client', note: 'dupliziert' },
+			},
+			{
+				op: 'PUT',
+				table: 'party_links',
+				id: uuid(),
+				data: { party_id: keep.id, linked_party_id: merge.id, kind: 'relative', role: null, note: 'selbst' },
+			},
+			// Referencing records on `merge.id`
+			{
+				op: 'PUT',
+				table: 'appointments',
+				id: apptId,
+				data: {
+					title: 'Physio',
+					kind: 'physio',
+					status: 'planned',
+					party_id: merge.id,
+					starts_at: '2027-01-10T09:00:00.000Z',
+					ends_at: '2027-01-10T10:00:00.000Z',
+					location: '',
+					notes: '',
+				},
+			},
+			{ op: 'PUT', table: 'invoices', id: invId, data: invoiceRow(merge.id) },
+			{
+				op: 'PUT',
+				table: 'tasks',
+				id: taskId,
+				data: {
+					title: 'Rückruf',
+					description: '',
+					status: 'todo',
+					priority: 'medium',
+					assignee_ids: '[]',
+					due_date: null,
+					labels: '[]',
+					sort_order: 1,
+					party_id: merge.id,
+					checklist: '[]',
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'physio_notes',
+				id: physioNoteId,
+				data: {
+					kind: 'physio',
+					party_id: merge.id,
+					appointment_id: apptId,
+					date: '2027-01-10',
+					author_id: adminUser.id,
+					subjective: 'S',
+					objective: 'O',
+					assessment: 'A',
+					plan: 'P',
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'spitex_notes',
+				id: spitexNoteId,
+				data: {
+					kind: 'spitex',
+					party_id: merge.id,
+					appointment_id: null,
+					date: '2027-01-10',
+					author_id: adminUser.id,
+					subjective: 'S2',
+					objective: '',
+					assessment: '',
+					plan: '',
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'spitex_visit_needs',
+				id: needId,
+				data: {
+					party_id: merge.id,
+					title: 'Montagsbesuch',
+					notes: '',
+					starts_on: '2027-02-01',
+					ends_on: '2027-02-08',
+					weekdays: '[1]',
+					start_time: '09:00',
+					duration_minutes: 30,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'contact_comments',
+				id: commentId,
+				data: { target: JSON.stringify({ kind: 'party', id: merge.id }), author_id: adminUser.id, body: 'Hallo', mentions: '[]' },
+			},
+			{
+				op: 'PUT',
+				table: 'documents',
+				id: docId,
+				data: {
+					name: 'Verordnung.pdf',
+					folder_id: null,
+					mime_type: 'application/pdf',
+					size: 3,
+					data_url: 'data:application/pdf;base64,YWJj',
+					targets: JSON.stringify([
+						{ kind: 'party', id: keep.id },
+						{ kind: 'party', id: merge.id },
+					]),
+					uploaded_by: adminUser.id,
+				},
+			},
+		]);
+		assert.equal(res.status, 200, JSON.stringify(res.body));
+
+		// Self-merge is rejected cleanly.
+		assert.equal((await call('POST', '/parties/merge', { keepId: keep.id, mergeId: keep.id })).status, 400);
+		// Person vs organization kind mismatch is rejected cleanly.
+		assert.equal((await call('POST', '/parties/merge', { keepId: keep.id, mergeId: orgId })).status, 400);
+		// Caller without `physio.write` cannot merge a party holding a `patient` role/facet.
+		const officeOnly = await api.member(admin, 'merge-office@example.ch', [
+			'contacts.read',
+			'contacts.write',
+			'spitex.read',
+			'spitex.write',
+		]);
+		assert.equal((await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id }, officeOnly.token)).status, 403);
+
+		// Admin merges atomically.
+		const merged = await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id });
+		assert.equal(merged.status, 200, JSON.stringify(merged.body));
+		assert.deepEqual(merged.body, { partyId: keep.id, mergedId: merge.id });
+
+		// Merged party is gone; keep now holds both client + patient roles & facets and deduplicated links/points.
+		assert.equal(await api.owner.selectFrom('parties').select('id').where('id', '=', merge.id).executeTakeFirst(), undefined);
+		const roles = await api.owner.selectFrom('party_roles').select('role').where('partyId', '=', keep.id).execute();
+		assert.deepEqual(roles.map((r) => r.role).sort(), ['client', 'patient']);
+
+		const points = await api.owner
+			.selectFrom('party_contact_points')
+			.select(['value', 'isPrimary'])
+			.where('partyId', '=', keep.id)
+			.execute();
+		assert.equal(points.length, 2);
+		assert.equal(points.filter((p) => p.isPrimary).length, 1);
+		assert.equal(points.find((p) => p.value === 'anna@example.ch')?.isPrimary, true);
+
+		const addresses = await api.owner.selectFrom('party_addresses').select(['zip', 'isPrimary']).where('partyId', '=', keep.id).execute();
+		assert.equal(addresses.length, 2);
+		assert.equal(addresses.filter((a) => a.isPrimary).length, 1);
+
+		const emps = await api.owner.selectFrom('party_employments').selectAll().where('personPartyId', '=', keep.id).execute();
+		assert.equal(emps.length, 1);
+
+		const patientFacet = await api.owner.selectFrom('patient_facets').select('referralNote').where('partyId', '=', keep.id).executeTakeFirstOrThrow();
+		assert.equal(patientFacet.referralNote, 'Knie rechts');
+
+		const remainingLinks = await api.owner.selectFrom('party_links').select(['linkedPartyId', 'kind']).where('partyId', '=', keep.id).execute();
+		assert.deepEqual(remainingLinks, [{ linkedPartyId: orgId, kind: 'insurer' }]);
+
+		// Referencing records all point to keep.id (including append-only clinical notes and documents deduplicated).
+		const [appt, inv, task, physioNote, spitexNote, need, comment, doc] = await Promise.all([
+			api.owner.selectFrom('appointments').select('partyId').where('id', '=', apptId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('invoices').select('partyId').where('id', '=', invId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('tasks').select('partyId').where('id', '=', taskId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('physio_notes').select('partyId').where('id', '=', physioNoteId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('spitex_notes').select('partyId').where('id', '=', spitexNoteId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('spitex_visit_needs').select('partyId').where('id', '=', needId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('contact_comments').select('target').where('id', '=', commentId).executeTakeFirstOrThrow(),
+			api.owner.selectFrom('documents').select('targets').where('id', '=', docId).executeTakeFirstOrThrow(),
+		]);
+		assert.equal(appt.partyId, keep.id);
+		assert.equal(inv.partyId, keep.id);
+		assert.equal(task.partyId, keep.id);
+		assert.equal(physioNote.partyId, keep.id);
+		assert.equal(spitexNote.partyId, keep.id);
+		assert.equal(need.partyId, keep.id);
+		assert.deepEqual(comment.target, { kind: 'party', id: keep.id });
+		assert.deepEqual(doc.targets, [{ kind: 'party', id: keep.id }]);
+
+		const auditRow = await api.owner
+			.selectFrom('audit')
+			.select(['action', 'target'])
+			.where('tenantId', '=', admin.tenantId)
+			.where('action', '=', 'party.merged')
+			.executeTakeFirst();
+		assert.deepEqual(auditRow, { action: 'party.merged', target: keep.id });
+	});
+
+	it('auto-demotes previous primary contact point, address and employment on sync write', async () => {
+		const orgA = uuid();
+		const orgB = uuid();
+		const p = personPartyOps({ firstName: 'Max', lastName: 'Primär', email: 'first@example.ch' });
+		const secondEmailId = uuid();
+		const secondAddrId = uuid();
+		const empA = uuid();
+		const empB = uuid();
+
+		const setup = await write([
+			{ op: 'PUT', table: 'parties', id: orgA, data: { kind: 'organization', display_name: 'Org A' } },
+			{ op: 'PUT', table: 'parties', id: orgB, data: { kind: 'organization', display_name: 'Org B' } },
+			...p.ops,
+			{
+				op: 'PUT',
+				table: 'party_employments',
+				id: empA,
+				data: {
+					person_party_id: p.id,
+					organization_party_id: orgA,
+					role_title: 'Arzt',
+					department: '',
+					start_date: null,
+					end_date: null,
+					is_primary: 1,
+				},
+			},
+		]);
+		assert.equal(setup.status, 200, JSON.stringify(setup.body));
+
+		// Write second primary email, second primary private address, and second primary employment.
+		const promoted = await write([
+			{
+				op: 'PUT',
+				table: 'party_contact_points',
+				id: secondEmailId,
+				data: {
+					party_id: p.id,
+					channel: 'email',
+					context: 'private',
+					employment_id: null,
+					value: 'second@example.ch',
+					label: '',
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_addresses',
+				id: secondAddrId,
+				data: {
+					party_id: p.id,
+					context: 'private',
+					employment_id: null,
+					street: 'Neuweg',
+					house_number: '2',
+					zip: '8000',
+					city: 'Zürich',
+					country: 'CH',
+					extra: '',
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_employments',
+				id: empB,
+				data: {
+					person_party_id: p.id,
+					organization_party_id: orgB,
+					role_title: 'Leitender Arzt',
+					department: '',
+					start_date: null,
+					end_date: null,
+					is_primary: 1,
+				},
+			},
+		]);
+		assert.equal(promoted.status, 200, JSON.stringify(promoted.body));
+
+		const [emails, addresses, employments] = await Promise.all([
+			api.owner
+				.selectFrom('party_contact_points')
+				.select(['value', 'isPrimary'])
+				.where('partyId', '=', p.id)
+				.where('channel', '=', 'email')
+				.execute(),
+			api.owner
+				.selectFrom('party_addresses')
+				.select(['zip', 'isPrimary'])
+				.where('partyId', '=', p.id)
+				.where('context', '=', 'private')
+				.execute(),
+			api.owner.selectFrom('party_employments').select(['id', 'isPrimary']).where('personPartyId', '=', p.id).execute(),
+		]);
+		assert.deepEqual(
+			emails.filter((row) => row.isPrimary).map((row) => row.value),
+			['second@example.ch'],
+		);
+		assert.deepEqual(
+			addresses.filter((row) => row.isPrimary).map((row) => row.zip),
+			['8000'],
+		);
+		assert.deepEqual(
+			employments.filter((row) => row.isPrimary).map((row) => row.id),
+			[empB],
+		);
+	});
+
+	it('supports a single person holding employee and patient roles concurrently with isolated facets', async () => {
+		await api.member(admin, 'dual-staff@example.ch', [
+			'contacts.read',
+			'contacts.write',
+			'physio.read',
+			'physio.write',
+		]);
+		const memberUser = await api.owner
+			.selectFrom('users')
+			.select('id')
+			.where('email', '=', 'dual-staff@example.ch')
+			.executeTakeFirstOrThrow();
+
+		const facet = await api.owner
+			.selectFrom('employee_facets')
+			.select(['partyId'])
+			.where('tenantId', '=', admin.tenantId)
+			.where('userId', '=', memberUser.id)
+			.executeTakeFirstOrThrow();
+
+		// Add patient role & patient_facet to the same employee party without duplicating the person row.
+		const added = await write([
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: facet.partyId, role: 'patient' } },
+			{
+				op: 'PUT',
+				table: 'patient_facets',
+				id: uuid(),
+				data: {
+					party_id: facet.partyId,
+					ahv_number: '756.9999.8888.77',
+					insurance_number: '123456',
+					billing_mode: 'tiers_garant',
+					referral_note: 'Schulter',
+				},
+			},
+		]);
+		assert.equal(added.status, 200, JSON.stringify(added.body));
+
+		const partyRolesRows = await api.owner
+			.selectFrom('party_roles')
+			.select('role')
+			.where('partyId', '=', facet.partyId)
+			.execute();
+		assert.deepEqual(partyRolesRows.map((r) => r.role).sort(), ['employee', 'patient']);
+
+		const totalPartyCountForUser = await api.owner
+			.selectFrom('parties')
+			.select('id')
+			.where('id', '=', facet.partyId)
+			.execute();
+		assert.equal(totalPartyCountForUser.length, 1);
+	});
+});

@@ -159,12 +159,10 @@ class MobileBackend extends PowerSyncBackendConnector {
         '${(await getApplicationSupportDirectory()).path}/workspace.db';
     final db = PowerSyncDatabase(
       schema: const Schema([
-        Table('contacts', [
+        Table('parties', [
           Column.text('tenant_id'),
           Column.text('kind'),
-          Column.text('first_name'),
-          Column.text('last_name'),
-          Column.text('company_name'),
+          Column.text('display_name'),
           Column.integer('archived'),
         ]),
       ]),

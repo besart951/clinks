@@ -12,17 +12,17 @@ const macContext = 'unsubscribe';
 
 interface UnsubscribeTarget {
 	tenantId: string;
-	contactId: string;
+	partyId: string;
 	campaignId: string | null;
 }
 
 /**
- * The token in every newsletter's unsubscribe link: workspace, contact and campaign in base32 plus a MAC, so the link
+ * The token in every newsletter's unsubscribe link: workspace, party and campaign in base32 plus a MAC, so the link
  * works without a stored token and cannot be made for someone else. It does not expire: unsubscribing must always
  * work (UWG, RFC 8058).
  */
 export function unsubscribeToken(services: Pick<Services, 'secrets'>, target: UnsubscribeTarget) {
-	const body = [target.tenantId, target.contactId, target.campaignId]
+	const body = [target.tenantId, target.partyId, target.campaignId]
 		.map((id) => (id ? uuidToBase32(id) : 'x'))
 		.join('-');
 	return `${body}-${services.secrets.mac(body, macContext)}`;
@@ -36,7 +36,7 @@ export function readUnsubscribeToken(services: Pick<Services, 'secrets'>, token:
 	if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
 	return {
 		tenantId: uuidFromBase32(match[1]),
-		contactId: uuidFromBase32(match[2]),
+		partyId: uuidFromBase32(match[2]),
 		campaignId: match[3] === 'x' ? null : uuidFromBase32(match[3]),
 	};
 }
@@ -57,12 +57,12 @@ export class Unsubscribe {
 				.select('name')
 				.where('id', '=', target.tenantId)
 				.executeTakeFirstOrThrow();
-			const contact = await tx
-				.selectFrom('contacts')
+			const party = await tx
+				.selectFrom('parties')
 				.select('newsletter')
-				.where('id', '=', target.contactId)
+				.where('id', '=', target.partyId)
 				.executeTakeFirst();
-			return { tenantName: tenant.name, done: !contact || contact.newsletter === 'unsubscribed' };
+			return { tenantName: tenant.name, done: !party || party.newsletter === 'unsubscribed' };
 		});
 	}
 
@@ -71,13 +71,13 @@ export class Unsubscribe {
 		enforceRateLimit(this.#services.limiter, `unsubscribe:${caller.ip ?? 'unknown'}`, 30);
 		const target = this.#target(token);
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {
-			const contact = await tx
-				.selectFrom('contacts')
+			const party = await tx
+				.selectFrom('parties')
 				.select('newsletter')
-				.where('id', '=', target.contactId)
+				.where('id', '=', target.partyId)
 				.forUpdate()
 				.executeTakeFirst();
-			if (!contact || contact.newsletter === 'unsubscribed') return;
+			if (!party || party.newsletter === 'unsubscribed') return;
 			const campaign = target.campaignId
 				? await tx.selectFrom('campaigns').select('id').where('id', '=', target.campaignId).executeTakeFirst()
 				: null;
@@ -85,7 +85,7 @@ export class Unsubscribe {
 				tx,
 				{
 					tenantId: target.tenantId,
-					contactId: target.contactId,
+					partyId: target.partyId,
 					status: 'unsubscribed',
 					source: 'unsubscribe_link',
 					campaignId: campaign ? target.campaignId : null,
@@ -94,7 +94,7 @@ export class Unsubscribe {
 			);
 			await audit(
 				tx,
-				{ action: 'newsletter.unsubscribed', actorId: null, tenantId: target.tenantId, target: target.contactId },
+				{ action: 'newsletter.unsubscribed', actorId: null, tenantId: target.tenantId, target: target.partyId },
 				caller,
 			);
 		});
@@ -112,7 +112,7 @@ export class Unsubscribe {
 					action: 'newsletter.unsubscribe_reason',
 					actorId: null,
 					tenantId: target.tenantId,
-					target: target.contactId,
+					target: target.partyId,
 					meta: { reason },
 				},
 				caller,

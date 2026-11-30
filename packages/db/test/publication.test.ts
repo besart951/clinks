@@ -14,7 +14,26 @@ it('publishes active sync stream inputs and requires a cross-tenant operational 
 			"SELECT tablename FROM pg_publication_tables WHERE pubname = 'powersync'",
 		);
 		const tables = rows.map(({ tablename }) => tablename);
-		expect(tables).toEqual(expect.arrayContaining(['sync_access', 'memberships', 'users', 'contacts']));
+		expect(tables).toEqual(
+			expect.arrayContaining([
+				'sync_access',
+				'memberships',
+				'users',
+				'parties',
+				'party_people',
+				'party_organizations',
+				'party_employments',
+				'party_contact_points',
+				'party_addresses',
+				'party_roles',
+				'client_facets',
+				'patient_facets',
+				'employee_facets',
+				'finance_facets',
+				'referrer_facets',
+				'party_links',
+			]),
+		);
 		expect(tables).not.toContain('roles');
 		expect(tables).not.toContain('tenants');
 
@@ -44,7 +63,7 @@ it('rejects a restored database missing any contact privilege needed by the API'
 		for (const privilege of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
 			await owner.query('BEGIN');
 			try {
-				await owner.query(`REVOKE ${privilege} ON contacts FROM clinks_app`);
+				await owner.query(`REVOKE ${privilege} ON parties FROM clinks_app`);
 				await expect(owner.query(verifyRestore)).rejects.toThrow('application privileges are incomplete');
 			} finally {
 				await owner.query('ROLLBACK');

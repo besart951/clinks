@@ -19,7 +19,7 @@ import type {
 } from './party-facets.ts';
 import type { PartyLink } from './party-links.ts';
 import type { PartyRoleEntry } from './party-roles.ts';
-import type { LabelGroup } from './types.ts';
+import type { LabelGroup, NewsletterStatus } from './types.ts';
 
 export type PartyMergeFailureReason = 'same_party' | 'kind_mismatch';
 
@@ -55,6 +55,13 @@ function earlierTimestamp(left: string | null, right: string | null): string | n
 	if (!left) return right;
 	if (!right) return left;
 	return left <= right ? left : right;
+}
+
+function mergeNewsletter(left?: NewsletterStatus, right?: NewsletterStatus): NewsletterStatus {
+	if (left === 'unsubscribed' || right === 'unsubscribed') return 'unsubscribed';
+	if (left === 'subscribed' || right === 'subscribed') return 'subscribed';
+	if (left === 'pending' || right === 'pending') return 'pending';
+	return 'none';
 }
 
 function mergeIdentity(keep: PartyIdentity, merge: PartyIdentity): PartyIdentity {
@@ -357,7 +364,7 @@ export function planPartyMerge(
 		computePartyDisplayName(identity),
 		pickText(keep.party.displayName, merge.party.displayName),
 	);
-	const newsletterSubscribed = keep.party.newsletterSubscribed || merge.party.newsletterSubscribed;
+	const newsletter = mergeNewsletter(keep.party.newsletter, merge.party.newsletter);
 
 	const party: Party = {
 		...keep.party,
@@ -365,10 +372,11 @@ export function planPartyMerge(
 		language: keep.party.language ?? merge.party.language,
 		notes: mergeNotes(keep.party.notes, merge.party.notes),
 		labels: uniteLabels([keep.party.labels, merge.party.labels], options.groupOf ?? (() => undefined)),
-		newsletterSubscribed,
-		newsletterConsentAt: newsletterSubscribed
-			? earlierTimestamp(keep.party.newsletterConsentAt, merge.party.newsletterConsentAt)
-			: null,
+		newsletter,
+		newsletterConsentAt:
+			newsletter === 'subscribed'
+				? earlierTimestamp(keep.party.newsletterConsentAt, merge.party.newsletterConsentAt)
+				: null,
 		reminders: keep.party.reminders && merge.party.reminders,
 	};
 

@@ -1,41 +1,60 @@
 import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
-import { generateVisits } from './mock-visit-needs.ts';
-import { MockDocumentShares } from './mock-document-shares.ts';
-import type { UserId } from '@clinks/domain/ids';
-import type { AppNotification, CommentTarget, MyVisits, NotificationKind, Permission } from '@clinks/domain/types';
-import { canSeeContactRole, canSetContactRole, type ContactRole } from '@clinks/domain/contact-roles';
-import { myVisits } from '@clinks/domain/spitex-release';
-import { MockPlanNotices } from './mock-plan-notices.ts';
-import { MockInvoiceArchive } from './mock-invoice-archive.ts';
-import { MockInvoiceSends } from './mock-invoice-sends.ts';
-import { MockBankImports } from './mock-bank-imports.ts';
-import { MockMailSettings } from './mock-mail-settings.ts';
-import { MockMailOutgoing } from './mock-mail-outgoing.ts';
-import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } from './mock-newsletter.ts';
+import type { MergePartiesResponse } from '@clinks/contracts/parties';
 import type { Repository } from '@clinks/contracts/repository';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
+import { newId, type LabelId, type PartyId, type PartyRoleId, type UserId } from '@clinks/domain/ids';
+import { bestPhone, toContactable } from '@clinks/domain/party-contactable';
+import { canSeeFacet, canSetFacet } from '@clinks/domain/party-facets';
+import { planPartyMerge } from '@clinks/domain/party-merge';
+import { canSeePartyRole, canSetPartyRole, type PartyRole } from '@clinks/domain/party-roles';
+import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
+import type {
+	AppNotification,
+	CommentTarget,
+	LabelGroup,
+	MyVisits,
+	NotificationKind,
+	Permission,
+	VisitParty,
+} from '@clinks/domain/types';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
-import { MockApiError, type WorkspaceCache, type TableName, type Tables } from './database.ts';
-import { TenantRepository, type RequestContext, type RepositoryConfig } from './repository.ts';
 import type { SyncEngine } from '../sync/sync-engine.svelte.ts';
 import { SyncedRepository } from '../sync/synced-repository.ts';
-import { workspaceTable, type WorkspaceTable } from './workspace-tables.ts';
 import { SyncedWorkspaceReads } from '../sync/workspace-reads.ts';
-
-import { contactName } from '@clinks/domain/contacts';
-
-export { contactName };
+import { MockApiError, stamp, type TableName, type Tables, type WorkspaceCache } from './database.ts';
+import { MockBankImports } from './mock-bank-imports.ts';
+import { MockDocumentShares } from './mock-document-shares.ts';
+import { MockInvoiceArchive } from './mock-invoice-archive.ts';
+import { MockInvoiceSends } from './mock-invoice-sends.ts';
+import { MockMailOutgoing } from './mock-mail-outgoing.ts';
+import { MockMailSettings } from './mock-mail-settings.ts';
+import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } from './mock-newsletter.ts';
+import { MockPlanNotices } from './mock-plan-notices.ts';
+import { generateVisits } from './mock-visit-needs.ts';
+import { buildPartyAggregateFromCache } from './parties.ts';
+import { allowedCaller, appendAudit, mockError, TenantRepository, type RepositoryConfig, type RequestContext } from './repository.ts';
+import { workspaceTable, type WorkspaceTable } from './workspace-tables.ts';
 
 export class WorkspaceApi {
 	readonly #db: WorkspaceCache;
 	readonly #context: RequestContext;
 	readonly #reads: SyncedWorkspaceReads | null;
-	readonly contacts;
-	/** Fixed roles of contacts; lists only the roles the caller may see. */
-	readonly contactRoles;
+	readonly parties;
+	readonly partyPeople;
+	readonly partyOrganizations;
+	readonly partyEmployments;
+	readonly partyContactPoints;
+	readonly partyAddresses;
+	/** Fixed roles of parties; lists only the roles the caller may see. */
+	readonly partyRoles;
+	readonly clientFacets;
+	readonly patientFacets;
+	readonly employeeFacets;
+	readonly financeFacets;
+	readonly referrerFacets;
 	/** The label catalog; groups and options bound to a role only for who sees the role. */
 	readonly labelGroups;
-	readonly contactLinks;
+	readonly partyLinks;
 	readonly labels;
 	readonly appointments;
 	readonly folders;
@@ -112,34 +131,129 @@ export class WorkspaceApi {
 			if (after) config.after = { run: after, touches: options.touches ?? ['notifications'] };
 			return new TenantRepository<WorkspaceTable<Name>>(db, context, config);
 		}
-		this.contacts = repository('contacts', { label: contactName });
-		// Each role only to who may see it, and only set by who holds its write right (as RLS and the API do).
+		const partyName = (partyId: string) => db.table('parties').find((row) => row.id === partyId)?.displayName ?? '';
 		const roleCheck = { grants: (permission: Permission) => context.can(permission), booked: context.booked };
-		this.contactRoles = repository('contact_roles', {
-			label: (row) => {
-				const contact = db.table('contacts').find((candidate) => candidate.id === row.contactId);
-				return contact ? contactName(contact) : '';
+		const seesRole = (row: { role: PartyRole | null }) => row.role === null || canSeePartyRole(row.role, roleCheck);
+
+		this.parties = repository('parties', { label: (row) => row.displayName });
+		this.partyPeople = repository('party_people', {
+			touches: ['parties'],
+			after: (_before, after) => {
+				if (!after) return;
+				const party = db.table('parties').find((row) => row.id === after.partyId);
+				if (party) party.displayName = `${after.firstName} ${after.lastName}`.trim();
 			},
-			visible: (row) => canSeeContactRole(row.role, roleCheck),
-			allows: (row) => canSetContactRole(row.role, roleCheck),
 		});
-		const statusOf = (contactId: string) =>
-			db.table('contactRoles').find((entry) => entry.contactId === contactId && entry.role === 'client')?.status ??
-			null;
-		const seesRole = (row: { role: ContactRole | null }) => row.role === null || canSeeContactRole(row.role, roleCheck);
-		this.labelGroups = repository('contact_label_groups', { visible: seesRole, allows: seesRole });
-		this.contactLinks = repository('contact_links', {
-			label: (row) => {
-				const contact = db.table('contacts').find((candidate) => candidate.id === row.contactId);
-				return contact ? contactName(contact) : '';
+		this.partyOrganizations = repository('party_organizations', {
+			touches: ['parties'],
+			after: (_before, after) => {
+				if (!after) return;
+				const party = db.table('parties').find((row) => row.id === after.partyId);
+				if (party) party.displayName = after.name.trim();
 			},
+		});
+		this.partyEmployments = repository('party_employments', {
+			touches: [],
+			after: (_before, after) => {
+				if (!after?.isPrimary) return;
+				for (const item of db.table('partyEmployments')) {
+					if (item.tenantId === after.tenantId && item.personPartyId === after.personPartyId && item.id !== after.id) {
+						item.isPrimary = false;
+					}
+				}
+			},
+		});
+		this.partyContactPoints = repository('party_contact_points', {
+			touches: [],
+			after: (_before, after) => {
+				if (!after?.isPrimary) return;
+				for (const point of db.table('partyContactPoints')) {
+					if (
+						point.tenantId === after.tenantId &&
+						point.partyId === after.partyId &&
+						point.channel === after.channel &&
+						point.context === after.context &&
+						point.employmentId === after.employmentId &&
+						point.id !== after.id
+					) {
+						point.isPrimary = false;
+					}
+				}
+			},
+		});
+		this.partyAddresses = repository('party_addresses', {
+			touches: [],
+			after: (_before, after) => {
+				if (!after?.isPrimary) return;
+				for (const addr of db.table('partyAddresses')) {
+					if (
+						addr.tenantId === after.tenantId &&
+						addr.partyId === after.partyId &&
+						addr.context === after.context &&
+						addr.employmentId === after.employmentId &&
+						addr.id !== after.id
+					) {
+						addr.isPrimary = false;
+					}
+				}
+			},
+		});
+		this.partyRoles = repository('party_roles', {
+			label: (row) => partyName(row.partyId),
+			visible: (row) => canSeePartyRole(row.role, roleCheck),
+			allows: (row) => canSetPartyRole(row.role, roleCheck),
+			touches: ['clientFacets'],
+			after: (_before, after) => {
+				if (after?.role === 'client' && after.status) {
+					const facet = db.table('clientFacets').find((row) => row.partyId === after.partyId);
+					if (facet) facet.status = after.status;
+				}
+			},
+		});
+		this.clientFacets = repository('client_facets', {
+			label: (row) => partyName(row.partyId),
+			visible: () => canSeeFacet('client', roleCheck),
+			allows: () => canSetFacet('client', roleCheck),
+			touches: ['partyRoles'],
+			after: (_before, after) => {
+				if (!after) return;
+				const entry = db.table('partyRoles').find((row) => row.partyId === after.partyId && row.role === 'client');
+				if (entry) entry.status = after.status;
+			},
+		});
+		this.patientFacets = repository('patient_facets', {
+			label: (row) => partyName(row.partyId),
+			visible: () => canSeeFacet('patient', roleCheck),
+			allows: () => canSetFacet('patient', roleCheck),
+		});
+		this.employeeFacets = repository('employee_facets', {
+			label: (row) => partyName(row.partyId),
+			visible: () => canSeeFacet('employee', roleCheck),
+			allows: () => canSetFacet('employee', roleCheck),
+		});
+		this.financeFacets = repository('finance_facets', {
+			label: (row) => partyName(row.partyId),
+			visible: () => canSeeFacet('finance', roleCheck),
+			allows: () => canSetFacet('finance', roleCheck),
+		});
+		this.referrerFacets = repository('referrer_facets', {
+			label: (row) => partyName(row.partyId),
+			visible: () => canSeeFacet('referrer', roleCheck),
+			allows: () => canSetFacet('referrer', roleCheck),
+		});
+		const statusOf = (partyId: string) =>
+			db.table('clientFacets').find((entry) => entry.partyId === partyId)?.status ??
+			db.table('partyRoles').find((entry) => entry.partyId === partyId && entry.role === 'client')?.status ??
+			null;
+		this.labelGroups = repository('contact_label_groups', { visible: seesRole, allows: seesRole });
+		this.partyLinks = repository('party_links', {
+			label: (row) => partyName(row.partyId),
 			visible: seesRole,
-			allows: (row) => row.role === null || canSetContactRole(row.role, roleCheck),
+			allows: (row) => row.role === null || canSetPartyRole(row.role, roleCheck),
 		});
 		this.labels = repository('contact_labels', {
 			visible: seesRole,
 			allows: seesRole,
-			// The server copies the group's role onto the option (trigger); the demo does the same.
 			touches: [],
 			after: (_before, after) => {
 				if (after) after.role = db.table('labelGroups').find((group) => group.id === after.groupId)?.role ?? null;
@@ -149,13 +263,12 @@ export class WorkspaceApi {
 		this.appointments = repository('appointments', {
 			label: (row) => row.title,
 			visible: (row) => row.kind !== 'spitex' || context.can('spitex.read'),
-			// Like the API: a new client for a Spitex visit has to be one visits are planned for.
 			check: (before, after) => {
 				if (
 					after.kind === 'spitex' &&
-					after.contactId &&
-					before?.contactId !== after.contactId &&
-					!canPlanVisit(statusOf(after.contactId))
+					after.partyId &&
+					before?.partyId !== after.partyId &&
+					!canPlanVisit(statusOf(after.partyId))
 				)
 					throw new MockApiError('validation', context.localize('error.ws.client_not_plannable'));
 			},
@@ -187,10 +300,10 @@ export class WorkspaceApi {
 			check: (before, after) => {
 				const periodChanged =
 					!before ||
-					before.contactId !== after.contactId ||
+					before.partyId !== after.partyId ||
 					after.startsOn !== before.startsOn ||
 					after.endsOn !== before.endsOn;
-				if (periodChanged && !canPlanNeed(statusOf(after.contactId)))
+				if (periodChanged && !canPlanNeed(statusOf(after.partyId)))
 					throw new MockApiError('validation', context.localize('error.ws.client_need_inactive'));
 			},
 			touches: ['appointments'],
@@ -204,7 +317,7 @@ export class WorkspaceApi {
 		});
 		this.notifications = repository('notifications', { visible: (row) => row.userId === context.actorId() });
 		this.#comments = {
-			contact: repository('contact_comments', { visible: (row) => row.target.kind === 'contact' }),
+			party: repository('contact_comments', { visible: (row) => row.target.kind === 'party' }),
 			invoice: repository('invoice_comments', { visible: (row) => row.target.kind === 'invoice' }),
 			task: repository('task_comments', { visible: (row) => row.target.kind === 'task' }),
 		};
@@ -214,8 +327,234 @@ export class WorkspaceApi {
 			? { list: (where) => reads.activity(where) }
 			: new TenantRepository<'audit'>(db, context, { table: 'audit', read: 'audit.read', write: 'audit.read' });
 	}
+
 	commentsFor(kind: CommentTarget['kind']) {
 		return this.#comments[kind];
+	}
+
+	/** Mock implementation matching `POST /parties/merge`. */
+	mergeParties(keepId: PartyId, mergeId: PartyId): Promise<MergePartiesResponse> {
+		const changed: TableName[] = [
+			'parties',
+			'partyPeople',
+			'partyOrganizations',
+			'partyEmployments',
+			'partyContactPoints',
+			'partyAddresses',
+			'partyRoles',
+			'clientFacets',
+			'patientFacets',
+			'employeeFacets',
+			'financeFacets',
+			'referrerFacets',
+			'partyLinks',
+			'appointments',
+			'invoices',
+			'tasks',
+			'mails',
+			'prescriptions',
+			'notes',
+			'visitNeeds',
+			'documents',
+			'comments',
+			'newsletterConsents',
+			'audit',
+		];
+		return this.#db.request(() => {
+			const { tenantId, actorId } = allowedCaller(this.#context, 'contacts.write');
+			if (keepId === mergeId) throw mockError(this.#context, 'validation', 'error.validation');
+			const keep = buildPartyAggregateFromCache(this.#db, tenantId, keepId);
+			const merge = buildPartyAggregateFromCache(this.#db, tenantId, mergeId);
+			if (!keep || !merge) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
+
+			const roleCheck = { grants: (p: Permission) => this.#context.can(p), booked: this.#context.booked };
+			for (const entry of merge.roles) {
+				if (!canSetPartyRole(entry.role, roleCheck)) throw mockError(this.#context, 'forbidden', 'error.forbidden');
+			}
+			for (const key of ['client', 'patient', 'employee', 'finance', 'referrer'] as const) {
+				if (merge.facets[key] && !canSetFacet(key, roleCheck)) {
+					throw mockError(this.#context, 'forbidden', 'error.forbidden');
+				}
+			}
+
+			const links = this.#db
+				.table('partyLinks')
+				.filter((row) => row.tenantId === tenantId && (row.partyId === keepId || row.partyId === mergeId || row.linkedPartyId === keepId || row.linkedPartyId === mergeId));
+			const groupMap = new Map<LabelId | string, Pick<LabelGroup, 'id' | 'multiple'>>(
+				this.#db
+					.table('labelGroups')
+					.filter((group) => group.tenantId === tenantId)
+					.map((group) => [group.id, { id: group.id, multiple: group.multiple }]),
+			);
+			const labelGroupByLabel = new Map(
+				this.#db
+					.table('labels')
+					.filter((label) => label.tenantId === tenantId)
+					.map((label) => [label.id, groupMap.get(label.groupId)]),
+			);
+			const plan = planPartyMerge(keep, merge, links, { groupOf: (id) => labelGroupByLabel.get(id) });
+			if (!plan.ok) throw mockError(this.#context, 'validation', 'error.validation');
+
+			const now = new Date().toISOString();
+			const bump = <T extends { revision: number; updatedAt: string }>(row: T): T => ({
+				...row,
+				revision: row.revision + 1,
+				updatedAt: now,
+			});
+
+			this.#db.replace(
+				'parties',
+				this.#db
+					.table('parties')
+					.filter((row) => row.id !== mergeId)
+					.map((row) => (row.id === keepId ? bump({ ...plan.party }) : row)),
+			);
+			if (plan.identity.kind === 'person') {
+				const person = plan.identity.person;
+				this.#db.replace(
+					'partyPeople',
+					this.#db
+						.table('partyPeople')
+						.filter((row) => row.partyId !== mergeId)
+						.map((row) => (row.partyId === keepId ? bump(person) : row)),
+				);
+			} else {
+				const org = plan.identity.organization;
+				this.#db.replace(
+					'partyOrganizations',
+					this.#db
+						.table('partyOrganizations')
+						.filter((row) => row.partyId !== mergeId)
+						.map((row) => (row.partyId === keepId ? bump(org) : row)),
+				);
+			}
+
+			const keepRoles = this.#db.table('partyRoles').filter((row) => row.partyId === keepId);
+			const keptRoleKinds = new Set(keepRoles.map((row) => row.role));
+			const newRoles = plan.roles
+				.filter((entry) => !keptRoleKinds.has(entry.role))
+				.map((entry) => stamp({ id: newId<PartyRoleId>(), tenantId, partyId: keepId, role: entry.role, status: entry.status }));
+			this.#db.replace('partyRoles', [
+				...this.#db.table('partyRoles').filter((row) => row.partyId !== mergeId),
+				...newRoles,
+			]);
+
+			const survivingEmpSet = new Set<string>(plan.employments.map((item) => item.id));
+			this.#db.replace('partyEmployments', [
+				...this.#db
+					.table('partyEmployments')
+					.filter(
+						(row) =>
+							row.personPartyId !== keepId &&
+							row.personPartyId !== mergeId &&
+							row.organizationPartyId !== keepId &&
+							row.organizationPartyId !== mergeId,
+					),
+				...plan.employments.map((emp) => bump(emp)),
+			]);
+			this.#db.replace('partyContactPoints', [
+				...this.#db.table('partyContactPoints').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
+				...plan.contactPoints.map((pt) =>
+					bump({ ...pt, employmentId: pt.employmentId && survivingEmpSet.has(pt.employmentId) ? pt.employmentId : null }),
+				),
+			]);
+			this.#db.replace('partyAddresses', [
+				...this.#db.table('partyAddresses').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
+				...plan.addresses.map((addr) =>
+					bump({ ...addr, employmentId: addr.employmentId && survivingEmpSet.has(addr.employmentId) ? addr.employmentId : null }),
+				),
+			]);
+
+			const replaceFacet = <
+				K extends 'clientFacets' | 'patientFacets' | 'employeeFacets' | 'financeFacets' | 'referrerFacets',
+			>(
+				table: K,
+				facet: Tables[K] | undefined,
+			) => {
+				const rest = this.#db.table(table).filter((row) => row.partyId !== keepId && row.partyId !== mergeId);
+				this.#db.replace(table, (facet ? [...rest, bump({ ...facet, partyId: keepId })] : rest) as Tables[K][]);
+			};
+			replaceFacet('clientFacets', plan.facets.client);
+			replaceFacet('patientFacets', plan.facets.patient);
+			replaceFacet('employeeFacets', plan.facets.employee);
+			replaceFacet('financeFacets', plan.facets.finance);
+			replaceFacet('referrerFacets', plan.facets.referrer);
+
+			const untouchedLinks = this.#db
+				.table('partyLinks')
+				.filter(
+					(row) =>
+						row.partyId !== keepId &&
+						row.partyId !== mergeId &&
+						row.linkedPartyId !== keepId &&
+						row.linkedPartyId !== mergeId,
+				);
+			this.#db.replace('partyLinks', [...untouchedLinks, ...plan.links.map((link) => bump(link))]);
+
+			const repointRequired = <K extends 'invoices' | 'prescriptions' | 'notes' | 'visitNeeds'>(table: K) => {
+				this.#db.replace(
+					table,
+					this.#db
+						.table(table)
+						.map((row) => (row.partyId === mergeId ? bump({ ...row, partyId: keepId }) : row)) as Tables[K][],
+				);
+			};
+			const repointOptional = <K extends 'appointments' | 'tasks' | 'mails'>(table: K) => {
+				this.#db.replace(
+					table,
+					this.#db
+						.table(table)
+						.map((row) => (row.partyId === mergeId ? bump({ ...row, partyId: keepId }) : row)) as Tables[K][],
+				);
+			};
+			repointOptional('appointments');
+			repointRequired('invoices');
+			repointOptional('tasks');
+			repointOptional('mails');
+			repointRequired('prescriptions');
+			repointRequired('notes');
+			repointRequired('visitNeeds');
+			this.#db.replace(
+				'newsletterConsents',
+				this.#db
+					.table('newsletterConsents')
+					.map((row) => (row.partyId === mergeId ? { ...row, partyId: keepId } : row)),
+			);
+			this.#db.replace(
+				'comments',
+				this.#db
+					.table('comments')
+					.map((row) =>
+						row.target.kind === 'party' && row.target.id === mergeId
+							? bump({ ...row, target: { kind: 'party', id: keepId } })
+							: row,
+					),
+			);
+			this.#db.replace(
+				'documents',
+				this.#db.table('documents').map((doc) => {
+					if (!doc.targets.some((t) => t.kind === 'party' && t.id === mergeId)) return doc;
+					const seen = new Set<string>();
+					const nextTargets = doc.targets
+						.map((t) => (t.kind === 'party' && t.id === mergeId ? { kind: 'party' as const, id: keepId } : t))
+						.filter((t) => {
+							const key = `${t.kind}:${t.id}`;
+							if (seen.has(key)) return false;
+							seen.add(key);
+							return true;
+						});
+					return bump({ ...doc, targets: nextTargets });
+				}),
+			);
+
+			appendAudit(this.#db, {
+				tenantId,
+				actorId,
+				action: 'party.merged',
+				target: { kind: 'party', id: keepId, label: plan.party.displayName },
+			});
+			return { partyId: keepId, mergedId: mergeId };
+		}, changed);
 	}
 
 	async exportTenantData(accountData: Record<string, unknown[]>) {
@@ -247,13 +586,32 @@ export class WorkspaceApi {
 			if (!tenantId || !actorId || !this.#context.can('spitex.own.read'))
 				throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
 			const own = <T extends { tenantId: string }>(rows: T[]) => rows.filter((row) => row.tenantId === tenantId);
+			const emptyAddress = { street: '', houseNumber: '', zip: '', city: '' };
+			const parties = own(this.#db.table('parties'));
+			const clients: VisitParty[] = [];
+			const linked: VisitLinkedParty[] = [];
+			for (const party of parties) {
+				const agg = buildPartyAggregateFromCache(this.#db, tenantId, party.id);
+				if (!agg) continue;
+				const care = toContactable(agg, 'care');
+				const phone = bestPhone(care) ?? '';
+				clients.push({
+					id: party.id,
+					tenantId: party.tenantId,
+					kind: party.kind,
+					displayName: care.displayName,
+					phone,
+					address: care.address ?? emptyAddress,
+				});
+				linked.push({ id: party.id, displayName: care.displayName, phone });
+			}
 			return myVisits(
 				{
 					appointments: own(this.#db.table('appointments')),
-					clients: own(this.#db.table('contacts')),
+					clients,
 					releases: own(this.#db.table('weekReleases')),
-					links: own(this.#db.table('contactLinks')).filter((row) => row.role === null || row.role === 'client'),
-					linked: own(this.#db.table('contacts')),
+					links: own(this.#db.table('partyLinks')).filter((row) => row.role === null || row.role === 'client'),
+					linked,
 				},
 				actorId,
 				timeZone,

@@ -21,6 +21,7 @@ const knownActions = new Set([
 	'reminder_sent',
 	'link_opened',
 	'payment_booked',
+	'merged',
 ]);
 
 /** Translation key for an audit action such as `invoice.created`. */
@@ -34,7 +35,10 @@ export function auditPath(entry: Pick<AuditEntry, 'target' | 'action'>): string 
 	if (entry.action.endsWith('.deleted')) return null;
 	const { kind, id } = entry.target;
 	switch (kind) {
-		case 'contact':
+		case 'party':
+		case 'party_role':
+		case 'party_facet':
+		case 'party_link':
 			return `/contacts/${id}`;
 		case 'invoice':
 			return `/finance/invoices/${id}`;

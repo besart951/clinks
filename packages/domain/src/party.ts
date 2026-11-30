@@ -1,5 +1,5 @@
 import type { LabelId, PartyId } from './ids.ts';
-import type { CalendarDate, ContactLanguage, TenantOwned, Timestamp } from './types.ts';
+import type { CalendarDate, ContactLanguage, NewsletterStatus, TenantOwned, Timestamp } from './types.ts';
 
 /** Supported kinds of a party in the directory: a natural person or a legal organization. */
 export const partyKinds = ['person', 'organization'] as const;
@@ -19,7 +19,7 @@ export type Party = TenantOwned<PartyId> & {
 	language: ContactLanguage | null;
 	notes: string;
 	labels: LabelId[];
-	newsletterSubscribed: boolean;
+	newsletter?: NewsletterStatus;
 	newsletterConsentAt: Timestamp | null;
 	reminders: boolean;
 	archived: boolean;

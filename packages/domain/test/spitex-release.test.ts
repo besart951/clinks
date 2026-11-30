@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import type { ContactId, ContactLinkId, UserId } from '../src/ids.ts';
+import type { PartyId, PartyLinkId, TenantId, UserId } from '../src/ids.ts';
 import { permissionAreas, roleGrants, userPermissions } from '../src/permissions.ts';
 import {
 	changedVisitRecipients,
 	isReleased,
 	myVisits,
 	ownReleasedVisits,
-	visitClient,
+	visitParty,
 	visitWeek,
+	type CareLink,
+	type VisitLinkedParty,
 } from '../src/spitex-release.ts';
-import type { Appointment, CareLink, Contact, VisitClient, WeekRelease } from '../src/types.ts';
+import type { Appointment, VisitParty, WeekRelease } from '../src/types.ts';
 
 const anna = 'anna' as UserId;
 const beat = 'beat' as UserId;
@@ -21,7 +23,7 @@ const visit = (assigneeId: UserId | null, start = '2026-12-08T08:00:00.000Z') =>
 	end: '2026-12-08T08:45:00.000Z',
 	status: 'planned' as const,
 	location: '',
-	contactId: null,
+	partyId: null,
 });
 
 describe('releasing the Spitex plan', () => {
@@ -72,45 +74,51 @@ describe('releasing the Spitex plan', () => {
 			own.map((row) => row.start),
 			['2026-12-08T08:00:00.000Z', '2026-12-09T08:00:00.000Z'],
 		);
-		const contact = {
-			id: 'c',
-			tenantId: 't',
-			kind: 'person',
-			firstName: 'Lea',
-			lastName: 'Muster',
-			companyName: '',
+		const party = {
+			id: 'c' as PartyId,
+			tenantId: 't' as TenantId,
+			kind: 'person' as const,
+			displayName: 'Lea Muster',
 			phone: '032',
 			address: { street: 'Weg', houseNumber: '1', zip: '2500', city: 'Biel' },
-			insurer: 'Visana',
 			notes: 'vertraulich',
 			ahvNumber: '756',
-		} as unknown as Contact;
-		assert.deepEqual(Object.keys(visitClient(contact)).sort(), [
+		};
+		assert.deepEqual(Object.keys(visitParty(party)).sort(), [
 			'address',
-			'companyName',
-			'firstName',
+			'displayName',
 			'id',
 			'kind',
-			'lastName',
 			'phone',
 			'tenantId',
 		]);
 	});
 
 	it('gives staff the emergency contact and GP of the clients they visit, and nobody else’s', () => {
-		const person = (id: string, firstName: string, phone = ''): VisitClient =>
-			({ id: id as ContactId, kind: 'person', firstName, lastName: 'Keller', companyName: '', phone }) as VisitClient;
-		const link = (id: string, contactId: string, linkedId: string, kind: CareLink['kind']): CareLink => ({
-			id: id as ContactLinkId,
-			contactId: contactId as ContactId,
-			linkedId: linkedId as ContactId,
+		const person = (id: string, displayName: string): VisitParty => ({
+			id: id as PartyId,
+			tenantId: 't' as TenantId,
+			kind: 'person',
+			displayName,
+			phone: '',
+			address: { street: '', houseNumber: '', zip: '', city: '' },
+		});
+		const linkedPerson = (id: string, displayName: string, phone = ''): VisitLinkedParty => ({
+			id: id as PartyId,
+			displayName,
+			phone,
+		});
+		const link = (id: string, partyId: string, linkedPartyId: string, kind: CareLink['kind']): CareLink => ({
+			id: id as PartyLinkId,
+			partyId: partyId as PartyId,
+			linkedPartyId: linkedPartyId as PartyId,
 			kind,
 		});
-		const mine = { ...visit(anna), contactId: 'fritz' } as unknown as Appointment;
+		const mine = { ...visit(anna), partyId: 'fritz' } as unknown as Appointment;
 		const plan = myVisits(
 			{
 				appointments: [mine],
-				clients: [person('fritz', 'Fritz'), person('other', 'Olga')],
+				clients: [person('fritz', 'Fritz Keller'), person('other', 'Olga Keller')],
 				releases: [{ weekStart: '2026-12-07' } as WeekRelease],
 				links: [
 					link('1', 'fritz', 'ruth', 'emergency'),
@@ -118,7 +126,7 @@ describe('releasing the Spitex plan', () => {
 					link('2', 'other', 'ruth', 'emergency'),
 					link('3', 'fritz', 'helsana', 'insurer'),
 				],
-				linked: [person('ruth', 'Ruth', '079 111 22 33'), person('helsana', 'Helsana')],
+				linked: [linkedPerson('ruth', 'Ruth Keller', '079 111 22 33'), linkedPerson('helsana', 'Helsana')],
 			},
 			anna,
 			'Europe/Zurich',

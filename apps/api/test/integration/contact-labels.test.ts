@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
 import { labelColors } from '@clinks/domain/contact-labels';
-import { contactRoles } from '@clinks/domain/contact-roles';
+import { partyRoles } from '@clinks/domain/party-roles';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -30,20 +31,6 @@ afterAll(async () => {
 function write(token: string, ops: unknown[]) {
 	return api.client().call('POST', '/sync/write', { token, body: { ops } });
 }
-
-const contact = (labels: string[] = []) => ({
-	kind: 'person',
-	first_name: 'Rosa',
-	last_name: 'Merkmal',
-	company_name: '',
-	email: '',
-	phone: '',
-	address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
-	birth_date: null,
-	labels: JSON.stringify(labels),
-	notes: '',
-	archived: 0,
-});
 
 /** The label groups a user sees under row-level security, by name. */
 function groupsSeenBy(userId: string) {
@@ -79,7 +66,7 @@ async function checked(table: string, column: string) {
 describe('contact labels', () => {
 	it('keep the database checks in step with the domain', async () => {
 		assert.deepEqual(await checked('contact_labels', 'color'), [...labelColors].sort());
-		assert.deepEqual(await checked('contact_label_groups', 'role'), [...contactRoles].sort());
+		assert.deepEqual(await checked('contact_label_groups', 'role'), [...partyRoles].sort());
 	});
 
 	it('start with the suggestions of the industry and booked modules', async () => {
@@ -109,22 +96,24 @@ describe('contact labels', () => {
 			await option('Schwerpunkt', 'Sport'),
 		];
 		const id = uuid();
-		const without = await write(admin.token, [{ op: 'PUT', table: 'contacts', id, data: contact([sport]) }]);
+		const bad = personPartyOps({ id, firstName: 'Rosa', lastName: 'Merkmal', email: '', labels: [sport] });
+		const without = await write(admin.token, bad.ops);
 		assert.equal(without.status, 400, JSON.stringify(without.body));
-		assert.equal((await write(admin.token, [{ op: 'PUT', table: 'contacts', id, data: contact() }])).status, 200);
+		const empty = personPartyOps({ id, firstName: 'Rosa', lastName: 'Merkmal', email: '' });
+		assert.equal((await write(admin.token, empty.ops)).status, 200);
 		await write(admin.token, [
-			{ op: 'PUT', table: 'contact_roles', id: uuid(), data: { contact_id: id, role: 'patient' } },
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: id, role: 'patient' } },
 		]);
 		const both = await write(admin.token, [
-			{ op: 'PATCH', table: 'contacts', id, data: { labels: JSON.stringify([hausarzt, spital]) } },
+			{ op: 'PATCH', table: 'parties', id, data: { labels: JSON.stringify([hausarzt, spital]) } },
 		]);
 		assert.equal(both.status, 400, JSON.stringify(both.body));
 		const typo = await write(admin.token, [
-			{ op: 'PATCH', table: 'contacts', id, data: { labels: JSON.stringify([uuid()]) } },
+			{ op: 'PATCH', table: 'parties', id, data: { labels: JSON.stringify([uuid()]) } },
 		]);
 		assert.equal(typo.status, 400);
 		const fine = await write(admin.token, [
-			{ op: 'PATCH', table: 'contacts', id, data: { labels: JSON.stringify([hausarzt, sport]) } },
+			{ op: 'PATCH', table: 'parties', id, data: { labels: JSON.stringify([hausarzt, sport]) } },
 		]);
 		assert.equal(fine.status, 200, JSON.stringify(fine.body));
 	});

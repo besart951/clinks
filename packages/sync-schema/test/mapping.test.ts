@@ -5,27 +5,25 @@ import { recordToRow, rowToRecord, uploadToFields, type SqliteRow } from '../src
 describe('row mapping', () => {
 	it('round-trips json, booleans, dates and optional fields', () => {
 		const record = {
-			id: 'c1',
+			id: 'p1',
 			tenantId: 't1',
 			revision: 2,
 			createdAt: '2026-11-22T10:00:00.000Z',
 			updatedAt: '2026-11-22T10:00:00.000Z',
 			kind: 'person',
-			firstName: 'Lea',
-			lastName: 'Muster',
-			companyName: '',
-			email: '',
-			phone: '',
-			address: { street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' },
-			birthDate: null,
+			displayName: 'Lea Muster',
+			language: 'de',
 			labels: ['l1'],
 			notes: '',
+			newsletterConsentAt: null,
+			reminders: true,
 			archived: true,
 		};
-		const row: SqliteRow = { id: 'c1', ...recordToRow('contacts', record) };
+		const row: SqliteRow = { id: 'p1', ...recordToRow('parties', record) };
 		assert.equal(row.archived, 1);
-		assert.equal(row.address, '{"street":"Weg","houseNumber":"1","zip":"3000","city":"Bern"}');
-		assert.deepEqual(rowToRecord('contacts', row), record);
+		assert.equal(row.reminders, 1);
+		assert.equal(row.labels, '["l1"]');
+		assert.deepEqual(rowToRecord('parties', row), record);
 	});
 
 	it('maps renamed columns and leaves out fields the table does not sync', () => {
@@ -34,9 +32,10 @@ describe('row mapping', () => {
 	});
 
 	it('reads upload data, ignores server columns and reports unknown ones', () => {
-		const { fields, unknown } = uploadToFields('contacts', {
+		const { fields, unknown } = uploadToFields('parties', {
 			archived: 0,
 			labels: '["a"]',
+			newsletter: 'subscribed',
 			tenant_id: 'x',
 			revision: 9,
 			password: 'x',
@@ -46,16 +45,21 @@ describe('row mapping', () => {
 	});
 
 	it('keeps explicit null on non-optional nullable columns while omitting optional ones', () => {
-		const contact = rowToRecord<Record<string, unknown>>('contacts', {
-			id: 'c1',
+		const party = rowToRecord<Record<string, unknown>>('parties', {
+			id: 'p1',
 			kind: 'person',
-			ahv_number: null,
-			mobile: null,
-			birth_date: null,
+			newsletter: null,
+			language: null,
 		});
-		assert.equal('ahvNumber' in contact, false);
-		assert.equal('mobile' in contact, false);
-		assert.equal(contact.birthDate, null);
+		assert.equal('newsletter' in party, false);
+		assert.equal(party.language, null);
+
+		const person = rowToRecord<Record<string, unknown>>('party_people', {
+			id: 'p1',
+			party_id: 'p1',
+			birthday: null,
+		});
+		assert.equal(person.birthday, null);
 
 		const appointment = rowToRecord<Record<string, unknown>>('appointments', {
 			id: 'a1',

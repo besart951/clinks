@@ -1,6 +1,12 @@
 import type * as domain from '@clinks/domain/types';
 import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
+import type { PartyKind } from '@clinks/domain/party';
+import type { AddressContext } from '@clinks/domain/party-addresses';
+import type { ContactPointChannel, ContactPointContext } from '@clinks/domain/party-contact-points';
+import type { BillingMode } from '@clinks/domain/party-facets';
+import type { PartyLinkKind } from '@clinks/domain/party-links';
+import type { PartyRole } from '@clinks/domain/party-roles';
 import type { MailDelivery } from '@clinks/domain/types';
 import type { ColumnType, Generated, Insertable, Selectable, Updateable } from 'kysely';
 
@@ -221,7 +227,7 @@ interface SyncedComment extends SyncedRow {
 
 interface SyncedNote extends SyncedRow {
 	kind: string;
-	contactId: string;
+	partyId: string;
 	appointmentId: string | null;
 	date: string;
 	authorId: string;
@@ -316,7 +322,7 @@ export interface Database {
 		htmlBody: string;
 		attachments: Defaulted<OutboxAttachment[]>;
 		headers: Defaulted<Record<string, string>>;
-		contactId: string | null;
+		partyId: string | null;
 		campaignId: ColumnType<string | null, string | null | undefined, string | null>;
 		status: Defaulted<MailStatus>;
 		attempts: Defaulted<number>;
@@ -350,7 +356,7 @@ export interface Database {
 	newsletterConsents: {
 		id: string;
 		tenantId: string;
-		contactId: string;
+		partyId: string;
 		status: 'subscribed' | 'unsubscribed';
 		source: ConsentSource;
 		consentText: Defaulted<string>;
@@ -446,7 +452,7 @@ export interface Database {
 	invoices: SyncedRow & {
 		number: string;
 		kind: string;
-		contactId: string;
+		partyId: string;
 		issueDate: string;
 		dueDate: string;
 		status: string;
@@ -480,7 +486,7 @@ export interface Database {
 		dueDate: string | null;
 		labels: Json<domain.Task['labels']>;
 		sortOrder: number;
-		contactId: string | null;
+		partyId: string | null;
 		checklist: Json<domain.Task['checklist']>;
 	};
 	contact_comments: SyncedComment;
@@ -496,7 +502,7 @@ export interface Database {
 		sentAt: ColumnType<Date, Date | string, Date | string>;
 		isRead: boolean;
 		starred: boolean;
-		contactId: string | null;
+		partyId: string | null;
 		messageId: string | null;
 		delivery: string | null;
 		snoozedUntil: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
@@ -520,7 +526,7 @@ export interface Database {
 		submittedBy: string | null;
 	};
 	prescriptions: SyncedRow & {
-		contactId: string;
+		partyId: string;
 		doctor: string;
 		diagnosis: string;
 		tariff: string;
@@ -538,7 +544,7 @@ export interface Database {
 		description: string;
 	};
 	spitex_visit_needs: SyncedRow & {
-		contactId: string;
+		partyId: string;
 		title: string;
 		notes: Defaulted<string>;
 		startsOn: string;
@@ -551,7 +557,7 @@ export interface Database {
 	contact_label_groups: SyncedRow & {
 		name: string;
 		multiple: Defaulted<boolean>;
-		role: domain.ContactRole | null;
+		role: PartyRole | null;
 		position: Defaulted<number>;
 		archived: Defaulted<boolean>;
 	};
@@ -559,20 +565,122 @@ export interface Database {
 		groupId: string;
 		name: string;
 		color: Defaulted<domain.LabelColor>;
-		role: Defaulted<domain.ContactRole | null>;
+		role: Defaulted<PartyRole | null>;
 		position: Defaulted<number>;
 		archived: Defaulted<boolean>;
 	};
-	contact_roles: SyncedRow & {
-		contactId: string;
-		role: domain.ContactRole;
+	parties: SyncedRow & {
+		kind: PartyKind;
+		displayName: Defaulted<string>;
+		language: domain.ContactLanguage | null;
+		notes: Defaulted<string>;
+		labels: Json<string[], undefined>;
+		newsletter: Defaulted<domain.NewsletterStatus>;
+		newsletterConsentAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+		reminders: Defaulted<boolean>;
+		archived: Defaulted<boolean>;
+	};
+	party_people: SyncedRow & {
+		partyId: string;
+		kind: Defaulted<'person'>;
+		firstName: Defaulted<string>;
+		lastName: Defaulted<string>;
+		salutation: Defaulted<string>;
+		title: Defaulted<string>;
+		birthday: string | null;
+		gender: Defaulted<string>;
+	};
+	party_organizations: SyncedRow & {
+		partyId: string;
+		kind: Defaulted<'organization'>;
+		name: Defaulted<string>;
+		legalForm: Defaulted<string>;
+		uidNumber: Defaulted<string>;
+		vatNumber: Defaulted<string>;
+		industry: Defaulted<string>;
+	};
+	party_employments: SyncedRow & {
+		personPartyId: string;
+		organizationPartyId: string;
+		roleTitle: Defaulted<string>;
+		department: Defaulted<string>;
+		startDate: string | null;
+		endDate: string | null;
+		isPrimary: Defaulted<boolean>;
+	};
+	party_contact_points: SyncedRow & {
+		partyId: string;
+		channel: ContactPointChannel;
+		context: ContactPointContext;
+		employmentId: string | null;
+		value: Defaulted<string>;
+		label: Defaulted<string>;
+		isPrimary: Defaulted<boolean>;
+	};
+	party_addresses: SyncedRow & {
+		partyId: string;
+		context: AddressContext;
+		employmentId: string | null;
+		street: Defaulted<string>;
+		houseNumber: Defaulted<string>;
+		zip: Defaulted<string>;
+		city: Defaulted<string>;
+		country: Defaulted<string>;
+		extra: Defaulted<string>;
+		isPrimary: Defaulted<boolean>;
+	};
+	party_roles: SyncedRow & {
+		partyId: string;
+		role: PartyRole;
 		status: Defaulted<domain.ClientStatus | null>;
 	};
-	contact_links: SyncedRow & {
-		contactId: string;
-		linkedId: string;
-		kind: domain.ContactLinkKind;
-		role: domain.ContactRole | null;
+	client_facets: SyncedRow & {
+		partyId: string;
+		status: Defaulted<domain.ClientStatus>;
+		ahvNumber: Defaulted<string>;
+		insuranceNumber: Defaulted<string>;
+		billingMode: BillingMode | null;
+		careLevel: Defaulted<string>;
+		klvNote: Defaulted<string>;
+		region: Defaulted<string>;
+	};
+	patient_facets: SyncedRow & {
+		partyId: string;
+		ahvNumber: Defaulted<string>;
+		insuranceNumber: Defaulted<string>;
+		billingMode: BillingMode | null;
+		referralNote: Defaulted<string>;
+	};
+	employee_facets: SyncedRow & {
+		partyId: string;
+		userId: string | null;
+		employeeNumber: Defaulted<string>;
+		jobTitle: Defaulted<string>;
+		department: Defaulted<string>;
+		weeklyTargetMinutes: number | null;
+		active: Defaulted<boolean>;
+	};
+	finance_facets: SyncedRow & {
+		partyId: string;
+		debtorNumber: Defaulted<string>;
+		creditorNumber: Defaulted<string>;
+		iban: Defaulted<string>;
+		paymentTermDays: number | null;
+		vatNumber: Defaulted<string>;
+		billingMode: BillingMode | null;
+	};
+	referrer_facets: SyncedRow & {
+		partyId: string;
+		glnNumber: Defaulted<string>;
+		zsrNumber: Defaulted<string>;
+		specialty: Defaulted<string>;
+		institution: Defaulted<string>;
+	};
+	party_links: SyncedRow & {
+		partyId: string;
+		linkedPartyId: string;
+		kind: PartyLinkKind;
+		role: PartyRole | null;
 		note: Defaulted<string>;
 	};
 	spitex_week_releases: SyncedRow & {
@@ -586,31 +694,11 @@ export interface Database {
 		href: string;
 		isRead: boolean;
 	};
-	contacts: SyncedRow & {
-		kind: string;
-		firstName: Defaulted<string>;
-		lastName: Defaulted<string>;
-		companyName: Defaulted<string>;
-		email: Defaulted<string>;
-		phone: Defaulted<string>;
-		address: Json<domain.Contact['address'], undefined>;
-		birthDate: string | null;
-		labels: Json<domain.Contact['labels'], undefined>;
-		notes: Defaulted<string>;
-		archived: Defaulted<boolean>;
-		ahvNumber: string | null;
-		insuranceNumber: string | null;
-		language: string | null;
-		billingMode: string | null;
-		newsletter: Defaulted<string>;
-		reminders: boolean | null;
-		mobile: string | null;
-	};
 	appointments: SyncedRow & {
 		title: string;
 		kind: string;
 		status: string;
-		contactId: string | null;
+		partyId: string | null;
 		assigneeId: string | null;
 		startsAt: ColumnType<Date, Date | string, Date | string>;
 		endsAt: ColumnType<Date, Date | string, Date | string>;

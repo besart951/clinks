@@ -1,8 +1,9 @@
 import type { MailSendCancelInput, MailSendInput, MailSendResult, OwnSenderView } from '@clinks/contracts/mail';
 import { newId, type MailId } from '@clinks/domain/ids';
-import { fillPlaceholders } from '@clinks/domain/placeholders';
+import { fillPlaceholders, placeholderRecipient } from '@clinks/domain/placeholders';
 import type { MailMessage } from '@clinks/domain/types';
 import { stamp, type WorkspaceCache } from './database.ts';
+import { buildPartyAggregateFromCache } from './parties.ts';
 import { allowedCaller, appendAudit, mockError, type RequestContext } from './repository.ts';
 
 /** Like the API's `MAIL_UNDO_SECONDS`: how long a sent mail can still be taken back. */
@@ -48,12 +49,16 @@ export class MockMailOutgoing {
 			const user = this.#db.table('users').find((row) => row.id === actorId)!;
 			const sender = this.#sender(tenantId, actorId, input.senderId);
 			const signature = sender?.kind === 'personal' ? user.mailSignature : (sender?.signature ?? '');
-			const contacts = this.#db.table('contacts').filter((row) => row.tenantId === tenantId);
+			const emailPoints = this.#db
+				.table('partyContactPoints')
+				.filter((row) => row.tenantId === tenantId && row.channel === 'email' && row.value.trim() !== '');
 			const sentAt = new Date().toISOString();
 			const filed: MailId[] = [];
 			for (const to of input.to) {
-				const contact = contacts.find((row) => row.email.toLowerCase() === to.toLowerCase()) ?? null;
-				const body = fillPlaceholders(input.body, contact, tenant.name);
+				const point = emailPoints.find((row) => row.value.toLowerCase() === to.toLowerCase());
+				const agg = point ? buildPartyAggregateFromCache(this.#db, tenantId, point.partyId) : null;
+				const recipient = agg ? placeholderRecipient(agg.identity) : null;
+				const body = fillPlaceholders(input.body, recipient, tenant.name);
 				filed.push(newId<MailId>());
 				this.#db.table('mails').push(
 					stamp<MailMessage>({
@@ -63,12 +68,12 @@ export class MockMailOutgoing {
 						from: sender?.address ?? user.email,
 						fromName: sender?.displayName ?? `${user.firstName} ${user.lastName}`.trim(),
 						to: [to],
-						subject: fillPlaceholders(input.subject, contact, tenant.name),
+						subject: fillPlaceholders(input.subject, recipient, tenant.name),
 						body: signature ? `${body}\n\n${signature}` : body,
 						sentAt,
 						read: true,
 						starred: false,
-						contactId: contact?.id ?? null,
+						partyId: agg?.party.id ?? null,
 						messageId: null,
 						delivery: 'sent',
 					}),

@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { serverColumns, serverOnlyColumns, syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { personPartyOps } from './fixtures.ts';
 import { password, startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -15,17 +16,25 @@ afterAll(async () => {
 	await api?.stop();
 });
 
-const contact = (overrides: Record<string, unknown> = {}) => ({
+const party = (overrides: Record<string, unknown> = {}) => ({
 	kind: 'person',
+	display_name: 'Lea Muster',
+	language: null,
+	notes: '',
+	labels: '[]',
+	reminders: 1,
+	archived: 0,
+	...overrides,
+});
+
+const personProfile = (partyId: string, overrides: Record<string, unknown> = {}) => ({
+	party_id: partyId,
 	first_name: 'Lea',
 	last_name: 'Muster',
-	company_name: '',
-	email: 'lea@example.ch',
-	phone: '',
-	address: JSON.stringify({ street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' }),
-	birth_date: '1980-05-01',
-	notes: '',
-	archived: 0,
+	salutation: '',
+	title: '',
+	birthday: '1980-05-01',
+	gender: '',
 	...overrides,
 });
 
@@ -51,7 +60,7 @@ describe('sync schema', () => {
 });
 
 describe('sync write endpoint', () => {
-	it('validates contact language and appointment kind and arrival window on write', async () => {
+	it('validates party language and appointment kind and arrival window on write', async () => {
 		const owner = await api.administrator('sync-typed-fields@example.ch', 'Typed fields');
 		const appointment = {
 			title: 'Pflege',
@@ -63,7 +72,7 @@ describe('sync write endpoint', () => {
 			notes: '',
 		};
 		for (const [table, data, field] of [
-			['contacts', contact({ language: 'Klingonisch' }), 'language'],
+			['parties', party({ language: 'Klingonisch' }), 'language'],
 			['appointments', { ...appointment, kind: 'unknown' }, 'kind'],
 			[
 				'appointments',
@@ -81,7 +90,8 @@ describe('sync write endpoint', () => {
 		const id = uuid();
 		const appointmentId = uuid();
 		const created = await write(owner.token, [
-			{ op: 'PUT', table: 'contacts', id, data: contact() },
+			{ op: 'PUT', table: 'parties', id, data: party() },
+			{ op: 'PUT', table: 'party_people', id, data: personProfile(id) },
 			{
 				op: 'PUT',
 				table: 'appointments',
@@ -90,7 +100,7 @@ describe('sync write endpoint', () => {
 					title: 'Erstgespräch',
 					kind: 'meeting',
 					status: 'planned',
-					contact_id: id,
+					party_id: id,
 					starts_at: '2026-12-01T09:00:00.000Z',
 					ends_at: '2026-12-01T10:00:00.000Z',
 					location: '',
@@ -99,20 +109,25 @@ describe('sync write endpoint', () => {
 			},
 		]);
 		assert.equal(created.status, 200, JSON.stringify(created.body));
-		await write(owner.token, [{ op: 'PATCH', table: 'contacts', id, data: { notes: 'Rückruf' } }]);
+		await write(owner.token, [{ op: 'PATCH', table: 'parties', id, data: { notes: 'Rückruf' } }]);
 
-		const row = await api.owner.selectFrom('contacts').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+		const row = await api.owner.selectFrom('parties').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
 		assert.equal(row.tenantId, owner.tenantId);
 		assert.equal(row.revision, 2);
 		assert.equal(row.notes, 'Rückruf');
 		assert.deepEqual(row.labels, []);
-		assert.equal(row.birthDate, '1980-05-01');
+		const profile = await api.owner
+			.selectFrom('party_people')
+			.selectAll()
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow();
+		assert.equal(profile.birthday, '1980-05-01');
 		const appointment = await api.owner
 			.selectFrom('appointments')
 			.selectAll()
 			.where('id', '=', appointmentId)
 			.executeTakeFirstOrThrow();
-		assert.equal(appointment.contactId, id);
+		assert.equal(appointment.partyId, id);
 		const actions = await api.owner
 			.selectFrom('audit')
 			.select('action')
@@ -120,22 +135,24 @@ describe('sync write endpoint', () => {
 			.execute();
 		assert.deepEqual(actions.map((entry) => entry.action).sort(), [
 			'appointment.created',
-			'contact.created',
-			'contact.updated',
+			'party.created',
+			'party.updated',
 		]);
 	});
 
 	it('applies a transaction all or nothing and returns the domain rule that failed', async () => {
 		const owner = await api.administrator('sync-rules@example.ch', 'Rules AG');
 		const good = uuid();
+		const bad = uuid();
 		const result = await write(owner.token, [
-			{ op: 'PUT', table: 'contacts', id: good, data: contact() },
-			{ op: 'PUT', table: 'contacts', id: uuid(), data: contact({ last_name: '' }) },
+			{ op: 'PUT', table: 'parties', id: good, data: party() },
+			{ op: 'PUT', table: 'parties', id: bad, data: party() },
+			{ op: 'PUT', table: 'party_people', id: bad, data: personProfile(bad, { last_name: '' }) },
 		]);
 		assert.equal(result.status, 400);
 		assert.ok(result.body.error.fields.lastName);
 		assert.equal(
-			await api.owner.selectFrom('contacts').select('id').where('id', '=', good).executeTakeFirst(),
+			await api.owner.selectFrom('parties').select('id').where('id', '=', good).executeTakeFirst(),
 			undefined,
 		);
 
@@ -163,7 +180,7 @@ describe('sync write endpoint', () => {
 		const owner = await api.administrator('sync-unknown@example.ch', 'Unknown AG');
 		assert.equal((await write(owner.token, [{ op: 'PUT', table: 'users', id: uuid(), data: {} }])).status, 400);
 		assert.equal(
-			(await write(owner.token, [{ op: 'PUT', table: 'contacts', id: uuid(), data: contact({ password_hash: 'x' }) }]))
+			(await write(owner.token, [{ op: 'PUT', table: 'parties', id: uuid(), data: party({ password_hash: 'x' }) }]))
 				.status,
 			400,
 		);
@@ -181,9 +198,7 @@ describe('sync write endpoint', () => {
 		const accepted = await api.client().call('POST', `/invitations/${api.linkTokenIn('reader@example.ch')}/accept`, {
 			body: { firstName: 'R', lastName: 'Reader', password },
 		});
-		const result = await write(accepted.body.session.accessToken, [
-			{ op: 'PUT', table: 'contacts', id: uuid(), data: contact() },
-		]);
+		const result = await write(accepted.body.session.accessToken, personPartyOps().ops);
 		assert.equal(result.status, 403);
 	});
 
@@ -191,14 +206,14 @@ describe('sync write endpoint', () => {
 		const a = await api.administrator('sync-a@example.ch', 'Tenant A');
 		const b = await api.administrator('sync-b@example.ch', 'Tenant B');
 		const id = uuid();
-		await write(a.token, [{ op: 'PUT', table: 'contacts', id, data: contact() }]);
+		await write(a.token, [{ op: 'PUT', table: 'parties', id, data: party() }]);
 
-		await write(b.token, [{ op: 'PATCH', table: 'contacts', id, data: { notes: 'from B' } }]);
-		await write(b.token, [{ op: 'DELETE', table: 'contacts', id }]);
-		const takeOver = await write(b.token, [{ op: 'PUT', table: 'contacts', id, data: contact({ notes: 'mine now' }) }]);
+		await write(b.token, [{ op: 'PATCH', table: 'parties', id, data: { notes: 'from B' } }]);
+		await write(b.token, [{ op: 'DELETE', table: 'parties', id }]);
+		const takeOver = await write(b.token, [{ op: 'PUT', table: 'parties', id, data: party({ notes: 'mine now' }) }]);
 		assert.equal(takeOver.status, 409);
 
-		const row = await api.owner.selectFrom('contacts').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+		const row = await api.owner.selectFrom('parties').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
 		assert.equal(row.tenantId, a.tenantId);
 		assert.equal(row.notes, '');
 		assert.equal(row.revision, 1);
@@ -206,7 +221,7 @@ describe('sync write endpoint', () => {
 
 	it('needs a tenant in the token', async () => {
 		const { token } = await api.signedUp('no-tenant@example.ch');
-		assert.equal((await write(token, [{ op: 'PUT', table: 'contacts', id: uuid(), data: contact() }])).status, 403);
+		assert.equal((await write(token, [{ op: 'PUT', table: 'parties', id: uuid(), data: party() }])).status, 403);
 	});
 });
 
@@ -299,12 +314,12 @@ describe('module uploads', () => {
 
 	it('reserves invoice numbers across concurrent devices, edits and restores', async () => {
 		const owner = await api.administrator('numbers@example.ch', 'Numbers');
-		const contactId = uuid();
-		await write(owner.token, [{ op: 'PUT', table: 'contacts', id: contactId, data: contact() }]);
+		const partyId = uuid();
+		await write(owner.token, [{ op: 'PUT', table: 'parties', id: partyId, data: party() }]);
 		const data = {
 			number: 'forged',
 			kind: 'invoice',
-			contact_id: contactId,
+			party_id: partyId,
 			issue_date: '2026-11-22',
 			due_date: '2026-12-22',
 			// Drafts: issued invoices can be neither deleted nor changed.
@@ -337,7 +352,7 @@ describe('module uploads', () => {
 	});
 	it('validates the clinical note kind and the permission of its module', async () => {
 		const owner = await api.administrator('clinical@example.ch', 'Praxis');
-		const contactId = uuid();
+		const partyId = uuid();
 		const member = await api.owner
 			.selectFrom('memberships')
 			.select(['userId', 'roleId'])
@@ -346,7 +361,7 @@ describe('module uploads', () => {
 		const noteId = uuid();
 		const data = {
 			kind: 'physio',
-			contact_id: contactId,
+			party_id: partyId,
 			date: '2026-11-22',
 			author_id: member.userId,
 			subjective: '',
@@ -357,7 +372,7 @@ describe('module uploads', () => {
 		assert.equal(
 			(
 				await write(owner.token, [
-					{ op: 'PUT', table: 'contacts', id: contactId, data: contact() },
+					{ op: 'PUT', table: 'parties', id: partyId, data: party() },
 					{ op: 'PUT', table: 'physio_notes', id: noteId, data },
 				])
 			).status,

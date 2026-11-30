@@ -10,7 +10,7 @@ import type {
 	SignUpInput,
 	UnsubscribeView,
 } from '@clinks/contracts/newsletter';
-import type { CampaignId, ContactId } from '@clinks/domain/ids';
+import type { CampaignId, PartyId } from '@clinks/domain/ids';
 import type { ApiClient } from './api-client.ts';
 import type { WorkspaceApi } from './workspace-api.ts';
 
@@ -87,19 +87,19 @@ export class NewsletterForms extends Backend {
 	}
 }
 
-/** A contact's consent and its history, imports, and the page behind the unsubscribe link. */
+/** A party's consent and its history, imports, and the page behind the unsubscribe link. */
 export class NewsletterConsents extends Backend {
-	history(contactId: ContactId): Promise<ConsentView[]> {
+	history(partyId: PartyId): Promise<ConsentView[]> {
 		return this.call(
-			(client) => client.request('GET', `/contacts/${contactId}/newsletter`),
-			(api) => api.newsletterConsents.history(contactId),
+			(client) => client.request('GET', `/parties/${partyId}/newsletter`),
+			(api) => api.newsletterConsents.history(partyId),
 		);
 	}
 
-	record(contactId: ContactId, input: ConsentInput): Promise<void> {
+	record(partyId: PartyId, input: ConsentInput): Promise<void> {
 		return this.call(
-			(client) => client.request('POST', `/contacts/${contactId}/newsletter`, input),
-			(api) => api.newsletterConsents.record(contactId, input),
+			(client) => client.request('POST', `/parties/${partyId}/newsletter`, input),
+			(api) => api.newsletterConsents.record(partyId, input),
 		);
 	}
 

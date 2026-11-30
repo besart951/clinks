@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
-import { contactRoleAccess, contactRoles } from '@clinks/domain/contact-roles';
+import { partyRoleAccess, partyRoles } from '@clinks/domain/party-roles';
+import { canSeeFacet, canSetFacet } from '@clinks/domain/party-facets';
 import { clientStatuses } from '@clinks/domain/client-status';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -23,57 +25,57 @@ function write(token: string, ops: unknown[]) {
 	return api.client().call('POST', '/sync/write', { token, body: { ops } });
 }
 
-const contact = (lastName: string) => ({
-	kind: 'person',
-	first_name: 'Rosa',
-	last_name: lastName,
-	company_name: '',
-	email: '',
-	phone: '',
-	address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
-	birth_date: null,
-	notes: '',
-	archived: 0,
-});
-
 async function userId(email: string) {
 	return (await api.owner.selectFrom('users').select('id').where('email', '=', email).executeTakeFirstOrThrow()).id;
 }
 
-/** The roles a user sees under row-level security, as `contact:role`. */
+/** The roles a user sees under row-level security, as `partyId:role`. */
 function visibleRoles(user: string) {
 	return inScope(api.db, { tenantId: admin.tenantId, userId: user }, (tx) =>
-		tx.selectFrom('contact_roles').select(['contactId', 'role']).execute(),
-	).then((rows) => rows.map((row) => `${row.contactId}:${row.role}`).sort());
+		tx.selectFrom('party_roles').select(['partyId', 'role']).execute(),
+	).then((rows) => rows.map((row) => `${row.partyId}:${row.role}`).sort());
 }
 
-describe('contact roles', () => {
+describe('party roles and facet access', () => {
 	it('keep the database check and read rights in step with the domain', async () => {
 		const check = await sql<{ definition: string }>`
 			SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
-			WHERE conrelid = 'contact_roles'::regclass AND contype = 'c'`.execute(api.owner);
+			WHERE conrelid = 'party_roles'::regclass AND contype = 'c'`.execute(api.owner);
 		const values = (definition: string) => [...definition.matchAll(/'(\w+)'/g)].map((match) => match[1]).sort();
 		const roles = check.rows.find((row) => !row.definition.includes('status'))!;
-		assert.deepEqual(values(roles.definition), [...contactRoles].sort());
+		assert.deepEqual(values(roles.definition), [...partyRoles].sort());
 		// The status check names the client role and the statuses of `client-status.ts`.
 		const statuses = check.rows.find((row) => row.definition.includes('status'))!;
 		assert.deepEqual(values(statuses.definition), ['client', ...clientStatuses].sort());
-		for (const role of contactRoles) {
+		for (const role of partyRoles) {
 			const permission = await sql<{
 				permission: string;
-			}>`SELECT contact_role_permission(${role}) AS permission`.execute(api.owner);
-			assert.equal(permission.rows[0]!.permission, contactRoleAccess[role].see, role);
+			}>`SELECT party_role_permission(${role}) AS permission`.execute(api.owner);
+			assert.equal(permission.rows[0]!.permission, partyRoleAccess[role].see, role);
 		}
 	});
 
-	it('shows and sets a role only with its module and rights: a Physio patient never reaches Spitex', async () => {
-		const [rosa, anna] = [uuid(), uuid()];
+	it('shows and sets a role and its facet only with its module and rights: a Physio patient never reaches Spitex', async () => {
+		const rosa = personPartyOps({ firstName: 'Rosa', lastName: 'Beide', email: '' });
+		const anna = personPartyOps({ firstName: 'Rosa', lastName: 'Neu', email: '' });
 		const [client, patient] = [uuid(), uuid()];
 		const created = await write(admin.token, [
-			{ op: 'PUT', table: 'contacts', id: rosa, data: contact('Beide') },
-			{ op: 'PUT', table: 'contacts', id: anna, data: contact('Neu') },
-			{ op: 'PUT', table: 'contact_roles', id: client, data: { contact_id: rosa, role: 'client' } },
-			{ op: 'PUT', table: 'contact_roles', id: patient, data: { contact_id: rosa, role: 'patient' } },
+			...rosa.ops,
+			...anna.ops,
+			{ op: 'PUT', table: 'party_roles', id: client, data: { party_id: rosa.id, role: 'client', status: 'active' } },
+			{ op: 'PUT', table: 'party_roles', id: patient, data: { party_id: rosa.id, role: 'patient' } },
+			{
+				op: 'PUT',
+				table: 'patient_facets',
+				id: uuid(),
+				data: {
+					party_id: rosa.id,
+					ahv_number: '756.1111.2222.33',
+					insurance_number: '',
+					billing_mode: 'tiers_garant',
+					referral_note: 'Vertraulich Physio',
+				},
+			},
 		]);
 		assert.equal(created.status, 200, JSON.stringify(created.body));
 
@@ -84,41 +86,97 @@ describe('contact roles', () => {
 			'spitex.write',
 		]);
 		const officeId = await userId('spitex-office@example.ch');
-		assert.deepEqual(await visibleRoles(officeId), [`${rosa}:client`]);
+		const visible = await visibleRoles(officeId);
+		assert.ok(visible.includes(`${rosa.id}:client`));
+		assert.ok(!visible.includes(`${rosa.id}:patient`));
+
+		// Spitex office cannot read patient_facets via RLS and cannot write patient_facets via sync.
+		const leakedPatients = await inScope(api.db, { tenantId: admin.tenantId, userId: officeId }, (tx) =>
+			tx.selectFrom('patient_facets').select('id').execute(),
+		);
+		assert.equal(leakedPatients.length, 0);
+		assert.equal(
+			canSeeFacet('patient', {
+				grants: (p) => ['contacts.read', 'contacts.write', 'spitex.read', 'spitex.write'].includes(p),
+				booked: () => true,
+			}),
+			false,
+		);
+		assert.equal(
+			canSetFacet('client', {
+				grants: (p) => ['contacts.read', 'contacts.write', 'spitex.read', 'spitex.write'].includes(p),
+				booked: (m) => m === 'spitex',
+			}),
+			true,
+		);
 
 		// Spitex may make Anna a client, not a patient, and cannot remove the patient role it does not see.
 		const own = uuid();
 		assert.equal(
 			(
 				await write(office.token, [
-					{ op: 'PUT', table: 'contact_roles', id: own, data: { contact_id: anna, role: 'client' } },
+					{ op: 'PUT', table: 'party_roles', id: own, data: { party_id: anna.id, role: 'client', status: 'active' } },
 				])
 			).status,
 			200,
 		);
 		const refused = await write(office.token, [
-			{ op: 'PUT', table: 'contact_roles', id: uuid(), data: { contact_id: anna, role: 'patient' } },
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: anna.id, role: 'patient' } },
 		]);
 		assert.equal(refused.status, 403, JSON.stringify(refused.body));
-		assert.equal((await write(office.token, [{ op: 'DELETE', table: 'contact_roles', id: patient }])).status, 200);
+		const refusedFacet = await write(office.token, [
+			{
+				op: 'PUT',
+				table: 'patient_facets',
+				id: uuid(),
+				data: {
+					party_id: anna.id,
+					ahv_number: '',
+					insurance_number: '',
+					billing_mode: null,
+					referral_note: '',
+				},
+			},
+		]);
+		assert.equal(refusedFacet.status, 403);
+		assert.equal((await write(office.token, [{ op: 'DELETE', table: 'party_roles', id: patient }])).status, 200);
 		const adminId = await userId('roles-admin@example.ch');
-		assert.ok((await visibleRoles(adminId)).includes(`${rosa}:patient`));
+		assert.ok((await visibleRoles(adminId)).includes(`${rosa.id}:patient`));
+
+		// Employee role requires team.manage to set, visible with contacts.read.
+		assert.equal(
+			(
+				await write(office.token, [
+					{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: anna.id, role: 'employee' } },
+				])
+			).status,
+			403,
+		);
+		assert.equal(
+			(
+				await write(admin.token, [
+					{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: anna.id, role: 'employee' } },
+				])
+			).status,
+			200,
+		);
+		assert.ok((await visibleRoles(officeId)).includes(`${anna.id}:employee`));
 
 		// A role is set or removed, never changed; setting it twice keeps one row.
 		const changed = await write(office.token, [
-			{ op: 'PATCH', table: 'contact_roles', id: own, data: { role: 'referrer' } },
+			{ op: 'PATCH', table: 'party_roles', id: own, data: { role: 'referrer' } },
 		]);
 		assert.equal(changed.status, 403);
 		const again = await write(office.token, [
-			{ op: 'PUT', table: 'contact_roles', id: uuid(), data: { contact_id: anna, role: 'client' } },
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: anna.id, role: 'client' } },
 		]);
 		assert.equal(again.status, 200, JSON.stringify(again.body));
-		assert.equal((await visibleRoles(officeId)).filter((entry) => entry === `${anna}:client`).length, 1);
+		assert.equal((await visibleRoles(officeId)).filter((entry) => entry === `${anna.id}:client`).length, 1);
 
 		// A reader without the write right sees the role but cannot set it.
 		const reader = await api.member(admin, 'spitex-reader@example.ch', ['contacts.read', 'spitex.read']);
 		const read = await write(reader.token, [
-			{ op: 'PUT', table: 'contact_roles', id: uuid(), data: { contact_id: rosa, role: 'referrer' } },
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: rosa.id, role: 'referrer' } },
 		]);
 		assert.equal(read.status, 403);
 	});
@@ -132,10 +190,10 @@ describe('contact roles', () => {
 		const adminId = await userId('roles-admin@example.ch');
 		assert.ok((await visibleRoles(adminId)).every((entry) => !entry.endsWith(':patient')));
 		const anna = (
-			await api.owner.selectFrom('contacts').select('id').where('lastName', '=', 'Neu').executeTakeFirstOrThrow()
+			await api.owner.selectFrom('parties').select('id').where('displayName', '=', 'Rosa Neu').executeTakeFirstOrThrow()
 		).id;
 		const refused = await write(admin.token, [
-			{ op: 'PUT', table: 'contact_roles', id: uuid(), data: { contact_id: anna, role: 'patient' } },
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: anna, role: 'patient' } },
 		]);
 		assert.equal(refused.status, 403);
 	});

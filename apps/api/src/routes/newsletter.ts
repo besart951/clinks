@@ -68,7 +68,7 @@ export function registerNewsletterRoutes(
 		route(
 			{
 				method: 'get',
-				path: '/contacts/{id}/newsletter',
+				path: '/parties/{id}/newsletter',
 				tags: ['newsletter'],
 				request: { params },
 				responses: { 200: json(z.array(newsletter.consentDto)) },
@@ -82,7 +82,7 @@ export function registerNewsletterRoutes(
 		route(
 			{
 				method: 'post',
-				path: '/contacts/{id}/newsletter',
+				path: '/parties/{id}/newsletter',
 				tags: ['newsletter'],
 				request: { params, ...body(newsletter.consentInput) },
 				responses: done,
