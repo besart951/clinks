@@ -6,14 +6,20 @@ import { buildReport } from '../src/lib/features/finance/reports.svelte.ts';
 import { prescriptionProgress } from '../src/lib/features/physio/physio.svelte.ts';
 import { mentionedPeople } from '../src/lib/features/collaboration/comments.svelte.ts';
 import { bundleFor, interpolate } from '@clinks/i18n-types/catalog';
+import type { LabelId } from '@clinks/domain/ids';
 
 describe('contacts import', () => {
 	it('parses semicolon CSV with quotes and German headers', () => {
-		const rows = parseCsv('Vorname;Nachname;E-Mail;Ort\n"Lea";"Graf; jun.";lea@example.ch;Biel\n');
-		const [contact] = contactsFromCsv(rows);
+		const rows = parseCsv('Vorname;Nachname;E-Mail;Ort;Merkmale\n"Lea";"Graf; jun.";lea@example.ch;Biel;VIP, Neu\n');
+		const vip = 'vip' as LabelId;
+		const {
+			drafts: [contact],
+			unknown,
+		} = contactsFromCsv(rows, (name) => (name.toLowerCase() === 'vip' ? vip : undefined));
 		assert.equal(contact.lastName, 'Graf; jun.');
 		assert.equal(contact.address.city, 'Biel');
-		assert.deepEqual(contact.tags, ['Import']);
+		assert.deepEqual(contact.labels, [vip]);
+		assert.deepEqual(unknown, ['Neu'], 'names not in the catalog are reported');
 	});
 
 	it('recognises duplicates by email or by name and city', () => {

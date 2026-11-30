@@ -19,7 +19,6 @@ describe('row mapping', () => {
 			address: { street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' },
 			birthDate: null,
 			insurer: '',
-			tags: ['vip'],
 			labels: ['l1'],
 			notes: '',
 			archived: true,
@@ -38,12 +37,12 @@ describe('row mapping', () => {
 	it('reads upload data, ignores server columns and reports unknown ones', () => {
 		const { fields, unknown } = uploadToFields('contacts', {
 			archived: 0,
-			tags: '["a"]',
+			labels: '["a"]',
 			tenant_id: 'x',
 			revision: 9,
 			password: 'x',
 		});
-		assert.deepEqual(fields, { archived: false, tags: ['a'] });
+		assert.deepEqual(fields, { archived: false, labels: ['a'] });
 		assert.deepEqual(unknown, ['password']);
 	});
 

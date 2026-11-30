@@ -18,12 +18,15 @@ import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import { defaultSender } from './mail-senders.ts';
+import { labelOptions } from './label-options.ts';
+import { uniteLabels } from '@clinks/domain/contact-labels';
+import type { LabelId } from '@clinks/domain/ids';
 import { ipHash, recordConsent } from './newsletter-consents.ts';
 import { findLink, issueLink, useUp } from './one-time.ts';
 import { enqueueMail } from './outbox.ts';
 import { withPermission } from './permissions.ts';
 
-const formColumns = ['id', 'token', 'title', 'intro', 'tags', 'consentText', 'active'] as const;
+const formColumns = ['id', 'token', 'title', 'intro', 'labels', 'consentText', 'active'] as const;
 
 /** Settings › E-Mail › Anmeldeformulare. */
 export class NewsletterForms {
@@ -40,7 +43,8 @@ export class NewsletterForms {
 
 	save(claims: AccessClaims, id: string | null, input: NewsletterFormInput, caller: Caller) {
 		return withPermission(this.#services.db, claims, 'settings.manage', async (tx, scope) => {
-			const values = { ...input, tags: JSON.stringify(input.tags) as never, updatedAt: this.#services.now() };
+			await checkFormLabels(tx, input.labels);
+			const values = { ...input, labels: JSON.stringify(input.labels) as never, updatedAt: this.#services.now() };
 			const saved = id
 				? await tx
 						.updateTable('newsletterForms')
@@ -78,7 +82,7 @@ export class NewsletterForms {
 
 /**
  * The public side of a sign-up form, with double opt-in: the form sends a confirmation link, and only the click on it
- * adds the person (contact, tags, consent with the text they saw). Nothing about them is kept before that, except
+ * adds the person (contact, labels, consent with the text they saw). Nothing about them is kept before that, except
  * the request itself, which is deleted after seven days.
  */
 export class NewsletterSignUp {
@@ -144,7 +148,7 @@ export class NewsletterSignUp {
 		});
 	}
 
-	/** The click on the confirmation link: subscribes, gives the form's tags and records the consent. */
+	/** The click on the confirmation link: subscribes, gives the form's labels and records the consent. */
 	async confirm(token: string, caller: Caller): Promise<ConfirmedView> {
 		enforceRateLimit(this.#services.limiter, `newsletter-confirm:${caller.ip ?? 'unknown'}`, 30);
 		const now = this.#services.now();
@@ -161,13 +165,13 @@ export class NewsletterSignUp {
 					'newsletterRequests.lastName',
 					'newsletterRequests.email',
 					'newsletterRequests.ipHash',
-					'newsletterForms.tags',
+					'newsletterForms.labels',
 					'newsletterForms.consentText',
 				])
 				.where('newsletterRequests.id', '=', newsletterRequestId)
 				.executeTakeFirst();
 			if (!request) throw new ApiError(410, 'error.ws.newsletter_link_invalid');
-			const contactId = await contactWithTags(tx, tenantId, request, now);
+			const contactId = await contactWithLabels(tx, tenantId, request, now);
 			await recordConsent(
 				tx,
 				{
@@ -239,24 +243,40 @@ async function tenantName(tx: Tx, tenantId: string) {
 	return (await tx.selectFrom('tenants').select('name').where('id', '=', tenantId).executeTakeFirstOrThrow()).name;
 }
 
-/** The contact with this address, given the form's tags, or a new one. */
-async function contactWithTags(
+/**
+ * A form gives labels of the catalog to everyone who signs up: options of groups for all contacts (not bound to a
+ * role, which a stranger cannot have), neither archived.
+ */
+async function checkFormLabels(tx: Tx, ids: readonly string[]) {
+	const options = await labelOptions(tx, ids);
+	for (const id of ids) {
+		const option = options.get(id as LabelId);
+		if (!option || option.archived || option.group.archived) throw new ApiError(400, 'error.ws.label_unknown');
+		if (option.group.role !== null) throw new ApiError(400, 'error.ws.label_role');
+	}
+}
+
+/** The contact with this address, given the form's labels (the form's option wins a single-choice group), or a new one. */
+async function contactWithLabels(
 	tx: Tx,
 	tenantId: string,
-	request: { firstName: string; lastName: string; email: string; tags: string[] },
+	request: { firstName: string; lastName: string; email: string; labels: string[] },
 	now: Date,
 ): Promise<string> {
 	const existing = await tx
 		.selectFrom('contacts')
-		.select(['id', 'tags'])
+		.select(['id', 'labels'])
 		.where((eb) => eb(eb.fn('lower', ['email']), '=', request.email))
 		.orderBy('createdAt')
 		.executeTakeFirst();
 	if (existing) {
-		const tags = [...new Set([...(existing.tags as string[]), ...request.tags])];
+		const before = existing.labels as LabelId[];
+		const added = request.labels as LabelId[];
+		const options = await labelOptions(tx, [...before, ...added]);
+		const labels = uniteLabels([added, before], (id) => options.get(id)?.group);
 		await tx
 			.updateTable('contacts')
-			.set((eb) => ({ tags: JSON.stringify(tags) as never, revision: eb('revision', '+', 1), updatedAt: now }))
+			.set((eb) => ({ labels: JSON.stringify(labels) as never, revision: eb('revision', '+', 1), updatedAt: now }))
 			.where('id', '=', existing.id)
 			.execute();
 		return String(existing.id);
@@ -271,7 +291,7 @@ async function contactWithTags(
 			firstName: request.firstName,
 			lastName: request.lastName,
 			email: request.email,
-			tags: sql`${JSON.stringify(request.tags)}::jsonb`,
+			labels: sql`${JSON.stringify(request.labels)}::jsonb`,
 			createdAt: now,
 			updatedAt: now,
 		} as never)

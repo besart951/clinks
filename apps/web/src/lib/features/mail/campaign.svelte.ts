@@ -1,12 +1,14 @@
 import { toast } from 'svelte-sonner';
-import type { CampaignId } from '@clinks/domain/ids';
+import type { CampaignId, LabelId } from '@clinks/domain/ids';
+import { matchesLabels } from '@clinks/domain/contact-labels';
+import { loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
 import type { AudienceView } from '@clinks/contracts/newsletter';
 import type { Campaign, CampaignStats, Contact } from '@clinks/domain/types';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { campaignChecks } from '@clinks/domain/campaigns';
 
-type CampaignFields = Pick<Campaign, 'name' | 'subject' | 'previewText' | 'body' | 'audienceTag'>;
+type CampaignFields = Pick<Campaign, 'name' | 'subject' | 'previewText' | 'body' | 'audienceLabels'>;
 type WorkflowStep = 'review' | 'withdraw' | 'approve';
 
 /**
@@ -14,8 +16,13 @@ type WorkflowStep = 'review' | 'withdraw' | 'approve';
  * whose steps the server takes (four-eyes rule, audience at sending).
  */
 export class CampaignEditorModel {
-	readonly resource: Resource<{ campaign: Campaign; contacts: Contact[]; audience: AudienceView }>;
-	value = $state<CampaignFields>({ name: '', subject: '', previewText: '', body: '', audienceTag: '' });
+	readonly resource: Resource<{
+		campaign: Campaign;
+		contacts: Contact[];
+		audience: AudienceView;
+		catalog: LabelCatalog;
+	}>;
+	value = $state<CampaignFields>({ name: '', subject: '', previewText: '', body: '', audienceLabels: [] });
 	scheduleAt = $state('');
 	busy = $state(false);
 	#initial = $state('');
@@ -25,27 +32,41 @@ export class CampaignEditorModel {
 
 	constructor(workspace: Workspace, id: CampaignId) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['campaigns', 'contacts'], async () => {
-			const [campaign, contacts, audience] = await Promise.all([
+		this.resource = new Resource(workspace.db, ['campaigns', 'contacts', 'labelGroups', 'labels'], async () => {
+			const [campaign, contacts, audience, catalog] = await Promise.all([
 				workspace.api.campaigns.get(id),
 				workspace.api.contacts.list().catch(() => []),
 				workspace.campaignWorkflow.audience(id).catch(() => ({ count: 0, suppressed: 0 })),
+				loadLabelCatalog(workspace),
 			]);
 			if (!this.dirty || this.#initial === '') this.#reset(campaign);
-			return { campaign, contacts, audience };
+			return { campaign, contacts, audience, catalog };
 		});
 	}
 
-	/** Tags with how many contacts carry them; the campaign reaches only those who subscribed. */
-	get audiences(): { tag: string; count: number }[] {
-		const contacts = this.#subscribed();
-		const tags = [...new Set((this.resource.data?.contacts ?? []).flatMap((contact) => contact.tags))].sort();
-		return tags.map((tag) => ({ tag, count: contacts.filter((contact) => contact.tags.includes(tag)).length }));
+	/** How many subscribed contacts carry an option; the campaign reaches only those who subscribed. */
+	audienceCount(id: LabelId): number {
+		return this.#subscribed().filter((contact) => contact.labels.includes(id)).length;
 	}
 
-	/** Subscribed contacts with the tag (blocked addresses are left out by the server when sending). */
+	/** The audience's options by name, for the header. */
+	get audienceNames(): string {
+		const catalog = this.resource.data?.catalog;
+		return catalog
+			? namedLabels(catalog, this.value.audienceLabels)
+					.map((label) => label.name)
+					.join(', ')
+			: '';
+	}
+
+	/** Subscribed contacts with the labels (blocked addresses are left out by the server when sending). */
 	get recipients(): Contact[] {
-		return this.#subscribed().filter((contact) => contact.tags.includes(this.value.audienceTag));
+		const byId = this.resource.data?.catalog.byId;
+		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
+		const labels = this.value.audienceLabels;
+		return labels.length === 0
+			? []
+			: this.#subscribed().filter((contact) => matchesLabels(contact.labels, labels, groupOf));
 	}
 
 	get checks() {
@@ -148,7 +169,7 @@ export class CampaignEditorModel {
 			subject: campaign.subject,
 			previewText: campaign.previewText,
 			body: campaign.body,
-			audienceTag: campaign.audienceTag,
+			audienceLabels: [...campaign.audienceLabels],
 		};
 		this.#initial = JSON.stringify(this.value);
 		const inTwoDays = new Date(Date.now() + 2 * 86_400_000);
@@ -169,6 +190,8 @@ const unsent = {
 
 export class CampaignListModel {
 	readonly resource: Resource<Campaign[]>;
+	/** To name each campaign's audience. */
+	readonly catalog: Resource<LabelCatalog>;
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
@@ -176,6 +199,19 @@ export class CampaignListModel {
 		this.resource = new Resource(workspace.db, ['campaigns'], async () =>
 			(await workspace.api.campaigns.list()).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
 		);
+		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], () => loadLabelCatalog(workspace));
+	}
+
+	connect() {
+		const stops = [this.resource.connect(), this.catalog.connect()];
+		return () => stops.forEach((stop) => stop());
+	}
+
+	/** «Region: Biel, Newsletter», or a dash without labels. */
+	audienceOf(campaign: Campaign): string {
+		const catalog = this.catalog.data;
+		const names = catalog ? namedLabels(catalog, campaign.audienceLabels).map((label) => label.name) : [];
+		return names.join(', ') || '—';
 	}
 
 	create() {
@@ -185,7 +221,7 @@ export class CampaignListModel {
 				subject: '',
 				previewText: '',
 				body: this.#workspace.t('ui.ws.campaign.default_body'),
-				audienceTag: '',
+				audienceLabels: [],
 				...unsent,
 			}),
 		);

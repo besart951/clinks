@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LabelChecklist from '#lib/components/contacts/LabelChecklist.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Check from '@lucide/svelte/icons/check';
@@ -18,7 +19,6 @@
 	import { href } from '#lib/navigation';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import Choice from '#lib/components/common/Choice.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
 	import { campaignTone } from '#lib/components/common/tones';
@@ -50,7 +50,7 @@
 
 <ModuleGate module="mail" permission="mail.read">
 	<AsyncView resource={model.resource} skeleton="detail">
-		{#snippet children({ campaign, audience })}
+		{#snippet children({ campaign, audience, catalog })}
 			{@const statusIndex = campaignStatuses.indexOf(campaign.status)}
 			{@const okChecks = model.checks.filter((check) => check.level === 'ok').length}
 			<a
@@ -67,7 +67,7 @@
 							tone={campaignTone[campaign.status]}
 							label={workspace.t(`ui.ws.campaign.status.${campaign.status}`)}
 						/>
-						<span>{model.value.audienceTag || workspace.t('ui.ws.campaign.choose_audience')}</span>
+						<span>{model.audienceNames || workspace.t('ui.ws.campaign.choose_audience')}</span>
 						<span>·</span>
 						<span>{workspace.t('ui.ws.campaign.recipient_count', { count: audience.count })}</span>
 					</div>
@@ -160,20 +160,18 @@
 									<FormField id="cp-name" label={workspace.t('ui.ws.campaign.name')}>
 										<Input id="cp-name" bind:value={model.value.name} />
 									</FormField>
-									<FormField id="cp-audience" label={workspace.t('ui.ws.campaign.audience')}>
-										<Choice
-											id="cp-audience"
-											bind:value={model.value.audienceTag}
-											placeholder={workspace.t('ui.ws.campaign.choose_audience')}
-											options={model.audiences.map((audience) => ({
-												value: audience.tag,
-												label: workspace.t('ui.ws.campaign.audience_option', {
-													tag: audience.tag,
-													count: audience.count,
-												}),
-											}))}
-										/>
-									</FormField>
+									<div class="space-y-1.5" role="group" aria-labelledby="cp-audience">
+										<p id="cp-audience" class="text-sm font-medium">{workspace.t('ui.ws.campaign.audience')}</p>
+										<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.audience_hint')}</p>
+										<div class="max-h-64 overflow-y-auto rounded-lg border p-2">
+											<LabelChecklist
+												{catalog}
+												bind:value={model.value.audienceLabels}
+												count={(id) => model.audienceCount(id)}
+												disabled={!model.editable}
+											/>
+										</div>
+									</div>
 									<FormField
 										id="cp-subject"
 										label={workspace.t('ui.ws.mail.subject')}

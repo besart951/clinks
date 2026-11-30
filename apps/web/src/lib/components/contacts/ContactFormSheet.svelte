@@ -1,5 +1,4 @@
 <script lang="ts">
-	import X from '@lucide/svelte/icons/x';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -54,13 +53,6 @@
 		if (!saved) return;
 		open = false;
 		onSaved?.(saved, created);
-	}
-
-	function onTagKey(event: KeyboardEvent) {
-		if (event.key === 'Enter' || event.key === ',') {
-			event.preventDefault();
-			form.addTag();
-		}
 	}
 </script>
 
@@ -167,28 +159,6 @@
 					onchange={(labels) => (form.value.labels = labels)}
 				/>
 			{/if}
-			<FormField id="c-tags" label={workspace.t('ui.ws.field.tags')} hint={workspace.t('ui.ws.contacts.tags_hint')}>
-				<div class="space-y-2">
-					{#if form.value.tags.length > 0}
-						<div class="flex flex-wrap gap-1">
-							{#each form.value.tags as tag (tag)}
-								<span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
-									{tag}
-									<button
-										type="button"
-										class="hover:bg-background rounded-full p-0.5"
-										onclick={() => form.removeTag(tag)}
-										aria-label={workspace.t('ui.ws.contacts.remove_tag', { tag })}
-									>
-										<X class="size-3" />
-									</button>
-								</span>
-							{/each}
-						</div>
-					{/if}
-					<Input id="c-tags" bind:value={form.tagInput} onkeydown={onTagKey} onblur={() => form.addTag()} />
-				</div>
-			</FormField>
 			<FormField id="c-notes" label={workspace.t('ui.ws.field.notes')}>
 				<Textarea id="c-notes" rows={3} bind:value={form.value.notes} />
 			</FormField>

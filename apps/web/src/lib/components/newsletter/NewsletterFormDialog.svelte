@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LabelChecklist from '#lib/components/contacts/LabelChecklist.svelte';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -35,14 +36,15 @@
 				<FormField id="nf-intro" label={workspace.t('ui.ws.newsletter_forms.intro')}>
 					<Textarea id="nf-intro" rows={2} maxlength={1000} bind:value={draft.intro} />
 				</FormField>
-				<FormField
-					id="nf-tags"
-					label={workspace.t('ui.ws.newsletter_forms.tags')}
-					hint={workspace.t('ui.ws.newsletter_forms.tags_hint')}
-					error={model.draftErrors.tags}
-				>
-					<Input id="nf-tags" autocomplete="off" bind:value={draft.tags} />
-				</FormField>
+				{#if model.catalog.data}
+					<div class="space-y-1.5" role="group" aria-labelledby="nf-labels">
+						<p id="nf-labels" class="text-sm font-medium">{workspace.t('ui.ws.newsletter_forms.labels')}</p>
+						<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.newsletter_forms.labels_hint')}</p>
+						<div class="max-h-48 overflow-y-auto rounded-lg border p-2">
+							<LabelChecklist catalog={model.catalog.data} bind:value={draft.labels} />
+						</div>
+					</div>
+				{/if}
 				<FormField
 					id="nf-consent"
 					label={workspace.t('ui.ws.newsletter_forms.consent')}

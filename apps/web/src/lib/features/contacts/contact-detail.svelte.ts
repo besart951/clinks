@@ -17,8 +17,6 @@ export interface ContactDetail {
 	roles: ContactRole[];
 	/** The label catalog the caller sees. */
 	catalog: LabelCatalog;
-	/** Every tag used on a contact of the tenant, for suggestions while tagging. */
-	knownTags: string[];
 }
 
 async function optional<T>(enabled: boolean, load: () => Promise<T[]>): Promise<T[]> {
@@ -43,7 +41,7 @@ export class ContactDetailModel {
 			['contacts', 'contactRoles', 'labelGroups', 'labels', 'appointments', 'invoices', 'mails', 'tasks'],
 			async () => {
 				const contact = await api.contacts.get(id);
-				const [appointments, invoices, mails, tasks, everyone, roles, catalog] = await Promise.all([
+				const [appointments, invoices, mails, tasks, roles, catalog] = await Promise.all([
 					optional(session.can('calendar.read'), () => api.appointments.list((row) => row.contactId === id)),
 					optional(session.can('finance.read') && session.hasModule('finance'), () =>
 						api.invoices.list((row) => row.contactId === id),
@@ -58,7 +56,6 @@ export class ContactDetailModel {
 					optional(session.can('planner.read') && session.hasModule('planner'), () =>
 						api.tasks.list((row) => row.contactId === id),
 					),
-					api.contacts.list(),
 					api.contactRoles.list((row) => row.contactId === id),
 					loadLabelCatalog(workspace),
 				]);
@@ -70,9 +67,6 @@ export class ContactDetailModel {
 					tasks,
 					roles: roles.map((row) => row.role),
 					catalog,
-					knownTags: [...new Set(everyone.flatMap((row) => row.tags))].sort((left, right) =>
-						left.localeCompare(right, 'de'),
-					),
 				};
 			},
 		);
@@ -89,15 +83,6 @@ export class ContactDetailModel {
 			contact,
 			{ labels },
 			this.#workspace.t('ui.ws.labels.title'),
-		);
-	}
-
-	saveTags(contact: Contact, tags: string[]) {
-		return this.#workspace.patch(
-			this.#workspace.api.contacts,
-			contact,
-			{ tags },
-			this.#workspace.t('ui.ws.field.tags'),
 		);
 	}
 

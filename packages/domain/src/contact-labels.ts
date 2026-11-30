@@ -10,6 +10,28 @@ export function isLabelColor(value: unknown): value is LabelColor {
 	return typeof value === 'string' && (labelColors as readonly string[]).includes(value);
 }
 
+/**
+ * The labels of several lists together, e.g. of contacts being merged: every option once, and in a single-choice group
+ * the first list's option wins. Options whose group is not known (hidden from the caller) are kept as they are.
+ */
+export function uniteLabels(
+	lists: readonly (readonly LabelId[])[],
+	groupOf: (id: LabelId) => Pick<LabelGroup, 'id' | 'multiple'> | undefined,
+): LabelId[] {
+	const result: LabelId[] = [];
+	const taken = new Set<LabelGroupId>();
+	for (const id of lists.flat()) {
+		if (result.includes(id)) continue;
+		const group = groupOf(id);
+		if (group && !group.multiple) {
+			if (taken.has(group.id)) continue;
+			taken.add(group.id);
+		}
+		result.push(id);
+	}
+	return result;
+}
+
 /** Why a contact's labels are refused. */
 export type LabelProblem = 'unknown' | 'archived' | 'single' | 'role';
 

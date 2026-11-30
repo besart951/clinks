@@ -75,7 +75,6 @@ export const syncedTables = {
 			{ column: 'address', field: 'address', type: 'json' },
 			{ column: 'birth_date', field: 'birthDate', type: 'date', nullable: true },
 			text('insurer', 'insurer'),
-			{ column: 'tags', field: 'tags', type: 'json' },
 			{ column: 'labels', field: 'labels', type: 'json' },
 			text('notes', 'notes'),
 			{ column: 'archived', field: 'archived', type: 'boolean' },
@@ -265,7 +264,7 @@ export const syncedTables = {
 			text('subject', 'subject'),
 			text('preview_text', 'previewText'),
 			text('body', 'body'),
-			text('audience_tag', 'audienceTag'),
+			{ column: 'audience_labels', field: 'audienceLabels', type: 'json' },
 			// The workflow and the numbers are set through /mail/campaigns/{id}/…, never by an upload.
 			{ column: 'status', field: 'status', type: 'text', serverSet: true },
 			{ column: 'scheduled_at', field: 'scheduledAt', type: 'timestamp', nullable: true, serverSet: true },

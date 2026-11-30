@@ -607,6 +607,12 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	const owner = `newsletter-${newId()}@example.ch`;
 	const reader = `leserin-${newId()}@example.org`;
 	await signUpAndOnboard(page, owner, 'Praxis Rundbrief');
+	// The sign-up form gives the label «Newsletter», which the campaign then picks as its audience.
+	await page.goto('/#/settings/labels');
+	const tags = page.getByRole('region', { name: 'Etiketten', exact: true });
+	await tags.getByRole('textbox', { name: 'Neuer Wert in «Etiketten»' }).fill('Newsletter');
+	await tags.getByRole('button', { name: 'Hinzufügen' }).click();
+	await expect(tags.getByRole('textbox', { name: 'Name des Werts' })).toHaveValue('Newsletter');
 	await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
 		await page.goto('about:blank');
 		const release = Promise.withResolvers<void>();
@@ -650,8 +656,7 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	await page.goto('/#/mail/campaigns');
 	await page.getByRole('button', { name: 'Neue Kampagne' }).first().click();
 	await expect(page).toHaveURL(/#\/mail\/campaigns\/[0-9a-f-]{36}/);
-	await page.getByLabel('Zielgruppe (Schlagwort)').click();
-	await page.getByRole('option', { name: /^Newsletter/ }).click();
+	await page.getByRole('checkbox', { name: /^Newsletter/ }).check();
 	await page.getByLabel('Betreff').fill('Neuigkeiten für {vorname} aus der Praxis');
 	// The step goes to the server once the edits are uploaded; the new status then syncs back.
 	await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();

@@ -197,6 +197,14 @@ export interface BrowserSession extends BaseRecord<SessionId> {
 
 export type ContactKind = 'person' | 'company';
 
+/** The languages a contact can be addressed in; a new one needs its name in the catalog (`ui.ws.language.*`). */
+export const contactLanguages = ['de', 'fr', 'it', 'en'] as const;
+export type ContactLanguage = (typeof contactLanguages)[number];
+
+export function isContactLanguage(value: unknown): value is ContactLanguage {
+	return typeof value === 'string' && (contactLanguages as readonly string[]).includes(value);
+}
+
 export interface Contact extends TenantRecord<ContactId> {
 	kind: ContactKind;
 	firstName: string;
@@ -207,7 +215,6 @@ export interface Contact extends TenantRecord<ContactId> {
 	address: Address;
 	birthDate: CalendarDate | null;
 	insurer: string;
-	tags: string[];
 	/** Options of the workspace's label catalog (`contact-labels.ts`), never free text. */
 	labels: LabelId[];
 	notes: string;
@@ -215,7 +222,8 @@ export interface Contact extends TenantRecord<ContactId> {
 	/** Optional health-care details, added on demand under "Feld hinzufügen". */
 	ahvNumber?: string;
 	insuranceNumber?: string;
-	language?: string;
+	/** `null` once removed again. */
+	language?: ContactLanguage | null;
 	billingMode?: string;
 	/** Set by the server from the recorded consent; newsletters only reach `subscribed`. */
 	newsletter?: NewsletterStatus;
@@ -474,7 +482,8 @@ export interface Campaign extends TenantRecord<CampaignId> {
 	subject: string;
 	previewText: string;
 	body: string;
-	audienceTag: string;
+	/** Who it reaches: subscribed contacts with these labels (any within a group, all groups). */
+	audienceLabels: LabelId[];
 	status: CampaignStatus;
 	scheduledAt: Timestamp | null;
 	sentAt: Timestamp | null;

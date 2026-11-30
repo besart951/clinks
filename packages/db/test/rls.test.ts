@@ -374,7 +374,7 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			subject: 'S',
 			previewText: '',
 			body: 'B',
-			audienceTag: '',
+			audienceLabels: '[]',
 			status: 'draft',
 			stats: '{}',
 		})

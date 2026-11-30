@@ -11,7 +11,8 @@ import type {
 	UnsubscribeView,
 } from '@clinks/contracts/newsletter';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
-import { newId, type CampaignId, type ContactId, type UserId } from '@clinks/domain/ids';
+import { newId, type CampaignId, type ContactId, type LabelId, type UserId } from '@clinks/domain/ids';
+import { matchesLabels, uniteLabels } from '@clinks/domain/contact-labels';
 import { roleGrants } from '@clinks/domain/permissions';
 import type { Campaign, CampaignStatus, Contact } from '@clinks/domain/types';
 import { stamp, type MockNewsletterConsent, type WorkspaceCache } from './database.ts';
@@ -38,8 +39,9 @@ function recordConsent(db: WorkspaceCache, contact: Contact, entry: ConsentEntry
 	});
 }
 
-/** Contacts with the tag who subscribed and have an address: who a campaign reaches (the demo blocks nobody). */
-function subscribedWithTag(db: WorkspaceCache, tenantId: string, tag: string) {
+/** Subscribed contacts with the labels and an address: who a campaign reaches (the demo blocks nobody). */
+function subscribedWithLabels(db: WorkspaceCache, tenantId: string, labels: readonly LabelId[]) {
+	const groupOf = (id: LabelId) => db.table('labels').find((row) => row.id === id)?.groupId;
 	return db
 		.table('contacts')
 		.filter(
@@ -48,9 +50,15 @@ function subscribedWithTag(db: WorkspaceCache, tenantId: string, tag: string) {
 				!row.archived &&
 				row.email &&
 				row.newsletter === 'subscribed' &&
-				!!tag &&
-				row.tags.includes(tag),
+				labels.length > 0 &&
+				matchesLabels(row.labels, labels, groupOf),
 		);
+}
+
+/** The group of an option, for `uniteLabels`. */
+function groupOf(db: WorkspaceCache, id: LabelId) {
+	const option = db.table('labels').find((row) => row.id === id);
+	return option && db.table('labelGroups').find((group) => group.id === option.groupId);
 }
 
 /** Sign-up forms in Settings › E-Mail and their public side, with double opt-in (apps/api newsletter-signup.ts). */
@@ -81,6 +89,14 @@ export class MockNewsletterForms {
 			const forms = this.#db.table('newsletterForms');
 			let form = forms.find((row) => row.id === id && row.tenantId === tenantId);
 			if (id && !form) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
+			// Labels of the catalog for all contacts only, as the server checks.
+			for (const label of input.labels) {
+				const option = this.#db.table('labels').find((row) => row.id === label && row.tenantId === tenantId);
+				const group = option && groupOf(this.#db, option.id);
+				if (!option || !group || option.archived || group.archived)
+					throw mockError(this.#context, 'validation', 'error.ws.label_unknown');
+				if (group.role !== null) throw mockError(this.#context, 'validation', 'error.ws.label_role');
+			}
 			if (form) Object.assign(form, input);
 			else {
 				form = { ...input, id: newId(), tenantId, token: `${tenantId.slice(-8)}-${randomPart(12)}` };
@@ -139,7 +155,8 @@ export class MockNewsletterForms {
 			let contact = contacts.find(
 				(row) => row.tenantId === request.tenantId && row.email.toLowerCase() === request.email,
 			);
-			if (contact) contact.tags = [...new Set([...contact.tags, ...form.tags])];
+			if (contact)
+				contact.labels = uniteLabels([form.labels as LabelId[], contact.labels], (id) => groupOf(this.#db, id));
 			else {
 				contact = stamp<Contact>({
 					id: newId<ContactId>(),
@@ -153,8 +170,7 @@ export class MockNewsletterForms {
 					address: { street: '', houseNumber: '', zip: '', city: '' },
 					birthDate: null,
 					insurer: '',
-					tags: [...form.tags],
-					labels: [],
+					labels: [...form.labels] as LabelId[],
 					notes: '',
 					archived: false,
 				});
@@ -278,13 +294,13 @@ export class MockCampaignWorkflow {
 		return this.#db.request(() => {
 			const { tenantId } = allowedCaller(this.#context, 'mail.read');
 			const campaign = this.#campaign(id, tenantId);
-			return { count: subscribedWithTag(this.#db, tenantId, campaign.audienceTag).length, suppressed: 0 };
+			return { count: subscribedWithLabels(this.#db, tenantId, campaign.audienceLabels).length, suppressed: 0 };
 		});
 	}
 
 	review(id: CampaignId) {
 		return this.#step(id, ['draft'], 'review', (campaign, tenantId, actorId) => {
-			const reached = subscribedWithTag(this.#db, tenantId, campaign.audienceTag).length;
+			const reached = subscribedWithLabels(this.#db, tenantId, campaign.audienceLabels).length;
 			if (campaignChecks(campaign, reached).some((check) => check.level === 'error'))
 				throw mockError(this.#context, 'validation', 'error.ws.campaign_not_ready');
 			return { submittedBy: actorId };
@@ -313,7 +329,7 @@ export class MockCampaignWorkflow {
 				throw mockError(this.#context, 'validation', 'error.ws.campaign_in_past');
 			if (at) return { scheduledAt: at };
 			// «Jetzt senden»: nothing leaves the browser; the numbers are what the server would count.
-			const recipients = subscribedWithTag(this.#db, tenantId, campaign.audienceTag).length;
+			const recipients = subscribedWithLabels(this.#db, tenantId, campaign.audienceLabels).length;
 			const now = new Date().toISOString();
 			return {
 				status: 'sent' as const,

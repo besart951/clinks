@@ -8,14 +8,33 @@ import { startApi, type Api } from './harness.ts';
 let api: Api;
 let admin: Awaited<ReturnType<Api['administrator']>>;
 let form: { id: string; token: string };
+/** The option «Newsletter» of the group «Etiketten», which every new workspace has. */
+let newsletter: string;
 beforeAll(async () => {
 	api = await startApi();
 	admin = await api.administrator('newsletter@example.ch', 'Praxis Brief');
+	const group = await api.owner
+		.selectFrom('contact_label_groups')
+		.select('id')
+		.where('tenantId', '=', admin.tenantId)
+		.where('name', '=', 'Etiketten')
+		.executeTakeFirstOrThrow();
+	newsletter = uuid();
+	await call('POST', '/sync/write', {
+		ops: [
+			{
+				op: 'PUT',
+				table: 'contact_labels',
+				id: newsletter,
+				data: { group_id: group.id, name: 'Newsletter', color: 'blue', position: 0, archived: 0 },
+			},
+		],
+	});
 	form = (
 		await call('POST', '/mail/newsletter-forms', {
 			title: 'Unser Newsletter',
 			intro: 'Viermal im Jahr Neuigkeiten aus der Praxis.',
-			tags: ['Newsletter'],
+			labels: [newsletter],
 			consentText: 'Ich möchte den Newsletter der Praxis Brief per E-Mail erhalten.',
 			active: true,
 		})
@@ -37,16 +56,16 @@ const confirmToken = (email: string) =>
 const contactBy = (email: string) =>
 	api.owner.selectFrom('contacts').selectAll().where('email', '=', email).executeTakeFirst();
 
-async function contact(email: string, tags: string[]) {
+async function contact(email: string, labels: string[]) {
 	const id = uuid();
 	await call('POST', '/sync/write', {
-		ops: [{ op: 'PUT', table: 'contacts', id, data: { ...contactRow, email, tags: JSON.stringify(tags) } }],
+		ops: [{ op: 'PUT', table: 'contacts', id, data: { ...contactRow, email, labels: JSON.stringify(labels) } }],
 	});
 	return id;
 }
 
 describe('double opt-in', () => {
-	it('adds the person only once they confirm, with the form’s tags and the text they agreed to', async () => {
+	it('adds the person only once they confirm, with the form’s labels and the text they agreed to', async () => {
 		const page = await visitor().call('GET', `/newsletter/forms/${form.token}`);
 		assert.deepEqual(page.body, {
 			tenantName: 'Praxis Brief',
@@ -67,7 +86,7 @@ describe('double opt-in', () => {
 		const confirmed = await visitor().call('POST', `/newsletter/confirm/${encodeURIComponent(token)}`);
 		assert.deepEqual(confirmed.body, { tenantName: 'Praxis Brief' });
 		const nina = (await contactBy('nina@example.ch'))!;
-		assert.deepEqual([nina.newsletter, nina.tags, nina.firstName], ['subscribed', ['Newsletter'], 'Nina']);
+		assert.deepEqual([nina.newsletter, nina.labels, nina.firstName], ['subscribed', [newsletter], 'Nina']);
 		const history = (await call('GET', `/contacts/${nina.id}/newsletter`)).body;
 		assert.deepEqual(
 			history.map((entry: { status: string; source: string; consentText: string }) => [
@@ -78,6 +97,18 @@ describe('double opt-in', () => {
 			[['subscribed', 'form', 'Ich möchte den Newsletter der Praxis Brief per E-Mail erhalten.']],
 		);
 		assert.equal((await visitor().call('POST', `/newsletter/confirm/${encodeURIComponent(token)}`)).status, 410);
+	});
+
+	it('gives only labels of the catalog for all contacts', async () => {
+		const input = {
+			title: 'Zweites Formular',
+			intro: '',
+			consentText: 'Ich möchte den Newsletter der Praxis Brief per E-Mail erhalten.',
+			active: true,
+		};
+		const unknown = await call('POST', '/mail/newsletter-forms', { ...input, labels: [uuid()] });
+		assert.equal(unknown.status, 400);
+		assert.equal(unknown.body.error.code, 'error.ws.label_unknown');
 	});
 
 	it('deletes sign-ups nobody confirmed within seven days', async () => {
@@ -115,12 +146,12 @@ describe('campaigns', () => {
 	let campaignId: string;
 	let writer: { token: string };
 
-	it('reaches the tag’s subscribed contacts minus blocked addresses', async () => {
+	it('reaches the subscribed contacts with the label, minus blocked addresses', async () => {
 		for (const email of ['ja@example.ch', 'gesperrt@example.ch', 'abgemeldet@example.ch']) {
-			const id = await contact(email, ['Newsletter']);
+			const id = await contact(email, [newsletter]);
 			await call('POST', `/contacts/${id}/newsletter`, { status: 'subscribed', note: 'Telefonisch' });
 		}
-		await contact('ohne@example.ch', ['Newsletter']);
+		await contact('ohne@example.ch', [newsletter]);
 		const gone = (await contactBy('abgemeldet@example.ch'))!;
 		await call('POST', `/contacts/${gone.id}/newsletter`, { status: 'unsubscribed', note: 'Telefonisch' });
 		await api.owner
@@ -140,7 +171,7 @@ describe('campaigns', () => {
 						subject: 'Neuigkeiten für {vorname}',
 						preview_text: 'Was im Winter neu ist',
 						body: 'Guten Tag {anrede}\n\nNeu bei uns: Rückenkurse am Abend.',
-						audience_tag: 'Newsletter',
+						audience_labels: JSON.stringify([newsletter]),
 						// Ignored on upload: the workflow belongs to the server.
 						status: 'sent',
 					},

@@ -331,7 +331,7 @@ export interface Database {
 		token: string;
 		title: string;
 		intro: string;
-		tags: Defaulted<string[]>;
+		labels: Defaulted<string[]>;
 		consentText: string;
 		active: Defaulted<boolean>;
 		createdAt: Timestamp;
@@ -511,7 +511,7 @@ export interface Database {
 		subject: string;
 		previewText: string;
 		body: string;
-		audienceTag: string;
+		audienceLabels: Json<domain.Campaign['audienceLabels'], undefined>;
 		status: Defaulted<string>;
 		scheduledAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 		sentAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
@@ -588,7 +588,6 @@ export interface Database {
 		address: Json<domain.Contact['address'], undefined>;
 		birthDate: string | null;
 		insurer: Defaulted<string>;
-		tags: Json<domain.Contact['tags'], undefined>;
 		labels: Json<domain.Contact['labels'], undefined>;
 		notes: Defaulted<string>;
 		archived: Defaulted<boolean>;

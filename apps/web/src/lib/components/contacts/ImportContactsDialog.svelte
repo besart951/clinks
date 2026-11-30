@@ -7,18 +7,26 @@
 	import { contactName } from '#lib/data/workspace-api';
 	import type { Contact } from '@clinks/domain/types';
 	import type { Draft } from '@clinks/contracts/repository';
+	import { labelNamed, type LabelCatalog } from '#lib/features/contacts/contact-labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
 		open = $bindable(false),
+		catalog,
 		onImport,
-	}: { open: boolean; onImport: (drafts: Draft<Contact>[]) => Promise<boolean> } = $props();
+	}: {
+		open: boolean;
+		/** The label catalog, to read a «Merkmale» column. */
+		catalog: LabelCatalog | null;
+		onImport: (drafts: Draft<Contact>[]) => Promise<boolean>;
+	} = $props();
 	const workspace = useWorkspace();
 	const sample =
 		'Vorname;Nachname;E-Mail;Telefon;Strasse;PLZ;Ort\nLea;Graf;lea.graf@example.ch;+41 32 555 12 12;Seestrasse 4;2502;Biel/Bienne';
 	let text = $state('');
 	let busy = $state(false);
-	const drafts = $derived(contactsFromCsv(parseCsv(text)));
+	const parsed = $derived(contactsFromCsv(parseCsv(text), (name) => labelNamed(catalog, name)));
+	const drafts = $derived(parsed.drafts);
 	const valid = $derived(drafts.filter((draft) => (draft.kind === 'person' ? draft.lastName : draft.companyName)));
 
 	async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
@@ -66,6 +74,11 @@
 				<p class="text-sm">
 					{workspace.t('ui.ws.contacts.import_preview', { valid: valid.length, total: drafts.length })}
 				</p>
+				{#if parsed.unknown.length > 0}
+					<p class="text-sm text-amber-700 dark:text-amber-400" role="status">
+						{workspace.t('ui.ws.contacts.import_unknown_labels', { names: parsed.unknown.join(', ') })}
+					</p>
+				{/if}
 				<ul class="max-h-40 divide-y overflow-y-auto rounded-lg border text-sm">
 					{#each drafts.slice(0, 20) as draft, index (index)}
 						<li class="flex justify-between gap-2 px-3 py-1.5">

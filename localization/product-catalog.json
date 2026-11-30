@@ -1246,14 +1246,6 @@
         "de-CH": "Schlagwörter",
         "en-US": "Tags"
       },
-      "ui.ws.contacts.tags_hint": {
-        "de-CH": "Mit Enter oder Komma hinzufügen.",
-        "en-US": "Add with Enter or comma."
-      },
-      "ui.ws.contacts.remove_tag": {
-        "de-CH": "Schlagwort {tag} entfernen",
-        "en-US": "Remove tag {tag}"
-      },
       "ui.ws.field.notes": {
         "de-CH": "Notizen",
         "en-US": "Notes"
@@ -1283,8 +1275,8 @@
         "en-US": "Import contacts"
       },
       "ui.ws.contacts.import_text": {
-        "de-CH": "CSV-Datei mit Kopfzeile, getrennt durch Komma oder Semikolon. Erkannt werden Vorname, Nachname, Firma, E-Mail, Telefon, Strasse, PLZ und Ort.",
-        "en-US": "CSV file with a header row, separated by comma or semicolon. Recognised: first name, last name, company, email, phone, street, postcode and city."
+        "de-CH": "CSV-Datei mit Kopfzeile, getrennt durch Komma oder Semikolon. Erkannt werden Vorname, Nachname, Firma, E-Mail, Telefon, Strasse, PLZ, Ort und Merkmale (Namen aus dem Katalog, mit Komma getrennt).",
+        "en-US": "CSV file with a header row, separated by comma or semicolon. Recognised: first name, last name, company, email, phone, street, postcode, city and labels (names from the catalog, separated by commas)."
       },
       "ui.ws.contacts.choose_file": {
         "de-CH": "Datei wählen",
@@ -1337,10 +1329,6 @@
       "ui.ws.contacts.kind_all": {
         "de-CH": "Alle",
         "en-US": "All"
-      },
-      "ui.ws.contacts.all_tags": {
-        "de-CH": "Alle Schlagwörter",
-        "en-US": "All tags"
       },
       "ui.ws.sort": {
         "de-CH": "Sortierung",
@@ -2397,10 +2385,6 @@
       "ui.ws.campaign.choose_audience": {
         "de-CH": "Zielgruppe wählen",
         "en-US": "Choose audience"
-      },
-      "ui.ws.campaign.audience_option": {
-        "de-CH": "{tag} · {count} mit Einwilligung",
-        "en-US": "{tag} · {count} consenting"
       },
       "ui.ws.campaign.length": {
         "de-CH": "{count} Zeichen",
@@ -7158,14 +7142,6 @@
         "de-CH": "Einleitung",
         "en-US": "Introduction"
       },
-      "ui.ws.newsletter_forms.tags": {
-        "de-CH": "Schlagworte",
-        "en-US": "Tags"
-      },
-      "ui.ws.newsletter_forms.tags_hint": {
-        "de-CH": "Mit Komma getrennt; der Kontakt erhält sie bei der Bestätigung. Kampagnen wählen ihre Zielgruppe nach Schlagwort.",
-        "en-US": "Comma-separated; the contact gets them on confirmation. Campaigns pick their audience by tag."
-      },
       "ui.ws.newsletter_forms.consent": {
         "de-CH": "Einwilligungstext",
         "en-US": "Consent text"
@@ -8185,6 +8161,26 @@
       "ui.ws.labels.add": {
         "de-CH": "Hinzufügen",
         "en-US": "Add"
+      },
+      "ui.ws.contacts.import_unknown_labels": {
+        "de-CH": "Nicht im Katalog und deshalb weggelassen: {names}. Lege sie unter Einstellungen › Merkmale an, um sie mitzunehmen.",
+        "en-US": "Not in the catalog and therefore left out: {names}. Add them under Settings › Labels to bring them along."
+      },
+      "ui.ws.campaign.audience_hint": {
+        "de-CH": "Erreicht Kontakte mit Einwilligung, die eines der gewählten Merkmale pro Gruppe tragen.",
+        "en-US": "Reaches consenting contacts that carry one of the chosen labels in each group."
+      },
+      "ui.ws.newsletter_forms.labels": {
+        "de-CH": "Merkmale bei Anmeldung",
+        "en-US": "Labels on sign-up"
+      },
+      "ui.ws.newsletter_forms.labels_hint": {
+        "de-CH": "Wer sich anmeldet, erhält diese Merkmale; Kampagnen wählen ihre Zielgruppe danach.",
+        "en-US": "Whoever signs up gets these labels; campaigns pick their audience by them."
+      },
+      "ui.ws.contacts.remove_tag": {
+        "de-CH": "Schlagwort {tag} entfernen",
+        "en-US": "Remove tag {tag}"
       }
     }
   }

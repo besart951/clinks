@@ -2,14 +2,13 @@ import { z } from 'zod';
 
 const uuid = z.uuid();
 const email = z.email().max(254);
-const tag = z.string().trim().min(1).max(60);
 
 /** A sign-up form as kept in Settings › E-Mail. */
 export const newsletterFormInput = z.strictObject({
 	title: z.string().trim().min(1).max(120),
 	intro: z.string().trim().max(1_000),
-	/** Given to the contact on confirmation; campaigns pick their audience by tag. */
-	tags: z.array(tag).max(10),
+	/** Labels of the catalog (groups for all contacts) given on confirmation; campaigns pick their audience by label. */
+	labels: z.array(uuid).max(10),
 	/** What the person agrees to; stored with each consent as proof. */
 	consentText: z.string().trim().min(20).max(1_000),
 	active: z.boolean(),

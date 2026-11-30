@@ -15,7 +15,7 @@
 	/** Settings › E-Mail › Newsletter: sign-up forms (link and QR code for the desk) and importing consents. */
 	const workspace = useWorkspace();
 	const model = new NewsletterFormsModel(workspace);
-	onMount(() => model.resource.connect());
+	onMount(() => model.connect());
 </script>
 
 <Card.Root>
@@ -31,7 +31,7 @@
 						<button type="button" class="font-medium hover:underline" onclick={() => model.edit(form)}>
 							{form.title}
 						</button>
-						<span class="text-muted-foreground text-xs">{form.tags.join(', ')}</span>
+						<span class="text-muted-foreground text-xs">{model.labelsOf(form)}</span>
 					</div>
 					<div class="bg-muted/40 flex min-w-0 items-center gap-2 rounded-md px-2 py-1">
 						<a

@@ -1184,39 +1184,6 @@ test('chooses a comment mention at the caret with the keyboard', async ({ page }
 	await expect(suggestion).toHaveCount(0);
 });
 
-test('suggests existing tags and keeps a contact’s tags a set', async ({ page }) => {
-	await signIn(page);
-	await page.goto('/#/contacts');
-	const open = (name: RegExp) => page.getByRole('link').filter({ hasText: name }).first().click();
-	await open(/Baumann/);
-	const section = page.locator('section').filter({ has: page.getByRole('button', { name: /^Schlagwörter/ }) });
-	const options = page.getByRole('listbox', { name: 'Vorhandene Schlagwörter' }).getByRole('option');
-	await section.getByRole('button', { name: 'Tag', exact: true }).click();
-	const field = section.getByRole('combobox', { name: 'Tag' });
-	await expect(field).toBeFocused();
-	// A new tag is offered to be created; a known one typed in other case is not added twice.
-	await field.fill('VIP');
-	await expect(options.last()).toHaveText('«VIP» neu anlegen');
-	await field.press('Enter');
-	await field.fill('newsletter');
-	await field.press('Enter');
-	await field.press('Escape');
-	for (const tag of ['Newsletter', 'VIP']) await expect(section.getByText(tag, { exact: true })).toHaveCount(1);
-	// Roles are not tags: «Patient:in» is the contact's role, never a tag.
-	await expect(section.getByText('Patient:in', { exact: true })).toHaveCount(0);
-
-	// On another contact the known tags pop up right away; arrow keys and Enter pick one.
-	await page.goto('/#/contacts');
-	await open(/Gerber/);
-	await section.getByRole('button', { name: 'Tag', exact: true }).click();
-	await expect(options.filter({ hasText: /^VIP$/ })).toHaveCount(1);
-	const known = (await options.first().textContent())!.trim();
-	await field.press('ArrowDown');
-	await expect(options.first()).toHaveAttribute('aria-selected', 'true');
-	await field.press('Enter');
-	await expect(section.getByText(known, { exact: true })).toBeVisible();
-});
-
 test('gives contacts fixed roles that follow the booked modules: a Physio patient stays in Physio', async ({
 	page,
 }) => {

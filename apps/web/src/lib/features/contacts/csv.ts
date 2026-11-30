@@ -1,4 +1,5 @@
 import { splitStreet } from '@clinks/domain/address';
+import type { LabelId } from '@clinks/domain/ids';
 import type { Contact } from '@clinks/domain/types';
 import type { Draft } from '@clinks/contracts/repository';
 import { emptyContact } from './empty-contact.ts';
@@ -46,16 +47,34 @@ const columnAliases: { [field: string]: string[] } = {
 	houseNumber: ['hausnummer', 'hausnr', 'nr', 'nr.', 'house number', 'number', 'numéro'],
 	zip: ['plz', 'zip', 'postleitzahl'],
 	city: ['ort', 'city', 'stadt', 'wohnort'],
+	labels: ['merkmale', 'etiketten', 'tags', 'schlagwörter', 'labels', 'étiquettes'],
 };
 
-/** Maps header names in German, English or French to contact fields. */
-export function contactsFromCsv(rows: string[][]): Draft<Contact>[] {
+/**
+ * Maps header names in German, English or French to contact fields. A «Merkmale» column lists label names separated
+ * by commas; `labelNamed` finds them in the catalog, and names it does not know are returned in `unknown`.
+ */
+export function contactsFromCsv(
+	rows: string[][],
+	labelNamed: (name: string) => LabelId | undefined = () => undefined,
+): { drafts: Draft<Contact>[]; unknown: string[] } {
 	const [header, ...data] = rows;
-	if (!header) return [];
+	if (!header) return { drafts: [], unknown: [] };
+	const unknown = new Set<string>();
+	const labels = (text: string) =>
+		text
+			.split(/[,|]/)
+			.map((name) => name.trim())
+			.filter(Boolean)
+			.flatMap((name) => {
+				const id = labelNamed(name);
+				if (!id) unknown.add(name);
+				return id ? [id] : [];
+			});
 	const index = (field: string) => header.findIndex((name) => columnAliases[field].includes(name.trim().toLowerCase()));
 	const columns = Object.fromEntries(Object.keys(columnAliases).map((field) => [field, index(field)]));
 	const value = (row: string[], field: string) => (columns[field] >= 0 ? (row[columns[field]] ?? '') : '');
-	return data.map((row) => {
+	const drafts = data.map((row) => {
 		const company = value(row, 'companyName');
 		const lastName = value(row, 'lastName');
 		return {
@@ -73,9 +92,10 @@ export function contactsFromCsv(rows: string[][]): Draft<Contact>[] {
 				zip: value(row, 'zip'),
 				city: value(row, 'city'),
 			},
-			tags: ['Import'],
+			labels: [...new Set(labels(value(row, 'labels')))],
 		};
 	});
+	return { drafts, unknown: [...unknown] };
 }
 
 /** Pairs of contacts that are probably the same person (same email or same name and city). */
