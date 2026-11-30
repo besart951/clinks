@@ -483,6 +483,8 @@ function createPersonParty(
 		email?: string;
 		phone?: string;
 		birthday?: string | null;
+		/** An address made from the name, unless `email` gives one. */
+		withEmail?: boolean;
 		withAddress?: boolean;
 		withInsurer?: boolean;
 		notes?: string;
@@ -493,7 +495,7 @@ function createPersonParty(
 	const lastName = options.lastName ?? pick(context, lastNames);
 	const email =
 		options.email ??
-		(options.withInsurer
+		(options.withEmail
 			? `${firstName}.${lastName}`
 					.toLowerCase()
 					.replace(/[äöü]/g, (letter) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[letter] ?? letter) + '@example.ch'
@@ -1231,7 +1233,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	});
 	const physioId = physio.tenant.id;
 	const patients = Array.from({ length: 34 }, () =>
-		createPersonParty(context, physioId, ['patient'], { withInsurer: true }),
+		createPersonParty(context, physioId, ['patient'], { withEmail: true, withInsurer: true }),
 	);
 	const physioCompanies = ['Helsana', 'Visana', 'Suva', 'Hausarztpraxis Seeland'].map((name) =>
 		createOrganizationParty(context, physioId, name, ['payer']),
@@ -1301,6 +1303,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	const clients = Array.from({ length: 26 }, () =>
 		createPersonParty(context, spitexId, ['client'], {
 			birthday: `19${between(context, 28, 50)}-0${between(context, 1, 9)}-1${between(context, 0, 9)}`,
+			withEmail: true,
 			withInsurer: true,
 		}),
 	);
@@ -1391,8 +1394,6 @@ function templateRoles(context: SeedContext, tenant: Tenant): Record<string, Rol
 
 /** The tables of the starter set, in the order their references need. */
 export const demoTableNames = [
-	'labelGroups',
-	'labels',
 	'parties',
 	'partyPeople',
 	'partyContactPoints',
@@ -1414,12 +1415,7 @@ export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): DemoRow
 		addresses: new Map(),
 		emails: new Map(),
 	};
-	const demoLabel = ensureTagLabel(context, tenantId, 'Demo');
-	const parties = Array.from({ length: 8 }, () => {
-		const party = createPersonParty(context, tenantId, [], { withInsurer: false });
-		party.labels = [demoLabel];
-		return party;
-	});
+	const parties = Array.from({ length: 8 }, () => createPersonParty(context, tenantId, [], { withEmail: true }));
 	seedTasks(context, tenantId, [], parties);
 	for (let index = 0; index < 5; index++) {
 		const date = addDays(context.today, index + 1);

@@ -12,8 +12,6 @@ import type { AuthGateway, NewTenant, SignInStep } from './auth-gateway.ts';
 
 /** Where each table of the starter set is synced. */
 const demoSyncTables = {
-	labelGroups: 'contact_label_groups',
-	labels: 'contact_labels',
 	parties: 'parties',
 	partyPeople: 'party_people',
 	partyContactPoints: 'party_contact_points',

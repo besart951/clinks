@@ -235,7 +235,8 @@ test('syncs contacts between devices, also after working offline', async ({ page
 	await openNewContact(page);
 	await context.setOffline(true);
 	await saveContact(page, 'Otto', 'Offline');
-	await expect(page.getByRole('status', { name: /Sync/ })).toContainText('1');
+	// The contact waits as two writes: the party and its profile.
+	await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Otto Offline' })).toBeVisible();
