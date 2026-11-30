@@ -692,6 +692,8 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	await page.getByRole('button', { name: 'Neue Kampagne' }).first().click();
 	await expect(page).toHaveURL(/#\/mail\/campaigns\/[0-9a-f-]{36}/);
 	await page.getByRole('checkbox', { name: /^Newsletter/ }).check();
+	// Wait for the double-opt-in subscriber to sync before submitting the campaign for review.
+	await expect(page.getByRole('tab', { name: /Empfänger.*1/ })).toBeVisible({ timeout: 15_000 });
 	await page.getByLabel('Betreff').fill('Neuigkeiten für {vorname} aus der Praxis');
 	// The step goes to the server once the edits are uploaded; the new status then syncs back.
 	await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
