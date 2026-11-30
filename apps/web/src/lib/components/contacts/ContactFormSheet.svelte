@@ -94,9 +94,6 @@
 							oninput={(event) => (form.value.birthDate = event.currentTarget.value || null)}
 						/>
 					</FormField>
-					<FormField id="c-insurer" label={workspace.t('ui.ws.field.insurer')}>
-						<Input id="c-insurer" bind:value={form.value.insurer} />
-					</FormField>
 				</div>
 			{:else}
 				<FormField id="c-company" label={workspace.t('ui.ws.field.company')} error={form.fields.companyName}>

@@ -21,8 +21,8 @@ describe('contact role streams', () => {
 		assert.deepEqual(synced('contact_roles'), expected);
 	});
 
-	it('sync label groups and options bound to a role like the role, the rest with the contacts', () => {
-		for (const table of ['contact_label_groups', 'contact_labels'])
+	it('sync label groups, options and links bound to a role like the role, the rest with the contacts', () => {
+		for (const table of ['contact_label_groups', 'contact_labels', 'contact_links'])
 			assert.deepEqual(synced(table), { ...expected, none: 'contacts.read' }, table);
 	});
 });

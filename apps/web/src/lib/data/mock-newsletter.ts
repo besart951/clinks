@@ -169,7 +169,6 @@ export class MockNewsletterForms {
 					phone: '',
 					address: { street: '', houseNumber: '', zip: '', city: '' },
 					birthDate: null,
-					insurer: '',
 					labels: [...form.labels] as LabelId[],
 					notes: '',
 					archived: false,

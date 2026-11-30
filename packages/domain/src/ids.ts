@@ -12,6 +12,7 @@ export type SessionId = Id<'Session'>;
 export type ContactId = Id<'Contact'>;
 export type ContactRoleId = Id<'ContactRole'>;
 export type LabelGroupId = Id<'LabelGroup'>;
+export type ContactLinkId = Id<'ContactLink'>;
 export type LabelId = Id<'Label'>;
 export type AppointmentId = Id<'Appointment'>;
 export type SeriesId = Id<'Series'>;

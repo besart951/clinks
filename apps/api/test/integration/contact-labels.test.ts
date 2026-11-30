@@ -37,7 +37,6 @@ const contact = (labels: string[] = []) => ({
 	phone: '',
 	address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
 	birth_date: null,
-	insurer: '',
 	labels: JSON.stringify(labels),
 	notes: '',
 	archived: 0,

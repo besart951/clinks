@@ -80,6 +80,11 @@ export class SyncService {
 					})) === 'skip'
 				)
 					continue;
+				if (table === 'contact_links')
+					await contactLinkWrite(tx, op, {
+						grants: (permission) => roleGrants(role, permission),
+						booked: (module) => modules.has(module),
+					});
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -98,7 +103,8 @@ export class SyncService {
 			await plan.record(tx);
 		}).catch((error: unknown) => {
 			const code = (error as { code?: string }).code;
-			if (code === '23503') throw new ApiError(409, 'error.conflict');
+			// A missing reference or a second row where one is allowed (the same link twice).
+			if (code === '23503' || code === '23505') throw new ApiError(409, 'error.conflict');
 			if (code === '23502' || code === '23514' || code?.startsWith('22')) throw new ApiError(400, 'error.validation');
 			throw error;
 		});
@@ -289,6 +295,18 @@ async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], che
 		if (same && same.id !== op.id) return 'skip';
 	}
 	return 'apply';
+}
+
+/**
+ * A link made for a role (the GP of a Spitex client) is changed only by who may set that role; one without a role
+ * needs only the contacts' write right, checked with the table. A link that is not visible counts as missing.
+ */
+async function contactLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
+	const existing = await tx.selectFrom('contact_links').select(['role']).where('id', '=', op.id).executeTakeFirst();
+	const role = op.op === 'PUT' && op.data && 'role' in op.data ? op.data.role : existing?.role;
+	if (role === null || role === undefined) return;
+	if (!isContactRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+	if (!canSetContactRole(role, check)) throw forbidden();
 }
 
 const labelErrors = {

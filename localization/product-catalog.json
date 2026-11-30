@@ -8181,6 +8181,98 @@
       "ui.ws.contacts.remove_tag": {
         "de-CH": "Schlagwort {tag} entfernen",
         "en-US": "Remove tag {tag}"
+      },
+      "ui.ws.link.title": {
+        "de-CH": "Beziehungen",
+        "en-US": "Relationships"
+      },
+      "ui.ws.link.relative": {
+        "de-CH": "Angehörige:r",
+        "en-US": "Relative"
+      },
+      "ui.ws.link.relative_of": {
+        "de-CH": "Angehörige:r von",
+        "en-US": "Relative of"
+      },
+      "ui.ws.link.emergency": {
+        "de-CH": "Notfallkontakt",
+        "en-US": "Emergency contact"
+      },
+      "ui.ws.link.emergency_of": {
+        "de-CH": "Notfallkontakt für",
+        "en-US": "Emergency contact for"
+      },
+      "ui.ws.link.gp": {
+        "de-CH": "Hausärzt:in",
+        "en-US": "GP"
+      },
+      "ui.ws.link.gp_of": {
+        "de-CH": "Hausärzt:in von",
+        "en-US": "GP of"
+      },
+      "ui.ws.link.insurer": {
+        "de-CH": "Krankenkasse",
+        "en-US": "Health insurer"
+      },
+      "ui.ws.link.insurer_of": {
+        "de-CH": "Krankenkasse von",
+        "en-US": "Health insurer of"
+      },
+      "ui.ws.link.payer": {
+        "de-CH": "Kostenträger",
+        "en-US": "Payer"
+      },
+      "ui.ws.link.payer_of": {
+        "de-CH": "Kostenträger für",
+        "en-US": "Payer for"
+      },
+      "ui.ws.link.guardian": {
+        "de-CH": "Beistand",
+        "en-US": "Legal guardian"
+      },
+      "ui.ws.link.guardian_of": {
+        "de-CH": "Beistand von",
+        "en-US": "Legal guardian of"
+      },
+      "ui.ws.link.empty": {
+        "de-CH": "Noch keine Beziehungen.",
+        "en-US": "No relationships yet."
+      },
+      "ui.ws.link.add_title": {
+        "de-CH": "Beziehung hinzufügen",
+        "en-US": "Add relationship"
+      },
+      "ui.ws.link.kind": {
+        "de-CH": "Art der Beziehung",
+        "en-US": "Kind of relationship"
+      },
+      "ui.ws.link.choose_contact": {
+        "de-CH": "Kontakt wählen",
+        "en-US": "Choose contact"
+      },
+      "ui.ws.link.note": {
+        "de-CH": "Notiz (optional)",
+        "en-US": "Note (optional)"
+      },
+      "ui.ws.link.add": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.link.added": {
+        "de-CH": "Beziehung hinzugefügt.",
+        "en-US": "Relationship added."
+      },
+      "ui.ws.link.removed": {
+        "de-CH": "Beziehung entfernt.",
+        "en-US": "Relationship removed."
+      },
+      "ui.ws.link.remove": {
+        "de-CH": "Beziehung zu {name} entfernen",
+        "en-US": "Remove relationship to {name}"
+      },
+      "ui.ws.link.call": {
+        "de-CH": "{name} anrufen ({phone})",
+        "en-US": "Call {name} ({phone})"
       }
     }
   }

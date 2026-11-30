@@ -1,6 +1,6 @@
 import { startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import { isReleased } from '@clinks/domain/spitex-release';
-import type { Appointment, CalendarDate, MyVisits, VisitClient, WeekRelease } from '@clinks/domain/types';
+import type { Appointment, CalendarDate, CareContact, MyVisits, VisitClient, WeekRelease } from '@clinks/domain/types';
 import { Resource } from '../../state/resource.svelte.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -17,7 +17,7 @@ export class MyVisitsModel {
 			anchor,
 			weekdays: { key: 'visits', preferences: workspace.platform.preferences },
 		});
-		this.resource = new Resource(workspace.db, ['appointments', 'contacts', 'weekReleases'], () =>
+		this.resource = new Resource(workspace.db, ['appointments', 'contacts', 'contactLinks', 'weekReleases'], () =>
 			workspace.api.myVisits(),
 		);
 	}
@@ -45,6 +45,11 @@ export class MyVisitsModel {
 
 	client(visit: Appointment): VisitClient | null {
 		return this.resource.data?.clients.find((client) => client.id === visit.contactId) ?? null;
+	}
+
+	/** Who to call for the visit's client: emergency contact and GP. */
+	careContacts(visit: Appointment): CareContact[] {
+		return (this.resource.data?.careContacts ?? []).filter((contact) => contact.clientId === visit.contactId);
 	}
 
 	/** Planned («new») or changed after the week was released: the plan the person saw is out of date. */

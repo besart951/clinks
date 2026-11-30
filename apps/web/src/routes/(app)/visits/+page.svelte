@@ -129,6 +129,21 @@
 												</a>
 											</p>
 										{/if}
+										{#each model.careContacts(visit) as care (care.kind + care.name)}
+											<p class="flex flex-wrap items-center gap-x-1.5">
+												<span class="text-muted-foreground">
+													{workspace.t(care.kind === 'gp' ? 'ui.ws.link.gp' : 'ui.ws.link.emergency')}:
+												</span>
+												<span>{care.name}</span>
+												{#if care.phone}<a
+														class="touch-target inline-flex items-center gap-1.5 hover:underline"
+														href="tel:{care.phone}"
+														aria-label={workspace.t('ui.ws.link.call', { name: care.name, phone: care.phone })}
+													>
+														<Phone class="text-muted-foreground size-3.5" />{care.phone}
+													</a>{/if}
+											</p>
+										{/each}
 										{#if visit.notes}<p class="bg-muted rounded-md px-2 py-1.5 whitespace-pre-wrap">
 												{visit.notes}
 											</p>{/if}

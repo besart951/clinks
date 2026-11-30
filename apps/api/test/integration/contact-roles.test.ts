@@ -31,7 +31,6 @@ const contact = (lastName: string) => ({
 	phone: '',
 	address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
 	birth_date: null,
-	insurer: '',
 	notes: '',
 	archived: 0,
 });

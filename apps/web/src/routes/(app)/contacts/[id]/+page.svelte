@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
+	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
 	import NewsletterCard from '#lib/components/newsletter/NewsletterCard.svelte';
@@ -52,13 +54,15 @@
 	const session = workspace.session;
 	const id = page.params.id as ContactId;
 	const model = new ContactDetailModel(workspace, id);
+	const links = new ContactLinksModel(workspace, id, () => model.resource.data?.roles ?? []);
 	const people = new PeopleDirectory(workspace);
 	const canWrite = $derived(session.can('contacts.write'));
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	let confirm = $state<ConfirmRequest | null>(null);
 
 	onMount(() => {
-		return model.resource.connect();
+		const stops = [model.resource.connect(), links.connect()];
+		return () => stops.forEach((stop) => stop());
 	});
 
 	function askDelete() {
@@ -241,6 +245,11 @@
 							{/if}
 						</AccordionSection>
 					{/if}
+					<AccordionSection
+						section={{ id: 'contact.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
+					>
+						<ContactLinks model={links} readonly={!canWrite} />
+					</AccordionSection>
 					<AccordionSection section={{ id: 'contact.notes', title: workspace.t('ui.ws.field.notes') }}>
 						<InlineText
 							text={{

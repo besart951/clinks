@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
+	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -46,6 +48,7 @@
 	const session = workspace.session;
 	const id = page.params.id as ContactId;
 	const model = new PatientRecordModel(workspace, id);
+	const links = new ContactLinksModel(workspace, id, () => ['patient']);
 	const people = new PeopleDirectory(workspace);
 	const prescriptionForm = new PrescriptionForm(workspace);
 	const noteForm = new NoteForm(workspace);
@@ -64,7 +67,8 @@
 	const weekdays = [1, 2, 3, 4, 5, 6];
 
 	onMount(() => {
-		return model.resource.connect();
+		const stops = [model.resource.connect(), links.connect()];
+		return () => stops.forEach((stop) => stop());
 	});
 
 	function editPrescription(prescription: Prescription | null) {
@@ -119,7 +123,7 @@
 					meta: patient.birthDate
 						? [workspace.t('ui.ws.inline.age', { years: ageOn(patient.birthDate, today()) })]
 						: [],
-					badges: [patient.insurer, patient.language?.toUpperCase() ?? ''].filter(Boolean),
+					badges: [links.insurer, patient.language?.toUpperCase() ?? ''].filter(Boolean),
 				}}
 			>
 				{#snippet actions()}
@@ -164,7 +168,7 @@
 						section={{
 							id: 'patient.insurance',
 							title: workspace.t('ui.ws.physio.insurance'),
-							count: patient.insurer,
+							count: links.insurer,
 							defaultOpen: false,
 						}}
 					>
@@ -172,6 +176,11 @@
 							list={{ fields: insuranceFields(patient, text), readonly: !canWrite }}
 							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
 						/>
+					</AccordionSection>
+					<AccordionSection
+						section={{ id: 'patient.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
+					>
+						<ContactLinks model={links} readonly={!workspace.session.can('contacts.write')} />
 					</AccordionSection>
 					<AccordionSection
 						section={{

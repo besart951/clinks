@@ -1,8 +1,10 @@
 import type { AppointmentMailSettings } from './appointment-mail.ts';
 import type { ContactRole } from './contact-roles.ts';
 import type { LabelColor } from './contact-labels.ts';
+import type { ContactLinkKind } from './contact-links.ts';
 export type { LabelColor } from './contact-labels.ts';
 export type { ContactRole } from './contact-roles.ts';
+export type { ContactLinkKind } from './contact-links.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
 	AppointmentId,
@@ -11,6 +13,7 @@ import type {
 	CommentId,
 	ContactId,
 	ContactRoleId,
+	ContactLinkId,
 	LabelGroupId,
 	LabelId,
 	DocumentId,
@@ -214,7 +217,6 @@ export interface Contact extends TenantRecord<ContactId> {
 	phone: string;
 	address: Address;
 	birthDate: CalendarDate | null;
-	insurer: string;
 	/** Options of the workspace's label catalog (`contact-labels.ts`), never free text. */
 	labels: LabelId[];
 	notes: string;
@@ -237,6 +239,18 @@ export interface Contact extends TenantRecord<ContactId> {
 export interface ContactRoleEntry extends TenantRecord<ContactRoleId> {
 	contactId: ContactId;
 	role: ContactRole;
+}
+
+/**
+ * «`linkedId` is the `kind` of `contactId`», e.g. the GP of a client (`contact-links.ts`). A link made for a role is
+ * seen only by who sees that role.
+ */
+export interface ContactLink extends TenantRecord<ContactLinkId> {
+	contactId: ContactId;
+	linkedId: ContactId;
+	kind: ContactLinkKind;
+	role: ContactRole | null;
+	note: string;
 }
 
 /** A category of the workspace's contact labels, e.g. «Region»; `role` limits it to contacts of that role. */
@@ -547,7 +561,20 @@ export interface MyVisits {
 	visits: Appointment[];
 	clients: VisitClient[];
 	releases: WeekRelease[];
+	/** Emergency contact and GP of those clients, with a phone to call. */
+	careContacts: CareContact[];
 }
+
+/** Who to call for a client on a visit (`careKinds`): just a name and a number. */
+export interface CareContact {
+	clientId: ContactId;
+	kind: 'emergency' | 'gp';
+	name: string;
+	phone: string;
+}
+
+/** What staff get of a care link and its contact (streams `visit_links`, `visit_link_contacts`). */
+export type CareLink = Pick<ContactLink, 'id' | 'contactId' | 'linkedId' | 'kind'>;
 
 /** A bounded planning period for a recurring client activity. Visits retain their own snapshot. */
 export interface VisitNeed extends TenantRecord<SeriesId> {
@@ -586,6 +613,7 @@ export interface AppNotification extends TenantRecord<NotificationId> {
 export type AuditTargetKind =
 	| 'contact'
 	| 'contact_role'
+	| 'contact_link'
 	| 'appointment'
 	| 'invoice'
 	| 'expense'

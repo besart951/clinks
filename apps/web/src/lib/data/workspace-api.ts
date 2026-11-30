@@ -34,6 +34,7 @@ export class WorkspaceApi {
 	readonly contactRoles;
 	/** The label catalog; groups and options bound to a role only for who sees the role. */
 	readonly labelGroups;
+	readonly contactLinks;
 	readonly labels;
 	readonly appointments;
 	readonly folders;
@@ -121,6 +122,14 @@ export class WorkspaceApi {
 		});
 		const seesRole = (row: { role: ContactRole | null }) => row.role === null || canSeeContactRole(row.role, roleCheck);
 		this.labelGroups = repository('contact_label_groups', { visible: seesRole });
+		this.contactLinks = repository('contact_links', {
+			label: (row) => {
+				const contact = db.table('contacts').find((candidate) => candidate.id === row.contactId);
+				return contact ? contactName(contact) : '';
+			},
+			visible: seesRole,
+			allows: (row) => row.role === null || canSetContactRole(row.role, roleCheck),
+		});
 		this.labels = repository('contact_labels', {
 			visible: seesRole,
 			// The server copies the group's role onto the option (trigger); the demo does the same.
@@ -217,6 +226,8 @@ export class WorkspaceApi {
 					appointments: own(this.#db.table('appointments')),
 					clients: own(this.#db.table('contacts')),
 					releases: own(this.#db.table('weekReleases')),
+					links: own(this.#db.table('contactLinks')),
+					linked: own(this.#db.table('contacts')),
 				},
 				actorId,
 				timeZone,

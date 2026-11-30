@@ -11,7 +11,7 @@ export function validAhv(value: string): boolean {
 
 /** Master data of a patient or Spitex client: the contact rows plus language and AHV number. */
 export function patientMasterFields(contact: Contact, text: FieldText): InlineFieldSpec[] {
-	const base = contactFields(contact, text).filter((field) => field.key !== 'insurer' && field.key !== 'language');
+	const base = contactFields(contact, text).filter((field) => field.key !== 'language');
 	const birthIndex = base.findIndex((field) => field.key === 'birthDate');
 	const extra: InlineFieldSpec[] = [
 		{
@@ -36,10 +36,9 @@ export function patientMasterFields(contact: Contact, text: FieldText): InlineFi
 	);
 }
 
-/** The insurance section; its summary is the billing mode or insurer. */
+/** The insurance section (the insurer itself is a relationship, `ContactLinks`). */
 export function insuranceFields(contact: Contact, text: FieldText): InlineFieldSpec[] {
 	return [
-		{ key: 'insurer', label: text.t('ui.ws.field.insurer'), value: contact.insurer },
 		{
 			key: 'insuranceNumber',
 			label: text.t('ui.ws.field.insurance_number'),

@@ -8,7 +8,6 @@ export const contactRow = {
 	phone: '',
 	address: JSON.stringify({ street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' }),
 	birth_date: null,
-	insurer: '',
 	notes: '',
 	archived: 0,
 };

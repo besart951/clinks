@@ -1,5 +1,6 @@
 import { contactRoles } from '@clinks/domain/contact-roles';
 import { labelColors } from '@clinks/domain/contact-labels';
+import { contactLinkKinds } from '@clinks/domain/contact-links';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
 import { z } from 'zod';
 import {
@@ -168,6 +169,15 @@ export const workspaceSchemas = {
 				(!v.arrivalWindow || (v.arrivalWindow.from <= v.startTime && v.startTime <= v.arrivalWindow.to)),
 		),
 	contact_roles: z.object({ contactId: id, role: z.enum(contactRoles) }),
+	contact_links: z
+		.object({
+			contactId: id,
+			linkedId: id,
+			kind: z.enum(contactLinkKinds),
+			role: z.enum(contactRoles).nullable(),
+			note: text.max(200),
+		})
+		.refine((link) => link.contactId !== link.linkedId, { error: 'error.validation', path: ['linkedId'] }),
 	contact_label_groups: z.object({
 		name: text.trim().min(1).max(60),
 		multiple: z.boolean(),

@@ -1,6 +1,17 @@
 import { startOfWeek } from './dates.ts';
 import type { UserId } from './ids.ts';
-import type { Appointment, CalendarDate, Contact, MyVisits, Timestamp, VisitClient, WeekRelease } from './types.ts';
+import { contactName } from './contacts.ts';
+import type {
+	Appointment,
+	CalendarDate,
+	CareContact,
+	CareLink,
+	Contact,
+	MyVisits,
+	Timestamp,
+	VisitClient,
+	WeekRelease,
+} from './types.ts';
 
 /** The calendar date of a moment in a time zone, e.g. the tenant's, wherever the code runs. */
 function calendarDateIn(value: Timestamp, timeZone: string): CalendarDate {
@@ -45,7 +56,14 @@ export function ownReleasedVisits<T extends Pick<Appointment, 'kind' | 'assignee
  * and the releases. Weeks use the tenant's time zone, as on the server.
  */
 export function myVisits(
-	data: { appointments: readonly Appointment[]; clients: readonly (Contact | VisitClient)[]; releases: WeekRelease[] },
+	data: {
+		appointments: readonly Appointment[];
+		clients: readonly (Contact | VisitClient)[];
+		releases: WeekRelease[];
+		/** Care links of the clients and the contacts they point at; both optional for callers without them. */
+		links?: readonly CareLink[];
+		linked?: readonly VisitClient[];
+	},
 	userId: UserId,
 	timeZone: string,
 ): MyVisits {
@@ -59,6 +77,11 @@ export function myVisits(
 			).values(),
 		],
 		releases: data.releases,
+		careContacts: (data.links ?? []).flatMap((link): CareContact[] => {
+			const other = data.linked?.find((contact) => contact.id === link.linkedId);
+			if (!wanted.has(link.contactId) || !other || (link.kind !== 'emergency' && link.kind !== 'gp')) return [];
+			return [{ clientId: link.contactId, kind: link.kind, name: contactName(other), phone: other.phone }];
+		}),
 	};
 }
 

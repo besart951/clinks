@@ -359,6 +359,30 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	const tuesday = new Date(`${weekStart}T09:00:00.000Z`);
 	tuesday.setUTCDate(tuesday.getUTCDate() + 1);
 	const [clientId, visitId, releaseId] = [newId<string>(), newId<string>(), newId<string>()];
+	const [doctorId, insurerId] = [newId<string>(), newId<string>()];
+	const other = (id: string, data: Record<string, unknown>) => ({
+		op: 'PUT',
+		table: 'contacts',
+		id,
+		data: {
+			kind: 'person',
+			first_name: '',
+			last_name: '',
+			company_name: '',
+			email: '',
+			phone: '',
+			address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
+			notes: '',
+			archived: 0,
+			...data,
+		},
+	});
+	const link = (linkedId: string, kind: string) => ({
+		op: 'PUT',
+		table: 'contact_links',
+		id: newId<string>(),
+		data: { contact_id: clientId, linked_id: linkedId, kind, role: 'client', note: '' },
+	});
 	await write(planner, [
 		{
 			op: 'PUT',
@@ -372,12 +396,15 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 				email: 'rosa@example.ch',
 				phone: '+41 32 555 01 01',
 				address: JSON.stringify({ street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' }),
-				insurer: 'Geheime Kasse',
 				notes: 'Nur für die Planung',
 				archived: 0,
 			},
 		},
 		{ op: 'PUT', table: 'contact_roles', id: newId<string>(), data: { contact_id: clientId, role: 'client' } },
+		other(doctorId, { first_name: 'Dr. med. Remo', last_name: 'Arzt', phone: '+41 32 555 09 09' }),
+		other(insurerId, { kind: 'company', company_name: 'Geheime Kasse' }),
+		link(doctorId, 'gp'),
+		link(insurerId, 'insurer'),
 		{
 			op: 'PUT',
 			table: 'appointments',
@@ -427,6 +454,10 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	await expect(visit).toContainText('Seeweg 5, 3250 Lyss');
 	await expect(visit).toContainText('+41 32 555 01 01');
 	await expect(visit).toContainText('Schlüssel beim Nachbarn');
+	// Whom to call comes along: the GP with the number, but not the insurer.
+	await expect(visit).toContainText('Dr. med. Remo Arzt');
+	await expect(visit).toContainText('+41 32 555 09 09');
+	await expect(staff.getByText('Geheime Kasse')).toHaveCount(0);
 	await expect(status).toContainText('Freigegeben', { timeout: 30_000 });
 	const mail = await mailFor(staffEmail, /Dein Einsatzplan für KW \d+ ist da/);
 	expect(mail).toContain(`/#/visits?week=${weekStart}`);
@@ -495,7 +526,6 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 						email: recipient,
 						phone: '',
 						address: JSON.stringify({ street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' }),
-						insurer: '',
 						notes: '',
 						archived: 0,
 					},

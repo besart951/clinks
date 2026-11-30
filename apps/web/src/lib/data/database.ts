@@ -1,5 +1,13 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
-import { newId, type ContactRoleId, type LabelGroupId, type LabelId, type TenantId } from '@clinks/domain/ids';
+import {
+	newId,
+	type ContactId,
+	type ContactLinkId,
+	type ContactRoleId,
+	type LabelGroupId,
+	type LabelId,
+	type TenantId,
+} from '@clinks/domain/ids';
 import { labelColors } from '@clinks/domain/contact-labels';
 import { rolesFromLegacyTags } from '@clinks/domain/contact-roles';
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
@@ -17,6 +25,7 @@ import type {
 	Contact,
 	ContactRoleEntry,
 	ContactLabel,
+	ContactLink,
 	LabelGroup,
 	Expense,
 	Folder,
@@ -80,6 +89,7 @@ export interface Tables {
 	sessions: BrowserSession;
 	contacts: Contact;
 	contactRoles: ContactRoleEntry;
+	contactLinks: ContactLink;
 	labelGroups: LabelGroup;
 	labels: ContactLabel;
 	appointments: Appointment;
@@ -124,6 +134,7 @@ export const tableNames: readonly TableName[] = [
 	'sessions',
 	'contacts',
 	'contactRoles',
+	'contactLinks',
 	'labelGroups',
 	'labels',
 	'appointments',
@@ -291,6 +302,56 @@ export function tagLabel(
 	return option.id;
 }
 
+/** Demo data saved while the insurer was text: it becomes a link to a company of that name, as migration 0041 does. */
+function moveLegacyInsurers(snapshot: Snapshot) {
+	const now = new Date().toISOString();
+	const stamp = { revision: 1, createdAt: now, updatedAt: now };
+	for (const contact of [...snapshot.contacts] as (Contact & { insurer?: string })[]) {
+		const name = contact.insurer?.trim();
+		delete contact.insurer;
+		if (!name) continue;
+		let company = snapshot.contacts.find(
+			(row) =>
+				row.tenantId === contact.tenantId &&
+				row.kind === 'company' &&
+				row.companyName.toLowerCase() === name.toLowerCase(),
+		);
+		if (!company) {
+			company = {
+				id: newId() as ContactId,
+				tenantId: contact.tenantId,
+				kind: 'company',
+				firstName: '',
+				lastName: '',
+				companyName: name,
+				email: '',
+				phone: '',
+				address: { street: '', houseNumber: '', zip: '', city: '' },
+				birthDate: null,
+				labels: [],
+				notes: '',
+				archived: false,
+				...stamp,
+			};
+			snapshot.contacts.push(company);
+		}
+		const role =
+			snapshot.contactRoles.find(
+				(entry) => entry.contactId === contact.id && (entry.role === 'patient' || entry.role === 'client'),
+			)?.role ?? null;
+		snapshot.contactLinks.push({
+			id: newId() as ContactLinkId,
+			tenantId: contact.tenantId,
+			contactId: contact.id,
+			linkedId: company.id,
+			kind: 'insurer',
+			role,
+			note: '',
+			...stamp,
+		});
+	}
+}
+
 export function emptySnapshot(): Snapshot {
 	return Object.fromEntries(tableNames.map((name) => [name, []])) as unknown as Snapshot;
 }
@@ -444,6 +505,7 @@ export class WorkspaceCache {
 				}
 			else moveLegacyTags(snapshot, tagsOf).toLabels();
 			for (const contact of snapshot.contacts) delete (contact as Contact & { tags?: string[] }).tags;
+			if (!Array.isArray(parsed.contactLinks)) moveLegacyInsurers(snapshot);
 			for (const campaign of snapshot.campaigns as (Campaign & { audienceTag?: string })[]) {
 				campaign.audienceLabels ??= campaign.audienceTag
 					? [tagLabel(snapshot, campaign.tenantId, campaign.audienceTag)]

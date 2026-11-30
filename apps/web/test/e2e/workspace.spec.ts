@@ -1264,6 +1264,36 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await expect(page.locator('tbody tr')).toHaveCount(1);
 });
 
+test('links contacts to each other: the GP of a patient shows on both pages, the insurer is a company', async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.goto('/#/physio');
+	await page.getByRole('row').nth(1).getByRole('link').first().click();
+	const patient = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+	// The insurer came over from the old text field as a link to the company.
+	const links = page.getByRole('button', { name: /^Beziehungen/ });
+	await expect(links).toBeVisible();
+	await expect(page.getByText('Krankenkasse', { exact: true }).first()).toBeVisible();
+
+	const form = page.getByRole('form', { name: 'Beziehung hinzufügen' });
+	await form.getByRole('combobox', { name: 'Art der Beziehung' }).click();
+	await page.getByRole('option', { name: 'Hausärzt:in' }).click();
+	await form.getByRole('combobox', { name: 'Kontakt wählen' }).click();
+	await page.getByPlaceholder('Kontakt suchen …').fill('Hausarztpraxis');
+	await page.getByRole('option', { name: /Hausarztpraxis Seeland/ }).click();
+	await form.getByRole('textbox', { name: 'Notiz (optional)' }).fill('seit 2019');
+	await form.getByRole('button', { name: 'Hinzufügen' }).click();
+	// The innermost item: the section's list sits inside the page's own lists.
+	const row = page.getByRole('listitem').filter({ hasText: 'Hausarztpraxis Seeland' }).last();
+	await expect(row).toContainText('Hausärzt:in');
+	await expect(row).toContainText('seit 2019');
+
+	// The other way round on the practice's page.
+	await row.getByRole('link', { name: 'Hausarztpraxis Seeland', exact: true }).click();
+	await expect(page.getByRole('listitem').filter({ hasText: patient }).last()).toContainText('Hausärzt:in von');
+});
+
 test('adds a client from the open visits and plans their first visit', async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
@@ -1409,6 +1439,10 @@ test('shows staff only their own visits, and a week only once it is released', a
 	await expect(visits.first()).toBeVisible();
 	await expect(visits.first().getByRole('link', { name: /in Google Maps öffnen/ })).toBeVisible();
 	await expect(visits.first().getByRole('link', { name: /^\+41/ })).toHaveAttribute('href', /^tel:/);
+	// Whom to call for the client: the GP (and for some the emergency contact), nothing else of their links.
+	await expect(visits.first().getByText('Hausärzt:in:')).toBeVisible();
+	await expect(visits.first().getByRole('link', { name: /^Dr\. med\. .+ anrufen/ })).toHaveAttribute('href', /^tel:/);
+	await expect(page.getByText('Krankenkasse:')).toHaveCount(0);
 	// Next week is a draft: nothing of it shows.
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByText(/Der Plan für KW \d+ ist noch in Arbeit/)).toBeVisible();

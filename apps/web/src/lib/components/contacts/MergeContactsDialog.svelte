@@ -39,7 +39,6 @@
 		zip: 'ui.ws.field.zip',
 		city: 'ui.ws.field.city',
 		birthDate: 'ui.ws.field.birth_date',
-		insurer: 'ui.ws.field.insurer',
 		ahvNumber: 'ui.ws.field.ahv',
 		insuranceNumber: 'ui.ws.field.insurance_number',
 		language: 'ui.ws.field.language',
