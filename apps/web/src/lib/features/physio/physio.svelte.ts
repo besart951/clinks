@@ -1,11 +1,10 @@
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
+import { contactsWithRole } from '../contacts/contact-roles.ts';
 import type { ContactId } from '@clinks/domain/ids';
 import type { Appointment, ClinicalNote, Contact, Invoice, Prescription } from '@clinks/domain/types';
 import { contactPatch } from '../contacts/contact-fields.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-export const patientTag = 'Patient:in';
 
 export type PrescriptionAlert = 'none' | 'expiring' | 'almost_used' | 'expired';
 
@@ -69,28 +68,32 @@ export class PatientsModel {
 	filter = $state<'all' | 'alerts' | 'week'>('all');
 
 	constructor(workspace: Workspace) {
-		this.resource = new Resource(workspace.db, ['contacts', 'appointments', 'prescriptions'], async () => {
-			const [contacts, appointments, prescriptions] = await Promise.all([
-				workspace.api.contacts.list((row) => row.tags.includes(patientTag) && !row.archived),
-				workspace.api.appointments.list((row) => row.kind === 'physio'),
-				workspace.api.prescriptions.list(),
-			]);
-			const now = new Date().toISOString();
-			return contacts.map((patient) => {
-				const own = appointments
-					.filter((row) => row.contactId === patient.id && row.status !== 'cancelled')
-					.sort((left, right) => left.start.localeCompare(right.start));
-				const active = activePrescription(prescriptions, patient.id);
-				const progress = active ? prescriptionProgress(active, appointments) : null;
-				return {
-					patient,
-					next: own.find((row) => row.start >= now) ?? null,
-					last: [...own].reverse().find((row) => row.start < now) ?? null,
-					progress,
-					alert: progress ? progress.alert : 'none',
-				};
-			});
-		});
+		this.resource = new Resource(
+			workspace.db,
+			['contacts', 'contactRoles', 'appointments', 'prescriptions'],
+			async () => {
+				const [contacts, appointments, prescriptions] = await Promise.all([
+					contactsWithRole(workspace, 'patient'),
+					workspace.api.appointments.list((row) => row.kind === 'physio'),
+					workspace.api.prescriptions.list(),
+				]);
+				const now = new Date().toISOString();
+				return contacts.map((patient) => {
+					const own = appointments
+						.filter((row) => row.contactId === patient.id && row.status !== 'cancelled')
+						.sort((left, right) => left.start.localeCompare(right.start));
+					const active = activePrescription(prescriptions, patient.id);
+					const progress = active ? prescriptionProgress(active, appointments) : null;
+					return {
+						patient,
+						next: own.find((row) => row.start >= now) ?? null,
+						last: [...own].reverse().find((row) => row.start < now) ?? null,
+						progress,
+						alert: progress ? progress.alert : 'none',
+					};
+				});
+			},
+		);
 	}
 
 	get rows(): PatientRow[] {

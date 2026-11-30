@@ -22,7 +22,7 @@ import type {
 	Tenant,
 	User,
 } from '@clinks/domain/types';
-import type { Snapshot, TableName, Tables } from './database.ts';
+import { moveLegacyRoleTags, type Snapshot, type TableName, type Tables } from './database.ts';
 
 /** Same demo data on every reset, shifted so that "today" is always the current day. */
 export function mulberry32(seed: number) {
@@ -177,6 +177,7 @@ function emptySnapshot(): Snapshot {
 		notes: [],
 		timeEntries: [],
 		visitNeeds: [],
+		contactRoles: [],
 		weekReleases: [],
 		notifications: [],
 		audit: [],
@@ -965,6 +966,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 			location: 'Lyss',
 			lastActiveAt: new Date(now.getTime() - (index === 2 ? 34 * 24 : index * 5 + 1) * 3_600_000).toISOString(),
 		});
+	moveLegacyRoleTags(context.snapshot, () => id(context));
 	return context.snapshot;
 }
 

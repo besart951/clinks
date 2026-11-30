@@ -1,4 +1,6 @@
 import type { AppointmentMailSettings } from './appointment-mail.ts';
+import type { ContactRole } from './contact-roles.ts';
+export type { ContactRole } from './contact-roles.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
 	AppointmentId,
@@ -6,6 +8,7 @@ import type {
 	CampaignId,
 	CommentId,
 	ContactId,
+	ContactRoleId,
 	DocumentId,
 	ExpenseId,
 	FolderId,
@@ -212,6 +215,12 @@ export interface Contact extends TenantRecord<ContactId> {
 	reminders?: boolean;
 	/** For SMS reminders, which follow later. */
 	mobile?: string;
+}
+
+/** That a contact has a fixed role (`contact-roles.ts`); one row per role, synced only to who may see it. */
+export interface ContactRoleEntry extends TenantRecord<ContactRoleId> {
+	contactId: ContactId;
+	role: ContactRole;
 }
 
 export const newsletterStatuses = ['none', 'pending', 'subscribed', 'unsubscribed'] as const;
@@ -539,6 +548,7 @@ export interface AppNotification extends TenantRecord<NotificationId> {
 
 export type AuditTargetKind =
 	| 'contact'
+	| 'contact_role'
 	| 'appointment'
 	| 'invoice'
 	| 'expense'

@@ -31,10 +31,9 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import type { AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
-	import { clientTag } from '#lib/features/spitex/clients.svelte';
 	import { contactName, visitLabel } from '@clinks/domain/contacts';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
-	import { dayLoad, dayTargetMinutes, workHours } from '#lib/features/spitex/load';
+	import { dayLoad, dayTargetMinutes, workHours, visitCount } from '#lib/features/spitex/load';
 	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import * as Tooltip from '@clinks/ui/components/ui/tooltip';
@@ -129,7 +128,7 @@
 		{
 			key: 'open',
 			label: workspace.t('ui.ws.spitex.open_visits'),
-			sublabel: workspace.t('ui.ws.spitex.count', { count: model.open.length }),
+			sublabel: visitCount(workspace, model.open.length),
 			date: model.date,
 			assigneeId: null,
 			appointments: model.open,
@@ -300,7 +299,7 @@
 				<span class="truncate {detail === 'avatar' ? 'sr-only' : ''}">{column.label}</span>
 				<span
 					class="rounded bg-amber-500/15 px-1.5 text-amber-700 tabular-nums dark:text-amber-300"
-					title={workspace.t('ui.ws.spitex.count', { count: model.open.length })}
+					title={visitCount(workspace, model.open.length)}
 					aria-hidden="true"
 				>
 					{model.open.length}
@@ -455,7 +454,7 @@
 									class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 									aria-label={workspace.t('ui.ws.spitex.new_client')}
 									title={workspace.t('ui.ws.spitex.new_client')}
-									onclick={() => clientSheet.show(null, { tags: [clientTag] })}
+									onclick={() => clientSheet.show(null, {}, ['client'])}
 								>
 									<Plus class="size-4" />
 								</Button>
@@ -571,9 +570,7 @@
 	<AppointmentSheet
 		bind:this={sheet}
 		bind:selectedId
-		contacts={[...(model.resource.data?.contacts.values() ?? [])].filter((contact) =>
-			contact.tags.includes('Klient:in'),
-		)}
+		contacts={model.resource.data?.clients ?? []}
 		people={people.people}
 		appointments={model.day}
 	/>

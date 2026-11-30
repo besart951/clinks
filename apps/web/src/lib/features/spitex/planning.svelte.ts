@@ -1,4 +1,5 @@
 import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
+import { contactsWithRole } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
 import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
@@ -13,6 +14,8 @@ export interface PlanningData {
 	weekStart: CalendarDate;
 	visits: Appointment[];
 	contacts: Map<string, Contact>;
+	/** The active clients, to plan visits for. */
+	clients: Contact[];
 	/** The release of the week on show, if it is released to the staff. */
 	release: WeekRelease | null;
 }
@@ -38,23 +41,29 @@ export class PlanningModel {
 					void this.resource.reload();
 			},
 		});
-		this.resource = new Resource(workspace.db, ['appointments', 'contacts', 'weekReleases'], async () => {
-			const from = startOfWeek(this.date);
-			const to = addDays(from, 6);
-			const [visits, contacts, releases] = await Promise.all([
-				workspace.api.appointments.list(
-					(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
-				),
-				workspace.api.contacts.list(),
-				workspace.api.weekReleases.list((row) => row.weekStart === from),
-			]);
-			return {
-				weekStart: from,
-				visits,
-				contacts: new Map(contacts.map((contact) => [contact.id, contact])),
-				release: releases[0] ?? null,
-			};
-		});
+		this.resource = new Resource(
+			workspace.db,
+			['appointments', 'contacts', 'contactRoles', 'weekReleases'],
+			async () => {
+				const from = startOfWeek(this.date);
+				const to = addDays(from, 6);
+				const [visits, contacts, clients, releases] = await Promise.all([
+					workspace.api.appointments.list(
+						(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
+					),
+					workspace.api.contacts.list(),
+					contactsWithRole(workspace, 'client'),
+					workspace.api.weekReleases.list((row) => row.weekStart === from),
+				]);
+				return {
+					weekStart: from,
+					visits,
+					contacts: new Map(contacts.map((contact) => [contact.id, contact])),
+					clients,
+					release: releases[0] ?? null,
+				};
+			},
+		);
 	}
 
 	get date(): CalendarDate {

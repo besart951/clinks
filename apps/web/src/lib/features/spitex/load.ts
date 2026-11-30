@@ -14,3 +14,11 @@ export function workHours(minutes: number): string {
 export function dayLoad(minutes: number): { share: number; over: boolean } {
 	return { share: Math.min(1, Math.max(0, minutes / dayTargetMinutes)), over: minutes > overloadMinutes };
 }
+
+/** «1 Einsatz», «3 Einsätze». */
+export function visitCount(
+	workspace: { t(key: string, params?: Record<string, string | number>): string },
+	count: number,
+) {
+	return count === 1 ? workspace.t('ui.ws.spitex.count_one') : workspace.t('ui.ws.spitex.count', { count });
+}

@@ -2,10 +2,9 @@ import { today, toCalendarDate } from '@clinks/domain/dates';
 import type { ContactId } from '@clinks/domain/ids';
 import type { Appointment, ClinicalNote, Contact, TimeEntry, VisitNeed } from '@clinks/domain/types';
 import { contactPatch } from '../contacts/contact-fields.ts';
+import { contactsWithRole } from '../contacts/contact-roles.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-export const clientTag = 'Klient:in';
 
 /** Which weekdays (Monday first) had a visit, for the dot pattern in the client list. */
 export function visitWeekdays(visits: Appointment[]): boolean[] {
@@ -19,9 +18,9 @@ export class ClientsModel {
 	search = $state('');
 
 	constructor(workspace: Workspace) {
-		this.resource = new Resource(workspace.db, ['contacts', 'appointments'], async () => {
+		this.resource = new Resource(workspace.db, ['contacts', 'contactRoles', 'appointments'], async () => {
 			const [clients, visits] = await Promise.all([
-				workspace.api.contacts.list((row) => row.tags.includes(clientTag) && !row.archived),
+				contactsWithRole(workspace, 'client'),
 				workspace.api.appointments.list((row) => row.kind === 'spitex' && row.status !== 'cancelled'),
 			]);
 			const now = new Date().toISOString();

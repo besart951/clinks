@@ -1,6 +1,8 @@
 import { splitStreet } from '@clinks/domain/address';
 import { toast } from 'svelte-sonner';
 import type { Contact } from '@clinks/domain/types';
+import type { ContactRole } from '@clinks/domain/contact-roles';
+import { saveRoles, visibleRoles } from './contact-roles.ts';
 import { emptyContact } from './empty-contact.ts';
 import type { Draft } from '@clinks/contracts/repository';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -8,6 +10,8 @@ import type { Workspace } from '../../workspace.svelte.ts';
 /** Create or edit one contact; field errors come back localized from the mock API. */
 export class ContactFormModel {
 	value = $state<Draft<Contact>>(emptyContact());
+	/** The contact's roles the caller sees; saving changes only those they may set. */
+	roles = $state<ContactRole[]>([]);
 	tagInput = $state('');
 	busy = $state(false);
 	fields = $state<{ [field: string]: string }>({});
@@ -15,7 +19,7 @@ export class ContactFormModel {
 	#initial = $state('');
 	#workspace: Workspace;
 
-	dirty = $derived(JSON.stringify(this.value) !== this.#initial);
+	dirty = $derived(JSON.stringify([this.value, this.roles]) !== this.#initial);
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
@@ -25,12 +29,30 @@ export class ContactFormModel {
 		return this.#original !== null;
 	}
 
-	start(contact: Contact | null, preset: Partial<Draft<Contact>> = {}) {
+	/** The roles the form offers: the ones the caller sees. */
+	get offeredRoles(): ContactRole[] {
+		return visibleRoles(this.#workspace);
+	}
+
+	start(contact: Contact | null, preset: Partial<Draft<Contact>> = {}, roles: readonly ContactRole[] = []) {
 		this.#original = contact;
 		this.value = contact ? structuredClone($state.snapshot(contact)) : { ...emptyContact(), ...preset };
-		this.#initial = JSON.stringify(this.value);
+		this.roles = [...roles];
+		this.#initial = JSON.stringify([this.value, this.roles]);
 		this.fields = {};
 		this.tagInput = '';
+		if (contact) void this.#loadRoles(contact);
+	}
+
+	async #loadRoles(contact: Contact) {
+		const entries = await this.#workspace.api.contactRoles.list((entry) => entry.contactId === contact.id);
+		if (this.#original?.id !== contact.id) return;
+		this.roles = entries.map((entry) => entry.role);
+		this.#initial = JSON.stringify([this.value, this.roles]);
+	}
+
+	toggleRole(role: ContactRole, on: boolean) {
+		this.roles = on ? [...new Set([...this.roles, role])] : this.roles.filter((candidate) => candidate !== role);
 	}
 
 	addTag() {
@@ -54,7 +76,8 @@ export class ContactFormModel {
 			const saved = this.#original
 				? await api.update(this.#original.id, this.#original.revision, draft)
 				: await api.create(draft);
-			this.#initial = JSON.stringify(this.value);
+			await saveRoles(this.#workspace, saved.id, this.roles);
+			this.#initial = JSON.stringify([this.value, this.roles]);
 			return saved;
 		} catch (error) {
 			this.fields = this.#workspace.fieldErrors(error);

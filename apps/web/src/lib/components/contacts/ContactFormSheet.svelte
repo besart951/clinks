@@ -9,6 +9,9 @@
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import { ContactFormModel } from '#lib/features/contacts/contact-form.svelte';
 	import type { Contact } from '@clinks/domain/types';
+	import type { ContactRole } from '@clinks/domain/contact-roles';
+	import { Switch } from '@clinks/ui/components/ui/switch';
+	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import type { Draft } from '@clinks/contracts/repository';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -21,8 +24,8 @@
 	let open = $state(false);
 
 	/** Opens the sheet to create a contact (`null`) or edit an existing one. */
-	export function show(contact: Contact | null, preset: Partial<Draft<Contact>> = {}) {
-		form.start(contact, preset);
+	export function show(contact: Contact | null, preset: Partial<Draft<Contact>> = {}, roles: ContactRole[] = []) {
+		form.start(contact, preset, roles);
 		open = true;
 	}
 
@@ -137,6 +140,24 @@
 					<Input id="c-city" bind:value={form.value.address.city} autocomplete="address-level2" />
 				</FormField>
 			</div>
+			{#if form.offeredRoles.length > 0}
+				<fieldset class="space-y-2">
+					<legend class="text-sm font-medium">{workspace.t('ui.ws.contact_role.title')}</legend>
+					<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.contact_role.hint')}</p>
+					<div class="flex flex-wrap gap-x-5 gap-y-2">
+						{#each form.offeredRoles as role (role)}
+							<label class="flex items-center gap-2 text-sm">
+								<Switch
+									checked={form.roles.includes(role)}
+									disabled={!canSetRole(workspace, role)}
+									onCheckedChange={(on) => form.toggleRole(role, on)}
+								/>
+								{workspace.t(contactRoleLabels[role])}
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+			{/if}
 			<FormField id="c-tags" label={workspace.t('ui.ws.field.tags')} hint={workspace.t('ui.ws.contacts.tags_hint')}>
 				<div class="space-y-2">
 					{#if form.value.tags.length > 0}

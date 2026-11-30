@@ -8,7 +8,7 @@ import { MockApiError, MockDatabase, type StorageLike } from '../src/lib/data/da
 import { contactSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
-import { roleGrants } from '@clinks/domain/permissions';
+import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import type { TenantId, UserId } from '@clinks/domain/ids';
 
 class MemoryStorage implements StorageLike {
@@ -50,6 +50,10 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		actorId: () => caller.userId,
 		can: (permission: Parameters<typeof roleGrants>[1]) =>
 			roleGrants(roleFor(db, caller.userId, caller.tenantId), permission),
+		booked: (module: Parameters<typeof moduleBooked>[1]) => {
+			const tenant = db.table('tenants').find((row) => row.id === caller.tenantId);
+			return tenant ? moduleBooked(tenant, module) : false;
+		},
 		localize,
 	};
 	const api = new WorkspaceApi(db, context);

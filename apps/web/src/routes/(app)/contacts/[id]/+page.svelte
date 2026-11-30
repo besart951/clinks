@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
 	import NewsletterCard from '#lib/components/newsletter/NewsletterCard.svelte';
 	import AppointmentMailSwitch from '#lib/components/contacts/AppointmentMailSwitch.svelte';
@@ -80,7 +81,7 @@
 
 <ModuleGate permission="contacts.read">
 	<AsyncView resource={model.resource} skeleton="detail">
-		{#snippet children({ contact, appointments, invoices, mails, tasks })}
+		{#snippet children({ contact, appointments, invoices, mails, tasks, roles })}
 			{@const now = new Date().toISOString()}
 			{@const upcoming = appointments.filter((entry) => entry.start >= now).reverse()}
 			{@const past = appointments.filter((entry) => entry.start < now)}
@@ -137,7 +138,10 @@
 					back: { label: workspace.t('ui.ws.module.contacts'), path: '/contacts' },
 					avatar: personBadge(contactName(contact)),
 					meta: [workspace.t(`ui.ws.contacts.kind_${contact.kind}`)],
-					badges: contact.archived ? [workspace.t('ui.ws.contacts.is_archived')] : [],
+					badges: [
+						...roles.map((role) => workspace.t(contactRoleLabels[role])),
+						...(contact.archived ? [workspace.t('ui.ws.contacts.is_archived')] : []),
+					],
 				}}
 			>
 				{#snippet actions()}
@@ -149,12 +153,12 @@
 						>
 							<Phone class="size-4" />
 						</Button>{/if}
-					{#if contact.tags.includes('Patient:in') && session.hasModule('physio') && session.can('physio.read')}
+					{#if roles.includes('patient')}
 						<Button variant="outline" size="sm" href={href(`/physio/${contact.id}`)}>
 							<HeartPulse class="size-4" />{workspace.t('ui.ws.physio.open_record')}
 						</Button>
 					{/if}
-					{#if contact.tags.includes('Klient:in') && session.hasModule('spitex') && session.can('spitex.read')}
+					{#if roles.includes('client')}
 						<Button variant="outline" size="sm" href={href(`/spitex/clients/${contact.id}`)}>
 							<House class="size-4" />{workspace.t('ui.ws.spitex.open_client')}
 						</Button>

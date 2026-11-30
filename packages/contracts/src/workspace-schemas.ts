@@ -1,3 +1,4 @@
+import { contactRoles } from '@clinks/domain/contact-roles';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
 import { z } from 'zod';
 import {
@@ -165,6 +166,7 @@ export const workspaceSchemas = {
 				visitNeedDays(v).length > 0 &&
 				(!v.arrivalWindow || (v.arrivalWindow.from <= v.startTime && v.startTime <= v.arrivalWindow.to)),
 		),
+	contact_roles: z.object({ contactId: id, role: z.enum(contactRoles) }),
 	spitex_week_releases: z.object({
 		weekStart: date.refine((value) => new Date(`${value}T00:00:00Z`).getUTCDay() === 1, { error: 'error.validation' }),
 		releasedBy: id,

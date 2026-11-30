@@ -1187,31 +1187,68 @@ test('chooses a comment mention at the caret with the keyboard', async ({ page }
 test('suggests existing tags and keeps a contact’s tags a set', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/contacts');
-	await page
-		.getByRole('link')
-		.filter({ hasText: /Baumann/ })
-		.first()
-		.click();
+	const open = (name: RegExp) => page.getByRole('link').filter({ hasText: name }).first().click();
+	await open(/Baumann/);
 	const section = page.locator('section').filter({ has: page.getByRole('button', { name: /^Schlagwörter/ }) });
+	const options = page.getByRole('listbox', { name: 'Vorhandene Schlagwörter' }).getByRole('option');
 	await section.getByRole('button', { name: 'Tag', exact: true }).click();
 	const field = section.getByRole('combobox', { name: 'Tag' });
 	await expect(field).toBeFocused();
-	// Known tags pop up right away under the field; arrow keys and Enter pick one.
-	const options = page.getByRole('listbox', { name: 'Vorhandene Schlagwörter' }).getByRole('option');
-	await expect(options.first()).toHaveText('Kostenträger');
-	await field.press('ArrowDown');
-	await expect(options.first()).toHaveAttribute('aria-selected', 'true');
-	await field.press('Enter');
-	await expect(section.getByText('Kostenträger', { exact: true })).toBeVisible();
-	// Typing a known tag in other case adds nothing twice; a new one is created.
-	await field.fill('newsletter');
-	await field.press('Enter');
-	await expect(section.getByText('Newsletter', { exact: true })).toHaveCount(1);
+	// A new tag is offered to be created; a known one typed in other case is not added twice.
 	await field.fill('VIP');
 	await expect(options.last()).toHaveText('«VIP» neu anlegen');
 	await field.press('Enter');
+	await field.fill('newsletter');
+	await field.press('Enter');
 	await field.press('Escape');
-	await expect(section.getByRole('button', { name: /^Schlagwörter/ })).toContainText('4');
+	for (const tag of ['Newsletter', 'VIP']) await expect(section.getByText(tag, { exact: true })).toHaveCount(1);
+	// Roles are not tags: «Patient:in» is the contact's role, never a tag.
+	await expect(section.getByText('Patient:in', { exact: true })).toHaveCount(0);
+
+	// On another contact the known tags pop up right away; arrow keys and Enter pick one.
+	await page.goto('/#/contacts');
+	await open(/Gerber/);
+	await section.getByRole('button', { name: 'Tag', exact: true }).click();
+	await expect(options.filter({ hasText: /^VIP$/ })).toHaveCount(1);
+	const known = (await options.first().textContent())!.trim();
+	await field.press('ArrowDown');
+	await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+	await field.press('Enter');
+	await expect(section.getByText(known, { exact: true })).toBeVisible();
+});
+
+test('gives contacts fixed roles that follow the booked modules: a Physio patient stays in Physio', async ({
+	page,
+}) => {
+	await signIn(page);
+	// Stille Physio: Physio is booked, Spitex is not.
+	await page.goto('/#/contacts');
+	await page.getByRole('button', { name: 'Neuer Kontakt' }).first().click();
+	const form = page.getByRole('dialog', { name: 'Neuer Kontakt' });
+	const roles = form.getByRole('group', { name: 'Rollen' });
+	await expect(roles.getByRole('switch', { name: 'Patient:in' })).toBeVisible();
+	await expect(roles.getByRole('switch', { name: 'Klient:in' })).toHaveCount(0);
+	await form.getByLabel('Vorname').fill('Rita');
+	await form.getByLabel('Nachname').fill('Rollentest');
+	await roles.getByRole('switch', { name: 'Patient:in' }).click();
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	await expect(form).toBeHidden();
+
+	// The role puts her on the patient list and shows on her page; the list filters by role.
+	await page.goto('/#/physio');
+	await expect(page.getByText('Rita Rollentest').first()).toBeVisible();
+	await page.goto('/#/contacts?role=patient');
+	await expect(page.getByRole('link').filter({ hasText: 'Rita Rollentest' })).toHaveCount(1);
+	await page.getByRole('link').filter({ hasText: 'Rita Rollentest' }).first().click();
+	await expect(page.getByText('Patient:in', { exact: true }).first()).toBeVisible();
+
+	// Spitex: neither the Physio role nor its filter exists there, and Spitex has its own clients.
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/contacts');
+	await page.getByRole('combobox', { name: 'Rollen' }).click();
+	await expect(page.getByRole('option', { name: 'Klient:in' })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'Patient:in' })).toHaveCount(0);
 });
 
 test('adds a client from the open visits and plans their first visit', async ({ page }) => {
