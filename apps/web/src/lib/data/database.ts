@@ -14,7 +14,7 @@ import type {
 	AppNotification,
 	Appointment,
 	AuditEntry,
-	BaseRecord,
+	RecordMeta,
 	BrowserSession,
 	Campaign,
 	ClinicalNote,
@@ -403,7 +403,7 @@ export class MockDatabase extends WorkspaceCache {
 	}
 }
 
-export function stamp<T extends BaseRecord>(
+export function stamp<T extends RecordMeta>(
 	record: Omit<T, 'revision' | 'createdAt' | 'updatedAt'>,
 	now = new Date(),
 ): T {

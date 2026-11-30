@@ -1,26 +1,29 @@
-import { splitStreet } from '@clinks/domain/address';
 import { toast } from 'svelte-sonner';
-import type { Contact } from '@clinks/domain/types';
-import type { ContactRole } from '@clinks/domain/contact-roles';
-import { saveRoles, visibleRoles } from './contact-roles.ts';
-import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
 import type { LabelId } from '@clinks/domain/ids';
-import { emptyContact } from './empty-contact.ts';
-import type { Draft } from '@clinks/contracts/repository';
+import type { Party } from '@clinks/domain/party';
+import type { PartyRole } from '@clinks/domain/party-roles';
+import type { PartyView } from '../../data/parties.ts';
+import {
+	createParty,
+	emptyPartyForm,
+	partyFormOf,
+	updateParty,
+	type PartyFormValue,
+} from '../../data/party-writes.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
+import { rolesOf, saveRoles, visibleRoles } from './contact-roles.ts';
 
-/** Create or edit one contact; field errors come back localized from the mock API. */
+/** Create or edit one contact; field errors come back localized. */
 export class ContactFormModel {
-	value = $state<Draft<Contact>>(emptyContact());
+	value = $state<PartyFormValue>(emptyPartyForm());
 	/** The contact's roles the caller sees; saving changes only those they may set. */
-	roles = $state<ContactRole[]>([]);
+	roles = $state<PartyRole[]>([]);
 	/** The workspace's label catalog, for the label fields. */
 	catalog = $state<LabelCatalog | null>(null);
-	/** The roles the contact has saved, so role-bound labels wait until the role exists. */
-	#savedRoles: ContactRole[] = [];
 	busy = $state(false);
 	fields = $state<{ [field: string]: string }>({});
-	#original: Contact | null = null;
+	#original: PartyView | null = null;
 	#initial = $state('');
 	#workspace: Workspace;
 
@@ -35,36 +38,27 @@ export class ContactFormModel {
 	}
 
 	/** The roles the form offers: the ones the caller sees. */
-	get offeredRoles(): ContactRole[] {
+	get offeredRoles(): PartyRole[] {
 		return visibleRoles(this.#workspace);
 	}
 
-	start(contact: Contact | null, preset: Partial<Draft<Contact>> = {}, roles: readonly ContactRole[] = []) {
+	start(contact: PartyView | null, preset: Partial<PartyFormValue> = {}, roles: readonly PartyRole[] = []) {
 		this.#original = contact;
-		this.value = contact ? structuredClone($state.snapshot(contact)) : { ...emptyContact(), ...preset };
-		this.roles = [...roles];
+		this.value = contact ? partyFormOf(contact) : { ...emptyPartyForm(), ...preset };
+		this.roles = contact ? rolesOf(contact) : [...roles];
 		this.#initial = JSON.stringify([this.value, this.roles]);
 		this.fields = {};
-		this.#savedRoles = [];
-		if (contact) void this.#loadRoles(contact);
 		void loadLabelCatalog(this.#workspace).then((catalog) => (this.catalog = catalog));
-	}
-
-	async #loadRoles(contact: Contact) {
-		const entries = await this.#workspace.api.contactRoles.list((entry) => entry.contactId === contact.id);
-		if (this.#original?.id !== contact.id) return;
-		this.roles = entries.map((entry) => entry.role);
-		this.#savedRoles = [...this.roles];
-		this.#initial = JSON.stringify([this.value, this.roles]);
 	}
 
 	/** Leaves out labels of groups whose role the contact does not have saved yet. */
 	#withoutPendingRoles(labels: LabelId[]): LabelId[] {
 		const catalog = this.catalog;
 		if (!catalog) return labels;
+		const saved = this.#original ? rolesOf(this.#original) : [];
 		return labels.filter((id) => {
 			const option = catalog.byId.get(id);
-			return !option?.role || this.#savedRoles.includes(option.role);
+			return !option?.role || saved.includes(option.role);
 		});
 	}
 
@@ -78,27 +72,26 @@ export class ContactFormModel {
 		});
 	}
 
-	toggleRole(role: ContactRole, on: boolean) {
+	toggleRole(role: PartyRole, on: boolean) {
 		this.roles = on ? [...new Set([...this.roles, role])] : this.roles.filter((candidate) => candidate !== role);
 		this.#dropOrphanLabels();
 	}
 
-	async save(): Promise<Contact | null> {
+	async save(): Promise<Party | null> {
 		this.busy = true;
 		this.fields = {};
 		try {
-			const api = this.#workspace.api.contacts;
-			const draft = $state.snapshot(this.value) as Draft<Contact>;
-			// «Bahnhofstrasse 57» typed or autofilled into the street gets its number moved over.
-			if (!draft.address.houseNumber) draft.address = { ...draft.address, ...splitStreet(draft.address.street) };
+			const { api } = this.#workspace;
+			const localize = (key: string) => this.#workspace.t(key);
+			const wanted = $state.snapshot(this.value);
 			// A label of a group bound to a role is saved once the contact has the role (the API checks it).
-			const wanted = draft.labels;
-			draft.labels = this.#withoutPendingRoles(wanted);
+			const draft = { ...wanted, labels: this.#withoutPendingRoles(wanted.labels) };
 			let saved = this.#original
-				? await api.update(this.#original.id, this.#original.revision, draft)
-				: await api.create(draft);
+				? await updateParty(api, this.#original, draft, localize)
+				: await createParty(api, draft, localize);
 			await saveRoles(this.#workspace, saved.id, this.roles);
-			if (wanted.length !== draft.labels.length) saved = await api.update(saved.id, saved.revision, { labels: wanted });
+			if (wanted.labels.length !== draft.labels.length)
+				saved = await api.parties.update(saved.id, saved.revision, { labels: wanted.labels });
 			this.#initial = JSON.stringify([this.value, this.roles]);
 			return saved;
 		} catch (error) {

@@ -1,18 +1,18 @@
 import { groupValue, readGroup, type InlineFieldSpec, type InlinePart } from '@clinks/ui/kit/inline-edit';
 import { formatAddress, splitStreet } from '@clinks/domain/address';
 import { ageOn, today } from '@clinks/domain/dates';
-import {
-	contactLanguages,
-	isContactLanguage,
-	type Address,
-	type CalendarDate,
-	type Contact,
-} from '@clinks/domain/types';
+import { contactableSources } from '@clinks/domain/party-contactable';
+import { contactLanguages, isContactLanguage, type Address, type CalendarDate } from '@clinks/domain/types';
+import type { PartyView } from '../../data/parties.ts';
+import { formChannels, writeAddress, writeContactPoint, type FormChannel } from '../../data/party-writes.ts';
+import type { Workspace } from '../../workspace.svelte.ts';
 
 export interface FieldText {
 	t: (key: string, params?: { [name: string]: string | number }) => string;
 	date: (value: CalendarDate) => string;
 }
+
+const emptyAddress: Address = { street: '', houseNumber: '', zip: '', city: '' };
 
 /** Street, house number, postal code and city as one row that edits in four inputs. */
 export function addressField(address: Address, text: FieldText): InlineFieldSpec {
@@ -54,69 +54,119 @@ export function readAddress(value: string): Address {
 	return { ...street, zip: read('zip'), city: read('city') };
 }
 
-/** The master-data rows of a contact, in the order the artefacts show them. */
-export function contactFields(contact: Contact, text: FieldText): InlineFieldSpec[] {
+/** The language a party is addressed in. */
+export function languageField(view: PartyView, text: FieldText): InlineFieldSpec {
+	return {
+		key: 'language',
+		label: text.t('ui.ws.field.language'),
+		value: view.party.language ?? '',
+		kind: 'select',
+		removable: true,
+		options: contactLanguages.map((code) => ({ value: code, label: text.t(`ui.ws.language.${code}`) })),
+	};
+}
+
+/** The master-data rows of a party, in the order the artefacts show them. */
+export function contactFields(view: PartyView, text: FieldText): InlineFieldSpec[] {
 	const required = (value: string) => (value ? null : text.t('ui.ws.inline.required'));
+	const { identity } = view.aggregate;
+	const { contactable } = view;
+	const birthday = identity.kind === 'person' ? identity.person.birthday : null;
 	const name: InlineFieldSpec[] =
-		contact.kind === 'company'
-			? [{ key: 'companyName', label: text.t('ui.ws.field.company'), value: contact.companyName, validate: required }]
-			: [
-					{ key: 'firstName', label: text.t('ui.ws.field.first_name'), value: contact.firstName },
-					{ key: 'lastName', label: text.t('ui.ws.field.last_name'), value: contact.lastName, validate: required },
-				];
-	const person: InlineFieldSpec[] =
-		contact.kind === 'person'
+		identity.kind === 'organization'
 			? [
 					{
-						key: 'birthDate',
-						label: text.t('ui.ws.field.birth_date'),
-						value: contact.birthDate ?? '',
-						kind: 'date',
-						display: contact.birthDate ? text.date(contact.birthDate) : '',
-						hint: contact.birthDate
-							? text.t('ui.ws.inline.age', { years: ageOn(contact.birthDate, today()) })
-							: undefined,
+						key: 'organizationName',
+						label: text.t('ui.ws.field.company'),
+						value: identity.organization.name,
+						validate: required,
 					},
 				]
-			: [];
+			: [
+					{ key: 'firstName', label: text.t('ui.ws.field.first_name'), value: identity.person.firstName },
+					{
+						key: 'lastName',
+						label: text.t('ui.ws.field.last_name'),
+						value: identity.person.lastName,
+						validate: required,
+					},
+					{
+						key: 'birthday',
+						label: text.t('ui.ws.field.birth_date'),
+						value: birthday ?? '',
+						kind: 'date',
+						display: birthday ? text.date(birthday) : '',
+						hint: birthday ? text.t('ui.ws.inline.age', { years: ageOn(birthday, today()) }) : undefined,
+					},
+				];
 	return [
 		...name,
-		...person,
-		{ key: 'phone', label: text.t('ui.ws.field.phone'), value: contact.phone, kind: 'tel' },
+		{ key: 'phone', label: text.t('ui.ws.field.phone'), value: contactable.phone ?? '', kind: 'tel' },
 		{
 			key: 'mobile',
 			label: text.t('ui.ws.field.mobile'),
-			value: contact.mobile ?? '',
+			value: contactable.mobile ?? '',
 			kind: 'tel',
 			removable: true,
 		},
-		{ key: 'email', label: text.t('ui.email'), value: contact.email, kind: 'email', mail: contact.email || undefined },
-		addressField(contact.address, text),
 		{
-			key: 'language',
-			label: text.t('ui.ws.field.language'),
-			value: contact.language ?? '',
-			kind: 'select',
-			removable: true,
-			options: contactLanguages.map((code) => ({ value: code, label: text.t(`ui.ws.language.${code}`) })),
+			key: 'email',
+			label: text.t('ui.email'),
+			value: contactable.email ?? '',
+			kind: 'email',
+			mail: contactable.email || undefined,
 		},
-		...(contact.kind === 'person'
-			? [
-					{
-						key: 'companyName',
-						label: text.t('ui.ws.field.employer'),
-						value: contact.companyName,
-						removable: true,
-					},
-				]
-			: []),
+		addressField(contactable.address ?? emptyAddress, text),
+		languageField(view, text),
 	];
 }
 
-/** Turns one edited row back into a contact patch. */
-export function contactPatch(key: string, value: string): Partial<Contact> {
-	if (key === 'address') return { address: readAddress(value) };
-	if (key === 'birthDate') return { birthDate: (value || null) as CalendarDate | null };
-	if (key === 'language') return { language: isContactLanguage(value) ? value : null };
-	return { [key]: value } as Partial<Contact>;
+function isFormChannel(key: string): key is FormChannel {
+	return (formChannels as readonly string[]).includes(key);
+}
+
+/**
+ * Saves one edited master-data row on the record it was read from: the profile, the party, or the contact point
+ * and the address that are shown. `null` when nothing was saved.
+ */
+export function savePartyField(
+	workspace: Workspace,
+	view: PartyView,
+	key: string,
+	value: string,
+	label: string,
+): Promise<unknown> {
+	const { api } = workspace;
+	const { party, aggregate } = view;
+	const { identity } = aggregate;
+	const saved = { success: 'ui.ws.inline.saved', successParams: { field: label } };
+	if (key === 'language')
+		return workspace.patch(api.parties, party, { language: isContactLanguage(value) ? value : null }, label);
+	if (key === 'organizationName' && identity.kind === 'organization')
+		return workspace.patch(api.partyOrganizations, identity.organization, { name: value }, label);
+	if ((key === 'firstName' || key === 'lastName') && identity.kind === 'person')
+		return workspace.patch(api.partyPeople, identity.person, { [key]: value }, label);
+	if (key === 'birthday' && identity.kind === 'person')
+		return workspace.patch(api.partyPeople, identity.person, { birthday: value || null }, label);
+	const sources = contactableSources(aggregate);
+	if (isFormChannel(key)) {
+		const current = sources[key];
+		if (current && value.trim())
+			return workspace.patch(api.partyContactPoints, current, { value: value.trim() }, label);
+		return workspace.run(() => writeContactPoint(api, party, key, value, current), {
+			...saved,
+			undo: current ? () => api.partyContactPoints.restore(current) : undefined,
+		});
+	}
+	if (key === 'address') {
+		const current = sources.address;
+		const next = readAddress(value);
+		if (current && (next.street || next.zip || next.city))
+			return workspace.patch(api.partyAddresses, current, next, label);
+		return workspace.run(() => writeAddress(api, party, next, current), {
+			...saved,
+			undo: current ? () => api.partyAddresses.restore(current) : undefined,
+		});
+	}
+	return Promise.resolve(null);
 }

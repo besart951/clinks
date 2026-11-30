@@ -47,28 +47,43 @@ const addressPriority: Record<ContactablePurpose, readonly AddressContext[]> = {
 	care: ['care', 'private', 'business', 'mailing', 'billing'],
 };
 
-/** Adapts a `PartyAggregate` to the `Contactable` port using context priorities matching `purpose`. */
-export function toContactable(aggregate: PartyAggregate, purpose: ContactablePurpose = 'general'): Contactable {
+/** The records a `Contactable` is read from, so an edit can change the very entry that is shown. */
+export type ContactableSources = {
+	readonly email: PartyContactPoint | null;
+	readonly phone: PartyContactPoint | null;
+	readonly mobile: PartyContactPoint | null;
+	readonly address: PartyAddress | null;
+};
+
+/** Picks the contact points and the address that represent the party for `purpose`. */
+export function contactableSources(
+	aggregate: Pick<PartyAggregate, 'contactPoints' | 'addresses' | 'employments'>,
+	purpose: ContactablePurpose = 'general',
+): ContactableSources {
 	const pointContexts = contactPointPriority[purpose];
-	const addrContexts = addressPriority[purpose];
 	const primaryEmploymentId = aggregate.employments.find((item) => item.isPrimary)?.id ?? null;
 	const employmentScope = purpose === 'care' ? null : primaryEmploymentId;
+	const point = (channel: 'email' | 'phone' | 'mobile') =>
+		primaryContactPoint(aggregate.contactPoints, channel, pointContexts, employmentScope);
+	return {
+		email: point('email'),
+		phone: point('phone'),
+		mobile: point('mobile'),
+		address: primaryAddress(aggregate.addresses, addressPriority[purpose], employmentScope),
+	};
+}
 
-	const derivedName = computePartyDisplayName(aggregate.identity);
-	const displayName = derivedName || aggregate.party.displayName;
-	const email = primaryContactPoint(aggregate.contactPoints, 'email', pointContexts, employmentScope)?.value ?? null;
-	const phone = primaryContactPoint(aggregate.contactPoints, 'phone', pointContexts, employmentScope)?.value ?? null;
-	const mobile = primaryContactPoint(aggregate.contactPoints, 'mobile', pointContexts, employmentScope)?.value ?? null;
-	const chosenAddress = primaryAddress(aggregate.addresses, addrContexts, employmentScope);
-
+/** Adapts a `PartyAggregate` to the `Contactable` port using context priorities matching `purpose`. */
+export function toContactable(aggregate: PartyAggregate, purpose: ContactablePurpose = 'general'): Contactable {
+	const sources = contactableSources(aggregate, purpose);
 	return {
 		partyId: aggregate.party.id,
 		kind: aggregate.party.kind,
-		displayName,
-		email,
-		phone,
-		mobile,
-		address: chosenAddress ? toAddress(chosenAddress) : null,
+		displayName: computePartyDisplayName(aggregate.identity) || aggregate.party.displayName,
+		email: sources.email?.value ?? null,
+		phone: sources.phone?.value ?? null,
+		mobile: sources.mobile?.value ?? null,
+		address: sources.address ? toAddress(sources.address) : null,
 	};
 }
 

@@ -5,6 +5,7 @@ import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import { newId, type LabelId, type PartyId, type PartyRoleId, type UserId } from '@clinks/domain/ids';
 import { bestPhone, toContactable } from '@clinks/domain/party-contactable';
 import { canSeeFacet, canSetFacet } from '@clinks/domain/party-facets';
+import { computePartyDisplayName } from '@clinks/domain/party';
 import { planPartyMerge } from '@clinks/domain/party-merge';
 import { canSeePartyRole, canSetPartyRole, type PartyRole } from '@clinks/domain/party-roles';
 import { myVisits, type VisitLinkedParty } from '@clinks/domain/spitex-release';
@@ -34,6 +35,39 @@ import { generateVisits } from './mock-visit-needs.ts';
 import { buildPartyAggregateFromCache } from './parties.ts';
 import { allowedCaller, appendAudit, mockError, TenantRepository, type RepositoryConfig, type RequestContext } from './repository.ts';
 import { workspaceTable, type WorkspaceTable } from './workspace-tables.ts';
+
+/** The tables holding the parts of a party, which leave with it. */
+const partyPartTables = [
+	'partyPeople',
+	'partyOrganizations',
+	'partyEmployments',
+	'partyContactPoints',
+	'partyAddresses',
+	'partyRoles',
+	'clientFacets',
+	'patientFacets',
+	'employeeFacets',
+	'financeFacets',
+	'referrerFacets',
+	'partyLinks',
+] as const satisfies readonly TableName[];
+
+function removePartyParts(db: WorkspaceCache, partyId: PartyId) {
+	const owned = (row: { partyId: PartyId }) => row.partyId === partyId;
+	for (const table of partyPartTables) {
+		if (table === 'partyEmployments')
+			db.replace(
+				table,
+				db.table(table).filter((row) => row.personPartyId !== partyId && row.organizationPartyId !== partyId),
+			);
+		else if (table === 'partyLinks')
+			db.replace(
+				table,
+				db.table(table).filter((row) => !owned(row) && row.linkedPartyId !== partyId),
+			);
+		else db.replace(table, db.table(table).filter((row) => !owned(row)) as never);
+	}
+}
 
 export class WorkspaceApi {
 	readonly #db: WorkspaceCache;
@@ -105,7 +139,7 @@ export class WorkspaceApi {
 		function repository<Name extends SyncedTableName>(
 			table: Name,
 			options: {
-				touches?: TableName[];
+				touches?: readonly TableName[];
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
@@ -114,7 +148,7 @@ export class WorkspaceApi {
 				after?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>] | null) => void;
 			} = {},
 		): Repository<Tables[WorkspaceTable<Name>]> {
-			const { label, visible, allows, check, after } = options;
+			const { label, visible, allows, removable, check, after } = options;
 			const { read, write, audit } = syncedTables[table];
 			const schema = workspaceSchemas[table];
 			if (engine) return new SyncedRepository(engine, context, { table, read, write, schema, visible });
@@ -135,21 +169,33 @@ export class WorkspaceApi {
 		const roleCheck = { grants: (permission: Permission) => context.can(permission), booked: context.booked };
 		const seesRole = (row: { role: PartyRole | null }) => row.role === null || canSeePartyRole(row.role, roleCheck);
 
-		this.parties = repository('parties', { label: (row) => row.displayName });
+		const rename = (partyId: PartyId, displayName: string) => {
+			const party = db.table('parties').find((row) => row.id === partyId);
+			if (party && displayName) party.displayName = displayName;
+		};
+		this.parties = repository('parties', {
+			label: (row) => row.displayName,
+			touches: partyPartTables,
+			// Invoices and clinical records keep their party (the real database restricts the removal).
+			removable: (row) =>
+				!(['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
+					db.table(table).some((record) => record.partyId === row.id),
+				),
+			// Like the foreign keys of the real database: a removed party takes everything that belongs to it along.
+			after: (before, after) => {
+				if (before && !after) removePartyParts(db, before.id);
+			},
+		});
 		this.partyPeople = repository('party_people', {
 			touches: ['parties'],
 			after: (_before, after) => {
-				if (!after) return;
-				const party = db.table('parties').find((row) => row.id === after.partyId);
-				if (party) party.displayName = `${after.firstName} ${after.lastName}`.trim();
+				if (after) rename(after.partyId, computePartyDisplayName({ kind: 'person', person: after }));
 			},
 		});
 		this.partyOrganizations = repository('party_organizations', {
 			touches: ['parties'],
 			after: (_before, after) => {
-				if (!after) return;
-				const party = db.table('parties').find((row) => row.id === after.partyId);
-				if (party) party.displayName = after.name.trim();
+				if (after) rename(after.partyId, computePartyDisplayName({ kind: 'organization', organization: after }));
 			},
 		});
 		this.partyEmployments = repository('party_employments', {

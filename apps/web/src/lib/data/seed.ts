@@ -27,7 +27,7 @@ import { defaultInvoiceSettings } from '@clinks/domain/invoicing';
 import type {
 	Address,
 	Appointment,
-	BaseRecord,
+	RecordMeta,
 	Industry,
 	Invoice,
 	InvoiceLine,
@@ -172,7 +172,7 @@ function id<T extends string>(context: SeedContext): T {
 function add<Name extends TableName>(
 	context: SeedContext,
 	table: Name,
-	row: Omit<Tables[Name], keyof BaseRecord> & { id?: Tables[Name]['id'] },
+	row: Omit<Tables[Name], keyof RecordMeta> & { id?: Tables[Name]['id'] },
 ): Tables[Name] {
 	const created = new Date(context.now.getTime() - between(context, 1, 60) * 86_400_000).toISOString();
 	const record = { id: id(context), ...row, revision: 1, createdAt: created, updatedAt: created } as Tables[Name];
@@ -706,7 +706,7 @@ function createOrganizationParty(
 	return party;
 }
 
-function appointment(context: SeedContext, input: Omit<Appointment, keyof BaseRecord>) {
+function appointment(context: SeedContext, input: Omit<Appointment, keyof RecordMeta>) {
 	return add(context, 'appointments', input);
 }
 

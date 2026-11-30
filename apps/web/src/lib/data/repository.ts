@@ -1,11 +1,11 @@
 import type { ZodType } from 'zod';
 import { newId, type TenantId, type UserId } from '@clinks/domain/ids';
-import type { AuditEntry, AuditTargetKind, ModuleKey, Permission, TenantRecord } from '@clinks/domain/types';
+import type { AuditEntry, AuditTargetKind, ModuleKey, Permission, TenantOwned } from '@clinks/domain/types';
 import type { Draft, Patch, Repository } from '@clinks/contracts/repository';
 import { MockApiError, stamp, type WorkspaceCache, type TableName, type Tables } from './database.ts';
 
 export type TenantTable = {
-	[Name in TableName]: Tables[Name] extends TenantRecord ? Name : never;
+	[Name in TableName]: Tables[Name] extends TenantOwned ? Name : never;
 }[TableName];
 
 export type Row<Name extends TableName> = Tables[Name];
@@ -30,6 +30,8 @@ export interface RepositoryConfig<T> {
 	allows?: (row: T) => boolean;
 	/** A business rule the API checks before writing; throws its `MockApiError` (e.g. a paused client's visit). */
 	check?: (before: T | null, after: T) => void;
+	/** Whether a record may be removed: one that other records still need stays, like a restricting foreign key. */
+	removable?: (row: T) => boolean;
 	audit?: { kind: AuditTargetKind; label(record: T): string };
 	/**
 	 * Runs inside the write, like a trigger on the real server: `before` is `null` for a new record, `after`
@@ -79,11 +81,13 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 		return this.#db.request(() => this.#find(id, this.#authorize(this.#config.read)));
 	}
 
-	create(draft: Draft<Row<Name>>): Promise<Row<Name>> {
+	create(draft: Draft<Row<Name>>, id: Row<Name>['id'] = newId()): Promise<Row<Name>> {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize(this.#config.write);
 			this.#validate(draft);
-			const record = stamp<Row<Name>>({ ...draft, id: newId(), tenantId } as unknown as Row<Name>);
+			if (this.#rows().some((row) => row.id === id))
+				throw new MockApiError('conflict', this.#context.localize('error.conflict'));
+			const record = stamp<Row<Name>>({ ...draft, id, tenantId } as unknown as Row<Name>);
 			this.#allow(record);
 			this.#config.check?.(null, record);
 			this.#rows().push(record);
@@ -122,6 +126,8 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			const tenantId = this.#authorize(this.#config.write);
 			const current = this.#find(id, tenantId);
 			this.#allow(current);
+			if (this.#config.removable?.(current) === false)
+				throw new MockApiError('conflict', this.#context.localize('error.conflict'));
 			this.#db.replace(this.#config.table, this.#rows().filter((row) => row.id !== id) as never);
 			this.#record('deleted', current);
 			this.#config.after?.run(current, null);

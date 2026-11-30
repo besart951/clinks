@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { newId, type PartyId, type TenantId, type UserId } from '../src/ids.ts';
-import { bestPhone, toContactable, type PartyAggregate } from '../src/party-contactable.ts';
+import { bestPhone, contactableSources, toContactable, type PartyAggregate } from '../src/party-contactable.ts';
 
 const tenantId = newId<TenantId>();
 const partyId = newId<PartyId>();
@@ -186,5 +186,12 @@ describe('Contactable port & dual-role PartyAggregate', () => {
 		const care = toContactable(aggregate, 'care');
 		assert.equal(care.email, 'anna@privat.ch');
 		assert.equal(care.address?.street, 'Privatweg');
+
+		// An edit of the shown e-mail changes the entry it was read from.
+		const sources = contactableSources(aggregate, 'general');
+		assert.equal(sources.email?.context, 'business');
+		assert.equal(sources.email?.employmentId, empId);
+		assert.equal(sources.phone, null);
+		assert.equal(contactableSources(aggregate, 'care').address?.context, 'private');
 	});
 });

@@ -50,8 +50,13 @@ export type OrganizationProfile = TenantOwned<PartyId> & {
 export type PartyIdentity =
 	{ kind: 'person'; person: PersonProfile } | { kind: 'organization'; organization: OrganizationProfile };
 
+/** What a party's name is derived from: the name fields of its profile. */
+export type PartyNameSource =
+	| { kind: 'person'; person: Pick<PersonProfile, 'firstName' | 'lastName'> }
+	| { kind: 'organization'; organization: Pick<OrganizationProfile, 'name'> };
+
 /** Derives the canonical display name from a person's or organization's identity profile. */
-export function computePartyDisplayName(identity: PartyIdentity): string {
+export function computePartyDisplayName(identity: PartyNameSource): string {
 	if (identity.kind === 'organization') {
 		return identity.organization.name.trim();
 	}

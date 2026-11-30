@@ -12,6 +12,7 @@ import {
 	type RoleCheck,
 } from '@clinks/domain/party-roles';
 import { canSetFacet, type FacetKey } from '@clinks/domain/party-facets';
+import { computePartyDisplayName } from '@clinks/domain/party';
 import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import { activeRole } from './permissions.ts';
@@ -165,6 +166,7 @@ export class SyncService {
 		await demoteConflictingPrimaries(tx, table, op.id, merged, this.#services.now());
 		const action = await this.#persistRow(tx, scope, table, op, existing, fields, merged);
 		await syncClientStatus(tx, table, op.id, merged, this.#services.now());
+		await syncDisplayName(tx, table, merged, this.#services.now());
 		// Imports bring old and future appointments at once: they confirm nothing.
 		if (table === 'appointments' && !deferred)
 			await this.#appointmentChanged(tx, scope.tenantId, op.id, existing, merged);
@@ -337,6 +339,27 @@ async function demoteConflictingPrimaries(tx: Tx, table: SyncedTableName, id: st
 			.where('id', '!=', id)
 			.execute();
 	}
+}
+
+/** A party is listed, searched and addressed by the name of its profile: kept with every profile write. */
+async function syncDisplayName(tx: Tx, table: SyncedTableName, merged: Fields, now: Date) {
+	const text = (value: unknown) => (typeof value === 'string' ? value : '');
+	const displayName =
+		table === 'party_people'
+			? computePartyDisplayName({
+					kind: 'person',
+					person: { firstName: text(merged.firstName), lastName: text(merged.lastName) },
+				})
+			: table === 'party_organizations'
+				? computePartyDisplayName({ kind: 'organization', organization: { name: text(merged.name) } })
+				: '';
+	if (!displayName) return;
+	await tx
+		.updateTable('parties')
+		.set((eb) => ({ displayName, revision: eb('revision', '+', 1), updatedAt: now }))
+		.where('id', '=', String(merged.partyId))
+		.where('displayName', '!=', displayName)
+		.execute();
 }
 
 /** Keeps `client_facets.status` and `party_roles.status` (where `role = 'client'`) aligned across writes. */

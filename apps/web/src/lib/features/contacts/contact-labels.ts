@@ -1,4 +1,4 @@
-import type { ContactRole } from '@clinks/domain/contact-roles';
+import type { PartyRole } from '@clinks/domain/party-roles';
 import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { LabelId } from '@clinks/domain/ids';
 import type { ContactLabel, LabelGroup } from '@clinks/domain/types';
@@ -69,7 +69,7 @@ export function labelNamed(catalog: LabelCatalog | null, name: string): LabelId 
 }
 
 /** The groups a contact with these roles can take: not archived, and for a role the contact has. */
-export function groupsFor(catalog: LabelCatalog, roles: readonly ContactRole[]) {
+export function groupsFor(catalog: LabelCatalog, roles: readonly PartyRole[]) {
 	return catalog.groups.filter((group) => !group.archived && (group.role === null || roles.includes(group.role)));
 }
 

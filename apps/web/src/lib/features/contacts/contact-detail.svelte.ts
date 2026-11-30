@@ -1,20 +1,28 @@
-import type { ContactId } from '@clinks/domain/ids';
-import type { Appointment, Contact, Invoice, MailMessage, Task } from '@clinks/domain/types';
-import type { ContactRole } from '@clinks/domain/contact-roles';
-import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
-import type { LabelId } from '@clinks/domain/ids';
-import { contactPatch } from './contact-fields.ts';
+import type { LabelId, PartyId } from '@clinks/domain/ids';
+import type { PartyRole } from '@clinks/domain/party-roles';
+import type { Appointment, Invoice, MailMessage, Task } from '@clinks/domain/types';
+import {
+	loadPartyView,
+	partyEmails,
+	partyTableNames,
+	sessionRoleCheck,
+	type PartyView,
+} from '../../data/parties.ts';
+import { removeParty } from '../../data/party-writes.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { savePartyField } from './contact-fields.ts';
+import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
+import { rolesOf } from './contact-roles.ts';
 
 export interface ContactDetail {
-	contact: Contact;
+	contact: PartyView;
 	appointments: Appointment[];
 	invoices: Invoice[];
 	mails: MailMessage[];
 	tasks: Task[];
 	/** The contact's roles the caller sees. */
-	roles: ContactRole[];
+	roles: PartyRole[];
 	/** The label catalog the caller sees. */
 	catalog: LabelCatalog;
 }
@@ -33,30 +41,31 @@ export class ContactDetailModel {
 	readonly resource: Resource<ContactDetail>;
 	#workspace: Workspace;
 
-	constructor(workspace: Workspace, id: ContactId) {
+	constructor(workspace: Workspace, id: PartyId) {
 		this.#workspace = workspace;
 		const { api, session } = workspace;
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'contactRoles', 'labelGroups', 'labels', 'appointments', 'invoices', 'mails', 'tasks'],
+			[...partyTableNames, 'labelGroups', 'labels', 'appointments', 'invoices', 'mails', 'tasks'],
 			async () => {
-				const contact = await api.contacts.get(id);
-				const [appointments, invoices, mails, tasks, roles, catalog] = await Promise.all([
-					optional(session.can('calendar.read'), () => api.appointments.list((row) => row.contactId === id)),
+				const contact = await loadPartyView(workspace, id);
+				const emails = partyEmails(contact);
+				const [appointments, invoices, mails, tasks, catalog] = await Promise.all([
+					optional(session.can('calendar.read'), () => api.appointments.list((row) => row.partyId === id)),
 					optional(session.can('finance.read') && session.hasModule('finance'), () =>
-						api.invoices.list((row) => row.contactId === id),
+						api.invoices.list((row) => row.partyId === id),
 					),
 					optional(session.can('mail.read') && session.hasModule('mail'), () =>
 						api.mails.list(
 							(row) =>
-								row.contactId === id ||
-								(!!contact.email && (row.from === contact.email || row.to.includes(contact.email))),
+								row.partyId === id ||
+								emails.includes(row.from.toLowerCase()) ||
+								row.to.some((address) => emails.includes(address.toLowerCase())),
 						),
 					),
 					optional(session.can('planner.read') && session.hasModule('planner'), () =>
-						api.tasks.list((row) => row.contactId === id),
+						api.tasks.list((row) => row.partyId === id),
 					),
-					api.contactRoles.list((row) => row.contactId === id),
 					loadLabelCatalog(workspace),
 				]);
 				return {
@@ -65,7 +74,7 @@ export class ContactDetailModel {
 					invoices: invoices.sort((left, right) => right.issueDate.localeCompare(left.issueDate)),
 					mails: mails.sort((left, right) => right.sentAt.localeCompare(left.sentAt)),
 					tasks,
-					roles: roles.map((row) => row.role),
+					roles: rolesOf(contact),
 					catalog,
 				};
 			},
@@ -73,32 +82,34 @@ export class ContactDetailModel {
 	}
 
 	/** In-place edit of one master-data row. */
-	saveField(contact: Contact, key: string, value: string, label: string) {
-		return this.#workspace.patch(this.#workspace.api.contacts, contact, contactPatch(key, value), label);
+	saveField(contact: PartyView, key: string, value: string, label: string) {
+		return savePartyField(this.#workspace, contact, key, value, label);
 	}
 
-	saveLabels(contact: Contact, labels: LabelId[]) {
+	saveLabels(contact: PartyView, labels: LabelId[]) {
 		return this.#workspace.patch(
-			this.#workspace.api.contacts,
-			contact,
+			this.#workspace.api.parties,
+			contact.party,
 			{ labels },
 			this.#workspace.t('ui.ws.labels.title'),
 		);
 	}
 
-	async setArchived(contact: Contact, archived: boolean) {
-		await this.#workspace.run(() => this.#workspace.api.contacts.update(contact.id, contact.revision, { archived }), {
+	async setArchived(contact: PartyView, archived: boolean) {
+		const { party } = contact;
+		await this.#workspace.run(() => this.#workspace.api.parties.update(party.id, party.revision, { archived }), {
 			success: archived ? 'ui.ws.contacts.archived' : 'ui.ws.contacts.unarchived',
 			successParams: { count: 1 },
 		});
 	}
 
-	async remove(contact: Contact) {
-		const api = this.#workspace.api.contacts;
-		return this.#workspace.run(() => api.remove(contact.id), {
-			success: 'ui.ws.contacts.deleted',
-			successParams: { count: 1 },
-			undo: () => api.restore(contact),
-		});
+	async remove(contact: PartyView) {
+		let restore: (() => Promise<void>) | undefined;
+		return this.#workspace.run(
+			async () => {
+				restore = await removeParty(this.#workspace.api, contact, sessionRoleCheck(this.#workspace));
+			},
+			{ success: 'ui.ws.contacts.deleted', successParams: { count: 1 }, undo: () => restore?.() ?? Promise.resolve() },
+		);
 	}
 }

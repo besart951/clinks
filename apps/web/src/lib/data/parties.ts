@@ -1,12 +1,10 @@
 import type { MergePartiesResponse } from '@clinks/contracts/parties';
-import type { Draft } from '@clinks/contracts/repository';
-import { defaultClientStatus } from '@clinks/domain/client-status';
 import type { PartyId, TenantId } from '@clinks/domain/ids';
 import type { OrganizationProfile, Party, PartyIdentity, PersonProfile } from '@clinks/domain/party';
-import type { AddressContext, PartyAddress } from '@clinks/domain/party-addresses';
+import type { PartyAddress } from '@clinks/domain/party-addresses';
 import type { Contactable, PartyAggregate } from '@clinks/domain/party-contactable';
 import { toContactable } from '@clinks/domain/party-contactable';
-import type { ContactPointChannel, ContactPointContext, PartyContactPoint } from '@clinks/domain/party-contact-points';
+import { normalizeContactPointValue, type PartyContactPoint } from '@clinks/domain/party-contact-points';
 import type { PartyEmployment } from '@clinks/domain/party-employments';
 import {
 	canSeeFacet,
@@ -18,7 +16,6 @@ import {
 	type ReferrerFacet,
 } from '@clinks/domain/party-facets';
 import type { PartyRoleEntry, RoleCheck } from '@clinks/domain/party-roles';
-import type { Address } from '@clinks/domain/types';
 import type { Workspace } from '../workspace.svelte.ts';
 import type { ApiClient } from './api-client.ts';
 import type { TableName, WorkspaceCache } from './database.ts';
@@ -40,8 +37,16 @@ export const partyTableNames: readonly TableName[] = [
 	'referrerFacets',
 ];
 
-/** Composed read view unifying a party, its full aggregate, and purpose-specific communication projections. */
+/**
+ * A party as the screens read it: the record, its composed parts and how to reach it for a purpose. Other modules
+ * (calendar, mail, finance, visits) only need `id`, `name` and one of the `Contactable` projections.
+ */
 export type PartyView = {
+	readonly id: PartyId;
+	/** The name from the profile, also before the server has saved it on the party. */
+	readonly name: string;
+	/** What lists sort by: the family name first for a person. */
+	readonly sortName: string;
 	readonly party: Party;
 	readonly aggregate: PartyAggregate;
 	readonly contactable: Contactable;
@@ -49,15 +54,37 @@ export type PartyView = {
 	readonly care: Contactable;
 };
 
-/** Adapts a `PartyAggregate` into a `PartyView` without subclassing or inheritance. */
+function sortNameOf(identity: PartyIdentity): string {
+	return identity.kind === 'organization'
+		? identity.organization.name.trim()
+		: `${identity.person.lastName} ${identity.person.firstName}`.trim();
+}
+
+/** Composes the read view of a `PartyAggregate`. */
 export function toPartyView(aggregate: PartyAggregate): PartyView {
+	const contactable = toContactable(aggregate, 'general');
 	return {
+		id: aggregate.party.id,
+		name: contactable.displayName,
+		sortName: sortNameOf(aggregate.identity),
 		party: aggregate.party,
 		aggregate,
-		contactable: toContactable(aggregate, 'general'),
+		contactable,
 		billing: toContactable(aggregate, 'billing'),
 		care: toContactable(aggregate, 'care'),
 	};
+}
+
+/** Orders parties by name, as lists and pickers show them. */
+export function byPartyName(left: PartyView, right: PartyView): number {
+	return left.sortName.localeCompare(right.sortName, 'de');
+}
+
+/** Every e-mail address of a party, lower-cased, e.g. to find the mails exchanged with it. */
+export function partyEmails(view: PartyView): string[] {
+	return view.aggregate.contactPoints
+		.filter((point) => point.channel === 'email' && point.value.trim() !== '')
+		.map((point) => normalizeContactPointValue('email', point.value));
 }
 
 function fallbackIdentity(party: Party): PartyIdentity {
@@ -215,7 +242,8 @@ async function emptyList<T>(): Promise<T[]> {
 	return [];
 }
 
-function roleCheckOf(workspace: Workspace): RoleCheck {
+/** What the signed-in person may do with roles and facets: their rights and the booked modules. */
+export function sessionRoleCheck(workspace: Workspace): RoleCheck {
 	return {
 		grants: (permission) => workspace.session.can(permission),
 		booked: (module) => workspace.session.hasModule(module),
@@ -223,12 +251,12 @@ function roleCheckOf(workspace: Workspace): RoleCheck {
 }
 
 /** Loads all visible parties with their roles, endpoints, addresses, employments and permitted facets. */
-export async function loadPartyAggregates(
+export async function loadPartyViews(
 	workspace: Workspace,
 	where?: (party: Party) => boolean,
 ): Promise<PartyView[]> {
 	const { api } = workspace;
-	const check = roleCheckOf(workspace);
+	const check = sessionRoleCheck(workspace);
 	const [
 		parties,
 		people,
@@ -272,9 +300,9 @@ export async function loadPartyAggregates(
 }
 
 /** Loads one party and its composed aggregate parts, skipping facets the caller may not see. */
-export async function loadPartyAggregate(workspace: Workspace, partyId: PartyId): Promise<PartyView> {
+export async function loadPartyView(workspace: Workspace, partyId: PartyId): Promise<PartyView> {
 	const { api } = workspace;
-	const check = roleCheckOf(workspace);
+	const check = sessionRoleCheck(workspace);
 	const forParty = <T extends { partyId: PartyId }>(row: T) => row.partyId === partyId;
 	const [
 		party,
@@ -317,127 +345,6 @@ export async function loadPartyAggregate(workspace: Workspace, partyId: PartyId)
 		referrerFacets,
 	});
 	return toPartyView(aggregate);
-}
-
-/** Creates, updates, or removes the primary non-employment contact point for a `(channel, context)` slot. */
-export async function upsertPrimaryContactPoint(
-	api: WorkspaceApi,
-	partyId: PartyId,
-	channel: ContactPointChannel,
-	context: ContactPointContext,
-	rawValue: string,
-	existing?: PartyContactPoint | null,
-): Promise<PartyContactPoint | null> {
-	const value = rawValue.trim();
-	const current =
-		existing ??
-		(
-			await api.partyContactPoints.list(
-				(row) => row.partyId === partyId && row.channel === channel && row.context === context && row.employmentId === null,
-			)
-		).find((row) => row.isPrimary) ??
-		null;
-	if (!value) {
-		if (current) await api.partyContactPoints.remove(current.id);
-		return null;
-	}
-	if (current) {
-		if (current.value === value && current.isPrimary) return current;
-		return api.partyContactPoints.update(current.id, current.revision, { value, isPrimary: true });
-	}
-	const draft: Draft<PartyContactPoint> = {
-		partyId,
-		channel,
-		context,
-		employmentId: null,
-		value,
-		label: '',
-		isPrimary: true,
-	};
-	return api.partyContactPoints.create(draft);
-}
-
-/** Creates, updates, or removes the primary non-employment postal address for `context`. */
-export async function upsertPrimaryAddress(
-	api: WorkspaceApi,
-	partyId: PartyId,
-	context: AddressContext,
-	address: Address,
-	existing?: PartyAddress | null,
-): Promise<PartyAddress | null> {
-	const clean: Address = {
-		street: address.street.trim(),
-		houseNumber: address.houseNumber.trim(),
-		zip: address.zip.trim(),
-		city: address.city.trim(),
-	};
-	const populated = Boolean(clean.street || clean.zip || clean.city);
-	const current =
-		existing ??
-		(
-			await api.partyAddresses.list(
-				(row) => row.partyId === partyId && row.context === context && row.employmentId === null,
-			)
-		).find((row) => row.isPrimary) ??
-		null;
-	if (!populated) {
-		if (current) await api.partyAddresses.remove(current.id);
-		return null;
-	}
-	if (current) {
-		return api.partyAddresses.update(current.id, current.revision, { ...clean, isPrimary: true });
-	}
-	const draft: Draft<PartyAddress> = {
-		partyId,
-		context,
-		employmentId: null,
-		...clean,
-		country: 'CH',
-		extra: '',
-		isPrimary: true,
-	};
-	return api.partyAddresses.create(draft);
-}
-
-/** Ensures a party has a `client_facets` record and applies `patch`. */
-export async function ensureClientFacet(
-	api: WorkspaceApi,
-	partyId: PartyId,
-	patch: Partial<Draft<ClientFacet>>,
-	existing?: ClientFacet,
-): Promise<ClientFacet> {
-	const current = existing ?? (await api.clientFacets.list((row) => row.partyId === partyId))[0];
-	if (current) return api.clientFacets.update(current.id, current.revision, patch);
-	return api.clientFacets.create({
-		partyId,
-		status: defaultClientStatus,
-		ahvNumber: '',
-		insuranceNumber: '',
-		billingMode: null,
-		careLevel: '',
-		klvNote: '',
-		region: '',
-		...patch,
-	});
-}
-
-/** Ensures a party has a `patient_facets` record and applies `patch`. */
-export async function ensurePatientFacet(
-	api: WorkspaceApi,
-	partyId: PartyId,
-	patch: Partial<Draft<PatientFacet>>,
-	existing?: PatientFacet,
-): Promise<PatientFacet> {
-	const current = existing ?? (await api.patientFacets.list((row) => row.partyId === partyId))[0];
-	if (current) return api.patientFacets.update(current.id, current.revision, patch);
-	return api.patientFacets.create({
-		partyId,
-		ahvNumber: '',
-		insuranceNumber: '',
-		billingMode: null,
-		referralNote: '',
-		...patch,
-	});
 }
 
 /** Atomically merges `mergeId` into `keepId` on the API (after syncing local writes) or the in-browser mock. */
