@@ -129,7 +129,7 @@
 												</a>
 											</p>
 										{/if}
-										{#each model.careContacts(visit) as care (care.kind + care.name)}
+										{#each model.careContacts(visit) as care (care.id)}
 											<p class="flex flex-wrap items-center gap-x-1.5">
 												<span class="text-muted-foreground">
 													{workspace.t(care.kind === 'gp' ? 'ui.ws.link.gp' : 'ui.ws.link.emergency')}:

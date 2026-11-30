@@ -80,11 +80,21 @@ describe('client status', () => {
 		assert.equal(away.status, 400);
 		assert.equal(away.body.error.code, 'error.ws.client_not_plannable');
 
+		// Switching an existing general appointment to spitex, or extending an existing need, is also checked.
+		const general = visit(client);
+		general.data.kind = 'meeting';
+		assert.equal((await write([general])).status, 200);
+		const switched = await write([{ op: 'PATCH', table: 'appointments', id: general.id, data: { kind: 'spitex' } }]);
+		assert.equal(switched.status, 400);
+		assert.equal(switched.body.error.code, 'error.ws.client_not_plannable');
+
 		// Only the status changes in place, and only to a known one.
 		const unknown = await write([{ op: 'PATCH', table: 'contact_roles', id: role, data: { status: 'Kur' } }]);
 		assert.equal(unknown.status, 400);
 		const moved = await write([{ op: 'PATCH', table: 'contact_roles', id: role, data: { role: 'patient' } }]);
 		assert.equal(moved.status, 403);
+		const deletedPatch = await write([{ op: 'PATCH', table: 'contact_roles', id: uuid(), data: { status: 'active' } }]);
+		assert.equal(deletedPatch.status, 200);
 	});
 
 	it('lets only who plans Spitex change the status', async () => {

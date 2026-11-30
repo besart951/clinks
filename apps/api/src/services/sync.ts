@@ -4,10 +4,17 @@ import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
-import { canSetContactRole, isContactRole, type RoleCheck } from '@clinks/domain/contact-roles';
+import {
+	canSeeContactRole,
+	canSetContactRole,
+	contactRoleAccess,
+	isContactRole,
+	type RoleCheck,
+} from '@clinks/domain/contact-roles';
 import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import { activeRole } from './permissions.ts';
+import { labelOptions } from './label-options.ts';
 import { storeDocument } from './files.ts';
 import { uploadToFields } from '@clinks/sync-schema/mapping';
 import { isSyncedTable, syncedTables, type Column, type SyncedTableName } from '@clinks/sync-schema/tables';
@@ -73,20 +80,15 @@ export class SyncService {
 				const permission = syncedTables[table].write;
 				if (!roleGrants(role, permission) || (permission && !modules.has(permission.split('.')[0]))) throw forbidden();
 				if (op.data?.tenant_id !== undefined && op.data.tenant_id !== tenantId) throw forbidden();
-				if (
-					table === 'contact_roles' &&
-					(await contactRoleWrite(tx, op, {
-						grants: (permission) => roleGrants(role, permission),
-						booked: (module) => modules.has(module),
-					})) === 'skip'
-				)
-					continue;
+				const roleCheck: RoleCheck = {
+					grants: (permission) => roleGrants(role, permission),
+					booked: (module) => modules.has(module),
+				};
+				if (table === 'contact_roles' && (await contactRoleWrite(tx, op, roleCheck)) === 'skip') continue;
+				if (table === 'contact_label_groups' || table === 'contact_labels')
+					await labelCatalogWrite(tx, table, op, roleCheck);
 				if (mode === 'upload') await checkPlannable(tx, table, op);
-				if (table === 'contact_links')
-					await contactLinkWrite(tx, op, {
-						grants: (permission) => roleGrants(role, permission),
-						booked: (module) => modules.has(module),
-					});
+				if (table === 'contact_links') await contactLinkWrite(tx, op, roleCheck);
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -105,6 +107,7 @@ export class SyncService {
 			await plan.record(tx);
 		}).catch((error: unknown) => {
 			const code = (error as { code?: string }).code;
+			if (code === '42501') throw forbidden();
 			// A missing reference or a second row where one is allowed (the same link twice).
 			if (code === '23503' || code === '23505') throw new ApiError(409, 'error.conflict');
 			if (code === '23502' || code === '23514' || code?.startsWith('22')) throw new ApiError(400, 'error.validation');
@@ -142,6 +145,8 @@ export class SyncService {
 		else await checkReferences(tx, scope.tenantId, table, fields);
 		if (table === 'contacts' && Array.isArray(fields.labels))
 			await checkLabels(tx, op.id, (existing?.labels ?? []) as LabelId[], fields.labels as LabelId[]);
+		if (table === 'campaigns' && Array.isArray(fields.audienceLabels))
+			await checkCampaignLabels(tx, (existing?.audienceLabels ?? []) as LabelId[], fields.audienceLabels as LabelId[]);
 		const existingVisitIds =
 			table === 'spitex_visit_needs' && !deferred
 				? new Set(
@@ -281,10 +286,12 @@ export class SyncService {
  */
 async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
 	const existing = await tx.selectFrom('contact_roles').select(['role']).where('id', '=', op.id).executeTakeFirst();
-	// A role is added or removed; only a client's status changes in place.
+	// A role is added or removed; only a client's status changes in place (no-op if already deleted).
 	if (op.op === 'PATCH') {
 		const onlyStatus = Object.keys(op.data ?? {}).every((key) => key === 'status');
-		if (!onlyStatus || existing?.role !== 'client' || !canSetContactRole('client', check)) throw forbidden();
+		if (!onlyStatus || !canSetContactRole('client', check)) throw forbidden();
+		if (!existing) return 'skip';
+		if (existing.role !== 'client') throw forbidden();
 		if (op.data?.status !== null && !isClientStatus(op.data?.status))
 			throw new ApiError(400, 'error.validation', { status: 'error.validation' });
 		return 'apply';
@@ -307,32 +314,89 @@ async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], che
 }
 
 /**
+ * Label groups and options bound to a role are only managed by someone who sees that role. Checking this before
+ * Postgres RLS avoids turning a forbidden write into a 500 error.
+ */
+async function labelCatalogWrite(
+	tx: Tx,
+	table: 'contact_label_groups' | 'contact_labels',
+	op: SyncWriteRequest['ops'][number],
+	check: RoleCheck,
+) {
+	if (table === 'contact_label_groups') {
+		const existing = await tx
+			.selectFrom('contact_label_groups')
+			.select('role')
+			.where('id', '=', op.id)
+			.executeTakeFirst();
+		if (existing?.role && !canSeeContactRole(existing.role, check)) throw forbidden();
+		if (op.op !== 'DELETE' && op.data && 'role' in op.data && op.data.role !== null && op.data.role !== undefined) {
+			if (!isContactRole(op.data.role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+			if (!canSeeContactRole(op.data.role, check)) throw forbidden();
+		}
+		return;
+	}
+	const existing = await tx
+		.selectFrom('contact_labels')
+		.select(['role', 'groupId'])
+		.where('id', '=', op.id)
+		.executeTakeFirst();
+	if (existing?.role && !canSeeContactRole(existing.role, check)) throw forbidden();
+	const groupId = typeof op.data?.group_id === 'string' ? op.data.group_id : existing?.groupId;
+	if (op.op !== 'DELETE' && typeof groupId === 'string' && z.uuid().safeParse(groupId).success) {
+		const group = await tx
+			.selectFrom('contact_label_groups')
+			.select('role')
+			.where('id', '=', groupId)
+			.executeTakeFirst();
+		if (group?.role && !canSeeContactRole(group.role, check)) throw forbidden();
+	}
+}
+
+/**
  * A link made for a role (the GP of a Spitex client) is changed only by who may set that role; one without a role
  * needs only the contacts' write right, checked with the table. A link that is not visible counts as missing.
  */
 async function contactLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
 	const existing = await tx.selectFrom('contact_links').select(['role']).where('id', '=', op.id).executeTakeFirst();
-	const role = op.op === 'PUT' && op.data && 'role' in op.data ? op.data.role : existing?.role;
-	if (role === null || role === undefined) return;
-	if (!isContactRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
-	if (!canSetContactRole(role, check)) throw forbidden();
+	if (existing?.role && (!isContactRole(existing.role) || !canSetContactRole(existing.role, check))) throw forbidden();
+	if (op.op !== 'DELETE' && op.data && 'role' in op.data && op.data.role !== null && op.data.role !== undefined) {
+		if (!isContactRole(op.data.role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+		if (!canSetContactRole(op.data.role, check)) throw forbidden();
+	}
 }
 
 /**
  * The plan follows the client's status (`client-status.ts`): a Spitex visit only for an inquiry or an active client,
- * a recurring need only for an active one. Checked when a visit or need gets its client, not for imports.
+ * a recurring need only for an active one. Checked on creation, client assignment, kind change, or period extension.
  */
 async function checkPlannable(tx: Tx, table: SyncedTableName, op: SyncWriteRequest['ops'][number]) {
 	if ((table !== 'appointments' && table !== 'spitex_visit_needs') || op.op === 'DELETE') return;
-	const contactId = op.data?.contact_id;
-	if (typeof contactId !== 'string') return;
+	let contactId: unknown;
 	if (table === 'appointments') {
 		const existing = await tx
 			.selectFrom('appointments')
 			.select(['kind', 'contactId'])
 			.where('id', '=', op.id)
 			.executeTakeFirst();
-		if ((op.data?.kind ?? existing?.kind) !== 'spitex' || existing?.contactId === contactId) return;
+		const kind = op.data?.kind ?? existing?.kind;
+		contactId = op.data && 'contact_id' in op.data ? op.data.contact_id : existing?.contactId;
+		if (kind !== 'spitex' || typeof contactId !== 'string') return;
+		if (existing?.kind === 'spitex' && existing.contactId === contactId) return;
+	} else {
+		const existing = await tx
+			.selectFrom('spitex_visit_needs')
+			.select(['contactId', 'startsOn', 'endsOn'])
+			.where('id', '=', op.id)
+			.executeTakeFirst();
+		contactId = op.data && 'contact_id' in op.data ? op.data.contact_id : existing?.contactId;
+		if (typeof contactId !== 'string') return;
+		const periodChanged =
+			!existing ||
+			existing.contactId !== contactId ||
+			(op.data?.ends_on !== undefined && op.data.ends_on !== existing.endsOn) ||
+			(op.data?.starts_on !== undefined && op.data.starts_on !== existing.startsOn);
+		if (!periodChanged) return;
 	}
 	const client = await tx
 		.selectFrom('contact_roles')
@@ -382,6 +446,25 @@ async function checkLabels(tx: Tx, contactId: string, before: readonly LabelId[]
 		roles: roles.map((row) => row.role),
 	});
 	if (problem) throw new ApiError(400, 'error.validation', { labels: labelErrors[problem] });
+}
+
+/** Campaigns never target labels of health roles (`client` / `patient`). */
+async function checkCampaignLabels(tx: Tx, before: readonly LabelId[], next: readonly LabelId[]) {
+	const ids = [...new Set(next)];
+	if (ids.some((id) => !z.uuid().safeParse(id).success)) throw new ApiError(400, 'error.validation');
+	const options = await labelOptions(tx, ids);
+	for (const id of ids) {
+		const kept = before.includes(id);
+		const option = options.get(id);
+		if (!option) {
+			if (kept) continue;
+			throw new ApiError(400, 'error.validation', { audienceLabels: 'error.ws.label_unknown' });
+		}
+		if (!kept && (option.archived || option.group.archived))
+			throw new ApiError(400, 'error.validation', { audienceLabels: 'error.ws.label_archived' });
+		if (option.group.role && contactRoleAccess[option.group.role].health)
+			throw new ApiError(400, 'error.validation', { audienceLabels: 'error.ws.label_role' });
+	}
 }
 
 async function checkReferences(tx: Tx, tenantId: string, table: SyncedTableName, fields: Fields) {

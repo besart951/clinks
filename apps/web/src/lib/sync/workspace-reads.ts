@@ -95,17 +95,33 @@ export class SyncedWorkspaceReads {
 		).map((row) => rowToRecord<Appointment>('appointments', row));
 		// Staff have the reduced `visit_clients`, planners the full contacts; both map like a contact.
 		const clients = [
-			...(await db.getAll<SqliteRow>('SELECT * FROM visit_clients WHERE tenant_id = ?', [tenantId])),
-			...(await db.getAll<SqliteRow>('SELECT * FROM contacts WHERE tenant_id = ?', [tenantId])),
-		].map((row) => rowToRecord<Contact>('contacts', row));
+			...new Map(
+				[
+					...(await db.getAll<SqliteRow>('SELECT * FROM visit_clients WHERE tenant_id = ?', [tenantId])),
+					...(await db.getAll<SqliteRow>('SELECT * FROM contacts WHERE tenant_id = ?', [tenantId])),
+				].map((row) => [row.id, rowToRecord<Contact>('contacts', row)]),
+			).values(),
+		];
 		// Staff have the care links of their clients in `visit_links`; planners have all links.
+		// Deduplicate by id because users with `spitex.read` also match `spitex.own.read` streams.
 		const links = [
-			...(await db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId])),
-			...(await db.getAll<SqliteRow>('SELECT * FROM contact_links WHERE tenant_id = ?', [tenantId])),
-		].map((row) => rowToRecord<ContactLink>('contact_links', row));
-		const linked = (await db.getAll<SqliteRow>('SELECT * FROM visit_link_contacts WHERE tenant_id = ?', [tenantId]))
-			.map((row) => rowToRecord<Contact>('contacts', row))
-			.concat(clients);
+			...new Map(
+				[
+					...(await db.getAll<SqliteRow>('SELECT * FROM visit_links WHERE tenant_id = ?', [tenantId])),
+					...(await db.getAll<SqliteRow>('SELECT * FROM contact_links WHERE tenant_id = ?', [tenantId])),
+				].map((row) => [row.id, rowToRecord<ContactLink>('contact_links', row)]),
+			).values(),
+		];
+		const linked = [
+			...new Map(
+				[
+					...(await db.getAll<SqliteRow>('SELECT * FROM visit_link_contacts WHERE tenant_id = ?', [tenantId])).map(
+						(row) => rowToRecord<Contact>('contacts', row),
+					),
+					...clients,
+				].map((contact) => [contact.id, contact]),
+			).values(),
+		];
 		return myVisits({ appointments: assigned, clients, releases, links, linked }, actorId, timeZone);
 	}
 	async people() {

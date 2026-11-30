@@ -160,7 +160,7 @@
 				</div>
 			</div>
 
-			<VisitNeeds contactId={client.id} {needs} />
+			<VisitNeeds contactId={client.id} {needs} status={model.resource.value.status} />
 
 			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<Accordion>
@@ -230,7 +230,10 @@
 					<AccordionSection
 						section={{ id: 'client.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
 					>
-						<ContactLinks model={links} readonly={!workspace.session.can('contacts.write')} />
+						<ContactLinks
+							model={links}
+							readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'client')}
+						/>
 					</AccordionSection>
 					<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
 						<AttachmentPanel target={{ kind: 'contact', id: client.id }} />

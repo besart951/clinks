@@ -12,6 +12,8 @@ const sharedTableNames = {
 	contact_labels: 'labels',
 	spitex_week_releases: 'weekReleases',
 	visit_clients: 'contacts',
+	visit_links: 'contactLinks',
+	visit_link_contacts: 'contacts',
 	contact_comments: 'comments',
 	task_comments: 'comments',
 	invoice_comments: 'comments',

@@ -2,7 +2,7 @@
 	import Phone from '@lucide/svelte/icons/phone';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
-	import { contactLinkKinds, type ContactLinkKind } from '@clinks/domain/contact-links';
+	import { companyOnlyKinds, contactLinkKinds, type ContactLinkKind } from '@clinks/domain/contact-links';
 	import type { ContactId } from '@clinks/domain/ids';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -10,6 +10,7 @@
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import { contactName } from '#lib/data/workspace-api';
 	import { linkKindLabels, type ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
+	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -19,6 +20,16 @@
 	let kind = $state<ContactLinkKind>('relative');
 	let linked = $state<ContactId | null>(null);
 	let note = $state('');
+
+	function changeKind(next: string) {
+		kind = next as ContactLinkKind;
+		if (
+			(companyOnlyKinds as readonly ContactLinkKind[]).includes(kind) &&
+			linked &&
+			!model.candidates(kind).some((candidate) => candidate.id === linked)
+		)
+			linked = null;
+	}
 
 	async function add(event: SubmitEvent) {
 		event.preventDefault();
@@ -52,7 +63,7 @@
 						<Phone class="size-4" />
 					</Button>
 				{/if}
-				{#if !readonly}
+				{#if !readonly && (!row.link.role || canSetRole(workspace, row.link.role))}
 					<Button
 						variant="ghost"
 						size="icon-sm"
@@ -76,7 +87,8 @@
 		onsubmit={add}
 	>
 		<Choice
-			bind:value={kind}
+			value={kind}
+			onchange={changeKind}
 			label={workspace.t('ui.ws.link.kind')}
 			options={contactLinkKinds.map((value) => ({ value, label: workspace.t(linkKindLabels[value].to) }))}
 		/>

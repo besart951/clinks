@@ -29,8 +29,13 @@ describe('contact role streams', () => {
 
 	it('give staff exactly the care kinds of their clients’ links, and their contacts', () => {
 		for (const stream of ['FROM contact_links AS visit_links', 'FROM contact_links l']) {
-			const kinds = [...config.matchAll(new RegExp(`${stream}[\\s\\S]*?kind = '(\\w+)'`, 'g'))].map(([, kind]) => kind);
+			const matches = [
+				...config.matchAll(new RegExp(`${stream}[\\s\\S]*?kind = '(\\w+)' AND (?:l\\.)?role (IS NULL|= '\\w+')`, 'g')),
+			];
+			const kinds = [...new Set(matches.map(([, kind]) => kind))];
+			const roles = [...new Set(matches.map(([, , role]) => role))];
 			assert.deepEqual(kinds.sort(), [...careKinds].sort(), stream);
+			assert.deepEqual(roles.sort(), ["= 'client'", 'IS NULL'], stream);
 		}
 	});
 });

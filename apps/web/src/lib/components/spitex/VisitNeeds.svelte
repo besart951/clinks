@@ -2,15 +2,22 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import { canPlanNeed, canPlanVisit, defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
 	import { addDays, isoWeekday, today } from '@clinks/domain/dates';
 	import { visitNeedDays } from '@clinks/domain/visit-needs';
 	import type { ContactId } from '@clinks/domain/ids';
 	import type { VisitNeed } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { contactId, needs }: { contactId: ContactId; needs: VisitNeed[] } = $props();
+	let {
+		contactId,
+		needs,
+		status = defaultClientStatus,
+	}: { contactId: ContactId; needs: VisitNeed[]; status?: ClientStatus } = $props();
 	const workspace = useWorkspace();
-	const canPlan = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
+	const canPlan = $derived(
+		workspace.session.can('spitex.write') && workspace.session.can('calendar.write') && canPlanNeed(status),
+	);
 	const weekdays = [1, 2, 3, 4, 5, 6, 7];
 	const dayLabel = (day: number) => workspace.i18n.format(new Date(2024, 0, day, 12), { weekday: 'short' });
 	let editing = $state(false);
@@ -68,6 +75,13 @@
 				{workspace.t('ui.ws.spitex.create_need')}
 			</Button>{/if}
 	</div>
+	{#if !canPlanVisit(status)}
+		<p class="text-muted-foreground text-sm" role="status">
+			{workspace.t('ui.ws.client_status.no_visits', {
+				status: workspace.t(`ui.ws.client_status.${status}`),
+			})}
+		</p>
+	{/if}
 	{#each needs as need (need.id)}
 		<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
 			<div class="min-w-0 [overflow-wrap:anywhere]">

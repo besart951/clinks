@@ -89,13 +89,18 @@ export class MockNewsletterForms {
 			const forms = this.#db.table('newsletterForms');
 			let form = forms.find((row) => row.id === id && row.tenantId === tenantId);
 			if (id && !form) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
-			// Labels of the catalog for all contacts only, as the server checks.
-			for (const label of input.labels) {
+			// Labels of the catalog for all contacts only, at most one per single-choice group, as the server checks.
+			const singleGroups = new Set<string>();
+			for (const label of new Set(input.labels)) {
 				const option = this.#db.table('labels').find((row) => row.id === label && row.tenantId === tenantId);
 				const group = option && groupOf(this.#db, option.id);
 				if (!option || !group || option.archived || group.archived)
 					throw mockError(this.#context, 'validation', 'error.ws.label_unknown');
 				if (group.role !== null) throw mockError(this.#context, 'validation', 'error.ws.label_role');
+				if (!group.multiple) {
+					if (singleGroups.has(group.id)) throw mockError(this.#context, 'validation', 'error.ws.label_single');
+					singleGroups.add(group.id);
+				}
 			}
 			if (form) Object.assign(form, input);
 			else {

@@ -63,9 +63,9 @@ export function checkContactLabels(input: {
 			return 'unknown';
 		}
 		if (!kept && (option.archived || group.archived)) return 'archived';
-		if (group.role && !input.roles.includes(group.role)) return 'role';
+		if (!kept && group.role && !input.roles.includes(group.role)) return 'role';
 		perGroup.set(group.id, (perGroup.get(group.id) ?? 0) + 1);
-		if (!group.multiple && perGroup.get(group.id)! > 1) return 'single';
+		if (!kept && !group.multiple && perGroup.get(group.id)! > 1) return 'single';
 	}
 	return null;
 }
@@ -76,10 +76,12 @@ export function matchesLabels(
 	filter: readonly LabelId[],
 	groupOf: (id: LabelId) => LabelGroupId | undefined,
 ): boolean {
+	if (filter.length === 0) return true;
 	const wanted = new Map<LabelGroupId, LabelId[]>();
 	for (const id of filter) {
 		const group = groupOf(id);
-		if (group) wanted.set(group, [...(wanted.get(group) ?? []), id]);
+		if (!group) return false;
+		wanted.set(group, [...(wanted.get(group) ?? []), id]);
 	}
 	return [...wanted.values()].every((options) => options.some((id) => labels.includes(id)));
 }

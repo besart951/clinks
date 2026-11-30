@@ -41,7 +41,7 @@
 						<p id="nf-labels" class="text-sm font-medium">{workspace.t('ui.ws.newsletter_forms.labels')}</p>
 						<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.newsletter_forms.labels_hint')}</p>
 						<div class="max-h-48 overflow-y-auto rounded-lg border p-2">
-							<LabelChecklist catalog={model.catalog.data} bind:value={draft.labels} />
+							<LabelChecklist catalog={model.catalog.data} bind:value={draft.labels} singleChoice />
 						</div>
 					</div>
 				{/if}

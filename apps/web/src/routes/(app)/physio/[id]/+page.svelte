@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
+	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -180,7 +181,10 @@
 					<AccordionSection
 						section={{ id: 'patient.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
 					>
-						<ContactLinks model={links} readonly={!workspace.session.can('contacts.write')} />
+						<ContactLinks
+							model={links}
+							readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'patient')}
+						/>
 					</AccordionSection>
 					<AccordionSection
 						section={{

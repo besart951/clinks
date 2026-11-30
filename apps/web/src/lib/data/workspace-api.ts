@@ -127,7 +127,7 @@ export class WorkspaceApi {
 			db.table('contactRoles').find((entry) => entry.contactId === contactId && entry.role === 'client')?.status ??
 			null;
 		const seesRole = (row: { role: ContactRole | null }) => row.role === null || canSeeContactRole(row.role, roleCheck);
-		this.labelGroups = repository('contact_label_groups', { visible: seesRole });
+		this.labelGroups = repository('contact_label_groups', { visible: seesRole, allows: seesRole });
 		this.contactLinks = repository('contact_links', {
 			label: (row) => {
 				const contact = db.table('contacts').find((candidate) => candidate.id === row.contactId);
@@ -138,6 +138,7 @@ export class WorkspaceApi {
 		});
 		this.labels = repository('contact_labels', {
 			visible: seesRole,
+			allows: seesRole,
 			// The server copies the group's role onto the option (trigger); the demo does the same.
 			touches: [],
 			after: (_before, after) => {
@@ -184,7 +185,12 @@ export class WorkspaceApi {
 		this.visitNeeds = repository('spitex_visit_needs', {
 			label: (row) => row.title,
 			check: (before, after) => {
-				if (before?.contactId !== after.contactId && !canPlanNeed(statusOf(after.contactId)))
+				const periodChanged =
+					!before ||
+					before.contactId !== after.contactId ||
+					after.startsOn !== before.startsOn ||
+					after.endsOn !== before.endsOn;
+				if (periodChanged && !canPlanNeed(statusOf(after.contactId)))
 					throw new MockApiError('validation', context.localize('error.ws.client_need_inactive'));
 			},
 			touches: ['appointments'],
@@ -246,7 +252,7 @@ export class WorkspaceApi {
 					appointments: own(this.#db.table('appointments')),
 					clients: own(this.#db.table('contacts')),
 					releases: own(this.#db.table('weekReleases')),
-					links: own(this.#db.table('contactLinks')),
+					links: own(this.#db.table('contactLinks')).filter((row) => row.role === null || row.role === 'client'),
 					linked: own(this.#db.table('contacts')),
 				},
 				actorId,

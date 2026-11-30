@@ -638,9 +638,16 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	// The sign-up form gives the label «Newsletter», which the campaign then picks as its audience.
 	await page.goto('/#/settings/labels');
 	const tags = page.getByRole('region', { name: 'Etiketten', exact: true });
+	const uploaded = page.waitForResponse(
+		(response) =>
+			response.request().method() === 'POST' &&
+			new URL(response.url()).pathname.endsWith('/sync/write') &&
+			response.status() === 200,
+	);
 	await tags.getByRole('textbox', { name: 'Neuer Wert in «Etiketten»' }).fill('Newsletter');
 	await tags.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(tags.getByRole('textbox', { name: 'Name des Werts' })).toHaveValue('Newsletter');
+	await uploaded;
 	await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
 		await page.goto('about:blank');
 		const release = Promise.withResolvers<void>();

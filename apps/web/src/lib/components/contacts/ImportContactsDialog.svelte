@@ -25,7 +25,16 @@
 		'Vorname;Nachname;E-Mail;Telefon;Strasse;PLZ;Ort\nLea;Graf;lea.graf@example.ch;+41 32 555 12 12;Seestrasse 4;2502;Biel/Bienne';
 	let text = $state('');
 	let busy = $state(false);
-	const parsed = $derived(contactsFromCsv(parseCsv(text), (name) => labelNamed(catalog, name)));
+	const parsed = $derived(
+		contactsFromCsv(
+			parseCsv(text),
+			(name) => labelNamed(catalog, name),
+			(id) => {
+				const option = catalog?.byId.get(id);
+				return option ? catalog?.groups.find((group) => group.id === option.groupId) : undefined;
+			},
+		),
+	);
 	const drafts = $derived(parsed.drafts);
 	const valid = $derived(drafts.filter((draft) => (draft.kind === 'person' ? draft.lastName : draft.companyName)));
 

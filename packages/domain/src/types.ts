@@ -571,6 +571,7 @@ export interface MyVisits {
 
 /** Who to call for a client on a visit (`careKinds`): just a name and a number. */
 export interface CareContact {
+	id: ContactLinkId;
 	clientId: ContactId;
 	kind: 'emergency' | 'gp';
 	name: string;

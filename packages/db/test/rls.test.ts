@@ -216,6 +216,11 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 	const formId = randomUUID();
 	const requestId = randomUUID();
 	const consentId = randomUUID();
+	const roleEntryId = randomUUID();
+	const labelGroupId = randomUUID();
+	const labelId = randomUUID();
+	const linkContactId = randomUUID();
+	const linkId = randomUUID();
 	const billingEventId = `evt_${randomUUID()}`;
 
 	await owner
@@ -602,6 +607,26 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 			campaignId: null,
 		})
 		.execute();
+	await owner
+		.insertInto('contacts')
+		.values({ id: linkContactId, tenantId: tenantB, kind: 'company', companyName: 'Kasse B' })
+		.execute();
+	await owner
+		.insertInto('contact_roles')
+		.values({ id: roleEntryId, tenantId: tenantB, contactId, role: 'referrer' })
+		.execute();
+	await owner
+		.insertInto('contact_label_groups')
+		.values({ id: labelGroupId, tenantId: tenantB, name: 'Group B', multiple: false, role: null, position: 0 })
+		.execute();
+	await owner
+		.insertInto('contact_labels')
+		.values({ id: labelId, tenantId: tenantB, groupId: labelGroupId, name: 'Opt B', color: 'blue', position: 0 })
+		.execute();
+	await owner
+		.insertInto('contact_links')
+		.values({ id: linkId, tenantId: tenantB, contactId, linkedId: linkContactId, kind: 'insurer', role: null })
+		.execute();
 
 	const tables = [
 		'contacts',
@@ -643,6 +668,10 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		'newsletter_forms',
 		'newsletter_requests',
 		'newsletter_consents',
+		'contact_roles',
+		'contact_label_groups',
+		'contact_labels',
+		'contact_links',
 	] as const;
 
 	await inScope(app, { tenantId: tenantA, userId: alice }, async (tx) => {
