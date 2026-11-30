@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { clientStatuses } from '@clinks/domain/client-status';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import { clientStatusTone } from '#lib/components/common/tones';
+	import ClientStatusBadge from '#lib/components/spitex/ClientStatusBadge.svelte';
 	import LabelChip from '#lib/components/contacts/LabelChip.svelte';
 	import LabelFilter from '#lib/components/contacts/LabelFilter.svelte';
 	import { namedLabels } from '#lib/features/contacts/contact-labels';
@@ -79,10 +78,7 @@
 								<span class="grid min-w-0">
 									<span class="flex items-center gap-2">
 										<span class="truncate font-medium">{contactName(row.client)}</span>
-										<StatusBadge
-											tone={clientStatusTone[row.status]}
-											label={workspace.t(`ui.ws.client_status.${row.status}`)}
-										/>
+										<ClientStatusBadge status={row.status} />
 									</span>
 									{#if row.client.notes}<span class="text-muted-foreground line-clamp-2 text-xs">
 											{row.client.notes}
@@ -162,10 +158,7 @@
 									{/if}
 								</Table.Cell>
 								<Table.Cell>
-									<StatusBadge
-										tone={clientStatusTone[row.status]}
-										label={workspace.t(`ui.ws.client_status.${row.status}`)}
-									/>
+									<ClientStatusBadge status={row.status} />
 								</Table.Cell>
 								<Table.Cell>{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}</Table.Cell>
 								<Table.Cell class="hidden sm:table-cell">

@@ -1313,7 +1313,8 @@ test('keeps a client’s status on the role: ended clients leave the list and th
 	await expect(rows).toHaveCount(shown);
 
 	// Pausing a client on their page: no new visit can be planned for them.
-	const row = rows.filter({ hasText: 'Aktiv' }).first();
+	// Active clients carry no badge: the first one without any.
+	const row = rows.filter({ hasNot: page.getByText(/^(Anfrage|Pausiert|Im Spital|Beendet)$/) }).nth(1);
 	const name = (await row.getByRole('link').first().innerText()).trim();
 	await row.getByRole('link').first().click();
 	await page.getByRole('combobox', { name: 'Status' }).click();

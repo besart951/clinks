@@ -50,11 +50,12 @@
 			aria-label={workspace.t('ui.ws.labels.group_name')}
 			onchange={(event) => rename(event.currentTarget.value, (name) => model.updateGroup(group, { name }), group.name)}
 		/>
-		<span class="order-last flex basis-full flex-wrap gap-1 sm:order-none sm:basis-auto sm:justify-end">
-			<Badge variant="outline">
-				{workspace.t(group.multiple ? 'ui.ws.labels.kind_multiple' : 'ui.ws.labels.kind_single')}
-			</Badge>
-			{#if group.role}<Badge variant="secondary">{workspace.t(contactRoleLabels[group.role])}</Badge>{/if}
+		<!-- Facts as caption text; only the deviation «Archiviert» is a badge (design system: badges mark deviations). -->
+		<span
+			class="text-muted-foreground order-last flex basis-full flex-wrap items-center gap-1.5 text-xs sm:order-none sm:basis-auto"
+		>
+			{workspace.t(group.multiple ? 'ui.ws.labels.kind_multiple' : 'ui.ws.labels.kind_single')}{#if group.role}
+				· {workspace.t(contactRoleLabels[group.role])}{/if}
 			{#if group.archived}<Badge variant="outline">{workspace.t('ui.ws.labels.archived')}</Badge>{/if}
 		</span>
 		<DropdownMenu.Root>

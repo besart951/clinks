@@ -36,6 +36,29 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 - Every visible text is a catalog key (`ui.ws.*`, `error.ws.*`). Dates and CHF in de-CH format.
 - Run the `modern-web-guidance` skill before writing HTML/CSS/client JS (see root `AGENTS.md`).
 
+- Fixed sets from `@clinks/domain` get their UI mappings as `satisfies Record<TheType, …>` next to the feature
+  (`contactRoleLabels`, `labelColorClasses`, `linkKindLabels`, `clientStatusTone`), so a new value does not compile
+  until it has its text, colour and tone. Values from a select or URL are checked with the domain's `isTheType`.
+- Badges mark deviations only (design system, Badge): an active client, a normal state or a fact gets no badge;
+  facts such as «Mehrere Werte» are caption text. `ClientStatusBadge` renders nothing for `active`.
+
+## Contacts: roles, labels, relationships
+
+Plan and reasons: [docs/product/kontakt-merkmale.md](../../docs/product/kontakt-merkmale.md).
+
+- A contact is sorted three ways, never by free text: fixed **roles** (`contact_roles`, `features/contacts/contact-roles.ts`),
+  **labels** from the workspace's catalog (`contacts.labels`, Settings › Merkmale) and **relationships**
+  (`contact_links`). Do not add text tags, text fields that categorise (insurer, status) or local tag lists.
+- What the code acts on is a fixed value, not a label: the Spitex client status lives on the client role
+  (`client-status.ts`), because a catalog option can be renamed. Labels are for sorting and filtering only.
+- Show a role, a label group or a link only through `canSeeRole` / `canSetRole` (module booked and right held),
+  never by checking a permission string; role-bound groups and links follow their role (`groupsFor`,
+  `linkRoleFor`).
+- Reuse the building blocks: `LabelChip` (one label), `ContactLabelFields` (pick labels for a contact; `rows` on
+  detail pages), `LabelChecklist` / `LabelFilter` (choose or filter by labels, any within a group and every group),
+  `ContactLinks` with `ContactLinksModel` (relationships), `ClientStatusBadge`.
+- Arrays from a `$state` draft go to a repository as `$state.snapshot(…)`: the demo store clones what it keeps.
+
 For UI changes, follow the [desktop and mobile review](../../docs/design-system/responsive-review.md) and verify the opened interaction with populated data.
 
 ## Tests
