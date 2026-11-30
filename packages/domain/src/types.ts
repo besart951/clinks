@@ -47,16 +47,20 @@ export type CalendarDate = string;
 /** Money in Swiss Rappen, so 1 CHF = 100. */
 export type Rappen = number;
 
-export interface BaseRecord<Key extends string = string> {
+export type RecordMeta<Key extends string = string> = {
 	id: Key;
 	revision: number;
 	createdAt: Timestamp;
 	updatedAt: Timestamp;
-}
+};
 
-export interface TenantRecord<Key extends string = string> extends BaseRecord<Key> {
+export type TenantOwned<Key extends string = string> = RecordMeta<Key> & {
 	tenantId: TenantId;
-}
+};
+
+/** Temporary aliases kept through PR 2 until downstream packages switch in PR 3. */
+export type BaseRecord<Key extends string = string> = RecordMeta<Key>;
+export type TenantRecord<Key extends string = string> = TenantOwned<Key>;
 
 export const moduleKeys = [
 	'contacts',
@@ -85,7 +89,7 @@ export interface Address {
 	city: string;
 }
 
-export interface Tenant extends BaseRecord<TenantId> {
+export type Tenant = RecordMeta<TenantId> & {
 	name: string;
 	industry: Industry;
 	brandColor: string;
@@ -108,7 +112,7 @@ export interface Tenant extends BaseRecord<TenantId> {
 	paymentMethod: { brand: string; last4: string; expires: string } | null;
 	featureFlags: string[];
 	onboardingCompleted: boolean;
-}
+};
 
 export interface NotificationPreferences {
 	inApp: boolean;
@@ -117,7 +121,7 @@ export interface NotificationPreferences {
 	digest: 'never' | 'daily' | 'weekly';
 }
 
-export interface User extends BaseRecord<UserId> {
+export type User = RecordMeta<UserId> & {
 	email: string;
 	firstName: string;
 	lastName: string;
@@ -131,7 +135,7 @@ export interface User extends BaseRecord<UserId> {
 	notificationPreferences: NotificationPreferences;
 	/** Appended to mails the person sends from their personal sender. */
 	mailSignature: string;
-}
+};
 
 export const permissions = [
 	'contacts.read',
@@ -168,37 +172,37 @@ export type Permission = (typeof permissions)[number];
 
 export type RoleKind = 'administrator' | 'user' | 'custom';
 
-export interface Role extends TenantRecord<RoleId> {
+export type Role = TenantOwned<RoleId> & {
 	name: string;
 	kind: RoleKind;
 	permissions: Permission[];
 	/** The product template the role was made from (`spitex.care`); see @clinks/domain/products. */
 	template: string | null;
-}
+};
 
-export interface Membership extends TenantRecord<MembershipId> {
+export type Membership = TenantOwned<MembershipId> & {
 	userId: UserId;
 	roleId: RoleId;
 	status: 'active' | 'inactive';
 	jobTitle: string;
-}
+};
 
-export interface Invitation extends TenantRecord<InvitationId> {
+export type Invitation = TenantOwned<InvitationId> & {
 	email: string;
 	roleId: RoleId;
 	status: 'pending' | 'accepted' | 'revoked';
 	expiresAt: Timestamp;
 	invitedBy: UserId;
-}
+};
 
-export interface BrowserSession extends BaseRecord<SessionId> {
+export type BrowserSession = RecordMeta<SessionId> & {
 	userId: UserId;
 	device: string;
 	location: string;
 	lastActiveAt: Timestamp;
 	/** Set when someone who manages the team signed the person out; the device must sign in again. */
 	endedAt?: Timestamp;
-}
+};
 
 export type ContactKind = 'person' | 'company';
 
@@ -210,7 +214,7 @@ export function isContactLanguage(value: unknown): value is ContactLanguage {
 	return typeof value === 'string' && (contactLanguages as readonly string[]).includes(value);
 }
 
-export interface Contact extends TenantRecord<ContactId> {
+export type Contact = TenantOwned<ContactId> & {
 	kind: ContactKind;
 	firstName: string;
 	lastName: string;
@@ -235,47 +239,47 @@ export interface Contact extends TenantRecord<ContactId> {
 	reminders?: boolean;
 	/** For SMS reminders, which follow later. */
 	mobile?: string;
-}
+};
 
 /** That a contact has a fixed role (`contact-roles.ts`); one row per role, synced only to who may see it. */
-export interface ContactRoleEntry extends TenantRecord<ContactRoleId> {
+export type ContactRoleEntry = TenantOwned<ContactRoleId> & {
 	contactId: ContactId;
 	role: ContactRole;
 	/** Only for the client role (`client-status.ts`); `null` elsewhere. */
 	status: ClientStatus | null;
-}
+};
 
 /**
  * «`linkedId` is the `kind` of `contactId`», e.g. the GP of a client (`contact-links.ts`). A link made for a role is
  * seen only by who sees that role.
  */
-export interface ContactLink extends TenantRecord<ContactLinkId> {
+export type ContactLink = TenantOwned<ContactLinkId> & {
 	contactId: ContactId;
 	linkedId: ContactId;
 	kind: ContactLinkKind;
 	role: ContactRole | null;
 	note: string;
-}
+};
 
 /** A category of the workspace's contact labels, e.g. «Region»; `role` limits it to contacts of that role. */
-export interface LabelGroup extends TenantRecord<LabelGroupId> {
+export type LabelGroup = TenantOwned<LabelGroupId> & {
 	name: string;
 	/** Several options per contact, or one. */
 	multiple: boolean;
 	role: ContactRole | null;
 	position: number;
 	archived: boolean;
-}
+};
 
 /** An option of a label group, e.g. «Biel». `role` repeats the group's, for the sync streams. */
-export interface ContactLabel extends TenantRecord<LabelId> {
+export type ContactLabel = TenantOwned<LabelId> & {
 	groupId: LabelGroupId;
 	name: string;
 	color: LabelColor;
 	role: ContactRole | null;
 	position: number;
 	archived: boolean;
-}
+};
 
 export const newsletterStatuses = ['none', 'pending', 'subscribed', 'unsubscribed'] as const;
 export type NewsletterStatus = (typeof newsletterStatuses)[number];
@@ -295,7 +299,7 @@ export interface ArrivalWindow {
 	to: string;
 }
 
-export interface Appointment extends TenantRecord<AppointmentId> {
+export type Appointment = TenantOwned<AppointmentId> & {
 	title: string;
 	kind: AppointmentKind;
 	status: AppointmentStatus;
@@ -312,12 +316,12 @@ export interface Appointment extends TenantRecord<AppointmentId> {
 	billedInvoiceId: InvoiceId | null;
 	/** Set by the server when the reminder for the current start went out. */
 	remindedAt?: Timestamp | null;
-}
+};
 
-export interface Folder extends TenantRecord<FolderId> {
+export type Folder = TenantOwned<FolderId> & {
 	name: string;
 	parentId: FolderId | null;
-}
+};
 
 export type AttachmentTarget =
 	| { kind: 'contact'; id: ContactId }
@@ -325,7 +329,7 @@ export type AttachmentTarget =
 	| { kind: 'invoice'; id: InvoiceId }
 	| { kind: 'expense'; id: ExpenseId };
 
-export interface StoredDocument extends TenantRecord<DocumentId> {
+export type StoredDocument = TenantOwned<DocumentId> & {
 	name: string;
 	folderId: FolderId | null;
 	mimeType: string;
@@ -337,7 +341,7 @@ export interface StoredDocument extends TenantRecord<DocumentId> {
 	locked: boolean;
 	/** The file's text, read by the server for the search; absent until read, and for files without text. */
 	searchText?: string | null;
-}
+};
 
 export const vatRates = [810, 260, 380, 0] as const;
 /** VAT rate in basis points, so 8.1 % = 810. */
@@ -369,7 +373,7 @@ export interface InvoiceReminder {
 	documentId: DocumentId | null;
 }
 
-export interface Invoice extends TenantRecord<InvoiceId> {
+export type Invoice = TenantOwned<InvoiceId> & {
 	number: string;
 	kind: 'invoice' | 'credit_note';
 	contactId: ContactId;
@@ -389,7 +393,7 @@ export interface Invoice extends TenantRecord<InvoiceId> {
 	/** The PDF/A archived when the invoice was issued, and its SHA-256; set by the server. */
 	documentId: DocumentId | null;
 	pdfSha256: string | null;
-}
+};
 
 /** Where a mail of the outbox stands: waiting, handed to the mail server, refused or bounced, or held back. */
 export type MailDelivery = 'queued' | 'sent' | 'bounced' | 'failed' | 'suppressed';
@@ -426,7 +430,7 @@ export const expenseCategories = [
 ] as const;
 export type ExpenseCategory = (typeof expenseCategories)[number];
 
-export interface Expense extends TenantRecord<ExpenseId> {
+export type Expense = TenantOwned<ExpenseId> & {
 	date: CalendarDate;
 	description: string;
 	supplier: string;
@@ -435,13 +439,13 @@ export interface Expense extends TenantRecord<ExpenseId> {
 	vatRate: VatRate;
 	receiptId: DocumentId | null;
 	status: 'open' | 'booked';
-}
+};
 
 export const taskStatuses = ['backlog', 'todo', 'in_progress', 'review', 'done'] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
-export interface Task extends TenantRecord<TaskId> {
+export type Task = TenantOwned<TaskId> & {
 	title: string;
 	description: string;
 	status: TaskStatus;
@@ -452,22 +456,22 @@ export interface Task extends TenantRecord<TaskId> {
 	order: number;
 	contactId: ContactId | null;
 	checklist: { text: string; done: boolean }[];
-}
+};
 
 export type CommentTarget =
 	{ kind: 'task'; id: TaskId } | { kind: 'contact'; id: ContactId } | { kind: 'invoice'; id: InvoiceId };
 
-export interface Comment extends TenantRecord<CommentId> {
+export type Comment = TenantOwned<CommentId> & {
 	target: CommentTarget;
 	authorId: UserId;
 	body: string;
 	mentions: UserId[];
-}
+};
 
 export const mailFolders = ['inbox', 'sent', 'drafts', 'archive'] as const;
 export type MailFolder = (typeof mailFolders)[number];
 
-export interface MailMessage extends TenantRecord<MailId> {
+export type MailMessage = TenantOwned<MailId> & {
 	folder: MailFolder;
 	from: string;
 	fromName: string;
@@ -484,18 +488,18 @@ export interface MailMessage extends TenantRecord<MailId> {
 	messageId: string | null;
 	/** Set by the server for mail it sends: where the delivery stands; null for drafts and filed mail. */
 	delivery: MailDelivery | null;
-}
+};
 
-export interface MailTemplate extends TenantRecord<TemplateId> {
+export type MailTemplate = TenantOwned<TemplateId> & {
 	name: string;
 	subject: string;
 	body: string;
-}
+};
 
 export const campaignStatuses = ['draft', 'review', 'approved', 'scheduled', 'sent'] as const;
 export type CampaignStatus = (typeof campaignStatuses)[number];
 
-export interface Campaign extends TenantRecord<CampaignId> {
+export type Campaign = TenantOwned<CampaignId> & {
 	name: string;
 	subject: string;
 	previewText: string;
@@ -510,7 +514,7 @@ export interface Campaign extends TenantRecord<CampaignId> {
 	submittedBy: UserId | null;
 	/** Set by the server: audience at sending, handed over, bounced and unsubscribed through this campaign. */
 	stats: CampaignStats;
-}
+};
 
 export interface CampaignStats {
 	recipients: number;
@@ -522,7 +526,7 @@ export interface CampaignStats {
 export const physioTariffs = ['7301', '7311', '7350'] as const;
 export type PhysioTariff = (typeof physioTariffs)[number];
 
-export interface Prescription extends TenantRecord<PrescriptionId> {
+export type Prescription = TenantOwned<PrescriptionId> & {
 	contactId: ContactId;
 	doctor: string;
 	diagnosis: string;
@@ -530,11 +534,11 @@ export interface Prescription extends TenantRecord<PrescriptionId> {
 	sessionsPrescribed: number;
 	issuedOn: CalendarDate;
 	validUntil: CalendarDate;
-}
+};
 
 export type ClinicalNoteKind = 'physio' | 'spitex';
 
-export interface ClinicalNote extends TenantRecord<NoteId> {
+export type ClinicalNote = TenantOwned<NoteId> & {
 	kind: ClinicalNoteKind;
 	contactId: ContactId;
 	appointmentId: AppointmentId | null;
@@ -544,15 +548,15 @@ export interface ClinicalNote extends TenantRecord<NoteId> {
 	objective: string;
 	assessment: string;
 	plan: string;
-}
+};
 
-export interface TimeEntry extends TenantRecord<TimeEntryId> {
+export type TimeEntry = TenantOwned<TimeEntryId> & {
 	userId: UserId;
 	appointmentId: AppointmentId | null;
 	date: CalendarDate;
 	minutes: number;
 	description: string;
-}
+};
 
 /** What staff see of a client they visit: enough to get there and call, not the client's record. */
 export type VisitClient = Pick<
@@ -582,7 +586,7 @@ export interface CareContact {
 export type CareLink = Pick<ContactLink, 'id' | 'contactId' | 'linkedId' | 'kind'>;
 
 /** A bounded planning period for a recurring client activity. Visits retain their own snapshot. */
-export interface VisitNeed extends TenantRecord<SeriesId> {
+export type VisitNeed = TenantOwned<SeriesId> & {
 	contactId: ContactId;
 	title: string;
 	notes: string;
@@ -592,28 +596,28 @@ export interface VisitNeed extends TenantRecord<SeriesId> {
 	startTime: string;
 	durationMinutes: number;
 	arrivalWindow: ArrivalWindow | null;
-}
+};
 
 /**
  * A released week of the Spitex plan: while the record exists, staff see their own visits of that week.
  * `createdAt` is when it was released.
  */
-export interface WeekRelease extends TenantRecord<WeekReleaseId> {
+export type WeekRelease = TenantOwned<WeekReleaseId> & {
 	/** The Monday of the week. */
 	weekStart: CalendarDate;
 	releasedBy: UserId;
-}
+};
 
 export type NotificationKind = 'mention' | 'assignment' | 'invoice' | 'appointment' | 'plan' | 'system';
 
-export interface AppNotification extends TenantRecord<NotificationId> {
+export type AppNotification = TenantOwned<NotificationId> & {
 	userId: UserId;
 	kind: NotificationKind;
 	/** Translation key and parameters so the text follows the reader's language. */
 	message: { key: string; params: { [name: string]: string } };
 	href: string;
 	read: boolean;
-}
+};
 
 export type AuditTargetKind =
 	| 'contact'
@@ -635,8 +639,8 @@ export type AuditTargetKind =
 	| 'plan'
 	| 'session';
 
-export interface AuditEntry extends TenantRecord<AuditEntryId> {
+export type AuditEntry = TenantOwned<AuditEntryId> & {
 	actorId: UserId;
 	action: string;
 	target: { kind: AuditTargetKind; id: string; label: string };
-}
+};

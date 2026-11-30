@@ -50,25 +50,26 @@ export interface StorageCheck {
 }
 
 /** One row per tenant. The secret never leaves the server; clients only see `StorageSettingsView`. */
-export interface StorageSettings extends TenantRecord<StorageSettingsId>, StorageConnection {
-	provider: StorageProvider;
-	secretAccessKey: string;
-	/** Set when an administrator confirmed storing health data outside Switzerland. */
-	locationAcknowledgedAt: Timestamp | null;
-	lastCheck: StorageCheck | null;
-}
+export type StorageSettings = TenantRecord<StorageSettingsId> &
+	StorageConnection & {
+		provider: StorageProvider;
+		secretAccessKey: string;
+		/** Set when an administrator confirmed storing health data outside Switzerland. */
+		locationAcknowledgedAt: Timestamp | null;
+		lastCheck: StorageCheck | null;
+	};
 
-export interface StorageSettingsView extends Omit<StorageSettings, 'secretAccessKey'> {
+export type StorageSettingsView = Omit<StorageSettings, 'secretAccessKey'> & {
 	/** The last four characters of the stored secret, or null if none is stored. */
 	secretHint: string | null;
-}
+};
 
 /** What an administrator submits; an empty `secretAccessKey` keeps the stored one. */
-export interface StorageSettingsInput extends StorageConnection {
+export type StorageSettingsInput = StorageConnection & {
 	provider: StorageProvider;
 	secretAccessKey: string;
 	acknowledgeLocation: boolean;
-}
+};
 
 export function r2Endpoint(accountId: string, jurisdiction: R2Jurisdiction): string {
 	const host = jurisdiction === 'eu' ? 'eu.r2.cloudflarestorage.com' : 'r2.cloudflarestorage.com';
