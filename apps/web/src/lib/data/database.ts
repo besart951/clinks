@@ -15,6 +15,8 @@ import type {
 	Comment,
 	Contact,
 	ContactRoleEntry,
+	ContactLabel,
+	LabelGroup,
 	Expense,
 	Folder,
 	Invitation,
@@ -77,6 +79,8 @@ export interface Tables {
 	sessions: BrowserSession;
 	contacts: Contact;
 	contactRoles: ContactRoleEntry;
+	labelGroups: LabelGroup;
+	labels: ContactLabel;
 	appointments: Appointment;
 	folders: Folder;
 	documents: StoredDocument;
@@ -119,6 +123,8 @@ export const tableNames: readonly TableName[] = [
 	'sessions',
 	'contacts',
 	'contactRoles',
+	'labelGroups',
+	'labels',
 	'appointments',
 	'folders',
 	'documents',
@@ -368,6 +374,8 @@ export class WorkspaceCache {
 			for (const name of tableNames)
 				if (Array.isArray(parsed[name])) (snapshot as { [key: string]: unknown })[name] = parsed[name];
 			if (!Array.isArray(parsed.contactRoles)) moveLegacyRoleTags(snapshot);
+			// Saved before contacts had labels.
+			for (const contact of snapshot.contacts) contact.labels ??= [];
 			return snapshot;
 		} catch {
 			return null;

@@ -1251,6 +1251,49 @@ test('gives contacts fixed roles that follow the booked modules: a Physio patien
 	await expect(page.getByRole('option', { name: 'Patient:in' })).toHaveCount(0);
 });
 
+test('picks contact labels from a managed catalog, bound to roles, and filters the list by them', async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+
+	// Settings › Merkmale: the Spitex suggestions are there; a region is added.
+	await page.goto('/#/settings/labels');
+	const region = page.getByRole('region', { name: 'Region', exact: true });
+	await expect(page.getByRole('region', { name: 'Klient:innen-Status' })).toBeVisible();
+	await region.getByRole('textbox', { name: 'Neuer Wert in «Region»' }).fill('Ins');
+	await region.getByRole('button', { name: 'Hinzufügen' }).click();
+	await expect(region.getByRole('textbox', { name: 'Name des Werts' }).last()).toHaveValue('Ins');
+
+	// A new client: the client groups only show once the role is switched on; nothing is typed.
+	await page.goto('/#/contacts');
+	await page.getByRole('button', { name: 'Neuer Kontakt' }).first().click();
+	const form = page.getByRole('dialog', { name: 'Neuer Kontakt' });
+	await form.getByLabel('Vorname').fill('Lena');
+	await form.getByLabel('Nachname').fill('Merkmal');
+	await expect(form.getByRole('combobox', { name: 'Klient:innen-Status' })).toHaveCount(0);
+	await form.getByRole('combobox', { name: 'Region' }).click();
+	await page.getByRole('option', { name: 'Ins' }).click();
+	await form.getByRole('group', { name: 'Rollen' }).getByRole('switch', { name: 'Klient:in' }).click();
+	await form.getByRole('combobox', { name: 'Klient:innen-Status' }).click();
+	await page.getByRole('option', { name: 'Aktiv' }).click();
+	await form.getByRole('button', { name: 'C Grundpflege' }).click();
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	await expect(form).toBeHidden();
+
+	// Her page shows the labels, the role-bound ones included.
+	await expect(page.getByRole('combobox', { name: 'Klient:innen-Status' })).toHaveText('Aktiv');
+	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveText('Ins');
+	await expect(page.getByRole('button', { name: 'C Grundpflege' })).toHaveAttribute('aria-pressed', 'true');
+
+	// The list filters by label.
+	await page.goto('/#/contacts');
+	await page.getByRole('button', { name: 'Merkmale' }).click();
+	await page.getByRole('checkbox', { name: 'Ins' }).click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('link').filter({ hasText: 'Lena Merkmal' })).toHaveCount(1);
+	await expect(page.locator('tbody tr')).toHaveCount(1);
+});
+
 test('adds a client from the open visits and plans their first visit', async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();

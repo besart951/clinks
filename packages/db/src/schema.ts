@@ -548,6 +548,21 @@ export interface Database {
 		durationMinutes: number;
 		arrivalWindow: Json<domain.ArrivalWindow | null>;
 	};
+	contact_label_groups: SyncedRow & {
+		name: string;
+		multiple: Defaulted<boolean>;
+		role: domain.ContactRole | null;
+		position: Defaulted<number>;
+		archived: Defaulted<boolean>;
+	};
+	contact_labels: SyncedRow & {
+		groupId: string;
+		name: string;
+		color: Defaulted<domain.LabelColor>;
+		role: Defaulted<domain.ContactRole | null>;
+		position: Defaulted<number>;
+		archived: Defaulted<boolean>;
+	};
 	contact_roles: SyncedRow & {
 		contactId: string;
 		role: domain.ContactRole;
@@ -574,6 +589,7 @@ export interface Database {
 		birthDate: string | null;
 		insurer: Defaulted<string>;
 		tags: Json<domain.Contact['tags'], undefined>;
+		labels: Json<domain.Contact['labels'], undefined>;
 		notes: Defaulted<string>;
 		archived: Defaulted<boolean>;
 		ahvNumber: string | null;

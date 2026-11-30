@@ -1,4 +1,5 @@
 import { contactRoles } from '@clinks/domain/contact-roles';
+import { labelColors } from '@clinks/domain/contact-labels';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
 import { z } from 'zod';
 import {
@@ -167,6 +168,21 @@ export const workspaceSchemas = {
 				(!v.arrivalWindow || (v.arrivalWindow.from <= v.startTime && v.startTime <= v.arrivalWindow.to)),
 		),
 	contact_roles: z.object({ contactId: id, role: z.enum(contactRoles) }),
+	contact_label_groups: z.object({
+		name: text.trim().min(1).max(60),
+		multiple: z.boolean(),
+		role: z.enum(contactRoles).nullable(),
+		position: count,
+		archived: z.boolean(),
+	}),
+	contact_labels: z.object({
+		groupId: id,
+		name: text.trim().min(1).max(60),
+		color: z.enum(labelColors),
+		role: z.enum(contactRoles).nullable().optional(),
+		position: count,
+		archived: z.boolean(),
+	}),
 	spitex_week_releases: z.object({
 		weekStart: date.refine((value) => new Date(`${value}T00:00:00Z`).getUTCDay() === 1, { error: 'error.validation' }),
 		releasedBy: id,

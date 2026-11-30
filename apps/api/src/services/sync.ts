@@ -4,6 +4,8 @@ import type { SyncWriteRequest } from '@clinks/contracts/sync';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
 import { canSetContactRole, isContactRole, type RoleCheck } from '@clinks/domain/contact-roles';
+import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
+import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import { activeRole } from './permissions.ts';
 import { storeDocument } from './files.ts';
 import { uploadToFields } from '@clinks/sync-schema/mapping';
@@ -130,6 +132,8 @@ export class SyncService {
 		if (check === 'skip') return null;
 		if (deferred) deferred.push({ table, fields });
 		else await checkReferences(tx, scope.tenantId, table, fields);
+		if (table === 'contacts' && Array.isArray(fields.labels))
+			await checkLabels(tx, op.id, (existing?.labels ?? []) as LabelId[], fields.labels as LabelId[]);
 		const existingVisitIds =
 			table === 'spitex_visit_needs' && !deferred
 				? new Set(
@@ -285,6 +289,43 @@ async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], che
 		if (same && same.id !== op.id) return 'skip';
 	}
 	return 'apply';
+}
+
+const labelErrors = {
+	unknown: 'error.ws.label_unknown',
+	archived: 'error.ws.label_archived',
+	single: 'error.ws.label_single',
+	role: 'error.ws.label_role',
+} as const satisfies Record<LabelProblem, ProductTranslationKey>;
+
+/**
+ * A contact's labels come from the catalog the caller sees (RLS): new ids must be options they see, not archived,
+ * one per single-choice group and only for contacts with the group's role. Ids the contact had stay, also those of
+ * groups the caller cannot see.
+ */
+async function checkLabels(tx: Tx, contactId: string, before: readonly LabelId[], next: readonly LabelId[]) {
+	const ids = [...new Set(next)];
+	if (ids.some((id) => !z.uuid().safeParse(id).success)) throw new ApiError(400, 'error.validation');
+	const known = ids.length
+		? await tx.selectFrom('contact_labels').select(['id', 'groupId', 'archived']).where('id', 'in', ids).execute()
+		: [];
+	const groupIds = [...new Set(known.map((option) => option.groupId))];
+	const groups = groupIds.length
+		? await tx
+				.selectFrom('contact_label_groups')
+				.select(['id', 'multiple', 'role', 'archived'])
+				.where('id', 'in', groupIds)
+				.execute()
+		: [];
+	const roles = await tx.selectFrom('contact_roles').select('role').where('contactId', '=', contactId).execute();
+	const problem = checkContactLabels({
+		next: ids,
+		before,
+		known: known.map((option) => ({ ...option, id: option.id as LabelId, groupId: option.groupId as LabelGroupId })),
+		groups: groups.map((group) => ({ ...group, id: group.id as LabelGroupId })),
+		roles: roles.map((row) => row.role),
+	});
+	if (problem) throw new ApiError(400, 'error.validation', { labels: labelErrors[problem] });
 }
 
 async function checkReferences(tx: Tx, tenantId: string, table: SyncedTableName, fields: Fields) {

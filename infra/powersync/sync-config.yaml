@@ -24,6 +24,88 @@ streams:
           AND 'contacts.read' IN read_permissions
       )
 
+  # The label catalog: groups and options without a role go with the contacts, those bound to a role follow that
+  # role's read right, like `contact_roles` (checked against contactRoleAccess by a test).
+  contact_label_groups:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM contact_label_groups WHERE role IS NULL AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_label_groups WHERE role = 'client' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_label_groups WHERE role = 'patient' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'physio.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_label_groups WHERE role = 'payer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'finance.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_label_groups WHERE role = 'referrer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_label_groups WHERE role = 'supplier' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'finance.read' IN read_permissions
+        )
+
+  contact_labels:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM contact_labels WHERE role IS NULL AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_labels WHERE role = 'client' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_labels WHERE role = 'patient' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'physio.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_labels WHERE role = 'payer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'finance.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_labels WHERE role = 'referrer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_labels WHERE role = 'supplier' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'finance.read' IN read_permissions
+        )
+
   # A contact's fixed roles, each only to who sees it: its module booked and its read right (`contactRoleAccess`,
   # checked against this file by a test). A Physio patient never reaches a Spitex office.
   contact_roles:

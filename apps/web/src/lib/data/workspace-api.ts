@@ -2,7 +2,7 @@ import { generateVisits } from './mock-visit-needs.ts';
 import { MockDocumentShares } from './mock-document-shares.ts';
 import type { UserId } from '@clinks/domain/ids';
 import type { AppNotification, CommentTarget, MyVisits, NotificationKind, Permission } from '@clinks/domain/types';
-import { canSeeContactRole, canSetContactRole } from '@clinks/domain/contact-roles';
+import { canSeeContactRole, canSetContactRole, type ContactRole } from '@clinks/domain/contact-roles';
 import { myVisits } from '@clinks/domain/spitex-release';
 import { MockPlanNotices } from './mock-plan-notices.ts';
 import { MockInvoiceArchive } from './mock-invoice-archive.ts';
@@ -32,6 +32,9 @@ export class WorkspaceApi {
 	readonly contacts;
 	/** Fixed roles of contacts; lists only the roles the caller may see. */
 	readonly contactRoles;
+	/** The label catalog; groups and options bound to a role only for who sees the role. */
+	readonly labelGroups;
+	readonly labels;
 	readonly appointments;
 	readonly folders;
 	readonly documents;
@@ -115,6 +118,16 @@ export class WorkspaceApi {
 			},
 			visible: (row) => canSeeContactRole(row.role, roleCheck),
 			allows: (row) => canSetContactRole(row.role, roleCheck),
+		});
+		const seesRole = (row: { role: ContactRole | null }) => row.role === null || canSeeContactRole(row.role, roleCheck);
+		this.labelGroups = repository('contact_label_groups', { visible: seesRole });
+		this.labels = repository('contact_labels', {
+			visible: seesRole,
+			// The server copies the group's role onto the option (trigger); the demo does the same.
+			touches: [],
+			after: (_before, after) => {
+				if (after) after.role = db.table('labelGroups').find((group) => group.id === after.groupId)?.role ?? null;
+			},
 		});
 		// Spitex visits are the plan: the calendar permission alone does not show them (see the sync streams).
 		this.appointments = repository('appointments', {

@@ -1,6 +1,8 @@
 import type { ContactId } from '@clinks/domain/ids';
 import type { Appointment, Contact, Invoice, MailMessage, Task } from '@clinks/domain/types';
 import type { ContactRole } from '@clinks/domain/contact-roles';
+import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
+import type { LabelId } from '@clinks/domain/ids';
 import { contactPatch } from './contact-fields.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -13,6 +15,8 @@ export interface ContactDetail {
 	tasks: Task[];
 	/** The contact's roles the caller sees. */
 	roles: ContactRole[];
+	/** The label catalog the caller sees. */
+	catalog: LabelCatalog;
 	/** Every tag used on a contact of the tenant, for suggestions while tagging. */
 	knownTags: string[];
 }
@@ -36,10 +40,10 @@ export class ContactDetailModel {
 		const { api, session } = workspace;
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'contactRoles', 'appointments', 'invoices', 'mails', 'tasks'],
+			['contacts', 'contactRoles', 'labelGroups', 'labels', 'appointments', 'invoices', 'mails', 'tasks'],
 			async () => {
 				const contact = await api.contacts.get(id);
-				const [appointments, invoices, mails, tasks, everyone, roles] = await Promise.all([
+				const [appointments, invoices, mails, tasks, everyone, roles, catalog] = await Promise.all([
 					optional(session.can('calendar.read'), () => api.appointments.list((row) => row.contactId === id)),
 					optional(session.can('finance.read') && session.hasModule('finance'), () =>
 						api.invoices.list((row) => row.contactId === id),
@@ -56,6 +60,7 @@ export class ContactDetailModel {
 					),
 					api.contacts.list(),
 					api.contactRoles.list((row) => row.contactId === id),
+					loadLabelCatalog(workspace),
 				]);
 				return {
 					contact,
@@ -64,6 +69,7 @@ export class ContactDetailModel {
 					mails: mails.sort((left, right) => right.sentAt.localeCompare(left.sentAt)),
 					tasks,
 					roles: roles.map((row) => row.role),
+					catalog,
 					knownTags: [...new Set(everyone.flatMap((row) => row.tags))].sort((left, right) =>
 						left.localeCompare(right, 'de'),
 					),
@@ -75,6 +81,15 @@ export class ContactDetailModel {
 	/** In-place edit of one master-data row. */
 	saveField(contact: Contact, key: string, value: string, label: string) {
 		return this.#workspace.patch(this.#workspace.api.contacts, contact, contactPatch(key, value), label);
+	}
+
+	saveLabels(contact: Contact, labels: LabelId[]) {
+		return this.#workspace.patch(
+			this.#workspace.api.contacts,
+			contact,
+			{ labels },
+			this.#workspace.t('ui.ws.labels.title'),
+		);
 	}
 
 	saveTags(contact: Contact, tags: string[]) {

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import LabelFilter from '#lib/components/contacts/LabelFilter.svelte';
+	import LabelChip from '#lib/components/contacts/LabelChip.svelte';
+	import { namedLabels } from '#lib/features/contacts/contact-labels';
 	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -114,6 +117,9 @@
 					...model.roleOptions.map((role) => ({ value: role, label: workspace.t(contactRoleLabels[role]) })),
 				]}
 			/>
+		{/if}
+		{#if model.catalog.data}
+			<LabelFilter catalog={model.catalog.data} bind:value={model.labels} />
 		{/if}
 		<Choice
 			bind:value={model.tag}
@@ -241,6 +247,11 @@
 							<Table.Cell class="hidden sm:table-cell">{contact.address.city}</Table.Cell>
 							<Table.Cell class="hidden xl:table-cell">
 								<div class="flex flex-wrap gap-1">
+									{#if model.catalog.data}
+										{#each namedLabels(model.catalog.data, contact.labels) as label (label.id)}<LabelChip
+												{label}
+											/>{/each}
+									{/if}
 									{#each contact.tags as tag (tag)}<span class="bg-muted rounded-full px-2 py-0.5 text-xs">
 											{tag}
 										</span>{/each}

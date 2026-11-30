@@ -1,4 +1,6 @@
-import type { ContactId } from '@clinks/domain/ids';
+import type { ContactId, LabelId } from '@clinks/domain/ids';
+import { matchesLabels } from '@clinks/domain/contact-labels';
+import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
 import type { Contact } from '@clinks/domain/types';
 import { isContactRole, type ContactRole } from '@clinks/domain/contact-roles';
 import { rolesByContact, saveRoles, visibleRoles } from './contact-roles.ts';
@@ -19,6 +21,10 @@ export class ContactsModel {
 	tag = $state('');
 	/** Only contacts with this role; `''` for all. */
 	role = $state<ContactRole | ''>('');
+	/** Only contacts with these labels (any within a group, every group). */
+	labels = $state<LabelId[]>([]);
+	/** The label catalog the caller sees. */
+	readonly catalog: Resource<LabelCatalog>;
 	kind = $state<'all' | 'person' | 'company'>('all');
 	showArchived = $state(false);
 	sort = $state<ContactSort>('name');
@@ -31,6 +37,7 @@ export class ContactsModel {
 		this.roles = new Resource(workspace.db, ['contactRoles'], async () =>
 			rolesByContact(await workspace.api.contactRoles.list()),
 		);
+		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], () => loadLabelCatalog(workspace));
 	}
 
 	/** The roles to filter by: those the caller sees. */
@@ -45,7 +52,7 @@ export class ContactsModel {
 
 	/** Starts both loads; returns the stop for both. */
 	connect() {
-		const stops = [this.resource.connect(), this.roles.connect()];
+		const stops = [this.resource.connect(), this.roles.connect(), this.catalog.connect()];
 		return () => stops.forEach((stop) => stop());
 	}
 
@@ -57,12 +64,15 @@ export class ContactsModel {
 
 	get visible(): Contact[] {
 		const query = this.search.trim().toLowerCase();
+		const byId = this.catalog.data?.byId;
+		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
 		const rows = (this.resource.data ?? []).filter(
 			(contact) =>
 				contact.archived === this.showArchived &&
 				(this.kind === 'all' || contact.kind === this.kind) &&
 				(!this.tag || contact.tags.includes(this.tag)) &&
 				(!this.role || (this.roles.data?.get(contact.id) ?? []).includes(this.role)) &&
+				(this.labels.length === 0 || matchesLabels(contact.labels, this.labels, groupOf)) &&
 				(!query ||
 					[contactName(contact), contact.email, contact.phone, contact.address.city]
 						.join(' ')

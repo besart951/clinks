@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tags from '@lucide/svelte/icons/tags';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import UserRound from '@lucide/svelte/icons/user-round';
@@ -24,6 +25,7 @@
 		{ path: '/settings/storage', label: 'ui.ws.settings.storage', icon: HardDrive, permission: 'settings.manage' },
 		{ path: '/settings/mail', label: 'ui.ws.settings.mail', icon: AtSign, permission: 'settings.manage' },
 		{ path: '/settings/team', label: 'ui.ws.settings.team', icon: Users, permission: 'team.manage' },
+		{ path: '/settings/labels', label: 'ui.ws.settings.labels', icon: Tags, permission: 'contacts.labels.manage' },
 		{ path: '/settings/roles', label: 'ui.ws.settings.roles', icon: ShieldCheck, permission: 'roles.manage' },
 		{ path: '/settings/billing', label: 'ui.ws.settings.billing', icon: CreditCard, permission: 'billing.manage' },
 		{ path: '/settings/privacy', label: 'ui.ws.settings.privacy', icon: Lock },

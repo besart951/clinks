@@ -17,6 +17,7 @@ export const contacts = new Table(
 		birth_date: column.text,
 		insurer: column.text,
 		tags: column.text,
+		labels: column.text,
 		notes: column.text,
 		archived: column.integer,
 		ahv_number: column.text,
@@ -145,6 +146,37 @@ export const tasks = new Table(
 		sort_order: column.integer,
 		contact_id: column.text,
 		checklist: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const contact_label_groups = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		name: column.text,
+		multiple: column.integer,
+		role: column.text,
+		position: column.integer,
+		archived: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const contact_labels = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		group_id: column.text,
+		name: column.text,
+		color: column.text,
+		role: column.text,
+		position: column.integer,
+		archived: column.integer,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );
@@ -407,4 +439,4 @@ export const visit_clients = new Table({
 	address: column.text,
 });
 
-export const powerSyncSchema = new Schema({ contacts, appointments, folders, documents, invoices, expenses, tasks, contact_roles, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_clients });
+export const powerSyncSchema = new Schema({ contacts, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_roles, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_clients });

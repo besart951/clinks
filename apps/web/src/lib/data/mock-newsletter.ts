@@ -154,6 +154,7 @@ export class MockNewsletterForms {
 					birthDate: null,
 					insurer: '',
 					tags: [...form.tags],
+					labels: [],
 					notes: '',
 					archived: false,
 				});
