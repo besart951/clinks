@@ -877,6 +877,50 @@ test('lays the Spitex plan out compactly: people in rows with their load, the we
 	await expect.poll(left).toBeGreaterThan(before);
 });
 
+test('resizes the staff column down to the avatars and the open visits’ row, with details on hover', async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+	const open = page.getByRole('grid', { name: /Offene Einsätze/ });
+	const fatma = page.getByRole('grid', { name: /Fatma Yilmaz/ });
+	const staff = page.getByRole('separator', { name: 'Breite der Mitarbeitenden-Spalte anpassen' });
+	const row = page.getByRole('separator', { name: 'Höhe der offenen Einsätze anpassen' });
+	const height = async () => (await open.boundingBox())!.height;
+	const left = async () => (await fatma.boundingBox())!.x;
+	const tall = await height();
+	const wide = await left();
+
+	// Taller open row, by keyboard (the same as dragging the line).
+	await row.focus();
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('ArrowDown');
+	await expect.poll(height).toBeGreaterThan(tall + 30);
+
+	// Narrower staff column: the week goes first, then all but the avatar; hovering shows the rest.
+	await staff.focus();
+	for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowLeft');
+	await expect.poll(left).toBeLessThan(wide - 40);
+	await expect(page.getByText(/^Woche: /)).toHaveCount(0);
+	await page.keyboard.press('Home');
+	await expect(page.getByRole('link', { name: /^Fatma Yilmaz, / })).toHaveText('FY');
+	await page.getByRole('link', { name: /^Fatma Yilmaz, / }).hover();
+	const tip = page.locator('[data-slot="tooltip-content"]');
+	await expect(tip).toContainText('Fatma Yilmaz');
+	await expect(tip).toContainText(/Tag: \d+:\d{2} \/ 8:00 h/);
+	await expect(tip).toContainText(/Woche: \d+:\d{2} h/);
+	await expect(page.getByRole('button', { name: 'Automatisch zuweisen' })).toBeVisible();
+
+	// Both stay as they were left.
+	const narrow = await left();
+	const taller = await height();
+	await page.reload();
+	await expect.poll(left).toBeCloseTo(narrow, 0);
+	await expect.poll(height).toBeCloseTo(taller, 0);
+});
+
 test('moves Spitex visits by drag and drop along the rows and in columns', async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
