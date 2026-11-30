@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
+import { labelColors } from '@clinks/domain/contact-labels';
+import { contactRoles } from '@clinks/domain/contact-roles';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
 import { startApi, type Api } from './harness.ts';
@@ -62,7 +65,23 @@ async function option(group: string, name: string) {
 	).id;
 }
 
+/** The values a CHECK constraint on `table` allows for `column`, sorted. */
+async function checked(table: string, column: string) {
+	const { rows } = await sql<{ definition: string }>`
+		SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+		WHERE conrelid = ${table}::regclass AND contype = 'c'`.execute(api.owner);
+	const definition = rows
+		.map((row) => row.definition)
+		.find((text) => text.includes(`(${column} = ANY`) || text.includes(`${column} = ANY`))!;
+	return [...definition.matchAll(/'(\w+)'/g)].map((match) => match[1]).sort();
+}
+
 describe('contact labels', () => {
+	it('keep the database checks in step with the domain', async () => {
+		assert.deepEqual(await checked('contact_labels', 'color'), [...labelColors].sort());
+		assert.deepEqual(await checked('contact_label_groups', 'role'), [...contactRoles].sort());
+	});
+
 	it('start with the suggestions of the industry and booked modules', async () => {
 		const names = (await groupsSeenBy(adminId)).map((group) => group.name);
 		assert.deepEqual(names, ['Zuweisung durch', 'Schwerpunkt', 'Etiketten']);

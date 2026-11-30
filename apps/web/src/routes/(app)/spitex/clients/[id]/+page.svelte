@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { clientStatuses, isClientStatus } from '@clinks/domain/client-status';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import { clientStatusTone } from '#lib/components/common/tones';
+	import ClientStatusBadge from '#lib/components/spitex/ClientStatusBadge.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
@@ -126,10 +125,7 @@
 							onchange={(value) => isClientStatus(value) && model.setStatus(value)}
 						/>
 					{:else}
-						<StatusBadge
-							tone={clientStatusTone[model.resource.value.status]}
-							label={workspace.t(`ui.ws.client_status.${model.resource.value.status}`)}
-						/>
+						<ClientStatusBadge status={model.resource.value.status} />
 					{/if}
 					{#if client.phone}<Button variant="ghost" size="icon-sm" href="tel:{client.phone}" aria-label={client.phone}>
 							<Phone class="size-4" />
