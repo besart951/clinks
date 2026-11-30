@@ -29,6 +29,7 @@
 	}: {
 		period: CalendarPeriod;
 		axis?: AxisSetting;
+		/** Day view: the title names the week and month only, for a page that picks the day beside it. */
 		compactDayTitle?: boolean;
 		status?: Snippet;
 		actions?: Snippet;
@@ -139,9 +140,7 @@
 	</div>
 </div>
 
-<div
-	class="mb-4 hidden flex-wrap items-center gap-2 md:flex print:hidden {compactDayTitle ? '@container/calendar' : ''}"
->
+<div class="mb-4 hidden flex-wrap items-center gap-2 md:flex print:hidden">
 	<Button variant="outline" size="sm" onclick={() => period.go(0)}>{workspace.t('ui.ws.calendar.today')}</Button>
 	<div class="flex">
 		<Button
@@ -164,10 +163,11 @@
 	/>
 	<h2 class="min-w-0 text-base font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
 		{#if compactDayTitle && period.unit === 'day'}
-			<span class="hidden @min-[47rem]/calendar:inline">{title}</span>
-			<span class="@min-[47rem]/calendar:hidden">
-				{format(period.anchor, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}
-			</span>
+			<!-- The week and month; the day itself is picked beside it (the screen reader hears the whole date). -->
+			{workspace.t('ui.ws.spitex.release.week', { week: isoWeek(period.anchor) })} · {format(period.anchor, {
+				month: 'short',
+				year: 'numeric',
+			})}
 		{:else}
 			{title}
 		{/if}

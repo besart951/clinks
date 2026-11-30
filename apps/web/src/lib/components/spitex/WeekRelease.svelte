@@ -1,9 +1,9 @@
 <script lang="ts">
-	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import Send from '@lucide/svelte/icons/send';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import * as Tooltip from '@clinks/ui/components/ui/tooltip';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
@@ -11,10 +11,10 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**
-	 * The week's release: «status» shows whether staff see the plan yet,
-	 * «actions» lets a planner release it or take the release back.
+	 * The week's release as one menu: the button shows whether staff see the plan yet («Freigegeben» or «Entwurf»);
+	 * inside, who released it and when, and for planners the release or taking it back.
 	 */
-	let { model, people, part }: { model: PlanningModel; people: PeopleDirectory; part: 'status' | 'actions' } = $props();
+	let { model, people }: { model: PlanningModel; people: PeopleDirectory } = $props();
 	const workspace = useWorkspace();
 	const week = $derived(isoWeek(model.date));
 	const canRelease = $derived(workspace.session.can('spitex.release'));
@@ -58,35 +58,32 @@
 </script>
 
 {#if model.resource.data}
-	{#if part === 'status'}
-		<!-- Only the icon on the page; week, state and hint on hover or focus. The state is announced as text. -->
-		<Tooltip.Provider delayDuration={150}>
-			<Tooltip.Root>
-				<Tooltip.Trigger
-					class="inline-flex size-8 items-center justify-center rounded-full border pointer-coarse:size-11 {model.release
-						? 'border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-						: 'border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'}"
-					aria-label={status}
-				>
-					{#if model.release}<CircleCheck class="size-4" />{:else}<EyeOff class="size-4" />{/if}
-				</Tooltip.Trigger>
-				<Tooltip.Content class="max-w-64 flex-col items-start gap-0.5">
-					<p class="font-medium">{status}</p>
-					<p>{hint}</p>
-				</Tooltip.Content>
-			</Tooltip.Root>
-		</Tooltip.Provider>
-		<span role="status" class="sr-only">{status}. {hint}</span>
-	{:else if canRelease}
-		{#if model.release}
-			<Button variant="outline" onclick={askWithdraw}>
-				<EyeOff class="size-4" />{workspace.t('ui.ws.spitex.release.withdraw')}
-			</Button>
-		{:else}
-			<Button onclick={askRelease}>
-				<Send class="size-4" />{workspace.t('ui.ws.spitex.release.release')}
-			</Button>
-		{/if}
-		<ConfirmDialog bind:request={confirm} />
-	{/if}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" aria-label={status}>
+					<span class="size-2 rounded-full {model.release ? 'bg-emerald-500' : 'bg-amber-500'}" aria-hidden="true"
+					></span>
+					{workspace.t(model.release ? 'ui.ws.spitex.release.status_released' : 'ui.ws.spitex.release.status_draft')}
+					<ChevronDown class="text-muted-foreground size-3.5" aria-hidden="true" />
+				</Button>{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end" class="w-72">
+			<DropdownMenu.Label>{status}</DropdownMenu.Label>
+			<p class="text-muted-foreground px-2 pb-2 text-xs">{hint}</p>
+			{#if canRelease}
+				<DropdownMenu.Separator />
+				{#if model.release}
+					<DropdownMenu.Item onclick={askWithdraw}>
+						<EyeOff class="size-4" />{workspace.t('ui.ws.spitex.release.withdraw')}
+					</DropdownMenu.Item>
+				{:else}
+					<DropdownMenu.Item onclick={askRelease}>
+						<Send class="size-4" />{workspace.t('ui.ws.spitex.release.release')}
+					</DropdownMenu.Item>
+				{/if}
+			{/if}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+	<span role="status" class="sr-only">{status}. {hint}</span>
+	<ConfirmDialog bind:request={confirm} />
 {/if}

@@ -102,7 +102,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] **7 · Native clients** — Tauri desktop shell and Flutter contact directory. Native signing, iOS validation and distribution remain release steps.
 
 - [x] Responsive Bedienung und zugängliche Navigation in Pflege, Büro, Einstellungen und öffentlicher Web-App geprüft.
-- [x] Spitex-Einsatzplanung mit einblendbaren offenen Einsätzen, verstellbaren Spaltenbreiten und gemeinsamer Werkzeugleiste.
+- [x] Kompakte Spitex-Einsatzplanung: Personen als Zeilen mit Tages- und Wochenlast, offene Einsätze als erste Zeile, Woche, Zoom und Freigabe in einer Werkzeugleiste, Wochenauslastung als Seitenpanel.
 - [x] Wiederkehrender Spitex-Bedarf und einzelne Tätigkeiten im Kalender. [Ablauf und Migration](docs/product/spitex-freigabe.md#tätigkeit-bedarf-und-einsatz)
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.

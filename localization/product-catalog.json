@@ -3534,18 +3534,6 @@
         "de-CH": "Zeiterfassung",
         "en-US": "Time tracking"
       },
-      "ui.ws.spitex.show_open_visits": {
-        "de-CH": "Offene Einsätze einblenden",
-        "en-US": "Show unassigned visits"
-      },
-      "ui.ws.spitex.hide_open_visits": {
-        "de-CH": "Offene Einsätze ausblenden",
-        "en-US": "Hide unassigned visits"
-      },
-      "ui.ws.spitex.resize_open_visits": {
-        "de-CH": "Breite der offenen Einsätze anpassen",
-        "en-US": "Resize unassigned visits"
-      },
       "ui.ws.spitex.open_visits": {
         "de-CH": "Offene Einsätze",
         "en-US": "Open visits"
@@ -3749,18 +3737,6 @@
       "ui.ws.spitex.window": {
         "de-CH": "Ankunft {window}",
         "en-US": "Arrival {window}"
-      },
-      "ui.ws.spitex.assign": {
-        "de-CH": "Zuweisen",
-        "en-US": "Assign"
-      },
-      "ui.ws.spitex.no_slot": {
-        "de-CH": "Kein Platz",
-        "en-US": "No slot"
-      },
-      "ui.ws.spitex.none_open": {
-        "de-CH": "Für diesen Tag sind keine Einsätze offen.",
-        "en-US": "No open visits for this day."
       },
       "ui.ws.spitex.week_load": {
         "de-CH": "Einsatzzeit pro Person und Tag (Stunden:Minuten)",
@@ -5518,10 +5494,6 @@
         "de-CH": "Ein Klick markiert einen Termin, ein Doppelklick oder Enter öffnet ihn. Doppelklicke in eine freie Zeit für einen neuen Termin. Ziehe Termine, um sie zu verschieben, oder ihren linken und rechten Rand, um die Zeit zu ändern (Tastatur: Alt + ←/→ für den Beginn, Alt + Shift + ←/→ für das Ende). Ctrl + Mausrad über dem Kalender skaliert die Zeitachse.",
         "en-US": "A click marks an appointment, a double click or Enter opens it. Double-click a free slot for a new appointment. Drag appointments to move them, or their left and right edge to change the time (keyboard: Alt + ←/→ for the start, Alt + Shift + ←/→ for the end). Ctrl + mouse wheel over the calendar scales the time axis."
       },
-      "ui.ws.spitex.drag_visit": {
-        "de-CH": "Ziehen, um «{title}» zuzuweisen",
-        "en-US": "Drag to assign “{title}”"
-      },
       "ui.ws.calendar.peek.duration": {
         "de-CH": "{minutes} Min.",
         "en-US": "{minutes} min"
@@ -5549,10 +5521,6 @@
       "ui.ws.documents.rename_folder": {
         "de-CH": "Neuer Name für «{name}»",
         "en-US": "New name for “{name}”"
-      },
-      "ui.ws.spitex.assign_to": {
-        "de-CH": "«{title}» zuweisen an",
-        "en-US": "Assign “{title}” to"
       },
       "ui.ws.person.back": {
         "de-CH": "Zurück",
@@ -7470,10 +7438,6 @@
         "de-CH": "Mail-Programm des Geräts",
         "en-US": "The device’s mail program"
       },
-      "ui.ws.spitex.edit_client": {
-        "de-CH": "Angaben von {name} bearbeiten",
-        "en-US": "Edit the details of {name}"
-      },
       "ui.ws.contacts.merge_kept": {
         "de-CH": "Bleibt",
         "en-US": "Stays"
@@ -7633,6 +7597,34 @@
       "ui.ws.invoice.tariff.initial": {
         "de-CH": "Tarifposition 7301 · Erstbefund",
         "en-US": "Tariff item 7301 · Initial assessment"
+      },
+      "ui.ws.calendar.zoom": {
+        "de-CH": "Zoom der Zeitachse",
+        "en-US": "Time axis zoom"
+      },
+      "ui.ws.calendar.zoom_reset": {
+        "de-CH": "Zoom {zoom}: auf den ganzen Tag zurücksetzen",
+        "en-US": "Zoom {zoom}: reset to the whole day"
+      },
+      "ui.ws.spitex.week_load_button": {
+        "de-CH": "Wochenauslastung",
+        "en-US": "Week load"
+      },
+      "ui.ws.spitex.week_total": {
+        "de-CH": "Total",
+        "en-US": "Total"
+      },
+      "ui.ws.spitex.week_load_hint": {
+        "de-CH": "Geplante Einsatzzeit der angezeigten Mitarbeitenden, ohne abgesagte Einsätze. Ab 8:30 h an einem Tag rot.",
+        "en-US": "Planned visit time of the staff shown, without cancelled visits. Red from 8:30 h a day."
+      },
+      "ui.ws.spitex.week_hours": {
+        "de-CH": "Woche: {time} h",
+        "en-US": "Week: {time} h"
+      },
+      "ui.ws.spitex.day_total": {
+        "de-CH": "Geplante Zeit aller Mitarbeitenden an diesem Tag",
+        "en-US": "Planned time of all staff on this day"
       }
     }
   }

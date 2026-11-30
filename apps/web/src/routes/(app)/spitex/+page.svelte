@@ -1,27 +1,26 @@
 <script lang="ts">
-	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
 	import Printer from '@lucide/svelte/icons/printer';
 	import Plus from '@lucide/svelte/icons/plus';
-	import CircleCheck from '@lucide/svelte/icons/circle-check';
-	import * as Card from '@clinks/ui/components/ui/card';
+	import Check from '@lucide/svelte/icons/check';
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
+	import Users from '@lucide/svelte/icons/users';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
-	import VisitBoard from '#lib/components/spitex/VisitBoard.svelte';
 	import WeekRelease from '#lib/components/spitex/WeekRelease.svelte';
+	import WeekLoadSheet from '#lib/components/spitex/WeekLoadSheet.svelte';
 	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
+	import ZoomControl from '#lib/components/calendar/ZoomControl.svelte';
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
+	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
 	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
-	import Grip from '@lucide/svelte/icons/grip-vertical';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import Users from '@lucide/svelte/icons/users';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
@@ -29,11 +28,11 @@
 	import { clientTag } from '#lib/features/spitex/clients.svelte';
 	import { contactName, visitLabel } from '@clinks/domain/contacts';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
+	import { dayLoad, dayTargetMinutes, workHours } from '#lib/features/spitex/load';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
-	import { minutesToTime } from '@clinks/domain/dates';
-	import { firstFreeStart } from '@clinks/domain/scheduling';
-	import type { Appointment, Contact } from '@clinks/domain/types';
+	import { today } from '@clinks/domain/dates';
+	import type { Appointment, CalendarDate, Contact } from '@clinks/domain/types';
 	import type { UserId } from '@clinks/domain/ids';
 	import { href, routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -41,37 +40,29 @@
 	const workspace = useWorkspace();
 	const query = routeQuery(page.url);
 	const model = new PlanningModel(workspace, query.get('date') ?? undefined);
-	const axis = new AxisSetting(page.url);
+	/** People in rows and time running right reads like a tour plan; the columns view stays a choice. */
+	const axis = new AxisSetting(page.url, 'horizontal');
+	const zoom = new TimeZoom(workspace.platform.preferences);
 	const people = new PeopleDirectory(workspace);
 	let reporting = $state(false);
+	let weekLoad = $state(false);
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
 	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write'));
-	const canEditClients = $derived(workspace.session.can('contacts.write'));
-	const canRelease = $derived(workspace.session.can('spitex.release'));
 	let clientSheet: ContactFormSheet;
+	let grid = $state<TimeGrid>();
 	const staff = $derived(people.people);
-	/** Staff shown as columns; the menu «Mitarbeitende» hides the others. */
+	/** Staff shown as rows; the menu «Mitarbeitende» hides the others. */
 	const shown = $derived(staff.filter((person) => !model.hiddenPeople.includes(person.id)));
+	const horizontal = $derived(axis.value === 'horizontal');
 
 	function personHref(id: UserId) {
 		return href(`/team/${id}?from=${encodeURIComponent('/spitex')}`);
 	}
 	let sheet: AppointmentSheet;
-	/** The appointment open in the panel, highlighted in the grid. */
+	/** The marked visit in the plan. */
 	let selectedId = $state<string | null>(null);
-	/** The visit being dragged, from the list or inside the plan. */
+	/** The visit being dragged inside the plan. */
 	let dragging = $state<Appointment | null>(null);
-	/** The open visit pointed at in the list: the plan shows its arrival window. */
-	let pointedVisit = $state<Appointment | null>(null);
-
-	/** Drags the whole card, not just the handle, so the drag image shows what is being assigned. */
-	function startDrag(event: DragEvent, visit: Appointment) {
-		const card = (event.currentTarget as HTMLElement).closest('li');
-		if (card) event.dataTransfer?.setDragImage(card, 16, 16);
-		event.dataTransfer?.setData('text/plain', visit.id);
-		dragging = visit;
-		pointedVisit = null;
-	}
 
 	onMount(() => {
 		const stop = model.resource.connect();
@@ -95,13 +86,12 @@
 
 	/** A new client from the open visits: right after saving, their first (still open) visit can be planned. */
 	function planFirstVisit(client: Contact) {
-		createVisit({
-			contactId: client.id,
-		});
+		createVisit({ contactId: client.id });
 	}
 
 	const handlers: GridHandlers = {
 		label: (visit) => (visit.assigneeId === null ? openVisitName(visit) : visitLabel(visit, clientOf(visit))),
+		detail: (visit) => (visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : null),
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
 		drop: (appointment, _date, minutes, assigneeId) =>
@@ -121,46 +111,35 @@
 			date: model.date,
 			assigneeId: null,
 			appointments: model.open,
+			now: model.date === today(),
 		},
 		...shown.map((person) => ({
 			key: person.id,
 			label: person.name,
 			href: personHref(person.id),
-			sublabel: dayLoad(person.id),
+			sublabel: dayLoadText(person.id),
 			date: model.date,
 			assigneeId: person.id,
 			appointments: model.day.filter((row) => row.assigneeId === person.id),
+			now: model.date === today(),
 		})),
 	]);
 
-	/** «4:45 h geplant» under each person's name, so the day's load shows where visits are planned. */
-	function dayLoad(userId: UserId) {
+	/** «4:45 h geplant»: read out with each row, so the day's load is heard where the visits are. */
+	function dayLoadText(userId: UserId) {
 		const minutes = model.minutesFor(userId, model.date);
 		return minutes
-			? workspace.t('ui.ws.spitex.day_load', { time: hours(minutes) })
+			? workspace.t('ui.ws.spitex.day_load', { time: workHours(minutes) })
 			: workspace.t('ui.ws.spitex.day_free');
 	}
 
-	/** «4:45» rather than «04:45», to fit the narrow week table. */
-	const hours = (minutes: number) => minutesToTime(minutes).replace(/^0/u, '');
-
-	function assignTo(visit: Appointment, assigneeId: UserId) {
-		const start = firstFreeStart(visit, model.date, assigneeId, model.day);
-		if (!start) {
-			void model.assign(visit, assigneeId, null);
-			return;
-		}
-		const date = new Date(start);
-		void model.assign(visit, assigneeId, date.getHours() * 60 + date.getMinutes());
+	/** «Mo 23»: short enough for the whole week in one strip. */
+	function dayName(day: CalendarDate) {
+		return `${workspace.i18n.format(day, { weekday: 'short' }).replace(/\.$/u, '')} ${Number(day.slice(8))}`;
 	}
 
-	/** Staff for «Zuweisen»: whoever has the earliest free start first, those without room last. */
-	function candidates(visit: Appointment) {
-		return staff
-			.map((person) => ({ person, slot: firstFreeStart(visit, model.date, person.id, model.day) }))
-			.sort((left, right) =>
-				left.slot && right.slot ? left.slot.localeCompare(right.slot) : left.slot ? -1 : right.slot ? 1 : 0,
-			);
+	function weekMinutes(userId: UserId) {
+		return model.week.reduce((sum, day) => sum + model.minutesFor(userId, day), 0);
 	}
 
 	function clientOf(visit: Appointment) {
@@ -171,277 +150,218 @@
 		const client = clientOf(visit);
 		return (client && contactName(client)) || workspace.t('ui.ws.spitex.no_linked_client');
 	}
-
-	function windowLabel(visit: Appointment) {
-		return visit.arrivalWindow
-			? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}`
-			: workspace.i18n.time(visit.start);
-	}
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.spitex.planning')} · CLinks</title></svelte:head>
 
+{#snippet days()}
+	<div
+		class="bg-muted relative flex max-w-full gap-0.5 overflow-x-auto rounded-lg p-0.5 max-md:w-full"
+		role="group"
+		aria-label={workspace.t('ui.ws.calendar.view_week')}
+	>
+		{#each model.week as day (day)}
+			{@const open = model.openOn(day)}
+			{@const active = day === model.date}
+			<button
+				type="button"
+				class="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs whitespace-nowrap pointer-coarse:py-2.5 max-md:flex-1 max-md:justify-center {active
+					? 'bg-background text-foreground font-semibold shadow-xs'
+					: 'text-muted-foreground hover:text-foreground'}"
+				onclick={() => model.setDate(day)}
+				aria-pressed={active}
+			>
+				<span>{dayName(day)}</span>
+				{#if open > 0}<span
+						class="rounded bg-amber-500/15 px-1 text-[10px] font-semibold text-amber-700 tabular-nums dark:text-amber-300"
+					>
+						<span aria-hidden="true">{open}</span><span class="sr-only">
+							{workspace.t('ui.ws.spitex.open_count', { count: open })}
+						</span>
+					</span>{:else}<Check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /><span
+						class="sr-only"
+					>
+						{workspace.t('ui.ws.spitex.all_assigned')}
+					</span>{/if}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet staffMenu()}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}<Button {...props} variant="outline" size="sm">
+					<Users class="size-4" /><span class="max-2xl:sr-only">{workspace.t('ui.ws.spitex.staff')}</span>
+					<span class="text-muted-foreground tabular-nums">
+						{workspace.t('ui.ws.spitex.staff_shown', { shown: shown.length, total: staff.length })}
+					</span>
+				</Button>{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end" class="w-72">
+			<DropdownMenu.Label>{workspace.t('ui.ws.spitex.staff')}</DropdownMenu.Label>
+			{#each staff as person (person.id)}
+				<DropdownMenu.CheckboxItem
+					checked={!model.hiddenPeople.includes(person.id)}
+					onCheckedChange={() => model.togglePerson(person.id)}
+					closeOnSelect={false}
+				>
+					<span class="size-2.5 shrink-0 rounded-full" style:background-color={person.avatarColor}></span>
+					<span class="truncate">{person.name}</span>
+					<span class="text-muted-foreground ms-auto text-xs tabular-nums">
+						{workHours(model.minutesFor(person.id, model.date))} h
+					</span>
+				</DropdownMenu.CheckboxItem>
+			{/each}
+			{#if model.hiddenPeople.length > 0}
+				<DropdownMenu.Separator />
+				<DropdownMenu.Item onclick={() => (model.hiddenPeople = [])}>
+					{workspace.t('ui.ws.spitex.show_all')}
+				</DropdownMenu.Item>
+			{/if}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
+<!-- The day on show and its planned hours, above the row labels. -->
+{#snippet corner()}
+	<div class="text-muted-foreground flex w-full items-baseline justify-between gap-2 text-[11px] font-semibold">
+		<span class="truncate uppercase max-sm:hidden">
+			{workspace.i18n.format(model.date, { weekday: 'long', day: 'numeric', month: 'short' })}
+		</span>
+		<span class="uppercase sm:hidden">{dayName(model.date)}</span>
+		<span class="shrink-0 tabular-nums" title={workspace.t('ui.ws.spitex.day_total')}>
+			{workHours(model.dayMinutes)} h
+		</span>
+	</div>
+{/snippet}
+
+<!-- A row label: the open visits with their count and the automatic assignment, or a person with the day's load. -->
+{#snippet rowHead(column: GridColumn)}
+	{#if column.assigneeId === null}
+		<div class="flex min-w-0 flex-col gap-1.5 text-start">
+			<p class="flex items-center gap-1.5 text-xs font-semibold">
+				<span class="truncate">{column.label}</span>
+				<span class="rounded bg-amber-500/15 px-1.5 text-amber-700 tabular-nums dark:text-amber-300" aria-hidden="true">
+					{model.open.length}
+				</span>
+				{#if canAddClient}
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						class="ms-auto max-sm:hidden"
+						aria-label={workspace.t('ui.ws.spitex.new_client')}
+						title={workspace.t('ui.ws.spitex.new_client')}
+						onclick={() => clientSheet.show(null, { tags: [clientTag] })}
+					>
+						<UserPlus />
+					</Button>
+				{/if}
+			</p>
+			{#if canWrite}
+				<Button
+					variant="outline"
+					size="xs"
+					class="w-full"
+					disabled={model.open.length === 0}
+					title={workspace.t('ui.ws.spitex.auto_assign')}
+					onclick={() => model.autoAssign(shown)}
+				>
+					<Wand /><span class="truncate {horizontal ? 'max-sm:sr-only' : 'sr-only'}">
+						{workspace.t('ui.ws.spitex.auto_assign')}
+					</span>
+				</Button>
+			{/if}
+		</div>
+	{:else}
+		{@const person = people.get(column.assigneeId)}
+		{@const minutes = model.minutesFor(column.assigneeId!, model.date)}
+		{@const load = dayLoad(minutes)}
+		{@const color = person?.avatarColor ?? '#a1a1aa'}
+		<div class="flex min-w-0 items-center gap-2.5 text-start">
+			<span
+				class="grid size-8 shrink-0 place-items-center rounded-full border-2 text-[11px] font-semibold max-sm:hidden"
+				style:border-color={color}
+				style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
+				aria-hidden="true"
+			>
+				{personBadge(column.label).initials}
+			</span>
+			<div class="min-w-0 flex-1">
+				<a class="block truncate text-sm font-medium hover:underline" href={column.href}>{column.label}</a>
+				<p class="text-muted-foreground flex justify-between gap-2 text-[11px] whitespace-nowrap tabular-nums">
+					<span class={load.over ? 'text-destructive font-semibold' : ''}>
+						{workHours(minutes)} / {workHours(dayTargetMinutes)} h
+					</span>
+					{#if horizontal}<span class="shrink-0 max-sm:hidden">
+							{workspace.t('ui.ws.spitex.week_hours', { time: workHours(weekMinutes(column.assigneeId!)) })}
+						</span>{/if}
+				</p>
+				<div class="bg-muted mt-1 h-1 overflow-hidden rounded-full" aria-hidden="true">
+					<div
+						class="h-full rounded-full"
+						style:width="{load.share * 100}%"
+						style:background-color={load.over ? 'var(--destructive)' : color}
+					></div>
+				</div>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
 <ModuleGate module="spitex" permission="spitex.read">
-	<PageHeader title={workspace.t('ui.ws.module.spitex')}>
-		{#snippet actions()}
-			<Button variant="outline" onclick={() => (reporting = true)}>
-				<Printer class="size-4" /><span class="max-sm:sr-only">{workspace.t('ui.ws.spitex.print_plan')}</span>
+	<header class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 *:[nav]:mb-0">
+		<h1 class="text-xl font-semibold tracking-tight">{workspace.t('ui.ws.module.spitex')}</h1>
+		<SpitexNav />
+		<div class="ms-auto flex flex-wrap items-center gap-2">
+			<WeekRelease {model} {people} />
+			<Button
+				variant="outline"
+				size="sm"
+				aria-label={workspace.t('ui.ws.spitex.print_plan')}
+				title={workspace.t('ui.ws.spitex.print_plan')}
+				onclick={() => (reporting = true)}
+			>
+				<Printer class="size-4" /><span class="max-xl:hidden">{workspace.t('ui.ws.spitex.print_plan')}</span>
 			</Button>
 			{#if canWrite}
-				<Button variant="outline" disabled={model.open.length === 0} onclick={() => model.autoAssign(shown)}>
-					<Wand class="size-4" />{workspace.t('ui.ws.spitex.auto_assign')}
-				</Button>
-				<Button
-					variant={model.release || !canRelease ? 'default' : 'outline'}
-					class="hidden md:inline-flex"
-					onclick={() => createVisit()}
-					aria-keyshortcuts="N"
-				>
+				<Button size="sm" class="hidden md:inline-flex" onclick={() => createVisit()} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_visit')}
 				</Button>
 			{/if}
-			<WeekRelease {model} {people} part="actions" />
-		{/snippet}
-	</PageHeader>
-	<div class="flex min-w-0 flex-wrap items-center gap-x-4">
-		<SpitexNav />
-		<div class="min-w-0 flex-[1_1_38rem]">
-			<CalendarToolbar period={model.period} {axis} compactDayTitle>
-				{#snippet status()}<WeekRelease {model} {people} part="status" />{/snippet}
-				{#snippet actions()}
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}<Button {...props} variant="outline" size="sm">
-									<Users class="size-4" />{workspace.t('ui.ws.spitex.staff')}
-									<span class="text-muted-foreground tabular-nums">
-										{workspace.t('ui.ws.spitex.staff_shown', { shown: shown.length, total: staff.length })}
-									</span>
-								</Button>{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-64">
-							<DropdownMenu.Label>{workspace.t('ui.ws.spitex.staff')}</DropdownMenu.Label>
-							{#each staff as person (person.id)}
-								<DropdownMenu.CheckboxItem
-									checked={!model.hiddenPeople.includes(person.id)}
-									onCheckedChange={() => model.togglePerson(person.id)}
-									closeOnSelect={false}
-								>
-									<span class="size-2.5 shrink-0 rounded-full" style:background-color={person.avatarColor}></span>
-									<span class="truncate">{person.name}</span>
-								</DropdownMenu.CheckboxItem>
-							{/each}
-							{#if model.hiddenPeople.length > 0}
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item onclick={() => (model.hiddenPeople = [])}>
-									{workspace.t('ui.ws.spitex.show_all')}
-								</DropdownMenu.Item>
-							{/if}
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-				{/snippet}
-			</CalendarToolbar>
 		</div>
-	</div>
+	</header>
+
+	<CalendarToolbar period={model.period} {axis} compactDayTitle status={days}>
+		{#snippet actions()}
+			{@render staffMenu()}
+			<Button
+				variant="outline"
+				size="sm"
+				title={workspace.t('ui.ws.spitex.week_load_button')}
+				onclick={() => (weekLoad = true)}
+			>
+				<ChartColumn class="size-4" /><span class="max-2xl:sr-only">
+					{workspace.t('ui.ws.spitex.week_load_button')}
+				</span>
+			</Button>
+			<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
+		{/snippet}
+	</CalendarToolbar>
 
 	<AsyncView resource={model.resource} skeleton="detail">
-		<div
-			class="mb-4 grid auto-cols-fr grid-flow-col gap-1 text-center text-xs"
-			role="group"
-			aria-label={workspace.t('ui.ws.calendar.view_week')}
-		>
-			{#each model.week as day (day)}
-				{@const open = model.openOn(day)}
-				<button
-					class="rounded-lg border px-1 py-2 {day === model.date ? 'border-foreground bg-muted' : 'hover:bg-muted'}"
-					onclick={() => model.setDate(day)}
-					aria-pressed={day === model.date}
-				>
-					<!-- Phones: weekday over the date, and the state as a number or a tick. -->
-					<span class="block font-medium sm:hidden">
-						{workspace.i18n.format(day, { weekday: 'short' })}<br /><span class="text-sm tabular-nums">
-							{Number(day.slice(8))}
-						</span>
-					</span>
-					<span class="hidden font-medium sm:block">
-						{workspace.i18n.format(day, { weekday: 'short', day: 'numeric' })}
-					</span>
-					{#if open > 0}<span class="text-amber-700 dark:text-amber-400">
-							<span class="sm:hidden" aria-hidden="true">{open}</span><span class="max-sm:sr-only">
-								{workspace.t('ui.ws.spitex.open_count', { count: open })}
-							</span>
-						</span>{:else}<span class="inline-flex items-center text-emerald-600 dark:text-emerald-400">
-							<CircleCheck class="size-4" aria-hidden="true" /><span class="sr-only">
-								{workspace.t('ui.ws.spitex.all_assigned')}
-							</span>
-						</span>{/if}
-				</button>
-			{/each}
-		</div>
-
-		<VisitBoard>
-			{#snippet visits(toggleControl)}
-				<Card.Root class="group/open h-fit">
-					<Card.Header>
-						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
-						<Card.Action class="flex items-center">
-							{#if canAddClient}
-								<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-									aria-label={workspace.t('ui.ws.spitex.new_client')}
-									title={workspace.t('ui.ws.spitex.new_client')}
-									onclick={() => clientSheet.show(null, { tags: [clientTag] })}
-								>
-									<Plus class="size-4" />
-								</Button>
-							{/if}
-							{@render toggleControl()}
-						</Card.Action>
-					</Card.Header>
-					<Card.Content>
-						<ul class="space-y-2">
-							{#each model.open as visit (visit.id)}
-								{@const name = openVisitName(visit)}
-								<li
-									class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite
-										? 'ps-7'
-										: ''} {dragging?.id === visit.id ? 'opacity-40' : ''}"
-									onpointerenter={() => (pointedVisit = visit)}
-									onpointerleave={() => (pointedVisit = null)}
-								>
-									{#if canWrite}
-										<!-- Pointer only; «Zuweisen» below is the keyboard and screen-reader way to do the same. -->
-										<span
-											draggable="true"
-											aria-hidden="true"
-											title={workspace.t('ui.ws.spitex.drag_visit', { title: name })}
-											class="text-muted-foreground hover:bg-muted hover:text-foreground absolute inset-y-1 start-1 flex w-5 cursor-grab items-center justify-center rounded select-none active:cursor-grabbing"
-											ondragstart={(event) => startDrag(event, visit)}
-											ondragend={() => (dragging = null)}
-										>
-											<Grip class="size-4" />
-										</span>
-									{/if}
-									{#if canEditClients && clientOf(visit)}
-										{@const client = clientOf(visit)!}
-										<Button
-											size="icon-xs"
-											variant="ghost"
-											class="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within/visit:opacity-100 group-hover/visit:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-											aria-label={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
-											title={workspace.t('ui.ws.spitex.edit_client', { name: contactName(client) })}
-											onclick={() => clientSheet.show(client)}
-										>
-											<Pencil class="size-3.5" />
-										</Button>
-									{/if}
-									<p class="pe-6 font-medium">{name}</p>
-									<p class="text-muted-foreground text-xs">
-										{workspace.t('ui.ws.spitex.window', { window: windowLabel(visit) })} · {visit.service
-											? workspace.t(`ui.ws.spitex.service.${visit.service}`)
-											: ''}
-									</p>
-									{#if canWrite}
-										<SearchPicker
-											value=""
-											size="sm"
-											class="mt-2 w-auto"
-											display={workspace.t('ui.ws.spitex.assign')}
-											searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
-											options={candidates(visit).map(({ person, slot }) => ({
-												value: person.id,
-												label: person.name,
-												detail: [
-													person.jobTitle,
-													slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot'),
-												]
-													.filter(Boolean)
-													.join(' · '),
-											}))}
-											onchange={(id) => assignTo(visit, id as UserId)}
-										/>
-									{/if}
-								</li>
-							{:else}
-								<li class="text-muted-foreground flex items-center gap-2 text-sm">
-									<CircleCheck class="size-4 text-emerald-600" />{workspace.t('ui.ws.spitex.none_open')}
-								</li>
-							{/each}
-						</ul>
-					</Card.Content>
-				</Card.Root>
-			{/snippet}
-			{#snippet workload()}
-				<Card.Root class="h-fit">
-					<Card.Header>
-						<Card.Title>{workspace.t('ui.ws.spitex.week_load_title')}</Card.Title>
-					</Card.Header>
-					<Card.Content>
-						<table class="w-full table-fixed text-[11px] tabular-nums">
-							<caption class="sr-only">{workspace.t('ui.ws.spitex.week_load')}</caption>
-							<thead>
-								<tr class="text-muted-foreground">
-									<th class="w-8 pb-1 text-left font-normal">
-										<span class="sr-only">{workspace.t('ui.ws.calendar.people')}</span>
-									</th>
-									{#each model.week as day (day)}
-										<th
-											class="pb-1 font-normal {day === model.date ? 'text-foreground font-semibold' : ''}"
-											aria-current={day === model.date ? 'date' : undefined}
-										>
-											{workspace.i18n.format(day, { weekday: 'narrow' })}
-										</th>
-									{/each}
-								</tr>
-							</thead>
-							<tbody>
-								{#each shown as person (person.id)}
-									<tr>
-										<th scope="row" class="py-0.5 text-left font-normal">
-											<a
-												href={personHref(person.id)}
-												class="grid size-6 place-items-center rounded-full text-[10px] font-semibold text-white hover:ring-2 hover:ring-current/30"
-												style:background-color={person.avatarColor}
-												title={person.name}
-											>
-												<span aria-hidden="true">{personBadge(person.name).initials}</span>
-												<span class="sr-only">{person.name}</span>
-											</a>
-										</th>
-										{#each model.week as day (day)}
-											{@const minutes = model.minutesFor(person.id, day)}
-											<td
-												class="py-0.5 text-center {day === model.date ? 'bg-muted' : ''} {minutes > 8.5 * 60
-													? 'text-destructive font-semibold'
-													: minutes === 0
-														? 'text-muted-foreground/60'
-														: ''}"
-											>
-												{minutes ? hours(minutes) : '–'}
-											</td>
-										{/each}
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</Card.Content>
-				</Card.Root>
-			{/snippet}
-			{#snippet calendar()}
-				<TimeGrid
-					{columns}
-					{handlers}
-					axis={axis.value}
-					bind:selectedId
-					bind:dragging
-					focus={pointedVisit}
-					editable={canWrite}
-				/>
-			{/snippet}
-		</VisitBoard>
+		<TimeGrid
+			bind:this={grid}
+			{columns}
+			{handlers}
+			axis={axis.value}
+			bind:selectedId
+			bind:dragging
+			editable={canWrite}
+			view={{ zoom, corner, head: rowHead, labelWidth: 232 }}
+		/>
 	</AsyncView>
+	<WeekLoadSheet bind:open={weekLoad} {model} people={shown} />
 	<AppointmentSheet
 		bind:this={sheet}
 		bind:selectedId

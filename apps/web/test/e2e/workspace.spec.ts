@@ -775,67 +775,71 @@ test('connects an own Infomaniak bucket per tenant', async ({ page }) => {
 	await expect(page.getByText('Verbindung zum Bucket funktioniert.')).toBeVisible();
 });
 
-test('resizes both planning panes and reclaims calendar space when open visits are collapsed', async ({ page }) => {
+test('lays the Spitex plan out compactly: people in rows with their load, the week in one strip', async ({ page }) => {
 	await page.setViewportSize({ width: 1588, height: 940 });
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
 
-	const section = page.getByRole('navigation', { name: 'Spitex', exact: true });
-	const today = page.getByRole('button', { name: 'Heute', exact: true });
-	const staff = page.getByRole('button', { name: /Mitarbeitende/ });
-	const openGrid = page.getByRole('grid', { name: /Offene Einsätze/ });
-	await expect(openGrid).toBeVisible();
-	const boxes = await Promise.all([section, today, staff].map((control) => control.boundingBox()));
-	const centers = boxes.map((box) => box!.y + box!.height / 2);
-	expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(5);
+	// Title, sections, release state and the new visit share one line.
+	const header = [
+		page.getByRole('heading', { level: 1, name: 'Spitex' }),
+		page.getByRole('navigation', { name: 'Spitex', exact: true }),
+		page.getByRole('button', { name: /^KW \d+ · (Freigegeben|Entwurf)$/ }),
+		page.getByRole('button', { name: 'Neuer Einsatz' }),
+	];
+	const centers = await Promise.all(
+		header.map(async (part) => ((box) => box!.y + box!.height / 2)(await part.boundingBox())),
+	);
+	expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(6);
 
+	// Time runs left to right by default; the open visits are the first row, with the automatic assignment.
+	const rows = page.getByRole('grid');
+	await expect(rows.first()).toHaveAccessibleName(/Offene Einsätze/);
+	await expect(page.getByRole('button', { name: 'Automatisch zuweisen' })).toBeVisible();
+	await expect(page.getByText(/^\d+:\d{2} \/ 8:00 h$/).first()).toBeVisible();
+	await expect(page.getByText(/^Woche: \d+:\d{2} h$/).first()).toBeVisible();
+
+	// The week strip picks the day; the open visits per day are read out.
+	const days = page.getByRole('group', { name: 'Woche' }).last();
+	await expect(days.getByRole('button')).toHaveCount(7);
+	await expect(days.getByRole('button', { pressed: true })).toHaveCount(1);
+	await days.getByRole('button').nth(1).click();
+	await expect(days.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+	// The week's load opens beside the plan, with a total per person.
+	await page.getByRole('button', { name: 'Wochenauslastung' }).click();
+	const load = page.getByRole('dialog', { name: /Auslastung der Woche · KW \d+/ });
+	await expect(load.getByRole('columnheader', { name: 'Total' })).toBeVisible();
+	await expect(load.getByRole('row', { name: /Fatma Yilmaz/ })).toContainText(/\d+:\d{2}$/);
+	await page.keyboard.press('Escape');
+	await expect(load).toBeHidden();
+
+	// The zoom sits in the toolbar: + stretches the day, the percentage goes back to the whole day.
+	const track = rows.nth(1);
+	const width = async () => (await track.boundingBox())!.width;
+	const fitted = await width();
+	await page.getByRole('button', { name: 'Zeitachse vergrössern (Ctrl + Mausrad)' }).click();
+	await expect.poll(width).toBeGreaterThan(fitted * 1.2);
+	await page.getByRole('button', { name: /^Zoom 125 %/ }).click();
+	await expect.poll(width).toBeCloseTo(fitted, 0);
+
+	// The main navigation still gives the plan its room back.
 	const side = page.getByLabel('Breite der Hauptnavigation', { exact: true });
-	const panel = page.getByLabel('Breite der offenen Einsätze anpassen', { exact: true });
-	const firstX = () => openGrid.evaluate((el) => el.getBoundingClientRect().left);
-	const startingX = await firstX();
+	const left = () => track.evaluate((el) => el.getBoundingClientRect().left);
+	const before = await left();
 	await side.press('ArrowRight');
-	await expect.poll(firstX).toBeGreaterThan(startingX);
-	const afterSidebar = await firstX();
-	const handle = (await panel.boundingBox())!;
-	const x = handle.x + handle.width / 2;
-	const y = Math.max(handle.y, 0) + 80;
-	await page.mouse.move(x, y);
-	await page.mouse.down();
-	await page.mouse.move(x + 64, y, { steps: 8 });
-	await page.mouse.up();
-	await expect.poll(firstX).toBeGreaterThan(afterSidebar + 45);
-	const expandedX = await firstX();
-
-	const hide = page.getByRole('button', { name: 'Offene Einsätze ausblenden' });
-	await page.mouse.move(0, 0);
-	await expect(hide).toHaveCSS('opacity', '0');
-	await hide.hover();
-	await expect(hide).toHaveCSS('opacity', '1');
-	await hide.click();
-	await expect(panel).toBeHidden();
-	await expect.poll(firstX).toBeLessThan(expandedX - 180);
-	await page.reload();
-	const show = page.getByRole('button', { name: 'Offene Einsätze einblenden' });
-	await expect(show).toHaveAttribute('aria-expanded', 'false');
-	await show.focus();
-	await show.press('Enter');
-	await expect(hide).toHaveAttribute('aria-expanded', 'true');
-	await expect.poll(firstX).toBeCloseTo(expandedX, 0);
+	await expect.poll(left).toBeGreaterThan(before);
 });
 
-test('moves Spitex visits by drag and drop, from the list and with time running left to right', async ({ page }) => {
+test('moves Spitex visits by drag and drop along the rows and in columns', async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
-	const list = page.getByRole('list').filter({ has: page.getByTitle(/zuzuweisen/) });
 	const open = page.getByRole('grid', { name: /Offene Einsätze/ });
 	const fatma = page.getByRole('grid', { name: /Fatma Yilmaz/ });
-
-	await page.getByRole('button', { name: 'Zeit von links nach rechts' }).click();
-	await expect(page).toHaveURL(/axis=horizontal/);
 	await expect(page.getByRole('button', { name: 'Zeit von links nach rechts' })).toHaveAttribute(
 		'aria-pressed',
 		'true',
@@ -849,20 +853,20 @@ test('moves Spitex visits by drag and drop, from the list and with time running 
 	expect(activity).toBe('Spitex-Einsatz');
 	await editor.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(editor).toBeHidden();
-	const inList = list.getByText(title, { exact: true });
-	const listed = await inList.count();
+	const waiting = open.getByRole('button', { name: new RegExp(title) });
+	const listed = await waiting.count();
 	await dragOnto(page, visit, open);
-	await expect(inList).toHaveCount(listed + 1);
+	await expect(waiting).toHaveCount(listed + 1);
 
-	// From the list, by its handle, onto a person.
+	// In columns (kept in the link), from the open visits onto a person.
 	await page.getByRole('button', { name: 'Zeit von oben nach unten' }).click();
-	await expect(page).not.toHaveURL(/axis=/);
+	await expect(page).toHaveURL(/axis=vertical/);
 	const daniel = page.getByRole('grid', { name: /Daniel Moser/ });
 	const planned = daniel.getByRole('button', { name: new RegExp(title) });
 	const before = await planned.count();
-	await dragOnto(page, page.getByTitle(`Ziehen, um «${title}» zuzuweisen`).first(), daniel);
+	await dragOnto(page, waiting.first(), daniel);
 	await expect(planned).toHaveCount(before + 1);
-	await expect(inList).toHaveCount(listed);
+	await expect(waiting).toHaveCount(listed);
 	await planned.first().dblclick();
 	await expect(editor.getByLabel('Tätigkeit', { exact: true })).toHaveValue(activity);
 	await expect(editor.locator('#a-assignee')).toContainText('Daniel Moser');
@@ -988,24 +992,22 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
 	const daniel = page.getByRole('grid', { name: /Daniel Moser/ });
-	const item = page
-		.getByRole('listitem')
-		.filter({ has: page.getByTitle(/zuzuweisen/) })
+	const visit = page
+		.getByRole('grid', { name: /Offene Einsätze/ })
+		.getByRole('button')
 		.first();
-	const [, from, to] = /Ankunft (\d\d:\d\d)–(\d\d:\d\d)/.exec((await item.textContent())!)!;
-	const title = (await item.locator('p').first().textContent())!.trim();
+	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '');
 	const band = page.locator('[data-arrival-window]');
 	await expect(band).toHaveCount(0);
-	// Pointing at an open visit marks its window in every column of that day.
-	await item.hover();
+	// Pointing at an open visit marks its window in every row of that day.
+	await visit.hover();
 	await expect(band.first()).toBeVisible();
-	await expect(page.locator('[data-arrival-label]')).toHaveText(`Ankunft ${from}–${to}`);
+	const label = page.locator('[data-arrival-label]').first();
+	const [, to] = /Ankunft \d\d:\d\d–(\d\d:\d\d)/.exec((await label.textContent())!)!;
 	await page.mouse.move(0, 0);
 	await expect(band).toHaveCount(0);
-	// Let go further down the column, well after the window: the visit starts at the end of the window instead.
-	const column = (await daniel.boundingBox())!;
-	const low = (page.viewportSize()!.height - 30 - column.y) / column.height;
-	await dragOnto(page, item.getByTitle(/zuzuweisen/), daniel, { x: 0.5, y: low });
+	// Let go late in the day, well after the window: the visit starts at the end of the window instead.
+	await dragOnto(page, visit, daniel, { x: 0.8, y: 0.5 });
 	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${to} ${title}`);
 	await expect(page.getByText('«Spitex-Einsatz» zugewiesen', { exact: false }).first()).toBeVisible();
 });
@@ -1122,38 +1124,13 @@ test('adds a client from the open visits and plans their first visit', async ({ 
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
-	const add = page.getByRole('button', { name: 'Neue:r Klient:in' }).last();
-	await expect(add).toHaveCSS('opacity', '0');
-	await page.getByText('Offene Einsätze', { exact: true }).first().hover();
-	await expect(add).toHaveCSS('opacity', '1');
-	await add.click();
+	await page.getByRole('button', { name: 'Neue:r Klient:in' }).click();
 	await page.getByLabel('Vorname').fill('Rosa');
 	await page.getByLabel('Nachname').fill('Planbar');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	const visit = page.getByRole('dialog', { name: 'Neuer Termin' });
 	await expect(visit.locator('#a-contact')).toHaveText('Rosa Planbar');
 	await expect(visit.getByLabel('Tätigkeit', { exact: true })).toHaveValue('');
-});
-
-test('edits a client from their open visit, without planning a new visit', async ({ page }) => {
-	await signIn(page);
-	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
-	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
-	await page.goto('/#/spitex');
-	const card = page
-		.getByRole('listitem')
-		.filter({ has: page.getByRole('combobox', { name: 'Zuweisen' }) })
-		.first();
-	const edit = card.getByRole('button', { name: /^Angaben von .+ bearbeiten$/ });
-	await expect(edit).toHaveCSS('opacity', '0');
-	await card.hover();
-	await expect(edit).toHaveCSS('opacity', '1');
-	await edit.click();
-	const sheet = page.getByRole('dialog', { name: 'Kontakt bearbeiten' });
-	await sheet.getByLabel('Telefon').fill('+41 32 555 66 77');
-	await sheet.getByRole('button', { name: 'Speichern' }).click();
-	await expect(sheet).toBeHidden();
-	await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toHaveCount(0);
 });
 
 test('hides weekdays in week and month view and brings them back', async ({ page }) => {
@@ -1202,9 +1179,9 @@ test('jumps to a day, week or month from the small calendar', async ({ page }) =
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
-	// The week's load per person sits beside the plan; each column shows the day's load.
-	await expect(page.getByRole('table', { name: 'Einsatzzeit pro Person und Tag (Stunden:Minuten)' })).toBeVisible();
-	await expect(page.getByText(/h geplant$/).first()).toBeVisible();
+	// Each person shows the day's load; the week's load is a click away.
+	await expect(page.getByText(/^\d+:\d{2} \/ 8:00 h$/).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Wochenauslastung' })).toBeVisible();
 	await page.getByRole('button', { name: 'Datum wählen' }).click();
 	await picker.getByRole('button', { name: 'Montag, 30. November 2026' }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Montag, 30. November 2026' })).toBeVisible();
@@ -1225,15 +1202,12 @@ test('releases a week of the Spitex plan to the staff and withdraws it again', a
 	await page.keyboard.press('Enter');
 	await expect(status).toContainText('Entwurf');
 	await expect(status).toContainText('Mitarbeitende sehen diese Woche noch nicht.');
-	// On the page only the icon; week, state and hint appear on hover.
-	await expect(page.getByText(/^KW \d+ · Entwurf$/)).toBeHidden();
-	await page.getByRole('button', { name: /^KW \d+ · Entwurf$/ }).hover();
-	await expect(page.locator('[data-slot="tooltip-content"]')).toContainText(
-		'Mitarbeitende sehen diese Woche noch nicht.',
-	);
-	await page.mouse.move(0, 0);
-
-	await page.getByRole('button', { name: 'Woche freigeben' }).click();
+	// The state is a menu: who sees the week, and the release itself.
+	const state = page.getByRole('button', { name: /^KW \d+ · Entwurf$/ });
+	await expect(state).toHaveText(/Entwurf/);
+	await state.click();
+	await expect(page.getByRole('menu')).toContainText('Mitarbeitende sehen diese Woche noch nicht.');
+	await page.getByRole('menuitem', { name: 'Woche freigeben' }).click();
 	const dialog = page.getByRole('dialog', { name: /KW \d+/ });
 	await expect(dialog).toContainText(/\d+ Einsätze für \d+ Mitarbeitende werden sichtbar/);
 	await dialog.getByRole('button', { name: 'Woche freigeben' }).click();
@@ -1241,10 +1215,12 @@ test('releases a week of the Spitex plan to the staff and withdraws it again', a
 	await expect(status).toContainText('Freigegeben');
 	await expect(status).toContainText('von Besi Morina');
 
-	await page.getByRole('button', { name: 'Freigabe entziehen' }).click();
+	await page.getByRole('button', { name: /^KW \d+ · Freigegeben$/ }).click();
+	await page.getByRole('menuitem', { name: 'Freigabe entziehen' }).click();
 	await dialog.getByRole('button', { name: 'Freigabe entziehen' }).click();
 	await expect(status).toContainText('Entwurf');
-	await expect(page.getByRole('button', { name: 'Woche freigeben' })).toBeVisible();
+	await state.click();
+	await expect(page.getByRole('menuitem', { name: 'Woche freigeben' })).toBeVisible();
 });
 
 test('shows staff only their own visits, and a week only once it is released', async ({ page }) => {
@@ -1274,7 +1250,8 @@ test('shows staff only their own visits, and a week only once it is released', a
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
 	for (let day = 0; day < 7; day++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-	await page.getByRole('button', { name: 'Woche freigeben' }).click();
+	await page.getByRole('button', { name: /^KW \d+ · Entwurf$/ }).click();
+	await page.getByRole('menuitem', { name: 'Woche freigeben' }).click();
 	await page
 		.getByRole('dialog', { name: /KW \d+/ })
 		.getByRole('button', { name: 'Woche freigeben' })
@@ -1793,9 +1770,9 @@ test('plans a recurring client activity and checks the phone form', async ({ pag
 	await expect(section.getByLabel('Planen ab')).toHaveValue('2026-11-30');
 	const clientName = (await page.title()).split(' · ')[0];
 	await page.goto('/#/spitex?date=2026-11-23');
-	const cards = page.getByRole('list').filter({ has: page.getByTitle(/zuzuweisen/) });
-	await expect(cards.getByText(clientName, { exact: true }).first()).toBeVisible();
-	await expect(cards).not.toContainText('Einkauf begleiten');
+	const open = page.getByRole('grid', { name: /Offene Einsätze/ });
+	await expect(open.getByRole('button', { name: new RegExp(clientName) }).first()).toBeVisible();
+	await expect(open).not.toContainText('Einkauf begleiten');
 });
 test('guides optional visit details and keeps the mobile save action visible', async ({ page }) => {
 	await signIn(page);
