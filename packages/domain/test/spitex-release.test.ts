@@ -114,6 +114,7 @@ describe('releasing the Spitex plan', () => {
 				releases: [{ weekStart: '2026-12-07' } as WeekRelease],
 				links: [
 					link('1', 'fritz', 'ruth', 'emergency'),
+					link('1', 'fritz', 'ruth', 'emergency'),
 					link('2', 'other', 'ruth', 'emergency'),
 					link('3', 'fritz', 'helsana', 'insurer'),
 				],
@@ -123,7 +124,7 @@ describe('releasing the Spitex plan', () => {
 			'Europe/Zurich',
 		);
 		assert.deepEqual(plan.careContacts, [
-			{ clientId: 'fritz', kind: 'emergency', name: 'Ruth Keller', phone: '079 111 22 33' },
+			{ id: '1', clientId: 'fritz', kind: 'emergency', name: 'Ruth Keller', phone: '079 111 22 33' },
 		]);
 	});
 

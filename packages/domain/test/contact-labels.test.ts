@@ -48,17 +48,24 @@ describe('contact labels', () => {
 		assert.equal(checkContactLabels({ next: ids('a'), before: [], known, groups, roles: [] }), 'role');
 	});
 
-	it('keeps what the contact had: options the caller cannot see, or archived since', () => {
+	it('keeps what the contact had: options the caller cannot see, archived, or after role removal', () => {
 		assert.equal(
 			checkContactLabels({ next: ids('hidden', 'gone'), before: ids('hidden', 'gone'), known, groups, roles: [] }),
 			null,
 		);
+		assert.equal(checkContactLabels({ next: ids('a'), before: ids('a'), known, groups, roles: [] }), null);
+		assert.equal(
+			checkContactLabels({ next: ids('biel', 'lyss'), before: ids('biel', 'lyss'), known, groups, roles: [] }),
+			null,
+		);
 	});
 
-	it('filters with or inside a group and and across groups', () => {
+	it('filters with or inside a group and and across groups, never matching unknown ids', () => {
 		const groupOf = (id: LabelId) => known.find((entry) => entry.id === id)?.groupId;
 		assert.equal(matchesLabels(ids('biel', 'a'), ids('biel', 'lyss', 'a'), groupOf), true);
 		assert.equal(matchesLabels(ids('biel'), ids('biel', 'a'), groupOf), false);
+		assert.equal(matchesLabels(ids('biel'), ids('unknown'), groupOf), false);
+		assert.equal(matchesLabels(ids('biel'), ids('biel', 'unknown'), groupOf), false);
 		assert.equal(matchesLabels([], [], groupOf), true);
 	});
 

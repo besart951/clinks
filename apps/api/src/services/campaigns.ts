@@ -4,6 +4,7 @@ import type { Db } from '@clinks/db/client';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
 import { matchesLabels } from '@clinks/domain/contact-labels';
+import { contactRoleAccess } from '@clinks/domain/contact-roles';
 import type { LabelId } from '@clinks/domain/ids';
 import { labelOptions } from './label-options.ts';
 import { roleGrants } from '@clinks/domain/permissions';
@@ -263,6 +264,10 @@ async function subscribedWithLabels(tx: Tx, labels: readonly LabelId[], reachabl
 			),
 		);
 	const options = await labelOptions(tx, labels);
+	const unique = new Set(labels);
+	if (options.size < unique.size) return [];
+	for (const option of options.values())
+		if (option.group.role && contactRoleAccess[option.group.role].health) return [];
 	const rows = (await query.execute()) as unknown as (Recipient & { labels: LabelId[] })[];
 	return rows
 		.filter((row) => matchesLabels(row.labels, labels, (id) => options.get(id)?.group.id))

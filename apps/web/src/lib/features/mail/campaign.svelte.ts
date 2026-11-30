@@ -1,5 +1,6 @@
 import { toast } from 'svelte-sonner';
 import type { CampaignId, LabelId } from '@clinks/domain/ids';
+import { contactRoleAccess } from '@clinks/domain/contact-roles';
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import { loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
 import type { AudienceView } from '@clinks/contracts/newsletter';
@@ -33,12 +34,18 @@ export class CampaignEditorModel {
 	constructor(workspace: Workspace, id: CampaignId) {
 		this.#workspace = workspace;
 		this.resource = new Resource(workspace.db, ['campaigns', 'contacts', 'labelGroups', 'labels'], async () => {
-			const [campaign, contacts, audience, catalog] = await Promise.all([
+			const [campaign, contacts, audience, rawCatalog] = await Promise.all([
 				workspace.api.campaigns.get(id),
 				workspace.api.contacts.list().catch(() => []),
 				workspace.campaignWorkflow.audience(id).catch(() => ({ count: 0, suppressed: 0 })),
 				loadLabelCatalog(workspace),
 			]);
+			// Health-role labels (client/patient) are never selectable as a campaign audience.
+			const groups = rawCatalog.groups.filter((group) => !group.role || !contactRoleAccess[group.role].health);
+			const catalog: LabelCatalog = {
+				groups,
+				byId: new Map(groups.flatMap((group) => group.options).map((option) => [option.id, option])),
+			};
 			if (!this.dirty || this.#initial === '') this.#reset(campaign);
 			return { campaign, contacts, audience, catalog };
 		});

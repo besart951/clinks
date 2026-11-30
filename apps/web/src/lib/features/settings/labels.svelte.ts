@@ -32,10 +32,14 @@ export class LabelSettingsModel {
 		return this.showArchived ? groups : groups.filter((group) => !group.archived);
 	}
 
-	/** The suggestions for the workspace's industry and modules, offered while the catalog is empty. */
+	/** The suggestions for the workspace's industry and modules that the caller may see, offered while empty. */
 	get suggestions() {
 		const tenant = this.#workspace.db.table('tenants').find((row) => row.id === this.#workspace.session.tenantId);
-		return tenant ? labelSuggestionsFor(tenant.industry, tenant.enabledModules) : [];
+		if (!tenant) return [];
+		const visible = new Set(visibleRoles(this.#workspace));
+		return labelSuggestionsFor(tenant.industry, tenant.enabledModules).filter(
+			(suggestion) => suggestion.role === null || visible.has(suggestion.role),
+		);
 	}
 
 	async takeSuggestions() {

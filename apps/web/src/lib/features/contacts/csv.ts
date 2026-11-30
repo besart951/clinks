@@ -1,6 +1,7 @@
 import { splitStreet } from '@clinks/domain/address';
+import { uniteLabels } from '@clinks/domain/contact-labels';
 import type { LabelId } from '@clinks/domain/ids';
-import type { Contact } from '@clinks/domain/types';
+import type { Contact, LabelGroup } from '@clinks/domain/types';
 import type { Draft } from '@clinks/contracts/repository';
 import { emptyContact } from './empty-contact.ts';
 
@@ -57,6 +58,7 @@ const columnAliases: { [field: string]: string[] } = {
 export function contactsFromCsv(
 	rows: string[][],
 	labelNamed: (name: string) => LabelId | undefined = () => undefined,
+	groupOf: (id: LabelId) => Pick<LabelGroup, 'id' | 'multiple'> | undefined = () => undefined,
 ): { drafts: Draft<Contact>[]; unknown: string[] } {
 	const [header, ...data] = rows;
 	if (!header) return { drafts: [], unknown: [] };
@@ -92,7 +94,7 @@ export function contactsFromCsv(
 				zip: value(row, 'zip'),
 				city: value(row, 'city'),
 			},
-			labels: [...new Set(labels(value(row, 'labels')))],
+			labels: uniteLabels([labels(value(row, 'labels'))], groupOf),
 		};
 	});
 	return { drafts, unknown: [...unknown] };

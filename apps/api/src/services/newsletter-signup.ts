@@ -248,11 +248,17 @@ async function tenantName(tx: Tx, tenantId: string) {
  * role, which a stranger cannot have), neither archived.
  */
 async function checkFormLabels(tx: Tx, ids: readonly string[]) {
-	const options = await labelOptions(tx, ids);
-	for (const id of ids) {
+	const unique = [...new Set(ids)];
+	const options = await labelOptions(tx, unique);
+	const singleGroups = new Set<string>();
+	for (const id of unique) {
 		const option = options.get(id as LabelId);
 		if (!option || option.archived || option.group.archived) throw new ApiError(400, 'error.ws.label_unknown');
 		if (option.group.role !== null) throw new ApiError(400, 'error.ws.label_role');
+		if (!option.group.multiple) {
+			if (singleGroups.has(option.group.id)) throw new ApiError(400, 'error.ws.label_single');
+			singleGroups.add(option.group.id);
+		}
 	}
 }
 

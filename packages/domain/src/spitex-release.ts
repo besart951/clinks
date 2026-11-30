@@ -77,11 +77,15 @@ export function myVisits(
 			).values(),
 		],
 		releases: data.releases,
-		careContacts: (data.links ?? []).flatMap((link): CareContact[] => {
-			const other = data.linked?.find((contact) => contact.id === link.linkedId);
-			if (!wanted.has(link.contactId) || !other || (link.kind !== 'emergency' && link.kind !== 'gp')) return [];
-			return [{ clientId: link.contactId, kind: link.kind, name: contactName(other), phone: other.phone }];
-		}),
+		careContacts: [...new Map((data.links ?? []).map((link) => [link.id, link])).values()].flatMap(
+			(link): CareContact[] => {
+				const other = data.linked?.find((contact) => contact.id === link.linkedId);
+				if (!wanted.has(link.contactId) || !other || (link.kind !== 'emergency' && link.kind !== 'gp')) return [];
+				return [
+					{ id: link.id, clientId: link.contactId, kind: link.kind, name: contactName(other), phone: other.phone },
+				];
+			},
+		),
 	};
 }
 

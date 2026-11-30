@@ -110,12 +110,44 @@ describe('contact labels', () => {
 		assert.equal(fine.status, 200, JSON.stringify(fine.body));
 	});
 
-	it('let only who manages labels change the catalog', async () => {
+	it('let only who manages labels change the catalog, and only for roles they see (403 not 500)', async () => {
 		const office = await api.member(admin, 'labels-writer@example.ch', ['contacts.read', 'contacts.write']);
 		const group = { name: 'Region', multiple: 0, role: null, position: 9, archived: 0 };
 		const refused = await write(office.token, [{ op: 'PUT', table: 'contact_label_groups', id: uuid(), data: group }]);
 		assert.equal(refused.status, 403);
+		const desk = await api.member(admin, 'labels-desk@example.ch', [
+			'contacts.read',
+			'contacts.write',
+			'contacts.labels.manage',
+			'mail.read',
+			'mail.write',
+		]);
+		const patientGroup = { name: 'Physio geheim', multiple: 0, role: 'patient', position: 10, archived: 0 };
+		assert.equal(
+			(await write(desk.token, [{ op: 'PUT', table: 'contact_label_groups', id: uuid(), data: patientGroup }])).status,
+			403,
+		);
 		const created = await write(admin.token, [{ op: 'PUT', table: 'contact_label_groups', id: uuid(), data: group }]);
 		assert.equal(created.status, 200, JSON.stringify(created.body));
+
+		// Campaigns never target health-role labels.
+		const sport = await option('Schwerpunkt', 'Sport');
+		const campaign = await write(admin.token, [
+			{
+				op: 'PUT',
+				table: 'campaigns',
+				id: uuid(),
+				data: {
+					name: 'Test',
+					subject: 'S',
+					preview_text: '',
+					body: 'B',
+					audience_labels: JSON.stringify([sport]),
+				},
+			},
+		]);
+		assert.equal(campaign.status, 400);
+		assert.equal(campaign.body.error.code, 'error.validation');
+		assert.ok(campaign.body.error.fields.audienceLabels);
 	});
 });
