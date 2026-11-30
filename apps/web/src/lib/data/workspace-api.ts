@@ -149,14 +149,14 @@ export class WorkspaceApi {
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
-				/** Demo backend only: a record others still need stays, like a restricting foreign key. */
-				removable?: (row: Tables[WorkspaceTable<Name>]) => boolean;
+				/** Demo backend only: the error key when a record must stay, like a restricting foreign key. */
+				keeps?: (row: Tables[WorkspaceTable<Name>]) => string | null;
 				check?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>]) => void;
 				/** Demo backend only: runs inside the write, like a trigger on the server. */
 				after?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>] | null) => void;
 			} = {},
 		): Repository<Tables[WorkspaceTable<Name>]> {
-			const { label, visible, allows, removable, check, after } = options;
+			const { label, visible, allows, keeps, check, after } = options;
 			const { read, write, audit } = syncedTables[table];
 			const schema = workspaceSchemas[table];
 			if (engine) return new SyncedRepository(engine, context, { table, read, write, schema, visible });
@@ -167,7 +167,7 @@ export class WorkspaceApi {
 				schema,
 				visible,
 				allows,
-				removable,
+				keeps,
 				check,
 			};
 			if (audit && label) config.audit = { kind: audit, label };
@@ -186,10 +186,12 @@ export class WorkspaceApi {
 			label: (row) => row.displayName,
 			touches: partyPartTables,
 			// Invoices and clinical records keep their party (the real database restricts the removal).
-			removable: (row) =>
-				!(['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
+			keeps: (row) =>
+				(['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
 					db.table(table).some((record) => record.partyId === row.id),
-				),
+				)
+					? 'error.ws.party_in_use'
+					: null,
 			// Like the foreign keys of the real database: a removed party takes everything that belongs to it along.
 			after: (before, after) => {
 				if (before && !after) removePartyParts(db, before.id);

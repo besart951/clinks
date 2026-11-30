@@ -53,7 +53,7 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
   Eine Zeile kann damit nicht auf eine Party eines anderen Mandanten zeigen, auch wenn jemand eine fremde ID kennt.
 - **Löschen.** Mit der Party gehen Profil, Kontaktpunkte, Adressen, Arbeitsverhältnisse, Rollen, Facetten und
   Beziehungen. Rechnungen, Verordnungen, Verlaufseinträge und Einsatzbedarf halten ihre Party fest: Das Löschen wird
-  abgelehnt, archivieren bleibt möglich. Termine, Aufgaben und Mails verlieren nur den Bezug.
+  abgelehnt (`error.ws.party_in_use`), archivieren bleibt möglich. Termine, Aufgaben und Mails verlieren nur den Bezug.
 - **Zusammenführen.** `POST /parties/merge` führt zwei Parties gleicher Art in einem Schritt zusammen
   (`planPartyMerge`): Kontaktpunkte, Adressen, Rollen, Merkmale und Beziehungen werden vereint, Notizen
   zusammengefügt, alle Verweise wandern zur Party, die bleibt. Der Dialog entscheidet vorher Name, Geburtsdatum und
@@ -78,4 +78,3 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 - Kontaktpunkte und Adressen pro Kontext in der Oberfläche bearbeiten. Heute zeigt und ändert die Kontaktseite den
   Eintrag, den die allgemeine Sicht wählt; weitere Einträge entstehen über Import und Zusammenführen.
 - Facetten für Mitarbeiter:in, Kostenträger und Zuweiser haben noch keine eigenen Felder in der Oberfläche.
-- Eine eigene Meldung, wenn das Löschen abgelehnt wird, weil Rechnungen oder eine Dokumentation die Party nennen.

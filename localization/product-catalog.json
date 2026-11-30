@@ -8378,6 +8378,10 @@
         "de-CH": "Bitte einen Kontakt wählen.",
         "en-US": "Choose a contact."
       },
+      "error.ws.party_in_use": {
+        "de-CH": "Der Kontakt kann nicht gelöscht werden: Rechnungen oder eine Dokumentation gehören zu ihm. Archiviere ihn stattdessen.",
+        "en-US": "This contact cannot be deleted: invoices or a clinical record belong to it. Archive it instead."
+      },
       "error.ws.client_not_plannable": {
         "de-CH": "Für diese Klient:in werden zurzeit keine neuen Einsätze geplant (Status pausiert, im Spital oder beendet).",
         "en-US": "No new visits are planned for this client at the moment (paused, in hospital or ended)."

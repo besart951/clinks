@@ -33,6 +33,9 @@ import type { Caller, Services } from './context.ts';
 
 type Fields = { [field: string]: unknown };
 
+/** A foreign key refused the write: a missing reference (23503), or since PostgreSQL 18 a restricted delete (23001). */
+const restricted: ReadonlySet<string> = new Set(['23001', '23503']);
+
 /**
  * Applies the PowerSync upload queue. Each request is one local transaction of a client; it is checked
  * (table, columns, permission, domain rules) and written in one database transaction with its audit
@@ -113,8 +116,8 @@ export class SyncService {
 		}).catch((error: unknown) => {
 			const code = (error as { code?: string }).code;
 			if (code === '42501') throw forbidden();
-			// A missing reference or a second row where one is allowed (the same link twice).
-			if (code === '23503' || code === '23505') throw new ApiError(409, 'error.conflict');
+			// A missing reference, a record others still need, or a second row where one is allowed (the same link twice).
+			if (restricted.has(code ?? '') || code === '23505') throw new ApiError(409, 'error.conflict');
 			if (code === '23502' || code === '23514' || code?.startsWith('22')) throw new ApiError(400, 'error.validation');
 			throw error;
 		});
@@ -199,7 +202,16 @@ export class SyncService {
 		if (table === 'campaigns' && stored && !['draft', 'review'].includes(String(stored.status))) throw forbidden();
 		plan.check(table, 'DELETE', stored, null);
 		if (stored) await plan.changing(tx, table, id, stored, null);
-		const deleted = await tx.deleteFrom(table).where('id', '=', id).executeTakeFirst();
+		const deleted = await tx
+			.deleteFrom(table)
+			.where('id', '=', id)
+			.executeTakeFirst()
+			.catch((error: unknown) => {
+				// Invoices and clinical records keep their party (a restricting foreign key): say so instead of «conflict».
+				if (table === 'parties' && restricted.has((error as { code?: string }).code ?? ''))
+					throw new ApiError(409, 'error.ws.party_in_use');
+				throw error;
+			});
 		if (table === 'appointments' && row) await this.#appointmentChanged(tx, scope.tenantId, id, row, null);
 		return deleted.numDeletedRows > 0n ? 'deleted' : null;
 	}

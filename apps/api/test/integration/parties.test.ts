@@ -560,4 +560,18 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
 		assert.equal(await nameOf(person.id), 'Rosa Neu-Keller');
 	});
+
+	it('keeps a party that an invoice names, and says why', async () => {
+		const person = personPartyOps({ firstName: 'Ines', lastName: 'Rechnung', email: '' });
+		const created = await write([
+			...person.ops,
+			{ op: 'PUT', table: 'invoices', id: uuid(), data: invoiceRow(person.id) },
+		]);
+		assert.equal(created.status, 200, JSON.stringify(created.body));
+		const refused = await write([{ op: 'DELETE', table: 'parties', id: person.id }]);
+		assert.equal(refused.status, 409, JSON.stringify(refused.body));
+		assert.equal(refused.body.error.code, 'error.ws.party_in_use');
+		const kept = await api.owner.selectFrom('party_people').select('id').where('id', '=', person.id).execute();
+		assert.equal(kept.length, 1, 'the profile stays with the party');
+	});
 });

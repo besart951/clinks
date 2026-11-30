@@ -321,7 +321,7 @@ describe('parties', () => {
 		const [invoice] = await env.api.invoices.list();
 		await assert.rejects(
 			removeParty(env.api, view(invoice.partyId), check),
-			(error: MockApiError) => error.code === 'conflict',
+			(error: MockApiError) => error.code === 'conflict' && error.message === '[error.ws.party_in_use]',
 		);
 		assert.ok(view(invoice.partyId).aggregate.contactPoints.length > 0, 'nothing of it was removed');
 	});
