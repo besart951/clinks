@@ -14,6 +14,7 @@ this file says _what_ the product needs, the plan says _when_ it is built.
 ## 2. Shared building blocks across all modules
 
 - Contacts/CRM as one customer base for every module
+  - Roles and a managed catalog of labels instead of free tags: [plan](kontakt-merkmale.md)
 - Calendar/appointments (Physio, Spitex, deadlines)
 - Documents/file storage
 - Global search + Cmd-K
