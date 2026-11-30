@@ -39,16 +39,47 @@ Freier Text bleibt nur, wo er hingehört: Notizen und Namen. Eingeordnet wird im
 
 - Sie sind als Schlüssel in `packages/domain` definiert (`client`, `patient`, `payer`, `referrer`, `supplier`), und
   ihre Beschriftung kommt aus dem Katalog (de-CH/en-US).
-- Ein Kontakt kann mehrere Rollen haben, zum Beispiel Klient:in und Patient:in.
-- Eine Rolle ist nur wählbar, wenn ihr Modul gebucht ist (Klient:in braucht Spitex, Patient:in braucht Physio).
-  Ist ein Modul nicht mehr gebucht, bleiben die Rollen erhalten, sind aber nicht mehr sichtbar.
-- **Bedienung:** Im Kontaktformular gibt es einen Abschnitt «Rollen» mit Schaltern. «Neue:r Klient:in» und
-  «Neue:r Patient:in» setzen die Rolle selbst, wie heute.
+- Ein Kontakt kann mehrere Rollen haben. In einem Betrieb mit Spitex _und_ Physio kann dieselbe Person Klient:in und
+  Patient:in sein, und jedes Modul sieht nur seine eigene Rolle (siehe [Sichtbarkeit](#sichtbarkeit-lizenz-und-rechte)).
+- **Bedienung:** Im Kontaktformular gibt es einen Abschnitt «Rollen» mit Schaltern, aber nur für die Rollen, die
+  jemand setzen darf. «Neue:r Klient:in» und «Neue:r Patient:in» setzen die Rolle selbst, wie heute.
 - **Wirkung:**
   - Die Klient:innen- und Patient:innenlisten, die Kontaktauswahl im Einsatz und die Felder für die Pflege (AHV,
     Versicherungsnummer, Abrechnungsart) gehen von der Rolle aus.
   - Die Rollen Klient:in und Patient:in gelten als Gesundheitsdaten. Als Kampagnen-Zielgruppe sind sie nicht wählbar.
-  - Für die Synchronisation auf Geräte von Mitarbeitenden ändert sich nichts: Dort kommen weiterhin nur die Klient:innen der eigenen Einsätze an, und zwar über den Einsatz, nicht über die Rolle.
+  - Für die Synchronisation auf Geräte von Mitarbeitenden ändert sich nichts: Dort kommen weiterhin nur die
+    Klient:innen der eigenen Einsätze an, und zwar über den Einsatz, nicht über die Rolle.
+
+## Sichtbarkeit: Lizenz und Rechte
+
+Eine feste Rolle gehört zu einem Modul. Ob man sie sieht, filtert oder setzt, entscheiden die Lizenz (ist das Modul
+gebucht?) und die Rechte der eigenen Rolle im Betrieb. Eine Patientin der Physio erscheint deshalb nie in der Spitex.
+Sie ist dort auch nicht als Patientin erkennbar.
+
+| Rolle      | Modul (Lizenz) | sehen und filtern | setzen und entfernen | Gesundheitsdaten |
+| ---------- | -------------- | ----------------- | -------------------- | ---------------- |
+| `client`   | Spitex         | `spitex.read`     | `spitex.write`       | ja               |
+| `patient`  | Physio         | `physio.read`     | `physio.write`       | ja               |
+| `payer`    | Finanzen       | `finance.read`    | `finance.write`      | nein             |
+| `referrer` | – (alle)       | `contacts.read`   | `contacts.write`     | nein             |
+| `supplier` | Finanzen       | `finance.read`    | `finance.write`      | nein             |
+
+Diese Tabelle lebt als Code in `packages/domain` (siehe [Code](#code-feste-aufzählungen-als-text)), nicht nur hier.
+
+- **Lizenz:** Ist das Modul nicht gebucht, ist die Rolle für alle unsichtbar und lässt sich nicht setzen. Die
+  Einträge bleiben in der Datenbank und erscheinen wieder, wenn das Modul wieder gebucht wird.
+- **Recht zum Sehen:** Ohne das Recht zum Sehen gibt es weder Chip noch Filter noch Liste. Die Rolle kommt auch
+  nicht als Daten auf das Gerät. Ein Spitex-Büro ohne `physio.read` erfährt nicht, wer in der Physio ist, auch nicht
+  über die Entwicklerwerkzeuge.
+- **Recht zum Setzen:** Den Schalter gibt es nur mit dem Recht zum Setzen. Die API lehnt das Setzen ohne Recht oder
+  ohne Lizenz ab (Fehlermeldung aus dem Katalog).
+- **Die Kontakte selbst** bleiben eine gemeinsame Basis (`contacts.read`): Name, Adresse und Telefon sieht, wer
+  Kontakte sehen darf. Nur die Rollen und die daran gebundenen Merkmale und Felder (etwa Pflegestufe, AHV) sind
+  getrennt.
+- **Merkmal-Kategorien mit Rolle** (zum Beispiel «Pflegestufe» nur für `client`) übernehmen genau die Sichtbarkeit
+  und die Rechte dieser Rolle.
+- **Listen und Auswahlen** zeigen nur ihre Rolle: Spitex zeigt Klient:innen, Physio zeigt Patient:innen. Die
+  Kontaktliste filtert nur nach Rollen, die man sehen darf.
 
 ### Merkmale (Katalog des Betriebs)
 
@@ -82,7 +113,12 @@ Freier Text bleibt nur, wo er hingehört: Notizen und Namen. Eingeordnet wird im
 
 Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit RLS pro Betrieb.
 
-- `contacts.roles jsonb` enthält eine Liste von Rollenschlüsseln. Die API prüft sie gegen die Liste in `packages/domain`.
+- `contact_roles`: `contact_id`, `tenant_id`, `role text` (CHECK auf die Schlüssel), ein Eintrag pro Rolle. Rollen
+  liegen in einer eigenen Tabelle und nicht als Liste im Kontakt, aus zwei Gründen:
+  - Die Sync-Streams liefern pro Rolle nur an Berechtigte. Das geht mit Zeilen, nicht mit einem Feld in einer
+    gemeinsamen Zeile.
+  - Wer eine Rolle nicht sieht, kann sie beim Speichern des Kontakts nicht versehentlich überschreiben oder löschen.
+    Setzen und Entfernen sind eigene Schreibvorgänge.
 - `contact_label_groups`: `id`, `tenant_id`, `name`, `multiple bool`, `role text null`, `position`, `archived`,
   Revision.
 - `contact_labels`: `id`, `tenant_id`, `group_id`, `name`, `color`, `position`, `archived`, Revision.
@@ -92,8 +128,10 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
   - Optionen gehören zum Betrieb und sind nicht archiviert.
   - Bei _eine_ gibt es höchstens eine Option pro Kategorie, und rollengebundene Kategorien nur bei passender Rolle.
   - Neue Optionen nur mit `contacts.labels.manage`.
-- **Synchronisation:** Beide Katalogtabellen kommen in die Sync-Streams des Büros. Für Geräte der Pflege ändert
-  sich nichts.
+- **Synchronisation:**
+  - `contact_roles` kommt pro Rolle in einen eigenen Stream, gefiltert nach gebuchtem Modul und Recht zum Sehen.
+  - Die Katalogtabellen kommen in die Streams des Büros. Kategorien mit Rolle werden nur an Berechtigte geliefert.
+  - Für Geräte der Pflege ändert sich nichts.
 - **Datenmigration pro Betrieb:**
   1. `Klient:in` → Rolle `client`, `Patient:in` → `patient`, `Kostenträger` → `payer`. Diese Tags fallen weg.
   2. `Newsletter` → nichts. Die Einwilligung steht schon in `newsletter`, ein blosser Tag ist keine Einwilligung.
@@ -119,8 +157,12 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
 
 ## Etappen (je ein PR)
 
-1. **Rollen:** Schlüssel in `domain`, Migration mit Datenübernahme, Schalter im Formular, Klient:innen- und
-   Patient:innenlisten auf Rollen. Dazu der Fix «1 Einsätze» → «1 Einsatz».
+1. **Rollen:**
+   - Schlüssel und Rechte-Tabelle in `domain`, getestet.
+   - Tabelle `contact_roles` mit Migration und Datenübernahme, API mit Lizenz- und Rechteprüfung, Streams pro Rolle,
+     Integrationstests (RLS, Sync, «Physio nicht in Spitex»).
+   - Schalter im Formular, Klient:innen- und Patient:innenlisten auf Rollen.
+   - Dazu der Fix «1 Einsätze» → «1 Einsatz».
 2. **Katalog:** Tabellen, API mit Prüfungen und Recht, Sync, Einstellungsseite «Merkmale» und
    Branchenvorschläge.
 3. **Auswahl am Kontakt:** Formular, Kontaktseite, Liste und Filter; Migration der freien Tags nach «Etiketten».
@@ -131,6 +173,47 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
 
 Jede Etappe bringt ihre Tests mit: Regeln in `domain` (Unit), API-Prüfungen und RLS (Integration) und die Bedienung
 (e2e, Desktop und Handy).
+
+## Code: feste Aufzählungen als Text
+
+Feste Werte wie Rollen, Status oder Arten werden so geschrieben, dass eine Erweiterung an jeder vergessenen Stelle
+einen Compile-Fehler gibt. Gespeichert, gefiltert und übertragen werden sie trotzdem als Text (`'client'`), in der
+Datenbank, in URLs (`?role=client`), in JSON und in den Sync-Tabellen.
+
+```ts
+// packages/domain/src/contact-roles.ts
+export const contactRoles = ['client', 'patient', 'payer', 'referrer', 'supplier'] as const;
+export type ContactRole = (typeof contactRoles)[number]; // 'client' | 'patient' | …
+
+/** Pro Rolle: Modul und Rechte. Eine neue Rolle kompiliert erst, wenn sie hier steht. */
+export const contactRoleAccess = {
+	client: { module: 'spitex', see: 'spitex.read', set: 'spitex.write', health: true },
+	patient: { module: 'physio', see: 'physio.read', set: 'physio.write', health: true },
+	payer: { module: 'finance', see: 'finance.read', set: 'finance.write', health: false },
+	referrer: { module: null, see: 'contacts.read', set: 'contacts.write', health: false },
+	supplier: { module: 'finance', see: 'finance.read', set: 'finance.write', health: false },
+} as const satisfies Record<ContactRole, RoleAccess>;
+
+/** Für Text von aussen (URL, Import, alte Daten): prüft statt zu casten. */
+export function isContactRole(value: string): value is ContactRole {
+	return (contactRoles as readonly string[]).includes(value);
+}
+```
+
+- **Jede Zuordnung als `satisfies Record<ContactRole, …>`:** Rechte, Beschriftung
+  (`Record<ContactRole, ProductTranslationKey>`, damit auch ein fehlender Katalogtext ein Fehler ist), Icon und
+  Farbe. Eine neue Rolle zeigt jede Stelle, an der etwas fehlt.
+- **`switch` endet mit `default: return unreachable(role)`** (`unreachable(value: never): never` in `domain`).
+  Damit wird auch ein vergessener `case` zum Compile-Fehler.
+- **Eine einzige Liste als Quelle** für alles Weitere:
+  - Zod nimmt `z.enum(contactRoles)`, und die OpenAPI-Typen und das Dart-Enum der App werden daraus erzeugt (dort
+    prüft Dart den `switch` ebenso).
+  - Die Datenbank hat eine `CHECK`-Bedingung. Weil SQL das TypeScript nicht kennt, vergleicht ein Integrationstest
+    die `CHECK`-Werte aus `pg_constraint` mit `contactRoles`. Fehlt eine Migration, schlägt CI fehl.
+- **Kein TypeScript-`enum`:** Die API läuft mit `node src/main.ts` (Node entfernt die Typen nur und unterstützt kein
+  `enum`). Zudem bleibt ein `as const`-Text ein gewöhnlicher String, der ohne Umwandlung in JSON, SQL und URLs passt.
+  Das Muster gilt schon für `appointmentKinds` und `invoiceStatuses` und wird hier zur Regel
+  ([`packages/domain/AGENTS.md`](../../packages/domain/AGENTS.md)).
 
 ## Später: Beziehungen zwischen Kontakten
 

@@ -5,3 +5,9 @@
 - Holds money and VAT, Swiss QR bill, scheduling, permissions, plans, IDs (UUIDv7) and shared types.
 - Money is integer Rappen, never floats. Prefer branded/domain types over raw `string` IDs.
 - Every rule has a Vitest test in `test/`.
+- Fixed sets (roles, statuses, kinds) are `as const` string arrays with a derived union type, never TypeScript
+  `enum` (the API runs on Node's type stripping). Every per-value mapping is
+  `satisfies Record<TheType, …>` and every `switch` over one ends in `default: return unreachable(value)`, so adding
+  a value fails to compile wherever it is not handled yet. Values travel as plain strings (DB, URLs, JSON, sync);
+  text from outside is checked with an `isTheType` guard, not cast. A DB `CHECK` on such a column gets an
+  integration test that compares it with the array.
