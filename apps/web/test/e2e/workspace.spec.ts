@@ -775,6 +775,50 @@ test('connects an own Infomaniak bucket per tenant', async ({ page }) => {
 	await expect(page.getByText('Verbindung zum Bucket funktioniert.')).toBeVisible();
 });
 
+test('resizes both planning panes and reclaims calendar space when open visits are collapsed', async ({ page }) => {
+	await page.setViewportSize({ width: 1588, height: 940 });
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+
+	const openGrid = page.getByRole('grid', { name: /Offene Einsätze/ });
+	await expect(openGrid).toBeVisible();
+
+	const side = page.getByLabel('Breite der Hauptnavigation', { exact: true });
+	const panel = page.getByLabel('Breite der offenen Einsätze anpassen', { exact: true });
+	const firstX = () => openGrid.evaluate((el) => el.getBoundingClientRect().left);
+	const startingX = await firstX();
+	await side.press('ArrowRight');
+	await expect.poll(firstX).toBeGreaterThan(startingX);
+	const afterSidebar = await firstX();
+	const handle = (await panel.boundingBox())!;
+	const x = handle.x + handle.width / 2;
+	const y = Math.max(handle.y, 0) + 80;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 64, y, { steps: 8 });
+	await page.mouse.up();
+	await expect.poll(firstX).toBeGreaterThan(afterSidebar + 45);
+	const expandedX = await firstX();
+
+	const hide = page.getByRole('button', { name: 'Offene Einsätze ausblenden' });
+	await page.mouse.move(0, 0);
+	await expect(hide).toHaveCSS('opacity', '0');
+	await hide.hover();
+	await expect(hide).toHaveCSS('opacity', '1');
+	await hide.click();
+	await expect(panel).toBeHidden();
+	await expect.poll(firstX).toBeLessThan(expandedX - 180);
+	await page.reload();
+	const show = page.getByRole('button', { name: 'Offene Einsätze einblenden' });
+	await expect(show).toHaveAttribute('aria-expanded', 'false');
+	await show.focus();
+	await show.press('Enter');
+	await expect(hide).toHaveAttribute('aria-expanded', 'true');
+	await expect.poll(firstX).toBeCloseTo(expandedX, 0);
+});
+
 test('lays the Spitex plan out compactly: people in rows with their load, the week in one strip', async ({ page }) => {
 	await page.setViewportSize({ width: 1588, height: 940 });
 	await signIn(page);
@@ -858,13 +902,13 @@ test('moves Spitex visits by drag and drop along the rows and in columns', async
 	await dragOnto(page, visit, open);
 	await expect(waiting).toHaveCount(listed + 1);
 
-	// In columns (kept in the link), from the open visits onto a person.
+	// In columns (kept in the link), from the list of open visits, by its handle, onto a person.
 	await page.getByRole('button', { name: 'Zeit von oben nach unten' }).click();
 	await expect(page).toHaveURL(/axis=vertical/);
 	const daniel = page.getByRole('grid', { name: /Daniel Moser/ });
 	const planned = daniel.getByRole('button', { name: new RegExp(title) });
 	const before = await planned.count();
-	await dragOnto(page, waiting.first(), daniel);
+	await dragOnto(page, page.getByTitle(`Ziehen, um «${title}» zuzuweisen`).first(), daniel);
 	await expect(planned).toHaveCount(before + 1);
 	await expect(waiting).toHaveCount(listed);
 	await planned.first().dblclick();
@@ -999,7 +1043,12 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '');
 	const band = page.locator('[data-arrival-window]');
 	await expect(band).toHaveCount(0);
-	// Pointing at an open visit marks its window in every row of that day.
+	// Pointing at an open visit in the list or in the plan marks its window in every row of that day.
+	const item = page.getByRole('listitem').filter({ hasText: title }).first();
+	await item.hover();
+	await expect(band.first()).toBeVisible();
+	await page.mouse.move(0, 0);
+	await expect(band).toHaveCount(0);
 	await visit.hover();
 	await expect(band.first()).toBeVisible();
 	const label = page.locator('[data-arrival-label]').first();
@@ -1007,7 +1056,9 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	await page.mouse.move(0, 0);
 	await expect(band).toHaveCount(0);
 	// Let go late in the day, well after the window: the visit starts at the end of the window instead.
-	await dragOnto(page, visit, daniel, { x: 0.8, y: 0.5 });
+	const row = (await daniel.boundingBox())!;
+	const late = (Math.min(row.x + row.width, page.viewportSize()!.width) - 30 - row.x) / row.width;
+	await dragOnto(page, visit, daniel, { x: late, y: 0.5 });
 	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${to} ${title}`);
 	await expect(page.getByText('«Spitex-Einsatz» zugewiesen', { exact: false }).first()).toBeVisible();
 });
@@ -1124,13 +1175,38 @@ test('adds a client from the open visits and plans their first visit', async ({ 
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex');
-	await page.getByRole('button', { name: 'Neue:r Klient:in' }).click();
+	const add = page.getByRole('button', { name: 'Neue:r Klient:in' }).last();
+	await expect(add).toHaveCSS('opacity', '0');
+	await page.getByText('Offene Einsätze', { exact: true }).first().hover();
+	await expect(add).toHaveCSS('opacity', '1');
+	await add.click();
 	await page.getByLabel('Vorname').fill('Rosa');
 	await page.getByLabel('Nachname').fill('Planbar');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	const visit = page.getByRole('dialog', { name: 'Neuer Termin' });
 	await expect(visit.locator('#a-contact')).toHaveText('Rosa Planbar');
 	await expect(visit.getByLabel('Tätigkeit', { exact: true })).toHaveValue('');
+});
+
+test('edits a client from their open visit, without planning a new visit', async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+	const card = page
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('combobox', { name: 'Zuweisen' }) })
+		.first();
+	const edit = card.getByRole('button', { name: /^Angaben von .+ bearbeiten$/ });
+	await expect(edit).toHaveCSS('opacity', '0');
+	await card.hover();
+	await expect(edit).toHaveCSS('opacity', '1');
+	await edit.click();
+	const sheet = page.getByRole('dialog', { name: 'Kontakt bearbeiten' });
+	await sheet.getByLabel('Telefon').fill('+41 32 555 66 77');
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect(sheet).toBeHidden();
+	await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toHaveCount(0);
 });
 
 test('hides weekdays in week and month view and brings them back', async ({ page }) => {

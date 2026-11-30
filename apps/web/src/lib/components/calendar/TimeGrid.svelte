@@ -71,6 +71,7 @@
 		editable,
 		axis = 'vertical',
 		dragging = $bindable(null),
+		focus = null,
 		selectedId = $bindable(null),
 		view = {},
 	}: {
@@ -79,8 +80,10 @@
 		editable: boolean;
 		/** Vertical: time runs down, one column per person or day. Horizontal: time runs right, one row each. */
 		axis?: TimeAxis;
-		/** The appointment being dragged; bindable so the page can follow it. */
+		/** The appointment being dragged; bindable so a list outside the grid can drag onto it. */
 		dragging?: Appointment | null;
+		/** An appointment pointed at outside the grid (an open visit in a list): its arrival window shows. */
+		focus?: Appointment | null;
 		/** The marked appointment: a click marks it, a double click opens it (see `appointmentPress`). */
 		selectedId?: string | null;
 		view?: GridView;
@@ -175,8 +178,8 @@
 	let hover = $state<{ key: string; minutes: number } | null>(null);
 	/** The appointment under the pointer in the grid, for its arrival window. */
 	let pointed = $state<Appointment | null>(null);
-	/** Whose arrival window shows: the one being dragged, else the one pointed at. */
-	const windowed = $derived(dragging ?? pointed);
+	/** Whose arrival window shows: the one being dragged, else the one pointed at here or in a list. */
+	const windowed = $derived(dragging ?? focus ?? pointed);
 	const arrival = $derived(
 		windowed?.arrivalWindow
 			? {

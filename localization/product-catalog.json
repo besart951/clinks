@@ -7625,6 +7625,42 @@
       "ui.ws.spitex.day_total": {
         "de-CH": "Geplante Zeit aller Mitarbeitenden an diesem Tag",
         "en-US": "Planned time of all staff on this day"
+      },
+      "ui.ws.spitex.show_open_visits": {
+        "de-CH": "Offene Einsätze einblenden",
+        "en-US": "Show unassigned visits"
+      },
+      "ui.ws.spitex.hide_open_visits": {
+        "de-CH": "Offene Einsätze ausblenden",
+        "en-US": "Hide unassigned visits"
+      },
+      "ui.ws.spitex.resize_open_visits": {
+        "de-CH": "Breite der offenen Einsätze anpassen",
+        "en-US": "Resize unassigned visits"
+      },
+      "ui.ws.spitex.assign": {
+        "de-CH": "Zuweisen",
+        "en-US": "Assign"
+      },
+      "ui.ws.spitex.no_slot": {
+        "de-CH": "Kein Platz",
+        "en-US": "No slot"
+      },
+      "ui.ws.spitex.none_open": {
+        "de-CH": "Für diesen Tag sind keine Einsätze offen.",
+        "en-US": "No open visits for this day."
+      },
+      "ui.ws.spitex.drag_visit": {
+        "de-CH": "Ziehen, um «{title}» zuzuweisen",
+        "en-US": "Drag to assign “{title}”"
+      },
+      "ui.ws.spitex.assign_to": {
+        "de-CH": "«{title}» zuweisen an",
+        "en-US": "Assign “{title}” to"
+      },
+      "ui.ws.spitex.edit_client": {
+        "de-CH": "Angaben von {name} bearbeiten",
+        "en-US": "Edit the details of {name}"
       }
     }
   }
