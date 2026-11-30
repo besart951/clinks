@@ -24,7 +24,7 @@ import { demoRowsFor, createSeed } from './data/seed.ts';
 import { workspaceTable } from './data/workspace-tables.ts';
 import { WorkspaceApi } from './data/workspace-api.ts';
 import type { Patchable } from '@clinks/contracts/repository';
-import { roleGrants } from '@clinks/domain/permissions';
+import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import type { TenantId } from '@clinks/domain/ids';
 import { Translator, type TranslationParams } from './i18n/translator.svelte.ts';
 import { Session } from './session/session.svelte.ts';
@@ -101,6 +101,10 @@ export class Workspace {
 			tenantId: () => this.session.tenantId,
 			actorId: () => this.session.callerId(),
 			can: (permission) => roleGrants(roleFor(this.db, this.session.callerId(), this.session.tenantId), permission),
+			booked: (module) => {
+				const tenant = this.db.table('tenants').find((row) => row.id === this.session.tenantId);
+				return tenant ? moduleBooked(tenant, module) : false;
+			},
 			localize,
 		};
 		this.remote = client;

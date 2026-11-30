@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { visitCount } from '#lib/features/spitex/load';
 	import { streetLine } from '@clinks/domain/address';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -14,7 +15,7 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import { ClientsModel, clientTag } from '#lib/features/spitex/clients.svelte';
+	import { ClientsModel } from '#lib/features/spitex/clients.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { contactName } from '#lib/data/workspace-api';
 	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
@@ -38,7 +39,7 @@
 
 <ModuleGate module="spitex" permission="spitex.read">
 	<PageHeader title={workspace.t('ui.ws.module.spitex')}>
-		{#snippet actions()}{#if canWrite}<Button onclick={() => sheet.show(null, { tags: [clientTag] })}>
+		{#snippet actions()}{#if canWrite}<Button onclick={() => sheet.show(null, {}, ['client'])}>
 					<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_client')}
 				</Button>{/if}{/snippet}
 	</PageHeader>
@@ -84,7 +85,7 @@
 											class="size-[6px] rounded-full {visited ? 'bg-foreground' : 'bg-border'}"
 										></span>{/each}
 								</span>
-								<span class="tabular-nums">{workspace.t('ui.ws.spitex.count', { count: row.perWeek })}</span>
+								<span class="tabular-nums">{visitCount(workspace, row.perWeek)}</span>
 							</span>
 						</a>
 					</li>
@@ -132,7 +133,7 @@
 											{#each row.weekdays as visited, day (day)}<span
 													class="size-[5px] rounded-full {visited ? 'bg-foreground' : 'bg-border'}"
 												></span>{/each}
-										</span>{workspace.t('ui.ws.spitex.count', { count: row.perWeek })}
+										</span>{visitCount(workspace, row.perWeek)}
 									</span>
 								</Table.Cell>
 							</Table.Row>

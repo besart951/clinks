@@ -1,7 +1,8 @@
 import { generateVisits } from './mock-visit-needs.ts';
 import { MockDocumentShares } from './mock-document-shares.ts';
 import type { UserId } from '@clinks/domain/ids';
-import type { AppNotification, CommentTarget, MyVisits, NotificationKind } from '@clinks/domain/types';
+import type { AppNotification, CommentTarget, MyVisits, NotificationKind, Permission } from '@clinks/domain/types';
+import { canSeeContactRole, canSetContactRole } from '@clinks/domain/contact-roles';
 import { myVisits } from '@clinks/domain/spitex-release';
 import { MockPlanNotices } from './mock-plan-notices.ts';
 import { MockInvoiceArchive } from './mock-invoice-archive.ts';
@@ -29,6 +30,8 @@ export class WorkspaceApi {
 	readonly #context: RequestContext;
 	readonly #reads: SyncedWorkspaceReads | null;
 	readonly contacts;
+	/** Fixed roles of contacts; lists only the roles the caller may see. */
+	readonly contactRoles;
 	readonly appointments;
 	readonly folders;
 	readonly documents;
@@ -81,11 +84,12 @@ export class WorkspaceApi {
 				touches?: TableName[];
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
+				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				/** Demo backend only: runs inside the write, like a trigger on the server. */
 				after?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>] | null) => void;
 			} = {},
 		): Repository<Tables[WorkspaceTable<Name>]> {
-			const { label, visible, after } = options;
+			const { label, visible, allows, after } = options;
 			const { read, write, audit } = syncedTables[table];
 			const schema = workspaceSchemas[table];
 			if (engine) return new SyncedRepository(engine, context, { table, read, write, schema, visible });
@@ -95,12 +99,23 @@ export class WorkspaceApi {
 				write,
 				schema,
 				visible,
+				allows,
 			};
 			if (audit && label) config.audit = { kind: audit, label };
 			if (after) config.after = { run: after, touches: options.touches ?? ['notifications'] };
 			return new TenantRepository<WorkspaceTable<Name>>(db, context, config);
 		}
 		this.contacts = repository('contacts', { label: contactName });
+		// Each role only to who may see it, and only set by who holds its write right (as RLS and the API do).
+		const roleCheck = { grants: (permission: Permission) => context.can(permission), booked: context.booked };
+		this.contactRoles = repository('contact_roles', {
+			label: (row) => {
+				const contact = db.table('contacts').find((candidate) => candidate.id === row.contactId);
+				return contact ? contactName(contact) : '';
+			},
+			visible: (row) => canSeeContactRole(row.role, roleCheck),
+			allows: (row) => canSetContactRole(row.role, roleCheck),
+		});
 		// Spitex visits are the plan: the calendar permission alone does not show them (see the sync streams).
 		this.appointments = repository('appointments', {
 			label: (row) => row.title,

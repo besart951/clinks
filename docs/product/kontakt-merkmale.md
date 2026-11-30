@@ -162,7 +162,7 @@ Alle Änderungen kommen als neue Migrationen. IDs sind UUIDv7, alles läuft mit 
 
 ## Etappen (je ein PR)
 
-1. **Rollen:**
+1. **Rollen** (umgesetzt):
    - Schlüssel und Rechte-Tabelle in `domain`, getestet.
    - Tabelle `contact_roles` mit Migration und Datenübernahme, API mit Lizenz- und Rechteprüfung, Streams pro Rolle,
      Integrationstests (RLS, Sync, «Physio nicht in Spitex»).

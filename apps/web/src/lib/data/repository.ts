@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod';
 import { newId, type TenantId, type UserId } from '@clinks/domain/ids';
-import type { AuditEntry, AuditTargetKind, Permission, TenantRecord } from '@clinks/domain/types';
+import type { AuditEntry, AuditTargetKind, ModuleKey, Permission, TenantRecord } from '@clinks/domain/types';
 import type { Draft, Patch, Repository } from '@clinks/contracts/repository';
 import { MockApiError, stamp, type WorkspaceCache, type TableName, type Tables } from './database.ts';
 
@@ -15,6 +15,8 @@ export interface RequestContext {
 	tenantId(): TenantId | null;
 	actorId(): UserId | null;
 	can(permission: Permission | null): boolean;
+	/** Whether the caller's workspace has the module booked. */
+	booked(module: ModuleKey): boolean;
 	localize(key: string): string;
 }
 
@@ -24,6 +26,8 @@ export interface RepositoryConfig<T> {
 	write: Permission | null;
 	schema?: ZodType;
 	visible?: (row: T) => boolean;
+	/** A write check per row on top of `write`, like the real API's (e.g. a contact role's own write right). */
+	allows?: (row: T) => boolean;
 	audit?: { kind: AuditTargetKind; label(record: T): string };
 	/**
 	 * Runs inside the write, like a trigger on the real server: `before` is `null` for a new record, `after`
@@ -78,6 +82,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			const tenantId = this.#authorize(this.#config.write);
 			this.#validate(draft);
 			const record = stamp<Row<Name>>({ ...draft, id: newId(), tenantId } as unknown as Row<Name>);
+			this.#allow(record);
 			this.#rows().push(record);
 			this.#record('created', record);
 			this.#config.after?.run(null, record);
@@ -99,6 +104,8 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 				updatedAt: new Date().toISOString(),
 			} as Row<Name>;
 			this.#validate(next);
+			this.#allow(current);
+			this.#allow(next);
 			this.#db.replace(this.#config.table, this.#rows().map((row) => (row.id === id ? next : row)) as never);
 			this.#record('updated', next);
 			this.#config.after?.run(current, next);
@@ -110,6 +117,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 		return this.#db.request(() => {
 			const tenantId = this.#authorize(this.#config.write);
 			const current = this.#find(id, tenantId);
+			this.#allow(current);
 			this.#db.replace(this.#config.table, this.#rows().filter((row) => row.id !== id) as never);
 			this.#record('deleted', current);
 			this.#config.after?.run(current, null);
@@ -123,6 +131,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			if (record.tenantId !== tenantId)
 				throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
 			this.#validate(record);
+			this.#allow(record);
 			this.#rows().push(record);
 			this.#record('restored', record);
 			this.#config.after?.run(null, record);
@@ -148,6 +157,11 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		}
 		return tenantId;
+	}
+
+	#allow(row: Row<Name>) {
+		if (this.#config.allows && !this.#config.allows(row))
+			throw new MockApiError('forbidden', this.#context.localize('error.forbidden'));
 	}
 
 	#find(id: string, tenantId: TenantId): Row<Name> {

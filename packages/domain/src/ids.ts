@@ -10,6 +10,7 @@ export type MembershipId = Id<'Membership'>;
 export type InvitationId = Id<'Invitation'>;
 export type SessionId = Id<'Session'>;
 export type ContactId = Id<'Contact'>;
+export type ContactRoleId = Id<'ContactRole'>;
 export type AppointmentId = Id<'Appointment'>;
 export type SeriesId = Id<'Series'>;
 export type FolderId = Id<'Folder'>;

@@ -1,5 +1,7 @@
 import type { ContactId } from '@clinks/domain/ids';
 import type { Contact } from '@clinks/domain/types';
+import { isContactRole, type ContactRole } from '@clinks/domain/contact-roles';
+import { rolesByContact, saveRoles, visibleRoles } from './contact-roles.ts';
 import { contactName } from '../../data/workspace-api.ts';
 import type { Draft } from '@clinks/contracts/repository';
 import { Resource } from '../../state/resource.svelte.ts';
@@ -11,8 +13,12 @@ export type ContactSort = 'name' | 'city' | 'created';
 /** The contact list with search, filters, selection and bulk actions. */
 export class ContactsModel {
 	readonly resource: Resource<Contact[]>;
+	/** The roles of all contacts the caller may see, by contact. */
+	readonly roles: Resource<Map<ContactId, ContactRole[]>>;
 	search = $state('');
 	tag = $state('');
+	/** Only contacts with this role; `''` for all. */
+	role = $state<ContactRole | ''>('');
 	kind = $state<'all' | 'person' | 'company'>('all');
 	showArchived = $state(false);
 	sort = $state<ContactSort>('name');
@@ -22,6 +28,25 @@ export class ContactsModel {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.resource = new Resource(workspace.db, ['contacts'], () => workspace.api.contacts.list());
+		this.roles = new Resource(workspace.db, ['contactRoles'], async () =>
+			rolesByContact(await workspace.api.contactRoles.list()),
+		);
+	}
+
+	/** The roles to filter by: those the caller sees. */
+	get roleOptions(): ContactRole[] {
+		return visibleRoles(this.#workspace);
+	}
+
+	/** Sets the role filter from text, e.g. `?role=client`; an unknown or hidden role means all. */
+	filterRole(value: string | null) {
+		this.role = isContactRole(value) && this.roleOptions.includes(value) ? value : '';
+	}
+
+	/** Starts both loads; returns the stop for both. */
+	connect() {
+		const stops = [this.resource.connect(), this.roles.connect()];
+		return () => stops.forEach((stop) => stop());
 	}
 
 	get tags(): string[] {
@@ -37,6 +62,7 @@ export class ContactsModel {
 				contact.archived === this.showArchived &&
 				(this.kind === 'all' || contact.kind === this.kind) &&
 				(!this.tag || contact.tags.includes(this.tag)) &&
+				(!this.role || (this.roles.data?.get(contact.id) ?? []).includes(this.role)) &&
 				(!query ||
 					[contactName(contact), contact.email, contact.phone, contact.address.city]
 						.join(' ')
@@ -137,6 +163,9 @@ export class ContactsModel {
 					await repoint(await api.invoices.list(), (id, revision, patch) => api.invoices.update(id, revision, patch));
 				}
 				await api.contacts.update(primary.id, primary.revision, patch);
+				// The kept contact takes every role of the others the caller may set; others stay with their contact.
+				const roles = await api.contactRoles.list((row) => row.contactId === primary.id || otherIds.has(row.contactId));
+				await saveRoles(this.#workspace, primary.id, [...new Set(roles.map((row) => row.role))]);
 				for (const other of others) await api.contacts.remove(other.id);
 			},
 			{ success: 'ui.ws.contacts.merged', successParams: { count: others.length + 1 } },

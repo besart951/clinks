@@ -1,5 +1,6 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
-import type { TenantId } from '@clinks/domain/ids';
+import { newId, type ContactRoleId, type TenantId } from '@clinks/domain/ids';
+import { rolesFromLegacyTags } from '@clinks/domain/contact-roles';
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
 import type { MailSenderView, StoredMailDomain } from '@clinks/contracts/mail';
 import type { ConsentView, NewsletterFormView } from '@clinks/contracts/newsletter';
@@ -13,6 +14,7 @@ import type {
 	ClinicalNote,
 	Comment,
 	Contact,
+	ContactRoleEntry,
 	Expense,
 	Folder,
 	Invitation,
@@ -74,6 +76,7 @@ export interface Tables {
 	invitations: Invitation;
 	sessions: BrowserSession;
 	contacts: Contact;
+	contactRoles: ContactRoleEntry;
 	appointments: Appointment;
 	folders: Folder;
 	documents: StoredDocument;
@@ -115,6 +118,7 @@ export const tableNames: readonly TableName[] = [
 	'invitations',
 	'sessions',
 	'contacts',
+	'contactRoles',
 	'appointments',
 	'folders',
 	'documents',
@@ -198,6 +202,29 @@ const storageKey = 'clinks.workspace.database.v1';
 
 function defaultSleep(milliseconds: number) {
 	return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/**
+ * Demo data saved before contact roles existed: the role tags («Klient:in», …) become rows of `contactRoles`, as
+ * the server's migration does.
+ */
+export function moveLegacyRoleTags(snapshot: Snapshot, makeId: () => string = () => newId<ContactRoleId>()) {
+	const now = new Date().toISOString();
+	for (const contact of snapshot.contacts) {
+		const { roles, tags } = rolesFromLegacyTags(contact.tags);
+		if (!roles.length) continue;
+		contact.tags = tags;
+		for (const role of roles)
+			snapshot.contactRoles.push({
+				id: makeId() as ContactRoleId,
+				tenantId: contact.tenantId,
+				contactId: contact.id,
+				role,
+				revision: 1,
+				createdAt: now,
+				updatedAt: now,
+			});
+	}
 }
 
 export function emptySnapshot(): Snapshot {
@@ -340,6 +367,7 @@ export class WorkspaceCache {
 			const snapshot = emptySnapshot();
 			for (const name of tableNames)
 				if (Array.isArray(parsed[name])) (snapshot as { [key: string]: unknown })[name] = parsed[name];
+			if (!Array.isArray(parsed.contactRoles)) moveLegacyRoleTags(snapshot);
 			return snapshot;
 		} catch {
 			return null;

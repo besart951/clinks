@@ -189,6 +189,16 @@ export const syncedTables = {
 			{ column: 'checklist', field: 'checklist', type: 'json' },
 		],
 	},
+	/**
+	 * Fixed roles of contacts. Rows are filtered per role (module and read right, see `contactRoleAccess`) by RLS and
+	 * the streams, and the API checks the role's write right on every write; `contacts.read` is only the floor.
+	 */
+	contact_roles: {
+		read: 'contacts.read',
+		write: 'contacts.read',
+		audit: 'contact_role',
+		columns: [{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' }, text('role', 'role')],
+	},
 	contact_comments: { read: 'contacts.read', write: 'contacts.read', audit: null, columns: commentColumns },
 	task_comments: { read: 'planner.read', write: 'planner.read', audit: null, columns: commentColumns },
 	invoice_comments: { read: 'finance.read', write: 'finance.read', audit: null, columns: commentColumns },

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { visitCount } from '#lib/features/spitex/load';
 	import { onMount } from 'svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import CalendarX from '@lucide/svelte/icons/calendar-x-2';
@@ -66,7 +67,7 @@
 									{workspace.t('ui.ws.calendar.today')}
 								</span>{/if}
 							<span class="text-muted-foreground ms-auto text-xs font-normal normal-case">
-								{workspace.t('ui.ws.spitex.count', { count: day.visits.length })}
+								{visitCount(workspace, day.visits.length)}
 							</span>
 						</h3>
 						<ul class="space-y-2">

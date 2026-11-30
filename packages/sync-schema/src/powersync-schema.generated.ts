@@ -149,6 +149,18 @@ export const tasks = new Table(
 	{ indexes: { tenant: ['tenant_id'] } },
 );
 
+export const contact_roles = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		contact_id: column.text,
+		role: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
 export const contact_comments = new Table(
 	{
 		tenant_id: column.text,
@@ -395,4 +407,4 @@ export const visit_clients = new Table({
 	address: column.text,
 });
 
-export const powerSyncSchema = new Schema({ contacts, appointments, folders, documents, invoices, expenses, tasks, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_clients });
+export const powerSyncSchema = new Schema({ contacts, appointments, folders, documents, invoices, expenses, tasks, contact_roles, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_clients });

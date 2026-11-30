@@ -3,6 +3,7 @@ import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
+import { canSetContactRole, isContactRole, type RoleCheck } from '@clinks/domain/contact-roles';
 import { activeRole } from './permissions.ts';
 import { storeDocument } from './files.ts';
 import { uploadToFields } from '@clinks/sync-schema/mapping';
@@ -69,6 +70,14 @@ export class SyncService {
 				const permission = syncedTables[table].write;
 				if (!roleGrants(role, permission) || (permission && !modules.has(permission.split('.')[0]))) throw forbidden();
 				if (op.data?.tenant_id !== undefined && op.data.tenant_id !== tenantId) throw forbidden();
+				if (
+					table === 'contact_roles' &&
+					(await contactRoleWrite(tx, op, {
+						grants: (permission) => roleGrants(role, permission),
+						booked: (module) => modules.has(module),
+					})) === 'skip'
+				)
+					continue;
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -253,6 +262,31 @@ export class SyncService {
 }
 
 /** A reference must point into the same tenant; foreign keys alone would accept another tenant's id. */
+/**
+ * A contact role is set (PUT) or removed (DELETE), never changed, and only by who holds the role's write right with
+ * its module booked. Rows the caller may not see are not visible here either (RLS), so they cannot be removed.
+ * Setting a role the contact already has changes nothing, whichever device sent it first.
+ */
+async function contactRoleWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
+	if (op.op === 'PATCH') throw forbidden();
+	const existing = await tx.selectFrom('contact_roles').select(['role']).where('id', '=', op.id).executeTakeFirst();
+	const role = op.op === 'DELETE' ? existing?.role : op.data?.role;
+	if (role === undefined && op.op === 'DELETE') return 'apply';
+	if (!isContactRole(role)) throw new ApiError(400, 'error.validation', { role: 'error.validation' });
+	if (!canSetContactRole(role, check)) throw forbidden();
+	if (op.op === 'PUT' && existing && existing.role !== role) throw forbidden();
+	if (op.op === 'PUT' && typeof op.data?.contact_id === 'string') {
+		const same = await tx
+			.selectFrom('contact_roles')
+			.select('id')
+			.where('contactId', '=', op.data.contact_id)
+			.where('role', '=', role)
+			.executeTakeFirst();
+		if (same && same.id !== op.id) return 'skip';
+	}
+	return 'apply';
+}
+
 async function checkReferences(tx: Tx, tenantId: string, table: SyncedTableName, fields: Fields) {
 	const targets = { contact: 'contacts', invoice: 'invoices', task: 'tasks', expense: 'expenses' } as const;
 	type Target = keyof typeof targets;

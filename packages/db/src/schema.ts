@@ -548,6 +548,10 @@ export interface Database {
 		durationMinutes: number;
 		arrivalWindow: Json<domain.ArrivalWindow | null>;
 	};
+	contact_roles: SyncedRow & {
+		contactId: string;
+		role: domain.ContactRole;
+	};
 	spitex_week_releases: SyncedRow & {
 		weekStart: string;
 		releasedBy: string;

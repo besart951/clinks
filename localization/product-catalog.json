@@ -7673,6 +7673,54 @@
       "ui.ws.spitex.day_hours": {
         "de-CH": "Tag: {time} / {target} h",
         "en-US": "Day: {time} / {target} h"
+      },
+      "ui.ws.contact_role.client": {
+        "de-CH": "Klient:in",
+        "en-US": "Client"
+      },
+      "ui.ws.contact_role.patient": {
+        "de-CH": "Patient:in",
+        "en-US": "Patient"
+      },
+      "ui.ws.contact_role.payer": {
+        "de-CH": "Kostenträger",
+        "en-US": "Payer"
+      },
+      "ui.ws.contact_role.referrer": {
+        "de-CH": "Zuweiser:in",
+        "en-US": "Referrer"
+      },
+      "ui.ws.contact_role.supplier": {
+        "de-CH": "Lieferant",
+        "en-US": "Supplier"
+      },
+      "ui.ws.contact_role.title": {
+        "de-CH": "Rollen",
+        "en-US": "Roles"
+      },
+      "ui.ws.contact_role.hint": {
+        "de-CH": "Was der Kontakt für den Betrieb ist. Sichtbar ist eine Rolle nur mit gebuchtem Modul und Recht dazu.",
+        "en-US": "What the contact is to the business. A role is visible only with its module booked and the right to see it."
+      },
+      "ui.ws.contact_role.filter_all": {
+        "de-CH": "Alle Rollen",
+        "en-US": "All roles"
+      },
+      "ui.ws.audit.contact_role.created": {
+        "de-CH": "hat «{target}» eine Rolle gegeben",
+        "en-US": "gave “{target}” a role"
+      },
+      "ui.ws.audit.contact_role.deleted": {
+        "de-CH": "hat «{target}» eine Rolle entfernt",
+        "en-US": "removed a role from “{target}”"
+      },
+      "ui.ws.audit.contact_role.restored": {
+        "de-CH": "hat «{target}» eine Rolle wiedergegeben",
+        "en-US": "gave “{target}” a role back"
+      },
+      "ui.ws.spitex.count_one": {
+        "de-CH": "1 Einsatz",
+        "en-US": "1 visit"
       }
     }
   }

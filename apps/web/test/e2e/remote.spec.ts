@@ -373,11 +373,12 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 				phone: '+41 32 555 01 01',
 				address: JSON.stringify({ street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' }),
 				insurer: 'Geheime Kasse',
-				tags: JSON.stringify(['Klient:in']),
+				tags: JSON.stringify([]),
 				notes: 'Nur für die Planung',
 				archived: 0,
 			},
 		},
+		{ op: 'PUT', table: 'contact_roles', id: newId<string>(), data: { contact_id: clientId, role: 'client' } },
 		{
 			op: 'PUT',
 			table: 'appointments',

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -42,9 +43,10 @@
 	);
 
 	onMount(() => {
-		const stop = model.resource.connect();
+		const stop = model.connect();
 		const stopShortcut = workspace.registerNewAction(() => canWrite && sheet.show(null));
 		const query = routeQuery(page.url);
+		model.filterRole(query.get('role'));
 		// From a mail's sender card: the address and name are filled in.
 		if (query.get('new') === '1' && canWrite) {
 			const [firstName = '', ...rest] = (query.get('name') ?? '').trim().split(/\s+/);
@@ -100,6 +102,19 @@
 				{ value: 'company', label: workspace.t('ui.ws.contacts.kind_company') },
 			]}
 		/>
+		{#if model.roleOptions.length > 0}
+			<Choice
+				value={model.role}
+				onchange={(value) => model.filterRole(value)}
+				class="w-40"
+				label={workspace.t('ui.ws.contact_role.title')}
+				placeholder={workspace.t('ui.ws.contact_role.filter_all')}
+				options={[
+					{ value: '', label: workspace.t('ui.ws.contact_role.filter_all') },
+					...model.roleOptions.map((role) => ({ value: role, label: workspace.t(contactRoleLabels[role]) })),
+				]}
+			/>
+		{/if}
 		<Choice
 			bind:value={model.tag}
 			class="w-44"
