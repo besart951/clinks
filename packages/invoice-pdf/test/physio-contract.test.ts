@@ -34,6 +34,24 @@ const render = async (changes: Partial<PhysioContractPdfInput>) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('patient contract PDF', () => {
+	it.each([undefined, signature])(
+		'renders identical bytes when the same document is rendered later',
+		async (acceptance) => {
+			const assets = await nodeAssets();
+			const document = { ...input, signature: acceptance };
+			vi.useFakeTimers({ toFake: ['Date'] });
+			try {
+				vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+				const first = await renderPhysioContract(document, assets);
+				vi.setSystemTime(new Date('2026-08-01T12:00:00Z'));
+				const again = await renderPhysioContract(document, assets);
+				expect(Buffer.from(first).equals(Buffer.from(again))).toBe(true);
+			} finally {
+				vi.useRealTimers();
+			}
+		},
+	);
+
 	it('embeds the names, identifier and document title and converts the server instant at the Swiss DST boundary', async () => {
 		const draw = vi.spyOn(PDFPage.prototype, 'drawText');
 		const doc = await render({ signature });

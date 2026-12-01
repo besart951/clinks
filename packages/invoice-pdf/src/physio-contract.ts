@@ -142,7 +142,7 @@ function drawSignature(page: PDFPage, signature: ContractSignature, top: number)
 
 /** Render the frozen patient-facing text, optionally with the acceptance and handwritten strokes embedded as vectors. */
 export async function renderPhysioContract(input: PhysioContractPdfInput, assets: Pick<PdfAssets, 'regular' | 'bold'>) {
-	const doc = await PDFDocument.create();
+	const doc = await PDFDocument.create({ updateMetadata: false });
 	doc.registerFontkit(fontkit);
 	const regular = await doc.embedFont(assets.regular, { subset: true });
 	const bold = await doc.embedFont(assets.bold, { subset: true });
