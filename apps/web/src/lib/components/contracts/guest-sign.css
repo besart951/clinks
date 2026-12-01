@@ -144,17 +144,22 @@
 }
 .sign-guest .overlay-hit {
 	position: absolute;
+	border: 0;
+	padding: 0;
+	background: transparent;
+}
+.sign-guest .overlay-marker {
+	pointer-events: none;
+	position: absolute;
 	overflow: hidden;
 	padding: 0.1em;
-	min-width: 0;
-	min-height: 0;
 	border-radius: 0.2em;
 	border: 2px solid #53616a;
 	background: #edf1f5d9;
 	color: #1d2830;
 	font-size: 0.8em;
 }
-.sign-guest .overlay-hit.mine {
+.sign-guest .overlay-marker.mine {
 	border-color: #126b53;
 	background: #e4f7efd9;
 	color: #0f4938;

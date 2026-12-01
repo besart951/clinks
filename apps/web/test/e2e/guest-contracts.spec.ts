@@ -103,6 +103,16 @@ for (const [width, height] of [
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
 		).toBe(true);
+		const smallTargets = await page.locator('main button:visible,main input:visible').evaluateAll((controls) =>
+			controls
+				.filter((el) => {
+					const hit = el instanceof HTMLInputElement && el.type === 'checkbox' ? (el.closest('label') ?? el) : el;
+					const bounds = hit.getBoundingClientRect();
+					return bounds.width < 44 || bounds.height < 44;
+				})
+				.map((el) => el.getAttribute('aria-label') ?? el.textContent),
+		);
+		expect(smallTargets).toEqual([]);
 		const path = test.info().outputPath('sign-' + width + '.png');
 		await page.screenshot({ path });
 		await test.info().attach('signer-' + width, { path, contentType: 'image/png' });

@@ -179,20 +179,29 @@
 				{#snippet layer(n: number)}
 					{#each m.ready?.fields.filter((f) => f.overlay?.pageIndex === n) ?? [] as field (field.id)}{@const box =
 							field.overlay!}
-						<button
-							type="button"
-							class="overlay-hit"
+						<span
+							class="overlay-marker"
+							aria-hidden="true"
 							class:mine={field.roleKey === m.ready?.roleKey}
 							style:left={box.xPct + '%'}
 							style:top={box.yPct + '%'}
+							style:width={box.widthPct + '%'}
+							style:height={box.heightPct + '%'}
+						>
+							{field.roleKey === m.ready?.roleKey ? '✎' : '◷'}
+							{field.label}
+						</span>
+						<button
+							type="button"
+							class="overlay-hit"
+							style:left={'min(' + box.xPct + '%, calc(100% - 44px))'}
+							style:top={'min(' + box.yPct + '%, calc(100% - 44px))'}
 							style:width={box.widthPct + '%'}
 							style:height={box.heightPct + '%'}
 							aria-label={field.label}
 							disabled={!m.documentVisible}
 							onclick={() => edit(field)}
 						>
-							{field.roleKey === m.ready?.roleKey ? '✎' : '◷'}
-							{field.label}
 						</button>{/each}
 				{/snippet}
 			</PdfSurface>
