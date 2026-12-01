@@ -23,7 +23,7 @@ export async function activeRole(tx: Tx, tenantId: string, userId: string): Prom
 export async function requirePermission(tx: Tx, tenantId: string, userId: string, permission: Permission) {
 	const role = await activeRole(tx, tenantId, userId);
 	if (!role || !roleGrants(role, permission)) throw forbidden();
-	const mod = permission.split('.')[0];
+	const mod = permission === 'booking.manage' ? 'physio' : permission.split('.')[0];
 	if (moduleSet.has(mod) && !coreSet.has(mod)) {
 		const tenant = await tx
 			.selectFrom('tenants')

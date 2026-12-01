@@ -1,10 +1,17 @@
-import { serverColumns, syncedTables, type Column, type SyncedTableName } from './tables.ts';
+import {
+	serverColumns,
+	syncedTables,
+	localRecordTables,
+	type LocalRecordTableName,
+	type Column,
+	type SyncedTableName,
+} from './tables.ts';
 
 /** A row as SQLite holds it: text, numbers and null. */
 export type SqliteRow = { [column: string]: string | number | null };
 
-function columnsOf(table: SyncedTableName): readonly Column[] {
-	return [...serverColumns, ...syncedTables[table].columns];
+function columnsOf(table: LocalRecordTableName): readonly Column[] {
+	return [...serverColumns, ...localRecordTables[table].columns];
 }
 
 function fromSqlite(column: Column, value: unknown): unknown {
@@ -30,7 +37,7 @@ function toSqlite(column: Column, value: unknown): string | number | null {
 }
 
 /** A local row as a domain record (`id` plus camelCase fields). */
-export function rowToRecord<T>(table: SyncedTableName, row: SqliteRow): T {
+export function rowToRecord<T>(table: LocalRecordTableName, row: SqliteRow): T {
 	const record: { [field: string]: unknown } = { id: row.id };
 	for (const column of columnsOf(table)) {
 		const value = fromSqlite(column, row[column.column]);

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { readOnlyColumns, localTableNames, serverColumns, syncedTables, type ColumnType } from '../src/tables.ts';
+import { readOnlyColumns, localTableNames, serverColumns, localRecordTables, type ColumnType } from '../src/tables.ts';
 
 // Writes the PowerSync client schema for TypeScript. A Dart generator for the Flutter app comes later
 // from the same definition. `--check` fails when the committed file is out of date.
@@ -15,7 +15,7 @@ const sqliteType: { [type in ColumnType]: 'text' | 'integer' } = {
 	boolean: 'integer',
 };
 
-const tables = Object.entries(syncedTables).map(([name, table]) => {
+const tables = Object.entries(localRecordTables).map(([name, table]) => {
 	const columns = [...serverColumns, ...table.columns].map(
 		(column) => `\t${column.column}: column.${sqliteType[column.type]},`,
 	);
