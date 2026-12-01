@@ -94,6 +94,7 @@
 								autocomplete={part.autocomplete}
 								inputmode={part.inputmode}
 								aria-invalid={editor.error ? 'true' : undefined}
+								aria-describedby={editor.error ? partId + '-error' : undefined}
 								oninput={(event) => setPart(part.key, event.currentTarget.value)}
 								onkeydown={(event) => editor.keydown(event)}
 								{@attach (node) => {
@@ -109,6 +110,7 @@
 					rows="4"
 					id={partId}
 					aria-describedby={editor.error ? partId + '-error' : undefined}
+					aria-invalid={editor.error ? 'true' : undefined}
 					bind:value={editor.draft}
 					onkeydown={(event) => editor.keydown(event, true)}
 					onblur={blurCommit}
@@ -118,6 +120,7 @@
 					class="bg-field ring-ring h-7 w-full rounded-md px-1 text-sm ring-1 outline-none focus-visible:outline-none"
 					id={partId}
 					aria-describedby={editor.error ? partId + '-error' : undefined}
+					aria-invalid={editor.error ? 'true' : undefined}
 					bind:value={editor.draft}
 					onchange={() => editor.commit()}
 					onkeydown={(event) => editor.keydown(event)}

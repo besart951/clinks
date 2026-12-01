@@ -19,6 +19,11 @@ const billingLabels = {
 	tiers_payant: 'ui.ws.billing_mode.tiers_payant',
 } satisfies Record<BillingMode, ProductTranslationKey>;
 
+const activeLabels = {
+	true: 'ui.ws.team.status_active',
+	false: 'ui.ws.team.status_inactive',
+} satisfies Record<`${boolean}`, ProductTranslationKey>;
+
 const schemas = { employee: employeeFacetSchema, finance: financeFacetSchema, referrer: referrerFacetSchema };
 const codecs = { ...schemas.employee.shape, ...schemas.finance.shape, ...schemas.referrer.shape };
 type Facet = keyof typeof schemas;
@@ -71,10 +76,7 @@ function choices(key: Field, members: readonly Member[], t: Translate): InlineOp
 		case 'billingMode':
 			return [blank, ...billingModes.map((mode) => ({ value: mode, label: t(billingLabels[mode]) }))];
 		case 'active':
-			return [
-				{ value: 'true', label: t('ui.ws.team.status_active') },
-				{ value: 'false', label: t('ui.ws.team.status_inactive') },
-			];
+			return Object.entries(activeLabels).map(([value, label]) => ({ value, label: t(label) }));
 	}
 }
 
