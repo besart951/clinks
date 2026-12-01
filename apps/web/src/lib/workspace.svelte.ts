@@ -185,7 +185,12 @@ export class Workspace {
 			this.account = account;
 			this.auth = new MockAuthGateway(account, localize);
 			this.api = new WorkspaceApi(this.db, context, null, {
-				hasPatient: (tenant, id) => !!(store?.hasPatient(tenant, id) || demoContracts?.hasPatient(tenant, id)),
+				scopesForParty: (tenant, id) => [
+					...new Set([
+						...(store?.scopesForParty(tenant, id) ?? []),
+						...(demoContracts?.scopesForParty(tenant, id) ?? []),
+					]),
+				],
 				mergePatient: (tenant, id, source) => {
 					store?.mergePatient(tenant, id, source);
 					demoContracts?.mergePatient(tenant, id, source);

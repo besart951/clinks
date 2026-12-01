@@ -14,12 +14,14 @@
 	let {
 		t,
 		document,
+		logoUrl,
 		editable = true,
 		onchange,
 		fieldCaption,
 		fieldTone,
 		chooseField,
 	}: {
+		logoUrl?: string | null;
 		t?: ContractText;
 		document: ContractDocument;
 		editable?: boolean;
@@ -144,12 +146,26 @@
 		</div>{/if}
 {/if}
 <div
-	bind:this={host}
-	class="paper-host mx-auto w-full max-w-[46rem] rounded-sm border bg-white text-neutral-900 shadow-sm"
+	class="paper-host mx-auto grid w-full max-w-[46rem] content-start rounded-sm border bg-white text-neutral-900 shadow-sm"
 	style:--paper-padding={Math.max(18, Math.min(140, Number(document.attrs?.margin ?? 48))) + 'px'}
-></div>
+>
+	{#if (document.attrs?.showLogo && logoUrl) || document.attrs?.header}
+		<div class="paper-heading flex flex-wrap items-center gap-3 text-sm font-semibold">
+			{#if document.attrs?.showLogo && logoUrl}<img src={logoUrl} alt="" class="h-9 max-w-24 object-contain" />{/if}
+			{#if typeof document.attrs?.header === 'string'}<span>{document.attrs.header}</span>{/if}
+		</div>{/if}
+	<div bind:this={host}></div>
+</div>
 
 <style>
+	.paper-host {
+		aspect-ratio: 210/297;
+	}
+	.paper-heading {
+		padding: clamp(1rem, 5vw, var(--paper-padding));
+		padding-bottom: 0;
+	}
+
 	.paper-host :global(.contract-paper) {
 		min-height: clamp(18rem, 55vh, 58rem);
 		padding: clamp(1rem, 5vw, var(--paper-padding));

@@ -5,7 +5,11 @@ import { contractDto, contractDetail, issueContract } from '@clinks/contracts/co
 import type { ContractRepos, IssueRequest } from './repositories.ts';
 import { type MockRecord, ContractDemoStore, audit, token } from './mock-store.ts';
 import { activate, effectiveStatus, openRecord, practiceDemo, mockPdf } from './mock-signing.ts';
-import { webLink } from '@clinks/contracts/public-links';
+import { publicRoutes, webLink } from '@clinks/contracts/public-links';
+function availableLinks(r: MockRecord) {
+	if (!openRecord(r) || effectiveStatus(r) === 'expired') return [];
+	return r.links.filter((l) => r.signers.some((s) => s.roleKey === l.roleKey && s.status === 'pending'));
+}
 export function demoRecords(store: ContractDemoStore): ContractRepos['contractsRepo'] {
 	function newRecord(input: IssueRequest) {
 		const parsed = issueContract.parse(input),
@@ -67,6 +71,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 					signerName: source.signerName,
 					signerEmail: source.signerEmail ?? null,
 					userId: source.userId,
+					partyId: source.partyId,
 					status: 'waiting',
 					place: null,
 					signedAt: null,
@@ -82,7 +87,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 					roleKey: signer.roleKey,
 					url: webLink(
 						location.href,
-						'/contract-sign/' + signer.token + (input.delivery === 'kiosk' ? '?kiosk=1' : ''),
+						publicRoutes.contractSign(signer.token) + (input.delivery === 'kiosk' ? '?kiosk=1' : ''),
 					),
 				});
 			}
@@ -91,7 +96,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		});
 		store.write(s);
 		const r = store.record(s, id, 'read');
-		return { id, links: r.links };
+		return { id, links: availableLinks(r) };
 	}
 	return {
 		list: async (f) => {
@@ -114,7 +119,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 			const r = store.record(store.read(), id, 'read');
 			return contractDetail.parse({
 				...r,
-				links: openRecord(r) && store.can(r.scope, 'write') ? r.links : [],
+				links: store.can(r.scope, 'write') ? availableLinks(r) : [],
 				status: effectiveStatus(r),
 			});
 		},

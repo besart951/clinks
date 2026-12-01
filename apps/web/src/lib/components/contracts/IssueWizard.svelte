@@ -106,7 +106,9 @@
 				{#if m.role}<label class="flex min-h-11 items-center gap-2">
 						<input type="checkbox" bind:checked={m.practice} />{ws.t('ui.ws.contract.practice_now')}
 					</label>
-					{#if m.practice}<label>{ws.t('ui.ws.contract.place')}<Input required bind:value={m.place} /></label>
+					{#if m.practice}<label>
+							{ws.t('ui.ws.contract.place')}<Input class="min-h-11" required bind:value={m.place} />
+						</label>
 						{#if m.saved}<label class="flex min-h-11 items-center gap-2">
 								<input type="checkbox" bind:checked={m.useSaved} />{ws.t('ui.ws.contract.saved_signature')}
 							</label>{/if}

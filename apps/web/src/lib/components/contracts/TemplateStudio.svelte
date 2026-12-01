@@ -85,7 +85,12 @@
 	<div class="grid min-w-0 gap-4" inert={studio.uncertain || studio.busy}>
 		<div class="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
 			<label class="grid gap-1 text-sm">
-				{ws.t('ui.ws.physio_contract.title')}<Input required bind:value={studio.meta.title} maxlength={160} />
+				{ws.t('ui.ws.physio_contract.title')}<Input
+					class="min-h-11"
+					required
+					bind:value={studio.meta.title}
+					maxlength={160}
+				/>
 			</label>
 			<label class="grid gap-1 text-sm">
 				{ws.t('ui.ws.contract.scope')}<select
@@ -124,6 +129,7 @@
 				</label>
 				<label>
 					{ws.t('ui.ws.contract.expiry')}<Input
+						class="min-h-11"
 						type="number"
 						min={1}
 						max={720}
@@ -149,6 +155,7 @@
 				{#if studio.meta.kind === 'editor'}
 					<label>
 						{ws.t('ui.ws.contract.margin')}<Input
+							class="min-h-11"
 							type="number"
 							min={18}
 							max={140}
@@ -165,6 +172,7 @@
 					</label>
 					<label>
 						{ws.t('ui.ws.contract.header')}<Input
+							class="min-h-11"
 							value={String(studio.version.documentJson?.attrs?.header ?? '')}
 							onchange={(e) => layout('header', e.currentTarget.value)}
 						/>
@@ -202,12 +210,14 @@
 								editable={false}
 								fieldCaption={caption}
 								fieldTone={tone}
+								logoUrl={ws.session.tenant?.logoDataUrl}
 							/>{:else if studio.version.documentJson}<RichDocument
 								bind:this={editor}
 								document={studio.version.documentJson}
 								onchange={(d) => (studio.version.documentJson = d)}
 								fieldCaption={caption}
 								fieldTone={tone}
+								logoUrl={ws.session.tenant?.logoDataUrl}
 								chooseField={(id) => (studio.selected = id)}
 							/>{/if}{/key}
 				{:else}

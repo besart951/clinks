@@ -6,7 +6,7 @@
 	import ZoomIn from '@lucide/svelte/icons/zoom-in';
 	import ZoomOut from '@lucide/svelte/icons/zoom-out';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
-	import { openContractPdf } from '#lib/features/contracts/pdf-canvas';
+	import { openContractPdf, previewViewport } from '#lib/features/contracts/pdf-canvas';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { MockApiError } from '#lib/data/database';
 
@@ -59,7 +59,7 @@
 				try {
 					const sheet = await document.getPage(number);
 					if (disposed) return;
-					const viewport = sheet.getViewport({ scale: 2 });
+					const viewport = previewViewport(sheet, 2);
 					canvas.width = Math.ceil(viewport.width);
 					canvas.height = Math.ceil(viewport.height);
 					rendering = sheet.render({ canvas, viewport });

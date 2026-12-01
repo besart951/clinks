@@ -12,6 +12,7 @@ export type MockSigner = ContractDetail['signers'][number] & {
 	token: string;
 	values: ContractFieldValues;
 	userId?: string;
+	partyId?: string;
 	receipt?: string;
 	verified?: boolean;
 	requested?: number;
@@ -108,17 +109,29 @@ export class ContractDemoStore {
 		s.receipts.push({ tenantId, userId, operation, requestId, payload, id });
 		return id;
 	}
-	hasPatient(tenantId: string, id: string) {
-		return this.read().contracts.some((v) => v.tenantId === tenantId && v.partyId === id && v.scope === 'physio');
+
+	scopesForParty(tenantId: string, id: string): ContractScope[] {
+		return [
+			...new Set(
+				this.read()
+					.contracts.filter(
+						(r) => r.tenantId === tenantId && (r.partyId === id || r.signers.some((s) => s.partyId === id)),
+					)
+					.map((r) => r.scope),
+			),
+		];
 	}
 	mergePatient(tenantId: string, id: string, source: string) {
 		const s = this.read();
 		let changed = false;
-		for (const r of s.contracts)
-			if (r.tenantId === tenantId && r.partyId === source) {
-				r.partyId = id;
-				changed = true;
-			}
+		for (const r of s.contracts) {
+			if (r.tenantId !== tenantId) continue;
+			for (const target of [r, ...r.signers])
+				if (target.partyId === source) {
+					target.partyId = id;
+					changed = true;
+				}
+		}
 		if (changed) this.write(s);
 	}
 }

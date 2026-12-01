@@ -46,7 +46,7 @@
 			<fieldset class="grid min-w-0 gap-2 rounded-md border p-2 sm:grid-cols-2">
 				<legend class="px-1 text-sm">{r.label}</legend>
 				<label class="grid gap-1 text-sm">
-					{ws.t('ui.ws.contract.label')}<Input required bind:value={r.label} onchange={refresh} />
+					{ws.t('ui.ws.contract.label')}<Input class="min-h-11" required bind:value={r.label} onchange={refresh} />
 				</label>
 				<label class="grid gap-1 text-sm">
 					{ws.t('ui.ws.contract.role_kind')}<select
@@ -59,7 +59,13 @@
 					</select>
 				</label>
 				<label class="grid gap-1 text-sm">
-					{ws.t('ui.ws.contract.role_order')}<Input type="number" min={1} max={100} bind:value={r.order} />
+					{ws.t('ui.ws.contract.role_order')}<Input
+						class="min-h-11"
+						type="number"
+						min={1}
+						max={100}
+						bind:value={r.order}
+					/>
 				</label>
 				<label class="flex min-h-11 items-center gap-2">
 					<input type="checkbox" bind:checked={r.required} />{ws.t('ui.ws.contract.role_required')}
@@ -118,6 +124,7 @@
 		<div class="grid min-w-0 gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-2">
 			<label class="grid gap-1 text-sm">
 				{ws.t('ui.ws.contract.label')}<Input
+					class="min-h-11"
 					value={f.label}
 					oninput={(e) => (f.label = e.currentTarget.value)}
 					onchange={refresh}
@@ -141,6 +148,7 @@
 			{#if f.overlay}{#each [['xPct', 'position_x'], ['yPct', 'position_y'], ['widthPct', 'width'], ['heightPct', 'height']] as [key, label] (key)}
 					<label class="grid gap-1 text-sm">
 						{ws.t('ui.ws.contract.' + label)}<Input
+							class="min-h-11"
 							type="number"
 							min={0}
 							max={100}

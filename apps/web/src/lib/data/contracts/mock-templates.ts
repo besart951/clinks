@@ -128,24 +128,38 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 		},
 		seed: async () => {
 			const { tenantId } = store.caller();
+			const state = store.read();
+			if (!contractScopes.some((s) => store.can(s, 'write'))) throw store.error('forbidden');
 			for (const starter of contractStarterTemplates) {
-				const key = starter.key + ':' + starter.locale;
+				const seed = starter.key + ':' + starter.locale;
 				if (
 					!store.can(starter.scope, 'write') ||
-					store.read().templates.some((t) => t.seed === key && t.tenantId === tenantId)
+					state.templates.some((t) => t.tenantId === tenantId && t.seed === seed)
 				)
 					continue;
-				const t = await api.create({ ...templateInput.parse({ ...starter, kind: 'editor' }), requestId: newId() });
-				await api.version(t.id, {
-					documentJson: starter.documentJson,
-					fields: starter.fields,
-					signerRoles: starter.signerRoles,
-					requestId: newId(),
+				const id = newId<string>();
+				const version = versionDto.parse({
+					...starter,
+					id: newId(),
+					templateId: id,
+					versionNumber: 1,
+					basePdfPageCount: null,
+					basePdfSha256: null,
 				});
-				const data = store.read();
-				store.template(data, t.id, 'write').seed = key;
-				store.write(data);
+				state.templates.push({
+					...templateInput.parse({ ...starter, kind: 'editor' }),
+					id,
+					tenantId,
+					seed,
+					revision: 2,
+					archived: false,
+					currentVersionId: version.id,
+					currentVersionNumber: 1,
+					version,
+					versions: [version],
+				});
 			}
+			store.write(state);
 		},
 	};
 	return api;

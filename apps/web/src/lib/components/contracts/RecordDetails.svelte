@@ -99,7 +99,7 @@
 				);
 			}}
 		>
-			<label>{ws.t('ui.ws.contract.place')}<Input required bind:value={place} /></label>
+			<label>{ws.t('ui.ws.contract.place')}<Input class="min-h-11" required bind:value={place} /></label>
 			{#if hasSaved}<label class="flex min-h-11 items-center gap-2">
 					<input type="checkbox" bind:checked={saved} />{ws.t('ui.ws.contract.saved_signature')}
 				</label>{/if}
@@ -126,7 +126,7 @@
 		{#each record.links as link (link.roleKey)}<div class="grid min-w-0 gap-1">
 				<label class="grid min-w-0 gap-1">
 					{ws.t('ui.ws.physio_contract.signing_link')} · {record.signers.find((s) => s.roleKey === link.roleKey)
-						?.roleLabel}<Input readonly value={link.url} />
+						?.roleLabel}<Input class="min-h-11" readonly value={link.url} />
 				</label>
 				<Button class="min-h-11 justify-self-start" variant="outline" onclick={(e) => copy(link.url, e.currentTarget)}>
 					{ws.t('ui.ws.physio_contract.copy')}

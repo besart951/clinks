@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ContractList from '#lib/components/contracts/ContractList.svelte';
+	import ContactContracts from '#lib/components/contracts/ContactContracts.svelte';
 
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import ContactEmployments from '#lib/components/contacts/ContactEmployments.svelte';
@@ -326,9 +326,9 @@
 						</AccordionSection>
 					{/if}
 					<AccordionSection section={{ id: 'contact.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
-						{#key party.id}<ContractList
-								filters={{ scope: 'general', partyId: party.id }}
+						{#key party.id}<ContactContracts
 								recipient={{ id: party.id, name: party.displayName, email: contactable.email }}
+								{roles}
 							/>{/key}
 					</AccordionSection>
 				</Accordion>

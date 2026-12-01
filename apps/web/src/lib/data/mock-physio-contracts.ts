@@ -68,6 +68,9 @@ export class MockPhysioContracts {
 		else this.memory = data;
 	}
 
+	scopesForParty(tenantId: string, patientId: string): 'physio'[] {
+		return this.hasPatient(tenantId, patientId) ? ['physio'] : [];
+	}
 	hasPatient(tenantId: string, patientId: string) {
 		return this.read().contracts.some((row) => row.tenantId === tenantId && row.patientId === patientId);
 	}
