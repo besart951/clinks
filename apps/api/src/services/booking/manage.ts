@@ -1,5 +1,5 @@
 import { inScope, asTenantSystem, type Tx } from '@clinks/db/scope';
-import { sql } from 'kysely';
+import { bookingAddress } from './patient.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { bookingInboxItem } from '@clinks/contracts/booking';
 import { issueBookingContract } from '../contracts/issue.ts';
@@ -48,12 +48,11 @@ export function manage(services: Services, token: string, caller: Caller) {
 	});
 }
 async function recipient(tx: Tx, appointmentId: string) {
-	const result = await sql<{
-		email: string;
-	}>`select email from auth.booking_recipients where appointment_id=${appointmentId}`.execute(tx);
-	if (!result.rows[0]) throw missing();
-	return result.rows[0].email;
+	const email = await bookingAddress(tx, appointmentId);
+	if (!email) throw missing();
+	return email;
 }
+
 async function change(
 	services: Services,
 	token: string,

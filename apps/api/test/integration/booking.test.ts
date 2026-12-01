@@ -3,6 +3,7 @@ import { inScope } from '@clinks/db/scope';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
 import { zurichDate } from '@clinks/domain/availability';
 import type { BookingSettingsInput, HoldInput } from '@clinks/contracts/booking';
+import { personPartyOps } from './fixtures.ts';
 import { uuid } from '../../src/crypto.ts';
 import { startApi, type Api } from './harness.ts';
 
@@ -312,5 +313,45 @@ describe('online booking', () => {
 			await call('POST', path + '/holds/' + record.body.holdId + '/confirm', { code: '000000' });
 		const free = await write();
 		expect(free.status, JSON.stringify(free.body)).toBe(200);
+	});
+	it('reminds the verified booking address only after approval, even when the practice reschedules its reminder queue', async () => {
+		await setMode('manual');
+		const email = 'verified-secondary@example.ch',
+			primary = 'primary@example.ch';
+		const patient = personPartyOps({ firstName: 'Lea', lastName: 'Test', email: primary });
+		const source = patient.ops.find((op) => op.table === 'party_contact_points')!;
+		const created = await call(
+			'POST',
+			'/sync/write',
+			{ ops: [...patient.ops, { ...source, id: uuid(), data: { ...source.data, value: email, is_primary: 0 } }] },
+			admin.token,
+		);
+		expect(created.status, JSON.stringify(created.body)).toBe(200);
+		const [slot] = await available(day(24)),
+			r = await hold(slot, email),
+			confirmed = await confirm(r.body.holdId, email);
+		expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+		const id = confirmed.body.appointments[0].appointmentId;
+		const settings = { confirmation: true, reminder: true, hoursBefore: 24, text: '', spitexVisits: false };
+		expect((await call('POST', '/mail/appointment-settings', settings, admin.token)).status).toBe(204);
+		const due = () =>
+			api.owner
+				.selectFrom('auth.appointmentReminders')
+				.select('dueAt')
+				.where('appointmentId', '=', id)
+				.executeTakeFirst();
+		expect(await due()).toBeUndefined();
+		expect((await call('POST', '/booking/inbox/' + id + '/approve', {}, admin.token)).status).toBe(204);
+		expect(await due()).toBeDefined();
+		const before = api.mailer.sent.filter((m) => m.to === email).length;
+		api.clock.offset = Date.parse(slot.startsAt) - Date.now() - 23 * 3600000;
+		try {
+			await api.appointmentReminders.dispatch();
+			await api.mailWorker.drain();
+		} finally {
+			api.clock.offset = 0;
+		}
+		expect(api.mailer.sent.filter((m) => m.to === email)).toHaveLength(before + 1);
+		expect(api.mailer.sent.filter((m) => m.to === primary)).toHaveLength(0);
 	});
 });

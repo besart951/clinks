@@ -5,6 +5,7 @@ import { reminderDue } from '@clinks/domain/appointment-mail';
 import { blocksFromText, type MailBlock } from '@clinks/mail-layout/layout';
 import { translate, pickLocale } from '../../i18n.ts';
 import type { Services } from '../context.ts';
+import { addressOf } from '../../mailer.ts';
 import { defaultSender } from '../mail-senders.ts';
 import { enqueuePrivateMail } from '../private-mail.ts';
 import { enqueueMail } from '../outbox.ts';
@@ -89,7 +90,7 @@ export async function sendOutcome(
 		})),
 		method,
 		now.toISOString(),
-		sender?.address ?? services.config.MAIL_FROM?.match(/<([^>]+)>/)?.[1] ?? services.config.MAIL_FROM,
+		sender?.address ?? (services.config.MAIL_FROM ? addressOf(services.config.MAIL_FROM) : undefined),
 		email,
 	);
 	await enqueuePrivateMail(
