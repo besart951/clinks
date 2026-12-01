@@ -1,8 +1,7 @@
 <script lang="ts">
 	import SearchPicker from './SearchPicker.svelte';
-	import { contactName } from '#lib/data/workspace-api';
-	import type { Contact } from '@clinks/domain/types';
-	import type { ContactId } from '@clinks/domain/ids';
+	import { byPartyName, type PartyView } from '#lib/data/parties';
+	import type { PartyId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
@@ -15,29 +14,30 @@
 		onchange,
 	}: {
 		id?: string;
-		value?: ContactId | null;
-		contacts: Contact[];
+		value?: PartyId | null;
+		contacts: PartyView[];
 		invalid?: boolean;
 		allowEmpty?: boolean;
 		placeholder?: string;
-		onchange?: (contact: Contact | null) => void;
+		onchange?: (contact: PartyView | null) => void;
 	} = $props();
 
 	const workspace = useWorkspace();
 
 	const selected = $derived(contacts.find((contact) => contact.id === value) ?? null);
-	const sorted = $derived(
-		[...contacts]
-			.filter((contact) => !contact.archived)
-			.sort((left, right) => contactName(left).localeCompare(contactName(right), 'de')),
-	);
+	const sorted = $derived(contacts.filter((contact) => !contact.party.archived).sort(byPartyName));
 
 	const options = $derived([
 		...(allowEmpty ? [{ value: '', label: workspace.t('ui.ws.contact_picker.none') }] : []),
-		...sorted.map((c) => ({ value: c.id, label: contactName(c), detail: c.address.city, keywords: c.email })),
+		...sorted.map((contact) => ({
+			value: contact.id,
+			label: contact.name,
+			detail: contact.contactable.address?.city ?? '',
+			keywords: contact.contactable.email ?? '',
+		})),
 	]);
 	function choose(next: string) {
-		const contact = sorted.find((c) => c.id === next) ?? null;
+		const contact = sorted.find((candidate) => candidate.id === next) ?? null;
 		value = contact?.id ?? null;
 		onchange?.(contact);
 	}
@@ -48,7 +48,7 @@
 	{options}
 	{invalid}
 	value={value ?? ''}
-	display={selected ? contactName(selected) : (placeholder ?? workspace.t('ui.ws.contact_picker.placeholder'))}
+	display={selected ? selected.name : (placeholder ?? workspace.t('ui.ws.contact_picker.placeholder'))}
 	searchLabel={workspace.t('ui.ws.contact_picker.search')}
 	onchange={choose}
 />

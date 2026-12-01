@@ -32,14 +32,18 @@
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
-	import { PatientRecordModel, activePrescription, prescriptionProgress } from '#lib/features/physio/physio.svelte';
+	import {
+		PatientRecordModel,
+		activePrescription,
+		birthdayOf,
+		prescriptionProgress,
+	} from '#lib/features/physio/physio.svelte';
 	import { NoteForm, PrescriptionForm, SeriesForm } from '#lib/features/physio/physio-forms.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { ageOn, today } from '@clinks/domain/dates';
 	import { physioServices, physioTariffs, type Prescription } from '@clinks/domain/types';
-	import type { ContactId } from '@clinks/domain/ids';
+	import type { PartyId } from '@clinks/domain/ids';
 	import { href } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -47,7 +51,7 @@
 	const workspace = useWorkspace();
 	const quick = useQuickCreate();
 	const session = workspace.session;
-	const id = page.params.id as ContactId;
+	const id = page.params.id as PartyId;
 	const model = new PatientRecordModel(workspace, id);
 	const links = new ContactLinksModel(workspace, id, () => ['patient']);
 	const people = new PeopleDirectory(workspace);
@@ -89,8 +93,7 @@
 
 	async function saveSeries(event: SubmitEvent) {
 		event.preventDefault();
-		const patient = model.resource.value.patient;
-		if (await seriesForm.save(id, contactName(patient))) seriesOpen = false;
+		if (await seriesForm.save(id, model.resource.value.patient.name)) seriesOpen = false;
 	}
 
 	async function saveNote(event: SubmitEvent) {
@@ -100,15 +103,15 @@
 </script>
 
 <svelte:head>
-	<title
-		>{model.resource.data ? contactName(model.resource.data.patient) : workspace.t('ui.ws.module.physio')} · CLinks</title
-	>
+	<title>{model.resource.data ? model.resource.data.patient.name : workspace.t('ui.ws.module.physio')} · CLinks</title>
 </svelte:head>
 
 <ModuleGate module="physio" permission="physio.read">
 	<AsyncView resource={model.resource} skeleton="detail">
 		{#snippet children({ patient, appointments, prescriptions, notes, invoices })}
 			{@const active = activePrescription(prescriptions, patient.id)}
+			{@const birthday = birthdayOf(patient)}
+			{@const phone = patient.contactable.phone}
 			{@const progress = active ? prescriptionProgress(active, appointments) : null}
 			{@const now = new Date().toISOString()}
 			{@const upcoming = appointments.filter((row) => row.start >= now).reverse()}
@@ -118,22 +121,15 @@
 			).length}
 			<DetailHeader
 				header={{
-					title: contactName(patient),
+					title: patient.name,
 					back: { label: workspace.t('ui.ws.physio.patients'), path: '/physio' },
-					avatar: personBadge(contactName(patient)),
-					meta: patient.birthDate
-						? [workspace.t('ui.ws.inline.age', { years: ageOn(patient.birthDate, today()) })]
-						: [],
-					badges: [links.insurer, patient.language?.toUpperCase() ?? ''].filter(Boolean),
+					avatar: personBadge(patient.name),
+					meta: birthday ? [workspace.t('ui.ws.inline.age', { years: ageOn(birthday, today()) })] : [],
+					badges: [links.insurer, patient.party.language?.toUpperCase() ?? ''].filter(Boolean),
 				}}
 			>
 				{#snippet actions()}
-					{#if patient.phone}<Button
-							variant="ghost"
-							size="icon-sm"
-							href="tel:{patient.phone}"
-							aria-label={patient.phone}
-						>
+					{#if phone}<Button variant="ghost" size="icon-sm" href="tel:{phone}" aria-label={phone}>
 							<Phone class="size-4" />
 						</Button>{/if}
 					<Button variant="outline" size="sm" href={href(`/contacts/${patient.id}`)}>
@@ -161,7 +157,7 @@
 				<Accordion>
 					<AccordionSection section={{ id: 'patient.master', title: workspace.t('ui.ws.contacts.master_data') }}>
 						<AttributeList
-							list={{ fields: patientMasterFields(patient, text), readonly: !canWrite }}
+							list={{ fields: patientMasterFields(patient, 'patient', text), readonly: !canWrite }}
 							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
 						/>
 					</AccordionSection>
@@ -174,7 +170,7 @@
 						}}
 					>
 						<AttributeList
-							list={{ fields: insuranceFields(patient, text), readonly: !canWrite }}
+							list={{ fields: insuranceFields(patient, 'patient', text), readonly: !canWrite }}
 							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
 						/>
 					</AccordionSection>
@@ -250,7 +246,7 @@
 						</div>
 					</AccordionSection>
 					<AccordionSection section={{ id: 'patient.documents', title: workspace.t('ui.ws.module.documents') }}>
-						<AttachmentPanel target={{ kind: 'contact', id: patient.id }} />
+						<AttachmentPanel target={{ kind: 'party', id: patient.id }} />
 					</AccordionSection>
 					<AccordionSection
 						section={{ id: 'patient.notes', title: workspace.t('ui.ws.physio.progress_notes'), count: notes.length }}
@@ -321,7 +317,7 @@
 							count: upcoming.length,
 							addLabel: workspace.t('ui.ws.command.new_appointment'),
 						}}
-						onadd={session.can('calendar.write') ? () => quick.appointment({ contactId: patient.id }) : undefined}
+						onadd={session.can('calendar.write') ? () => quick.appointment({ partyId: patient.id }) : undefined}
 					>
 						<div class="grid">
 							{#each upcoming as appointment, index (appointment.id)}<AppointmentRow {appointment} {index} />{:else}

@@ -30,7 +30,7 @@ export function badgeCounts(sources: BadgeSources, userId: UserId | null, now: D
 	const unbilled = new Set(
 		sources.appointments
 			.filter((entry) => entry.kind === 'physio' && entry.status === 'done' && entry.billedInvoiceId === null)
-			.map((entry) => entry.contactId),
+			.map((entry) => entry.partyId),
 	).size;
 	const openVisits = sources.appointments.filter(
 		(entry) => entry.kind === 'spitex' && entry.assigneeId === null && entry.start >= timestamp,

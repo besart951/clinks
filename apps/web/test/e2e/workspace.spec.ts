@@ -619,18 +619,21 @@ test('merges duplicates in three columns: equal values greyed, others taken by a
 	page,
 }) => {
 	await signIn(page);
-	for (const phone of ['032 111 11 11', '079 222 22 22']) {
+	for (const [firstName, phone] of [
+		['Dora', '032 111 11 11'],
+		['Dorothea', '079 222 22 22'],
+	]) {
 		await page.goto('/#/contacts?new=1');
-		await page.getByLabel('Vorname').fill('Dora');
+		await page.getByLabel('Vorname').fill(firstName);
 		await page.getByLabel('Nachname').fill('Doppelt');
 		await page.getByRole('textbox', { name: 'E-Mail' }).fill('dora.doppelt@example.ch');
 		await page.getByRole('textbox', { name: 'Telefon' }).fill(phone);
 		await page.getByRole('button', { name: 'Speichern' }).click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Dora Doppelt' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: `${firstName} Doppelt` })).toBeVisible();
 	}
 	await page.goto('/#/contacts');
 	await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Doppelt');
-	const boxes = page.getByRole('checkbox', { name: 'Dora Doppelt auswählen' });
+	const boxes = page.getByRole('checkbox', { name: /Doppelt auswählen/ });
 	// Both rows first: `all()` does not wait for the list to settle.
 	await expect(boxes).toHaveCount(2);
 	for (const box of await boxes.all()) await box.check();
@@ -638,20 +641,23 @@ test('merges duplicates in three columns: equal values greyed, others taken by a
 	const dialog = page.getByRole('dialog', { name: 'Kontakte zusammenführen' });
 	await expect(dialog.getByText('1 Felder unterscheiden sich.')).toBeVisible();
 	// Equal values offer nothing to take.
-	await expect(dialog.getByRole('button', { name: /als E-Mail übernehmen/ })).toHaveCount(0);
-	const phone = dialog.getByRole('textbox', { name: 'Telefon' });
-	const first = await phone.inputValue();
-	const other = first === '032 111 11 11' ? '079 222 22 22' : '032 111 11 11';
-	await dialog.getByRole('button', { name: `«${other}» als Telefon übernehmen` }).click();
-	await expect(phone).toHaveValue(other);
-	await dialog.getByRole('button', { name: `«${first}» als Telefon übernehmen` }).dragTo(phone);
-	await expect(phone).toHaveValue(first);
-	await phone.fill('031 333 33 33');
+	await expect(dialog.getByRole('button', { name: /als Nachname übernehmen/ })).toHaveCount(0);
+	const name = dialog.getByRole('textbox', { name: 'Vorname' });
+	const first = await name.inputValue();
+	const other = first === 'Dora' ? 'Dorothea' : 'Dora';
+	await dialog.getByRole('button', { name: `«${other}» als Vorname übernehmen` }).click();
+	await expect(name).toHaveValue(other);
+	await dialog.getByRole('button', { name: `«${first}» als Vorname übernehmen` }).dragTo(name);
+	await expect(name).toHaveValue(first);
+	await name.fill('Dorli');
 	await dialog.getByRole('button', { name: '2 Kontakte zusammenführen' }).click();
 	await expect(dialog).toBeHidden();
-	await expect(page.getByRole('main').getByRole('link', { name: 'Dora Doppelt' })).toHaveCount(1);
-	await page.getByRole('main').getByRole('link', { name: 'Dora Doppelt' }).click();
-	await expect(page.getByText('031 333 33 33')).toBeVisible();
+	await expect(page.getByRole('main').getByRole('link', { name: /Doppelt/ })).toHaveCount(1);
+	await page.getByRole('main').getByRole('link', { name: 'Dorli Doppelt' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Dorli Doppelt' })).toBeVisible();
+	// The e-mail both had is there once; the phone numbers of both stay with the contact.
+	await expect(page.getByRole('main').getByText('dora.doppelt@example.ch')).toHaveCount(1);
+	await expect(page.getByRole('main').getByText(/032 111 11 11|079 222 22 22/)).toBeVisible();
 });
 
 test('sets the QR-IBAN and the payment term for invoices', async ({ page }) => {
@@ -1983,7 +1989,7 @@ test('shows every open dashboard visit when eight appointments share a planning 
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.evaluate(() => {
-		const key = 'clinks.workspace.database.v1';
+		const key = 'clinks.workspace.database.v2';
 		const snapshot = JSON.parse(localStorage.getItem(key)!);
 		const sample = snapshot.appointments.find((a: { kind: string }) => a.kind === 'spitex');
 		const tomorrow = new Date();
@@ -1997,7 +2003,7 @@ test('shows every open dashboard visit when eight appointments share a planning 
 			title: 'Testbesuch ' + (index + 1),
 			start: tomorrow.toISOString(),
 			end: new Date(+tomorrow + 3600000).toISOString(),
-			contactId: null,
+			partyId: null,
 			assigneeId: null,
 			kind: 'spitex',
 			status: 'planned',

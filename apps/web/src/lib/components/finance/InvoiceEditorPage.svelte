@@ -21,18 +21,18 @@
 	import { InvoiceEditorModel } from '#lib/features/finance/invoice-editor.svelte';
 	import { lineNet } from '@clinks/domain/money';
 	import { vatRates, physioServices } from '@clinks/domain/types';
-	import type { AppointmentId, ContactId, InvoiceId } from '@clinks/domain/ids';
+	import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
 		id = null,
-		contactId = null,
+		partyId = null,
 		appointmentId = null,
-	}: { id?: InvoiceId | null; contactId?: ContactId | null; appointmentId?: AppointmentId | null } = $props();
+	}: { id?: InvoiceId | null; partyId?: PartyId | null; appointmentId?: AppointmentId | null } = $props();
 	const workspace = useWorkspace();
 	// svelte-ignore state_referenced_locally
-	const model = new InvoiceEditorModel(workspace, id, { contactId, appointmentId });
+	const model = new InvoiceEditorModel(workspace, id, { partyId, appointmentId });
 	const vatOptions = $derived(vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) })));
 	onMount(() => model.resource.connect());
 
@@ -47,7 +47,7 @@
 <ModuleGate module="finance" permission="finance.write">
 	<AsyncView resource={model.resource} skeleton="detail">
 		{#snippet children(data)}
-			{@const contact = data.contacts.find((row) => row.id === model.contactId) ?? null}
+			{@const contact = data.contacts.find((row) => row.id === model.partyId) ?? null}
 			<a
 				class="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1 pr-2 text-[13px]"
 				href={href('/finance')}
@@ -68,7 +68,7 @@
 					<Button variant="outline" size="sm" disabled={model.busy} onclick={() => save(false)}>
 						{workspace.t('ui.ws.invoice.save_draft')}
 					</Button>
-					<Button size="sm" disabled={model.busy || !model.contactId} onclick={() => save(true)}>
+					<Button size="sm" disabled={model.busy || !model.partyId} onclick={() => save(true)}>
 						<Send class="size-4" />{workspace.t('ui.ws.invoice.issue')}
 					</Button>
 				</div>
@@ -78,7 +78,7 @@
 					{#if workspace.session.tenant}
 						<InvoiceDocument
 							invoice={model.preview(workspace.t('ui.ws.invoice.draft_number'))}
-							{contact}
+							recipient={contact?.billing ?? null}
 							tenant={workspace.session.tenant}
 						/>
 					{/if}
@@ -86,13 +86,13 @@
 				<div class="grid gap-4">
 					<SettingsCard card={{ title: workspace.t('ui.ws.invoice.edit_panel') }}>
 						<div class="grid gap-3">
-							<FormField id="inv-contact" label={workspace.t('ui.ws.finance.recipient')} error={model.fields.contactId}>
+							<FormField id="inv-contact" label={workspace.t('ui.ws.finance.recipient')} error={model.fields.partyId}>
 								<ContactPicker
 									id="inv-contact"
-									bind:value={model.contactId}
+									bind:value={model.partyId}
 									contacts={data.contacts}
 									allowEmpty={false}
-									invalid={!!model.fields.contactId}
+									invalid={!!model.fields.partyId}
 								/>
 							</FormField>
 							<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
@@ -225,7 +225,7 @@
 						</dl>
 					</SettingsCard>
 
-					{#if model.contactId && model.unbilled.length > 0}
+					{#if model.partyId && model.unbilled.length > 0}
 						<SettingsCard
 							card={{
 								title: workspace.t('ui.ws.finance.unbilled'),

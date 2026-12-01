@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { contactRow, invoiceRow } from './fixtures.ts';
+import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
 let admin: Awaited<ReturnType<Api['administrator']>>;
 let filing: string;
-const contactId = uuid();
+const { id: partyId, ops: partyOps } = personPartyOps();
 beforeAll(async () => {
 	api = await startApi();
 	admin = await api.administrator('inbound@example.ch', 'Praxis Eingang');
-	await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+	await call('POST', '/sync/write', { ops: partyOps });
 	filing = (await call('POST', '/mail/filing-address')).body.filingAddress;
 });
 afterAll(async () => {
@@ -55,14 +55,14 @@ describe('filing address', () => {
 		await deliver(message);
 		const rows = (await filed()).filter((mail) => mail.subject === 'Terminanfrage');
 		assert.equal(rows.length, 1);
-		assert.deepEqual([rows[0].folder, rows[0].contactId, rows[0].sender], ['inbox', contactId, 'lea@example.ch']);
+		assert.deepEqual([rows[0].folder, rows[0].partyId, rows[0].sender], ['inbox', partyId, 'lea@example.ch']);
 		assert.match(String(rows[0].body), /Freitag Zeit/);
 		const document = await api.owner
 			.selectFrom('documents')
 			.select(['name', 'targets', 'locked'])
 			.where('name', '=', 'befund.pdf')
 			.executeTakeFirstOrThrow();
-		assert.deepEqual(document.targets, [{ kind: 'contact', id: contactId }]);
+		assert.deepEqual(document.targets, [{ kind: 'party', id: partyId }]);
 		assert.equal(document.locked, false);
 		assert.equal(api.mailbox.size, 0);
 	});
@@ -77,7 +77,7 @@ describe('filing address', () => {
 			text: 'Bis Freitag',
 		});
 		const [sent] = (await filed()).filter((mail) => mail.subject === 'Ihr Termin');
-		assert.deepEqual([sent.folder, sent.contactId, sent.isRead], ['sent', contactId, true]);
+		assert.deepEqual([sent.folder, sent.partyId, sent.isRead], ['sent', partyId, true]);
 	});
 
 	it('drops mail to unknown addresses', async () => {
@@ -141,7 +141,7 @@ describe('bounces', () => {
 	async function sendInvoice(to: string) {
 		const id = uuid();
 		await call('POST', '/sync/write', {
-			ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(contactId, { status: 'open' }) }],
+			ops: [{ op: 'PUT', table: 'invoices', id, data: invoiceRow(partyId, { status: 'open' }) }],
 		});
 		const sent = await call('POST', `/finance/invoices/${id}/send`, { to, method: 'attachment' });
 		assert.equal(sent.status, 201, JSON.stringify(sent.body));

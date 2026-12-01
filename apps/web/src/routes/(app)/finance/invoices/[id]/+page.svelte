@@ -31,7 +31,6 @@
 	import { InvoiceSendModel } from '#lib/features/finance/invoice-send.svelte';
 	import { InvoiceDetailModel } from '#lib/features/finance/invoice-detail.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { today } from '@clinks/domain/dates';
 	import type { InvoiceId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
@@ -116,7 +115,7 @@
 							{#if model.nextReminder?.due}<Button
 									variant="outline"
 									onclick={() =>
-										sending.show(contact, {
+										sending.show(contact?.billing ?? null, {
 											level: model.nextReminder!.level,
 											fee: model.nextReminder!.step.fee,
 											dueDate: model.nextReminder!.dueDate,
@@ -128,7 +127,7 @@
 								</Button>{/if}
 						{/if}
 						{#if canWrite && invoice.status !== 'draft' && invoice.status !== 'cancelled'}<Button
-								onclick={() => sending.show(contact)}
+								onclick={() => sending.show(contact?.billing ?? null)}
 							>
 								<Send class="size-4" />{workspace.t('ui.ws.invoice.send')}
 							</Button>{/if}
@@ -177,7 +176,11 @@
 				<div
 					class="overflow-x-auto rounded-xl border bg-zinc-100 p-2 sm:p-6 print:border-0 print:bg-white print:p-0 dark:bg-zinc-900"
 				>
-					{#if workspace.session.tenant}<InvoiceDocument {invoice} {contact} tenant={workspace.session.tenant} />{/if}
+					{#if workspace.session.tenant}<InvoiceDocument
+							{invoice}
+							recipient={contact?.billing ?? null}
+							tenant={workspace.session.tenant}
+						/>{/if}
 				</div>
 				<div class="space-y-6 print:hidden">
 					<Card.Root>
@@ -188,7 +191,7 @@
 									<dt class="text-muted-foreground">{workspace.t('ui.ws.finance.recipient')}</dt>
 									<dd>
 										{#if contact}<a class="hover:underline" href={href(`/contacts/${contact.id}`)}>
-												{contactName(contact)}
+												{contact.name}
 											</a>{:else}—{/if}
 									</dd>
 								</div>

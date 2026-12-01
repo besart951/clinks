@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
+	import ContactEmployments from '#lib/components/contacts/ContactEmployments.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
@@ -41,10 +42,10 @@
 	import { ContactDetailModel } from '#lib/features/contacts/contact-detail.svelte';
 	import { contactFields } from '#lib/features/contacts/contact-fields';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { today } from '@clinks/domain/dates';
-	import type { ContactId } from '@clinks/domain/ids';
+	import { bestPhone } from '@clinks/domain/party-contactable';
+	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -52,7 +53,7 @@
 	const workspace = useWorkspace();
 	const quick = useQuickCreate();
 	const session = workspace.session;
-	const id = page.params.id as ContactId;
+	const id = page.params.id as PartyId;
 	const model = new ContactDetailModel(workspace, id);
 	const links = new ContactLinksModel(workspace, id, () => model.resource.data?.roles ?? []);
 	const people = new PeopleDirectory(workspace);
@@ -80,8 +81,7 @@
 </script>
 
 <svelte:head>
-	<title
-		>{model.resource.data ? contactName(model.resource.data.contact) : workspace.t('ui.ws.module.contacts')} · CLinks</title
+	<title>{model.resource.data ? model.resource.data.contact.name : workspace.t('ui.ws.module.contacts')} · CLinks</title
 	>
 </svelte:head>
 
@@ -89,6 +89,8 @@
 	<AsyncView resource={model.resource} skeleton="detail">
 		{#snippet children({ contact, appointments, invoices, mails, tasks, roles, catalog })}
 			{@const now = new Date().toISOString()}
+			{@const { party, contactable } = contact}
+			{@const phone = bestPhone(contactable)}
 			{@const upcoming = appointments.filter((entry) => entry.start >= now).reverse()}
 			{@const past = appointments.filter((entry) => entry.start < now)}
 			{@const openInvoices = invoices.filter((entry) => effectiveStatus(entry, today()) !== 'paid')}
@@ -140,23 +142,20 @@
 			{/snippet}
 			<DetailHeader
 				header={{
-					title: contactName(contact),
+					title: contact.name,
 					back: { label: workspace.t('ui.ws.module.contacts'), path: '/contacts' },
-					avatar: personBadge(contactName(contact)),
-					meta: [workspace.t(`ui.ws.contacts.kind_${contact.kind}`)],
+					avatar: personBadge(contact.name),
+					meta: [
+						workspace.t(party.kind === 'organization' ? 'ui.ws.contacts.kind_company' : 'ui.ws.contacts.kind_person'),
+					],
 					badges: [
 						...roles.map((role) => workspace.t(contactRoleLabels[role])),
-						...(contact.archived ? [workspace.t('ui.ws.contacts.is_archived')] : []),
+						...(party.archived ? [workspace.t('ui.ws.contacts.is_archived')] : []),
 					],
 				}}
 			>
 				{#snippet actions()}
-					{#if contact.phone}<Button
-							variant="ghost"
-							size="icon-sm"
-							href="tel:{contact.phone}"
-							aria-label={contact.phone}
-						>
+					{#if phone}<Button variant="ghost" size="icon-sm" href="tel:{phone}" aria-label={phone}>
 							<Phone class="size-4" />
 						</Button>{/if}
 					{#if roles.includes('patient')}
@@ -172,7 +171,7 @@
 					{#if session.can('calendar.write')}<Button
 							variant="outline"
 							size="sm"
-							onclick={() => quick.appointment({ contactId: contact.id })}
+							onclick={() => quick.appointment({ partyId: contact.id })}
 						>
 							<CalendarPlus class="size-4" />{workspace.t('ui.ws.command.new_appointment')}
 						</Button>{/if}
@@ -194,14 +193,15 @@
 								</Button>{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end">
-							{#if session.can('mail.write') && session.hasModule('mail') && contact.email}<DropdownMenu.Item
-									onclick={() => quick.mail({ to: [contact.email] })}
-								>
+							{#if session.can('mail.write') && session.hasModule('mail') && contactable.email}
+								{@const to = contactable.email}
+								<DropdownMenu.Item onclick={() => quick.mail({ to: [to] })}>
 									<Send class="size-4" />{workspace.t('ui.ws.command.new_mail')}
-								</DropdownMenu.Item>{/if}
+								</DropdownMenu.Item>
+							{/if}
 							{#if canWrite}
-								<DropdownMenu.Item onclick={() => model.setArchived(contact, !contact.archived)}>
-									<Archive class="size-4" />{contact.archived
+								<DropdownMenu.Item onclick={() => model.setArchived(contact, !party.archived)}>
+									<Archive class="size-4" />{party.archived
 										? workspace.t('ui.ws.contacts.unarchive')
 										: workspace.t('ui.ws.contacts.archive')}
 								</DropdownMenu.Item>
@@ -224,7 +224,7 @@
 						/>
 					</AccordionSection>
 					{#if groupsFor(catalog, roles).length > 0}
-						{@const labels = namedLabels(catalog, contact.labels)}
+						{@const labels = namedLabels(catalog, party.labels)}
 						<AccordionSection
 							section={{ id: 'contact.labels', title: workspace.t('ui.ws.labels.title'), count: labels.length }}
 						>
@@ -232,7 +232,7 @@
 								<ContactLabelFields
 									rows
 									{catalog}
-									labels={contact.labels}
+									labels={party.labels}
 									{roles}
 									onchange={(next) => model.saveLabels(contact, next)}
 								/>
@@ -250,10 +250,19 @@
 					>
 						<ContactLinks model={links} readonly={!canWrite} />
 					</AccordionSection>
+					<AccordionSection
+						section={{
+							id: 'contact.employments',
+							title: workspace.t('ui.ws.employment.title'),
+							count: contact.aggregate.employments.length,
+						}}
+					>
+						<ContactEmployments {contact} parties={links.parties} readonly={!canWrite} />
+					</AccordionSection>
 					<AccordionSection section={{ id: 'contact.notes', title: workspace.t('ui.ws.field.notes') }}>
 						<InlineText
 							text={{
-								value: contact.notes,
+								value: party.notes,
 								placeholder: workspace.t('ui.ws.contacts.notes_placeholder'),
 								label: workspace.t('ui.ws.field.notes'),
 							}}
@@ -263,13 +272,13 @@
 					</AccordionSection>
 					{#if session.can('documents.read')}
 						<AccordionSection section={{ id: 'contact.documents', title: workspace.t('ui.ws.module.documents') }}>
-							<AttachmentPanel target={{ kind: 'contact', id: contact.id }} />
+							<AttachmentPanel target={{ kind: 'party', id: contact.id }} />
 						</AccordionSection>
 					{/if}
 					<AccordionSection section={{ id: 'contact.comments', title: workspace.t('ui.ws.comments.title') }}>
 						{#key contact.id}<CommentThread
-								target={{ kind: 'contact', id: contact.id }}
-								context={{ label: contactName(contact), path: `/contacts/${contact.id}` }}
+								target={{ kind: 'party', id: contact.id }}
+								context={{ label: contact.name, path: `/contacts/${contact.id}` }}
 								{people}
 							/>{/key}
 					</AccordionSection>
@@ -290,7 +299,7 @@
 								count: upcoming.length,
 								addLabel: workspace.t('ui.ws.command.new_appointment'),
 							}}
-							onadd={session.can('calendar.write') ? () => quick.appointment({ contactId: contact.id }) : undefined}
+							onadd={session.can('calendar.write') ? () => quick.appointment({ partyId: contact.id }) : undefined}
 						>
 							<div class="grid">
 								{#each upcoming as appointment, index (appointment.id)}<AppointmentRow {appointment} {index} />{:else}
@@ -334,7 +343,7 @@
 								count: openTasks.length,
 								addLabel: workspace.t('ui.ws.command.new_task'),
 							}}
-							onadd={session.can('planner.write') ? () => quick.task({ contactId: contact.id }) : undefined}
+							onadd={session.can('planner.write') ? () => quick.task({ partyId: contact.id }) : undefined}
 						>
 							<div class="grid">
 								{#each openTasks as task (task.id)}{@render taskRow(task)}{:else}
@@ -355,7 +364,9 @@
 								count: mails.length,
 								addLabel: workspace.t('ui.ws.command.new_mail'),
 							}}
-							onadd={session.can('mail.write') && contact.email ? () => quick.mail({ to: [contact.email] }) : undefined}
+							onadd={session.can('mail.write') && contactable.email
+								? () => quick.mail({ to: contactable.email ? [contactable.email] : [] })
+								: undefined}
 						>
 							<div class="grid">
 								{#each mails.slice(0, 3) as mail (mail.id)}{@render mailRow(mail)}{:else}

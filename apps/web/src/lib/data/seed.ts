@@ -1,17 +1,33 @@
 import { searchableText } from '@clinks/domain/search-text';
-import { labelSuggestionsFor } from '@clinks/domain/contact-labels';
+import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import { streetLine } from '@clinks/domain/address';
 import { addDays, atTime, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
-import { newId, type ContactId, type FolderId, type RoleId, type TenantId } from '@clinks/domain/ids';
+import {
+	newId,
+	type ContactPointId,
+	type FacetId,
+	type FolderId,
+	type LabelGroupId,
+	type LabelId,
+	type PartyAddressId,
+	type PartyId,
+	type PartyLinkId,
+	type PartyRoleId,
+	type RoleId,
+	type TenantId,
+} from '@clinks/domain/ids';
+import { canPlanVisit } from '@clinks/domain/client-status';
 import { invoiceTotals } from '@clinks/domain/money';
+import type { Party } from '@clinks/domain/party';
+import type { PartyRole } from '@clinks/domain/party-roles';
 import { administratorPermissions, userPermissions } from '@clinks/domain/permissions';
 import { templatesFor } from '@clinks/domain/products';
 import { defaultInvoiceSettings } from '@clinks/domain/invoicing';
 import type {
+	AuditEntry,
+	Address,
 	Appointment,
-	BaseRecord,
-	Contact,
-	ContactLabel,
+	RecordMeta,
 	Industry,
 	Invoice,
 	InvoiceLine,
@@ -24,7 +40,7 @@ import type {
 	Tenant,
 	User,
 } from '@clinks/domain/types';
-import { moveLegacyTags, tagLabel, type Snapshot, type TableName, type Tables } from './database.ts';
+import { emptySnapshot, type Snapshot, type TableName, type Tables } from './database.ts';
 
 /** Same demo data on every reset, shifted so that "today" is always the current day. */
 export function mulberry32(seed: number) {
@@ -128,12 +144,14 @@ interface SeedContext {
 	now: Date;
 	today: string;
 	snapshot: Snapshot;
-	/** Tags as the demo was first written («Klient:in», «Newsletter»): roles and labels once the catalog exists. */
-	tags: Map<string, string[]>;
-	/** Insurers by contact, linked to company contacts at the end (`seedInsurers`). */
-	insurers: Map<string, string>;
-	/** The insurer drawn for the contact being added, until its id is known. */
-	insurer?: string;
+	/** Free-form label names (e.g. «Newsletter», «Demo») to ensure under «Etiketten». */
+	extraLabels: Map<PartyId, string[]>;
+	/** Insurer company name by partyId, linked to organization parties at the end (`seedInsurers`). */
+	insurers: Map<PartyId, string>;
+	/** Primary address by partyId for location formatting in seed helpers. */
+	addresses: Map<PartyId, Address>;
+	/** Primary email by partyId for mail seeding. */
+	emails: Map<PartyId, string>;
 }
 
 function pick<T>(context: SeedContext, values: readonly T[]): T {
@@ -154,7 +172,7 @@ function id<T extends string>(context: SeedContext): T {
 function add<Name extends TableName>(
 	context: SeedContext,
 	table: Name,
-	row: Omit<Tables[Name], keyof BaseRecord> & { id?: Tables[Name]['id'] },
+	row: Omit<Tables[Name], keyof RecordMeta> & { id?: Tables[Name]['id'] },
 ): Tables[Name] {
 	const created = new Date(context.now.getTime() - between(context, 1, 60) * 86_400_000).toISOString();
 	const record = { id: id(context), ...row, revision: 1, createdAt: created, updatedAt: created } as Tables[Name];
@@ -162,24 +180,29 @@ function add<Name extends TableName>(
 	return record;
 }
 
-/** The insurer becomes a link to a company contact of that name (added if missing), as migration 0041 does. */
+/** The insurer becomes a `party_links` row pointing to an organization party of that name. */
 function seedInsurers(context: SeedContext) {
 	const { snapshot } = context;
-	for (const [contactId, name] of context.insurers) {
-		const contact = snapshot.contacts.find((row) => row.id === contactId)!;
-		const company =
-			snapshot.contacts.find(
-				(row) => row.tenantId === contact.tenantId && row.kind === 'company' && row.companyName === name,
-			) ??
-			add(context, 'contacts', { ...companyFields(contact.tenantId, name), labels: [], notes: '', archived: false });
+	for (const [partyId, name] of context.insurers) {
+		const party = snapshot.parties.find((row) => row.id === partyId);
+		if (!party) continue;
+		const existingOrg = snapshot.partyOrganizations.find(
+			(org) => org.tenantId === party.tenantId && org.name.toLowerCase() === name.toLowerCase(),
+		);
+		const companyParty = existingOrg
+			? snapshot.parties.find((row) => row.id === existingOrg.partyId)!
+			: createOrganizationParty(context, party.tenantId, name, ['payer'], {
+					email: `info@${name.toLowerCase().replace(/[^a-z]+/g, '')}.ch`,
+				});
 		const role =
-			snapshot.contactRoles.find(
-				(entry) => entry.contactId === contactId && (entry.role === 'patient' || entry.role === 'client'),
+			snapshot.partyRoles.find(
+				(entry) => entry.partyId === partyId && (entry.role === 'patient' || entry.role === 'client'),
 			)?.role ?? null;
-		add(context, 'contactLinks', {
-			tenantId: contact.tenantId,
-			contactId: contact.id,
-			linkedId: company.id,
+		add(context, 'partyLinks', {
+			id: id<PartyLinkId>(context),
+			tenantId: party.tenantId,
+			partyId: party.id,
+			linkedPartyId: companyParty.id,
 			kind: 'insurer',
 			role,
 			note: '',
@@ -194,64 +217,91 @@ function seedInsurers(context: SeedContext) {
 function seedCareLinks(context: SeedContext) {
 	const { snapshot } = context;
 	const clientIds = new Set(
-		snapshot.contactRoles.filter((entry) => entry.role === 'client').map((entry) => entry.contactId),
+		snapshot.partyRoles.filter((entry) => entry.role === 'client').map((entry) => entry.partyId),
 	);
-	const clients = snapshot.contacts.filter((contact) => clientIds.has(contact.id));
+	const clients = snapshot.parties.filter((party) => clientIds.has(party.id));
 	const tenantId = clients[0]?.tenantId;
 	if (!tenantId) return;
-	const person = (firstName: string, lastName: string, phone: string) =>
-		add(context, 'contacts', {
-			...companyFields(tenantId, ''),
-			kind: 'person',
-			firstName,
-			lastName,
-			phone,
-			labels: [],
-			notes: '',
-			archived: false,
-		});
+	const doctorParty = (firstName: string, lastName: string, phone: string) =>
+		createPersonParty(context, tenantId, ['referrer'], { firstName, lastName, phone, withAddress: false });
 	const doctors = [
-		person('Dr. med. Anna', 'Rüegg', '+41 32 384 11 20'),
-		person('Dr. med. Peter', 'Hofstetter', '+41 32 391 44 50'),
-		person('Dr. med. Lena', 'Brunner', '+41 32 355 60 70'),
+		doctorParty('Dr. med. Anna', 'Rüegg', '+41 32 384 11 20'),
+		doctorParty('Dr. med. Peter', 'Hofstetter', '+41 32 391 44 50'),
+		doctorParty('Dr. med. Lena', 'Brunner', '+41 32 355 60 70'),
 	];
-	const link = (contactId: ContactId, linkedId: ContactId, kind: 'gp' | 'emergency', note = '') =>
-		add(context, 'contactLinks', { tenantId, contactId, linkedId, kind, role: 'client', note });
+	const link = (partyId: PartyId, linkedPartyId: PartyId, kind: 'gp' | 'emergency', note = '') =>
+		add(context, 'partyLinks', {
+			id: id<PartyLinkId>(context),
+			tenantId,
+			partyId,
+			linkedPartyId,
+			kind,
+			role: 'client',
+			note,
+		});
 	for (const [index, client] of clients.entries()) {
 		link(client.id, doctors[index % doctors.length].id, 'gp');
 		if (index < 8) {
-			const relative = person(
-				pick(context, firstNames),
-				client.lastName,
-				`+41 79 ${between(context, 100, 999)} ${between(context, 10, 99)} ${between(context, 10, 99)}`,
-			);
+			const person = snapshot.partyPeople.find((row) => row.partyId === client.id);
+			const relative = createPersonParty(context, tenantId, [], {
+				firstName: pick(context, firstNames),
+				lastName: person?.lastName ?? client.displayName,
+				phone: `+41 79 ${between(context, 100, 999)} ${between(context, 10, 99)} ${between(context, 10, 99)}`,
+				withAddress: false,
+			});
 			link(client.id, relative.id, 'emergency', index % 2 ? 'Sohn' : 'Tochter');
 		}
 	}
 }
 
-/** Most clients are in care; four of them show the other statuses (the last ones, so the plan stays as it was). */
+/** Most clients are active in care; four of them show the other statuses, and what follows from them. */
 function seedClientStatuses(context: SeedContext) {
-	const clients = context.snapshot.contactRoles.filter((entry) => entry.role === 'client');
+	const clients = context.snapshot.partyRoles.filter((entry) => entry.role === 'client');
 	const others = ['inquiry', 'paused', 'hospital', 'ended'] as const;
 	for (const [index, status] of others.entries()) {
 		const entry = clients[clients.length - others.length + index];
-		if (entry) entry.status = status;
+		if (!entry) continue;
+		entry.status = status;
+		const facet = context.snapshot.clientFacets.find((f) => f.partyId === entry.partyId);
+		if (facet) facet.status = status;
+		// Nobody visits a client who is paused, in hospital or no longer in care: the plan from today on is theirs no more.
+		if (!canPlanVisit(status))
+			context.snapshot.appointments = context.snapshot.appointments.filter(
+				(visit) =>
+					visit.partyId !== entry.partyId || visit.kind !== 'spitex' || visit.start.slice(0, 10) < context.today,
+			);
 	}
 }
 
-function companyFields(tenantId: TenantId, name: string) {
-	return {
+function ensureTagLabel(context: SeedContext, tenantId: TenantId, name: string): LabelId {
+	const { snapshot } = context;
+	let group = snapshot.labelGroups.find(
+		(row) => row.tenantId === tenantId && row.role === null && row.name === 'Etiketten',
+	);
+	if (!group) {
+		group = add(context, 'labelGroups', {
+			id: id<LabelGroupId>(context),
+			tenantId,
+			name: 'Etiketten',
+			multiple: true,
+			role: null,
+			position: snapshot.labelGroups.filter((row) => row.tenantId === tenantId).length,
+			archived: false,
+		});
+	}
+	const options = snapshot.labels.filter((row) => row.groupId === group.id);
+	const found = options.find((row) => row.name.toLowerCase() === name.trim().toLowerCase());
+	if (found) return found.id;
+	return add(context, 'labels', {
+		id: id<LabelId>(context),
 		tenantId,
-		kind: 'company' as const,
-		firstName: '',
-		lastName: '',
-		companyName: name,
-		email: '',
-		phone: '',
-		address: { street: '', houseNumber: '', zip: '', city: '' },
-		birthDate: null,
-	};
+		groupId: group.id,
+		name: name.trim(),
+		color: labelColors[(options.length + 1) % labelColors.length],
+		role: null,
+		position: options.length,
+		archived: false,
+	}).id;
 }
 
 /** Each demo workspace gets its industry's label groups; clients and patients get a few labels to filter by. */
@@ -260,6 +310,7 @@ function seedLabels(context: SeedContext) {
 	for (const tenant of snapshot.tenants) {
 		const groups = labelSuggestionsFor(tenant.industry, tenant.enabledModules).map((suggestion, position) => {
 			const group = add(context, 'labelGroups', {
+				id: id<LabelGroupId>(context),
 				tenantId: tenant.id,
 				name: suggestion.name,
 				multiple: suggestion.multiple,
@@ -269,6 +320,7 @@ function seedLabels(context: SeedContext) {
 			});
 			const options = suggestion.options.map((option, index) =>
 				add(context, 'labels', {
+					id: id<LabelId>(context),
 					tenantId: tenant.id,
 					groupId: group.id,
 					name: option.name,
@@ -281,68 +333,27 @@ function seedLabels(context: SeedContext) {
 			return { name: suggestion.name, options };
 		});
 		const options = (name: string) => groups.find((group) => group.name === name)?.options ?? [];
-		const rolesOf = (contactId: string) =>
-			snapshot.contactRoles.filter((entry) => entry.contactId === contactId).map((entry) => entry.role);
-		for (const contact of snapshot.contacts.filter((row) => row.tenantId === tenant.id)) {
-			const roles = rolesOf(contact.id);
-			const chosen: ContactLabel[] = [];
+		const rolesOf = (partyId: string) =>
+			snapshot.partyRoles.filter((entry) => entry.partyId === partyId).map((entry) => entry.role);
+		for (const party of snapshot.parties.filter((row) => row.tenantId === tenant.id)) {
+			const roles = rolesOf(party.id);
+			const chosen: LabelId[] = [];
 			if (roles.includes('client')) {
 				const region = options('Region');
-				if (region.length) chosen.push(pick(context, region));
+				if (region.length) chosen.push(pick(context, region).id);
 				const klv = options('KLV-Leistungsgruppen');
-				if (klv.length) chosen.push(klv[2], ...(context.random() < 0.4 ? [klv[1]] : []));
+				if (klv.length) chosen.push(klv[2].id, ...(context.random() < 0.4 ? [klv[1].id] : []));
 			}
 			if (roles.includes('patient')) {
 				const referral = options('Zuweisung durch');
-				if (referral.length && context.random() < 0.7) chosen.push(pick(context, referral));
+				if (referral.length && context.random() < 0.7) chosen.push(pick(context, referral).id);
 			}
-			contact.labels = chosen.map((option) => option.id);
+			for (const extra of context.extraLabels.get(party.id) ?? []) {
+				chosen.push(ensureTagLabel(context, tenant.id, extra));
+			}
+			party.labels = [...new Set([...party.labels, ...chosen])];
 		}
 	}
-}
-
-function emptySnapshot(): Snapshot {
-	return {
-		tenants: [],
-		users: [],
-		roles: [],
-		memberships: [],
-		invitations: [],
-		sessions: [],
-		contacts: [],
-		appointments: [],
-		folders: [],
-		documents: [],
-		invoices: [],
-		expenses: [],
-		tasks: [],
-		comments: [],
-		mails: [],
-		templates: [],
-		campaigns: [],
-		prescriptions: [],
-		notes: [],
-		timeEntries: [],
-		visitNeeds: [],
-		contactRoles: [],
-		contactLinks: [],
-		labelGroups: [],
-		labels: [],
-		weekReleases: [],
-		notifications: [],
-		audit: [],
-		storageSettings: [],
-		invoiceSends: [],
-		bankImports: [],
-		bankEntries: [],
-		mailDomains: [],
-		mailSenders: [],
-		mailFilingAddresses: [],
-		newsletterForms: [],
-		newsletterRequests: [],
-		newsletterConsents: [],
-		documentShares: [],
-	};
 }
 
 const avatarColors = ['#0f766e', '#7c3aed', '#c2410c', '#1d4ed8', '#be123c', '#4d7c0f', '#a16207', '#0e7490'];
@@ -441,78 +452,284 @@ function tenant(context: SeedContext, seed: TenantSeed): { tenant: Tenant; roles
 			status: 'active',
 			jobTitle: member.title,
 		});
+		const empParty = createPersonParty(context, tenantId, ['employee'], {
+			firstName: member.user.firstName,
+			lastName: member.user.lastName,
+			email: member.user.email,
+			withAddress: false,
+		});
+		add(context, 'employeeFacets', {
+			id: id<FacetId>(context),
+			tenantId,
+			partyId: empParty.id,
+			userId: member.user.id,
+			employeeNumber: '',
+			jobTitle: member.title,
+			department: '',
+			weeklyTargetMinutes: 2520,
+			active: true,
+		});
 	}
 	return { tenant: created, roles };
 }
 
-function person(context: SeedContext, tenantId: TenantId, tags: string[], extra: Partial<Contact> = {}): Contact {
+function createPersonParty(
+	context: SeedContext,
+	tenantId: TenantId,
+	roles: readonly PartyRole[],
+	options: {
+		firstName?: string;
+		lastName?: string;
+		email?: string;
+		phone?: string;
+		birthday?: string | null;
+		/** An address made from the name, unless `email` gives one. */
+		withEmail?: boolean;
+		withAddress?: boolean;
+		withInsurer?: boolean;
+		notes?: string;
+	} = {},
+): Party {
+	const partyId = id<PartyId>(context);
+	const firstName = options.firstName ?? pick(context, firstNames);
+	const lastName = options.lastName ?? pick(context, lastNames);
+	const email =
+		options.email ??
+		(options.withEmail
+			? `${firstName}.${lastName}`
+					.toLowerCase()
+					.replace(/[äöü]/g, (letter) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[letter] ?? letter) + '@example.ch'
+			: '');
+	const phone =
+		options.phone ?? `+41 32 ${between(context, 300, 399)} ${between(context, 10, 99)} ${between(context, 10, 99)}`;
 	const [zip, city] = pick(context, places);
-	const firstName = pick(context, firstNames);
-	const lastName = pick(context, lastNames);
 	const year = between(context, 1932, 1998);
-	const contact = add(context, 'contacts', {
+	const birthday =
+		options.birthday !== undefined
+			? options.birthday
+			: `${year}-${String(between(context, 1, 12)).padStart(2, '0')}-${String(between(context, 1, 28)).padStart(2, '0')}`;
+	const address: Address = {
+		street: pick(context, streets),
+		houseNumber: String(between(context, 1, 80)),
+		zip,
+		city,
+	};
+	const party = add(context, 'parties', {
+		id: partyId,
 		tenantId,
 		kind: 'person',
+		displayName: `${firstName} ${lastName}`.trim(),
+		language: 'de',
+		labels: [],
+		notes: options.notes ?? '',
+		newsletter: 'none',
+		newsletterConsentAt: null,
+		reminders: true,
+		archived: false,
+	});
+	add(context, 'partyPeople', {
+		id: partyId,
+		tenantId,
+		partyId,
 		firstName,
 		lastName,
-		companyName: '',
-		email:
-			`${firstName}.${lastName}`
-				.toLowerCase()
-				.replace(/[äöü]/g, (letter) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[letter] ?? letter) + '@example.ch',
-		phone: `+41 32 ${between(context, 300, 399)} ${between(context, 10, 99)} ${between(context, 10, 99)}`,
-		address: { street: pick(context, streets), houseNumber: String(between(context, 1, 80)), zip, city },
-		birthDate: `${year}-${String(between(context, 1, 12)).padStart(2, '0')}-${String(between(context, 1, 28)).padStart(2, '0')}`,
-		// Drawn here, where the text field used to be, so the demo data stays as it was.
-		...drawInsurer(context),
-		labels: [],
-		notes: '',
-		archived: false,
-		...extra,
+		salutation: '',
+		title: '',
+		birthday,
+		gender: '',
 	});
-	context.tags.set(contact.id, tags);
-	if (context.insurer) context.insurers.set(contact.id, context.insurer);
-	context.insurer = undefined;
-	return contact;
+	if (email) {
+		add(context, 'partyContactPoints', {
+			id: id<ContactPointId>(context),
+			tenantId,
+			partyId,
+			channel: 'email',
+			context: roles.includes('employee') ? 'business' : 'private',
+			employmentId: null,
+			value: email,
+			label: '',
+			isPrimary: true,
+		});
+		context.emails.set(partyId, email);
+	}
+	if (phone) {
+		add(context, 'partyContactPoints', {
+			id: id<ContactPointId>(context),
+			tenantId,
+			partyId,
+			channel: 'phone',
+			context: 'private',
+			employmentId: null,
+			value: phone,
+			label: '',
+			isPrimary: true,
+		});
+	}
+	if (options.withAddress !== false) {
+		add(context, 'partyAddresses', {
+			id: id<PartyAddressId>(context),
+			tenantId,
+			partyId,
+			context: roles.includes('client') ? 'care' : 'private',
+			employmentId: null,
+			...address,
+			country: 'CH',
+			extra: '',
+			isPrimary: true,
+		});
+		context.addresses.set(partyId, address);
+	}
+	for (const role of roles) {
+		add(context, 'partyRoles', {
+			id: id<PartyRoleId>(context),
+			tenantId,
+			partyId,
+			role,
+			status: role === 'client' ? 'active' : null,
+		});
+		if (role === 'client') {
+			add(context, 'clientFacets', {
+				id: id<FacetId>(context),
+				tenantId,
+				partyId,
+				status: 'active',
+				ahvNumber: '',
+				insuranceNumber: '',
+				billingMode: 'tiers_payant',
+				careLevel: '',
+				klvNote: '',
+				region: city,
+			});
+		} else if (role === 'patient') {
+			add(context, 'patientFacets', {
+				id: id<FacetId>(context),
+				tenantId,
+				partyId,
+				ahvNumber: '',
+				insuranceNumber: '',
+				billingMode: 'tiers_garant',
+				referralNote: '',
+			});
+		}
+	}
+	if (options.withInsurer) {
+		context.insurers.set(partyId, pick(context, insurers));
+	}
+	return party;
 }
 
-function drawInsurer(context: SeedContext): object {
-	context.insurer = pick(context, insurers);
-	return {};
-}
-
-function company(context: SeedContext, tenantId: TenantId, name: string, tags: string[]): Contact {
+function createOrganizationParty(
+	context: SeedContext,
+	tenantId: TenantId,
+	name: string,
+	roles: readonly PartyRole[],
+	options: { email?: string; phone?: string } = {},
+): Party {
+	const partyId = id<PartyId>(context);
 	const [zip, city] = pick(context, places);
-	const contact = add(context, 'contacts', {
+	const email = options.email ?? `info@${name.toLowerCase().replace(/[^a-z]+/g, '')}.ch`;
+	const phone = options.phone ?? `+41 32 ${between(context, 300, 399)} ${between(context, 10, 99)} 00`;
+	const address: Address = {
+		street: pick(context, streets),
+		houseNumber: String(between(context, 1, 80)),
+		zip,
+		city,
+	};
+	const party = add(context, 'parties', {
+		id: partyId,
 		tenantId,
-		kind: 'company',
-		firstName: '',
-		lastName: '',
-		companyName: name,
-		email: `info@${name.toLowerCase().replace(/[^a-z]+/g, '')}.ch`,
-		phone: `+41 32 ${between(context, 300, 399)} ${between(context, 10, 99)} 00`,
-		address: { street: pick(context, streets), houseNumber: String(between(context, 1, 80)), zip, city },
-		birthDate: null,
+		kind: 'organization',
+		displayName: name,
+		language: 'de',
 		labels: [],
 		notes: '',
+		newsletter: 'none',
+		newsletterConsentAt: null,
+		reminders: true,
 		archived: false,
 	});
-	context.tags.set(contact.id, tags);
-	return contact;
+	add(context, 'partyOrganizations', {
+		id: partyId,
+		tenantId,
+		partyId,
+		name,
+		legalForm: '',
+		uidNumber: '',
+		vatNumber: '',
+		industry: '',
+	});
+	if (email) {
+		add(context, 'partyContactPoints', {
+			id: id<ContactPointId>(context),
+			tenantId,
+			partyId,
+			channel: 'email',
+			context: 'business',
+			employmentId: null,
+			value: email,
+			label: '',
+			isPrimary: true,
+		});
+		context.emails.set(partyId, email);
+	}
+	if (phone) {
+		add(context, 'partyContactPoints', {
+			id: id<ContactPointId>(context),
+			tenantId,
+			partyId,
+			channel: 'phone',
+			context: 'business',
+			employmentId: null,
+			value: phone,
+			label: '',
+			isPrimary: true,
+		});
+	}
+	add(context, 'partyAddresses', {
+		id: id<PartyAddressId>(context),
+		tenantId,
+		partyId,
+		context: 'business',
+		employmentId: null,
+		...address,
+		country: 'CH',
+		extra: '',
+		isPrimary: true,
+	});
+	context.addresses.set(partyId, address);
+	for (const role of roles) {
+		add(context, 'partyRoles', {
+			id: id<PartyRoleId>(context),
+			tenantId,
+			partyId,
+			role,
+			status: null,
+		});
+		if (role === 'payer') {
+			add(context, 'financeFacets', {
+				id: id<FacetId>(context),
+				tenantId,
+				partyId,
+				debtorNumber: '',
+				creditorNumber: '',
+				iban: '',
+				paymentTermDays: 30,
+				vatNumber: '',
+				billingMode: null,
+			});
+		}
+	}
+	return party;
 }
 
-function displayName(contact: Contact) {
-	return contact.kind === 'company' ? contact.companyName : `${contact.firstName} ${contact.lastName}`;
-}
-
-function appointment(context: SeedContext, input: Omit<Appointment, keyof BaseRecord>) {
+function appointment(context: SeedContext, input: Omit<Appointment, keyof RecordMeta>) {
 	return add(context, 'appointments', input);
 }
 
 function invoiceFor(
 	context: SeedContext,
 	tenantId: TenantId,
-	contact: Contact,
+	party: Party,
 	lines: InvoiceLine[],
 	index: number,
 	ageDays: number,
@@ -528,7 +745,7 @@ function invoiceFor(
 		tenantId,
 		number: `${context.now.getFullYear()}-${String(index).padStart(4, '0')}`,
 		kind: 'invoice',
-		contactId: contact.id,
+		partyId: party.id,
 		issueDate,
 		dueDate,
 		status,
@@ -567,7 +784,7 @@ const spitexDurations: { [service in SpitexService]: number } = {
 	support: 60,
 };
 
-function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Industry, staff: User[], clients: Contact[]) {
+function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Industry, staff: User[], clients: Party[]) {
 	const workers = staff.slice(1);
 	for (let offset = -14; offset <= 21; offset++) {
 		const date = addDays(context.today, offset);
@@ -578,6 +795,7 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 			const count = between(context, 3, 6);
 			for (let index = 0; index < count; index++) {
 				const client = pick(context, clients);
+				const addr = context.addresses.get(client.id);
 				const service =
 					industry === 'physio' ? pick(context, physioServicesByWeight) : pick(context, spitexServicesByWeight);
 				const duration =
@@ -598,12 +816,11 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 						: context.random() < 0.5
 							? 'confirmed'
 							: 'planned',
-					contactId: client.id,
+					partyId: client.id,
 					assigneeId: open ? null : worker.id,
 					start,
 					end,
-					location:
-						industry === 'spitex' ? `${streetLine(client.address)}, ${client.address.city}` : 'Behandlungsraum 1',
+					location: industry === 'spitex' && addr ? `${streetLine(addr)}, ${addr.city}` : 'Behandlungsraum 1',
 					notes: '',
 					seriesId: null,
 					service,
@@ -626,7 +843,7 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 				title: 'Teamsitzung',
 				kind: 'meeting',
 				status: 'confirmed',
-				contactId: null,
+				partyId: null,
 				assigneeId: staff[0].id,
 				start: atTime(date, '12:15'),
 				end: atTime(date, '13:00'),
@@ -658,7 +875,7 @@ const taskTitles: [string, TaskStatus, TaskPriority, string[]][] = [
 	['Qualitätsbericht schreiben', 'review', 'medium', ['Qualität']],
 ];
 
-function seedTasks(context: SeedContext, tenantId: TenantId, staff: User[], contacts: Contact[]): Task[] {
+function seedTasks(context: SeedContext, tenantId: TenantId, staff: User[], parties: Party[]): Task[] {
 	return taskTitles.map(([title, status, priority, labels], index) =>
 		add(context, 'tasks', {
 			tenantId,
@@ -670,7 +887,7 @@ function seedTasks(context: SeedContext, tenantId: TenantId, staff: User[], cont
 			dueDate: addDays(context.today, between(context, -3, 20)),
 			labels,
 			order: index,
-			contactId: index % 4 === 0 ? pick(context, contacts).id : null,
+			partyId: index % 4 === 0 ? pick(context, parties).id : null,
 			checklist: [
 				{ text: 'Unterlagen zusammenstellen', done: status === 'done' || context.random() < 0.5 },
 				{ text: 'Mit Leitung abstimmen', done: status === 'done' },
@@ -679,7 +896,7 @@ function seedTasks(context: SeedContext, tenantId: TenantId, staff: User[], cont
 	);
 }
 
-function seedMail(context: SeedContext, tenantId: TenantId, tenantName: string, me: User, contacts: Contact[]) {
+function seedMail(context: SeedContext, tenantId: TenantId, tenantName: string, me: User, parties: Party[]) {
 	const subjects = [
 		'Terminanfrage',
 		'Frage zur Rechnung',
@@ -691,22 +908,23 @@ function seedMail(context: SeedContext, tenantId: TenantId, tenantName: string, 
 		'Unterlagen Versicherung',
 	];
 	for (let index = 0; index < 16; index++) {
-		const contact = contacts[index % contacts.length];
+		const party = parties[index % parties.length];
+		const partyEmail = context.emails.get(party.id) ?? '';
 		const sentAt = new Date(
 			context.now.getTime() - index * 5 * 3_600_000 - between(context, 0, 120) * 60_000,
 		).toISOString();
 		add(context, 'mails', {
 			tenantId,
 			folder: index < 12 ? 'inbox' : index < 14 ? 'sent' : 'archive',
-			from: index < 12 ? contact.email : me.email,
-			fromName: index < 12 ? displayName(contact) : `${me.firstName} ${me.lastName}`,
-			to: index < 12 ? [me.email] : [contact.email],
+			from: index < 12 ? partyEmail : me.email,
+			fromName: index < 12 ? party.displayName : `${me.firstName} ${me.lastName}`,
+			to: index < 12 ? [me.email] : [partyEmail],
 			subject: subjects[index % subjects.length],
-			body: `Guten Tag\n\nIch melde mich wegen ${subjects[index % subjects.length].toLowerCase()}. Können Sie mir bitte kurz Bescheid geben?\n\nFreundliche Grüsse\n${displayName(contact)}`,
+			body: `Guten Tag\n\nIch melde mich wegen ${subjects[index % subjects.length].toLowerCase()}. Können Sie mir bitte kurz Bescheid geben?\n\nFreundliche Grüsse\n${party.displayName}`,
 			sentAt,
 			read: index > 3,
 			starred: index === 2,
-			contactId: contact.id,
+			partyId: party.id,
 			messageId: null,
 			delivery: null,
 		});
@@ -722,7 +940,7 @@ function seedMail(context: SeedContext, tenantId: TenantId, tenantName: string, 
 		sentAt: context.now.toISOString(),
 		read: true,
 		starred: false,
-		contactId: null,
+		partyId: null,
 		messageId: null,
 		delivery: null,
 	});
@@ -776,7 +994,7 @@ const physioLines: { [service in PhysioService]: InvoiceLine } = {
 	initial: { description: 'Tarifposition 7301 · Erstbefund', quantity: 1, unitPrice: 5328, vatRate: 0 },
 };
 
-function seedFinance(context: SeedContext, tenantId: TenantId, industry: Industry, payers: Contact[]) {
+function seedFinance(context: SeedContext, tenantId: TenantId, industry: Industry, payers: Party[]) {
 	for (let index = 1; index <= 40; index++) {
 		const payer = payers[index % payers.length];
 		const lines: InvoiceLine[] =
@@ -824,7 +1042,7 @@ function seedFinance(context: SeedContext, tenantId: TenantId, industry: Industr
 	}
 }
 
-function seedPhysio(context: SeedContext, tenantId: TenantId, staff: User[], patients: Contact[]) {
+function seedPhysio(context: SeedContext, tenantId: TenantId, staff: User[], patients: Party[]) {
 	const doctors = ['Dr. med. Ruth Keller', 'Dr. med. Thomas Gerber', 'Dr. med. Aylin Demir'];
 	const diagnoses = [
 		'Lumbalgie',
@@ -837,7 +1055,7 @@ function seedPhysio(context: SeedContext, tenantId: TenantId, staff: User[], pat
 		const issuedOn = addDays(context.today, -between(context, 5, 60));
 		add(context, 'prescriptions', {
 			tenantId,
-			contactId: patient.id,
+			partyId: patient.id,
 			doctor: pick(context, doctors),
 			diagnosis: pick(context, diagnoses),
 			tariff: pick(context, ['7301', '7301', '7311', '7350'] as const),
@@ -849,7 +1067,7 @@ function seedPhysio(context: SeedContext, tenantId: TenantId, staff: User[], pat
 			add(context, 'notes', {
 				tenantId,
 				kind: 'physio',
-				contactId: patient.id,
+				partyId: patient.id,
 				appointmentId: null,
 				date: addDays(context.today, -session * 7 - between(context, 1, 4)),
 				authorId: pick(context, staff.slice(1)).id,
@@ -862,12 +1080,12 @@ function seedPhysio(context: SeedContext, tenantId: TenantId, staff: User[], pat
 	}
 }
 
-function seedSpitex(context: SeedContext, tenantId: TenantId, staff: User[], clients: Contact[]) {
+function seedSpitex(context: SeedContext, tenantId: TenantId, staff: User[], clients: Party[]) {
 	for (const client of clients.slice(0, 14)) {
 		add(context, 'notes', {
 			tenantId,
 			kind: 'spitex',
-			contactId: client.id,
+			partyId: client.id,
 			appointmentId: null,
 			date: addDays(context.today, -between(context, 0, 6)),
 			authorId: pick(context, staff.slice(1)).id,
@@ -891,13 +1109,13 @@ function seedSpitex(context: SeedContext, tenantId: TenantId, staff: User[], cli
 	}
 }
 
-function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, contacts: Contact[]) {
+function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, parties: Party[]) {
 	const folder = (name: string, parentId: FolderId | null = null) =>
 		add(context, 'folders', { tenantId, name, parentId }).id;
 	const contracts = folder('Verträge');
 	const forms = folder('Formulare');
 	folder('Belege');
-	const file = (name: string, folderId: FolderId | null, text: string, contactId?: ContactId) =>
+	const file = (name: string, folderId: FolderId | null, text: string, partyId?: PartyId) =>
 		add(context, 'documents', {
 			tenantId,
 			name,
@@ -905,7 +1123,7 @@ function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, conta
 			mimeType: 'text/plain',
 			size: text.length,
 			dataUrl: `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`,
-			targets: contactId ? [{ kind: 'contact', id: contactId }] : [],
+			targets: partyId ? [{ kind: 'party', id: partyId }] : [],
 			uploadedBy: me.id,
 			locked: false,
 			searchText: searchableText(text),
@@ -916,25 +1134,33 @@ function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, conta
 		'Mietvertrag zwischen Immobilien Seeland AG und der Praxis. Laufzeit bis 2029.',
 	);
 	file('Anmeldeformular.txt', forms, 'Name, Vorname, Geburtsdatum, Versicherung, Hausarzt');
-	file('Kostengutsprache.txt', null, 'Kostengutsprache der Versicherung für 9 Sitzungen.', contacts[0].id);
+	file('Kostengutsprache.txt', null, 'Kostengutsprache der Versicherung für 9 Sitzungen.', parties[0].id);
 }
 
-function seedActivity(context: SeedContext, tenantId: TenantId, staff: User[], contacts: Contact[], tasks: Task[]) {
-	const actions: [string, 'contact' | 'task' | 'invoice' | 'appointment', string][] = [
-		['contact.created', 'contact', displayName(contacts[0])],
-		['task.updated', 'task', tasks[1].title],
-		['appointment.updated', 'appointment', displayName(contacts[2])],
-		['invoice.created', 'invoice', `${context.now.getFullYear()}-0024`],
-		['contact.updated', 'contact', displayName(contacts[3])],
-		['task.created', 'task', tasks[3].title],
+function seedActivity(context: SeedContext, tenantId: TenantId, staff: User[], parties: Party[], tasks: Task[]) {
+	const own = <Row extends { tenantId: TenantId }>(rows: Row[]) => rows.filter((row) => row.tenantId === tenantId);
+	const visit = own(context.snapshot.appointments).find((row) => row.partyId === parties[2].id);
+	const [invoice] = own(context.snapshot.invoices);
+	// Every entry names a record that exists, so «Öffnen» in the activity leads somewhere.
+	const entries: { action: string; target: AuditEntry['target'] }[] = [
+		{ action: 'party.created', target: { kind: 'party', id: parties[0].id, label: parties[0].displayName } },
+		{ action: 'task.updated', target: { kind: 'task', id: tasks[1].id, label: tasks[1].title } },
+		...(visit
+			? [
+					{
+						action: 'appointment.updated',
+						target: { kind: 'appointment' as const, id: visit.id, label: parties[2].displayName },
+					},
+				]
+			: []),
+		...(invoice
+			? [{ action: 'invoice.created', target: { kind: 'invoice' as const, id: invoice.id, label: invoice.number } }]
+			: []),
+		{ action: 'party.updated', target: { kind: 'party', id: parties[3].id, label: parties[3].displayName } },
+		{ action: 'task.created', target: { kind: 'task', id: tasks[3].id, label: tasks[3].title } },
 	];
-	actions.forEach(([action, kind, label], index) => {
-		const row = add(context, 'audit', {
-			tenantId,
-			actorId: staff[index % staff.length].id,
-			action,
-			target: { kind, id: contacts[index].id, label },
-		});
+	entries.forEach(({ action, target }, index) => {
+		const row = add(context, 'audit', { tenantId, actorId: staff[index % staff.length].id, action, target });
 		row.createdAt = new Date(context.now.getTime() - (index + 1) * 2.5 * 3_600_000).toISOString();
 	});
 	const me = staff[0];
@@ -981,8 +1207,10 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 		now,
 		today: toCalendarDate(now),
 		snapshot: emptySnapshot(),
-		tags: new Map(),
+		extraLabels: new Map(),
 		insurers: new Map(),
+		addresses: new Map(),
+		emails: new Map(),
 	};
 	user(context, { first: 'Plattform', last: 'Admin', email: 'admin@clinks.ch', superAdmin: true });
 	const besi = user(context, { first: 'Besi', last: 'Morina', email: 'besi@stille.ch' });
@@ -1004,20 +1232,21 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 		staff: physioStaff,
 	});
 	const physioId = physio.tenant.id;
-	const patients = Array.from({ length: 34 }, () => person(context, physioId, ['Patient:in']));
-	const physioCompanies = ['Helsana', 'Visana', 'Suva', 'Hausarztpraxis Seeland'].map((name) =>
-		company(context, physioId, name, ['Kostenträger']),
+	const patients = Array.from({ length: 34 }, () =>
+		createPersonParty(context, physioId, ['patient'], { withEmail: true, withInsurer: true }),
 	);
-	for (const patient of patients.slice(0, 20)) context.tags.get(patient.id)!.push('Newsletter');
-	// Most of them agreed to the newsletter in the practice's previous program; the rest only carry the tag. Written
-	// without drawing from the seeded random numbers, so the demo data after this stays as it was.
+	const physioCompanies = ['Helsana', 'Visana', 'Suva', 'Hausarztpraxis Seeland'].map((name) =>
+		createOrganizationParty(context, physioId, name, ['payer']),
+	);
+	for (const patient of patients.slice(0, 20)) context.extraLabels.set(patient.id, ['Newsletter']);
 	for (const patient of patients.slice(0, 16)) {
 		patient.newsletter = 'subscribed';
+		patient.newsletterConsentAt = patient.createdAt;
 		context.snapshot.newsletterConsents.push({
 			id: `${patient.id}-consent`,
 			createdAt: patient.createdAt,
 			tenantId: physioId,
-			contactId: patient.id,
+			partyId: patient.id,
 			campaignId: null,
 			status: 'subscribed',
 			source: 'import',
@@ -1072,8 +1301,10 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	});
 	const spitexId = spitex.tenant.id;
 	const clients = Array.from({ length: 26 }, () =>
-		person(context, spitexId, ['Klient:in'], {
-			birthDate: `19${between(context, 28, 50)}-0${between(context, 1, 9)}-1${between(context, 0, 9)}`,
+		createPersonParty(context, spitexId, ['client'], {
+			birthday: `19${between(context, 28, 50)}-0${between(context, 1, 9)}-1${between(context, 0, 9)}`,
+			withEmail: true,
+			withInsurer: true,
 		}),
 	);
 	clients[0].notes = 'Schlüsselbox beim Hauseingang, Code bei der Leitung';
@@ -1135,19 +1366,13 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 			location: 'Lyss',
 			lastActiveAt: new Date(now.getTime() - (index === 2 ? 34 * 24 : index * 5 + 1) * 3_600_000).toISOString(),
 		});
-	const tags = moveLegacyTags(
-		context.snapshot,
-		(contact) => context.tags.get(contact.id),
-		() => id(context),
-	);
 	seedLabels(context);
-	tags.toLabels();
 	seedClientStatuses(context);
 	seedInsurers(context);
 	seedCareLinks(context);
 	// Campaigns go to who carries «Newsletter».
 	for (const campaign of context.snapshot.campaigns)
-		campaign.audienceLabels = [tagLabel(context.snapshot, campaign.tenantId, 'Newsletter', () => id(context))];
+		campaign.audienceLabels = [ensureTagLabel(context, campaign.tenantId, 'Newsletter')];
 	return context.snapshot;
 }
 
@@ -1167,26 +1392,39 @@ function templateRoles(context: SeedContext, tenant: Tenant): Record<string, Rol
 	);
 }
 
+/** The tables of the starter set, in the order their references need. */
+export const demoTableNames = [
+	'parties',
+	'partyPeople',
+	'partyContactPoints',
+	'partyAddresses',
+	'appointments',
+	'tasks',
+] as const satisfies readonly TableName[];
+export type DemoRows = Pick<Snapshot, (typeof demoTableNames)[number]>;
+
 /** A small starter set for a tenant created in onboarding with "add demo data". */
-export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): Partial<Snapshot> {
+export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): DemoRows {
 	const context: SeedContext = {
 		random: mulberry32(7),
 		now,
 		today: toCalendarDate(now),
 		snapshot: emptySnapshot(),
-		tags: new Map(),
+		extraLabels: new Map(),
 		insurers: new Map(),
+		addresses: new Map(),
+		emails: new Map(),
 	};
-	const contacts = Array.from({ length: 8 }, () => person(context, tenantId, ['Demo']));
-	seedTasks(context, tenantId, [], contacts);
+	const parties = Array.from({ length: 8 }, () => createPersonParty(context, tenantId, [], { withEmail: true }));
+	seedTasks(context, tenantId, [], parties);
 	for (let index = 0; index < 5; index++) {
 		const date = addDays(context.today, index + 1);
 		appointment(context, {
 			tenantId,
-			title: `Erstgespräch ${displayName(contacts[index])}`,
+			title: `Erstgespräch ${parties[index].displayName}`,
 			kind: 'meeting',
 			status: 'planned',
-			contactId: contacts[index].id,
+			partyId: parties[index].id,
 			assigneeId: null,
 			start: atTime(date, '09:00'),
 			end: atTime(date, '10:00'),
@@ -1198,9 +1436,5 @@ export function demoRowsFor(tenantId: TenantId, now: Date = new Date()): Partial
 			billedInvoiceId: null,
 		});
 	}
-	return {
-		contacts: context.snapshot.contacts,
-		tasks: context.snapshot.tasks,
-		appointments: context.snapshot.appointments,
-	};
+	return Object.fromEntries(demoTableNames.map((name) => [name, context.snapshot[name]])) as DemoRows;
 }

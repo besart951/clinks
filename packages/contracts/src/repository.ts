@@ -17,7 +17,8 @@ export interface VersionedRecord {
 export interface Repository<Row extends VersionedRecord, D = Draft<Row>, P = Patch<Row>> {
 	list(where?: (row: Row) => boolean): Promise<Row[]>;
 	get(id: Row['id']): Promise<Row>;
-	create(draft: D): Promise<Row>;
+	/** `id` is given only for a record that shares its key with another one (a party's profile takes the party's). */
+	create(draft: D, id?: Row['id']): Promise<Row>;
 	update(id: Row['id'], revision: number, patch: P): Promise<Row>;
 	remove(id: Row['id']): Promise<void>;
 	restore(record: Row): Promise<Row>;

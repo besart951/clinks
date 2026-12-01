@@ -1,5 +1,5 @@
 import type { StorageSettingsId } from './ids.ts';
-import type { ModuleKey, TenantRecord, Timestamp } from './types.ts';
+import type { ModuleKey, TenantOwned, Timestamp } from './types.ts';
 
 /**
  * Where a tenant's documents are stored. `clinks` is the storage CLinks runs in Switzerland; the others are an
@@ -50,7 +50,7 @@ export interface StorageCheck {
 }
 
 /** One row per tenant. The secret never leaves the server; clients only see `StorageSettingsView`. */
-export type StorageSettings = TenantRecord<StorageSettingsId> &
+export type StorageSettings = TenantOwned<StorageSettingsId> &
 	StorageConnection & {
 		provider: StorageProvider;
 		secretAccessKey: string;

@@ -24,7 +24,6 @@
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import { minutesBetween } from '@clinks/domain/dates';
 	import { DashboardModel } from '#lib/features/dashboard/dashboard.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { today } from '@clinks/domain/dates';
 	import { href } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
@@ -224,7 +223,7 @@
 					{:else}
 						<ol class="grid">
 							{#each data.appointmentsToday as appointment, index (appointment.id)}
-								{@const contact = appointment.contactId ? data.contacts.get(appointment.contactId) : undefined}
+								{@const contact = appointment.partyId ? data.contacts.get(appointment.partyId) : undefined}
 								{@const past = appointment.end < now}
 								{#if appointment.start > now && (index === 0 || data.appointmentsToday[index - 1].start <= now)}
 									<li
@@ -254,7 +253,7 @@
 										</span>
 										<span class="h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}></span>
 										<span class="grid min-w-0 text-sm leading-tight">
-											<span class="truncate">{contact ? contactName(contact) : appointment.title}</span>
+											<span class="truncate">{contact ? contact.name : appointment.title}</span>
 											<span class="text-muted-foreground flex items-center gap-1.5 truncate text-[13px]">
 												<span class="size-1.5 shrink-0 rounded-full" style:background={statusColor[appointment.status]}
 												></span>{contact

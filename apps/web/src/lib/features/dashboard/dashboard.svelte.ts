@@ -1,8 +1,9 @@
 import { invoiceTotals, effectiveStatus } from '@clinks/domain/money';
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
-import type { UserId } from '@clinks/domain/ids';
-import { contactName } from '../../data/workspace-api.ts';
-import type { Appointment, AuditEntry, Contact, Invoice, Rappen, Task } from '@clinks/domain/types';
+import type { PartyId, UserId } from '@clinks/domain/ids';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
+import type { Appointment, AuditEntry, Invoice, Rappen, Task } from '@clinks/domain/types';
+import { teamOnly } from '../contacts/contact-roles.ts';
 import { canNavigate } from '../shell/navigation-items.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -27,7 +28,7 @@ export interface HintSources {
 	invoices: Invoice[];
 	tasks: Task[];
 	appointments: Appointment[];
-	contacts: Map<string, Contact>;
+	contacts: Map<PartyId, PartyView>;
 	me: UserId;
 	now: Date;
 }
@@ -35,16 +36,13 @@ export interface HintSources {
 /** Things that need someone's attention, most urgent first. */
 export function dashboardHints(sources: HintSources): DashboardHint[] {
 	const day = today(sources.now);
-	const name = (id: string | null) => {
-		const contact = id ? sources.contacts.get(id) : undefined;
-		return contact ? contactName(contact) : '';
-	};
+	const name = (id: PartyId | null) => (id ? sources.contacts.get(id)?.name : undefined) ?? '';
 	const overdue: DashboardHint[] = sources.invoices
 		.filter((invoice) => ['overdue', 'reminded'].includes(effectiveStatus(invoice, day)))
 		.map((invoice) => ({
 			id: `invoice-${invoice.id}`,
 			kind: 'invoice',
-			title: name(invoice.contactId),
+			title: name(invoice.partyId),
 			key: 'ui.ws.dashboard.hint_overdue',
 			params: { number: invoice.number },
 			path: `/finance/invoices/${invoice.id}`,
@@ -67,22 +65,22 @@ export function dashboardHints(sources: HintSources): DashboardHint[] {
 		.map((entry) => ({
 			id: `visit-${entry.id}`,
 			kind: 'visit',
-			title: name(entry.contactId) || entry.title,
+			title: name(entry.partyId) || entry.title,
 			key: 'ui.ws.dashboard.hint_open_visit',
 			params: { date: entry.start },
 			path: `/spitex?date=${entry.start.slice(0, 10)}`,
 		}));
-	const unbilled = new Map<string, number>();
+	const unbilled = new Map<PartyId, number>();
 	for (const entry of sources.appointments)
-		if (entry.kind === 'physio' && entry.status === 'done' && entry.billedInvoiceId === null && entry.contactId)
-			unbilled.set(entry.contactId, (unbilled.get(entry.contactId) ?? 0) + 1);
-	const billing: DashboardHint[] = [...unbilled].map(([contactId, count]) => ({
-		id: `billing-${contactId}`,
+		if (entry.kind === 'physio' && entry.status === 'done' && entry.billedInvoiceId === null && entry.partyId)
+			unbilled.set(entry.partyId, (unbilled.get(entry.partyId) ?? 0) + 1);
+	const billing: DashboardHint[] = [...unbilled].map(([partyId, count]) => ({
+		id: `billing-${partyId}`,
 		kind: 'billing',
-		title: name(contactId),
+		title: name(partyId),
 		key: 'ui.ws.dashboard.hint_unbilled',
 		params: { count },
-		path: `/physio/${contactId}`,
+		path: `/physio/${partyId}`,
 	}));
 	return [...overdue, ...lateTasks, ...openVisits, ...billing];
 }
@@ -95,7 +93,7 @@ export interface DashboardData {
 	openInvoices: { count: number; total: Rappen; overdue: number };
 	activity: AuditEntry[];
 	hints: DashboardHint[];
-	contacts: Map<string, Contact>;
+	contacts: Map<PartyId, PartyView>;
 	setup: SetupStep[];
 }
 
@@ -121,7 +119,7 @@ export class DashboardModel {
 		this.setupDismissed = workspace.platform.preferences.read(`${dismissKey}.${workspace.session.tenantId}`, false);
 		this.resource = new Resource(
 			workspace.db,
-			['appointments', 'tasks', 'mails', 'invoices', 'audit', 'contacts', 'tenants', 'invitations'],
+			['appointments', 'tasks', 'mails', 'invoices', 'audit', ...partyTableNames, 'tenants', 'invitations'],
 			() => this.#load(),
 		);
 	}
@@ -174,7 +172,7 @@ export class DashboardModel {
 			optional(can('mail', 'mail.read'), () => api.mails.list((row) => row.folder === 'inbox'), []),
 			optional(can('finance', 'finance.read'), () => api.invoices.list(), []),
 			optional(session.can('audit.read'), () => api.audit.list(), []),
-			optional(session.can('contacts.read'), () => api.contacts.list(), []),
+			optional(session.can('contacts.read'), () => loadPartyViews(this.#workspace), []),
 			optional(session.can('team.manage'), () => this.#workspace.account.members(), null),
 			optional(
 				canOpenCalendar && (canOpenPhysio || canOpenSpitex),
@@ -199,7 +197,8 @@ export class DashboardModel {
 		const tenant = session.tenant!;
 		const setup: SetupStep[] = [{ key: 'logo', done: tenant.logoDataUrl !== null, path: '/settings' }];
 		if (can('contacts', 'contacts.read') && session.can('contacts.write'))
-			setup.push({ key: 'contact', done: contacts.length > 0, path: '/contacts?new=1' });
+			// Everyone in the team is a party as well: the step is done with the first contact from outside.
+			setup.push({ key: 'contact', done: contacts.some((contact) => !teamOnly(contact)), path: '/contacts?new=1' });
 		if (canOpenCalendar && session.can('calendar.write'))
 			setup.push({ key: 'appointment', done: appointments.length > 0, path: '/calendar?new=1' });
 		if (can('finance', 'finance.write'))

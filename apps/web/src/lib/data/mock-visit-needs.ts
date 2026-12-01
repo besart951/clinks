@@ -18,7 +18,7 @@ export function generateVisits(db: WorkspaceCache, need: VisitNeed) {
 				title: need.title,
 				notes: need.notes,
 				location: '',
-				contactId: need.contactId,
+				partyId: need.partyId,
 				seriesId: need.id,
 				assigneeId: null,
 				start,

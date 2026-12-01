@@ -1,4 +1,11 @@
-import type { Appointment, Contact } from './types.ts';
+import type { Appointment } from './types.ts';
+
+/** Minimal recipient projection required by `mailable`. */
+export type MailableParty = {
+	email: string | null;
+	archived: boolean;
+	reminders?: boolean | null;
+};
 
 /** Settings › E-Mail › Termine. Everything is off until the workspace turns it on. */
 export interface AppointmentMailSettings {
@@ -21,13 +28,13 @@ export const defaultAppointmentMail: AppointmentMailSettings = {
 	spitexVisits: false,
 };
 
-/** Whether this appointment gets mails at all: a contact with an address who wants them, not cancelled. */
+/** Whether this appointment gets mails at all: a party with an email address who wants them, not cancelled. */
 export function mailable(
 	appointment: Pick<Appointment, 'status' | 'kind'>,
-	contact: (Pick<Contact, 'email' | 'archived'> & { reminders?: boolean | null }) | null,
+	party: MailableParty | null,
 	settings: AppointmentMailSettings,
 ): boolean {
-	if (!contact?.email || contact.archived || contact.reminders === false) return false;
+	if (!party?.email || party.archived || party.reminders === false) return false;
 	if (appointment.status === 'cancelled') return false;
 	return appointment.kind !== 'spitex' || settings.spitexVisits;
 }

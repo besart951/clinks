@@ -7,53 +7,178 @@ import {
 	spitexServices,
 	physioServices,
 } from '@clinks/domain/types';
+import { clientStatuses } from '@clinks/domain/client-status';
+import { partyKinds } from '@clinks/domain/party';
+import { addressContexts } from '@clinks/domain/party-addresses';
+import { contactPointChannels, contactPointContexts } from '@clinks/domain/party-contact-points';
+import { billingModes } from '@clinks/domain/party-facets';
 import { parseR2Endpoint, storageProviders } from '@clinks/domain/storage';
 
 const required = z.string().trim().min(1, { error: 'error.ws.required' });
-const optionalEmail = z.union([z.literal(''), z.email({ error: 'error.ws.invalid_email' })]);
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'error.ws.invalid_date' });
 const vatRate = z.union(vatRates.map((rate) => z.literal(rate)) as [z.ZodLiteral<number>, ...z.ZodLiteral<number>[]]);
+const uuid = z.uuid();
 
 /** Shared by the mock server and the forms, so the real API can adopt the same rules. */
-export const contactSchema = z
+export const partySchema = z
 	.object({
-		kind: z.enum(['person', 'company']),
-		firstName: z.string(),
-		lastName: z.string(),
-		companyName: z.string(),
-		email: optionalEmail,
-		phone: z.string().regex(/^[+\d\s()/-]*$/, { error: 'error.ws.invalid_phone' }),
-		mobile: z
-			.string()
-			.regex(/^[+\d\s()/-]*$/, { error: 'error.ws.invalid_phone' })
-			.nullable()
-			.optional(),
-		reminders: z.boolean().nullish(),
-		birthDate: z.iso.date().nullish(),
-		labels: z.array(z.uuid()).optional(),
-		notes: z.string().optional(),
-		archived: z.boolean().optional(),
-		ahvNumber: z.string().nullish(),
-		insuranceNumber: z.string().nullish(),
+		kind: z.enum(partyKinds),
+		displayName: z.string(),
 		language: z.enum(contactLanguages).nullish(),
-		billingMode: z.string().nullish(),
+		notes: z.string().optional(),
+		labels: z.array(uuid).optional(),
 		newsletter: z.enum(newsletterStatuses).nullish(),
-		address: z.object({
-			street: z.string(),
-			houseNumber: z.string().default(''),
-			zip: z.string().regex(/^(\d{4,5})?$/, { error: 'error.ws.invalid_zip' }),
-			city: z.string(),
-		}),
+		newsletterConsentAt: z.iso.datetime({ offset: true }).nullish(),
+		reminders: z.boolean().optional(),
+		archived: z.boolean().optional(),
+	})
+	.loose();
+
+export const personProfileSchema = z
+	.object({
+		partyId: uuid,
+		firstName: z.string(),
+		lastName: required,
+		salutation: z.string(),
+		title: z.string(),
+		birthday: z.iso.date().nullish(),
+		gender: z.string(),
+	})
+	.loose();
+
+export const organizationProfileSchema = z
+	.object({
+		partyId: uuid,
+		name: required,
+		legalForm: z.string(),
+		uidNumber: z.string(),
+		vatNumber: z.string(),
+		industry: z.string(),
+	})
+	.loose();
+
+export const partyEmploymentSchema = z
+	.object({
+		personPartyId: uuid,
+		organizationPartyId: uuid,
+		roleTitle: z.string(),
+		department: z.string(),
+		startDate: calendarDate.nullable(),
+		endDate: calendarDate.nullable(),
+		isPrimary: z.boolean(),
 	})
 	.loose()
 	.superRefine((value, context) => {
-		if (value.kind === 'person' && !value.lastName.trim()) {
-			context.addIssue({ code: 'custom', path: ['lastName'], message: 'error.ws.required' });
+		if (value.personPartyId === value.organizationPartyId) {
+			context.addIssue({ code: 'custom', path: ['organizationPartyId'], message: 'error.validation' });
 		}
-		if (value.kind === 'company' && !value.companyName.trim()) {
-			context.addIssue({ code: 'custom', path: ['companyName'], message: 'error.ws.required' });
+		if (value.startDate && value.endDate && value.endDate < value.startDate) {
+			context.addIssue({ code: 'custom', path: ['endDate'], message: 'error.ws.end_before_start' });
 		}
 	});
+
+export const partyContactPointSchema = z
+	.object({
+		partyId: uuid,
+		channel: z.enum(contactPointChannels),
+		context: z.enum(contactPointContexts),
+		employmentId: uuid.nullable(),
+		value: z.string(),
+		label: z.string(),
+		isPrimary: z.boolean(),
+	})
+	.loose()
+	.superRefine((value, context) => {
+		const trimmed = value.value.trim();
+		if (!trimmed) return;
+		if (value.channel === 'email' && !z.email().safeParse(trimmed).success) {
+			context.addIssue({ code: 'custom', path: ['value'], message: 'error.ws.invalid_email' });
+		}
+		if (
+			(value.channel === 'phone' || value.channel === 'mobile' || value.channel === 'fax') &&
+			!/^[+\d\s()/-]*$/.test(trimmed)
+		) {
+			context.addIssue({ code: 'custom', path: ['value'], message: 'error.ws.invalid_phone' });
+		}
+	});
+
+export const partyAddressSchema = z
+	.object({
+		partyId: uuid,
+		context: z.enum(addressContexts),
+		employmentId: uuid.nullable(),
+		street: z.string(),
+		houseNumber: z.string(),
+		zip: z.string(),
+		city: z.string(),
+		country: z.string(),
+		extra: z.string(),
+		isPrimary: z.boolean(),
+	})
+	.loose()
+	.superRefine((value, context) => {
+		const domestic = value.country.trim() === '' || value.country.trim().toUpperCase() === 'CH';
+		if (domestic && !/^(\d{4,5})?$/.test(value.zip)) {
+			context.addIssue({ code: 'custom', path: ['zip'], message: 'error.ws.invalid_zip' });
+		}
+	});
+
+export const clientFacetSchema = z
+	.object({
+		partyId: uuid,
+		status: z.enum(clientStatuses),
+		ahvNumber: z.string(),
+		insuranceNumber: z.string(),
+		billingMode: z.enum(billingModes).nullable(),
+		careLevel: z.string(),
+		klvNote: z.string(),
+		region: z.string(),
+	})
+	.loose();
+
+export const patientFacetSchema = z
+	.object({
+		partyId: uuid,
+		ahvNumber: z.string(),
+		insuranceNumber: z.string(),
+		billingMode: z.enum(billingModes).nullable(),
+		referralNote: z.string(),
+	})
+	.loose();
+
+export const employeeFacetSchema = z
+	.object({
+		partyId: uuid,
+		userId: uuid.nullable(),
+		employeeNumber: z.string(),
+		jobTitle: z.string(),
+		department: z.string(),
+		weeklyTargetMinutes: z.int().nonnegative().nullable(),
+		active: z.boolean(),
+	})
+	.loose();
+
+export const financeFacetSchema = z
+	.object({
+		partyId: uuid,
+		debtorNumber: z.string(),
+		creditorNumber: z.string(),
+		iban: z.string(),
+		paymentTermDays: z.int().nonnegative().nullable(),
+		vatNumber: z.string(),
+		billingMode: z.enum(billingModes).nullable(),
+	})
+	.loose();
+
+export const referrerFacetSchema = z
+	.object({
+		partyId: uuid,
+		glnNumber: z.string(),
+		zsrNumber: z.string(),
+		specialty: z.string(),
+		institution: z.string(),
+	})
+	.loose();
 
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
 
@@ -64,13 +189,13 @@ export const appointmentSchema = z
 		end: z.iso.datetime(),
 		kind: z.enum(appointmentKinds).optional(),
 		status: z.enum(['planned', 'confirmed', 'done', 'cancelled']).optional(),
-		contactId: z.uuid().nullish(),
-		assigneeId: z.uuid().nullish(),
-		seriesId: z.uuid().nullish(),
+		partyId: uuid.nullish(),
+		assigneeId: uuid.nullish(),
+		seriesId: uuid.nullish(),
 		service: z.enum([...spitexServices, ...physioServices]).nullish(),
 		location: z.string().optional(),
 		notes: z.string().optional(),
-		billedInvoiceId: z.uuid().nullish(),
+		billedInvoiceId: uuid.nullish(),
 		remindedAt: z.iso.datetime().nullish(),
 		arrivalWindow: z
 			.object({ from: clockTime, to: clockTime })
@@ -85,7 +210,7 @@ export const appointmentSchema = z
 
 export const invoiceSchema = z
 	.object({
-		contactId: required,
+		partyId: required,
 		issueDate: calendarDate,
 		dueDate: calendarDate,
 		lines: z

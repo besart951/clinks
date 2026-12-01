@@ -5,7 +5,8 @@
 	import ComposeSheet from '#lib/components/mail/ComposeSheet.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { minutesToTime, today } from '@clinks/domain/dates';
-	import type { Appointment, Contact, MailTemplate } from '@clinks/domain/types';
+	import { loadPartyViews, type PartyView } from '#lib/data/parties';
+	import type { Appointment, MailTemplate } from '@clinks/domain/types';
 	import type { QuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -13,7 +14,7 @@
 	let { quick }: { quick: QuickCreate } = $props();
 	const workspace = useWorkspace();
 	const people = new PeopleDirectory(workspace);
-	let contacts = $state.raw<Contact[]>([]);
+	let contacts = $state.raw<PartyView[]>([]);
 	let templates = $state.raw<MailTemplate[]>([]);
 	let appointments = $state.raw<Appointment[]>([]);
 	let appointmentSheet: AppointmentSheet;
@@ -25,7 +26,7 @@
 		const api = workspace.api;
 		const can = (permission: Parameters<typeof workspace.session.can>[0]) => workspace.session.can(permission);
 		const [nextContacts, nextAppointments, nextTemplates] = await Promise.all([
-			can('contacts.read') ? api.contacts.list() : Promise.resolve([]),
+			can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 			parts.appointments && can('calendar.read') ? api.appointments.list() : Promise.resolve(appointments),
 			parts.templates && can('mail.read') ? api.templates.list() : Promise.resolve(templates),
 		]);
@@ -49,14 +50,14 @@
 					date: today(),
 					...nextSlot(),
 					assigneeId: workspace.session.user?.id ?? null,
-					contactId: preset.contactId ?? null,
+					partyId: preset.partyId ?? null,
 					title: preset.title ?? '',
 				});
 			},
 			task: async (preset) => {
 				await workspace.run(() => load({}));
 				const me = workspace.session.user?.id;
-				taskSheet.show({ contactId: preset.contactId ?? null, assigneeIds: me ? [me] : [] });
+				taskSheet.show({ partyId: preset.partyId ?? null, assigneeIds: me ? [me] : [] });
 			},
 			mail: async (preset) => {
 				await workspace.run(() => load({ templates: true }));

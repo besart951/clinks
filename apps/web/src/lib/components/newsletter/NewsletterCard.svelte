@@ -9,15 +9,15 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { newsletterTone } from '#lib/components/common/tones';
 	import { ConsentModel } from '#lib/features/newsletter/consent.svelte';
-	import type { Contact } from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
 	import type { ConsentView } from '@clinks/contracts/newsletter';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The contact's newsletter status with its proof; newsletters only reach «Angemeldet». */
-	let { contact }: { contact: Contact } = $props();
+	let { contact }: { contact: PartyView } = $props();
 	const workspace = useWorkspace();
 	const model = new ConsentModel(workspace, () => contact.id);
-	const status = $derived(contact.newsletter ?? 'none');
+	const status = $derived(contact.party.newsletter ?? 'none');
 	const history = $derived(model.history.data ?? []);
 	onMount(() => model.history.connect());
 
@@ -46,7 +46,7 @@
 				<Button variant="ghost" size="sm" class="ml-auto" onclick={() => model.start('unsubscribed')}>
 					{workspace.t('ui.ws.newsletter.unsubscribe')}
 				</Button>
-			{:else if contact.email}
+			{:else if contact.contactable.email}
 				<Button variant="ghost" size="sm" class="ml-auto" onclick={() => model.start('subscribed')}>
 					{workspace.t('ui.ws.newsletter.record')}
 				</Button>

@@ -4,6 +4,7 @@ import type { AbstractPowerSyncDatabase } from '@powersync/web';
 import type { TenantId } from '@clinks/domain/ids';
 import { ApiClient } from '../src/lib/data/api-client.ts';
 import { MockApiError, WorkspaceCache, emptySnapshot } from '../src/lib/data/database.ts';
+import { demoRowsFor } from '../src/lib/data/seed.ts';
 import { requestSignOut } from '../src/lib/features/shell/sign-out.ts';
 import { RemoteAuthGateway } from '../src/lib/session/remote-auth.ts';
 import { ApiConnector } from '../src/lib/sync/connector.ts';
@@ -247,7 +248,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		await assert.rejects(
 			gateway.createTenant(
 				{ companyName: 'Zweite Praxis', industry: 'services', modules: ['contacts'], demoData: false, invites: [] },
-				() => ({}),
+				(tenantId) => demoRowsFor(tenantId),
 			),
 			(error: MockApiError) => error.message === 'error.ws.sync.switch_pending',
 		);

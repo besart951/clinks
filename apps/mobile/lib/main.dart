@@ -6,12 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'backend.dart';
 import 'strings.g.dart';
 
-String contactDisplayName(Map<String, Object?> row) => row['kind'] == 'company'
-    ? (row['company_name'] as String? ?? '')
-    : [
-        row['first_name'],
-        row['last_name'],
-      ].whereType<String>().where((part) => part.isNotEmpty).join(' ');
+String partyDisplayName(Map<String, Object?> row) =>
+    (row['display_name'] as String? ?? '');
 
 void main() => runApp(const MaterialApp(home: WorkspacePage()));
 
@@ -165,13 +161,13 @@ class _WorkspacePageState extends State<WorkspacePage> {
                             await backend.open(tenant);
                             contacts = backend.database!
                                 .watch(
-                                  'SELECT kind,first_name,last_name,company_name FROM contacts WHERE tenant_id=? AND COALESCE(archived,0)=0 ORDER BY last_name,first_name',
+                                  'SELECT display_name FROM parties WHERE tenant_id=? AND COALESCE(archived,0)=0 ORDER BY display_name COLLATE NOCASE',
                                   parameters: [tenant.id],
                                 )
                                 .map(
                                   (rows) => [
                                     for (final row in rows)
-                                      contactDisplayName(row),
+                                      partyDisplayName(row),
                                   ],
                                 );
                           }),

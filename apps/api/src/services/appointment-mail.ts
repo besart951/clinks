@@ -6,9 +6,10 @@ import {
 	mailable,
 	reminderDue,
 	type AppointmentMailSettings,
+	type MailableParty,
 } from '@clinks/domain/appointment-mail';
-import { contactName } from '@clinks/domain/contacts';
-import type { Address, Appointment, Contact } from '@clinks/domain/types';
+import { toContactable } from '@clinks/domain/party-contactable';
+import type { Address, Appointment } from '@clinks/domain/types';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { sql } from 'kysely';
 import { pickLocale, translate } from '../i18n.ts';
@@ -17,14 +18,15 @@ import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import { defaultSender } from './mail-senders.ts';
 import { enqueueMail } from './outbox.ts';
+import { loadPartyAggregate } from './party-loader.ts';
 import { withPermission } from './permissions.ts';
 
-type MailedAppointment = Pick<Appointment, 'id' | 'kind' | 'status' | 'start' | 'arrivalWindow' | 'contactId'> & {
+type MailedAppointment = Pick<Appointment, 'id' | 'kind' | 'status' | 'start' | 'arrivalWindow' | 'partyId'> & {
 	remindedAt?: string | null;
 };
-type Recipient = Pick<Contact, 'kind' | 'firstName' | 'lastName' | 'companyName' | 'email' | 'archived'> & {
-	reminders?: boolean | null;
-	language?: string | null;
+type Recipient = MailableParty & {
+	displayName: string;
+	language: string | null;
 };
 
 /**
@@ -46,14 +48,14 @@ export async function appointmentChanged(
 	if (moved && before?.remindedAt)
 		await tx.updateTable('appointments').set({ remindedAt: null }).where('id', '=', id).execute();
 	const settings = await settingsOf(tx, tenantId);
-	const contact = await recipientOf(tx, after.contactId);
-	if (!mailable(after, contact, settings) || new Date(after.start) <= now) return;
+	const party = await recipientOf(tx, after.partyId, after.kind === 'spitex' ? 'care' : 'general');
+	if (!mailable(after, party, settings) || new Date(after.start) <= now) return;
 	const due = reminderDue(after.start, settings);
 	if (due && due > now && (moved || !after.remindedAt))
 		await tx.insertInto('auth.appointmentReminders').values({ appointmentId: id, tenantId, dueAt: due }).execute();
 	// Spitex plans are drafts until the week is released and change often: visits get reminders, no confirmations.
 	if (moved && settings.confirmation && after.kind !== 'spitex')
-		await enqueueMail(tx, tenantId, await appointmentMail(tx, tenantId, 'confirmation', after, contact!));
+		await enqueueMail(tx, tenantId, await appointmentMail(tx, tenantId, 'confirmation', after, party!));
 }
 
 /** Settings › E-Mail › Termine. Saving puts the reminders of upcoming appointments on the new schedule. */
@@ -119,11 +121,11 @@ export class AppointmentReminders {
 		await tx.deleteFrom('auth.appointmentReminders').where('appointmentId', '=', appointmentId).execute();
 	}
 
-	/** Checked again at sending: the contact may have turned reminders off, the appointment may be cancelled. */
+	/** Checked again at sending: the party may have turned reminders off, the appointment may be cancelled. */
 	async #processReminder(tx: Tx, tenantId: string, appointmentId: string, now: Date) {
 		const appointment = (await tx
 			.selectFrom('appointments')
-			.select(['id', 'kind', 'status', 'startsAt as start', 'arrivalWindow', 'contactId', 'remindedAt', 'published'])
+			.select(['id', 'kind', 'status', 'startsAt as start', 'arrivalWindow', 'partyId', 'remindedAt', 'published'])
 			.where('id', '=', appointmentId)
 			.forUpdate()
 			.executeTakeFirst()) as unknown as (MailedAppointment & { start: Date | string; published: boolean }) | undefined;
@@ -131,13 +133,9 @@ export class AppointmentReminders {
 		if (!appointment || appointment.remindedAt || (appointment.kind === 'spitex' && !appointment.published)) return;
 		const start = new Date(appointment.start).toISOString();
 		const settings = await settingsOf(tx, tenantId);
-		const contact = await recipientOf(tx, appointment.contactId);
-		if (!settings.reminder || !mailable(appointment, contact, settings) || new Date(start) <= now) return;
-		await enqueueMail(
-			tx,
-			tenantId,
-			await appointmentMail(tx, tenantId, 'reminder', { ...appointment, start }, contact!),
-		);
+		const party = await recipientOf(tx, appointment.partyId, appointment.kind === 'spitex' ? 'care' : 'general');
+		if (!settings.reminder || !mailable(appointment, party, settings) || new Date(start) <= now) return;
+		await enqueueMail(tx, tenantId, await appointmentMail(tx, tenantId, 'reminder', { ...appointment, start }, party!));
 		await tx.updateTable('appointments').set({ remindedAt: now }).where('id', '=', appointmentId).execute();
 	}
 }
@@ -154,7 +152,7 @@ async function reschedule(tx: Tx, tenantId: string, settings: AppointmentMailSet
 			eb
 				.selectFrom('appointments')
 				.select(['id', 'tenantId', sql<Date>`starts_at - ${hours}`.as('dueAt')])
-				.where('contactId', 'is not', null)
+				.where('partyId', 'is not', null)
 				.where('status', '!=', 'cancelled')
 				.where('remindedAt', 'is', null)
 				.where(sql<boolean>`starts_at - ${hours} > ${now}`),
@@ -185,38 +183,41 @@ async function settingsOf(tx: Tx, tenantId: string): Promise<AppointmentMailSett
 	return { ...defaultAppointmentMail, ...(tenant.appointmentMail as Partial<AppointmentMailSettings> | null) };
 }
 
-async function recipientOf(tx: Tx, contactId: string | null): Promise<Recipient | null> {
-	if (!contactId) return null;
-	const row = await tx
-		.selectFrom('contacts')
-		.select(['kind', 'firstName', 'lastName', 'companyName', 'email', 'archived', 'reminders', 'language'])
-		.where('id', '=', contactId)
-		.executeTakeFirst();
-	// Contact columns are untyped in the schema.
-	return (row as unknown as Recipient | undefined) ?? null;
+async function recipientOf(tx: Tx, partyId: string | null, purpose: 'general' | 'care'): Promise<Recipient | null> {
+	if (!partyId) return null;
+	const aggregate = await loadPartyAggregate(tx, partyId);
+	if (!aggregate) return null;
+	const contactable = toContactable(aggregate, purpose);
+	return {
+		displayName: contactable.displayName,
+		email: contactable.email,
+		archived: aggregate.party.archived,
+		reminders: aggregate.party.reminders,
+		language: aggregate.party.language,
+	};
 }
 
 /**
  * The mail itself: the workspace, date and time (or the arrival window) and the practice's address, in the
- * contact's language. Never the title, service, notes or anything else that tells what the appointment is for.
+ * party's language. Never the title, service, notes or anything else that tells what the appointment is for.
  */
 async function appointmentMail(
 	tx: Tx,
 	tenantId: string,
 	kind: 'confirmation' | 'reminder',
 	appointment: MailedAppointment,
-	contact: Recipient,
+	party: Recipient,
 ) {
 	const tenant = await tx
 		.selectFrom('tenants')
 		.select(['name', 'address', 'locale', 'timeZone', 'appointmentMail'])
 		.where('id', '=', tenantId)
 		.executeTakeFirstOrThrow();
-	const locale = pickLocale(contact.language || tenant.locale);
+	const locale = pickLocale(party.language || tenant.locale);
 	const when = appointmentWhen(appointment, tenant.timeZone || 'Europe/Zurich', locale);
 	const address = tenant.address as Address;
 	const params = {
-		name: contactName(contact),
+		name: party.displayName,
 		tenant: tenant.name,
 		date: when.date,
 		when: when.window
@@ -236,10 +237,10 @@ async function appointmentMail(
 		.join('\n\n');
 	return {
 		kind: 'appointment' as const,
-		to: contact.email,
+		to: party.email ?? '',
 		subject: translate(locale, `mail.appointment.${kind}_subject`, params),
 		content: { blocks: blocksFromText(text) },
 		sender: await defaultSender(tx, 'business'),
-		contactId: appointment.contactId,
+		partyId: appointment.partyId,
 	};
 }

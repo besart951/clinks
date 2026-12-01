@@ -1,6 +1,6 @@
 import { toast } from 'svelte-sonner';
 import { atTime, timeOfDay, toCalendarDate } from '@clinks/domain/dates';
-import type { ContactId, UserId } from '@clinks/domain/ids';
+import type { PartyId, UserId } from '@clinks/domain/ids';
 import { conflictsFor, withinArrivalWindow } from '@clinks/domain/scheduling';
 import type {
 	Appointment,
@@ -16,7 +16,7 @@ export interface AppointmentFields {
 	title: string;
 	kind: AppointmentKind;
 	status: AppointmentStatus;
-	contactId: ContactId | null;
+	partyId: PartyId | null;
 	assigneeId: UserId | null;
 	date: CalendarDate;
 	startTime: string;
@@ -33,7 +33,7 @@ function blankFields(): AppointmentFields {
 		title: '',
 		kind: 'meeting',
 		status: 'planned',
-		contactId: null,
+		partyId: null,
 		assigneeId: null,
 		date: toCalendarDate(new Date()),
 		startTime: '09:00',
@@ -51,7 +51,7 @@ function fieldsFrom(appointment: Appointment): AppointmentFields {
 		title: appointment.title,
 		kind: appointment.kind,
 		status: appointment.status,
-		contactId: appointment.contactId,
+		partyId: appointment.partyId,
 		assigneeId: appointment.assigneeId,
 		date: toCalendarDate(appointment.start),
 		startTime: timeOfDay(appointment.start),
@@ -161,7 +161,7 @@ export class AppointmentFormModel {
 			title: v.title,
 			kind: v.kind,
 			status: v.status,
-			contactId: v.contactId,
+			partyId: v.partyId,
 			assigneeId: v.assigneeId,
 			start: this.startIso,
 			end: this.endIso,

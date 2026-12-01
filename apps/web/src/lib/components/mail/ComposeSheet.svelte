@@ -13,11 +13,11 @@
 	import AttachmentPicker from './AttachmentPicker.svelte';
 	import { ComposeModel } from '#lib/features/mail/compose.svelte';
 	import { createOptionSearch } from '../common/option-search';
-	import { contactName } from '#lib/data/workspace-api';
-	import type { Contact, MailTemplate } from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
+	import type { MailTemplate } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { contacts, templates, onClose }: { contacts: Contact[]; templates: MailTemplate[]; onClose?: () => void } =
+	let { contacts, templates, onClose }: { contacts: PartyView[]; templates: MailTemplate[]; onClose?: () => void } =
 		$props();
 	const workspace = useWorkspace();
 	const form = new ComposeModel(workspace, () => (open = true));
@@ -26,18 +26,18 @@
 	let confirm = $state<ConfirmRequest | null>(null);
 	const searchRecipients = $derived(
 		createOptionSearch(
-			contacts
-				.filter((contact) => contact.email)
-				.map((contact) => ({ value: contact.id, label: contactName(contact), keywords: contact.email, contact })),
+			contacts.flatMap((contact) => {
+				const email = contact.contactable.email;
+				return email ? [{ value: contact.id, label: contact.name, keywords: email, email }] : [];
+			}),
 		),
 	);
 	const suggestions = $derived(
 		form.recipientInput.trim().length < 2
 			? []
 			: searchRecipients(form.recipientInput)
-					.filter(({ contact }) => !form.to.includes(contact.email))
-					.slice(0, 6)
-					.map(({ contact }) => contact),
+					.filter((option) => !form.to.includes(option.email))
+					.slice(0, 6),
 	);
 
 	export function show(options: Parameters<ComposeModel['start']>[0] = {}) {
@@ -163,15 +163,15 @@
 					</div>
 					{#if suggestions.length > 0}
 						<ul class="bg-popover absolute top-full z-10 mt-1 w-full rounded-lg border p-1 shadow-md">
-							{#each suggestions as contact (contact.id)}
+							{#each suggestions as option (option.value)}
 								<li>
 									<button
 										type="button"
 										class="hover:bg-muted grid w-full gap-0.5 rounded-md px-2 py-1.5 text-left text-sm wrap-anywhere"
 										onmousedown={(event) => event.preventDefault()}
-										onclick={() => selectRecipient(contact.email)}
+										onclick={() => selectRecipient(option.email)}
 									>
-										<span>{contactName(contact)}</span><span class="text-muted-foreground">{contact.email}</span>
+										<span>{option.label}</span><span class="text-muted-foreground">{option.email}</span>
 									</button>
 								</li>
 							{/each}

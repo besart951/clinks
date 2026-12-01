@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'vitest';
-import { contactRoleAccess, contactRoles } from '@clinks/domain/contact-roles';
-import { careKinds } from '@clinks/domain/contact-links';
+import { facetAccess, facetKeys } from '@clinks/domain/party-facets';
+import { partyCareKinds } from '@clinks/domain/party-links';
+import { partyRoleAccess, partyRoles } from '@clinks/domain/party-roles';
 
 const config = readFileSync(new URL('../../../../infra/powersync/sync-config.yaml', import.meta.url), 'utf8');
 
@@ -15,26 +16,43 @@ function synced(table: string) {
 	return Object.fromEntries([...config.matchAll(query)].map(([, role, permission]) => [role ?? 'none', permission]));
 }
 
-const expected = Object.fromEntries(contactRoles.map((role) => [role, contactRoleAccess[role].see]));
+const expected = Object.fromEntries(partyRoles.map((role) => [role, partyRoleAccess[role].see]));
 
-describe('contact role streams', () => {
-	it('sync each role only to who holds its read right, as contactRoleAccess says', () => {
-		assert.deepEqual(synced('contact_roles'), expected);
+describe('party role and facet streams', () => {
+	it('sync each role only to who holds its read right, as partyRoleAccess says', () => {
+		assert.deepEqual(synced('party_roles'), expected);
 	});
 
-	it('sync label groups, options and links bound to a role like the role, the rest with the contacts', () => {
-		for (const table of ['contact_label_groups', 'contact_labels', 'contact_links'])
+	it('sync each facet table strictly with its read right from facetAccess', () => {
+		const facetTables = {
+			client: 'client_facets',
+			patient: 'patient_facets',
+			employee: 'employee_facets',
+			finance: 'finance_facets',
+			referrer: 'referrer_facets',
+		} as const;
+		for (const key of facetKeys) {
+			const table = facetTables[key];
+			const match = config.match(
+				new RegExp(`SELECT \\* FROM ${table} WHERE tenant_id[\\s\\S]*?'([\\w.]+)' IN read_permissions`),
+			);
+			assert.equal(match?.[1], facetAccess[key].see, table);
+		}
+	});
+
+	it('sync label groups, options and links bound to a role like the role, the rest with the parties', () => {
+		for (const table of ['contact_label_groups', 'contact_labels', 'party_links'])
 			assert.deepEqual(synced(table), { ...expected, none: 'contacts.read' }, table);
 	});
 
-	it('give staff exactly the care kinds of their clients’ links, and their contacts', () => {
-		for (const stream of ['FROM contact_links AS visit_links', 'FROM contact_links l']) {
+	it('give staff exactly the care kinds of their clients’ links, and their parties', () => {
+		for (const stream of ['FROM party_links AS visit_links', 'FROM party_links l']) {
 			const matches = [
 				...config.matchAll(new RegExp(`${stream}[\\s\\S]*?kind = '(\\w+)' AND (?:l\\.)?role (IS NULL|= '\\w+')`, 'g')),
 			];
 			const kinds = [...new Set(matches.map(([, kind]) => kind))];
 			const roles = [...new Set(matches.map(([, , role]) => role))];
-			assert.deepEqual(kinds.sort(), [...careKinds].sort(), stream);
+			assert.deepEqual(kinds.sort(), [...partyCareKinds].sort(), stream);
 			assert.deepEqual(roles.sort(), ["= 'client'", 'IS NULL'], stream);
 		}
 	});

@@ -8,6 +8,7 @@ import { BankImports } from './data/bank-imports.ts';
 import { MailSettings } from './data/mail-settings.ts';
 import { MailOutgoing } from './data/mail-outgoing.ts';
 import { CampaignWorkflow, NewsletterConsents, NewsletterForms } from './data/newsletter.ts';
+import { PartyMerge } from './data/parties.ts';
 import { createContext } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { AccountApi, roleFor } from './data/account-api.ts';
@@ -64,6 +65,7 @@ export class Workspace {
 	readonly newsletterForms: NewsletterForms;
 	readonly newsletterConsents: NewsletterConsents;
 	readonly campaignWorkflow: CampaignWorkflow;
+	readonly partyMerge: PartyMerge;
 	readonly remote: ApiClient | null;
 	/** Sign-in, onboarding and invitations: against the API when `VITE_API_URL` is set, otherwise the demo. */
 	readonly auth: AuthGateway;
@@ -90,7 +92,7 @@ export class Workspace {
 		const client = apiUrl ? new ApiClient(apiUrl, () => this.i18n.locale, localize) : null;
 		const options = { storage, localize, seed: emptySnapshot };
 		this.db = client
-			? new WorkspaceCache(options, 'clinks.workspace.account.v1')
+			? new WorkspaceCache(options, 'clinks.workspace.account.v2')
 			: new MockDatabase({
 					...options,
 					seed: () => createSeed(new Date()),
@@ -118,6 +120,11 @@ export class Workspace {
 		this.newsletterForms = new NewsletterForms(client, () => this.api);
 		this.newsletterConsents = new NewsletterConsents(client, () => this.api);
 		this.campaignWorkflow = new CampaignWorkflow(
+			client,
+			() => this.api,
+			() => this.sync,
+		);
+		this.partyMerge = new PartyMerge(
 			client,
 			() => this.api,
 			() => this.sync,

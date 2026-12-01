@@ -14,6 +14,7 @@ import { registerShareRoutes } from './routes/shares.ts';
 import { DocumentShares } from './services/document-shares.ts';
 import { registerFinanceRoutes } from './routes/finance.ts';
 import { registerMailRoutes } from './routes/mail.ts';
+import { registerPartyRoutes } from './routes/parties.ts';
 import { registerSyncRoutes } from './routes/sync.ts';
 import {
 	callerOf,
@@ -44,6 +45,7 @@ import { SessionService } from './services/sessions.ts';
 import { SettingsService } from './services/settings.ts';
 import { StorageService } from './services/storage.ts';
 import { SyncService } from './services/sync.ts';
+import { PartyService } from './services/party-merge.ts';
 import { TenantService } from './services/tenants.ts';
 
 export interface AppOptions {
@@ -75,6 +77,7 @@ export function createApp({ services, config }: AppOptions) {
 		unsubscribe: new Unsubscribe(services),
 		appointmentMail: new AppointmentMailService(services),
 		mailExport: new MailExport(services),
+		parties: new PartyService(services),
 		sync: new SyncService(services),
 		caller: (c) => callerOf(c, config.TRUST_PROXY),
 		deliver: (c, opened) => deliverSession(c, opened, config.COOKIE_SECURE),
@@ -137,6 +140,7 @@ export function createApp({ services, config }: AppOptions) {
 
 	registerAuthRoutes(app, deps);
 	registerAccountRoutes(app, me, deps);
+	registerPartyRoutes(me, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);

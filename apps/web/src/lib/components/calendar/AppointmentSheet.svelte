@@ -16,14 +16,8 @@
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import { AppointmentFormModel, type AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
-	import { contactName } from '#lib/data/workspace-api';
-	import {
-		appointmentKinds,
-		physioServices,
-		spitexServices,
-		type Appointment,
-		type Contact,
-	} from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
+	import { appointmentKinds, physioServices, spitexServices, type Appointment } from '@clinks/domain/types';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -34,7 +28,7 @@
 		onSaved,
 		selectedId = $bindable(null),
 	}: {
-		contacts: Contact[];
+		contacts: PartyView[];
 		people: Person[];
 		appointments: Appointment[];
 		onSaved?: (appointment: Appointment) => void;
@@ -54,7 +48,7 @@
 	let confirm = $state<ConfirmRequest | null>(null);
 	const canWrite = $derived(session.can('calendar.write'));
 	const conflicts = $derived(open ? form.conflicts(appointments) : []);
-	const contact = $derived(contacts.find((candidate) => candidate.id === form.value.contactId) ?? null);
+	const contact = $derived(contacts.find((candidate) => candidate.id === form.value.partyId) ?? null);
 
 	export function show(appointment: Appointment | null, preset: Partial<AppointmentFields> = {}) {
 		form.start(appointment, preset);
@@ -189,7 +183,7 @@
 				>
 					<ContactPicker
 						id="a-contact"
-						bind:value={form.value.contactId}
+						bind:value={form.value.partyId}
 						placeholder={form.value.kind === 'spitex' ? workspace.t('ui.ws.calendar.link_client') : undefined}
 						{contacts}
 					/>
@@ -278,7 +272,7 @@
 		{#if form.original}
 			<div class="flex flex-wrap gap-2 border-t pt-4">
 				{#if contact}<Button variant="outline" size="sm" href={href(`/contacts/${contact.id}`)}>
-						<UserRound class="size-4" />{contactName(contact)}
+						<UserRound class="size-4" />{contact.name}
 					</Button>{/if}
 				{#if contact && session.hasModule('finance') && session.can('finance.write') && !form.original.billedInvoiceId}
 					<Button

@@ -1,21 +1,22 @@
 import { today } from '@clinks/domain/dates';
-import type { InvoiceId } from '@clinks/domain/ids';
+import type { InvoiceId, PartyId } from '@clinks/domain/ids';
 import { effectiveStatus, invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
 import { defaultInvoiceSettings, nextReminder } from '@clinks/domain/invoicing';
-import type { Contact, Invoice, Rappen } from '@clinks/domain/types';
+import type { Invoice, Rappen } from '@clinks/domain/types';
+import { loadPartyView, loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** One invoice with its payments and the actions along its life cycle. */
 export class InvoiceDetailModel {
-	readonly resource: Resource<{ invoice: Invoice; contact: Contact | null }>;
+	readonly resource: Resource<{ invoice: Invoice; contact: PartyView | null }>;
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace, id: InvoiceId) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['invoices', 'contacts'], async () => {
+		this.resource = new Resource(workspace.db, ['invoices', ...partyTableNames], async () => {
 			const invoice = await workspace.api.invoices.get(id);
-			const contact = await workspace.api.contacts.get(invoice.contactId).catch(() => null);
+			const contact = await loadPartyView(workspace, invoice.partyId).catch(() => null);
 			return { invoice, contact };
 		});
 	}
@@ -96,20 +97,30 @@ export class InvoiceDetailModel {
 export const reminderDueFilter = 'reminder_due';
 
 export class InvoiceListModel {
-	readonly resource: Resource<{ invoices: Invoice[]; contacts: Map<string, Contact> }>;
+	readonly resource: Resource<{ invoices: Invoice[]; contacts: Map<PartyId, PartyView> }>;
 	status = $state<string>('');
 	search = $state('');
 	readonly #workspace: Workspace;
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['invoices', 'contacts'], async () => {
+		this.resource = new Resource(workspace.db, ['invoices', ...partyTableNames], async () => {
 			const [invoices, contacts] = await Promise.all([
 				workspace.api.invoices.list(),
-				workspace.api.contacts.list().catch(() => []),
+				loadPartyViews(workspace).catch(() => []),
 			]);
 			return { invoices, contacts: new Map(contacts.map((contact) => [contact.id, contact])) };
 		});
+	}
+
+	/** What an invoice is found by besides its number: the party's name and the organisations a person works for. */
+	#names(contact: PartyView | null): string {
+		if (!contact) return '';
+		const contacts = this.resource.data?.contacts;
+		const employers = contact.aggregate.employments.map(
+			(employment) => contacts?.get(employment.organizationPartyId)?.name ?? '',
+		);
+		return [contact.name, ...employers].join(' ');
 	}
 
 	get rows() {
@@ -120,7 +131,7 @@ export class InvoiceListModel {
 		return data.invoices
 			.map((invoice) => ({
 				invoice,
-				contact: data.contacts.get(invoice.contactId) ?? null,
+				contact: data.contacts.get(invoice.partyId) ?? null,
 				status: effectiveStatus(invoice, day),
 				totals: invoiceTotals(invoice),
 				reminderDue: nextReminder(invoice, this.#settings, day)?.due === true,
@@ -128,10 +139,7 @@ export class InvoiceListModel {
 			.filter(
 				(row) =>
 					(!this.status || row.status === this.status || (this.status === reminderDueFilter && row.reminderDue)) &&
-					(!query ||
-						`${row.invoice.number} ${row.contact?.firstName ?? ''} ${row.contact?.lastName ?? ''} ${row.contact?.companyName ?? ''}`
-							.toLowerCase()
-							.includes(query)),
+					(!query || `${row.invoice.number} ${this.#names(row.contact)}`.toLowerCase().includes(query)),
 			)
 			.sort((left, right) => right.invoice.number.localeCompare(left.invoice.number));
 	}

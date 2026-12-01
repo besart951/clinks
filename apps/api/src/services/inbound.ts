@@ -1,6 +1,7 @@
 import { maxDocumentBytes } from '@clinks/contracts/workspace-schemas';
 import { inScope, type Tx } from '@clinks/db/scope';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
+import { sql } from 'kysely';
 import { uuid } from '../crypto.ts';
 import type { Services } from './context.ts';
 import { storeFile } from './files.ts';
@@ -146,7 +147,8 @@ export class InboundMail {
 			if (known) return;
 			const own = await ownAddresses(tx, tenantId);
 			const outgoing = own.has(from);
-			const contactId = await contactFor(tx, outgoing ? to : [from]);
+			// A colleague in Cc is not who the mail is with: the team's own addresses do not count.
+			const partyId = await partyFor(tx, outgoing ? to.filter((address) => !own.has(address)) : [from]);
 			const now = this.#services.now();
 			await tx
 				.insertInto('mails')
@@ -162,7 +164,7 @@ export class InboundMail {
 					sentAt: parsed.date ?? now,
 					isRead: outgoing,
 					starred: false,
-					contactId,
+					partyId,
 					messageId,
 					delivery: null,
 					createdAt: now,
@@ -195,7 +197,7 @@ export class InboundMail {
 						folder,
 						bytes: new Uint8Array(file.content),
 						type,
-						targets: contactId ? [{ kind: 'contact', id: contactId }] : [],
+						targets: partyId ? [{ kind: 'party', id: partyId }] : [],
 						locked: false,
 					},
 				);
@@ -231,12 +233,16 @@ async function ownAddresses(tx: Tx, tenantId: string) {
 	return new Set([...people.map((row) => row.email), ...senders.map((row) => row.address)].map((a) => a.toLowerCase()));
 }
 
-async function contactFor(tx: Tx, addresses: string[]): Promise<string | null> {
-	if (addresses.length === 0) return null;
+async function partyFor(tx: Tx, addresses: string[]): Promise<string | null> {
+	const lowered = [...new Set(addresses.map((address) => address.trim().toLowerCase()).filter(Boolean))];
+	if (lowered.length === 0) return null;
 	const row = await tx
-		.selectFrom('contacts')
-		.select('id')
-		.where((eb) => eb(eb.fn('lower', ['email']), 'in', addresses))
+		.selectFrom('party_contact_points')
+		.select('partyId')
+		.where('channel', '=', 'email')
+		.where(sql<boolean>`lower(trim(value)) = ANY(${lowered})`)
+		.orderBy('isPrimary', 'desc')
+		.orderBy('createdAt', 'asc')
 		.executeTakeFirst();
-	return row ? String(row.id) : null;
+	return row ? String(row.partyId) : null;
 }

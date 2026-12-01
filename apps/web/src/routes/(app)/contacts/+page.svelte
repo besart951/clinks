@@ -29,8 +29,8 @@
 	import MergeContactsDialog from '#lib/components/contacts/MergeContactsDialog.svelte';
 	import { ContactsModel } from '#lib/features/contacts/contacts.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
-	import { contactName } from '#lib/data/workspace-api';
-	import type { Contact } from '@clinks/domain/types';
+	import { ContactMergeModel } from '#lib/features/contacts/contact-merge.svelte';
+	import type { PartyView } from '#lib/data/parties';
 	import { href, navigate, routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -61,7 +61,7 @@
 		};
 	});
 
-	function openMerge(contacts: Contact[]) {
+	function openMerge(contacts: PartyView[]) {
 		mergeDialog.show(contacts);
 	}
 
@@ -102,7 +102,7 @@
 			options={[
 				{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
 				{ value: 'person', label: workspace.t('ui.ws.contacts.kind_person') },
-				{ value: 'company', label: workspace.t('ui.ws.contacts.kind_company') },
+				{ value: 'organization', label: workspace.t('ui.ws.contacts.kind_company') },
 			]}
 		/>
 		{#if model.roleOptions.length > 0}
@@ -155,7 +155,7 @@
 		>
 			<span class="font-medium">{workspace.t('ui.ws.selected', { count: model.selected.length })}</span>
 			<div class="flex-1"></div>
-			{#if model.selected.length >= 2}
+			{#if ContactMergeModel.mergeable(selectedContacts)}
 				<Button size="sm" variant="outline" onclick={() => openMerge(selectedContacts)}>
 					<Merge class="size-4" />{workspace.t('ui.ws.contacts.merge_submit')}
 				</Button>
@@ -214,7 +214,7 @@
 									<Checkbox
 										checked={model.selected.includes(contact.id)}
 										onCheckedChange={() => model.toggle(contact.id)}
-										aria-label={workspace.t('ui.ws.select', { name: contactName(contact) })}
+										aria-label={workspace.t('ui.ws.select', { name: contact.name })}
 									/>
 								</Table.Cell>
 							{/if}
@@ -224,21 +224,25 @@
 									class="flex items-center gap-2.5 font-medium"
 									onclick={(event) => event.stopPropagation()}
 								>
-									{#if contact.kind === 'company'}<span
+									{#if contact.party.kind === 'organization'}<span
 											class="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-md"
 										>
 											<Building2 class="size-3.5" />
-										</span>{:else}<Initials name={contactName(contact)} />{/if}
-									{contactName(contact)}
+										</span>{:else}<Initials name={contact.name} />{/if}
+									{contact.name}
 								</a>
 							</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden md:table-cell">{contact.email}</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden lg:table-cell">{contact.phone}</Table.Cell>
-							<Table.Cell class="hidden sm:table-cell">{contact.address.city}</Table.Cell>
+							<Table.Cell class="text-muted-foreground hidden md:table-cell">
+								{contact.contactable.email ?? ''}
+							</Table.Cell>
+							<Table.Cell class="text-muted-foreground hidden lg:table-cell">
+								{contact.contactable.phone ?? contact.contactable.mobile ?? ''}
+							</Table.Cell>
+							<Table.Cell class="hidden sm:table-cell">{contact.contactable.address?.city ?? ''}</Table.Cell>
 							<Table.Cell class="hidden xl:table-cell">
 								<div class="flex flex-wrap gap-1">
 									{#if model.catalog.data}
-										{#each namedLabels(model.catalog.data, contact.labels) as label (label.id)}<LabelChip
+										{#each namedLabels(model.catalog.data, contact.party.labels) as label (label.id)}<LabelChip
 												{label}
 											/>{/each}
 									{/if}
@@ -261,8 +265,5 @@
 	catalog={model.catalog.data}
 	onImport={(drafts) => model.importContacts(drafts)}
 />
-<MergeContactsDialog
-	bind:this={mergeDialog}
-	onMerge={(primary, others, patch) => model.merge(primary, others, patch)}
-/>
+<MergeContactsDialog bind:this={mergeDialog} onMerge={(kept, others, decided) => model.merge(kept, others, decided)} />
 <ConfirmDialog bind:request={confirm} />

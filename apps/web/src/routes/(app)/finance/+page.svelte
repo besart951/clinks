@@ -16,7 +16,6 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import { InvoiceListModel, reminderDueFilter } from '#lib/features/finance/invoice-detail.svelte';
-	import { contactName } from '#lib/data/workspace-api';
 	import { invoiceStatuses } from '@clinks/domain/types';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -127,7 +126,7 @@
 										{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
 									</a>
 								</Table.Cell>
-								<Table.Cell class="max-w-48 truncate">{row.contact ? contactName(row.contact) : '—'}</Table.Cell>
+								<Table.Cell class="max-w-48 truncate">{row.contact?.name ?? '—'}</Table.Cell>
 								<Table.Cell class="hidden md:table-cell">{workspace.i18n.date(row.invoice.issueDate)}</Table.Cell>
 								<Table.Cell class="hidden md:table-cell">{workspace.i18n.date(row.invoice.dueDate)}</Table.Cell>
 								<Table.Cell class="text-right tabular-nums">

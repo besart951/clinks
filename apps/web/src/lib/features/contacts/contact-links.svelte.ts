@@ -1,15 +1,15 @@
+import type { PartyId } from '@clinks/domain/ids';
 import {
-	companyOnlyKinds,
-	insurerOf,
-	linkRoleFor,
-	linksOf,
-	type ContactLinkKind,
-	type LinkView,
-} from '@clinks/domain/contact-links';
-import type { ContactRole } from '@clinks/domain/contact-roles';
-import type { ContactId } from '@clinks/domain/ids';
-import type { Contact, ContactLink } from '@clinks/domain/types';
-import { contactName } from '../../data/workspace-api.ts';
+	insurerPartyOf,
+	organizationOnlyLinkKinds,
+	partyLinkRoleFor,
+	partyLinksOf,
+	type PartyLink,
+	type PartyLinkKind,
+	type PartyLinkView,
+} from '@clinks/domain/party-links';
+import type { PartyRole } from '@clinks/domain/party-roles';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { canSetRole } from './contact-roles.ts';
@@ -22,34 +22,38 @@ export const linkKindLabels = {
 	insurer: { to: 'ui.ws.link.insurer', of: 'ui.ws.link.insurer_of' },
 	payer: { to: 'ui.ws.link.payer', of: 'ui.ws.link.payer_of' },
 	guardian: { to: 'ui.ws.link.guardian', of: 'ui.ws.link.guardian_of' },
-} as const satisfies Record<ContactLinkKind, { to: string; of: string }>;
+} as const satisfies Record<PartyLinkKind, { to: string; of: string }>;
 
-export interface LinkRow extends LinkView {
-	contact: Contact | undefined;
+/** A relationship with the party at its other end. */
+export type LinkRow = PartyLinkView & { party: PartyView | undefined };
+
+/** Whether a link of this kind can only point at an organisation (an insurer). */
+export function organizationOnly(kind: PartyLinkKind): boolean {
+	return (organizationOnlyLinkKinds as readonly PartyLinkKind[]).includes(kind);
 }
 
-/** A contact's relationships both ways, with the contacts at the other end; adding and removing links. */
+/** A party's relationships both ways, with the parties at the other end; adding and removing links. */
 export class ContactLinksModel {
-	readonly resource: Resource<{ links: ContactLink[]; contacts: Contact[] }>;
+	readonly resource: Resource<{ links: PartyLink[]; parties: PartyView[] }>;
 	#workspace: Workspace;
-	#contactId: ContactId;
-	#roles: () => readonly ContactRole[];
+	#partyId: PartyId;
+	#roles: () => readonly PartyRole[];
 
 	constructor(
 		workspace: Workspace,
-		contactId: ContactId,
-		/** The contact's roles, which decide the role a new link goes with. */
-		roles: () => readonly ContactRole[],
+		partyId: PartyId,
+		/** The party's roles, which decide the role a new link goes with. */
+		roles: () => readonly PartyRole[],
 	) {
 		this.#workspace = workspace;
-		this.#contactId = contactId;
+		this.#partyId = partyId;
 		this.#roles = roles;
-		this.resource = new Resource(workspace.db, ['contactLinks', 'contacts'], async () => {
-			const [links, contacts] = await Promise.all([
-				workspace.api.contactLinks.list((link) => link.contactId === contactId || link.linkedId === contactId),
-				workspace.api.contacts.list(),
+		this.resource = new Resource(workspace.db, ['partyLinks', ...partyTableNames], async () => {
+			const [links, parties] = await Promise.all([
+				workspace.api.partyLinks.list((link) => link.partyId === partyId || link.linkedPartyId === partyId),
+				loadPartyViews(workspace),
 			]);
-			return { links, contacts };
+			return { links, parties };
 		});
 	}
 
@@ -57,38 +61,44 @@ export class ContactLinksModel {
 		return this.resource.connect();
 	}
 
+	/** Every party the caller sees, also for the other sections of the page that name parties. */
+	get parties(): PartyView[] {
+		return this.resource.data?.parties ?? [];
+	}
+
 	get rows(): LinkRow[] {
 		const data = this.resource.data;
 		if (!data) return [];
-		return linksOf(this.#contactId, data.links).map((view) => ({
+		return partyLinksOf(this.#partyId, data.links).map((view) => ({
 			...view,
-			contact: data.contacts.find((contact) => contact.id === view.other),
+			party: data.parties.find((party) => party.id === view.other),
 		}));
 	}
 
-	/** The contacts a new link can point at: everyone else, only organisations for an insurer. */
-	candidates(kind: ContactLinkKind): Contact[] {
-		const company = (companyOnlyKinds as readonly ContactLinkKind[]).includes(kind);
-		return (this.resource.data?.contacts ?? []).filter(
-			(contact) => contact.id !== this.#contactId && !contact.archived && (!company || contact.kind === 'company'),
+	/** The parties a new link can point at: everyone else, only organisations for an insurer. */
+	candidates(kind: PartyLinkKind): PartyView[] {
+		return (this.resource.data?.parties ?? []).filter(
+			(view) =>
+				view.id !== this.#partyId &&
+				!view.party.archived &&
+				(!organizationOnly(kind) || view.party.kind === 'organization'),
 		);
 	}
 
 	/** The insurer's name, for badges and the insurance section. */
 	get insurer(): string {
 		const data = this.resource.data;
-		const id = data ? insurerOf(this.#contactId, data.links) : null;
-		const contact = id && data?.contacts.find((row) => row.id === id);
-		return contact ? contactName(contact) : '';
+		const id = data ? insurerPartyOf(this.#partyId, data.links) : null;
+		return (id && data?.parties.find((view) => view.id === id)?.name) || '';
 	}
 
-	add(kind: ContactLinkKind, linkedId: ContactId, note: string) {
-		const role = linkRoleFor(this.#roles(), (candidate) => canSetRole(this.#workspace, candidate));
+	add(kind: PartyLinkKind, linkedPartyId: PartyId, note: string) {
+		const role = partyLinkRoleFor(this.#roles(), (candidate) => canSetRole(this.#workspace, candidate));
 		return this.#workspace.run(
 			() =>
-				this.#workspace.api.contactLinks.create({
-					contactId: this.#contactId,
-					linkedId,
+				this.#workspace.api.partyLinks.create({
+					partyId: this.#partyId,
+					linkedPartyId,
 					kind,
 					role,
 					note: note.trim(),
@@ -97,10 +107,10 @@ export class ContactLinksModel {
 		);
 	}
 
-	remove(link: ContactLink) {
-		return this.#workspace.run(() => this.#workspace.api.contactLinks.remove(link.id), {
+	remove(link: PartyLink) {
+		return this.#workspace.run(() => this.#workspace.api.partyLinks.remove(link.id), {
 			success: 'ui.ws.link.removed',
-			undo: () => this.#workspace.api.contactLinks.restore(link),
+			undo: () => this.#workspace.api.partyLinks.restore(link),
 		});
 	}
 }

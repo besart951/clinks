@@ -1,6 +1,7 @@
 import type { TaskId } from '@clinks/domain/ids';
 import { orderAt, orderGap, spacedOrders } from '@clinks/domain/ordering';
-import { taskStatuses, type Contact, type Task, type TaskPriority, type TaskStatus } from '@clinks/domain/types';
+import { taskStatuses, type Task, type TaskPriority, type TaskStatus } from '@clinks/domain/types';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -14,7 +15,7 @@ interface TaskPlacement {
 
 export interface PlannerData {
 	tasks: Task[];
-	contacts: Contact[];
+	contacts: PartyView[];
 }
 
 /** The task board: filters, columns and drag & drop between and within columns. */
@@ -29,10 +30,10 @@ export class PlannerModel {
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['tasks', 'contacts'], async () => {
+		this.resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
 			const [tasks, contacts] = await Promise.all([
 				workspace.api.tasks.list(),
-				workspace.session.can('contacts.read') ? workspace.api.contacts.list() : Promise.resolve([]),
+				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 			]);
 			return { tasks, contacts };
 		});
@@ -148,7 +149,7 @@ export class PlannerModel {
 				dueDate: null,
 				labels: [],
 				order: this.#endOrder(status),
-				contactId: null,
+				partyId: null,
 				checklist: [],
 			}),
 		);

@@ -1,12 +1,12 @@
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
-import { contactsWithRole } from '../contacts/contact-roles.ts';
-import { insurerOf } from '@clinks/domain/contact-links';
-import { contactName } from '../../data/workspace-api.ts';
-import type { ContactId } from '@clinks/domain/ids';
-import type { Appointment, ClinicalNote, Contact, Invoice, Prescription } from '@clinks/domain/types';
-import { contactPatch } from '../contacts/contact-fields.ts';
+import type { PartyId } from '@clinks/domain/ids';
+import { insurerPartyOf } from '@clinks/domain/party-links';
+import type { Appointment, CalendarDate, ClinicalNote, Invoice, Prescription } from '@clinks/domain/types';
+import { byPartyName, loadPartyView, loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { rolesOf } from '../contacts/contact-roles.ts';
+import { savePatientField } from './patient-fields.ts';
 
 export type PrescriptionAlert = 'none' | 'expiring' | 'almost_used' | 'expired';
 
@@ -25,7 +25,7 @@ export function prescriptionProgress(
 ): PrescriptionProgress {
 	const used = appointments.filter(
 		(appointment) =>
-			appointment.contactId === prescription.contactId &&
+			appointment.partyId === prescription.partyId &&
 			appointment.kind === 'physio' &&
 			appointment.status !== 'cancelled' &&
 			appointment.start.slice(0, 10) >= prescription.issuedOn &&
@@ -45,18 +45,24 @@ export function prescriptionProgress(
 
 export function activePrescription(
 	prescriptions: readonly Prescription[],
-	contactId: ContactId,
+	partyId: PartyId,
 	on: string = today(),
 ): Prescription | null {
 	return (
 		[...prescriptions]
-			.filter((row) => row.contactId === contactId && row.validUntil >= on)
+			.filter((row) => row.partyId === partyId && row.validUntil >= on)
 			.sort((left, right) => right.issuedOn.localeCompare(left.issuedOn))[0] ?? null
 	);
 }
 
+/** A patient's birthday; an organisation has none. */
+export function birthdayOf(patient: PartyView): CalendarDate | null {
+	const { identity } = patient.aggregate;
+	return identity.kind === 'person' ? identity.person.birthday : null;
+}
+
 export interface PatientRow {
-	patient: Contact;
+	patient: PartyView;
 	/** The insurer's name, from the patient's links. */
 	insurer: string;
 	next: Appointment | null;
@@ -74,23 +80,24 @@ export class PatientsModel {
 	constructor(workspace: Workspace) {
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'contactRoles', 'contactLinks', 'appointments', 'prescriptions'],
+			[...partyTableNames, 'partyLinks', 'appointments', 'prescriptions'],
 			async () => {
-				const [contacts, appointments, prescriptions, links, everyone] = await Promise.all([
-					contactsWithRole(workspace, 'patient'),
+				// One load serves the patients and the names of their insurers.
+				const [everyone, appointments, prescriptions, links] = await Promise.all([
+					loadPartyViews(workspace),
 					workspace.api.appointments.list((row) => row.kind === 'physio'),
 					workspace.api.prescriptions.list(),
-					workspace.api.contactLinks.list((link) => link.kind === 'insurer'),
-					workspace.api.contacts.list(),
+					workspace.api.partyLinks.list((link) => link.kind === 'insurer'),
 				]);
-				const insurerName = (id: ContactId) => {
-					const insurer = everyone.find((contact) => contact.id === insurerOf(id, links));
-					return insurer ? contactName(insurer) : '';
+				const insurerName = (id: PartyId) => {
+					const insurerId = insurerPartyOf(id, links);
+					return everyone.find((view) => view.id === insurerId)?.name ?? '';
 				};
+				const patients = everyone.filter((view) => !view.party.archived && rolesOf(view).includes('patient'));
 				const now = new Date().toISOString();
-				return contacts.map((patient) => {
+				return patients.map((patient) => {
 					const own = appointments
-						.filter((row) => row.contactId === patient.id && row.status !== 'cancelled')
+						.filter((row) => row.partyId === patient.id && row.status !== 'cancelled')
 						.sort((left, right) => left.start.localeCompare(right.start));
 					const active = activePrescription(prescriptions, patient.id);
 					const progress = active ? prescriptionProgress(active, appointments) : null;
@@ -114,21 +121,19 @@ export class PatientsModel {
 			.filter(
 				(row) =>
 					!query ||
-					`${row.patient.firstName} ${row.patient.lastName} ${row.insurer} ${row.patient.phone}`
-						.toLowerCase()
-						.includes(query),
+					`${row.patient.name} ${row.insurer} ${row.patient.contactable.phone ?? ''}`.toLowerCase().includes(query),
 			)
 			.filter(
 				(row) =>
 					this.filter === 'all' ||
 					(this.filter === 'alerts' ? row.alert !== null : row.next !== null && row.next.start.slice(0, 10) <= weekEnd),
 			)
-			.sort((left, right) => left.patient.lastName.localeCompare(right.patient.lastName, 'de'));
+			.sort((left, right) => byPartyName(left.patient, right.patient));
 	}
 }
 
 export interface PatientRecord {
-	patient: Contact;
+	patient: PartyView;
 	appointments: Appointment[];
 	prescriptions: Prescription[];
 	notes: ClinicalNote[];
@@ -140,20 +145,20 @@ export class PatientRecordModel {
 	readonly resource: Resource<PatientRecord>;
 	#workspace: Workspace;
 
-	constructor(workspace: Workspace, id: ContactId) {
+	constructor(workspace: Workspace, id: PartyId) {
 		this.#workspace = workspace;
 		const { api, session } = workspace;
 		this.resource = new Resource(
 			workspace.db,
-			['contacts', 'appointments', 'prescriptions', 'notes', 'invoices'],
+			[...partyTableNames, 'appointments', 'prescriptions', 'notes', 'invoices'],
 			async () => {
 				const [patient, appointments, prescriptions, notes, invoices] = await Promise.all([
-					api.contacts.get(id),
-					api.appointments.list((row) => row.contactId === id),
-					api.prescriptions.list((row) => row.contactId === id),
-					api.physioNotes.list((row) => row.contactId === id && row.kind === 'physio'),
+					loadPartyView(workspace, id),
+					api.appointments.list((row) => row.partyId === id),
+					api.prescriptions.list((row) => row.partyId === id),
+					api.physioNotes.list((row) => row.partyId === id && row.kind === 'physio'),
 					session.can('finance.read') && session.hasModule('finance')
-						? api.invoices.list((row) => row.contactId === id)
+						? api.invoices.list((row) => row.partyId === id)
 						: Promise.resolve([]),
 				]);
 				return {
@@ -169,7 +174,7 @@ export class PatientRecordModel {
 		);
 	}
 
-	saveField(patient: Contact, key: string, value: string, label: string) {
-		return this.#workspace.patch(this.#workspace.api.contacts, patient, contactPatch(key, value), label);
+	saveField(patient: PartyView, key: string, value: string, label: string) {
+		return savePatientField(this.#workspace, patient, 'patient', { key, value, label });
 	}
 }

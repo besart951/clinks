@@ -42,21 +42,31 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 - Badges mark deviations only (design system, Badge): an active client, a normal state or a fact gets no badge;
   facts such as «Mehrere Werte» are caption text. `ClientStatusBadge` renders nothing for `active`.
 
-## Contacts: roles, labels, relationships
+## Contacts: parties, roles, labels, relationships
 
-Plan and reasons: [docs/product/kontakt-merkmale.md](../../docs/product/kontakt-merkmale.md).
+Model and reasons: [docs/product/party-modell.md](../../docs/product/party-modell.md) and
+[docs/product/kontakt-merkmale.md](../../docs/product/kontakt-merkmale.md).
 
-- A contact is sorted three ways, never by free text: fixed **roles** (`contact_roles`, `features/contacts/contact-roles.ts`),
-  **labels** from the workspace's catalog (`contacts.labels`, Settings › Merkmale) and **relationships**
-  (`contact_links`). Do not add text tags, text fields that categorise (insurer, status) or local tag lists.
+- A contact is a **party** (`parties`) composed with its profile, contact points, addresses, work relationships, roles
+  and role facets. Never `extends`: compose types and records, and pass the narrow projection a module needs.
+- Screens read parties as `PartyView` (`data/parties.ts`: `loadPartyViews`, `loadPartyView`). Modules outside the
+  contacts only use `id`, `name` and a `Contactable`: `view.contactable` in general, `view.billing` for invoices,
+  `view.care` for visits. Do not read e-mail, phone or address from the raw tables in a screen.
+- Writes go through `data/party-writes.ts` (`createParty`, `updateParty`, `removeParty`) and, for one edited row,
+  `savePartyField` (`features/contacts/contact-fields.ts`) or `savePatientField` for a role's facet. A profile is
+  created under the party's id (`create(draft, party.id)`); the server derives the display name from the profile.
+- A contact is sorted three ways, never by free text: fixed **roles** (`party_roles`, `features/contacts/contact-roles.ts`),
+  **labels** from the workspace's catalog (`parties.labels`, Settings › Merkmale) and **relationships**
+  (`party_links`). Do not add text tags, text fields that categorise (insurer, status, employer) or local tag lists.
 - What the code acts on is a fixed value, not a label: the Spitex client status lives on the client role
   (`client-status.ts`), because a catalog option can be renamed. Labels are for sorting and filtering only.
-- Show a role, a label group or a link only through `canSeeRole` / `canSetRole` (module booked and right held),
-  never by checking a permission string; role-bound groups and links follow their role (`groupsFor`,
-  `linkRoleFor`).
-- Reuse the building blocks: `LabelChip` (one label), `ContactLabelFields` (pick labels for a contact; `rows` on
-  detail pages), `LabelChecklist` / `LabelFilter` (choose or filter by labels, any within a group and every group),
-  `ContactLinks` with `ContactLinksModel` (relationships), `ClientStatusBadge`.
+- Show a role, a label group, a link or a facet only through `canSeeRole` / `canSetRole` (module booked and right
+  held), never by checking a permission string; role-bound groups and links follow their role (`groupsFor`,
+  `partyLinkRoleFor`).
+- Reuse the building blocks: `ContactPicker` (choose a party), `LabelChip` (one label), `ContactLabelFields` (pick
+  labels for a contact; `rows` on detail pages), `LabelChecklist` / `LabelFilter` (choose or filter by labels, any
+  within a group and every group), `ContactLinks` with `ContactLinksModel` (relationships), `ContactEmployments`
+  (work relationships), `ClientStatusBadge`.
 - Arrays from a `$state` draft go to a repository as `$state.snapshot(…)`: the demo store clones what it keeps.
 
 For UI changes, follow the [desktop and mobile review](../../docs/design-system/responsive-review.md) and verify the opened interaction with populated data.

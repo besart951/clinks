@@ -7,16 +7,18 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import { ContactFormModel } from '#lib/features/contacts/contact-form.svelte';
-	import type { Contact } from '@clinks/domain/types';
-	import type { ContactRole } from '@clinks/domain/contact-roles';
+	import type { Party } from '@clinks/domain/party';
+	import type { PartyRole } from '@clinks/domain/party-roles';
+	import type { PartyView } from '#lib/data/parties';
+	import type { PartyFormValue } from '#lib/data/party-writes';
+	import { isPartyKind } from '@clinks/domain/party';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import ContactLabelFields from './ContactLabelFields.svelte';
-	import type { Draft } from '@clinks/contracts/repository';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** `created` tells a new contact from an edited one. */
-	let { onSaved }: { onSaved?: (contact: Contact, created: boolean) => void } = $props();
+	let { onSaved }: { onSaved?: (contact: Party, created: boolean) => void } = $props();
 
 	const workspace = useWorkspace();
 	const form = new ContactFormModel(workspace);
@@ -24,7 +26,7 @@
 	let open = $state(false);
 
 	/** Opens the sheet to create a contact (`null`) or edit an existing one. */
-	export function show(contact: Contact | null, preset: Partial<Draft<Contact>> = {}, roles: ContactRole[] = []) {
+	export function show(contact: PartyView | null, preset: Partial<PartyFormValue> = {}, roles: PartyRole[] = []) {
 		form.start(contact, preset, roles);
 		open = true;
 	}
@@ -65,12 +67,15 @@
 			<Sheet.Description>{workspace.t('ui.ws.contacts.form_text')}</Sheet.Description>
 		</Sheet.Header>
 		<form id="contact-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
-			<Tabs.Root value={form.value.kind} onValueChange={(kind) => (form.value.kind = kind as 'person' | 'company')}>
-				<Tabs.List class="w-full">
-					<Tabs.Trigger value="person">{workspace.t('ui.ws.contacts.kind_person')}</Tabs.Trigger>
-					<Tabs.Trigger value="company">{workspace.t('ui.ws.contacts.kind_company')}</Tabs.Trigger>
-				</Tabs.List>
-			</Tabs.Root>
+			<!-- A person stays a person: the kind is chosen once, with the new contact. -->
+			{#if !form.editing}
+				<Tabs.Root value={form.value.kind} onValueChange={(kind) => isPartyKind(kind) && (form.value.kind = kind)}>
+					<Tabs.List class="w-full">
+						<Tabs.Trigger value="person">{workspace.t('ui.ws.contacts.kind_person')}</Tabs.Trigger>
+						<Tabs.Trigger value="organization">{workspace.t('ui.ws.contacts.kind_company')}</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			{/if}
 			{#if form.value.kind === 'person'}
 				<div class="grid grid-cols-2 gap-3">
 					<FormField id="c-first" label={workspace.t('ui.ws.field.first_name')} error={form.fields.firstName}>
@@ -90,14 +95,18 @@
 						<Input
 							id="c-birth"
 							type="date"
-							value={form.value.birthDate ?? ''}
-							oninput={(event) => (form.value.birthDate = event.currentTarget.value || null)}
+							value={form.value.birthday ?? ''}
+							oninput={(event) => (form.value.birthday = event.currentTarget.value || null)}
 						/>
 					</FormField>
 				</div>
 			{:else}
-				<FormField id="c-company" label={workspace.t('ui.ws.field.company')} error={form.fields.companyName}>
-					<Input id="c-company" bind:value={form.value.companyName} aria-invalid={!!form.fields.companyName} />
+				<FormField id="c-company" label={workspace.t('ui.ws.field.company')} error={form.fields.organizationName}>
+					<Input
+						id="c-company"
+						bind:value={form.value.organizationName}
+						aria-invalid={!!form.fields.organizationName}
+					/>
 				</FormField>
 			{/if}
 			<div class="grid gap-3 sm:grid-cols-2">

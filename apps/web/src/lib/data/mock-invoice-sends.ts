@@ -2,11 +2,13 @@ import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { InvoiceLinkDetails, InvoiceLinkFile, InvoiceSendInput } from '@clinks/contracts/finance';
 import { newId, type InvoiceId, type InvoiceSendId, type MailId } from '@clinks/domain/ids';
 import { linkAttempts, linkLifetimeDays, nextReminder, samePostcode } from '@clinks/domain/invoicing';
+import { toContactable } from '@clinks/domain/party-contactable';
 import { today } from '@clinks/domain/dates';
 import type { Invoice, InvoiceReminder, InvoiceSend, MailMessage } from '@clinks/domain/types';
 import { bundleFor, interpolate, type Locale } from '@clinks/i18n-types/catalog';
 import { stamp, type MockInvoiceSend, type WorkspaceCache } from './database.ts';
 import type { MockInvoiceArchive } from './mock-invoice-archive.ts';
+import { buildPartyAggregateFromCache } from './parties.ts';
 import { allowedCaller, appendAudit, mockError, type RequestContext } from './repository.ts';
 
 /**
@@ -89,12 +91,13 @@ export class MockInvoiceSends {
 		actorId: NonNullable<ReturnType<RequestContext['actorId']>>,
 	): InvoiceSend {
 		const tenant = this.#db.table('tenants').find((row) => row.id === invoice.tenantId)!;
-		const contact = this.#db.table('contacts').find((row) => row.id === invoice.contactId);
+		const agg = buildPartyAggregateFromCache(this.#db, invoice.tenantId, invoice.partyId);
+		const billing = agg ? toContactable(agg, 'billing') : null;
 		const user = this.#db.table('users').find((row) => row.id === actorId);
 		const sender = this.#db
 			.table('mailSenders')
 			.find((row) => row.tenantId === invoice.tenantId && row.kind === 'business' && row.isDefault);
-		if (delivery.method === 'link' && !contact?.address.zip.trim())
+		if (delivery.method === 'link' && !billing?.address?.zip.trim())
 			throw mockError(this.#context, 'validation', 'error.ws.invoice_link_no_postcode');
 		const now = new Date();
 		const token = delivery.method === 'link' ? randomToken() : null;
@@ -148,7 +151,7 @@ export class MockInvoiceSends {
 				sentAt: row.sentAt,
 				read: true,
 				starred: false,
-				contactId: invoice.contactId,
+				partyId: invoice.partyId,
 				messageId: null,
 				delivery: 'sent',
 			}),
@@ -197,8 +200,9 @@ export class MockInvoiceSends {
 			const row = this.#link(token);
 			if (row.attempts >= linkAttempts) throw mockError(this.#context, 'validation', 'error.ws.invoice_link_locked');
 			const invoice = this.#db.table('invoices').find((candidate) => candidate.id === row.invoiceId)!;
-			const contact = this.#db.table('contacts').find((candidate) => candidate.id === invoice.contactId);
-			if (!samePostcode(postcode, contact?.address.zip ?? '')) {
+			const agg = buildPartyAggregateFromCache(this.#db, invoice.tenantId, invoice.partyId);
+			const billing = agg ? toContactable(agg, 'billing') : null;
+			if (!samePostcode(postcode, billing?.address?.zip ?? '')) {
 				row.attempts += 1;
 				// Kept although the request fails, as the server counts it in a transaction of its own.
 				this.#db.merge({ invoiceSends: [row] });

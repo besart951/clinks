@@ -8,6 +8,82 @@ failOnCspViolations();
 const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 const password = 'correct-horse-battery';
 
+type PartyInput = {
+	firstName?: string;
+	lastName?: string;
+	/** Given for an organisation instead of a first and last name. */
+	organization?: string;
+	email?: string;
+	phone?: string;
+	address?: { street: string; houseNumber: string; zip: string; city: string };
+	notes?: string;
+};
+
+/** The sync operations for a party with its profile and the ways to reach it, as a device uploads them. */
+function partyOps(id: string, input: PartyInput) {
+	const put = (table: string, data: Record<string, unknown>, rowId = newId<string>()) => ({
+		op: 'PUT',
+		table,
+		id: rowId,
+		data,
+	});
+	const point = (channel: string, value: string) =>
+		put('party_contact_points', {
+			party_id: id,
+			channel,
+			context: 'private',
+			employment_id: null,
+			value,
+			label: '',
+			is_primary: 1,
+		});
+	const name = input.organization ?? `${input.firstName ?? ''} ${input.lastName ?? ''}`.trim();
+	return [
+		put(
+			'parties',
+			{ kind: input.organization ? 'organization' : 'person', display_name: name, notes: input.notes ?? '' },
+			id,
+		),
+		input.organization
+			? put(
+					'party_organizations',
+					{ party_id: id, name: input.organization, legal_form: '', uid_number: '', vat_number: '', industry: '' },
+					id,
+				)
+			: put(
+					'party_people',
+					{
+						party_id: id,
+						first_name: input.firstName ?? '',
+						last_name: input.lastName ?? '',
+						salutation: '',
+						title: '',
+						birthday: null,
+						gender: '',
+					},
+					id,
+				),
+		...(input.email ? [point('email', input.email)] : []),
+		...(input.phone ? [point('phone', input.phone)] : []),
+		...(input.address
+			? [
+					put('party_addresses', {
+						party_id: id,
+						context: 'private',
+						employment_id: null,
+						street: input.address.street,
+						house_number: input.address.houseNumber,
+						zip: input.address.zip,
+						city: input.address.city,
+						country: 'CH',
+						extra: '',
+						is_primary: 1,
+					}),
+				]
+			: []),
+	];
+}
+
 /** The six-digit code from the newest mail to `email` in Mailpit. */
 async function codeFor(email: string): Promise<string> {
 	for (let attempt = 0; attempt < 20; attempt++) {
@@ -159,7 +235,8 @@ test('syncs contacts between devices, also after working offline', async ({ page
 	await openNewContact(page);
 	await context.setOffline(true);
 	await saveContact(page, 'Otto', 'Offline');
-	await expect(page.getByRole('status', { name: /Sync/ })).toContainText('1');
+	// The contact waits as two writes: the party and its profile.
+	await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Otto Offline' })).toBeVisible();
@@ -218,7 +295,7 @@ test('moves an existing local task to sync on the next sign-in', async ({ page, 
 	const title = 'Aufgabe aus Phase 3';
 	await page.evaluate(
 		({ id, title, tenantId }) => {
-			const key = 'clinks.workspace.database.v1';
+			const key = 'clinks.workspace.database.v2';
 			const data = JSON.parse(localStorage.getItem(key) ?? '{"tasks":[]}');
 			const now = new Date().toISOString();
 			data.tasks.push({
@@ -236,7 +313,7 @@ test('moves an existing local task to sync on the next sign-in', async ({ page, 
 				order: 0,
 				dueDate: null,
 				checklist: [],
-				contactId: null,
+				partyId: null,
 			});
 			localStorage.setItem(key, JSON.stringify(data));
 		},
@@ -247,7 +324,7 @@ test('moves an existing local task to sync on the next sign-in', async ({ page, 
 		.poll(() =>
 			page.evaluate(
 				(title) =>
-					JSON.parse(localStorage.getItem('clinks.workspace.database.v1')!).tasks.some(
+					JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!).tasks.some(
 						(row: { title: string }) => row.title === title,
 					),
 				title,
@@ -360,49 +437,24 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	tuesday.setUTCDate(tuesday.getUTCDate() + 1);
 	const [clientId, visitId, releaseId] = [newId<string>(), newId<string>(), newId<string>()];
 	const [doctorId, insurerId] = [newId<string>(), newId<string>()];
-	const other = (id: string, data: Record<string, unknown>) => ({
-		op: 'PUT',
-		table: 'contacts',
-		id,
-		data: {
-			kind: 'person',
-			first_name: '',
-			last_name: '',
-			company_name: '',
-			email: '',
-			phone: '',
-			address: JSON.stringify({ street: '', houseNumber: '', zip: '', city: '' }),
-			notes: '',
-			archived: 0,
-			...data,
-		},
-	});
 	const link = (linkedId: string, kind: string) => ({
 		op: 'PUT',
-		table: 'contact_links',
+		table: 'party_links',
 		id: newId<string>(),
-		data: { contact_id: clientId, linked_id: linkedId, kind, role: 'client', note: '' },
+		data: { party_id: clientId, linked_party_id: linkedId, kind, role: 'client', note: '' },
 	});
 	await write(planner, [
-		{
-			op: 'PUT',
-			table: 'contacts',
-			id: clientId,
-			data: {
-				kind: 'person',
-				first_name: 'Rosa',
-				last_name: 'Klientin',
-				company_name: '',
-				email: 'rosa@example.ch',
-				phone: '+41 32 555 01 01',
-				address: JSON.stringify({ street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' }),
-				notes: 'Nur für die Planung',
-				archived: 0,
-			},
-		},
-		{ op: 'PUT', table: 'contact_roles', id: newId<string>(), data: { contact_id: clientId, role: 'client' } },
-		other(doctorId, { first_name: 'Dr. med. Remo', last_name: 'Arzt', phone: '+41 32 555 09 09' }),
-		other(insurerId, { kind: 'company', company_name: 'Geheime Kasse' }),
+		...partyOps(clientId, {
+			firstName: 'Rosa',
+			lastName: 'Klientin',
+			email: 'rosa@example.ch',
+			phone: '+41 32 555 01 01',
+			address: { street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' },
+			notes: 'Nur für die Planung',
+		}),
+		{ op: 'PUT', table: 'party_roles', id: newId<string>(), data: { party_id: clientId, role: 'client' } },
+		...partyOps(doctorId, { firstName: 'Dr. med. Remo', lastName: 'Arzt', phone: '+41 32 555 09 09' }),
+		...partyOps(insurerId, { organization: 'Geheime Kasse' }),
 		link(doctorId, 'gp'),
 		link(insurerId, 'insurer'),
 		{
@@ -413,7 +465,7 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 				title: 'Rosa Klientin',
 				kind: 'spitex',
 				status: 'planned',
-				contact_id: clientId,
+				party_id: clientId,
 				assignee_id: staffId,
 				starts_at: tuesday.toISOString(),
 				ends_at: new Date(tuesday.getTime() + 45 * 60_000).toISOString(),
@@ -509,27 +561,17 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 		})
 	).accessToken;
 	await api('POST', '/tenant/settings', { token, body: { iban: 'CH93 0076 2011 6238 5295 7' } });
-	const [contactId, invoiceId] = [newId<string>(), newId<string>()];
+	const [partyId, invoiceId] = [newId<string>(), newId<string>()];
 	await api('POST', '/sync/write', {
 		token,
 		body: {
 			ops: [
-				{
-					op: 'PUT',
-					table: 'contacts',
-					id: contactId,
-					data: {
-						kind: 'person',
-						first_name: 'Paula',
-						last_name: 'Patientin',
-						company_name: '',
-						email: recipient,
-						phone: '',
-						address: JSON.stringify({ street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' }),
-						notes: '',
-						archived: 0,
-					},
-				},
+				...partyOps(partyId, {
+					firstName: 'Paula',
+					lastName: 'Patientin',
+					email: recipient,
+					address: { street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' },
+				}),
 				{
 					op: 'PUT',
 					table: 'invoices',
@@ -537,7 +579,7 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 					data: {
 						number: '',
 						kind: 'invoice',
-						contact_id: contactId,
+						party_id: partyId,
 						issue_date: '2026-11-20',
 						due_date: '2026-12-20',
 						status: 'open',

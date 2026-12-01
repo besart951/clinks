@@ -15,7 +15,7 @@ function mail(partial: Omit<Partial<MailMessage>, 'id'> & { id?: string }): Mail
 		sentAt: '2026-11-01T08:00:00Z',
 		read: true,
 		starred: false,
-		contactId: null,
+		partyId: null,
 		messageId: null,
 		delivery: null,
 		revision: 1,

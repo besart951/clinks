@@ -1,30 +1,218 @@
 // Generated from src/tables.ts by `pnpm --filter @clinks/sync-schema generate`. DO NOT EDIT.
 import { column, Schema, Table } from '@powersync/common';
 
-export const contacts = new Table(
+export const parties = new Table(
 	{
 		tenant_id: column.text,
 		revision: column.integer,
 		created_at: column.text,
 		updated_at: column.text,
 		kind: column.text,
+		display_name: column.text,
+		language: column.text,
+		notes: column.text,
+		labels: column.text,
+		newsletter: column.text,
+		newsletter_consent_at: column.text,
+		reminders: column.integer,
+		archived: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_people = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
 		first_name: column.text,
 		last_name: column.text,
-		company_name: column.text,
-		email: column.text,
-		phone: column.text,
-		address: column.text,
-		birth_date: column.text,
-		labels: column.text,
-		notes: column.text,
-		archived: column.integer,
+		salutation: column.text,
+		title: column.text,
+		birthday: column.text,
+		gender: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_organizations = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		name: column.text,
+		legal_form: column.text,
+		uid_number: column.text,
+		vat_number: column.text,
+		industry: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_employments = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		person_party_id: column.text,
+		organization_party_id: column.text,
+		role_title: column.text,
+		department: column.text,
+		start_date: column.text,
+		end_date: column.text,
+		is_primary: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_contact_points = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		channel: column.text,
+		context: column.text,
+		employment_id: column.text,
+		value: column.text,
+		label: column.text,
+		is_primary: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_addresses = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		context: column.text,
+		employment_id: column.text,
+		street: column.text,
+		house_number: column.text,
+		zip: column.text,
+		city: column.text,
+		country: column.text,
+		extra: column.text,
+		is_primary: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_roles = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		role: column.text,
+		status: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const client_facets = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		status: column.text,
 		ahv_number: column.text,
 		insurance_number: column.text,
-		language: column.text,
 		billing_mode: column.text,
-		newsletter: column.text,
-		reminders: column.integer,
-		mobile: column.text,
+		care_level: column.text,
+		klv_note: column.text,
+		region: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const patient_facets = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		ahv_number: column.text,
+		insurance_number: column.text,
+		billing_mode: column.text,
+		referral_note: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const employee_facets = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		user_id: column.text,
+		employee_number: column.text,
+		job_title: column.text,
+		department: column.text,
+		weekly_target_minutes: column.integer,
+		active: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const finance_facets = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		debtor_number: column.text,
+		creditor_number: column.text,
+		iban: column.text,
+		payment_term_days: column.integer,
+		vat_number: column.text,
+		billing_mode: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const referrer_facets = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		gln_number: column.text,
+		zsr_number: column.text,
+		specialty: column.text,
+		institution: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const party_links = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		linked_party_id: column.text,
+		kind: column.text,
+		role: column.text,
+		note: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );
@@ -38,7 +226,7 @@ export const appointments = new Table(
 		title: column.text,
 		kind: column.text,
 		status: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		assignee_id: column.text,
 		starts_at: column.text,
 		ends_at: column.text,
@@ -92,7 +280,7 @@ export const invoices = new Table(
 		updated_at: column.text,
 		number: column.text,
 		kind: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		issue_date: column.text,
 		due_date: column.text,
 		status: column.text,
@@ -142,7 +330,7 @@ export const tasks = new Table(
 		due_date: column.text,
 		labels: column.text,
 		sort_order: column.integer,
-		contact_id: column.text,
+		party_id: column.text,
 		checklist: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
@@ -175,34 +363,6 @@ export const contact_labels = new Table(
 		role: column.text,
 		position: column.integer,
 		archived: column.integer,
-	},
-	{ indexes: { tenant: ['tenant_id'] } },
-);
-
-export const contact_roles = new Table(
-	{
-		tenant_id: column.text,
-		revision: column.integer,
-		created_at: column.text,
-		updated_at: column.text,
-		contact_id: column.text,
-		role: column.text,
-		status: column.text,
-	},
-	{ indexes: { tenant: ['tenant_id'] } },
-);
-
-export const contact_links = new Table(
-	{
-		tenant_id: column.text,
-		revision: column.integer,
-		created_at: column.text,
-		updated_at: column.text,
-		contact_id: column.text,
-		linked_id: column.text,
-		kind: column.text,
-		role: column.text,
-		note: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );
@@ -265,7 +425,7 @@ export const mails = new Table(
 		is_read: column.integer,
 		starred: column.integer,
 		snoozed_until: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		message_id: column.text,
 		delivery: column.text,
 	},
@@ -312,7 +472,7 @@ export const prescriptions = new Table(
 		revision: column.integer,
 		created_at: column.text,
 		updated_at: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		doctor: column.text,
 		diagnosis: column.text,
 		tariff: column.text,
@@ -330,7 +490,7 @@ export const physio_notes = new Table(
 		created_at: column.text,
 		updated_at: column.text,
 		kind: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		appointment_id: column.text,
 		date: column.text,
 		author_id: column.text,
@@ -349,7 +509,7 @@ export const spitex_notes = new Table(
 		created_at: column.text,
 		updated_at: column.text,
 		kind: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		appointment_id: column.text,
 		date: column.text,
 		author_id: column.text,
@@ -382,7 +542,7 @@ export const spitex_visit_needs = new Table(
 		revision: column.integer,
 		created_at: column.text,
 		updated_at: column.text,
-		contact_id: column.text,
+		party_id: column.text,
 		title: column.text,
 		notes: column.text,
 		starts_on: column.text,
@@ -443,30 +603,54 @@ export const memberships = new Table({
 	job_title: column.text,
 });
 
-export const visit_clients = new Table({
+export const visit_parties = new Table({
 	tenant_id: column.text,
 	kind: column.text,
-	first_name: column.text,
-	last_name: column.text,
-	company_name: column.text,
-	phone: column.text,
-	address: column.text,
+	display_name: column.text,
+});
+
+export const visit_party_addresses = new Table({
+	tenant_id: column.text,
+	party_id: column.text,
+	context: column.text,
+	street: column.text,
+	house_number: column.text,
+	zip: column.text,
+	city: column.text,
+	country: column.text,
+	extra: column.text,
+	is_primary: column.text,
+});
+
+export const visit_party_contact_points = new Table({
+	tenant_id: column.text,
+	party_id: column.text,
+	channel: column.text,
+	context: column.text,
+	value: column.text,
+	is_primary: column.text,
 });
 
 export const visit_links = new Table({
 	tenant_id: column.text,
-	contact_id: column.text,
-	linked_id: column.text,
+	party_id: column.text,
+	linked_party_id: column.text,
 	kind: column.text,
 });
 
-export const visit_link_contacts = new Table({
+export const visit_link_parties = new Table({
 	tenant_id: column.text,
 	kind: column.text,
-	first_name: column.text,
-	last_name: column.text,
-	company_name: column.text,
-	phone: column.text,
+	display_name: column.text,
 });
 
-export const powerSyncSchema = new Schema({ contacts, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_roles, contact_links, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_clients, visit_links, visit_link_contacts });
+export const visit_link_contact_points = new Table({
+	tenant_id: column.text,
+	party_id: column.text,
+	channel: column.text,
+	context: column.text,
+	value: column.text,
+	is_primary: column.text,
+});
+
+export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });

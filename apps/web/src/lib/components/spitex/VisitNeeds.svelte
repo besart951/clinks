@@ -5,15 +5,15 @@
 	import { canPlanNeed, canPlanVisit, defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
 	import { addDays, isoWeekday, today } from '@clinks/domain/dates';
 	import { visitNeedDays } from '@clinks/domain/visit-needs';
-	import type { ContactId } from '@clinks/domain/ids';
+	import type { PartyId } from '@clinks/domain/ids';
 	import type { VisitNeed } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
-		contactId,
+		partyId,
 		needs,
 		status = defaultClientStatus,
-	}: { contactId: ContactId; needs: VisitNeed[]; status?: ClientStatus } = $props();
+	}: { partyId: PartyId; needs: VisitNeed[]; status?: ClientStatus } = $props();
 	const workspace = useWorkspace();
 	const canPlan = $derived(
 		workspace.session.can('spitex.write') && workspace.session.can('calendar.write') && canPlanNeed(status),
@@ -51,7 +51,7 @@
 		const fields = {
 			...period,
 			title: period.title.trim(),
-			contactId,
+			partyId,
 			arrivalWindow: from && to ? { from, to } : null,
 		};
 		busy = true;

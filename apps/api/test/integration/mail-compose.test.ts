@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { contactRow } from './fixtures.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
 let admin: Awaited<ReturnType<Api['administrator']>>;
-const contactId = uuid();
+const { id: partyId, ops: partyOps } = personPartyOps();
 beforeAll(async () => {
 	api = await startApi();
 	admin = await api.administrator('compose@example.ch', 'Praxis Post');
-	await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'contacts', id: contactId, data: contactRow }] });
+	await call('POST', '/sync/write', { ops: partyOps });
 });
 afterAll(async () => {
 	await api?.stop();
@@ -40,14 +40,14 @@ describe('sending from the mail module', () => {
 		assert.equal(api.mailer.last('unbekannt@example.ch').subject, 'Termin für ');
 		const filed = await api.owner
 			.selectFrom('mails')
-			.select(['folder', 'contactId', 'delivery', 'recipients'])
+			.select(['folder', 'partyId', 'delivery', 'recipients'])
 			.where('subject', 'like', 'Termin für%')
-			.orderBy('contactId')
+			.orderBy('partyId')
 			.execute();
 		assert.deepEqual(
-			filed.map((row) => [row.folder, row.contactId, row.delivery]),
+			filed.map((row) => [row.folder, row.partyId, row.delivery]),
 			[
-				['sent', contactId, 'sent'],
+				['sent', partyId, 'sent'],
 				['sent', null, 'sent'],
 			],
 		);
@@ -88,7 +88,7 @@ describe('sending from the mail module', () => {
 						sent_at: new Date().toISOString(),
 						is_read: 1,
 						starred: 0,
-						contact_id: contactId,
+						party_id: partyId,
 					},
 				},
 			],
@@ -181,7 +181,7 @@ describe('sending from the mail module', () => {
 			sent_at: new Date().toISOString(),
 			is_read: 1,
 			starred: 0,
-			contact_id: null,
+			party_id: null,
 		};
 		const written = await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'mails', id: uuid(), data: fake }] });
 		assert.equal(written.status, 403);
@@ -200,7 +200,7 @@ describe('sending from the mail module', () => {
 			sent_at: new Date().toISOString(),
 			is_read: 1,
 			starred: 0,
-			contact_id: null,
+			party_id: null,
 		};
 		await call('POST', '/sync/write', { ops: [{ op: 'PUT', table: 'mails', id, data: row }] });
 		const snoozed = await call('POST', '/sync/write', {

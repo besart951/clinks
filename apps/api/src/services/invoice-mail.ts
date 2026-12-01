@@ -2,11 +2,13 @@ import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { DeliveryMethod, InvoiceSettings } from '@clinks/domain/invoicing';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
+import { toContactable } from '@clinks/domain/party-contactable';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { ApiError } from '../errors.ts';
 import { translate } from '../i18n.ts';
 import type { Sender } from './mail-senders.ts';
 import type { QueuedMail } from './outbox.ts';
+import { loadPartyAggregate } from './party-loader.ts';
 
 type Locale = 'de-CH' | 'en-US';
 
@@ -34,11 +36,12 @@ export async function invoiceMailContext(
 ) {
 	const invoice = await tx
 		.selectFrom('invoices')
-		.leftJoin('contacts', 'contacts.id', 'invoices.contactId')
-		.select(['invoices.number', 'invoices.dueDate', 'invoices.contactId', 'contacts.address'])
-		.where('invoices.id', '=', invoiceId)
+		.select(['number', 'dueDate', 'partyId'])
+		.where('id', '=', invoiceId)
 		.executeTakeFirst();
 	if (!invoice) throw new ApiError(404, 'error.ws.not_found');
+	const aggregate = invoice.partyId ? await loadPartyAggregate(tx, invoice.partyId) : null;
+	const billing = aggregate ? toContactable(aggregate, 'billing') : null;
 	const tenant = await tx
 		.selectFrom('tenants')
 		.select(['name', 'locale', 'invoiceSettings'])
@@ -57,8 +60,8 @@ export async function invoiceMailContext(
 		tenantName: tenant.name,
 		number,
 		dueDate: String(invoice.dueDate),
-		contactId: invoice.contactId ? String(invoice.contactId) : null,
-		postcode: (invoice.address as { zip?: string } | null)?.zip?.trim() ?? '',
+		partyId: invoice.partyId ? String(invoice.partyId) : null,
+		postcode: billing?.address?.zip.trim() ?? '',
 		sender,
 		replyTo: sender
 			? (sender.replyTo ?? sender.address)
@@ -101,7 +104,7 @@ export function invoiceMail(
 		content: { blocks: blocksFromText(text, link ? t('mail.invoice.open_link') : undefined) },
 		sender: context.sender,
 		replyTo: context.replyTo,
-		contactId: context.contactId,
+		partyId: context.partyId,
 		attachments: link
 			? []
 			: [

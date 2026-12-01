@@ -1,13 +1,13 @@
 import { createContext } from 'svelte';
-import type { ContactId } from '@clinks/domain/ids';
+import type { PartyId } from '@clinks/domain/ids';
 
 export interface AppointmentPreset {
-	contactId?: ContactId | null;
+	partyId?: PartyId | null;
 	title?: string;
 }
 
 export interface TaskPreset {
-	contactId?: ContactId | null;
+	partyId?: PartyId | null;
 }
 
 export interface MailPreset {

@@ -52,10 +52,10 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 		return row;
 	}
 
-	async create(draft: Draft<Row>): Promise<Row> {
+	async create(draft: Draft<Row>, id: Row['id'] = newId()): Promise<Row> {
 		const tenantId = this.#authorize(this.#config.write);
 		const now = new Date().toISOString();
-		const record = { ...draft, id: newId(), tenantId, revision: 1, createdAt: now, updatedAt: now } as unknown as Row;
+		const record = { ...draft, id, tenantId, revision: 1, createdAt: now, updatedAt: now } as unknown as Row;
 		this.#validate(record);
 		await this.#insert(record);
 		return record;

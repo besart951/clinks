@@ -27,6 +27,7 @@ import type { OpenedSession, SessionService } from '../services/sessions.ts';
 import type { SettingsService } from '../services/settings.ts';
 import type { StorageService } from '../services/storage.ts';
 import type { SyncService } from '../services/sync.ts';
+import type { PartyService } from '../services/party-merge.ts';
 import type { TenantService } from '../services/tenants.ts';
 import type { AccessClaims } from '../tokens.ts';
 
@@ -58,6 +59,7 @@ export interface RouteDeps {
 	unsubscribe: Unsubscribe;
 	appointmentMail: AppointmentMailService;
 	mailExport: MailExport;
+	parties: PartyService;
 	sync: SyncService;
 	caller: (c: Context) => Caller;
 	deliver: (c: Context, opened: OpenedSession) => contract.SessionResponse;

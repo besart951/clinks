@@ -1,17 +1,10 @@
 import { toast } from 'svelte-sonner';
 import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/dates';
 import { servicePeriod } from '@clinks/domain/invoicing';
-import type { AppointmentId, ContactId, InvoiceId } from '@clinks/domain/ids';
+import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
 import { invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
-import type {
-	Appointment,
-	CalendarDate,
-	Contact,
-	Invoice,
-	InvoiceLine,
-	PhysioService,
-	VatRate,
-} from '@clinks/domain/types';
+import type { Appointment, CalendarDate, Invoice, InvoiceLine, PhysioService, VatRate } from '@clinks/domain/types';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -21,7 +14,7 @@ const physioPrices = { general: 5328, complex: 8436, home: 3774, initial: 5328 }
 >;
 
 export interface EditorData {
-	contacts: Contact[];
+	contacts: PartyView[];
 	invoices: Invoice[];
 	appointments: Appointment[];
 	invoice: Invoice | null;
@@ -30,7 +23,7 @@ export interface EditorData {
 /** Creating or editing a draft invoice, optionally from finished, unbilled appointments. */
 export class InvoiceEditorModel {
 	readonly resource: Resource<EditorData>;
-	contactId = $state<ContactId | null>(null);
+	partyId = $state<PartyId | null>(null);
 	issueDate = $state(today());
 	paymentDays = $state(30);
 	/** What the invoice bills (Art. 26 MWSTG); follows the appointments added until someone sets it by hand. */
@@ -47,7 +40,7 @@ export class InvoiceEditorModel {
 
 	dirty = $derived(
 		JSON.stringify([
-			this.contactId,
+			this.partyId,
 			this.issueDate,
 			this.paymentDays,
 			this.lines,
@@ -61,16 +54,16 @@ export class InvoiceEditorModel {
 	constructor(
 		workspace: Workspace,
 		id: InvoiceId | null,
-		preset: { contactId: ContactId | null; appointmentId: AppointmentId | null },
+		preset: { partyId: PartyId | null; appointmentId: AppointmentId | null },
 	) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['contacts'], async () => {
+		this.resource = new Resource(workspace.db, partyTableNames, async () => {
 			const [contacts, invoices, appointments, invoice] = await Promise.all([
-				workspace.api.contacts.list(),
+				loadPartyViews(workspace),
 				workspace.api.invoices.list(),
 				workspace.session.can('calendar.read')
 					? workspace.api.appointments.list(
-							(row) => row.billedInvoiceId === null && row.contactId !== null && row.status !== 'cancelled',
+							(row) => row.billedInvoiceId === null && row.partyId !== null && row.status !== 'cancelled',
 						)
 					: Promise.resolve([]),
 				id ? workspace.api.invoices.get(id) : Promise.resolve(null),
@@ -92,7 +85,7 @@ export class InvoiceEditorModel {
 			updatedAt: base?.updatedAt ?? new Date().toISOString(),
 			number: base?.number ?? draftLabel,
 			kind: 'invoice',
-			contactId: this.contactId as ContactId,
+			partyId: this.partyId as PartyId,
 			issueDate: this.issueDate,
 			dueDate: addDays(this.issueDate, this.paymentDays),
 			status: 'draft',
@@ -108,7 +101,7 @@ export class InvoiceEditorModel {
 
 	get unbilled(): Appointment[] {
 		return (this.resource.data?.appointments ?? [])
-			.filter((appointment) => appointment.contactId === this.contactId && new Date(appointment.start) < new Date())
+			.filter((appointment) => appointment.partyId === this.partyId && new Date(appointment.start) < new Date())
 			.sort((left, right) => left.start.localeCompare(right.start));
 	}
 
@@ -166,7 +159,7 @@ export class InvoiceEditorModel {
 		this.busy = true;
 		const api = this.#workspace.api;
 		const draft = {
-			contactId: this.contactId as ContactId,
+			partyId: this.partyId as PartyId,
 			issueDate: this.issueDate,
 			dueDate: addDays(this.issueDate, this.paymentDays),
 			lines: $state.snapshot(this.lines).filter((line) => line.description || line.unitPrice),
@@ -215,11 +208,11 @@ export class InvoiceEditorModel {
 
 	#prepare(
 		invoice: Invoice | null,
-		preset: { contactId: ContactId | null; appointmentId: AppointmentId | null },
+		preset: { partyId: PartyId | null; appointmentId: AppointmentId | null },
 		appointments: Appointment[],
 	) {
 		if (invoice) {
-			this.contactId = invoice.contactId;
+			this.partyId = invoice.partyId;
 			this.issueDate = invoice.issueDate;
 			this.paymentDays = Math.max(0, daysBetween(invoice.issueDate, invoice.dueDate));
 			this.lines = structuredClone(invoice.lines);
@@ -231,7 +224,7 @@ export class InvoiceEditorModel {
 		} else {
 			this.paymentDays = this.#workspace.session.tenant?.invoiceSettings.paymentTermDays ?? 30;
 			const appointment = appointments.find((row) => row.id === preset.appointmentId);
-			this.contactId = appointment?.contactId ?? preset.contactId;
+			this.partyId = appointment?.partyId ?? preset.partyId;
 			if (appointment) {
 				this.appointmentIds = [appointment.id];
 				this.lines = [this.#lineFor(appointment)];
@@ -243,7 +236,7 @@ export class InvoiceEditorModel {
 
 	#snapshot() {
 		return JSON.stringify([
-			this.contactId,
+			this.partyId,
 			this.issueDate,
 			this.paymentDays,
 			this.lines,

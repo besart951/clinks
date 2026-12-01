@@ -2,8 +2,7 @@
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
-	import type { Contact } from '@clinks/domain/types';
-	import { contactName } from '#lib/data/workspace-api';
+	import type { PartyView } from '#lib/data/parties';
 	import { SenderCardModel } from '#lib/features/mail/sender-card.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -12,9 +11,9 @@
 	 * The sender's name; pointing at it shows what CLinks knows about them: the contact, the next appointment
 	 * and open invoices. An unknown sender can be added as a contact from there.
 	 */
-	let { name, address, contact }: { name: string; address: string; contact: Contact | null } = $props();
+	let { name, address, contact }: { name: string; address: string; contact: PartyView | null } = $props();
 	const workspace = useWorkspace();
-	const model = $derived(contact ? new SenderCardModel(workspace, contact) : null);
+	const model = $derived(contact ? new SenderCardModel(workspace, contact.id) : null);
 </script>
 
 <HoverCard.Root openDelay={400} closeDelay={100} onOpenChange={(open) => open && void model?.load()}>
@@ -33,9 +32,9 @@
 			<div class="flex items-start gap-2">
 				<UserRound class="text-muted-foreground mt-0.5 size-4 shrink-0" />
 				<div class="min-w-0">
-					<p class="font-medium">{contact ? contactName(contact) : name || address}</p>
+					<p class="font-medium">{contact ? contact.name : name || address}</p>
 					<p class="text-muted-foreground truncate text-xs">{address}</p>
-					{#if contact?.phone}<p class="text-muted-foreground text-xs">{contact.phone}</p>{/if}
+					{#if contact?.contactable.phone}<p class="text-muted-foreground text-xs">{contact.contactable.phone}</p>{/if}
 				</div>
 			</div>
 			{#if contact && model}

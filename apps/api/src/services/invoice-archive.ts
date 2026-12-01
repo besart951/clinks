@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto';
 import type { Tx } from '@clinks/db/scope';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
 import { renderInvoicePdf, type InvoicePdfInput, type PdfReminder } from '@clinks/invoice-pdf/render';
-import { contactName } from '@clinks/domain/contacts';
-import type { Address, Contact, Invoice, Tenant } from '@clinks/domain/types';
+import { emptyAddress } from '@clinks/domain/address';
+import { toContactable } from '@clinks/domain/party-contactable';
+import type { Invoice, Tenant } from '@clinks/domain/types';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { translate } from '../i18n.ts';
 import type { Services } from './context.ts';
 import { storeFile } from './files.ts';
+import { loadPartyAggregate } from './party-loader.ts';
 
 type Scope = { tenantId: string; userId: string };
 
@@ -58,22 +60,22 @@ export class InvoiceArchive {
 	async #input(tx: Tx, tenantId: string, invoiceId: string) {
 		const row = await tx.selectFrom('invoices').selectAll().where('id', '=', invoiceId).executeTakeFirst();
 		if (!row || row.status === 'draft') return null;
-		const invoice = row as unknown as Invoice & { contactId: string };
+		const invoice = row as unknown as Invoice;
 		const tenant = (await tx
 			.selectFrom('tenants')
 			.selectAll()
 			.where('id', '=', tenantId)
 			.executeTakeFirstOrThrow()) as unknown as Tenant;
-		const contact = await tx
-			.selectFrom('contacts')
-			.select(['firstName', 'lastName', 'companyName', 'kind', 'address'])
-			.where('id', '=', invoice.contactId)
-			.executeTakeFirst();
+		const aggregate = await loadPartyAggregate(tx, invoice.partyId);
+		const billing = aggregate ? toContactable(aggregate, 'billing') : null;
 		const locale: 'de-CH' | 'en-US' = tenant.locale === 'en-US' ? 'en-US' : 'de-CH';
 		const pdf: InvoicePdfInput = {
 			tenant,
-			recipient: contact
-				? { name: contactName(contact as unknown as Contact), address: contact.address as Address }
+			recipient: billing
+				? {
+						name: billing.displayName,
+						address: billing.address ?? emptyAddress(),
+					}
 				: null,
 			// `date` columns arrive as text (see @clinks/db client), as the PDF wants them.
 			invoice,

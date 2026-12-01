@@ -20,7 +20,7 @@ export interface QueuedMail {
 	replyTo?: string;
 	attachments?: OutboxAttachment[];
 	headers?: Record<string, string>;
-	contactId?: string | null;
+	partyId?: string | null;
 	/** The campaign this newsletter mail belongs to; its numbers follow the delivery. */
 	campaignId?: string;
 	/** Keep a copy under Mail › Gesendet: by default for mail to a contact, never for newsletters. */
@@ -73,7 +73,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 			htmlBody: rendered.html,
 			attachments: JSON.stringify(mail.attachments ?? []) as never,
 			headers: JSON.stringify(mail.headers ?? {}) as never,
-			contactId: mail.contactId ?? null,
+			partyId: mail.partyId ?? null,
 			campaignId: mail.campaignId ?? null,
 			messageId: outboxMessageId(id),
 			status: suppressed ? 'suppressed' : 'queued',
@@ -89,7 +89,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 		.values({ tenantId })
 		.onConflict((conflict) => conflict.doNothing())
 		.execute();
-	if (mail.file ?? (!!mail.contactId && mail.kind !== 'campaign')) {
+	if (mail.file ?? (!!mail.partyId && mail.kind !== 'campaign')) {
 		const now = new Date();
 		await tx
 			.insertInto('mails')
@@ -105,7 +105,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 				sentAt: now,
 				isRead: true,
 				starred: false,
-				contactId: mail.contactId ?? null,
+				partyId: mail.partyId ?? null,
 				messageId: outboxMessageId(id),
 				delivery: suppressed ? 'suppressed' : 'queued',
 				createdAt: now,

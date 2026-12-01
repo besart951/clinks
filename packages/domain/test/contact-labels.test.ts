@@ -7,7 +7,7 @@ import {
 	labelSuggestionsFor,
 	matchesLabels,
 } from '../src/contact-labels.ts';
-import { contactRoles } from '../src/contact-roles.ts';
+import { partyRoles } from '../src/party-roles.ts';
 import { industries } from '../src/types.ts';
 import type { LabelGroupId, LabelId } from '../src/ids.ts';
 
@@ -72,7 +72,7 @@ describe('contact labels', () => {
 	it('suggests valid groups for every industry', () => {
 		for (const industry of industries)
 			for (const suggestion of labelSuggestions[industry]) {
-				assert.ok(suggestion.role === null || contactRoles.includes(suggestion.role));
+				assert.ok(suggestion.role === null || partyRoles.includes(suggestion.role));
 				for (const entry of suggestion.options) assert.ok(isLabelColor(entry.color), entry.name);
 			}
 	});

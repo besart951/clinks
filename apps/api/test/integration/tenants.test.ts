@@ -27,6 +27,20 @@ describe('tenants', () => {
 		const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
 		assert.equal(claims.tenant_id, tenantId);
 		assert.equal(claims.role, role.id);
+
+		// Bootstrapped owner holds a person party + employee role + employee_facet + business email.
+		const facet = await api.owner
+			.selectFrom('employee_facets')
+			.select(['partyId', 'userId'])
+			.where('tenantId', '=', tenantId)
+			.where('userId', '=', me.body.user.id)
+			.executeTakeFirstOrThrow();
+		const empRole = await api.owner
+			.selectFrom('party_roles')
+			.select('role')
+			.where('partyId', '=', facet.partyId)
+			.executeTakeFirstOrThrow();
+		assert.equal(empRole.role, 'employee');
 	});
 
 	it('lists only active workspaces after one of two memberships is deactivated', async () => {
@@ -168,6 +182,14 @@ describe('invitations', () => {
 		const me = await browser.call('GET', '/me', { token: accepted.body.session.accessToken });
 		assert.equal(me.body.tenantId, owner.tenantId);
 		assert.equal(me.body.user.emailVerified, true);
+
+		const empFacet = await api.owner
+			.selectFrom('employee_facets')
+			.select('partyId')
+			.where('tenantId', '=', owner.tenantId)
+			.where('userId', '=', me.body.user.id)
+			.executeTakeFirst();
+		assert.ok(empFacet, 'invited member gets a bootstrapped employee party');
 
 		assert.equal((await api.client().call('GET', `/invitations/${link}`)).status, 404, 'a used link stops working');
 	});

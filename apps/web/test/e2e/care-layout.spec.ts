@@ -8,7 +8,7 @@ failOnCspViolations();
 test('keeps native date and time fields legible in the narrow Physio forms', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/physio');
-	await page.getByRole('link', { name: 'Giuseppe Baumann' }).click();
+	await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
 	await page.setViewportSize({ width: 320, height: 710 });
 	for (const [action, fields] of [
 		['Serie planen', ['Erster Tag', 'Uhrzeit']],

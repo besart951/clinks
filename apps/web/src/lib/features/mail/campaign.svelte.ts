@@ -1,16 +1,21 @@
 import { toast } from 'svelte-sonner';
-import type { CampaignId, LabelId } from '@clinks/domain/ids';
-import { contactRoleAccess } from '@clinks/domain/contact-roles';
+import type { CampaignId, LabelId, PartyId } from '@clinks/domain/ids';
+import { partyRoleAccess } from '@clinks/domain/party-roles';
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import { loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
 import type { AudienceView } from '@clinks/contracts/newsletter';
-import type { Campaign, CampaignStats, Contact } from '@clinks/domain/types';
+import type { Campaign, CampaignStats } from '@clinks/domain/types';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { campaignChecks } from '@clinks/domain/campaigns';
+import { placeholderRecipient, type PlaceholderRecipient } from '@clinks/domain/placeholders';
 
 type CampaignFields = Pick<Campaign, 'name' | 'subject' | 'previewText' | 'body' | 'audienceLabels'>;
 type WorkflowStep = 'review' | 'withdraw' | 'approve';
+
+/** Who a campaign reaches, as the server composes it: the address it goes to and what fills the placeholders. */
+export type CampaignRecipient = PlaceholderRecipient & { id: PartyId; email: string };
 
 /**
  * One campaign: editing (synced, content only), checks, and the workflow draft → review → approved → scheduled/sent,
@@ -19,7 +24,7 @@ type WorkflowStep = 'review' | 'withdraw' | 'approve';
 export class CampaignEditorModel {
 	readonly resource: Resource<{
 		campaign: Campaign;
-		contacts: Contact[];
+		contacts: PartyView[];
 		audience: AudienceView;
 		catalog: LabelCatalog;
 	}>;
@@ -33,15 +38,15 @@ export class CampaignEditorModel {
 
 	constructor(workspace: Workspace, id: CampaignId) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['campaigns', 'contacts', 'labelGroups', 'labels'], async () => {
+		this.resource = new Resource(workspace.db, ['campaigns', ...partyTableNames, 'labelGroups', 'labels'], async () => {
 			const [campaign, contacts, audience, rawCatalog] = await Promise.all([
 				workspace.api.campaigns.get(id),
-				workspace.api.contacts.list().catch(() => []),
+				loadPartyViews(workspace).catch(() => []),
 				workspace.campaignWorkflow.audience(id).catch(() => ({ count: 0, suppressed: 0 })),
 				loadLabelCatalog(workspace),
 			]);
 			// Health-role labels (client/patient) are never selectable as a campaign audience.
-			const groups = rawCatalog.groups.filter((group) => !group.role || !contactRoleAccess[group.role].health);
+			const groups = rawCatalog.groups.filter((group) => !group.role || !partyRoleAccess[group.role].health);
 			const catalog: LabelCatalog = {
 				groups,
 				byId: new Map(groups.flatMap((group) => group.options).map((option) => [option.id, option])),
@@ -53,7 +58,7 @@ export class CampaignEditorModel {
 
 	/** How many subscribed contacts carry an option; the campaign reaches only those who subscribed. */
 	audienceCount(id: LabelId): number {
-		return this.#subscribed().filter((contact) => contact.labels.includes(id)).length;
+		return this.#subscribed().filter(({ contact }) => contact.party.labels.includes(id)).length;
 	}
 
 	/** The audience's options by name, for the header. */
@@ -67,13 +72,19 @@ export class CampaignEditorModel {
 	}
 
 	/** Subscribed contacts with the labels (blocked addresses are left out by the server when sending). */
-	get recipients(): Contact[] {
+	get recipients(): CampaignRecipient[] {
 		const byId = this.resource.data?.catalog.byId;
 		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
 		const labels = this.value.audienceLabels;
 		return labels.length === 0
 			? []
-			: this.#subscribed().filter((contact) => matchesLabels(contact.labels, labels, groupOf));
+			: this.#subscribed()
+					.filter(({ contact }) => matchesLabels(contact.party.labels, labels, groupOf))
+					.map(({ contact, email }) => ({
+						...placeholderRecipient(contact.aggregate.identity),
+						id: contact.id,
+						email,
+					}));
 	}
 
 	get checks() {
@@ -164,10 +175,12 @@ export class CampaignEditorModel {
 		}
 	}
 
-	#subscribed() {
-		return (this.resource.data?.contacts ?? []).filter(
-			(contact) => contact.email && !contact.archived && contact.newsletter === 'subscribed',
-		);
+	/** The subscribed contacts and the address a newsletter reaches each at. */
+	#subscribed(): { contact: PartyView; email: string }[] {
+		return (this.resource.data?.contacts ?? []).flatMap((contact) => {
+			const email = contact.contactable.email;
+			return email && !contact.party.archived && contact.party.newsletter === 'subscribed' ? [{ contact, email }] : [];
+		});
 	}
 
 	#reset(campaign: Campaign) {

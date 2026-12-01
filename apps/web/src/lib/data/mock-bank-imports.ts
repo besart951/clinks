@@ -1,6 +1,5 @@
 import type { BankEntryView, BankImportInput, BankImportView } from '@clinks/contracts/finance';
 import { CamtError, matchCredit, parseCamt, suggestInvoices } from '@clinks/domain/camt';
-import { contactName } from '@clinks/domain/contacts';
 import { newId, type DocumentId, type FolderId, type InvoiceId } from '@clinks/domain/ids';
 import { invoiceTotals } from '@clinks/domain/money';
 import type { Folder, Invoice, StoredDocument } from '@clinks/domain/types';
@@ -101,8 +100,8 @@ export class MockBankImports {
 		return this.#db.request(() => {
 			const { tenantId } = allowedCaller(this.#context, 'finance.read');
 			const invoices = this.#invoices(tenantId);
-			const contacts = new Map(this.#db.table('contacts').map((contact) => [contact.id, contactName(contact)]));
-			const name = (invoice: Invoice) => contacts.get(invoice.contactId) ?? '';
+			const names = new Map(this.#db.table('parties').map((party) => [party.id, party.displayName]));
+			const name = (invoice: Invoice) => names.get(invoice.partyId) ?? '';
 			return this.#db
 				.table('bankEntries')
 				.filter((entry) => entry.tenantId === tenantId && entry.status === 'open')

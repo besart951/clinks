@@ -1,4 +1,4 @@
-import { contactName } from '../../data/workspace-api.ts';
+import { loadPartyViews } from '../../data/parties.ts';
 import { addDays, today } from '@clinks/domain/dates';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { allNavigationItems, canNavigate } from './navigation-items.ts';
@@ -71,7 +71,7 @@ export class CommandSearch {
 		};
 		const until = addDays(today(), 30);
 		const [contacts, appointments, invoices, tasks, mails] = await Promise.all([
-			optional(session.can('contacts.read'), () => w.api.contacts.list((row) => !row.archived)),
+			optional(session.can('contacts.read'), () => loadPartyViews(w, (party) => !party.archived)),
 			optional(session.can('calendar.read'), () =>
 				w.api.appointments.list((row) => row.start.slice(0, 10) >= today() && row.start.slice(0, 10) <= until),
 			),
@@ -85,8 +85,8 @@ export class CommandSearch {
 			...contacts.map((row) => ({
 				id: row.id,
 				group: 'contacts' as const,
-				label: contactName(row),
-				detail: row.email || row.address.city,
+				label: row.name,
+				detail: row.contactable.email || row.contactable.address?.city || '',
 				path: `/contacts/${row.id}`,
 			})),
 			...appointments.slice(0, 60).map((row) => ({

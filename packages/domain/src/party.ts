@@ -1,5 +1,5 @@
 import type { LabelId, PartyId } from './ids.ts';
-import type { CalendarDate, ContactLanguage, TenantOwned, Timestamp } from './types.ts';
+import type { CalendarDate, ContactLanguage, NewsletterStatus, TenantOwned, Timestamp } from './types.ts';
 
 /** Supported kinds of a party in the directory: a natural person or a legal organization. */
 export const partyKinds = ['person', 'organization'] as const;
@@ -19,7 +19,7 @@ export type Party = TenantOwned<PartyId> & {
 	language: ContactLanguage | null;
 	notes: string;
 	labels: LabelId[];
-	newsletterSubscribed: boolean;
+	newsletter?: NewsletterStatus;
 	newsletterConsentAt: Timestamp | null;
 	reminders: boolean;
 	archived: boolean;
@@ -50,8 +50,13 @@ export type OrganizationProfile = TenantOwned<PartyId> & {
 export type PartyIdentity =
 	{ kind: 'person'; person: PersonProfile } | { kind: 'organization'; organization: OrganizationProfile };
 
+/** What a party's name is derived from: the name fields of its profile. */
+export type PartyNameSource =
+	| { kind: 'person'; person: Pick<PersonProfile, 'firstName' | 'lastName'> }
+	| { kind: 'organization'; organization: Pick<OrganizationProfile, 'name'> };
+
 /** Derives the canonical display name from a person's or organization's identity profile. */
-export function computePartyDisplayName(identity: PartyIdentity): string {
+export function computePartyDisplayName(identity: PartyNameSource): string {
 	if (identity.kind === 'organization') {
 		return identity.organization.name.trim();
 	}

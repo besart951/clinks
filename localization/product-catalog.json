@@ -854,21 +854,25 @@
         "de-CH": "Bitte eine Administratorin oder einen Administrator, das Modul freizuschalten.",
         "en-US": "Ask an administrator to enable the module."
       },
-      "ui.ws.audit.contact.created": {
+      "ui.ws.audit.party.created": {
         "de-CH": "hat Kontakt «{target}» erstellt",
         "en-US": "created contact “{target}”"
       },
-      "ui.ws.audit.contact.updated": {
+      "ui.ws.audit.party.updated": {
         "de-CH": "hat Kontakt «{target}» geändert",
         "en-US": "updated contact “{target}”"
       },
-      "ui.ws.audit.contact.deleted": {
+      "ui.ws.audit.party.deleted": {
         "de-CH": "hat Kontakt «{target}» gelöscht",
         "en-US": "deleted contact “{target}”"
       },
-      "ui.ws.audit.contact.restored": {
+      "ui.ws.audit.party.restored": {
         "de-CH": "hat Kontakt «{target}» wiederhergestellt",
         "en-US": "restored contact “{target}”"
+      },
+      "ui.ws.audit.party.merged": {
+        "de-CH": "hat Kontakt «{target}» zusammengeführt",
+        "en-US": "merged contact “{target}”"
       },
       "ui.ws.audit.appointment.created": {
         "de-CH": "hat Termin «{target}» erstellt",
@@ -4370,9 +4374,21 @@
         "de-CH": "Bestätige mit deinem Passwort. Das kann nicht rückgängig gemacht werden.",
         "en-US": "Confirm with your password. This cannot be undone."
       },
-      "ui.ws.activity.kind_contact": {
+      "ui.ws.activity.kind_party": {
         "de-CH": "Kontakte",
         "en-US": "Contacts"
+      },
+      "ui.ws.activity.kind_party_role": {
+        "de-CH": "Kontaktrollen",
+        "en-US": "Contact roles"
+      },
+      "ui.ws.activity.kind_party_link": {
+        "de-CH": "Beziehungen",
+        "en-US": "Relationships"
+      },
+      "ui.ws.activity.kind_party_facet": {
+        "de-CH": "Rollen-Stammdaten",
+        "en-US": "Role details"
       },
       "ui.ws.activity.kind_appointment": {
         "de-CH": "Termine",
@@ -4849,10 +4865,6 @@
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"
-      },
-      "ui.ws.field.employer": {
-        "de-CH": "Arbeitgeber",
-        "en-US": "Employer"
       },
       "ui.ws.field.insurance_number": {
         "de-CH": "Versichertennummer",
@@ -7443,8 +7455,8 @@
         "en-US": "No conflicting values."
       },
       "ui.ws.contacts.merge_rest": {
-        "de-CH": "Schlagwörter werden vereint; Termine, Aufgaben, Mails und Rechnungen wandern zum Kontakt, der bleibt.",
-        "en-US": "Tags are combined; appointments, tasks, mails and invoices move to the contact that stays."
+        "de-CH": "E-Mail-Adressen, Telefonnummern, Adressen, Rollen und Merkmale beider Kontakte bleiben erhalten, Notizen werden zusammengefügt. Termine, Aufgaben, Mails und Rechnungen wandern zum Kontakt, der bleibt.",
+        "en-US": "E-mail addresses, phone numbers, addresses, roles and labels of both contacts are kept, and notes are joined. Appointments, tasks, mails and invoices move to the contact that stays."
       },
       "ui.ws.contacts.merge_submit_count": {
         "de-CH": "{count} Kontakte zusammenführen",
@@ -7658,6 +7670,10 @@
         "de-CH": "Patient:in",
         "en-US": "Patient"
       },
+      "ui.ws.contact_role.employee": {
+        "de-CH": "Mitarbeitende:r",
+        "en-US": "Employee"
+      },
       "ui.ws.contact_role.payer": {
         "de-CH": "Kostenträger",
         "en-US": "Payer"
@@ -7682,17 +7698,53 @@
         "de-CH": "Alle Rollen",
         "en-US": "All roles"
       },
-      "ui.ws.audit.contact_role.created": {
+      "ui.ws.audit.party_role.created": {
         "de-CH": "hat «{target}» eine Rolle gegeben",
         "en-US": "gave “{target}” a role"
       },
-      "ui.ws.audit.contact_role.deleted": {
+      "ui.ws.audit.party_role.updated": {
+        "de-CH": "hat eine Rolle von «{target}» geändert",
+        "en-US": "updated a role of “{target}”"
+      },
+      "ui.ws.audit.party_role.deleted": {
         "de-CH": "hat «{target}» eine Rolle entfernt",
         "en-US": "removed a role from “{target}”"
       },
-      "ui.ws.audit.contact_role.restored": {
+      "ui.ws.audit.party_role.restored": {
         "de-CH": "hat «{target}» eine Rolle wiedergegeben",
         "en-US": "gave “{target}” a role back"
+      },
+      "ui.ws.audit.party_facet.created": {
+        "de-CH": "hat Rollendaten für «{target}» angelegt",
+        "en-US": "added role details for “{target}”"
+      },
+      "ui.ws.audit.party_facet.updated": {
+        "de-CH": "hat Rollendaten von «{target}» geändert",
+        "en-US": "updated role details of “{target}”"
+      },
+      "ui.ws.audit.party_facet.deleted": {
+        "de-CH": "hat Rollendaten von «{target}» entfernt",
+        "en-US": "removed role details of “{target}”"
+      },
+      "ui.ws.audit.party_facet.restored": {
+        "de-CH": "hat Rollendaten von «{target}» wiederhergestellt",
+        "en-US": "restored role details of “{target}”"
+      },
+      "ui.ws.audit.party_link.created": {
+        "de-CH": "hat eine Beziehung bei «{target}» hinzugefügt",
+        "en-US": "added a relationship to “{target}”"
+      },
+      "ui.ws.audit.party_link.updated": {
+        "de-CH": "hat eine Beziehung bei «{target}» geändert",
+        "en-US": "updated a relationship on “{target}”"
+      },
+      "ui.ws.audit.party_link.deleted": {
+        "de-CH": "hat eine Beziehung bei «{target}» entfernt",
+        "en-US": "removed a relationship from “{target}”"
+      },
+      "ui.ws.audit.party_link.restored": {
+        "de-CH": "hat eine Beziehung bei «{target}» wiederhergestellt",
+        "en-US": "restored a relationship to “{target}”"
       },
       "ui.ws.spitex.count_one": {
         "de-CH": "1 Einsatz",
@@ -8273,6 +8325,62 @@
       "ui.ws.link.call": {
         "de-CH": "{name} anrufen ({phone})",
         "en-US": "Call {name} ({phone})"
+      },
+      "ui.ws.employment.title": {
+        "de-CH": "Arbeitsverhältnisse",
+        "en-US": "Work relationships"
+      },
+      "ui.ws.employment.empty": {
+        "de-CH": "Noch kein Arbeitsverhältnis erfasst.",
+        "en-US": "No work relationship recorded yet."
+      },
+      "ui.ws.employment.add_title": {
+        "de-CH": "Arbeitsverhältnis hinzufügen",
+        "en-US": "Add a work relationship"
+      },
+      "ui.ws.employment.organization": {
+        "de-CH": "Organisation",
+        "en-US": "Organisation"
+      },
+      "ui.ws.employment.person": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.employment.choose_organization": {
+        "de-CH": "Organisation wählen",
+        "en-US": "Choose an organisation"
+      },
+      "ui.ws.employment.choose_person": {
+        "de-CH": "Person wählen",
+        "en-US": "Choose a person"
+      },
+      "ui.ws.employment.role_title": {
+        "de-CH": "Funktion",
+        "en-US": "Position"
+      },
+      "ui.ws.employment.add": {
+        "de-CH": "Arbeitsverhältnis hinzufügen",
+        "en-US": "Add work relationship"
+      },
+      "ui.ws.employment.added": {
+        "de-CH": "Arbeitsverhältnis hinzugefügt",
+        "en-US": "Work relationship added"
+      },
+      "ui.ws.employment.removed": {
+        "de-CH": "Arbeitsverhältnis entfernt",
+        "en-US": "Work relationship removed"
+      },
+      "ui.ws.employment.remove": {
+        "de-CH": "Arbeitsverhältnis mit {name} entfernen",
+        "en-US": "Remove work relationship with {name}"
+      },
+      "error.ws.employment_party_required": {
+        "de-CH": "Bitte einen Kontakt wählen.",
+        "en-US": "Choose a contact."
+      },
+      "error.ws.party_in_use": {
+        "de-CH": "Der Kontakt kann nicht gelöscht werden: Rechnungen oder eine Dokumentation gehören zu ihm. Archiviere ihn stattdessen.",
+        "en-US": "This contact cannot be deleted: invoices or a clinical record belong to it. Archive it instead."
       },
       "error.ws.client_not_plannable": {
         "de-CH": "Für diese Klient:in werden zurzeit keine neuen Einsätze geplant (Status pausiert, im Spital oder beendet).",

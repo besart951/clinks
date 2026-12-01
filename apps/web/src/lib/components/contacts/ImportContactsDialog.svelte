@@ -3,10 +3,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import { contactsFromCsv, parseCsv } from '#lib/features/contacts/csv';
-	import { contactName } from '#lib/data/workspace-api';
-	import type { Contact } from '@clinks/domain/types';
-	import type { Draft } from '@clinks/contracts/repository';
+	import { contactsFromCsv, importedName, parseCsv, type ImportedContact } from '#lib/features/contacts/csv';
 	import { labelNamed, type LabelCatalog } from '#lib/features/contacts/contact-labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -18,7 +15,7 @@
 		open: boolean;
 		/** The label catalog, to read a «Merkmale» column. */
 		catalog: LabelCatalog | null;
-		onImport: (drafts: Draft<Contact>[]) => Promise<boolean>;
+		onImport: (drafts: ImportedContact[]) => Promise<boolean>;
 	} = $props();
 	const workspace = useWorkspace();
 	const sample =
@@ -36,7 +33,7 @@
 		),
 	);
 	const drafts = $derived(parsed.drafts);
-	const valid = $derived(drafts.filter((draft) => (draft.kind === 'person' ? draft.lastName : draft.companyName)));
+	const valid = $derived(drafts.filter((draft) => (draft.kind === 'person' ? draft.lastName : draft.organizationName)));
 
 	async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];
@@ -92,7 +89,7 @@
 					{#each drafts.slice(0, 20) as draft, index (index)}
 						<li class="flex justify-between gap-2 px-3 py-1.5">
 							<span class:text-destructive={!valid.includes(draft)}>
-								{contactName(draft) || workspace.t('ui.ws.contacts.missing_name')}
+								{importedName(draft) || workspace.t('ui.ws.contacts.missing_name')}
 							</span>
 							<span class="text-muted-foreground truncate">{draft.email} {draft.address.city}</span>
 						</li>

@@ -21,10 +21,10 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import { CalendarModel, type CalendarView } from '#lib/features/calendar/calendar.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { visitLabel } from '@clinks/domain/contacts';
+	import { partyVisitLabel } from '@clinks/domain/party';
 	import { atTime, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
 	import { appointmentKinds, type Appointment } from '@clinks/domain/types';
-	import type { ContactId } from '@clinks/domain/ids';
+	import type { PartyId } from '@clinks/domain/ids';
 	import { href, routeQuery, setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -57,7 +57,7 @@
 	async function openFromQuery() {
 		const appointmentId = query.get('appointment');
 		if (query.get('new') === '1' && canWrite) {
-			create(model.anchor, 9 * 60, session.user?.id, (query.get('contact') as ContactId | null) ?? null);
+			create(model.anchor, 9 * 60, session.user?.id, (query.get('contact') as PartyId | null) ?? null);
 		} else if (appointmentId) {
 			const appointment =
 				model.find(appointmentId) ??
@@ -70,19 +70,20 @@
 		date: string,
 		minutes: number,
 		assigneeId: Appointment['assigneeId'] | undefined,
-		contactId: ContactId | null = null,
+		partyId: PartyId | null = null,
 	) {
 		sheet.show(null, {
 			date,
 			startTime: minutesToTime(minutes),
 			endTime: minutesToTime(Math.min(minutes + 30, 23 * 60)),
 			assigneeId: assigneeId === undefined ? (session.user?.id ?? null) : assigneeId,
-			contactId,
+			partyId,
 		});
 	}
 
 	const handlers: GridHandlers = {
-		label: (visit) => visitLabel(visit, visit.contactId ? model.resource.data?.contacts.get(visit.contactId) : null),
+		label: (visit) =>
+			partyVisitLabel(visit, visit.partyId ? model.resource.data?.contacts.get(visit.partyId)?.name : null),
 		open: (appointment) => sheet.show(appointment),
 		create: (date, minutes, assigneeId) => create(date, minutes, assigneeId),
 		drop: (appointment, date, minutes, assigneeId) =>

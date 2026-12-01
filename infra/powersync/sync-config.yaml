@@ -15,17 +15,110 @@ streams:
     queries:
       - SELECT * FROM system_status
 
-  contacts:
+  parties:
     auto_subscribe: true
     query: |
-      SELECT * FROM contacts WHERE tenant_id IN (
+      SELECT * FROM parties WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  party_people:
+    auto_subscribe: true
+    query: |
+      SELECT id, tenant_id, party_id, first_name, last_name, salutation, title, birthday, gender, revision, created_at, updated_at
+      FROM party_people WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  party_organizations:
+    auto_subscribe: true
+    query: |
+      SELECT id, tenant_id, party_id, name, legal_form, uid_number, vat_number, industry, revision, created_at, updated_at
+      FROM party_organizations WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  party_employments:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM party_employments WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  party_contact_points:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM party_contact_points WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  party_addresses:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM party_addresses WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  # Role-dedicated facets: each facet syncs strictly to callers holding that role's module + read permission.
+  client_facets:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM client_facets WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'spitex.read' IN read_permissions
+      )
+
+  patient_facets:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM patient_facets WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'physio.read' IN read_permissions
+      )
+
+  employee_facets:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM employee_facets WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'contacts.read' IN read_permissions
+      )
+
+  finance_facets:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM finance_facets WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'finance.read' IN read_permissions
+      )
+
+  referrer_facets:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM referrer_facets WHERE tenant_id IN (
         SELECT tenant_id FROM sync_access
         WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
           AND 'contacts.read' IN read_permissions
       )
 
   # The label catalog: groups and options without a role go with the contacts, those bound to a role follow that
-  # role's read right, like `contact_roles` (checked against contactRoleAccess by a test).
+  # role's read right, like `party_roles` (checked against partyRoleAccess by a test).
   contact_label_groups:
     auto_subscribe: true
     queries:
@@ -46,6 +139,12 @@ streams:
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'physio.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM contact_label_groups WHERE role = 'employee' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
         )
       - |
         SELECT * FROM contact_label_groups WHERE role = 'payer' AND tenant_id IN (
@@ -88,6 +187,12 @@ streams:
             AND 'physio.read' IN read_permissions
         )
       - |
+        SELECT * FROM contact_labels WHERE role = 'employee' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
         SELECT * FROM contact_labels WHERE role = 'payer' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
@@ -106,78 +211,90 @@ streams:
             AND 'finance.read' IN read_permissions
         )
 
-  # Relationships between contacts: those made for a role follow that role, the rest go with the contacts.
-  contact_links:
+  # Relationships between parties: those made for a role follow that role, the rest go with the contacts.
+  party_links:
     auto_subscribe: true
     queries:
       - |
-        SELECT * FROM contact_links WHERE role IS NULL AND tenant_id IN (
+        SELECT * FROM party_links WHERE role IS NULL AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'contacts.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_links WHERE role = 'client' AND tenant_id IN (
+        SELECT * FROM party_links WHERE role = 'client' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'spitex.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_links WHERE role = 'patient' AND tenant_id IN (
+        SELECT * FROM party_links WHERE role = 'patient' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'physio.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_links WHERE role = 'payer' AND tenant_id IN (
-          SELECT tenant_id FROM sync_access
-          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
-            AND 'finance.read' IN read_permissions
-        )
-      - |
-        SELECT * FROM contact_links WHERE role = 'referrer' AND tenant_id IN (
+        SELECT * FROM party_links WHERE role = 'employee' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'contacts.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_links WHERE role = 'supplier' AND tenant_id IN (
+        SELECT * FROM party_links WHERE role = 'payer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'finance.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM party_links WHERE role = 'referrer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM party_links WHERE role = 'supplier' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'finance.read' IN read_permissions
         )
 
-  # A contact's fixed roles, each only to who sees it: its module booked and its read right (`contactRoleAccess`,
+  # A party's fixed roles, each only to who sees it: its module booked and its read right (`partyRoleAccess`,
   # checked against this file by a test). A Physio patient never reaches a Spitex office.
-  contact_roles:
+  party_roles:
     auto_subscribe: true
     queries:
       - |
-        SELECT * FROM contact_roles WHERE role = 'client' AND tenant_id IN (
+        SELECT * FROM party_roles WHERE role = 'client' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'spitex.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_roles WHERE role = 'patient' AND tenant_id IN (
+        SELECT * FROM party_roles WHERE role = 'patient' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'physio.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_roles WHERE role = 'payer' AND tenant_id IN (
-          SELECT tenant_id FROM sync_access
-          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
-            AND 'finance.read' IN read_permissions
-        )
-      - |
-        SELECT * FROM contact_roles WHERE role = 'referrer' AND tenant_id IN (
+        SELECT * FROM party_roles WHERE role = 'employee' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'contacts.read' IN read_permissions
         )
       - |
-        SELECT * FROM contact_roles WHERE role = 'supplier' AND tenant_id IN (
+        SELECT * FROM party_roles WHERE role = 'payer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'finance.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM party_roles WHERE role = 'referrer' AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM party_roles WHERE role = 'supplier' AND tenant_id IN (
           SELECT tenant_id FROM sync_access
           WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
             AND 'finance.read' IN read_permissions
@@ -215,96 +332,240 @@ streams:
             AND 'spitex.own.read' IN read_permissions
         )
 
-  # What staff need of the clients they visit: name, address and phone, nothing else of the record. It lands
-  # in its own local table, so it never mixes with full contacts.
-  visit_clients:
+  # Minimal client projection for staff on released visits (no health facet / billing / unrelated endpoints).
+  visit_parties:
     auto_subscribe: true
     query: |
-      SELECT id, tenant_id, kind, first_name, last_name, company_name, phone, address
-      FROM contacts AS visit_clients WHERE id IN (
-        SELECT a.contact_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+      SELECT id, tenant_id, kind, display_name
+      FROM parties AS visit_parties WHERE id IN (
+        SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
         WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
           AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
           AND 'spitex.own.read' IN s.read_permissions
       )
 
-  # Of those clients, staff also get who to call: the emergency contact and the GP (`careKinds`), as a bare
-  # link and the linked contact's name and phone, again in tables of their own.
-  # One query per kind and allowed role (`role IS NULL` or `role = 'client'`): streams take no list or OR.
-  visit_links:
+  visit_party_addresses:
     auto_subscribe: true
     queries:
       - |
-        SELECT id, tenant_id, contact_id, linked_id, kind FROM contact_links AS visit_links
-        WHERE kind = 'emergency' AND role IS NULL AND contact_id IN (
-          SELECT a.contact_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+        SELECT id, tenant_id, party_id, context, street, house_number, zip, city, country, extra, is_primary
+        FROM party_addresses AS visit_party_addresses
+        WHERE context = 'care' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
             AND 'spitex.own.read' IN s.read_permissions
         )
       - |
-        SELECT id, tenant_id, contact_id, linked_id, kind FROM contact_links AS visit_links
-        WHERE kind = 'emergency' AND role = 'client' AND contact_id IN (
-          SELECT a.contact_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
-          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
-            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
-            AND 'spitex.own.read' IN s.read_permissions
-        )
-      - |
-        SELECT id, tenant_id, contact_id, linked_id, kind FROM contact_links AS visit_links
-        WHERE kind = 'gp' AND role IS NULL AND contact_id IN (
-          SELECT a.contact_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
-          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
-            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
-            AND 'spitex.own.read' IN s.read_permissions
-        )
-      - |
-        SELECT id, tenant_id, contact_id, linked_id, kind FROM contact_links AS visit_links
-        WHERE kind = 'gp' AND role = 'client' AND contact_id IN (
-          SELECT a.contact_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+        SELECT id, tenant_id, party_id, context, street, house_number, zip, city, country, extra, is_primary
+        FROM party_addresses AS visit_party_addresses
+        WHERE context = 'private' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
             AND 'spitex.own.read' IN s.read_permissions
         )
 
-  visit_link_contacts:
+  # The numbers to call the client on: their care and private ones, never those for billing or work.
+  visit_party_contact_points:
     auto_subscribe: true
     queries:
       - |
-        SELECT id, tenant_id, kind, first_name, last_name, company_name, phone
-        FROM contacts AS visit_link_contacts WHERE id IN (
-          SELECT l.linked_id FROM contact_links l
-            INNER JOIN appointments a ON a.contact_id = l.contact_id
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_party_contact_points
+        WHERE channel = 'phone' AND context = 'care' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_party_contact_points
+        WHERE channel = 'phone' AND context = 'private' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_party_contact_points
+        WHERE channel = 'mobile' AND context = 'care' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_party_contact_points
+        WHERE channel = 'mobile' AND context = 'private' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+
+  # Of those clients, staff also get who to call: the emergency contact and the GP (`partyCareKinds`).
+  visit_links:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT id, tenant_id, party_id, linked_party_id, kind FROM party_links AS visit_links
+        WHERE kind = 'emergency' AND role IS NULL AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, linked_party_id, kind FROM party_links AS visit_links
+        WHERE kind = 'emergency' AND role = 'client' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, linked_party_id, kind FROM party_links AS visit_links
+        WHERE kind = 'gp' AND role IS NULL AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, linked_party_id, kind FROM party_links AS visit_links
+        WHERE kind = 'gp' AND role = 'client' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+
+  visit_link_parties:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT id, tenant_id, kind, display_name
+        FROM parties AS visit_link_parties WHERE id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
             INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE l.kind = 'emergency' AND l.role IS NULL AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
             AND 'spitex.own.read' IN s.read_permissions
         )
       - |
-        SELECT id, tenant_id, kind, first_name, last_name, company_name, phone
-        FROM contacts AS visit_link_contacts WHERE id IN (
-          SELECT l.linked_id FROM contact_links l
-            INNER JOIN appointments a ON a.contact_id = l.contact_id
+        SELECT id, tenant_id, kind, display_name
+        FROM parties AS visit_link_parties WHERE id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
             INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE l.kind = 'emergency' AND l.role = 'client' AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
             AND 'spitex.own.read' IN s.read_permissions
         )
       - |
-        SELECT id, tenant_id, kind, first_name, last_name, company_name, phone
-        FROM contacts AS visit_link_contacts WHERE id IN (
-          SELECT l.linked_id FROM contact_links l
-            INNER JOIN appointments a ON a.contact_id = l.contact_id
+        SELECT id, tenant_id, kind, display_name
+        FROM parties AS visit_link_parties WHERE id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
             INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE l.kind = 'gp' AND l.role IS NULL AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
             AND 'spitex.own.read' IN s.read_permissions
         )
       - |
-        SELECT id, tenant_id, kind, first_name, last_name, company_name, phone
-        FROM contacts AS visit_link_contacts WHERE id IN (
-          SELECT l.linked_id FROM contact_links l
-            INNER JOIN appointments a ON a.contact_id = l.contact_id
+        SELECT id, tenant_id, kind, display_name
+        FROM parties AS visit_link_parties WHERE id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'gp' AND l.role = 'client' AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+
+  visit_link_contact_points:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'phone' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'emergency' AND l.role IS NULL AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'phone' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'emergency' AND l.role = 'client' AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'phone' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'gp' AND l.role IS NULL AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'phone' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'gp' AND l.role = 'client' AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'mobile' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'emergency' AND l.role IS NULL AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'mobile' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'emergency' AND l.role = 'client' AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'mobile' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
+            INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE l.kind = 'gp' AND l.role IS NULL AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_link_contact_points WHERE channel = 'mobile' AND party_id IN (
+          SELECT l.linked_party_id FROM party_links l
+            INNER JOIN appointments a ON a.party_id = l.party_id
             INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE l.kind = 'gp' AND l.role = 'client' AND a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')

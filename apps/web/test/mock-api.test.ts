@@ -5,11 +5,21 @@ import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
 import { MockAuthGateway } from '../src/lib/session/mock-auth.ts';
 import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
 import { MockApiError, MockDatabase, type StorageLike } from '../src/lib/data/database.ts';
-import { contactSchema } from '@clinks/contracts/schemas';
+import { personProfileSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
+import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
+import { buildPartyAggregateFromCache, toPartyView } from '../src/lib/data/parties.ts';
+import {
+	createParty,
+	emptyPartyForm,
+	removeParty,
+	updateParty,
+	writeDecidedIdentity,
+	type PartyFormValue,
+} from '../src/lib/data/party-writes.ts';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
-import type { TenantId, UserId } from '@clinks/domain/ids';
+import type { PartyId, TenantId, UserId } from '@clinks/domain/ids';
 
 class MemoryStorage implements StorageLike {
 	values = new Map<string, string>();
@@ -119,9 +129,9 @@ describe('mock API', () => {
 
 	it('keeps tenants apart', async () => {
 		env.as('besi@stille.ch', 'Stille Physio');
-		const physio = await env.api.contacts.list();
+		const physio = await env.api.parties.list();
 		env.as('besi@stille.ch', 'Stille Spitex Seeland');
-		const spitex = await env.api.contacts.list();
+		const spitex = await env.api.parties.list();
 		assert.ok(physio.length > 0 && spitex.length > 0);
 		assert.equal(
 			physio.some((contact) => spitex.some((other) => other.id === contact.id)),
@@ -140,25 +150,27 @@ describe('mock API', () => {
 
 	it('rejects stale writes with a conflict', async () => {
 		env.as('besi@stille.ch');
-		const [contact] = await env.api.contacts.list();
-		await env.api.contacts.update(contact.id, contact.revision, { notes: 'first' });
+		const [party] = await env.api.parties.list();
+		await env.api.parties.update(party.id, party.revision, { notes: 'first' });
 		await assert.rejects(
-			env.api.contacts.update(contact.id, contact.revision, { notes: 'second' }),
+			env.api.parties.update(party.id, party.revision, { notes: 'second' }),
 			(error: MockApiError) => error.code === 'conflict',
 		);
 	});
 
 	it('returns localized field errors from the shared schema', async () => {
 		env.as('besi@stille.ch');
-		const [contact] = await env.api.contacts.list();
+		const [person] = await env.api.partyPeople.list();
 		await assert.rejects(
-			env.api.contacts.update(contact.id, contact.revision, { lastName: '', email: 'nope' }),
-			(error: MockApiError) =>
-				error.code === 'validation' &&
-				error.fields.lastName === '[error.ws.required]' &&
-				error.fields.email === '[error.ws.invalid_email]',
+			env.api.partyPeople.update(person.id, person.revision, { lastName: '' }),
+			(error: MockApiError) => error.code === 'validation' && error.fields.lastName === '[error.ws.required]',
 		);
-		assert.equal(contactSchema.safeParse({ ...contact, email: 'a@b.ch' }).success, true);
+		const [point] = await env.api.partyContactPoints.list((row) => row.channel === 'email');
+		await assert.rejects(
+			env.api.partyContactPoints.update(point.id, point.revision, { value: 'nope' }),
+			(error: MockApiError) => error.code === 'validation' && error.fields.value === '[error.ws.invalid_email]',
+		);
+		assert.equal(personProfileSchema.safeParse(person).success, true);
 	});
 
 	it('writes an audit entry for every change and supports undo', async () => {
@@ -178,27 +190,27 @@ describe('mock API', () => {
 	it('fails on purpose when offline or when the failure rate hits', async () => {
 		env.as('besi@stille.ch');
 		env.conditions.offline = true;
-		await assert.rejects(env.api.contacts.list(), (error: MockApiError) => error.code === 'offline');
+		await assert.rejects(env.api.parties.list(), (error: MockApiError) => error.code === 'offline');
 		env.conditions.offline = false;
 		env.conditions.failureRate = 1;
-		await assert.rejects(env.api.contacts.list(), (error: MockApiError) => error.code === 'internal');
+		await assert.rejects(env.api.parties.list(), (error: MockApiError) => error.code === 'internal');
 	});
 
 	it('rolls back a write when browser storage is full', async () => {
 		env.as('besi@stille.ch');
-		const [contact] = await env.api.contacts.list();
+		const [party] = await env.api.parties.list();
 		env.storage.limit = 10;
 		await assert.rejects(
-			env.api.contacts.update(contact.id, contact.revision, { notes: 'x' }),
+			env.api.parties.update(party.id, party.revision, { notes: 'x' }),
 			(error: MockApiError) => error.code === 'storage_full',
 		);
-		assert.equal(env.db.table('contacts').find((row) => row.id === contact.id)?.notes, contact.notes);
+		assert.equal(env.db.table('parties').find((row) => row.id === party.id)?.notes, party.notes);
 	});
 
 	it('survives a reload from storage', async () => {
 		env.as('besi@stille.ch');
-		const [contact] = await env.api.contacts.list();
-		await env.api.contacts.update(contact.id, contact.revision, { notes: 'persisted' });
+		const [party] = await env.api.parties.list();
+		await env.api.parties.update(party.id, party.revision, { notes: 'persisted' });
 		const reloaded = new MockDatabase({
 			storage: env.storage,
 			seed: () => createSeed(),
@@ -206,7 +218,135 @@ describe('mock API', () => {
 			localize,
 			sleep: async () => undefined,
 		});
-		assert.equal(reloaded.table('contacts').find((row) => row.id === contact.id)?.notes, 'persisted');
+		assert.equal(reloaded.table('parties').find((row) => row.id === party.id)?.notes, 'persisted');
+	});
+});
+
+describe('parties', () => {
+	let env: ReturnType<typeof setup>;
+	const check = { grants: () => true, booked: () => true };
+	const form = (changes: Partial<PartyFormValue> = {}): PartyFormValue => ({
+		...emptyPartyForm('person'),
+		firstName: 'Rosa',
+		lastName: 'Neu',
+		email: 'rosa@example.ch',
+		phone: '+41 32 555 00 00',
+		address: { street: 'Seeweg 4', houseNumber: '', zip: '2502', city: 'Biel' },
+		...changes,
+	});
+	const view = (id: PartyId) => {
+		const { tenantId } = env.db.table('parties').find((row) => row.id === id)!;
+		return toPartyView(buildPartyAggregateFromCache(env.db, tenantId, id)!);
+	};
+
+	beforeEach(() => {
+		env = setup();
+		env.as('besi@stille.ch');
+	});
+
+	it('creates a party with its profile, contact points and address', async () => {
+		const party = await createParty(env.api, form(), localize);
+		const created = view(party.id);
+		assert.equal(created.aggregate.identity.kind === 'person' && created.aggregate.identity.person.id, party.id);
+		assert.equal(created.name, 'Rosa Neu');
+		assert.equal(created.party.displayName, 'Rosa Neu');
+		assert.equal(created.contactable.email, 'rosa@example.ch');
+		assert.deepEqual(created.contactable.address, { street: 'Seeweg', houseNumber: '4', zip: '2502', city: 'Biel' });
+		assert.deepEqual(
+			created.aggregate.contactPoints.map((point) => [point.channel, point.context, point.isPrimary]).sort(),
+			[
+				['email', 'private', true],
+				['phone', 'private', true],
+			],
+		);
+	});
+
+	it('checks the whole form before the first write', async () => {
+		const before = env.db.table('parties').length;
+		await assert.rejects(
+			createParty(env.api, form({ lastName: '', email: 'nope', address: { ...form().address, zip: 'x' } }), localize),
+			(error: MockApiError) =>
+				error.code === 'validation' &&
+				error.fields.lastName === '[error.ws.required]' &&
+				error.fields.email === '[error.ws.invalid_email]' &&
+				error.fields['address.zip'] === '[error.ws.invalid_zip]',
+		);
+		assert.equal(env.db.table('parties').length, before);
+	});
+
+	it('changes the shown entries and names the party after its profile', async () => {
+		const party = await createParty(env.api, form(), localize);
+		await updateParty(
+			env.api,
+			view(party.id),
+			form({ lastName: 'Neu-Keller', email: 'r.neu@example.ch', phone: '' }),
+			localize,
+		);
+		const updated = view(party.id);
+		assert.equal(updated.party.displayName, 'Rosa Neu-Keller');
+		assert.deepEqual(
+			updated.aggregate.contactPoints.map((point) => point.value),
+			['r.neu@example.ch'],
+		);
+	});
+
+	it('removes a party with everything that belongs to it and puts it back', async () => {
+		const party = await createParty(env.api, form(), localize);
+		const parts = () =>
+			(['partyPeople', 'partyContactPoints', 'partyAddresses'] as const).map(
+				(table) => env.db.table(table).filter((row) => row.partyId === party.id).length,
+			);
+		assert.deepEqual(parts(), [1, 2, 1]);
+		const restore = await removeParty(env.api, view(party.id), check);
+		assert.equal(
+			env.db.table('parties').some((row) => row.id === party.id),
+			false,
+		);
+		assert.deepEqual(parts(), [0, 0, 0]);
+		await restore();
+		assert.deepEqual(parts(), [1, 2, 1]);
+		assert.equal(view(party.id).contactable.email, 'rosa@example.ch');
+	});
+
+	it('merges two parties and keeps what was decided, also a blank', async () => {
+		const kept = await createParty(env.api, form({ firstName: '', phone: '032 111 11 11' }), localize);
+		const other = await createParty(env.api, form({ firstName: 'Rosa', phone: '079 222 22 22' }), localize);
+		await env.api.mergeParties(kept.id, other.id);
+		assert.equal(view(kept.id).name, 'Rosa Neu', 'the merge fills the blank first name');
+		await writeDecidedIdentity(env.api, kept, form({ firstName: '' }));
+		const merged = view(kept.id);
+		assert.equal(merged.name, 'Neu');
+		assert.deepEqual(
+			merged.aggregate.contactPoints
+				.filter((point) => point.channel === 'phone')
+				.map((point) => point.value)
+				.sort(),
+			['032 111 11 11', '079 222 22 22'],
+		);
+		assert.equal(merged.contactable.phone, '032 111 11 11', "the kept party's number stays the main one");
+		assert.equal(
+			env.db.table('parties').some((row) => row.id === other.id),
+			false,
+		);
+	});
+
+	it('recognises duplicates by e-mail, or by name and place', async () => {
+		const first = await createParty(env.api, form({ email: 'Rosa@Example.ch' }), localize);
+		const second = await createParty(env.api, form({ firstName: 'R.' }), localize);
+		const third = await createParty(env.api, form({ email: '' }), localize);
+		const fourth = await createParty(env.api, form({ email: '', phone: '' }), localize);
+		assert.equal(duplicateKey(view(first.id)), duplicateKey(view(second.id)));
+		assert.equal(duplicateKey(view(third.id)), 'rosa neu biel');
+		assert.equal(duplicateKey(view(third.id)), duplicateKey(view(fourth.id)));
+	});
+
+	it('keeps a party that invoices still name', async () => {
+		const [invoice] = await env.api.invoices.list();
+		await assert.rejects(
+			removeParty(env.api, view(invoice.partyId), check),
+			(error: MockApiError) => error.code === 'conflict' && error.message === '[error.ws.party_in_use]',
+		);
+		assert.ok(view(invoice.partyId).aggregate.contactPoints.length > 0, 'nothing of it was removed');
 	});
 });
 

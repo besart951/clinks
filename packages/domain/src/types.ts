@@ -1,21 +1,13 @@
 import type { AppointmentMailSettings } from './appointment-mail.ts';
-import type { ContactRole } from './contact-roles.ts';
 import type { LabelColor } from './contact-labels.ts';
-import type { ContactLinkKind } from './contact-links.ts';
-import type { ClientStatus } from './client-status.ts';
-export type { LabelColor } from './contact-labels.ts';
-export type { ContactRole } from './contact-roles.ts';
-export type { ContactLinkKind } from './contact-links.ts';
-export type { ClientStatus } from './client-status.ts';
+import type { PartyKind } from './party.ts';
+import type { PartyRole } from './party-roles.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
 	AppointmentId,
 	AuditEntryId,
 	CampaignId,
 	CommentId,
-	ContactId,
-	ContactRoleId,
-	ContactLinkId,
 	LabelGroupId,
 	LabelId,
 	DocumentId,
@@ -28,6 +20,8 @@ import type {
 	MembershipId,
 	NoteId,
 	NotificationId,
+	PartyId,
+	PartyLinkId,
 	PrescriptionId,
 	RoleId,
 	SeriesId,
@@ -57,10 +51,6 @@ export type RecordMeta<Key extends string = string> = {
 export type TenantOwned<Key extends string = string> = RecordMeta<Key> & {
 	tenantId: TenantId;
 };
-
-/** Temporary aliases kept through PR 2 until downstream packages switch in PR 3. */
-export type BaseRecord<Key extends string = string> = RecordMeta<Key>;
-export type TenantRecord<Key extends string = string> = TenantOwned<Key>;
 
 export const moduleKeys = [
 	'contacts',
@@ -204,8 +194,6 @@ export type BrowserSession = RecordMeta<SessionId> & {
 	endedAt?: Timestamp;
 };
 
-export type ContactKind = 'person' | 'company';
-
 /** The languages a contact can be addressed in; a new one needs its name in the catalog (`ui.ws.language.*`). */
 export const contactLanguages = ['de', 'fr', 'it', 'en'] as const;
 export type ContactLanguage = (typeof contactLanguages)[number];
@@ -214,59 +202,12 @@ export function isContactLanguage(value: unknown): value is ContactLanguage {
 	return typeof value === 'string' && (contactLanguages as readonly string[]).includes(value);
 }
 
-export type Contact = TenantOwned<ContactId> & {
-	kind: ContactKind;
-	firstName: string;
-	lastName: string;
-	companyName: string;
-	email: string;
-	phone: string;
-	address: Address;
-	birthDate: CalendarDate | null;
-	/** Options of the workspace's label catalog (`contact-labels.ts`), never free text. */
-	labels: LabelId[];
-	notes: string;
-	archived: boolean;
-	/** Optional health-care details, added on demand under "Feld hinzufügen". */
-	ahvNumber?: string;
-	insuranceNumber?: string;
-	/** `null` once removed again. */
-	language?: ContactLanguage | null;
-	billingMode?: string;
-	/** Set by the server from the recorded consent; newsletters only reach `subscribed`. */
-	newsletter?: NewsletterStatus;
-	/** Appointment confirmations and reminders; absent means on. */
-	reminders?: boolean;
-	/** For SMS reminders, which follow later. */
-	mobile?: string;
-};
-
-/** That a contact has a fixed role (`contact-roles.ts`); one row per role, synced only to who may see it. */
-export type ContactRoleEntry = TenantOwned<ContactRoleId> & {
-	contactId: ContactId;
-	role: ContactRole;
-	/** Only for the client role (`client-status.ts`); `null` elsewhere. */
-	status: ClientStatus | null;
-};
-
-/**
- * «`linkedId` is the `kind` of `contactId`», e.g. the GP of a client (`contact-links.ts`). A link made for a role is
- * seen only by who sees that role.
- */
-export type ContactLink = TenantOwned<ContactLinkId> & {
-	contactId: ContactId;
-	linkedId: ContactId;
-	kind: ContactLinkKind;
-	role: ContactRole | null;
-	note: string;
-};
-
 /** A category of the workspace's contact labels, e.g. «Region»; `role` limits it to contacts of that role. */
 export type LabelGroup = TenantOwned<LabelGroupId> & {
 	name: string;
 	/** Several options per contact, or one. */
 	multiple: boolean;
-	role: ContactRole | null;
+	role: PartyRole | null;
 	position: number;
 	archived: boolean;
 };
@@ -276,7 +217,7 @@ export type ContactLabel = TenantOwned<LabelId> & {
 	groupId: LabelGroupId;
 	name: string;
 	color: LabelColor;
-	role: ContactRole | null;
+	role: PartyRole | null;
 	position: number;
 	archived: boolean;
 };
@@ -303,7 +244,7 @@ export type Appointment = TenantOwned<AppointmentId> & {
 	title: string;
 	kind: AppointmentKind;
 	status: AppointmentStatus;
-	contactId: ContactId | null;
+	partyId: PartyId | null;
 	/** `null` marks an open visit that still needs a staff member. */
 	assigneeId: UserId | null;
 	start: Timestamp;
@@ -324,7 +265,7 @@ export type Folder = TenantOwned<FolderId> & {
 };
 
 export type AttachmentTarget =
-	| { kind: 'contact'; id: ContactId }
+	| { kind: 'party'; id: PartyId }
 	| { kind: 'task'; id: TaskId }
 	| { kind: 'invoice'; id: InvoiceId }
 	| { kind: 'expense'; id: ExpenseId };
@@ -376,7 +317,7 @@ export interface InvoiceReminder {
 export type Invoice = TenantOwned<InvoiceId> & {
 	number: string;
 	kind: 'invoice' | 'credit_note';
-	contactId: ContactId;
+	partyId: PartyId;
 	issueDate: CalendarDate;
 	dueDate: CalendarDate;
 	status: InvoiceStatus;
@@ -454,12 +395,12 @@ export type Task = TenantOwned<TaskId> & {
 	dueDate: CalendarDate | null;
 	labels: string[];
 	order: number;
-	contactId: ContactId | null;
+	partyId: PartyId | null;
 	checklist: { text: string; done: boolean }[];
 };
 
 export type CommentTarget =
-	{ kind: 'task'; id: TaskId } | { kind: 'contact'; id: ContactId } | { kind: 'invoice'; id: InvoiceId };
+	{ kind: 'task'; id: TaskId } | { kind: 'party'; id: PartyId } | { kind: 'invoice'; id: InvoiceId };
 
 export type Comment = TenantOwned<CommentId> & {
 	target: CommentTarget;
@@ -483,7 +424,7 @@ export type MailMessage = TenantOwned<MailId> & {
 	starred: boolean;
 	/** «Später erinnern»: out of its folder until then; null or absent: not snoozed. */
 	snoozedUntil?: Timestamp | null;
-	contactId: ContactId | null;
+	partyId: PartyId | null;
 	/** Set by the server: the Message-ID of mail sent through the outbox or filed from outside. */
 	messageId: string | null;
 	/** Set by the server for mail it sends: where the delivery stands; null for drafts and filed mail. */
@@ -527,7 +468,7 @@ export const physioTariffs = ['7301', '7311', '7350'] as const;
 export type PhysioTariff = (typeof physioTariffs)[number];
 
 export type Prescription = TenantOwned<PrescriptionId> & {
-	contactId: ContactId;
+	partyId: PartyId;
 	doctor: string;
 	diagnosis: string;
 	tariff: PhysioTariff;
@@ -540,7 +481,7 @@ export type ClinicalNoteKind = 'physio' | 'spitex';
 
 export type ClinicalNote = TenantOwned<NoteId> & {
 	kind: ClinicalNoteKind;
-	contactId: ContactId;
+	partyId: PartyId;
 	appointmentId: AppointmentId | null;
 	date: CalendarDate;
 	authorId: UserId;
@@ -559,35 +500,36 @@ export type TimeEntry = TenantOwned<TimeEntryId> & {
 };
 
 /** What staff see of a client they visit: enough to get there and call, not the client's record. */
-export type VisitClient = Pick<
-	Contact,
-	'id' | 'tenantId' | 'kind' | 'firstName' | 'lastName' | 'companyName' | 'phone' | 'address'
->;
+export type VisitParty = {
+	id: PartyId;
+	tenantId: TenantId;
+	kind: PartyKind;
+	displayName: string;
+	phone: string;
+	address: Address;
+};
 
 /** A staff member's own plan: their visits in released weeks, the clients of those visits and the releases. */
 export interface MyVisits {
 	visits: Appointment[];
-	clients: VisitClient[];
+	clients: VisitParty[];
 	releases: WeekRelease[];
 	/** Emergency contact and GP of those clients, with a phone to call. */
 	careContacts: CareContact[];
 }
 
-/** Who to call for a client on a visit (`careKinds`): just a name and a number. */
+/** Who to call for a client on a visit (`partyCareKinds`): just a name and a number. */
 export interface CareContact {
-	id: ContactLinkId;
-	clientId: ContactId;
+	id: PartyLinkId;
+	clientId: PartyId;
 	kind: 'emergency' | 'gp';
 	name: string;
 	phone: string;
 }
 
-/** What staff get of a care link and its contact (streams `visit_links`, `visit_link_contacts`). */
-export type CareLink = Pick<ContactLink, 'id' | 'contactId' | 'linkedId' | 'kind'>;
-
 /** A bounded planning period for a recurring client activity. Visits retain their own snapshot. */
 export type VisitNeed = TenantOwned<SeriesId> & {
-	contactId: ContactId;
+	partyId: PartyId;
 	title: string;
 	notes: string;
 	startsOn: CalendarDate;
@@ -620,9 +562,10 @@ export type AppNotification = TenantOwned<NotificationId> & {
 };
 
 export type AuditTargetKind =
-	| 'contact'
-	| 'contact_role'
-	| 'contact_link'
+	| 'party'
+	| 'party_role'
+	| 'party_link'
+	| 'party_facet'
 	| 'appointment'
 	| 'invoice'
 	| 'expense'

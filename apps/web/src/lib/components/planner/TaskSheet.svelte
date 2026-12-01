@@ -6,7 +6,8 @@
 	import TaskMetaFields from './TaskMetaFields.svelte';
 	import { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { Contact, Task } from '@clinks/domain/types';
+	import type { PartyView } from '#lib/data/parties';
+	import type { Task } from '@clinks/domain/types';
 	import type { Draft } from '@clinks/contracts/repository';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -17,7 +18,7 @@
 		onClose,
 		onSaved,
 	}: {
-		contacts: Contact[];
+		contacts: PartyView[];
 		people: PeopleDirectory;
 		onClose?: () => void;
 		onSaved?: (task: Task) => void;

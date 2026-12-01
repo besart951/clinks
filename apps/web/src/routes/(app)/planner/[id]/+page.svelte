@@ -16,6 +16,7 @@
 	import TaskMetaFields from '#lib/components/planner/TaskMetaFields.svelte';
 	import { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
+	import { loadPartyViews, partyTableNames } from '#lib/data/parties';
 	import { Resource } from '#lib/state/resource.svelte';
 	import type { Task } from '@clinks/domain/types';
 	import { navigate } from '#lib/navigation';
@@ -27,8 +28,8 @@
 	const form = new TaskFormModel(workspace);
 	const canWrite = $derived(workspace.session.can('planner.write'));
 	let confirm = $state<ConfirmRequest | null>(null);
-	const resource = new Resource(workspace.db, ['tasks', 'contacts'], async () => {
-		const [task, contacts] = await Promise.all([workspace.api.tasks.get(id), workspace.api.contacts.list()]);
+	const resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
+		const [task, contacts] = await Promise.all([workspace.api.tasks.get(id), loadPartyViews(workspace)]);
 		return { task, contacts };
 	});
 

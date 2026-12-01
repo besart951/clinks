@@ -1,9 +1,8 @@
 import type { ReportDocument, ReportTable } from '@clinks/invoice-pdf/report';
 import { formatAddress } from '@clinks/domain/address';
-import { contactName } from '@clinks/domain/contacts';
 import { addDays, addMonths, isoWeek, minutesBetween, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
-import { isReleased } from '@clinks/domain/spitex-release';
+import { isReleased, toVisitParty } from '@clinks/domain/spitex-release';
 import {
 	formatHours,
 	hoursByPerson,
@@ -15,7 +14,8 @@ import {
 	type ReportSpan,
 	type ReportTemplate,
 } from '@clinks/domain/spitex-report';
-import type { Appointment, CalendarDate, VisitClient, WeekRelease } from '@clinks/domain/types';
+import type { Appointment, CalendarDate, VisitParty, WeekRelease } from '@clinks/domain/types';
+import { loadPartyViews } from '../../data/parties.ts';
 import type { XlsxSheet } from '../export/xlsx.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -28,7 +28,7 @@ export interface ReportPerson {
 /** Everything a printout is made from, loaded when it is printed. */
 export interface ReportData {
 	visits: Appointment[];
-	clients: VisitClient[];
+	clients: VisitParty[];
 	people: ReportPerson[];
 	releases: WeekRelease[];
 }
@@ -106,7 +106,7 @@ export class SpitexReportBuilder {
 				{ time: this.#time(visit.end) },
 				minutesBetween(visit.start, visit.end),
 				this.#personName(visit, data),
-				client ? contactName(client) : '',
+				client ? client.displayName : '',
 				client ? formatAddress(client.address) : visit.location,
 				visit.arrivalWindow ? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}` : '',
 				this.#service(visit),
@@ -152,7 +152,7 @@ export class SpitexReportBuilder {
 						this.#day(toCalendarDate(visit.start)),
 						`${this.#time(visit.start)}–${this.#time(visit.end)}`,
 						visit.arrivalWindow ? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}` : '',
-						client ? `${contactName(client)}${client.phone ? `\n${client.phone}` : ''}` : '',
+						client ? `${client.displayName}${client.phone ? `\n${client.phone}` : ''}` : '',
 						client ? formatAddress(client.address) : visit.location,
 						this.#service(visit),
 						visit.notes,
@@ -190,7 +190,7 @@ export class SpitexReportBuilder {
 						.filter((visit) => visit.assigneeId === row.id && toCalendarDate(visit.start) === day)
 						.map((visit) => {
 							const client = this.#clientOf(visit, data);
-							return `${this.#time(visit.start)} ${client ? contactName(client) : visit.title}`;
+							return `${this.#time(visit.start)} ${client ? client.displayName : visit.title}`;
 						})
 						.join('\n'),
 				),
@@ -201,10 +201,10 @@ export class SpitexReportBuilder {
 	#client(visits: Appointment[], data: ReportData): ReportTable[] {
 		const t = this.#t;
 		const clients = data.clients
-			.filter((client) => visits.some((visit) => visit.contactId === client.id))
-			.sort((left, right) => contactName(left).localeCompare(contactName(right), 'de'));
+			.filter((client) => visits.some((visit) => visit.partyId === client.id))
+			.sort((left, right) => left.displayName.localeCompare(right.displayName, 'de'));
 		return clients.map((client) => ({
-			heading: `${contactName(client)} · ${formatAddress(client.address)}`,
+			heading: `${client.displayName} · ${formatAddress(client.address)}`,
 			newPage: true,
 			columns: [
 				{ label: t('ui.ws.spitex.report.col.date'), width: 1.6 },
@@ -213,7 +213,7 @@ export class SpitexReportBuilder {
 				{ label: t('ui.ws.spitex.report.col.service'), width: 1.8 },
 			],
 			rows: visits
-				.filter((visit) => visit.contactId === client.id)
+				.filter((visit) => visit.partyId === client.id)
 				.map((visit) => [
 					this.#day(toCalendarDate(visit.start)),
 					// Clients wait for the arrival window, not for the minute the visit is planned.
@@ -263,7 +263,7 @@ export class SpitexReportBuilder {
 	}
 
 	#clientOf(visit: Appointment, data: ReportData) {
-		return data.clients.find((client) => client.id === visit.contactId) ?? null;
+		return data.clients.find((client) => client.id === visit.partyId) ?? null;
 	}
 
 	#personName(visit: Appointment, data: ReportData) {
@@ -386,15 +386,20 @@ export class SpitexReportModel {
 				people: user ? [{ id: user.id, name: `${user.firstName} ${user.lastName}`.trim() }] : [],
 			};
 		}
-		const [visits, contacts, people, releases] = await Promise.all([
+		const [visits, parties, people, releases] = await Promise.all([
 			api.appointments.list(
 				(row) =>
 					row.kind === 'spitex' && toCalendarDate(row.start) >= range.from && toCalendarDate(row.start) <= range.to,
 			),
-			api.contacts.list(),
+			loadPartyViews(this.#workspace),
 			api.people(),
 			api.weekReleases.list((row) => row.weekStart >= startOfWeek(range.from) && row.weekStart <= range.to),
 		]);
-		return { visits, clients: contacts, people: people.map(({ id, name }) => ({ id, name })), releases };
+		return {
+			visits,
+			clients: parties.map((view) => toVisitParty({ ...view.party, displayName: view.name }, view.aggregate)),
+			people: people.map(({ id, name }) => ({ id, name })),
+			releases,
+		};
 	}
 }

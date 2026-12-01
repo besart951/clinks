@@ -1,6 +1,6 @@
-import { contactRoles } from '@clinks/domain/contact-roles';
+import { partyRoles } from '@clinks/domain/party-roles';
 import { labelColors } from '@clinks/domain/contact-labels';
-import { contactLinkKinds } from '@clinks/domain/contact-links';
+import { partyLinkKinds } from '@clinks/domain/party-links';
 import { clientStatuses } from '@clinks/domain/client-status';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
 import { z } from 'zod';
@@ -15,14 +15,24 @@ import {
 import {
 	appointmentSchema,
 	campaignSchema,
+	clientFacetSchema,
 	commentSchema,
-	contactSchema,
+	employeeFacetSchema,
 	expenseSchema,
+	financeFacetSchema,
 	folderSchema,
 	invoiceSchema,
 	mailSchema,
 	noteSchema,
+	organizationProfileSchema,
+	partyAddressSchema,
+	partyContactPointSchema,
+	partyEmploymentSchema,
+	partySchema,
+	patientFacetSchema,
+	personProfileSchema,
 	prescriptionSchema,
+	referrerFacetSchema,
 	taskSchema,
 	templateSchema,
 } from './schemas.ts';
@@ -33,17 +43,17 @@ const text = z.string();
 const count = z.int().nonnegative();
 const date = z.iso.date();
 const timestamp = z.iso.datetime({ offset: true });
-const attachment = z.object({ kind: z.enum(['contact', 'task', 'invoice', 'expense']), id });
+const attachment = z.object({ kind: z.enum(['party', 'task', 'invoice', 'expense']), id });
 export const maxDocumentBytes = 1_000_000;
 
-function comment(kind: 'contact' | 'invoice' | 'task') {
+function comment(kind: 'party' | 'invoice' | 'task') {
 	return commentSchema.extend({ target: z.object({ kind: z.literal(kind), id }), authorId: id, mentions: ids });
 }
 
 function note(kind: 'physio' | 'spitex') {
 	return noteSchema.extend({
 		kind: z.literal(kind),
-		contactId: id,
+		partyId: id,
 		appointmentId: id.nullable(),
 		date,
 		authorId: id,
@@ -56,7 +66,12 @@ function note(kind: 'physio' | 'spitex') {
 
 /** Full records persisted by the workspace repositories, including fields outside the edit forms. */
 export const workspaceSchemas = {
-	contacts: contactSchema,
+	parties: partySchema,
+	party_people: personProfileSchema,
+	party_organizations: organizationProfileSchema,
+	party_employments: partyEmploymentSchema,
+	party_contact_points: partyContactPointSchema,
+	party_addresses: partyAddressSchema,
 	appointments: appointmentSchema,
 	folders: folderSchema.extend({ parentId: id.nullable() }),
 	documents: z.object({
@@ -74,7 +89,7 @@ export const workspaceSchemas = {
 	invoices: invoiceSchema.extend({
 		number: text,
 		kind: z.enum(['invoice', 'credit_note']),
-		contactId: id,
+		partyId: id,
 		issueDate: date,
 		dueDate: date,
 		status: z.enum(invoiceStatuses),
@@ -102,10 +117,10 @@ export const workspaceSchemas = {
 		dueDate: date.nullable(),
 		labels: z.array(text),
 		order: z.int(),
-		contactId: id.nullable(),
+		partyId: id.nullable(),
 		checklist: z.array(z.object({ text, done: z.boolean() })),
 	}),
-	contact_comments: comment('contact'),
+	contact_comments: comment('party'),
 	task_comments: comment('task'),
 	invoice_comments: comment('invoice'),
 	mails: mailSchema.safeExtend({
@@ -116,7 +131,7 @@ export const workspaceSchemas = {
 		sentAt: timestamp,
 		read: z.boolean(),
 		starred: z.boolean(),
-		contactId: id.nullable(),
+		partyId: id.nullable(),
 		// Set by the server; clients do not send them (sync ignores them on upload).
 		messageId: text.nullable().optional(),
 		delivery: z.enum(['queued', 'sent', 'bounced', 'failed', 'suppressed']).nullable().optional(),
@@ -136,7 +151,7 @@ export const workspaceSchemas = {
 		stats: z.object({ recipients: count, sent: count, bounced: count, unsubscribes: count }).optional(),
 	}),
 	prescriptions: prescriptionSchema.extend({
-		contactId: id,
+		partyId: id,
 		tariff: z.enum(physioTariffs),
 		issuedOn: date,
 		validUntil: date,
@@ -152,7 +167,7 @@ export const workspaceSchemas = {
 	}),
 	spitex_visit_needs: z
 		.object({
-			contactId: id,
+			partyId: id,
 			title: text.trim().min(1).max(200),
 			notes: text.max(4000),
 			startsOn: date,
@@ -169,22 +184,27 @@ export const workspaceSchemas = {
 				visitNeedDays(v).length > 0 &&
 				(!v.arrivalWindow || (v.arrivalWindow.from <= v.startTime && v.startTime <= v.arrivalWindow.to)),
 		),
-	contact_roles: z
-		.object({ contactId: id, role: z.enum(contactRoles), status: z.enum(clientStatuses).nullable().optional() })
+	party_roles: z
+		.object({ partyId: id, role: z.enum(partyRoles), status: z.enum(clientStatuses).nullable().optional() })
 		.refine((entry) => !entry.status || entry.role === 'client', { error: 'error.validation', path: ['status'] }),
-	contact_links: z
+	client_facets: clientFacetSchema,
+	patient_facets: patientFacetSchema,
+	employee_facets: employeeFacetSchema,
+	finance_facets: financeFacetSchema,
+	referrer_facets: referrerFacetSchema,
+	party_links: z
 		.object({
-			contactId: id,
-			linkedId: id,
-			kind: z.enum(contactLinkKinds),
-			role: z.enum(contactRoles).nullable(),
+			partyId: id,
+			linkedPartyId: id,
+			kind: z.enum(partyLinkKinds),
+			role: z.enum(partyRoles).nullable(),
 			note: text.max(200),
 		})
-		.refine((link) => link.contactId !== link.linkedId, { error: 'error.validation', path: ['linkedId'] }),
+		.refine((link) => link.partyId !== link.linkedPartyId, { error: 'error.validation', path: ['linkedPartyId'] }),
 	contact_label_groups: z.object({
 		name: text.trim().min(1).max(60),
 		multiple: z.boolean(),
-		role: z.enum(contactRoles).nullable(),
+		role: z.enum(partyRoles).nullable(),
 		position: count,
 		archived: z.boolean(),
 	}),
@@ -192,7 +212,7 @@ export const workspaceSchemas = {
 		groupId: id,
 		name: text.trim().min(1).max(60),
 		color: z.enum(labelColors),
-		role: z.enum(contactRoles).nullable().optional(),
+		role: z.enum(partyRoles).nullable().optional(),
 		position: count,
 		archived: z.boolean(),
 	}),

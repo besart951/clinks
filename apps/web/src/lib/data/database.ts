@@ -1,15 +1,18 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
-import {
-	newId,
-	type ContactId,
-	type ContactLinkId,
-	type ContactRoleId,
-	type LabelGroupId,
-	type LabelId,
-	type TenantId,
-} from '@clinks/domain/ids';
-import { labelColors } from '@clinks/domain/contact-labels';
-import { rolesFromLegacyTags } from '@clinks/domain/contact-roles';
+import type { PartyId, TenantId } from '@clinks/domain/ids';
+import type {
+	ClientFacet,
+	EmployeeFacet,
+	FinanceFacet,
+	PatientFacet,
+	ReferrerFacet,
+} from '@clinks/domain/party-facets';
+import type { PartyAddress } from '@clinks/domain/party-addresses';
+import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
+import type { PartyEmployment } from '@clinks/domain/party-employments';
+import type { PartyLink } from '@clinks/domain/party-links';
+import type { PartyRoleEntry } from '@clinks/domain/party-roles';
+import type { OrganizationProfile, Party, PersonProfile } from '@clinks/domain/party';
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
 import type { MailSenderView, StoredMailDomain } from '@clinks/contracts/mail';
 import type { ConsentView, NewsletterFormView } from '@clinks/contracts/newsletter';
@@ -17,15 +20,12 @@ import type {
 	AppNotification,
 	Appointment,
 	AuditEntry,
-	BaseRecord,
+	RecordMeta,
 	BrowserSession,
 	Campaign,
 	ClinicalNote,
 	Comment,
-	Contact,
-	ContactRoleEntry,
 	ContactLabel,
-	ContactLink,
 	LabelGroup,
 	Expense,
 	Folder,
@@ -78,7 +78,7 @@ export type MockNewsletterRequest = {
 	token: string;
 	createdAt: string;
 };
-export type MockNewsletterConsent = ConsentView & { tenantId: TenantId; contactId: string; campaignId: string | null };
+export type MockNewsletterConsent = ConsentView & { tenantId: TenantId; partyId: PartyId; campaignId: string | null };
 
 export interface Tables {
 	tenants: Tenant;
@@ -87,9 +87,19 @@ export interface Tables {
 	memberships: Membership;
 	invitations: Invitation;
 	sessions: BrowserSession;
-	contacts: Contact;
-	contactRoles: ContactRoleEntry;
-	contactLinks: ContactLink;
+	parties: Party;
+	partyPeople: PersonProfile;
+	partyOrganizations: OrganizationProfile;
+	partyEmployments: PartyEmployment;
+	partyContactPoints: PartyContactPoint;
+	partyAddresses: PartyAddress;
+	partyRoles: PartyRoleEntry;
+	clientFacets: ClientFacet;
+	patientFacets: PatientFacet;
+	employeeFacets: EmployeeFacet;
+	financeFacets: FinanceFacet;
+	referrerFacets: ReferrerFacet;
+	partyLinks: PartyLink;
 	labelGroups: LabelGroup;
 	labels: ContactLabel;
 	appointments: Appointment;
@@ -132,9 +142,19 @@ export const tableNames: readonly TableName[] = [
 	'memberships',
 	'invitations',
 	'sessions',
-	'contacts',
-	'contactRoles',
-	'contactLinks',
+	'parties',
+	'partyPeople',
+	'partyOrganizations',
+	'partyEmployments',
+	'partyContactPoints',
+	'partyAddresses',
+	'partyRoles',
+	'clientFacets',
+	'patientFacets',
+	'employeeFacets',
+	'financeFacets',
+	'referrerFacets',
+	'partyLinks',
 	'labelGroups',
 	'labels',
 	'appointments',
@@ -216,141 +236,10 @@ export interface DatabaseOptions {
 	sleep?: (milliseconds: number) => Promise<void>;
 }
 
-const storageKey = 'clinks.workspace.database.v1';
+const storageKey = 'clinks.workspace.database.v2';
 
 function defaultSleep(milliseconds: number) {
 	return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
-}
-
-/**
- * Demo data saved before roles and labels: the role tags («Klient:in», …) become rows of `contactRoles`, the other
- * tags options of the group «Etiketten», as the server's migrations 0038 and 0040 do. `tagsOf` gives a contact's
- * old tags; each contact's are handled once.
- */
-export function moveLegacyTags(
-	snapshot: Snapshot,
-	tagsOf: (contact: Contact) => readonly string[] | undefined,
-	makeId: () => string = () => newId(),
-) {
-	const now = new Date().toISOString();
-	const stamp = { revision: 1, createdAt: now, updatedAt: now };
-	const rest = new Map<Contact, string[]>();
-	for (const contact of snapshot.contacts) {
-		const { roles, tags } = rolesFromLegacyTags(tagsOf(contact) ?? []);
-		if (tags.length) rest.set(contact, tags);
-		for (const role of roles)
-			snapshot.contactRoles.push({
-				id: makeId() as ContactRoleId,
-				tenantId: contact.tenantId,
-				contactId: contact.id,
-				role,
-				status: role === 'client' ? 'active' : null,
-				...stamp,
-			});
-	}
-	return {
-		/** Gives the other tags as options of «Etiketten»; run after the catalog exists (or it adds the group). */
-		toLabels() {
-			for (const [contact, tags] of rest)
-				contact.labels = [
-					...new Set([...contact.labels, ...tags.map((tag) => tagLabel(snapshot, contact.tenantId, tag, makeId))]),
-				];
-		},
-	};
-}
-
-/** The option of «Etiketten» named like the tag, added (with the group) if the workspace has none. */
-export function tagLabel(
-	snapshot: Snapshot,
-	tenantId: TenantId,
-	tag: string,
-	makeId: () => string = () => newId(),
-): LabelId {
-	const now = new Date().toISOString();
-	const stamp = { revision: 1, createdAt: now, updatedAt: now };
-	let group = snapshot.labelGroups.find(
-		(row) => row.tenantId === tenantId && row.role === null && row.name === 'Etiketten',
-	);
-	if (!group) {
-		group = {
-			id: makeId() as LabelGroupId,
-			tenantId,
-			name: 'Etiketten',
-			multiple: true,
-			role: null,
-			position: snapshot.labelGroups.filter((row) => row.tenantId === tenantId).length,
-			archived: false,
-			...stamp,
-		};
-		snapshot.labelGroups.push(group);
-	}
-	const options = snapshot.labels.filter((row) => row.groupId === group.id);
-	const name = tag.trim();
-	const found = options.find((row) => row.name.toLowerCase() === name.toLowerCase());
-	if (found) return found.id;
-	const option: ContactLabel = {
-		id: makeId() as LabelId,
-		tenantId,
-		groupId: group.id,
-		name,
-		color: labelColors[(options.length + 1) % labelColors.length],
-		role: null,
-		position: options.length,
-		archived: false,
-		...stamp,
-	};
-	snapshot.labels.push(option);
-	return option.id;
-}
-
-/** Demo data saved while the insurer was text: it becomes a link to a company of that name, as migration 0041 does. */
-function moveLegacyInsurers(snapshot: Snapshot) {
-	const now = new Date().toISOString();
-	const stamp = { revision: 1, createdAt: now, updatedAt: now };
-	for (const contact of [...snapshot.contacts] as (Contact & { insurer?: string })[]) {
-		const name = contact.insurer?.trim();
-		delete contact.insurer;
-		if (!name) continue;
-		let company = snapshot.contacts.find(
-			(row) =>
-				row.tenantId === contact.tenantId &&
-				row.kind === 'company' &&
-				row.companyName.toLowerCase() === name.toLowerCase(),
-		);
-		if (!company) {
-			company = {
-				id: newId() as ContactId,
-				tenantId: contact.tenantId,
-				kind: 'company',
-				firstName: '',
-				lastName: '',
-				companyName: name,
-				email: '',
-				phone: '',
-				address: { street: '', houseNumber: '', zip: '', city: '' },
-				birthDate: null,
-				labels: [],
-				notes: '',
-				archived: false,
-				...stamp,
-			};
-			snapshot.contacts.push(company);
-		}
-		const role =
-			snapshot.contactRoles.find(
-				(entry) => entry.contactId === contact.id && (entry.role === 'patient' || entry.role === 'client'),
-			)?.role ?? null;
-		snapshot.contactLinks.push({
-			id: newId() as ContactLinkId,
-			tenantId: contact.tenantId,
-			contactId: contact.id,
-			linkedId: company.id,
-			kind: 'insurer',
-			role,
-			note: '',
-			...stamp,
-		});
-	}
 }
 
 export function emptySnapshot(): Snapshot {
@@ -493,30 +382,6 @@ export class WorkspaceCache {
 			const snapshot = emptySnapshot();
 			for (const name of tableNames)
 				if (Array.isArray(parsed[name])) (snapshot as { [key: string]: unknown })[name] = parsed[name];
-			// Saved before contacts had labels, or roles.
-			for (const contact of snapshot.contacts) contact.labels ??= [];
-			const tagsOf = (contact: Contact) => (contact as Contact & { tags?: string[] }).tags;
-			if (Array.isArray(parsed.contactRoles))
-				for (const contact of snapshot.contacts) {
-					// Roles already moved: only the remaining tags become labels.
-					const tags = tagsOf(contact) ?? [];
-					contact.labels = [
-						...new Set([...contact.labels, ...tags.map((tag) => tagLabel(snapshot, contact.tenantId, tag))]),
-					];
-				}
-			else moveLegacyTags(snapshot, tagsOf).toLabels();
-			for (const contact of snapshot.contacts) delete (contact as Contact & { tags?: string[] }).tags;
-			if (!Array.isArray(parsed.contactLinks)) moveLegacyInsurers(snapshot);
-			for (const campaign of snapshot.campaigns as (Campaign & { audienceTag?: string })[]) {
-				campaign.audienceLabels ??= campaign.audienceTag
-					? [tagLabel(snapshot, campaign.tenantId, campaign.audienceTag)]
-					: [];
-				delete campaign.audienceTag;
-			}
-			for (const form of snapshot.newsletterForms as (MockNewsletterForm & { tags?: string[] })[]) {
-				form.labels ??= (form.tags ?? []).map((tag) => tagLabel(snapshot, form.tenantId, tag));
-				delete form.tags;
-			}
 			return snapshot;
 		} catch {
 			return null;
@@ -544,7 +409,7 @@ export class MockDatabase extends WorkspaceCache {
 	}
 }
 
-export function stamp<T extends BaseRecord>(
+export function stamp<T extends RecordMeta>(
 	record: Omit<T, 'revision' | 'createdAt' | 'updatedAt'>,
 	now = new Date(),
 ): T {

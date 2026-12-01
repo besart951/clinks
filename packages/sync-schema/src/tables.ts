@@ -19,7 +19,14 @@ export interface Column {
 	readonly optional?: boolean;
 	/** Another synced table this column points to; the API checks the target is in the same tenant. */
 	readonly references?:
-		'contacts' | 'appointments' | 'folders' | 'documents' | 'invoices' | 'users' | 'contact_label_groups';
+		| 'parties'
+		| 'party_employments'
+		| 'appointments'
+		| 'folders'
+		| 'documents'
+		| 'invoices'
+		| 'users'
+		| 'contact_label_groups';
 	/** Set by the server only: synced down, but a client's value is ignored on upload. */
 	readonly serverSet?: boolean;
 }
@@ -43,7 +50,7 @@ const text = (column: string, field: string, nullable = false, optional = false)
 
 const clinicalNoteColumns = [
 	text('kind', 'kind'),
-	{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
+	{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
 	{ column: 'appointment_id', field: 'appointmentId', type: 'uuid', nullable: true, references: 'appointments' },
 	{ column: 'date', field: 'date', type: 'date' },
 	{ column: 'author_id', field: 'authorId', type: 'uuid', references: 'users' },
@@ -61,30 +68,204 @@ const commentColumns = [
 ] as const satisfies readonly Column[];
 
 export const syncedTables = {
-	contacts: {
+	parties: {
 		read: 'contacts.read',
 		write: 'contacts.write',
-		audit: 'contact',
+		audit: 'party',
 		columns: [
 			text('kind', 'kind'),
+			text('display_name', 'displayName'),
+			text('language', 'language', true),
+			text('notes', 'notes'),
+			{ column: 'labels', field: 'labels', type: 'json' },
+			{ column: 'newsletter', field: 'newsletter', type: 'text', nullable: true, optional: true, serverSet: true },
+			{
+				column: 'newsletter_consent_at',
+				field: 'newsletterConsentAt',
+				type: 'timestamp',
+				nullable: true,
+				serverSet: true,
+			},
+			{ column: 'reminders', field: 'reminders', type: 'boolean' },
+			{ column: 'archived', field: 'archived', type: 'boolean' },
+		],
+	},
+	party_people: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: null,
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
 			text('first_name', 'firstName'),
 			text('last_name', 'lastName'),
-			text('company_name', 'companyName'),
-			text('email', 'email'),
-			text('phone', 'phone'),
-			{ column: 'address', field: 'address', type: 'json' },
-			{ column: 'birth_date', field: 'birthDate', type: 'date', nullable: true },
-			{ column: 'labels', field: 'labels', type: 'json' },
-			text('notes', 'notes'),
-			{ column: 'archived', field: 'archived', type: 'boolean' },
-			text('ahv_number', 'ahvNumber', true, true),
-			text('insurance_number', 'insuranceNumber', true, true),
-			text('language', 'language', true, true),
-			text('billing_mode', 'billingMode', true, true),
-			// Absent on a contact created on this device until the server's row syncs back (default «none»).
-			{ column: 'newsletter', field: 'newsletter', type: 'text', nullable: true, optional: true, serverSet: true },
-			{ column: 'reminders', field: 'reminders', type: 'boolean', nullable: true, optional: true },
-			text('mobile', 'mobile', true, true),
+			text('salutation', 'salutation'),
+			text('title', 'title'),
+			{ column: 'birthday', field: 'birthday', type: 'date', nullable: true },
+			text('gender', 'gender'),
+		],
+	},
+	party_organizations: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: null,
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('name', 'name'),
+			text('legal_form', 'legalForm'),
+			text('uid_number', 'uidNumber'),
+			text('vat_number', 'vatNumber'),
+			text('industry', 'industry'),
+		],
+	},
+	party_employments: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: null,
+		columns: [
+			{ column: 'person_party_id', field: 'personPartyId', type: 'uuid', references: 'parties' },
+			{ column: 'organization_party_id', field: 'organizationPartyId', type: 'uuid', references: 'parties' },
+			text('role_title', 'roleTitle'),
+			text('department', 'department'),
+			{ column: 'start_date', field: 'startDate', type: 'date', nullable: true },
+			{ column: 'end_date', field: 'endDate', type: 'date', nullable: true },
+			{ column: 'is_primary', field: 'isPrimary', type: 'boolean' },
+		],
+	},
+	party_contact_points: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: null,
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('channel', 'channel'),
+			text('context', 'context'),
+			{
+				column: 'employment_id',
+				field: 'employmentId',
+				type: 'uuid',
+				nullable: true,
+				references: 'party_employments',
+			},
+			text('value', 'value'),
+			text('label', 'label'),
+			{ column: 'is_primary', field: 'isPrimary', type: 'boolean' },
+		],
+	},
+	party_addresses: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: null,
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('context', 'context'),
+			{
+				column: 'employment_id',
+				field: 'employmentId',
+				type: 'uuid',
+				nullable: true,
+				references: 'party_employments',
+			},
+			text('street', 'street'),
+			text('house_number', 'houseNumber'),
+			text('zip', 'zip'),
+			text('city', 'city'),
+			text('country', 'country'),
+			text('extra', 'extra'),
+			{ column: 'is_primary', field: 'isPrimary', type: 'boolean' },
+		],
+	},
+	/**
+	 * Fixed roles of parties. Rows are filtered per role (module and read right, see `partyRoleAccess`) by RLS and
+	 * the streams, and the API checks the role's write right on every write; `contacts.read` is only the floor.
+	 */
+	party_roles: {
+		read: 'contacts.read',
+		write: 'contacts.read',
+		audit: 'party_role',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('role', 'role'),
+			text('status', 'status', true),
+		],
+	},
+	client_facets: {
+		read: 'spitex.read',
+		write: 'spitex.write',
+		audit: 'party_facet',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('status', 'status'),
+			text('ahv_number', 'ahvNumber'),
+			text('insurance_number', 'insuranceNumber'),
+			text('billing_mode', 'billingMode', true),
+			text('care_level', 'careLevel'),
+			text('klv_note', 'klvNote'),
+			text('region', 'region'),
+		],
+	},
+	patient_facets: {
+		read: 'physio.read',
+		write: 'physio.write',
+		audit: 'party_facet',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('ahv_number', 'ahvNumber'),
+			text('insurance_number', 'insuranceNumber'),
+			text('billing_mode', 'billingMode', true),
+			text('referral_note', 'referralNote'),
+		],
+	},
+	employee_facets: {
+		read: 'contacts.read',
+		write: 'team.manage',
+		audit: 'party_facet',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'user_id', field: 'userId', type: 'uuid', nullable: true, references: 'users' },
+			text('employee_number', 'employeeNumber'),
+			text('job_title', 'jobTitle'),
+			text('department', 'department'),
+			{ column: 'weekly_target_minutes', field: 'weeklyTargetMinutes', type: 'integer', nullable: true },
+			{ column: 'active', field: 'active', type: 'boolean' },
+		],
+	},
+	finance_facets: {
+		read: 'finance.read',
+		write: 'finance.write',
+		audit: 'party_facet',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('debtor_number', 'debtorNumber'),
+			text('creditor_number', 'creditorNumber'),
+			text('iban', 'iban'),
+			{ column: 'payment_term_days', field: 'paymentTermDays', type: 'integer', nullable: true },
+			text('vat_number', 'vatNumber'),
+			text('billing_mode', 'billingMode', true),
+		],
+	},
+	referrer_facets: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: 'party_facet',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('gln_number', 'glnNumber'),
+			text('zsr_number', 'zsrNumber'),
+			text('specialty', 'specialty'),
+			text('institution', 'institution'),
+		],
+	},
+	/** Relationships between parties; a link made for a role follows that role (RLS, streams, write check). */
+	party_links: {
+		read: 'contacts.read',
+		write: 'contacts.write',
+		audit: 'party_link',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'linked_party_id', field: 'linkedPartyId', type: 'uuid', references: 'parties' },
+			text('kind', 'kind'),
+			text('role', 'role', true),
+			text('note', 'note'),
 		],
 	},
 	appointments: {
@@ -95,7 +276,7 @@ export const syncedTables = {
 			text('title', 'title'),
 			text('kind', 'kind'),
 			text('status', 'status'),
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', nullable: true, references: 'contacts' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', nullable: true, references: 'parties' },
 			{ column: 'assignee_id', field: 'assigneeId', type: 'uuid', nullable: true, references: 'users' },
 			{ column: 'starts_at', field: 'start', type: 'timestamp' },
 			{ column: 'ends_at', field: 'end', type: 'timestamp' },
@@ -141,7 +322,7 @@ export const syncedTables = {
 		columns: [
 			text('number', 'number'),
 			text('kind', 'kind'),
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
 			{ column: 'issue_date', field: 'issueDate', type: 'date' },
 			{ column: 'due_date', field: 'dueDate', type: 'date' },
 			text('status', 'status'),
@@ -185,7 +366,7 @@ export const syncedTables = {
 			{ column: 'due_date', field: 'dueDate', type: 'date', nullable: true },
 			{ column: 'labels', field: 'labels', type: 'json' },
 			{ column: 'sort_order', field: 'order', type: 'integer' },
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', nullable: true, references: 'contacts' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', nullable: true, references: 'parties' },
 			{ column: 'checklist', field: 'checklist', type: 'json' },
 		],
 	},
@@ -215,33 +396,6 @@ export const syncedTables = {
 			{ column: 'archived', field: 'archived', type: 'boolean' },
 		],
 	},
-	/**
-	 * Fixed roles of contacts. Rows are filtered per role (module and read right, see `contactRoleAccess`) by RLS and
-	 * the streams, and the API checks the role's write right on every write; `contacts.read` is only the floor.
-	 */
-	contact_roles: {
-		read: 'contacts.read',
-		write: 'contacts.read',
-		audit: 'contact_role',
-		columns: [
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
-			text('role', 'role'),
-			text('status', 'status', true),
-		],
-	},
-	/** Relationships between contacts; a link made for a role follows that role (RLS, streams, write check). */
-	contact_links: {
-		read: 'contacts.read',
-		write: 'contacts.write',
-		audit: 'contact_link',
-		columns: [
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
-			{ column: 'linked_id', field: 'linkedId', type: 'uuid', references: 'contacts' },
-			text('kind', 'kind'),
-			text('role', 'role', true),
-			text('note', 'note'),
-		],
-	},
 	contact_comments: { read: 'contacts.read', write: 'contacts.read', audit: null, columns: commentColumns },
 	task_comments: { read: 'planner.read', write: 'planner.read', audit: null, columns: commentColumns },
 	invoice_comments: { read: 'finance.read', write: 'finance.read', audit: null, columns: commentColumns },
@@ -260,7 +414,7 @@ export const syncedTables = {
 			{ column: 'is_read', field: 'read', type: 'boolean' },
 			{ column: 'starred', field: 'starred', type: 'boolean' },
 			{ column: 'snoozed_until', field: 'snoozedUntil', type: 'timestamp', nullable: true },
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', nullable: true, references: 'contacts' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', nullable: true, references: 'parties' },
 			{ column: 'message_id', field: 'messageId', type: 'text', nullable: true, serverSet: true },
 			{ column: 'delivery', field: 'delivery', type: 'text', nullable: true, serverSet: true },
 		],
@@ -309,7 +463,7 @@ export const syncedTables = {
 		write: 'physio.write',
 		audit: 'prescription',
 		columns: [
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
 			text('doctor', 'doctor'),
 			text('diagnosis', 'diagnosis'),
 			text('tariff', 'tariff'),
@@ -337,7 +491,7 @@ export const syncedTables = {
 		write: 'spitex.write',
 		audit: 'plan',
 		columns: [
-			{ column: 'contact_id', field: 'contactId', type: 'uuid', references: 'contacts' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
 			text('title', 'title'),
 			text('notes', 'notes'),
 			{ column: 'starts_on', field: 'startsOn', type: 'date' },
@@ -387,6 +541,9 @@ export const serverColumns = [
 export const serverOnlyColumns: { readonly [table in SyncedTableName]?: readonly string[] } = {
 	// Set by triggers from the week's release; sync streams and row-level security read it.
 	appointments: ['published'],
+	// Discriminator enforced against `parties.kind` via Composite FK `(tenant_id, party_id, kind)`.
+	party_people: ['kind'],
+	party_organizations: ['kind'],
 };
 
 export function isSyncedTable(name: string): name is SyncedTableName {
@@ -398,11 +555,25 @@ export const readOnlyColumns = {
 	audit: ['tenant_id', 'actor_id', 'action', 'target', 'created_at'],
 	users: ['first_name', 'last_name', 'email', 'avatar_color'],
 	memberships: ['tenant_id', 'user_id', 'job_title'],
-	/** The part of a client's contact that staff get for their released visits. */
-	visit_clients: ['tenant_id', 'kind', 'first_name', 'last_name', 'company_name', 'phone', 'address'],
-	/** Emergency contact and GP links of those clients (`careKinds`), and the contacts they point at. */
-	visit_links: ['tenant_id', 'contact_id', 'linked_id', 'kind'],
-	visit_link_contacts: ['tenant_id', 'kind', 'first_name', 'last_name', 'company_name', 'phone'],
+	/** Minimal client data staff receive for released visits: the `care` and `private` address and phone numbers only. */
+	visit_parties: ['tenant_id', 'kind', 'display_name'],
+	visit_party_addresses: [
+		'tenant_id',
+		'party_id',
+		'context',
+		'street',
+		'house_number',
+		'zip',
+		'city',
+		'country',
+		'extra',
+		'is_primary',
+	],
+	visit_party_contact_points: ['tenant_id', 'party_id', 'channel', 'context', 'value', 'is_primary'],
+	/** Emergency contact and GP links of those clients (`partyCareKinds`), plus their display names and phones. */
+	visit_links: ['tenant_id', 'party_id', 'linked_party_id', 'kind'],
+	visit_link_parties: ['tenant_id', 'kind', 'display_name'],
+	visit_link_contact_points: ['tenant_id', 'party_id', 'channel', 'context', 'value', 'is_primary'],
 } as const;
 
 export type LocalTableName = SyncedTableName | keyof typeof readOnlyColumns;
@@ -411,7 +582,10 @@ export const localTableNames: LocalTableName[] = [
 	'audit',
 	'users',
 	'memberships',
-	'visit_clients',
+	'visit_parties',
+	'visit_party_addresses',
+	'visit_party_contact_points',
 	'visit_links',
-	'visit_link_contacts',
+	'visit_link_parties',
+	'visit_link_contact_points',
 ];

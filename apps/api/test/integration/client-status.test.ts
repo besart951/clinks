@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { contactRow } from './fixtures.ts';
+import { personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -19,7 +19,7 @@ afterAll(async () => {
 const write = (ops: unknown[], token = admin.token) =>
 	api.client().call('POST', '/sync/write', { token, body: { ops } });
 
-const visit = (contactId: string) => ({
+const visit = (partyId: string) => ({
 	op: 'PUT',
 	table: 'appointments',
 	id: uuid(),
@@ -27,7 +27,7 @@ const visit = (contactId: string) => ({
 		title: 'Einsatz',
 		kind: 'spitex',
 		status: 'planned',
-		contact_id: contactId,
+		party_id: partyId,
 		starts_at: '2026-12-10T08:00:00.000Z',
 		ends_at: '2026-12-10T08:45:00.000Z',
 		location: '',
@@ -36,12 +36,12 @@ const visit = (contactId: string) => ({
 	},
 });
 
-const need = (contactId: string) => ({
+const need = (partyId: string) => ({
 	op: 'PUT',
 	table: 'spitex_visit_needs',
 	id: uuid(),
 	data: {
-		contact_id: contactId,
+		party_id: partyId,
 		title: 'Grundpflege',
 		notes: '',
 		starts_on: '2026-12-14',
@@ -53,35 +53,67 @@ const need = (contactId: string) => ({
 });
 
 describe('client status', () => {
-	it('plans visits and needs by the client’s status, changed in place on the role', async () => {
-		const client = uuid();
+	it('plans visits and needs by the client’s status, kept in sync across party_roles and client_facets', async () => {
+		const client = personPartyOps({ email: 'status@example.ch' });
 		const role = uuid();
 		await write([
-			{ op: 'PUT', table: 'contacts', id: client, data: { ...contactRow, email: 'status@example.ch' } },
-			{ op: 'PUT', table: 'contact_roles', id: role, data: { contact_id: client, role: 'client', status: 'inquiry' } },
+			...client.ops,
+			{ op: 'PUT', table: 'party_roles', id: role, data: { party_id: client.id, role: 'client', status: 'inquiry' } },
 		]);
 		// An inquiry gets a first visit, not yet a recurring need.
-		assert.equal((await write([visit(client)])).status, 200);
-		const early = await write([need(client)]);
+		assert.equal((await write([visit(client.id)])).status, 200);
+		const early = await write([need(client.id)]);
 		assert.equal(early.status, 400);
 		assert.equal(early.body.error.code, 'error.ws.client_need_inactive');
 
+		// Creating/updating client_facets syncs party_roles.status and vice versa.
+		const facetId = uuid();
 		assert.equal(
-			(await write([{ op: 'PATCH', table: 'contact_roles', id: role, data: { status: 'active' } }])).status,
+			(
+				await write([
+					{
+						op: 'PUT',
+						table: 'client_facets',
+						id: facetId,
+						data: {
+							party_id: client.id,
+							status: 'active',
+							ahv_number: '',
+							insurance_number: '',
+							billing_mode: null,
+							care_level: '',
+							klv_note: '',
+							region: '',
+						},
+					},
+				])
+			).status,
 			200,
 		);
-		assert.equal((await write([need(client)])).status, 200);
+		const roleAfterFacet = await api.owner
+			.selectFrom('party_roles')
+			.select('status')
+			.where('id', '=', role)
+			.executeTakeFirstOrThrow();
+		assert.equal(roleAfterFacet.status, 'active');
+		assert.equal((await write([need(client.id)])).status, 200);
 
 		assert.equal(
-			(await write([{ op: 'PATCH', table: 'contact_roles', id: role, data: { status: 'hospital' } }])).status,
+			(await write([{ op: 'PATCH', table: 'party_roles', id: role, data: { status: 'hospital' } }])).status,
 			200,
 		);
-		const away = await write([visit(client)]);
+		const facetAfterRole = await api.owner
+			.selectFrom('client_facets')
+			.select('status')
+			.where('id', '=', facetId)
+			.executeTakeFirstOrThrow();
+		assert.equal(facetAfterRole.status, 'hospital');
+		const away = await write([visit(client.id)]);
 		assert.equal(away.status, 400);
 		assert.equal(away.body.error.code, 'error.ws.client_not_plannable');
 
 		// Switching an existing general appointment to spitex, or extending an existing need, is also checked.
-		const general = visit(client);
+		const general = visit(client.id);
 		general.data.kind = 'meeting';
 		assert.equal((await write([general])).status, 200);
 		const switched = await write([{ op: 'PATCH', table: 'appointments', id: general.id, data: { kind: 'spitex' } }]);
@@ -89,24 +121,24 @@ describe('client status', () => {
 		assert.equal(switched.body.error.code, 'error.ws.client_not_plannable');
 
 		// Only the status changes in place, and only to a known one.
-		const unknown = await write([{ op: 'PATCH', table: 'contact_roles', id: role, data: { status: 'Kur' } }]);
+		const unknown = await write([{ op: 'PATCH', table: 'party_roles', id: role, data: { status: 'Kur' } }]);
 		assert.equal(unknown.status, 400);
-		const moved = await write([{ op: 'PATCH', table: 'contact_roles', id: role, data: { role: 'patient' } }]);
+		const moved = await write([{ op: 'PATCH', table: 'party_roles', id: role, data: { role: 'patient' } }]);
 		assert.equal(moved.status, 403);
-		const deletedPatch = await write([{ op: 'PATCH', table: 'contact_roles', id: uuid(), data: { status: 'active' } }]);
+		const deletedPatch = await write([{ op: 'PATCH', table: 'party_roles', id: uuid(), data: { status: 'active' } }]);
 		assert.equal(deletedPatch.status, 200);
 	});
 
 	it('lets only who plans Spitex change the status', async () => {
 		const office = await api.member(admin, 'status-office@example.ch', ['contacts.read', 'contacts.write']);
-		const client = uuid();
+		const client = personPartyOps({ email: 'status2@example.ch' });
 		const role = uuid();
 		await write([
-			{ op: 'PUT', table: 'contacts', id: client, data: { ...contactRow, email: 'status2@example.ch' } },
-			{ op: 'PUT', table: 'contact_roles', id: role, data: { contact_id: client, role: 'client', status: 'active' } },
+			...client.ops,
+			{ op: 'PUT', table: 'party_roles', id: role, data: { party_id: client.id, role: 'client', status: 'active' } },
 		]);
 		const refused = await write(
-			[{ op: 'PATCH', table: 'contact_roles', id: role, data: { status: 'ended' } }],
+			[{ op: 'PATCH', table: 'party_roles', id: role, data: { status: 'ended' } }],
 			office.token,
 		);
 		assert.equal(refused.status, 403);

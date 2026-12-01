@@ -1,8 +1,7 @@
 import type { MailSendCancelInput, MailSendInput, MailSendResult, OwnSenderView } from '@clinks/contracts/mail';
 import type { Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
-import { fillPlaceholders } from '@clinks/domain/placeholders';
-import type { Contact } from '@clinks/domain/types';
+import { fillPlaceholders, placeholderRecipient, type PlaceholderRecipient } from '@clinks/domain/placeholders';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { sql } from 'kysely';
 import { ApiError } from '../errors.ts';
@@ -11,6 +10,7 @@ import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import type { Sender } from './mail-senders.ts';
 import { enqueueMail, outboxMessageId } from './outbox.ts';
+import { loadPartyAggregates } from './party-loader.ts';
 import { activeRole, requirePermission, withPermission, type MemberScope } from './permissions.ts';
 
 /**
@@ -70,18 +70,18 @@ export class MailComposeService {
 			const outboxIds: string[] = [];
 			const delay = this.#services.config.MAIL_UNDO_SECONDS ?? 0;
 			const dueAt = delay > 0 ? new Date(this.#services.now().getTime() + delay * 1000) : undefined;
-			const contacts = await contactsByAddress(tx, input.to);
+			const parties = await partiesByAddress(tx, input.to);
 			for (const to of input.to) {
-				const contact = contacts.get(to.toLowerCase()) ?? null;
+				const recipient = parties.get(to.toLowerCase()) ?? null;
 				const queued = await enqueueMail(tx, scope.tenantId, {
 					kind: 'personal',
 					to,
-					subject: fillPlaceholders(input.subject, contact, tenant.name),
-					content: { blocks: blocksFromText(fillPlaceholders(input.body, contact, tenant.name)) },
+					subject: fillPlaceholders(input.subject, recipient, tenant.name),
+					content: { blocks: blocksFromText(fillPlaceholders(input.body, recipient, tenant.name)) },
 					...sender,
 					attachments,
 					headers,
-					contactId: contact?.id ?? null,
+					partyId: recipient?.partyId ?? null,
 					file: true,
 					dueAt,
 				});
@@ -230,25 +230,28 @@ export class MailComposeService {
 	}
 }
 
-/** The contact a recipient address belongs to, for the placeholders and to file the mail at them. */
-async function contactsByAddress(tx: Tx, addresses: string[]) {
-	const rows = await tx
-		.selectFrom('contacts')
-		.select(['id', 'kind', 'firstName', 'lastName', 'companyName', 'email'])
-		.where((eb) =>
-			eb(
-				eb.fn('lower', ['email']),
-				'in',
-				addresses.map((address) => address.toLowerCase()),
-			),
-		)
-		.orderBy('id')
+/** The party a recipient address belongs to, for the placeholders and to file the mail at them. */
+async function partiesByAddress(tx: Tx, addresses: string[]) {
+	const lowered = [...new Set(addresses.map((address) => address.trim().toLowerCase()).filter(Boolean))];
+	if (lowered.length === 0) return new Map<string, PlaceholderRecipient & { partyId: string }>();
+	const matches = await tx
+		.selectFrom('party_contact_points')
+		.select(['partyId', 'value'])
+		.where('channel', '=', 'email')
+		.where(sql<boolean>`lower(trim(value)) = ANY(${lowered})`)
+		.orderBy('isPrimary', 'desc')
+		.orderBy('createdAt', 'asc')
 		.execute();
-	const contacts = new Map<string, Pick<Contact, 'id' | 'kind' | 'firstName' | 'lastName' | 'companyName'>>();
-	for (const row of rows) {
-		const email = String(row.email).toLowerCase();
-		if (!contacts.has(email))
-			contacts.set(email, row as unknown as Pick<Contact, 'id' | 'kind' | 'firstName' | 'lastName' | 'companyName'>);
+	const partyByEmail = new Map<string, string>();
+	for (const row of matches) {
+		const email = row.value.trim().toLowerCase();
+		if (!partyByEmail.has(email)) partyByEmail.set(email, row.partyId);
 	}
-	return contacts;
+	const aggregates = await loadPartyAggregates(tx, [...partyByEmail.values()]);
+	const result = new Map<string, PlaceholderRecipient & { partyId: string }>();
+	for (const [email, partyId] of partyByEmail) {
+		const agg = aggregates.get(partyId as never);
+		if (agg) result.set(email, { partyId, ...placeholderRecipient(agg.identity) });
+	}
+	return result;
 }
