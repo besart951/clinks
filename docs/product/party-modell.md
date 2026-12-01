@@ -97,9 +97,10 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 - Der frühere Text «Arbeitgeber» ist ein Arbeitsverhältnis zu einer Organisation (Abschnitt «Arbeitsverhältnisse» auf
   der Kontaktseite). Der CSV-Import legt die Organisation an, wenn es sie noch nicht gibt.
 
+Mitarbeitende, Kostenträger und Lieferanten sowie Zuweiser haben eigene Abschnitte auf der Kontaktseite. Optionale Attribute lassen sich pro Rolle über «Feld hinzufügen» bearbeiten. Nur die Teamverwaltung kann Mitarbeitende mit einem Konto verbinden.
+
 ## Offen
 
-- Facetten für Mitarbeiter:in, Kostenträger und Zuweiser haben noch keine eigenen Felder in der Oberfläche.
 - Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
   auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
 - Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche; die Kontaktseite

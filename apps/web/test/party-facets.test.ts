@@ -1,0 +1,31 @@
+import { describe, it, expect } from 'vitest';
+import type { RoleCheck } from '@clinks/domain/party-roles';
+import { contactFacetSections } from '../src/lib/features/contacts/party-facets.ts';
+
+const read: RoleCheck = { booked: () => true, grants: (p) => ['finance.read', 'contacts.read'].includes(p) };
+const t = (key: string) => key;
+describe('contact role sections', () => {
+	it('gates each section by role, module, read and write rights', () => {
+		const sections = contactFacetSections(['employee', 'supplier', 'referrer'], {}, read, [], t);
+		expect(sections.map((s) => [s.facet, s.readonly])).toEqual([
+			['employee', true],
+			['finance', true],
+			['referrer', true],
+		]);
+		expect(sections[0].fields.map((f) => f.key)).not.toContain('userId');
+		expect(contactFacetSections(['payer'], {}, { ...read, booked: () => false }, [], t)).toEqual([]);
+		expect(contactFacetSections(['payer'], {}, { ...read, grants: () => false }, [], t)).toEqual([]);
+		expect(contactFacetSections([], {}, read, [], t)).toEqual([]);
+	});
+	it('uses optional validated fields and exhaustive billing choices', () => {
+		const [section] = contactFacetSections(['payer'], {}, { ...read, grants: () => true }, [], t);
+		expect(section.readonly).toBe(false);
+		expect(section.fields.every((x) => x.removable && x.value === '')).toBe(true);
+		expect(section.fields.find((x) => x.key === 'iban')?.validate?.('CH00')).toBe('error.ws.facet.iban');
+		expect(section.fields.find((x) => x.key === 'billingMode')?.options?.map((o) => o.value)).toEqual([
+			'',
+			'tiers_garant',
+			'tiers_payant',
+		]);
+	});
+});

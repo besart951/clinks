@@ -41,6 +41,8 @@
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
+	import { contactFacetSections, saveContactFacet } from '#lib/features/contacts/party-facets';
+	import { sessionRoleCheck } from '#lib/data/parties';
 	import { ContactDetailModel } from '#lib/features/contacts/contact-detail.svelte';
 	import { identityFields, languageField } from '#lib/features/contacts/contact-fields';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
@@ -268,6 +270,15 @@
 							{/if}
 						</AccordionSection>
 					{/if}
+					{#each contactFacetSections(roles, contact.aggregate.facets, sessionRoleCheck(workspace), people.people, text.t) as section (section.facet)}
+						<AccordionSection section={{ id: 'contact.' + section.facet, title: section.title }}>
+							<AttributeList
+								list={section}
+								onsave={(field, value) =>
+									workspace.run(() => saveContactFacet(workspace.api, contact, section.facet, field.key, value))}
+							/>
+						</AccordionSection>
+					{/each}
 					<AccordionSection
 						section={{ id: 'contact.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
 					>

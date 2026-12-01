@@ -121,6 +121,8 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 
 ### Phase 4 · All modules on sync
 
+- [x] Contact sheets expose permission-scoped employee, payer/supplier and referrer fields with shared identifier validation.
+
 - [x] Tasks, comments, notifications, mail metadata, campaigns
 - [x] Finance: invoices, payments, expenses; invoice numbers assigned by the server
 - [x] Physio and Spitex: prescriptions, notes (append-only), visits, time entries

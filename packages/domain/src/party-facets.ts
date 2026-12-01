@@ -1,3 +1,4 @@
+import { isValidSwissIban } from './qr-bill.ts';
 import type { ClientStatus } from './client-status.ts';
 import type { FacetId, PartyId, UserId } from './ids.ts';
 import { partyRoleAccess, type PartyRoleAccess, type RoleCheck } from './party-roles.ts';
@@ -109,3 +110,17 @@ export function canSeeFacet(facet: FacetKey, check: RoleCheck): boolean {
 export function canSetFacet(facet: FacetKey, check: RoleCheck): boolean {
 	return canSeeFacet(facet, check) && facetAllowed(facet, facetAccess[facet].set, check);
 }
+
+/** Optional Swiss identifiers as printed on the contact's billing or referral documents. */
+export const validFacetIdentifier = {
+	iban: (value: string) => value === '' || isValidSwissIban(value),
+	vatNumber: (value: string) => value === '' || /^CHE-\d{3}\.\d{3}\.\d{3}(?: (?:MWST|TVA|IVA))?$/u.test(value),
+	zsrNumber: (value: string) => value === '' || /^[A-Z]\d{6}$/u.test(value),
+	glnNumber(value: string) {
+		if (value === '') return true;
+		if (!/^7601\d{9}$/u.test(value)) return false;
+		let sum = 0;
+		for (let i = 0; i < value.length; i++) sum += Number(value[i]) * (i % 2 === 0 ? 1 : 3);
+		return sum % 10 === 0;
+	},
+};

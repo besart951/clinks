@@ -12,7 +12,14 @@ import { computePartyDisplayName, type Party, type PartyKind } from '@clinks/dom
 import type { PartyAddress } from '@clinks/domain/party-addresses';
 import { contactableSources } from '@clinks/domain/party-contactable';
 import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
-import { canSetFacet, type ClientFacet, type PatientFacet } from '@clinks/domain/party-facets';
+import {
+	canSetFacet,
+	type ClientFacet,
+	type EmployeeFacet,
+	type FinanceFacet,
+	type PatientFacet,
+	type ReferrerFacet,
+} from '@clinks/domain/party-facets';
 import { canSetPartyRole, type RoleCheck } from '@clinks/domain/party-roles';
 import type { Address, CalendarDate, ContactLanguage } from '@clinks/domain/types';
 import type { ZodType } from 'zod';
@@ -317,6 +324,78 @@ export async function writePatientFacet(
 		referralNote: '',
 		...patch,
 	});
+}
+
+// The first two edits can overlap before either has created the facet. Serialize per repository and party.
+const facetWrites = new WeakMap<object, Map<PartyId, Promise<unknown>>>();
+
+function writeRoleFacet<Row extends VersionedRecord & { partyId: PartyId }>(
+	repo: Repository<Row>,
+	defaults: Draft<Row> & { partyId: PartyId },
+	patch: Partial<Draft<Row>>,
+): Promise<Row> {
+	const { partyId } = defaults;
+	const writes = facetWrites.get(repo) ?? new Map<PartyId, Promise<unknown>>();
+	facetWrites.set(repo, writes);
+	async function save() {
+		const [current] = await repo.list((row) => row.partyId === partyId);
+		return current ? repo.update(current.id, current.revision, patch) : repo.create({ ...defaults, ...patch });
+	}
+	const pending = (writes.get(partyId) ?? Promise.resolve()).then(save, save);
+	writes.set(partyId, pending);
+	return pending.finally(() => {
+		if (writes.get(partyId) === pending) writes.delete(partyId);
+	});
+}
+
+export function writeEmployeeFacet(
+	api: WorkspaceApi,
+	partyId: PartyId,
+	patch: Partial<Omit<Draft<EmployeeFacet>, 'partyId'>>,
+) {
+	return writeRoleFacet(
+		api.employeeFacets,
+		{
+			partyId,
+			employeeNumber: '',
+			jobTitle: '',
+			department: '',
+			weeklyTargetMinutes: null,
+			active: true,
+			userId: null,
+		},
+		patch,
+	);
+}
+export function writeFinanceFacet(
+	api: WorkspaceApi,
+	partyId: PartyId,
+	patch: Partial<Omit<Draft<FinanceFacet>, 'partyId'>>,
+) {
+	return writeRoleFacet(
+		api.financeFacets,
+		{
+			partyId,
+			debtorNumber: '',
+			creditorNumber: '',
+			iban: '',
+			paymentTermDays: null,
+			vatNumber: '',
+			billingMode: null,
+		},
+		patch,
+	);
+}
+export function writeReferrerFacet(
+	api: WorkspaceApi,
+	partyId: PartyId,
+	patch: Partial<Omit<Draft<ReferrerFacet>, 'partyId'>>,
+) {
+	return writeRoleFacet(
+		api.referrerFacets,
+		{ partyId, glnNumber: '', zsrNumber: '', specialty: '', institution: '' },
+		patch,
+	);
 }
 
 /** Puts a record back that left with its party: the copy still on this device goes first, then the saved one. */

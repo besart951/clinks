@@ -250,6 +250,33 @@ test('syncs contacts between devices, also after working offline', async ({ page
 	await expect(laptop.getByRole('link', { name: 'Otto Offline' })).toBeVisible({ timeout: 30_000 });
 });
 
+test('persists a contact referrer facet after upload and reload on another device', async ({ page, browser }) => {
+	const email = `facet-${newId()}@example.ch`;
+	await signUpAndOnboard(page, email, 'Praxis Facetten');
+	await openNewContact(page);
+	await addContactField(page, 'Rollen');
+	await page.getByRole('switch', { name: 'Zuweiser:in' }).click();
+	await saveContact(page, 'Lea', 'Facettenprüfung');
+	const url = page.url();
+	const section = page.locator('[id="section-contact.referrer"]');
+	await section.getByRole('button', { name: 'Feld hinzufügen' }).click();
+	await page.getByRole('menuitem', { name: 'ZSR-Nummer', exact: true }).click();
+	const zsr = section.getByLabel('ZSR-Nummer', { exact: true });
+	await zsr.fill('B123456');
+	const saved = page.waitForResponse(
+		(r) =>
+			r.url().endsWith('/sync/write') && r.status() === 200 && r.request().postData()?.includes('B123456') === true,
+	);
+	await zsr.press('Enter');
+	await saved;
+	const other = await secondDevice(browser, email);
+	await other.goto(url);
+	const persisted = other.locator('[id="section-contact.referrer"]').getByText('B123456', { exact: true });
+	await expect(persisted).toBeVisible({ timeout: 20000 });
+	await other.reload();
+	await expect(persisted).toBeVisible();
+});
+
 test('syncs a document uploaded offline to another device', async ({ page, browser, context }) => {
 	const email = `documents-${Date.now()}@example.ch`;
 	await signUpAndOnboard(page, email, 'Dokumente Praxis');

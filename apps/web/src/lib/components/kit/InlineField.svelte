@@ -73,7 +73,11 @@
 	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] items-center gap-2 rounded-md px-1 transition-colors"
 	data-revealed={editor.editing ? '' : undefined}
 >
-	<span class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</span>
+	{#if editor.editing && kind !== 'group'}
+		<label for={partId} class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</label>
+	{:else}
+		<span class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</span>
+	{/if}
 	{#if editor.editing}
 		<div class="min-w-0 py-0.5">
 			{#if kind === 'group'}
@@ -101,7 +105,8 @@
 				<textarea
 					class="bg-field ring-ring w-full resize-y rounded-md px-1.5 py-1 text-sm ring-1 outline-none focus-visible:outline-none"
 					rows="4"
-					aria-label={field.label}
+					id={partId}
+					aria-describedby={editor.error ? partId + '-error' : undefined}
 					bind:value={editor.draft}
 					onkeydown={(event) => editor.keydown(event, true)}
 					onblur={blurCommit}
@@ -109,7 +114,8 @@
 			{:else if kind === 'select'}
 				<select
 					class="bg-field ring-ring h-7 w-full rounded-md px-1 text-sm ring-1 outline-none focus-visible:outline-none"
-					aria-label={field.label}
+					id={partId}
+					aria-describedby={editor.error ? partId + '-error' : undefined}
 					bind:value={editor.draft}
 					onchange={() => editor.commit()}
 					onkeydown={(event) => editor.keydown(event)}
@@ -127,7 +133,8 @@
 						? 'font-mono'
 						: ''}"
 					type={inputType}
-					aria-label={field.label}
+					id={partId}
+					aria-describedby={editor.error ? partId + '-error' : undefined}
 					aria-invalid={editor.error ? 'true' : undefined}
 					bind:value={editor.draft}
 					onkeydown={(event) => editor.keydown(event)}
@@ -135,7 +142,9 @@
 					{@attach focusInput}
 				/>
 			{/if}
-			{#if editor.error}<p class="text-destructive mt-1 text-xs" role="alert">{editor.error}</p>{/if}
+			{#if editor.error}<p class="text-destructive mt-1 text-xs" id={partId + '-error'} role="alert">
+					{editor.error}
+				</p>{/if}
 		</div>
 		<span class="text-muted-foreground grid place-items-center">
 			{#if editor.saving}<LoaderCircle class="size-3.5 animate-spin" />{/if}

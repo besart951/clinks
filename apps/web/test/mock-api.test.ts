@@ -1,5 +1,6 @@
+import { saveContactFacet } from '../src/lib/features/contacts/party-facets.ts';
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../src/lib/session/session.svelte.ts';
 import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
 import { MockAuthGateway } from '../src/lib/session/mock-auth.ts';
@@ -223,6 +224,28 @@ describe('mock API', () => {
 });
 
 describe('parties', () => {
+	it('routes successive and overlapping facet edits to one fresh record per role', async () => {
+		const { api, db, as } = setup();
+		as('besi@stille.ch');
+		const person = await createParty(api, { ...emptyPartyForm(), firstName: 'Facet', lastName: 'Test' }, localize);
+		for (const role of ['employee', 'payer', 'referrer'] as const)
+			await api.partyRoles.create({ partyId: person.id, role, status: null });
+		await Promise.all([
+			saveContactFacet(api, person, 'employee', 'jobTitle', 'Therapeut'),
+			saveContactFacet(api, person, 'employee', 'weeklyTargetMinutes', '2400'),
+			saveContactFacet(api, person, 'finance', 'paymentTermDays', '30'),
+			saveContactFacet(api, person, 'referrer', 'institution', 'Praxis'),
+		]);
+		expect(db.table('employeeFacets').filter((r) => r.partyId === person.id)).toMatchObject([
+			{ jobTitle: 'Therapeut', weeklyTargetMinutes: 2400 },
+		]);
+		expect(db.table('financeFacets').filter((r) => r.partyId === person.id)).toMatchObject([{ paymentTermDays: 30 }]);
+		expect(db.table('referrerFacets').filter((r) => r.partyId === person.id)).toMatchObject([
+			{ institution: 'Praxis' },
+		]);
+		await saveContactFacet(api, person, 'finance', 'paymentTermDays', '');
+		expect(db.table('financeFacets').find((r) => r.partyId === person.id)?.paymentTermDays).toBeNull();
+	});
 	let env: ReturnType<typeof setup>;
 	const check = { grants: () => true, booked: () => true };
 	const form = (changes: Partial<PartyFormValue> = {}): PartyFormValue => ({
