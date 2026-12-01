@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import ContactEmployments from '#lib/components/contacts/ContactEmployments.svelte';
+	import ContactPoints from '#lib/components/contacts/ContactPoints.svelte';
+	import ContactAddresses from '#lib/components/contacts/ContactAddresses.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
@@ -40,7 +42,7 @@
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { ContactDetailModel } from '#lib/features/contacts/contact-detail.svelte';
-	import { contactFields } from '#lib/features/contacts/contact-fields';
+	import { identityFields, languageField } from '#lib/features/contacts/contact-fields';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { today } from '@clinks/domain/dates';
@@ -219,9 +221,30 @@
 				<Accordion>
 					<AccordionSection section={{ id: 'contact.master', title: workspace.t('ui.ws.contacts.master_data') }}>
 						<AttributeList
-							list={{ fields: contactFields(contact, text), readonly: !canWrite }}
+							list={{
+								fields: [...identityFields(contact, text), languageField(contact, text)],
+								readonly: !canWrite,
+							}}
 							onsave={(field, value) => model.saveField(contact, field.key, value, field.label)}
 						/>
+					</AccordionSection>
+					<AccordionSection
+						section={{
+							id: 'contact.points',
+							title: workspace.t('ui.ws.contact_point.title'),
+							count: contact.aggregate.contactPoints.length,
+						}}
+					>
+						<ContactPoints {contact} parties={links.parties} readonly={!canWrite} />
+					</AccordionSection>
+					<AccordionSection
+						section={{
+							id: 'contact.addresses',
+							title: workspace.t('ui.ws.party_address.title'),
+							count: contact.aggregate.addresses.length,
+						}}
+					>
+						<ContactAddresses {contact} parties={links.parties} readonly={!canWrite} />
 					</AccordionSection>
 					{#if groupsFor(catalog, roles).length > 0}
 						{@const labels = namedLabels(catalog, party.labels)}

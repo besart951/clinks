@@ -8374,6 +8374,138 @@
         "de-CH": "Arbeitsverhältnis mit {name} entfernen",
         "en-US": "Remove work relationship with {name}"
       },
+      "ui.ws.contact_point.title": {
+        "de-CH": "Kontaktpunkte",
+        "en-US": "Contact points"
+      },
+      "ui.ws.contact_point.empty": {
+        "de-CH": "Noch kein Kontaktpunkt erfasst.",
+        "en-US": "No contact point recorded yet."
+      },
+      "ui.ws.contact_point.add": {
+        "de-CH": "Kontaktpunkt hinzufügen",
+        "en-US": "Add contact point"
+      },
+      "ui.ws.contact_point.edit": {
+        "de-CH": "Kontaktpunkt bearbeiten",
+        "en-US": "Edit contact point"
+      },
+      "ui.ws.contact_point.channel": {
+        "de-CH": "Kanal",
+        "en-US": "Channel"
+      },
+      "ui.ws.contact_point.added": {
+        "de-CH": "Kontaktpunkt hinzugefügt",
+        "en-US": "Contact point added"
+      },
+      "ui.ws.contact_point.removed": {
+        "de-CH": "Kontaktpunkt entfernt",
+        "en-US": "Contact point removed"
+      },
+      "ui.ws.contact_point.open_website": {
+        "de-CH": "{url} öffnen (neuer Tab)",
+        "en-US": "Open {url} (new tab)"
+      },
+      "ui.ws.contact_channel.email": {
+        "de-CH": "E-Mail",
+        "en-US": "Email"
+      },
+      "ui.ws.contact_channel.phone": {
+        "de-CH": "Telefon",
+        "en-US": "Phone"
+      },
+      "ui.ws.contact_channel.mobile": {
+        "de-CH": "Mobile",
+        "en-US": "Mobile"
+      },
+      "ui.ws.contact_channel.fax": {
+        "de-CH": "Fax",
+        "en-US": "Fax"
+      },
+      "ui.ws.contact_channel.website": {
+        "de-CH": "Website",
+        "en-US": "Website"
+      },
+      "ui.ws.entry_context.private": {
+        "de-CH": "Privat",
+        "en-US": "Private"
+      },
+      "ui.ws.entry_context.business": {
+        "de-CH": "Geschäftlich",
+        "en-US": "Business"
+      },
+      "ui.ws.entry_context.emergency": {
+        "de-CH": "Notfall",
+        "en-US": "Emergency"
+      },
+      "ui.ws.entry_context.billing": {
+        "de-CH": "Rechnung",
+        "en-US": "Billing"
+      },
+      "ui.ws.entry_context.care": {
+        "de-CH": "Pflege",
+        "en-US": "Care"
+      },
+      "ui.ws.entry_context.mailing": {
+        "de-CH": "Post",
+        "en-US": "Postal"
+      },
+      "ui.ws.entry.context": {
+        "de-CH": "Kontext",
+        "en-US": "Context"
+      },
+      "ui.ws.entry.main": {
+        "de-CH": "Haupteintrag",
+        "en-US": "Main entry"
+      },
+      "ui.ws.entry.make_main": {
+        "de-CH": "Als Haupteintrag festlegen",
+        "en-US": "Set as main entry"
+      },
+      "ui.ws.entry.main_set": {
+        "de-CH": "Haupteintrag geändert",
+        "en-US": "Main entry changed"
+      },
+      "ui.ws.entry.actions": {
+        "de-CH": "Aktionen für {name}",
+        "en-US": "Actions for {name}"
+      },
+      "ui.ws.entry.remove": {
+        "de-CH": "Entfernen",
+        "en-US": "Remove"
+      },
+      "ui.ws.entry.add": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.party_address.title": {
+        "de-CH": "Adressen",
+        "en-US": "Addresses"
+      },
+      "ui.ws.party_address.empty": {
+        "de-CH": "Noch keine Adresse erfasst.",
+        "en-US": "No address recorded yet."
+      },
+      "ui.ws.party_address.add": {
+        "de-CH": "Adresse hinzufügen",
+        "en-US": "Add address"
+      },
+      "ui.ws.party_address.edit": {
+        "de-CH": "Adresse bearbeiten",
+        "en-US": "Edit address"
+      },
+      "ui.ws.party_address.added": {
+        "de-CH": "Adresse hinzugefügt",
+        "en-US": "Address added"
+      },
+      "ui.ws.party_address.removed": {
+        "de-CH": "Adresse entfernt",
+        "en-US": "Address removed"
+      },
+      "error.ws.address_required": {
+        "de-CH": "Bitte mindestens Strasse, PLZ oder Ort angeben.",
+        "en-US": "Enter at least a street, postcode or city."
+      },
       "error.ws.employment_party_required": {
         "de-CH": "Bitte einen Kontakt wählen.",
         "en-US": "Choose a contact."

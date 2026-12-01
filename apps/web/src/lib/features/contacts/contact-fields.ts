@@ -69,48 +69,47 @@ function projection(view: PartyView, purpose: ContactablePurpose): Contactable {
 	return purpose === 'care' ? view.care : purpose === 'billing' ? view.billing : view.contactable;
 }
 
+/** Who a party is: the name, and the birthday of a person. */
+export function identityFields(view: PartyView, text: FieldText): InlineFieldSpec[] {
+	const required = (value: string) => (value ? null : text.t('ui.ws.inline.required'));
+	const { identity } = view.aggregate;
+	if (identity.kind === 'organization')
+		return [
+			{
+				key: 'organizationName',
+				label: text.t('ui.ws.field.company'),
+				value: identity.organization.name,
+				validate: required,
+			},
+		];
+	const { birthday } = identity.person;
+	return [
+		{ key: 'firstName', label: text.t('ui.ws.field.first_name'), value: identity.person.firstName },
+		{ key: 'lastName', label: text.t('ui.ws.field.last_name'), value: identity.person.lastName, validate: required },
+		{
+			key: 'birthday',
+			label: text.t('ui.ws.field.birth_date'),
+			value: birthday ?? '',
+			kind: 'date',
+			display: birthday ? text.date(birthday) : '',
+			hint: birthday ? text.t('ui.ws.inline.age', { years: ageOn(birthday, today()) }) : undefined,
+		},
+	];
+}
+
 /**
  * The master-data rows of a party, in the order the artefacts show them. Phone, e-mail and address are the ones
- * `purpose` picks, so a client's file shows where the staff go.
+ * `purpose` picks, so a client's file shows where the staff go. The contact page lists every contact point and
+ * address in sections of their own (`ContactPoints`, `ContactAddresses`); its master data is who the party is.
  */
 export function contactFields(
 	view: PartyView,
 	text: FieldText,
 	purpose: ContactablePurpose = 'general',
 ): InlineFieldSpec[] {
-	const required = (value: string) => (value ? null : text.t('ui.ws.inline.required'));
-	const { identity } = view.aggregate;
 	const contactable = projection(view, purpose);
-	const birthday = identity.kind === 'person' ? identity.person.birthday : null;
-	const name: InlineFieldSpec[] =
-		identity.kind === 'organization'
-			? [
-					{
-						key: 'organizationName',
-						label: text.t('ui.ws.field.company'),
-						value: identity.organization.name,
-						validate: required,
-					},
-				]
-			: [
-					{ key: 'firstName', label: text.t('ui.ws.field.first_name'), value: identity.person.firstName },
-					{
-						key: 'lastName',
-						label: text.t('ui.ws.field.last_name'),
-						value: identity.person.lastName,
-						validate: required,
-					},
-					{
-						key: 'birthday',
-						label: text.t('ui.ws.field.birth_date'),
-						value: birthday ?? '',
-						kind: 'date',
-						display: birthday ? text.date(birthday) : '',
-						hint: birthday ? text.t('ui.ws.inline.age', { years: ageOn(birthday, today()) }) : undefined,
-					},
-				];
 	return [
-		...name,
+		...identityFields(view, text),
 		{ key: 'phone', label: text.t('ui.ws.field.phone'), value: contactable.phone ?? '', kind: 'tel' },
 		{
 			key: 'mobile',

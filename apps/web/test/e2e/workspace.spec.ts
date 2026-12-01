@@ -657,7 +657,8 @@ test('merges duplicates in three columns: equal values greyed, others taken by a
 	await expect(page.getByRole('heading', { level: 1, name: 'Dorli Doppelt' })).toBeVisible();
 	// The e-mail both had is there once; the phone numbers of both stay with the contact.
 	await expect(page.getByRole('main').getByText('dora.doppelt@example.ch')).toHaveCount(1);
-	await expect(page.getByRole('main').getByText(/032 111 11 11|079 222 22 22/)).toBeVisible();
+	await expect(page.getByRole('main').getByText('032 111 11 11')).toBeVisible();
+	await expect(page.getByRole('main').getByText('079 222 22 22')).toBeVisible();
 });
 
 test('sets the QR-IBAN and the payment term for invoices', async ({ page }) => {
@@ -729,24 +730,25 @@ test('edits master data in place and collapses sections', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Inline Direkt' })).toBeVisible();
 	await expect(page.getByText('Nachname gespeichert')).toBeVisible();
 
-	// The address edits as street, number, postal code and city; Tab moves between them without saving.
-	await page.getByText('Adresse', { exact: true }).locator('..').getByRole('button').click();
-	const address = page.getByRole('group', { name: 'Adresse' });
-	await address.getByLabel('Strasse').fill('Bahnhofstrasse');
-	await page.keyboard.press('Tab');
-	await expect(address.getByLabel('Nr.')).toBeFocused();
-	await address.getByLabel('Nr.').fill('57');
+	// Addresses have a section of their own. A street typed with its number is split; Enter saves the form.
+	await page.getByRole('button', { name: 'Adresse hinzufügen' }).click();
+	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
+	await expect(address.getByRole('combobox', { name: 'Kontext' })).toBeFocused();
+	await address.getByLabel('Strasse').fill('Bahnhofstrasse 57');
 	await address.getByLabel('PLZ').fill('3255');
 	await address.getByLabel('Ort').fill('Rapperswil BE');
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Bahnhofstrasse 57, 3255 Rapperswil BE' })).toBeVisible();
-	await expect(page.getByText('Adresse gespeichert')).toBeVisible();
+	await expect(page.getByText('Adresse hinzugefügt')).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Bahnhofstrasse 57, 3255 Rapperswil BE' })).toContainText(
+		'Privat',
+	);
 	await expect(
 		page.getByRole('link', { name: '«Bahnhofstrasse 57, 3255 Rapperswil BE» in Google Maps öffnen (neuer Tab)' }),
 	).toHaveAttribute(
 		'href',
 		'https://www.google.com/maps/search/?api=1&query=Bahnhofstrasse%2057%2C%203255%20Rapperswil%20BE',
 	);
+	await expect(page.getByRole('button', { name: 'Adresse hinzufügen' })).toBeFocused();
 
 	// Escape restores the value without saving.
 	await page.getByRole('button', { name: 'Direkt', exact: true }).click();
@@ -761,6 +763,95 @@ test('edits master data in place and collapses sections', async ({ page }) => {
 	await expect(master).toHaveAttribute('aria-expanded', 'false');
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Stammdaten' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('keeps several contact points per contact: an invoice goes to the main billing e-mail', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts?new=1');
+	await page.getByLabel('Vorname').fill('Rita');
+	await page.getByLabel('Nachname').fill('Rechnung');
+	await page.getByRole('textbox', { name: 'E-Mail' }).fill('rita.privat@example.ch');
+	await page.getByRole('textbox', { name: 'Strasse' }).fill('Seeweg 4');
+	await page.getByRole('textbox', { name: 'PLZ' }).fill('2502');
+	await page.getByRole('textbox', { name: 'Ort', exact: true }).fill('Biel');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Rita Rechnung' })).toBeVisible();
+	const contactId = /contacts\/([^/?]+)/.exec(page.url())![1];
+
+	// What the contact form took is the first entry of each section, in the private context.
+	const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });
+	const row = (text: string) => points.getByRole('listitem').filter({ hasText: text });
+	await expect(row('rita.privat@example.ch')).toContainText('E-Mail · Privat');
+	await expect(page.getByRole('listitem').filter({ hasText: 'Seeweg 4, 2502 Biel' })).toContainText('Privat');
+
+	// The shared validation answers in the form, at the field; Escape closes the form without saving.
+	await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+	const form = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+	await expect(form.getByRole('combobox', { name: 'Kanal' })).toBeFocused();
+	await form.getByRole('textbox', { name: 'E-Mail' }).fill('keine-adresse');
+	await form.getByRole('button', { name: 'Hinzufügen' }).click();
+	await expect(form.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
+	await expect(form.getByRole('textbox', { name: 'E-Mail' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(form).toHaveCount(0);
+	await expect(points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' })).toBeFocused();
+
+	const addBillingMail = async (email: string) => {
+		await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+		await form.getByRole('combobox', { name: 'Kontext' }).click();
+		await page.getByRole('option', { name: 'Rechnung' }).click();
+		await form.getByRole('textbox', { name: 'E-Mail' }).fill(email);
+		await form.getByRole('button', { name: 'Hinzufügen' }).click();
+		await expect(row(email)).toContainText('E-Mail · Rechnung');
+	};
+	// The first billing e-mail is the main one; a single entry of its kind carries no mark.
+	await addBillingMail('rechnung@example.ch');
+	await expect(row('rechnung@example.ch')).not.toContainText('Haupteintrag');
+	await addBillingMail('buchhaltung@example.ch');
+	await expect(row('rechnung@example.ch')).toContainText('Haupteintrag');
+	await expect(row('buchhaltung@example.ch')).not.toContainText('Haupteintrag');
+
+	// The second one takes over as the main entry.
+	await points.getByRole('button', { name: 'Aktionen für rechnung@example.ch' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Als Haupteintrag festlegen' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await points.getByRole('button', { name: 'Aktionen für buchhaltung@example.ch' }).click();
+	await page.getByRole('menuitem', { name: 'Als Haupteintrag festlegen' }).click();
+	await expect(page.getByText('Haupteintrag geändert')).toBeVisible();
+	await expect(row('buchhaltung@example.ch')).toContainText('Haupteintrag');
+	await expect(row('rechnung@example.ch')).not.toContainText('Haupteintrag');
+
+	// An entry is edited in its row.
+	await points.getByRole('button', { name: 'Aktionen für rita.privat@example.ch' }).click();
+	await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+	const edit = page.getByRole('form', { name: 'Kontaktpunkt bearbeiten' });
+	await expect(edit.getByRole('textbox', { name: 'E-Mail' })).toBeFocused();
+	await edit.getByRole('textbox', { name: 'E-Mail' }).fill('rita@example.ch');
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('E-Mail gespeichert')).toBeVisible();
+	await expect(row('rita@example.ch')).toContainText('E-Mail · Privat');
+	await expect(points.getByRole('button', { name: 'Aktionen für rita@example.ch' })).toBeFocused();
+
+	// The invoice is addressed to the contact and sent to the main billing e-mail.
+	await page.goto(`/#/finance/invoices/new?contact=${contactId}`);
+	await page.getByLabel('Beschreibung').first().fill('Beratung');
+	await page.getByLabel('Preis CHF').first().fill('150');
+	await page.getByLabel('Preis CHF').first().blur();
+	await page.getByRole('button', { name: 'Rechnung stellen' }).click();
+	await expect(page.getByText('PDF/A archiviert')).toBeVisible();
+	const number = (await page.getByRole('heading', { level: 1 }).innerText()).replace('Rechnung ', '');
+	await page.getByRole('button', { name: 'Senden', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: `Rechnung ${number} senden` });
+	await expect(dialog.getByLabel('An', { exact: true })).toHaveValue('buchhaltung@example.ch');
+	await page.keyboard.press('Escape');
+
+	// Removing the main entry can be undone; without it the other billing e-mail is used.
+	await page.goto(`/#/contacts/${contactId}`);
+	await points.getByRole('button', { name: 'Aktionen für buchhaltung@example.ch' }).click();
+	await page.getByRole('menuitem', { name: 'Entfernen' }).click();
+	await expect(row('buchhaltung@example.ch')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(row('buchhaltung@example.ch')).toContainText('Haupteintrag');
 });
 
 test('connects an own Infomaniak bucket per tenant', async ({ page }) => {

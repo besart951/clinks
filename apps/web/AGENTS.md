@@ -66,7 +66,14 @@ Model and reasons: [docs/product/party-modell.md](../../docs/product/party-model
 - Reuse the building blocks: `ContactPicker` (choose a party), `LabelChip` (one label), `ContactLabelFields` (pick
   labels for a contact; `rows` on detail pages), `LabelChecklist` / `LabelFilter` (choose or filter by labels, any
   within a group and every group), `ContactLinks` with `ContactLinksModel` (relationships), `ContactEmployments`
-  (work relationships), `ClientStatusBadge`.
+  (work relationships), `ContactPoints` with `ContactPointsModel` and `ContactAddresses` with
+  `ContactAddressesModel` (every contact point and address of a party, per context, with the main entry),
+  `ClientStatusBadge`.
+- A list of entries that are edited one at a time in their row is built from `EntryEditor` (the one open form),
+  `ContactEntryForm` (focus, Escape, errors at the field) and `ContactEntryActions` (the row's menu); entries with one
+  main one per scope use `main-entry.ts` (`takesMain`, `makeMainEntry`). The contact page lists contact points and
+  addresses in their sections, so its master data only holds `identityFields`; the files of patients and clients keep
+  `contactFields` with the entry their purpose picks.
 - Arrays from a `$state` draft go to a repository as `$state.snapshot(…)`: the demo store clones what it keeps.
 
 For UI changes, follow the [desktop and mobile review](../../docs/design-system/responsive-review.md) and verify the opened interaction with populated data.
