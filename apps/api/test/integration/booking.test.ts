@@ -195,6 +195,12 @@ describe('online booking', () => {
 				{ street: 'Neu', isPrimary: false, label: 'Online-Buchung' },
 			]);
 		});
+		// Staff can remove a therapist after booking. The patient can still cancel the now-unassigned visit.
+		await api.owner
+			.updateTable('appointments')
+			.set({ assigneeId: null })
+			.where('id', '=', confirmedAgain.body.appointments[0].appointmentId)
+			.execute();
 		const cancelUrl = confirmedAgain.body.manageUrl.split('/manage/')[1];
 		expect((await call('POST', '/public/booking/manage/' + cancelUrl + '/cancel', {})).status).toBe(204);
 		expect(attachment()).toContain('METHOD:CANCEL');
