@@ -179,6 +179,7 @@ export const syncedTables = {
 			text('city', 'city'),
 			text('country', 'country'),
 			text('extra', 'extra'),
+			{ column: 'label', field: 'label', type: 'text', optional: true, serverSet: true },
 			{ column: 'is_primary', field: 'isPrimary', type: 'boolean' },
 		],
 	},

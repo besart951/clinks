@@ -15,6 +15,8 @@ export type PartyAddress = TenantOwned<PartyAddressId> & {
 	city: string;
 	country: string;
 	extra: string;
+	/** Origin of an additional address, excluded from the postal address. */
+	label?: string;
 	isPrimary: boolean;
 };
 
