@@ -4050,7 +4050,10 @@
         "de-CH": "Kontakte",
         "en-US": "Contacts"
       },
-      "ui.ws.roles.area_booking": { "de-CH": "Online-Buchung", "en-US": "Online booking" },
+      "ui.ws.roles.area_booking": {
+        "de-CH": "Online-Buchung",
+        "en-US": "Online booking"
+      },
       "ui.ws.roles.area_hint_booking": {
         "de-CH": "Buchungen, Freigaben und Verfügbarkeiten der Praxis verwalten.",
         "en-US": "Manage practice bookings, approvals and availability."
@@ -9766,6 +9769,10 @@
       "ui.ws.contract.add_recipient": {
         "de-CH": "Empfänger:in",
         "en-US": "Recipient"
+      },
+      "ui.ws.contract.my_employment": {
+        "de-CH": "Meine Arbeitsverträge",
+        "en-US": "My employment contracts"
       }
     }
   }

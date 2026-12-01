@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContractList from '#lib/components/contracts/ContractList.svelte';
 	import ProfileSignature from '#lib/components/contracts/ProfileSignature.svelte';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import MailAlertsCard from '#lib/components/settings/MailAlertsCard.svelte';
@@ -69,7 +70,14 @@
 
 <PageHeader title={workspace.t('ui.ws.settings.profile')} description={workspace.t('ui.ws.settings.profile_text')} />
 <div class="space-y-6">
-	{#key workspace.session.user?.id}<ProfileSignature />{/key}
+	{#key [workspace.session.tenantId, workspace.session.user?.id].join('/')}
+		<ProfileSignature />
+		<Card.Root>
+			<Card.Header><Card.Title>{workspace.t('ui.ws.contract.my_employment')}</Card.Title></Card.Header><Card.Content>
+				<ContractList filters={{ scope: 'hr', mine: true }} />
+			</Card.Content>
+		</Card.Root>
+	{/key}
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.personal')}</Card.Title></Card.Header>
 		<Card.Content>

@@ -89,11 +89,21 @@ export class ContractDemoStore {
 		this.check(r.scope, mode);
 		return r;
 	}
+	ownsHrRecord(record: MockRecord) {
+		const { tenantId, userId } = this.caller();
+		return (
+			record.tenantId === tenantId &&
+			record.scope === 'hr' &&
+			this.db
+				.table('employeeFacets')
+				.some((e) => e.tenantId === tenantId && e.partyId === record.partyId && e.userId === userId)
+		);
+	}
 	record(s: Store, id: string, mode: 'read' | 'write') {
 		const { tenantId } = this.caller();
 		const r = s.contracts.find((v) => v.tenantId === tenantId && v.id === id);
 		if (!r) throw this.error();
-		this.check(r.scope, mode);
+		if (mode !== 'read' || !this.ownsHrRecord(r)) this.check(r.scope, mode);
 		return r;
 	}
 	receipt(s: Store, operation: string, requestId: string, payload: string, create: () => string) {

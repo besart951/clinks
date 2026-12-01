@@ -106,7 +106,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 				.contracts.filter(
 					(r) =>
 						r.tenantId === tenantId &&
-						store.can(r.scope, 'read') &&
+						(f.mine ? store.ownsHrRecord(r) : store.can(r.scope, 'read') || store.ownsHrRecord(r)) &&
 						(!f.scope || f.scope === r.scope) &&
 						(!f.partyId || f.partyId === r.partyId) &&
 						(!f.status || effectiveStatus(r) === f.status) &&

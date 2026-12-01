@@ -96,7 +96,9 @@
 						{#if expanded === row.id}<AsyncView resource={detail}>
 								{#snippet children(record)}{#key record.id}<RecordDetails {record} {reload} />{/key}{/snippet}
 							</AsyncView>{/if}
-					</li>{:else}<li class="py-2 text-sm text-muted-foreground">{ws.t('ui.ws.physio_contract.empty')}</li>{/each}
+					</li>{:else}<li class="py-2 text-sm text-muted-foreground">
+						{ws.t(recipient ? 'ui.ws.physio_contract.empty' : 'ui.ws.contract.area_empty')}
+					</li>{/each}
 			</ul>
 		{/snippet}
 	</AsyncView>
