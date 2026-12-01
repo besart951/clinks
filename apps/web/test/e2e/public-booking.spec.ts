@@ -1,0 +1,131 @@
+import { test, expect, type Page } from '@playwright/test';
+test.skip(!!process.env.VITE_API_URL, 'Standalone synthetic booking in the browser demo.');
+async function enter(page: Page, series = false) {
+	await page.clock.install({ time: new Date('2026-11-23T07:00:00Z') });
+	await page.goto('/#/book/demo-physio');
+	await expect(page.getByRole('heading', { name: 'Online-Buchung' })).toBeVisible();
+	if (series) await page.getByRole('radio', { name: /Folgetermin-Serie/ }).check();
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+}
+async function first(page: Page) {
+	await page.getByRole('button', { name: 'Nächster freier Termin' }).click();
+	return page.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ }).first();
+}
+async function patient(page: Page) {
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await page.getByRole('button', { name: 'Bestätigungscode anfordern' }).click();
+	await expect(page.getByLabel('Vorname', { exact: true })).toBeFocused();
+	const fields = {
+		Vorname: 'Test',
+		Nachname: 'Muster',
+		'E-Mail-Adresse': 'therapie@example.invalid',
+		'Telefonnummer mit Vorwahl': '+41790000000',
+		Strasse: 'Testweg',
+		Hausnummer: '3',
+		Postleitzahl: '4000',
+		Ort: 'Basel',
+	};
+	for (const [label, value] of Object.entries(fields))
+		await page.getByRole('textbox', { name: label, exact: false }).fill(value);
+	await page.getByLabel('Ich stimme der Datenschutzerklärung zu.').check();
+	await page.getByLabel('Ich bestätige die Storno- und Ausfallregelung.').check();
+	await page.getByRole('button', { name: 'Bestätigungscode anfordern' }).click();
+	await page.getByLabel('Sechsstelliger Bestätigungscode').fill('999999');
+	await page.getByRole('button', { name: 'Buchung bestätigen' }).click();
+	await expect(page.getByRole('alert')).toContainText('Code stimmt nicht');
+	await page.getByLabel('Sechsstelliger Bestätigungscode').fill('000000');
+	await page.getByRole('button', { name: 'Buchung bestätigen' }).click();
+	await expect(page.getByRole('heading', { name: 'Termin verbindlich gebucht' })).toBeVisible();
+}
+for (const [width, height] of [
+	[320, 700],
+	[390, 844],
+	[1440, 900],
+])
+	test('guest booking and management at ' + width + 'px', async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await enter(page);
+		if (width === 1440) {
+			// A practice administrator has chosen an existing template for new instant bookings.
+			await page.evaluate(() => {
+				const tenantId = '01904200-4910-7000-8000-000000000001';
+				const id = '01904200-4910-7000-8000-000000000004';
+				const key = 'clinks.demo.booking.v1.' + tenantId;
+				const practice = JSON.parse(localStorage.getItem(key)!);
+				practice.settings.defaultContractTemplateId = id;
+				localStorage.setItem(key, JSON.stringify(practice));
+				localStorage.setItem(
+					'clinks.demo.physio-contracts.v1',
+					JSON.stringify({
+						templates: [{ id, tenantId, title: 'Behandlungsvertrag', body: 'Testvereinbarung', revision: 1 }],
+						contracts: [],
+					}),
+				);
+			});
+		}
+		const slot = await first(page);
+		await expect(slot).toBeVisible();
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+		).toBe(true);
+		const days = page.locator('button[data-date]');
+		const box = await days.first().boundingBox();
+		expect(box!.width).toBeGreaterThanOrEqual(44);
+		expect(box!.height).toBeGreaterThanOrEqual(44);
+		const p = test.info().outputPath('public-calendar-' + width + '.png');
+		await page.screenshot({ path: p });
+		await test.info().attach('calendar-' + width, { path: p, contentType: 'image/png' });
+		await slot.click();
+		await patient(page);
+		if (width === 1440) {
+			await expect(page.getByRole('link', { name: /jetzt online unterschreiben/i })).toHaveAttribute(
+				'href',
+				/#\/physio-sign\//,
+			);
+		}
+		const download = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Kalenderdatei herunterladen' }).click();
+		expect((await download).suggestedFilename()).toMatch(/\.ics$/);
+		await page.getByRole('link', { name: 'Buchung verwalten' }).click();
+		if (width === 320) {
+			await expect(page.getByRole('button', { name: 'Termin umbuchen' })).toBeDisabled();
+			await expect(page.getByText(/Online-Frist ist abgelaufen/)).toBeVisible();
+		}
+	});
+test('builds a recurring series or a basket and changes an appointment', async ({ page }) => {
+	await enter(page, true);
+	await page.getByRole('radio', { name: 'Terminkorb' }).check();
+	const slot = await first(page);
+	await slot.click();
+	await page
+		.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
+		.nth(3)
+		.click();
+	await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeEnabled();
+	await page.getByRole('radio', { name: 'Wiederkehrend vorschlagen' }).check();
+	await page.getByRole('button', { name: 'Nächster Monat' }).click();
+	const days = page.locator('button[data-date]:enabled');
+	await days.first().click();
+	await page
+		.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
+		.first()
+		.click();
+	const alt = page.getByRole('button', { name: /Ausweichtermin übernehmen/ });
+	for (const btn of await alt.all()) await btn.click();
+	await patient(page);
+	await page.getByRole('link', { name: 'Buchung verwalten' }).click();
+	await expect(page.getByRole('button', { name: 'Termin umbuchen' })).toHaveCount(2);
+	await page.getByRole('button', { name: 'Termin umbuchen' }).first().click();
+	await page.getByRole('button', { name: 'Nächster Monat' }).click();
+	await page.locator('button[data-date]:enabled').nth(8).click();
+	await page
+		.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
+		.first()
+		.click();
+	await page.getByRole('button', { name: 'Umbuchung bestätigen' }).click();
+	await expect(page.getByRole('status')).toContainText('gebucht');
+	await page.getByRole('button', { name: 'Termin absagen' }).first().click();
+	await page.getByLabel('Alle verbleibenden Termine dieser Serie absagen').check();
+	await page.getByRole('button', { name: 'Absage bestätigen' }).click();
+	await expect(page.getByText('Abgesagt', { exact: true })).toHaveCount(2);
+});

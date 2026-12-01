@@ -9370,6 +9370,334 @@
         "de-CH": "Öffentliche Praxistelefonnummer",
         "en-US": "Public practice telephone number"
       },
+      "ui.ws.booking.language": {
+        "de-CH": "Sprache",
+        "en-US": "Language"
+      },
+      "ui.ws.booking.treatment": {
+        "de-CH": "Behandlung",
+        "en-US": "Treatment"
+      },
+      "ui.ws.booking.your_details": {
+        "de-CH": "Deine Angaben",
+        "en-US": "Your details"
+      },
+      "ui.ws.booking.verify_email": {
+        "de-CH": "E-Mail bestätigen",
+        "en-US": "Verify email"
+      },
+      "ui.ws.booking.choose_time": {
+        "de-CH": "Tag und Uhrzeit wählen",
+        "en-US": "Choose a day and time"
+      },
+      "ui.ws.booking.step": {
+        "de-CH": "Schritt {step} von {total}",
+        "en-US": "Step {step} of {total}"
+      },
+      "ui.ws.booking.continue": {
+        "de-CH": "Weiter",
+        "en-US": "Continue"
+      },
+      "ui.ws.booking.any_staff": {
+        "de-CH": "Frühester freier Termin",
+        "en-US": "Earliest available appointment"
+      },
+      "ui.ws.booking.summary": {
+        "de-CH": "Deine Buchung",
+        "en-US": "Your booking"
+      },
+      "ui.ws.booking.prev_month": {
+        "de-CH": "Vorheriger Monat",
+        "en-US": "Previous month"
+      },
+      "ui.ws.booking.next_month": {
+        "de-CH": "Nächster Monat",
+        "en-US": "Next month"
+      },
+      "ui.ws.booking.day.good": {
+        "de-CH": "Viele freie Termine",
+        "en-US": "Many appointments available"
+      },
+      "ui.ws.booking.day.limited": {
+        "de-CH": "Nur noch {count} freie Termine",
+        "en-US": "Only {count} appointments available"
+      },
+      "ui.ws.booking.day.full": {
+        "de-CH": "Ausgebucht",
+        "en-US": "Fully booked"
+      },
+      "ui.ws.booking.day.closed": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Unavailable"
+      },
+      "ui.ws.booking.day.public_holiday": {
+        "de-CH": "Feiertag",
+        "en-US": "Public holiday"
+      },
+      "ui.ws.booking.day.practice_holiday": {
+        "de-CH": "Praxisferien",
+        "en-US": "Practice closure"
+      },
+      "ui.ws.booking.legend.good": {
+        "de-CH": "Gut verfügbar",
+        "en-US": "Good availability"
+      },
+      "ui.ws.booking.legend.limited": {
+        "de-CH": "Wenige Plätze",
+        "en-US": "Limited availability"
+      },
+      "ui.ws.booking.legend.closed": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Unavailable"
+      },
+      "ui.ws.booking.legend.public_holiday": {
+        "de-CH": "Feiertag oder Praxisferien",
+        "en-US": "Holiday or closure"
+      },
+      "ui.ws.booking.next_free": {
+        "de-CH": "Nächster freier Termin",
+        "en-US": "Next available appointment"
+      },
+      "ui.ws.booking.morning": {
+        "de-CH": "Morgens",
+        "en-US": "Morning"
+      },
+      "ui.ws.booking.midday": {
+        "de-CH": "Mittags",
+        "en-US": "Midday"
+      },
+      "ui.ws.booking.evening": {
+        "de-CH": "Nachmittags und abends",
+        "en-US": "Afternoon and evening"
+      },
+      "ui.ws.booking.choose_day": {
+        "de-CH": "Wähle einen verfügbaren Tag.",
+        "en-US": "Choose an available day."
+      },
+      "ui.ws.booking.mode.single": {
+        "de-CH": "Einzeltermin",
+        "en-US": "Single appointment"
+      },
+      "ui.ws.booking.mode.series": {
+        "de-CH": "Wiederkehrend vorschlagen",
+        "en-US": "Suggest recurring appointments"
+      },
+      "ui.ws.booking.mode.cart": {
+        "de-CH": "Terminkorb",
+        "en-US": "Pick multiple appointments"
+      },
+      "ui.ws.booking.series_choice": {
+        "de-CH": "Einzeltermin oder Terminserie",
+        "en-US": "Single appointment or series"
+      },
+      "ui.ws.booking.rhythm": {
+        "de-CH": "Häufigkeit",
+        "en-US": "Frequency"
+      },
+      "ui.ws.booking.weekly": {
+        "de-CH": "Einmal pro Woche",
+        "en-US": "Once per week"
+      },
+      "ui.ws.booking.biweekly": {
+        "de-CH": "Zweimal pro Woche",
+        "en-US": "Twice per week"
+      },
+      "ui.ws.booking.series_count": {
+        "de-CH": "Anzahl Termine",
+        "en-US": "Number of appointments"
+      },
+      "ui.ws.booking.alternative": {
+        "de-CH": "Ausweichtermin übernehmen",
+        "en-US": "Accept alternative"
+      },
+      "ui.ws.booking.first_name": {
+        "de-CH": "Vorname",
+        "en-US": "First name"
+      },
+      "ui.ws.booking.last_name": {
+        "de-CH": "Nachname",
+        "en-US": "Last name"
+      },
+      "ui.ws.booking.email": {
+        "de-CH": "E-Mail-Adresse",
+        "en-US": "Email address"
+      },
+      "ui.ws.booking.phone": {
+        "de-CH": "Telefonnummer mit Vorwahl",
+        "en-US": "Telephone with dialling code"
+      },
+      "ui.ws.booking.street": {
+        "de-CH": "Strasse",
+        "en-US": "Street"
+      },
+      "ui.ws.booking.house_number": {
+        "de-CH": "Hausnummer",
+        "en-US": "House number"
+      },
+      "ui.ws.booking.zip": {
+        "de-CH": "Postleitzahl",
+        "en-US": "Postal code"
+      },
+      "ui.ws.booking.city": {
+        "de-CH": "Ort",
+        "en-US": "City"
+      },
+      "ui.ws.booking.birthday": {
+        "de-CH": "Geburtsdatum",
+        "en-US": "Date of birth"
+      },
+      "ui.ws.booking.optional": {
+        "de-CH": "optional",
+        "en-US": "optional"
+      },
+      "ui.ws.booking.invalid_field": {
+        "de-CH": "Prüfe deine Eingabe.",
+        "en-US": "Check your entry."
+      },
+      "ui.ws.booking.note": {
+        "de-CH": "Anliegen (optional)",
+        "en-US": "Message (optional)"
+      },
+      "ui.ws.booking.no_diagnoses": {
+        "de-CH": "Bitte keine sensiblen Diagnosen eintragen.",
+        "en-US": "Please do not include sensitive diagnoses."
+      },
+      "ui.ws.booking.privacy_link": {
+        "de-CH": "Datenschutzerklärung lesen",
+        "en-US": "Read the privacy policy"
+      },
+      "ui.ws.booking.privacy_agree": {
+        "de-CH": "Ich stimme der Datenschutzerklärung zu.",
+        "en-US": "I agree to the privacy policy."
+      },
+      "ui.ws.booking.policy_agree": {
+        "de-CH": "Ich bestätige die Storno- und Ausfallregelung.",
+        "en-US": "I accept the cancellation and no-show policy."
+      },
+      "ui.ws.booking.send_code": {
+        "de-CH": "Bestätigungscode anfordern",
+        "en-US": "Request verification code"
+      },
+      "ui.ws.booking.code_sent": {
+        "de-CH": "Der Bestätigungscode wurde an {email} gesendet.",
+        "en-US": "The verification code was sent to {email}."
+      },
+      "ui.ws.booking.held_for": {
+        "de-CH": "Deine Auswahl ist noch reserviert für",
+        "en-US": "Your selection is reserved for"
+      },
+      "ui.ws.booking.code": {
+        "de-CH": "Sechsstelliger Bestätigungscode",
+        "en-US": "Six-digit verification code"
+      },
+      "ui.ws.booking.resend": {
+        "de-CH": "Neuen Code senden",
+        "en-US": "Resend code"
+      },
+      "ui.ws.booking.bad_code": {
+        "de-CH": "Der Code stimmt nicht. Prüfe die sechs Ziffern.",
+        "en-US": "The code is incorrect. Check all six digits."
+      },
+      "ui.ws.booking.hold_expired": {
+        "de-CH": "Die Reservierung ist abgelaufen. Bitte wähle einen neuen Termin.",
+        "en-US": "Your reservation expired. Please choose another appointment."
+      },
+      "ui.ws.booking.choose_again": {
+        "de-CH": "Zur Terminwahl",
+        "en-US": "Choose another appointment"
+      },
+      "ui.ws.booking.confirm_booking": {
+        "de-CH": "Buchung bestätigen",
+        "en-US": "Confirm booking"
+      },
+      "ui.ws.booking.confirmed": {
+        "de-CH": "Termin verbindlich gebucht",
+        "en-US": "Appointment confirmed"
+      },
+      "ui.ws.booking.pending": {
+        "de-CH": "Anfrage eingegangen – die Praxis prüft deinen Termin.",
+        "en-US": "Request received – the practice will review your appointment."
+      },
+      "ui.ws.booking.ics": {
+        "de-CH": "Kalenderdatei herunterladen",
+        "en-US": "Download calendar file"
+      },
+      "ui.ws.booking.manage": {
+        "de-CH": "Buchung verwalten",
+        "en-US": "Manage booking"
+      },
+      "ui.ws.booking.sign_now": {
+        "de-CH": "Behandlungsvertrag jetzt online unterschreiben",
+        "en-US": "Sign your treatment agreement online"
+      },
+      "ui.ws.booking.cutoff": {
+        "de-CH": "Die Online-Frist ist abgelaufen. Bitte kontaktiere die Praxis.",
+        "en-US": "The online change window has closed. Please contact the practice."
+      },
+      "ui.ws.booking.cutoff_at": {
+        "de-CH": "Änderungen online möglich bis",
+        "en-US": "Online changes available until"
+      },
+      "ui.ws.booking.reschedule": {
+        "de-CH": "Termin umbuchen",
+        "en-US": "Reschedule appointment"
+      },
+      "ui.ws.booking.cancel_booking": {
+        "de-CH": "Termin absagen",
+        "en-US": "Cancel appointment"
+      },
+      "ui.ws.booking.cancel_confirm": {
+        "de-CH": "Möchtest du diesen Termin absagen?",
+        "en-US": "Do you want to cancel this appointment?"
+      },
+      "ui.ws.booking.cancel_series": {
+        "de-CH": "Alle verbleibenden Termine dieser Serie absagen",
+        "en-US": "Cancel the remaining appointments in this series"
+      },
+      "ui.ws.booking.keep": {
+        "de-CH": "Termin behalten",
+        "en-US": "Keep appointment"
+      },
+      "ui.ws.booking.confirm_cancel": {
+        "de-CH": "Absage bestätigen",
+        "en-US": "Confirm cancellation"
+      },
+      "ui.ws.booking.cancel_done": {
+        "de-CH": "Der Termin wurde abgesagt. Die Praxis bestätigt die Absage per E-Mail.",
+        "en-US": "The appointment was cancelled. The practice will send you confirmation by email."
+      },
+      "ui.ws.booking.move_done": {
+        "de-CH": "Der neue Termin ist gebucht.",
+        "en-US": "Your new appointment is booked."
+      },
+      "ui.ws.booking.previous": {
+        "de-CH": "Bisheriger Termin",
+        "en-US": "Previous appointment"
+      },
+      "ui.ws.booking.replacement": {
+        "de-CH": "Neuer Termin",
+        "en-US": "New appointment"
+      },
+      "ui.ws.booking.confirm_move": {
+        "de-CH": "Umbuchung bestätigen",
+        "en-US": "Confirm rescheduling"
+      },
+      "ui.ws.booking.status.confirmed": {
+        "de-CH": "Bestätigt",
+        "en-US": "Confirmed"
+      },
+      "ui.ws.booking.status.planned": {
+        "de-CH": "Wartet auf Freigabe",
+        "en-US": "Awaiting approval"
+      },
+      "ui.ws.booking.status.cancelled": {
+        "de-CH": "Abgesagt",
+        "en-US": "Cancelled"
+      },
+      "ui.ws.booking.status.done": {
+        "de-CH": "Abgeschlossen",
+        "en-US": "Completed"
+      },
       "ui.ws.roles.area_booking": {
         "de-CH": "Online-Buchung",
         "en-US": "Online booking"

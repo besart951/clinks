@@ -60,6 +60,15 @@ export function demoBookingAdmin(
 					addressMismatchWarning: true,
 				});
 		}
+		const practice = db.table('tenants').find((t) => t.id === tenantId);
+		if (practice)
+			seed.brand = {
+				name: practice.name,
+				logoDataUrl: practice.logoDataUrl,
+				brandColor: practice.brandColor,
+				address: practice.address,
+				therapists: staff(tenantId).map((p) => ({ ...p, jobTitle: '', avatarColor: practice.brandColor })),
+			};
 		store.write(tenantId, seed);
 		return seed;
 	}
