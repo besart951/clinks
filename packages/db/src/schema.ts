@@ -167,6 +167,7 @@ export interface OneTimeTokenTable {
 	invoiceSendId: ColumnType<string | null, string | null | undefined, string | null>;
 	newsletterRequestId: ColumnType<string | null, string | null | undefined, string | null>;
 	physioContractId: ColumnType<string | null, string | null | undefined, string | null>;
+	physioSignatureHash: ColumnType<Uint8Array | null, Uint8Array | null | undefined, Uint8Array | null>;
 	documentShareId: ColumnType<string | null, string | null | undefined, string | null>;
 	tokenHash: Uint8Array;
 	attempts: Defaulted<number>;
@@ -242,6 +243,12 @@ type SyncedNote = SyncedRow & {
 };
 
 export interface Database {
+	'auth.physioContractRequests': SyncedRow & {
+		userId: string;
+		operation: 'issue' | 'template';
+		requestId: string;
+		payloadHash: Uint8Array;
+	};
 	physioContractTemplates: SyncedRow & { title: string; body: string };
 	physioContracts: SyncedRow & {
 		partyId: string;

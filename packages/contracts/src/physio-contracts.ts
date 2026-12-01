@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const shortText = z.string().trim().min(1).max(120);
 export const contractContent = z.object({ title: shortText, body: z.string().trim().min(1).max(16_000) });
+export const contractCreate = contractContent.extend({ requestId: z.uuid().transform((s) => s.toLowerCase()) });
 export const contractTemplate = contractContent.extend({ id: z.uuid(), revision: z.int().positive() });
 export const templateUpdate = contractContent.extend({ revision: z.int().positive() });
 export const patientContract = z.object({
@@ -40,6 +41,7 @@ export const signatureInput = tokenInput.extend({
 });
 export const signatureReceipt = z.object({ signedAt: z.iso.datetime() });
 export type ContractContent = z.infer<typeof contractContent>;
+export type ContractCreate = z.infer<typeof contractCreate>;
 export type ContractTemplate = z.infer<typeof contractTemplate>;
 export type PatientContract = z.infer<typeof patientContract>;
 export type ContractPreview = z.infer<typeof contractPreview>;
