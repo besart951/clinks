@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
+import { bundleFor } from '@clinks/i18n-types/catalog';
 import { uuid } from '../../src/crypto.ts';
 import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
@@ -25,6 +26,81 @@ function call(method: string, path: string, body?: unknown, token = admin.token)
 }
 
 describe('parties: merge, single-primary demotion, dual roles and facets', () => {
+	it('validates Swiss identifiers when applying facet patches on the API', async () => {
+		const party = personPartyOps();
+		const payerId = uuid(),
+			referrerId = uuid();
+		assert.equal(
+			(
+				await write([
+					...party.ops,
+					...['payer', 'referrer'].map((role) => ({
+						op: 'PUT',
+						table: 'party_roles',
+						id: uuid(),
+						data: { party_id: party.id, role, status: null },
+					})),
+					{
+						op: 'PUT',
+						table: 'finance_facets',
+						id: payerId,
+						data: {
+							party_id: party.id,
+							debtor_number: '',
+							creditor_number: '',
+							iban: 'CH9300762011623852957',
+							payment_term_days: 30,
+							vat_number: 'CHE-123.456.789 MWST',
+							billing_mode: null,
+						},
+					},
+					{
+						op: 'PUT',
+						table: 'referrer_facets',
+						id: referrerId,
+						data: {
+							party_id: party.id,
+							gln_number: '7601000000002',
+							zsr_number: 'A123456',
+							specialty: '',
+							institution: '',
+						},
+					},
+				])
+			).status,
+			200,
+		);
+		for (const [table, id, key, field] of [
+			['finance_facets', payerId, 'iban', 'iban'],
+			['finance_facets', payerId, 'vat_number', 'vatNumber'],
+			['referrer_facets', referrerId, 'gln_number', 'glnNumber'],
+			['referrer_facets', referrerId, 'zsr_number', 'zsrNumber'],
+		]) {
+			const res = await write([{ op: 'PATCH', table, id, data: { [key]: 'bad' } }]);
+			assert.equal(res.status, 400);
+			assert.equal(res.body.error.fields[field], bundleFor('de-CH').get('error.ws.facet.' + key));
+		}
+		// Both identifiers were free text before validation. Repair one while preserving the other.
+		await api.owner
+			.updateTable('finance_facets')
+			.set({ iban: 'legacy iban', vatNumber: 'legacy vat' })
+			.where('id', '=', payerId)
+			.execute();
+		assert.equal(
+			(await write([{ op: 'PATCH', table: 'finance_facets', id: payerId, data: { iban: 'CH9300762011623852957' } }]))
+				.status,
+			200,
+		);
+		assert.deepEqual(
+			await api.owner
+				.selectFrom('finance_facets')
+				.select(['iban', 'vatNumber'])
+				.where('id', '=', payerId)
+				.executeTakeFirstOrThrow(),
+			{ iban: 'CH9300762011623852957', vatNumber: 'legacy vat' },
+		);
+	});
+
 	it('atomically merges two person parties across roles, endpoints, facets, links and clinical records', async () => {
 		const adminUser = await api.owner
 			.selectFrom('users')

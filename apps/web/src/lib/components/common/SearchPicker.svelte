@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import Check from '@lucide/svelte/icons/check';
@@ -16,6 +17,7 @@
 		placeholder = '',
 		label,
 		searchLabel,
+		focusOnMount = false,
 		invalid = false,
 		size = 'default',
 		class: className = 'w-full',
@@ -29,12 +31,17 @@
 		placeholder?: string;
 		label?: string;
 		searchLabel?: string;
+		focusOnMount?: boolean;
 		invalid?: boolean;
 		size?: 'sm' | 'default';
 		class?: string;
 		onchange: (value: string) => void;
 		onopen?: () => void;
 	} = $props();
+	let trigger: HTMLButtonElement | null = $state(null);
+	onMount(() => {
+		if (focusOnMount) trigger?.focus();
+	});
 	const workspace = useWorkspace();
 	const phone = new MediaQuery('max-width: 639px');
 	const Root = $derived(phone.current ? Dialog.Root : Popover.Root);
@@ -87,6 +94,7 @@
 		{#snippet child({ props })}
 			<Button
 				{...props}
+				bind:ref={trigger}
 				{id}
 				variant="outline"
 				{size}

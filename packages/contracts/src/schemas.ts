@@ -13,7 +13,7 @@ import { validPostcode } from '@clinks/domain/address';
 import { isCountryCode } from '@clinks/domain/countries';
 import { addressContexts } from '@clinks/domain/party-addresses';
 import { contactPointChannels, contactPointContexts } from '@clinks/domain/party-contact-points';
-import { billingModes } from '@clinks/domain/party-facets';
+import { billingModes, validFacetIdentifier } from '@clinks/domain/party-facets';
 import { parseR2Endpoint, storageProviders } from '@clinks/domain/storage';
 
 const required = z.string().trim().min(1, { error: 'error.ws.required' });
@@ -167,9 +167,9 @@ export const financeFacetSchema = z
 		partyId: uuid,
 		debtorNumber: z.string(),
 		creditorNumber: z.string(),
-		iban: z.string(),
+		iban: z.string().refine(validFacetIdentifier.iban, { error: 'error.ws.facet.iban' }),
 		paymentTermDays: z.int().nonnegative().nullable(),
-		vatNumber: z.string(),
+		vatNumber: z.string().refine(validFacetIdentifier.vatNumber, { error: 'error.ws.facet.vat_number' }),
 		billingMode: z.enum(billingModes).nullable(),
 	})
 	.loose();
@@ -177,12 +177,34 @@ export const financeFacetSchema = z
 export const referrerFacetSchema = z
 	.object({
 		partyId: uuid,
-		glnNumber: z.string(),
-		zsrNumber: z.string(),
+		glnNumber: z.string().refine(validFacetIdentifier.glnNumber, { error: 'error.ws.facet.gln_number' }),
+		zsrNumber: z.string().refine(validFacetIdentifier.zsrNumber, { error: 'error.ws.facet.zsr_number' }),
 		specialty: z.string(),
 		institution: z.string(),
 	})
 	.loose();
+
+/**
+ * Old records can contain two free-text identifiers. Permit correcting them independently while
+ * validating every new or changed value. The original stored values are never rewritten here.
+ */
+export function writeValidationIssues(schema: z.ZodType, next: unknown, before?: object) {
+	const result = schema.safeParse(next);
+	if (result.success) return [];
+	if (!before || !next || typeof next !== 'object' || (schema !== financeFacetSchema && schema !== referrerFacetSchema))
+		return result.error.issues;
+	return result.error.issues.filter((issue) => {
+		const key = issue.path[0];
+		return !(
+			issue.code === 'custom' &&
+			issue.path.length === 1 &&
+			typeof key === 'string' &&
+			Object.hasOwn(validFacetIdentifier, key) &&
+			Object.hasOwn(before, key) &&
+			Reflect.get(next, key) === Reflect.get(before, key)
+		);
+	});
+}
 
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
 
