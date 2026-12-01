@@ -13,8 +13,11 @@ import {
 } from '@clinks/domain/party-roles';
 import { canSetFacet, type FacetKey } from '@clinks/domain/party-facets';
 import { computePartyDisplayName } from '@clinks/domain/party';
+import { isAddressContext } from '@clinks/domain/party-addresses';
+import { isContactPointChannel, isContactPointContext } from '@clinks/domain/party-contact-points';
 import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
+import { assertMayRemoveParty } from './party-guard.ts';
 import { activeRole } from './permissions.ts';
 import { labelOptions } from './label-options.ts';
 import { storeDocument } from './files.ts';
@@ -91,6 +94,8 @@ export class SyncService {
 				};
 				const facet = facetForTable(table);
 				if (facet && !canSetFacet(facet, roleCheck)) throw forbidden();
+				if (table === 'parties' && op.op === 'DELETE')
+					await assertMayRemoveParty(tx, { tenantId, userId: claims.sub }, op.id, roleCheck);
 				if (table === 'party_roles' && (await partyRoleWrite(tx, op, roleCheck)) === 'skip') continue;
 				if (table === 'contact_label_groups' || table === 'contact_labels')
 					await labelCatalogWrite(tx, table, op, roleCheck);
@@ -319,26 +324,33 @@ function facetForTable(table: SyncedTableName): FacetKey | undefined {
  */
 async function demoteConflictingPrimaries(tx: Tx, table: SyncedTableName, id: string, merged: Fields, now: Date) {
 	if (merged.isPrimary !== true) return;
-	if (table === 'party_contact_points') {
+	const { channel, context, employmentId } = merged;
+	if (table === 'party_contact_points' && isContactPointChannel(channel) && isContactPointContext(context)) {
 		await tx
 			.updateTable('party_contact_points')
 			.set((eb) => ({ isPrimary: false, revision: eb('revision', '+', 1), updatedAt: now }))
 			.where('partyId', '=', String(merged.partyId))
-			.where('channel', '=', merged.channel as never)
-			.where('context', '=', merged.context as never)
-			.$if(typeof merged.employmentId === 'string', (qb) => qb.where('employmentId', '=', String(merged.employmentId)))
-			.$if(!merged.employmentId, (qb) => qb.where('employmentId', 'is', null))
+			.where('channel', '=', channel)
+			.where('context', '=', context)
+			.where(
+				'employmentId',
+				typeof employmentId === 'string' ? '=' : 'is',
+				typeof employmentId === 'string' ? employmentId : null,
+			)
 			.where('isPrimary', '=', true)
 			.where('id', '!=', id)
 			.execute();
-	} else if (table === 'party_addresses') {
+	} else if (table === 'party_addresses' && isAddressContext(context)) {
 		await tx
 			.updateTable('party_addresses')
 			.set((eb) => ({ isPrimary: false, revision: eb('revision', '+', 1), updatedAt: now }))
 			.where('partyId', '=', String(merged.partyId))
-			.where('context', '=', merged.context as never)
-			.$if(typeof merged.employmentId === 'string', (qb) => qb.where('employmentId', '=', String(merged.employmentId)))
-			.$if(!merged.employmentId, (qb) => qb.where('employmentId', 'is', null))
+			.where('context', '=', context)
+			.where(
+				'employmentId',
+				typeof employmentId === 'string' ? '=' : 'is',
+				typeof employmentId === 'string' ? employmentId : null,
+			)
 			.where('isPrimary', '=', true)
 			.where('id', '!=', id)
 			.execute();
@@ -376,36 +388,36 @@ async function syncDisplayName(tx: Tx, table: SyncedTableName, merged: Fields, n
 
 /** Keeps `client_facets.status` and `party_roles.status` (where `role = 'client'`) aligned across writes. */
 async function syncClientStatus(tx: Tx, table: SyncedTableName, id: string, merged: Fields, now: Date) {
-	if (table === 'client_facets' && isClientStatus(merged.status)) {
+	const { status } = merged;
+	const partyId = String(merged.partyId);
+	if (table === 'client_facets' && isClientStatus(status)) {
 		await tx
 			.updateTable('party_roles')
-			.set((eb) => ({ status: merged.status as never, revision: eb('revision', '+', 1), updatedAt: now }))
-			.where('partyId', '=', String(merged.partyId))
+			.set((eb) => ({ status, revision: eb('revision', '+', 1), updatedAt: now }))
+			.where('partyId', '=', partyId)
 			.where('role', '=', 'client')
-			.where((eb) => eb('status', 'is distinct from', merged.status as never))
+			.where((eb) => eb('status', 'is distinct from', status))
 			.execute();
-	} else if (table === 'party_roles' && merged.role === 'client') {
-		if (isClientStatus(merged.status)) {
+	} else if (table === 'party_roles' && merged.role === 'client' && isClientStatus(status)) {
+		await tx
+			.updateTable('client_facets')
+			.set((eb) => ({ status, revision: eb('revision', '+', 1), updatedAt: now }))
+			.where('partyId', '=', partyId)
+			.where('status', '!=', status)
+			.execute();
+	} else if (table === 'party_roles' && merged.role === 'client' && status === null) {
+		// A role written without a status takes the one the client's record holds.
+		const facet = await tx
+			.selectFrom('client_facets')
+			.select('status')
+			.where('partyId', '=', partyId)
+			.executeTakeFirst();
+		if (facet)
 			await tx
-				.updateTable('client_facets')
-				.set((eb) => ({ status: merged.status as never, revision: eb('revision', '+', 1), updatedAt: now }))
-				.where('partyId', '=', String(merged.partyId))
-				.where('status', '!=', merged.status as never)
+				.updateTable('party_roles')
+				.set((eb) => ({ status: facet.status, revision: eb('revision', '+', 1), updatedAt: now }))
+				.where('id', '=', id)
 				.execute();
-		} else if (merged.status === null) {
-			const facet = await tx
-				.selectFrom('client_facets')
-				.select('status')
-				.where('partyId', '=', String(merged.partyId))
-				.executeTakeFirst();
-			if (facet) {
-				await tx
-					.updateTable('party_roles')
-					.set((eb) => ({ status: facet.status, revision: eb('revision', '+', 1), updatedAt: now }))
-					.where('id', '=', id)
-					.execute();
-			}
-		}
 	}
 }
 

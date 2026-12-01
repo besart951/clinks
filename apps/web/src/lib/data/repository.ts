@@ -30,8 +30,8 @@ export interface RepositoryConfig<T> {
 	allows?: (row: T) => boolean;
 	/** A business rule the API checks before writing; throws its `MockApiError` (e.g. a paused client's visit). */
 	check?: (before: T | null, after: T) => void;
-	/** The error key when a record must stay because others still need it, like a restricting foreign key. */
-	keeps?: (row: T) => string | null;
+	/** The error a removal is refused with: others still need the record, or the caller may not remove all of it. */
+	keeps?: (row: T) => MockApiError | null;
 	audit?: { kind: AuditTargetKind; label(record: T): string };
 	/**
 	 * Runs inside the write, like a trigger on the real server: `before` is `null` for a new record, `after`
@@ -127,7 +127,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			const current = this.#find(id, tenantId);
 			this.#allow(current);
 			const kept = this.#config.keeps?.(current);
-			if (kept) throw new MockApiError('conflict', this.#context.localize(kept));
+			if (kept) throw kept;
 			this.#db.replace(this.#config.table, this.#rows().filter((row) => row.id !== id) as never);
 			this.#record('deleted', current);
 			this.#config.after?.run(current, null);

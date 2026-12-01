@@ -1,10 +1,9 @@
 import type { MergePartiesInput, MergePartiesResponse } from '@clinks/contracts/parties';
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import type { LabelId, PartyId, PartyLinkId } from '@clinks/domain/ids';
-import { canSetFacet } from '@clinks/domain/party-facets';
 import type { PartyLink } from '@clinks/domain/party-links';
 import { planPartyMerge, type PartyMergePlan } from '@clinks/domain/party-merge';
-import { canSetPartyRole, type PartyRole, type RoleCheck } from '@clinks/domain/party-roles';
+import type { RoleCheck } from '@clinks/domain/party-roles';
 import { roleGrants } from '@clinks/domain/permissions';
 import {
 	coreModules,
@@ -19,6 +18,7 @@ import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
+import { assertMaySetRolesAndFacets } from './party-guard.ts';
 import { loadPartyAggregate } from './party-loader.ts';
 import { activeRole } from './permissions.ts';
 
@@ -61,7 +61,7 @@ export class PartyService {
 
 			// Check every role/facet held by `mergeId` under tenant system scope so callers cannot destroy
 			// health/finance facets they lack permission to see or edit.
-			await assertCallerMayMergeRolesAndFacets(tx, tenantId, claims.sub, input.mergeId, check);
+			await assertMaySetRolesAndFacets(tx, { tenantId, userId: claims.sub }, input.mergeId, check);
 
 			const [keep, merge] = await Promise.all([
 				loadPartyAggregate(tx, input.keepId),
@@ -69,7 +69,9 @@ export class PartyService {
 			]);
 			if (!keep || !merge) throw new ApiError(404, 'error.ws.not_found');
 
-			const [linkRows, groupRows] = await Promise.all([
+			// Every link, also those of a role the caller does not see (the GP of a Spitex client): like the
+			// references below, they move to the party that stays instead of leaving with the merged one.
+			const linkRows = await asTenantSystem(tx, { tenantId, userId: claims.sub }, () =>
 				tx
 					.selectFrom('party_links')
 					.selectAll()
@@ -80,8 +82,8 @@ export class PartyService {
 						]),
 					)
 					.execute(),
-				tx.selectFrom('contact_label_groups').select(['id', 'multiple']).execute(),
-			]);
+			);
+			const groupRows = await tx.selectFrom('contact_label_groups').select(['id', 'multiple']).execute();
 
 			const links: PartyLink[] = linkRows.map((row) => ({
 				id: row.id as PartyLinkId,
@@ -116,10 +118,11 @@ export class PartyService {
 			}
 
 			const now = this.#services.now();
-			await persistMergePlan(tx, tenantId, input.keepId, input.mergeId, keep, plan, links, now);
-			await asTenantSystem(tx, { tenantId, userId: claims.sub }, () =>
-				repointReferences(tx, input.keepId, input.mergeId, now),
-			);
+			await persistMergePlan(tx, tenantId, input.keepId, input.mergeId, keep, plan, now);
+			await asTenantSystem(tx, { tenantId, userId: claims.sub }, async () => {
+				await reconcileLinks(tx, { tenantId, mergeId: input.mergeId }, links, plan.links, now);
+				await repointReferences(tx, input.keepId, input.mergeId, now);
+			});
 			await tx.deleteFrom('parties').where('id', '=', input.mergeId).execute();
 			await audit(
 				tx,
@@ -138,35 +141,6 @@ export class PartyService {
 	}
 }
 
-async function assertCallerMayMergeRolesAndFacets(
-	tx: Tx,
-	tenantId: string,
-	userId: string,
-	mergeId: string,
-	check: RoleCheck,
-) {
-	const hiddenForbidden = await asTenantSystem(tx, { tenantId, userId }, async () => {
-		const [roles, hasClient, hasPatient, hasEmployee, hasFinance, hasReferrer] = await Promise.all([
-			tx.selectFrom('party_roles').select('role').where('partyId', '=', mergeId).execute(),
-			tx.selectFrom('client_facets').select('id').where('partyId', '=', mergeId).executeTakeFirst(),
-			tx.selectFrom('patient_facets').select('id').where('partyId', '=', mergeId).executeTakeFirst(),
-			tx.selectFrom('employee_facets').select('id').where('partyId', '=', mergeId).executeTakeFirst(),
-			tx.selectFrom('finance_facets').select('id').where('partyId', '=', mergeId).executeTakeFirst(),
-			tx.selectFrom('referrer_facets').select('id').where('partyId', '=', mergeId).executeTakeFirst(),
-		]);
-		for (const entry of roles) {
-			if (!canSetPartyRole(entry.role as PartyRole, check)) return true;
-		}
-		if (hasClient && !canSetFacet('client', check)) return true;
-		if (hasPatient && !canSetFacet('patient', check)) return true;
-		if (hasEmployee && !canSetFacet('employee', check)) return true;
-		if (hasFinance && !canSetFacet('finance', check)) return true;
-		if (hasReferrer && !canSetFacet('referrer', check)) return true;
-		return false;
-	});
-	if (hiddenForbidden) throw forbidden();
-}
-
 async function persistMergePlan(
 	tx: Tx,
 	tenantId: string,
@@ -174,7 +148,6 @@ async function persistMergePlan(
 	mergeId: string,
 	keepBefore: Awaited<ReturnType<typeof loadPartyAggregate>> & object,
 	plan: Extract<PartyMergePlan, { ok: true }>,
-	beforeLinks: readonly PartyLink[],
 	now: Date,
 ) {
 	await tx
@@ -509,22 +482,29 @@ async function persistMergePlan(
 				.execute();
 		}
 	}
+}
 
-	// Reconcile links: `check_party_link` trigger forbids updating party_id/linked_party_id, so remove all links
-	// touching mergeId and insert only repointed links that don't already exist unchanged on keepId.
+/**
+ * The `check_party_link` trigger forbids moving a link to another party, so every link touching the merged party is
+ * removed and the planned ones that the party that stays does not have yet are inserted.
+ */
+async function reconcileLinks(
+	tx: Tx,
+	scope: { tenantId: string; mergeId: string },
+	before: readonly PartyLink[],
+	planned: readonly PartyLink[],
+	now: Date,
+) {
+	const { tenantId, mergeId } = scope;
+	const keyOf = (link: PartyLink) => `${link.partyId}|${link.linkedPartyId}|${link.kind}|${link.role ?? ''}`;
 	await tx
 		.deleteFrom('party_links')
 		.where((eb) => eb.or([eb('partyId', '=', mergeId), eb('linkedPartyId', '=', mergeId)]))
 		.execute();
-	const unchangedKeys = new Set(
-		beforeLinks
-			.filter((link) => link.partyId !== mergeId && link.linkedPartyId !== mergeId)
-			.map((link) => `${link.partyId}|${link.linkedPartyId}|${link.kind}|${link.role ?? ''}`),
-	);
-	for (const link of plan.links) {
-		const key = `${link.partyId}|${link.linkedPartyId}|${link.kind}|${link.role ?? ''}`;
-		if (unchangedKeys.has(key)) continue;
-		unchangedKeys.add(key);
+	const kept = new Set(before.filter((link) => link.partyId !== mergeId && link.linkedPartyId !== mergeId).map(keyOf));
+	for (const link of planned) {
+		if (kept.has(keyOf(link))) continue;
+		kept.add(keyOf(link));
 		await tx
 			.insertInto('party_links')
 			.values({

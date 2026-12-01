@@ -1,12 +1,6 @@
 import { defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
 import type { PartyId } from '@clinks/domain/ids';
-import {
-	canSeePartyRole,
-	canSetPartyRole,
-	visiblePartyRoles,
-	type PartyRole,
-	type PartyRoleEntry,
-} from '@clinks/domain/party-roles';
+import { canSeePartyRole, canSetPartyRole, visiblePartyRoles, type PartyRole } from '@clinks/domain/party-roles';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { loadPartyViews, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -38,6 +32,12 @@ export function rolesOf(view: PartyView): PartyRole[] {
 	return view.aggregate.roles.map((entry) => entry.role);
 }
 
+/** In the directory only as a member of the team: not a contact from outside. */
+export function teamOnly(view: PartyView): boolean {
+	const roles = rolesOf(view);
+	return roles.length > 0 && roles.every((role) => role === 'employee');
+}
+
 /** The active parties with a role, e.g. the Spitex clients; only works for a role the caller may see. */
 export function partiesWithRole(workspace: Workspace, role: PartyRole): Promise<PartyView[]> {
 	return loadPartyViews(workspace, (party) => !party.archived).then((views) =>
@@ -50,9 +50,12 @@ export function clientStatusOf(view: PartyView): ClientStatus {
 	return view.aggregate.roles.find((entry) => entry.role === 'client')?.status ?? defaultClientStatus;
 }
 
-/** Sets a client's status on their client role. */
-export function setClientStatus(workspace: Workspace, entry: PartyRoleEntry, status: ClientStatus) {
-	return workspace.patch(workspace.api.partyRoles, entry, { status }, workspace.t('ui.ws.client_status.title'));
+/** Sets a client's status on their client role, read now so a second change follows the first; `null` without the role. */
+export async function setClientStatus(workspace: Workspace, partyId: PartyId, status: ClientStatus) {
+	const api = workspace.api.partyRoles;
+	const [entry] = await api.list((row) => row.partyId === partyId && row.role === 'client');
+	if (!entry) return null;
+	return workspace.patch(api, entry, { status }, workspace.t('ui.ws.client_status.title'));
 }
 
 /**

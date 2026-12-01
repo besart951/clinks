@@ -6,6 +6,7 @@ import { emptyQuery, matchesMailQuery, parseMailQuery } from '@clinks/domain/mai
 /** A folder, or «Zurückgestellt»: the snoozed mails of every folder until their time comes. */
 export type MailView = MailFolder | 'snoozed';
 import { loadPartyViews, partyEmails, partyTableNames, type PartyView } from '../../data/parties.ts';
+import { rolesOf } from '../contacts/contact-roles.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { RunOptions, Workspace } from '../../workspace.svelte.ts';
 
@@ -49,9 +50,14 @@ export class MailboxModel {
 	/** Each conversation by the id of its newest mail, which stands for it in the list. */
 	readonly #byLatest = $derived(new Map(this.threads.map((thread) => [thread.latest.id, thread])));
 
-	/** Each contact with its e-mail addresses, to find who a mail is from or to. */
+	/**
+	 * Each contact outside the team with its e-mail addresses, to find who a mail is from or to. A colleague who
+	 * wrote the mail or stands in Cc is not who it is with.
+	 */
 	readonly #addressed = $derived.by(() =>
-		(this.resource.data?.contacts ?? []).map((contact) => ({ contact, emails: partyEmails(contact) })),
+		(this.resource.data?.contacts ?? [])
+			.filter((contact) => !rolesOf(contact).includes('employee'))
+			.map((contact) => ({ contact, emails: partyEmails(contact) })),
 	);
 
 	/** One entry per conversation: its newest mail. */
@@ -103,10 +109,11 @@ export class MailboxModel {
 	/** The party the mail is filed under, else the first one with an address the mail came from or went to. */
 	contactFor(mail: MailMessage): PartyView | null {
 		const addresses = new Set([mail.from, ...mail.to].map((address) => address.toLowerCase()));
-		const match =
-			this.#addressed.find(({ contact }) => contact.id === mail.partyId) ??
-			this.#addressed.find(({ emails }) => emails.some((email) => addresses.has(email)));
-		return match?.contact ?? null;
+		return (
+			this.resource.data?.contacts.find((contact) => contact.id === mail.partyId) ??
+			this.#addressed.find(({ emails }) => emails.some((email) => addresses.has(email)))?.contact ??
+			null
+		);
 	}
 
 	/** Opens a conversation and marks its unread mails read. */

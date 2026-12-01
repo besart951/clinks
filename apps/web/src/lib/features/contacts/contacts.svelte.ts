@@ -3,7 +3,14 @@ import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { PartyKind } from '@clinks/domain/party';
 import { isPartyRole, type PartyRole } from '@clinks/domain/party-roles';
 import { byPartyName, loadPartyViews, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
-import { createParty, emptyPartyForm, removeParty, updateParty, type PartyFormValue } from '../../data/party-writes.ts';
+import {
+	checkPartyForm,
+	createParty,
+	emptyPartyForm,
+	removeParty,
+	writeDecidedIdentity,
+	type PartyFormValue,
+} from '../../data/party-writes.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
@@ -172,15 +179,17 @@ export class ContactsModel {
 	}
 
 	/**
-	 * Saves the decided values on `kept` and merges the others into it: the server moves appointments, invoices, mail
-	 * and everything else over and unites contact points, addresses, roles and labels.
+	 * Merges the others into `kept`: the server moves appointments, invoices, mail and everything else over and
+	 * unites contact points, addresses, roles and labels. What was decided for name, birthday and language is
+	 * saved last, as the merge fills the blanks of the kept party from the others.
 	 */
 	async merge(kept: PartyView, others: PartyView[], decided: PartyFormValue) {
 		const { api, partyMerge } = this.#workspace;
 		const done = await this.#workspace.run(
 			async () => {
-				await updateParty(api, kept, decided, (key) => this.#workspace.t(key));
+				checkPartyForm(decided, (key) => this.#workspace.t(key));
 				for (const other of others) await partyMerge.merge(kept.id, other.id);
+				await writeDecidedIdentity(api, kept.party, decided);
 			},
 			{ success: 'ui.ws.contacts.merged', successParams: { count: others.length + 1 } },
 		);

@@ -1,5 +1,6 @@
 import type { UnsubscribeView } from '@clinks/contracts/newsletter';
-import { inScope } from '@clinks/db/scope';
+import { inScope, type Tx } from '@clinks/db/scope';
+import { sql } from 'kysely';
 import { timingSafeEqual } from 'node:crypto';
 import { base32Uuid, uuidFromBase32, uuidToBase32 } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
@@ -41,6 +42,32 @@ export function readUnsubscribeToken(services: Pick<Services, 'secrets'>, token:
 	};
 }
 
+/**
+ * The party a link is about today: the one it was made for or, when that one was merged since, the party it went
+ * into (the merge's audit entry names both). `null` when the party was deleted.
+ */
+async function partyBehind(tx: Tx, partyId: string): Promise<{ id: string; newsletter: string } | null> {
+	let id = partyId;
+	for (let merges = 0; merges < 10; merges++) {
+		const party = await tx
+			.selectFrom('parties')
+			.select(['id', 'newsletter'])
+			.where('id', '=', id)
+			.forUpdate()
+			.executeTakeFirst();
+		if (party) return party;
+		const merged = await tx
+			.selectFrom('audit')
+			.select('target')
+			.where('action', '=', 'party.merged')
+			.where(sql<string>`meta->>'mergedId'`, '=', id)
+			.executeTakeFirst();
+		if (!merged) return null;
+		id = merged.target;
+	}
+	return null;
+}
+
 /** The recipient's side: the page behind the link, and the one-click POST mail apps send (RFC 8058). */
 export class Unsubscribe {
 	readonly #services: Services;
@@ -57,11 +84,7 @@ export class Unsubscribe {
 				.select('name')
 				.where('id', '=', target.tenantId)
 				.executeTakeFirstOrThrow();
-			const party = await tx
-				.selectFrom('parties')
-				.select('newsletter')
-				.where('id', '=', target.partyId)
-				.executeTakeFirst();
+			const party = await partyBehind(tx, target.partyId);
 			return { tenantName: tenant.name, done: !party || party.newsletter === 'unsubscribed' };
 		});
 	}
@@ -71,12 +94,7 @@ export class Unsubscribe {
 		enforceRateLimit(this.#services.limiter, `unsubscribe:${caller.ip ?? 'unknown'}`, 30);
 		const target = this.#target(token);
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {
-			const party = await tx
-				.selectFrom('parties')
-				.select('newsletter')
-				.where('id', '=', target.partyId)
-				.forUpdate()
-				.executeTakeFirst();
+			const party = await partyBehind(tx, target.partyId);
 			if (!party || party.newsletter === 'unsubscribed') return;
 			const campaign = target.campaignId
 				? await tx.selectFrom('campaigns').select('id').where('id', '=', target.campaignId).executeTakeFirst()
@@ -85,7 +103,7 @@ export class Unsubscribe {
 				tx,
 				{
 					tenantId: target.tenantId,
-					partyId: target.partyId,
+					partyId: party.id,
 					status: 'unsubscribed',
 					source: 'unsubscribe_link',
 					campaignId: campaign ? target.campaignId : null,
@@ -94,7 +112,7 @@ export class Unsubscribe {
 			);
 			await audit(
 				tx,
-				{ action: 'newsletter.unsubscribed', actorId: null, tenantId: target.tenantId, target: target.partyId },
+				{ action: 'newsletter.unsubscribed', actorId: null, tenantId: target.tenantId, target: party.id },
 				caller,
 			);
 		});

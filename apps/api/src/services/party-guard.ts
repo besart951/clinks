@@ -1,0 +1,53 @@
+import { asTenantSystem, type Tx } from '@clinks/db/scope';
+import { canSetFacet, facetKeys, type FacetKey } from '@clinks/domain/party-facets';
+import { canSetPartyRole, isPartyRole, type RoleCheck } from '@clinks/domain/party-roles';
+import { forbidden } from '../errors.ts';
+
+type Scope = { tenantId: string; userId: string };
+
+const facetTables = {
+	client: 'client_facets',
+	patient: 'patient_facets',
+	employee: 'employee_facets',
+	finance: 'finance_facets',
+	referrer: 'referrer_facets',
+} as const satisfies Record<FacetKey, string>;
+
+/**
+ * Merging or removing a party takes its roles and facets along. Only who may set every one of them may do that:
+ * they are read with the tenant's own view, so a role the caller cannot even see protects the party as well.
+ */
+export async function assertMaySetRolesAndFacets(tx: Tx, scope: Scope, partyId: string, check: RoleCheck) {
+	const allowed = await asTenantSystem(tx, scope, async () => {
+		const roles = await tx.selectFrom('party_roles').select('role').where('partyId', '=', partyId).execute();
+		if (roles.some((entry) => !isPartyRole(entry.role) || !canSetPartyRole(entry.role, check))) return false;
+		for (const facet of facetKeys) {
+			if (canSetFacet(facet, check)) continue;
+			const held = await tx
+				.selectFrom(facetTables[facet])
+				.select('id')
+				.where('partyId', '=', partyId)
+				.executeTakeFirst();
+			if (held) return false;
+		}
+		return true;
+	});
+	if (!allowed) throw forbidden();
+}
+
+/**
+ * Removing a party also removes the relationships made for a role (the GP of a Spitex client), on either end: only
+ * who may set that role may remove the party.
+ */
+export async function assertMayRemoveParty(tx: Tx, scope: Scope, partyId: string, check: RoleCheck) {
+	await assertMaySetRolesAndFacets(tx, scope, partyId, check);
+	const links = await asTenantSystem(tx, scope, () =>
+		tx
+			.selectFrom('party_links')
+			.select('role')
+			.where((eb) => eb.or([eb('partyId', '=', partyId), eb('linkedPartyId', '=', partyId)]))
+			.where('role', 'is not', null)
+			.execute(),
+	);
+	if (links.some((link) => !isPartyRole(link.role) || !canSetPartyRole(link.role, check))) throw forbidden();
+}

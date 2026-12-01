@@ -6,7 +6,7 @@ import { administratorPermissions, roleGrants, userPermissions } from '@clinks/d
 import type { Industry, ModuleKey, Permission } from '@clinks/domain/types';
 import { labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import type { InvitationRow, RoleRow, TenantRow, UserRow } from '@clinks/db/schema';
-import { inScope, type Tx } from '@clinks/db/scope';
+import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import { uuid } from '../crypto.ts';
 import { ApiError, forbidden, unauthorized } from '../errors.ts';
 import { translate } from '../i18n.ts';
@@ -117,7 +117,9 @@ export class TenantService {
 				.select(['email', 'firstName', 'lastName'])
 				.where('id', '=', claims.sub)
 				.executeTakeFirstOrThrow();
-			await bootstrapEmployeeParty(tx, tenantId, { id: claims.sub, ...creator });
+			await asTenantSystem(tx, { tenantId, userId: claims.sub }, () =>
+				bootstrapEmployeeParty(tx, tenantId, { id: claims.sub, ...creator }),
+			);
 			await addRoleTemplates(tx, tenantId);
 			await addLabelSuggestions(tx, tenantId, input.industry, input.modules);
 			await audit(tx, { action: 'tenant.created', actorId: claims.sub, tenantId }, caller);
@@ -376,12 +378,15 @@ export class TenantService {
 					if (error.code === '23503') throw new ApiError(404, 'error.role_not_found');
 					throw error;
 				});
-			await bootstrapEmployeeParty(tx, invitation.tenantId, {
-				id: userId,
-				email: existing?.email ?? invitation.email,
-				firstName: existing?.firstName ?? input.firstName,
-				lastName: existing?.lastName ?? input.lastName,
-			});
+			// Read and written with the tenant's own view: the new member's role may not show them the directory.
+			await asTenantSystem(tx, { tenantId: invitation.tenantId, userId }, () =>
+				bootstrapEmployeeParty(tx, invitation.tenantId, {
+					id: userId,
+					email: existing?.email ?? invitation.email,
+					firstName: existing?.firstName ?? input.firstName,
+					lastName: existing?.lastName ?? input.lastName,
+				}),
+			);
 			await audit(
 				tx,
 				{ action: 'invitation.accepted', actorId: userId, tenantId: invitation.tenantId, target: invitation.id },

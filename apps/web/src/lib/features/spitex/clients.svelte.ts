@@ -6,7 +6,8 @@ import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import type { ClientStatus } from '@clinks/domain/client-status';
 import { byPartyName, loadPartyView, partyTableNames, type PartyView } from '../../data/parties.ts';
-import { savePatientField, type FieldEdit } from '../physio/patient-fields.ts';
+import type { FieldEdit } from '../contacts/contact-fields.ts';
+import { savePatientField } from '../physio/patient-fields.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -122,9 +123,8 @@ export class ClientFileModel {
 	}
 
 	/** Sets the status on the client role; nothing to set for a party that is not (or no longer) a client. */
-	async setStatus(status: ClientStatus) {
-		const entry = this.resource.data?.client.aggregate.roles.find((candidate) => candidate.role === 'client');
-		return entry ? setClientStatus(this.#workspace, entry, status) : null;
+	setStatus(status: ClientStatus) {
+		return setClientStatus(this.#workspace, this.#id, status);
 	}
 
 	/** Saves one master-data or insurance row: on the client's own record or on the party. */

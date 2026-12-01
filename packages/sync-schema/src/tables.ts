@@ -555,7 +555,7 @@ export const readOnlyColumns = {
 	audit: ['tenant_id', 'actor_id', 'action', 'target', 'created_at'],
 	users: ['first_name', 'last_name', 'email', 'avatar_color'],
 	memberships: ['tenant_id', 'user_id', 'job_title'],
-	/** Minimal client data staff receive for released visits (`care` + `private` residence/phones only). */
+	/** Minimal client data staff receive for released visits: the `care` and `private` address and phone numbers only. */
 	visit_parties: ['tenant_id', 'kind', 'display_name'],
 	visit_party_addresses: [
 		'tenant_id',

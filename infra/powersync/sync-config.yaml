@@ -365,23 +365,15 @@ streams:
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
             AND 'spitex.own.read' IN s.read_permissions
         )
-      - |
-        SELECT id, tenant_id, party_id, context, street, house_number, zip, city, country, extra, is_primary
-        FROM party_addresses AS visit_party_addresses
-        WHERE context = 'business' AND party_id IN (
-          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
-          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
-            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
-            AND 'spitex.own.read' IN s.read_permissions
-        )
 
+  # The numbers to call the client on: their care and private ones, never those for billing or work.
   visit_party_contact_points:
     auto_subscribe: true
     queries:
       - |
         SELECT id, tenant_id, party_id, channel, context, value, is_primary
         FROM party_contact_points AS visit_party_contact_points
-        WHERE channel = 'phone' AND party_id IN (
+        WHERE channel = 'phone' AND context = 'care' AND party_id IN (
           SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
@@ -390,7 +382,25 @@ streams:
       - |
         SELECT id, tenant_id, party_id, channel, context, value, is_primary
         FROM party_contact_points AS visit_party_contact_points
-        WHERE channel = 'mobile' AND party_id IN (
+        WHERE channel = 'phone' AND context = 'private' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_party_contact_points
+        WHERE channel = 'mobile' AND context = 'care' AND party_id IN (
+          SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+          WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
+            AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN s.read_permissions
+        )
+      - |
+        SELECT id, tenant_id, party_id, channel, context, value, is_primary
+        FROM party_contact_points AS visit_party_contact_points
+        WHERE channel = 'mobile' AND context = 'private' AND party_id IN (
           SELECT a.party_id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
           WHERE a.kind = 'spitex' AND a.published AND a.assignee_id = auth.user_id()
             AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')

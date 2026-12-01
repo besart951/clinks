@@ -77,7 +77,7 @@ export class ContactDetailModel {
 
 	/** In-place edit of one master-data row. */
 	saveField(contact: PartyView, key: string, value: string, label: string) {
-		return savePartyField(this.#workspace, contact, key, value, label);
+		return savePartyField(this.#workspace, contact, { key, value, label });
 	}
 
 	saveLabels(contact: PartyView, labels: LabelId[]) {

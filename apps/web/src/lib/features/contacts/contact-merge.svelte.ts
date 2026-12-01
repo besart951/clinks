@@ -91,7 +91,7 @@ export class ContactMergeModel {
 		return this.values[field].trim() === mergeValue(from, field).trim();
 	}
 
-	/** The kept contact's form with the decided values, saved on it before the others are merged in. */
+	/** The kept contact's form with the decided values, saved on it once the others are merged in. */
 	decided(): PartyFormValue | null {
 		const kept = this.kept;
 		if (!kept) return null;

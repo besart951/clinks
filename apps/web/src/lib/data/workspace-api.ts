@@ -3,7 +3,7 @@ import type { MergePartiesResponse } from '@clinks/contracts/parties';
 import type { Repository } from '@clinks/contracts/repository';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import { newId, type LabelId, type PartyId, type PartyRoleId, type UserId } from '@clinks/domain/ids';
-import { canSeeFacet, canSetFacet } from '@clinks/domain/party-facets';
+import { canSeeFacet, canSetFacet, facetKeys } from '@clinks/domain/party-facets';
 import { computePartyDisplayName } from '@clinks/domain/party';
 import { planPartyMerge } from '@clinks/domain/party-merge';
 import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
@@ -149,8 +149,8 @@ export class WorkspaceApi {
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
-				/** Demo backend only: the error key when a record must stay, like a restricting foreign key. */
-				keeps?: (row: Tables[WorkspaceTable<Name>]) => string | null;
+				/** Demo backend only: the error a removal is refused with. */
+				keeps?: (row: Tables[WorkspaceTable<Name>]) => MockApiError | null;
 				check?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>]) => void;
 				/** Demo backend only: runs inside the write, like a trigger on the server. */
 				after?: (before: Tables[WorkspaceTable<Name>] | null, after: Tables[WorkspaceTable<Name>] | null) => void;
@@ -185,13 +185,29 @@ export class WorkspaceApi {
 		this.parties = repository('parties', {
 			label: (row) => row.displayName,
 			touches: partyPartTables,
-			// Invoices and clinical records keep their party (the real database restricts the removal).
-			keeps: (row) =>
-				(['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
+			keeps: (row) => {
+				// Its roles, facets and role-bound relationships leave with a party: only for who may set all of them.
+				const settable =
+					db.table('partyRoles').every((entry) => entry.partyId !== row.id || canSetPartyRole(entry.role, roleCheck)) &&
+					facetKeys.every(
+						(facet) =>
+							canSetFacet(facet, roleCheck) || !db.table(`${facet}Facets`).some((entry) => entry.partyId === row.id),
+					) &&
+					db
+						.table('partyLinks')
+						.every(
+							(link) =>
+								(link.partyId !== row.id && link.linkedPartyId !== row.id) ||
+								link.role === null ||
+								canSetPartyRole(link.role, roleCheck),
+						);
+				if (!settable) return new MockApiError('forbidden', context.localize('error.forbidden'));
+				// Invoices and clinical records keep their party (the real database restricts the removal).
+				const needed = (['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
 					db.table(table).some((record) => record.partyId === row.id),
-				)
-					? 'error.ws.party_in_use'
-					: null,
+				);
+				return needed ? new MockApiError('conflict', context.localize('error.ws.party_in_use')) : null;
+			},
 			// Like the foreign keys of the real database: a removed party takes everything that belongs to it along.
 			after: (before, after) => {
 				if (before && !after) removePartyParts(db, before.id);
@@ -393,18 +409,7 @@ export class WorkspaceApi {
 	mergeParties(keepId: PartyId, mergeId: PartyId): Promise<MergePartiesResponse> {
 		const changed: TableName[] = [
 			'parties',
-			'partyPeople',
-			'partyOrganizations',
-			'partyEmployments',
-			'partyContactPoints',
-			'partyAddresses',
-			'partyRoles',
-			'clientFacets',
-			'patientFacets',
-			'employeeFacets',
-			'financeFacets',
-			'referrerFacets',
-			'partyLinks',
+			...partyPartTables,
 			'appointments',
 			'invoices',
 			'tasks',
@@ -428,7 +433,7 @@ export class WorkspaceApi {
 			for (const entry of merge.roles) {
 				if (!canSetPartyRole(entry.role, roleCheck)) throw mockError(this.#context, 'forbidden', 'error.forbidden');
 			}
-			for (const key of ['client', 'patient', 'employee', 'finance', 'referrer'] as const) {
+			for (const key of facetKeys) {
 				if (merge.facets[key] && !canSetFacet(key, roleCheck)) {
 					throw mockError(this.#context, 'forbidden', 'error.forbidden');
 				}

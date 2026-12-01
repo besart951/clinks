@@ -48,16 +48,26 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
   Adresse für `general`, `billing` oder `care`. Rechnungen nehmen die Rechnungsadresse, Einsätze die Pflegeadresse,
   und beide fallen auf die übrigen Einträge zurück. Module ausserhalb der Kontakte kennen nur diese schmale Sicht.
 - **Rollen und Facetten folgen Lizenz und Recht.** Wie bisher: `canSeePartyRole` und `canSetPartyRole`; für Facetten
-  `canSeeFacet` und `canSetFacet`. Row-Level-Security filtert Rollen und Facetten pro Rolle.
+  `canSeeFacet` und `canSetFacet`. Row-Level-Security filtert Rollen und Facetten pro Rolle und Person. Wer eine Party
+  ist und wie man sie erreicht (Party, Profil, Kontaktpunkte, Adressen, Arbeitsverhältnisse), ist Mandantendaten wie
+  Termine oder Aufgaben: Die API liest Name und Adresse für eine Rechnung, eine Erinnerung oder eine abgelegte Mail
+  auch für Personen ohne Kontaktrecht und prüft das Recht jeder Anfrage selbst; Geräte erhalten diese Zeilen nur über
+  die Sync-Streams mit `contacts.read`.
 - **Mandantentrennung in jedem Fremdschlüssel.** Verweise zwischen Mandantentabellen laufen über `(tenant_id, id)`.
   Eine Zeile kann damit nicht auf eine Party eines anderen Mandanten zeigen, auch wenn jemand eine fremde ID kennt.
 - **Löschen.** Mit der Party gehen Profil, Kontaktpunkte, Adressen, Arbeitsverhältnisse, Rollen, Facetten und
-  Beziehungen. Rechnungen, Verordnungen, Verlaufseinträge und Einsatzbedarf halten ihre Party fest: Das Löschen wird
+  Beziehungen. Darum löscht nur, wer jede Rolle und Facette der Party setzen darf, auch solche, die er nicht sieht
+  (sonst 403). Rechnungen, Verordnungen, Verlaufseinträge und Einsatzbedarf halten ihre Party fest: Das Löschen wird
   abgelehnt (`error.ws.party_in_use`), archivieren bleibt möglich. Termine, Aufgaben und Mails verlieren nur den Bezug.
 - **Zusammenführen.** `POST /parties/merge` führt zwei Parties gleicher Art in einem Schritt zusammen
   (`planPartyMerge`): Kontaktpunkte, Adressen, Rollen, Merkmale und Beziehungen werden vereint, Notizen
-  zusammengefügt, alle Verweise wandern zur Party, die bleibt. Der Dialog entscheidet vorher Name, Geburtsdatum und
-  Sprache und speichert sie auf der Party, die bleibt.
+  zusammengefügt, alle Verweise wandern zur Party, die bleibt, auch Beziehungen einer Rolle, die die Person nicht
+  sieht. Leere Felder der Party, die bleibt, füllt der Server aus der anderen. Was der Dialog für Name, Geburtsdatum
+  und Sprache entscheidet, wird danach gespeichert und gilt, auch wenn es leer ist. Ein Abmeldelink, der an die
+  zusammengeführte Party ging, meldet die Party ab, die bleibt.
+- **Pflegepersonal erhält wenig.** Zu einem freigegebenen Einsatz kommen Name, Pflege- und Privatadresse und die
+  Pflege- und Privatnummern der Klient:in aufs Gerät, dazu Notfallkontakt und Hausärzt:in mit ihren Nummern. Rechnungs-
+  und Geschäftsangaben bleiben draussen.
 
 ## In der Web-App
 
@@ -76,5 +86,13 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 ## Offen
 
 - Kontaktpunkte und Adressen pro Kontext in der Oberfläche bearbeiten. Heute zeigt und ändert die Kontaktseite den
-  Eintrag, den die allgemeine Sicht wählt; weitere Einträge entstehen über Import und Zusammenführen.
+  Eintrag, den die allgemeine Sicht wählt, die Klient:innenakte den der Pflege; weitere Einträge entstehen über Import
+  und Zusammenführen.
 - Facetten für Mitarbeiter:in, Kostenträger und Zuweiser haben noch keine eigenen Felder in der Oberfläche.
+- Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
+  auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
+- Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche. Vor der ersten
+  braucht es eine Regel für den Haupteintrag, wenn das Arbeitsverhältnis endet oder zwei zusammengeführt werden: Der
+  Eintrag fällt dann auf «ohne Arbeitsverhältnis» zurück und kann mit einem zweiten Haupteintrag kollidieren.
+- Die Demo meldet bei jeder Änderung an einer Party alle Teil-Tabellen als geändert; offene Ansichten laden dadurch
+  öfter neu als nötig.

@@ -62,7 +62,8 @@ export function contactableSources(
 ): ContactableSources {
 	const pointContexts = contactPointPriority[purpose];
 	const primaryEmploymentId = aggregate.employments.find((item) => item.isPrimary)?.id ?? null;
-	const employmentScope = purpose === 'care' ? null : primaryEmploymentId;
+	// At work a person is reached through their main work relationship; for bills and care their own entries count.
+	const employmentScope = purpose === 'general' ? primaryEmploymentId : null;
 	const point = (channel: 'email' | 'phone' | 'mobile') =>
 		primaryContactPoint(aggregate.contactPoints, channel, pointContexts, employmentScope);
 	return {

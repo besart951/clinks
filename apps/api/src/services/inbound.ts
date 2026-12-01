@@ -147,7 +147,8 @@ export class InboundMail {
 			if (known) return;
 			const own = await ownAddresses(tx, tenantId);
 			const outgoing = own.has(from);
-			const partyId = await partyFor(tx, outgoing ? to : [from]);
+			// A colleague in Cc is not who the mail is with: the team's own addresses do not count.
+			const partyId = await partyFor(tx, outgoing ? to.filter((address) => !own.has(address)) : [from]);
 			const now = this.#services.now();
 			await tx
 				.insertInto('mails')

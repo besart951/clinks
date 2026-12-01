@@ -44,7 +44,7 @@ export function parseCsv(text: string): string[][] {
 const columnAliases: { [field: string]: string[] } = {
 	firstName: ['vorname', 'first name', 'firstname', 'prénom'],
 	lastName: ['nachname', 'name', 'last name', 'lastname', 'nom'],
-	companyName: ['firma', 'company', 'unternehmen', 'organisation'],
+	organization: ['firma', 'company', 'unternehmen', 'organisation'],
 	email: ['e-mail', 'email', 'mail'],
 	phone: ['telefon', 'phone', 'tel'],
 	mobile: ['mobile', 'handy', 'natel', 'mobil'],
@@ -83,7 +83,7 @@ export function contactsFromCsv(
 	const columns = Object.fromEntries(Object.keys(columnAliases).map((field) => [field, index(field)]));
 	const value = (row: string[], field: string) => (columns[field] >= 0 ? (row[columns[field]] ?? '') : '');
 	const drafts = data.map((row): ImportedContact => {
-		const company = value(row, 'companyName');
+		const company = value(row, 'organization');
 		const lastName = value(row, 'lastName');
 		const organization = company !== '' && !lastName;
 		return {

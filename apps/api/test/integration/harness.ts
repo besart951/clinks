@@ -164,6 +164,8 @@ export async function startApi(billing?: Billing, options: { allowInternalStorag
 		mailer,
 		relay,
 		dns,
+		/** What signs the links in mails, for a test that needs a link without sending the mail. */
+		services: { secrets: services.secrets },
 		/** The services' settings, for a test that changes one (and sets it back). */
 		config: services.config as typeof services.config & { MAIL_UNDO_SECONDS?: number },
 		mailWorker,

@@ -35,10 +35,8 @@ export function auditPath(entry: Pick<AuditEntry, 'target' | 'action'>): string 
 	if (entry.action.endsWith('.deleted')) return null;
 	const { kind, id } = entry.target;
 	switch (kind) {
+		// A role, facet or relationship names its own row, not the party: nothing to open.
 		case 'party':
-		case 'party_role':
-		case 'party_facet':
-		case 'party_link':
 			return `/contacts/${id}`;
 		case 'invoice':
 			return `/finance/invoices/${id}`;

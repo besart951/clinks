@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
 import { expireSignUps } from '../../src/services/newsletter-signup.ts';
 import { personPartyOps } from './fixtures.ts';
+import { unsubscribeToken } from '../../src/services/unsubscribe.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -271,5 +272,24 @@ describe('campaigns', () => {
 		)![1];
 		assert.equal((await visitor().call('POST', tokenTwo, { body: undefined })).status, 204);
 		assert.equal((await partyBy('nina@example.ch'))!.newsletter, 'unsubscribed');
+	});
+
+	it('unsubscribes the party a merged one went into', async () => {
+		const [keepId, mergedId] = [
+			await partyWithEmail('bleibt@example.ch', []),
+			await partyWithEmail('doppelt@example.ch', []),
+		];
+		const consent = { status: 'subscribed', note: 'Anmeldebogen am Empfang' };
+		assert.equal((await call('POST', `/parties/${mergedId}/newsletter`, consent)).status, 204);
+		// The link in a newsletter that went to the party before it was merged.
+		const token = unsubscribeToken(api.services, { tenantId: admin.tenantId, partyId: mergedId, campaignId: null });
+		assert.equal((await call('POST', '/parties/merge', { keepId, mergeId: mergedId })).status, 200);
+		assert.equal((await partyBy('bleibt@example.ch'))!.newsletter, 'subscribed');
+		assert.deepEqual((await visitor().call('GET', `/newsletter/unsubscribe/${token}`)).body, {
+			tenantName: 'Praxis Brief',
+			done: false,
+		});
+		assert.equal((await visitor().call('POST', `/mail/unsubscribe/${token}`, { body: undefined })).status, 204);
+		assert.equal((await partyBy('bleibt@example.ch'))!.newsletter, 'unsubscribed');
 	});
 });

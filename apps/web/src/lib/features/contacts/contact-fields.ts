@@ -1,7 +1,7 @@
 import { groupValue, readGroup, type InlineFieldSpec, type InlinePart } from '@clinks/ui/kit/inline-edit';
 import { emptyAddress, formatAddress, splitStreet } from '@clinks/domain/address';
 import { ageOn, today } from '@clinks/domain/dates';
-import { contactableSources } from '@clinks/domain/party-contactable';
+import { contactableSources, type Contactable, type ContactablePurpose } from '@clinks/domain/party-contactable';
 import { contactLanguages, isContactLanguage, type Address, type CalendarDate } from '@clinks/domain/types';
 import type { PartyView } from '../../data/parties.ts';
 import { formChannels, writeAddress, writeContactPoint, type FormChannel } from '../../data/party-writes.ts';
@@ -64,11 +64,23 @@ export function languageField(view: PartyView, text: FieldText): InlineFieldSpec
 	};
 }
 
-/** The master-data rows of a party, in the order the artefacts show them. */
-export function contactFields(view: PartyView, text: FieldText): InlineFieldSpec[] {
+/** The projection of a party a page shows and edits: the general one, or the one for care in the Spitex. */
+function projection(view: PartyView, purpose: ContactablePurpose): Contactable {
+	return purpose === 'care' ? view.care : purpose === 'billing' ? view.billing : view.contactable;
+}
+
+/**
+ * The master-data rows of a party, in the order the artefacts show them. Phone, e-mail and address are the ones
+ * `purpose` picks, so a client's file shows where the staff go.
+ */
+export function contactFields(
+	view: PartyView,
+	text: FieldText,
+	purpose: ContactablePurpose = 'general',
+): InlineFieldSpec[] {
 	const required = (value: string) => (value ? null : text.t('ui.ws.inline.required'));
 	const { identity } = view.aggregate;
-	const { contactable } = view;
+	const contactable = projection(view, purpose);
 	const birthday = identity.kind === 'person' ? identity.person.birthday : null;
 	const name: InlineFieldSpec[] =
 		identity.kind === 'organization'
@@ -123,17 +135,20 @@ function isFormChannel(key: string): key is FormChannel {
 	return (formChannels as readonly string[]).includes(key);
 }
 
+/** One edited row, as `AttributeList` hands it to `onsave`. */
+export type FieldEdit = { key: string; value: string; label: string };
+
 /**
  * Saves one edited master-data row on the record it was read from: the profile, the party, or the contact point
- * and the address that are shown. `null` when nothing was saved.
+ * and the address that `purpose` shows. `null` when nothing was saved.
  */
 export function savePartyField(
 	workspace: Workspace,
 	view: PartyView,
-	key: string,
-	value: string,
-	label: string,
+	edit: FieldEdit,
+	purpose: ContactablePurpose = 'general',
 ): Promise<unknown> {
+	const { key, value, label } = edit;
 	const { api } = workspace;
 	const { party, aggregate } = view;
 	const { identity } = aggregate;
@@ -147,7 +162,7 @@ export function savePartyField(
 		return workspace.patch(api.partyPeople, identity.person, { [key]: value }, label);
 	if (key === 'birthday' && identity.kind === 'person')
 		return workspace.patch(api.partyPeople, identity.person, { birthday: value || null }, label);
-	const sources = contactableSources(aggregate);
+	const sources = contactableSources(aggregate, purpose);
 	if (isFormChannel(key)) {
 		const current = sources[key];
 		if (current && value.trim())

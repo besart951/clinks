@@ -1,15 +1,13 @@
 import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 import { billingModes, isBillingMode, type PatientFacet } from '@clinks/domain/party-facets';
+import type { ContactablePurpose } from '@clinks/domain/party-contactable';
 import type { PartyView } from '../../data/parties.ts';
 import { writeClientFacet, writePatientFacet } from '../../data/party-writes.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { contactFields, savePartyField, type FieldText } from '../contacts/contact-fields.ts';
+import { contactFields, savePartyField, type FieldEdit, type FieldText } from '../contacts/contact-fields.ts';
 
 /** The role whose record holds the AHV number and the insurance details: a physio patient or a Spitex client. */
 export type CareFacet = 'patient' | 'client';
-
-/** One edited row, as `AttributeList` hands it to `onsave`. */
-export type FieldEdit = { key: string; value: string; label: string };
 
 type InsurancePatch = Partial<Pick<PatientFacet, 'ahvNumber' | 'insuranceNumber' | 'billingMode'>>;
 
@@ -18,9 +16,14 @@ export function validAhv(value: string): boolean {
 	return value === '' || /^756\.\d{4}\.\d{4}\.\d{2}$/.test(value);
 }
 
+/** A client's file shows and edits where the staff go and whom they call; a patient's the general entries. */
+function purposeOf(facet: CareFacet): ContactablePurpose {
+	return facet === 'client' ? 'care' : 'general';
+}
+
 /** Master data of a patient or Spitex client: the party's rows plus the AHV number after the birthday. */
 export function patientMasterFields(view: PartyView, facet: CareFacet, text: FieldText): InlineFieldSpec[] {
-	const base = contactFields(view, text);
+	const base = contactFields(view, text, purposeOf(facet));
 	const birthIndex = base.findIndex((field) => field.key === 'birthday');
 	const ahv: InlineFieldSpec = {
 		key: 'ahvNumber',
@@ -72,14 +75,14 @@ export function savePatientField(
 	edit: FieldEdit,
 ): Promise<unknown> {
 	const patch = insurancePatch(edit.key, edit.value);
-	if (!patch) return savePartyField(workspace, view, edit.key, edit.value, edit.label);
+	if (!patch) return savePartyField(workspace, view, edit, purposeOf(facet));
 	const { api } = workspace;
 	const { patient, client } = view.aggregate.facets;
 	if (facet === 'patient' && patient) return workspace.patch(api.patientFacets, patient, patch, edit.label);
 	if (facet === 'client' && client) return workspace.patch(api.clientFacets, client, patch, edit.label);
 	return workspace.run(
 		(): Promise<unknown> =>
-			facet === 'patient' ? writePatientFacet(api, view, patch) : writeClientFacet(api, view, patch),
+			facet === 'patient' ? writePatientFacet(api, view.id, patch) : writeClientFacet(api, view.id, patch),
 		{ success: 'ui.ws.inline.saved', successParams: { field: edit.label } },
 	);
 }

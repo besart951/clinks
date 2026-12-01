@@ -88,16 +88,13 @@ function defaultContext(kind: PartyKind): 'private' | 'business' {
 	return kind === 'organization' ? 'business' : 'private';
 }
 
+/** What the form knows of a person; the rest of the profile is not the form's to change. */
+function personFields(value: PartyFormValue) {
+	return { firstName: value.firstName.trim(), lastName: value.lastName.trim(), birthday: value.birthday };
+}
+
 function personDraft(partyId: PartyId, value: PartyFormValue) {
-	return {
-		partyId,
-		firstName: value.firstName.trim(),
-		lastName: value.lastName.trim(),
-		salutation: '',
-		title: '',
-		birthday: value.birthday,
-		gender: '',
-	};
+	return { partyId, ...personFields(value), salutation: '', title: '', gender: '' };
 }
 
 function organizationDraft(partyId: PartyId, value: PartyFormValue) {
@@ -148,7 +145,7 @@ export function addressDraft(party: Pick<Party, 'id' | 'kind'>, address: Address
  * Checks the whole form before the first write, so a party is never left without its profile. The errors carry
  * the form's field names.
  */
-function checkForm(value: PartyFormValue, localize: (key: string) => string) {
+export function checkPartyForm(value: PartyFormValue, localize: (key: string) => string) {
 	const fields: { [field: string]: string } = {};
 	const check = (schema: ZodType, draft: unknown, rename: { [field: string]: string }) => {
 		const error = validationError(schema, draft, localize);
@@ -169,7 +166,7 @@ export async function createParty(
 	value: PartyFormValue,
 	localize: (key: string) => string,
 ): Promise<Party> {
-	checkForm(value, localize);
+	checkPartyForm(value, localize);
 	const party = await api.parties.create({
 		kind: value.kind,
 		displayName: partyFormName(value),
@@ -239,11 +236,10 @@ export async function updateParty(
 	localize: (key: string) => string,
 ): Promise<Party> {
 	const { party, aggregate } = view;
-	checkForm({ ...value, kind: party.kind }, localize);
+	checkPartyForm({ ...value, kind: party.kind }, localize);
 	const { identity } = aggregate;
 	if (identity.kind === 'person') {
-		const { partyId: _partyId, ...profile } = personDraft(party.id, value);
-		const patch = changes(identity.person, profile);
+		const patch = changes(identity.person, personFields(value));
 		if (patch) await api.partyPeople.update(identity.person.id, identity.person.revision, patch);
 	} else {
 		const patch = changes(identity.organization, { name: value.organizationName.trim() });
@@ -258,17 +254,43 @@ export async function updateParty(
 	return patch ? api.parties.update(party.id, party.revision, patch) : party;
 }
 
-/** Makes sure a client has the record for the client's own fields, and saves `patch` on it. */
+/**
+ * Saves the name, birthday and language decided for a party, whatever is there: after a merge filled the kept
+ * party's blanks from the other one, the decision still holds. The records are read now, not taken from a view.
+ */
+export async function writeDecidedIdentity(
+	api: WorkspaceApi,
+	party: Pick<Party, 'id' | 'kind'>,
+	value: PartyFormValue,
+): Promise<void> {
+	if (party.kind === 'person') {
+		const person = await api.partyPeople.get(party.id);
+		await api.partyPeople.update(person.id, person.revision, personFields(value));
+	} else {
+		const organization = await api.partyOrganizations.get(party.id);
+		await api.partyOrganizations.update(organization.id, organization.revision, {
+			name: value.organizationName.trim(),
+		});
+	}
+	const current = await api.parties.get(party.id);
+	await api.parties.update(current.id, current.revision, { language: value.language });
+}
+
+/**
+ * Makes sure a client has the record for the client's own fields, and saves `patch` on it. The record and the
+ * client's status are read here, so two quick edits do not create it twice or bring an old status back.
+ */
 export async function writeClientFacet(
 	api: WorkspaceApi,
-	view: PartyView,
+	partyId: PartyId,
 	patch: Partial<Draft<ClientFacet>>,
 ): Promise<ClientFacet> {
-	const current = view.aggregate.facets.client;
+	const [current] = await api.clientFacets.list((row) => row.partyId === partyId);
 	if (current) return api.clientFacets.update(current.id, current.revision, patch);
+	const [role] = await api.partyRoles.list((entry) => entry.partyId === partyId && entry.role === 'client');
 	return api.clientFacets.create({
-		partyId: view.id,
-		status: view.aggregate.roles.find((entry) => entry.role === 'client')?.status ?? defaultClientStatus,
+		partyId,
+		status: role?.status ?? defaultClientStatus,
 		ahvNumber: '',
 		insuranceNumber: '',
 		billingMode: null,
@@ -282,13 +304,13 @@ export async function writeClientFacet(
 /** Makes sure a patient has the record for the patient's own fields, and saves `patch` on it. */
 export async function writePatientFacet(
 	api: WorkspaceApi,
-	view: PartyView,
+	partyId: PartyId,
 	patch: Partial<Draft<PatientFacet>>,
 ): Promise<PatientFacet> {
-	const current = view.aggregate.facets.patient;
+	const [current] = await api.patientFacets.list((row) => row.partyId === partyId);
 	if (current) return api.patientFacets.update(current.id, current.revision, patch);
 	return api.patientFacets.create({
-		partyId: view.id,
+		partyId,
 		ahvNumber: '',
 		insuranceNumber: '',
 		billingMode: null,

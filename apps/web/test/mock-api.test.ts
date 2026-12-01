@@ -15,6 +15,7 @@ import {
 	emptyPartyForm,
 	removeParty,
 	updateParty,
+	writeDecidedIdentity,
 	type PartyFormValue,
 } from '../src/lib/data/party-writes.ts';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
@@ -305,6 +306,28 @@ describe('parties', () => {
 		await restore();
 		assert.deepEqual(parts(), [1, 2, 1]);
 		assert.equal(view(party.id).contactable.email, 'rosa@example.ch');
+	});
+
+	it('merges two parties and keeps what was decided, also a blank', async () => {
+		const kept = await createParty(env.api, form({ firstName: '', phone: '032 111 11 11' }), localize);
+		const other = await createParty(env.api, form({ firstName: 'Rosa', phone: '079 222 22 22' }), localize);
+		await env.api.mergeParties(kept.id, other.id);
+		assert.equal(view(kept.id).name, 'Rosa Neu', 'the merge fills the blank first name');
+		await writeDecidedIdentity(env.api, kept, form({ firstName: '' }));
+		const merged = view(kept.id);
+		assert.equal(merged.name, 'Neu');
+		assert.deepEqual(
+			merged.aggregate.contactPoints
+				.filter((point) => point.channel === 'phone')
+				.map((point) => point.value)
+				.sort(),
+			['032 111 11 11', '079 222 22 22'],
+		);
+		assert.equal(merged.contactable.phone, '032 111 11 11', "the kept party's number stays the main one");
+		assert.equal(
+			env.db.table('parties').some((row) => row.id === other.id),
+			false,
+		);
 	});
 
 	it('recognises duplicates by e-mail, or by name and place', async () => {

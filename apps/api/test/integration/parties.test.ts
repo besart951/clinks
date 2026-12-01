@@ -574,4 +574,72 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		const kept = await api.owner.selectFrom('party_people').select('id').where('id', '=', person.id).execute();
 		assert.equal(kept.length, 1, 'the profile stays with the party');
 	});
+
+	it('keeps an issued invoice with its party', async () => {
+		const [debtor, other] = [personPartyOps({ email: '' }), personPartyOps({ firstName: 'Zoe', email: '' })];
+		const invoiceId = uuid();
+		const created = await write([
+			...debtor.ops,
+			...other.ops,
+			{ op: 'PUT', table: 'invoices', id: invoiceId, data: invoiceRow(debtor.id, { status: 'open' }) },
+		]);
+		assert.equal(created.status, 200, JSON.stringify(created.body));
+		const moved = await write([{ op: 'PATCH', table: 'invoices', id: invoiceId, data: { party_id: other.id } }]);
+		assert.equal(moved.status, 400, JSON.stringify(moved.body));
+		const invoice = await api.owner
+			.selectFrom('invoices')
+			.select('partyId')
+			.where('id', '=', invoiceId)
+			.executeTakeFirstOrThrow();
+		assert.equal(invoice.partyId, debtor.id);
+	});
+
+	it("lets only who may set a party's roles remove or merge it, and moves hidden relationships along", async () => {
+		const client = personPartyOps({ firstName: 'Clara', lastName: 'Klientin', email: '' });
+		const [doctor, duplicate] = [
+			personPartyOps({ firstName: 'Remo', lastName: 'Arzt', email: 'remo@example.ch' }),
+			personPartyOps({ firstName: 'Remo', lastName: 'Arzt', email: 'remo@example.ch' }),
+		];
+		const created = await write([
+			...client.ops,
+			...doctor.ops,
+			...duplicate.ops,
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: client.id, role: 'client' } },
+			{
+				op: 'PUT',
+				table: 'party_links',
+				id: uuid(),
+				data: { party_id: client.id, linked_party_id: duplicate.id, kind: 'gp', role: 'client', note: '' },
+			},
+		]);
+		assert.equal(created.status, 200, JSON.stringify(created.body));
+		// The office manages contacts, but sees nothing of the Spitex.
+		const office = await api.member(admin, 'parties-office@example.ch', ['contacts.read', 'contacts.write']);
+
+		// The client role would leave with the party: refused, and the party stays.
+		const removedClient = await write([{ op: 'DELETE', table: 'parties', id: client.id }], office.token);
+		assert.equal(removedClient.status, 403, JSON.stringify(removedClient.body));
+		// So would the relationship made for the client role, though the office cannot see it.
+		const removedDoctor = await write([{ op: 'DELETE', table: 'parties', id: duplicate.id }], office.token);
+		assert.equal(removedDoctor.status, 403, JSON.stringify(removedDoctor.body));
+		const kept = await api.owner
+			.selectFrom('parties')
+			.select('id')
+			.where('id', 'in', [client.id, duplicate.id])
+			.execute();
+		assert.equal(kept.length, 2);
+
+		// Merging the duplicate doctor keeps the client's GP: the relationship moves to the party that stays.
+		const merged = await office.browser.call('POST', '/parties/merge', {
+			token: office.token,
+			body: { keepId: doctor.id, mergeId: duplicate.id },
+		});
+		assert.equal(merged.status, 200, JSON.stringify(merged.body));
+		const links = await api.owner
+			.selectFrom('party_links')
+			.select(['linkedPartyId', 'kind', 'role'])
+			.where('partyId', '=', client.id)
+			.execute();
+		assert.deepEqual(links, [{ linkedPartyId: doctor.id, kind: 'gp', role: 'client' }]);
+	});
 });

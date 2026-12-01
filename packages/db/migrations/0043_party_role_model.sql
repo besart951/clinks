@@ -487,14 +487,27 @@ CREATE TRIGGER check_party_link BEFORE UPDATE ON party_links
 	FOR EACH ROW EXECUTE FUNCTION check_party_link();
 
 -- 6. Enable strict per-table / per-facet RLS, permissions and PowerSync replication.
+-- Who a party is and how to reach it is tenant data like the other modules' tables: the API reads a name and an
+-- address for an invoice, a reminder or a filed mail also for people who do not manage contacts, and checks the
+-- right of each request itself. Devices get these rows only through the sync streams (`contacts.read`).
 DO $$
 DECLARE
 	name text;
 BEGIN
 	FOREACH name IN ARRAY ARRAY[
 		'parties', 'party_people', 'party_organizations', 'party_employments',
-		'party_contact_points', 'party_addresses', 'employee_facets', 'referrer_facets'
+		'party_contact_points', 'party_addresses'
 	] LOOP
+		EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', name);
+		EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', name);
+		EXECUTE format(
+			'CREATE POLICY tenant_scope ON %I USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id())',
+			name
+		);
+		EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %I TO clinks_app', name);
+	END LOOP;
+	-- What a role adds to a party follows the role: per user, like the facets of the modules below.
+	FOREACH name IN ARRAY ARRAY['employee_facets', 'referrer_facets'] LOOP
 		EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', name);
 		EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', name);
 		EXECUTE format(
@@ -632,7 +645,7 @@ ALTER TABLE spitex_notes ADD CONSTRAINT spitex_notes_party_id_fkey
 ALTER TABLE spitex_visit_needs DROP CONSTRAINT spitex_visit_needs_contact_id_fkey;
 ALTER TABLE spitex_visit_needs RENAME COLUMN contact_id TO party_id;
 ALTER TABLE spitex_visit_needs ADD CONSTRAINT spitex_visit_needs_party_id_fkey
-	FOREIGN KEY (tenant_id, party_id) REFERENCES parties (tenant_id, id) ON DELETE CASCADE;
+	FOREIGN KEY (tenant_id, party_id) REFERENCES parties (tenant_id, id) ON DELETE RESTRICT;
 DROP INDEX spitex_visit_needs_client;
 CREATE INDEX spitex_visit_needs_client ON spitex_visit_needs (tenant_id, party_id);
 
@@ -653,7 +666,7 @@ CREATE OR REPLACE FUNCTION keep_issued_invoice() RETURNS trigger LANGUAGE plpgsq
 BEGIN
 	IF OLD.status <> 'draft' AND (
 		NEW.kind IS DISTINCT FROM OLD.kind
-		OR (NEW.party_id IS DISTINCT FROM OLD.party_id AND current_setting('clinks.merging_party', true) <> 'on')
+		OR (NEW.party_id IS DISTINCT FROM OLD.party_id AND current_setting('clinks.merging_party', true) IS DISTINCT FROM 'on')
 		OR NEW.issue_date IS DISTINCT FROM OLD.issue_date OR NEW.due_date IS DISTINCT FROM OLD.due_date
 		OR NEW.lines IS DISTINCT FROM OLD.lines OR NEW.notes IS DISTINCT FROM OLD.notes
 		OR NEW.service_from IS DISTINCT FROM OLD.service_from OR NEW.service_to IS DISTINCT FROM OLD.service_to

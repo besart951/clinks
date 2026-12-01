@@ -113,6 +113,16 @@ export class InvoiceListModel {
 		});
 	}
 
+	/** What an invoice is found by besides its number: the party's name and the organisations a person works for. */
+	#names(contact: PartyView | null): string {
+		if (!contact) return '';
+		const contacts = this.resource.data?.contacts;
+		const employers = contact.aggregate.employments.map(
+			(employment) => contacts?.get(employment.organizationPartyId)?.name ?? '',
+		);
+		return [contact.name, ...employers].join(' ');
+	}
+
 	get rows() {
 		const data = this.resource.data;
 		if (!data) return [];
@@ -129,7 +139,7 @@ export class InvoiceListModel {
 			.filter(
 				(row) =>
 					(!this.status || row.status === this.status || (this.status === reminderDueFilter && row.reminderDue)) &&
-					(!query || `${row.invoice.number} ${row.contact?.name ?? ''}`.toLowerCase().includes(query)),
+					(!query || `${row.invoice.number} ${this.#names(row.contact)}`.toLowerCase().includes(query)),
 			)
 			.sort((left, right) => right.invoice.number.localeCompare(left.invoice.number));
 	}

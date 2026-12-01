@@ -207,7 +207,7 @@ export class MockNewsletterForms {
 					notes: '',
 					newsletter: 'pending',
 					newsletterConsentAt: null,
-					reminders: false,
+					reminders: true,
 					archived: false,
 				});
 				this.#db.table('parties').push(party);

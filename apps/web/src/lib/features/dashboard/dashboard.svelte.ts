@@ -3,6 +3,7 @@ import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import type { PartyId, UserId } from '@clinks/domain/ids';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import type { Appointment, AuditEntry, Invoice, Rappen, Task } from '@clinks/domain/types';
+import { teamOnly } from '../contacts/contact-roles.ts';
 import { canNavigate } from '../shell/navigation-items.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -196,7 +197,8 @@ export class DashboardModel {
 		const tenant = session.tenant!;
 		const setup: SetupStep[] = [{ key: 'logo', done: tenant.logoDataUrl !== null, path: '/settings' }];
 		if (can('contacts', 'contacts.read') && session.can('contacts.write'))
-			setup.push({ key: 'contact', done: contacts.length > 0, path: '/contacts?new=1' });
+			// Everyone in the team is a party as well: the step is done with the first contact from outside.
+			setup.push({ key: 'contact', done: contacts.some((contact) => !teamOnly(contact)), path: '/contacts?new=1' });
 		if (canOpenCalendar && session.can('calendar.write'))
 			setup.push({ key: 'appointment', done: appointments.length > 0, path: '/calendar?new=1' });
 		if (can('finance', 'finance.write'))
