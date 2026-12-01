@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CalendarBookingHours } from '#lib/features/booking/calendar-availability.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -39,6 +40,7 @@
 	const period = model.period;
 	const axis = new AxisSetting(page.url);
 	const people = new PeopleDirectory(workspace);
+	const hours = new CalendarBookingHours(workspace);
 	const canWrite = $derived(session.can('calendar.write'));
 	let sheet: AppointmentSheet;
 	/** The appointment open in the panel, highlighted in the grid. */
@@ -46,6 +48,7 @@
 
 	onMount(() => {
 		const stop = model.resource.connect();
+		void workspace.run(() => hours.load());
 		const stopShortcut = workspace.registerNewAction(() => canWrite && create(model.anchor, 9 * 60, session.user?.id));
 		void openFromQuery();
 		return () => {
@@ -108,6 +111,7 @@
 					sublabel: person.jobTitle,
 					date: model.anchor,
 					assigneeId: person.id,
+					bands: hours.bands(model.anchor, person.id),
 					appointments: model.on(model.anchor, person.id),
 				})),
 				...(model.showOpen
@@ -138,6 +142,7 @@
 			sublabel: model.view === 'day' ? workspace.i18n.format(day, { month: 'long', year: 'numeric' }) : undefined,
 			date: day,
 			appointments: model.on(day),
+			bands: hours.bands(day),
 			highlight: day === today(),
 		}));
 	});
@@ -207,6 +212,11 @@
 <ModuleGate permission="calendar.read">
 	<PageHeader title={workspace.t('ui.ws.module.calendar')} description={workspace.t('ui.ws.calendar.page_text')}>
 		{#snippet actions()}
+			{#if session.hasModule('physio') && (canWrite || session.can('booking.manage'))}
+				<Button variant="outline" class="min-h-11 whitespace-normal" href={href('/settings/booking?section=inbox')}>
+					{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
+				</Button>
+			{/if}
 			{#if canWrite}<Button
 					class="hidden md:inline-flex"
 					onclick={() => create(model.anchor, 9 * 60, session.user?.id)}

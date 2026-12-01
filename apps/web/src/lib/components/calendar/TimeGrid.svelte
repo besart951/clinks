@@ -6,6 +6,7 @@
 
 	export interface GridColumn {
 		key: string;
+		bands?: import('#lib/features/booking/calendar-availability.svelte').CalendarBand[];
 		label: string;
 		sublabel?: string;
 		date: CalendarDate;
@@ -433,6 +434,24 @@
 		ondragleave={() => (hover = null)}
 		ondrop={(event) => onDrop(event, column)}
 	>
+		{#each (column.bands ?? []).filter((b) => b.to > dayStartMinutes && b.from < dayEndMinutes) as b ([b.from, b.to, b.closed, b.label].join('/'))}
+			{@const pos = place(
+				Math.max(dayStartMinutes, b.from) - dayStartMinutes,
+				Math.min(dayEndMinutes, b.to) - Math.max(dayStartMinutes, b.from),
+			)}
+			<div
+				class="pointer-events-none absolute overflow-hidden text-[10px] {b.closed
+					? 'bg-muted/85 text-muted-foreground'
+					: 'bg-emerald-500/5'} {horizontal ? 'inset-y-0' : 'inset-x-0'}"
+				style:top={horizontal ? undefined : pos.top}
+				style:left={horizontal ? pos.left : undefined}
+				style:width={horizontal ? pos.width : undefined}
+				style:height={horizontal ? undefined : pos.height}
+				title={b.label}
+			>
+				{#if b.closed}{b.label}{:else}<span class="sr-only">{b.label}</span>{/if}
+			</div>
+		{/each}
 		{#if (column.highlight || column.now) && nowShown}
 			<div
 				class="pointer-events-none absolute z-[5] bg-red-500 {horizontal ? 'inset-y-0 w-px' : 'inset-x-0 h-px'}"
