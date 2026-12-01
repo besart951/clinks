@@ -99,6 +99,18 @@ export class InvoiceEditorModel {
 		} as Invoice;
 	}
 
+	/** A new or legacy draft defaults to its issue date until dates are supplied or a visit is billed. */
+	get hasExplicitServicePeriod() {
+		const invoice = this.resource.data?.invoice;
+		return !!(
+			invoice?.serviceFrom ||
+			invoice?.serviceTo ||
+			this.appointmentIds.length ||
+			this.serviceFrom !== this.issueDate ||
+			this.serviceTo !== this.issueDate
+		);
+	}
+
 	get unbilled(): Appointment[] {
 		return (this.resource.data?.appointments ?? [])
 			.filter((appointment) => appointment.partyId === this.partyId && new Date(appointment.start) < new Date())

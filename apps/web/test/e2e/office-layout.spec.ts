@@ -51,6 +51,9 @@ test('shows the complete invoice dates and keeps unit prices editable on a narro
 	await page.setViewportSize({ width: 320, height: 710 });
 	await page.goto('/#/finance/invoices/new');
 	await page.getByRole('button', { name: 'Position hinzufügen' }).click();
+	await expect(page.locator('#inv-from')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Leistungszeitraum bearbeiten' }).click();
+	await expect(page.locator('#inv-from')).toBeFocused();
 	for (const id of ['inv-date', 'inv-from', 'inv-to']) {
 		expect((await page.locator('#' + id).boundingBox())!.width).toBeGreaterThanOrEqual(144);
 	}
@@ -108,4 +111,34 @@ test('opens a receipt from the phone expense list and keeps a dismissed preview 
 	await page.evaluate(() => window.dispatchEvent(new Event('resume-preview')));
 	await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'finished');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('adds optional task fields on demand and resets the menu for the next task', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/#/planner?new=1');
+	const sheet = page.getByRole('dialog');
+	await sheet.getByLabel('Titel', { exact: true }).fill('Koordination Telefonat');
+	for (const [label, id] of [
+		['Beschreibung', 't-description'],
+		['Checkliste', 't-checklist'],
+		['Kontakt', 't-contact'],
+		['Labels', 't-labels'],
+	]) {
+		const control = sheet.locator('#' + id);
+		await expect(control).toHaveCount(0);
+		await sheet.getByRole('button', { name: 'Feld hinzufügen' }).click();
+		await page.getByRole('menuitem', { name: label, exact: true }).click();
+		await expect(control).toBeFocused();
+		const box = (await control.boundingBox())!;
+		expect(box.x).toBeGreaterThanOrEqual(0);
+		expect(box.x + box.width).toBeLessThanOrEqual(390);
+	}
+	await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toHaveCount(0);
+	await sheet.getByLabel('Beschreibung').fill('Rückruf vorbereiten');
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect(sheet).toBeHidden();
+	await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).click();
+	await expect(sheet.getByLabel('Beschreibung')).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toBeVisible();
 });

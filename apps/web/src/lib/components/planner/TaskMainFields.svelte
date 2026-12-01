@@ -16,36 +16,48 @@
 <FormField id="t-title" label={workspace.t('ui.ws.calendar.title')} error={form.fields.title}>
 	<Input id="t-title" bind:value={form.value.title} aria-invalid={!!form.fields.title} />
 </FormField>
-<FormField id="t-description" label={workspace.t('ui.ws.planner.description')}>
-	<Textarea id="t-description" {rows} bind:value={form.value.description} />
-</FormField>
-<fieldset class="space-y-2">
-	<legend class="text-sm font-medium">
-		{workspace.t('ui.ws.planner.checklist')}
-		{#if form.value.checklist.length > 0}<span class="text-muted-foreground font-normal">
-				({doneItems}/{form.value.checklist.length})
-			</span>{/if}
-	</legend>
-	<ul class="space-y-1">
-		{#each form.value.checklist as item, index (index)}
-			<li class="group flex items-center gap-2 text-sm">
-				<Checkbox bind:checked={item.done} aria-label={item.text} />
-				<span class="flex-1 {item.done ? 'text-muted-foreground line-through' : ''}">{item.text}</span>
-				<button
-					type="button"
-					class="text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100"
-					onclick={() => form.removeChecklistItem(index)}
-					aria-label={workspace.t('ui.ws.delete')}
-				>
-					<X class="size-3.5" />
-				</button>
-			</li>
-		{/each}
-	</ul>
-	<Input
-		bind:value={form.newItem}
-		placeholder={workspace.t('ui.ws.planner.add_item')}
-		aria-label={workspace.t('ui.ws.planner.add_item')}
-		onkeydown={(event) => event.key === 'Enter' && (event.preventDefault(), form.addChecklistItem())}
-	/>
-</fieldset>
+{#if form.shows('description')}
+	<FormField
+		error={form.optionalError('description')}
+		id="t-description"
+		label={workspace.t('ui.ws.planner.description')}
+	>
+		<Textarea id="t-description" {rows} bind:value={form.value.description} />
+	</FormField>
+{/if}
+{#if form.shows('checklist')}
+	<fieldset class="space-y-2">
+		<legend class="text-sm font-medium">
+			{workspace.t('ui.ws.planner.checklist')}
+			{#if form.value.checklist.length > 0}<span class="text-muted-foreground font-normal">
+					({doneItems}/{form.value.checklist.length})
+				</span>{/if}
+		</legend>
+		<ul class="space-y-1">
+			{#each form.value.checklist as item, index (index)}
+				<li class="group flex items-center gap-2 text-sm">
+					<Checkbox bind:checked={item.done} aria-label={item.text} />
+					<span class="flex-1 {item.done ? 'text-muted-foreground line-through' : ''}">{item.text}</span>
+					<button
+						type="button"
+						class="text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100"
+						onclick={() => form.removeChecklistItem(index)}
+						aria-label={workspace.t('ui.ws.delete')}
+					>
+						<X class="size-3.5" />
+					</button>
+				</li>
+			{/each}
+		</ul>
+		<Input
+			id="t-checklist"
+			bind:value={form.newItem}
+			placeholder={workspace.t('ui.ws.planner.add_item')}
+			aria-label={workspace.t('ui.ws.planner.add_item')}
+			onkeydown={(event) => event.key === 'Enter' && (event.preventDefault(), form.addChecklistItem())}
+		/>
+		{#if form.optionalError('checklist')}<p class="text-destructive text-xs" aria-live="polite">
+				{form.optionalError('checklist')}
+			</p>{/if}
+	</fieldset>
+{/if}

@@ -6022,6 +6022,10 @@
         "de-CH": "Referenz",
         "en-US": "Reference"
       },
+      "ui.ws.invoice.edit_service_period": {
+        "de-CH": "Leistungszeitraum bearbeiten",
+        "en-US": "Edit service period"
+      },
       "ui.ws.invoice.service_from": {
         "de-CH": "Leistung von",
         "en-US": "Service from"

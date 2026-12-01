@@ -214,3 +214,4 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Alle Kontaktpunkte und Adressen eines Kontakts auf der Kontaktseite führen: pro Kanal und Kontext, mit Haupteintrag. [Ablauf](product/party-modell.md#in-der-web-app)
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
+- [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.

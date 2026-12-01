@@ -4,6 +4,15 @@ import type { Task } from '@clinks/domain/types';
 import type { Draft } from '@clinks/contracts/repository';
 import type { Workspace } from '../../workspace.svelte.ts';
 
+export const optionalTaskFields = [
+	{ key: 'description', id: 't-description', label: 'ui.ws.planner.description' },
+	{ key: 'checklist', id: 't-checklist', label: 'ui.ws.planner.checklist' },
+	{ key: 'partyId', id: 't-contact', label: 'ui.ws.calendar.contact' },
+	{ key: 'labels', id: 't-labels', label: 'ui.ws.planner.labels' },
+] as const;
+
+export type OptionalTaskField = (typeof optionalTaskFields)[number]['key'];
+
 export function emptyTask(): Draft<Task> {
 	return {
 		title: '',
@@ -28,6 +37,7 @@ export class TaskFormModel {
 	newItem = $state('');
 	newLabel = $state('');
 	#initial = $state('');
+	#shown = $state<OptionalTaskField[]>([]);
 	#workspace: Workspace;
 
 	dirty = $derived(JSON.stringify(this.value) !== this.#initial);
@@ -44,6 +54,23 @@ export class TaskFormModel {
 			: { ...emptyTask(), assigneeIds: me ? [me] : [], ...preset };
 		this.#initial = JSON.stringify(this.value);
 		this.fields = {};
+		this.newItem = '';
+		this.newLabel = '';
+		this.#shown = optionalTaskFields.map(({ key }) => key).filter((key) => !!this.value[key]?.length);
+	}
+
+	optionalError(key: OptionalTaskField) {
+		return this.fields[key] ?? Object.entries(this.fields).find(([path]) => path.startsWith(key + '.'))?.[1];
+	}
+
+	shows(key: OptionalTaskField) {
+		return (
+			this.original !== null || this.#shown.includes(key) || !!this.value[key]?.length || !!this.optionalError(key)
+		);
+	}
+
+	reveal(key: OptionalTaskField) {
+		this.#shown = [...this.#shown, key];
 	}
 
 	toggleAssignee(id: UserId) {
