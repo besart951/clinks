@@ -16,7 +16,7 @@ import {
 	lineTo,
 	stroke,
 } from 'pdf-lib';
-import type { PdfAssets } from './render.ts';
+import type { PdfAssets } from '@clinks/invoice-pdf/render';
 
 type Label = 'ui.ws.physio.patient' | 'ui.ws.physio_contract.signature' | 'ui.ws.pdf.page' | 'ui.ws.calendar.location';
 interface SignaturePoint {
