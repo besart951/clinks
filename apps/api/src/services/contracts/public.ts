@@ -3,7 +3,7 @@ import { inScope, type Tx } from '@clinks/db/scope';
 import { contractScopeAccess, type ContractFieldValues } from '@clinks/domain/contracts';
 import type { PublicContract, Submit } from '@clinks/contracts/contracts';
 import { ApiError, rateLimited } from '../../errors.ts';
-import { hashSecret, uuid } from '../../crypto.ts';
+import { hashSecret, sameBytes, uuid } from '../../crypto.ts';
 import { enforceRateLimit } from '../../rate-limit.ts';
 import type { Services, Caller } from '../context.ts';
 import {
@@ -22,7 +22,9 @@ import { basePdf, sealedPdf } from './storage.ts';
 import { finishSignature } from './workflow.ts';
 import { contractMail, notifyPractice } from './mail.ts';
 
+type GuestCaller = Caller & { proof?: string };
 type Session = {
+	otpAuthorized: boolean;
 	row: ContractRow;
 	signer: SignerRow;
 	tokenId: string;
@@ -42,17 +44,30 @@ function writable(s: Session) {
 	if (s.signer.status !== 'pending' || s.usedAt || s.row.status === 'signed') throw invalidLink();
 }
 function verified(s: Session) {
-	if (s.row.requireOtp && !s.signer.otpVerifiedAt) throw new ApiError(403, 'error.ws.contract_otp_required');
+	if (s.row.requireOtp && !s.otpAuthorized) throw new ApiError(403, 'error.ws.contract_otp_required');
 }
 function codeHash(services: Services, id: string, code: string) {
 	return hashSecret(services.secrets.deriveToken(id + ':' + code, 'contract-otp'));
+}
+/** Proof stays in the tab. A successful e-mail check in the audit trail cannot authorize a different visitor. */
+function sessionProof(services: Services, tokenId: string, sessionId: string, expires: number) {
+	const payload = sessionId + '.' + expires;
+	return payload + '.' + services.secrets.deriveToken(tokenId + ':' + payload, 'contract-otp-tab');
+}
+function authorized(services: Services, tokenId: string, proof = '') {
+	const match = /^([a-f0-9-]{36})\.(\d{13})\.([A-Za-z0-9_-]{43})$/u.exec(proof);
+	return (
+		!!match &&
+		Number(match[2]) > services.now().getTime() &&
+		sameBytes(Buffer.from(proof), Buffer.from(sessionProof(services, tokenId, match[1], Number(match[2]))))
+	);
 }
 export class PublicContracts {
 	readonly #services: Services;
 	constructor(services: Services) {
 		this.#services = services;
 	}
-	async #session<T>(token: string, caller: Caller, fn: (tx: Tx, s: Session) => Promise<T>) {
+	async #session<T>(token: string, caller: GuestCaller, fn: (tx: Tx, s: Session) => Promise<T>) {
 		const services = this.#services;
 		enforceRateLimit(services.limiter, 'contract-link:' + (caller.ip ?? 'unknown'), 90);
 		const link = await services.db
@@ -91,6 +106,7 @@ export class PublicContracts {
 			const mod = contractScopeAccess[row.scope].module;
 			if (mod && !tenant.enabledModules.includes(mod)) throw invalidLink();
 			const s = {
+				otpAuthorized: authorized(services, link.id, caller.proof),
 				row,
 				signer,
 				tokenId: link.id,
@@ -102,10 +118,10 @@ export class PublicContracts {
 			return fn(tx, s);
 		});
 	}
-	view(token: string, caller: Caller): Promise<PublicContract> {
+	view(token: string, caller: GuestCaller): Promise<PublicContract> {
 		return this.#session(token, caller, async (tx, s) => {
 			if (s.signer.status === 'waiting') return { state: 'waiting' } as const;
-			if (s.row.requireOtp && !s.signer.otpVerifiedAt) {
+			if (s.row.requireOtp && !s.otpAuthorized) {
 				const [local, domain] = (s.signer.signerEmail ?? '').split('@');
 				return {
 					state: 'otp',
@@ -154,10 +170,10 @@ export class PublicContracts {
 			} as const;
 		});
 	}
-	requestOtp(token: string, caller: Caller) {
+	requestOtp(token: string, caller: GuestCaller) {
 		return this.#session(token, caller, async (tx, s) => {
-			writable(s);
-			if (!s.row.requireOtp || s.signer.otpVerifiedAt) return;
+			if (s.signer.status === 'waiting') throw invalidLink();
+			if (!s.row.requireOtp || s.otpAuthorized) return;
 			if (!s.signer.signerEmail) throw invalid();
 			const now = this.#services.now();
 			const previous = await tx
@@ -165,7 +181,11 @@ export class PublicContracts {
 				.selectAll()
 				.where('contractSignerId', '=', s.signer.id)
 				.executeTakeFirst();
-			if (previous && (now.getTime() - previous.lastSentAt.getTime() < 60000 || previous.resendCount >= 8))
+			const recent = previous && now.getTime() - previous.lastSentAt.getTime() < 600000;
+			if (
+				recent &&
+				((!previous.verifiedAt && now.getTime() - previous.lastSentAt.getTime() < 60000) || previous.resendCount >= 8)
+			)
 				throw rateLimited();
 			const id = uuid(),
 				code = String(randomInt(100000, 1000000));
@@ -175,7 +195,7 @@ export class PublicContracts {
 				contractSignerId: s.signer.id,
 				otpHash: codeHash(this.#services, id, code),
 				attempts: 0,
-				resendCount: (previous?.resendCount ?? -1) + 1,
+				resendCount: recent ? previous.resendCount + 1 : 0,
 				lastSentAt: now,
 				verifiedAt: null,
 				expiresAt: new Date(Math.min(s.row.expiresAt.getTime(), now.getTime() + 600000)),
@@ -188,37 +208,49 @@ export class PublicContracts {
 			await contractMail(tx, this.#services, s.row, s.signer.signerEmail, 'otp', { code });
 		});
 	}
-	async verifyOtp(token: string, code: string, caller: Caller) {
-		const ok = await this.#session(token, caller, async (tx, s) => {
-			writable(s);
-			if (!s.row.requireOtp) return false;
-			if (s.signer.otpVerifiedAt) return true;
+	async verifyOtp(token: string, code: string, sessionId: string, caller: GuestCaller) {
+		const proof = await this.#session(token, caller, async (tx, s) => {
+			if (!s.row.requireOtp || s.signer.status === 'waiting') return null;
 			const now = this.#services.now();
 			const challenge = await tx
 				.selectFrom('auth.contractOtpChallenges')
 				.selectAll()
 				.where('contractSignerId', '=', s.signer.id)
 				.executeTakeFirst();
-			if (!challenge || challenge.attempts >= 5 || challenge.expiresAt <= now) return false;
-			const matches = timingSafeEqual(challenge.otpHash, codeHash(this.#services, challenge.id, code));
-			await tx
-				.updateTable('auth.contractOtpChallenges')
-				.set({ attempts: challenge.attempts + 1, verifiedAt: matches ? now : null })
-				.where('id', '=', challenge.id)
-				.execute();
-			if (matches) {
+			if (!challenge || challenge.expiresAt <= now) return null;
+			// An interrupted verification can be retried in the same tab. The consumed code no longer authorizes another tab.
+			const receipt = codeHash(this.#services, challenge.id, sessionId + ':' + code);
+			const verifiedAt = challenge.verifiedAt ?? now;
+			if (challenge.verifiedAt) {
+				if (!sameBytes(challenge.otpHash, receipt)) return null;
+			} else {
+				if (challenge.attempts >= 5) return null;
+				const matches = sameBytes(challenge.otpHash, codeHash(this.#services, challenge.id, code));
 				await tx
-					.updateTable('contractSigners')
-					.set({ otpVerifiedAt: now, updatedAt: now })
-					.where('id', '=', s.signer.id)
+					.updateTable('auth.contractOtpChallenges')
+					.set({
+						attempts: challenge.attempts + 1,
+						...(matches ? { verifiedAt: now, otpHash: receipt } : {}),
+					})
+					.where('id', '=', challenge.id)
 					.execute();
-				await auditEvent(tx, s.row, 'otp_verified', { signerId: s.signer.id, at: now });
+				if (!matches) return null;
+				if (!s.signer.otpVerifiedAt && !s.signer.signedAt) {
+					await tx
+						.updateTable('contractSigners')
+						.set({ otpVerifiedAt: now, updatedAt: now })
+						.where('id', '=', s.signer.id)
+						.execute();
+					await auditEvent(tx, s.row, 'otp_verified', { signerId: s.signer.id, at: now });
+				}
 			}
-			return matches;
+			const expiry = Math.min(s.row.expiresAt.getTime(), verifiedAt.getTime() + 2 * 60 * 60 * 1000);
+			return sessionProof(this.#services, s.tokenId, sessionId, expiry);
 		});
-		if (!ok) throw new ApiError(400, 'error.ws.invalid_code');
+		if (!proof) throw new ApiError(400, 'error.ws.invalid_code');
+		return { proof };
 	}
-	pdf(token: string, caller: Caller, sealed: boolean) {
+	pdf(token: string, caller: GuestCaller, sealed: boolean) {
 		return this.#session(token, caller, async (tx, s) => {
 			verified(s);
 			if (sealed) {
@@ -243,7 +275,7 @@ export class PublicContracts {
 			return basePdf(tx, this.#services, s.row);
 		});
 	}
-	submit(token: string, input: Submit, caller: Caller) {
+	submit(token: string, input: Submit, caller: GuestCaller) {
 		return this.#session(token, caller, async (tx, s) => {
 			verified(s);
 			const fingerprint = hashSecret(
@@ -266,7 +298,7 @@ export class PublicContracts {
 			return result;
 		});
 	}
-	decline(token: string, reason: string | undefined, caller: Caller) {
+	decline(token: string, reason: string | undefined, caller: GuestCaller) {
 		return this.#session(token, caller, async (tx, s) => {
 			verified(s);
 			writable(s);

@@ -3,6 +3,7 @@ import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
 import { demoRecords } from './data/contracts/mock-records';
 import { demoTemplates } from './data/contracts/mock-templates';
 import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
+import { eligibleDemoAgreement } from './data/contracts/booking-templates.ts';
 import { demoBookingAdmin } from './data/booking-demo-admin.ts';
 import { DemoBookingStore } from './data/booking-demo-state.ts';
 import { PhysioContracts } from './data/physio-contracts.ts';
@@ -150,7 +151,14 @@ export class Workspace {
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.booking = client
 			? remoteBookingAdmin(client)
-			: demoBookingAdmin(this.db, context, new DemoBookingStore(storage), () => this.physioContracts.templates());
+			: demoBookingAdmin(this.db, context, new DemoBookingStore(storage), () =>
+					Promise.resolve(
+						store!
+							.read()
+							.templates.filter((t) => t.tenantId === context.tenantId() && eligibleDemoAgreement(t))
+							.map(({ id, title }) => ({ id, title })),
+					),
+				);
 		this.documentFiles = new DocumentFiles(client, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(client, platform.files, () => this.api, localize);
 		this.invoiceDelivery = new InvoiceDelivery(client, platform.files, () => this.api, localize);

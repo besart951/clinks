@@ -1,3 +1,4 @@
+import { signBookingContract } from './booking-contract.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
 import { zurichDate } from '@clinks/domain/availability';
@@ -170,6 +171,12 @@ export function remoteBookingTests(f: Fixtures) {
 			const sign = await view.getByRole('link', { name: /jetzt online unterschreiben/i }).getAttribute('href');
 			expect(sign).toMatch(/#\/contract-sign\//);
 			await calendarMail(f.mailpit, guest, sign!);
+			const contractPage = await browser.newPage();
+			try {
+				await signBookingContract(contractPage, sign!);
+			} finally {
+				await contractPage.close();
+			}
 			for (const [i, visit] of receipt.appointments.entries()) {
 				if (i) {
 					await office.goto('/#/dashboard');

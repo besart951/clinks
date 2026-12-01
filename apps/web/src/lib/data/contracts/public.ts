@@ -1,6 +1,7 @@
-import { publicContract, signed, type Submit, type PublicContract } from '@clinks/contracts/contracts';
+import { publicContract, otpSession, signed, type Submit, type PublicContract } from '@clinks/contracts/contracts';
 
 export interface PublicContractsRepo {
+	drawnOnly?: boolean;
 	view(): Promise<PublicContract>;
 	requestOtp(): Promise<void>;
 	verifyOtp(code: string): Promise<void>;
@@ -12,6 +13,7 @@ export class PublicContractError extends Error {
 	constructor(
 		readonly status: number,
 		message: string,
+		readonly code?: string,
 	) {
 		super(message);
 	}
@@ -22,20 +24,26 @@ export async function publicContractsRepo(
 	locale: () => string,
 ): Promise<PublicContractsRepo> {
 	const origin = import.meta.env.VITE_API_URL;
-	if (!origin) throw new PublicContractError(404, t('error.ws.contract_link_invalid'));
+	if (!origin) return (await import('./public-demo.ts')).publicDemo(token, t);
 	const base = origin.replace(/\/$/, '') + '/public/contracts/sign/' + encodeURIComponent(token);
+	const sessionId = crypto.randomUUID();
+	let proof = '';
 	async function request(suffix = '', body?: unknown) {
 		const r = await fetch(base + suffix, {
 			method: body === undefined ? 'GET' : 'POST',
 			credentials: 'omit',
 			cache: 'no-store',
 			referrerPolicy: 'no-referrer',
-			headers: { 'Accept-Language': locale(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+			headers: {
+				...(proof ? { Authorization: 'ContractOTP ' + proof } : {}),
+				'Accept-Language': locale(),
+				...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+			},
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
 		if (!r.ok) {
 			const e = await r.json().catch(() => null);
-			throw new PublicContractError(r.status, e?.error?.message ?? t('error.ws.unavailable'));
+			throw new PublicContractError(r.status, e?.error?.message ?? t('error.ws.unavailable'), e?.error?.code);
 		}
 		return r;
 	}
@@ -45,7 +53,7 @@ export async function publicContractsRepo(
 			await request('/otp/request', {});
 		},
 		verifyOtp: async (code) => {
-			await request('/otp/verify', { code });
+			proof = otpSession.parse(await (await request('/otp/verify', { code, sessionId })).json()).proof;
 		},
 		submit: async (input) => signed.parse(await (await request('/submit', input)).json()),
 		decline: async (reason) => {

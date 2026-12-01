@@ -268,7 +268,8 @@ export const publicContract = z.discriminatedUnion('state', [
 ]);
 export const signed = z.object({ signedAt: z.iso.datetime(), sealedPdfAvailable: z.boolean() });
 export const decline = z.object({ reason: z.string().trim().max(500).optional() });
-export const otp = z.object({ code: z.string().regex(/^\d{6}$/u) });
+export const otp = z.object({ code: z.string().regex(/^\d{6}$/u), sessionId: z.uuid() });
+export const otpSession = z.object({ proof: z.string().min(1).max(160) });
 export const savedSignature = z.object({ signature });
 export const docxResult = z.object({ documentJson, warnings: z.array(z.string()) });
 export type IssueContract = z.infer<typeof issueContract>;

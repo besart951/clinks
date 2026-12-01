@@ -55,9 +55,53 @@ for (const [width, height] of [
 				practice.settings.defaultContractTemplateId = id;
 				localStorage.setItem(key, JSON.stringify(practice));
 				localStorage.setItem(
-					'clinks.demo.physio-contracts.v1',
+					'clinks.workspace.database.v2',
 					JSON.stringify({
-						templates: [{ id, tenantId, title: 'Behandlungsvertrag', body: 'Testvereinbarung', revision: 1 }],
+						tenants: [
+							{
+								id: tenantId,
+								name: practice.brand.name,
+								locale: 'de-CH',
+								address: practice.brand.address,
+								invoiceSettings: {},
+								enabledModules: ['physio'],
+							},
+						],
+					}),
+				);
+				localStorage.setItem(
+					'clinks.demo.contracts.v1',
+					JSON.stringify({
+						templates: [
+							{
+								id,
+								tenantId,
+								title: 'Behandlungsvertrag',
+								scope: 'physio',
+								kind: 'editor',
+								locale: 'de-CH',
+								requireOtp: false,
+								allowRecipientDecline: true,
+								signingOrder: 'parallel',
+								defaultExpiryHours: 168,
+								archived: false,
+								revision: 1,
+								version: {
+									id: '01904200-4910-7000-8000-000000000005',
+									templateId: id,
+									versionNumber: 1,
+									fields: [{ id: 'sig', roleKey: 'patient', type: 'signature', required: true, label: 'Unterschrift' }],
+									signerRoles: [{ key: 'patient', kind: 'external', order: 1, required: true, label: 'Patient:in' }],
+									documentJson: {
+										type: 'doc',
+										content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Testvereinbarung' }] }],
+									},
+								},
+								versions: [],
+							},
+						],
+						signatures: {},
+						receipts: [],
 						contracts: [],
 					}),
 				);
@@ -80,7 +124,7 @@ for (const [width, height] of [
 		if (width === 1440) {
 			await expect(page.getByRole('link', { name: /jetzt online unterschreiben/i })).toHaveAttribute(
 				'href',
-				/#\/physio-sign\//,
+				/#\/contract-sign\//,
 			);
 		}
 		const download = page.waitForEvent('download');

@@ -12,12 +12,16 @@
 		pageIndex = $bindable(0),
 		thumbnails = false,
 		ondropfield,
+		onpaint,
+		onerror,
 	}: {
 		t?: ContractText;
 		file: Blob;
 		pageIndex?: number;
 		thumbnails?: boolean;
 		layer?: Snippet<[number]>;
+		onpaint?: (pageIndex: number) => void;
+		onerror?: () => void;
 		ondropfield?: (kind: string, pageIndex: number, x: number, y: number) => void;
 	} = $props();
 	const translate = contractText(() => t);
@@ -40,7 +44,7 @@
 				const result = await job.promise;
 				if (!closed) pdf = result;
 			} catch {
-				if (!closed) error = true;
+				if (!closed) failed();
 			}
 		}
 		void load();
@@ -49,6 +53,10 @@
 			void job?.destroy();
 		};
 	});
+	function failed() {
+		error = true;
+		onerror?.();
+	}
 	function drop(e: DragEvent & { currentTarget: HTMLElement }) {
 		if (!ondropfield) return;
 		e.preventDefault();
@@ -118,7 +126,7 @@
 				<canvas
 					class="block h-auto w-full"
 					aria-label={translate('ui.ws.pdf.page', { page: pageIndex + 1, count: pdf.numPages })}
-					{@attach paintPdfPage(pdf, pageIndex + 1, 1650, undefined, () => (error = true))}
+					{@attach paintPdfPage(pdf, pageIndex + 1, 1650, () => onpaint?.(pageIndex), failed)}
 				></canvas>
 				{#if layer}<div
 						class="absolute inset-0"

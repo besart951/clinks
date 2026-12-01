@@ -4,7 +4,11 @@
 	import WorkspaceShell from '#lib/components/shell/WorkspaceShell.svelte';
 	import '../app.css';
 	let { children }: { children: Snippet } = $props();
-	const bookingGuest = $derived(page.route.id?.startsWith('/book/') || page.route.id?.startsWith('/booking/manage/'));
+	const bookingGuest = $derived(
+		['/book/', '/booking/manage/', '/contract-sign/', '/physio-sign/'].some((prefix) =>
+			page.route.id?.startsWith(prefix),
+		) || page.route.id === '/sign-complete',
+	);
 </script>
 
 {#if bookingGuest}{#key page.url.hash}{@render children()}{/key}{:else}<WorkspaceShell>

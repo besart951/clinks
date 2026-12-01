@@ -9151,8 +9151,8 @@
         "en-US": "Short description"
       },
       "ui.ws.booking.duration_minutes": {
-        "de-CH": "Dauer in Minuten",
-        "en-US": "Duration in minutes"
+        "de-CH": "{count} Minuten",
+        "en-US": "{count} minutes"
       },
       "ui.ws.booking.buffer_before_minutes": {
         "de-CH": "Puffer vorher in Minuten",
@@ -10662,21 +10662,93 @@
         "de-CH": "Empfänger:in",
         "en-US": "Recipient"
       },
-      "ui.ws.contract.my_employment": {
-        "de-CH": "Meine Arbeitsverträge",
-        "en-US": "My employment contracts"
+      "ui.ws.guest_sign.required": {
+        "de-CH": "Pflichtfeld",
+        "en-US": "Required"
       },
-      "ui.ws.booking.duration_minutes": {
-        "de-CH": "{count} Minuten",
-        "en-US": "{count} minutes"
+      "ui.ws.guest_sign.other_signed": {
+        "de-CH": "Bereits unterschrieben",
+        "en-US": "Already signed"
+      },
+      "ui.ws.guest_sign.waiting_for": {
+        "de-CH": "Wartet auf {role}",
+        "en-US": "Waiting for {role}"
+      },
+      "ui.ws.guest_sign.waiting": {
+        "de-CH": "Eine andere Person unterschreibt zuerst.",
+        "en-US": "Another person signs first."
+      },
+      "ui.ws.guest_sign.reuse": {
+        "de-CH": "Für alle weiteren Felder dieser Art übernehmen",
+        "en-US": "Use for all my remaining fields of this kind"
+      },
+      "ui.ws.guest_sign.verify": {
+        "de-CH": "E-Mail bestätigen",
+        "en-US": "Verify email"
+      },
+      "ui.ws.guest_sign.sealed": {
+        "de-CH": "Vertrag abgeschlossen",
+        "en-US": "Contract completed"
+      },
+      "ui.ws.guest_sign.saved": {
+        "de-CH": "Deine Unterschrift wurde gespeichert. Die Gegenzeichnung steht noch aus.",
+        "en-US": "Your signature has been saved. The countersignature is pending."
+      },
+      "ui.ws.guest_sign.download": {
+        "de-CH": "Unterschriebenes PDF herunterladen",
+        "en-US": "Download signed PDF"
+      },
+      "ui.ws.guest_sign.progress": {
+        "de-CH": "Noch {count} von {total} Pflichtfeldern offen",
+        "en-US": "{count} of {total} required fields remaining"
+      },
+      "ui.ws.guest_sign.next": {
+        "de-CH": "Nächstes Pflichtfeld",
+        "en-US": "Next required field"
+      },
+      "ui.ws.guest_sign.place": {
+        "de-CH": "Ort der Unterschrift",
+        "en-US": "Place of signing"
+      },
+      "ui.ws.guest_sign.consent": {
+        "de-CH": "Ich habe den Vertrag gelesen und stimme der elektronischen Unterzeichnung zu.",
+        "en-US": "I have read the contract and agree to sign electronically."
+      },
+      "ui.ws.guest_sign.submit": {
+        "de-CH": "Verbindlich unterschreiben",
+        "en-US": "Sign contract"
+      },
+      "ui.ws.guest_sign.decline": {
+        "de-CH": "Ablehnen oder Korrektur anfragen",
+        "en-US": "Decline or request a correction"
+      },
+      "ui.ws.guest_sign.comment": {
+        "de-CH": "Mitteilung an die Praxis (optional)",
+        "en-US": "Message to the sender (optional)"
+      },
+      "ui.ws.guest_sign.confirm_decline": {
+        "de-CH": "Ablehnung bestätigen",
+        "en-US": "Confirm decline"
+      },
+      "ui.ws.guest_sign.declined": {
+        "de-CH": "Deine Rückmeldung wurde übermittelt.",
+        "en-US": "Your response has been sent."
+      },
+      "ui.ws.guest_sign.clear": {
+        "de-CH": "Fertig und Bildschirm leeren",
+        "en-US": "Finish and clear screen"
+      },
+      "ui.ws.guest_sign.screen_clear": {
+        "de-CH": "Der Bildschirm ist für die nächste Person bereit.",
+        "en-US": "The screen is ready for the next person."
       },
       "ui.ws.booking.cancel_visit": {
         "de-CH": "Termin absagen",
         "en-US": "Cancel appointment"
       },
-      "ui.ws.booking.confirm_cancel": {
-        "de-CH": "Absage bestätigen",
-        "en-US": "Confirm cancellation"
+      "ui.ws.contract.my_employment": {
+        "de-CH": "Meine Arbeitsverträge",
+        "en-US": "My employment contracts"
       }
     }
   }

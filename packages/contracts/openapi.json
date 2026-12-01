@@ -3556,18 +3556,40 @@
 									"code": {
 										"type": "string",
 										"pattern": "^\\d{6}$/u"
+									},
+									"sessionId": {
+										"type": "string",
+										"format": "uuid"
 									}
 								},
 								"required": [
-									"code"
+									"code",
+									"sessionId"
 								]
 							}
 						}
 					}
 				},
 				"responses": {
-					"204": {
-						"description": "Done"
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"proof": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 160
+										}
+									},
+									"required": [
+										"proof"
+									]
+								}
+							}
+						}
 					},
 					"400": {
 						"description": "Validation failed",

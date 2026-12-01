@@ -33,6 +33,8 @@ const patient = { key: 'patient', label: 'Patient', kind: 'external', order: 1, 
 	practice = { key: 'practice', label: 'Praxis', kind: 'practice', order: 2, required: true };
 const call = (method: string, path: string, body?: unknown, token = admin.token) =>
 	api.client().call(method, path, { body, token });
+const verifiedCall = (method: string, path: string, proof: string, body?: unknown) =>
+	api.client().call(method, path, { body, headers: { Authorization: 'ContractOTP ' + proof } });
 const signPath = (url: string) => '/public/contracts/sign/' + url.split('/').at(-1);
 const signature = (role: string) => ({
 	consent: true,
@@ -204,6 +206,7 @@ it('unlocks the next sequential role only after the previous signature, and comp
 it('withholds contract content before OTP, limits guesses and resends, and keeps codes and handoffs out of generic mail', async () => {
 	const { id } = await createTemplate({ otp: true });
 	const issued = await issue(id);
+	const sessionId = uuid();
 	const path = signPath(issued.links[0].url);
 	assert.deepEqual(
 		Object.keys((await call('GET', path)).body).sort(),
@@ -213,13 +216,26 @@ it('withholds contract content before OTP, limits guesses and resends, and keeps
 	assert.equal((await call('POST', path + '/otp/request')).status, 204);
 	const code = api.codeIn(email);
 	assert.equal((await call('POST', path + '/otp/request')).status, 429);
-	for (let n = 0; n < 5; n++) assert.equal((await call('POST', path + '/otp/verify', { code: '000000' })).status, 400);
-	assert.equal((await call('POST', path + '/otp/verify', { code })).status, 400);
+	for (let n = 0; n < 5; n++)
+		assert.equal((await call('POST', path + '/otp/verify', { code: '000000', sessionId })).status, 400);
+	assert.equal((await call('POST', path + '/otp/verify', { code, sessionId })).status, 400);
 	api.clock.offset += 61000;
 	assert.equal((await call('POST', path + '/otp/request')).status, 204);
 	const latest = api.codeIn(email);
-	assert.equal((await call('POST', path + '/otp/verify', { code: latest })).status, 204);
-	assert.equal((await call('GET', path)).body.state, 'ready');
+	const attempt = { code: latest, sessionId };
+	const {
+		status,
+		body: { proof },
+	} = await call('POST', path + '/otp/verify', attempt);
+	assert.equal(status, 200);
+	assert.equal((await call('POST', path + '/otp/verify', attempt)).body.proof, proof);
+	assert.equal((await call('POST', path + '/otp/verify', { code: latest, sessionId: uuid() })).status, 400);
+	assert.equal((await verifiedCall('GET', path, proof)).body.state, 'ready');
+	assert.equal((await call('GET', path)).body.state, 'otp');
+	assert.equal((await call('POST', path + '/submit', signature('patient'))).status, 403);
+	assert.equal((await call('POST', path + '/decline', { reason: 'Test' })).status, 403);
+	const other = signPath((await issue(id)).links[0].url);
+	assert.equal((await verifiedCall('GET', other, proof)).body.state, 'otp');
 	const out = await api.owner
 		.selectFrom('mailOutbox')
 		.select(['textBody', 'htmlBody'])
@@ -230,7 +246,7 @@ it('withholds contract content before OTP, limits guesses and resends, and keeps
 	const reminder = '/contracts/' + issued.id + '/remind';
 	assert.equal((await call('POST', reminder)).status, 204);
 	assert.equal((await call('POST', reminder)).status, 429);
-	assert.equal((await call('POST', path + '/decline', { reason: 'Test' })).status, 204);
+	assert.equal((await verifiedCall('POST', path + '/decline', proof, { reason: 'Test' })).status, 204);
 	assert.equal((await call('GET', path)).status, 404);
 	assert.equal((await call('GET', '/contracts/' + issued.id)).body.declineReason, 'Test');
 });
@@ -278,9 +294,30 @@ it('pins the uploaded overlay version and checks OTP before serving its original
 	const link = signPath((await issue(id)).links[0].url);
 	assert.equal((await api.app.request(link + '/base-pdf')).status, 403);
 	assert.equal((await call('POST', link + '/otp/request')).status, 204);
-	assert.equal((await call('POST', link + '/otp/verify', { code: api.codeIn(email) })).status, 204);
-	assert.equal(hash(new Uint8Array(await (await api.app.request(link + '/base-pdf')).arrayBuffer())), hash(base));
-	assert.equal((await call('POST', link + '/submit', signature('patient'))).body.sealedPdfAvailable, true);
+	const {
+		body: { proof },
+	} = await call('POST', link + '/otp/verify', { code: api.codeIn(email), sessionId: uuid() });
+	const headers = { Authorization: 'ContractOTP ' + proof };
+	assert.equal((await api.app.request(link + '/base-pdf')).status, 403);
+	assert.equal(
+		hash(new Uint8Array(await (await api.app.request(link + '/base-pdf', { headers })).arrayBuffer())),
+		hash(base),
+	);
+	const result = await verifiedCall('POST', link + '/submit', proof, signature('patient'));
+	assert.equal(result.body.sealedPdfAvailable, true);
+	assert.deepEqual((await verifiedCall('POST', link + '/submit', proof, signature('patient'))).body, result.body);
+	assert.equal((await api.app.request(link + '/sealed-pdf')).status, 403);
+	assert.equal((await api.app.request(link + '/sealed-pdf', { headers })).status, 200);
+	const offset = api.clock.offset;
+	try {
+		api.clock.offset += 2 * 60 * 60 * 1000 + 1;
+		assert.equal((await verifiedCall('GET', link, proof)).body.state, 'otp');
+		assert.equal((await call('POST', link + '/otp/request')).status, 204);
+		const { body: renewed } = await call('POST', link + '/otp/verify', { code: api.codeIn(email), sessionId: uuid() });
+		assert.equal((await verifiedCall('GET', link, renewed.proof)).body.state, 'signed');
+	} finally {
+		api.clock.offset = offset;
+	}
 });
 it('imports Word via raw upload and rejects invalid archives, empty requests and readers', async () => {
 	const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';

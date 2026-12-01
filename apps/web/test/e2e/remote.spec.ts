@@ -1,3 +1,4 @@
+import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
 import { readFileSync } from 'node:fs';
@@ -899,53 +900,50 @@ test('a patient signs the issued text on a separate device and the practice retr
 	await page.goto('/#/physio-sign/' + contract.token);
 	await expect(page.getByRole('heading', { name: 'Therapievertrag' })).toBeVisible();
 	await expect(page.getByText('Ich vereinbare die beschriebenen Leistungen.')).toBeVisible();
-	await page.getByLabel('Name der unterzeichnenden Person').fill('Andrea Beispiel');
-	await page.getByLabel('Ort der Unterschrift').fill('Winterthur');
-	const pad = page.getByRole('img', { name: 'Unterschrift' });
-	await pad.scrollIntoViewIfNeeded();
+	await expect(page).toHaveURL(/#\/contract-sign\//);
+	await page.getByRole('button', { name: 'Unterschrift', exact: true }).click();
+	const modal = page.getByRole('dialog', { name: 'Unterschrift', exact: true });
+	const pad = modal.locator('canvas');
 	const box = (await pad.boundingBox())!;
-	expect(box.width + box.x).toBeLessThanOrEqual(390);
 	const touch = await page.context().newCDPSession(page);
 	await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 	for (const [type, x, y] of [
-		['touchStart', 15, 18],
-		['touchMove', 42, 45],
-		['touchMove', 65, 15],
-	] as const) {
+		['touchStart', 10, 15],
+		['touchMove', 28, 38],
+		['touchMove', 59, 12],
+	] as const)
 		await touch.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: box.x + x, y: box.y + y }] });
-	}
 	await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await touch.detach();
-	await page.setViewportSize({ width: 820, height: 1180 });
-	await expect(page.getByRole('button', { name: 'Unterschrift löschen' })).toBeEnabled();
+	await modal.getByRole('button', { name: 'Unterschrift übernehmen' }).click();
+	await page.getByLabel('Ort', { exact: true }).fill('Winterthur');
 	await page.getByRole('checkbox').check();
-	const signPath = '**/public/physio-contracts/sign';
-	let originalReceipt: { signedAt: string } | undefined;
+	const path = '**/public/contracts/sign/*/submit';
+	let original: unknown;
 	await page.route(
-		signPath,
+		path,
 		async (route) => {
 			const accepted = await route.fetch();
 			expect(accepted.status()).toBe(200);
-			originalReceipt = await accepted.json();
+			original = await accepted.json();
 			await route.abort('failed');
 		},
 		{ times: 1 },
 	);
 	await page.getByRole('button', { name: 'Verbindlich unterschreiben' }).click();
-	const retry = page.getByRole('button', { name: 'Erneut versuchen' });
-	await expect(retry).toBeVisible();
-	await expect(page.getByLabel('Ort der Unterschrift')).toBeDisabled();
-	const receipt = page.waitForResponse(signPath);
-	await retry.click();
-	expect(await (await receipt).json()).toEqual(originalReceipt);
-	await expect(page.getByRole('status').filter({ hasText: 'Ihre Unterschrift wurde' })).toBeVisible();
+	await expect(page.getByLabel('Ort', { exact: true })).toBeDisabled();
+	const receipt = page.waitForResponse(path);
+	await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+	expect(await (await receipt).json()).toEqual(original);
+	await expect(page.getByRole('heading', { name: 'Vertrag abgeschlossen' })).toBeVisible();
 	await page.reload();
-	await expect(page.getByText('Dieser Unterschriftslink ist abgelaufen oder nicht mehr verfügbar.')).toBeVisible();
-	const pdf = await request.get(apiUrl + '/physio/contracts/' + contract.contract.id + '/pdf', {
+	await expect(page.getByRole('button', { name: 'Unterschriebenes PDF herunterladen' })).toBeVisible();
+	const pdf = await request.get(apiUrl + '/contracts/' + contract.contract.id + '/pdf', {
 		headers: { Authorization: 'Bearer ' + tenant, 'X-Clinks-Client': 'web' },
 	});
 	expect(pdf.status()).toBe(200);
 	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
 	await signInOnDevice(page, email);
 	await page.goto('/#/physio/' + id);
 	let downloads = 0;
@@ -988,3 +986,15 @@ test('a patient signs the issued text on a separate device and the practice retr
 });
 
 remoteBookingTests({ api, apiUrl, mailpit, codeFor, practice: physiotherapyTenant, signIn: signInOnDevice });
+
+remoteContractTests({
+	api,
+	apiUrl,
+	mailpit,
+	codeFor,
+	mailFor,
+	password,
+	practice: physiotherapyTenant,
+	signIn: signInOnDevice,
+	partyOps,
+});
