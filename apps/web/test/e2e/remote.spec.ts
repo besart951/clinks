@@ -831,7 +831,8 @@ test('loads contracts automatically after a newly created patient reaches the se
 	const firstLoad = page.waitForResponse(
 		(response) =>
 			response.request().method() === 'GET' &&
-			/\/physio\/patients\/[^/]+\/contracts$/.test(new URL(response.url()).pathname),
+			new URL(response.url()).pathname.endsWith('/contracts') &&
+			new URL(response.url()).searchParams.has('partyId'),
 	);
 	try {
 		await saveContact(page, 'Livia', 'Vertragstest');

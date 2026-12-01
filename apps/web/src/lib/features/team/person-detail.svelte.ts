@@ -8,6 +8,7 @@ import type { Workspace } from '../../workspace.svelte.ts';
 export interface PersonWeek {
 	appointments: Appointment[];
 	tasks: Task[];
+	employeePartyId: string | null;
 }
 
 /** What one staff member has on: appointments of a week, open tasks and how full each day is. */
@@ -22,10 +23,10 @@ export class PersonDetailModel {
 			weekdays: { key: 'person', preferences: workspace.platform.preferences },
 			onchange: () => void this.resource.reload(true),
 		});
-		this.resource = new Resource(workspace.db, ['appointments', 'tasks'], async () => {
+		this.resource = new Resource(workspace.db, ['appointments', 'tasks', 'employeeFacets'], async () => {
 			const from = this.week;
 			const to = addDays(from, 6);
-			const [appointments, tasks] = await Promise.all([
+			const [appointments, tasks, employee] = await Promise.all([
 				session.can('calendar.read')
 					? api.appointments.list(
 							(row) =>
@@ -38,8 +39,10 @@ export class PersonDetailModel {
 				session.can('planner.read') && session.hasModule('planner')
 					? api.tasks.list((row) => row.assigneeIds.includes(id) && row.status !== 'done')
 					: [],
+				session.can('team.manage') ? api.employeeFacets.list((row) => row.userId === id) : [],
 			]);
 			return {
+				employeePartyId: employee[0]?.partyId ?? null,
 				appointments: appointments.sort((left, right) => left.start.localeCompare(right.start)),
 				tasks: tasks.sort((left, right) => (left.dueDate ?? '9999').localeCompare(right.dueDate ?? '9999')),
 			};

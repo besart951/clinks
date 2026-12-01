@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContractList from '#lib/components/contracts/ContractList.svelte';
+
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
@@ -135,6 +137,14 @@
 						{/each}
 					</section>
 				{/if}
+				{#if model.resource.data?.employeePartyId && workspace.session.can('team.manage')}
+					<section class="bg-card min-w-0 rounded-xl border p-5">
+						<h2 class="mb-3 text-sm font-semibold">{workspace.t('ui.ws.contract.contracts')}</h2>
+						{#key model.resource.data.employeePartyId}<ContractList
+								filters={{ scope: 'hr', partyId: model.resource.data.employeePartyId }}
+								recipient={{ id: model.resource.data.employeePartyId, name: person.name, email: person.email }}
+							/>{/key}
+					</section>{/if}
 			</div>
 			<aside class="grid min-w-0 gap-4 lg:sticky lg:top-4">
 				<SideCard card={{ title: workspace.t('ui.ws.person.load') }}>

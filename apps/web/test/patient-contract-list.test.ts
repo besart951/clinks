@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PatientContract } from '@clinks/contracts/physio-contracts';
 import { MockApiError } from '../src/lib/data/database';
-import { PatientContractsModel } from '../src/lib/features/physio/patient-contracts.svelte';
+import { ContractListModel } from '../src/lib/features/contracts/list.svelte';
 import type { Workspace } from '../src/lib/workspace.svelte';
 
 function chart() {
@@ -13,9 +13,9 @@ function chart() {
 		db: {},
 		session,
 		sync: { pendingCount, uploaded },
-		physioContracts: { list },
+		contractsRepo: { list },
 	} as unknown as Workspace;
-	return { list, pendingCount, uploaded, session, model: new PatientContractsModel(workspace, 'patient') };
+	return { list, pendingCount, uploaded, session, model: new ContractListModel(workspace, { partyId: 'patient' }) };
 }
 
 describe('patient contract list during upload', () => {
@@ -23,7 +23,7 @@ describe('patient contract list during upload', () => {
 		const { list, uploaded, model } = chart();
 		await model.list.reload();
 		expect(model.list.status).toBe('ready');
-		expect(list).toHaveBeenCalledExactlyOnceWith('patient');
+		expect(list).toHaveBeenCalledExactlyOnceWith({ partyId: 'patient' });
 		expect(uploaded).not.toHaveBeenCalled();
 	});
 

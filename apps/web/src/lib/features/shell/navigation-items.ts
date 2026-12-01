@@ -13,12 +13,15 @@ import History from '@lucide/svelte/icons/history';
 import Settings from '@lucide/svelte/icons/settings';
 import type { ModuleKey, Permission } from '@clinks/domain/types';
 
+import FileSignature from '@lucide/svelte/icons/file-signature';
+import { contractAreas } from '../contracts/access';
 export interface NavigationItem {
 	path: string;
 	label: string;
 	icon: Component<{ class?: string }>;
 	module?: ModuleKey;
 	permission?: Permission;
+	contracts?: boolean;
 	shortcut?: string;
 }
 
@@ -60,6 +63,12 @@ export const navigationGroups: NavigationGroup[] = [
 				shortcut: 't',
 			},
 			{ path: '/mail', label: 'ui.ws.module.mail', icon: Mail, module: 'mail', permission: 'mail.read', shortcut: 'm' },
+			{
+				path: '/contracts',
+				label: 'ui.ws.contract.title',
+				icon: FileSignature,
+				contracts: true,
+			},
 			{
 				path: '/documents',
 				label: 'ui.ws.module.documents',
@@ -119,8 +128,12 @@ export const allNavigationItems = navigationGroups.flatMap((group) => group.item
 
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(
-	item: Pick<NavigationItem, 'module' | 'permission'>,
+	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts'>,
 	session: { can(permission: Permission): boolean; hasModule(module: ModuleKey): boolean },
 ): boolean {
-	return (!item.module || session.hasModule(item.module)) && (!item.permission || session.can(item.permission));
+	return (
+		(!item.contracts || contractAreas(session).length > 0) &&
+		(!item.module || session.hasModule(item.module)) &&
+		(!item.permission || session.can(item.permission))
+	);
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import PatientContracts from '#lib/components/physio/PatientContracts.svelte';
+	import ContractList from '#lib/components/contracts/ContractList.svelte';
+
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
@@ -247,7 +248,10 @@
 						</div>
 					</AccordionSection>
 					<AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.physio_contract.section') }}>
-						{#key patient.id}<PatientContracts patientId={patient.id} patientName={patient.name} />{/key}
+						{#key patient.id}<ContractList
+								filters={{ scope: 'physio', partyId: patient.id }}
+								recipient={{ id: patient.id, name: patient.name, email: patient.contactable.email }}
+							/>{/key}
 					</AccordionSection>
 					<AccordionSection section={{ id: 'patient.documents', title: workspace.t('ui.ws.module.documents') }}>
 						<AttachmentPanel target={{ kind: 'party', id: patient.id }} />
