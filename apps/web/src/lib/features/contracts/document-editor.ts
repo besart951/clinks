@@ -129,7 +129,8 @@ export function createDocumentEditor(
 	});
 }
 export function runStudioAction(editor: Editor, action: StudioAction) {
-	const chain = editor.chain().focus();
+	editor.view.focus();
+	const chain = editor.chain();
 	switch (action) {
 		case 'h1':
 		case 'h2':

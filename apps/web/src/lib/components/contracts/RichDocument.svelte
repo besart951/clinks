@@ -140,7 +140,7 @@
 				class="min-h-11"
 				onclick={() => {
 					menu = false;
-					engine?.commands.focus();
+					engine?.view.focus();
 				}}
 			>
 				{translate('ui.ws.close')}
