@@ -776,6 +776,7 @@ test('keeps several contact points per contact: an invoice goes to the main bill
 	await page.getByLabel('Nachname').fill('Rechnung');
 	await addContactField(page, 'E-Mail');
 	await page.getByRole('textbox', { name: 'E-Mail' }).fill('rita.privat@example.ch');
+	await addContactField(page, 'Adresse');
 	await page.getByRole('textbox', { name: 'Strasse' }).fill('Seeweg 4');
 	await page.getByRole('textbox', { name: 'PLZ' }).fill('2502');
 	await page.getByRole('textbox', { name: 'Ort', exact: true }).fill('Biel');
