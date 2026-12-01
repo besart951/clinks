@@ -103,6 +103,7 @@ export const party_addresses = new Table(
 		city: column.text,
 		country: column.text,
 		extra: column.text,
+		label: column.text,
 		is_primary: column.integer,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },

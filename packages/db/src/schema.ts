@@ -822,6 +822,7 @@ export interface Database {
 		city: Defaulted<string>;
 		country: Defaulted<string>;
 		extra: Defaulted<string>;
+		label: Defaulted<string>;
 		isPrimary: Defaulted<boolean>;
 	};
 	party_roles: SyncedRow & {
