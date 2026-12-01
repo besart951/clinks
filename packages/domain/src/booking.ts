@@ -82,3 +82,10 @@ export type AvailabilityInput = {
 	overrides: readonly AvailabilityOverride[];
 	busy: readonly BusyInterval[];
 };
+
+export const bookingStarterTypes = [
+	{ key: 'initial', service: 'initial', label: 'ui.ws.booking.seed_initial', duration: 45, count: 1 },
+	{ key: 'general', service: 'general', label: 'ui.ws.booking.seed_followup', duration: 30, count: 1 },
+	{ key: 'complex', service: 'complex', label: 'ui.ws.booking.seed_complex', duration: 45, count: 1 },
+	{ key: 'followup-series', service: 'general', label: 'ui.ws.booking.seed_series', duration: 30, count: 6 },
+] as const;

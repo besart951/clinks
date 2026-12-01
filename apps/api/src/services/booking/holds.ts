@@ -269,14 +269,6 @@ export async function confirm(services: Services, slug: string, caller: Caller, 
 		const now = services.now(),
 			hold = await tx.selectFrom('auth.bookingHolds').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
 		if (!hold || hold.expiresAt <= now || hold.otpAttempts >= 5) throw expire();
-		if (hold.consumedAt) {
-			if (!hold.confirmationCiphertext || !sameBytes(hold.otpHash, codeFor(services, id, code))) throw expire();
-			return {
-				response: confirmedBooking.parse(
-					JSON.parse(await services.secrets.open(hold.confirmationCiphertext, 'booking-receipt:' + id)),
-				),
-			};
-		}
 		if (!sameBytes(hold.otpHash, codeFor(services, id, code))) {
 			const attempts = hold.otpAttempts + 1;
 			await tx
@@ -292,6 +284,14 @@ export async function confirm(services: Services, slug: string, caller: Caller, 
 					.where('releasedAt', 'is', null)
 					.execute();
 			return { failure: attempts === 5 ? 410 : 422 } as const;
+		}
+		if (hold.consumedAt) {
+			if (!hold.confirmationCiphertext) throw expire();
+			return {
+				response: confirmedBooking.parse(
+					JSON.parse(await services.secrets.open(hold.confirmationCiphertext, 'booking-receipt:' + id)),
+				),
+			};
 		}
 		const response = await complete(tx, services, tenantId, config, hold, caller);
 		const confirmationCiphertext = await services.secrets.seal(JSON.stringify(response), 'booking-receipt:' + id);

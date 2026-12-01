@@ -55,7 +55,7 @@ export async function sendOutcome(
 	const [tenant, config, sender] = await Promise.all([
 		tx
 			.selectFrom('tenants')
-			.select(['name', 'locale', 'appointmentMail', 'address'])
+			.select(['name', 'locale', 'appointmentMail', 'invoiceSettings'])
 			.where('id', '=', tenantId)
 			.executeTakeFirstOrThrow(),
 		settings(tx, tenantId),
@@ -96,7 +96,7 @@ export async function sendOutcome(
 		tx,
 		services,
 		tenantId,
-		{ kind: 'appointment', to: email, subject, content: { blocks }, sender, file: false },
+		{ kind: 'system', to: email, subject, content: { blocks }, sender, file: false },
 		{
 			displaySubject: translate(locale, 'ui.ws.notification.booking_changed'),
 			inlineAttachments: [
@@ -123,7 +123,8 @@ export async function sendOutcome(
 	const staff = await tx
 		.selectFrom('memberships as m')
 		.innerJoin('roles as r', 'r.id', 'm.roleId')
-		.select('m.userId')
+		.innerJoin('users as u', 'u.id', 'm.userId')
+		.select(['m.userId', 'u.email', 'u.notificationPreferences', 'r.kind', 'r.permissions'])
 		.where('m.status', '=', 'active')
 		.where('m.platformAccess', '=', false)
 		.where((eb) =>
@@ -138,27 +139,31 @@ export async function sendOutcome(
 			]),
 		)
 		.execute();
-	const recipients = [...new Set(staff.map((s) => s.userId))];
-	if (recipients.length)
+	const inbox = '/settings/booking?section=inbox';
+	if (staff.length)
 		await tx
 			.insertInto('notifications')
 			.values(
-				recipients.map((userId) => ({
+				staff.map((member) => ({
 					id: uuid(),
-					userId,
+					userId: member.userId,
 					tenantId,
 					kind: 'appointment',
 					isRead: false,
 					message: JSON.stringify({ key: 'ui.ws.notification.booking_changed', params: {} }),
-					href: '/calendar',
+					href:
+						event === 'pending' && (member.kind === 'administrator' || member.permissions.includes('booking.manage'))
+							? inbox
+							: '/calendar',
 				})),
 			)
 			.execute();
+	const practiceAddress = sender?.replyTo || sender?.address || tenant.invoiceSettings.replyTo;
 	const practiceEmails = config.notifyEmails.length
 		? config.notifyEmails
-		: sender
-			? [sender.replyTo ?? sender.address]
-			: [];
+		: practiceAddress
+			? [practiceAddress]
+			: staff.filter((s) => s.kind === 'administrator' && s.notificationPreferences.email).map((s) => s.email);
 	for (const address of new Set(practiceEmails))
 		await enqueueMail(tx, tenantId, {
 			kind: 'system',
@@ -170,8 +175,8 @@ export async function sendOutcome(
 					{ kind: 'text', text: subject },
 					{
 						kind: 'button',
-						label: translate(locale, 'mail.booking.open_calendar'),
-						href: webLink(services.config.WEB_ORIGIN, '/calendar'),
+						label: translate(locale, event === 'pending' ? 'ui.ws.booking.open_inbox' : 'mail.booking.open_calendar'),
+						href: webLink(services.config.WEB_ORIGIN, event === 'pending' ? inbox : '/calendar'),
 					},
 				],
 			},
