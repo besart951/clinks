@@ -8,17 +8,20 @@ const fixture = (name: string) => fileURLToPath(new URL('./fixtures/' + name, im
 async function dimensions(page: Page) {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 }
-async function loseConfirmation(page: Page) {
-	await page.evaluate(() => {
+async function loseConfirmation(page: Page, stage: 'issue' | 'version' = 'issue') {
+	await page.evaluate((stage) => {
 		const original = Storage.prototype.setItem;
 		Storage.prototype.setItem = function (key, value) {
 			original.call(this, key, value);
-			if (key === 'clinks.demo.contracts.v1') {
+			if (
+				key === 'clinks.demo.contracts.v1' &&
+				(stage === 'issue' || JSON.parse(value).templates.some((t: { versions: unknown[] }) => t.versions.length > 0))
+			) {
 				Storage.prototype.setItem = original;
 				throw new Error('Lost confirmation');
 			}
 		};
-	});
+	}, stage);
 }
 for (const [width, height] of [
 	[1440, 900],
@@ -44,7 +47,13 @@ for (const [width, height] of [
 		await page.getByRole('button', { name: 'Rolle hinzufügen' }).click();
 		await dimensions(page);
 		await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png') });
+		if (width === 390) await loseConfirmation(page, 'version');
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		if (width === 390) {
+			await expect(page.getByRole('alert')).toContainText('Die Bestätigung fehlt');
+			await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+			await expect(page.getByText(/Version 1/)).toBeVisible();
+		}
 		await expect(page.getByText('Empfangsvereinbarung', { exact: true })).toBeVisible();
 		await page.goto('/#/physio');
 		await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();

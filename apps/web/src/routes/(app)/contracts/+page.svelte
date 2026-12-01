@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { routeQuery, setQuery } from '#lib/navigation';
-	import { contractStatuses, type ContractScope, type ContractStatus } from '@clinks/domain/contracts';
+	import { contractStatuses, type ContractStatus } from '@clinks/domain/contracts';
 	import { contractAreas, scopeLabel, statusLabel } from '#lib/features/contracts/access';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { Input } from '@clinks/ui/components/ui/input';

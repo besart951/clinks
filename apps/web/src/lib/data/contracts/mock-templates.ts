@@ -1,3 +1,4 @@
+import { contractScopes } from '@clinks/domain/contracts';
 import { newId } from '@clinks/domain/ids';
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 import {
@@ -50,7 +51,10 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 			const data = store.read(),
 				t = store.template(data, id, 'write'),
 				patch = templatePatch.parse(input);
-			if (t.revision !== patch.revision) throw store.error('conflict');
+			const { revision, ...detail } = patch;
+			const unchanged = Object.entries(detail).every(([key, value]) => t[key as keyof typeof t] === value);
+			if (unchanged && (revision === t.revision || revision === t.revision - 1)) return templateDto.parse(t);
+			if (t.revision !== revision) throw store.error('conflict');
 			Object.assign(t, patch, { revision: t.revision + 1 });
 			store.write(data);
 			return templateDto.parse(t);
@@ -78,7 +82,15 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 				if (tenantId !== actor.tenantId || userId !== actor.userId) throw store.error('forbidden');
 				const s = store.read(),
 					t = store.template(s, id, 'write');
-				if ((t.kind === 'pdf_overlay') !== !!base) throw store.error('validation');
+				if (
+					t.archived ||
+					(t.kind === 'pdf_overlay') !== !!base ||
+					!!base === !!parsed.documentJson ||
+					parsed.fields.some(
+						(f) => !!f.overlay !== !!base || (base && f.overlay && f.overlay.pageIndex >= base.pageCount),
+					)
+				)
+					throw store.error('validation');
 				const savedId = store.receipt(s, 'version:' + id, input.requestId, fingerprint, () => {
 					const version = versionDto.parse({
 						...parsed,
@@ -111,6 +123,7 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 		},
 		importWord: async (file) => {
 			store.caller();
+			if (!contractScopes.some((s) => store.can(s, 'write'))) throw store.error('forbidden');
 			return (await import('@clinks/contract-pdf/word')).importDocxToTiptap(new Uint8Array(await file.arrayBuffer()));
 		},
 		seed: async () => {

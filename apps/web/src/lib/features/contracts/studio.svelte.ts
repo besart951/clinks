@@ -1,3 +1,4 @@
+import { receiptUncertain } from '#lib/data/physio-contracts';
 import { contractLogo } from '#lib/data/contracts/logo';
 import { newId } from '@clinks/domain/ids';
 import {
@@ -25,6 +26,8 @@ export class Studio {
 	revision = 0;
 	private createId = newId<string>();
 	private versionId = newId<string>();
+	uncertain = $state(false);
+	private versionStarted = false;
 	epoch = $state(0);
 	constructor(
 		readonly ws: Workspace,
@@ -159,26 +162,29 @@ export class Studio {
 				return false;
 			}
 			const repo = this.ws.contractTemplatesRepo;
-			if (!this.savedId) {
-				const t = await repo.create({ ...meta.data, requestId: this.createId });
-				this.savedId = t.id;
-				this.revision = t.revision;
-			} else {
-				const previous = await repo.get(this.savedId);
-				if (previous.revision !== this.revision) throw new Error('error.conflict');
-				const diff = Object.entries(meta.data).some(
-					([k, v]) => k !== 'requestId' && v !== previous[k as keyof TemplateDetail],
-				);
-				if (diff) {
-					const t = await repo.patch(this.savedId, { ...meta.data, revision: this.revision });
-					this.revision = t.revision;
+			try {
+				if (!this.versionStarted) {
+					const current = this.savedId
+						? await repo.patch(this.savedId, { ...meta.data, revision: this.revision })
+						: await repo.create({ ...meta.data, requestId: this.createId });
+					this.savedId = current.id;
+					this.revision = current.revision;
+					this.versionStarted = true;
 				}
+				await repo.version(
+					this.savedId!,
+					{ ...data.data, requestId: this.versionId },
+					this.meta.kind === 'pdf_overlay' ? (this.file ?? undefined) : undefined,
+				);
+			} catch (error) {
+				this.uncertain = receiptUncertain(error);
+				if (this.uncertain) {
+					this.error = this.ws.t('ui.ws.contract.retry_save');
+					return false;
+				}
+				this.versionStarted = false;
+				throw error;
 			}
-			await repo.version(
-				this.savedId,
-				{ ...data.data, requestId: this.versionId },
-				this.meta.kind === 'pdf_overlay' ? (this.file ?? undefined) : undefined,
-			);
 			return true;
 		});
 	}
