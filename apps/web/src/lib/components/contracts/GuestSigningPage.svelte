@@ -16,6 +16,7 @@
 		pageIndex = $state(0),
 		renderFailed = $state(false),
 		pendingField = $state<ContractFieldDefinition | null>(null);
+	let surface: HTMLElement;
 	let fieldDialog: HTMLDialogElement,
 		declineDialog: HTMLDialogElement,
 		active = $state<ContractFieldDefinition | null>(null);
@@ -73,14 +74,17 @@
 			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
 		});
 	}
-	async function next(id = m.missing[0]) {
-		const f = m.ready?.fields.find((v) => v.id === id);
-		if (!f) return;
-		if (f.overlay) {
-			await edit(f);
+	async function next() {
+		const missing = m.missing;
+		if (m.ready?.kind === 'editor') {
+			const pending = new Set(missing);
+			const fields = surface.querySelectorAll<HTMLElement>('.sign-paper [data-sign-field]');
+			const first = Array.from(fields).find((el) => pending.has(el.dataset.signField ?? ''));
+			focusField(first ?? null);
 			return;
 		}
-		focusField(document.querySelector('[data-sign-field="' + CSS.escape(f.id) + '"]'));
+		const field = m.ready?.fields.find((f) => f.id === missing[0]);
+		if (field?.overlay) await edit(field);
 	}
 	async function finish() {
 		if (!m.retry) {
@@ -107,7 +111,7 @@
 	}
 </script>
 
-<main class="sign-guest" lang={m.lang.locale}>
+<main bind:this={surface} class="sign-guest" lang={m.lang.locale}>
 	{#if m.error}<p role="alert">{m.error}</p>{/if}
 	{#if m.expired}<h1>{m.lang.t('error.ws.contract_link_invalid')}</h1>
 	{:else if m.declined}<h1>{m.lang.t('ui.ws.guest_sign.declined')}</h1>

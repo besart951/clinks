@@ -180,6 +180,9 @@ export function remoteContractTests(f: Fixture) {
 			.filter({ has: office.getByRole('heading', { name: 'Formularfelder' }) })
 			.getByLabel('Bezeichnung', { exact: true })
 			.fill('Behandlung akzeptiert');
+		await expect(office.getByRole('option', { name: 'Behandlung akzeptiert · Empfänger:in', exact: true })).toHaveCount(
+			1,
+		);
 		await office.locator('summary').filter({ hasText: 'Unterzeichnende Rollen' }).click();
 		await office.getByRole('button', { name: 'Rolle hinzufügen' }).click();
 		const role = office.locator('fieldset').last();
@@ -208,7 +211,9 @@ export function remoteContractTests(f: Fixture) {
 			await expect(guest.getByText(/Prüfvertrag/).first()).toBeVisible();
 			await expect(guest.locator('.sign-paper')).toContainText('Fritz Finanz');
 			await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
-			await guest.getByRole('checkbox', { name: 'Behandlung akzeptiert' }).check();
+			const acceptance = guest.getByRole('checkbox', { name: 'Behandlung akzeptiert', exact: true });
+			await expect(acceptance).toBeFocused();
+			await acceptance.check();
 			await guest.getByRole('button', { name: 'Unterschrift', exact: true }).click();
 			await draw(guest);
 			await completeGuest(guest);

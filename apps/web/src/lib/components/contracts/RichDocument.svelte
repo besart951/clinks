@@ -53,7 +53,8 @@
 		break: '↵',
 	};
 	export function insertField(id: string) {
-		engine?.chain().focus().insertContent({ type: 'contractField', attrs: { id } }).run();
+		// Keep focus in the field settings while inserting at the saved document selection.
+		engine?.commands.insertContent({ type: 'contractField', attrs: { id } });
 	}
 	export function refresh() {
 		engine?.commands.setContent($state.snapshot(document), { emitUpdate: false });
@@ -74,7 +75,8 @@
 	}
 	function placeholder(key: string) {
 		if (!key) return;
-		engine?.chain().focus().insertContent({ type: 'placeholder', attrs: { key } }).run();
+		engine?.commands.insertContent({ type: 'placeholder', attrs: { key } });
+		engine?.view.focus();
 		menu = false;
 	}
 	onMount(() => {

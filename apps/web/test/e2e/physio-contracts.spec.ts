@@ -129,3 +129,26 @@ test('places an overlay with the keyboard and saves a reusable PDF template', as
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('PDF-Vereinbarung', { exact: true })).toBeVisible();
 });
+
+test('keeps focus in the field settings when a new contract field is named', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contracts?tab=templates&scope=physio');
+	await page.getByRole('button', { name: 'Vorlage erstellen', exact: true }).click();
+	const add = page.getByRole('button', { name: 'Checkbox', exact: true });
+	const settings = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Formularfelder' }) });
+	const label = settings.getByLabel('Bezeichnung', { exact: true });
+	// Move into the new setting before the browser paints, as a fast keyboard user can.
+	const retained = await add.evaluate(async (button) => {
+		button.focus();
+		button.click();
+		await Promise.resolve();
+		const input = button.closest('section')!.querySelector<HTMLInputElement>('input[data-slot="input"]')!;
+		input.focus();
+		await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+		return document.activeElement === input;
+	});
+	expect(retained).toBe(true);
+	await label.fill('Behandlung akzeptiert');
+	await label.press('Tab');
+	await expect(settings.getByRole('option', { name: 'Behandlung akzeptiert · Empfänger:in' })).toHaveCount(1);
+});
