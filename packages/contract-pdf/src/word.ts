@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- Consumers compile this source outside the package tsconfig and need the browser-only module declaration.
 /// <reference path="./imports.d.ts" />
 import { parseDocument } from 'htmlparser2';
 import type { ContractDocument, ContractDocumentNode } from '@clinks/domain/contracts';
