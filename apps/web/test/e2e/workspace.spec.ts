@@ -1463,6 +1463,7 @@ test('keeps a client’s status on the role: ended clients leave the list and th
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await expect(page).toHaveURL(/#\/dashboard$/);
 	await page.goto('/#/spitex/clients');
 	const rows = page.getByRole('main').getByRole('row');
 	await expect(rows.nth(1)).toBeVisible();
@@ -1482,8 +1483,8 @@ test('keeps a client’s status on the role: ended clients leave the list and th
 	await row.getByRole('link').first().click();
 	await page.getByRole('combobox', { name: 'Status' }).click();
 	await page.getByRole('option', { name: 'Pausiert' }).click();
-	await expect(page.getByRole('combobox', { name: 'Status' })).toHaveText('Pausiert');
-	await page.goto('/#/spitex/clients');
+	await expect(page.getByText('Zurzeit keine neuen Einsätze: Pausiert.', { exact: true })).toBeVisible();
+	await page.getByRole('main').getByRole('link', { name: 'Klient:innen', exact: true }).click();
 	await expect(rows.filter({ hasText: name })).toContainText('Pausiert');
 });
 
