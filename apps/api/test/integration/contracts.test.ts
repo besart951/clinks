@@ -338,3 +338,42 @@ it('freezes editor overrides, logo and version at issue, and accepts metadata an
 		true,
 	);
 });
+it('limits the profile to the caller’s own HR records even for administrators, independent of directory permissions', async () => {
+	const employee = await api.member(admin, 'hr-employee@example.invalid', []);
+	const person = await api.owner
+		.selectFrom('employee_facets')
+		.select('partyId')
+		.where('userId', '=', (await api.tokens.verify(employee.token)).sub)
+		.executeTakeFirstOrThrow();
+	const manager = await api.owner
+		.selectFrom('employee_facets')
+		.select('partyId')
+		.where('userId', '=', user)
+		.executeTakeFirstOrThrow();
+	const template = await call('POST', '/contracts/templates', {
+		scope: 'hr',
+		kind: 'editor',
+		title: 'Personalvertrag',
+	});
+	assert.equal(template.status, 201, JSON.stringify(template.body));
+	const v = await call('POST', '/contracts/templates/' + template.body.id + '/versions', {
+		documentJson,
+		fields: [field('patient')],
+		signerRoles: [patient],
+	});
+	assert.equal(v.status, 201, JSON.stringify(v.body));
+	for (const p of [person, manager]) await issue(template.body.id, [patient], { partyId: p.partyId });
+	const url = '/contracts?scope=hr&mine=true';
+	for (const [viewer, p] of [
+		[employee.token, person.partyId],
+		[admin.token, manager.partyId],
+	]) {
+		const mine = await call('GET', url, undefined, viewer);
+		assert.equal(mine.status, 200);
+		assert.deepEqual(
+			mine.body.map((c: { partyId: string }) => c.partyId),
+			[p],
+		);
+	}
+	assert.equal((await call('GET', '/contracts?mine=true&scope=physio')).status, 400);
+});
