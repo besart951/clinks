@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import MailLink from '#lib/components/common/MailLink.svelte';
 	import { untrack } from 'svelte';
@@ -29,6 +30,7 @@
 		(value) => field.validate?.(value) ?? null,
 	);
 	let revealed = $state(false);
+	const searchable = $derived(field.searchable && !field.readonly);
 	const kind = $derived(field.kind ?? 'text');
 	const shown = $derived.by(() => {
 		if (kind === 'masked' && !revealed) return maskValue(field.value);
@@ -52,7 +54,7 @@
 	const inputType = $derived(kind === 'masked' ? 'text' : kind === 'textarea' || kind === 'select' ? 'text' : kind);
 
 	untrack(() => {
-		if (autostart) editor.start(field.value);
+		if (autostart && !field.searchable) editor.start(field.value);
 	});
 
 	function begin() {
@@ -73,7 +75,7 @@
 	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] items-center gap-2 rounded-md px-1 transition-colors"
 	data-revealed={editor.editing ? '' : undefined}
 >
-	{#if editor.editing && kind !== 'group'}
+	{#if (editor.editing && kind !== 'group') || searchable}
 		<label for={partId} class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</label>
 	{:else}
 		<span class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</span>
@@ -167,7 +169,16 @@
 			{/if}
 		{/snippet}
 		<div class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">
-			{#if field.readonly}
+			{#if searchable}
+				<SearchPicker
+					id={partId}
+					size="sm"
+					options={field.options ?? []}
+					value={field.value}
+					focusOnMount={autostart}
+					onchange={(value) => onsave(value)}
+				/>
+			{:else if field.readonly}
 				<span class="flex min-w-0 items-center gap-1.5 px-1.5 py-1">{@render value()}</span>
 			{:else}
 				<button

@@ -151,9 +151,9 @@ export class SyncService {
 		// A patch for a row that is gone (deleted elsewhere) has nothing left to change.
 		if ((op.op === 'PATCH' && !existing) || (deferred && existing)) return null;
 		// PowerSync can omit null columns on insert.
-		const before = existing ? dbToFields(table, existing) : undefined;
-		const merged = { ...before, ...fields };
-		validate(table, merged, before);
+		const stored = dbToFields(table, existing ?? {});
+		const merged = { ...stored, ...fields };
+		validate(table, merged, existing ? stored : undefined);
 		if ((table === 'party_people' || table === 'party_organizations') && merged.partyId !== op.id) {
 			throw new ApiError(400, 'error.validation', { partyId: 'error.validation' });
 		}

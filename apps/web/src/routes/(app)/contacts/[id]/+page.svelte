@@ -91,7 +91,7 @@
 
 <ModuleGate permission="contacts.read">
 	<AsyncView resource={model.resource} skeleton="detail">
-		{#snippet children({ contact, appointments, invoices, mails, tasks, roles, catalog })}
+		{#snippet children({ contact, appointments, invoices, mails, tasks, roles, catalog, linkedAccounts })}
 			{@const now = new Date().toISOString()}
 			{@const { party, contactable } = contact}
 			{@const phone = bestPhone(contactable)}
@@ -270,7 +270,7 @@
 							{/if}
 						</AccordionSection>
 					{/if}
-					{#each contactFacetSections(roles, contact.aggregate.facets, sessionRoleCheck(workspace), people.people, text.t) as section (section.facet)}
+					{#each contactFacetSections( roles, contact.aggregate.facets, sessionRoleCheck(workspace), people.people.filter((member) => !linkedAccounts.has(member.id)), text.t ) as section (section.facet)}
 						<AccordionSection section={{ id: 'contact.' + section.facet, title: section.title }}>
 							<AttributeList
 								list={section}

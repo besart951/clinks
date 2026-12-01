@@ -64,7 +64,10 @@ function choices(key: Field, members: readonly Member[], t: Translate): InlineOp
 	const blank = { value: '', label: t('ui.ws.inline.empty') };
 	switch (key) {
 		case 'userId':
-			return [blank, ...members.map((m) => ({ value: m.id, label: accountName(m) }))];
+			return [
+				blank,
+				...members.map((m) => ({ value: m.id, label: accountName(m), detail: m.name ? m.email : undefined })),
+			];
 		case 'billingMode':
 			return [blank, ...billingModes.map((mode) => ({ value: mode, label: t(billingLabels[mode]) }))];
 		case 'active':
@@ -108,6 +111,7 @@ export function contactFacetSections(
 						label: t(labels[key]),
 						value: value == null ? '' : String(value),
 						kind: options ? 'select' : 'text',
+						searchable: key === 'userId',
 						options,
 						removable: key !== 'active',
 						validate: (draft) => {

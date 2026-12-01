@@ -11,6 +11,16 @@ for (const [width, height] of [
 	test(`edits role facets with progressive disclosure at ${width}px`, async ({ page }, info) => {
 		await page.setViewportSize({ width, height });
 		await signIn(page);
+		if (width === 1440) {
+			// The database allows a workspace account to be linked to exactly one employee at a time.
+			await page.goto('/#/contacts');
+			await page.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Nicole Weber');
+			await page.getByRole('link', { name: 'Nicole Weber', exact: true }).click();
+			const linked = page.getByRole('combobox', { name: 'Verknüpftes Konto' });
+			await linked.hover();
+			await page.getByRole('button', { name: 'Verknüpftes Konto entfernen' }).click();
+			await expect(linked).toHaveCount(0);
+		}
 		await page.goto('/#/contacts?new=1');
 		const form = page.getByRole('dialog', { name: 'Neuer Kontakt' });
 		await form.getByLabel('Nachname').fill('Facettenprüfung');
@@ -29,6 +39,17 @@ for (const [width, height] of [
 			return input;
 		}
 
+		const account = await add('employee', 'Verknüpftes Konto');
+		await account.click();
+		const search = page.getByPlaceholder('Suchen');
+		await search.fill('Nicloe');
+		if (width === 1440) {
+			await page.getByRole('option', { name: /Nicole Weber/ }).click();
+			await expect(account).toHaveText('Nicole Weber');
+		} else {
+			await expect(page.getByText('Keine Treffer.', { exact: true })).toBeVisible();
+			await page.keyboard.press('Escape');
+		}
 		const dept = await add('employee', 'Abteilung');
 		const long = 'Ambulatorium'.repeat(16);
 		await dept.fill(long);
