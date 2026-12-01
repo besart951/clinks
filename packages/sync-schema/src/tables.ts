@@ -552,6 +552,7 @@ export const serverOnlyColumns: { readonly [table in SyncedTableName]?: readonly
 	// Discriminator enforced against `parties.kind` via Composite FK `(tenant_id, party_id, kind)`.
 	party_people: ['kind'],
 	party_organizations: ['kind'],
+	party_links: ['insurer_organization_id'],
 };
 
 export function isSyncedTable(name: string): name is SyncedTableName {

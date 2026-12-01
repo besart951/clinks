@@ -30,6 +30,12 @@
 	let confirm = $state<ConfirmRequest | null>(null);
 	let input = $state<HTMLInputElement | null>(null);
 	onMount(() => model.connect());
+	$effect(() => {
+		if (model.retryOnUpload && workspace.sync?.pendingWrites === 0) {
+			model.retryOnUpload = false;
+			untrack(() => void model.list.reload(true));
+		}
+	});
 
 	function revoke(row: PatientContract) {
 		confirm = {
@@ -66,7 +72,12 @@
 <div class="space-y-3 px-1">
 	{#if !workspace.remote}<p class="text-xs text-muted-foreground">{workspace.t('ui.ws.physio_contract.demo')}</p>{/if}
 	{#if canWrite}
-		<Button size="sm" variant="outline" onclick={() => model.open('agreement')}>
+		<Button
+			size="sm"
+			variant="outline"
+			disabled={model.list.status !== 'ready'}
+			onclick={() => model.open('agreement')}
+		>
 			<Plus class="size-4" />{workspace.t('ui.ws.physio_contract.new')}
 		</Button>
 	{/if}

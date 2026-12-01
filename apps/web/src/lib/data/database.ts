@@ -281,13 +281,13 @@ export class WorkspaceCache {
 	}
 
 	/** Runs one simulated API call. Reads and writes inside `operation` are synchronous and atomic. */
-	async request<T>(operation: () => T, changed: readonly TableName[] = []): Promise<T> {
+	async request<T>(operation: () => T, changed: readonly TableName[] = [], persistRelated?: () => void): Promise<T> {
 		this.#setPending(this.#pending + 1);
 		try {
 			await this.#gate(changed);
 			const before = changed.length > 0 ? structuredClone(this.#pick(changed)) : null;
 			const result = operation();
-			if (changed.length > 0) this.#commit(changed, before);
+			if (changed.length > 0) this.#commit(changed, before, persistRelated);
 			return structuredClone(result);
 		} finally {
 			this.#setPending(this.#pending - 1);
@@ -363,11 +363,15 @@ export class WorkspaceCache {
 		return Object.fromEntries(names.map((name) => [name, this.#data[name]])) as Partial<Snapshot>;
 	}
 
-	#commit(changed: readonly TableName[], before: Partial<Snapshot> | null) {
+	#commit(changed: readonly TableName[], before: Partial<Snapshot> | null, persistRelated?: () => void) {
+		let persisted = false;
 		try {
 			this.#persist();
+			persisted = true;
+			persistRelated?.();
 		} catch {
 			if (before) for (const name of changed) (this.#data as { [key: string]: unknown })[name] = before[name];
+			if (persisted && before) this.#persist();
 			throw new MockApiError('storage_full', this.#options.localize('error.ws.storage_full'));
 		}
 		for (const name of changed) this.#emit(name);

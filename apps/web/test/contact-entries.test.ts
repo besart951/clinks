@@ -206,6 +206,35 @@ describe('contact points of a party', () => {
 		]);
 	});
 
+	it.each(['remove', 'move'])('repairs the old primary scope and its undo after %s', async (operation) => {
+		for (const value of ['second@example.ch', 'third@example.ch'])
+			await add({ channel: 'email', context: 'private', value });
+		const first = pointOf('rosa@example.ch');
+		if (operation === 'move') {
+			model.edit(first);
+			model.editor.draft = { channel: 'email', context: 'billing', value: first.value };
+			assert.equal(await model.editor.submit(), true);
+		} else await model.remove(first);
+		const undo = env.undos.at(-1)!;
+		const rest = env
+			.view(partyId)
+			.aggregate.contactPoints.filter((p) => p.context === 'private')
+			.sort((a, b) => a.id.localeCompare(b.id));
+		assert.deepEqual(
+			rest.map((p) => p.isPrimary),
+			[true, false],
+		);
+		await model.makeMain(rest[1]);
+		await undo();
+		assert.deepEqual(
+			env
+				.view(partyId)
+				.aggregate.contactPoints.filter((p) => p.isPrimary)
+				.map((p) => p.id),
+			[first.id],
+		);
+	});
+
 	it('writes nothing when the form is saved unchanged', async () => {
 		const before = pointOf('rosa@example.ch');
 		model.edit(before);

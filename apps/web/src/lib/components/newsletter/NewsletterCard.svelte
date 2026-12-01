@@ -107,7 +107,6 @@
 									required
 									value={email}
 									bind:group={draft.email}
-									aria-invalid={!!model.errors.email}
 									class="shrink-0 accent-primary"
 								/>
 								<span class="min-w-0 text-sm [overflow-wrap:anywhere]">{email}</span>

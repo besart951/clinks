@@ -92,7 +92,6 @@ export class PartyService {
 					)
 					.execute(),
 			);
-			const groupRows = await tx.selectFrom('contact_label_groups').select(['id', 'multiple']).execute();
 
 			const links: PartyLink[] = linkRows.map((row) => ({
 				id: row.id as PartyLinkId,
@@ -106,18 +105,20 @@ export class PartyService {
 				role: row.role,
 				note: row.note,
 			}));
-			const groups = new Map<LabelId | string, Pick<LabelGroup, 'id' | 'multiple'>>(
-				groupRows.map((group) => [group.id, { id: group.id as LabelGroup['id'], multiple: group.multiple }]),
-			);
-			const allLabels =
-				keep.party.labels.length || merge.party.labels.length
-					? await tx
+			const labelIds = [...new Set([...keep.party.labels, ...merge.party.labels])];
+			const labelRows = labelIds.length
+				? await asTenantSystem(tx, { tenantId, userId: claims.sub }, () =>
+						tx
 							.selectFrom('contact_labels')
-							.select(['id', 'groupId'])
-							.where('id', 'in', [...new Set([...keep.party.labels, ...merge.party.labels])])
-							.execute()
-					: [];
-			const groupOf = new Map(allLabels.map((label) => [label.id as LabelId, groups.get(label.groupId)]));
+							.innerJoin('contact_label_groups', 'contact_label_groups.id', 'contact_labels.groupId')
+							.select(['contact_labels.id', 'contact_labels.groupId', 'contact_label_groups.multiple'])
+							.where('contact_labels.id', 'in', labelIds)
+							.execute(),
+					)
+				: [];
+			const groupOf = new Map(
+				labelRows.map((row) => [row.id as LabelId, { id: row.groupId as LabelGroup['id'], multiple: row.multiple }]),
+			);
 
 			const plan = planPartyMerge(keep, merge, links, {
 				groupOf: (id) => groupOf.get(id),

@@ -1,5 +1,5 @@
 /**
- * Where a Spitex client stands. Stored on the client role (`contact_roles.status`) as these strings; each status
+ * Where a Spitex client stands. Stored in `client_facets.status` and mirrored on the client role (`party_roles.status`); each status
  * says what may be planned, so a new status does not compile until it does.
  */
 export const clientStatuses = ['inquiry', 'active', 'paused', 'hospital', 'ended'] as const;

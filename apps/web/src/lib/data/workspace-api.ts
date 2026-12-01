@@ -1,3 +1,4 @@
+import type { MockPhysioContracts } from './mock-physio-contracts.ts';
 import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 import type { MergePartiesResponse } from '@clinks/contracts/parties';
 import type { Repository } from '@clinks/contracts/repository';
@@ -128,7 +129,12 @@ export class WorkspaceApi {
 	readonly campaignWorkflow: MockCampaignWorkflow;
 	readonly #comments;
 
-	constructor(db: WorkspaceCache, context: RequestContext, engine: SyncEngine | null = null) {
+	constructor(
+		db: WorkspaceCache,
+		context: RequestContext,
+		engine: SyncEngine | null = null,
+		private readonly clinicalArchive: Pick<MockPhysioContracts, 'hasPatient' | 'mergePatient'> | null = null,
+	) {
 		this.#db = db;
 		this.#context = context;
 		this.#reads = engine ? new SyncedWorkspaceReads(engine, context) : null;
@@ -146,6 +152,7 @@ export class WorkspaceApi {
 			table: Name,
 			options: {
 				touches?: readonly TableName[];
+				removeTouches?: readonly TableName[];
 				label?: (row: Tables[WorkspaceTable<Name>]) => string;
 				visible?: (row: Tables[WorkspaceTable<Name>]) => boolean;
 				allows?: (row: Tables[WorkspaceTable<Name>]) => boolean;
@@ -171,7 +178,12 @@ export class WorkspaceApi {
 				check,
 			};
 			if (audit && label) config.audit = { kind: audit, label };
-			if (after) config.after = { run: after, touches: options.touches ?? ['notifications'] };
+			if (after)
+				config.after = {
+					run: after,
+					removeTouches: options.removeTouches,
+					touches: options.touches ?? ['notifications'],
+				};
 			return new TenantRepository<WorkspaceTable<Name>>(db, context, config);
 		}
 		const partyName = (partyId: string) => db.table('parties').find((row) => row.id === partyId)?.displayName ?? '';
@@ -184,7 +196,8 @@ export class WorkspaceApi {
 		};
 		this.parties = repository('parties', {
 			label: (row) => row.displayName,
-			touches: partyPartTables,
+			touches: [],
+			removeTouches: partyPartTables,
 			keeps: (row) => {
 				// Its roles, facets and role-bound relationships leave with a party: only for who may set all of them.
 				const settable =
@@ -202,6 +215,11 @@ export class WorkspaceApi {
 								canSetPartyRole(link.role, roleCheck),
 						);
 				if (!settable) return new MockApiError('forbidden', context.localize('error.forbidden'));
+				if (this.clinicalArchive?.hasPatient(row.tenantId, row.id)) {
+					if (!canSetPartyRole('patient', roleCheck)) return mockError(context, 'forbidden', 'error.forbidden');
+					const code = 'error.ws.patient_contracts_retained';
+					return new MockApiError('conflict', context.localize(code), {}, code);
+				}
 				// Invoices and clinical records keep their party (the real database restricts the removal).
 				const needed = (['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
 					db.table(table).some((record) => record.partyId === row.id),
@@ -422,7 +440,7 @@ export class WorkspaceApi {
 			'newsletterConsents',
 			'audit',
 		];
-		return this.#db.request(() => {
+		const mergeRecords = () => {
 			const { tenantId, actorId } = allowedCaller(this.#context, 'contacts.write');
 			if (keepId === mergeId) throw mockError(this.#context, 'validation', 'error.validation');
 			const keep = buildPartyAggregateFromCache(this.#db, tenantId, keepId);
@@ -430,6 +448,8 @@ export class WorkspaceApi {
 			if (!keep || !merge) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
 
 			const roleCheck = { grants: (p: Permission) => this.#context.can(p), booked: this.#context.booked };
+			if (this.clinicalArchive?.hasPatient(tenantId, mergeId) && !canSetPartyRole('patient', roleCheck))
+				throw mockError(this.#context, 'forbidden', 'error.forbidden');
 			for (const entry of merge.roles) {
 				if (!canSetPartyRole(entry.role, roleCheck)) throw mockError(this.#context, 'forbidden', 'error.forbidden');
 			}
@@ -638,7 +658,11 @@ export class WorkspaceApi {
 				target: { kind: 'party', id: keepId, label: plan.party.displayName },
 			});
 			return { partyId: keepId, mergedId: mergeId };
-		}, changed);
+		};
+		return this.#db.request(mergeRecords, changed, () => {
+			const tenantId = this.#context.tenantId();
+			if (tenantId) this.clinicalArchive?.mergePatient(tenantId, keepId, mergeId);
+		});
 	}
 
 	async exportTenantData(accountData: Record<string, unknown[]>) {

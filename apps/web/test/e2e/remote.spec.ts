@@ -782,6 +782,46 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	await expect(visitor.getByRole('heading', { name: 'Sie sind abgemeldet' })).toBeVisible();
 });
 
+test('loads contracts automatically after a newly created patient reaches the server', async ({ page }) => {
+	const email = `patient-sync-${newId()}@example.ch`;
+	await physiotherapyTenant(email, 'Praxis Synchronisation');
+	await signInOnDevice(page, email);
+	await page.goto('/#/physio');
+	await page.getByRole('button', { name: 'Neue:r Patient:in' }).click();
+
+	// The chart opens from local data while the API still has no patient.
+	const uploadStarted = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	await page.route('**/sync/write', async (route) => {
+		const { ops } = route.request().postDataJSON() as { ops: { table: string }[] };
+		if (ops.some((op) => op.table === 'parties')) {
+			uploadStarted.resolve();
+			await release.promise;
+		}
+		await route.continue();
+	});
+	const section = page.locator('[id="section-patient.contracts"]');
+	const firstLoad = page.waitForResponse(
+		(response) =>
+			response.request().method() === 'GET' &&
+			/\/physio\/patients\/[^/]+\/contracts$/.test(new URL(response.url()).pathname),
+	);
+	try {
+		await saveContact(page, 'Livia', 'Vertragstest');
+		await uploadStarted.promise;
+		expect((await firstLoad).status()).toBe(404);
+		await expect(section.getByRole('button', { name: 'Vertrag erstellen' })).toBeDisabled();
+		await expect(section.locator('[aria-busy="true"]:visible')).toBeVisible();
+		await expect(section.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(0);
+	} finally {
+		release.resolve();
+	}
+	await expect(section.getByText('Für diese Person sind noch keine Verträge erfasst.')).toBeVisible({
+		timeout: 20_000,
+	});
+	await expect(section.getByRole('button', { name: 'Vertrag erstellen' })).toBeEnabled();
+});
+
 test('a patient signs the issued text on a separate device and the practice retrieves the archived PDF', async ({
 	page,
 	request,

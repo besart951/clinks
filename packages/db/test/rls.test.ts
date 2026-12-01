@@ -682,7 +682,39 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.values({ id: linkId, tenantId: tenantB, partyId, linkedPartyId: orgPartyId, kind: 'insurer', role: null })
 		.execute();
 
+	await owner
+		.insertInto('physioContractTemplates')
+		.values({ id: randomUUID(), tenantId: tenantB, title: 'Scope', body: 'Scope' })
+		.execute();
+	await owner
+		.insertInto('physioContracts')
+		.values({
+			id: randomUUID(),
+			tenantId: tenantB,
+			partyId,
+			title: 'Scope',
+			body: 'Scope',
+			patientName: 'Test',
+			practiceName: 'B',
+			locale: 'de-CH',
+			expiresAt: new Date(),
+		})
+		.execute();
+	await owner
+		.insertInto('auth.physioContractRequests')
+		.values({
+			id: randomUUID(),
+			tenantId: tenantB,
+			userId: bob,
+			operation: 'issue',
+			requestId: randomUUID(),
+			payloadHash: Buffer.alloc(32),
+		})
+		.execute();
 	const tables = [
+		'physio_contract_templates',
+		'physio_contracts',
+		'auth.physio_contract_requests',
 		'parties',
 		'party_people',
 		'party_organizations',
@@ -928,4 +960,66 @@ it('enforces per-facet RLS isolation, composite (tenant_id, id) FKs, and kind di
 			.execute(),
 		(err: { code?: string }) => err.code === '23503',
 	);
+});
+
+it('restricts archive mutations and requires the correct profile for employers and insurers', async () => {
+	const access = await sql<{ allowed: boolean }>`SELECT
+		has_table_privilege('clinks_api','physio_contracts','DELETE') OR
+		has_table_privilege('clinks_api','auth.physio_contract_requests','UPDATE, DELETE') AS allowed`.execute(app);
+	assert.equal(access.rows[0].allowed, false);
+	const people = [randomUUID(), randomUUID()],
+		orgs = [randomUUID(), randomUUID()];
+	for (const id of people) {
+		await owner.insertInto('parties').values({ id, tenantId: tenantA, kind: 'person' }).execute();
+		await owner.insertInto('party_people').values({ id, tenantId: tenantA, partyId: id }).execute();
+	}
+	for (const id of orgs) {
+		await owner.insertInto('parties').values({ id, tenantId: tenantA, kind: 'organization' }).execute();
+		await owner.insertInto('party_organizations').values({ id, tenantId: tenantA, partyId: id }).execute();
+	}
+	for (const [personPartyId, organizationPartyId] of [people, orgs]) {
+		await assert.rejects(
+			owner
+				.insertInto('party_employments')
+				.values({ id: randomUUID(), tenantId: tenantA, personPartyId, organizationPartyId })
+				.execute(),
+			{ code: '23503' },
+		);
+	}
+	await assert.rejects(
+		owner
+			.insertInto('party_links')
+			.values({ id: randomUUID(), tenantId: tenantA, partyId: people[0], linkedPartyId: people[1], kind: 'insurer' })
+			.execute(),
+		{ code: '23503' },
+	);
+	const employments = orgs.map(() => randomUUID());
+	for (const [index, organizationPartyId] of orgs.entries()) {
+		await owner
+			.insertInto('party_employments')
+			.values({ id: employments[index], tenantId: tenantA, personPartyId: people[0], organizationPartyId })
+			.execute();
+	}
+	for (const employmentId of [null, ...employments]) {
+		const row = { tenantId: tenantA, partyId: people[0], employmentId, isPrimary: true };
+		await owner
+			.insertInto('party_contact_points')
+			.values({ ...row, id: randomUUID(), channel: 'email', context: 'private', value: 'example@test.invalid' })
+			.execute();
+		await owner
+			.insertInto('party_addresses')
+			.values({ ...row, id: randomUUID(), context: 'private' })
+			.execute();
+	}
+	await owner.deleteFrom('party_employments').where('id', 'in', employments).execute();
+	for (const table of ['party_contact_points', 'party_addresses'] as const) {
+		const entries = await owner
+			.selectFrom(table)
+			.select(['employmentId', 'isPrimary'])
+			.where('partyId', '=', people[0])
+			.execute();
+		assert.equal(entries.length, 3);
+		assert.ok(entries.every((e) => e.employmentId === null));
+		assert.equal(entries.filter((e) => e.isPrimary).length, 1);
+	}
 });
