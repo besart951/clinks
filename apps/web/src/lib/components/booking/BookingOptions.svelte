@@ -95,6 +95,7 @@
 				</option>{/each}
 		</select>
 	</label>
+	<label>{w.t('ui.ws.booking.public_phone')}<input type="tel" maxlength="50" bind:value={form.publicPhone} /></label>
 	<label>{w.t('ui.ws.booking.notify_emails')}<input type="email" multiple bind:value={emails} /></label>
 	<details>
 		<summary>{w.t('ui.ws.booking.public_texts')}</summary>

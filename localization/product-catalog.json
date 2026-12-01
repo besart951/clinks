@@ -9381,6 +9381,10 @@
       "ui.ws.booking.work_hours": {
         "de-CH": "Buchbare Arbeitszeit",
         "en-US": "Bookable working hours"
+      },
+      "ui.ws.booking.public_phone": {
+        "de-CH": "Öffentliche Praxistelefonnummer",
+        "en-US": "Public practice telephone number"
       }
     }
   }

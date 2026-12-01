@@ -71,6 +71,7 @@ export function newDemoBookingState(
 			enabled: true,
 			slug,
 			publicToken: newId(),
+			publicPhone: '',
 			approvalMode: 'instant',
 			slotStepMinutes: 15,
 			minNoticeMinutes: 240,
