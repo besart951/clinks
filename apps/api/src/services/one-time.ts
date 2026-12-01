@@ -30,6 +30,8 @@ interface Issue {
 	newsletterRequestId?: string;
 	documentShareId?: string;
 	physioContractId?: string;
+	appointmentId?: string;
+	seriesId?: string;
 	/** An end before the purpose's longest lifetime. */
 	expiresAt?: Date;
 	now: Date;
@@ -70,6 +72,8 @@ async function insert(db: Db | Tx, id: string, tokenHash: Buffer, issue: Issue) 
 			physioContractId: issue.physioContractId ?? null,
 			documentShareId: issue.documentShareId ?? null,
 			tokenHash,
+			appointmentId: issue.appointmentId ?? null,
+			seriesId: issue.seriesId ?? null,
 			expiresAt: new Date(
 				Math.min(issue.expiresAt?.getTime() ?? Infinity, issue.now.getTime() + lifetimes[issue.purpose]),
 			),
