@@ -1,3 +1,4 @@
+import { registerContractRoutes } from './routes/contracts.ts';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -11,8 +12,8 @@ import { registerAuthRoutes } from './routes/auth.ts';
 import { registerBillingRoutes } from './routes/billing.ts';
 import { registerFileRoutes } from './routes/files.ts';
 import { registerShareRoutes } from './routes/shares.ts';
-import { PhysioContracts } from './services/physio-contracts.ts';
-import { registerPhysioContractRoutes } from './routes/physio-contracts.ts';
+import { PhysioContracts } from './services/patient-contract-compatibility.ts';
+import { registerPhysioContractRoutes } from './routes/patient-contract-compatibility.ts';
 import { DocumentShares } from './services/document-shares.ts';
 import { registerFinanceRoutes } from './routes/finance.ts';
 import { registerMailRoutes } from './routes/mail.ts';
@@ -90,7 +91,14 @@ export function createApp({ services, config }: AppOptions) {
 	const allowedOrigins = new Set([config.WEB_ORIGIN, ...(config.ALLOWED_ORIGINS ?? [])]);
 
 	app.use(secureHeaders());
-	for (const path of ['/physio/*', '/public/physio-contracts/*']) {
+	for (const path of [
+		'/physio/*',
+		'/public/physio-contracts/*',
+		'/contracts',
+		'/contracts/*',
+		'/account/signature',
+		'/public/contracts/*',
+	]) {
 		app.use(path, async (c, next) => {
 			c.header('Cache-Control', 'no-store');
 			await next();
@@ -101,7 +109,7 @@ export function createApp({ services, config }: AppOptions) {
 			origin: (origin) => (allowedOrigins.has(origin) ? origin : null),
 			credentials: true,
 			allowHeaders: ['Authorization', 'Content-Type', 'Accept-Language', 'X-Clinks-Client'],
-			allowMethods: ['GET', 'POST', 'DELETE'],
+			allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
 			maxAge: 600,
 		}),
 	);
@@ -113,11 +121,18 @@ export function createApp({ services, config }: AppOptions) {
 				throw new ApiError(413, 'error.validation');
 			},
 		});
+	const contractUploadLimit = limit(16 * 1024 * 1024);
 	const defaultLimit = limit(1024 * 1024);
 	const writeLimit = limit(2 * 1024 * 1024); // One base64-encoded document plus metadata.
 	const importLimit = limit(12 * 1024 * 1024); // One legacy browser workspace, including JSON escaping.
 	const bankFileLimit = limit(6 * 1024 * 1024); // A month of camt.054 notifications, as text in JSON.
 	app.use((c, next) => {
+		if (
+			c.req.method === 'POST' &&
+			(c.req.path === '/contracts/templates/import-docx' ||
+				/^\/contracts\/templates\/[^/]+\/versions$/u.test(c.req.path))
+		)
+			return contractUploadLimit(c, next);
 		if (c.req.path === '/sync/import') return importLimit(c, next);
 		if (c.req.path === '/finance/bank-imports') return bankFileLimit(c, next);
 		if (['/sync/write', '/tenant/settings', '/me/profile'].includes(c.req.path)) return writeLimit(c, next);
@@ -155,6 +170,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerFileRoutes(me, deps);
 	registerShareRoutes(app, me, deps);
 	registerPhysioContractRoutes(app, me, deps);
+	registerContractRoutes(app, me, deps);
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);
 	registerNewsletterRoutes(app, me, deps);
