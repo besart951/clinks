@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
-import { signIn } from './helpers.ts';
+import { addContactField, signIn } from './helpers.ts';
 
 // Phones and touch screens: layout, navigation and target sizes.
 failOnCspViolations();
@@ -288,6 +288,7 @@ test('edits contact points and addresses on a phone: forms and row menu stay ins
 	await page.goto('/#/contacts?new=1');
 	await page.getByLabel('Vorname').fill('Maximiliane-Henriette');
 	await page.getByLabel('Nachname').fill('von Wattenwyl-Hoffmannsthal');
+	await addContactField(page, 'E-Mail');
 	await page
 		.getByRole('textbox', { name: 'E-Mail' })
 		.fill('maximiliane.henriette.von.wattenwyl@hoffmannsthal-treuhand.example.ch');
