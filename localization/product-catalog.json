@@ -8577,6 +8577,30 @@
       "ui.ws.physio_contract.signature": {
         "de-CH": "Unterschrift",
         "en-US": "Signature"
+      },
+      "error.ws.contract_link_invalid": {
+        "de-CH": "Dieser Unterschriftslink ist abgelaufen oder nicht mehr verfügbar.",
+        "en-US": "This signing link has expired or is no longer available."
+      },
+      "error.ws.contract_text_unsupported": {
+        "de-CH": "Der Text enthält Zeichen, die im Vertrags-PDF nicht dargestellt werden können.",
+        "en-US": "The contract PDF cannot display one or more characters in the text."
+      },
+      "error.ws.patient_contracts_retained": {
+        "de-CH": "Für diesen Kontakt sind Verträge erfasst. Du kannst ihn archivieren oder mit einem Duplikat zusammenführen.",
+        "en-US": "This contact has contract records. You can archive it or merge it with a duplicate."
+      },
+      "ui.ws.audit.physio.contract_issued": {
+        "de-CH": "Patientenvertrag zur Unterschrift freigegeben",
+        "en-US": "Patient contract issued for signing"
+      },
+      "ui.ws.audit.physio.contract_revoked": {
+        "de-CH": "Unterschriftslink widerrufen",
+        "en-US": "Signing link revoked"
+      },
+      "ui.ws.audit.physio.contract_signed": {
+        "de-CH": "Patientenvertrag unterschrieben",
+        "en-US": "Patient contract signed"
       }
     }
   }

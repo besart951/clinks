@@ -11,6 +11,8 @@ import { registerAuthRoutes } from './routes/auth.ts';
 import { registerBillingRoutes } from './routes/billing.ts';
 import { registerFileRoutes } from './routes/files.ts';
 import { registerShareRoutes } from './routes/shares.ts';
+import { PhysioContracts } from './services/physio-contracts.ts';
+import { registerPhysioContractRoutes } from './routes/physio-contracts.ts';
 import { DocumentShares } from './services/document-shares.ts';
 import { registerFinanceRoutes } from './routes/finance.ts';
 import { registerMailRoutes } from './routes/mail.ts';
@@ -65,6 +67,7 @@ export function createApp({ services, config }: AppOptions) {
 		billing: new BillingService(services),
 		files: new FileService(services),
 		documentShares: new DocumentShares(services),
+		physioContracts: new PhysioContracts(services),
 		invoices: new InvoiceService(services),
 		invoiceLinks: new InvoiceLinks(services),
 		bankImports: new BankImportService(services),
@@ -87,6 +90,12 @@ export function createApp({ services, config }: AppOptions) {
 	const allowedOrigins = new Set([config.WEB_ORIGIN, ...(config.ALLOWED_ORIGINS ?? [])]);
 
 	app.use(secureHeaders());
+	for (const path of ['/physio/*', '/public/physio-contracts/*']) {
+		app.use(path, async (c, next) => {
+			c.header('Cache-Control', 'no-store');
+			await next();
+		});
+	}
 	app.use(
 		cors({
 			origin: (origin) => (allowedOrigins.has(origin) ? origin : null),
@@ -145,6 +154,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);
 	registerShareRoutes(app, me, deps);
+	registerPhysioContractRoutes(app, me, deps);
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);
 	registerNewsletterRoutes(app, me, deps);
