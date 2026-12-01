@@ -460,6 +460,12 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		const setup = await write([
 			{ op: 'PUT', table: 'parties', id: orgA, data: { kind: 'organization', display_name: 'Org A' } },
 			{ op: 'PUT', table: 'parties', id: orgB, data: { kind: 'organization', display_name: 'Org B' } },
+			...[orgA, orgB].map((id) => ({
+				op: 'PUT',
+				table: 'party_organizations',
+				id,
+				data: { party_id: id, name: 'Praxis', legal_form: '', uid_number: '', vat_number: '', industry: '' },
+			})),
 			...p.ops,
 			{
 				op: 'PUT',
@@ -554,6 +560,51 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		assert.deepEqual(
 			employments.filter((row) => row.isPrimary).map((row) => row.id),
 			[empB],
+		);
+		for (const [field, target] of [
+			['person_party_id', orgB],
+			['organization_party_id', p.id],
+		]) {
+			const invalid = await write([{ op: 'PATCH', table: 'party_employments', id: empA, data: { [field]: target } }]);
+			assert.equal(invalid.status, 400);
+			assert.ok(invalid.body.error.fields[field === 'person_party_id' ? 'personPartyId' : 'organizationPartyId']);
+		}
+		const invalid = await write([
+			{
+				op: 'PUT',
+				table: 'party_links',
+				id: uuid(),
+				data: { party_id: orgA, linked_party_id: p.id, kind: 'insurer', role: null, note: '' },
+			},
+		]);
+		assert.equal(invalid.status, 400);
+		assert.ok(invalid.body.error.fields.linkedPartyId);
+		const scoped = uuid();
+		const withPrimary = await write([
+			{
+				op: 'PUT',
+				table: 'party_contact_points',
+				id: scoped,
+				data: {
+					party_id: p.id,
+					channel: 'email',
+					context: 'private',
+					employment_id: empA,
+					value: 'scoped@example.ch',
+					label: '',
+					is_primary: 1,
+				},
+			},
+		]);
+		assert.equal(withPrimary.status, 200);
+		assert.equal((await write([{ op: 'DELETE', table: 'party_employments', id: empA }])).status, 200);
+		assert.deepEqual(
+			await api.owner
+				.selectFrom('party_contact_points')
+				.select(['employmentId', 'isPrimary'])
+				.where('id', '=', scoped)
+				.executeTakeFirstOrThrow(),
+			{ employmentId: null, isPrimary: false },
 		);
 	});
 
@@ -705,12 +756,50 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 			.execute();
 		assert.equal(kept.length, 2);
 
+		// The office cannot read the client-only label catalogue. The keep party's
+		// existing value still wins for that single-choice group.
+		const group = uuid(),
+			first = uuid(),
+			second = uuid();
+		await api.owner
+			.insertInto('contact_label_groups')
+			.values({ id: group, tenantId: admin.tenantId, name: 'Clinical', multiple: false, role: 'client' })
+			.execute();
+		await api.owner
+			.insertInto('contact_labels')
+			.values(
+				[first, second].map((id) => ({
+					id,
+					tenantId: admin.tenantId,
+					groupId: group,
+					role: 'client' as const,
+					name: id,
+				})),
+			)
+			.execute();
+		for (const [id, label] of [
+			[doctor.id, first],
+			[duplicate.id, second],
+		]) {
+			await api.owner
+				.updateTable('parties')
+				.set({ labels: JSON.stringify([label]) })
+				.where('id', '=', id)
+				.execute();
+		}
+
 		// Merging the duplicate doctor keeps the client's GP: the relationship moves to the party that stays.
 		const merged = await office.browser.call('POST', '/parties/merge', {
 			token: office.token,
 			body: { keepId: doctor.id, mergeId: duplicate.id },
 		});
 		assert.equal(merged.status, 200, JSON.stringify(merged.body));
+		const labelled = await api.owner
+			.selectFrom('parties')
+			.select('labels')
+			.where('id', '=', doctor.id)
+			.executeTakeFirstOrThrow();
+		assert.deepEqual(labelled.labels, [first]);
 		const links = await api.owner
 			.selectFrom('party_links')
 			.select(['linkedPartyId', 'kind', 'role'])

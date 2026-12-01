@@ -68,6 +68,18 @@ export class MockPhysioContracts {
 		else this.memory = data;
 	}
 
+	hasPatient(tenantId: string, patientId: string) {
+		return this.read().contracts.some((row) => row.tenantId === tenantId && row.patientId === patientId);
+	}
+
+	mergePatient(tenantId: string, keepId: string, mergeId: string) {
+		const data = this.read();
+		const records = data.contracts.filter((row) => row.tenantId === tenantId && row.patientId === mergeId);
+		if (!records.length) return;
+		for (const row of records) row.patientId = keepId;
+		this.write(data);
+	}
+
 	private caller(permission: 'physio.read' | 'physio.write') {
 		if (!this.context.booked('physio')) throw mockError(this.context, 'forbidden', 'error.forbidden');
 		return allowedCaller(this.context, permission);

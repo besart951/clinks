@@ -8,6 +8,7 @@ import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
 import { MockApiError, mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { personProfileSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
+import { MockPhysioContracts } from '../src/lib/data/mock-physio-contracts.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
 import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
 import { buildPartyAggregateFromCache, toPartyView } from '../src/lib/data/parties.ts';
@@ -67,7 +68,12 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		},
 		localize,
 	};
-	const api = new WorkspaceApi(db, context);
+	const contracts = new MockPhysioContracts(db, context, storage, {
+		files: { readAsDataUrl: vi.fn(), save: vi.fn(), open: vi.fn(), print: vi.fn(), copyText: vi.fn() },
+		locale: () => 'de-CH',
+		t: localize,
+	});
+	const api = new WorkspaceApi(db, context, null, contracts);
 	const account = new AccountApi(db, { userId: () => caller.userId, tenantId: () => caller.tenantId, localize });
 	const as = (email: string, tenantName?: string) => {
 		const user = db.table('users').find((row) => row.email === email)!;
@@ -81,7 +87,7 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		caller.tenantId = tenant?.id ?? null;
 		return user;
 	};
-	return { db, api, account, as, storage, conditions };
+	return { db, api, account, as, storage, conditions, contracts };
 }
 
 describe('mock API', () => {
@@ -329,6 +335,34 @@ describe('parties', () => {
 		await restore();
 		assert.deepEqual(parts(), [1, 2, 1]);
 		assert.equal(view(party.id).contactable.email, 'rosa@example.ch');
+	});
+
+	it('retains the clinical archive on deletion and preserves its issued content on merge', async () => {
+		env.as('besi@stille.ch', 'Stille Physio');
+		const kept = await createParty(env.api, form(), localize);
+		const source = env.db
+			.table('partyRoles')
+			.find((row) => row.tenantId === kept.tenantId && row.role === 'patient')!.partyId;
+		const { contract } = await env.contracts.issue(
+			source,
+			{ title: 'Archivtest', body: 'Testvereinbarung' },
+			crypto.randomUUID(),
+		);
+		await assert.rejects(
+			env.api.parties.remove(source),
+			(error: MockApiError) => error.code === 'conflict' && error.serverCode === 'error.ws.patient_contracts_retained',
+		);
+		const originalWrite = env.storage.setItem.bind(env.storage);
+		const write = vi.spyOn(env.storage, 'setItem').mockImplementation((key, value) => {
+			if (key.includes('physio-contracts')) throw new Error('QuotaExceededError');
+			originalWrite(key, value);
+		});
+		await assert.rejects(env.api.mergeParties(kept.id, source), (error: MockApiError) => error.code === 'storage_full');
+		write.mockRestore();
+		assert.deepEqual(await env.contracts.list(source), [contract]);
+		await env.api.mergeParties(kept.id, source);
+		assert.equal(env.contracts.hasPatient(kept.tenantId, source), false);
+		assert.deepEqual(await env.contracts.list(kept.id), [contract]);
 	});
 
 	it('merges two parties and keeps what was decided, also a blank', async () => {

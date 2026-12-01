@@ -8,7 +8,15 @@ import { validationError } from '../../data/repository.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { employerName } from './contact-employments.ts';
 import { EntryEditor, type EntryFields } from './entry-editor.svelte.ts';
-import { entryRows, makeMainEntry, removeEntry, scopeMates, takesMain, type EntryRow } from './main-entry.ts';
+import {
+	entryRows,
+	makeMainEntry,
+	moveEntry,
+	removeEntry,
+	scopeMates,
+	takesMain,
+	type EntryRow,
+} from './main-entry.ts';
 
 /** What an address is used for; a new context does not compile without its name. */
 export const addressContextLabels = {
@@ -73,7 +81,13 @@ export class ContactAddressesModel {
 	}
 
 	remove(address: PartyAddress) {
-		return removeEntry(this.#workspace, this.#workspace.api.partyAddresses, address, 'ui.ws.party_address.removed');
+		return removeEntry(
+			this.#workspace,
+			this.#workspace.api.partyAddresses,
+			address,
+			scopeOf,
+			'ui.ws.party_address.removed',
+		);
 	}
 
 	makeMain(address: PartyAddress) {
@@ -133,6 +147,7 @@ export class ContactAddressesModel {
 			...(moved && takesMain(mates) !== current.isPrimary ? { isPrimary: takesMain(mates) } : {}),
 		};
 		if (Object.keys(patch).length === 0) return Promise.resolve(current);
+		if (moved) return moveEntry(workspace, api, current, patch, scopeOf, workspace.t('ui.ws.contacts.address'));
 		return workspace.patch(api, current, patch, workspace.t('ui.ws.contacts.address'));
 	}
 }

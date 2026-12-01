@@ -104,10 +104,6 @@ Mitarbeitende, Kostenträger und Lieferanten sowie Zuweiser haben eigene Abschni
 - Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
   auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
 - Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche; die Kontaktseite
-  zeigt sie nur an. Vor der ersten braucht es eine Regel für den Haupteintrag, wenn das Arbeitsverhältnis endet oder
-  zwei zusammengeführt werden: Der Eintrag fällt dann auf «ohne Arbeitsverhältnis» zurück und kann mit einem zweiten
-  Haupteintrag kollidieren.
+  zeigt sie nur an. Beim Löschen des Arbeitsverhältnisses fällt der Eintrag auf «ohne Arbeitsverhältnis» zurück. Ein bereits vorhandener Haupteintrag behält seinen Vorrang.
 - Kontaktpunkte haben ein Feld `label` und Adressen `extra` (Zusatz) und `country`. Die Oberfläche zeigt ein
   vorhandenes `label` an, bearbeitet aber keines der drei; neue Adressen sind Schweizer Adressen.
-- Die Demo meldet bei jeder Änderung an einer Party alle Teil-Tabellen als geändert; offene Ansichten laden dadurch
-  öfter neu als nötig.

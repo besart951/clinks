@@ -113,15 +113,14 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
-		this.physioContracts = new PhysioContracts(
-			client ??
-				new MockPhysioContracts(this.db, context, storage, {
+		const demoContracts = client
+			? null
+			: new MockPhysioContracts(this.db, context, storage, {
 					files: platform.files,
 					locale: () => this.i18n.locale,
 					t: this.t.bind(this),
-				}),
-			platform.files,
-		);
+				});
+		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.documentFiles = new DocumentFiles(client, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(client, platform.files, () => this.api, localize);
 		this.invoiceDelivery = new InvoiceDelivery(client, platform.files, () => this.api, localize);
@@ -165,7 +164,7 @@ export class Workspace {
 			const account = new AccountApi(this.db, caller);
 			this.account = account;
 			this.auth = new MockAuthGateway(account, localize);
-			this.api = new WorkspaceApi(this.db, context);
+			this.api = new WorkspaceApi(this.db, context, null, demoContracts);
 		}
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);
