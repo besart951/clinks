@@ -603,6 +603,7 @@ export const booking_settings = new Table(
 		require_birthday: column.integer,
 		canton: column.text,
 		auto_block_canton_holidays: column.integer,
+		public_phone: column.text,
 		intro_text: column.text,
 		cancellation_policy_text: column.text,
 		privacy_policy_url: column.text,

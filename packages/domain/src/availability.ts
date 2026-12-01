@@ -169,7 +169,7 @@ export function suggestSeriesSlots(
 		horizon = shiftDate(zurichDate(input.now), input.settings.maxHorizonDays);
 	const suggestions: SeriesSuggestion[] = [];
 	for (let index = 0; index < count; index++) {
-		const target = shiftDate(start, index * (rhythm === 'weekly' ? 7 : 14));
+		const target = shiftDate(start, rhythm === 'weekly' ? index * 7 : Math.floor(index * 3.5));
 		const previous = suggestions.at(-1);
 		let date =
 			previous && zurichDate(previous.slot.startsAt) >= target

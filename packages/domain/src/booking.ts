@@ -12,6 +12,7 @@ export type BookingSettings = {
 	requireBirthday: boolean;
 	canton: SwissCanton | null;
 	autoBlockCantonHolidays: boolean;
+	publicPhone: string;
 	introText: string;
 	cancellationPolicyText: string;
 	privacyPolicyUrl: string;

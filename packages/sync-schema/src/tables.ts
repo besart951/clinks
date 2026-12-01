@@ -617,6 +617,7 @@ export const bookingTables = {
 			{ column: 'require_birthday', field: 'requireBirthday', type: 'boolean' },
 			{ column: 'canton', field: 'canton', type: 'text', nullable: true },
 			{ column: 'auto_block_canton_holidays', field: 'autoBlockCantonHolidays', type: 'boolean' },
+			{ column: 'public_phone', field: 'publicPhone', type: 'text' },
 			{ column: 'intro_text', field: 'introText', type: 'text' },
 			{ column: 'cancellation_policy_text', field: 'cancellationPolicyText', type: 'text' },
 			{ column: 'privacy_policy_url', field: 'privacyPolicyUrl', type: 'text' },

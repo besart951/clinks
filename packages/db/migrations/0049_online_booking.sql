@@ -15,7 +15,7 @@ CREATE TABLE booking_settings (
  require_birthday boolean NOT NULL DEFAULT false,
  canton text CHECK (canton IN ('AG','AI','AR','BE','BL','BS','FR','GE','GL','GR','JU','LU','NE','NW','OW','SG','SH','SO','SZ','TG','TI','UR','VD','VS','ZG','ZH')),
  auto_block_canton_holidays boolean NOT NULL DEFAULT true,
- intro_text text NOT NULL DEFAULT '', cancellation_policy_text text NOT NULL DEFAULT '', privacy_policy_url text NOT NULL DEFAULT '',
+ public_phone text NOT NULL DEFAULT '', intro_text text NOT NULL DEFAULT '', cancellation_policy_text text NOT NULL DEFAULT '', privacy_policy_url text NOT NULL DEFAULT '',
  default_contract_template_id uuid,
  max_open_bookings_per_email smallint NOT NULL DEFAULT 9 CHECK (max_open_bookings_per_email BETWEEN 1 AND 30),
  notify_emails jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(notify_emails)='array'),
@@ -38,6 +38,12 @@ CREATE TABLE auth.booking_public_routes (
  tenant_id uuid PRIMARY KEY REFERENCES tenants ON DELETE CASCADE, slug text UNIQUE, public_token text NOT NULL UNIQUE,
  enabled boolean NOT NULL, updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE auth.booking_public_routes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth.booking_public_routes FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_routing ON auth.booking_public_routes
+ USING (tenant_id=current_tenant_id()) WITH CHECK (tenant_id=current_tenant_id());
+CREATE POLICY public_lookup ON auth.booking_public_routes FOR SELECT
+ USING (enabled AND current_tenant_id() IS NULL);
 CREATE FUNCTION sync_booking_public_route() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF TG_OP='DELETE' THEN DELETE FROM auth.booking_public_routes WHERE tenant_id=OLD.tenant_id;
