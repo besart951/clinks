@@ -14,12 +14,14 @@
 	let {
 		t,
 		document,
+		logoUrl,
 		editable = true,
 		onchange,
 		fieldCaption,
 		fieldTone,
 		chooseField,
 	}: {
+		logoUrl?: string | null;
 		t?: ContractText;
 		document: ContractDocument;
 		editable?: boolean;
@@ -33,7 +35,7 @@
 	let engine = $state.raw<Editor | null>(null),
 		menu = $state(false);
 	const names: Partial<Record<StudioAction, string>> = { h1: 'heading_one', h2: 'heading_two', h3: 'heading_three' };
-	const translated = (a: StudioAction) => translate('ui.ws.contract.action_' + (names[a] ?? a));
+	const translated = (a: StudioAction) => translate(`ui.ws.contract.action_${names[a] ?? a}`);
 	const glyph: Record<StudioAction, string> = {
 		h1: 'H1',
 		h2: 'H2',
@@ -79,7 +81,7 @@
 		engine = createDocumentEditor(host, document, {
 			label: translate('ui.ws.contract.paper'),
 			editable,
-			placeholder: (key) => translate('ui.ws.contract.ph_' + key.replace('.', '_').toLowerCase()),
+			placeholder: (key) => translate(`ui.ws.contract.ph_${key.replace('.', '_').toLowerCase()}`),
 			tone: fieldTone,
 			field: (id) => fieldCaption?.(id) ?? translate('ui.ws.contract.field'),
 			update: (d) => onchange?.({ ...d, attrs: document.attrs }),
@@ -118,7 +120,7 @@
 				<option value="">{translate('ui.ws.contract.placeholder')}</option>{#each contractPlaceholders as k (k)}<option
 						value={k}
 					>
-						{translate('ui.ws.contract.ph_' + k.replace('.', '_').toLowerCase())}
+						{translate(`ui.ws.contract.ph_${k.replace('.', '_').toLowerCase()}`)}
 					</option>{/each}
 			</select>
 		</label>
@@ -144,12 +146,26 @@
 		</div>{/if}
 {/if}
 <div
-	bind:this={host}
-	class="paper-host mx-auto w-full max-w-[46rem] rounded-sm border bg-white text-neutral-900 shadow-sm"
+	class="paper-host mx-auto grid w-full max-w-[46rem] content-start rounded-sm border bg-white text-neutral-900 shadow-sm"
 	style:--paper-padding={Math.max(18, Math.min(140, Number(document.attrs?.margin ?? 48))) + 'px'}
-></div>
+>
+	{#if (document.attrs?.showLogo && logoUrl) || document.attrs?.header}
+		<div class="paper-heading flex flex-wrap items-center gap-3 text-sm font-semibold">
+			{#if document.attrs?.showLogo && logoUrl}<img src={logoUrl} alt="" class="h-9 max-w-24 object-contain" />{/if}
+			{#if typeof document.attrs?.header === 'string'}<span>{document.attrs.header}</span>{/if}
+		</div>{/if}
+	<div bind:this={host}></div>
+</div>
 
 <style>
+	.paper-host {
+		aspect-ratio: 210/297;
+	}
+	.paper-heading {
+		padding: clamp(1rem, 5vw, var(--paper-padding));
+		padding-bottom: 0;
+	}
+
 	.paper-host :global(.contract-paper) {
 		min-height: clamp(18rem, 55vh, 58rem);
 		padding: clamp(1rem, 5vw, var(--paper-padding));

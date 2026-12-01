@@ -84,6 +84,7 @@
 		</div>
 	{/if}{#if mode === 'typed'}
 		<label for={uid + '-name'}>{translate('ui.ws.contract.name')}</label><Input
+			class="min-h-11"
 			id={uid + '-name'}
 			bind:value={name}
 			maxlength={120}

@@ -1,4 +1,4 @@
-import type { MockPhysioContracts } from './mock-physio-contracts.ts';
+import { contractScopeAccess, type ContractScope } from '@clinks/domain/contracts';
 import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 import type { MergePartiesResponse } from '@clinks/contracts/parties';
 import type { Repository } from '@clinks/contracts/repository';
@@ -91,6 +91,12 @@ function removePartyParts(db: WorkspaceCache, partyId: PartyId) {
 	}
 }
 
+function mayMoveContracts(scopes: ContractScope[], context: RequestContext) {
+	return scopes.every((scope) => {
+		const { module, read, write } = contractScopeAccess[scope];
+		return (!module || context.booked(module)) && context.can(read) && context.can(write);
+	});
+}
 export class WorkspaceApi {
 	readonly #db: WorkspaceCache;
 	readonly #context: RequestContext;
@@ -148,7 +154,10 @@ export class WorkspaceApi {
 		db: WorkspaceCache,
 		context: RequestContext,
 		engine: SyncEngine | null = null,
-		private readonly clinicalArchive: Pick<MockPhysioContracts, 'hasPatient' | 'mergePatient'> | null = null,
+		private readonly contractArchive: {
+			scopesForParty(tenant: string, id: string): ContractScope[];
+			mergePatient(tenant: string, id: string, source: string): void;
+		} | null = null,
 	) {
 		this.#db = db;
 		this.#context = context;
@@ -230,8 +239,9 @@ export class WorkspaceApi {
 								canSetPartyRole(link.role, roleCheck),
 						);
 				if (!settable) return new MockApiError('forbidden', context.localize('error.forbidden'));
-				if (this.clinicalArchive?.hasPatient(row.tenantId, row.id)) {
-					if (!canSetPartyRole('patient', roleCheck)) return mockError(context, 'forbidden', 'error.forbidden');
+				const scopes = this.contractArchive?.scopesForParty(row.tenantId, row.id) ?? [];
+				if (scopes.length) {
+					if (!mayMoveContracts(scopes, context)) return mockError(context, 'forbidden', 'error.forbidden');
 					const code = 'error.ws.patient_contracts_retained';
 					return new MockApiError('conflict', context.localize(code), {}, code);
 				}
@@ -465,7 +475,7 @@ export class WorkspaceApi {
 			if (!keep || !merge) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
 
 			const roleCheck = { grants: (p: Permission) => this.#context.can(p), booked: this.#context.booked };
-			if (this.clinicalArchive?.hasPatient(tenantId, mergeId) && !canSetPartyRole('patient', roleCheck))
+			if (!mayMoveContracts(this.contractArchive?.scopesForParty(tenantId, mergeId) ?? [], this.#context))
 				throw mockError(this.#context, 'forbidden', 'error.forbidden');
 			for (const entry of merge.roles) {
 				if (!canSetPartyRole(entry.role, roleCheck)) throw mockError(this.#context, 'forbidden', 'error.forbidden');
@@ -677,7 +687,7 @@ export class WorkspaceApi {
 		};
 		return this.#db.request(mergeRecords, changed, () => {
 			const tenantId = this.#context.tenantId();
-			if (tenantId) this.clinicalArchive?.mergePatient(tenantId, keepId, mergeId);
+			if (tenantId) this.contractArchive?.mergePatient(tenantId, keepId, mergeId);
 		});
 	}
 

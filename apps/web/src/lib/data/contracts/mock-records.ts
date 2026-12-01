@@ -5,7 +5,11 @@ import { contractDto, contractDetail, issueContract } from '@clinks/contracts/co
 import type { ContractRepos, IssueRequest } from './repositories.ts';
 import { type MockRecord, ContractDemoStore, audit, token } from './mock-store.ts';
 import { activate, effectiveStatus, openRecord, practiceDemo, mockPdf } from './mock-signing.ts';
-import { webLink } from '@clinks/contracts/public-links';
+import { publicRoutes, webLink } from '@clinks/contracts/public-links';
+function availableLinks(r: MockRecord) {
+	if (!openRecord(r) || effectiveStatus(r) === 'expired') return [];
+	return r.links.filter((l) => r.signers.some((s) => s.roleKey === l.roleKey && s.status === 'pending'));
+}
 export function demoRecords(store: ContractDemoStore): ContractRepos['contractsRepo'] {
 	function newRecord(input: IssueRequest) {
 		const parsed = issueContract.parse(input),
@@ -67,6 +71,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 					signerName: source.signerName,
 					signerEmail: source.signerEmail ?? null,
 					userId: source.userId,
+					partyId: source.partyId,
 					status: 'waiting',
 					place: null,
 					signedAt: null,
@@ -82,7 +87,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 					roleKey: signer.roleKey,
 					url: webLink(
 						location.href,
-						'/contract-sign/' + signer.token + (input.delivery === 'kiosk' ? '?kiosk=1' : ''),
+						publicRoutes.contractSign(signer.token) + (input.delivery === 'kiosk' ? '?kiosk=1' : ''),
 					),
 				});
 			}
@@ -91,7 +96,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		});
 		store.write(s);
 		const r = store.record(s, id, 'read');
-		return { id, links: r.links };
+		return { id, links: availableLinks(r) };
 	}
 	return {
 		list: async (f) => {
@@ -101,7 +106,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 				.contracts.filter(
 					(r) =>
 						r.tenantId === tenantId &&
-						store.can(r.scope, 'read') &&
+						(f.mine ? store.ownsHrRecord(r) : store.can(r.scope, 'read') || store.ownsHrRecord(r)) &&
 						(!f.scope || f.scope === r.scope) &&
 						(!f.partyId || f.partyId === r.partyId) &&
 						(!f.status || effectiveStatus(r) === f.status) &&
@@ -114,7 +119,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 			const r = store.record(store.read(), id, 'read');
 			return contractDetail.parse({
 				...r,
-				links: openRecord(r) && store.can(r.scope, 'write') ? r.links : [],
+				links: store.can(r.scope, 'write') ? availableLinks(r) : [],
 				status: effectiveStatus(r),
 			});
 		},
@@ -122,8 +127,9 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		revoke: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');
+			if (r.legacy) return store.legacy!.revoke(id);
 			if (r.status === 'revoked') return;
-			if (!openRecord(r)) throw store.error('conflict');
+			if (!openRecord(r) || effectiveStatus(r) === 'expired') throw store.error('conflict');
 			r.status = 'revoked';
 			r.links = [];
 			for (const i of r.signers) if (i.status !== 'signed') i.status = 'revoked';
@@ -133,14 +139,16 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		remind: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');
-			if (
-				!openRecord(r) ||
-				effectiveStatus(r) === 'expired' ||
-				(r.lastReminder && Date.now() - r.lastReminder < 12 * 3600000)
-			)
-				throw store.error('conflict');
-			r.lastReminder = Date.now();
-			audit(r, 'reminded');
+			if (!openRecord(r) || effectiveStatus(r) === 'expired' || r.legacy) throw store.error('conflict');
+			const pending = r.signers.filter((s) => s.kind === 'external' && s.status === 'pending' && s.signerEmail);
+			if (!pending.length) throw store.error('validation');
+			const now = Date.now(),
+				due = pending.filter((s) => !s.remindedAt || now - s.remindedAt >= 12 * 3600_000);
+			if (!due.length) throw store.error('conflict');
+			for (const signer of due) {
+				signer.remindedAt = now;
+				audit(r, 'reminded', signer.id);
+			}
 			store.write(s);
 		},
 		practiceSign: async (id, input) => {
@@ -149,6 +157,10 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 			practiceDemo(store, r, input);
 			store.write(s);
 		},
-		pdf: async (id) => mockPdf(store, store.record(store.read(), id, 'read')),
+		pdf: async (id) => {
+			const record = store.record(store.read(), id, 'read');
+			if (record.status !== 'signed') throw store.error();
+			return mockPdf(store, record);
+		},
 	};
 }

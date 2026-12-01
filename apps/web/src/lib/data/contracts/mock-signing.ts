@@ -49,6 +49,7 @@ export function practiceDemo(
 	submitDemo(store, r, s, { place: input.place, consent: true, values });
 }
 export async function mockPdf(store: ContractDemoStore, r: MockRecord) {
+	if (r.legacy && r.status === 'signed') return store.legacy!.download(r.id);
 	const key = 'clinks.demo.signed.' + r.id;
 	if (r.status === 'signed') {
 		const existing = await store.files.get(key);
@@ -100,7 +101,7 @@ export async function mockPdf(store: ContractDemoStore, r: MockRecord) {
 					role: s.roleLabel,
 					name: s.signerName,
 					email: s.signerEmail,
-					status: store.context.localize('ui.ws.contract.status_' + s.status),
+					status: store.context.localize(`ui.ws.contract.status_${s.status}`),
 					place: s.place,
 					signatureType: Object.values(s.values).find((v) => typeof v === 'object')?.kind,
 					signedAt: s.signedAt,

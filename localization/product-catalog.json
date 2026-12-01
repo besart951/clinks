@@ -10745,6 +10745,10 @@
       "ui.ws.booking.cancel_visit": {
         "de-CH": "Termin absagen",
         "en-US": "Cancel appointment"
+      },
+      "ui.ws.contract.my_employment": {
+        "de-CH": "Meine Arbeitsverträge",
+        "en-US": "My employment contracts"
       }
     }
   }

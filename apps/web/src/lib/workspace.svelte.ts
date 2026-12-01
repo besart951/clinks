@@ -126,7 +126,16 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
-		const store = client ? null : new ContractDemoStore(this.db, context, storage, platform);
+		const demoContracts = client
+			? null
+			: new MockPhysioContracts(this.db, context, storage, {
+					files: platform.files,
+					locale: () => this.i18n.locale,
+					t: this.t.bind(this),
+				});
+		const store = client
+			? null
+			: new ContractDemoStore(this.db, context, storage, platform, demoContracts ?? undefined);
 		this.demoContractStore = store;
 		const repos = client
 			? remoteContractRepos(client)
@@ -138,13 +147,7 @@ export class Workspace {
 		this.contractsRepo = repos.contractsRepo;
 		this.contractTemplatesRepo = repos.contractTemplatesRepo;
 		this.userSignatureRepo = repos.userSignatureRepo;
-		const demoContracts = client
-			? null
-			: new MockPhysioContracts(this.db, context, storage, {
-					files: platform.files,
-					locale: () => this.i18n.locale,
-					t: this.t.bind(this),
-				});
+
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.booking = client
 			? remoteBookingAdmin(client)
@@ -200,7 +203,12 @@ export class Workspace {
 			this.account = account;
 			this.auth = new MockAuthGateway(account, localize);
 			this.api = new WorkspaceApi(this.db, context, null, {
-				hasPatient: (tenant, id) => !!(store?.hasPatient(tenant, id) || demoContracts?.hasPatient(tenant, id)),
+				scopesForParty: (tenant, id) => [
+					...new Set([
+						...(store?.scopesForParty(tenant, id) ?? []),
+						...(demoContracts?.scopesForParty(tenant, id) ?? []),
+					]),
+				],
 				mergePatient: (tenant, id, source) => {
 					store?.mergePatient(tenant, id, source);
 					demoContracts?.mergePatient(tenant, id, source);

@@ -5,7 +5,13 @@ import type { ApiClient } from '../api-client.ts';
 export type TemplateDetail = z.infer<typeof schema.templateDetail>;
 export type Version = z.infer<typeof schema.versionDto>;
 export type ContractDetail = z.infer<typeof schema.contractDetail>;
-export type ContractFilters = { scope?: ContractScope; status?: ContractStatus; partyId?: string; q?: string };
+export type ContractFilters = {
+	mine?: true;
+	scope?: ContractScope;
+	status?: ContractStatus;
+	partyId?: string;
+	q?: string;
+};
 export type Signature = TypedSignature | VectorSignatureStrokes;
 export type IssueRequest = schema.IssueContract;
 export type TemplateCreate = schema.TemplateInput & { requestId: string };
@@ -13,7 +19,7 @@ export type VersionCreate = schema.VersionInput & { requestId: string };
 export type ContractRepos = ReturnType<typeof remoteContractRepos>;
 function query(filters: ContractFilters) {
 	const result = new URLSearchParams();
-	for (const [key, v] of Object.entries(filters)) if (v) result.set(key, v);
+	for (const [key, v] of Object.entries(filters)) if (v) result.set(key, String(v));
 	return result.size ? '?' + result : '';
 }
 const segment = encodeURIComponent;

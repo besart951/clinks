@@ -12,7 +12,7 @@
 </script>
 
 <div
-	class="min-w-0 rounded-lg border border-dashed px-3 py-2"
+	class="relative min-w-0 rounded-lg border border-dashed px-3 py-2 focus-within:ring-2 focus-within:ring-ring"
 	class:bg-accent={over}
 	role="group"
 	aria-label={label}
@@ -34,7 +34,7 @@
 		type="file"
 		{accept}
 		{disabled}
-		class="mt-1 min-h-11 w-full min-w-0 max-w-full text-sm file:mr-2 file:rounded file:border file:px-2 file:py-1"
+		class="absolute inset-0 h-full min-h-11 w-full cursor-pointer opacity-0"
 		onchange={(e) => {
 			const f = e.currentTarget.files?.[0];
 			e.currentTarget.value = '';

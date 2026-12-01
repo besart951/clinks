@@ -26,14 +26,16 @@ export function publicDemoStore(localize: (k: string) => string, scope?: Request
 }
 export function publicDemo(token: string, t: (k: string) => string): PublicContractsRepo {
 	const store = publicDemoStore(t);
-	if (!store.read().contracts.some((r) => r.signers.some((s) => s.kind === 'external' && s.token === token)))
+	if (
+		!store.read().contracts.some((r) => !r.legacy && r.signers.some((s) => s.kind === 'external' && s.token === token))
+	)
 		return legacyGuest(token, store, t);
 	const error = (status: number, key: string): never => {
 		throw new PublicContractError(status, t(key));
 	};
 	function session() {
 		const data = store.read(),
-			row = data.contracts.find((r) => r.signers.some((s) => s.kind === 'external' && s.token === token)),
+			row = data.contracts.find((r) => !r.legacy && r.signers.some((s) => s.kind === 'external' && s.token === token)),
 			signer = row?.signers.find((s) => s.kind === 'external' && s.token === token);
 		if (
 			!row ||

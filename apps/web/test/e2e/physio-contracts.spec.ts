@@ -61,6 +61,7 @@ for (const [width, height] of [
 		await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
 		const wizard = page.getByRole('dialog', { name: 'Vertrag erstellen' });
 		await wizard.getByRole('button', { name: 'Weiter' }).click();
+		await wizard.locator('input[type=email]').first().fill('patient@example.invalid');
 		const presign = width === 390;
 		if (presign) {
 			await wizard.getByLabel('Als Praxis jetzt unterschreiben').check();
@@ -86,6 +87,8 @@ for (const [width, height] of [
 		}
 		await expect(section.getByText(/Teilweise unterzeichnet/).first()).toBeVisible();
 		await section.getByRole('button', { name: 'Erinnern' }).click();
+		await section.locator('summary').click();
+		await expect(section.locator('ol li').filter({ hasText: /Erinnerung/i })).toHaveCount(1);
 		await section.getByRole('button', { name: 'Link widerrufen' }).click();
 		const confirm = page.getByRole('dialog', { name: 'Link widerrufen' });
 		await confirm.getByRole('button', { name: 'Link widerrufen' }).click();

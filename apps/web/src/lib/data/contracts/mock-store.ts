@@ -5,6 +5,8 @@ import type { StorageLike, WorkspaceCache } from '../database.ts';
 import { mockError, type RequestContext } from '../repository.ts';
 import type { Platform } from '../../platform/types.ts';
 import { browserFileCache } from '../../platform/web.svelte.ts';
+import type { MockPhysioContracts } from '../mock-physio-contracts.ts';
+import { legacyContracts } from './mock-legacy.ts';
 import { newId } from '@clinks/domain/ids';
 
 export type MockTemplate = TemplateDetail & { tenantId: string; versions: Version[]; seed?: string };
@@ -12,21 +14,23 @@ export type MockSigner = ContractDetail['signers'][number] & {
 	token: string;
 	values: ContractFieldValues;
 	userId?: string;
+	partyId?: string;
 	receipt?: string;
 	verified?: boolean;
+	remindedAt?: number;
 	requested?: number;
 	attempts?: number;
 };
 export type MockRecord = Omit<ContractDetail, 'signers'> & {
 	tenantId: string;
-	creator: string;
+	creator: string | null;
+	legacy?: true;
 	practice: string;
 	logo?: string | null;
 	signers: MockSigner[];
 	order: SigningOrder;
 	allowDecline: boolean;
 	roles: ContractSignerRole[];
-	lastReminder?: number;
 };
 type Receipt = { tenantId: string; userId: string; requestId: string; operation: string; payload: string; id: string };
 type Store = {
@@ -46,14 +50,25 @@ export class ContractDemoStore {
 		readonly context: RequestContext,
 		readonly storage: StorageLike | null,
 		readonly platform: Platform,
+		readonly legacy?: MockPhysioContracts,
 	) {}
 	read(): Store {
 		const raw = this.storage?.getItem(storageKey);
-		return raw ? JSON.parse(raw) : structuredClone(this.memory);
+		const s: Store = raw ? JSON.parse(raw) : structuredClone(this.memory);
+		const tenant = this.context.tenantId();
+		if (!tenant || !this.legacy || !this.can('physio', 'read')) return s;
+		const locale = this.db.table('tenants').find((t) => t.id === tenant)?.locale ?? 'de-CH';
+		const old = legacyContracts(this.legacy, tenant, locale === 'en-US' ? 'en-US' : 'de-CH', this.context.localize);
+		const existing = new Set(s.templates.map((t) => t.id));
+		s.templates.push(...old.templates.filter((t) => !existing.has(t.id)));
+		s.contracts.unshift(...old.contracts);
+		return s;
 	}
 	write(s: Store) {
-		if (this.storage) this.storage.setItem(storageKey, JSON.stringify(s));
-		else this.memory = structuredClone(s);
+		// v1 links can still sign or revoke their records. Always read their current status and original signed bytes.
+		const data = { ...s, contracts: s.contracts.filter((r) => !r.legacy) };
+		if (this.storage) this.storage.setItem(storageKey, JSON.stringify(data));
+		else this.memory = structuredClone(data);
 	}
 	error(kind: 'not_found' | 'conflict' | 'validation' | 'forbidden' = 'not_found', key?: string) {
 		return mockError(
@@ -88,11 +103,21 @@ export class ContractDemoStore {
 		this.check(r.scope, mode);
 		return r;
 	}
+	ownsHrRecord(record: MockRecord) {
+		const { tenantId, userId } = this.caller();
+		return (
+			record.tenantId === tenantId &&
+			record.scope === 'hr' &&
+			this.db
+				.table('employeeFacets')
+				.some((e) => e.tenantId === tenantId && e.partyId === record.partyId && e.userId === userId)
+		);
+	}
 	record(s: Store, id: string, mode: 'read' | 'write') {
 		const { tenantId } = this.caller();
 		const r = s.contracts.find((v) => v.tenantId === tenantId && v.id === id);
 		if (!r) throw this.error();
-		this.check(r.scope, mode);
+		if (mode !== 'read' || !this.ownsHrRecord(r)) this.check(r.scope, mode);
 		return r;
 	}
 	receipt(s: Store, operation: string, requestId: string, payload: string, create: () => string) {
@@ -108,17 +133,29 @@ export class ContractDemoStore {
 		s.receipts.push({ tenantId, userId, operation, requestId, payload, id });
 		return id;
 	}
-	hasPatient(tenantId: string, id: string) {
-		return this.read().contracts.some((v) => v.tenantId === tenantId && v.partyId === id && v.scope === 'physio');
+
+	scopesForParty(tenantId: string, id: string): ContractScope[] {
+		return [
+			...new Set(
+				this.read()
+					.contracts.filter(
+						(r) => r.tenantId === tenantId && (r.partyId === id || r.signers.some((s) => s.partyId === id)),
+					)
+					.map((r) => r.scope),
+			),
+		];
 	}
 	mergePatient(tenantId: string, id: string, source: string) {
 		const s = this.read();
 		let changed = false;
-		for (const r of s.contracts)
-			if (r.tenantId === tenantId && r.partyId === source) {
-				r.partyId = id;
-				changed = true;
-			}
+		for (const r of s.contracts) {
+			if (r.tenantId !== tenantId) continue;
+			for (const target of [r, ...r.signers])
+				if (target.partyId === source) {
+					target.partyId = id;
+					changed = true;
+				}
+		}
 		if (changed) this.write(s);
 	}
 }
