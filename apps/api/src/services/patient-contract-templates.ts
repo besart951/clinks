@@ -4,6 +4,7 @@ import {
 	type ContractFieldDefinition,
 	type ContractSignerRole,
 } from '@clinks/domain/contracts';
+import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { ContractContent } from '@clinks/contracts/physio-contracts';
 import { uuid } from '../crypto.ts';
@@ -26,7 +27,10 @@ function query(tx: Tx) {
 		.select(['t.id', 't.title', 't.revision', 'v.documentJson'])
 		.where('t.scope', '=', 'physio')
 		.where('t.kind', '=', 'editor')
-		.where('t.archived', '=', false);
+		.where('t.archived', '=', false)
+		.where(
+			sql<boolean>`v.fields = ${JSON.stringify(patientFields)}::jsonb AND v.signer_roles = ${JSON.stringify(patientRoles)}::jsonb`,
+		);
 }
 function summary(row: { id: string; title: string; revision: number; documentJson: ContractDocument | null }) {
 	return { id: row.id, title: row.title, revision: row.revision, body: patientText(row.documentJson) };

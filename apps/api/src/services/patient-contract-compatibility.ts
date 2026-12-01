@@ -17,7 +17,7 @@ import type {
 	SignatureInput,
 } from '@clinks/contracts/physio-contracts';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
-import { ContractPdfTextError, renderPhysioContract } from '@clinks/invoice-pdf/physio-contract';
+import { ContractPdfTextError, renderPhysioContract } from '@clinks/contract-pdf/legacy';
 import { hashSecret, uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import { translate } from '../i18n.ts';
@@ -27,7 +27,7 @@ import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import { findLink, issueLink } from './one-time.ts';
 import { withPermission } from './permissions.ts';
-import { reserveContractCreation } from './physio-contract-requests.ts';
+import { reserveContractCreation } from './patient-contract-receipts.ts';
 
 const summaryColumns = [
 	'id',
@@ -135,6 +135,14 @@ export class PhysioContracts {
 				.set({ archived: true, updatedAt: this.services.now() })
 				.where('id', '=', id)
 				.where('scope', '=', 'physio')
+				.where(
+					'currentVersionId',
+					'in',
+					tx
+						.selectFrom('contractTemplateVersions')
+						.select('id')
+						.where(sql<boolean>`fields = ${JSON.stringify(patientFields)}::jsonb`),
+				)
 				.where('archived', '=', false)
 				.execute();
 		});
@@ -147,6 +155,7 @@ export class PhysioContracts {
 				.selectFrom('contracts')
 				.select(summaryColumns)
 				.where('scope', '=', 'physio')
+				.where('templateVersionId', 'is', null)
 				.where('partyId', '=', id)
 				.orderBy('createdAt', 'desc')
 				.orderBy('id')
@@ -166,6 +175,7 @@ export class PhysioContracts {
 					.selectFrom('contracts')
 					.select(summaryColumns)
 					.where('scope', '=', 'physio')
+					.where('templateVersionId', 'is', null)
 					.where('id', '=', receipt.id)
 					.where('partyId', '=', partyId)
 					.executeTakeFirst();
@@ -260,6 +270,7 @@ export class PhysioContracts {
 				.set((eb) => ({ status: 'revoked', revokedAt: now, updatedAt: now, revision: eb('revision', '+', 1) }))
 				.where('id', '=', id)
 				.where('scope', '=', 'physio')
+				.where('templateVersionId', 'is', null)
 				.where('completedAt', 'is', null)
 				.where('revokedAt', 'is', null)
 				.executeTakeFirst();
@@ -269,6 +280,7 @@ export class PhysioContracts {
 					.select('revokedAt')
 					.where('id', '=', id)
 					.where('scope', '=', 'physio')
+					.where('templateVersionId', 'is', null)
 					.executeTakeFirst();
 				if (!existing?.revokedAt) throw missing();
 				return;
@@ -309,6 +321,7 @@ export class PhysioContracts {
 				.select(['archivedPdfBytes as pdf', 'sealedPdfSha256 as sha256'])
 				.where('id', '=', id)
 				.where('scope', '=', 'physio')
+				.where('templateVersionId', 'is', null)
 				.executeTakeFirst();
 			if (!row?.pdf) throw missing();
 			if (createHash('sha256').update(row.pdf).digest('hex') !== row.sha256) throw new ApiError(500, 'error.internal');

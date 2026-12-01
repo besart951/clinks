@@ -17,6 +17,7 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/collab/package.json apps/collab/package.json
 COPY apps/web/package.json apps/web/package.json
+COPY packages/contract-pdf/package.json packages/contract-pdf/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/domain/package.json packages/domain/package.json
@@ -29,6 +30,8 @@ RUN pnpm install --filter @clinks/api... --filter @clinks/collab... --frozen-loc
 COPY localization localization
 COPY apps/api/src apps/api/src
 COPY apps/collab/src apps/collab/src
+COPY packages/contract-pdf/src packages/contract-pdf/src
+COPY packages/contract-pdf/assets packages/contract-pdf/assets
 COPY packages/contracts/src packages/contracts/src
 COPY packages/db/src packages/db/src
 COPY packages/db/migrations packages/db/migrations

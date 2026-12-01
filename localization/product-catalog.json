@@ -9025,6 +9025,138 @@
       "ui.ws.booking.open_inbox": {
         "de-CH": "Anfragen öffnen",
         "en-US": "Open booking requests"
+      },
+      "error.ws.contract_base_pdf_invalid": {
+        "de-CH": "Bitte wähle ein unverschlüsseltes PDF mit höchstens 50 Seiten und 15 MB.",
+        "en-US": "Choose an unencrypted PDF with up to 50 pages and 15 MB."
+      },
+      "error.ws.contract_field_overflow": {
+        "de-CH": "Der Inhalt passt nicht in das Vertragsfeld. Passe das Feld oder den Text an.",
+        "en-US": "The content does not fit in this contract field. Adjust the field or its text."
+      },
+      "error.ws.contract_docx_invalid": {
+        "de-CH": "Dieses Word-Dokument kann nicht importiert werden. Bitte wähle eine gültige DOCX-Datei bis 10 MB.",
+        "en-US": "This Word document could not be imported. Choose a valid DOCX file of up to 10 MB."
+      },
+      "ui.ws.contract_docx_warning": {
+        "de-CH": "Einige Word-Elemente konnten nicht übernommen werden. Prüfe das importierte Dokument.",
+        "en-US": "Some Word elements could not be imported. Review the document."
+      },
+      "ui.ws.contract_draft_mark": {
+        "de-CH": "ENTWURF",
+        "en-US": "DRAFT"
+      },
+      "ui.ws.contract_certificate": {
+        "de-CH": "Unterschriftsnachweis",
+        "en-US": "Signature certificate"
+      },
+      "ui.ws.contract_cert_id": {
+        "de-CH": "Vertrags-ID",
+        "en-US": "Contract ID"
+      },
+      "ui.ws.contract_cert_version": {
+        "de-CH": "Vorlagenversion",
+        "en-US": "Template version"
+      },
+      "ui.ws.contract_cert_issued": {
+        "de-CH": "Ausgestellt",
+        "en-US": "Issued"
+      },
+      "ui.ws.contract_cert_completed": {
+        "de-CH": "Abgeschlossen",
+        "en-US": "Completed"
+      },
+      "ui.ws.contract_cert_content_hash": {
+        "de-CH": "SHA-256 des PDF vor dem Nachweis",
+        "en-US": "SHA-256 of the PDF before the certificate"
+      },
+      "ui.ws.contract_cert_provider": {
+        "de-CH": "Signaturverfahren",
+        "en-US": "Signature provider"
+      },
+      "ui.ws.contract_cert_name": {
+        "de-CH": "Name",
+        "en-US": "Name"
+      },
+      "ui.ws.contract_cert_email": {
+        "de-CH": "E-Mail",
+        "en-US": "Email"
+      },
+      "ui.ws.contract_cert_status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.contract_cert_method": {
+        "de-CH": "Erfassung",
+        "en-US": "Signature method"
+      },
+      "ui.ws.contract_cert_drawn": {
+        "de-CH": "Gezeichnet",
+        "en-US": "Drawn"
+      },
+      "ui.ws.contract_cert_typed": {
+        "de-CH": "Getippt",
+        "en-US": "Typed"
+      },
+      "ui.ws.contract_cert_otp": {
+        "de-CH": "E-Mail-Code",
+        "en-US": "Email code"
+      },
+      "ui.ws.contract_cert_verified": {
+        "de-CH": "Bestätigt",
+        "en-US": "Verified"
+      },
+      "ui.ws.contract_cert_unverified": {
+        "de-CH": "Nicht bestätigt",
+        "en-US": "Unverified"
+      },
+      "ui.ws.contract_cert_signed": {
+        "de-CH": "Unterzeichnet",
+        "en-US": "Signed"
+      },
+      "ui.ws.contract_cert_ip": {
+        "de-CH": "IP-Hash",
+        "en-US": "IP hash"
+      },
+      "ui.ws.contract_cert_signature_hash": {
+        "de-CH": "SHA-256 der Unterschrift",
+        "en-US": "SHA-256 of the signature"
+      },
+      "mail.contract.notice": {
+        "de-CH": "Mitteilung zu einem Vertrag",
+        "en-US": "Contract notification"
+      },
+      "mail.contract.invite": {
+        "de-CH": "Bitte prüfe und unterschreibe deinen Vertrag.",
+        "en-US": "Please review and sign your contract."
+      },
+      "mail.contract.remind": {
+        "de-CH": "Dein Vertrag wartet noch auf deine Unterschrift.",
+        "en-US": "Your contract is waiting for your signature."
+      },
+      "mail.contract.open": {
+        "de-CH": "Vertrag öffnen",
+        "en-US": "Open contract"
+      },
+      "mail.contract.otp": {
+        "de-CH": "Dein Bestätigungscode lautet {code}. Er gilt zehn Minuten.",
+        "en-US": "Your verification code is {code}. It is valid for ten minutes."
+      },
+      "ui.ws.contract_completed_notice": {
+        "de-CH": "Der Vertrag ist vollständig unterschrieben.",
+        "en-US": "The contract has been signed by all required parties."
+      },
+      "mail.contract.sealed": {
+        "de-CH": "Alle erforderlichen Unterschriften liegen vor. Das unterschriebene PDF ist im Anhang.",
+        "en-US": "All required signatures have been collected. The signed PDF is attached."
+      },
+      "mail.contract.declined": {
+        "de-CH": "Ein Vertrag wurde abgelehnt. Die Details findest du in der Vertragsverwaltung.",
+        "en-US": "A contract was declined. Details are available in contract management."
+      },
+      "error.ws.contract_otp_required": {
+        "de-CH": "Bitte bestätige zuerst deine E-Mail-Adresse mit dem Code.",
+        "en-US": "Verify your email address with the code first."
       }
     }
   }
