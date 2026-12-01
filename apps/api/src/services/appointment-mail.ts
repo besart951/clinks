@@ -16,12 +16,16 @@ import { pickLocale, translate } from '../i18n.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
+import { bookingAddress } from './booking/patient.ts';
 import { defaultSender } from './mail-senders.ts';
 import { enqueueMail } from './outbox.ts';
 import { loadPartyAggregate } from './party-loader.ts';
 import { withPermission } from './permissions.ts';
 
-type MailedAppointment = Pick<Appointment, 'id' | 'kind' | 'status' | 'start' | 'arrivalWindow' | 'partyId'> & {
+type MailedAppointment = Pick<
+	Appointment,
+	'id' | 'kind' | 'status' | 'start' | 'arrivalWindow' | 'partyId' | 'bookingSource' | 'bookingApprovalStatus'
+> & {
 	remindedAt?: string | null;
 };
 type Recipient = MailableParty & {
@@ -42,13 +46,13 @@ export async function appointmentChanged(
 ) {
 	const id = (after ?? before)!.id;
 	await tx.deleteFrom('auth.appointmentReminders').where('appointmentId', '=', id).execute();
-	if (!after) return;
+	if (!after || after.bookingApprovalStatus === 'pending') return;
 	const now = services.now();
 	const moved = !before || new Date(before.start).getTime() !== new Date(after.start).getTime();
 	if (moved && before?.remindedAt)
 		await tx.updateTable('appointments').set({ remindedAt: null }).where('id', '=', id).execute();
 	const settings = await settingsOf(tx, tenantId);
-	const party = await recipientOf(tx, after.partyId, after.kind === 'spitex' ? 'care' : 'general');
+	const party = await recipientOf(tx, after);
 	if (!mailable(after, party, settings) || new Date(after.start) <= now) return;
 	const due = reminderDue(after.start, settings);
 	if (due && due > now && (moved || !after.remindedAt))
@@ -125,15 +129,32 @@ export class AppointmentReminders {
 	async #processReminder(tx: Tx, tenantId: string, appointmentId: string, now: Date) {
 		const appointment = (await tx
 			.selectFrom('appointments')
-			.select(['id', 'kind', 'status', 'startsAt as start', 'arrivalWindow', 'partyId', 'remindedAt', 'published'])
+			.select([
+				'id',
+				'kind',
+				'status',
+				'startsAt as start',
+				'arrivalWindow',
+				'partyId',
+				'remindedAt',
+				'published',
+				'bookingSource',
+				'bookingApprovalStatus',
+			])
 			.where('id', '=', appointmentId)
 			.forUpdate()
 			.executeTakeFirst()) as unknown as (MailedAppointment & { start: Date | string; published: boolean }) | undefined;
 		// A visit of a week not released yet may still move: it is not reminded.
-		if (!appointment || appointment.remindedAt || (appointment.kind === 'spitex' && !appointment.published)) return;
+		if (
+			!appointment ||
+			appointment.bookingApprovalStatus === 'pending' ||
+			appointment.remindedAt ||
+			(appointment.kind === 'spitex' && !appointment.published)
+		)
+			return;
 		const start = new Date(appointment.start).toISOString();
 		const settings = await settingsOf(tx, tenantId);
-		const party = await recipientOf(tx, appointment.partyId, appointment.kind === 'spitex' ? 'care' : 'general');
+		const party = await recipientOf(tx, appointment);
 		if (!settings.reminder || !mailable(appointment, party, settings) || new Date(start) <= now) return;
 		await enqueueMail(tx, tenantId, await appointmentMail(tx, tenantId, 'reminder', { ...appointment, start }, party!));
 		await tx.updateTable('appointments').set({ remindedAt: now }).where('id', '=', appointmentId).execute();
@@ -154,6 +175,7 @@ async function reschedule(tx: Tx, tenantId: string, settings: AppointmentMailSet
 				.select(['id', 'tenantId', sql<Date>`starts_at - ${hours}`.as('dueAt')])
 				.where('partyId', 'is not', null)
 				.where('status', '!=', 'cancelled')
+				.where(sql<boolean>`booking_approval_status is distinct from 'pending'`)
 				.where('remindedAt', 'is', null)
 				.where(sql<boolean>`starts_at - ${hours} > ${now}`),
 		)
@@ -183,14 +205,15 @@ async function settingsOf(tx: Tx, tenantId: string): Promise<AppointmentMailSett
 	return { ...defaultAppointmentMail, ...(tenant.appointmentMail as Partial<AppointmentMailSettings> | null) };
 }
 
-async function recipientOf(tx: Tx, partyId: string | null, purpose: 'general' | 'care'): Promise<Recipient | null> {
+async function recipientOf(tx: Tx, appointment: MailedAppointment): Promise<Recipient | null> {
+	const { partyId } = appointment;
 	if (!partyId) return null;
 	const aggregate = await loadPartyAggregate(tx, partyId);
 	if (!aggregate) return null;
-	const contactable = toContactable(aggregate, purpose);
+	const contactable = toContactable(aggregate, appointment.kind === 'spitex' ? 'care' : 'general');
 	return {
 		displayName: contactable.displayName,
-		email: contactable.email,
+		email: appointment.bookingSource === 'online' ? await bookingAddress(tx, appointment.id) : contactable.email,
 		archived: aggregate.party.archived,
 		reminders: aggregate.party.reminders,
 		language: aggregate.party.language,
