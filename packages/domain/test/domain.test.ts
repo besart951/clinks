@@ -132,11 +132,22 @@ describe('qr bill', () => {
 	});
 
 	it('prints postal supplements for correspondence and encodes only the seven structured QR fields', () => {
-		const address = { street: 'High Street', houseNumber: '10', zip: 'SW1A 2AA', city: 'London', country: 'GB', extra: 'c/o Post Room' };
+		const address = {
+			street: 'High Street',
+			houseNumber: '10',
+			zip: 'SW1A 2AA',
+			city: 'London',
+			country: 'GB',
+			extra: 'c/o Post Room',
+		};
 		assert.equal(formatAddress(address), 'c/o Post Room, High Street 10, SW1A 2AA London, GB');
 		const lines = qrBillPayload({
-			iban: 'CH93 0076 2011 6238 5295 7', creditor: { name: 'Practice', address: { street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' } },
-			debtor: { name: 'Patient', address }, amount: 100, reference: null, message: '',
+			iban: 'CH93 0076 2011 6238 5295 7',
+			creditor: { name: 'Practice', address: { street: 'Weg', houseNumber: '1', zip: '3000', city: 'Bern' } },
+			debtor: { name: 'Patient', address },
+			amount: 100,
+			reference: null,
+			message: '',
 		}).split('\n');
 		assert.deepEqual(lines.slice(20, 27), ['S', 'Patient', 'High Street', '10', 'SW1A 2AA', 'London', 'GB']);
 		assert.ok(!lines.includes(address.extra));

@@ -11,8 +11,21 @@
 	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
 
 	type Field = 'label' | 'extra' | 'country' | 'employmentId';
-	type Details = { context: string; label?: string; extra?: string; country?: string; employmentId?: EmploymentId | null };
-	let { kind, draft = $bindable(), contact, parties, countryError, onCountryChange }: {
+	type Details = {
+		context: string;
+		label?: string;
+		extra?: string;
+		country?: string;
+		employmentId?: EmploymentId | null;
+	};
+	let {
+		kind,
+		draft = $bindable(),
+		contact,
+		parties,
+		countryError,
+		onCountryChange,
+	}: {
 		kind: 'point' | 'address';
 		draft: Details;
 		contact: PartyView;
@@ -22,41 +35,69 @@
 	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
-	const labels = { label:'ui.ws.entry.label', extra:'ui.ws.entry.extra', country:'ui.ws.entry.country', employmentId:'ui.ws.entry.employment' } as const;
+	const labels = {
+		label: 'ui.ws.entry.label',
+		extra: 'ui.ws.entry.extra',
+		country: 'ui.ws.entry.country',
+		employmentId: 'ui.ws.entry.employment',
+	} as const;
 	const jobs = $derived(contact.party.kind === 'person' ? employmentRows(contact, parties) : []);
 	const fields = $derived.by(() => {
-		const keys: Field[] = kind === 'point' ? ['label'] : ['extra','country'];
+		const keys: Field[] = kind === 'point' ? ['label'] : ['extra', 'country'];
 		if (jobs.length && draft.context === 'business') keys.push('employmentId');
 		return keys;
 	});
-	let visible = $state<Field[]>(untrack(() => {
-		const keys: Field[] = [];
-		if (draft.label) keys.push('label');
-		if (draft.extra) keys.push('extra');
-		if (draft.country && draft.country !== 'CH') keys.push('country');
-		if (draft.employmentId) keys.push('employmentId');
-		return keys;
-	}));
+	let visible = $state<Field[]>(
+		untrack(() => {
+			const keys: Field[] = [];
+			if (draft.label) keys.push('label');
+			if (draft.extra) keys.push('extra');
+			if (draft.country && draft.country !== 'CH') keys.push('country');
+			if (draft.employmentId) keys.push('employmentId');
+			return keys;
+		}),
+	);
 	const countries = $derived.by(() => {
-		const names = new Intl.DisplayNames(workspace.i18n.locale, {type:'region'});
-		return countryCodes.map(value => ({value, label:`${names.of(value)} (${value})`})).sort((a,b) => a.label.localeCompare(b.label, workspace.i18n.locale));
+		const names = new Intl.DisplayNames(workspace.i18n.locale, { type: 'region' });
+		return countryCodes
+			.map((value) => ({ value, label: `${names.of(value)} (${value})` }))
+			.sort((a, b) => a.label.localeCompare(b.label, workspace.i18n.locale));
 	});
 	async function reveal(key: Field) {
-		visible = [...visible,key];
+		visible = [...visible, key];
 		await tick();
 		document.getElementById(`${uid}-${key}`)?.focus();
 	}
 </script>
 
-{#each fields.filter(key => visible.includes(key)) as key (key)}
+{#each fields.filter((key) => visible.includes(key)) as key (key)}
 	<FormField id="{uid}-{key}" label={workspace.t(labels[key])} error={key === 'country' ? countryError : undefined}>
 		{#if key === 'country'}
-			<Choice id="{uid}-{key}" invalid={!!countryError} value={draft.country || 'CH'} options={countries} onchange={value=>{draft.country=value; onCountryChange?.();}} />
+			<Choice
+				id="{uid}-{key}"
+				invalid={!!countryError}
+				value={draft.country || 'CH'}
+				options={countries}
+				onchange={(value) => {
+					draft.country = value;
+					onCountryChange?.();
+				}}
+			/>
 		{:else if key === 'employmentId'}
-			<Choice id="{uid}-{key}" value={draft.employmentId ?? 'general'} options={[
-				{value:'general',label:workspace.t('ui.ws.entry.unassigned_employment')},
-				...jobs.map(({employment,other}) => ({value:employment.id,label:[other?.name ?? '…', employment.roleTitle].filter(Boolean).join(' · ')}))
-			]} onchange={value=>{draft.employmentId=jobs.find(({employment})=>employment.id===value)?.employment.id ?? null;}} />
+			<Choice
+				id="{uid}-{key}"
+				value={draft.employmentId ?? 'general'}
+				options={[
+					{ value: 'general', label: workspace.t('ui.ws.entry.unassigned_employment') },
+					...jobs.map(({ employment, other }) => ({
+						value: employment.id,
+						label: [other?.name ?? '…', employment.roleTitle].filter(Boolean).join(' · '),
+					})),
+				]}
+				onchange={(value) => {
+					draft.employmentId = jobs.find(({ employment }) => employment.id === value)?.employment.id ?? null;
+				}}
+			/>
 		{:else if key === 'label'}
 			<Input id="{uid}-{key}" bind:value={draft.label} autocomplete="off" maxlength={200} />
 		{:else}
@@ -64,4 +105,7 @@
 		{/if}
 	</FormField>
 {/each}
-<AddFieldMenu options={fields.filter(key => !visible.includes(key)).map(key=>({key,label:workspace.t(labels[key])}))} onadd={reveal} />
+<AddFieldMenu
+	options={fields.filter((key) => !visible.includes(key)).map((key) => ({ key, label: workspace.t(labels[key]) }))}
+	onadd={reveal}
+/>

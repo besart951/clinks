@@ -264,7 +264,9 @@ async function drawHeader(writer: PageWriter, input: InvoicePdfInput) {
 	// The recipient sits where a right-hand window envelope shows it.
 	if (recipient) {
 		let y = top - 25 * mm;
-		for (const line of [recipient.name, ...postalLines(recipient.address)].flatMap((value) => wrap(value, writer.fonts.regular, 10, 72 * mm))) {
+		for (const line of [recipient.name, ...postalLines(recipient.address)].flatMap((value) =>
+			wrap(value, writer.fonts.regular, 10, 72 * mm),
+		)) {
 			writer.page.drawText(line, { x: 118 * mm, y, size: 10, font: writer.fonts.regular, color: ink });
 			y -= 14;
 		}

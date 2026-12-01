@@ -79,7 +79,13 @@ describe('party addresses', () => {
 		const chosenBilling = primaryAddress([priv, care, billing], ['billing', 'business', 'private']);
 		assert.ok(chosenCare);
 		assert.ok(chosenBilling);
-		assert.deepEqual(toAddress(chosenCare), { country: 'CH', street: 'Altersheimweg', houseNumber: '12', zip: '2502', city: 'Biel' });
+		assert.deepEqual(toAddress(chosenCare), {
+			country: 'CH',
+			street: 'Altersheimweg',
+			houseNumber: '12',
+			zip: '2502',
+			city: 'Biel',
+		});
 		assert.deepEqual(toAddress(chosenBilling), {
 			country: 'CH',
 			street: 'Treuhandgasse',

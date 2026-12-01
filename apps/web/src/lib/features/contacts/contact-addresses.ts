@@ -135,7 +135,9 @@ export class ContactAddressesModel {
 		if (!current) return Promise.resolve(undefined);
 		// In another context the address joins other ones: it is their main one only when they have none.
 		const moved = scope !== scopeOf(current);
-		const parts = (['street', 'houseNumber', 'zip', 'city', 'extra', 'country'] as const).filter((part) => address[part] !== current[part]);
+		const parts = (['street', 'houseNumber', 'zip', 'city', 'extra', 'country'] as const).filter(
+			(part) => address[part] !== current[part],
+		);
 		const patch = {
 			...Object.fromEntries(parts.map((part) => [part, address[part]])),
 			...(moved ? { context: draft.context, employmentId: draft.employmentId ?? null } : {}),

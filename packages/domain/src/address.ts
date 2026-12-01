@@ -27,7 +27,12 @@ export function streetLine(address: Address): string {
 /** Postal lines for correspondence; domestic addresses need no country suffix. */
 export function postalLines(address: Address): string[] {
 	const country = address.country?.trim().toUpperCase();
-	return [address.extra?.trim() ?? '', streetLine(address), `${address.zip} ${address.city}`.trim(), country && country !== 'CH' ? country : ''].filter(Boolean);
+	return [
+		address.extra?.trim() ?? '',
+		streetLine(address),
+		`${address.zip} ${address.city}`.trim(),
+		country && country !== 'CH' ? country : '',
+	].filter(Boolean);
 }
 
 export function formatAddress(address: Address): string {

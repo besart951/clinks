@@ -51,7 +51,13 @@ export const pointContextLabels = {
 } as const satisfies Record<ContactPointContext, string>;
 
 /** What the form of a contact point edits; an existing one keeps its channel. */
-export type ContactPointDraft = { channel: ContactPointChannel; context: ContactPointContext; value: string; label?: string; employmentId?: PartyContactPoint['employmentId'] };
+export type ContactPointDraft = {
+	channel: ContactPointChannel;
+	context: ContactPointContext;
+	value: string;
+	label?: string;
+	employmentId?: PartyContactPoint['employmentId'];
+};
 
 export type ContactPointRow = EntryRow<PartyContactPoint>;
 
@@ -108,7 +114,13 @@ export class ContactPointsModel {
 	}
 
 	edit(point: PartyContactPoint) {
-		this.editor.edit(point.id, { channel: point.channel, context: point.context, value: point.value, label: point.label, employmentId: point.employmentId });
+		this.editor.edit(point.id, {
+			channel: point.channel,
+			context: point.context,
+			value: point.value,
+			label: point.label,
+			employmentId: point.employmentId,
+		});
 	}
 
 	remove(point: PartyContactPoint) {

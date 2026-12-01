@@ -236,14 +236,26 @@ function mergeEmployments(
 }
 
 /** Rebinds entries on employees of two merging organisations. A primary at the surviving job has priority. */
-type ScopedEntry = { id: string; partyId: string; context: string; channel?: string; employmentId: string | null; isPrimary: boolean };
+type ScopedEntry = {
+	id: string;
+	partyId: string;
+	context: string;
+	channel?: string;
+	employmentId: string | null;
+	isPrimary: boolean;
+};
 
 export function reboundEmploymentEntries<T extends EmploymentId | null>(
 	entries: readonly ScopedEntry[],
 	replacements: ReadonlyMap<string, T>,
 ): Map<string, { employmentId: T; isPrimary: boolean }> {
-	const scope = (entry: ScopedEntry, job: string | null) => [entry.partyId, entry.context, entry.channel ?? '', job ?? ''].join('|');
-	const occupied = new Set(entries.filter((entry) => entry.isPrimary && !replacements.has(entry.employmentId ?? '')).map((entry) => scope(entry, entry.employmentId)));
+	const scope = (entry: ScopedEntry, job: string | null) =>
+		[entry.partyId, entry.context, entry.channel ?? '', job ?? ''].join('|');
+	const occupied = new Set(
+		entries
+			.filter((entry) => entry.isPrimary && !replacements.has(entry.employmentId ?? ''))
+			.map((entry) => scope(entry, entry.employmentId)),
+	);
 	const updates = new Map<string, { employmentId: T; isPrimary: boolean }>();
 	for (const entry of [...entries].sort((a, b) => a.id.localeCompare(b.id))) {
 		const employmentId = replacements.get(entry.employmentId ?? '');
@@ -408,7 +420,12 @@ export function planPartyMerge(
 		reminders: keep.party.reminders && merge.party.reminders,
 	};
 
-	const { employments, employmentReplacements } = mergeEmployments(keep.employments, merge.employments, keep.party.id, merge.party.id);
+	const { employments, employmentReplacements } = mergeEmployments(
+		keep.employments,
+		merge.employments,
+		keep.party.id,
+		merge.party.id,
+	);
 	const rebind = <E extends PartyContactPoint | PartyAddress>(entry: E): E => {
 		const employmentId = entry.employmentId && employmentReplacements.get(entry.employmentId);
 		return employmentId ? { ...entry, employmentId } : entry;

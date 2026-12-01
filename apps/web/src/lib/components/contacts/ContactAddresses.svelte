@@ -59,7 +59,12 @@
 				<Choice
 					id="{uid}-context"
 					value={editor.draft.context}
-					onchange={(next) => { if (isAddressContext(next)) { editor.draft.context = next; if (next !== 'business') editor.draft.employmentId = null; } }}
+					onchange={(next) => {
+						if (isAddressContext(next)) {
+							editor.draft.context = next;
+							if (next !== 'business') editor.draft.employmentId = null;
+						}
+					}}
 					options={addressContexts.map((value) => ({ value, label: workspace.t(addressContextLabels[value]) }))}
 				/>
 			</FormField>
@@ -108,7 +113,17 @@
 				</div>
 			</div>
 		</div>
-	<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} kind="address" countryError={editor.fields.country} onCountryChange={() => { editor.clear('country'); editor.clear('zip'); }} />
+		<ContactEntryDetails
+			{contact}
+			{parties}
+			bind:draft={editor.draft}
+			kind="address"
+			countryError={editor.fields.country}
+			onCountryChange={() => {
+				editor.clear('country');
+				editor.clear('zip');
+			}}
+		/>
 	</ContactEntryForm>
 {/snippet}
 

@@ -1,3 +1,4 @@
+import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
@@ -2341,4 +2342,10 @@ test('explains where to get help when a support mailbox is unconfigured', async 
 	await page.goto('/#/help');
 	await expect(page.getByText('Bei Fragen wende dich an die Administration deines Arbeitsbereichs.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Senden', exact: true })).toHaveCount(0);
+});
+
+test('edits employment-scoped contact details and international addresses at 1440 px', async ({ page }, info) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await signIn(page);
+	await employmentEntryFlow(page, info);
 });

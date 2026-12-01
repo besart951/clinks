@@ -122,7 +122,13 @@ export function cleanAddress(address: Address): Required<Address> {
 	const street = address.houseNumber.trim()
 		? { street: address.street.trim(), houseNumber: address.houseNumber.trim() }
 		: splitStreet(address.street.trim());
-	return { ...street, zip: address.zip.trim(), city: address.city.trim(), country: address.country?.trim().toUpperCase() || 'CH', extra: address.extra?.trim() ?? '' };
+	return {
+		...street,
+		zip: address.zip.trim(),
+		city: address.city.trim(),
+		country: address.country?.trim().toUpperCase() || 'CH',
+		extra: address.extra?.trim() ?? '',
+	};
 }
 
 export function hasAddress(address: Address): boolean {
@@ -340,10 +346,10 @@ export async function removeParty(api: WorkspaceApi, view: PartyView, check: Rol
 		identity.kind === 'person'
 			? restorable(api.partyPeople, [identity.person])
 			: restorable(api.partyOrganizations, [identity.organization]);
+	const employments = restorable(api.partyEmployments, aggregate.employments);
 	const parts = [
 		...restorable(api.partyContactPoints, aggregate.contactPoints),
 		...restorable(api.partyAddresses, aggregate.addresses),
-		...restorable(api.partyEmployments, aggregate.employments),
 		...restorable(
 			api.partyLinks,
 			links.filter((link) => link.role === null || canSetPartyRole(link.role, check)),
@@ -362,7 +368,8 @@ export async function removeParty(api: WorkspaceApi, view: PartyView, check: Rol
 	return async () => {
 		await api.parties.restore(party);
 		for (const restore of profile) await restore();
-		// A work relationship and a link need both parties: they come back once the party is there.
+		// Scoped endpoints reference their employment: complete the parent writes before queuing those children.
+		await Promise.all(employments.map((restore) => restore()));
 		await Promise.all(parts.map((restore) => restore()));
 	};
 }

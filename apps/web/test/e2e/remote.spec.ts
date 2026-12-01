@@ -1,3 +1,4 @@
+import { employmentEntryFlow } from './employment-entries.ts';
 import { readFileSync } from 'node:fs';
 import { newId } from '@clinks/domain/ids';
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -852,4 +853,11 @@ test('a patient signs the issued text on a separate device and the practice retr
 	});
 	expect(pdf.status()).toBe(200);
 	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+});
+
+test('preserves a business contact point and international address when an employment is removed', async ({
+	page,
+}, info) => {
+	await signUpAndOnboard(page, `employment-${Date.now()}@example.ch`, 'Employment Test');
+	await employmentEntryFlow(page, info);
 });

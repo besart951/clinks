@@ -296,11 +296,28 @@ async function persistMergePlan(
 		// When organisations merge, these addresses/numbers belong to employees outside the two aggregates.
 		const common = ['id', 'partyId', 'context', 'employmentId', 'isPrimary'] as const;
 		for (const table of ['party_contact_points', 'party_addresses'] as const) {
-			const entries = table === 'party_contact_points'
-				? await tx.selectFrom(table).select([...common, 'channel']).where('employmentId', 'in', jobs).where('partyId', 'not in', [keepId, mergeId]).forUpdate().execute()
-				: await tx.selectFrom(table).select(common).where('employmentId', 'in', jobs).where('partyId', 'not in', [keepId, mergeId]).forUpdate().execute();
+			const entries =
+				table === 'party_contact_points'
+					? await tx
+							.selectFrom(table)
+							.select([...common, 'channel'])
+							.where('employmentId', 'in', jobs)
+							.where('partyId', 'not in', [keepId, mergeId])
+							.forUpdate()
+							.execute()
+					: await tx
+							.selectFrom(table)
+							.select(common)
+							.where('employmentId', 'in', jobs)
+							.where('partyId', 'not in', [keepId, mergeId])
+							.forUpdate()
+							.execute();
 			for (const [id, update] of reboundEmploymentEntries(entries, plan.employmentReplacements)) {
-				await tx.updateTable(table).set((eb) => ({ ...update, revision: eb('revision', '+', 1), updatedAt: now })).where('id', '=', id).execute();
+				await tx
+					.updateTable(table)
+					.set((eb) => ({ ...update, revision: eb('revision', '+', 1), updatedAt: now }))
+					.where('id', '=', id)
+					.execute();
 			}
 		}
 		await tx.deleteFrom('party_employments').where('id', 'in', dropped).execute();

@@ -119,7 +119,8 @@ export const partyAddressSchema = z
 	.loose()
 	.superRefine((value, context) => {
 		const country = value.country.trim().toUpperCase();
-		if (country && !isCountryCode(country)) context.addIssue({ code: 'custom', path: ['country'], message: 'error.ws.invalid_country' });
+		if (country && !isCountryCode(country))
+			context.addIssue({ code: 'custom', path: ['country'], message: 'error.ws.invalid_country' });
 		const domestic = !country || country === 'CH';
 		if (domestic && !/^(\d{4,5})?$/.test(value.zip)) {
 			context.addIssue({ code: 'custom', path: ['zip'], message: 'error.ws.invalid_zip' });

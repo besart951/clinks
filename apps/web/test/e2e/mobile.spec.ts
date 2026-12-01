@@ -1,3 +1,4 @@
+import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test, type Locator } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { addContactField, signIn } from './helpers.ts';
@@ -498,4 +499,16 @@ test.describe('touch planning', () => {
 		await page.setViewportSize({ width: 320, height: 800 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	});
+});
+
+test('edits employment-scoped contact details and international addresses at 390 px', async ({ page }, info) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	await employmentEntryFlow(page, info);
+});
+
+test('edits employment-scoped contact details and international addresses at 320 px', async ({ page }, info) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await signIn(page);
+	await employmentEntryFlow(page, info);
 });

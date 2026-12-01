@@ -73,8 +73,8 @@ function detachJobEntries(db: WorkspaceCache, jobs: ReadonlyMap<string, null>) {
 }
 
 function removePartyParts(db: WorkspaceCache, partyId: PartyId) {
-	const jobs = db.table('partyEmployments').filter(row => row.organizationPartyId === partyId);
-	detachJobEntries(db, new Map(jobs.map(row => [row.id, null])));
+	const jobs = db.table('partyEmployments').filter((row) => row.organizationPartyId === partyId);
+	detachJobEntries(db, new Map(jobs.map((row) => [row.id, null])));
 	const owned = (row: { partyId: PartyId }) => row.partyId === partyId;
 	for (const table of partyPartTables) {
 		if (table === 'partyEmployments')
@@ -552,7 +552,6 @@ export class WorkspaceApi {
 				...newRoles,
 			]);
 
-			
 			this.#db.replace('partyEmployments', [
 				...this.#db
 					.table('partyEmployments')
@@ -565,7 +564,9 @@ export class WorkspaceApi {
 					),
 				...plan.employments.map((emp) => bump(emp)),
 			]);
-			const reboundOthers = <R extends Tables['partyContactPoints'] | Tables['partyAddresses']>(rows: readonly R[]): R[] => {
+			const reboundOthers = <R extends Tables['partyContactPoints'] | Tables['partyAddresses']>(
+				rows: readonly R[],
+			): R[] => {
 				const others = rows.filter((row) => row.partyId !== keepId && row.partyId !== mergeId);
 				const updates = reboundEmploymentEntries(others, plan.employmentReplacements);
 				return others.map((row) => {

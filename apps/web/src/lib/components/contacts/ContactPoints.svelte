@@ -86,7 +86,12 @@
 				<Choice
 					id="{uid}-context"
 					value={editor.draft.context}
-					onchange={(next) => { if (isContactPointContext(next)) { editor.draft.context = next; if (next !== 'business') editor.draft.employmentId = null; } }}
+					onchange={(next) => {
+						if (isContactPointContext(next)) {
+							editor.draft.context = next;
+							if (next !== 'business') editor.draft.employmentId = null;
+						}
+					}}
 					options={contactPointContexts.map((value) => ({ value, label: workspace.t(pointContextLabels[value]) }))}
 				/>
 			</FormField>
@@ -108,7 +113,7 @@
 				/>
 			</FormField>
 		</div>
-	<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} kind="point" />
+		<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} kind="point" />
 	</ContactEntryForm>
 {/snippet}
 
