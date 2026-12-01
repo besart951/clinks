@@ -68,8 +68,13 @@ export class SecretBox {
 
 	/** A short tag proving that CLinks made `message` (e.g. an unsubscribe link), with a key of its own per use. */
 	mac(message: string, context: string): string {
+		return this.deriveToken(message, context).slice(0, 22);
+	}
+
+	/** A full 256-bit, domain-separated token that an authorized retry can recover without storing it. */
+	deriveToken(message: string, context: string): string {
 		const key = Buffer.from(hkdfSync('sha256', this.#key, new Uint8Array(0), `clinks-mac:${context}`, 32));
-		return createHmac('sha256', key).update(message).digest('base64url').slice(0, 22);
+		return createHmac('sha256', key).update(message).digest('base64url');
 	}
 
 	async open(sealed: string, context: string): Promise<string> {

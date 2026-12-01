@@ -23,12 +23,12 @@ export function registerPhysioContractRoutes(app: Router, me: Router, { physioCo
 				method: 'post',
 				path: '/physio/contract-templates',
 				tags,
-				request: body(contracts.contractContent),
+				request: body(contracts.contractCreate),
 				responses: { 201: json(contracts.contractTemplate) },
 			},
 			true,
 		),
-		async (c) => c.json(await service.saveTemplate(c.var.claims, c.req.valid('json')), 201),
+		async (c) => c.json(await service.createTemplate(c.var.claims, c.req.valid('json')), 201),
 	);
 	me.openapi(
 		route(
@@ -84,7 +84,7 @@ export function registerPhysioContractRoutes(app: Router, me: Router, { physioCo
 				method: 'post',
 				path: '/physio/patients/{id}/contracts',
 				tags,
-				request: { params, ...body(contracts.contractContent) },
+				request: { params, ...body(contracts.contractCreate) },
 				responses: { 201: json(contracts.issuedContract) },
 			},
 			true,

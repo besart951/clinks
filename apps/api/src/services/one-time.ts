@@ -45,9 +45,12 @@ export async function issueCode(db: Db | Tx, issue: Issue): Promise<{ id: string
 	return { id, code };
 }
 
-export async function issueLink(db: Db | Tx, issue: Issue): Promise<{ id: string; token: string }> {
+export async function issueLink(
+	db: Db | Tx,
+	issue: Issue,
+	token = randomToken(),
+): Promise<{ id: string; token: string }> {
 	const id = uuid();
-	const token = randomToken();
 	await insert(db, id, hashSecret(token), issue);
 	return { id, token };
 }

@@ -1,19 +1,25 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import type { Selectable } from 'kysely';
 import type { Database } from '@clinks/db/schema';
 import { inScope, type Tx } from '@clinks/db/scope';
-import type { ContractContent, PatientContract, SignatureInput } from '@clinks/contracts/physio-contracts';
+import type {
+	ContractCreate,
+	ContractContent,
+	PatientContract,
+	SignatureInput,
+} from '@clinks/contracts/physio-contracts';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
 import { ContractPdfTextError, renderPhysioContract } from '@clinks/invoice-pdf/physio-contract';
-import { uuid } from '../crypto.ts';
+import { hashSecret } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import { translate } from '../i18n.ts';
 import { enforceRateLimit } from '../rate-limit.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
-import { findLink, issueLink, lifetimes, useUp } from './one-time.ts';
+import { findLink, issueLink, lifetimes } from './one-time.ts';
 import { withPermission } from './permissions.ts';
+import { reserveContractCreation } from './physio-contract-requests.ts';
 
 const summaryColumns = [
 	'id',
@@ -87,14 +93,27 @@ export class PhysioContracts {
 			tx.selectFrom('physioContractTemplates').select(templateColumns).orderBy('title').orderBy('id').execute(),
 		);
 	}
-	saveTemplate(claims: AccessClaims, content: ContractContent, original?: { id: string; revision: number }) {
+	createTemplate(claims: AccessClaims, input: ContractCreate) {
 		return withPermission(this.services.db, claims, 'physio.write', async (tx, scope) => {
-			if (!original)
-				return tx
-					.insertInto('physioContractTemplates')
-					.values({ id: uuid(), tenantId: scope.tenantId, title: content.title, body: content.body })
-					.returning(templateColumns)
-					.executeTakeFirstOrThrow();
+			const receipt = await reserveContractCreation(tx, scope, input, { operation: 'template' });
+			if (receipt.replay) {
+				const row = await tx
+					.selectFrom('physioContractTemplates')
+					.select(templateColumns)
+					.where('id', '=', receipt.id)
+					.executeTakeFirst();
+				if (!row) throw new ApiError(409, 'error.conflict');
+				return row;
+			}
+			return tx
+				.insertInto('physioContractTemplates')
+				.values({ id: receipt.id, tenantId: scope.tenantId, title: input.title, body: input.body })
+				.returning(templateColumns)
+				.executeTakeFirstOrThrow();
+		});
+	}
+	saveTemplate(claims: AccessClaims, content: ContractContent, original: { id: string; revision: number }) {
+		return withPermission(this.services.db, claims, 'physio.write', async (tx) => {
 			const row = await tx
 				.updateTable('physioContractTemplates')
 				.set({
@@ -107,14 +126,22 @@ export class PhysioContracts {
 				.where('revision', '=', original.revision)
 				.returning(templateColumns)
 				.executeTakeFirst();
-			if (!row) throw new ApiError(409, 'error.conflict');
-			return row;
+			if (row) return row;
+			const previous = await tx
+				.selectFrom('physioContractTemplates')
+				.select(templateColumns)
+				.where('id', '=', original.id)
+				.where('revision', '=', original.revision + 1)
+				.where('title', '=', content.title)
+				.where('body', '=', content.body)
+				.executeTakeFirst();
+			if (!previous) throw new ApiError(409, 'error.conflict');
+			return previous;
 		});
 	}
 	deleteTemplate(claims: AccessClaims, id: string) {
 		return withPermission(this.services.db, claims, 'physio.write', async (tx) => {
-			const r = await tx.deleteFrom('physioContractTemplates').where('id', '=', id).executeTakeFirst();
-			if (!r.numDeletedRows) throw missing();
+			await tx.deleteFrom('physioContractTemplates').where('id', '=', id).execute();
 		});
 	}
 	list(claims: AccessClaims, id: string) {
@@ -130,20 +157,34 @@ export class PhysioContracts {
 			return rows.map((row) => summary(row, this.services.now()));
 		});
 	}
-	issue(claims: AccessClaims, partyId: string, content: ContractContent, caller: Caller) {
+	issue(claims: AccessClaims, partyId: string, input: ContractCreate, caller: Caller) {
 		return withPermission(this.services.db, claims, 'physio.write', async (tx, scope) => {
 			const person = await patient(tx, partyId);
 			if (!person) throw missing();
+			const receipt = await reserveContractCreation(tx, scope, input, { operation: 'issue', partyId });
+			const token = this.services.secrets.deriveToken(receipt.id, 'physio-signing-link');
+			const now = this.services.now();
+			if (receipt.replay) {
+				const existing = await tx
+					.selectFrom('physioContracts')
+					.select(summaryColumns)
+					.where('id', '=', receipt.id)
+					.where('partyId', '=', partyId)
+					.executeTakeFirst();
+				if (!existing || !(await findLink(tx, 'physio_signature', token, now)))
+					throw new ApiError(409, 'error.conflict');
+				return { contract: summary(existing, now), token };
+			}
 			const practice = await tx
 				.selectFrom('tenants')
 				.select(['name', 'locale'])
 				.where('id', '=', scope.tenantId)
 				.executeTakeFirstOrThrow();
-			const now = this.services.now();
 			const expiresAt = new Date(now.getTime() + lifetimes.physio_signature);
 			const snapshot: RenderInput = {
-				...content,
-				id: uuid(),
+				title: input.title,
+				body: input.body,
+				id: receipt.id,
 				practiceName: practice.name,
 				patientName: person.displayName,
 				locale: practice.locale === 'en-US' ? 'en-US' : 'de-CH',
@@ -155,13 +196,17 @@ export class PhysioContracts {
 				.values({ ...snapshot, tenantId: scope.tenantId, partyId, expiresAt, createdAt: now })
 				.returning(summaryColumns)
 				.executeTakeFirstOrThrow();
-			const { token } = await issueLink(tx, {
-				purpose: 'physio_signature',
-				tenantId: scope.tenantId,
-				physioContractId: row.id,
-				now,
-				expiresAt,
-			});
+			await issueLink(
+				tx,
+				{
+					purpose: 'physio_signature',
+					tenantId: scope.tenantId,
+					physioContractId: row.id,
+					now,
+					expiresAt,
+				},
+				token,
+			);
 			await audit(
 				tx,
 				{ action: 'physio.contract_issued', actorId: scope.userId, tenantId: scope.tenantId, target: row.id },
@@ -180,7 +225,15 @@ export class PhysioContracts {
 				.where('signedAt', 'is', null)
 				.where('revokedAt', 'is', null)
 				.executeTakeFirst();
-			if (!result.numUpdatedRows) throw missing();
+			if (!result.numUpdatedRows) {
+				const existing = await tx
+					.selectFrom('physioContracts')
+					.select('revokedAt')
+					.where('id', '=', id)
+					.executeTakeFirst();
+				if (!existing?.revokedAt) throw missing();
+				return;
+			}
 			await tx
 				.updateTable('auth.oneTimeTokens')
 				.set({ usedAt: now })
@@ -206,13 +259,20 @@ export class PhysioContracts {
 			return row.pdf;
 		});
 	}
-	private async link(token: string, caller: Caller) {
+	private async link(token: string, caller: Caller, action: 'preview' | 'sign') {
 		enforceRateLimit(this.services.limiter, 'physio-sign:' + (caller.ip ?? 'unknown'), 90);
-		const link = await findLink(this.services.db, 'physio_signature', token, this.services.now());
+		let query = this.services.db
+			.selectFrom('auth.oneTimeTokens')
+			.select(['id', 'tenantId', 'physioContractId'])
+			.where('purpose', '=', 'physio_signature')
+			.where('tokenHash', '=', hashSecret(token))
+			.where('expiresAt', '>', this.services.now());
+		if (action === 'preview') query = query.where('usedAt', 'is', null);
+		const link = await query.executeTakeFirst();
 		if (!link?.tenantId || !link.physioContractId) throw invalid();
 		return { id: link.physioContractId, tenantId: link.tenantId, tokenId: link.id };
 	}
-	private async pending(tx: Tx, id: string, lock: boolean) {
+	private async contractForLink(tx: Tx, id: string, action: 'preview' | 'sign') {
 		let query = tx
 			.selectFrom('physioContracts')
 			.innerJoin('tenants', 'tenants.id', 'physioContracts.tenantId')
@@ -223,36 +283,68 @@ export class PhysioContracts {
 				'patientName',
 				'practiceName',
 				'physioContracts.locale',
+				'signedAt',
 				'expiresAt',
 				'partyId',
 				'tenants.enabledModules',
 			])
 			.where('physioContracts.id', '=', id)
 			.where('revokedAt', 'is', null)
-			.where('signedAt', 'is', null)
 			.where('expiresAt', '>', this.services.now());
-		if (lock) query = query.forUpdate('physioContracts');
+		if (action === 'sign') query = query.forUpdate('physioContracts');
+		else query = query.where('signedAt', 'is', null);
 		const row = await query.executeTakeFirst();
 		if (!row?.enabledModules.includes('physio') || !(await patient(tx, row.partyId))) throw invalid();
 		return row;
 	}
 	async preview(token: string, caller: Caller) {
-		const link = await this.link(token, caller);
+		const link = await this.link(token, caller, 'preview');
 		return inScope(this.services.db, { tenantId: link.tenantId, userId: null }, async (tx) => {
-			const { id, title, body, patientName, practiceName, expiresAt } = await this.pending(tx, link.id, false);
+			const { id, title, body, patientName, practiceName, expiresAt } = await this.contractForLink(
+				tx,
+				link.id,
+				'preview',
+			);
 			return { id, title, body, patientName, practiceName, expiresAt: expiresAt.toISOString() };
 		});
 	}
 	async sign(input: SignatureInput, caller: Caller) {
-		const link = await this.link(input.token, caller);
+		const link = await this.link(input.token, caller, 'sign');
 		return inScope(this.services.db, { tenantId: link.tenantId, userId: null }, async (tx) => {
-			const row = await this.pending(tx, link.id, true);
+			const row = await this.contractForLink(tx, link.id, 'sign');
 			const now = this.services.now();
-			const signedAt = now.toISOString();
+			if (row.expiresAt <= now) throw invalid();
 			const { signerName, place, strokes } = input;
+			// Bind a receipt to this link and the validated signature without persisting raw strokes.
+			const fingerprint = createHmac('sha256', input.token)
+				.update(JSON.stringify([signerName, place, strokes.map((line) => line.map(({ x, y }) => [x, y]))]))
+				.digest();
+			if (row.signedAt) {
+				// Read after taking the contract lock so a simultaneous request sees the committed receipt.
+				const receipt = await tx
+					.selectFrom('auth.oneTimeTokens')
+					.select('id')
+					.where('id', '=', link.tokenId)
+					.where('usedAt', 'is not', null)
+					.where('expiresAt', '>', now)
+					.where('physioSignatureHash', '=', fingerprint)
+					.executeTakeFirst();
+				if (!receipt) throw invalid();
+				return { signedAt: row.signedAt.toISOString() };
+			}
+			const signedAt = now.toISOString();
 			const bytes = await render(row, { signerName, place, strokes, signedAt });
 			if (bytes.length > 2097152) throw new ApiError(413, 'error.validation');
-			if (!(await useUp(tx, link.tokenId, this.services.now()))) throw invalid();
+			const completedAt = this.services.now();
+			if (row.expiresAt <= completedAt) throw invalid();
+			const spent = await tx
+				.updateTable('auth.oneTimeTokens')
+				.set({ usedAt: completedAt, physioSignatureHash: fingerprint })
+				.where('id', '=', link.tokenId)
+				.where('usedAt', 'is', null)
+				.where('expiresAt', '>', completedAt)
+				.executeTakeFirst();
+			if (!spent.numUpdatedRows) throw invalid();
 			const sha256 = createHash('sha256').update(bytes).digest('hex');
 			await tx
 				.updateTable('physioContracts')
