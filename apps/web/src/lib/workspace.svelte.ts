@@ -2,6 +2,9 @@ import { remoteContractRepos, type ContractRepos } from './data/contracts/reposi
 import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
 import { demoRecords } from './data/contracts/mock-records';
 import { demoTemplates } from './data/contracts/mock-templates';
+import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
+import { demoBookingAdmin } from './data/booking-demo-admin.ts';
+import { DemoBookingStore } from './data/booking-demo-state.ts';
 import { PhysioContracts } from './data/physio-contracts.ts';
 import { MockPhysioContracts } from './data/mock-physio-contracts.ts';
 import { RemoteAccountApi } from './data/remote-account.ts';
@@ -70,6 +73,7 @@ export class Workspace {
 	readonly contractTemplatesRepo: ContractRepos['contractTemplatesRepo'];
 	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
 	readonly physioContracts: PhysioContracts;
+	readonly booking: BookingAdminRepository;
 	readonly mailSettings: MailSettings;
 	readonly mailOutgoing: MailOutgoing;
 	readonly documentShares: DocumentShares;
@@ -144,6 +148,9 @@ export class Workspace {
 		this.userSignatureRepo = repos.userSignatureRepo;
 
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
+		this.booking = client
+			? remoteBookingAdmin(client)
+			: demoBookingAdmin(this.db, context, new DemoBookingStore(storage), () => this.physioContracts.templates());
 		this.documentFiles = new DocumentFiles(client, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(client, platform.files, () => this.api, localize);
 		this.invoiceDelivery = new InvoiceDelivery(client, platform.files, () => this.api, localize);

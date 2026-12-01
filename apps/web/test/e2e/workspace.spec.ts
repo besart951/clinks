@@ -1318,9 +1318,11 @@ test('gives contacts fixed roles that follow the booked modules: a Physio patien
 	await roles.getByRole('switch', { name: 'Patient:in' }).click();
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form).toBeHidden();
+	await expect(page).toHaveURL(/#\/contacts\/[0-9a-f-]+$/);
 
 	// The role puts her on the patient list and shows on her page; the list filters by role.
 	await page.goto('/#/physio');
+	await expect(page.getByRole('heading', { name: 'Patient:innen', exact: true })).toBeVisible();
 	await expect(page.getByText('Rita Rollentest').first()).toBeVisible();
 	await page.goto('/#/contacts?role=patient');
 	await expect(page.getByRole('link').filter({ hasText: 'Rita Rollentest' })).toHaveCount(1);
@@ -1330,6 +1332,8 @@ test('gives contacts fixed roles that follow the booked modules: a Physio patien
 	// Spitex: neither the Physio role nor its filter exists there, and Spitex has its own clients.
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await expect(page).toHaveURL(/#\/dashboard$/);
+	await expect(page.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Stille Spitex Seeland');
 	await page.goto('/#/contacts');
 	await page.getByRole('combobox', { name: 'Rollen' }).click();
 	await expect(page.getByRole('option', { name: 'Klient:in' })).toBeVisible();
