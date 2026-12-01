@@ -2,7 +2,7 @@ import type { MergePartiesInput, MergePartiesResponse } from '@clinks/contracts/
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import type { LabelId, PartyId, PartyLinkId } from '@clinks/domain/ids';
 import type { PartyLink } from '@clinks/domain/party-links';
-import { planPartyMerge, type PartyMergePlan } from '@clinks/domain/party-merge';
+import { planPartyMerge, reboundEmploymentEntries, type PartyMergePlan } from '@clinks/domain/party-merge';
 import type { RoleCheck } from '@clinks/domain/party-roles';
 import { roleGrants } from '@clinks/domain/permissions';
 import {
@@ -219,16 +219,12 @@ async function persistMergePlan(
 	}
 	await tx.deleteFrom('party_roles').where('partyId', '=', mergeId).execute();
 
-	// Reconcile employments BEFORE contact points/addresses so employment FK targets stay valid.
-	const survivingEmpIds = plan.employments.map((item) => item.id);
-	const survivingEmpSet = new Set<string>(survivingEmpIds);
-	await tx
-		.deleteFrom('party_employments')
-		.where((eb) => eb.or([eb('personPartyId', '=', mergeId), eb('organizationPartyId', '=', mergeId)]))
-		.$if(survivingEmpIds.length > 0, (qb) => qb.where('id', 'not in', survivingEmpIds))
-		.execute();
-	if (survivingEmpIds.length > 0) {
-		await tx.updateTable('party_employments').set({ isPrimary: false }).where('id', 'in', survivingEmpIds).execute();
+	// Keep dropped jobs until every referencing entry has been rebound. Clear employment primaries
+	// before moving either side across the person's partial unique index.
+	const dropped = [...plan.employmentReplacements.keys()];
+	const jobs = [...plan.employments.map((item) => item.id), ...dropped];
+	if (jobs.length > 0) {
+		await tx.updateTable('party_employments').set({ isPrimary: false }).where('id', 'in', jobs).execute();
 		for (const emp of plan.employments) {
 			await tx
 				.updateTable('party_employments')
@@ -248,7 +244,7 @@ async function persistMergePlan(
 	const survivingPointIds = plan.contactPoints.map((item) => item.id);
 	await tx
 		.deleteFrom('party_contact_points')
-		.where('partyId', '=', mergeId)
+		.where('partyId', 'in', [keepId, mergeId])
 		.$if(survivingPointIds.length > 0, (qb) => qb.where('id', 'not in', survivingPointIds))
 		.execute();
 	if (survivingPointIds.length > 0) {
@@ -262,7 +258,7 @@ async function persistMergePlan(
 				.updateTable('party_contact_points')
 				.set((eb) => ({
 					partyId: keepId,
-					employmentId: point.employmentId && survivingEmpSet.has(point.employmentId) ? point.employmentId : null,
+					employmentId: point.employmentId,
 					isPrimary: point.isPrimary,
 					revision: eb('revision', '+', 1),
 					updatedAt: now,
@@ -276,7 +272,7 @@ async function persistMergePlan(
 	const survivingAddrIds = plan.addresses.map((item) => item.id);
 	await tx
 		.deleteFrom('party_addresses')
-		.where('partyId', '=', mergeId)
+		.where('partyId', 'in', [keepId, mergeId])
 		.$if(survivingAddrIds.length > 0, (qb) => qb.where('id', 'not in', survivingAddrIds))
 		.execute();
 	if (survivingAddrIds.length > 0) {
@@ -286,7 +282,7 @@ async function persistMergePlan(
 				.updateTable('party_addresses')
 				.set((eb) => ({
 					partyId: keepId,
-					employmentId: address.employmentId && survivingEmpSet.has(address.employmentId) ? address.employmentId : null,
+					employmentId: address.employmentId,
 					isPrimary: address.isPrimary,
 					revision: eb('revision', '+', 1),
 					updatedAt: now,
@@ -294,6 +290,20 @@ async function persistMergePlan(
 				.where('id', '=', address.id)
 				.execute();
 		}
+	}
+
+	if (dropped.length > 0) {
+		// When organisations merge, these addresses/numbers belong to employees outside the two aggregates.
+		const common = ['id', 'partyId', 'context', 'employmentId', 'isPrimary'] as const;
+		for (const table of ['party_contact_points', 'party_addresses'] as const) {
+			const entries = table === 'party_contact_points'
+				? await tx.selectFrom(table).select([...common, 'channel']).where('employmentId', 'in', jobs).where('partyId', 'not in', [keepId, mergeId]).forUpdate().execute()
+				: await tx.selectFrom(table).select(common).where('employmentId', 'in', jobs).where('partyId', 'not in', [keepId, mergeId]).forUpdate().execute();
+			for (const [id, update] of reboundEmploymentEntries(entries, plan.employmentReplacements)) {
+				await tx.updateTable(table).set((eb) => ({ ...update, revision: eb('revision', '+', 1), updatedAt: now })).where('id', '=', id).execute();
+			}
+		}
+		await tx.deleteFrom('party_employments').where('id', 'in', dropped).execute();
 	}
 
 	// Reconcile all 5 facets (delete merge's rows first to avoid unique userId conflicts on employee_facets).

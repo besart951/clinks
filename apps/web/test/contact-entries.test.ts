@@ -191,7 +191,7 @@ describe('contact points of a party', () => {
 		await add({ channel: 'email', context: 'billing', value: 'rechnung@example.ch' });
 		const privateMail = pointOf('rosa@example.ch');
 		model.edit(privateMail);
-		assert.deepEqual(model.editor.draft, { channel: 'email', context: 'private', value: 'rosa@example.ch' });
+		assert.deepEqual(model.editor.draft, { channel: 'email', context: 'private', value: 'rosa@example.ch', label: '', employmentId: null });
 		model.editor.draft = { channel: 'email', context: 'billing', value: 'rosa.neu@example.ch' };
 		assert.equal(await model.editor.submit(), true);
 		assert.deepEqual(summary(env.view(partyId).aggregate.contactPoints), [
@@ -250,40 +250,30 @@ describe('contact points of a party', () => {
 		assert.equal(env.view(partyId).contactable.email, 'rosa@example.ch');
 	});
 
-	it('names the organisation of an entry bound to a work relationship and leaves it as it is', async () => {
-		const organization = await createParty(
-			env.api,
-			{ ...emptyPartyForm('organization'), organizationName: 'Praxis Linde' },
-			localize,
-		);
-		const employment = await env.api.partyEmployments.create({
-			personPartyId: partyId,
-			organizationPartyId: organization.id,
-			roleTitle: '',
-			department: '',
-			startDate: null,
-			endDate: null,
-			isPrimary: true,
-		});
-		await env.api.partyContactPoints.create({
-			partyId,
-			channel: 'email',
-			context: 'private',
-			employmentId: employment.id,
-			value: 'rosa@linde.example',
-			label: '',
-			isPrimary: false,
-		});
-		const rows = contactPointRows(env.view(partyId), [env.view(organization.id)]);
-		assert.deepEqual(
-			rows.map((row) => [row.entry.value, row.employer, row.main, row.promotable]),
-			[
-				['rosa@example.ch', null, false, false],
-				['rosa@linde.example', 'Praxis Linde', false, false],
-			],
-			'the work entry is a scope of its own: it neither competes with the private one nor can be promoted here',
-		);
-		assert.equal(contactPointRows(env.view(partyId), [])[1].employer, '…', 'until the organisation is loaded');
+	it('edits and promotes labelled numbers per employment and restores their original scope on undo', async () => {
+		const org = await createParty(env.api, { ...emptyPartyForm('organization'), organizationName: 'Praxis Linde' }, localize);
+		const employment = await env.api.partyEmployments.create({ personPartyId: partyId, organizationPartyId: org.id, roleTitle: '', department: '', startDate: null, endDate: null, isPrimary: true });
+		const base = { channel: 'phone', context: 'business', employmentId: employment.id } as const;
+		await add({ ...base, value: '032 555 22 11', label: ' Zentrale ' });
+		await add({ ...base, value: '032 555 22 12', label: 'Direktwahl' });
+		await add({ ...base, employmentId: null, value: '032 555 99 11' });
+		const rows = contactPointRows(env.view(partyId), [env.view(org.id)]);
+		assert.equal(rows.find(row => row.entry.label === 'Zentrale')?.employer, 'Praxis Linde');
+		assert.equal(rows.find(row => row.entry.label === 'Direktwahl')?.promotable, true);
+		await model.makeMain(pointOf('032 555 22 12'));
+		model.edit(pointOf('032 555 22 12'));
+		model.editor.draft.employmentId = null;
+		model.editor.draft.label = 'Pikettnummer';
+		assert.equal(await model.editor.submit(), true);
+		assert.equal(pointOf('032 555 22 12').isPrimary, false);
+		assert.equal(pointOf('032 555 22 12').label, 'Pikettnummer');
+		await env.undos.at(-1)!();
+		assert.equal(pointOf('032 555 22 12').employmentId, employment.id);
+		assert.equal(pointOf('032 555 22 12').isPrimary, true);
+		assert.equal(pointOf('032 555 22 12').label, 'Direktwahl');
+		await model.remove(pointOf('032 555 22 12'));
+		await env.undos.at(-1)!();
+		assert.equal(pointOf('032 555 22 12').employmentId, employment.id);
 	});
 
 	it('links phones and websites, and nothing that is not a web address', () => {
@@ -323,8 +313,8 @@ describe('addresses of a party', () => {
 		};
 		assert.equal(await model.editor.submit(), true);
 		const view = env.view(partyId);
-		assert.deepEqual(view.billing.address, { street: 'Bahnhofstrasse', houseNumber: '57', zip: '3000', city: 'Bern' });
-		assert.deepEqual(view.care.address, home);
+		assert.deepEqual(view.billing.address, { country: 'CH', street: 'Bahnhofstrasse', houseNumber: '57', zip: '3000', city: 'Bern' });
+		assert.deepEqual(view.care.address, { ...home, country: 'CH' });
 		assert.deepEqual(
 			addressRows(view, []).map((row) => [row.entry.context, row.entry.isPrimary, row.main, row.promotable]),
 			[
@@ -332,6 +322,21 @@ describe('addresses of a party', () => {
 				['billing', true, false, false],
 			],
 		);
+	});
+
+	it('retains an international postcode, supplement and business scope through editing and undo', async () => {
+		const org = await createParty(env.api, { ...emptyPartyForm('organization'), organizationName: 'Praxis Linde' }, localize);
+		const employment = await env.api.partyEmployments.create({ personPartyId: partyId, organizationPartyId: org.id, roleTitle: '', department: '', startDate: null, endDate: null, isPrimary: true });
+		model.editor.add();
+		model.editor.draft = { context: 'business', employmentId: employment.id, street: 'High Street', houseNumber: '10', zip: 'SW1A 2AA', city: 'London', country: 'GB', extra: ' c/o Front Desk ' };
+		assert.equal(await model.editor.submit(), true);
+		const saved = model.rows.find(row => row.entry.context === 'business')!.entry;
+		assert.deepEqual([saved.employmentId, saved.zip, saved.country, saved.extra, saved.isPrimary], [employment.id, 'SW1A 2AA', 'GB', 'c/o Front Desk', true]);
+		model.edit(saved);
+		model.editor.draft.employmentId = null;
+		assert.equal(await model.editor.submit(), true);
+		await env.undos.at(-1)!();
+		assert.equal((await env.api.partyAddresses.get(saved.id)).employmentId, employment.id);
 	});
 
 	it('asks for at least a street, a postcode or a city, and for a Swiss postcode', async () => {
@@ -365,6 +370,7 @@ describe('addresses of a party', () => {
 		model.editor.draft.zip = '2560';
 		assert.equal(await model.editor.submit(), true);
 		assert.deepEqual(env.view(partyId).contactable.address, {
+			country: 'CH',
 			street: 'Rebenweg',
 			houseNumber: '2',
 			zip: '2560',

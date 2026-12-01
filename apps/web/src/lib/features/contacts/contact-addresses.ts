@@ -28,7 +28,7 @@ export const addressContextLabels = {
 } as const satisfies Record<AddressContext, string>;
 
 /** What the form of an address edits. */
-export type AddressDraft = Address & { context: AddressContext };
+export type AddressDraft = Address & { context: AddressContext; employmentId?: PartyAddress['employmentId'] };
 
 export type AddressRow = EntryRow<PartyAddress>;
 
@@ -76,8 +76,8 @@ export class ContactAddressesModel {
 	}
 
 	edit(address: PartyAddress) {
-		const { context, street, houseNumber, zip, city } = address;
-		this.editor.edit(address.id, { context, street, houseNumber, zip, city });
+		const { context, street, houseNumber, zip, city, country, extra, employmentId } = address;
+		this.editor.edit(address.id, { context, street, houseNumber, zip, city, country, extra, employmentId });
 	}
 
 	remove(address: PartyAddress) {
@@ -106,10 +106,8 @@ export class ContactAddressesModel {
 		const record = {
 			partyId: this.#contact().id,
 			context: draft.context,
-			employmentId: null,
+			employmentId: draft.employmentId ?? null,
 			...address,
-			country: 'CH',
-			extra: '',
 			isPrimary: false,
 		};
 		return validationError(partyAddressSchema, record, t)?.fields ?? {};
@@ -119,8 +117,7 @@ export class ContactAddressesModel {
 		const workspace = this.#workspace;
 		const api = workspace.api.partyAddresses;
 		const address = cleanAddress(draft);
-		// An address of a work relationship is not set here yet (docs/product/party-modell.md, «Offen»).
-		const scope = scopeOf({ context: draft.context, employmentId: null });
+		const scope = scopeOf({ context: draft.context, employmentId: draft.employmentId ?? null });
 		const mates = scopeMates(this.#addresses, scopeOf, scope, id ?? undefined);
 		if (id === null)
 			return workspace.run(
@@ -128,10 +125,8 @@ export class ContactAddressesModel {
 					api.create({
 						partyId: this.#contact().id,
 						context: draft.context,
-						employmentId: null,
+						employmentId: draft.employmentId ?? null,
 						...address,
-						country: 'CH',
-						extra: '',
 						isPrimary: takesMain(mates),
 					}),
 				{ success: 'ui.ws.party_address.added' },
@@ -139,11 +134,11 @@ export class ContactAddressesModel {
 		const current = this.#addresses.find((candidate) => candidate.id === id);
 		if (!current) return Promise.resolve(undefined);
 		// In another context the address joins other ones: it is their main one only when they have none.
-		const moved = draft.context !== current.context;
-		const parts = (['street', 'houseNumber', 'zip', 'city'] as const).filter((part) => address[part] !== current[part]);
+		const moved = scope !== scopeOf(current);
+		const parts = (['street', 'houseNumber', 'zip', 'city', 'extra', 'country'] as const).filter((part) => address[part] !== current[part]);
 		const patch = {
 			...Object.fromEntries(parts.map((part) => [part, address[part]])),
-			...(moved ? { context: draft.context } : {}),
+			...(moved ? { context: draft.context, employmentId: draft.employmentId ?? null } : {}),
 			...(moved && takesMain(mates) !== current.isPrimary ? { isPrimary: takesMain(mates) } : {}),
 		};
 		if (Object.keys(patch).length === 0) return Promise.resolve(current);

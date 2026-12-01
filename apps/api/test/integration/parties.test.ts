@@ -43,6 +43,8 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 
 		const empKeep = uuid();
 		const empMergeDup = uuid();
+		const workPoint = uuid();
+		const workAddress = uuid();
 		const docId = uuid();
 		const commentId = uuid();
 		const physioNoteId = uuid();
@@ -111,6 +113,8 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 					is_primary: 1,
 				},
 			},
+			{ op: 'PUT', table: 'party_contact_points', id: workPoint, data: { party_id: merge.id, channel: 'phone', context: 'business', employment_id: empMergeDup, value: '032 555 22 11', label: 'Direktwahl', is_primary: 1 } },
+			{ op: 'PUT', table: 'party_addresses', id: workAddress, data: { party_id: merge.id, context: 'business', employment_id: empMergeDup, street: 'High Street', house_number: '5', zip: 'SW1A 2AA', city: 'London', country: 'GB', extra: 'c/o Desk', is_primary: 1 } },
 			{
 				op: 'PUT',
 				table: 'party_roles',
@@ -307,20 +311,22 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 
 		const points = await api.owner
 			.selectFrom('party_contact_points')
-			.select(['value', 'isPrimary'])
+			.select(['value', 'isPrimary', 'employmentId', 'channel'])
 			.where('partyId', '=', keep.id)
 			.execute();
-		assert.equal(points.length, 2);
-		assert.equal(points.filter((p) => p.isPrimary).length, 1);
+		assert.equal(points.length, 3);
+		assert.equal(points.find(p => p.channel === 'phone')?.employmentId, empKeep);
+		assert.equal(points.filter((p) => p.channel === 'email' && p.isPrimary).length, 1);
 		assert.equal(points.find((p) => p.value === 'anna@example.ch')?.isPrimary, true);
 
 		const addresses = await api.owner
 			.selectFrom('party_addresses')
-			.select(['zip', 'isPrimary'])
+			.select(['zip', 'isPrimary', 'employmentId', 'context'])
 			.where('partyId', '=', keep.id)
 			.execute();
-		assert.equal(addresses.length, 2);
-		assert.equal(addresses.filter((a) => a.isPrimary).length, 1);
+		assert.equal(addresses.length, 3);
+		assert.equal(addresses.find(a => a.zip === 'SW1A 2AA')?.employmentId, empKeep);
+		assert.equal(addresses.filter((a) => a.context === 'private' && a.isPrimary).length, 1);
 
 		const emps = await api.owner
 			.selectFrom('party_employments')

@@ -1,5 +1,5 @@
 import { uniteLabels } from './contact-labels.ts';
-import type { LabelId } from './ids.ts';
+import type { EmploymentId, LabelId } from './ids.ts';
 import { computePartyDisplayName, type Party, type PartyIdentity } from './party.ts';
 import { enforceSinglePrimaryAddress, type PartyAddress } from './party-addresses.ts';
 import {
@@ -33,6 +33,7 @@ export type PartyMergePlan =
 			contactPoints: PartyContactPoint[];
 			addresses: PartyAddress[];
 			employments: PartyEmployment[];
+			employmentReplacements: ReadonlyMap<EmploymentId, EmploymentId>;
 			facets: PartyFacets;
 			links: PartyLink[];
 	  };
@@ -153,6 +154,7 @@ function addressKey(address: PartyAddress): string {
 		address.employmentId ?? '',
 		address.street.trim().toLowerCase(),
 		address.houseNumber.trim().toLowerCase(),
+		address.extra.trim().toLowerCase(),
 		address.zip.trim().toLowerCase(),
 		address.city.trim().toLowerCase(),
 		address.country.trim().toLowerCase(),
@@ -199,9 +201,10 @@ function mergeEmployments(
 	mergeEmploymentsList: readonly PartyEmployment[],
 	keepPartyId: Party['id'],
 	mergePartyId: Party['id'],
-): PartyEmployment[] {
+) {
 	let result: PartyEmployment[] = [];
-	const seen = new Set<string>();
+	const seen = new Map<string, EmploymentId>();
+	const employmentReplacements = new Map<EmploymentId, EmploymentId>();
 
 	const appendEmployment = (employment: PartyEmployment) => {
 		const repointed: PartyEmployment = {
@@ -211,8 +214,12 @@ function mergeEmployments(
 				employment.organizationPartyId === mergePartyId ? keepPartyId : employment.organizationPartyId,
 		};
 		const key = employmentKey(repointed);
-		if (seen.has(key)) return;
-		seen.add(key);
+		const survivor = seen.get(key);
+		if (survivor) {
+			if (survivor !== repointed.id) employmentReplacements.set(repointed.id, survivor);
+			return;
+		}
+		seen.set(key, repointed.id);
 		const hasPrimary = result.some(
 			(existing) =>
 				existing.tenantId === repointed.tenantId &&
@@ -225,7 +232,28 @@ function mergeEmployments(
 
 	for (const employment of keepEmployments) appendEmployment(employment);
 	for (const employment of mergeEmploymentsList) appendEmployment(employment);
-	return result;
+	return { employments: result, employmentReplacements };
+}
+
+/** Rebinds entries on employees of two merging organisations. A primary at the surviving job has priority. */
+type ScopedEntry = { id: string; partyId: string; context: string; channel?: string; employmentId: string | null; isPrimary: boolean };
+
+export function reboundEmploymentEntries<T extends EmploymentId | null>(
+	entries: readonly ScopedEntry[],
+	replacements: ReadonlyMap<string, T>,
+): Map<string, { employmentId: T; isPrimary: boolean }> {
+	const scope = (entry: ScopedEntry, job: string | null) => [entry.partyId, entry.context, entry.channel ?? '', job ?? ''].join('|');
+	const occupied = new Set(entries.filter((entry) => entry.isPrimary && !replacements.has(entry.employmentId ?? '')).map((entry) => scope(entry, entry.employmentId)));
+	const updates = new Map<string, { employmentId: T; isPrimary: boolean }>();
+	for (const entry of [...entries].sort((a, b) => a.id.localeCompare(b.id))) {
+		const employmentId = replacements.get(entry.employmentId ?? '');
+		if (employmentId === undefined) continue;
+		const key = scope(entry, employmentId);
+		const isPrimary = entry.isPrimary && !occupied.has(key);
+		if (isPrimary) occupied.add(key);
+		updates.set(entry.id, { employmentId, isPrimary });
+	}
+	return updates;
 }
 
 function mergeClientFacet(
@@ -380,14 +408,21 @@ export function planPartyMerge(
 		reminders: keep.party.reminders && merge.party.reminders,
 	};
 
+	const { employments, employmentReplacements } = mergeEmployments(keep.employments, merge.employments, keep.party.id, merge.party.id);
+	const rebind = <E extends PartyContactPoint | PartyAddress>(entry: E): E => {
+		const employmentId = entry.employmentId && employmentReplacements.get(entry.employmentId);
+		return employmentId ? { ...entry, employmentId } : entry;
+	};
+
 	return {
 		ok: true,
 		party,
 		identity,
 		roles: mergeRoles(keep.roles, merge.roles, keep.party.id),
-		contactPoints: mergeContactPoints(keep.contactPoints, merge.contactPoints, keep.party.id),
-		addresses: mergeAddresses(keep.addresses, merge.addresses, keep.party.id),
-		employments: mergeEmployments(keep.employments, merge.employments, keep.party.id, merge.party.id),
+		contactPoints: mergeContactPoints(keep.contactPoints.map(rebind), merge.contactPoints.map(rebind), keep.party.id),
+		addresses: mergeAddresses(keep.addresses.map(rebind), merge.addresses.map(rebind), keep.party.id),
+		employments,
+		employmentReplacements,
 		facets: mergeFacets(keep.facets, merge.facets, keep.party.id),
 		links: mergeLinks(links, keep.party.id, merge.party.id),
 	};

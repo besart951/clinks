@@ -118,11 +118,11 @@ export function contactPointDraft(
 }
 
 /** «Bahnhofstrasse 57» typed or autofilled into the street gets its number moved over. */
-export function cleanAddress(address: Address): Address {
+export function cleanAddress(address: Address): Required<Address> {
 	const street = address.houseNumber.trim()
 		? { street: address.street.trim(), houseNumber: address.houseNumber.trim() }
 		: splitStreet(address.street.trim());
-	return { ...street, zip: address.zip.trim(), city: address.city.trim() };
+	return { ...street, zip: address.zip.trim(), city: address.city.trim(), country: address.country?.trim().toUpperCase() || 'CH', extra: address.extra?.trim() ?? '' };
 }
 
 export function hasAddress(address: Address): boolean {
@@ -135,8 +135,6 @@ export function addressDraft(party: Pick<Party, 'id' | 'kind'>, address: Address
 		context: defaultContext(party.kind),
 		employmentId: null,
 		...cleanAddress(address),
-		country: 'CH',
-		extra: '',
 		isPrimary: true,
 	};
 }
