@@ -31,8 +31,10 @@ export function publicDemo(token: string, t: (k: string) => string): PublicContr
 	)
 		return legacyGuest(token, store, t);
 	const error = (status: number, key: string): never => {
-		throw new PublicContractError(status, t(key));
+		throw new PublicContractError(status, t(key), key);
 	};
+	let proofUntil = 0;
+	const authorized = () => Date.now() < proofUntil;
 	function session() {
 		const data = store.read(),
 			row = data.contracts.find((r) => !r.legacy && r.signers.some((s) => s.kind === 'external' && s.token === token)),
@@ -48,14 +50,15 @@ export function publicDemo(token: string, t: (k: string) => string): PublicContr
 	}
 	function ready() {
 		const s = session();
-		if (s.signer.status === 'waiting' || (s.row.requireOtp && !s.signer.verified)) error(403, 'error.forbidden');
+		if (s.signer.status === 'waiting') error(403, 'error.forbidden');
+		if (s.row.requireOtp && !authorized()) error(403, 'error.ws.contract_otp_required');
 		return s;
 	}
 	return {
 		async view() {
 			const { row: r, signer: s } = session();
 			if (s.status === 'waiting') return { state: 'waiting' };
-			if (r.requireOtp && !s.verified) {
+			if (r.requireOtp && !authorized()) {
 				const [name, domain] = (s.signerEmail ?? '').split('@');
 				return {
 					state: 'otp',
@@ -87,24 +90,29 @@ export function publicDemo(token: string, t: (k: string) => string): PublicContr
 		},
 		async requestOtp() {
 			const { data, row, signer } = session();
-			if (!row.requireOtp || signer.verified || signer.status !== 'pending') error(409, 'error.conflict');
-			if ((signer.requested ?? 0) + 60000 > Date.now()) error(429, 'error.rate_limited');
+			if (!row.requireOtp || authorized() || signer.status === 'waiting') error(409, 'error.conflict');
+			if (signer.requested && signer.requested + 60000 > Date.now()) error(429, 'error.rate_limited');
 			signer.requested = Date.now();
 			signer.attempts = 0;
 			store.write(data);
 		},
 		async verifyOtp(code) {
 			const { data, row, signer } = session();
-			if (signer.verified) return;
+			if (!row.requireOtp || signer.status === 'waiting') error(403, 'error.forbidden');
+			if (authorized()) return;
 			if (!signer.requested || Date.now() - signer.requested > 600000 || (signer.attempts ?? 0) >= 5)
-				error(410, 'error.ws.contract_link_invalid');
+				error(400, 'ui.ws.booking.bad_code');
 			signer.attempts = (signer.attempts ?? 0) + 1;
 			if (code !== '000000') {
 				store.write(data);
 				error(422, 'ui.ws.booking.bad_code');
 			}
-			signer.verified = true;
-			audit(row, 'otp_verified', signer.id);
+			proofUntil = Math.min(Date.parse(row.expiresAt), Date.now() + 2 * 60 * 60 * 1000);
+			delete signer.requested;
+			if (!signer.verified) {
+				signer.verified = true;
+				audit(row, 'otp_verified', signer.id);
+			}
 			store.write(data);
 		},
 		async submit(input) {

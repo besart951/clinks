@@ -197,6 +197,14 @@ export function remoteContractTests(f: Fixture) {
 			await guest.getByLabel('Sechsstelliger Bestätigungscode').fill(await f.codeFor(who.recipient));
 			await guest.getByRole('button', { name: 'E-Mail bestätigen', exact: true }).click();
 			await expect(guest.getByRole('heading', { name: title })).toBeVisible();
+			const independent = await browser.newPage();
+			try {
+				await independent.goto(data.link);
+				await expect(independent.getByLabel('Sechsstelliger Bestätigungscode')).toBeVisible();
+				await expect(independent.getByText(/Prüfvertrag/)).toHaveCount(0);
+			} finally {
+				await independent.close();
+			}
 			await expect(guest.getByText(/Prüfvertrag/).first()).toBeVisible();
 			await expect(guest.locator('.sign-paper')).toContainText('Fritz Finanz');
 			await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();

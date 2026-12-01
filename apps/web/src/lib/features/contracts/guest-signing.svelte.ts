@@ -51,6 +51,16 @@ export class GuestSigning {
 		} catch (e) {
 			this.error = e instanceof PublicContractError ? e.message : this.lang.t('error.ws.unavailable');
 			if (e instanceof PublicContractError && [404, 410].includes(e.status)) this.clear();
+			if (e instanceof PublicContractError && e.code === 'error.ws.contract_otp_required') {
+				this.view = null;
+				this.base = null;
+				this.painted = false;
+				try {
+					await this.open();
+				} catch {
+					this.error = this.lang.t('error.ws.unavailable');
+				}
+			}
 		} finally {
 			this.busy = false;
 		}
@@ -65,18 +75,19 @@ export class GuestSigning {
 		}
 	}
 	async load() {
-		await this.run(async () => {
-			this.repo = await publicContractsRepo(this.token, this.lang.t, () => this.lang.locale);
-			await this.refresh();
-			if (this.view?.state === 'otp') {
-				try {
-					await this.repo.requestOtp();
-				} catch (e) {
-					if (!(e instanceof PublicContractError && e.status === 429)) throw e;
-				}
-				this.until = Date.now() + 60000;
+		await this.run(() => this.open());
+	}
+	private async open() {
+		this.repo ??= await publicContractsRepo(this.token, this.lang.t, () => this.lang.locale);
+		await this.refresh();
+		if (this.view?.state === 'otp') {
+			try {
+				await this.repo.requestOtp();
+			} catch (e) {
+				if (!(e instanceof PublicContractError && e.status === 429)) throw e;
 			}
-		});
+			this.until = Date.now() + 60000;
+		}
 	}
 	async resend() {
 		await this.run(async () => {

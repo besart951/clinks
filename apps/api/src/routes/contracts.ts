@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Context } from 'hono';
 
 import { importDocxToTiptap } from '@clinks/contract-pdf';
 import { contractStatuses, contractTemplateKinds } from '@clinks/domain/contracts';
@@ -63,6 +64,13 @@ const docxBody = {
 };
 export function registerContractRoutes(app: Router, me: Router, { services, caller }: RouteDeps) {
 	const pub = new PublicContracts(services);
+	const guest = (c: Context) => {
+		const header = c.req.header('Authorization');
+		return {
+			...caller(c),
+			proof: header?.startsWith('ContractOTP ') ? header.slice('ContractOTP '.length) : undefined,
+		};
+	};
 	const tags = ['contracts'];
 	me.openapi(
 		route(
@@ -427,7 +435,7 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			responses: { 200: json(dto.publicContract) },
 		}),
 		async (c) => {
-			return c.json(await pub.view(c.req.valid('param').token, caller(c)), 200);
+			return c.json(await pub.view(c.req.valid('param').token, guest(c)), 200);
 		},
 	);
 	app.openapi(
@@ -439,7 +447,7 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			responses: { 204: none },
 		}),
 		async (c) => {
-			await pub.requestOtp(c.req.valid('param').token, caller(c));
+			await pub.requestOtp(c.req.valid('param').token, guest(c));
 			return c.body(null, 204);
 		},
 	);
@@ -449,11 +457,11 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			path: '/public/contracts/sign/{token}/otp/verify',
 			tags,
 			request: { params: token, ...body(dto.otp) },
-			responses: { 204: none },
+			responses: { 200: json(dto.otpSession) },
 		}),
 		async (c) => {
-			await pub.verifyOtp(c.req.valid('param').token, c.req.valid('json').code, caller(c));
-			return c.body(null, 204);
+			const { code, sessionId } = c.req.valid('json');
+			return c.json(await pub.verifyOtp(c.req.valid('param').token, code, sessionId, guest(c)), 200);
 		},
 	);
 	app.openapi(
@@ -465,7 +473,7 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			responses: { 204: none },
 		}),
 		async (c) => {
-			await pub.decline(c.req.valid('param').token, c.req.valid('json').reason, caller(c));
+			await pub.decline(c.req.valid('param').token, c.req.valid('json').reason, guest(c));
 			return c.body(null, 204);
 		},
 	);
@@ -478,7 +486,7 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			responses: { 200: json(dto.signed) },
 		}),
 		async (c) => {
-			return c.json(await pub.submit(c.req.valid('param').token, c.req.valid('json'), caller(c)), 200);
+			return c.json(await pub.submit(c.req.valid('param').token, c.req.valid('json'), guest(c)), 200);
 		},
 	);
 	app.openapi(
@@ -490,7 +498,7 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			responses: { 200: pdf },
 		}),
 		async (c) => {
-			return pdfResponse(await pub.pdf(c.req.valid('param').token, caller(c), false));
+			return pdfResponse(await pub.pdf(c.req.valid('param').token, guest(c), false));
 		},
 	);
 	app.openapi(
@@ -502,7 +510,7 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			responses: { 200: pdf },
 		}),
 		async (c) => {
-			return pdfResponse(await pub.pdf(c.req.valid('param').token, caller(c), true));
+			return pdfResponse(await pub.pdf(c.req.valid('param').token, guest(c), true));
 		},
 	);
 }
