@@ -1,0 +1,363 @@
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
+import { inScope } from '@clinks/db/scope';
+import { shiftDate } from '@clinks/domain/swiss-holidays';
+import { zurichDate } from '@clinks/domain/availability';
+import type { BookingSettingsInput, HoldInput } from '@clinks/contracts/booking';
+import { personPartyOps } from './fixtures.ts';
+import { uuid } from '../../src/crypto.ts';
+import { startApi, type Api } from './harness.ts';
+
+let api: Api,
+	admin: Awaited<ReturnType<Api['administrator']>>,
+	typeId: string,
+	staffId: string,
+	config: BookingSettingsInput;
+const path = '/public/booking/test-praxis';
+const day = (n: number) => shiftDate(zurichDate(Date.now()), n);
+const call = (method: string, path: string, body?: unknown, token?: string) =>
+	api.client().call(method, path, { body, token });
+async function available(date: string) {
+	const r = await call('GET', path + '/availability?typeId=' + typeId + '&month=' + date.slice(0, 7));
+	expect(r.status, r.body?.error?.message).toBe(200);
+	return r.body.days.find((d: { date: string }) => d.date === date).slots as { assigneeId: string; startsAt: string }[];
+}
+function hold(slot: { assigneeId: string; startsAt: string }, email: string, change: Partial<HoldInput> = {}) {
+	return call('POST', path + '/holds', {
+		typeId,
+		slots: [{ assigneeId: slot.assigneeId, startsAt: slot.startsAt }],
+		firstName: 'Lea',
+		lastName: 'Test',
+		email,
+		phone: '079 123 45 67',
+		address: { street: 'Weg', houseNumber: '1', zip: '8000', city: 'Zürich' },
+		privacyAccepted: true,
+		cancellationPolicyAccepted: true,
+		...change,
+	});
+}
+const confirm = (id: string, email: string) =>
+	call('POST', path + '/holds/' + id + '/confirm', { code: api.codeIn(email) });
+async function setMode(mode: 'instant' | 'manual') {
+	const { publicToken: _token, ...s } = (await call('GET', '/booking/settings', undefined, admin.token)).body;
+	const r = await call('PUT', '/booking/settings', { ...s, approvalMode: mode }, admin.token);
+	expect(r.status).toBe(200);
+}
+beforeAll(async () => {
+	api = await startApi();
+	admin = await api.administrator('practice@example.ch', 'Booking Test');
+	const { publicToken: _token, ...s } = (await call('GET', '/booking/settings', undefined, admin.token)).body;
+	config = {
+		...s,
+		enabled: true,
+		minNoticeMinutes: 0,
+		autoBlockCantonHolidays: false,
+		slug: 'test-praxis',
+		publicPhone: '+41 44 000 00 00',
+	};
+	const save = await call('PUT', '/booking/settings', config, admin.token);
+	expect(save.status, JSON.stringify(save.body)).toBe(200);
+	const staff = await call('GET', '/booking/therapists', undefined, admin.token);
+	staffId = staff.body[0].userId;
+	const seed = await call('POST', '/booking/types/seed-physio', undefined, admin.token);
+	expect(seed.status, JSON.stringify(seed.body)).toBe(200);
+	expect(seed.body).toHaveLength(4);
+	expect(seed.body[3]).toMatchObject({ allowSeries: true, maxSeriesCount: 6, service: 'general' });
+	expect((await call('POST', '/booking/types/seed-physio', undefined, admin.token)).body).toEqual(seed.body);
+	typeId = seed.body[0].id;
+	const { id: _id, archived: _archive, ...kind } = seed.body[0];
+	const update = await call('PATCH', '/booking/types/' + typeId, { ...kind, bufferAfterMinutes: 15 }, admin.token);
+	expect(update.status, JSON.stringify(update.body)).toBe(200);
+	const week = await call(
+		'PUT',
+		'/booking/availability/me',
+		{
+			rules: Array.from({ length: 7 }, (_, i) => ({
+				weekday: i + 1,
+				startMinute: 480,
+				endMinute: 1080,
+				validFrom: null,
+				validUntil: null,
+				bookableOnline: true,
+			})),
+		},
+		admin.token,
+	);
+	expect(week.status, JSON.stringify(week.body)).toBe(200);
+});
+afterAll(async () => {
+	await api?.stop();
+});
+describe('online booking', () => {
+	it('keeps unbooked or unknown routes private and managers scoped', async () => {
+		expect((await call('GET', '/public/booking/does-not-exist')).status).toBe(404);
+		const publicView = await call('GET', path);
+		expect(publicView.status, JSON.stringify(publicView.body)).toBe(200);
+		expect(publicView.body.practice.phone).toBe(config.publicPhone);
+		expect(JSON.stringify(publicView.body)).not.toContain('@example.ch');
+		const user = await api.member(admin, 'ordinary@example.ch', ['calendar.read']);
+		expect((await call('GET', '/booking/settings', undefined, user.token)).status).toBe(403);
+	});
+	it('reserves buffered slots atomically, caps OTP guesses and releases the slot', async () => {
+		const slots = await available(day(4));
+		const results = await Promise.all([hold(slots[0], 'race-a@example.ch'), hold(slots[3], 'race-b@example.ch')]);
+		expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+		const id = results.find((r) => r.status === 201)!.body.holdId;
+		for (let i = 0; i < 5; i++)
+			expect((await call('POST', path + '/holds/' + id + '/confirm', { code: '000000' })).status).toBe(
+				i === 4 ? 410 : 422,
+			);
+		expect((await available(day(4))).some((s) => s.startsAt === slots[0].startsAt)).toBe(true);
+	});
+	it('rotates codes after cooldown, limits resends, and reclaims expired reservations', async () => {
+		const [slot] = await available(day(5)),
+			email = 'resend@example.ch',
+			r = await hold(slot, email);
+		expect(r.status).toBe(201);
+		const resend = () => call('POST', path + '/holds/' + r.body.holdId + '/resend');
+		expect((await resend()).status).toBe(429);
+		for (let n = 0; n < 2; n++) {
+			api.clock.offset += 61000;
+			expect((await resend()).status).toBe(200);
+		}
+		api.clock.offset += 61000;
+		expect((await resend()).status).toBe(429);
+		api.clock.offset += 600000;
+		expect((await confirm(r.body.holdId, email)).status).toBe(410);
+		expect((await available(day(5))).some((s) => s.startsAt === slot.startsAt)).toBe(true);
+		api.clock.offset = 0;
+	});
+	it('retains known patients and their primary contact details; sends calendar updates and enforces cutoff', async () => {
+		const slots = await available(day(9)),
+			email = 'verified@example.ch',
+			a = await hold(slots[0], email),
+			code = api.codeIn(email),
+			confirmed = await confirm(a.body.holdId, email);
+		expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+		const firstId = confirmed.body.appointments[0].appointmentId;
+		const deliveries = api.mailer.sent.length;
+		const replay = await call('POST', path + '/holds/' + a.body.holdId + '/confirm', { code });
+		expect(replay.body).toEqual(confirmed.body);
+		expect(api.mailer.sent).toHaveLength(deliveries);
+		const outbox = await api.owner
+			.selectFrom('mailOutbox')
+			.select(['textBody', 'htmlBody', 'attachments'])
+			.where('recipient', '=', email)
+			.execute();
+		expect(outbox).toHaveLength(2);
+		expect(JSON.stringify(outbox)).not.toContain(code);
+		expect(JSON.stringify(outbox)).not.toContain('/manage/');
+		const attachment = () => Buffer.from(api.mailer.last(email).attachments![0].content).toString();
+		expect(attachment()).toContain('METHOD:REQUEST');
+		const selected = confirmed.body.manageUrl.split('/manage/')[1],
+			manage = '/public/booking/manage/' + selected;
+		expect((await call('GET', manage)).body.appointments[0].appointmentId).toBe(firstId);
+		const newSlot = slots[12];
+		expect(
+			(
+				await call('POST', manage + '/reschedule', {
+					appointmentId: firstId,
+					slot: { assigneeId: staffId, startsAt: newSlot.startsAt },
+				})
+			).status,
+		).toBe(204);
+		expect(attachment()).toContain('SEQUENCE:2');
+		const history = await api.owner
+			.selectFrom('auth.bookingSlotReservations')
+			.select('releasedAt')
+			.where('appointmentId', '=', firstId)
+			.execute();
+		expect(history).toHaveLength(2);
+		expect(history.filter((r) => r.releasedAt === null)).toHaveLength(1);
+		expect((await available(day(9))).some((s) => s.startsAt === slots[0].startsAt)).toBe(true);
+		const next = await hold(slots[0], email, {
+			phone: '+41 79 000 00 00',
+			address: { street: 'Neu', houseNumber: '2', zip: '3000', city: 'Bern' },
+		});
+		expect(Object.keys(next.body).sort()).toEqual(Object.keys(a.body).sort());
+		const confirmedAgain = await confirm(next.body.holdId, email);
+		expect(confirmedAgain.status, JSON.stringify(confirmedAgain.body)).toBe(200);
+		await inScope(api.db, { tenantId: admin.tenantId, userId: null }, async (tx) => {
+			const records = await tx
+				.selectFrom('appointments')
+				.select(['id', 'partyId', 'bookingMeta'])
+				.where('id', 'in', [firstId, confirmedAgain.body.appointments[0].appointmentId])
+				.execute();
+			expect(new Set(records.map((r) => r.partyId)).size).toBe(1);
+			expect(records.find((r) => r.id !== firstId)?.bookingMeta?.addressMismatchWarning).toBe(true);
+			const addresses = await tx
+				.selectFrom('party_addresses')
+				.select(['street', 'isPrimary', 'label'])
+				.where('partyId', '=', records[0].partyId!)
+				.orderBy('isPrimary', 'desc')
+				.execute();
+			expect(addresses).toEqual([
+				{ street: 'Weg', isPrimary: true, label: '' },
+				{ street: 'Neu', isPrimary: false, label: 'Online-Buchung' },
+			]);
+		});
+		// Staff can remove a therapist after booking. The patient can still cancel the now-unassigned visit.
+		await api.owner
+			.updateTable('appointments')
+			.set({ assigneeId: null })
+			.where('id', '=', confirmedAgain.body.appointments[0].appointmentId)
+			.execute();
+		const cancelUrl = confirmedAgain.body.manageUrl.split('/manage/')[1];
+		expect((await call('POST', '/public/booking/manage/' + cancelUrl + '/cancel', {})).status).toBe(204);
+		expect(attachment()).toContain('METHOD:CANCEL');
+		api.clock.offset = Date.parse(newSlot.startsAt) - Date.now() - 3600000;
+		try {
+			expect((await call('POST', manage + '/cancel', { appointmentId: firstId })).status).toBe(409);
+		} finally {
+			api.clock.offset = 0;
+		}
+	});
+	it('holds manual requests until staff approval and returns conflicts before saving absences', async () => {
+		await setMode('manual');
+		const slots = await available(day(12)),
+			email = 'manual@example.ch';
+		const first = await hold(slots[0], email),
+			result = await confirm(first.body.holdId, email);
+		expect(result.body.approvalMode).toBe('manual');
+		expect(Buffer.from(api.mailer.last(email).attachments![0].content).toString()).toContain('STATUS:TENTATIVE');
+		const id = result.body.appointments[0].appointmentId;
+		expect((await available(day(12))).some((s) => s.startsAt === slots[0].startsAt)).toBe(false);
+		const box = await call('GET', '/booking/inbox', undefined, admin.token);
+		expect(box.body.some((b: { appointmentId: string }) => b.appointmentId === id)).toBe(true);
+		const block = {
+			userId: staffId,
+			kind: 'absence',
+			startsOn: day(12),
+			endsOn: day(12),
+			startMinute: null,
+			endMinute: null,
+			label: 'Persönlich',
+		};
+		const warning = await call('POST', '/booking/overrides', block, admin.token);
+		expect(warning.body.override).toBeNull();
+		expect(warning.body.conflicts.map((v: { appointmentId: string }) => v.appointmentId)).toContain(id);
+		expect((await call('POST', '/booking/inbox/' + id + '/approve', {}, admin.token)).status).toBe(204);
+		expect(api.mailer.last(email).attachments?.length).toBe(1);
+		const second = await hold(slots[12], email);
+		const other = await confirm(second.body.holdId, email);
+		expect(
+			(
+				await call(
+					'POST',
+					'/booking/inbox/' + other.body.appointments[0].appointmentId + '/decline',
+					{ note: 'Voll' },
+					admin.token,
+				)
+			).status,
+		).toBe(204);
+		expect((await available(day(12))).some((s) => s.startsAt === slots[12].startsAt)).toBe(true);
+	});
+	it('issues a treatment contract to the verified address once, including on manual approval', async () => {
+		const seed = await call('POST', '/contracts/templates/seed-starter', undefined, admin.token);
+		expect(seed.status, JSON.stringify(seed.body)).toBe(200);
+		const options = await call('GET', '/booking/contract-templates', undefined, admin.token);
+		expect(options.status, JSON.stringify(options.body)).toBe(200);
+		const templateId = options.body[0].id;
+		const { publicToken: _public, ...settings } = (await call('GET', '/booking/settings', undefined, admin.token)).body;
+		expect(
+			(
+				await call(
+					'PUT',
+					'/booking/settings',
+					{ ...settings, approvalMode: 'instant', defaultContractTemplateId: templateId },
+					admin.token,
+				)
+			).status,
+		).toBe(200);
+		const email = 'contract-booking@example.ch',
+			slots = await available(day(17));
+		const one = await hold(slots[0], email),
+			receipt = await confirm(one.body.holdId, email);
+		expect(receipt.status, JSON.stringify(receipt.body)).toBe(200);
+		expect(receipt.body.contractSignUrl).toBeTruthy();
+		expect(api.mailer.last(email).text).toContain(receipt.body.contractSignUrl);
+		const two = await hold(slots[12], email),
+			again = await confirm(two.body.holdId, email);
+		expect(again.status, JSON.stringify(again.body)).toBe(200);
+		expect(again.body.contractSignUrl).toBeNull();
+		await setMode('manual');
+		const other = 'manual-contract@example.ch',
+			another = await hold(slots[24], other),
+			pending = await confirm(another.body.holdId, other);
+		expect(pending.body.contractSignUrl).toBeNull();
+		const bookingManager = await api.member(admin, 'booking-manager@example.ch', ['booking.manage']);
+		const approval = await call(
+			'POST',
+			'/booking/inbox/' + pending.body.appointments[0].appointmentId + '/approve',
+			{},
+			bookingManager.token,
+		);
+		expect(approval.status, JSON.stringify(approval.body)).toBe(204);
+		expect(api.mailer.last(other).text).toContain('/contract-sign/');
+	});
+	it('protects an active hold against overlapping staff calendar writes', async () => {
+		const slots = await available(day(22)),
+			slot = slots[0],
+			record = await hold(slot, 'collision@example.ch');
+		expect(record.status).toBe(201);
+		const op = {
+			op: 'PUT',
+			table: 'appointments',
+			id: uuid(),
+			data: {
+				title: 'Internal',
+				kind: 'physio',
+				status: 'planned',
+				starts_at: slot.startsAt,
+				ends_at: new Date(Date.parse(slot.startsAt) + 1800000).toISOString(),
+				assignee_id: staffId,
+			},
+		};
+		const write = () => call('POST', '/sync/write', { ops: [op] }, admin.token);
+		const conflict = await write();
+		expect(conflict.status, JSON.stringify(conflict.body)).toBe(409);
+		for (let i = 0; i < 5; i++)
+			await call('POST', path + '/holds/' + record.body.holdId + '/confirm', { code: '000000' });
+		const free = await write();
+		expect(free.status, JSON.stringify(free.body)).toBe(200);
+	});
+	it('reminds the verified booking address only after approval, even when the practice reschedules its reminder queue', async () => {
+		await setMode('manual');
+		const email = 'verified-secondary@example.ch',
+			primary = 'primary@example.ch';
+		const patient = personPartyOps({ firstName: 'Lea', lastName: 'Test', email: primary });
+		const source = patient.ops.find((op) => op.table === 'party_contact_points')!;
+		const created = await call(
+			'POST',
+			'/sync/write',
+			{ ops: [...patient.ops, { ...source, id: uuid(), data: { ...source.data, value: email, is_primary: 0 } }] },
+			admin.token,
+		);
+		expect(created.status, JSON.stringify(created.body)).toBe(200);
+		const [slot] = await available(day(24)),
+			r = await hold(slot, email),
+			confirmed = await confirm(r.body.holdId, email);
+		expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+		const id = confirmed.body.appointments[0].appointmentId;
+		const settings = { confirmation: true, reminder: true, hoursBefore: 24, text: '', spitexVisits: false };
+		expect((await call('POST', '/mail/appointment-settings', settings, admin.token)).status).toBe(204);
+		const due = () =>
+			api.owner
+				.selectFrom('auth.appointmentReminders')
+				.select('dueAt')
+				.where('appointmentId', '=', id)
+				.executeTakeFirst();
+		expect(await due()).toBeUndefined();
+		expect((await call('POST', '/booking/inbox/' + id + '/approve', {}, admin.token)).status).toBe(204);
+		expect(await due()).toBeDefined();
+		const before = api.mailer.sent.filter((m) => m.to === email).length;
+		api.clock.offset = Date.parse(slot.startsAt) - Date.now() - 23 * 3600000;
+		try {
+			await api.appointmentReminders.dispatch();
+			await api.mailWorker.drain();
+		} finally {
+			api.clock.offset = 0;
+		}
+		expect(api.mailer.sent.filter((m) => m.to === email)).toHaveLength(before + 1);
+		expect(api.mailer.sent.filter((m) => m.to === primary)).toHaveLength(0);
+	});
+});

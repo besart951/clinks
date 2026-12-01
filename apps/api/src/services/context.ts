@@ -29,7 +29,12 @@ export interface Services {
 		Partial<
 			Pick<
 				Config,
-				'STORAGE_ALLOW_INTERNAL' | 'MAIL_SPF_INCLUDE' | 'INBOUND_DOMAIN' | 'MAIL_DAILY_LIMIT' | 'MAIL_UNDO_SECONDS'
+				| 'MAIL_FROM'
+				| 'STORAGE_ALLOW_INTERNAL'
+				| 'MAIL_SPF_INCLUDE'
+				| 'INBOUND_DOMAIN'
+				| 'MAIL_DAILY_LIMIT'
+				| 'MAIL_UNDO_SECONDS'
 			>
 		>;
 	now: () => Date;

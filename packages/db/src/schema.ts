@@ -148,13 +148,15 @@ export interface DomainCheck {
 	ok: boolean;
 	found: string | null;
 }
-export interface OutboxAttachment {
-	documentId: string;
-	filename: string;
-	contentType: string;
-	/** Checked before sending when given: archived invoices and reminders. */
-	sha256?: string;
-}
+export type OutboxAttachment =
+	| { inlineBase64: string; filename: string; contentType: string }
+	| {
+			documentId: string;
+			filename: string;
+			contentType: string;
+			/** Checked before sending when given: archived invoices and reminders. */
+			sha256?: string;
+	  };
 
 export type OneTimePurpose =
 	| 'verify_email'
@@ -266,6 +268,7 @@ export interface Database {
 		publicToken: string;
 		updatedAt: Timestamp;
 	};
+	'auth.bookingRecipients': { appointmentId: string; tenantId: string; email: string };
 	'auth.bookingHolds': {
 		id: string;
 		tenantId: string;
@@ -273,6 +276,7 @@ export interface Database {
 		slots: Json<{ assigneeId: string; startsAt: string; endsAt: string }[]>;
 		emailNormalized: string;
 		payloadJson: Json<Record<string, unknown>>;
+		confirmationCiphertext: Defaulted<string | null>;
 		otpHash: Uint8Array;
 		otpAttempts: Defaulted<number>;
 		otpResendCount: Defaulted<number>;
@@ -819,6 +823,7 @@ export interface Database {
 		city: Defaulted<string>;
 		country: Defaulted<string>;
 		extra: Defaulted<string>;
+		label: Defaulted<string>;
 		isPrimary: Defaulted<boolean>;
 	};
 	party_roles: SyncedRow & {

@@ -29,6 +29,8 @@ interface Issue {
 	invoiceSendId?: string;
 	newsletterRequestId?: string;
 	documentShareId?: string;
+	appointmentId?: string;
+	seriesId?: string;
 	contractSignerId?: string;
 	/** An end before the purpose's longest lifetime. */
 	expiresAt?: Date;
@@ -70,6 +72,8 @@ async function insert(db: Db | Tx, id: string, tokenHash: Buffer, issue: Issue) 
 			contractSignerId: issue.contractSignerId ?? null,
 			documentShareId: issue.documentShareId ?? null,
 			tokenHash,
+			appointmentId: issue.appointmentId ?? null,
+			seriesId: issue.seriesId ?? null,
 			expiresAt: new Date(
 				Math.min(issue.expiresAt?.getTime() ?? Infinity, issue.now.getTime() + lifetimes[issue.purpose]),
 			),

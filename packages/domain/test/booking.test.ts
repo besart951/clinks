@@ -67,6 +67,8 @@ describe('local public availability', () => {
 		};
 		const spring = computeDaySlots(state, '2026-03-29').slots;
 		expect(spring).toHaveLength(7);
+		const gap = computeDaySlots({ ...state, rules: [{ ...state.rules[0], startMinute: 120 }] }, '2026-03-29').slots;
+		expect(gap[0].startsAt).toBe('2026-03-29T01:00:00.000Z');
 		expect(spring[0].startsAt).toBe('2026-03-29T00:00:00.000Z');
 		const autumn = computeDaySlots({ ...state, now: '2026-10-24T00:00Z' }, '2026-10-25').slots;
 		expect(autumn).toHaveLength(15);

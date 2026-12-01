@@ -8930,6 +8930,102 @@
         "de-CH": "Konto nicht verfügbar",
         "en-US": "Account unavailable"
       },
+      "error.booking.slot_unavailable": {
+        "de-CH": "Dieser Termin ist inzwischen belegt. Bitte wähle eine andere Zeit.",
+        "en-US": "This appointment is no longer available. Choose another time."
+      },
+      "error.booking.hold_expired": {
+        "de-CH": "Die Reservierung ist abgelaufen. Bitte wähle den Termin erneut.",
+        "en-US": "Your reservation has expired. Choose your appointment again."
+      },
+      "error.booking.resend_limit": {
+        "de-CH": "Ein neuer Code kann noch nicht angefordert werden.",
+        "en-US": "A new code cannot be requested yet."
+      },
+      "error.booking.quota": {
+        "de-CH": "Die Anzahl offener Termine für diese Adresse ist erreicht.",
+        "en-US": "The open appointment limit for this email address has been reached."
+      },
+      "error.booking.cutoff": {
+        "de-CH": "Die Online-Frist ist abgelaufen. Bitte rufe die Praxis unter der angezeigten Nummer an. Es können Ausfallkosten anfallen.",
+        "en-US": "The online deadline has passed. Call the practice using the number shown. A late cancellation fee may apply."
+      },
+      "error.booking.slug_taken": {
+        "de-CH": "Diese Buchungsadresse ist bereits vergeben.",
+        "en-US": "This booking address is already in use."
+      },
+      "mail.booking.code_subject": {
+        "de-CH": "Dein Bestätigungscode für die Terminbuchung",
+        "en-US": "Your appointment verification code"
+      },
+      "mail.booking.code_body": {
+        "de-CH": "Dein Code lautet {code}. Er gilt zehn Minuten. Gib ihn auf der Buchungsseite ein.",
+        "en-US": "Your code is {code}. It is valid for ten minutes. Enter it on the booking page."
+      },
+      "mail.booking.confirmed": {
+        "de-CH": "Dein Termin ist bestätigt",
+        "en-US": "Your appointment is confirmed"
+      },
+      "mail.booking.pending": {
+        "de-CH": "Deine Terminanfrage ist eingegangen",
+        "en-US": "Your appointment request has been received"
+      },
+      "mail.booking.cancelled": {
+        "de-CH": "Dein Termin wurde abgesagt",
+        "en-US": "Your appointment has been cancelled"
+      },
+      "mail.booking.declined": {
+        "de-CH": "Die Praxis konnte deine Terminanfrage nicht annehmen",
+        "en-US": "The practice could not accept your appointment request"
+      },
+      "mail.booking.rescheduled": {
+        "de-CH": "Dein Termin wurde verschoben",
+        "en-US": "Your appointment has been rescheduled"
+      },
+      "mail.booking.manage": {
+        "de-CH": "Buchung verwalten",
+        "en-US": "Manage booking"
+      },
+      "mail.booking.contract": {
+        "de-CH": "Vertrag öffnen",
+        "en-US": "Open contract"
+      },
+      "mail.booking.book": {
+        "de-CH": "Neuen Termin wählen",
+        "en-US": "Choose another appointment"
+      },
+      "mail.booking.open_calendar": {
+        "de-CH": "Kalender öffnen",
+        "en-US": "Open calendar"
+      },
+      "ui.ws.notification.booking_changed": {
+        "de-CH": "Eine Online-Buchung wurde aktualisiert.",
+        "en-US": "An online booking has been updated."
+      },
+      "ui.ws.booking.source_label": {
+        "de-CH": "Online-Buchung",
+        "en-US": "Online booking"
+      },
+      "ui.ws.booking.seed_initial": {
+        "de-CH": "Ersttermin",
+        "en-US": "Initial appointment"
+      },
+      "ui.ws.booking.seed_followup": {
+        "de-CH": "Folgetermin",
+        "en-US": "Follow-up appointment"
+      },
+      "ui.ws.booking.seed_complex": {
+        "de-CH": "Komplexe Behandlung",
+        "en-US": "Complex treatment"
+      },
+      "ui.ws.booking.seed_series": {
+        "de-CH": "Folgetermin-Serie",
+        "en-US": "Follow-up series"
+      },
+      "ui.ws.booking.open_inbox": {
+        "de-CH": "Anfragen öffnen",
+        "en-US": "Open booking requests"
+      },
       "error.ws.contract_base_pdf_invalid": {
         "de-CH": "Bitte wähle ein unverschlüsseltes PDF mit höchstens 50 Seiten und 15 MB.",
         "en-US": "Choose an unencrypted PDF with up to 50 pages and 15 MB."
@@ -9773,6 +9869,18 @@
       "ui.ws.contract.my_employment": {
         "de-CH": "Meine Arbeitsverträge",
         "en-US": "My employment contracts"
+      },
+      "ui.ws.booking.duration_minutes": {
+        "de-CH": "{count} Minuten",
+        "en-US": "{count} minutes"
+      },
+      "ui.ws.booking.cancel_visit": {
+        "de-CH": "Termin absagen",
+        "en-US": "Cancel appointment"
+      },
+      "ui.ws.booking.confirm_cancel": {
+        "de-CH": "Absage bestätigen",
+        "en-US": "Confirm cancellation"
       }
     }
   }

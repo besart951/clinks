@@ -34,6 +34,7 @@ const templateQuery = z.object({
 	archived: z.stringbool().optional(),
 });
 const contractQuery = z.object({
+	mine: z.stringbool().optional(),
 	scope: dto.contractScope.optional(),
 	status: z.enum(contractStatuses).optional(),
 	partyId: z.uuid().optional(),
@@ -272,8 +273,8 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 		),
 		async (c) => {
 			return c.json(
-				await workspace(services, c.var.claims, (tx) =>
-					management.listContracts(tx, services.now(), c.req.valid('query')),
+				await workspace(services, c.var.claims, (tx, member) =>
+					management.listContracts(tx, services.now(), member, c.req.valid('query')),
 				),
 				200,
 			);

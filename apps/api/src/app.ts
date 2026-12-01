@@ -8,6 +8,7 @@ import type { Config } from './config.ts';
 import { ApiError, unauthorized } from './errors.ts';
 import { pickLocale } from './i18n.ts';
 import { registerAccountRoutes } from './routes/account.ts';
+import { registerBookingRoutes } from './routes/booking.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerBillingRoutes } from './routes/billing.ts';
 import { registerFileRoutes } from './routes/files.ts';
@@ -170,6 +171,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerFileRoutes(me, deps);
 	registerShareRoutes(app, me, deps);
 	registerPhysioContractRoutes(app, me, deps);
+	registerBookingRoutes(app, me, deps);
 	registerContractRoutes(app, me, deps);
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);
