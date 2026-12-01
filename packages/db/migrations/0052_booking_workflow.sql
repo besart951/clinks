@@ -1,3 +1,4 @@
+ALTER TABLE party_addresses ADD COLUMN label text NOT NULL DEFAULT '';
 ALTER TABLE auth.booking_holds ADD COLUMN confirmation_ciphertext text;
 -- Stable identifiers for the optional Physio starter pack even after a practice renames or archives a type.
 ALTER TABLE booking_types ADD COLUMN seed_key text;
