@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { addContactField, signIn } from './helpers.ts';
 
+test.skip(!!process.env.VITE_API_URL, 'Uses the in-browser demo account.');
+
 for (const width of [1440, 390, 320]) {
 	test(`reveals optional contact fields and preserves the draft at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
