@@ -7,6 +7,7 @@ export const publicRoutes = {
 	passwordReset: (token: string) => '/forgot-password?token=' + encodeURIComponent(token),
 	billing: () => '/settings/billing',
 	documentShare: (token: string) => '/share/' + encodeURIComponent(token),
+	physioSign: (token: string) => '/physio-sign/' + encodeURIComponent(token),
 	invoice: (token: string) => '/invoice-link/' + encodeURIComponent(token),
 	invitation: (token: string) => '/invitation/' + encodeURIComponent(token),
 	newsletter: (token: string) => '/newsletter/' + encodeURIComponent(token),

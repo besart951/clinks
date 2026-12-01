@@ -541,13 +541,7 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	await plan.context().close();
 });
 
-test('sends an invoice as a secure link the recipient opens, and books its payment from a camt.054', async ({
-	browser,
-	page: office,
-}) => {
-	test.setTimeout(180_000);
-	const email = `rechnung-${Date.now()}@example.ch`;
-	const recipient = `patient-${Date.now()}@example.ch`;
+async function physiotherapyTenant(email: string, name: string) {
 	const signUp = await api<{ verificationId: string }>('POST', '/auth/sign-up', {
 		body: { firstName: 'Fritz', lastName: 'Finanz', email, password },
 	});
@@ -556,14 +550,24 @@ test('sends an invoice as a secure link the recipient opens, and books its payme
 	});
 	const tenant = await api<{ tenantId: string }>('POST', '/tenants', {
 		token: verified.accessToken,
-		body: { name: 'Physio Versand', industry: 'physio', modules: ['physio', 'finance'] },
+		body: { name, industry: 'physio', modules: ['physio', 'finance'] },
 	});
-	const token = (
+	return (
 		await api<{ accessToken: string }>('POST', '/me/tenant', {
 			token: verified.accessToken,
 			body: { tenantId: tenant.tenantId },
 		})
 	).accessToken;
+}
+
+test('sends an invoice as a secure link the recipient opens, and books its payment from a camt.054', async ({
+	browser,
+	page: office,
+}) => {
+	test.setTimeout(180_000);
+	const email = `rechnung-${Date.now()}@example.ch`;
+	const recipient = `patient-${Date.now()}@example.ch`;
+	const token = await physiotherapyTenant(email, 'Physio Versand');
 	await api('POST', '/tenant/settings', { token, body: { iban: 'CH93 0076 2011 6238 5295 7' } });
 	const [partyId, invoiceId] = [newId<string>(), newId<string>()];
 	await api('POST', '/sync/write', {
@@ -771,4 +775,59 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	expect(response.status).toBe(204);
 	await visitor.goto(`/#/unsubscribe/${oneClick.split('/').at(-1)}`);
 	await expect(visitor.getByRole('heading', { name: 'Sie sind abgemeldet' })).toBeVisible();
+});
+
+test('a patient signs the issued text on a separate device and the practice retrieves the archived PDF', async ({
+	page,
+	request,
+}) => {
+	test.setTimeout(120_000);
+	const tenant = await physiotherapyTenant(`physio-sign-${Date.now()}@example.ch`, 'Praxis am See');
+	const id = newId<string>();
+	await api('POST', '/sync/write', {
+		token: tenant,
+		body: {
+			ops: [
+				...partyOps(id, { firstName: 'Andrea', lastName: 'Beispiel' }),
+				{ op: 'PUT', table: 'party_roles', id: newId<string>(), data: { party_id: id, role: 'patient' } },
+			],
+		},
+	});
+	const contract = await api<{ token: string; contract: { id: string } }>('POST', `/physio/patients/${id}/contracts`, {
+		token: tenant,
+		body: { title: 'Therapievertrag', body: 'Ich vereinbare die beschriebenen Leistungen.' },
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/#/physio-sign/' + contract.token);
+	await expect(page.getByRole('heading', { name: 'Therapievertrag' })).toBeVisible();
+	await expect(page.getByText('Ich vereinbare die beschriebenen Leistungen.')).toBeVisible();
+	await page.getByLabel('Name der unterzeichnenden Person').fill('Andrea Beispiel');
+	await page.getByLabel('Ort der Unterschrift').fill('Winterthur');
+	const pad = page.getByRole('img', { name: 'Unterschrift' });
+	await pad.scrollIntoViewIfNeeded();
+	const box = (await pad.boundingBox())!;
+	expect(box.width + box.x).toBeLessThanOrEqual(390);
+	const touch = await page.context().newCDPSession(page);
+	await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+	for (const [type, x, y] of [
+		['touchStart', 15, 18],
+		['touchMove', 42, 45],
+		['touchMove', 65, 15],
+	] as const) {
+		await touch.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: box.x + x, y: box.y + y }] });
+	}
+	await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await touch.detach();
+	await page.setViewportSize({ width: 820, height: 1180 });
+	await expect(page.getByRole('button', { name: 'Unterschrift löschen' })).toBeEnabled();
+	await page.getByRole('checkbox').check();
+	await page.getByRole('button', { name: 'Verbindlich unterschreiben' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'Ihre Unterschrift wurde' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByText('Dieser Unterschriftslink ist abgelaufen oder nicht mehr verfügbar.')).toBeVisible();
+	const pdf = await request.get(apiUrl + '/physio/contracts/' + contract.contract.id + '/pdf', {
+		headers: { Authorization: 'Bearer ' + tenant, 'X-Clinks-Client': 'web' },
+	});
+	expect(pdf.status()).toBe(200);
+	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });

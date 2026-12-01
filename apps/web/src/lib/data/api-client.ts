@@ -42,6 +42,24 @@ export class ApiClient {
 
 	/** Errors come back as `MockApiError` with the API's localized message, like the mock API's. */
 	async request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+		return this.#read(method, path, body, async (response) => {
+			const text = response.status === 204 ? '' : await response.text();
+			return (text ? JSON.parse(text) : undefined) as T;
+		});
+	}
+
+	download(path: string): Promise<Blob> {
+		return this.#read('GET', path, undefined, (response) => response.blob());
+	}
+
+	/** Capability-only endpoints must never receive or renew an employee session. */
+	async publicPost<T>(path: string, body: unknown): Promise<T> {
+		const response = await this.#send('POST', path, body, true);
+		if (!response.ok) throw await toError(response, this.#localize('error.internal'));
+		return (await response.json()) as T;
+	}
+
+	async #read<T>(method: string, path: string, body: unknown, read: (response: Response) => Promise<T>) {
 		const generation = this.#generation;
 		let response = await this.#send(method, path, body);
 		if (
@@ -54,10 +72,9 @@ export class ApiClient {
 		)
 			response = await this.#send(method, path, body);
 		if (!response.ok) throw await toError(response, this.#localize('error.internal'));
-		// 202 and 204 may come without a body (e.g. a newsletter sign-up, which answers the same whatever happened).
-		const text = response.status === 204 ? '' : await response.text();
+		const result = await read(response);
 		if (generation !== this.#generation) throw this.localError('error.ws.unavailable');
-		return (text ? JSON.parse(text) : undefined) as T;
+		return result;
 	}
 
 	/** Keeps the session the API just opened. */
@@ -112,16 +129,17 @@ export class ApiClient {
 		this.#expiresAt = 0;
 	}
 
-	async #send(method: string, path: string, body: unknown): Promise<Response> {
+	async #send(method: string, path: string, body: unknown, anonymous = false): Promise<Response> {
 		const headers: Record<string, string> = { 'X-Clinks-Client': 'web', 'Accept-Language': this.#locale() };
 		if (body !== undefined) headers['Content-Type'] = 'application/json';
-		if (this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
+		if (!anonymous && this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
 		try {
 			return await fetch(this.#baseUrl + path, {
 				method,
 				headers,
 				body: body === undefined ? undefined : JSON.stringify(body),
-				credentials: 'include',
+				credentials: anonymous ? 'omit' : 'include',
+				cache: anonymous ? 'no-store' : 'default',
 			});
 		} catch {
 			throw new MockApiError('offline', this.#localize('error.ws.offline'));
