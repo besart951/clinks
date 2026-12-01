@@ -1,7 +1,7 @@
 import { asTenantSystem, type Tx } from '@clinks/db/scope';
 import { canSetFacet, facetKeys, type FacetKey } from '@clinks/domain/party-facets';
 import { canSetPartyRole, isPartyRole, type RoleCheck } from '@clinks/domain/party-roles';
-import { forbidden } from '../errors.ts';
+import { ApiError, forbidden } from '../errors.ts';
 
 type Scope = { tenantId: string; userId: string };
 
@@ -30,6 +30,12 @@ export async function assertMaySetRolesAndFacets(tx: Tx, scope: Scope, partyId: 
 				.executeTakeFirst();
 			if (held) return false;
 		}
+		// A clinical archive remains protected if its patient role was removed later.
+		if (
+			!canSetPartyRole('patient', check) &&
+			(await tx.selectFrom('physioContracts').select('id').where('partyId', '=', partyId).limit(1).executeTakeFirst())
+		)
+			return false;
 		return true;
 	});
 	if (!allowed) throw forbidden();
@@ -41,6 +47,10 @@ export async function assertMaySetRolesAndFacets(tx: Tx, scope: Scope, partyId: 
  */
 export async function assertMayRemoveParty(tx: Tx, scope: Scope, partyId: string, check: RoleCheck) {
 	await assertMaySetRolesAndFacets(tx, scope, partyId, check);
+	const clinicalRecord = await asTenantSystem(tx, scope, () =>
+		tx.selectFrom('physioContracts').select('id').where('partyId', '=', partyId).limit(1).executeTakeFirst(),
+	);
+	if (clinicalRecord) throw new ApiError(409, 'error.ws.patient_contracts_retained');
 	const links = await asTenantSystem(tx, scope, () =>
 		tx
 			.selectFrom('party_links')

@@ -16,6 +16,7 @@ export const lifetimes: { [purpose in OneTimePurpose]: number } = {
 	// Unconfirmed newsletter sign-ups are deleted after this.
 	newsletter_optin: 7 * 24 * 60 * 60_000,
 	// The longest a shared file can stay open; each share sets its own end (`expiresAt`).
+	physio_signature: 24 * 60 * 60_000,
 	document_share: 30 * 24 * 60 * 60_000,
 };
 
@@ -27,6 +28,7 @@ interface Issue {
 	invoiceSendId?: string;
 	newsletterRequestId?: string;
 	documentShareId?: string;
+	physioContractId?: string;
 	/** An end before the purpose's longest lifetime. */
 	expiresAt?: Date;
 	now: Date;
@@ -61,6 +63,7 @@ async function insert(db: Db | Tx, id: string, tokenHash: Buffer, issue: Issue) 
 			tenantId: issue.tenantId ?? null,
 			invoiceSendId: issue.invoiceSendId ?? null,
 			newsletterRequestId: issue.newsletterRequestId ?? null,
+			physioContractId: issue.physioContractId ?? null,
 			documentShareId: issue.documentShareId ?? null,
 			tokenHash,
 			expiresAt: new Date(

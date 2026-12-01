@@ -155,7 +155,8 @@ export type OneTimePurpose =
 	| 'two_factor'
 	| 'invoice_link'
 	| 'newsletter_optin'
-	| 'document_share';
+	| 'document_share'
+	| 'physio_signature';
 
 export interface OneTimeTokenTable {
 	id: string;
@@ -165,6 +166,7 @@ export interface OneTimeTokenTable {
 	tenantId: string | null;
 	invoiceSendId: ColumnType<string | null, string | null | undefined, string | null>;
 	newsletterRequestId: ColumnType<string | null, string | null | undefined, string | null>;
+	physioContractId: ColumnType<string | null, string | null | undefined, string | null>;
 	documentShareId: ColumnType<string | null, string | null | undefined, string | null>;
 	tokenHash: Uint8Array;
 	attempts: Defaulted<number>;
@@ -240,6 +242,21 @@ type SyncedNote = SyncedRow & {
 };
 
 export interface Database {
+	physioContractTemplates: SyncedRow & { title: string; body: string };
+	physioContracts: SyncedRow & {
+		partyId: string;
+		title: string;
+		body: string;
+		practiceName: string;
+		patientName: string;
+		locale: 'de-CH' | 'en-US';
+		expiresAt: Date;
+		signedAt: Defaulted<Date | null>;
+		revokedAt: Defaulted<Date | null>;
+		sha256: Defaulted<string | null>;
+		pdf: Defaulted<Uint8Array | null>;
+	};
+
 	syncAccess: { id: string; tenantId: string; userId: string; readPermissions: string[] };
 	billingAccounts: { tenantId: string; customerId: string; status: Defaulted<string> };
 	billingEvents: { id: string; tenantId: string; createdAt: Timestamp };
