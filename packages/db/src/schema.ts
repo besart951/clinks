@@ -1,3 +1,10 @@
+import type {
+	BookingSettings,
+	BookingType,
+	BookingTypeAssignee,
+	AvailabilityRule,
+	AvailabilityOverride,
+} from '@clinks/domain/booking';
 import type * as domain from '@clinks/domain/types';
 import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { ClientStatus } from '@clinks/domain/client-status';
@@ -156,13 +163,16 @@ export type OneTimePurpose =
 	| 'invoice_link'
 	| 'newsletter_optin'
 	| 'document_share'
-	| 'physio_signature';
+	| 'physio_signature'
+	| 'booking_manage';
 
 export interface OneTimeTokenTable {
 	id: string;
 	purpose: OneTimePurpose;
 	userId: string | null;
 	invitationId: string | null;
+	appointmentId: Defaulted<string | null>;
+	seriesId: Defaulted<string | null>;
 	tenantId: string | null;
 	invoiceSendId: ColumnType<string | null, string | null | undefined, string | null>;
 	newsletterRequestId: ColumnType<string | null, string | null | undefined, string | null>;
@@ -243,6 +253,46 @@ type SyncedNote = SyncedRow & {
 };
 
 export interface Database {
+	bookingSettings: SyncedRow & Omit<BookingSettings, 'notifyEmails'> & { notifyEmails: Json<string[], undefined> };
+	bookingTypes: SyncedRow & BookingType;
+	bookingTypeAssignees: SyncedRow & BookingTypeAssignee;
+	availabilityRules: SyncedRow & AvailabilityRule;
+	availabilityOverrides: SyncedRow & AvailabilityOverride;
+	'auth.bookingPublicRoutes': {
+		tenantId: string;
+		slug: string | null;
+		enabled: boolean;
+		publicToken: string;
+		updatedAt: Timestamp;
+	};
+	'auth.bookingHolds': {
+		id: string;
+		tenantId: string;
+		bookingTypeId: string;
+		slots: Json<{ assigneeId: string; startsAt: string; endsAt: string }[]>;
+		emailNormalized: string;
+		payloadJson: Json<Record<string, unknown>>;
+		otpHash: Uint8Array;
+		otpAttempts: Defaulted<number>;
+		otpResendCount: Defaulted<number>;
+		lastSentAt: Timestamp;
+		ipHash: Defaulted<string | null>;
+		expiresAt: Date;
+		consumedAt: Defaulted<Date | null>;
+		createdAt: Timestamp;
+	};
+	'auth.bookingSlotReservations': {
+		id: string;
+		tenantId: string;
+		assigneeId: string;
+		holdId: Defaulted<string | null>;
+		appointmentId: Defaulted<string | null>;
+		effectiveStart: Date;
+		effectiveEnd: Date;
+		expiresAt: Defaulted<Date | null>;
+		releasedAt: Defaulted<Date | null>;
+	};
+
 	'auth.physioContractRequests': SyncedRow & {
 		userId: string;
 		operation: 'issue' | 'template';
@@ -724,6 +774,10 @@ export interface Database {
 		isRead: boolean;
 	};
 	appointments: SyncedRow & {
+		bookingTypeId: Defaulted<string | null>;
+		bookingSource: Defaulted<'internal' | 'online'>;
+		bookingApprovalStatus: Defaulted<'pending' | 'approved' | 'declined' | null>;
+		bookingMeta: Json<Record<string, unknown> | null, undefined>;
 		title: string;
 		kind: string;
 		status: string;

@@ -1023,3 +1023,87 @@ it('restricts archive mutations and requires the correct profile for employers a
 		assert.equal(entries.filter((e) => e.isPrimary).length, 1);
 	}
 });
+
+it('isolates booking configuration and holds and arbitrates simultaneous buffered reservations in PostgreSQL', async () => {
+	const typeId = randomUUID(),
+		holdId = randomUUID();
+	const settings = [tenantA, tenantB];
+	for (const tenantId of settings) {
+		await inScope(app, { tenantId, userId: null }, async (tx) => {
+			await sql`insert into booking_settings (id,tenant_id,public_token) values (${tenantId},${tenantId},${randomUUID()})`.execute(
+				tx,
+			);
+			const rows = await tx.selectFrom('bookingSettings').select('tenantId').execute();
+			assert.deepEqual(
+				rows.map((row) => row.tenantId),
+				[tenantId],
+			);
+		});
+	}
+	const scope = { tenantId: tenantA, userId: null };
+	await inScope(app, scope, async (tx) => {
+		await sql`insert into booking_types(id,tenant_id,name,duration_minutes) values(${typeId},${tenantA},'Visit',30)`.execute(
+			tx,
+		);
+		await sql`insert into auth.booking_holds(id,tenant_id,booking_type_id,slots,email_normalized,payload_json,otp_hash,expires_at)
+     values (${holdId},${tenantA},${typeId},'[]','test@example.invalid','{}',decode(repeat('00',32),'hex'),now()+interval '10 minutes')`.execute(
+			tx,
+		);
+	});
+	const reserve = (from: string, to: string) =>
+		inScope(app, scope, (tx) =>
+			tx
+				.insertInto('auth.bookingSlotReservations')
+				.values({
+					id: randomUUID(),
+					tenantId: tenantA,
+					assigneeId: alice,
+					holdId,
+					effectiveStart: new Date(from),
+					effectiveEnd: new Date(to),
+					expiresAt: new Date('2026-02-01T08:10Z'),
+				})
+				.execute(),
+		);
+	const outcomes = await Promise.allSettled([
+		reserve('2026-02-01T09:00Z', '2026-02-01T09:45Z'),
+		reserve('2026-02-01T09:35Z', '2026-02-01T10:20Z'),
+	]);
+	assert.equal(outcomes.filter((o) => o.status === 'fulfilled').length, 1);
+	assert.equal(outcomes.find((o) => o.status === 'rejected')?.reason.code, '23P01');
+	await inScope(app, { tenantId: tenantB, userId: bob }, async (tx) => {
+		assert.deepEqual(await tx.selectFrom('auth.bookingHolds').select('id').execute(), []);
+		assert.deepEqual(await tx.selectFrom('auth.bookingSlotReservations').select('id').execute(), []);
+	});
+	await inScope(app, scope, (tx) =>
+		tx
+			.updateTable('auth.bookingSlotReservations')
+			.set({ releasedAt: new Date() })
+			.where('expiresAt', '<=', new Date('2026-02-01T08:11Z'))
+			.execute(),
+	);
+	await reserve('2026-02-01T09:00Z', '2026-02-01T09:45Z');
+	const { rows } = await sql<{
+		tablename: string;
+	}>`select tablename from pg_publication_tables where pubname='powersync'`.execute(owner);
+	for (const name of [
+		'booking_settings',
+		'booking_types',
+		'booking_type_assignees',
+		'availability_rules',
+		'availability_overrides',
+	]) {
+		assert.ok(rows.some((row) => row.tablename === name));
+		const result = await sql<{
+			protected: boolean;
+		}>`select relrowsecurity AND relforcerowsecurity as protected from pg_class where oid=${name}::regclass`.execute(
+			owner,
+		);
+		assert.equal(result.rows[0].protected, true);
+	}
+	assert.ok(
+		!rows.some((row) =>
+			['booking_holds', 'booking_slot_reservations', 'booking_public_routes'].includes(row.tablename),
+		),
+	);
+});
