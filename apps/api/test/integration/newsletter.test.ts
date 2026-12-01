@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
+import { inScope } from '@clinks/db/scope';
+import { enqueueMail } from '../../src/services/outbox.ts';
 import { uuid, uuidToBase32 } from '../../src/crypto.ts';
 import { expireSignUps } from '../../src/services/newsletter-signup.ts';
 import { personPartyOps } from './fixtures.ts';
@@ -352,6 +354,42 @@ describe('campaigns', () => {
 		)![1];
 		assert.equal((await visitor().call('POST', tokenTwo, { body: undefined })).status, 204);
 		assert.equal((await partyBy('nina@example.ch'))!.newsletter, 'unsubscribed');
+	});
+
+	it('checks the original destination again after consent changes while a campaign mail is queued', async () => {
+		const before = 'queued.private@example.ch';
+		const after = 'queued.work@example.ch';
+		const id = await partyWithEmail(before, []);
+		await addAddress(id, after, 'business');
+		const consent = (email: string) =>
+			call('POST', `/parties/${id}/newsletter`, { status: 'subscribed', email, note: 'Am Empfang bestätigt' });
+		assert.equal((await consent(before)).status, 204);
+		const queued = await inScope(api.db, { tenantId: admin.tenantId, userId: null }, (tx) =>
+			enqueueMail(tx, admin.tenantId, {
+				kind: 'campaign',
+				partyId: id,
+				to: before,
+				subject: 'Queued before change',
+				content: { blocks: [{ kind: 'text', text: 'Newsletter' }] },
+				dueAt: new Date(Date.now() + 600_000),
+			}),
+		);
+		assert.equal(queued.suppressed, false);
+		assert.equal((await consent(after)).status, 204);
+		await api.owner
+			.updateTable('auth.mailQueue')
+			.set({ dueAt: new Date(0) })
+			.where('outboxId', '=', queued.id)
+			.execute();
+		await call('GET', `/parties/${id}/newsletter`);
+		const row = await api.owner
+			.selectFrom('mailOutbox')
+			.select('status')
+			.where('id', '=', queued.id)
+			.executeTakeFirstOrThrow();
+		assert.equal(row.status, 'suppressed');
+		assert.throws(() => api.mailer.last(before));
+		assert.throws(() => api.mailer.last(after));
 	});
 
 	it('unsubscribes the party a merged one went into', async () => {
