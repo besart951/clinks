@@ -1348,7 +1348,7 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await expect(form).toBeHidden();
 
 	// Her page shows the assigned values. Catalog controls open on request.
-	await expect(page.getByText('C Grundpflege', { exact: true })).toBeVisible();
+	await expect(page.locator('[id="section-contact.labels"]').getByText('C Grundpflege', { exact: true })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Merkmal hinzufügen' }).click();
 	await expect(page.getByRole('combobox', { name: 'Zuweisung durch' })).toHaveText('Spital');
