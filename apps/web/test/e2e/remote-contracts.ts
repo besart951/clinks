@@ -239,7 +239,17 @@ export function remoteContractTests(f: Fixture) {
 		const data = await issueFromChart(office, who.partyId, who.recipient, false);
 		const guest = await browser.newPage();
 		try {
+			// An unreadable overlay must never allow a guest to sign unseen pages.
+			await guest.route(
+				'**/base-pdf',
+				(route) => route.fulfill({ contentType: 'application/pdf', body: 'not a PDF' }),
+				{ times: 1 },
+			);
 			await guest.goto(data.link);
+			await expect(guest.getByRole('alert')).toBeVisible();
+			await expect(guest.getByRole('button', { name: 'Nächstes Pflichtfeld' })).toBeDisabled();
+			await expect(guest.getByRole('button', { name: 'Verbindlich unterschreiben' })).toBeDisabled();
+			await guest.getByRole('button', { name: 'Erneut versuchen' }).click();
 			await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
 			const outer = guest.locator('dialog[open]').first();
 			await outer.getByRole('button', { name: 'Unterschrift', exact: true }).click();
