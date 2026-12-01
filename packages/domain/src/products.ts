@@ -103,13 +103,13 @@ export const products: readonly Product[] = [
 		key: 'physio',
 		availability: 'addon',
 		modules: ['physio'],
-		permissions: ['physio.read', 'physio.write'],
+		permissions: ['physio.read', 'physio.write', 'booking.manage'],
 		templates: [
 			{
 				key: 'physio.lead',
 				product: 'physio',
 				name: { 'de-CH': 'Physio-Leitung', 'en-US': 'Practice lead' },
-				permissions: [...basics, 'planner.read', 'planner.write', 'physio.read', 'physio.write'],
+				permissions: [...basics, 'planner.read', 'planner.write', 'physio.read', 'physio.write', 'booking.manage'],
 			},
 			{
 				key: 'physio.therapy',
@@ -123,6 +123,7 @@ export const products: readonly Product[] = [
 				name: { 'de-CH': 'Physio-Empfang', 'en-US': 'Reception' },
 				// The desk writes from the practice's address (info@) too; mail rights apply where Mail is booked.
 				permissions: [
+					'booking.manage',
 					'contacts.read',
 					'contacts.write',
 					'calendar.read',

@@ -122,4 +122,5 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](docs/product/physio-vertraege.md)
 - [x] Vertragsvorlagen, unveränderliche Ausstellungen und Signaturen sind nach Mandant und Fachbereich geschützt. Bestehende Physio-Verträge behalten ihre Links und signierten Originale.
 
+- [x] Online-Buchung · mandantenspezifische Arbeitszeiten, Feiertage, Serienvorschläge und atomare Slot-Reservierungen.
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).

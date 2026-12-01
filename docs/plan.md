@@ -223,6 +223,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](product/physio-vertraege.md)
 
 - [x] Universelles Vertragsmodell, versionierte Vorlagen, Signaturreihenfolge und Migration vorhandener Physio-Originale mit fachbereichsbezogener Zugriffskontrolle (#203).
+- [x] Online-Buchung · Verfügbarkeiten, Schweizer Feiertage und zeitlich begrenzte, überlappungsgeschützte Reservierungen ([#197](https://github.com/besart951/clinks/issues/197)).
 
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).
 - [x] Vertragsstudio mit Word-Import, PDF-Formularen, wiederverwendbaren Unterschriften und bereichsgeschützten Vertragsakten. [#206](https://github.com/besart951/clinks/issues/206)

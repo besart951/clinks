@@ -3722,6 +3722,7 @@
 																"contacts.read",
 																"contacts.write",
 																"contacts.labels.manage",
+																"booking.manage",
 																"calendar.read",
 																"calendar.write",
 																"documents.read",
@@ -5888,6 +5889,7 @@
 																"contacts.read",
 																"contacts.write",
 																"contacts.labels.manage",
+																"booking.manage",
 																"calendar.read",
 																"calendar.write",
 																"documents.read",
@@ -6198,6 +6200,7 @@
 												"contacts.read",
 												"contacts.write",
 												"contacts.labels.manage",
+												"booking.manage",
 												"calendar.read",
 												"calendar.write",
 												"documents.read",
@@ -6222,7 +6225,7 @@
 												"audit.read"
 											]
 										},
-										"maxItems": 25
+										"maxItems": 26
 									}
 								},
 								"required": [
