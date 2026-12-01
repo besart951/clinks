@@ -13,11 +13,14 @@
 	let code = $state(''),
 		reason = $state(''),
 		now = $state(Date.now()),
-		pageIndex = $state(0);
+		pageIndex = $state(0),
+		renderFailed = $state(false),
+		pendingField = $state<ContractFieldDefinition | null>(null);
 	let fieldDialog: HTMLDialogElement,
 		declineDialog: HTMLDialogElement,
 		active = $state<ContractFieldDefinition | null>(null);
-	let place: HTMLInputElement, consent: HTMLInputElement;
+	let place = $state<HTMLInputElement>(null!),
+		consent = $state<HTMLInputElement>(null!);
 	const left = $derived(m.required.filter((f) => m.missing.includes(f.id)).length);
 	const cooldown = $derived(Math.max(0, Math.ceil((m.until - now) / 1000)));
 	onMount(() => {
@@ -31,11 +34,35 @@
 		return () => clearInterval(timer);
 	});
 	async function edit(field: ContractFieldDefinition) {
+		if (!m.documentVisible) return;
+		if (field.overlay && field.overlay.pageIndex !== pageIndex) {
+			pendingField = field;
+			m.painted = false;
+			pageIndex = field.overlay.pageIndex;
+			return;
+		}
 		active = field;
-		if (field.overlay) pageIndex = field.overlay.pageIndex;
 		await tick();
 		if (!fieldDialog.open) fieldDialog.showModal();
 		focusField(fieldDialog);
+	}
+	function pagePainted(index: number) {
+		if (index !== pageIndex) return;
+		m.painted = true;
+		if (pendingField) {
+			const field = pendingField;
+			pendingField = null;
+			void edit(field);
+		}
+	}
+	function failedPreview() {
+		m.painted = false;
+		pendingField = null;
+		renderFailed = true;
+	}
+	function retryPreview() {
+		renderFailed = false;
+		void m.load();
 	}
 	function focusField(el: Element | null) {
 		if (!el) return;
@@ -61,7 +88,7 @@
 				await next();
 				return;
 			}
-			if (!m.place.trim()) {
+			if (!m.signingPlace) {
 				place.reportValidity();
 				place.focus();
 				return;
@@ -131,12 +158,24 @@
 		</header>
 		<div class="sign-progress">
 			<p role="status">{m.lang.t('ui.ws.guest_sign.progress', { count: left, total: m.required.length })}</p>
-			<button type="button" disabled={!left || m.busy || !!m.retry} onclick={() => next()}>
+			<button type="button" disabled={!m.documentVisible || !left || m.busy || !!m.retry} onclick={() => next()}>
 				{m.lang.t('ui.ws.guest_sign.next')}
 			</button>
 		</div>
 		{#if m.ready.kind === 'editor'}<GuestDocument model={m} />
-		{:else if m.base}<PdfSurface file={m.base} t={m.lang.t} bind:pageIndex>
+		{:else if m.base}<PdfSurface
+				file={m.base}
+				t={m.lang.t}
+				bind:pageIndex={
+					() => pageIndex,
+					(n) => {
+						m.painted = false;
+						pageIndex = n;
+					}
+				}
+				onpaint={pagePainted}
+				onerror={failedPreview}
+			>
 				{#snippet layer(n: number)}
 					{#each m.ready?.fields.filter((f) => f.overlay?.pageIndex === n) ?? [] as field (field.id)}{@const box =
 							field.overlay!}
@@ -149,6 +188,7 @@
 							style:width={box.widthPct + '%'}
 							style:height={box.heightPct + '%'}
 							aria-label={field.label}
+							disabled={!m.documentVisible}
 							onclick={() => edit(field)}
 						>
 							{field.roleKey === m.ready?.roleKey ? '✎' : '◷'}
@@ -157,9 +197,17 @@
 				{/snippet}
 			</PdfSurface>
 			<div class="sign-field-index">
-				{#each m.ready.fields as f (f.id)}<button type="button" onclick={() => edit(f)}>{f.label}</button>{/each}
+				{#each m.ready.fields as f (f.id)}<button type="button" disabled={!m.documentVisible} onclick={() => edit(f)}>
+						{f.label}
+					</button>{/each}
 			</div>
-		{:else if m.error}<button type="button" onclick={() => m.load()}>{m.lang.t('ui.ws.booking.retry')}</button>{/if}
+		{/if}
+		{#if m.ready.kind === 'pdf_overlay' && (renderFailed || (!m.base && m.error))}<button
+				type="button"
+				onclick={retryPreview}
+			>
+				{m.lang.t('ui.ws.booking.retry')}
+			</button>{/if}
 		<form
 			class="sign-card"
 			novalidate
@@ -168,22 +216,26 @@
 				void finish();
 			}}
 		>
-			<label>
-				{m.lang.t('ui.ws.guest_sign.place')}<input
-					bind:this={place}
-					required
-					maxlength="120"
-					bind:value={m.place}
-					disabled={!!m.retry}
-					autocomplete="address-level2"
-				/>
-			</label>
+			{#if !m.placeField}<label>
+					{m.lang.t('ui.ws.guest_sign.place')}<input
+						bind:this={place}
+						required
+						maxlength="120"
+						bind:value={m.place}
+						disabled={!m.documentVisible || !!m.retry}
+						autocomplete="address-level2"
+					/>
+				</label>{/if}
 			<label class="check">
-				<input bind:this={consent} type="checkbox" required bind:checked={m.consent} disabled={!!m.retry} />{m.lang.t(
-					'ui.ws.guest_sign.consent',
-				)}
+				<input
+					bind:this={consent}
+					type="checkbox"
+					required
+					bind:checked={m.consent}
+					disabled={!m.documentVisible || !!m.retry}
+				/>{m.lang.t('ui.ws.guest_sign.consent')}
 			</label>
-			<button type="submit" class="primary" disabled={m.busy}>
+			<button type="submit" class="primary" disabled={!m.documentVisible || m.busy}>
 				{m.lang.t(m.retry ? 'ui.ws.booking.retry' : 'ui.ws.guest_sign.submit')}
 			</button>
 			{#if m.ready.allowRecipientDecline && !m.retry}<button

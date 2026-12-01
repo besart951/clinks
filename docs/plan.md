@@ -220,7 +220,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
 - [x] Gemeinsamer PDF-Renderer für A4-Verträge, PDF-Formularfelder und Unterschriftsnachweise mit Word-Import. [#204](https://github.com/besart951/clinks/issues/204)
-- [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](product/physio-vertraege.md)
+- [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](product/vertraege.md)
 
 - [x] Online-Buchung in der Praxis einrichten, Terminkonflikte vor Ferien anzeigen und Anfragen freigeben. [#199](https://github.com/besart951/clinks/issues/199)
 - [x] Gäste buchen Einzeltermine oder Serien mit E-Mail-Bestätigung und verwalten ihre Termine über den persönlichen Buchungslink. [#200](https://github.com/besart951/clinks/issues/200)
@@ -231,3 +231,5 @@ The security model rests on one rule: only values signed into the JWT decide wha
 
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).
 - [x] Vertragsstudio mit Word-Import, PDF-Formularen, wiederverwendbaren Unterschriften und bereichsgeschützten Vertragsakten. [#206](https://github.com/besart951/clinks/issues/206)
+
+- [x] Gäste unterschreiben Verträge im Browser oder am Empfang über ihren eigenen Link mit geführten Pflichtfeldern, optionalem E-Mail-Code und PDF-Nachweis. [#207](https://github.com/besart951/clinks/issues/207)

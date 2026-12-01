@@ -119,7 +119,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
 - [x] Gemeinsamer PDF-Renderer für A4-Verträge, PDF-Formularfelder und Unterschriftsnachweise mit Word-Import. [#204](https://github.com/besart951/clinks/issues/204)
-- [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](docs/product/physio-vertraege.md)
+- [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](docs/product/vertraege.md)
 - [x] Vertragsvorlagen, unveränderliche Ausstellungen und Signaturen sind nach Mandant und Fachbereich geschützt. Bestehende Physio-Verträge behalten ihre Links und signierten Originale.
 
 - [x] Die Praxis verwaltet Online-Buchungsregeln, Arbeitszeiten, Abwesenheiten und offene Freigaben im Kalender und in den Einstellungen. [#199](https://github.com/besart951/clinks/issues/199)
@@ -127,3 +127,5 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Öffentliches Buchungswidget mit eigenem Build, auf das Widget begrenzter iframe-Freigabe und anonymem Terminablauf. [Online-Buchung](docs/product/online-buchung.md)
 - [x] Online-Buchung · mandantenspezifische Arbeitszeiten, Feiertage, Serienvorschläge und atomare Slot-Reservierungen.
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).
+
+- [x] Gäste unterschreiben Verträge im Browser oder am Empfang über ihren eigenen Link mit geführten Pflichtfeldern, optionalem E-Mail-Code und PDF-Nachweis. [#207](https://github.com/besart951/clinks/issues/207)

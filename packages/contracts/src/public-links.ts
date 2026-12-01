@@ -10,7 +10,6 @@ export const publicRoutes = {
 	billing: () => '/settings/billing',
 	documentShare: (token: string) => '/share/' + encodeURIComponent(token),
 	contractSign: (token: string) => '/contract-sign/' + encodeURIComponent(token),
-	physioSign: (token: string) => '/physio-sign/' + encodeURIComponent(token),
 	invoice: (token: string) => '/invoice-link/' + encodeURIComponent(token),
 	invitation: (token: string) => '/invitation/' + encodeURIComponent(token),
 	newsletter: (token: string) => '/newsletter/' + encodeURIComponent(token),

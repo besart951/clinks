@@ -1,4 +1,5 @@
 import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
+import { eligibleDemoAgreement } from './data/contracts/booking-templates.ts';
 import { demoBookingAdmin } from './data/booking-demo-admin.ts';
 import { DemoBookingStore } from './data/booking-demo-state.ts';
 import { remoteContractRepos, type ContractRepos } from './data/contracts/repositories';
@@ -147,7 +148,14 @@ export class Workspace {
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.booking = client
 			? remoteBookingAdmin(client)
-			: demoBookingAdmin(this.db, context, new DemoBookingStore(storage), () => this.physioContracts.templates());
+			: demoBookingAdmin(this.db, context, new DemoBookingStore(storage), () =>
+					Promise.resolve(
+						store!
+							.read()
+							.templates.filter((t) => t.tenantId === context.tenantId() && eligibleDemoAgreement(t))
+							.map(({ id, title }) => ({ id, title })),
+					),
+				);
 		this.documentFiles = new DocumentFiles(client, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(client, platform.files, () => this.api, localize);
 		this.invoiceDelivery = new InvoiceDelivery(client, platform.files, () => this.api, localize);

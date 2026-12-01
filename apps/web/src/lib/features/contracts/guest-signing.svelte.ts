@@ -22,9 +22,19 @@ export class GuestSigning {
 	expired = $state(false);
 	retry = $state.raw<Submit | null>(null);
 	base = $state.raw<Blob | null>(null);
+	painted = $state(false);
+	get documentVisible() {
+		return this.ready?.kind === 'editor' || (!!this.base && this.painted);
+	}
 	constructor(private token: string) {}
 	get ready() {
 		return this.view?.state === 'ready' ? this.view : null;
+	}
+	get placeField() {
+		return this.ready?.fields.find((f) => f.roleKey === this.ready?.roleKey && f.type === 'place' && f.required);
+	}
+	get signingPlace() {
+		return this.placeField ? String(this.values[this.placeField.id] ?? '').trim() : this.place.trim();
 	}
 	get missing() {
 		return this.ready ? validateSignerSubmission(this.ready.fields, this.ready.roleKey, this.values) : [];
@@ -39,13 +49,15 @@ export class GuestSigning {
 		try {
 			await fn();
 		} catch (e) {
-			this.error = e instanceof Error ? e.message : this.lang.t('error.ws.unavailable');
+			this.error = e instanceof PublicContractError ? e.message : this.lang.t('error.ws.unavailable');
 			if (e instanceof PublicContractError && [404, 410].includes(e.status)) this.clear();
 		} finally {
 			this.busy = false;
 		}
 	}
 	async refresh() {
+		this.painted = false;
+		this.base = null;
 		this.view = await this.repo.view();
 		if (this.ready) {
 			this.lang.locale = this.ready.locale;
@@ -79,7 +91,7 @@ export class GuestSigning {
 		});
 	}
 	change(field: ContractFieldDefinition, v: ContractFieldValue) {
-		if (!this.ready || this.retry || field.roleKey !== this.ready.roleKey) return;
+		if (!this.documentVisible || !this.ready || this.retry || field.roleKey !== this.ready.roleKey) return;
 		if (v === '' || (!v && !field.required)) delete this.values[field.id];
 		else this.values[field.id] = v;
 	}
@@ -90,9 +102,10 @@ export class GuestSigning {
 			if (f.roleKey === field.roleKey && f.type === field.type && !this.values[f.id]) this.change(f, value);
 	}
 	async sign() {
-		if (!this.retry && (!this.ready || !this.consent || !this.place.trim() || this.missing.length)) return;
+		if (!this.documentVisible) return;
+		if (!this.retry && (!this.ready || !this.consent || !this.signingPlace || this.missing.length)) return;
 		await this.run(async () => {
-			this.retry ??= { values: $state.snapshot(this.values), place: this.place.trim(), consent: true };
+			this.retry ??= { values: $state.snapshot(this.values), place: this.signingPlace, consent: true };
 			try {
 				const result = await this.repo.submit(this.retry);
 				this.view = { state: 'signed', ...result };

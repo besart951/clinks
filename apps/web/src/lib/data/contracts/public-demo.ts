@@ -1,5 +1,7 @@
 import { publicContract } from '@clinks/contracts/contracts';
-import { mockDatabase, emptySnapshot } from '../database.ts';
+import { createSeed } from '../seed.ts';
+import { legacyGuest } from './legacy-guest.ts';
+import { mockDatabase } from '../database.ts';
 import { browserStorage } from '../../platform/web-storage.ts';
 import { createWebPlatform } from '../../platform/web.svelte.ts';
 import { ContractDemoStore, audit } from './mock-store.ts';
@@ -12,7 +14,7 @@ export function publicDemoStore(localize: (k: string) => string, scope?: Request
 	const storage = browserStorage();
 	return new ContractDemoStore(
 		mockDatabase({
-			seed: emptySnapshot,
+			seed: createSeed,
 			storage,
 			localize,
 			conditions: () => ({ minLatency: 0, maxLatency: 0, offline: false, failureRate: 0 }),
@@ -24,6 +26,8 @@ export function publicDemoStore(localize: (k: string) => string, scope?: Request
 }
 export function publicDemo(token: string, t: (k: string) => string): PublicContractsRepo {
 	const store = publicDemoStore(t);
+	if (!store.read().contracts.some((r) => r.signers.some((s) => s.kind === 'external' && s.token === token)))
+		return legacyGuest(token, store, t);
 	const error = (status: number, key: string): never => {
 		throw new PublicContractError(status, t(key));
 	};

@@ -1,11 +1,12 @@
 import { newId, type TenantId, type AppointmentId, type UserId, type PartyId, type SeriesId } from '@clinks/domain/ids';
 import type { HoldInput, ConfirmedBooking } from '@clinks/contracts/booking';
 import type { BookingTypeView } from '@clinks/contracts/booking-admin';
-import { mockDatabase, emptySnapshot, stamp, type Tables } from './database.ts';
+import { mockDatabase, stamp, type Tables } from './database.ts';
+import { createSeed } from './seed.ts';
 import { browserStorage } from '../platform/web-storage.ts';
 function demoDatabase() {
 	return mockDatabase({
-		seed: emptySnapshot,
+		seed: createSeed,
 		storage: browserStorage(),
 		localize: (k) => k,
 		conditions: () => ({ minLatency: 0, maxLatency: 0, offline: false, failureRate: 0 }),

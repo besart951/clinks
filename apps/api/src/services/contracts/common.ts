@@ -40,7 +40,7 @@ export function handoffUrl(services: Services, contractId: string, signerId: str
 	return contractId === signerId
 		? webLink(
 				services.config.WEB_ORIGIN,
-				publicRoutes.physioSign(services.secrets.deriveToken(contractId, 'physio-signing-link')),
+				publicRoutes.contractSign(services.secrets.deriveToken(contractId, 'physio-signing-link')),
 			)
 		: signingUrl(services, signerId);
 }
