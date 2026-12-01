@@ -80,6 +80,12 @@ export async function bookingPatient(tx: Tx, tenantId: string, input: HoldInput)
 			normalized(a.city) === normalized(addr.city) &&
 			a.zip === addr.zip,
 	);
+	const hasPhoneDifference = phones.length > 0 && addPhone;
+	const hasAddressDifference = addresses.length > 0 && addAddress;
+	const label =
+		hasPhoneDifference || hasAddressDifference
+			? translate(await practiceLocale(tx, tenantId), 'ui.ws.booking.source_label')
+			: '';
 	if (addPhone)
 		await tx
 			.insertInto('party_contact_points')
@@ -91,17 +97,24 @@ export async function bookingPatient(tx: Tx, tenantId: string, input: HoldInput)
 				context: 'private',
 				value: phone,
 				isPrimary: phones.length === 0,
-				label: phones.length ? translate(await practiceLocale(tx, tenantId), 'ui.ws.booking.source_label') : '',
+				label: hasPhoneDifference ? label : '',
 			})
 			.execute();
 	if (addAddress)
 		await tx
 			.insertInto('party_addresses')
-			.values({ id: uuid(), tenantId, partyId, context: 'private', ...addr, isPrimary: addresses.length === 0 })
+			.values({
+				id: uuid(),
+				tenantId,
+				partyId,
+				context: 'private',
+				...addr,
+				label: hasAddressDifference ? label : '',
+				isPrimary: addresses.length === 0,
+			})
 			.execute();
 	return {
 		partyId,
-		addressMismatchWarning:
-			(phones.length > 0 && addPhone) || (addresses.length > 0 && addAddress) || (!existing && matches.length > 0),
+		addressMismatchWarning: hasPhoneDifference || hasAddressDifference || (!existing && matches.length > 0),
 	};
 }

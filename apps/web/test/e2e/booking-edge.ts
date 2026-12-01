@@ -27,9 +27,9 @@ export async function bookingEdge(api: string, key: string) {
 	const raw = readFileSync('../../infra/production/Caddyfile', 'utf8');
 	const config = raw
 		.slice(0, raw.indexOf('{$API_HOST} {'))
-		.replace('{$WEB_HOST}', ':' + port)
+		.replace('{$WEB_HOST}', ':80')
 		.replace('import /etc/caddy/web-routes/*.caddy', '')
-		.replaceAll('api:8787', new URL(api).host.replace('localhost', '127.0.0.1'));
+		.replaceAll('api:8787', new URL(api).host.replace(/^(localhost|127\.0\.0\.1)(?=:|$)/, 'host.docker.internal'));
 	writeFileSync(join(dir, 'Caddyfile'), config);
 	const image =
 		process.env.CLINKS_TEST_CADDY_IMAGE ??
@@ -63,8 +63,10 @@ export async function bookingEdge(api: string, key: string) {
 				'run',
 				'-d',
 				'--rm',
-				'--network',
-				'host',
+				'--add-host',
+				'host.docker.internal:host-gateway',
+				'-p',
+				'127.0.0.1:' + port + ':80',
 				'--name',
 				name,
 				'-v',

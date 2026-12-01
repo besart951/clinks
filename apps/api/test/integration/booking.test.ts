@@ -185,13 +185,13 @@ describe('online booking', () => {
 			expect(records.find((r) => r.id !== firstId)?.bookingMeta?.addressMismatchWarning).toBe(true);
 			const addresses = await tx
 				.selectFrom('party_addresses')
-				.select(['street', 'isPrimary'])
+				.select(['street', 'isPrimary', 'label'])
 				.where('partyId', '=', records[0].partyId!)
 				.orderBy('isPrimary', 'desc')
 				.execute();
 			expect(addresses).toEqual([
-				{ street: 'Weg', isPrimary: true },
-				{ street: 'Neu', isPrimary: false },
+				{ street: 'Weg', isPrimary: true, label: '' },
+				{ street: 'Neu', isPrimary: false, label: 'Online-Buchung' },
 			]);
 		});
 		const cancelUrl = confirmedAgain.body.manageUrl.split('/manage/')[1];

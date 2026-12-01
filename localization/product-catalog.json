@@ -9151,8 +9151,8 @@
         "en-US": "Short description"
       },
       "ui.ws.booking.duration_minutes": {
-        "de-CH": "Dauer in Minuten",
-        "en-US": "Duration in minutes"
+        "de-CH": "{count} Minuten",
+        "en-US": "{count} minutes"
       },
       "ui.ws.booking.buffer_before_minutes": {
         "de-CH": "Puffer vorher in Minuten",
@@ -10741,6 +10741,10 @@
       "ui.ws.guest_sign.screen_clear": {
         "de-CH": "Der Bildschirm ist für die nächste Person bereit.",
         "en-US": "The screen is ready for the next person."
+      },
+      "ui.ws.booking.cancel_visit": {
+        "de-CH": "Termin absagen",
+        "en-US": "Cancel appointment"
       }
     }
   }
