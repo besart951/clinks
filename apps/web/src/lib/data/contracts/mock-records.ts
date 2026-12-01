@@ -129,7 +129,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 				r = store.record(s, id, 'write');
 			if (r.legacy) return store.legacy!.revoke(id);
 			if (r.status === 'revoked') return;
-			if (!openRecord(r)) throw store.error('conflict');
+			if (!openRecord(r) || effectiveStatus(r) === 'expired') throw store.error('conflict');
 			r.status = 'revoked';
 			r.links = [];
 			for (const i of r.signers) if (i.status !== 'signed') i.status = 'revoked';
@@ -139,15 +139,16 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		remind: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');
-			if (
-				!openRecord(r) ||
-				effectiveStatus(r) === 'expired' ||
-				r.legacy ||
-				(r.lastReminder && Date.now() - r.lastReminder < 12 * 3600000)
-			)
-				throw store.error('conflict');
-			r.lastReminder = Date.now();
-			audit(r, 'reminded');
+			if (!openRecord(r) || effectiveStatus(r) === 'expired' || r.legacy) throw store.error('conflict');
+			const pending = r.signers.filter((s) => s.kind === 'external' && s.status === 'pending' && s.signerEmail);
+			if (!pending.length) throw store.error('validation');
+			const now = Date.now(),
+				due = pending.filter((s) => !s.remindedAt || now - s.remindedAt >= 12 * 3600_000);
+			if (!due.length) throw store.error('conflict');
+			for (const signer of due) {
+				signer.remindedAt = now;
+				audit(r, 'reminded', signer.id);
+			}
 			store.write(s);
 		},
 		practiceSign: async (id, input) => {
@@ -156,6 +157,10 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 			practiceDemo(store, r, input);
 			store.write(s);
 		},
-		pdf: async (id) => mockPdf(store, store.record(store.read(), id, 'read')),
+		pdf: async (id) => {
+			const record = store.record(store.read(), id, 'read');
+			if (record.status !== 'signed') throw store.error();
+			return mockPdf(store, record);
+		},
 	};
 }

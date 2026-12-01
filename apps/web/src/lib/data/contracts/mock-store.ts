@@ -17,6 +17,7 @@ export type MockSigner = ContractDetail['signers'][number] & {
 	partyId?: string;
 	receipt?: string;
 	verified?: boolean;
+	remindedAt?: number;
 	requested?: number;
 	attempts?: number;
 };
@@ -30,7 +31,6 @@ export type MockRecord = Omit<ContractDetail, 'signers'> & {
 	order: SigningOrder;
 	allowDecline: boolean;
 	roles: ContractSignerRole[];
-	lastReminder?: number;
 };
 type Receipt = { tenantId: string; userId: string; requestId: string; operation: string; payload: string; id: string };
 type Store = {

@@ -114,7 +114,7 @@
 			<Button
 				class="min-h-11"
 				variant="outline"
-				disabled={busy}
+				disabled={busy || !record.signers.some((s) => s.kind === 'external' && s.status === 'pending' && s.signerEmail)}
 				onclick={() => act(() => ws.contractsRepo.remind(record.id))}
 			>
 				{ws.t('ui.ws.contract.remind')}
