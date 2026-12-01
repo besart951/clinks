@@ -75,6 +75,22 @@ describe('contact fields', () => {
 		assert.equal(field.validate?.(field.value), null);
 	});
 
+	it('edits an international postcode in the patient record using the country of the stored address', () => {
+		const field = addressField(
+			{
+				street: 'High Street',
+				houseNumber: '5',
+				zip: 'SW1A 2AA',
+				city: 'London',
+				country: 'GB',
+				extra: 'c/o Front Desk',
+			},
+			{ t: (key) => key, date: String },
+		);
+		assert.equal(field.validate?.(field.value), null);
+		assert.equal(field.parts?.find((part) => part.key === 'zip')?.inputmode, 'text');
+	});
+
 	it('reads an edited address back', () => {
 		assert.deepEqual(readAddress(JSON.stringify({ street: ' Weg ', houseNumber: '2', zip: '2500', city: 'Biel' })), {
 			street: 'Weg',

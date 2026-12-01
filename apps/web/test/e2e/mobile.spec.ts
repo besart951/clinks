@@ -1,3 +1,4 @@
+import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test, type Locator } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { addContactField, signIn } from './helpers.ts';
@@ -308,7 +309,7 @@ test('edits contact points and addresses on a phone: forms and row menu stay ins
 	await page.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).tap();
 	const form = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
 	await form.getByRole('textbox', { name: 'E-Mail' }).fill('keine-adresse');
-	await form.getByRole('button', { name: 'Hinzufügen' }).tap();
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
 	await expect(form.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
 	await inside(form);
 	await page.setViewportSize({ width: 320, height: 700 });
@@ -318,7 +319,7 @@ test('edits contact points and addresses on a phone: forms and row menu stay ins
 	await form.getByRole('combobox', { name: 'Kontext' }).tap();
 	await page.getByRole('option', { name: 'Rechnung' }).tap();
 	await form.getByRole('textbox', { name: 'E-Mail' }).fill('buchhaltung@hoffmannsthal-treuhand.example.ch');
-	await form.getByRole('button', { name: 'Hinzufügen' }).tap();
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
 	const row = page.getByRole('listitem').filter({ hasText: 'buchhaltung@hoffmannsthal-treuhand.example.ch' });
 	await expect(row).toContainText('E-Mail · Rechnung');
 
@@ -335,13 +336,13 @@ test('edits contact points and addresses on a phone: forms and row menu stay ins
 	// The form of an address.
 	await page.getByRole('button', { name: 'Adresse hinzufügen' }).tap();
 	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
-	await address.getByRole('button', { name: 'Hinzufügen' }).tap();
+	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
 	await expect(address.getByText('Bitte mindestens Strasse, PLZ oder Ort angeben.')).toBeVisible();
 	await inside(address);
 	await address.getByLabel('Strasse').fill('Obere Hauptstrasse 127a');
 	await address.getByLabel('PLZ').fill('2502');
 	await address.getByLabel('Ort').fill('Biel/Bienne');
-	await address.getByRole('button', { name: 'Hinzufügen' }).tap();
+	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
 	await expect(
 		page.getByRole('listitem').filter({ hasText: 'Obere Hauptstrasse 127a, 2502 Biel/Bienne' }),
 	).toBeVisible();
@@ -498,4 +499,16 @@ test.describe('touch planning', () => {
 		await page.setViewportSize({ width: 320, height: 800 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	});
+});
+
+test('edits employment-scoped contact details and international addresses at 390 px', async ({ page }, info) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	await employmentEntryFlow(page, info);
+});
+
+test('edits employment-scoped contact details and international addresses at 320 px', async ({ page }, info) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await signIn(page);
+	await employmentEntryFlow(page, info);
 });

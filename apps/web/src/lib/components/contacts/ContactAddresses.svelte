@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
-	import { formatAddress } from '@clinks/domain/address';
+	import { formatAddress, isDomesticAddress } from '@clinks/domain/address';
 	import { addressContexts, isAddressContext, toAddress } from '@clinks/domain/party-addresses';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -16,6 +16,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import ContactEntryActions from './ContactEntryActions.svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
+	import ContactEntryDetails from './ContactEntryDetails.svelte';
 
 	/** Every address of a contact, each for what it is used: where they live, where the bill or the staff go. */
 	let {
@@ -58,7 +59,12 @@
 				<Choice
 					id="{uid}-context"
 					value={editor.draft.context}
-					onchange={(next) => isAddressContext(next) && (editor.draft.context = next)}
+					onchange={(next) => {
+						if (isAddressContext(next)) {
+							editor.draft.context = next;
+							if (next !== 'business') editor.draft.employmentId = null;
+						}
+					}}
 					options={addressContexts.map((value) => ({ value, label: workspace.t(addressContextLabels[value]) }))}
 				/>
 			</FormField>
@@ -69,7 +75,7 @@
 							id="{uid}-street"
 							bind:value={editor.draft.street}
 							maxlength={200}
-							autocomplete="address-line1"
+							autocomplete="off"
 							aria-invalid={!!streetError}
 							aria-describedby={streetError ? `${uid}-street-error` : undefined}
 							oninput={() => editor.clear('street')}
@@ -84,9 +90,9 @@
 						<Input
 							id="{uid}-zip"
 							bind:value={editor.draft.zip}
-							maxlength={10}
-							inputmode="numeric"
-							autocomplete="postal-code"
+							maxlength={16}
+							inputmode={isDomesticAddress(editor.draft.country) ? 'numeric' : 'text'}
+							autocomplete="off"
 							aria-invalid={!!zipError}
 							aria-describedby={zipError ? `${uid}-zip-error` : undefined}
 							oninput={() => {
@@ -100,13 +106,24 @@
 							id="{uid}-city"
 							bind:value={editor.draft.city}
 							maxlength={120}
-							autocomplete="address-level2"
+							autocomplete="off"
 							oninput={() => editor.clear('street')}
 						/>
 					</FormField>
 				</div>
 			</div>
 		</div>
+		<ContactEntryDetails
+			{contact}
+			{parties}
+			bind:draft={editor.draft}
+			kind="address"
+			countryError={editor.fields.country}
+			onCountryChange={() => {
+				editor.clear('country');
+				editor.clear('zip');
+			}}
+		/>
 	</ContactEntryForm>
 {/snippet}
 
@@ -128,7 +145,7 @@
 							</p>
 							<p class="text-muted-foreground text-[13px] [overflow-wrap:anywhere]">{caption(row)}</p>
 						</div>
-						{#if !readonly && !row.employer}
+						{#if !readonly}
 							<ContactEntryActions
 								id={menuId}
 								name={place}

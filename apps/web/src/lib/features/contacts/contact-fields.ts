@@ -1,5 +1,5 @@
 import { groupValue, readGroup, type InlineFieldSpec, type InlinePart } from '@clinks/ui/kit/inline-edit';
-import { emptyAddress, formatAddress, splitStreet } from '@clinks/domain/address';
+import { emptyAddress, formatAddress, isDomesticAddress, splitStreet, validPostcode } from '@clinks/domain/address';
 import { ageOn, today } from '@clinks/domain/dates';
 import { contactableSources, type Contactable, type ContactablePurpose } from '@clinks/domain/party-contactable';
 import { contactLanguages, isContactLanguage, type Address, type CalendarDate } from '@clinks/domain/types';
@@ -15,17 +15,17 @@ export interface FieldText {
 /** Street, house number, postal code and city as one row that edits in four inputs. */
 export function addressField(address: Address, text: FieldText): InlineFieldSpec {
 	const parts: InlinePart[] = [
-		{ key: 'street', label: text.t('ui.ws.field.street'), value: address.street, autocomplete: 'address-line1' },
+		{ key: 'street', label: text.t('ui.ws.field.street'), value: address.street, autocomplete: 'off' },
 		{ key: 'houseNumber', label: text.t('ui.ws.field.house_number'), value: address.houseNumber ?? '', narrow: true },
 		{
 			key: 'zip',
 			label: text.t('ui.ws.field.zip'),
 			value: address.zip,
 			narrow: true,
-			autocomplete: 'postal-code',
-			inputmode: 'numeric',
+			autocomplete: 'off',
+			inputmode: isDomesticAddress(address.country) ? 'numeric' : 'text',
 		},
-		{ key: 'city', label: text.t('ui.ws.field.city'), value: address.city, autocomplete: 'address-level2' },
+		{ key: 'city', label: text.t('ui.ws.field.city'), value: address.city, autocomplete: 'off' },
 	];
 	return {
 		key: 'address',
@@ -35,7 +35,8 @@ export function addressField(address: Address, text: FieldText): InlineFieldSpec
 		value: groupValue(parts),
 		display: formatAddress(address),
 		place: formatAddress(address) || undefined,
-		validate: (value) => (/^(\d{4,5})?$/u.test(readAddress(value).zip) ? null : text.t('error.ws.invalid_zip')),
+		validate: (value) =>
+			validPostcode(readAddress(value).zip, address.country) ? null : text.t('error.ws.invalid_zip'),
 	};
 }
 

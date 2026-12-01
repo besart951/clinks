@@ -6,7 +6,7 @@ import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import { newId, type LabelId, type PartyId, type PartyRoleId, type UserId } from '@clinks/domain/ids';
 import { canSeeFacet, canSetFacet, facetKeys } from '@clinks/domain/party-facets';
 import { computePartyDisplayName } from '@clinks/domain/party';
-import { planPartyMerge } from '@clinks/domain/party-merge';
+import { planPartyMerge, reboundEmploymentEntries } from '@clinks/domain/party-merge';
 import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
 import { myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import type {
@@ -59,7 +59,22 @@ const partyPartTables = [
 	'partyLinks',
 ] as const satisfies readonly TableName[];
 
+/** Mirrors the employment FK and primary collision handling when a demo organisation or job is removed. */
+function detachJobEntries(db: WorkspaceCache, jobs: ReadonlyMap<string, null>) {
+	if (!jobs.size) return;
+	for (const table of ['partyContactPoints', 'partyAddresses'] as const) {
+		const entries = db.table(table);
+		const updates = reboundEmploymentEntries(entries, jobs);
+		for (const row of entries) {
+			const update = updates.get(row.id);
+			if (update) Object.assign(row, update, { revision: row.revision + 1, updatedAt: new Date().toISOString() });
+		}
+	}
+}
+
 function removePartyParts(db: WorkspaceCache, partyId: PartyId) {
+	const jobs = db.table('partyEmployments').filter((row) => row.organizationPartyId === partyId);
+	detachJobEntries(db, new Map(jobs.map((row) => [row.id, null])));
 	const owned = (row: { partyId: PartyId }) => row.partyId === partyId;
 	for (const table of partyPartTables) {
 		if (table === 'partyEmployments')
@@ -245,7 +260,9 @@ export class WorkspaceApi {
 		});
 		this.partyEmployments = repository('party_employments', {
 			touches: [],
-			after: (_before, after) => {
+			removeTouches: ['partyContactPoints', 'partyAddresses'],
+			after: (before, after) => {
+				if (before && !after) detachJobEntries(db, new Map([[before.id, null]]));
 				if (!after?.isPrimary) return;
 				for (const item of db.table('partyEmployments')) {
 					if (item.tenantId === after.tenantId && item.personPartyId === after.personPartyId && item.id !== after.id) {
@@ -536,7 +553,6 @@ export class WorkspaceApi {
 				...newRoles,
 			]);
 
-			const survivingEmpSet = new Set<string>(plan.employments.map((item) => item.id));
 			this.#db.replace('partyEmployments', [
 				...this.#db
 					.table('partyEmployments')
@@ -549,23 +565,23 @@ export class WorkspaceApi {
 					),
 				...plan.employments.map((emp) => bump(emp)),
 			]);
+			const reboundOthers = <R extends Tables['partyContactPoints'] | Tables['partyAddresses']>(
+				rows: readonly R[],
+			): R[] => {
+				const others = rows.filter((row) => row.partyId !== keepId && row.partyId !== mergeId);
+				const updates = reboundEmploymentEntries(others, plan.employmentReplacements);
+				return others.map((row) => {
+					const update = updates.get(row.id);
+					return update ? bump({ ...row, ...update }) : row;
+				});
+			};
 			this.#db.replace('partyContactPoints', [
-				...this.#db.table('partyContactPoints').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
-				...plan.contactPoints.map((pt) =>
-					bump({
-						...pt,
-						employmentId: pt.employmentId && survivingEmpSet.has(pt.employmentId) ? pt.employmentId : null,
-					}),
-				),
+				...reboundOthers(this.#db.table('partyContactPoints')),
+				...plan.contactPoints.map((point) => bump(point)),
 			]);
 			this.#db.replace('partyAddresses', [
-				...this.#db.table('partyAddresses').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
-				...plan.addresses.map((addr) =>
-					bump({
-						...addr,
-						employmentId: addr.employmentId && survivingEmpSet.has(addr.employmentId) ? addr.employmentId : null,
-					}),
-				),
+				...reboundOthers(this.#db.table('partyAddresses')),
+				...plan.addresses.map((address) => bump(address)),
 			]);
 
 			const replaceFacet = <

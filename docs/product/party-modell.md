@@ -86,8 +86,8 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
     einzelner Eintrag braucht keine Marke.
   - Beim Wechsel stuft die Web-App den bisherigen Haupteintrag selbst zurück und setzt dann den neuen
     (`makeMainEntry`). So stimmt die Anzeige auch ohne Verbindung, und der Server muss nichts nachziehen.
-  - Einträge eines Arbeitsverhältnisses (`employment_id`) erscheinen mit dem Namen der Organisation und lassen sich
-    hier nicht ändern (siehe «Offen»).
+  - Im Kontext «Geschäftlich» können Personen über «Feld hinzufügen» ein Arbeitsverhältnis wählen. Jeder Arbeitgeber hat seine eigenen Haupteinträge. Der Organisationsname steht beim Eintrag. Beim Zusammenführen doppelter Arbeitsverhältnisse wechseln die geschäftlichen Kontaktdaten zum erhaltenen Arbeitsverhältnis.
+  - «Bezeichnung» ergänzt Kontaktpunkte, etwa mit «Direktwahl». «Adresszusatz» und «Land» ergänzen Adressen. Als Standard gilt die Schweiz. Für andere Länder sind internationale Postleitzahlen mit Buchstaben und Leerzeichen möglich. Der Adresszusatz erscheint auf der Korrespondenz. Der QR-Code enthält die strukturierten Adressfelder und das Landeskennzeichen.
 - Die Stammdaten der Kontaktseite zeigen darum nur noch, wer die Party ist (Name, Geburtsdatum, Sprache). In der
   Patient:innen- und der Klient:innenakte bleiben Telefon, E-Mail und Adresse Stammdatenzeilen: Sie zeigen den
   Eintrag, den der Zweck wählt (Pflege), und speichern über `savePartyField` auf genau diesem Datensatz. Das
@@ -103,7 +103,3 @@ Mitarbeitende, Kostenträger und Lieferanten sowie Zuweiser haben eigene Abschni
 
 - Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
   auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
-- Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche; die Kontaktseite
-  zeigt sie nur an. Beim Löschen des Arbeitsverhältnisses fällt der Eintrag auf «ohne Arbeitsverhältnis» zurück. Ein bereits vorhandener Haupteintrag behält seinen Vorrang.
-- Kontaktpunkte haben ein Feld `label` und Adressen `extra` (Zusatz) und `country`. Die Oberfläche zeigt ein
-  vorhandenes `label` an, bearbeitet aber keines der drei; neue Adressen sind Schweizer Adressen.

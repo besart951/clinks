@@ -226,6 +226,10 @@
         "de-CH": "Bitte gib eine gültige Telefonnummer ein.",
         "en-US": "Please enter a valid phone number."
       },
+      "error.ws.invalid_country": {
+        "de-CH": "Bitte wähle ein gültiges Land.",
+        "en-US": "Choose a valid country."
+      },
       "error.ws.invalid_zip": {
         "de-CH": "Die Postleitzahl hat 4 oder 5 Ziffern.",
         "en-US": "The postcode has 4 or 5 digits."
@@ -8461,6 +8465,26 @@
       "ui.ws.entry_context.mailing": {
         "de-CH": "Post",
         "en-US": "Postal"
+      },
+      "ui.ws.entry.label": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Label"
+      },
+      "ui.ws.entry.extra": {
+        "de-CH": "Adresszusatz",
+        "en-US": "Additional address line"
+      },
+      "ui.ws.entry.country": {
+        "de-CH": "Land",
+        "en-US": "Country"
+      },
+      "ui.ws.entry.employment": {
+        "de-CH": "Arbeitsverhältnis",
+        "en-US": "Employment"
+      },
+      "ui.ws.entry.unassigned_employment": {
+        "de-CH": "Ohne Arbeitsverhältnis",
+        "en-US": "No employment"
       },
       "ui.ws.entry.context": {
         "de-CH": "Kontext",

@@ -214,7 +214,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](product/kontakt-merkmale.md)
 - [x] Party-Modell: eine Identität mit mehreren Rollen, typisierten Kontaktpunkten, Adressen und Arbeitsverhältnissen statt des flachen Kontakts. [Modell](product/party-modell.md)
 - [x] Arbeitsverhältnisse und Versicherer sind typgesichert. Haupteinträge rücken beim Löschen oder Verschieben nach. Demo-Patientenverträge bleiben beim Zusammenführen erhalten.
-- [x] Alle Kontaktpunkte und Adressen eines Kontakts auf der Kontaktseite führen: pro Kanal und Kontext, mit Haupteintrag. [Ablauf](product/party-modell.md#in-der-web-app)
+- [x] Kontaktpunkte mit Bezeichnung und Adressen mit Zusatz und Land werden pro Kontext und Arbeitsverhältnis gepflegt. Jeder Bereich hat einen Haupteintrag. [Ablauf](product/party-modell.md#in-der-web-app)
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.

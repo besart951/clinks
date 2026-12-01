@@ -23,12 +23,14 @@ export function isAddressContext(value: unknown): value is AddressContext {
 }
 
 /** Projects a rich `PartyAddress` down to the core structured `Address` value object (e.g. for QR bills). */
-export function toAddress(address: Pick<PartyAddress, 'street' | 'houseNumber' | 'zip' | 'city'>): Address {
+export function toAddress(address: Address): Address {
 	return {
 		street: address.street,
 		houseNumber: address.houseNumber,
 		zip: address.zip,
 		city: address.city,
+		...(address.country ? { country: address.country } : {}),
+		...(address.extra ? { extra: address.extra } : {}),
 	};
 }
 

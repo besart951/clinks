@@ -1,3 +1,4 @@
+import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
@@ -796,7 +797,7 @@ test('keeps several contact points per contact: an invoice goes to the main bill
 	const form = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
 	await expect(form.getByRole('combobox', { name: 'Kanal' })).toBeFocused();
 	await form.getByRole('textbox', { name: 'E-Mail' }).fill('keine-adresse');
-	await form.getByRole('button', { name: 'Hinzufügen' }).click();
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(form.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
 	await expect(form.getByRole('textbox', { name: 'E-Mail' })).toBeFocused();
 	await page.keyboard.press('Escape');
@@ -808,7 +809,7 @@ test('keeps several contact points per contact: an invoice goes to the main bill
 		await form.getByRole('combobox', { name: 'Kontext' }).click();
 		await page.getByRole('option', { name: 'Rechnung' }).click();
 		await form.getByRole('textbox', { name: 'E-Mail' }).fill(email);
-		await form.getByRole('button', { name: 'Hinzufügen' }).click();
+		await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 		await expect(row(email)).toContainText('E-Mail · Rechnung');
 	};
 	// The first billing e-mail is the main one; a single entry of its kind carries no mark.
@@ -2341,4 +2342,10 @@ test('explains where to get help when a support mailbox is unconfigured', async 
 	await page.goto('/#/help');
 	await expect(page.getByText('Bei Fragen wende dich an die Administration deines Arbeitsbereichs.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Senden', exact: true })).toHaveCount(0);
+});
+
+test('edits employment-scoped contact details and international addresses at 1440 px', async ({ page }, info) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await signIn(page);
+	await employmentEntryFlow(page, info);
 });

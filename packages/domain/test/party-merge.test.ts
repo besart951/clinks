@@ -67,6 +67,60 @@ function makePersonAggregate(id: PartyId, firstName: string, lastName: string, e
 }
 
 describe('planPartyMerge', () => {
+	it('rebinds scoped points and addresses before deduplication, keeping one primary per surviving employment', () => {
+		const keep = makePersonAggregate(newId(), 'Anna', 'Meier', 'keep@example.ch');
+		const duplicate = makePersonAggregate(newId(), 'Anna', 'Meier', 'other@example.ch');
+		const org = newId<PartyId>();
+		for (const [index, person] of [keep, duplicate].entries()) {
+			const job: PartyAggregate['employments'][number] = {
+				...person.party,
+				id: newId(),
+				personPartyId: person.party.id,
+				organizationPartyId: org,
+				roleTitle: 'Leitung',
+				department: '',
+				startDate: null,
+				endDate: null,
+				isPrimary: true,
+			};
+			person.employments = [job];
+			person.contactPoints = person.contactPoints.map((point) => ({
+				...point,
+				context: 'business',
+				employmentId: job.id,
+			}));
+			person.addresses = [
+				{
+					...person.party,
+					id: newId(),
+					partyId: person.party.id,
+					context: 'business',
+					employmentId: job.id,
+					isPrimary: true,
+					street: 'Weg',
+					houseNumber: '2',
+					city: 'Biel',
+					zip: '2500',
+					country: 'CH',
+					extra: String(index),
+				},
+			];
+		}
+		const plan = planPartyMerge(keep, duplicate);
+		assert.ok(plan.ok);
+		const survivor = keep.employments[0].id;
+		assert.equal(plan.employmentReplacements.get(duplicate.employments[0].id), survivor);
+		for (const entries of [plan.contactPoints, plan.addresses]) {
+			assert.deepEqual(
+				entries.map((entry) => [entry.employmentId, entry.isPrimary]),
+				[
+					[survivor, true],
+					[survivor, false],
+				],
+			);
+		}
+	});
+
 	it('rejects self-merge and kind mismatch (person vs organization)', () => {
 		const idA = newId<PartyId>();
 		const idOrg = newId<PartyId>();
