@@ -440,231 +440,228 @@ export class WorkspaceApi {
 			'newsletterConsents',
 			'audit',
 		];
-		return this.#db.request(
-			() => {
-				const { tenantId, actorId } = allowedCaller(this.#context, 'contacts.write');
-				if (keepId === mergeId) throw mockError(this.#context, 'validation', 'error.validation');
-				const keep = buildPartyAggregateFromCache(this.#db, tenantId, keepId);
-				const merge = buildPartyAggregateFromCache(this.#db, tenantId, mergeId);
-				if (!keep || !merge) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
+		const mergeRecords = () => {
+			const { tenantId, actorId } = allowedCaller(this.#context, 'contacts.write');
+			if (keepId === mergeId) throw mockError(this.#context, 'validation', 'error.validation');
+			const keep = buildPartyAggregateFromCache(this.#db, tenantId, keepId);
+			const merge = buildPartyAggregateFromCache(this.#db, tenantId, mergeId);
+			if (!keep || !merge) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
 
-				const roleCheck = { grants: (p: Permission) => this.#context.can(p), booked: this.#context.booked };
-				if (this.clinicalArchive?.hasPatient(tenantId, mergeId) && !canSetPartyRole('patient', roleCheck))
+			const roleCheck = { grants: (p: Permission) => this.#context.can(p), booked: this.#context.booked };
+			if (this.clinicalArchive?.hasPatient(tenantId, mergeId) && !canSetPartyRole('patient', roleCheck))
+				throw mockError(this.#context, 'forbidden', 'error.forbidden');
+			for (const entry of merge.roles) {
+				if (!canSetPartyRole(entry.role, roleCheck)) throw mockError(this.#context, 'forbidden', 'error.forbidden');
+			}
+			for (const key of facetKeys) {
+				if (merge.facets[key] && !canSetFacet(key, roleCheck)) {
 					throw mockError(this.#context, 'forbidden', 'error.forbidden');
-				for (const entry of merge.roles) {
-					if (!canSetPartyRole(entry.role, roleCheck)) throw mockError(this.#context, 'forbidden', 'error.forbidden');
 				}
-				for (const key of facetKeys) {
-					if (merge.facets[key] && !canSetFacet(key, roleCheck)) {
-						throw mockError(this.#context, 'forbidden', 'error.forbidden');
-					}
-				}
+			}
 
-				const links = this.#db
-					.table('partyLinks')
-					.filter(
-						(row) =>
-							row.tenantId === tenantId &&
-							(row.partyId === keepId ||
-								row.partyId === mergeId ||
-								row.linkedPartyId === keepId ||
-								row.linkedPartyId === mergeId),
-					);
-				const groupMap = new Map<LabelId | string, Pick<LabelGroup, 'id' | 'multiple'>>(
-					this.#db
-						.table('labelGroups')
-						.filter((group) => group.tenantId === tenantId)
-						.map((group) => [group.id, { id: group.id, multiple: group.multiple }]),
+			const links = this.#db
+				.table('partyLinks')
+				.filter(
+					(row) =>
+						row.tenantId === tenantId &&
+						(row.partyId === keepId ||
+							row.partyId === mergeId ||
+							row.linkedPartyId === keepId ||
+							row.linkedPartyId === mergeId),
 				);
-				const labelGroupByLabel = new Map(
-					this.#db
-						.table('labels')
-						.filter((label) => label.tenantId === tenantId)
-						.map((label) => [label.id, groupMap.get(label.groupId)]),
-				);
-				const plan = planPartyMerge(keep, merge, links, { groupOf: (id) => labelGroupByLabel.get(id) });
-				if (!plan.ok) throw mockError(this.#context, 'validation', 'error.validation');
+			const groupMap = new Map<LabelId | string, Pick<LabelGroup, 'id' | 'multiple'>>(
+				this.#db
+					.table('labelGroups')
+					.filter((group) => group.tenantId === tenantId)
+					.map((group) => [group.id, { id: group.id, multiple: group.multiple }]),
+			);
+			const labelGroupByLabel = new Map(
+				this.#db
+					.table('labels')
+					.filter((label) => label.tenantId === tenantId)
+					.map((label) => [label.id, groupMap.get(label.groupId)]),
+			);
+			const plan = planPartyMerge(keep, merge, links, { groupOf: (id) => labelGroupByLabel.get(id) });
+			if (!plan.ok) throw mockError(this.#context, 'validation', 'error.validation');
 
-				const now = new Date().toISOString();
-				const bump = <T extends { revision: number; updatedAt: string }>(row: T): T => ({
-					...row,
-					revision: row.revision + 1,
-					updatedAt: now,
-				});
+			const now = new Date().toISOString();
+			const bump = <T extends { revision: number; updatedAt: string }>(row: T): T => ({
+				...row,
+				revision: row.revision + 1,
+				updatedAt: now,
+			});
 
+			this.#db.replace(
+				'parties',
+				this.#db
+					.table('parties')
+					.filter((row) => row.id !== mergeId)
+					.map((row) => (row.id === keepId ? bump({ ...plan.party }) : row)),
+			);
+			if (plan.identity.kind === 'person') {
+				const person = plan.identity.person;
 				this.#db.replace(
-					'parties',
+					'partyPeople',
 					this.#db
-						.table('parties')
-						.filter((row) => row.id !== mergeId)
-						.map((row) => (row.id === keepId ? bump({ ...plan.party }) : row)),
+						.table('partyPeople')
+						.filter((row) => row.partyId !== mergeId)
+						.map((row) => (row.partyId === keepId ? bump(person) : row)),
 				);
-				if (plan.identity.kind === 'person') {
-					const person = plan.identity.person;
-					this.#db.replace(
-						'partyPeople',
-						this.#db
-							.table('partyPeople')
-							.filter((row) => row.partyId !== mergeId)
-							.map((row) => (row.partyId === keepId ? bump(person) : row)),
-					);
-				} else {
-					const org = plan.identity.organization;
-					this.#db.replace(
-						'partyOrganizations',
-						this.#db
-							.table('partyOrganizations')
-							.filter((row) => row.partyId !== mergeId)
-							.map((row) => (row.partyId === keepId ? bump(org) : row)),
-					);
-				}
-
-				const keepRoles = this.#db.table('partyRoles').filter((row) => row.partyId === keepId);
-				const keptRoleKinds = new Set(keepRoles.map((row) => row.role));
-				const newRoles = plan.roles
-					.filter((entry) => !keptRoleKinds.has(entry.role))
-					.map((entry) =>
-						stamp<PartyRoleEntry>({
-							id: newId<PartyRoleId>(),
-							tenantId,
-							partyId: keepId,
-							role: entry.role,
-							status: entry.status,
-						}),
-					);
-				this.#db.replace('partyRoles', [
-					...this.#db.table('partyRoles').filter((row) => row.partyId !== mergeId),
-					...newRoles,
-				]);
-
-				const survivingEmpSet = new Set<string>(plan.employments.map((item) => item.id));
-				this.#db.replace('partyEmployments', [
-					...this.#db
-						.table('partyEmployments')
-						.filter(
-							(row) =>
-								row.personPartyId !== keepId &&
-								row.personPartyId !== mergeId &&
-								row.organizationPartyId !== keepId &&
-								row.organizationPartyId !== mergeId,
-						),
-					...plan.employments.map((emp) => bump(emp)),
-				]);
-				this.#db.replace('partyContactPoints', [
-					...this.#db.table('partyContactPoints').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
-					...plan.contactPoints.map((pt) =>
-						bump({
-							...pt,
-							employmentId: pt.employmentId && survivingEmpSet.has(pt.employmentId) ? pt.employmentId : null,
-						}),
-					),
-				]);
-				this.#db.replace('partyAddresses', [
-					...this.#db.table('partyAddresses').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
-					...plan.addresses.map((addr) =>
-						bump({
-							...addr,
-							employmentId: addr.employmentId && survivingEmpSet.has(addr.employmentId) ? addr.employmentId : null,
-						}),
-					),
-				]);
-
-				const replaceFacet = <
-					K extends 'clientFacets' | 'patientFacets' | 'employeeFacets' | 'financeFacets' | 'referrerFacets',
-				>(
-					table: K,
-					facet: Tables[K] | undefined,
-				) => {
-					const rest = this.#db.table(table).filter((row) => row.partyId !== keepId && row.partyId !== mergeId);
-					this.#db.replace(table, (facet ? [...rest, bump({ ...facet, partyId: keepId })] : rest) as Tables[K][]);
-				};
-				replaceFacet('clientFacets', plan.facets.client);
-				replaceFacet('patientFacets', plan.facets.patient);
-				replaceFacet('employeeFacets', plan.facets.employee);
-				replaceFacet('financeFacets', plan.facets.finance);
-				replaceFacet('referrerFacets', plan.facets.referrer);
-
-				const untouchedLinks = this.#db
-					.table('partyLinks')
-					.filter(
-						(row) =>
-							row.partyId !== keepId &&
-							row.partyId !== mergeId &&
-							row.linkedPartyId !== keepId &&
-							row.linkedPartyId !== mergeId,
-					);
-				this.#db.replace('partyLinks', [...untouchedLinks, ...plan.links.map((link) => bump(link))]);
-
-				const repointRequired = <K extends 'invoices' | 'prescriptions' | 'notes' | 'visitNeeds'>(table: K) => {
-					this.#db.replace(
-						table,
-						this.#db
-							.table(table)
-							.map((row) => (row.partyId === mergeId ? bump({ ...row, partyId: keepId }) : row)) as Tables[K][],
-					);
-				};
-				const repointOptional = <K extends 'appointments' | 'tasks' | 'mails'>(table: K) => {
-					this.#db.replace(
-						table,
-						this.#db
-							.table(table)
-							.map((row) => (row.partyId === mergeId ? bump({ ...row, partyId: keepId }) : row)) as Tables[K][],
-					);
-				};
-				repointOptional('appointments');
-				repointRequired('invoices');
-				repointOptional('tasks');
-				repointOptional('mails');
-				repointRequired('prescriptions');
-				repointRequired('notes');
-				repointRequired('visitNeeds');
+			} else {
+				const org = plan.identity.organization;
 				this.#db.replace(
-					'newsletterConsents',
+					'partyOrganizations',
 					this.#db
-						.table('newsletterConsents')
-						.map((row) => (row.partyId === mergeId ? { ...row, partyId: keepId } : row)),
+						.table('partyOrganizations')
+						.filter((row) => row.partyId !== mergeId)
+						.map((row) => (row.partyId === keepId ? bump(org) : row)),
 				);
-				this.#db.replace(
-					'comments',
-					this.#db
-						.table('comments')
-						.map((row) =>
-							row.target.kind === 'party' && row.target.id === mergeId
-								? bump({ ...row, target: { kind: 'party', id: keepId } })
-								: row,
-						),
-				);
-				this.#db.replace(
-					'documents',
-					this.#db.table('documents').map((doc) => {
-						if (!doc.targets.some((t) => t.kind === 'party' && t.id === mergeId)) return doc;
-						const seen = new Set<string>();
-						const nextTargets = doc.targets
-							.map((t) => (t.kind === 'party' && t.id === mergeId ? { kind: 'party' as const, id: keepId } : t))
-							.filter((t) => {
-								const key = `${t.kind}:${t.id}`;
-								if (seen.has(key)) return false;
-								seen.add(key);
-								return true;
-							});
-						return bump({ ...doc, targets: nextTargets });
+			}
+
+			const keepRoles = this.#db.table('partyRoles').filter((row) => row.partyId === keepId);
+			const keptRoleKinds = new Set(keepRoles.map((row) => row.role));
+			const newRoles = plan.roles
+				.filter((entry) => !keptRoleKinds.has(entry.role))
+				.map((entry) =>
+					stamp<PartyRoleEntry>({
+						id: newId<PartyRoleId>(),
+						tenantId,
+						partyId: keepId,
+						role: entry.role,
+						status: entry.status,
 					}),
 				);
+			this.#db.replace('partyRoles', [
+				...this.#db.table('partyRoles').filter((row) => row.partyId !== mergeId),
+				...newRoles,
+			]);
 
-				appendAudit(this.#db, {
-					tenantId,
-					actorId,
-					action: 'party.merged',
-					target: { kind: 'party', id: keepId, label: plan.party.displayName },
-				});
-				return { partyId: keepId, mergedId: mergeId };
-			},
-			changed,
-			() => {
-				const tenantId = this.#context.tenantId();
-				if (tenantId) this.clinicalArchive?.mergePatient(tenantId, keepId, mergeId);
-			},
-		);
+			const survivingEmpSet = new Set<string>(plan.employments.map((item) => item.id));
+			this.#db.replace('partyEmployments', [
+				...this.#db
+					.table('partyEmployments')
+					.filter(
+						(row) =>
+							row.personPartyId !== keepId &&
+							row.personPartyId !== mergeId &&
+							row.organizationPartyId !== keepId &&
+							row.organizationPartyId !== mergeId,
+					),
+				...plan.employments.map((emp) => bump(emp)),
+			]);
+			this.#db.replace('partyContactPoints', [
+				...this.#db.table('partyContactPoints').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
+				...plan.contactPoints.map((pt) =>
+					bump({
+						...pt,
+						employmentId: pt.employmentId && survivingEmpSet.has(pt.employmentId) ? pt.employmentId : null,
+					}),
+				),
+			]);
+			this.#db.replace('partyAddresses', [
+				...this.#db.table('partyAddresses').filter((row) => row.partyId !== keepId && row.partyId !== mergeId),
+				...plan.addresses.map((addr) =>
+					bump({
+						...addr,
+						employmentId: addr.employmentId && survivingEmpSet.has(addr.employmentId) ? addr.employmentId : null,
+					}),
+				),
+			]);
+
+			const replaceFacet = <
+				K extends 'clientFacets' | 'patientFacets' | 'employeeFacets' | 'financeFacets' | 'referrerFacets',
+			>(
+				table: K,
+				facet: Tables[K] | undefined,
+			) => {
+				const rest = this.#db.table(table).filter((row) => row.partyId !== keepId && row.partyId !== mergeId);
+				this.#db.replace(table, (facet ? [...rest, bump({ ...facet, partyId: keepId })] : rest) as Tables[K][]);
+			};
+			replaceFacet('clientFacets', plan.facets.client);
+			replaceFacet('patientFacets', plan.facets.patient);
+			replaceFacet('employeeFacets', plan.facets.employee);
+			replaceFacet('financeFacets', plan.facets.finance);
+			replaceFacet('referrerFacets', plan.facets.referrer);
+
+			const untouchedLinks = this.#db
+				.table('partyLinks')
+				.filter(
+					(row) =>
+						row.partyId !== keepId &&
+						row.partyId !== mergeId &&
+						row.linkedPartyId !== keepId &&
+						row.linkedPartyId !== mergeId,
+				);
+			this.#db.replace('partyLinks', [...untouchedLinks, ...plan.links.map((link) => bump(link))]);
+
+			const repointRequired = <K extends 'invoices' | 'prescriptions' | 'notes' | 'visitNeeds'>(table: K) => {
+				this.#db.replace(
+					table,
+					this.#db
+						.table(table)
+						.map((row) => (row.partyId === mergeId ? bump({ ...row, partyId: keepId }) : row)) as Tables[K][],
+				);
+			};
+			const repointOptional = <K extends 'appointments' | 'tasks' | 'mails'>(table: K) => {
+				this.#db.replace(
+					table,
+					this.#db
+						.table(table)
+						.map((row) => (row.partyId === mergeId ? bump({ ...row, partyId: keepId }) : row)) as Tables[K][],
+				);
+			};
+			repointOptional('appointments');
+			repointRequired('invoices');
+			repointOptional('tasks');
+			repointOptional('mails');
+			repointRequired('prescriptions');
+			repointRequired('notes');
+			repointRequired('visitNeeds');
+			this.#db.replace(
+				'newsletterConsents',
+				this.#db
+					.table('newsletterConsents')
+					.map((row) => (row.partyId === mergeId ? { ...row, partyId: keepId } : row)),
+			);
+			this.#db.replace(
+				'comments',
+				this.#db
+					.table('comments')
+					.map((row) =>
+						row.target.kind === 'party' && row.target.id === mergeId
+							? bump({ ...row, target: { kind: 'party', id: keepId } })
+							: row,
+					),
+			);
+			this.#db.replace(
+				'documents',
+				this.#db.table('documents').map((doc) => {
+					if (!doc.targets.some((t) => t.kind === 'party' && t.id === mergeId)) return doc;
+					const seen = new Set<string>();
+					const nextTargets = doc.targets
+						.map((t) => (t.kind === 'party' && t.id === mergeId ? { kind: 'party' as const, id: keepId } : t))
+						.filter((t) => {
+							const key = `${t.kind}:${t.id}`;
+							if (seen.has(key)) return false;
+							seen.add(key);
+							return true;
+						});
+					return bump({ ...doc, targets: nextTargets });
+				}),
+			);
+
+			appendAudit(this.#db, {
+				tenantId,
+				actorId,
+				action: 'party.merged',
+				target: { kind: 'party', id: keepId, label: plan.party.displayName },
+			});
+			return { partyId: keepId, mergedId: mergeId };
+		};
+		return this.#db.request(mergeRecords, changed, () => {
+			const tenantId = this.#context.tenantId();
+			if (tenantId) this.clinicalArchive?.mergePatient(tenantId, keepId, mergeId);
+		});
 	}
 
 	async exportTenantData(accountData: Record<string, unknown[]>) {
