@@ -9013,6 +9013,18 @@
       "ui.ws.booking.seed_followup": {
         "de-CH": "Folgetermin",
         "en-US": "Follow-up appointment"
+      },
+      "ui.ws.booking.seed_complex": {
+        "de-CH": "Komplexe Behandlung",
+        "en-US": "Complex treatment"
+      },
+      "ui.ws.booking.seed_series": {
+        "de-CH": "Folgetermin-Serie",
+        "en-US": "Follow-up series"
+      },
+      "ui.ws.booking.open_inbox": {
+        "de-CH": "Anfragen öffnen",
+        "en-US": "Open booking requests"
       }
     }
   }

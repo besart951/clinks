@@ -59,6 +59,9 @@ beforeAll(async () => {
 	staffId = staff.body[0].userId;
 	const seed = await call('POST', '/booking/types/seed-physio', undefined, admin.token);
 	expect(seed.status, JSON.stringify(seed.body)).toBe(200);
+	expect(seed.body).toHaveLength(4);
+	expect(seed.body[3]).toMatchObject({ allowSeries: true, maxSeriesCount: 6, service: 'general' });
+	expect((await call('POST', '/booking/types/seed-physio', undefined, admin.token)).body).toEqual(seed.body);
 	typeId = seed.body[0].id;
 	const { id: _id, archived: _archive, ...kind } = seed.body[0];
 	const update = await call('PATCH', '/booking/types/' + typeId, { ...kind, bufferAfterMinutes: 15 }, admin.token);
@@ -157,6 +160,13 @@ describe('online booking', () => {
 			).status,
 		).toBe(204);
 		expect(attachment()).toContain('SEQUENCE:2');
+		const history = await api.owner
+			.selectFrom('auth.bookingSlotReservations')
+			.select('releasedAt')
+			.where('appointmentId', '=', firstId)
+			.execute();
+		expect(history).toHaveLength(2);
+		expect(history.filter((r) => r.releasedAt === null)).toHaveLength(1);
 		expect((await available(day(9))).some((s) => s.startsAt === slots[0].startsAt)).toBe(true);
 		const next = await hold(slots[0], email, {
 			phone: '+41 79 000 00 00',

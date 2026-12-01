@@ -1,3 +1,4 @@
+import { bookingStarterTypes } from '@clinks/domain/booking';
 import { sql } from 'kysely';
 import { inScope, asTenantSystem, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
@@ -117,13 +118,11 @@ export class BookingAdmin {
 		return this.manage(claims, async (tx, tenantId) => {
 			await lockConfiguration(tx, tenantId);
 			const locale = await practiceLocale(tx, tenantId);
-			for (const [position, s] of [
-				{ service: 'initial', name: translate(locale, 'ui.ws.booking.seed_initial'), duration: 45 },
-				{ service: 'general', name: translate(locale, 'ui.ws.booking.seed_followup'), duration: 30 },
-			].entries()) {
-				await sql`insert into booking_types (id,tenant_id,name,service,duration_minutes,position,seed_key)
-    values (${uuid()},${tenantId},${s.name},${s.service},${s.duration},${position},${s.service})
-    on conflict (tenant_id,seed_key) where seed_key is not null do nothing`.execute(tx);
+
+			for (const [position, s] of bookingStarterTypes.entries()) {
+				await sql`insert into booking_types (id,tenant_id,name,service,duration_minutes,position,seed_key,allow_series,max_series_count)
+      values (${uuid()},${tenantId},${translate(locale, s.label)},${s.service},${s.duration},${position},${s.key},${s.count > 1},${s.count})
+      on conflict (tenant_id,seed_key) where seed_key is not null do nothing`.execute(tx);
 			}
 			return types(tx);
 		});
