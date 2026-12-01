@@ -1,3 +1,4 @@
+/// <reference path="./imports.d.ts" />
 import { parseDocument } from 'htmlparser2';
 import type { ContractDocument, ContractDocumentNode } from '@clinks/domain/contracts';
 import { invalidDocx, validatedWordArchive } from './docx-archive.ts';
