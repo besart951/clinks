@@ -402,6 +402,7 @@ test('reads a mail on a phone with the actions at the bottom and refreshes the l
 	await page.goto('/#/mail');
 	const rows = page.getByRole('list', { name: 'Posteingang' }).getByRole('listitem');
 	await expect(rows.first()).toBeVisible();
+	const count = await rows.count();
 	// Pulling the list down from the top refreshes it.
 	const area = page.getByRole('list', { name: 'Posteingang' }).locator('..');
 	const box = (await area.boundingBox())!;
@@ -413,7 +414,7 @@ test('reads a mail on a phone with the actions at the bottom and refreshes the l
 	await area.dispatchEvent('touchend', { touches: [] });
 	await expect(page.getByRole('status').filter({ hasText: /Aktualisieren|aktualisiert/ })).toHaveCount(0);
 
-	const count = await rows.count();
+	await expect(rows).toHaveCount(count);
 	await rows.first().getByRole('button').first().tap();
 	const bar = page.getByRole('toolbar', { name: 'Aktionen für die Mail' });
 	await expect(bar).toBeInViewport();
