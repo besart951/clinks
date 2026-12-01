@@ -344,7 +344,9 @@
 				{#if workspace.campaignWorkflow.demo && model.recipients[0]}
 					<a
 						class="text-primary mt-2 inline-block text-[13px] underline-offset-2 hover:underline"
-						href={href(`/unsubscribe/${demoUnsubscribeToken(model.recipients[0].id, campaign.id)}`)}
+						href={href(
+							`/unsubscribe/${demoUnsubscribeToken(model.recipients[0].id, campaign.id, model.recipients[0].email)}`,
+						)}
 					>
 						{workspace.t('ui.ws.campaign.demo_unsubscribe', { email: model.recipients[0].email })}
 					</a>

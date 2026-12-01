@@ -222,6 +222,6 @@ export function mockError(context: RequestContext, code: ConstructorParameters<t
 	return new MockApiError(code, context.localize(key));
 }
 
-export function appendAudit(db: WorkspaceCache, entry: Draft<AuditEntry> & { tenantId: TenantId }) {
+export function appendAudit(db: WorkspaceCache, entry: Draft<AuditEntry> & { tenantId: TenantId; mergedId?: string }) {
 	db.table('audit').push(stamp<AuditEntry>({ ...entry, id: newId() }));
 }

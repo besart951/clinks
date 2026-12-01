@@ -118,7 +118,7 @@ export interface Tables {
 	visitNeeds: VisitNeed;
 	weekReleases: WeekRelease;
 	notifications: AppNotification;
-	audit: AuditEntry;
+	audit: AuditEntry & { mergedId?: string };
 	storageSettings: StorageSettings;
 	invoiceSends: MockInvoiceSend;
 	bankImports: MockBankImport;

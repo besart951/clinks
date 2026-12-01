@@ -88,6 +88,33 @@ export function toContactable(aggregate: PartyAggregate, purpose: ContactablePur
 	};
 }
 
+/**
+ * A known consent belongs to that exact address and stops reaching the person if the point is removed.
+ * Only legacy subscriptions without an address use the general projection.
+ */
+export function newsletterAddress(
+	aggregate: Pick<PartyAggregate, 'party' | 'contactPoints' | 'employments' | 'addresses'>,
+): string | null {
+	if (aggregate.party.newsletter !== 'subscribed' || aggregate.party.archived) return null;
+	const email = (aggregate.party.newsletterEmail || contactableSources(aggregate).email?.value)?.trim().toLowerCase();
+	return email && aggregate.contactPoints.some((p) => p.channel === 'email' && p.value.trim().toLowerCase() === email)
+		? email
+		: null;
+}
+
+/** The address to which a new proof or withdrawal applies. An ambiguous manual entry needs an explicit choice. */
+export function consentAddress(
+	addresses: readonly string[],
+	active: string | null | undefined,
+	input: { email?: string; status: 'subscribed' | 'unsubscribed'; source: string },
+) {
+	const points = new Set(addresses.map((value) => value.trim().toLowerCase()).filter(Boolean));
+	const withdrawing = input.status === 'unsubscribed';
+	const email = input.email?.trim().toLowerCase() || (withdrawing && active) || (points.size === 1 && [...points][0]);
+	if (!email) return null;
+	return points.has(email) || (withdrawing && (active === email || input.source === 'unsubscribe_link')) ? email : null;
+}
+
 /** Returns the primary phone number or falls back to mobile when no landline phone is recorded. */
 export function bestPhone(contactable: Pick<Contactable, 'phone' | 'mobile'>): string | null {
 	return contactable.phone ?? contactable.mobile;

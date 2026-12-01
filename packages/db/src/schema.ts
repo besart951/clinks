@@ -380,6 +380,7 @@ export interface Database {
 		createdAt: Timestamp;
 	};
 	newsletterConsents: {
+		email: Defaulted<string>;
 		id: string;
 		tenantId: string;
 		partyId: string;
@@ -602,6 +603,7 @@ export interface Database {
 		notes: Defaulted<string>;
 		labels: Json<string[], undefined>;
 		newsletter: Defaulted<domain.NewsletterStatus>;
+		newsletterEmail: string | null;
 		newsletterConsentAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 		reminders: Defaulted<boolean>;
 		archived: Defaulted<boolean>;

@@ -3,7 +3,14 @@ import { expect, test } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
 import { qrReference } from '@clinks/domain/qr-bill';
-import { addContactField, signIn, switchAccount, waitForToastGone, dragOnto } from './helpers.ts';
+import {
+	selectNewsletterAddress,
+	addContactField,
+	signIn,
+	switchAccount,
+	waitForToastGone,
+	dragOnto,
+} from './helpers.ts';
 
 failOnCspViolations();
 
@@ -469,6 +476,8 @@ test('signs up for the newsletter with double opt-in, sends a campaign with a se
 		.or(page.locator('section').filter({ hasText: /^Newsletter/ }));
 	await expect(card.getByText('Angemeldet').first()).toBeVisible();
 	await expect(card.getByText(/Anmeldeformular \(bestätigt\)/)).toBeVisible();
+
+	await selectNewsletterAddress(page, email, 'mia.sommer.work@example.ch');
 
 	// A campaign to the «Newsletter» tag: its sender may not approve it alone.
 	await page.goto('/#/mail/campaigns');

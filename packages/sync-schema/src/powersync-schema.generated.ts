@@ -12,6 +12,7 @@ export const parties = new Table(
 		language: column.text,
 		notes: column.text,
 		labels: column.text,
+		newsletter_email: column.text,
 		newsletter: column.text,
 		newsletter_consent_at: column.text,
 		reminders: column.integer,

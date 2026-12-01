@@ -99,7 +99,6 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 
 Mitarbeitende, Kostenträger und Lieferanten sowie Zuweiser haben eigene Abschnitte auf der Kontaktseite. Optionale Attribute lassen sich pro Rolle über «Feld hinzufügen» bearbeiten. Nur die Teamverwaltung kann Mitarbeitende mit einem Konto verbinden.
 
-## Offen
-
-- Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
-  auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
+Newsletter-Einwilligungen enthalten die bestätigte Adresse. Bei mehreren Kontaktpunkten wählt die Praxis die Adresse
+im Einwilligungsdialog. Kampagnen erreichen ausschliesslich die aktive Adresse, solange sie beim Kontakt vorhanden ist.
+Nach einem Merge oder Adresswechsel gilt ein vorhandener Abmeldelink weiterhin für das ursprüngliche Postfach.

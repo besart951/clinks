@@ -401,11 +401,27 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 			403,
 		);
 
+		assert.equal(
+			(
+				await call('POST', `/parties/${merge.id}/newsletter`, {
+					status: 'subscribed',
+					email: 'anna.zweit@example.ch',
+					note: 'Am Empfang bestätigt',
+				})
+			).status,
+			204,
+		);
 		// Admin merges atomically.
 		const merged = await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id });
 		assert.equal(merged.status, 200, JSON.stringify(merged.body));
 		assert.deepEqual(merged.body, { partyId: keep.id, mergedId: merge.id });
 
+		const proof = await api.owner
+			.selectFrom('newsletterConsents')
+			.select(['email', 'status'])
+			.where('partyId', '=', keep.id)
+			.execute();
+		assert.deepEqual(proof, [{ email: 'anna.zweit@example.ch', status: 'subscribed' }]);
 		// Merged party is gone; keep now holds both client + patient roles & facets and deduplicated links/points.
 		assert.equal(
 			await api.owner.selectFrom('parties').select('id').where('id', '=', merge.id).executeTakeFirst(),

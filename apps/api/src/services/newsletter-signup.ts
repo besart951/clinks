@@ -180,6 +180,7 @@ export class NewsletterSignUp {
 					partyId,
 					status: 'subscribed',
 					source: 'form',
+					email: request.email,
 					consentText: request.consentText,
 					ipHash: request.ipHash,
 				},

@@ -670,6 +670,7 @@ export class WorkspaceApi {
 				tenantId,
 				actorId,
 				action: 'party.merged',
+				mergedId: mergeId,
 				target: { kind: 'party', id: keepId, label: plan.party.displayName },
 			});
 			return { partyId: keepId, mergedId: mergeId };

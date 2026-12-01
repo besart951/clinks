@@ -10,6 +10,7 @@ import type {
 	SignUpInput,
 	UnsubscribeView,
 } from '@clinks/contracts/newsletter';
+import { consentAddress, newsletterAddress } from '@clinks/domain/party-contactable';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
 import {
 	newId,
@@ -28,14 +29,35 @@ import { stamp, type MockNewsletterConsent, type WorkspaceCache } from './databa
 import { allowedCaller, appendAudit, mockError, type RequestContext } from './repository.ts';
 
 type ConsentEntry = Pick<MockNewsletterConsent, 'status' | 'source'> &
-	Partial<Pick<MockNewsletterConsent, 'consentText' | 'note' | 'actorName' | 'campaignId'>>;
+	Partial<Pick<MockNewsletterConsent, 'email' | 'consentText' | 'note' | 'actorName' | 'campaignId'>>;
 
-/** The demo's `recordConsent` (apps/api services/newsletter-consents.ts): logs the entry, the status follows. */
-function recordConsent(db: WorkspaceCache, party: Party, entry: ConsentEntry) {
-	party.newsletter = entry.status;
-	party.newsletterConsentAt = new Date().toISOString();
-	party.revision += 1;
-	party.updatedAt = new Date().toISOString();
+/** The most recent decision about this address applies across this workspace. */
+function suppressed(db: WorkspaceCache, tenantId: string, email: string) {
+	return (
+		db.table('newsletterConsents').findLast((row) => row.tenantId === tenantId && row.email === email)?.status ===
+		'unsubscribed'
+	);
+}
+
+function recordConsent(db: WorkspaceCache, context: RequestContext, party: Party, entry: ConsentEntry) {
+	const points = db
+		.table('partyContactPoints')
+		.filter((p) => p.tenantId === party.tenantId && p.partyId === party.id && p.channel === 'email');
+	const email = consentAddress(
+		points.map((p) => p.value),
+		party.newsletterEmail,
+		entry,
+	);
+	if (!email) throw mockError(context, 'validation', 'error.ws.newsletter_address_required');
+	const withdrawing = entry.status === 'unsubscribed';
+	const now = new Date().toISOString();
+	if (!withdrawing || party.newsletter !== 'subscribed' || !party.newsletterEmail || party.newsletterEmail === email) {
+		party.newsletter = entry.status;
+		party.newsletterEmail = withdrawing ? null : email;
+		party.newsletterConsentAt = withdrawing ? null : now;
+		party.revision += 1;
+		party.updatedAt = now;
+	}
 	db.table('newsletterConsents').push({
 		id: newId(),
 		tenantId: party.tenantId,
@@ -44,8 +66,9 @@ function recordConsent(db: WorkspaceCache, party: Party, entry: ConsentEntry) {
 		note: '',
 		actorName: null,
 		campaignId: null,
-		createdAt: new Date().toISOString(),
+		createdAt: now,
 		...entry,
+		email,
 	});
 }
 
@@ -60,7 +83,12 @@ function partyEmailMap(db: WorkspaceCache, tenantId: string): Map<string, Party>
 	const emails = db
 		.table('partyContactPoints')
 		.filter((row) => row.tenantId === tenantId && row.channel === 'email' && row.value.trim() !== '')
-		.sort((left, right) => Number(right.isPrimary) - Number(left.isPrimary));
+		.sort(
+			(left, right) =>
+				Number(right.isPrimary) - Number(left.isPrimary) ||
+				left.createdAt.localeCompare(right.createdAt) ||
+				left.id.localeCompare(right.id),
+		);
 	for (const point of emails) {
 		const party = byParty.get(point.partyId);
 		const key = point.value.trim().toLowerCase();
@@ -69,26 +97,27 @@ function partyEmailMap(db: WorkspaceCache, tenantId: string): Map<string, Party>
 	return byEmail;
 }
 
-/** Subscribed parties with the labels and an email address: who a campaign reaches (the demo blocks nobody). */
-function subscribedWithLabels(db: WorkspaceCache, tenantId: string, labels: readonly LabelId[]) {
+/** Resolve the same destination for audience, review and dispatch. */
+function subscribedWithLabels(db: WorkspaceCache, tenantId: string, labels: readonly LabelId[], reachable = true) {
 	const groupOf = (id: LabelId) => db.table('labels').find((row) => row.id === id)?.groupId;
-	const hasEmail = new Set(
-		db
-			.table('partyContactPoints')
-			.filter((row) => row.tenantId === tenantId && row.channel === 'email' && row.value.trim() !== '')
-			.map((row) => row.partyId),
+	const points = Map.groupBy(
+		db.table('partyContactPoints').filter((row) => row.tenantId === tenantId),
+		(row) => row.partyId,
 	);
-	return db
-		.table('parties')
-		.filter(
-			(row) =>
-				row.tenantId === tenantId &&
-				!row.archived &&
-				hasEmail.has(row.id) &&
-				row.newsletter === 'subscribed' &&
-				labels.length > 0 &&
-				matchesLabels(row.labels, labels, groupOf),
-		);
+	const jobs = Map.groupBy(
+		db.table('partyEmployments').filter((row) => row.tenantId === tenantId),
+		(row) => row.personPartyId,
+	);
+	return db.table('parties').filter((party) => {
+		if (party.tenantId !== tenantId || !labels.length || !matchesLabels(party.labels, labels, groupOf)) return false;
+		const email = newsletterAddress({
+			party,
+			contactPoints: points.get(party.id) ?? [],
+			employments: jobs.get(party.id) ?? [],
+			addresses: [],
+		});
+		return email && (!reachable || !suppressed(db, tenantId, email));
+	});
 }
 
 /** The group of an option, for `uniteLabels`. */
@@ -238,7 +267,12 @@ export class MockNewsletterForms {
 					}),
 				);
 			}
-			recordConsent(this.#db, party, { status: 'subscribed', source: 'form', consentText: form.consentText });
+			recordConsent(this.#db, this.#context, party, {
+				status: 'subscribed',
+				source: 'form',
+				email: request.email,
+				consentText: form.consentText,
+			});
 			return { tenantName: this.#db.table('tenants').find((row) => row.id === request.tenantId)!.name };
 		}, ['newsletterRequests', 'parties', 'partyPeople', 'partyContactPoints', 'newsletterConsents']);
 	}
@@ -267,7 +301,10 @@ export class MockNewsletterConsents {
 				.table('newsletterConsents')
 				.filter((row) => row.tenantId === tenantId && row.partyId === partyId)
 				.sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-				.map(({ tenantId: _tenant, partyId: _party, campaignId: _campaign, ...entry }) => entry);
+				.map(({ tenantId: _tenant, partyId: _party, campaignId: _campaign, ...entry }) => ({
+					...entry,
+					email: entry.email ?? '',
+				}));
 		});
 	}
 
@@ -276,7 +313,11 @@ export class MockNewsletterConsents {
 			const { tenantId, actorId } = allowedCaller(this.#context, 'mail.write');
 			const party = this.#db.table('parties').find((row) => row.id === partyId && row.tenantId === tenantId);
 			if (!party) throw mockError(this.#context, 'not_found', 'error.ws.not_found');
-			recordConsent(this.#db, party, { ...input, source: 'manual', actorName: this.#actorName(actorId) });
+			recordConsent(this.#db, this.#context, party, {
+				...input,
+				source: 'manual',
+				actorName: this.#actorName(actorId),
+			});
 		}, ['parties', 'newsletterConsents']);
 	}
 
@@ -290,10 +331,11 @@ export class MockNewsletterConsents {
 				const party = byEmail.get(email);
 				if (!party) continue;
 				known.push(email);
-				if (party.newsletter !== 'subscribed')
-					recordConsent(this.#db, party, {
+				if (party.newsletter !== 'subscribed' || party.newsletterEmail !== email)
+					recordConsent(this.#db, this.#context, party, {
 						status: 'subscribed',
 						source: 'import',
+						email,
 						note: input.note,
 						actorName: this.#actorName(actorId),
 					});
@@ -305,17 +347,22 @@ export class MockNewsletterConsents {
 
 	unsubscribeView(token: string): Promise<UnsubscribeView> {
 		return this.#db.request(() => {
-			const { party } = this.#target(token);
+			const { party, email } = this.#target(token);
 			const tenant = this.#db.table('tenants').find((row) => row.id === party.tenantId)!;
-			return { tenantName: tenant.name, done: party.newsletter === 'unsubscribed' };
+			return { tenantName: tenant.name, done: suppressed(this.#db, party.tenantId, email) };
 		});
 	}
 
 	unsubscribe(token: string): Promise<void> {
 		return this.#db.request(() => {
-			const { party, campaignId } = this.#target(token);
-			if (party.newsletter === 'unsubscribed') return;
-			recordConsent(this.#db, party, { status: 'unsubscribed', source: 'unsubscribe_link', campaignId });
+			const { party, email, campaignId } = this.#target(token);
+			if (suppressed(this.#db, party.tenantId, email)) return;
+			recordConsent(this.#db, this.#context, party, {
+				status: 'unsubscribed',
+				source: 'unsubscribe_link',
+				email,
+				campaignId,
+			});
 			const campaign = this.#db.table('campaigns').find((row) => row.id === campaignId);
 			if (campaign) campaign.stats = { ...campaign.stats, unsubscribes: campaign.stats.unsubscribes + 1 };
 		}, ['parties', 'newsletterConsents', 'campaigns']);
@@ -328,10 +375,24 @@ export class MockNewsletterConsents {
 
 	/** The demo's links carry the party and campaign as they are; the API's are signed. */
 	#target(token: string) {
-		const [partyId, campaignId] = token.split('.');
-		const party = this.#db.table('parties').find((row) => row.id === partyId);
-		if (!party) throw mockError(this.#context, 'not_found', 'error.ws.newsletter_link_invalid');
-		return { party, campaignId: campaignId && campaignId !== 'x' ? campaignId : null };
+		const [original, campaignId, encoded] = token.split('.');
+		let id = original;
+		const seen = new Set<string>();
+		while (!seen.has(id)) {
+			seen.add(id);
+			const merged = this.#db.table('audit').find((row) => row.action === 'party.merged' && row.mergedId === id);
+			if (!merged) break;
+			id = merged.target.id;
+		}
+		const party = this.#db.table('parties').find((row) => row.id === id);
+		let email: string | null = null;
+		try {
+			if (encoded) email = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'));
+		} catch {
+			/* Invalid demo token. */
+		}
+		if (!party || !email) throw mockError(this.#context, 'not_found', 'error.ws.newsletter_link_invalid');
+		return { party, email, campaignId: campaignId && campaignId !== 'x' ? campaignId : null };
 	}
 
 	#actorName(actorId: string) {
@@ -341,8 +402,8 @@ export class MockNewsletterConsents {
 }
 
 /** The demo's unsubscribe link for one recipient of a campaign, to try the page. */
-export function demoUnsubscribeToken(partyId: string, campaignId: string | null) {
-	return `${partyId}.${campaignId ?? 'x'}`;
+export function demoUnsubscribeToken(partyId: string, campaignId: string | null, email: string) {
+	return `${partyId}.${campaignId ?? 'x'}.${btoa(email).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
 }
 
 /** The campaign workflow (apps/api services/campaigns.ts); the demo «sends» at once when a campaign is due. */
@@ -359,7 +420,11 @@ export class MockCampaignWorkflow {
 		return this.#db.request(() => {
 			const { tenantId } = allowedCaller(this.#context, 'mail.read');
 			const campaign = this.#campaign(id, tenantId);
-			return { count: subscribedWithLabels(this.#db, tenantId, campaign.audienceLabels).length, suppressed: 0 };
+			const count = subscribedWithLabels(this.#db, tenantId, campaign.audienceLabels).length;
+			return {
+				count,
+				suppressed: subscribedWithLabels(this.#db, tenantId, campaign.audienceLabels, false).length - count,
+			};
 		});
 	}
 

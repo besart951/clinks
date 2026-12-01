@@ -8,6 +8,7 @@ import type { Campaign, CampaignStats } from '@clinks/domain/types';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { newsletterAddress } from '@clinks/domain/party-contactable';
 import { campaignChecks } from '@clinks/domain/campaigns';
 import { placeholderRecipient, type PlaceholderRecipient } from '@clinks/domain/placeholders';
 
@@ -178,8 +179,8 @@ export class CampaignEditorModel {
 	/** The subscribed contacts and the address a newsletter reaches each at. */
 	#subscribed(): { contact: PartyView; email: string }[] {
 		return (this.resource.data?.contacts ?? []).flatMap((contact) => {
-			const email = contact.contactable.email;
-			return email && !contact.party.archived && contact.party.newsletter === 'subscribed' ? [{ contact, email }] : [];
+			const email = newsletterAddress(contact.aggregate);
+			return email ? [{ contact, email }] : [];
 		});
 	}
 

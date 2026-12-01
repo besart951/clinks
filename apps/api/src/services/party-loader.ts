@@ -119,6 +119,7 @@ export async function loadPartyAggregates(tx: Tx, partyIds: readonly string[]): 
 			notes: row.notes,
 			labels: (row.labels ?? []) as LabelId[],
 			newsletter: row.newsletter,
+			newsletterEmail: row.newsletterEmail,
 			newsletterConsentAt: isoOrNull(row.newsletterConsentAt),
 			reminders: row.reminders,
 			archived: row.archived,
@@ -292,6 +293,7 @@ export async function findPartyByEmail(tx: Tx, email: string): Promise<PartyId |
 		.where(sql<boolean>`lower(trim(value)) = ${normalized}`)
 		.orderBy('isPrimary', 'desc')
 		.orderBy('createdAt', 'asc')
+		.orderBy('id', 'asc')
 		.executeTakeFirst();
 	return row ? (row.partyId as PartyId) : null;
 }

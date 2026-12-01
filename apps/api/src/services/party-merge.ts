@@ -60,6 +60,7 @@ export class PartyService {
 			};
 
 			// Serialize competing merges and keep new FK references from joining either party after the snapshot.
+			// Newsletter consent uses these locks too, so the proof and active address agree.
 			await tx
 				.selectFrom('parties')
 				.select('id')
@@ -168,6 +169,7 @@ async function persistMergePlan(
 			notes: plan.party.notes,
 			labels: JSON.stringify(plan.party.labels) as never,
 			newsletter: plan.party.newsletter ?? 'none',
+			newsletterEmail: plan.party.newsletterEmail ?? null,
 			newsletterConsentAt: plan.party.newsletterConsentAt ? new Date(plan.party.newsletterConsentAt) : null,
 			reminders: plan.party.reminders,
 			revision: eb('revision', '+', 1),
@@ -626,7 +628,18 @@ async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: D
 	// `keepId` by copying entries before `DELETE FROM parties` cascades the old rows away.
 	const mergeConsents = await tx
 		.selectFrom('newsletterConsents')
-		.select(['tenantId', 'status', 'source', 'consentText', 'note', 'ipHash', 'actorId', 'campaignId', 'createdAt'])
+		.select([
+			'tenantId',
+			'status',
+			'source',
+			'email',
+			'consentText',
+			'note',
+			'ipHash',
+			'actorId',
+			'campaignId',
+			'createdAt',
+		])
 		.where('partyId', '=', mergeId)
 		.execute();
 	if (mergeConsents.length > 0) {
@@ -639,6 +652,7 @@ async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: D
 					partyId: keepId,
 					status: row.status,
 					source: row.source,
+					email: row.email,
 					consentText: row.consentText,
 					note: row.note,
 					ipHash: row.ipHash,

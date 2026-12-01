@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Signs in to the in-browser mock with a demo account, without simulated latency or failures. */
 export async function signIn(page: Page, email = 'besi@stille.ch') {
@@ -53,4 +53,57 @@ export async function dragOnto(page: Page, source: Locator, target: Locator, at 
 export async function addContactField(page: Page, name: string) {
 	await page.getByRole('dialog').getByRole('button', { name: 'Feld hinzufügen' }).click();
 	await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
+/** Record consent on a two-address contact and check the choice fits touch and desktop screens. */
+export async function selectNewsletterAddress(page: Page, original: string, second: string) {
+	const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });
+	await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+	const point = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+	await point.getByRole('combobox', { name: 'Kontext' }).click();
+	await page.getByRole('option', { name: 'Geschäftlich', exact: true }).click();
+	await point.getByRole('textbox', { name: 'E-Mail' }).fill(second);
+	const uploaded = process.env.VITE_API_URL
+		? page.waitForResponse(
+				(response) =>
+					response.request().method() === 'POST' &&
+					new URL(response.url()).pathname.endsWith('/sync/write') &&
+					response.ok(),
+			)
+		: Promise.resolve();
+	await point.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+	await expect(point).toBeHidden();
+	await uploaded;
+
+	await page.getByRole('button', { name: 'Einwilligung erfassen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Einwilligung erfassen' });
+	const choice = dialog.getByRole('radio', { name: original, exact: true });
+	await expect(choice).not.toBeChecked();
+	await expect(dialog.getByRole('radio', { name: second, exact: true })).not.toBeChecked();
+	await expect(dialog.getByRole('button', { name: 'Abbrechen' })).toBeVisible();
+	await choice.check();
+	const previous = page.viewportSize()!;
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844],
+		[320, 700],
+	]) {
+		await page.setViewportSize({ width, height });
+		await expect(choice).toBeVisible();
+		const fits = await dialog.evaluate((el) => {
+			const bounds = el.getBoundingClientRect();
+			return bounds.left >= 0 && bounds.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
+		});
+		expect(fits).toBe(true);
+		await page.screenshot({ path: test.info().outputPath('newsletter-' + width + '.png') });
+	}
+	await page.setViewportSize(previous);
+	await dialog.getByLabel('Notiz').fill('Einwilligung für das private Postfach bestätigt');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog).toBeHidden();
+	const card = page
+		.getByRole('region', { name: 'Newsletter' })
+		.or(page.locator('section').filter({ hasText: /^Newsletter/ }));
+	await expect(card.getByText(original, { exact: true }).first()).toBeVisible();
+	await expect(card.getByText('Einwilligung für das private Postfach bestätigt', { exact: false })).toBeVisible();
 }

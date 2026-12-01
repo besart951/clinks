@@ -7,7 +7,7 @@ import type { Workspace } from '../../workspace.svelte.ts';
 export class ConsentModel {
 	readonly history: Resource<ConsentView[]>;
 	/** «Einwilligung erfassen» or «Abmelden»: the note says how it was given or withdrawn. */
-	draft = $state<{ status: 'subscribed' | 'unsubscribed'; note: string } | null>(null);
+	draft = $state<{ status: 'subscribed' | 'unsubscribed'; email: string; note: string } | null>(null);
 	errors = $state<Record<string, string>>({});
 	busy = $state(false);
 	readonly #workspace: Workspace;
@@ -22,9 +22,9 @@ export class ConsentModel {
 		);
 	}
 
-	start(status: 'subscribed' | 'unsubscribed') {
+	start(status: 'subscribed' | 'unsubscribed', email: string) {
 		this.errors = {};
-		this.draft = { status, note: '' };
+		this.draft = { status, email, note: '' };
 	}
 
 	async save() {

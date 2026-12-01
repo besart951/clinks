@@ -78,6 +78,14 @@ export const syncedTables = {
 			text('language', 'language', true),
 			text('notes', 'notes'),
 			{ column: 'labels', field: 'labels', type: 'json' },
+			{
+				column: 'newsletter_email',
+				field: 'newsletterEmail',
+				type: 'text',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
 			{ column: 'newsletter', field: 'newsletter', type: 'text', nullable: true, optional: true, serverSet: true },
 			{
 				column: 'newsletter_consent_at',

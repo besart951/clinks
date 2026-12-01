@@ -69,6 +69,22 @@ it('rejects a restored database missing any contact privilege needed by the API'
 				await owner.query('ROLLBACK');
 			}
 		}
+		for (const change of [
+			'GRANT UPDATE ON newsletter_consents TO clinks_app',
+			'GRANT DELETE ON newsletter_consents TO clinks_api',
+			'REVOKE INSERT ON newsletter_consents FROM clinks_app',
+			'REVOKE SELECT ON newsletter_consents FROM clinks_app',
+			'ALTER TABLE newsletter_consents DROP COLUMN email',
+			'ALTER TABLE parties DROP COLUMN newsletter_email',
+		]) {
+			await owner.query('BEGIN');
+			try {
+				await owner.query(change);
+				await expect(owner.query(verifyRestore)).rejects.toThrow('application privileges are incomplete');
+			} finally {
+				await owner.query('ROLLBACK');
+			}
+		}
 	} finally {
 		await owner.end();
 		await database.drop();

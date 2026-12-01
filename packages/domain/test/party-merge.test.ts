@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { newId, type LabelGroupId, type LabelId, type PartyId, type TenantId } from '../src/ids.ts';
-import type { PartyAggregate } from '../src/party-contactable.ts';
+import { newsletterAddress, type PartyAggregate } from '../src/party-contactable.ts';
 import type { PartyLink } from '../src/party-links.ts';
 import { planPartyMerge } from '../src/party-merge.ts';
 
@@ -67,6 +67,70 @@ function makePersonAggregate(id: PartyId, firstName: string, lastName: string, e
 }
 
 describe('planPartyMerge', () => {
+	it('uses a general address only for legacy subscriptions without an address', () => {
+		const agg = makePersonAggregate(newId(), 'Anna', 'Meier', 'home@example.ch');
+		const points = [
+			...agg.contactPoints,
+			{
+				...agg.contactPoints[0],
+				id: newId<(typeof agg.contactPoints)[number]['id']>(),
+				context: 'business' as const,
+				value: 'job@example.ch',
+			},
+		];
+		const party = { ...agg.party, newsletter: 'subscribed' as const };
+		assert.equal(newsletterAddress({ ...agg, party, contactPoints: points }), 'job@example.ch');
+		assert.equal(
+			newsletterAddress({ ...agg, party: { ...party, newsletterEmail: 'home@example.ch' }, contactPoints: points }),
+			'home@example.ch',
+		);
+		assert.equal(
+			newsletterAddress({
+				...agg,
+				party: { ...party, newsletterEmail: 'home@example.ch' },
+				contactPoints: points.slice(1),
+			}),
+			null,
+		);
+	});
+	it('keeps the consent address and timestamp together and gives a withdrawal precedence', () => {
+		const keep = makePersonAggregate(newId(), 'Anna', 'Meier', 'work@example.ch');
+		const merge = makePersonAggregate(newId(), 'Anna', 'Meier', 'home@example.ch');
+		const subscribed = {
+			...merge,
+			party: {
+				...merge.party,
+				newsletter: 'subscribed' as const,
+				newsletterEmail: 'home@example.ch',
+				newsletterConsentAt: ts,
+			},
+		};
+		const merged = planPartyMerge(keep, subscribed);
+		assert(merged.ok);
+		assert.equal(merged.party.newsletterEmail, 'home@example.ch');
+		assert.equal(merged.party.newsletterConsentAt, ts);
+		const both = planPartyMerge(
+			{
+				...keep,
+				party: {
+					...keep.party,
+					newsletter: 'subscribed',
+					newsletterEmail: 'work@example.ch',
+					newsletterConsentAt: keep.party.createdAt,
+				},
+			},
+			subscribed,
+		);
+		assert(both.ok);
+		assert.equal(both.party.newsletterEmail, 'work@example.ch');
+		const withdrawn = planPartyMerge({ ...keep, party: { ...keep.party, newsletter: 'unsubscribed' } }, subscribed);
+		assert(withdrawn.ok);
+		assert.deepEqual(
+			[withdrawn.party.newsletter, withdrawn.party.newsletterEmail, withdrawn.party.newsletterConsentAt],
+			['unsubscribed', null, null],
+		);
+	});
+
 	it('rebinds scoped points and addresses before deduplication, keeping one primary per surviving employment', () => {
 		const keep = makePersonAggregate(newId(), 'Anna', 'Meier', 'keep@example.ch');
 		const duplicate = makePersonAggregate(newId(), 'Anna', 'Meier', 'other@example.ch');

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
-import { uuid } from '../../src/crypto.ts';
+import { inScope } from '@clinks/db/scope';
+import { enqueueMail } from '../../src/services/outbox.ts';
+import { uuid, uuidToBase32 } from '../../src/crypto.ts';
 import { expireSignUps } from '../../src/services/newsletter-signup.ts';
 import { personPartyOps } from './fixtures.ts';
 import { unsubscribeToken } from '../../src/services/unsubscribe.ts';
@@ -75,6 +77,30 @@ async function partyWithEmail(email: string, labels: string[]) {
 	return id;
 }
 
+async function addAddress(id: string, value: string, context: 'private' | 'business') {
+	const pointId = uuid();
+	const written = await call('POST', '/sync/write', {
+		ops: [
+			{
+				op: 'PUT',
+				table: 'party_contact_points',
+				id: pointId,
+				data: {
+					party_id: id,
+					channel: 'email',
+					value,
+					context,
+					employment_id: null,
+					label: '',
+					is_primary: 1,
+				},
+			},
+		],
+	});
+	assert.equal(written.status, 200, JSON.stringify(written.body));
+	return pointId;
+}
+
 describe('double opt-in', () => {
 	it('adds the person only once they confirm, with the form’s labels and the text they agreed to', async () => {
 		const page = await visitor().call('GET', `/newsletter/forms/${form.token}`);
@@ -93,12 +119,17 @@ describe('double opt-in', () => {
 		assert.match(optin.subject, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Brief/);
 		assert.equal(await partyBy('nina@example.ch'), undefined);
 
+		const existing = await partyWithEmail('nina@example.ch', []);
+		await addAddress(existing, 'work.nina@example.ch', 'business');
 		const token = confirmToken('Nina@Example.ch');
 		const confirmed = await visitor().call('POST', `/newsletter/confirm/${encodeURIComponent(token)}`);
 		assert.deepEqual(confirmed.body, { tenantName: 'Praxis Brief' });
 		const nina = (await partyBy('nina@example.ch'))!;
-		assert.deepEqual([nina.newsletter, nina.labels, nina.firstName], ['subscribed', [newsletter], 'Nina']);
+		assert.deepEqual([nina.newsletter, nina.labels, nina.firstName], ['subscribed', [newsletter], 'Lea']);
+		assert.equal(nina.id, existing);
+		assert.equal(nina.newsletterEmail, 'nina@example.ch');
 		const history = (await call('GET', `/parties/${nina.id}/newsletter`)).body;
+		assert.equal(history[0].email, 'nina@example.ch');
 		assert.deepEqual(
 			history.map((entry: { status: string; source: string; consentText: string }) => [
 				entry.status,
@@ -163,6 +194,19 @@ describe('campaigns', () => {
 			await call('POST', `/parties/${id}/newsletter`, { status: 'subscribed', note: 'Telefonisch' });
 		}
 		await partyWithEmail('ohne@example.ch', [newsletter]);
+		const removedId = await partyWithEmail('removed.work@example.ch', [newsletter]);
+		const personal = await addAddress(removedId, 'removed.private@example.ch', 'private');
+		const save = (email?: string) =>
+			call('POST', `/parties/${removedId}/newsletter`, { status: 'subscribed', note: 'Am Empfang bestätigt', email });
+		assert.equal((await save()).status, 400, 'multiple points require a choice');
+		assert.equal((await save('unrelated@example.ch')).status, 400);
+		assert.equal((await save('REMOVED.private@example.ch')).status, 204);
+		assert.equal(
+			(await call('POST', '/sync/write', { ops: [{ op: 'DELETE', table: 'party_contact_points', id: personal }] }))
+				.status,
+			200,
+		);
+
 		const gone = (await partyBy('abgemeldet@example.ch'))!;
 		await call('POST', `/parties/${gone.id}/newsletter`, { status: 'unsubscribed', note: 'Telefonisch' });
 		await api.owner
@@ -236,6 +280,10 @@ describe('campaigns', () => {
 		assert.throws(() => api.mailer.last('gesperrt@example.ch'));
 		assert.throws(() => api.mailer.last('abgemeldet@example.ch'));
 		assert.throws(() => api.mailer.last('ohne@example.ch'));
+		assert.throws(() => api.mailer.last('work.nina@example.ch'));
+		assert.throws(() => api.mailer.last('removed.work@example.ch'));
+		assert.throws(() => api.mailer.last('removed.private@example.ch'));
+		assert.equal(api.mailer.last('nina@example.ch').subject, 'Neuigkeiten für Lea');
 		const sent = await api.owner
 			.selectFrom('campaigns')
 			.selectAll()
@@ -265,6 +313,40 @@ describe('campaigns', () => {
 		const tampered = `${token.slice(0, -2)}${token.endsWith('aa') ? 'bb' : 'aa'}`;
 		assert.equal((await visitor().call('POST', `/mail/unsubscribe/${tampered}`)).status, 404);
 
+		// A pre-migration link refers to the recipient of its campaign even after the contact consented elsewhere.
+		const nina = (await partyBy('nina@example.ch'))!;
+		const body = [admin.tenantId, nina.id, campaignId].map(uuidToBase32).join('-');
+		const legacyToken = body + '-' + api.services.secrets.mac(body, 'unsubscribe');
+		assert.equal(
+			(
+				await call('POST', `/parties/${nina.id}/newsletter`, {
+					status: 'subscribed',
+					email: 'work.nina@example.ch',
+					note: 'Neue ausdrückliche Einwilligung',
+				})
+			).status,
+			204,
+		);
+		assert.equal((await visitor().call('POST', `/mail/unsubscribe/${legacyToken}`)).status, 204);
+		assert.equal((await partyBy('nina@example.ch'))!.newsletterEmail, 'work.nina@example.ch');
+		const blocked = await api.owner
+			.selectFrom('mailSuppressions')
+			.select('address')
+			.where('scope', '=', 'newsletter')
+			.where('address', 'in', ['nina@example.ch', 'work.nina@example.ch'])
+			.execute();
+		assert.deepEqual(blocked, [{ address: 'nina@example.ch' }]);
+		// A later explicit opt-in to the original address lifts only its own suppression.
+		assert.equal(
+			(
+				await call('POST', `/parties/${nina.id}/newsletter`, {
+					status: 'subscribed',
+					email: 'nina@example.ch',
+					note: 'Neu bestätigt',
+				})
+			).status,
+			204,
+		);
 		// Deleting the campaign afterwards leaves a null campaignId on unsubscribe rather than breaking on FK/update.
 		await api.owner.deleteFrom('campaigns').where('id', '=', campaignId).execute();
 		const tokenTwo = /^<http:\/\/api\.test(\/mail\/unsubscribe\/[^>]+)>$/.exec(
@@ -272,6 +354,42 @@ describe('campaigns', () => {
 		)![1];
 		assert.equal((await visitor().call('POST', tokenTwo, { body: undefined })).status, 204);
 		assert.equal((await partyBy('nina@example.ch'))!.newsletter, 'unsubscribed');
+	});
+
+	it('checks the original destination again after consent changes while a campaign mail is queued', async () => {
+		const before = 'queued.private@example.ch';
+		const after = 'queued.work@example.ch';
+		const id = await partyWithEmail(before, []);
+		await addAddress(id, after, 'business');
+		const consent = (email: string) =>
+			call('POST', `/parties/${id}/newsletter`, { status: 'subscribed', email, note: 'Am Empfang bestätigt' });
+		assert.equal((await consent(before)).status, 204);
+		const queued = await inScope(api.db, { tenantId: admin.tenantId, userId: null }, (tx) =>
+			enqueueMail(tx, admin.tenantId, {
+				kind: 'campaign',
+				partyId: id,
+				to: before,
+				subject: 'Queued before change',
+				content: { blocks: [{ kind: 'text', text: 'Newsletter' }] },
+				dueAt: new Date(Date.now() + 600_000),
+			}),
+		);
+		assert.equal(queued.suppressed, false);
+		assert.equal((await consent(after)).status, 204);
+		await api.owner
+			.updateTable('auth.mailQueue')
+			.set({ dueAt: new Date(0) })
+			.where('outboxId', '=', queued.id)
+			.execute();
+		await call('GET', `/parties/${id}/newsletter`);
+		const row = await api.owner
+			.selectFrom('mailOutbox')
+			.select('status')
+			.where('id', '=', queued.id)
+			.executeTakeFirstOrThrow();
+		assert.equal(row.status, 'suppressed');
+		assert.throws(() => api.mailer.last(before));
+		assert.throws(() => api.mailer.last(after));
 	});
 
 	it('unsubscribes the party a merged one went into', async () => {
@@ -282,7 +400,12 @@ describe('campaigns', () => {
 		const consent = { status: 'subscribed', note: 'Anmeldebogen am Empfang' };
 		assert.equal((await call('POST', `/parties/${mergedId}/newsletter`, consent)).status, 204);
 		// The link in a newsletter that went to the party before it was merged.
-		const token = unsubscribeToken(api.services, { tenantId: admin.tenantId, partyId: mergedId, campaignId: null });
+		const token = await unsubscribeToken(api.services, {
+			tenantId: admin.tenantId,
+			partyId: mergedId,
+			campaignId: null,
+			email: 'doppelt@example.ch',
+		});
 		assert.equal((await call('POST', '/parties/merge', { keepId, mergeId: mergedId })).status, 200);
 		assert.equal((await partyBy('bleibt@example.ch'))!.newsletter, 'subscribed');
 		assert.deepEqual((await visitor().call('GET', `/newsletter/unsubscribe/${token}`)).body, {
@@ -291,5 +414,13 @@ describe('campaigns', () => {
 		});
 		assert.equal((await visitor().call('POST', `/mail/unsubscribe/${token}`, { body: undefined })).status, 204);
 		assert.equal((await partyBy('bleibt@example.ch'))!.newsletter, 'unsubscribed');
+		const entries = (await call('GET', `/parties/${keepId}/newsletter`)).body;
+		assert(entries.every((entry: { email: string }) => entry.email === 'doppelt@example.ch'));
+		const suppressed = await api.owner
+			.selectFrom('mailSuppressions')
+			.select('address')
+			.where('address', 'in', ['bleibt@example.ch', 'doppelt@example.ch'])
+			.execute();
+		assert.deepEqual(suppressed, [{ address: 'doppelt@example.ch' }]);
 	});
 });

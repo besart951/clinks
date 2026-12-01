@@ -1,7 +1,8 @@
 DO $$
 BEGIN
  IF EXISTS (SELECT unnest(ARRAY['0043_party_role_model.sql','0044_physio_contracts.sql',
-       '0045_physio_contract_requests.sql','0046_physio_signature_receipts.sql','0047_party_integrity_hardening.sql'])
+       '0045_physio_contract_requests.sql','0046_physio_signature_receipts.sql','0047_party_integrity_hardening.sql',
+       '0048_newsletter_consent_email.sql'])
        EXCEPT SELECT name FROM schema_migrations)
  OR EXISTS (SELECT 1 FROM unnest(ARRAY['physio_contracts','physio_contract_templates','auth.physio_contract_requests']) t(name)
     WHERE NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=t.name::regclass)
@@ -12,6 +13,11 @@ BEGIN
  OR NOT has_table_privilege('clinks_api','physio_contracts','UPDATE')
  OR NOT has_table_privilege('clinks_api','physio_contract_templates','UPDATE')
  OR NOT has_table_privilege('clinks_api','physio_contract_templates','DELETE')
+ OR NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='newsletter_consents' AND column_name='email' AND is_nullable='NO')
+ OR NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='parties' AND column_name='newsletter_email')
+ OR has_table_privilege('clinks_api','newsletter_consents','UPDATE, DELETE')
+ OR NOT has_table_privilege('clinks_api','newsletter_consents','INSERT')
+ OR NOT has_table_privilege('clinks_api','newsletter_consents','SELECT')
  OR EXISTS (SELECT 1 FROM pg_publication_tables WHERE schemaname='auth')
  OR EXISTS (
     SELECT FROM unnest(ARRAY[

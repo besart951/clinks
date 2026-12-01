@@ -1,3 +1,4 @@
+import { consentAddress } from '@clinks/domain/party-contactable';
 import type { ConsentImportResult, ConsentInput, ConsentView } from '@clinks/contracts/newsletter';
 import type { ConsentSource } from '@clinks/db/schema';
 import type { Tx } from '@clinks/db/scope';
@@ -12,6 +13,7 @@ import { withPermission } from './permissions.ts';
 export interface ConsentEntry {
 	tenantId: string;
 	partyId: string;
+	email?: string;
 	status: 'subscribed' | 'unsubscribed';
 	source: ConsentSource;
 	consentText?: string;
@@ -28,23 +30,46 @@ export interface ConsentEntry {
  */
 export async function recordConsent(tx: Tx, entry: ConsentEntry, now: Date) {
 	const party = await tx
-		.updateTable('parties')
-		.set((eb) => ({
-			newsletter: entry.status,
-			newsletterConsentAt: entry.status === 'subscribed' ? now : null,
-			revision: eb('revision', '+', 1),
-			updatedAt: now,
-		}))
+		.selectFrom('parties')
+		.select(['id', 'newsletter', 'newsletterEmail'])
 		.where('id', '=', entry.partyId)
-		.returning('id')
+		.forUpdate()
 		.executeTakeFirst();
 	if (!party) throw new ApiError(404, 'error.ws.not_found');
+	if (entry.source === 'import' && party.newsletter === 'subscribed' && party.newsletterEmail === entry.email) return;
+	const emailPoints = await tx
+		.selectFrom('party_contact_points')
+		.select('value')
+		.where('partyId', '=', party.id)
+		.where('channel', '=', 'email')
+		.execute();
+	const withdrawing = entry.status === 'unsubscribed';
+	const email = consentAddress(
+		emailPoints.map((p) => p.value),
+		party.newsletterEmail,
+		entry,
+	);
+	if (!email) throw new ApiError(400, 'error.validation', { email: 'error.ws.newsletter_address_required' });
+	if (!withdrawing || party.newsletter !== 'subscribed' || !party.newsletterEmail || party.newsletterEmail === email) {
+		await tx
+			.updateTable('parties')
+			.set((eb) => ({
+				newsletter: entry.status,
+				newsletterEmail: withdrawing ? null : email,
+				newsletterConsentAt: withdrawing ? null : now,
+				revision: eb('revision', '+', 1),
+				updatedAt: now,
+			}))
+			.where('id', '=', party.id)
+			.execute();
+	}
 	await tx
 		.insertInto('newsletterConsents')
 		.values({
 			id: uuid(),
 			tenantId: entry.tenantId,
 			partyId: entry.partyId,
+			email,
 			status: entry.status,
 			source: entry.source,
 			consentText: entry.consentText ?? '',
@@ -55,29 +80,13 @@ export async function recordConsent(tx: Tx, entry: ConsentEntry, now: Date) {
 			createdAt: now,
 		})
 		.execute();
-	const emailPoints = await tx
-		.selectFrom('party_contact_points')
-		.select('value')
-		.where('partyId', '=', entry.partyId)
-		.where('channel', '=', 'email')
-		.orderBy('isPrimary', 'desc')
-		.orderBy('createdAt', 'asc')
-		.execute();
-	const addresses = [...new Set(emailPoints.map((row) => row.value.trim().toLowerCase()).filter(Boolean))];
-	for (const address of addresses) {
-		if (entry.status === 'unsubscribed')
-			await tx
-				.insertInto('mailSuppressions')
-				.values({ tenantId: entry.tenantId, address, scope: 'newsletter', reason: 'unsubscribed' })
-				.onConflict((conflict) => conflict.doNothing())
-				.execute();
-		if (entry.status === 'subscribed')
-			await tx
-				.deleteFrom('mailSuppressions')
-				.where('address', '=', address)
-				.where('scope', '=', 'newsletter')
-				.execute();
-	}
+	if (withdrawing)
+		await tx
+			.insertInto('mailSuppressions')
+			.values({ tenantId: entry.tenantId, address: email, scope: 'newsletter', reason: 'unsubscribed' })
+			.onConflict((conflict) => conflict.doNothing())
+			.execute();
+	else await tx.deleteFrom('mailSuppressions').where('address', '=', email).where('scope', '=', 'newsletter').execute();
 	if (entry.campaignId) await refreshCampaignStats(tx, entry.campaignId, now);
 }
 
@@ -101,6 +110,7 @@ export class NewsletterConsents {
 				.select([
 					'newsletterConsents.id',
 					'newsletterConsents.status',
+					'newsletterConsents.email',
 					'newsletterConsents.source',
 					'newsletterConsents.consentText',
 					'newsletterConsents.note',
@@ -122,6 +132,7 @@ export class NewsletterConsents {
 				{
 					tenantId: scope.tenantId,
 					partyId,
+					email: input.email,
 					status: input.status,
 					source: 'manual',
 					note: input.note,
@@ -139,35 +150,34 @@ export class NewsletterConsents {
 			const matches = await tx
 				.selectFrom('party_contact_points')
 				.innerJoin('parties', 'parties.id', 'party_contact_points.partyId')
-				.select([
-					'parties.id as partyId',
-					'parties.newsletter as newsletter',
-					sql<string>`lower(trim(party_contact_points.value))`.as('email'),
-				])
+				.select(['parties.id as partyId', sql<string>`lower(trim(party_contact_points.value))`.as('email')])
 				.where('party_contact_points.channel', '=', 'email')
 				.where(sql<boolean>`lower(trim(party_contact_points.value)) = ANY(${wanted})`)
+				.orderBy('party_contact_points.isPrimary', 'desc')
+				.orderBy('party_contact_points.createdAt')
+				.orderBy('party_contact_points.id')
 				.execute();
-			const known = new Set(matches.map((row) => row.email));
-			const byParty = new Map<string, string>();
-			for (const row of matches) {
-				if (!byParty.has(row.partyId)) byParty.set(row.partyId, row.newsletter);
-			}
+			const byEmail = new Map<string, (typeof matches)[number]>();
+			for (const row of matches) if (!byEmail.has(row.email)) byEmail.set(row.email, row);
 			const now = this.#services.now();
-			for (const [partyId, status] of byParty)
-				if (status !== 'subscribed')
-					await recordConsent(
-						tx,
-						{
-							tenantId: scope.tenantId,
-							partyId,
-							status: 'subscribed',
-							source: 'import',
-							note: input.note,
-							actorId: scope.userId,
-						},
-						now,
-					);
-			return { subscribed: byParty.size, unknown: wanted.filter((email) => !known.has(email)) };
+			for (const email of wanted) {
+				const row = byEmail.get(email);
+				if (!row) continue;
+				await recordConsent(
+					tx,
+					{
+						tenantId: scope.tenantId,
+						partyId: row.partyId,
+						email,
+						status: 'subscribed',
+						source: 'import',
+						note: input.note,
+						actorId: scope.userId,
+					},
+					now,
+				);
+			}
+			return { subscribed: byEmail.size, unknown: wanted.filter((email) => !byEmail.has(email)) };
 		});
 	}
 }

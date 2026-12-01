@@ -109,6 +109,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.
 - [x] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](docs/product/kontakt-merkmale.md)
+- [x] Newsletter-Einwilligungen, Versand und Abmeldungen gelten pro konkreter E-Mail-Adresse. [Ablauf](docs/product/mail.md)
 - [x] Party-Modell: eine Identität mit mehreren Rollen, typisierten Kontaktpunkten, Adressen und Arbeitsverhältnissen statt des flachen Kontakts. [Modell](docs/product/party-modell.md)
 - [x] Arbeitsverhältnisse und Versicherer sind typgesichert. Haupteinträge rücken beim Löschen oder Verschieben nach. Demo-Patientenverträge bleiben beim Zusammenführen erhalten.
 - [x] Kontaktpunkte mit Bezeichnung und Adressen mit Zusatz und Land werden pro Kontext und Arbeitsverhältnis gepflegt. Jeder Bereich hat einen Haupteintrag. [Ablauf](docs/product/party-modell.md#in-der-web-app)

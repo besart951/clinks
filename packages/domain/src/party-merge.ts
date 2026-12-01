@@ -52,12 +52,6 @@ function mergeNotes(primary: string, secondary: string): string {
 		.join('\n\n');
 }
 
-function earlierTimestamp(left: string | null, right: string | null): string | null {
-	if (!left) return right;
-	if (!right) return left;
-	return left <= right ? left : right;
-}
-
 function mergeNewsletter(left?: NewsletterStatus, right?: NewsletterStatus): NewsletterStatus {
 	if (left === 'unsubscribed' || right === 'unsubscribed') return 'unsubscribed';
 	if (left === 'subscribed' || right === 'subscribed') return 'subscribed';
@@ -406,6 +400,9 @@ export function planPartyMerge(
 	);
 	const newsletter = mergeNewsletter(keep.party.newsletter, merge.party.newsletter);
 
+	const subscribed =
+		newsletter === 'subscribed' ? [keep.party, merge.party].filter((p) => p.newsletter === 'subscribed') : [];
+	const consent = subscribed.find((p) => p.newsletterEmail) ?? subscribed[0];
 	const party: Party = {
 		...keep.party,
 		displayName,
@@ -413,10 +410,8 @@ export function planPartyMerge(
 		notes: mergeNotes(keep.party.notes, merge.party.notes),
 		labels: uniteLabels([keep.party.labels, merge.party.labels], options.groupOf ?? (() => undefined)),
 		newsletter,
-		newsletterConsentAt:
-			newsletter === 'subscribed'
-				? earlierTimestamp(keep.party.newsletterConsentAt, merge.party.newsletterConsentAt)
-				: null,
+		newsletterEmail: consent?.newsletterEmail ?? null,
+		newsletterConsentAt: consent?.newsletterConsentAt ?? null,
 		reminders: keep.party.reminders && merge.party.reminders,
 	};
 
