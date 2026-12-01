@@ -1,5 +1,6 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { ContractContent, ContractTemplate, PatientContract } from '@clinks/contracts/physio-contracts';
+import { MockApiError } from '../../data/database';
 import { receiptUncertain } from '../../data/physio-contracts';
 import { Resource } from '../../state/resource.svelte';
 import type { Workspace } from '../../workspace.svelte';
@@ -19,15 +20,38 @@ export class PatientContractsModel {
 	link = $state<{ id: string; url: string } | null>(null);
 	busy = $state(false);
 	error = $state('');
+	retryOnUpload = $state(false);
+	#disconnected = false;
 	constructor(
 		private readonly workspace: Workspace,
 		private readonly patientId: string,
 	) {
-		this.list = new Resource(workspace.db, [], () => workspace.physioContracts.list(patientId));
+		this.list = new Resource(workspace.db, [], () => this.#loadList());
 		this.templates = new Resource(workspace.db, [], () => workspace.physioContracts.templates());
 	}
 
+	async #loadList() {
+		const { sync, physioContracts, session } = this.workspace;
+		const tenantId = session.tenantId;
+		// Snapshot before the read: the upload can finish before its racing 404 arrives.
+		const pending = await sync?.pendingCount();
+		try {
+			return await physioContracts.list(this.patientId);
+		} catch (error) {
+			if (!sync || !pending || !(error instanceof MockApiError) || error.code !== 'not_found') throw error;
+			try {
+				await sync.uploaded();
+			} catch (uploadError) {
+				this.retryOnUpload = true;
+				throw uploadError;
+			}
+			if (this.#disconnected || session.tenantId !== tenantId) throw error;
+			return physioContracts.list(this.patientId);
+		}
+	}
+
 	connect() {
+		this.#disconnected = false;
 		const disconnect = this.list.connect();
 		const refresh = () => {
 			if (document.visibilityState === 'visible') void this.list.reload(true);
@@ -37,6 +61,7 @@ export class PatientContractsModel {
 			if (this.list.data?.some((row) => row.status === 'pending')) refresh();
 		}, 30_000);
 		return () => {
+			this.#disconnected = true;
 			disconnect();
 			window.removeEventListener('focus', refresh);
 			clearInterval(timer);
