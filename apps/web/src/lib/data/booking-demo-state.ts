@@ -1,3 +1,4 @@
+import { bookingStarterTypes } from '@clinks/domain/booking';
 import { newId } from '@clinks/domain/ids';
 import { today, addDays } from '@clinks/domain/dates';
 import type {
@@ -39,16 +40,10 @@ export function defaultWeek(): AvailabilityRuleInput[] {
 		})),
 	).flat();
 }
-const starterData = [
-	['initial', 45, 'initial'],
-	['follow_up', 30, 'general'],
-	['complex', 45, 'complex'],
-	['series', 30, 'general'],
-] as const;
 export function starterTypes(t: (key: string) => string): BookingTypeView[] {
-	return starterData.map(([key, durationMinutes, service], position) => ({
+	return bookingStarterTypes.map(({ label, duration: durationMinutes, service, count }, position) => ({
 		id: newId(),
-		name: t('ui.ws.booking.seed.' + key),
+		name: t(label),
 		description: '',
 		service,
 		durationMinutes,
@@ -56,8 +51,8 @@ export function starterTypes(t: (key: string) => string): BookingTypeView[] {
 		bufferAfterMinutes: 0,
 		color: 'emerald',
 		onlineBookable: true,
-		allowSeries: key === 'series',
-		maxSeriesCount: key === 'series' ? 6 : 1,
+		allowSeries: count > 1,
+		maxSeriesCount: count,
 		assigneeIds: [],
 		position,
 		archived: false,

@@ -4,9 +4,12 @@ export function routeHash(path: string): string {
 
 /** Public entry points shared by email, browser, service worker and payment returns. */
 export const publicRoutes = {
+	booking: (slugOrToken: string) => '/book/' + encodeURIComponent(slugOrToken),
+	bookingManage: (token: string) => '/booking/manage/' + encodeURIComponent(token),
 	passwordReset: (token: string) => '/forgot-password?token=' + encodeURIComponent(token),
 	billing: () => '/settings/billing',
 	documentShare: (token: string) => '/share/' + encodeURIComponent(token),
+	contractSign: (token: string) => '/contract-sign/' + encodeURIComponent(token),
 	physioSign: (token: string) => '/physio-sign/' + encodeURIComponent(token),
 	invoice: (token: string) => '/invoice-link/' + encodeURIComponent(token),
 	invitation: (token: string) => '/invitation/' + encodeURIComponent(token),

@@ -1,7 +1,7 @@
 import { PDFArray, PDFDocument, PDFName, PDFPage, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nodeAssets } from '../src/node-assets.ts';
-import { ContractPdfTextError, renderPhysioContract, type PhysioContractPdfInput } from '../src/physio-contract.ts';
+import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
+import { ContractPdfTextError, renderPhysioContract, type PhysioContractPdfInput } from '../src/legacy.ts';
 
 const input: PhysioContractPdfInput = {
 	id: '019a0000-0000-7000-8000-000000000001',

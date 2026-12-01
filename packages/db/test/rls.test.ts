@@ -683,25 +683,25 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		.execute();
 
 	await owner
-		.insertInto('physioContractTemplates')
-		.values({ id: randomUUID(), tenantId: tenantB, title: 'Scope', body: 'Scope' })
+		.insertInto('contractTemplates')
+		.values({ id: randomUUID(), tenantId: tenantB, scope: 'physio', kind: 'editor', title: 'Scope' })
 		.execute();
 	await owner
-		.insertInto('physioContracts')
+		.insertInto('contracts')
 		.values({
 			id: randomUUID(),
 			tenantId: tenantB,
 			partyId,
 			title: 'Scope',
-			body: 'Scope',
-			patientName: 'Test',
-			practiceName: 'B',
+			scope: 'physio',
+			kind: 'editor',
+			fieldsSnapshot: '[]',
 			locale: 'de-CH',
 			expiresAt: new Date(),
 		})
 		.execute();
 	await owner
-		.insertInto('auth.physioContractRequests')
+		.insertInto('auth.contractRequests')
 		.values({
 			id: randomUUID(),
 			tenantId: tenantB,
@@ -712,9 +712,9 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		})
 		.execute();
 	const tables = [
-		'physio_contract_templates',
-		'physio_contracts',
-		'auth.physio_contract_requests',
+		'contract_templates',
+		'contracts',
+		'auth.contract_requests',
 		'parties',
 		'party_people',
 		'party_organizations',
@@ -964,8 +964,8 @@ it('enforces per-facet RLS isolation, composite (tenant_id, id) FKs, and kind di
 
 it('restricts archive mutations and requires the correct profile for employers and insurers', async () => {
 	const access = await sql<{ allowed: boolean }>`SELECT
-		has_table_privilege('clinks_api','physio_contracts','DELETE') OR
-		has_table_privilege('clinks_api','auth.physio_contract_requests','UPDATE, DELETE') AS allowed`.execute(app);
+		has_table_privilege('clinks_api','contracts','DELETE') OR
+		has_table_privilege('clinks_api','auth.contract_requests','UPDATE, DELETE') AS allowed`.execute(app);
 	assert.equal(access.rows[0].allowed, false);
 	const people = [randomUUID(), randomUUID()],
 		orgs = [randomUUID(), randomUUID()];
@@ -1022,4 +1022,169 @@ it('restricts archive mutations and requires the correct profile for employers a
 		assert.ok(entries.every((e) => e.employmentId === null));
 		assert.equal(entries.filter((e) => e.isPrimary).length, 1);
 	}
+});
+
+it('restricts universal contracts by scope, protects own HR access and keeps clinical records outside documents', async () => {
+	const userId = randomUUID(),
+		roleId = randomUUID(),
+		subject = randomUUID(),
+		unrelated = randomUUID();
+	await owner
+		.insertInto('users')
+		.values({ id: userId, email: 'contract-reader@example.invalid', globalRole: null, emailVerifiedAt: null })
+		.execute();
+	await owner
+		.insertInto('roles')
+		.values({ id: roleId, tenantId: tenantA, kind: 'custom', name: 'Contract reader', permissions: ['contacts.read'] })
+		.execute();
+	await owner.insertInto('memberships').values({ id: randomUUID(), tenantId: tenantA, userId, roleId }).execute();
+	await owner
+		.insertInto('parties')
+		.values([subject, unrelated].map((id) => ({ id, tenantId: tenantA, kind: 'person' as const })))
+		.execute();
+	await owner
+		.insertInto('employee_facets')
+		.values({ id: randomUUID(), tenantId: tenantA, partyId: subject, userId })
+		.execute();
+	const scopes = ['general', 'physio', 'spitex', 'hr', 'finance'] as const;
+	const records = scopes.map((scope) => ({
+		id: randomUUID(),
+		tenantId: tenantA,
+		scope,
+		partyId: unrelated,
+		kind: 'editor' as const,
+		title: scope,
+		locale: 'de-CH' as const,
+		fieldsSnapshot: '[]',
+		expiresAt: new Date(),
+	}));
+	const ownHr = { ...records[3], id: randomUUID(), partyId: subject };
+	await owner
+		.insertInto('contracts')
+		.values([...records, ownHr])
+		.execute();
+	const read = (tenantId: string) =>
+		inScope(app, { tenantId, userId }, (tx) =>
+			tx
+				.selectFrom('contracts')
+				.select('id')
+				.where(
+					'id',
+					'in',
+					[...records, ownHr].map((r) => r.id),
+				)
+				.execute(),
+		);
+	assert.deepEqual((await read(tenantA)).map((r) => r.id).sort(), [records[0].id, ownHr.id].sort());
+	assert.deepEqual(await read(tenantB), []);
+	const changed = await inScope(app, { tenantId: tenantA, userId }, (tx) =>
+		tx.updateTable('contracts').set({ revokedAt: new Date() }).where('id', '=', ownHr.id).executeTakeFirst(),
+	);
+	assert.equal(changed.numUpdatedRows, 0n);
+	await assert.rejects(
+		inScope(app, { tenantId: tenantA, userId }, (tx) =>
+			tx
+				.insertInto('contractAuditEvents')
+				.values({ id: randomUUID(), tenantId: tenantA, contractId: ownHr.id, eventType: 'revoked' })
+				.execute(),
+		),
+		(e: { code?: string }) => e.code === '42501',
+	);
+	await owner.updateTable('memberships').set({ status: 'inactive' }).where('userId', '=', userId).execute();
+	assert.deepEqual(await read(tenantA), []);
+	for (const record of [records[1], records[2]])
+		await assert.rejects(
+			owner.updateTable('contracts').set({ linkedDocumentId: randomUUID() }).where('id', '=', record.id).execute(),
+			(e: { code?: string }) => e.code === '23514',
+		);
+	const access = await sql<{
+		denied: boolean;
+	}>`SELECT bool_and(NOT has_table_privilege('clinks_sync',name,'SELECT')) as denied FROM unnest(ARRAY['contracts','contract_templates','contract_template_versions','contract_signers','contract_audit_events']) AS t(name)`.execute(
+		owner,
+	);
+	assert.equal(access.rows[0].denied, true);
+});
+
+it('isolates booking configuration and holds and arbitrates simultaneous buffered reservations in PostgreSQL', async () => {
+	const typeId = randomUUID(),
+		holdId = randomUUID();
+	const settings = [tenantA, tenantB];
+	for (const tenantId of settings) {
+		await inScope(app, { tenantId, userId: null }, async (tx) => {
+			await sql`insert into booking_settings (id,tenant_id,public_token) values (${tenantId},${tenantId},${randomUUID()})`.execute(
+				tx,
+			);
+			const rows = await tx.selectFrom('bookingSettings').select('tenantId').execute();
+			assert.deepEqual(
+				rows.map((row) => row.tenantId),
+				[tenantId],
+			);
+		});
+	}
+	const scope = { tenantId: tenantA, userId: null };
+	await inScope(app, scope, async (tx) => {
+		await sql`insert into booking_types(id,tenant_id,name,duration_minutes) values(${typeId},${tenantA},'Visit',30)`.execute(
+			tx,
+		);
+		await sql`insert into auth.booking_holds(id,tenant_id,booking_type_id,slots,email_normalized,payload_json,otp_hash,expires_at)
+     values (${holdId},${tenantA},${typeId},'[]','test@example.invalid','{}',decode(repeat('00',32),'hex'),now()+interval '10 minutes')`.execute(
+			tx,
+		);
+	});
+	const reserve = (from: string, to: string) =>
+		inScope(app, scope, (tx) =>
+			tx
+				.insertInto('auth.bookingSlotReservations')
+				.values({
+					id: randomUUID(),
+					tenantId: tenantA,
+					assigneeId: alice,
+					holdId,
+					effectiveStart: new Date(from),
+					effectiveEnd: new Date(to),
+					expiresAt: new Date('2026-02-01T08:10Z'),
+				})
+				.execute(),
+		);
+	const outcomes = await Promise.allSettled([
+		reserve('2026-02-01T09:00Z', '2026-02-01T09:45Z'),
+		reserve('2026-02-01T09:35Z', '2026-02-01T10:20Z'),
+	]);
+	assert.equal(outcomes.filter((o) => o.status === 'fulfilled').length, 1);
+	assert.equal(outcomes.find((o) => o.status === 'rejected')?.reason.code, '23P01');
+	await inScope(app, { tenantId: tenantB, userId: bob }, async (tx) => {
+		assert.deepEqual(await tx.selectFrom('auth.bookingHolds').select('id').execute(), []);
+		assert.deepEqual(await tx.selectFrom('auth.bookingSlotReservations').select('id').execute(), []);
+	});
+	await inScope(app, scope, (tx) =>
+		tx
+			.updateTable('auth.bookingSlotReservations')
+			.set({ releasedAt: new Date() })
+			.where('expiresAt', '<=', new Date('2026-02-01T08:11Z'))
+			.execute(),
+	);
+	await reserve('2026-02-01T09:00Z', '2026-02-01T09:45Z');
+	const { rows } = await sql<{
+		tablename: string;
+	}>`select tablename from pg_publication_tables where pubname='powersync'`.execute(owner);
+	for (const name of [
+		'booking_settings',
+		'booking_types',
+		'booking_type_assignees',
+		'availability_rules',
+		'availability_overrides',
+	]) {
+		assert.ok(rows.some((row) => row.tablename === name));
+		const result = await sql<{
+			protected: boolean;
+		}>`select relrowsecurity AND relforcerowsecurity as protected from pg_class where oid=${name}::regclass`.execute(
+			owner,
+		);
+		assert.equal(result.rows[0].protected, true);
+	}
+	assert.ok(
+		!rows.some((row) =>
+			['booking_holds', 'booking_slot_reservations', 'booking_public_routes'].includes(row.tablename),
+		),
+	);
 });

@@ -16,6 +16,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1175.0",
     "@aws-sdk/s3-request-presigner": "3.1175.0",
+    "@clinks/contract-pdf": "workspace:*",
     "@clinks/contracts": "workspace:*",
     "@clinks/db": "workspace:*",
     "@clinks/domain": "workspace:*",

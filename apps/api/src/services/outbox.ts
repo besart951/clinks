@@ -30,6 +30,23 @@ export interface QueuedMail {
 	extras?: MailExtras;
 }
 
+export function renderQueuedMail(
+	mail: QueuedMail,
+	tenant: {
+		name: string;
+		brandColor: string;
+		locale: string;
+		address: { street: string; houseNumber: string; zip: string; city: string };
+	},
+) {
+	const sender = mail.sender;
+	return renderMail(
+		{ ...mail.content, signature: mail.content.signature ?? (sender?.signature || undefined) },
+		{ name: tenant.name, color: tenant.brandColor, footer: addressLines(tenant.address) },
+		{ locale: tenant.locale, ...mail.extras },
+	);
+}
+
 /** The queued mail; `suppressed` when the address bounced before and nothing will be sent. */
 export interface Enqueued {
 	id: string;
@@ -49,11 +66,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 		.where('id', '=', tenantId)
 		.executeTakeFirstOrThrow();
 	const sender = mail.sender ?? null;
-	const rendered = renderMail(
-		{ ...mail.content, signature: mail.content.signature ?? (sender?.signature || undefined) },
-		{ name: tenant.name, color: tenant.brandColor, footer: addressLines(tenant.address) },
-		{ locale: tenant.locale, ...mail.extras },
-	);
+	const rendered = renderQueuedMail(mail, tenant);
 	const id = uuid();
 	const suppressed = await isSuppressed(tx, mail.to, mail.kind);
 	const fromName = mail.fromName ?? sender?.displayName ?? tenant.name;

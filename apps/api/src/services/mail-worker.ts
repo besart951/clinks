@@ -1,3 +1,4 @@
+import { privateMailContent } from './private-mail.ts';
 import { newsletterAddress } from '@clinks/domain/party-contactable';
 import { loadPartyAggregate } from './party-loader.ts';
 import { inScope, type Tx } from '@clinks/db/scope';
@@ -119,7 +120,8 @@ export class MailWorker {
 			const sources = await Promise.all(
 				mail.attachments.map(async (attachment) => ({
 					attachment,
-					source: await documentByteSource(tx, this.#services, attachment.documentId),
+					source:
+						'documentId' in attachment ? await documentByteSource(tx, this.#services, attachment.documentId) : null,
 				})),
 			);
 			return { mail, sources };
@@ -132,13 +134,20 @@ export class MailWorker {
 		try {
 			const transport = own && this.#services.relay ? this.#services.relay : this.#services.mailer;
 			const attachments = await Promise.all(sources.map((entry) => this.#attachment(entry.attachment, entry.source)));
+			const privateContent =
+				mail.kind === 'system'
+					? await inScope(this.#services.db, { tenantId, userId: null }, (tx) =>
+							privateMailContent(tx, this.#services, mail.id),
+						)
+					: null;
+			if (privateContent) attachments.push(...privateContent.attachments);
 			await transport.send({
 				from: own?.from,
 				dkim: own?.dkim,
 				to: mail.recipient,
-				subject: mail.subject,
-				text: mail.textBody,
-				html: mail.htmlBody,
+				subject: privateContent?.subject ?? mail.subject,
+				text: privateContent?.text ?? mail.textBody,
+				html: privateContent?.html ?? mail.htmlBody,
 				fromName: mail.fromName,
 				replyTo: mail.replyTo ?? undefined,
 				headers: mail.headers,
@@ -179,6 +188,12 @@ export class MailWorker {
 		attachment: OutboxAttachment,
 		source: { read: () => Promise<Uint8Array> } | null,
 	): Promise<MailAttachment> {
+		if ('inlineBase64' in attachment)
+			return {
+				filename: attachment.filename,
+				content: Buffer.from(attachment.inlineBase64, 'base64'),
+				contentType: attachment.contentType,
+			};
 		if (!source) throw new ArchiveMismatch();
 		const content = await source.read();
 		if (attachment.sha256 && createHash('sha256').update(content).digest('hex') !== attachment.sha256)

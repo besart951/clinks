@@ -18,6 +18,10 @@ export type ContactPointId = Id<'ContactPoint'>;
 export type PartyAddressId = Id<'PartyAddress'>;
 export type EmploymentId = Id<'Employment'>;
 export type FacetId = Id<'Facet'>;
+export type BookingTypeId = Id<'BookingType'>;
+export type AvailabilityRuleId = Id<'AvailabilityRule'>;
+export type AvailabilityOverrideId = Id<'AvailabilityOverride'>;
+export type BookingHoldId = Id<'BookingHold'>;
 export type AppointmentId = Id<'Appointment'>;
 export type SeriesId = Id<'Series'>;
 export type FolderId = Id<'Folder'>;
@@ -54,3 +58,9 @@ export function newId<T extends string>(now: number = Date.now(), random: Random
 	const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}` as T;
 }
+
+export type ContractTemplateId = Id<'ContractTemplate'>;
+export type ContractTemplateVersionId = Id<'ContractTemplateVersion'>;
+export type ContractId = Id<'Contract'>;
+export type ContractSignerId = Id<'ContractSigner'>;
+export type ContractAuditEventId = Id<'ContractAuditEvent'>;
