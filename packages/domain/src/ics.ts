@@ -6,6 +6,7 @@ export type IcsAppointment = {
 	location?: string;
 	description?: string;
 	sequence: number;
+	tentative?: boolean;
 };
 const encoder = new TextEncoder();
 function stamp(instant: string) {
@@ -57,7 +58,7 @@ export function buildAppointmentIcs(
 			'DTEND:' + stamp(event.endsAt),
 			'SEQUENCE:' + Math.max(0, Math.trunc(event.sequence)),
 			'SUMMARY:' + escapeText(event.title),
-			'STATUS:' + (method === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED'),
+			'STATUS:' + (method === 'CANCEL' ? 'CANCELLED' : event.tentative ? 'TENTATIVE' : 'CONFIRMED'),
 		);
 		if (organizer) lines.push('ORGANIZER:mailto:' + encodeURI(organizer));
 		if (attendee) lines.push('ATTENDEE:mailto:' + encodeURI(attendee));

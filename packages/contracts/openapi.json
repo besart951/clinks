@@ -1617,6 +1617,1399 @@
 				}
 			}
 		},
+		"/public/booking/manage/{token}": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 20,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "token",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"appointments": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"appointmentId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"startsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"assigneeId": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "uuid"
+													},
+													"status": {
+														"type": "string"
+													},
+													"canSelfManage": {
+														"type": "boolean"
+													},
+													"cutoffAt": {
+														"type": "string",
+														"format": "date-time"
+													}
+												},
+												"required": [
+													"appointmentId",
+													"startsAt",
+													"endsAt",
+													"assigneeId",
+													"status",
+													"canSelfManage",
+													"cutoffAt"
+												]
+											}
+										},
+										"practiceName": {
+											"type": "string"
+										},
+										"phone": {
+											"type": "string"
+										},
+										"slugOrToken": {
+											"type": "string"
+										},
+										"typeId": {
+											"type": "string",
+											"format": "uuid"
+										}
+									},
+									"required": [
+										"appointments",
+										"practiceName",
+										"phone",
+										"slugOrToken",
+										"typeId"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/manage/{token}/cancel": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 20,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "token",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"appointmentId": {
+										"type": "string",
+										"format": "uuid"
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/manage/{token}/reschedule": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 20,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "token",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"appointmentId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"slot": {
+										"type": "object",
+										"properties": {
+											"assigneeId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"startsAt": {
+												"type": "string",
+												"format": "date-time"
+											}
+										},
+										"required": [
+											"assigneeId",
+											"startsAt"
+										],
+										"additionalProperties": false
+									}
+								},
+								"required": [
+									"appointmentId",
+									"slot"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/{slugOrToken}": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "slugOrToken",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"practice": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string"
+												},
+												"logoDataUrl": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"address": {
+													"type": "object",
+													"properties": {
+														"street": {
+															"type": "string"
+														},
+														"houseNumber": {
+															"type": "string"
+														},
+														"zip": {
+															"type": "string"
+														},
+														"city": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"street",
+														"houseNumber",
+														"zip",
+														"city"
+													]
+												},
+												"phone": {
+													"type": "string"
+												},
+												"brandColor": {
+													"type": "string"
+												},
+												"introText": {
+													"type": "string"
+												},
+												"cancellationPolicyText": {
+													"type": "string"
+												},
+												"privacyPolicyUrl": {
+													"type": "string"
+												},
+												"approvalMode": {
+													"type": "string",
+													"enum": [
+														"instant",
+														"manual"
+													]
+												},
+												"requireBirthday": {
+													"type": "boolean"
+												},
+												"cancellationCutoffHours": {
+													"type": "number"
+												},
+												"maxOpenBookingsPerEmail": {
+													"type": "number"
+												}
+											},
+											"required": [
+												"name",
+												"logoDataUrl",
+												"address",
+												"phone",
+												"brandColor",
+												"introText",
+												"cancellationPolicyText",
+												"privacyPolicyUrl",
+												"approvalMode",
+												"requireBirthday",
+												"cancellationCutoffHours",
+												"maxOpenBookingsPerEmail"
+											]
+										},
+										"bookingTypes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"name": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 120
+													},
+													"description": {
+														"type": "string",
+														"maxLength": 1500
+													},
+													"durationMinutes": {
+														"type": "integer",
+														"minimum": 10,
+														"maximum": 240
+													},
+													"color": {
+														"type": "string",
+														"enum": [
+															"emerald",
+															"blue",
+															"teal",
+															"violet",
+															"amber",
+															"slate"
+														]
+													},
+													"allowSeries": {
+														"type": "boolean"
+													},
+													"maxSeriesCount": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 12
+													},
+													"assigneeIds": {
+														"type": "array",
+														"items": {
+															"type": "string",
+															"format": "uuid"
+														},
+														"maxItems": 500
+													}
+												},
+												"required": [
+													"id",
+													"name",
+													"description",
+													"durationMinutes",
+													"color",
+													"allowSeries",
+													"maxSeriesCount",
+													"assigneeIds"
+												]
+											}
+										},
+										"therapists": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"userId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"displayName": {
+														"type": "string"
+													},
+													"jobTitle": {
+														"type": "string"
+													},
+													"avatarColor": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"userId",
+													"displayName",
+													"jobTitle",
+													"avatarColor"
+												]
+											}
+										}
+									},
+									"required": [
+										"practice",
+										"bookingTypes",
+										"therapists"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/{slugOrToken}/availability": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "slugOrToken",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "typeId",
+						"in": "query"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"pattern": "^20\\d{2}-(?:0[1-9]|1[0-2])$/u"
+						},
+						"required": true,
+						"name": "month",
+						"in": "query"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": false,
+						"name": "assigneeId",
+						"in": "query"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"days": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"date": {
+														"type": "string",
+														"format": "date"
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"good",
+															"limited",
+															"full",
+															"closed",
+															"practice_holiday",
+															"public_holiday"
+														]
+													},
+													"reasonLabel": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"slots": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"assigneeId": {
+																	"type": "string",
+																	"format": "uuid"
+																},
+																"startsAt": {
+																	"type": "string",
+																	"format": "date-time"
+																},
+																"endsAt": {
+																	"type": "string",
+																	"format": "date-time"
+																},
+																"period": {
+																	"type": "string",
+																	"enum": [
+																		"morning",
+																		"midday",
+																		"evening"
+																	]
+																}
+															},
+															"required": [
+																"assigneeId",
+																"startsAt",
+																"endsAt",
+																"period"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"date",
+													"status",
+													"reasonLabel",
+													"slots"
+												]
+											}
+										},
+										"nextAvailableDate": {
+											"type": [
+												"string",
+												"null"
+											],
+											"format": "date"
+										}
+									},
+									"required": [
+										"days",
+										"nextAvailableDate"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/{slugOrToken}/series-preview": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "slugOrToken",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"typeId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"first": {
+										"type": "object",
+										"properties": {
+											"assigneeId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"startsAt": {
+												"type": "string",
+												"format": "date-time"
+											}
+										},
+										"required": [
+											"assigneeId",
+											"startsAt"
+										],
+										"additionalProperties": false
+									},
+									"rhythm": {
+										"type": "string",
+										"enum": [
+											"weekly",
+											"biweekly"
+										]
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 2,
+										"maximum": 12
+									}
+								},
+								"required": [
+									"typeId",
+									"first",
+									"rhythm",
+									"count"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"requestedDate": {
+												"type": "string",
+												"format": "date"
+											},
+											"alternative": {
+												"type": "boolean"
+											},
+											"slot": {
+												"type": "object",
+												"properties": {
+													"assigneeId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"startsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"period": {
+														"type": "string",
+														"enum": [
+															"morning",
+															"midday",
+															"evening"
+														]
+													}
+												},
+												"required": [
+													"assigneeId",
+													"startsAt",
+													"endsAt",
+													"period"
+												],
+												"additionalProperties": false
+											}
+										},
+										"required": [
+											"requestedDate",
+											"alternative",
+											"slot"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/{slugOrToken}/holds": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "slugOrToken",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"typeId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"slots": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"assigneeId": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"startsAt": {
+													"type": "string",
+													"format": "date-time"
+												}
+											},
+											"required": [
+												"assigneeId",
+												"startsAt"
+											],
+											"additionalProperties": false
+										},
+										"minItems": 1,
+										"maxItems": 12
+									},
+									"firstName": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 100
+									},
+									"lastName": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 100
+									},
+									"email": {
+										"type": "string",
+										"maxLength": 254,
+										"format": "email"
+									},
+									"phone": {
+										"type": "string",
+										"maxLength": 50
+									},
+									"address": {
+										"type": "object",
+										"properties": {
+											"street": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 160
+											},
+											"houseNumber": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 20
+											},
+											"zip": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 16
+											},
+											"city": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 100
+											}
+										},
+										"required": [
+											"street",
+											"houseNumber",
+											"zip",
+											"city"
+										],
+										"additionalProperties": false
+									},
+									"privacyAccepted": {
+										"type": "boolean",
+										"enum": [
+											true
+										]
+									},
+									"cancellationPolicyAccepted": {
+										"type": "boolean",
+										"enum": [
+											true
+										]
+									},
+									"birthday": {
+										"type": "string",
+										"format": "date"
+									},
+									"hasPrescription": {
+										"type": "string",
+										"enum": [
+											"yes",
+											"no",
+											"self_payer"
+										]
+									},
+									"payerKind": {
+										"type": "string",
+										"enum": [
+											"kvg",
+											"uvg",
+											"self_payer"
+										]
+									},
+									"note": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"website": {
+										"type": "string",
+										"maxLength": 200
+									}
+								},
+								"required": [
+									"typeId",
+									"slots",
+									"firstName",
+									"lastName",
+									"email",
+									"phone",
+									"address",
+									"privacyAccepted",
+									"cancellationPolicyAccepted"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"holdId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"expiresAt": {
+											"type": "string",
+											"format": "date-time"
+										}
+									},
+									"required": [
+										"holdId",
+										"expiresAt"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/{slugOrToken}/holds/{holdId}/resend": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "slugOrToken",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "holdId",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"holdId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"expiresAt": {
+											"type": "string",
+											"format": "date-time"
+										}
+									},
+									"required": [
+										"holdId",
+										"expiresAt"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/booking/{slugOrToken}/holds/{holdId}/confirm": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"required": true,
+						"name": "slugOrToken",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "holdId",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"code": {
+										"type": "string",
+										"pattern": "^\\d{6}$/u"
+									}
+								},
+								"required": [
+									"code"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"appointments": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"appointmentId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"startsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"assigneeId": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "uuid"
+													},
+													"status": {
+														"type": "string"
+													},
+													"canSelfManage": {
+														"type": "boolean"
+													},
+													"cutoffAt": {
+														"type": "string",
+														"format": "date-time"
+													}
+												},
+												"required": [
+													"appointmentId",
+													"startsAt",
+													"endsAt",
+													"assigneeId",
+													"status",
+													"canSelfManage",
+													"cutoffAt"
+												]
+											}
+										},
+										"manageUrl": {
+											"type": "string",
+											"format": "uri"
+										},
+										"contractSignUrl": {
+											"type": [
+												"string",
+												"null"
+											],
+											"format": "uri"
+										},
+										"approvalMode": {
+											"type": "string",
+											"enum": [
+												"instant",
+												"manual"
+											]
+										}
+									},
+									"required": [
+										"appointments",
+										"manageUrl",
+										"contractSignUrl",
+										"approvalMode"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/public/contracts/sign/{token}": {
 			"get": {
 				"tags": [
@@ -11442,6 +12835,4698 @@
 								}
 							}
 						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/settings": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {
+											"type": "boolean"
+										},
+										"slug": {
+											"type": [
+												"string",
+												"null"
+											],
+											"pattern": "^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/u"
+										},
+										"publicPhone": {
+											"type": "string",
+											"maxLength": 50
+										},
+										"approvalMode": {
+											"type": "string",
+											"enum": [
+												"instant",
+												"manual"
+											]
+										},
+										"slotStepMinutes": {
+											"anyOf": [
+												{
+													"type": "number",
+													"enum": [
+														5
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														10
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														15
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														20
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														30
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														60
+													]
+												}
+											]
+										},
+										"minNoticeMinutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 43200
+										},
+										"maxHorizonDays": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 365
+										},
+										"cancellationCutoffHours": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 168
+										},
+										"requireBirthday": {
+											"type": "boolean"
+										},
+										"canton": {
+											"type": [
+												"string",
+												"null"
+											],
+											"enum": [
+												"AG",
+												"AI",
+												"AR",
+												"BE",
+												"BL",
+												"BS",
+												"FR",
+												"GE",
+												"GL",
+												"GR",
+												"JU",
+												"LU",
+												"NE",
+												"NW",
+												"OW",
+												"SG",
+												"SH",
+												"SO",
+												"SZ",
+												"TG",
+												"TI",
+												"UR",
+												"VD",
+												"VS",
+												"ZG",
+												"ZH",
+												null
+											]
+										},
+										"autoBlockCantonHolidays": {
+											"type": "boolean"
+										},
+										"introText": {
+											"type": "string",
+											"maxLength": 3000
+										},
+										"cancellationPolicyText": {
+											"type": "string",
+											"maxLength": 3000
+										},
+										"privacyPolicyUrl": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														""
+													]
+												},
+												{
+													"type": "string",
+													"maxLength": 2048,
+													"format": "uri"
+												}
+											]
+										},
+										"defaultContractTemplateId": {
+											"type": [
+												"string",
+												"null"
+											],
+											"format": "uuid"
+										},
+										"maxOpenBookingsPerEmail": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 30
+										},
+										"notifyEmails": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"maxLength": 254,
+												"format": "email"
+											},
+											"maxItems": 20
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										},
+										"publicToken": {
+											"type": "string",
+											"minLength": 1
+										}
+									},
+									"required": [
+										"enabled",
+										"slug",
+										"publicPhone",
+										"approvalMode",
+										"slotStepMinutes",
+										"minNoticeMinutes",
+										"maxHorizonDays",
+										"cancellationCutoffHours",
+										"requireBirthday",
+										"canton",
+										"autoBlockCantonHolidays",
+										"introText",
+										"cancellationPolicyText",
+										"privacyPolicyUrl",
+										"defaultContractTemplateId",
+										"maxOpenBookingsPerEmail",
+										"notifyEmails",
+										"revision",
+										"publicToken"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"enabled": {
+										"type": "boolean"
+									},
+									"slug": {
+										"type": [
+											"string",
+											"null"
+										],
+										"pattern": "^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/u"
+									},
+									"publicPhone": {
+										"type": "string",
+										"maxLength": 50
+									},
+									"approvalMode": {
+										"type": "string",
+										"enum": [
+											"instant",
+											"manual"
+										]
+									},
+									"slotStepMinutes": {
+										"anyOf": [
+											{
+												"type": "number",
+												"enum": [
+													5
+												]
+											},
+											{
+												"type": "number",
+												"enum": [
+													10
+												]
+											},
+											{
+												"type": "number",
+												"enum": [
+													15
+												]
+											},
+											{
+												"type": "number",
+												"enum": [
+													20
+												]
+											},
+											{
+												"type": "number",
+												"enum": [
+													30
+												]
+											},
+											{
+												"type": "number",
+												"enum": [
+													60
+												]
+											}
+										]
+									},
+									"minNoticeMinutes": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 43200
+									},
+									"maxHorizonDays": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 365
+									},
+									"cancellationCutoffHours": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 168
+									},
+									"requireBirthday": {
+										"type": "boolean"
+									},
+									"canton": {
+										"type": [
+											"string",
+											"null"
+										],
+										"enum": [
+											"AG",
+											"AI",
+											"AR",
+											"BE",
+											"BL",
+											"BS",
+											"FR",
+											"GE",
+											"GL",
+											"GR",
+											"JU",
+											"LU",
+											"NE",
+											"NW",
+											"OW",
+											"SG",
+											"SH",
+											"SO",
+											"SZ",
+											"TG",
+											"TI",
+											"UR",
+											"VD",
+											"VS",
+											"ZG",
+											"ZH",
+											null
+										]
+									},
+									"autoBlockCantonHolidays": {
+										"type": "boolean"
+									},
+									"introText": {
+										"type": "string",
+										"maxLength": 3000
+									},
+									"cancellationPolicyText": {
+										"type": "string",
+										"maxLength": 3000
+									},
+									"privacyPolicyUrl": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													""
+												]
+											},
+											{
+												"type": "string",
+												"maxLength": 2048,
+												"format": "uri"
+											}
+										]
+									},
+									"defaultContractTemplateId": {
+										"type": [
+											"string",
+											"null"
+										],
+										"format": "uuid"
+									},
+									"maxOpenBookingsPerEmail": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 30
+									},
+									"notifyEmails": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"maxLength": 254,
+											"format": "email"
+										},
+										"maxItems": 20
+									},
+									"revision": {
+										"type": "integer",
+										"exclusiveMinimum": 0
+									}
+								},
+								"required": [
+									"enabled",
+									"slug",
+									"publicPhone",
+									"approvalMode",
+									"slotStepMinutes",
+									"minNoticeMinutes",
+									"maxHorizonDays",
+									"cancellationCutoffHours",
+									"requireBirthday",
+									"canton",
+									"autoBlockCantonHolidays",
+									"introText",
+									"cancellationPolicyText",
+									"privacyPolicyUrl",
+									"defaultContractTemplateId",
+									"maxOpenBookingsPerEmail",
+									"notifyEmails",
+									"revision"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {
+											"type": "boolean"
+										},
+										"slug": {
+											"type": [
+												"string",
+												"null"
+											],
+											"pattern": "^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/u"
+										},
+										"publicPhone": {
+											"type": "string",
+											"maxLength": 50
+										},
+										"approvalMode": {
+											"type": "string",
+											"enum": [
+												"instant",
+												"manual"
+											]
+										},
+										"slotStepMinutes": {
+											"anyOf": [
+												{
+													"type": "number",
+													"enum": [
+														5
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														10
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														15
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														20
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														30
+													]
+												},
+												{
+													"type": "number",
+													"enum": [
+														60
+													]
+												}
+											]
+										},
+										"minNoticeMinutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 43200
+										},
+										"maxHorizonDays": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 365
+										},
+										"cancellationCutoffHours": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 168
+										},
+										"requireBirthday": {
+											"type": "boolean"
+										},
+										"canton": {
+											"type": [
+												"string",
+												"null"
+											],
+											"enum": [
+												"AG",
+												"AI",
+												"AR",
+												"BE",
+												"BL",
+												"BS",
+												"FR",
+												"GE",
+												"GL",
+												"GR",
+												"JU",
+												"LU",
+												"NE",
+												"NW",
+												"OW",
+												"SG",
+												"SH",
+												"SO",
+												"SZ",
+												"TG",
+												"TI",
+												"UR",
+												"VD",
+												"VS",
+												"ZG",
+												"ZH",
+												null
+											]
+										},
+										"autoBlockCantonHolidays": {
+											"type": "boolean"
+										},
+										"introText": {
+											"type": "string",
+											"maxLength": 3000
+										},
+										"cancellationPolicyText": {
+											"type": "string",
+											"maxLength": 3000
+										},
+										"privacyPolicyUrl": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														""
+													]
+												},
+												{
+													"type": "string",
+													"maxLength": 2048,
+													"format": "uri"
+												}
+											]
+										},
+										"defaultContractTemplateId": {
+											"type": [
+												"string",
+												"null"
+											],
+											"format": "uuid"
+										},
+										"maxOpenBookingsPerEmail": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 30
+										},
+										"notifyEmails": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"maxLength": 254,
+												"format": "email"
+											},
+											"maxItems": 20
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										},
+										"publicToken": {
+											"type": "string",
+											"minLength": 1
+										}
+									},
+									"required": [
+										"enabled",
+										"slug",
+										"publicPhone",
+										"approvalMode",
+										"slotStepMinutes",
+										"minNoticeMinutes",
+										"maxHorizonDays",
+										"cancellationCutoffHours",
+										"requireBirthday",
+										"canton",
+										"autoBlockCantonHolidays",
+										"introText",
+										"cancellationPolicyText",
+										"privacyPolicyUrl",
+										"defaultContractTemplateId",
+										"maxOpenBookingsPerEmail",
+										"notifyEmails",
+										"revision",
+										"publicToken"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/therapists": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"userId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"displayName": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"userId",
+											"displayName"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/contract-templates": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"title": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"id",
+											"title"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/types": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"name": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 120
+											},
+											"description": {
+												"type": "string",
+												"maxLength": 1500
+											},
+											"service": {
+												"type": [
+													"string",
+													"null"
+												],
+												"enum": [
+													"initial",
+													"general",
+													"complex",
+													"home",
+													null
+												]
+											},
+											"durationMinutes": {
+												"type": "integer",
+												"minimum": 10,
+												"maximum": 240
+											},
+											"bufferBeforeMinutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 60
+											},
+											"bufferAfterMinutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 60
+											},
+											"color": {
+												"type": "string",
+												"enum": [
+													"emerald",
+													"blue",
+													"teal",
+													"violet",
+													"amber",
+													"slate"
+												]
+											},
+											"onlineBookable": {
+												"type": "boolean"
+											},
+											"allowSeries": {
+												"type": "boolean"
+											},
+											"maxSeriesCount": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 12
+											},
+											"position": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 32767
+											},
+											"assigneeIds": {
+												"type": "array",
+												"items": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"maxItems": 500
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"archived": {
+												"type": "boolean"
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											}
+										},
+										"required": [
+											"name",
+											"description",
+											"service",
+											"durationMinutes",
+											"bufferBeforeMinutes",
+											"bufferAfterMinutes",
+											"color",
+											"onlineBookable",
+											"allowSeries",
+											"maxSeriesCount",
+											"position",
+											"assigneeIds",
+											"id",
+											"archived",
+											"revision"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 120
+									},
+									"description": {
+										"type": "string",
+										"maxLength": 1500
+									},
+									"service": {
+										"type": [
+											"string",
+											"null"
+										],
+										"enum": [
+											"initial",
+											"general",
+											"complex",
+											"home",
+											null
+										]
+									},
+									"durationMinutes": {
+										"type": "integer",
+										"minimum": 10,
+										"maximum": 240
+									},
+									"bufferBeforeMinutes": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 60
+									},
+									"bufferAfterMinutes": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 60
+									},
+									"color": {
+										"type": "string",
+										"enum": [
+											"emerald",
+											"blue",
+											"teal",
+											"violet",
+											"amber",
+											"slate"
+										]
+									},
+									"onlineBookable": {
+										"type": "boolean"
+									},
+									"allowSeries": {
+										"type": "boolean"
+									},
+									"maxSeriesCount": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 12
+									},
+									"position": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 32767
+									},
+									"assigneeIds": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"maxItems": 500
+									}
+								},
+								"required": [
+									"name",
+									"description",
+									"service",
+									"durationMinutes",
+									"bufferBeforeMinutes",
+									"bufferAfterMinutes",
+									"color",
+									"onlineBookable",
+									"allowSeries",
+									"maxSeriesCount",
+									"position",
+									"assigneeIds"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"name": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 120
+										},
+										"description": {
+											"type": "string",
+											"maxLength": 1500
+										},
+										"service": {
+											"type": [
+												"string",
+												"null"
+											],
+											"enum": [
+												"initial",
+												"general",
+												"complex",
+												"home",
+												null
+											]
+										},
+										"durationMinutes": {
+											"type": "integer",
+											"minimum": 10,
+											"maximum": 240
+										},
+										"bufferBeforeMinutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 60
+										},
+										"bufferAfterMinutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 60
+										},
+										"color": {
+											"type": "string",
+											"enum": [
+												"emerald",
+												"blue",
+												"teal",
+												"violet",
+												"amber",
+												"slate"
+											]
+										},
+										"onlineBookable": {
+											"type": "boolean"
+										},
+										"allowSeries": {
+											"type": "boolean"
+										},
+										"maxSeriesCount": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 12
+										},
+										"position": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 32767
+										},
+										"assigneeIds": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"maxItems": 500
+										},
+										"id": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"archived": {
+											"type": "boolean"
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										}
+									},
+									"required": [
+										"name",
+										"description",
+										"service",
+										"durationMinutes",
+										"bufferBeforeMinutes",
+										"bufferAfterMinutes",
+										"color",
+										"onlineBookable",
+										"allowSeries",
+										"maxSeriesCount",
+										"position",
+										"assigneeIds",
+										"id",
+										"archived",
+										"revision"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/types/seed-physio": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"name": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 120
+											},
+											"description": {
+												"type": "string",
+												"maxLength": 1500
+											},
+											"service": {
+												"type": [
+													"string",
+													"null"
+												],
+												"enum": [
+													"initial",
+													"general",
+													"complex",
+													"home",
+													null
+												]
+											},
+											"durationMinutes": {
+												"type": "integer",
+												"minimum": 10,
+												"maximum": 240
+											},
+											"bufferBeforeMinutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 60
+											},
+											"bufferAfterMinutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 60
+											},
+											"color": {
+												"type": "string",
+												"enum": [
+													"emerald",
+													"blue",
+													"teal",
+													"violet",
+													"amber",
+													"slate"
+												]
+											},
+											"onlineBookable": {
+												"type": "boolean"
+											},
+											"allowSeries": {
+												"type": "boolean"
+											},
+											"maxSeriesCount": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 12
+											},
+											"position": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 32767
+											},
+											"assigneeIds": {
+												"type": "array",
+												"items": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"maxItems": 500
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"archived": {
+												"type": "boolean"
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											}
+										},
+										"required": [
+											"name",
+											"description",
+											"service",
+											"durationMinutes",
+											"bufferBeforeMinutes",
+											"bufferAfterMinutes",
+											"color",
+											"onlineBookable",
+											"allowSeries",
+											"maxSeriesCount",
+											"position",
+											"assigneeIds",
+											"id",
+											"archived",
+											"revision"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/types/{id}": {
+			"patch": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 120
+									},
+									"description": {
+										"type": "string",
+										"maxLength": 1500
+									},
+									"service": {
+										"type": [
+											"string",
+											"null"
+										],
+										"enum": [
+											"initial",
+											"general",
+											"complex",
+											"home",
+											null
+										]
+									},
+									"durationMinutes": {
+										"type": "integer",
+										"minimum": 10,
+										"maximum": 240
+									},
+									"bufferBeforeMinutes": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 60
+									},
+									"bufferAfterMinutes": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 60
+									},
+									"color": {
+										"type": "string",
+										"enum": [
+											"emerald",
+											"blue",
+											"teal",
+											"violet",
+											"amber",
+											"slate"
+										]
+									},
+									"onlineBookable": {
+										"type": "boolean"
+									},
+									"allowSeries": {
+										"type": "boolean"
+									},
+									"maxSeriesCount": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 12
+									},
+									"position": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 32767
+									},
+									"assigneeIds": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"maxItems": 500
+									},
+									"revision": {
+										"type": "integer",
+										"exclusiveMinimum": 0
+									}
+								},
+								"required": [
+									"name",
+									"description",
+									"service",
+									"durationMinutes",
+									"bufferBeforeMinutes",
+									"bufferAfterMinutes",
+									"color",
+									"onlineBookable",
+									"allowSeries",
+									"maxSeriesCount",
+									"position",
+									"assigneeIds",
+									"revision"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"name": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 120
+										},
+										"description": {
+											"type": "string",
+											"maxLength": 1500
+										},
+										"service": {
+											"type": [
+												"string",
+												"null"
+											],
+											"enum": [
+												"initial",
+												"general",
+												"complex",
+												"home",
+												null
+											]
+										},
+										"durationMinutes": {
+											"type": "integer",
+											"minimum": 10,
+											"maximum": 240
+										},
+										"bufferBeforeMinutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 60
+										},
+										"bufferAfterMinutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 60
+										},
+										"color": {
+											"type": "string",
+											"enum": [
+												"emerald",
+												"blue",
+												"teal",
+												"violet",
+												"amber",
+												"slate"
+											]
+										},
+										"onlineBookable": {
+											"type": "boolean"
+										},
+										"allowSeries": {
+											"type": "boolean"
+										},
+										"maxSeriesCount": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 12
+										},
+										"position": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 32767
+										},
+										"assigneeIds": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"maxItems": 500
+										},
+										"id": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"archived": {
+											"type": "boolean"
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										}
+									},
+									"required": [
+										"name",
+										"description",
+										"service",
+										"durationMinutes",
+										"bufferBeforeMinutes",
+										"bufferAfterMinutes",
+										"color",
+										"onlineBookable",
+										"allowSeries",
+										"maxSeriesCount",
+										"position",
+										"assigneeIds",
+										"id",
+										"archived",
+										"revision"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/availability/me": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"weekday": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 7
+											},
+											"startMinute": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"endMinute": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 1440
+											},
+											"validFrom": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"validUntil": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"bookableOnline": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"weekday",
+											"startMinute",
+											"endMinute",
+											"validFrom",
+											"validUntil",
+											"bookableOnline"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"rules": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"weekday": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 7
+												},
+												"startMinute": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 1439
+												},
+												"endMinute": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 1440
+												},
+												"validFrom": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "date"
+												},
+												"validUntil": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "date"
+												},
+												"bookableOnline": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"weekday",
+												"startMinute",
+												"endMinute",
+												"validFrom",
+												"validUntil",
+												"bookableOnline"
+											],
+											"additionalProperties": false
+										},
+										"maxItems": 250
+									}
+								},
+								"required": [
+									"rules"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"weekday": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 7
+											},
+											"startMinute": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"endMinute": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 1440
+											},
+											"validFrom": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"validUntil": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"bookableOnline": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"weekday",
+											"startMinute",
+											"endMinute",
+											"validFrom",
+											"validUntil",
+											"bookableOnline"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/availability/{id}": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"weekday": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 7
+											},
+											"startMinute": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"endMinute": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 1440
+											},
+											"validFrom": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"validUntil": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"bookableOnline": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"weekday",
+											"startMinute",
+											"endMinute",
+											"validFrom",
+											"validUntil",
+											"bookableOnline"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"rules": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"weekday": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 7
+												},
+												"startMinute": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 1439
+												},
+												"endMinute": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 1440
+												},
+												"validFrom": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "date"
+												},
+												"validUntil": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "date"
+												},
+												"bookableOnline": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"weekday",
+												"startMinute",
+												"endMinute",
+												"validFrom",
+												"validUntil",
+												"bookableOnline"
+											],
+											"additionalProperties": false
+										},
+										"maxItems": 250
+									}
+								},
+								"required": [
+									"rules"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"weekday": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 7
+											},
+											"startMinute": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"endMinute": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 1440
+											},
+											"validFrom": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"validUntil": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date"
+											},
+											"bookableOnline": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"weekday",
+											"startMinute",
+											"endMinute",
+											"validFrom",
+											"validUntil",
+											"bookableOnline"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/overrides": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"userId": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "uuid"
+											},
+											"kind": {
+												"type": "string",
+												"enum": [
+													"vacation",
+													"absence",
+													"practice_holiday",
+													"public_holiday",
+													"custom_hours"
+												]
+											},
+											"startsOn": {
+												"type": "string",
+												"format": "date"
+											},
+											"endsOn": {
+												"type": "string",
+												"format": "date"
+											},
+											"startMinute": {
+												"type": [
+													"integer",
+													"null"
+												],
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"endMinute": {
+												"type": [
+													"integer",
+													"null"
+												],
+												"minimum": 1,
+												"maximum": 1440
+											},
+											"label": {
+												"type": "string",
+												"maxLength": 200
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											}
+										},
+										"required": [
+											"userId",
+											"kind",
+											"startsOn",
+											"endsOn",
+											"startMinute",
+											"endMinute",
+											"label",
+											"id"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"userId": {
+										"type": [
+											"string",
+											"null"
+										],
+										"format": "uuid"
+									},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"vacation",
+											"absence",
+											"practice_holiday",
+											"public_holiday",
+											"custom_hours"
+										]
+									},
+									"startsOn": {
+										"type": "string",
+										"format": "date"
+									},
+									"endsOn": {
+										"type": "string",
+										"format": "date"
+									},
+									"startMinute": {
+										"type": [
+											"integer",
+											"null"
+										],
+										"minimum": 0,
+										"maximum": 1439
+									},
+									"endMinute": {
+										"type": [
+											"integer",
+											"null"
+										],
+										"minimum": 1,
+										"maximum": 1440
+									},
+									"label": {
+										"type": "string",
+										"maxLength": 200
+									},
+									"confirmConflicts": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"userId",
+									"kind",
+									"startsOn",
+									"endsOn",
+									"startMinute",
+									"endMinute",
+									"label"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"override": {
+											"type": [
+												"object",
+												"null"
+											],
+											"properties": {
+												"userId": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "uuid"
+												},
+												"kind": {
+													"type": "string",
+													"enum": [
+														"vacation",
+														"absence",
+														"practice_holiday",
+														"public_holiday",
+														"custom_hours"
+													]
+												},
+												"startsOn": {
+													"type": "string",
+													"format": "date"
+												},
+												"endsOn": {
+													"type": "string",
+													"format": "date"
+												},
+												"startMinute": {
+													"type": [
+														"integer",
+														"null"
+													],
+													"minimum": 0,
+													"maximum": 1439
+												},
+												"endMinute": {
+													"type": [
+														"integer",
+														"null"
+													],
+													"minimum": 1,
+													"maximum": 1440
+												},
+												"label": {
+													"type": "string",
+													"maxLength": 200
+												},
+												"id": {
+													"type": "string",
+													"format": "uuid"
+												}
+											},
+											"required": [
+												"userId",
+												"kind",
+												"startsOn",
+												"endsOn",
+												"startMinute",
+												"endMinute",
+												"label",
+												"id"
+											],
+											"additionalProperties": false
+										},
+										"conflicts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"appointmentId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"startsAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"patientName": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"appointmentId",
+													"startsAt",
+													"patientName"
+												]
+											}
+										}
+									},
+									"required": [
+										"override",
+										"conflicts"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/overrides/{id}": {
+			"delete": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/overrides/import-holidays": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"canton": {
+										"type": "string",
+										"enum": [
+											"AG",
+											"AI",
+											"AR",
+											"BE",
+											"BL",
+											"BS",
+											"FR",
+											"GE",
+											"GL",
+											"GR",
+											"JU",
+											"LU",
+											"NE",
+											"NW",
+											"OW",
+											"SG",
+											"SH",
+											"SO",
+											"SZ",
+											"TG",
+											"TI",
+											"UR",
+											"VD",
+											"VS",
+											"ZG",
+											"ZH"
+										]
+									},
+									"year": {
+										"type": "integer",
+										"minimum": 1900,
+										"maximum": 2199
+									}
+								},
+								"required": [
+									"canton",
+									"year"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"userId": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "uuid"
+											},
+											"kind": {
+												"type": "string",
+												"enum": [
+													"vacation",
+													"absence",
+													"practice_holiday",
+													"public_holiday",
+													"custom_hours"
+												]
+											},
+											"startsOn": {
+												"type": "string",
+												"format": "date"
+											},
+											"endsOn": {
+												"type": "string",
+												"format": "date"
+											},
+											"startMinute": {
+												"type": [
+													"integer",
+													"null"
+												],
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"endMinute": {
+												"type": [
+													"integer",
+													"null"
+												],
+												"minimum": 1,
+												"maximum": 1440
+											},
+											"label": {
+												"type": "string",
+												"maxLength": 200
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											}
+										},
+										"required": [
+											"userId",
+											"kind",
+											"startsOn",
+											"endsOn",
+											"startMinute",
+											"endMinute",
+											"label",
+											"id"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/inbox": {
+			"get": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"appointmentId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"partyId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"patientName": {
+												"type": "string"
+											},
+											"bookingTypeName": {
+												"type": "string"
+											},
+											"startsAt": {
+												"type": "string",
+												"format": "date-time"
+											},
+											"endsAt": {
+												"type": "string",
+												"format": "date-time"
+											},
+											"seriesId": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "uuid"
+											},
+											"hasPrescription": {
+												"type": [
+													"string",
+													"null"
+												],
+												"enum": [
+													"yes",
+													"no",
+													"self_payer",
+													null
+												]
+											},
+											"payerKind": {
+												"type": [
+													"string",
+													"null"
+												],
+												"enum": [
+													"kvg",
+													"uvg",
+													"self_payer",
+													null
+												]
+											},
+											"note": {
+												"type": "string"
+											},
+											"addressMismatchWarning": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"appointmentId",
+											"partyId",
+											"patientName",
+											"bookingTypeName",
+											"startsAt",
+											"endsAt",
+											"seriesId",
+											"hasPrescription",
+											"payerKind",
+											"note",
+											"addressMismatchWarning"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/inbox/{id}/approve": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"note": {
+										"type": "string",
+										"maxLength": 1000
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/booking/inbox/{id}/decline": {
+			"post": {
+				"tags": [
+					"booking"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"note": {
+										"type": "string",
+										"maxLength": 1000
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "No content"
 					},
 					"400": {
 						"description": "Validation failed",

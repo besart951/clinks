@@ -41,7 +41,13 @@ function localDay(date: string) {
 		if (early === late) return [wall - early];
 		return [early, late].filter((offset) => offsetAt(wall - offset) === offset).map((offset) => wall - offset);
 	}
-	return { instants, weekday: new Date(utc).getUTCDay() || 7 };
+	function boundary(wallMinute: number, latest: boolean) {
+		let options = instants(wallMinute);
+		// Advance a boundary inside the spring gap to the first actual instant.
+		while (!options.length) options = instants(++wallMinute);
+		return latest ? Math.max(...options) : Math.min(...options);
+	}
+	return { instants, boundary, weekday: new Date(utc).getUTCDay() || 7 };
 }
 function activeRule(rule: AvailabilityRule, date: string, weekday: number) {
 	return (
@@ -104,8 +110,8 @@ function findSlots(input: AvailabilityInput, date: string, requested?: string): 
 			.filter((a) => a.assigneeId === userId && a.status !== 'cancelled')
 			.map((a) => [Date.parse(a.startsAt), Date.parse(a.endsAt)]);
 		for (const block of blocks) {
-			const blockStart = Math.min(...local.instants(block.startMinute)),
-				blockEnd = Math.max(...local.instants(block.endMinute));
+			const blockStart = local.boundary(block.startMinute, false),
+				blockEnd = local.boundary(block.endMinute, true);
 			for (let wall = block.startMinute; wall < block.endMinute; wall += input.settings.slotStepMinutes) {
 				for (const start of local.instants(wall)) {
 					const a = start - bufferBeforeMinutes * minute,
@@ -178,7 +184,10 @@ export function suggestSeriesSlots(
 		let selected: PublicTimeSlot | undefined;
 		while (!selected && date <= horizon) {
 			const slots = findSlots(input, date, first.assigneeId).slots;
-			selected = slots.find((s) => timeFormat.format(new Date(s.startsAt)) === wall) ?? slots[0];
+			selected =
+				(index === 0 ? slots.find((s) => Date.parse(s.startsAt) === Date.parse(first.startsAt)) : undefined) ??
+				slots.find((s) => timeFormat.format(new Date(s.startsAt)) === wall) ??
+				slots[0];
 			if (!selected) date = shiftDate(date, 1);
 		}
 		if (!selected) break;
@@ -207,8 +216,8 @@ export function detectOverrideConflicts(
 				date = shiftDate(date, 1)
 			) {
 				const local = localDay(date);
-				const begin = Math.min(...local.instants(blocked.startMinute)),
-					finish = Math.max(...local.instants(blocked.endMinute));
+				const begin = local.boundary(blocked.startMinute, false),
+					finish = local.boundary(blocked.endMinute, true);
 				if (override.kind === 'custom_hours') {
 					const dayStart = local.instants(0)[0],
 						dayEnd = local.instants(1440)[0];

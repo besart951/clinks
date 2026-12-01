@@ -120,7 +120,8 @@ export class MailWorker {
 			const sources = await Promise.all(
 				mail.attachments.map(async (attachment) => ({
 					attachment,
-					source: await documentByteSource(tx, this.#services, attachment.documentId),
+					source:
+						'documentId' in attachment ? await documentByteSource(tx, this.#services, attachment.documentId) : null,
 				})),
 			);
 			return { mail, sources };
@@ -187,6 +188,12 @@ export class MailWorker {
 		attachment: OutboxAttachment,
 		source: { read: () => Promise<Uint8Array> } | null,
 	): Promise<MailAttachment> {
+		if ('inlineBase64' in attachment)
+			return {
+				filename: attachment.filename,
+				content: Buffer.from(attachment.inlineBase64, 'base64'),
+				contentType: attachment.contentType,
+			};
 		if (!source) throw new ArchiveMismatch();
 		const content = await source.read();
 		if (attachment.sha256 && createHash('sha256').update(content).digest('hex') !== attachment.sha256)
