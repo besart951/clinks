@@ -566,7 +566,12 @@ async function reconcileLinks(
 async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: Date) {
 	await sql`select set_config('clinks.merging_party', 'on', true)`.execute(tx);
 	await tx
-		.updateTable('physioContracts')
+		.updateTable('contractSigners')
+		.set({ partyId: keepId, updatedAt: now })
+		.where('partyId', '=', mergeId)
+		.execute();
+	await tx
+		.updateTable('contracts')
 		.set((eb) => ({ partyId: keepId, revision: eb('revision', '+', 1), updatedAt: now }))
 		.where('partyId', '=', mergeId)
 		.execute();

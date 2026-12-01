@@ -67,7 +67,7 @@ describe('clinical contracts', () => {
 			404,
 		);
 		const publication =
-			await sql`SELECT tablename FROM pg_publication_tables WHERE pubname='powersync' AND tablename LIKE 'physio_contract%'`.execute(
+			await sql`SELECT tablename FROM pg_publication_tables WHERE pubname='powersync' AND tablename LIKE 'contract%'`.execute(
 				api.owner,
 			);
 		assert.deepEqual(publication.rows, []);
@@ -95,7 +95,7 @@ describe('clinical contracts', () => {
 		const links = await api.owner
 			.selectFrom('auth.oneTimeTokens')
 			.select('id')
-			.where('physioContractId', '=', id)
+			.where('contractSignerId', '=', id)
 			.execute();
 		assert.equal(links.length, 1);
 		const events = await api.owner
@@ -138,7 +138,7 @@ describe('clinical contracts', () => {
 		const invisible = await inScope(
 			api.db,
 			{ tenantId: foreign.tenantId, userId: (await api.tokens.verify(foreign.token)).sub },
-			(tx) => tx.selectFrom('auth.physioContractRequests').select('id').where('id', '=', one.body.id).execute(),
+			(tx) => tx.selectFrom('auth.contractRequests').select('id').where('id', '=', one.body.id).execute(),
 		);
 		assert.deepEqual(invisible, []);
 	});
@@ -223,8 +223,8 @@ describe('clinical contracts', () => {
 		const pdf = Buffer.from(await response.arrayBuffer());
 		assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
 		const saved = await api.owner
-			.selectFrom('physioContracts')
-			.select(['sha256', 'revision'])
+			.selectFrom('contracts')
+			.select(['sealedPdfSha256 as sha256', 'revision'])
 			.where('id', '=', contract.id)
 			.executeTakeFirstOrThrow();
 		assert.equal(saved.sha256, createHash('sha256').update(pdf).digest('hex'));
@@ -239,27 +239,31 @@ describe('clinical contracts', () => {
 		const runtime = { tenantId: admin.tenantId, userId: null };
 		await assert.rejects(
 			inScope(api.db, runtime, (tx) =>
-				tx.updateTable('physioContracts').set({ body: 'Changed' }).where('id', '=', contract.id).execute(),
-			),
-			/immutable/,
-		);
-		await assert.rejects(
-			inScope(api.db, runtime, (tx) =>
 				tx
-					.updateTable('physioContracts')
-					.set({ pdf: Buffer.from('bad') })
+					.updateTable('contracts')
+					.set({ snapshotJson: { type: 'doc' } })
 					.where('id', '=', contract.id)
 					.execute(),
 			),
 			/immutable/,
 		);
 		await assert.rejects(
-			inScope(api.db, runtime, (tx) => tx.deleteFrom('physioContracts').where('id', '=', contract.id).execute()),
+			inScope(api.db, runtime, (tx) =>
+				tx
+					.updateTable('contracts')
+					.set({ archivedPdfBytes: Buffer.from('bad') })
+					.where('id', '=', contract.id)
+					.execute(),
+			),
+			/immutable/,
+		);
+		await assert.rejects(
+			inScope(api.db, runtime, (tx) => tx.deleteFrom('contracts').where('id', '=', contract.id).execute()),
 			/permission denied/,
 		);
 		assert.deepEqual(
 			await inScope(api.db, { tenantId: foreign.tenantId, userId: null }, (tx) =>
-				tx.selectFrom('physioContracts').select('id').where('id', '=', contract.id).execute(),
+				tx.selectFrom('contracts').select('id').where('id', '=', contract.id).execute(),
 			),
 			[],
 		);

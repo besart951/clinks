@@ -20,13 +20,14 @@ export interface TestDatabase {
 }
 
 /** Creates an empty, migrated database for one test file and drops it afterwards. */
-export async function createTestDatabase(): Promise<TestDatabase> {
+export async function createTestDatabase(bootstrap?: (ownerUrl: string) => Promise<void>): Promise<TestDatabase> {
 	const name = `clinks_test_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 	const admin = new pg.Client({ connectionString: ownerUrl });
 	await admin.connect();
 	await admin.query(`CREATE DATABASE ${name}`);
 	await admin.end();
 	const owner = withDatabase(ownerUrl, name);
+	if (bootstrap) await bootstrap(owner);
 	await migrate(owner);
 	const app = new URL(owner);
 	[app.username, app.password] = appUser.split(':');

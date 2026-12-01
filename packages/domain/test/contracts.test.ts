@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { it } from 'vitest';
+import {
+	contractTextDocument,
+	resolveContractPlaceholders,
+	activeSignersForOrder,
+	canSealContract,
+	computeContractStatus,
+	validateSignerSubmission,
+	internalSigningProvider,
+	type ContractFieldDefinition,
+} from '../src/contracts.ts';
+import { newId, type ContractId } from '../src/ids.ts';
+it('freezes nested placeholder text while preserving field identifiers and unknown literals', () => {
+	const original = contractTextDocument('Hallo {{party.firstName}}, {{unknown}}.');
+	original.content!.push({
+		type: 'paragraph',
+		content: [
+			{ type: 'placeholder', attrs: { key: 'issuer.name' } },
+			{ type: 'contractField', attrs: { id: '{{issuer.name}}' } },
+		],
+	});
+	const output = resolveContractPlaceholders(original, { 'party.firstName': 'Renée', 'issuer.name': '<A & B>' });
+	assert.equal(output.content?.[0].content?.[0].text, 'Hallo Renée, {{unknown}}.');
+	assert.equal(output.content?.[1].content?.[0].text, '<A & B>');
+	assert.deepEqual(output.content?.[1].content?.[1].attrs, { id: '{{issuer.name}}' });
+	assert.equal(original.content?.[1].content?.[0].type, 'placeholder');
+});
+it('groups recipients into parallel or sequential stages and seals only with all required signatures', () => {
+	const a = { status: 'pending', required: true, signingOrder: 1 } as const;
+	const b = { status: 'waiting', required: true, signingOrder: 2 } as const;
+	const optional = { status: 'waiting', required: false, signingOrder: 1 } as const;
+	assert.deepEqual(activeSignersForOrder([a, b], 'parallel'), [a, b]);
+	assert.deepEqual(activeSignersForOrder([a, b], 'sequential'), [a]);
+	const signed = { ...a, status: 'signed' } as const;
+	assert.deepEqual(activeSignersForOrder([signed, optional, b], 'sequential'), [optional, b]);
+	assert.equal(computeContractStatus([signed, b]), 'partially_signed');
+	assert.equal(canSealContract([signed, optional]), true);
+	assert.equal(canSealContract([]), false);
+	assert.equal(computeContractStatus([signed, { ...b, status: 'declined' }]), 'declined');
+});
+it('checks the values and ownership of every submitted field', () => {
+	const fields: ContractFieldDefinition[] = ['signature', 'date', 'checkbox', 'place'].map((type, index) => ({
+		id: 'f' + index,
+		type: type as ContractFieldDefinition['type'],
+		roleKey: 'patient',
+		label: type,
+		required: true,
+	}));
+	fields.push({ ...fields[0], id: 'other', roleKey: 'staff' });
+	const payload = { f0: { kind: 'typed', name: 'Léa' }, f1: '2028-02-29', f2: true, f3: 'Zürich' } as const;
+	assert.deepEqual(validateSignerSubmission(fields, 'patient', payload), []);
+	assert.deepEqual(
+		validateSignerSubmission(fields, 'patient', {
+			...payload,
+			f0: { kind: 'drawn', strokes: [[{ x: 0, y: 0 }]] },
+			f1: '2027-02-29',
+			f2: false,
+			other: 'wrong',
+		}),
+		['other', 'f0', 'f1', 'f2'],
+	);
+	assert.deepEqual(validateSignerSubmission(fields, 'patient', {}), ['f0', 'f1', 'f2', 'f3']);
+});
+it('binds internal signing evidence and sealed bytes to the requested contract', async () => {
+	const id = newId<ContractId>();
+	const { reference } = await internalSigningProvider.prepareSigning(id);
+	const evidence = { contractId: id, completed: true, sealedPdf: new Uint8Array([1, 2]) };
+	assert.equal(await internalSigningProvider.verifyCompletion(reference, evidence), true);
+	assert.equal(await internalSigningProvider.fetchSealedDocument('other', evidence), null);
+	assert.equal(await internalSigningProvider.verifyCompletion(reference, { ...evidence, completed: false }), false);
+	const result = await internalSigningProvider.fetchSealedDocument(reference, evidence);
+	assert.deepEqual(result, evidence.sealedPdf);
+	assert.notEqual(result, evidence.sealedPdf);
+});

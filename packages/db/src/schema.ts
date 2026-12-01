@@ -1,3 +1,4 @@
+import type * as contracts from '@clinks/domain/contracts';
 import type {
 	BookingSettings,
 	BookingType,
@@ -163,7 +164,7 @@ export type OneTimePurpose =
 	| 'invoice_link'
 	| 'newsletter_optin'
 	| 'document_share'
-	| 'physio_signature'
+	| 'contract_sign'
 	| 'booking_manage';
 
 export interface OneTimeTokenTable {
@@ -176,8 +177,8 @@ export interface OneTimeTokenTable {
 	tenantId: string | null;
 	invoiceSendId: ColumnType<string | null, string | null | undefined, string | null>;
 	newsletterRequestId: ColumnType<string | null, string | null | undefined, string | null>;
-	physioContractId: ColumnType<string | null, string | null | undefined, string | null>;
-	physioSignatureHash: ColumnType<Uint8Array | null, Uint8Array | null | undefined, Uint8Array | null>;
+	contractSignerId: ColumnType<string | null, string | null | undefined, string | null>;
+	contractSignatureHash: ColumnType<Uint8Array | null, Uint8Array | null | undefined, Uint8Array | null>;
 	documentShareId: ColumnType<string | null, string | null | undefined, string | null>;
 	tokenHash: Uint8Array;
 	attempts: Defaulted<number>;
@@ -293,27 +294,128 @@ export interface Database {
 		releasedAt: Defaulted<Date | null>;
 	};
 
-	'auth.physioContractRequests': SyncedRow & {
+	'auth.contractRequests': SyncedRow & {
 		userId: string;
 		operation: 'issue' | 'template';
 		requestId: string;
 		payloadHash: Uint8Array;
 	};
-	physioContractTemplates: SyncedRow & { title: string; body: string };
-	physioContracts: SyncedRow & {
+	contractTemplates: SyncedRow & {
+		scope: contracts.ContractScope;
+		kind: contracts.ContractTemplateKind;
+		title: string;
+		description: Defaulted<string>;
+		locale: Defaulted<'de-CH' | 'en-US'>;
+		signingOrder: Defaulted<contracts.SigningOrder>;
+		requireOtp: Defaulted<boolean>;
+		defaultExpiryHours: Defaulted<number>;
+		allowRecipientDecline: Defaulted<boolean>;
+		currentVersionId: Defaulted<string | null>;
+		archived: Defaulted<boolean>;
+	};
+	contractTemplateVersions: {
+		id: string;
+		tenantId: string;
+		templateId: string;
+		versionNumber: number;
+		documentJson: Json<contracts.ContractDocument | null, undefined>;
+		basePdfObjectKey: Defaulted<string | null>;
+		basePdfStorageId: Defaulted<string | null>;
+		basePdfSha256: Defaulted<string | null>;
+		basePdfPageCount: Defaulted<number | null>;
+		basePdfSize: Defaulted<number | null>;
+		signerRoles: Json<contracts.ContractSignerRole[]>;
+		fields: Json<contracts.ContractFieldDefinition[]>;
+		createdBy: Defaulted<string | null>;
+		createdAt: Timestamp;
+	};
+	contracts: SyncedRow & {
+		scope: contracts.ContractScope;
+		kind: contracts.ContractTemplateKind;
+		templateId: Defaulted<string | null>;
+		templateVersionId: Defaulted<string | null>;
 		partyId: string;
 		title: string;
-		body: string;
-		practiceName: string;
-		patientName: string;
 		locale: 'de-CH' | 'en-US';
+		signingOrder: Defaulted<contracts.SigningOrder>;
+		requireOtp: Defaulted<boolean>;
+		allowRecipientDecline: Defaulted<boolean>;
+		signingProvider: Defaulted<'ees_internal' | 'qes_external'>;
+		providerExternalId: Defaulted<string | null>;
+		snapshotJson: Json<contracts.ContractDocument | null, undefined>;
+		basePdfObjectKey: Defaulted<string | null>;
+		basePdfStorageId: Defaulted<string | null>;
+		basePdfSha256: Defaulted<string | null>;
+		fieldsSnapshot: Json<contracts.ContractFieldDefinition[]>;
+		status: Defaulted<contracts.ContractStatus>;
 		expiresAt: Date;
-		signedAt: Defaulted<Date | null>;
+		completedAt: Defaulted<Date | null>;
 		revokedAt: Defaulted<Date | null>;
-		sha256: Defaulted<string | null>;
-		pdf: Defaulted<Uint8Array | null>;
+		declinedAt: Defaulted<Date | null>;
+		declineReason: Defaulted<string | null>;
+		sealedPdfObjectKey: Defaulted<string | null>;
+		sealedPdfStorageId: Defaulted<string | null>;
+		sealedPdfSha256: Defaulted<string | null>;
+		archivedPdfBytes: Defaulted<Uint8Array | null>;
+		linkedDocumentId: Defaulted<string | null>;
+		createdBy: Defaulted<string | null>;
 	};
-
+	contractSigners: {
+		id: string;
+		tenantId: string;
+		contractId: string;
+		roleKey: string;
+		roleLabel: string;
+		kind: 'external' | 'practice';
+		signingOrder: Defaulted<number>;
+		required: Defaulted<boolean>;
+		partyId: Defaulted<string | null>;
+		userId: Defaulted<string | null>;
+		signerName: string;
+		signerEmail: Defaulted<string | null>;
+		status: Defaulted<contracts.ContractSignerStatus>;
+		otpVerifiedAt: Defaulted<Date | null>;
+		signedAt: Defaulted<Date | null>;
+		declinedAt: Defaulted<Date | null>;
+		declineReason: Defaulted<string | null>;
+		place: Defaulted<string | null>;
+		fieldValues: Json<contracts.ContractFieldValues | null, undefined>;
+		ipHash: Defaulted<string | null>;
+		userAgentHash: Defaulted<string | null>;
+		remindedAt: Defaulted<Date | null>;
+		delivery: Defaulted<'email' | 'link' | 'kiosk'>;
+		createdAt: Timestamp;
+		updatedAt: Timestamp;
+	};
+	contractAuditEvents: {
+		id: string;
+		tenantId: string;
+		contractId: string;
+		signerId: Defaulted<string | null>;
+		eventType: contracts.ContractEventType;
+		actorUserId: Defaulted<string | null>;
+		ipHash: Defaulted<string | null>;
+		meta: Json<Record<string, unknown>, undefined>;
+		createdAt: Timestamp;
+	};
+	'auth.userSavedSignatures': {
+		tenantId: string;
+		userId: string;
+		signature: Json<contracts.VectorSignatureStrokes | contracts.TypedSignature>;
+		updatedAt: Timestamp;
+	};
+	'auth.contractOtpChallenges': {
+		id: string;
+		tenantId: string;
+		contractSignerId: string;
+		otpHash: Uint8Array;
+		attempts: Defaulted<number>;
+		resendCount: Defaulted<number>;
+		lastSentAt: Date;
+		expiresAt: Date;
+		verifiedAt: Defaulted<Date | null>;
+		createdAt: Timestamp;
+	};
 	syncAccess: { id: string; tenantId: string; userId: string; readPermissions: string[] };
 	billingAccounts: { tenantId: string; customerId: string; status: Defaulted<string> };
 	billingEvents: { id: string; tenantId: string; createdAt: Timestamp };
