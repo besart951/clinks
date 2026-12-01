@@ -1365,6 +1365,32 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await expect(page.locator('tbody tr')).toHaveCount(1);
 });
 
+test('adds an employment on request and keeps its optional position visible after saving', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts?new=1');
+	await page.getByLabel('Vorname').fill('Mira');
+	await page.getByLabel('Nachname').fill('Arbeitsort');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	const add = page.getByRole('button', { name: 'Arbeitsverhältnis hinzufügen', exact: true });
+	const form = page.getByRole('form', { name: 'Arbeitsverhältnis hinzufügen' });
+	await expect(add).toBeVisible();
+	await expect(form).toHaveCount(0);
+	await add.click();
+	const party = form.getByRole('combobox', { name: 'Organisation', exact: true });
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+	await expect(form.getByText('Bitte einen Kontakt wählen.')).toBeVisible();
+	await expect(party).toBeFocused();
+	await party.click();
+	await page.getByRole('option').first().click();
+	await expect(form.getByLabel('Funktion', { exact: true })).toHaveCount(0);
+	await form.getByRole('button', { name: 'Funktion ergänzen' }).click();
+	await form.getByLabel('Funktion', { exact: true }).fill('Teamleitung Rehabilitation');
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+	await expect(form).toHaveCount(0);
+	await expect(page.getByRole('listitem').filter({ hasText: 'Teamleitung Rehabilitation' }).last()).toBeVisible();
+	await expect(add).toBeFocused();
+});
+
 test('links contacts to each other: the GP of a patient shows on both pages, the insurer is a company', async ({
 	page,
 }) => {
