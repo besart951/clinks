@@ -279,7 +279,7 @@ export class MockPhysioContracts {
 		const preview = this.preview(row);
 		const signedAt = new Date().toISOString();
 		const [{ renderPhysioContract }, { browserPdfAssets }] = await Promise.all([
-			import('@clinks/invoice-pdf/physio-contract'),
+			import('@clinks/contract-pdf/legacy'),
 			import('./invoice-pdf-assets.ts'),
 		]);
 		const bytes = await renderPhysioContract(

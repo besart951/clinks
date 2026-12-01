@@ -1,3 +1,4 @@
+import type { ObjectStore } from '../../src/object-store.ts';
 import type { Billing } from '../../src/services/billing.ts';
 import { createDb, type Db } from '@clinks/db/client';
 import { createTestDatabase, type TestDatabase } from '@clinks/db/testing';
@@ -18,7 +19,10 @@ import { SecretBox } from '../../src/crypto.ts';
 export const password = 'correct-horse-battery';
 
 /** The API on a fresh database, with mails kept in memory and a clock tests can move. */
-export async function startApi(billing?: Billing, options: { allowInternalStorage?: boolean } = {}) {
+export async function startApi(
+	billing?: Billing,
+	options: { allowInternalStorage?: boolean; objects?: ObjectStore } = {},
+) {
 	const database: TestDatabase = await createTestDatabase();
 	const db: Db = createDb(database.appUrl, { max: 4 });
 	const owner: Db = createDb(database.ownerUrl, { max: 2 });
@@ -29,6 +33,7 @@ export async function startApi(billing?: Billing, options: { allowInternalStorag
 	const dns = new Map<string, string[]>();
 	const clock = { offset: 0 };
 	const services = {
+		objects: options.objects,
 		billing,
 		db,
 		tokens,

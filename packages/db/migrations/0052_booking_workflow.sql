@@ -48,11 +48,10 @@ BEGIN
     RAISE EXCEPTION 'staff member is already scheduled' USING ERRCODE='23P01';
   END IF;
   IF existing.id IS NOT NULL THEN
-   UPDATE auth.booking_slot_reservations SET assignee_id=NEW.assignee_id,effective_start=NEW.starts_at-before_pad,effective_end=NEW.ends_at+after_pad WHERE id=existing.id;
-  ELSE
-   INSERT INTO auth.booking_slot_reservations(id,tenant_id,appointment_id,assignee_id,effective_start,effective_end)
-   VALUES(uuidv7(),NEW.tenant_id,NEW.id,NEW.assignee_id,NEW.starts_at-before_pad,NEW.ends_at+after_pad);
+   UPDATE auth.booking_slot_reservations SET released_at=now() WHERE id=existing.id;
   END IF;
+  INSERT INTO auth.booking_slot_reservations(id,tenant_id,appointment_id,assignee_id,effective_start,effective_end)
+   VALUES(uuidv7(),NEW.tenant_id,NEW.id,NEW.assignee_id,NEW.starts_at-before_pad,NEW.ends_at+after_pad);
  ELSIF EXISTS(SELECT FROM auth.booking_slot_reservations
   WHERE tenant_id=NEW.tenant_id AND assignee_id=NEW.assignee_id AND released_at IS NULL
     AND tstzrange(effective_start,effective_end,'[)') && tstzrange(NEW.starts_at,NEW.ends_at,'[)')) THEN

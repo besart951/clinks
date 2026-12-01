@@ -1,3 +1,4 @@
+import { privateMailContent } from './private-mail.ts';
 import { newsletterAddress } from '@clinks/domain/party-contactable';
 import { loadPartyAggregate } from './party-loader.ts';
 import { inScope, type Tx } from '@clinks/db/scope';
@@ -133,13 +134,20 @@ export class MailWorker {
 		try {
 			const transport = own && this.#services.relay ? this.#services.relay : this.#services.mailer;
 			const attachments = await Promise.all(sources.map((entry) => this.#attachment(entry.attachment, entry.source)));
+			const privateContent =
+				mail.kind === 'system'
+					? await inScope(this.#services.db, { tenantId, userId: null }, (tx) =>
+							privateMailContent(tx, this.#services, mail.id),
+						)
+					: null;
+			if (privateContent) attachments.push(...privateContent.attachments);
 			await transport.send({
 				from: own?.from,
 				dkim: own?.dkim,
 				to: mail.recipient,
-				subject: mail.subject,
-				text: mail.textBody,
-				html: mail.htmlBody,
+				subject: privateContent?.subject ?? mail.subject,
+				text: privateContent?.text ?? mail.textBody,
+				html: privateContent?.html ?? mail.htmlBody,
 				fromName: mail.fromName,
 				replyTo: mail.replyTo ?? undefined,
 				headers: mail.headers,

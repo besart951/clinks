@@ -1,6 +1,14 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { Selectable } from 'kysely';
-import type { Database } from '@clinks/db/schema';
+import { sql } from 'kysely';
+import { contractTextDocument } from '@clinks/domain/contracts';
+import {
+	createPatientTemplate,
+	listPatientTemplates,
+	patientFields,
+	patientText,
+	updatePatientTemplate,
+} from './patient-contract-templates.ts';
+
 import { inScope, type Tx } from '@clinks/db/scope';
 import type {
 	ContractCreate,
@@ -9,31 +17,38 @@ import type {
 	SignatureInput,
 } from '@clinks/contracts/physio-contracts';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
-import { ContractPdfTextError, renderPhysioContract } from '@clinks/invoice-pdf/physio-contract';
-import { hashSecret } from '../crypto.ts';
+import { ContractPdfTextError, renderPhysioContract } from '@clinks/contract-pdf/legacy';
+import { hashSecret, uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import { translate } from '../i18n.ts';
 import { enforceRateLimit } from '../rate-limit.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
-import { findLink, issueLink, lifetimes } from './one-time.ts';
+import { findLink, issueLink } from './one-time.ts';
 import { withPermission } from './permissions.ts';
-import { reserveContractCreation } from './physio-contract-requests.ts';
+import { reserveContractCreation } from './patient-contract-receipts.ts';
 
 const summaryColumns = [
 	'id',
 	'title',
-	'patientName',
-	'practiceName',
+	sql<string>`snapshot_json->'attrs'->>'patientName'`.as('patientName'),
+	sql<string>`snapshot_json->'attrs'->>'practiceName'`.as('practiceName'),
 	'createdAt',
-	'signedAt',
+	'completedAt as signedAt',
 	'revokedAt',
 	'expiresAt',
 ] as const;
-type ContractRow = Selectable<Database['physioContracts']>;
-type Summary = Pick<ContractRow, (typeof summaryColumns)[number]>;
-const templateColumns = ['id', 'title', 'body', 'revision'] as const;
+type Summary = {
+	id: string;
+	title: string;
+	patientName: string;
+	practiceName: string;
+	createdAt: Date;
+	signedAt: Date | null;
+	revokedAt: Date | null;
+	expiresAt: Date;
+};
 const missing = () => new ApiError(404, 'error.ws.not_found');
 const invalid = () => new ApiError(404, 'error.ws.contract_link_invalid');
 
@@ -58,7 +73,14 @@ function patient(tx: Tx, id: string) {
 		.where('party_roles.role', '=', 'patient')
 		.executeTakeFirst();
 }
-type RenderInput = Pick<ContractRow, 'id' | 'title' | 'body' | 'patientName' | 'practiceName' | 'locale'>;
+type RenderInput = {
+	id: string;
+	title: string;
+	body: string;
+	patientName: string;
+	practiceName: string;
+	locale: 'de-CH' | 'en-US';
+};
 async function render(
 	row: RenderInput,
 	signature?: { signerName: string; place: string; strokes: SignatureInput['strokes']; signedAt: string },
@@ -89,67 +111,51 @@ export class PhysioContracts {
 		this.services = services;
 	}
 	templates(claims: AccessClaims) {
-		return withPermission(this.services.db, claims, 'physio.read', (tx) =>
-			tx.selectFrom('physioContractTemplates').select(templateColumns).orderBy('title').orderBy('id').execute(),
-		);
+		return withPermission(this.services.db, claims, 'physio.read', listPatientTemplates);
 	}
 	createTemplate(claims: AccessClaims, input: ContractCreate) {
-		return withPermission(this.services.db, claims, 'physio.write', async (tx, scope) => {
-			const receipt = await reserveContractCreation(tx, scope, input, { operation: 'template' });
-			if (receipt.replay) {
-				const row = await tx
-					.selectFrom('physioContractTemplates')
-					.select(templateColumns)
-					.where('id', '=', receipt.id)
-					.executeTakeFirst();
-				if (!row) throw new ApiError(409, 'error.conflict');
-				return row;
-			}
-			return tx
-				.insertInto('physioContractTemplates')
-				.values({ id: receipt.id, tenantId: scope.tenantId, title: input.title, body: input.body })
-				.returning(templateColumns)
-				.executeTakeFirstOrThrow();
-		});
+		return withPermission(this.services.db, claims, 'physio.write', async (tx, scope) =>
+			createPatientTemplate(
+				tx,
+				scope,
+				await reserveContractCreation(tx, scope, input, { operation: 'template' }),
+				input,
+			),
+		);
 	}
 	saveTemplate(claims: AccessClaims, content: ContractContent, original: { id: string; revision: number }) {
-		return withPermission(this.services.db, claims, 'physio.write', async (tx) => {
-			const row = await tx
-				.updateTable('physioContractTemplates')
-				.set({
-					title: content.title,
-					body: content.body,
-					revision: original.revision + 1,
-					updatedAt: this.services.now(),
-				})
-				.where('id', '=', original.id)
-				.where('revision', '=', original.revision)
-				.returning(templateColumns)
-				.executeTakeFirst();
-			if (row) return row;
-			const previous = await tx
-				.selectFrom('physioContractTemplates')
-				.select(templateColumns)
-				.where('id', '=', original.id)
-				.where('revision', '=', original.revision + 1)
-				.where('title', '=', content.title)
-				.where('body', '=', content.body)
-				.executeTakeFirst();
-			if (!previous) throw new ApiError(409, 'error.conflict');
-			return previous;
-		});
+		return withPermission(this.services.db, claims, 'physio.write', (tx, scope) =>
+			updatePatientTemplate(tx, scope, original.id, original.revision, content, this.services.now()),
+		);
 	}
 	deleteTemplate(claims: AccessClaims, id: string) {
 		return withPermission(this.services.db, claims, 'physio.write', async (tx) => {
-			await tx.deleteFrom('physioContractTemplates').where('id', '=', id).execute();
+			await tx
+				.updateTable('contractTemplates')
+				.set({ archived: true, updatedAt: this.services.now() })
+				.where('id', '=', id)
+				.where('scope', '=', 'physio')
+				.where(
+					'currentVersionId',
+					'in',
+					tx
+						.selectFrom('contractTemplateVersions')
+						.select('id')
+						.where(sql<boolean>`fields = ${JSON.stringify(patientFields)}::jsonb`),
+				)
+				.where('archived', '=', false)
+				.execute();
 		});
 	}
+
 	list(claims: AccessClaims, id: string) {
 		return withPermission(this.services.db, claims, 'physio.read', async (tx) => {
 			if (!(await patient(tx, id))) throw missing();
 			const rows = await tx
-				.selectFrom('physioContracts')
+				.selectFrom('contracts')
 				.select(summaryColumns)
+				.where('scope', '=', 'physio')
+				.where('templateVersionId', 'is', null)
 				.where('partyId', '=', id)
 				.orderBy('createdAt', 'desc')
 				.orderBy('id')
@@ -166,13 +172,14 @@ export class PhysioContracts {
 			const now = this.services.now();
 			if (receipt.replay) {
 				const existing = await tx
-					.selectFrom('physioContracts')
+					.selectFrom('contracts')
 					.select(summaryColumns)
+					.where('scope', '=', 'physio')
+					.where('templateVersionId', 'is', null)
 					.where('id', '=', receipt.id)
 					.where('partyId', '=', partyId)
 					.executeTakeFirst();
-				if (!existing || !(await findLink(tx, 'physio_signature', token, now)))
-					throw new ApiError(409, 'error.conflict');
+				if (!existing || !(await findLink(tx, 'contract_sign', token, now))) throw new ApiError(409, 'error.conflict');
 				return { contract: summary(existing, now), token };
 			}
 			const practice = await tx
@@ -180,7 +187,7 @@ export class PhysioContracts {
 				.select(['name', 'locale'])
 				.where('id', '=', scope.tenantId)
 				.executeTakeFirstOrThrow();
-			const expiresAt = new Date(now.getTime() + lifetimes.physio_signature);
+			const expiresAt = new Date(now.getTime() + 24 * 60 * 60_000);
 			const snapshot: RenderInput = {
 				title: input.title,
 				body: input.body,
@@ -192,16 +199,56 @@ export class PhysioContracts {
 			// Verify the exact issued text can be archived before the patient sees a signing link.
 			await render(snapshot);
 			const row = await tx
-				.insertInto('physioContracts')
-				.values({ ...snapshot, tenantId: scope.tenantId, partyId, expiresAt, createdAt: now })
+				.insertInto('contracts')
+				.values({
+					id: snapshot.id,
+					title: snapshot.title,
+					locale: snapshot.locale,
+					scope: 'physio',
+					kind: 'editor',
+					snapshotJson: {
+						...contractTextDocument(input.body),
+						attrs: { practiceName: snapshot.practiceName, patientName: snapshot.patientName },
+					},
+					fieldsSnapshot: JSON.stringify(patientFields),
+					tenantId: scope.tenantId,
+					createdBy: scope.userId,
+					partyId,
+					expiresAt,
+					createdAt: now,
+				})
 				.returning(summaryColumns)
 				.executeTakeFirstOrThrow();
+			await tx
+				.insertInto('contractSigners')
+				.values({
+					id: row.id,
+					tenantId: scope.tenantId,
+					contractId: row.id,
+					roleKey: 'patient',
+					roleLabel: 'Patient:in',
+					kind: 'external',
+					partyId,
+					signerName: person.displayName,
+				})
+				.execute();
+			await tx
+				.insertInto('contractAuditEvents')
+				.values({
+					id: uuid(),
+					tenantId: scope.tenantId,
+					contractId: row.id,
+					eventType: 'issued',
+					actorUserId: scope.userId,
+					createdAt: now,
+				})
+				.execute();
 			await issueLink(
 				tx,
 				{
-					purpose: 'physio_signature',
+					purpose: 'contract_sign',
 					tenantId: scope.tenantId,
-					physioContractId: row.id,
+					contractSignerId: row.id,
 					now,
 					expiresAt,
 				},
@@ -219,25 +266,45 @@ export class PhysioContracts {
 		return withPermission(this.services.db, claims, 'physio.write', async (tx, scope) => {
 			const now = this.services.now();
 			const result = await tx
-				.updateTable('physioContracts')
-				.set((eb) => ({ revokedAt: now, updatedAt: now, revision: eb('revision', '+', 1) }))
+				.updateTable('contracts')
+				.set((eb) => ({ status: 'revoked', revokedAt: now, updatedAt: now, revision: eb('revision', '+', 1) }))
 				.where('id', '=', id)
-				.where('signedAt', 'is', null)
+				.where('scope', '=', 'physio')
+				.where('templateVersionId', 'is', null)
+				.where('completedAt', 'is', null)
 				.where('revokedAt', 'is', null)
 				.executeTakeFirst();
 			if (!result.numUpdatedRows) {
 				const existing = await tx
-					.selectFrom('physioContracts')
+					.selectFrom('contracts')
 					.select('revokedAt')
 					.where('id', '=', id)
+					.where('scope', '=', 'physio')
+					.where('templateVersionId', 'is', null)
 					.executeTakeFirst();
 				if (!existing?.revokedAt) throw missing();
 				return;
 			}
 			await tx
+				.updateTable('contractSigners')
+				.set({ status: 'revoked', updatedAt: now })
+				.where('contractId', '=', id)
+				.execute();
+			await tx
+				.insertInto('contractAuditEvents')
+				.values({
+					id: uuid(),
+					tenantId: scope.tenantId,
+					contractId: id,
+					eventType: 'revoked',
+					actorUserId: scope.userId,
+					createdAt: now,
+				})
+				.execute();
+			await tx
 				.updateTable('auth.oneTimeTokens')
 				.set({ usedAt: now })
-				.where('physioContractId', '=', id)
+				.where('contractSignerId', '=', id)
 				.where('usedAt', 'is', null)
 				.execute();
 			await audit(
@@ -250,9 +317,11 @@ export class PhysioContracts {
 	pdf(claims: AccessClaims, id: string) {
 		return withPermission(this.services.db, claims, 'physio.read', async (tx) => {
 			const row = await tx
-				.selectFrom('physioContracts')
-				.select(['pdf', 'sha256'])
+				.selectFrom('contracts')
+				.select(['archivedPdfBytes as pdf', 'sealedPdfSha256 as sha256'])
 				.where('id', '=', id)
+				.where('scope', '=', 'physio')
+				.where('templateVersionId', 'is', null)
 				.executeTakeFirst();
 			if (!row?.pdf) throw missing();
 			if (createHash('sha256').update(row.pdf).digest('hex') !== row.sha256) throw new ApiError(500, 'error.internal');
@@ -263,39 +332,40 @@ export class PhysioContracts {
 		enforceRateLimit(this.services.limiter, 'physio-sign:' + (caller.ip ?? 'unknown'), 90);
 		let query = this.services.db
 			.selectFrom('auth.oneTimeTokens')
-			.select(['id', 'tenantId', 'physioContractId'])
-			.where('purpose', '=', 'physio_signature')
+			.select(['id', 'tenantId', 'contractSignerId'])
+			.where('purpose', '=', 'contract_sign')
 			.where('tokenHash', '=', hashSecret(token))
 			.where('expiresAt', '>', this.services.now());
 		if (action === 'preview') query = query.where('usedAt', 'is', null);
 		const link = await query.executeTakeFirst();
-		if (!link?.tenantId || !link.physioContractId) throw invalid();
-		return { id: link.physioContractId, tenantId: link.tenantId, tokenId: link.id };
+		if (!link?.tenantId || !link.contractSignerId) throw invalid();
+		return { id: link.contractSignerId, tenantId: link.tenantId, tokenId: link.id };
 	}
 	private async contractForLink(tx: Tx, id: string, action: 'preview' | 'sign') {
 		let query = tx
-			.selectFrom('physioContracts')
-			.innerJoin('tenants', 'tenants.id', 'physioContracts.tenantId')
+			.selectFrom('contracts')
+			.innerJoin('tenants', 'tenants.id', 'contracts.tenantId')
 			.select([
-				'physioContracts.id',
+				'contracts.id',
 				'title',
-				'body',
-				'patientName',
-				'practiceName',
-				'physioContracts.locale',
-				'signedAt',
+				'snapshotJson',
+				sql<string>`snapshot_json->'attrs'->>'patientName'`.as('patientName'),
+				sql<string>`snapshot_json->'attrs'->>'practiceName'`.as('practiceName'),
+				'contracts.locale',
+				'completedAt as signedAt',
 				'expiresAt',
 				'partyId',
 				'tenants.enabledModules',
 			])
-			.where('physioContracts.id', '=', id)
+			.where('contracts.id', '=', id)
+			.where('contracts.scope', '=', 'physio')
 			.where('revokedAt', 'is', null)
 			.where('expiresAt', '>', this.services.now());
-		if (action === 'sign') query = query.forUpdate('physioContracts');
-		else query = query.where('signedAt', 'is', null);
+		if (action === 'sign') query = query.forUpdate('contracts');
+		else query = query.where('completedAt', 'is', null);
 		const row = await query.executeTakeFirst();
 		if (!row?.enabledModules.includes('physio') || !(await patient(tx, row.partyId))) throw invalid();
-		return row;
+		return { ...row, body: patientText(row.snapshotJson) };
 	}
 	async preview(token: string, caller: Caller) {
 		const link = await this.link(token, caller, 'preview');
@@ -327,7 +397,7 @@ export class PhysioContracts {
 					.where('id', '=', link.tokenId)
 					.where('usedAt', 'is not', null)
 					.where('expiresAt', '>', now)
-					.where('physioSignatureHash', '=', fingerprint)
+					.where('contractSignatureHash', '=', fingerprint)
 					.executeTakeFirst();
 				if (!receipt) throw invalid();
 				return { signedAt: row.signedAt.toISOString() };
@@ -339,7 +409,7 @@ export class PhysioContracts {
 			if (row.expiresAt <= completedAt) throw invalid();
 			const spent = await tx
 				.updateTable('auth.oneTimeTokens')
-				.set({ usedAt: completedAt, physioSignatureHash: fingerprint })
+				.set({ usedAt: completedAt, contractSignatureHash: fingerprint })
 				.where('id', '=', link.tokenId)
 				.where('usedAt', 'is', null)
 				.where('expiresAt', '>', completedAt)
@@ -347,16 +417,37 @@ export class PhysioContracts {
 			if (!spent.numUpdatedRows) throw invalid();
 			const sha256 = createHash('sha256').update(bytes).digest('hex');
 			await tx
-				.updateTable('physioContracts')
+				.updateTable('contracts')
 				.set((eb) => ({
-					signedAt: now,
-					pdf: Buffer.from(bytes),
-					sha256,
+					status: 'signed',
+					completedAt: now,
+					archivedPdfBytes: Buffer.from(bytes),
+					sealedPdfSha256: sha256,
+					sealedPdfObjectKey: 'db:' + row.id,
 					updatedAt: now,
 					revision: eb('revision', '+', 1),
 				}))
 				.where('id', '=', row.id)
 				.executeTakeFirstOrThrow();
+			await tx
+				.updateTable('contractSigners')
+				.set({ status: 'signed', signedAt: now, place, signerName, updatedAt: now })
+				.where('id', '=', link.id)
+				.execute();
+			await tx
+				.insertInto('contractAuditEvents')
+				.values([
+					{
+						id: uuid(),
+						tenantId: link.tenantId,
+						contractId: row.id,
+						signerId: link.id,
+						eventType: 'signed',
+						createdAt: now,
+					},
+					{ id: uuid(), tenantId: link.tenantId, contractId: row.id, eventType: 'sealed', createdAt: completedAt },
+				])
+				.execute();
 			await audit(
 				tx,
 				{ action: 'physio.contract_signed', actorId: null, tenantId: link.tenantId, target: row.id, meta: { sha256 } },
