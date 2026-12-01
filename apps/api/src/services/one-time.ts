@@ -14,6 +14,7 @@ export const lifetimes: { [purpose in OneTimePurpose]: number } = {
 	two_factor: 5 * 60_000,
 	invoice_link: linkLifetimeDays * 24 * 60 * 60_000,
 	// Unconfirmed newsletter sign-ups are deleted after this.
+	booking_manage: 366 * 24 * 60 * 60_000,
 	newsletter_optin: 7 * 24 * 60 * 60_000,
 	// The longest a shared file can stay open; each share sets its own end (`expiresAt`).
 	physio_signature: 24 * 60 * 60_000,
@@ -29,6 +30,8 @@ interface Issue {
 	newsletterRequestId?: string;
 	documentShareId?: string;
 	physioContractId?: string;
+	appointmentId?: string;
+	seriesId?: string;
 	/** An end before the purpose's longest lifetime. */
 	expiresAt?: Date;
 	now: Date;
@@ -69,6 +72,8 @@ async function insert(db: Db | Tx, id: string, tokenHash: Buffer, issue: Issue) 
 			physioContractId: issue.physioContractId ?? null,
 			documentShareId: issue.documentShareId ?? null,
 			tokenHash,
+			appointmentId: issue.appointmentId ?? null,
+			seriesId: issue.seriesId ?? null,
 			expiresAt: new Date(
 				Math.min(issue.expiresAt?.getTime() ?? Infinity, issue.now.getTime() + lifetimes[issue.purpose]),
 			),
