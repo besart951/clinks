@@ -1,6 +1,6 @@
 # Party-Modell: eine Identität, mehrere Rollen
 
-Stand 30.11.2026. Ersetzt den flachen Kontakt (`contacts`) und baut auf [Rollen und Merkmalen](kontakt-merkmale.md) auf.
+Stand 01.12.2026. Ersetzt den flachen Kontakt (`contacts`) und baut auf [Rollen und Merkmalen](kontakt-merkmale.md) auf.
 In der Oberfläche heisst eine Party weiterhin «Kontakt»; die Adresse einer Kontaktseite bleibt `/contacts/<id>`.
 
 ## Warum
@@ -76,8 +76,22 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 - `data/party-writes.ts` legt eine Party mit ihren Teilen an (`createParty`), ändert sie (`updateParty`) und löscht sie
   mit Rückgängig (`removeParty`). Das Formular wird vor dem ersten Schreiben ganz geprüft, damit keine Party ohne
   Profil entsteht.
-- Stammdatenzeilen speichern über `savePartyField` auf dem Datensatz, aus dem der Wert gelesen wurde: Profil, Party
-  oder der gezeigte Kontaktpunkt bzw. die gezeigte Adresse.
+- Die Kontaktseite führt **alle** Kontaktpunkte und Adressen einer Party in den Abschnitten «Kontaktpunkte» und
+  «Adressen» (`ContactPoints`, `ContactAddresses` mit `ContactPointsModel`, `ContactAddressesModel`): hinzufügen,
+  in der Zeile bearbeiten, entfernen (mit Rückgängig) und «Als Haupteintrag festlegen». Kanal, Kontext und
+  «Haupteintrag» stehen als Text unter dem Wert.
+  - Der erste Eintrag eines Kanals und Kontexts ist der Haupteintrag, jeder weitere nicht. Wechselt ein Eintrag den
+    Kontext, wird er dort nur Haupteintrag, wenn es noch keinen gibt.
+  - «Haupteintrag» ist nur markiert, wo es eine Wahl gibt (mehrere Einträge im selben Kanal und Kontext). Ein
+    einzelner Eintrag braucht keine Marke.
+  - Beim Wechsel stuft die Web-App den bisherigen Haupteintrag selbst zurück und setzt dann den neuen
+    (`makeMainEntry`). So stimmt die Anzeige auch ohne Verbindung, und der Server muss nichts nachziehen.
+  - Einträge eines Arbeitsverhältnisses (`employment_id`) erscheinen mit dem Namen der Organisation und lassen sich
+    hier nicht ändern (siehe «Offen»).
+- Die Stammdaten der Kontaktseite zeigen darum nur noch, wer die Party ist (Name, Geburtsdatum, Sprache). In der
+  Patient:innen- und der Klient:innenakte bleiben Telefon, E-Mail und Adresse Stammdatenzeilen: Sie zeigen den
+  Eintrag, den der Zweck wählt (Pflege), und speichern über `savePartyField` auf genau diesem Datensatz. Das
+  Kontaktformular (neuer Kontakt, «Bearbeiten» in der Liste) bearbeitet weiterhin die Einträge der allgemeinen Sicht.
 - Felder einer Rolle (AHV-Nummer, Versichertennummer, Abrechnungsart) liegen auf der Facette der Rolle und werden mit
   `savePatientField` gespeichert.
 - Der frühere Text «Arbeitgeber» ist ein Arbeitsverhältnis zu einer Organisation (Abschnitt «Arbeitsverhältnisse» auf
@@ -85,14 +99,14 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 
 ## Offen
 
-- Kontaktpunkte und Adressen pro Kontext in der Oberfläche bearbeiten. Heute zeigt und ändert die Kontaktseite den
-  Eintrag, den die allgemeine Sicht wählt, die Klient:innenakte den der Pflege; weitere Einträge entstehen über Import
-  und Zusammenführen.
 - Facetten für Mitarbeiter:in, Kostenträger und Zuweiser haben noch keine eigenen Felder in der Oberfläche.
 - Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
   auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
-- Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche. Vor der ersten
-  braucht es eine Regel für den Haupteintrag, wenn das Arbeitsverhältnis endet oder zwei zusammengeführt werden: Der
-  Eintrag fällt dann auf «ohne Arbeitsverhältnis» zurück und kann mit einem zweiten Haupteintrag kollidieren.
+- Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche; die Kontaktseite
+  zeigt sie nur an. Vor der ersten braucht es eine Regel für den Haupteintrag, wenn das Arbeitsverhältnis endet oder
+  zwei zusammengeführt werden: Der Eintrag fällt dann auf «ohne Arbeitsverhältnis» zurück und kann mit einem zweiten
+  Haupteintrag kollidieren.
+- Kontaktpunkte haben ein Feld `label` und Adressen `extra` (Zusatz) und `country`. Die Oberfläche zeigt ein
+  vorhandenes `label` an, bearbeitet aber keines der drei; neue Adressen sind Schweizer Adressen.
 - Die Demo meldet bei jeder Änderung an einer Party alle Teil-Tabellen als geändert; offene Ansichten laden dadurch
   öfter neu als nötig.

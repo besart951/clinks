@@ -1,4 +1,4 @@
-import type { PartyId } from '@clinks/domain/ids';
+import type { EmploymentId, PartyId } from '@clinks/domain/ids';
 import type { PartyEmployment } from '@clinks/domain/party-employments';
 import { byPartyName, type PartyView } from '../../data/parties.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -50,4 +50,10 @@ export function removeEmployment(workspace: Workspace, employment: PartyEmployme
 		success: 'ui.ws.employment.removed',
 		undo: () => api.restore(employment),
 	});
+}
+
+/** The organisation of one of the contact's work relationships, to name what an entry bound to it belongs to. */
+export function employerName(contact: PartyView, parties: readonly PartyView[], employmentId: EmploymentId): string {
+	const employment = contact.aggregate.employments.find((candidate) => candidate.id === employmentId);
+	return parties.find((party) => party.id === employment?.organizationPartyId)?.name ?? '…';
 }

@@ -84,7 +84,7 @@ export function partyFormName(value: PartyFormValue): string {
 }
 
 /** A new entry of a person is private, one of an organisation is its business one. */
-function defaultContext(kind: PartyKind): 'private' | 'business' {
+export function defaultContext(kind: PartyKind): 'private' | 'business' {
 	return kind === 'organization' ? 'business' : 'private';
 }
 
@@ -118,14 +118,14 @@ export function contactPointDraft(
 }
 
 /** «Bahnhofstrasse 57» typed or autofilled into the street gets its number moved over. */
-function cleanAddress(address: Address): Address {
+export function cleanAddress(address: Address): Address {
 	const street = address.houseNumber.trim()
 		? { street: address.street.trim(), houseNumber: address.houseNumber.trim() }
 		: splitStreet(address.street.trim());
 	return { ...street, zip: address.zip.trim(), city: address.city.trim() };
 }
 
-function hasAddress(address: Address): boolean {
+export function hasAddress(address: Address): boolean {
 	return Boolean(address.street || address.zip || address.city);
 }
 
