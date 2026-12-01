@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
 import { qrReference } from '@clinks/domain/qr-bill';
-import { signIn, switchAccount, waitForToastGone, dragOnto } from './helpers.ts';
+import { addContactField, signIn, switchAccount, waitForToastGone, dragOnto } from './helpers.ts';
 
 failOnCspViolations();
 
@@ -517,6 +517,7 @@ test('turns on appointment reminders for the workspace and off for one contact',
 	await page.goto('/#/contacts?new=1');
 	await page.getByLabel('Vorname').fill('Rita');
 	await page.getByLabel('Nachname').fill('Termin');
+	await addContactField(page, 'E-Mail');
 	await page.getByRole('textbox', { name: 'E-Mail' }).fill('rita.termin@example.ch');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Rita Termin' })).toBeVisible();
@@ -565,6 +566,7 @@ test('writes to a contact’s address in CLinks or the mail program, and remembe
 	await page.goto('/#/contacts?new=1');
 	await page.getByLabel('Vorname').fill('Mona');
 	await page.getByLabel('Nachname').fill('Mail');
+	await addContactField(page, 'E-Mail');
 	await page.getByRole('textbox', { name: 'E-Mail' }).fill('mona.mail@example.ch');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Mona Mail' })).toBeVisible();
@@ -626,7 +628,9 @@ test('merges duplicates in three columns: equal values greyed, others taken by a
 		await page.goto('/#/contacts?new=1');
 		await page.getByLabel('Vorname').fill(firstName);
 		await page.getByLabel('Nachname').fill('Doppelt');
+		await addContactField(page, 'E-Mail');
 		await page.getByRole('textbox', { name: 'E-Mail' }).fill('dora.doppelt@example.ch');
+		await addContactField(page, 'Telefon');
 		await page.getByRole('textbox', { name: 'Telefon' }).fill(phone);
 		await page.getByRole('button', { name: 'Speichern' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: `${firstName} Doppelt` })).toBeVisible();
@@ -770,7 +774,9 @@ test('keeps several contact points per contact: an invoice goes to the main bill
 	await page.goto('/#/contacts?new=1');
 	await page.getByLabel('Vorname').fill('Rita');
 	await page.getByLabel('Nachname').fill('Rechnung');
+	await addContactField(page, 'E-Mail');
 	await page.getByRole('textbox', { name: 'E-Mail' }).fill('rita.privat@example.ch');
+	await addContactField(page, 'Adresse');
 	await page.getByRole('textbox', { name: 'Strasse' }).fill('Seeweg 4');
 	await page.getByRole('textbox', { name: 'PLZ' }).fill('2502');
 	await page.getByRole('textbox', { name: 'Ort', exact: true }).fill('Biel');
@@ -1292,6 +1298,7 @@ test('gives contacts fixed roles that follow the booked modules: a Physio patien
 	await page.goto('/#/contacts');
 	await page.getByRole('button', { name: 'Neuer Kontakt' }).first().click();
 	const form = page.getByRole('dialog', { name: 'Neuer Kontakt' });
+	await addContactField(page, 'Rollen');
 	const roles = form.getByRole('group', { name: 'Rollen' });
 	await expect(roles.getByRole('switch', { name: 'Patient:in' })).toBeVisible();
 	await expect(roles.getByRole('switch', { name: 'Klient:in' })).toHaveCount(0);
@@ -1338,8 +1345,10 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await form.getByLabel('Vorname').fill('Lena');
 	await form.getByLabel('Nachname').fill('Merkmal');
 	await expect(form.getByRole('combobox', { name: 'Zuweisung durch' })).toHaveCount(0);
+	await addContactField(page, 'Merkmale');
 	await form.getByRole('combobox', { name: 'Region' }).click();
 	await page.getByRole('option', { name: 'Ins' }).click();
+	await addContactField(page, 'Rollen');
 	await form.getByRole('group', { name: 'Rollen' }).getByRole('switch', { name: 'Klient:in' }).click();
 	await form.getByRole('combobox', { name: 'Zuweisung durch' }).click();
 	await page.getByRole('option', { name: 'Spital' }).click();
@@ -1493,6 +1502,7 @@ test('edits a client from their open visit, without planning a new visit', async
 	await expect(edit).toHaveCSS('opacity', '1');
 	await edit.click();
 	const sheet = page.getByRole('dialog', { name: 'Kontakt bearbeiten' });
+	if (!(await sheet.getByLabel('Telefon').isVisible())) await addContactField(page, 'Telefon');
 	await sheet.getByLabel('Telefon').fill('+41 32 555 66 77');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect(sheet).toBeHidden();

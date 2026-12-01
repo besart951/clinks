@@ -213,3 +213,4 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Party-Modell: eine Identität mit mehreren Rollen, typisierten Kontaktpunkten, Adressen und Arbeitsverhältnissen statt des flachen Kontakts. [Modell](product/party-modell.md)
 - [x] Alle Kontaktpunkte und Adressen eines Kontakts auf der Kontaktseite führen: pro Kanal und Kontext, mit Haupteintrag. [Ablauf](product/party-modell.md#in-der-web-app)
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.
+- [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.

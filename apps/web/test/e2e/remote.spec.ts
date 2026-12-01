@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { newId } from '@clinks/domain/ids';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { addContactField } from './helpers.ts';
 import { failOnCspViolations } from './csp-guard.ts';
 
 failOnCspViolations();
@@ -225,6 +226,9 @@ test('syncs contacts between devices, also after working offline', async ({ page
 	).toBeVisible();
 
 	await openNewContact(page);
+	await expect(page.getByLabel('Telefon', { exact: true })).toHaveCount(0);
+	await addContactField(page, 'Telefon');
+	await page.getByLabel('Telefon', { exact: true }).fill('+41315550123');
 	await saveContact(page, 'Lea', 'Synchron');
 	const laptop = await secondDevice(browser, email);
 	await laptop.goto('/#/contacts');

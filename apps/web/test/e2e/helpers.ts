@@ -48,3 +48,9 @@ export async function dragOnto(page: Page, source: Locator, target: Locator, at 
 	await page.mouse.move(to.x + to.width * at.x, to.y + to.height * at.y, { steps: 10 });
 	await page.mouse.up();
 }
+
+/** Reveals a section of the contact sheet; its menu is portalled outside the dialog. */
+export async function addContactField(page: Page, name: string) {
+	await page.getByRole('dialog').getByRole('button', { name: 'Feld hinzufügen' }).click();
+	await page.getByRole('menuitem', { name, exact: true }).click();
+}
