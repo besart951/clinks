@@ -75,7 +75,7 @@
 							<div class="min-w-0">
 								<strong class="[overflow-wrap:anywhere]">{t.title}</strong>
 								<p class="text-sm text-muted-foreground">
-									{ws.t(scopeLabel(t.scope))} · {ws.t('ui.ws.contract.kind_' + t.kind)} · {ws.t(
+									{ws.t(scopeLabel(t.scope))} · {ws.t(`ui.ws.contract.kind_${t.kind}`)} · {ws.t(
 										'ui.ws.contract.version',
 										{ number: t.currentVersionNumber ?? 0 },
 									)}

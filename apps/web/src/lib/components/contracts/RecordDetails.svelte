@@ -136,7 +136,7 @@
 		<summary class="min-h-11 cursor-pointer py-2 font-medium">{ws.t('ui.ws.contract.timeline')}</summary>
 		<ol>
 			{#each record.auditEvents as event (event.id)}<li>
-					{ws.i18n.dateTime(event.createdAt)} · {ws.t('ui.ws.contract.audit_' + event.eventType)}
+					{ws.i18n.dateTime(event.createdAt)} · {ws.t(`ui.ws.contract.audit_${event.eventType}`)}
 				</li>{/each}
 		</ol>
 	</details>

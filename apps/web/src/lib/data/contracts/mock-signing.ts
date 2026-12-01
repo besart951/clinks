@@ -100,7 +100,7 @@ export async function mockPdf(store: ContractDemoStore, r: MockRecord) {
 					role: s.roleLabel,
 					name: s.signerName,
 					email: s.signerEmail,
-					status: store.context.localize('ui.ws.contract.status_' + s.status),
+					status: store.context.localize(`ui.ws.contract.status_${s.status}`),
 					place: s.place,
 					signatureType: Object.values(s.values).find((v) => typeof v === 'object')?.kind,
 					signedAt: s.signedAt,

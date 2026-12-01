@@ -122,7 +122,7 @@
 				<p class="font-medium">{m.template?.title} · {recipient.name}</p>
 				{#each ['link', 'email', 'kiosk'] as d (d)}<label class="flex min-h-11 items-center gap-2 rounded border px-3">
 						<input type="radio" disabled={!!m.attempt} name="delivery" value={d} bind:group={m.delivery} />{ws.t(
-							'ui.ws.contract.delivery_' + d,
+							`ui.ws.contract.delivery_${d}`,
 						)}
 					</label>{/each}
 			{/if}
