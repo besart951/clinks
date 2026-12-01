@@ -17,6 +17,7 @@ import {
 	type ContractRow,
 	type SignerRow,
 } from './common.ts';
+import { editorPdf } from './render.ts';
 import { basePdf, sealedPdf } from './storage.ts';
 import { finishSignature } from './workflow.ts';
 import { contractMail, notifyPractice } from './mail.ts';
@@ -225,6 +226,20 @@ export class PublicContracts {
 				return sealedPdf(tx, this.#services, s.row);
 			}
 			writable(s);
+			if (s.row.kind === 'editor' && s.row.snapshotJson) {
+				const signers = await listSigners(tx, s.row.id);
+				return editorPdf(
+					{
+						title: s.row.title,
+						locale: s.row.locale,
+						documentJson: s.row.snapshotJson,
+						fields: s.row.fieldsSnapshot,
+						values: Object.assign({}, ...signers.map((r) => r.fieldValues ?? {})),
+						draft: true,
+					},
+					s.row.practiceLogoDataUrl,
+				);
+			}
 			return basePdf(tx, this.#services, s.row);
 		});
 	}
