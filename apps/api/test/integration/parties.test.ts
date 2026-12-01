@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
+import { bundleFor } from '@clinks/i18n-types/catalog';
 import { uuid } from '../../src/crypto.ts';
 import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
@@ -25,6 +26,81 @@ function call(method: string, path: string, body?: unknown, token = admin.token)
 }
 
 describe('parties: merge, single-primary demotion, dual roles and facets', () => {
+	it('validates Swiss identifiers when applying facet patches on the API', async () => {
+		const party = personPartyOps();
+		const payerId = uuid(),
+			referrerId = uuid();
+		assert.equal(
+			(
+				await write([
+					...party.ops,
+					...['payer', 'referrer'].map((role) => ({
+						op: 'PUT',
+						table: 'party_roles',
+						id: uuid(),
+						data: { party_id: party.id, role, status: null },
+					})),
+					{
+						op: 'PUT',
+						table: 'finance_facets',
+						id: payerId,
+						data: {
+							party_id: party.id,
+							debtor_number: '',
+							creditor_number: '',
+							iban: 'CH9300762011623852957',
+							payment_term_days: 30,
+							vat_number: 'CHE-123.456.789 MWST',
+							billing_mode: null,
+						},
+					},
+					{
+						op: 'PUT',
+						table: 'referrer_facets',
+						id: referrerId,
+						data: {
+							party_id: party.id,
+							gln_number: '7601000000002',
+							zsr_number: 'A123456',
+							specialty: '',
+							institution: '',
+						},
+					},
+				])
+			).status,
+			200,
+		);
+		for (const [table, id, key, field] of [
+			['finance_facets', payerId, 'iban', 'iban'],
+			['finance_facets', payerId, 'vat_number', 'vatNumber'],
+			['referrer_facets', referrerId, 'gln_number', 'glnNumber'],
+			['referrer_facets', referrerId, 'zsr_number', 'zsrNumber'],
+		]) {
+			const res = await write([{ op: 'PATCH', table, id, data: { [key]: 'bad' } }]);
+			assert.equal(res.status, 400);
+			assert.equal(res.body.error.fields[field], bundleFor('de-CH').get('error.ws.facet.' + key));
+		}
+		// Both identifiers were free text before validation. Repair one while preserving the other.
+		await api.owner
+			.updateTable('finance_facets')
+			.set({ iban: 'legacy iban', vatNumber: 'legacy vat' })
+			.where('id', '=', payerId)
+			.execute();
+		assert.equal(
+			(await write([{ op: 'PATCH', table: 'finance_facets', id: payerId, data: { iban: 'CH9300762011623852957' } }]))
+				.status,
+			200,
+		);
+		assert.deepEqual(
+			await api.owner
+				.selectFrom('finance_facets')
+				.select(['iban', 'vatNumber'])
+				.where('id', '=', payerId)
+				.executeTakeFirstOrThrow(),
+			{ iban: 'CH9300762011623852957', vatNumber: 'legacy vat' },
+		);
+	});
+
 	it('atomically merges two person parties across roles, endpoints, facets, links and clinical records', async () => {
 		const adminUser = await api.owner
 			.selectFrom('users')
@@ -43,6 +119,8 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 
 		const empKeep = uuid();
 		const empMergeDup = uuid();
+		const workPoint = uuid();
+		const workAddress = uuid();
 		const docId = uuid();
 		const commentId = uuid();
 		const physioNoteId = uuid();
@@ -108,6 +186,37 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 					department: '',
 					start_date: '2021-01-01',
 					end_date: null,
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_contact_points',
+				id: workPoint,
+				data: {
+					party_id: merge.id,
+					channel: 'phone',
+					context: 'business',
+					employment_id: empMergeDup,
+					value: '032 555 22 11',
+					label: 'Direktwahl',
+					is_primary: 1,
+				},
+			},
+			{
+				op: 'PUT',
+				table: 'party_addresses',
+				id: workAddress,
+				data: {
+					party_id: merge.id,
+					context: 'business',
+					employment_id: empMergeDup,
+					street: 'High Street',
+					house_number: '5',
+					zip: 'SW1A 2AA',
+					city: 'London',
+					country: 'GB',
+					extra: 'c/o Desk',
 					is_primary: 1,
 				},
 			},
@@ -323,20 +432,22 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 
 		const points = await api.owner
 			.selectFrom('party_contact_points')
-			.select(['value', 'isPrimary'])
+			.select(['value', 'isPrimary', 'employmentId', 'channel'])
 			.where('partyId', '=', keep.id)
 			.execute();
-		assert.equal(points.length, 2);
-		assert.equal(points.filter((p) => p.isPrimary).length, 1);
+		assert.equal(points.length, 3);
+		assert.equal(points.find((p) => p.channel === 'phone')?.employmentId, empKeep);
+		assert.equal(points.filter((p) => p.channel === 'email' && p.isPrimary).length, 1);
 		assert.equal(points.find((p) => p.value === 'anna@example.ch')?.isPrimary, true);
 
 		const addresses = await api.owner
 			.selectFrom('party_addresses')
-			.select(['zip', 'isPrimary'])
+			.select(['zip', 'isPrimary', 'employmentId', 'context'])
 			.where('partyId', '=', keep.id)
 			.execute();
-		assert.equal(addresses.length, 2);
-		assert.equal(addresses.filter((a) => a.isPrimary).length, 1);
+		assert.equal(addresses.length, 3);
+		assert.equal(addresses.find((a) => a.zip === 'SW1A 2AA')?.employmentId, empKeep);
+		assert.equal(addresses.filter((a) => a.context === 'private' && a.isPrimary).length, 1);
 
 		const emps = await api.owner
 			.selectFrom('party_employments')
@@ -546,6 +657,89 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 				.executeTakeFirstOrThrow(),
 			{ employmentId: null, isPrimary: false },
 		);
+	});
+
+	it('merges duplicate employers and keeps the primary at the surviving employment for employees outside the merged parties', async () => {
+		const person = personPartyOps({ firstName: 'Rosa', lastName: 'Test' });
+		const employers = [uuid(), uuid()];
+		const jobs = [uuid(), uuid()];
+		const points = [uuid(), uuid()];
+		const addresses = [uuid(), uuid()];
+		const seed = await write([
+			...person.ops,
+			...employers.flatMap((id, i) => [
+				{ op: 'PUT', table: 'parties', id, data: { kind: 'organization', display_name: 'Test AG' } },
+				{
+					op: 'PUT',
+					table: 'party_organizations',
+					id,
+					data: { party_id: id, name: 'Test AG', legal_form: '', uid_number: '', vat_number: '', industry: '' },
+				},
+				{
+					op: 'PUT',
+					table: 'party_employments',
+					id: jobs[i],
+					data: {
+						person_party_id: person.id,
+						organization_party_id: id,
+						role_title: 'Leitung',
+						department: '',
+						start_date: null,
+						end_date: null,
+						is_primary: Number(i === 0),
+					},
+				},
+				{
+					op: 'PUT',
+					table: 'party_contact_points',
+					id: points[i],
+					data: {
+						party_id: person.id,
+						channel: 'phone',
+						context: 'business',
+						employment_id: jobs[i],
+						value: '032 555 00 0' + i,
+						label: '',
+						is_primary: 1,
+					},
+				},
+				{
+					op: 'PUT',
+					table: 'party_addresses',
+					id: addresses[i],
+					data: {
+						party_id: person.id,
+						context: 'business',
+						employment_id: jobs[i],
+						street: 'Weg',
+						house_number: String(i + 1),
+						zip: '2500',
+						city: 'Biel',
+						country: 'CH',
+						extra: '',
+						is_primary: 1,
+					},
+				},
+			]),
+		]);
+		assert.equal(seed.status, 200, JSON.stringify(seed.body));
+		const result = await call('POST', '/parties/merge', { keepId: employers[0], mergeId: employers[1] });
+		assert.equal(result.status, 200, JSON.stringify(result.body));
+		for (const [table, ids] of [
+			['party_contact_points', points],
+			['party_addresses', addresses],
+		] as const) {
+			const rows = await api.owner
+				.selectFrom(table)
+				.select(['id', 'employmentId', 'isPrimary'])
+				.where('id', 'in', ids)
+				.execute();
+			for (const [i, id] of ids.entries())
+				assert.deepEqual(
+					rows.find((row) => row.id === id),
+					{ id, employmentId: jobs[0], isPrimary: i === 0 },
+				);
+		}
 	});
 
 	it('supports a single person holding employee and patient roles concurrently with isolated facets', async () => {

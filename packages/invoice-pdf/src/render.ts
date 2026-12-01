@@ -16,7 +16,7 @@ import {
 	type PDFPage,
 } from 'pdf-lib';
 import QRCode from 'qrcode';
-import { streetLine } from '@clinks/domain/address';
+import { postalLines } from '@clinks/domain/address';
 import { invoiceTotals, lineNet } from '@clinks/domain/money';
 import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
 import type { Address, Invoice, Rappen, Tenant } from '@clinks/domain/types';
@@ -259,12 +259,14 @@ async function drawHeader(writer: PageWriter, input: InvoicePdfInput) {
 		writer.page.drawImage(logo, { x: margin, y: writer.y - height, width, height });
 		writer.gap(height + 2 * mm);
 	} else writer.text(tenant.name, { size: 13, color: brand(tenant.brandColor) });
-	for (const line of [streetLine(tenant.address), `${tenant.address.zip} ${tenant.address.city}`, tenant.vatNumber])
+	for (const line of [...postalLines(tenant.address), tenant.vatNumber])
 		if (line.trim()) writer.text(line, { size: 9, color: muted });
 	// The recipient sits where a right-hand window envelope shows it.
 	if (recipient) {
 		let y = top - 25 * mm;
-		for (const line of partyLines(recipient).flatMap((value) => wrap(value, writer.fonts.regular, 10, 72 * mm))) {
+		for (const line of [recipient.name, ...postalLines(recipient.address)].flatMap((value) =>
+			wrap(value, writer.fonts.regular, 10, 72 * mm),
+		)) {
 			writer.page.drawText(line, { x: 118 * mm, y, size: 10, font: writer.fonts.regular, color: ink });
 			y -= 14;
 		}
@@ -291,10 +293,9 @@ function brand(color: string) {
 	return match ? rgb(parseInt(match[1], 16) / 255, parseInt(match[2], 16) / 255, parseInt(match[3], 16) / 255) : ink;
 }
 
-function partyLines(party: PdfParty): string[] {
-	return [party.name, streetLine(party.address), `${party.address.zip} ${party.address.city}`].filter((line) =>
-		line.trim(),
-	);
+/** The payment slip prints the structured address encoded by the QR, including no free-text postal supplement. */
+function paymentAddressLines(party: PdfParty): string[] {
+	return [party.name, ...postalLines({ ...party.address, extra: undefined })];
 }
 
 const columns = { quantity: 128 * mm, price: 152 * mm, vat: 170 * mm, amount: pageWidth - margin };
@@ -502,9 +503,9 @@ async function drawPaymentPart(
 	// Leave room for the preprinted address field below the other mandatory information.
 	const receiptDebtorTop = 59 * mm;
 	const receiptInfoFloor = input.recipient ? 42 * mm : receiptDebtorTop + 12;
-	block(label('account'), [account, ...partyLines(creditor)], rx, 8, 6, 52 * mm, receiptInfoFloor);
+	block(label('account'), [account, ...paymentAddressLines(creditor)], rx, 8, 6, 52 * mm, receiptInfoFloor);
 	if (reference) block(label('reference'), [reference], rx, 8, 6, 52 * mm, receiptInfoFloor);
-	if (input.recipient) block(label('payableBy'), partyLines(input.recipient), rx, 8, 6, 52 * mm, 42 * mm);
+	if (input.recipient) block(label('payableBy'), paymentAddressLines(input.recipient), rx, 8, 6, 52 * mm, 42 * mm);
 	else {
 		page.drawText(label('payableByBlank'), { x: rx, y: receiptDebtorTop + 2, size: 6, font: fonts.bold, color: ink });
 		drawHandwritingField(page, rx, receiptDebtorTop, 52, 20);
@@ -541,10 +542,10 @@ async function drawPaymentPart(
 	const cx = 118 * mm;
 	const paymentDebtorTop = 40 * mm;
 	const paymentInfoFloor = input.recipient ? 6 * mm : paymentDebtorTop + 14;
-	block(label('account'), [account, ...partyLines(creditor)], cx, 10, 8, 87 * mm, paymentInfoFloor);
+	block(label('account'), [account, ...paymentAddressLines(creditor)], cx, 10, 8, 87 * mm, paymentInfoFloor);
 	if (reference) block(label('reference'), [reference], cx, 10, 8, 87 * mm, paymentInfoFloor);
 	block(label('additionalInfo'), [message], cx, 10, 8, 87 * mm, paymentInfoFloor);
-	if (input.recipient) block(label('payableBy'), partyLines(input.recipient), cx, 10, 8, 87 * mm, 6 * mm);
+	if (input.recipient) block(label('payableBy'), paymentAddressLines(input.recipient), cx, 10, 8, 87 * mm, 6 * mm);
 	else {
 		page.drawText(label('payableByBlank'), { x: cx, y: paymentDebtorTop + 2, size: 8, font: fonts.bold, color: ink });
 		drawHandwritingField(page, cx, paymentDebtorTop, 65, 25);

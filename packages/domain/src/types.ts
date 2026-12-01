@@ -72,6 +72,9 @@ export const industries = ['physio', 'spitex', 'services'] as const;
 export type Industry = (typeof industries)[number];
 
 export interface Address {
+	/** Optional on older snapshots. */
+	country?: string;
+	extra?: string;
 	street: string;
 	/** Kept apart from the street, as the QR bill's structured address asks. */
 	houseNumber: string;

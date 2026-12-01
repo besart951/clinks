@@ -1,5 +1,6 @@
+import { saveContactFacet } from '../src/lib/features/contacts/party-facets.ts';
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../src/lib/session/session.svelte.ts';
 import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
 import { MockAuthGateway } from '../src/lib/session/mock-auth.ts';
@@ -229,6 +230,28 @@ describe('mock API', () => {
 });
 
 describe('parties', () => {
+	it('routes successive and overlapping facet edits to one fresh record per role', async () => {
+		const { api, db, as } = setup();
+		as('besi@stille.ch');
+		const person = await createParty(api, { ...emptyPartyForm(), firstName: 'Facet', lastName: 'Test' }, localize);
+		for (const role of ['employee', 'payer', 'referrer'] as const)
+			await api.partyRoles.create({ partyId: person.id, role, status: null });
+		await Promise.all([
+			saveContactFacet(api, person, 'employee', 'jobTitle', 'Therapeut'),
+			saveContactFacet(api, person, 'employee', 'weeklyTargetMinutes', '2400'),
+			saveContactFacet(api, person, 'finance', 'paymentTermDays', '30'),
+			saveContactFacet(api, person, 'referrer', 'institution', 'Praxis'),
+		]);
+		expect(db.table('employeeFacets').filter((r) => r.partyId === person.id)).toMatchObject([
+			{ jobTitle: 'Therapeut', weeklyTargetMinutes: 2400 },
+		]);
+		expect(db.table('financeFacets').filter((r) => r.partyId === person.id)).toMatchObject([{ paymentTermDays: 30 }]);
+		expect(db.table('referrerFacets').filter((r) => r.partyId === person.id)).toMatchObject([
+			{ institution: 'Praxis' },
+		]);
+		await saveContactFacet(api, person, 'finance', 'paymentTermDays', '');
+		expect(db.table('financeFacets').find((r) => r.partyId === person.id)?.paymentTermDays).toBeNull();
+	});
 	let env: ReturnType<typeof setup>;
 	const check = { grants: () => true, booked: () => true };
 	const form = (changes: Partial<PartyFormValue> = {}): PartyFormValue => ({
@@ -257,7 +280,13 @@ describe('parties', () => {
 		assert.equal(created.name, 'Rosa Neu');
 		assert.equal(created.party.displayName, 'Rosa Neu');
 		assert.equal(created.contactable.email, 'rosa@example.ch');
-		assert.deepEqual(created.contactable.address, { street: 'Seeweg', houseNumber: '4', zip: '2502', city: 'Biel' });
+		assert.deepEqual(created.contactable.address, {
+			country: 'CH',
+			street: 'Seeweg',
+			houseNumber: '4',
+			zip: '2502',
+			city: 'Biel',
+		});
 		assert.deepEqual(
 			created.aggregate.contactPoints.map((point) => [point.channel, point.context, point.isPrimary]).sort(),
 			[
@@ -298,11 +327,39 @@ describe('parties', () => {
 
 	it('removes a party with everything that belongs to it and puts it back', async () => {
 		const party = await createParty(env.api, form(), localize);
+		const org = await createParty(
+			env.api,
+			{ ...emptyPartyForm('organization'), organizationName: 'Test AG' },
+			localize,
+		);
+		const job = await env.api.partyEmployments.create({
+			personPartyId: party.id,
+			organizationPartyId: org.id,
+			roleTitle: '',
+			department: '',
+			startDate: null,
+			endDate: null,
+			isPrimary: true,
+		});
+		const scoped = await env.api.partyContactPoints.create({
+			partyId: party.id,
+			channel: 'phone',
+			context: 'business',
+			employmentId: job.id,
+			value: '032 555 11 22',
+			label: 'Direktwahl',
+			isPrimary: true,
+		});
+		const restorePoint = env.api.partyContactPoints.restore.bind(env.api.partyContactPoints);
+		env.api.partyContactPoints.restore = async (row) => {
+			if (row.employmentId) assert.ok(env.db.table('partyEmployments').some((item) => item.id === row.employmentId));
+			return restorePoint(row);
+		};
 		const parts = () =>
 			(['partyPeople', 'partyContactPoints', 'partyAddresses'] as const).map(
 				(table) => env.db.table(table).filter((row) => row.partyId === party.id).length,
 			);
-		assert.deepEqual(parts(), [1, 2, 1]);
+		assert.deepEqual(parts(), [1, 3, 1]);
 		const restore = await removeParty(env.api, view(party.id), check);
 		assert.equal(
 			env.db.table('parties').some((row) => row.id === party.id),
@@ -310,7 +367,8 @@ describe('parties', () => {
 		);
 		assert.deepEqual(parts(), [0, 0, 0]);
 		await restore();
-		assert.deepEqual(parts(), [1, 2, 1]);
+		assert.deepEqual(parts(), [1, 3, 1]);
+		assert.equal((await env.api.partyContactPoints.get(scoped.id)).employmentId, job.id);
 		assert.equal(view(party.id).contactable.email, 'rosa@example.ch');
 	});
 

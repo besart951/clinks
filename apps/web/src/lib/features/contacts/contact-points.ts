@@ -51,7 +51,13 @@ export const pointContextLabels = {
 } as const satisfies Record<ContactPointContext, string>;
 
 /** What the form of a contact point edits; an existing one keeps its channel. */
-export type ContactPointDraft = { channel: ContactPointChannel; context: ContactPointContext; value: string };
+export type ContactPointDraft = {
+	channel: ContactPointChannel;
+	context: ContactPointContext;
+	value: string;
+	label?: string;
+	employmentId?: PartyContactPoint['employmentId'];
+};
 
 export type ContactPointRow = EntryRow<PartyContactPoint>;
 
@@ -108,7 +114,13 @@ export class ContactPointsModel {
 	}
 
 	edit(point: PartyContactPoint) {
-		this.editor.edit(point.id, { channel: point.channel, context: point.context, value: point.value });
+		this.editor.edit(point.id, {
+			channel: point.channel,
+			context: point.context,
+			value: point.value,
+			label: point.label,
+			employmentId: point.employmentId,
+		});
 	}
 
 	remove(point: PartyContactPoint) {
@@ -135,10 +147,9 @@ export class ContactPointsModel {
 			partyId: this.#contact().id,
 			channel: draft.channel,
 			context: draft.context,
-			// A contact point of a work relationship is not set here yet (docs/product/party-modell.md, «Offen»).
-			employmentId: null,
+			employmentId: draft.employmentId ?? null,
 			value: draft.value.trim(),
-			label: '',
+			label: draft.label?.trim() ?? '',
 		};
 	}
 
@@ -160,10 +171,11 @@ export class ContactPointsModel {
 		const current = this.#points.find((point) => point.id === id);
 		if (!current) return Promise.resolve(undefined);
 		// In another context the entry joins other entries: it is their main one only when they have none.
-		const moved = record.context !== current.context;
+		const moved = scopeOf(record) !== scopeOf(current);
 		const patch = {
 			...(record.value !== current.value ? { value: record.value } : {}),
-			...(moved ? { context: record.context } : {}),
+			...(record.label !== current.label ? { label: record.label } : {}),
+			...(moved ? { context: record.context, employmentId: record.employmentId } : {}),
 			...(moved && takesMain(mates) !== current.isPrimary ? { isPrimary: takesMain(mates) } : {}),
 		};
 		if (Object.keys(patch).length === 0) return Promise.resolve(current);

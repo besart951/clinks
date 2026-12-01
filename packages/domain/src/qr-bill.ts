@@ -1,3 +1,4 @@
+import { isCountryCode } from './countries.ts';
 import type { Address, Rappen } from './types.ts';
 
 export interface QrBillInput {
@@ -124,6 +125,7 @@ function partyCountry(zip: string, fallback: 'CH' | 'LI' = 'CH'): 'CH' | 'LI' {
 
 function addressLines(party: { name: string; address: Address }, fallbackCountry: 'CH' | 'LI' = 'CH') {
 	const zip = cleanField(party.address.zip, 16);
+	const country = party.address.country?.trim().toUpperCase() ?? '';
 	return [
 		'S',
 		cleanField(party.name, 70),
@@ -131,7 +133,7 @@ function addressLines(party: { name: string; address: Address }, fallbackCountry
 		cleanField(party.address.houseNumber ?? '', 16),
 		zip,
 		cleanField(party.address.city, 35),
-		partyCountry(zip, fallbackCountry),
+		isCountryCode(country) ? country : partyCountry(zip, fallbackCountry),
 	];
 }
 

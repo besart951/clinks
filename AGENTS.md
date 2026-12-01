@@ -87,6 +87,8 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] Contact sheets expose permission-scoped employee, payer/supplier and referrer fields with shared identifier validation.
+
 Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs/product/backlog.md](docs/product/backlog.md).
 
 - [x] **0 · Foundation** — monorepo, tooling, Compose dev stack, CI
@@ -110,7 +112,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Newsletter-Einwilligungen, Versand und Abmeldungen gelten pro konkreter E-Mail-Adresse. [Ablauf](docs/product/mail.md)
 - [x] Party-Modell: eine Identität mit mehreren Rollen, typisierten Kontaktpunkten, Adressen und Arbeitsverhältnissen statt des flachen Kontakts. [Modell](docs/product/party-modell.md)
 - [x] Arbeitsverhältnisse und Versicherer sind typgesichert. Haupteinträge rücken beim Löschen oder Verschieben nach. Demo-Patientenverträge bleiben beim Zusammenführen erhalten.
-- [x] Alle Kontaktpunkte und Adressen eines Kontakts auf der Kontaktseite führen: pro Kanal und Kontext, mit Haupteintrag. [Ablauf](docs/product/party-modell.md#in-der-web-app)
+- [x] Kontaktpunkte mit Bezeichnung und Adressen mit Zusatz und Land werden pro Kontext und Arbeitsverhältnis gepflegt. Jeder Bereich hat einen Haupteintrag. [Ablauf](docs/product/party-modell.md#in-der-web-app)
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.

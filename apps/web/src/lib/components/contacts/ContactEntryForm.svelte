@@ -65,7 +65,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (The form only hears Escape from its own fields, to cancel like the in-place rows do.) -->
 <form
-	class="grid gap-3 py-1.5"
+	class="grid min-w-0 grid-cols-1 gap-3 py-1.5"
 	aria-label={label}
 	onsubmit={submit}
 	onkeydown={keydown}

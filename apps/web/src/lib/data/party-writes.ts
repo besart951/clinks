@@ -12,7 +12,14 @@ import { computePartyDisplayName, type Party, type PartyKind } from '@clinks/dom
 import type { PartyAddress } from '@clinks/domain/party-addresses';
 import { contactableSources } from '@clinks/domain/party-contactable';
 import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
-import { canSetFacet, type ClientFacet, type PatientFacet } from '@clinks/domain/party-facets';
+import {
+	canSetFacet,
+	type ClientFacet,
+	type EmployeeFacet,
+	type FinanceFacet,
+	type PatientFacet,
+	type ReferrerFacet,
+} from '@clinks/domain/party-facets';
 import { canSetPartyRole, type RoleCheck } from '@clinks/domain/party-roles';
 import type { Address, CalendarDate, ContactLanguage } from '@clinks/domain/types';
 import type { ZodType } from 'zod';
@@ -118,11 +125,17 @@ export function contactPointDraft(
 }
 
 /** «Bahnhofstrasse 57» typed or autofilled into the street gets its number moved over. */
-export function cleanAddress(address: Address): Address {
+export function cleanAddress(address: Address): Required<Address> {
 	const street = address.houseNumber.trim()
 		? { street: address.street.trim(), houseNumber: address.houseNumber.trim() }
 		: splitStreet(address.street.trim());
-	return { ...street, zip: address.zip.trim(), city: address.city.trim() };
+	return {
+		...street,
+		zip: address.zip.trim(),
+		city: address.city.trim(),
+		country: address.country?.trim().toUpperCase() || 'CH',
+		extra: address.extra?.trim() ?? '',
+	};
 }
 
 export function hasAddress(address: Address): boolean {
@@ -135,8 +148,6 @@ export function addressDraft(party: Pick<Party, 'id' | 'kind'>, address: Address
 		context: defaultContext(party.kind),
 		employmentId: null,
 		...cleanAddress(address),
-		country: 'CH',
-		extra: '',
 		isPrimary: true,
 	};
 }
@@ -212,11 +223,15 @@ export async function writeAddress(
 	address: Address,
 	current: PartyAddress | null,
 ): Promise<void> {
-	const next = cleanAddress(address);
+	const next = cleanAddress({
+		...address,
+		country: address.country ?? current?.country,
+		extra: address.extra ?? current?.extra,
+	});
 	if (current) {
-		const same = (['street', 'houseNumber', 'zip', 'city'] as const).every((part) => current[part] === next[part]);
+		const patch = changes(current, next);
 		if (!hasAddress(next)) await api.partyAddresses.remove(current.id);
-		else if (!same) await api.partyAddresses.update(current.id, current.revision, next);
+		else if (patch) await api.partyAddresses.update(current.id, current.revision, patch);
 	} else if (hasAddress(next)) await api.partyAddresses.create(addressDraft(party, next));
 }
 
@@ -319,6 +334,78 @@ export async function writePatientFacet(
 	});
 }
 
+// The first two edits can overlap before either has created the facet. Serialize per repository and party.
+const facetWrites = new WeakMap<object, Map<PartyId, Promise<unknown>>>();
+
+function writeRoleFacet<Row extends VersionedRecord & { partyId: PartyId }>(
+	repo: Repository<Row>,
+	defaults: Draft<Row> & { partyId: PartyId },
+	patch: Partial<Draft<Row>>,
+): Promise<Row> {
+	const { partyId } = defaults;
+	const writes = facetWrites.get(repo) ?? new Map<PartyId, Promise<unknown>>();
+	facetWrites.set(repo, writes);
+	async function save() {
+		const [current] = await repo.list((row) => row.partyId === partyId);
+		return current ? repo.update(current.id, current.revision, patch) : repo.create({ ...defaults, ...patch });
+	}
+	const pending = (writes.get(partyId) ?? Promise.resolve()).then(save, save);
+	writes.set(partyId, pending);
+	return pending.finally(() => {
+		if (writes.get(partyId) === pending) writes.delete(partyId);
+	});
+}
+
+export function writeEmployeeFacet(
+	api: WorkspaceApi,
+	partyId: PartyId,
+	patch: Partial<Omit<Draft<EmployeeFacet>, 'partyId'>>,
+) {
+	return writeRoleFacet(
+		api.employeeFacets,
+		{
+			partyId,
+			employeeNumber: '',
+			jobTitle: '',
+			department: '',
+			weeklyTargetMinutes: null,
+			active: true,
+			userId: null,
+		},
+		patch,
+	);
+}
+export function writeFinanceFacet(
+	api: WorkspaceApi,
+	partyId: PartyId,
+	patch: Partial<Omit<Draft<FinanceFacet>, 'partyId'>>,
+) {
+	return writeRoleFacet(
+		api.financeFacets,
+		{
+			partyId,
+			debtorNumber: '',
+			creditorNumber: '',
+			iban: '',
+			paymentTermDays: null,
+			vatNumber: '',
+			billingMode: null,
+		},
+		patch,
+	);
+}
+export function writeReferrerFacet(
+	api: WorkspaceApi,
+	partyId: PartyId,
+	patch: Partial<Omit<Draft<ReferrerFacet>, 'partyId'>>,
+) {
+	return writeRoleFacet(
+		api.referrerFacets,
+		{ partyId, glnNumber: '', zsrNumber: '', specialty: '', institution: '' },
+		patch,
+	);
+}
+
 /** Puts a record back that left with its party: the copy still on this device goes first, then the saved one. */
 function restorable<Row extends VersionedRecord>(
 	repository: Pick<Repository<Row>, 'remove' | 'restore'>,
@@ -342,10 +429,10 @@ export async function removeParty(api: WorkspaceApi, view: PartyView, check: Rol
 		identity.kind === 'person'
 			? restorable(api.partyPeople, [identity.person])
 			: restorable(api.partyOrganizations, [identity.organization]);
+	const employments = restorable(api.partyEmployments, aggregate.employments);
 	const parts = [
 		...restorable(api.partyContactPoints, aggregate.contactPoints),
 		...restorable(api.partyAddresses, aggregate.addresses),
-		...restorable(api.partyEmployments, aggregate.employments),
 		...restorable(
 			api.partyLinks,
 			links.filter((link) => link.role === null || canSetPartyRole(link.role, check)),
@@ -364,7 +451,8 @@ export async function removeParty(api: WorkspaceApi, view: PartyView, check: Rol
 	return async () => {
 		await api.parties.restore(party);
 		for (const restore of profile) await restore();
-		// A work relationship and a link need both parties: they come back once the party is there.
+		// Scoped endpoints reference their employment: complete the parent writes before queuing those children.
+		await Promise.all(employments.map((restore) => restore()));
 		await Promise.all(parts.map((restore) => restore()));
 	};
 }

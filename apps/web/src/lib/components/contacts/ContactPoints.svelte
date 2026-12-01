@@ -23,6 +23,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import ContactEntryActions from './ContactEntryActions.svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
+	import ContactEntryDetails from './ContactEntryDetails.svelte';
 
 	/** Every way to reach a contact: e-mail, phone, mobile, fax and website, each for what it is used. */
 	let {
@@ -85,7 +86,12 @@
 				<Choice
 					id="{uid}-context"
 					value={editor.draft.context}
-					onchange={(next) => isContactPointContext(next) && (editor.draft.context = next)}
+					onchange={(next) => {
+						if (isContactPointContext(next)) {
+							editor.draft.context = next;
+							if (next !== 'business') editor.draft.employmentId = null;
+						}
+					}}
 					options={contactPointContexts.map((value) => ({ value, label: workspace.t(pointContextLabels[value]) }))}
 				/>
 			</FormField>
@@ -107,6 +113,7 @@
 				/>
 			</FormField>
 		</div>
+		<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} kind="point" />
 	</ContactEntryForm>
 {/snippet}
 
@@ -142,7 +149,7 @@
 							</p>
 							<p class="text-muted-foreground text-[13px] [overflow-wrap:anywhere]">{caption(row)}</p>
 						</div>
-						{#if !readonly && !row.employer}
+						{#if !readonly}
 							<ContactEntryActions
 								id={menuId}
 								name={point.value}

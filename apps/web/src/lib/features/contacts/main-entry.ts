@@ -23,7 +23,7 @@ export type EntryRow<Row> = {
 	main: boolean;
 	/** Can be made the main entry of its scope. */
 	promotable: boolean;
-	/** The organisation of the work relationship the entry belongs to. Such an entry is shown, not edited. */
+	/** The organisation of the work relationship the entry belongs to. */
 	employer: string | null;
 };
 
@@ -52,7 +52,7 @@ export function entryRows<Row extends MainEntry>(
 		return {
 			entry,
 			main: choice && entry.isPrimary,
-			promotable: choice && !entry.isPrimary && entry.employmentId === null,
+			promotable: choice && !entry.isPrimary,
 			employer: entry.employmentId === null ? null : employerOf(entry.employmentId),
 		};
 	});

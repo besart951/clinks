@@ -26,6 +26,7 @@ export function readGroup(value: string): Record<string, string> {
 }
 
 export interface InlineOption {
+	detail?: string;
 	value: string;
 	label: string;
 }
@@ -45,6 +46,8 @@ export interface InlineFieldSpec {
 	/** An address to write to, with an icon next to the value. */
 	mail?: string;
 	options?: InlineOption[];
+	/** Show the searchable picker for large or dynamic option lists. */
+	searchable?: boolean;
 	/** The inputs of a `group` field; its `value` is `groupValue(parts)` and `display` the formatted whole. */
 	parts?: InlinePart[];
 	mono?: boolean;

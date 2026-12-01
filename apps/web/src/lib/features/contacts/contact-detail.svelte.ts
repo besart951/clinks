@@ -1,4 +1,5 @@
-import type { LabelId, PartyId } from '@clinks/domain/ids';
+import { canSetFacet } from '@clinks/domain/party-facets';
+import type { LabelId, PartyId, UserId } from '@clinks/domain/ids';
 import type { PartyRole } from '@clinks/domain/party-roles';
 import type { Appointment, Invoice, MailMessage, Task } from '@clinks/domain/types';
 import { loadPartyView, partyEmails, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
@@ -11,6 +12,7 @@ import { rolesOf } from './contact-roles.ts';
 
 export interface ContactDetail {
 	contact: PartyView;
+	linkedAccounts: Set<UserId>;
 	appointments: Appointment[];
 	invoices: Invoice[];
 	mails: MailMessage[];
@@ -44,7 +46,8 @@ export class ContactDetailModel {
 			async () => {
 				const contact = await loadPartyView(workspace, id);
 				const emails = partyEmails(contact);
-				const [appointments, invoices, mails, tasks, catalog] = await Promise.all([
+				const roles = rolesOf(contact);
+				const [appointments, invoices, mails, tasks, catalog, linked] = await Promise.all([
 					optional(session.can('calendar.read'), () => api.appointments.list((row) => row.partyId === id)),
 					optional(session.can('finance.read') && session.hasModule('finance'), () =>
 						api.invoices.list((row) => row.partyId === id),
@@ -61,6 +64,9 @@ export class ContactDetailModel {
 						api.tasks.list((row) => row.partyId === id),
 					),
 					loadLabelCatalog(workspace),
+					roles.includes('employee') && canSetFacet('employee', sessionRoleCheck(workspace))
+						? api.employeeFacets.list((row) => row.partyId !== id && row.userId !== null)
+						: [],
 				]);
 				return {
 					contact,
@@ -68,7 +74,8 @@ export class ContactDetailModel {
 					invoices: invoices.sort((left, right) => right.issueDate.localeCompare(left.issueDate)),
 					mails: mails.sort((left, right) => right.sentAt.localeCompare(left.sentAt)),
 					tasks,
-					roles: rolesOf(contact),
+					roles,
+					linkedAccounts: new Set(linked.flatMap((facet) => (facet.userId ? [facet.userId] : []))),
 					catalog,
 				};
 			},

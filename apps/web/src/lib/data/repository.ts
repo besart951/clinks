@@ -1,3 +1,4 @@
+import { writeValidationIssues } from '@clinks/contracts/schemas';
 import type { ZodType } from 'zod';
 import { newId, type TenantId, type UserId } from '@clinks/domain/ids';
 import type { AuditEntry, AuditTargetKind, ModuleKey, Permission, TenantOwned } from '@clinks/domain/types';
@@ -49,11 +50,12 @@ export function validationError(
 	schema: ZodType,
 	value: unknown,
 	localize: (key: string) => string,
+	before?: object,
 ): MockApiError | null {
-	const result = schema.safeParse(value);
-	if (result.success) return null;
+	const issues = writeValidationIssues(schema, value, before);
+	if (!issues.length) return null;
 	const fields: { [field: string]: string } = {};
-	for (const issue of result.error.issues) {
+	for (const issue of issues) {
 		const field = issue.path.join('.') || '_';
 		fields[field] ??= localize(issue.message.startsWith('error.') ? issue.message : 'error.validation');
 	}
@@ -114,7 +116,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 				revision: current.revision + 1,
 				updatedAt: new Date().toISOString(),
 			} as Row<Name>;
-			this.#validate(next);
+			this.#validate(next, current);
 			this.#allow(current);
 			this.#allow(next);
 			this.#config.check?.(current, next);
@@ -187,9 +189,9 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 		return row;
 	}
 
-	#validate(value: unknown) {
+	#validate(value: unknown, before?: object) {
 		if (!this.#config.schema) return;
-		const error = validationError(this.#config.schema, value, (key) => this.#context.localize(key));
+		const error = validationError(this.#config.schema, value, (key) => this.#context.localize(key), before);
 		if (error) throw error;
 	}
 

@@ -226,6 +226,10 @@
         "de-CH": "Bitte gib eine gültige Telefonnummer ein.",
         "en-US": "Please enter a valid phone number."
       },
+      "error.ws.invalid_country": {
+        "de-CH": "Bitte wähle ein gültiges Land.",
+        "en-US": "Choose a valid country."
+      },
       "error.ws.invalid_zip": {
         "de-CH": "Die Postleitzahl hat 4 oder 5 Ziffern.",
         "en-US": "The postcode has 4 or 5 digits."
@@ -8474,6 +8478,26 @@
         "de-CH": "Post",
         "en-US": "Postal"
       },
+      "ui.ws.entry.label": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Label"
+      },
+      "ui.ws.entry.extra": {
+        "de-CH": "Adresszusatz",
+        "en-US": "Additional address line"
+      },
+      "ui.ws.entry.country": {
+        "de-CH": "Land",
+        "en-US": "Country"
+      },
+      "ui.ws.entry.employment": {
+        "de-CH": "Arbeitsverhältnis",
+        "en-US": "Employment"
+      },
+      "ui.ws.entry.unassigned_employment": {
+        "de-CH": "Ohne Arbeitsverhältnis",
+        "en-US": "No employment"
+      },
       "ui.ws.entry.context": {
         "de-CH": "Kontext",
         "en-US": "Context"
@@ -8797,6 +8821,86 @@
       "ui.ws.audit.physio.contract_signed": {
         "de-CH": "Patientenvertrag unterschrieben",
         "en-US": "Patient contract signed"
+      },
+      "error.ws.facet.invalid": {
+        "de-CH": "Bitte einen gültigen Wert eingeben.",
+        "en-US": "Enter a valid value."
+      },
+      "error.ws.facet.iban": {
+        "de-CH": "Bitte eine gültige CH- oder LI-IBAN eingeben.",
+        "en-US": "Enter a valid CH or LI IBAN."
+      },
+      "error.ws.facet.vat_number": {
+        "de-CH": "UID im Format CHE-123.456.789 eingeben, optional mit MWST, TVA oder IVA.",
+        "en-US": "Use CHE-123.456.789, optionally followed by MWST, TVA or IVA."
+      },
+      "error.ws.facet.gln_number": {
+        "de-CH": "Bitte eine 13-stellige Schweizer GLN mit gültiger Prüfziffer eingeben.",
+        "en-US": "Enter a 13-digit Swiss GLN with a valid check digit."
+      },
+      "error.ws.facet.zsr_number": {
+        "de-CH": "ZSR-Nummer mit einem Grossbuchstaben und sechs Ziffern eingeben.",
+        "en-US": "Enter one uppercase letter followed by six digits."
+      },
+      "ui.ws.facet.employee_number": {
+        "de-CH": "Personalnummer",
+        "en-US": "Employee number"
+      },
+      "ui.ws.facet.department": {
+        "de-CH": "Abteilung",
+        "en-US": "Department"
+      },
+      "ui.ws.facet.weekly_target_minutes": {
+        "de-CH": "Sollzeit pro Woche (Minuten)",
+        "en-US": "Weekly target (minutes)"
+      },
+      "ui.ws.facet.active": {
+        "de-CH": "Beschäftigungsstatus",
+        "en-US": "Employment status"
+      },
+      "ui.ws.facet.user_id": {
+        "de-CH": "Verknüpftes Konto",
+        "en-US": "Linked account"
+      },
+      "ui.ws.facet.debtor_number": {
+        "de-CH": "Debitorennummer",
+        "en-US": "Debtor number"
+      },
+      "ui.ws.facet.creditor_number": {
+        "de-CH": "Kreditorennummer",
+        "en-US": "Creditor number"
+      },
+      "ui.ws.facet.iban": {
+        "de-CH": "IBAN",
+        "en-US": "IBAN"
+      },
+      "ui.ws.facet.payment_term_days": {
+        "de-CH": "Zahlungsfrist (Tage)",
+        "en-US": "Payment terms (days)"
+      },
+      "ui.ws.facet.vat_number": {
+        "de-CH": "MWST-Nummer",
+        "en-US": "VAT number"
+      },
+      "ui.ws.facet.gln_number": {
+        "de-CH": "GLN",
+        "en-US": "GLN"
+      },
+      "ui.ws.facet.zsr_number": {
+        "de-CH": "ZSR-Nummer",
+        "en-US": "ZSR number"
+      },
+      "ui.ws.facet.specialty": {
+        "de-CH": "Fachgebiet",
+        "en-US": "Specialty"
+      },
+      "ui.ws.facet.institution": {
+        "de-CH": "Institution",
+        "en-US": "Institution"
+      },
+      "ui.ws.facet.unavailable_account": {
+        "de-CH": "Konto nicht verfügbar",
+        "en-US": "Account unavailable"
       }
     }
   }

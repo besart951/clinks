@@ -24,7 +24,25 @@ export function streetLine(address: Address): string {
 	return [address.street, address.houseNumber].filter(Boolean).join(' ');
 }
 
-/** «Bahnhofstrasse 57, 3255 Rapperswil BE». */
+export function isDomesticAddress(country?: string): boolean {
+	return (country?.trim().toUpperCase() || 'CH') === 'CH';
+}
+
+export function validPostcode(zip: string, country?: string): boolean {
+	return !isDomesticAddress(country) || /^(\d{4,5})?$/u.test(zip);
+}
+
+/** Postal lines for correspondence; domestic addresses need no country suffix. */
+export function postalLines(address: Address): string[] {
+	const country = address.country?.trim().toUpperCase();
+	return [
+		address.extra?.trim() ?? '',
+		streetLine(address),
+		`${address.zip} ${address.city}`.trim(),
+		country && country !== 'CH' ? country : '',
+	].filter(Boolean);
+}
+
 export function formatAddress(address: Address): string {
-	return [streetLine(address), `${address.zip} ${address.city}`.trim()].filter(Boolean).join(', ');
+	return postalLines(address).join(', ');
 }

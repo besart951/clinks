@@ -1,3 +1,4 @@
+import { employmentEntryFlow } from './employment-entries.ts';
 import { readFileSync } from 'node:fs';
 import { newId } from '@clinks/domain/ids';
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -190,7 +191,8 @@ test('continues from email verification to a fresh sign-in with the second facto
 	await expect(page.getByLabel('Code')).toBeVisible();
 });
 
-test('signs up against the API, onboards, survives a reload and signs out', async ({ page }) => {
+test('signs up against the API, onboards, survives a reload and signs out', async ({ page }, info) => {
+	test.setTimeout(120_000);
 	await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
 	await expect(page.getByText('E2E Praxis').first()).toBeVisible();
 
@@ -198,6 +200,9 @@ test('signs up against the API, onboards, survives a reload and signs out', asyn
 	await page.reload();
 	await expect(page).toHaveURL(/#\/dashboard/);
 	await expect(page.getByText('E2E Praxis').first()).toBeVisible();
+
+	await test.step('preserves business contact details and international addresses when removing an employer', () =>
+		employmentEntryFlow(page, info));
 
 	// With changes still waiting for upload, signing out asks first (and the test browser would cancel that):
 	// wait until everything is saved, as a careful user would.
@@ -229,11 +234,32 @@ test('syncs contacts between devices, also after working offline', async ({ page
 	await expect(page.getByLabel('Telefon', { exact: true })).toHaveCount(0);
 	await addContactField(page, 'Telefon');
 	await page.getByLabel('Telefon', { exact: true }).fill('+41315550123');
+	await addContactField(page, 'Rollen');
+	await page.getByRole('switch', { name: 'Zuweiser:in' }).click();
 	await saveContact(page, 'Lea', 'Synchron');
 	const laptop = await secondDevice(browser, email);
 	await laptop.goto('/#/contacts');
 	await laptop.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Synchron');
 	await expect(laptop.getByRole('link', { name: 'Lea Synchron' })).toBeVisible({ timeout: 15_000 });
+
+	await test.step('persists a referrer facet after upload and reload on the second device', async () => {
+		const section = page.locator('[id="section-contact.referrer"]');
+		await section.getByRole('button', { name: 'Feld hinzufügen' }).click();
+		await page.getByRole('menuitem', { name: 'ZSR-Nummer', exact: true }).click();
+		const zsr = section.getByLabel('ZSR-Nummer', { exact: true });
+		await zsr.fill('B123456');
+		const saved = page.waitForResponse(
+			(r) =>
+				r.url().endsWith('/sync/write') && r.status() === 200 && r.request().postData()?.includes('B123456') === true,
+		);
+		await zsr.press('Enter');
+		await saved;
+		await laptop.getByRole('link', { name: 'Lea Synchron' }).click();
+		const persisted = laptop.locator('[id="section-contact.referrer"]').getByText('B123456', { exact: true });
+		await expect(persisted).toBeVisible({ timeout: 20000 });
+		await laptop.reload();
+		await expect(persisted).toBeVisible();
+	});
 
 	// A previously loaded PWA can restart offline with its pending SQLite transaction.
 	await openNewContact(page);

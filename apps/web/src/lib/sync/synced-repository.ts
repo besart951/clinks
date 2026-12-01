@@ -82,7 +82,7 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 				revision: revision + 1,
 				updatedAt: new Date().toISOString(),
 			} as Row;
-			this.#validate(next);
+			this.#validate(next, current);
 			// Only the changed fields go into the upload, so a concurrent edit of other fields survives.
 			const changes = recordToRow(this.#config.table, { ...patch, revision: next.revision, updatedAt: next.updatedAt });
 			const columns = Object.keys(changes);
@@ -133,8 +133,8 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 		return tenantId;
 	}
 
-	#validate(value: unknown) {
-		const error = validationError(this.#config.schema, value, (key) => this.#context.localize(key));
+	#validate(value: unknown, before?: object) {
+		const error = validationError(this.#config.schema, value, (key) => this.#context.localize(key), before);
 		if (error) throw error;
 	}
 }
