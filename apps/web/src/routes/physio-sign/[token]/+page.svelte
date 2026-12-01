@@ -100,6 +100,7 @@
 	{:else if fatal}
 		<p role="alert" class="text-destructive">{fatal}</p>
 	{:else if preview}
+		{#if !workspace.remote}<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.physio_contract.demo')}</p>{/if}
 		<article class="space-y-3 border-b pb-5" aria-labelledby="contract-title">
 			<p class="text-muted-foreground text-sm">{preview.practiceName} · {preview.patientName}</p>
 			<h2 id="contract-title" class="text-xl font-semibold">{preview.title}</h2>
