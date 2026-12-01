@@ -1,3 +1,4 @@
+import { saveWebFile } from './save-file.ts';
 import { updated } from '$app/state';
 import type { OfflineFiles, SharedInbox, FileStore, Notifier, Platform, Updater } from './types.ts';
 import { StoragePreferences, StorageSecrets, browserStorage } from './web-storage.ts';
@@ -11,13 +12,7 @@ const browserFiles: FileStore = {
 			reader.readAsDataURL(file);
 		});
 	},
-	save(content, filename) {
-		const link = document.createElement('a');
-		link.href = URL.createObjectURL(content);
-		link.download = filename;
-		link.click();
-		URL.revokeObjectURL(link.href);
-	},
+	save: saveWebFile,
 	open(url, target) {
 		// A mail link hands over to the mail program; a new tab would stay empty.
 		if (target === 'current-tab' || url.startsWith('mailto:')) window.location.assign(url);

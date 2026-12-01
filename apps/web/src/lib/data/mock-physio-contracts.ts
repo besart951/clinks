@@ -322,3 +322,42 @@ export class MockPhysioContracts {
 		return new Blob([new Uint8Array(await bytesOf(pdf))], { type: 'application/pdf' });
 	}
 }
+
+/** Issues only an active stored template for a verified synthetic demo booking. */
+export async function issueVerifiedDemoAgreement(
+	storage: StorageLike | null,
+	input: import('./booking-demo-agreement.ts').BookingAgreementInput,
+) {
+	const key = 'clinks.demo.physio-contracts.v1';
+	const read = () => JSON.parse(storage?.getItem(key) ?? '{"templates":[],"contracts":[]}') as DemoStore;
+	const token = btoa(
+		String.fromCharCode(...(await digest(JSON.stringify(['demo-booking-agreement', input.tenantId, input.requestId])))),
+	)
+		.replaceAll('+', '-')
+		.replaceAll('/', '_')
+		.replace(/=+$/u, '');
+	const tokenHash = await hash(token),
+		s = read();
+	const template = s.templates.find((t) => !t.retired && t.id === input.templateId && t.tenantId === input.tenantId);
+	if (!template || !storage) return null;
+	if (!s.contracts.some((r) => r.tokenHash === tokenHash)) {
+		s.contracts.push({
+			summary: {
+				id: newId(),
+				title: template.title,
+				patientName: input.patientName,
+				practiceName: input.practiceName,
+				issuedAt: new Date().toISOString(),
+				expiresAt: new Date(Date.now() + 86400000).toISOString(),
+				signedAt: null,
+				status: 'pending',
+			},
+			tenantId: input.tenantId,
+			patientId: input.patientId,
+			body: template.body,
+			tokenHash,
+		});
+		storage.setItem(key, JSON.stringify(s));
+	}
+	return token;
+}

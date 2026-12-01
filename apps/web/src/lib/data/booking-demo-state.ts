@@ -10,6 +10,13 @@ import type {
 import type { StorageLike } from './database.ts';
 
 export interface DemoBookingState {
+	brand?: {
+		name: string;
+		logoDataUrl: string | null;
+		brandColor: string;
+		address: { street: string; houseNumber: string; zip: string; city: string };
+		therapists: { userId: string; displayName: string; jobTitle: string; avatarColor: string }[];
+	};
 	seededTypes: number[];
 	settings: BookingSettingsView;
 	types: BookingTypeView[];
@@ -114,7 +121,20 @@ export class DemoBookingStore {
 		const raw = this.storage?.getItem('clinks.demo.booking.v1.' + tenantId);
 		return raw ? (JSON.parse(raw) as DemoBookingState) : structuredClone(this.memory.get(tenantId) ?? null);
 	}
+	lookup(key: string): string | null {
+		const routes = this.storage?.getItem('clinks.demo.booking.routes.v1');
+		const entries = routes
+			? (JSON.parse(routes) as Record<string, string[]>)
+			: Object.fromEntries([...this.memory].map(([id, s]) => [id, [s.settings.slug, s.settings.publicToken]]));
+		return Object.entries(entries).find(([, keys]) => keys.includes(key))?.[0] ?? null;
+	}
 	write(tenantId: string, state: DemoBookingState) {
+		if (this.storage) {
+			const raw = this.storage.getItem('clinks.demo.booking.routes.v1');
+			const routes: Record<string, string[]> = raw ? JSON.parse(raw) : {};
+			routes[tenantId] = [state.settings.publicToken, ...(state.settings.slug ? [state.settings.slug] : [])];
+			this.storage.setItem('clinks.demo.booking.routes.v1', JSON.stringify(routes));
+		}
 		if (this.storage) this.storage.setItem('clinks.demo.booking.v1.' + tenantId, JSON.stringify(state));
 		else this.memory.set(tenantId, structuredClone(state));
 	}
