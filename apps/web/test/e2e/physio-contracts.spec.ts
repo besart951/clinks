@@ -139,10 +139,12 @@ test('keeps focus in the field settings when a new contract field is named', asy
 	const label = settings.getByLabel('Bezeichnung', { exact: true });
 	// Move into the new setting before the browser paints, as a fast keyboard user can.
 	const retained = await add.evaluate(async (button) => {
+		if (!(button instanceof HTMLButtonElement)) throw new Error('Expected the add-field button');
 		button.focus();
 		button.click();
 		await Promise.resolve();
-		const input = button.closest('section')!.querySelector<HTMLInputElement>('input[data-slot="input"]')!;
+		const input = button.closest('section')?.querySelector<HTMLInputElement>('input[data-slot="input"]');
+		if (!input) throw new Error('Field settings did not open');
 		input.focus();
 		await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 		return document.activeElement === input;
