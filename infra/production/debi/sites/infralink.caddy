@@ -1,0 +1,6 @@
+infralink.clinks.ch {
+	import security
+	header Content-Security-Policy "frame-ancestors 'none'"
+	header X-Frame-Options DENY
+	reverse_proxy infralink-pilot-web:19870
+}
