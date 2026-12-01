@@ -41,7 +41,7 @@ export class ApiClient {
 	}
 
 	/** Errors come back as `MockApiError` with the API's localized message, like the mock API's. */
-	async request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+	async request<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
 		return this.#read(method, path, body, async (response) => {
 			const text = response.status === 204 ? '' : await response.text();
 			return (text ? JSON.parse(text) : undefined) as T;
@@ -131,13 +131,14 @@ export class ApiClient {
 
 	async #send(method: string, path: string, body: unknown, anonymous = false): Promise<Response> {
 		const headers: Record<string, string> = { 'X-Clinks-Client': 'web', 'Accept-Language': this.#locale() };
-		if (body !== undefined) headers['Content-Type'] = 'application/json';
+		const form = body instanceof FormData;
+		if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
 		if (!anonymous && this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
 		try {
 			return await fetch(this.#baseUrl + path, {
 				method,
 				headers,
-				body: body === undefined ? undefined : JSON.stringify(body),
+				body: form ? body : body === undefined ? undefined : JSON.stringify(body),
 				credentials: anonymous ? 'omit' : 'include',
 				cache: anonymous ? 'no-store' : 'default',
 			});

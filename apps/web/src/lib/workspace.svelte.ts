@@ -1,3 +1,7 @@
+import { remoteContractRepos, type ContractRepos } from './data/contracts/repositories';
+import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
+import { demoRecords } from './data/contracts/mock-records';
+import { demoTemplates } from './data/contracts/mock-templates';
 import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
 import { demoBookingAdmin } from './data/booking-demo-admin.ts';
 import { DemoBookingStore } from './data/booking-demo-state.ts';
@@ -64,6 +68,10 @@ export class Workspace {
 	readonly invoiceFiles: InvoiceFiles;
 	readonly invoiceDelivery: InvoiceDelivery;
 	readonly bankImports: BankImports;
+	readonly demoContractStore: ContractDemoStore | null;
+	readonly contractsRepo: ContractRepos['contractsRepo'];
+	readonly contractTemplatesRepo: ContractRepos['contractTemplatesRepo'];
+	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
 	readonly physioContracts: PhysioContracts;
 	readonly booking: BookingAdminRepository;
 	readonly mailSettings: MailSettings;
@@ -124,6 +132,21 @@ export class Workspace {
 					locale: () => this.i18n.locale,
 					t: this.t.bind(this),
 				});
+		const store = client
+			? null
+			: new ContractDemoStore(this.db, context, storage, platform, demoContracts ?? undefined);
+		this.demoContractStore = store;
+		const repos = client
+			? remoteContractRepos(client)
+			: {
+					contractsRepo: demoRecords(store!),
+					contractTemplatesRepo: demoTemplates(store!),
+					userSignatureRepo: signatureRepo(store!),
+				};
+		this.contractsRepo = repos.contractsRepo;
+		this.contractTemplatesRepo = repos.contractTemplatesRepo;
+		this.userSignatureRepo = repos.userSignatureRepo;
+
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.booking = client
 			? remoteBookingAdmin(client)
@@ -171,7 +194,18 @@ export class Workspace {
 			const account = new AccountApi(this.db, caller);
 			this.account = account;
 			this.auth = new MockAuthGateway(account, localize);
-			this.api = new WorkspaceApi(this.db, context, null, demoContracts);
+			this.api = new WorkspaceApi(this.db, context, null, {
+				scopesForParty: (tenant, id) => [
+					...new Set([
+						...(store?.scopesForParty(tenant, id) ?? []),
+						...(demoContracts?.scopesForParty(tenant, id) ?? []),
+					]),
+				],
+				mergePatient: (tenant, id, source) => {
+					store?.mergePatient(tenant, id, source);
+					demoContracts?.mergePatient(tenant, id, source);
+				},
+			});
 		}
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);

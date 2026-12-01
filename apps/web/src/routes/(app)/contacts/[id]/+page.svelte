@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContactContracts from '#lib/components/contracts/ContactContracts.svelte';
+
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import ContactEmployments from '#lib/components/contacts/ContactEmployments.svelte';
 	import ContactPoints from '#lib/components/contacts/ContactPoints.svelte';
@@ -323,6 +325,12 @@
 							<ObjectTimeline targetId={contact.id} {people} />
 						</AccordionSection>
 					{/if}
+					<AccordionSection section={{ id: 'contact.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
+						{#key party.id}<ContactContracts
+								recipient={{ id: party.id, name: party.displayName, email: contactable.email }}
+								{roles}
+							/>{/key}
+					</AccordionSection>
 				</Accordion>
 
 				<aside class="grid gap-4">

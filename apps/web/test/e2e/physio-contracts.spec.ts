@@ -1,82 +1,131 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { failOnCspViolations } from './csp-guard.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import { signIn } from './helpers.ts';
-
-test.skip(!!process.env.VITE_API_URL, 'Uses the Physio practice in the browser demo.');
+import { failOnCspViolations } from './csp-guard.ts';
+test.skip(!!process.env.VITE_API_URL, 'Exercises the synthetic practice.');
 failOnCspViolations();
-
-async function saveWithLostConfirmation(page: Page, dialog: Locator, label: string) {
-	// Commit to the demo archive, then lose the outcome, as when the connection drops after a server commit.
-	await page.evaluate(() => {
-		const setItem = Storage.prototype.setItem;
+const fixture = (name: string) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
+async function dimensions(page: Page) {
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+}
+async function loseConfirmation(page: Page, stage: 'issue' | 'version' = 'issue') {
+	await page.evaluate((stage) => {
+		const original = Storage.prototype.setItem;
 		Storage.prototype.setItem = function (key, value) {
-			setItem.call(this, key, value);
-			if (key === 'clinks.demo.physio-contracts.v1') {
-				Storage.prototype.setItem = setItem;
-				throw new Error('Response lost');
+			original.call(this, key, value);
+			if (
+				key === 'clinks.demo.contracts.v1' &&
+				(stage === 'issue' || JSON.parse(value).templates.some((t: { versions: unknown[] }) => t.versions.length > 0))
+			) {
+				Storage.prototype.setItem = original;
+				throw new Error('Lost confirmation');
 			}
 		};
-	});
-	await dialog.getByRole('button', { name: label }).click();
-	await expect(dialog.getByRole('alert')).toContainText('Die Bestätigung fehlt');
-	await expect(dialog.getByLabel('Vertragstext')).toBeDisabled();
-	await dialog.getByRole('button', { name: 'Erneut versuchen' }).click();
+	}, stage);
 }
-
-for (const width of [320, 1024, 1440]) {
-	test(`issues a patient contract from a practice template and revokes the link at ${width}px`, async ({ page }) => {
-		await page.setViewportSize({ width, height: width === 320 ? 710 : 768 });
-		// In clinics clipboard access may be disabled. The original URL remains selectable.
+for (const [width, height] of [
+	[1440, 900],
+	[390, 844],
+	[320, 700],
+]) {
+	test('imports, issues, countersigns and revokes a patient contract at ' + width + 'px', async ({ page }) => {
+		test.setTimeout(100_000);
+		await page.setViewportSize({ width, height });
 		await page.addInitScript(() =>
 			Object.defineProperty(navigator, 'clipboard', {
 				configurable: true,
-				value: { writeText: () => Promise.reject(new Error('denied')) },
+				value: { writeText: () => Promise.reject(Error('denied')) },
 			}),
 		);
 		await signIn(page);
+		await page.goto('/#/contracts?tab=templates&scope=physio');
+		await page.getByRole('button', { name: 'Vorlage erstellen' }).click();
+		await page.getByLabel('Vertragstitel').fill('Empfangsvereinbarung');
+		await page.locator('input[type=file][accept=".docx"]').setInputFiles(fixture('practice-consent.docx'));
+		await expect(page.getByRole('textbox', { name: 'Vertragstext' })).toContainText('Vereinbarung aus der Praxis');
+		await page.getByText('Unterzeichnende Rollen', { exact: true }).click();
+		await page.getByRole('button', { name: 'Rolle hinzufügen' }).click();
+		await dimensions(page);
+		await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png') });
+		if (width === 390) await loseConfirmation(page, 'version');
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		if (width === 390) {
+			await expect(page.getByRole('alert')).toContainText('Die Bestätigung fehlt');
+			await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+			await expect(page.getByText(/Version 1/)).toBeVisible();
+		}
+		await expect(page.getByText('Empfangsvereinbarung', { exact: true })).toBeVisible();
 		await page.goto('/#/physio');
 		await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
 		const section = page.locator('[id="section-patient.contracts"]');
-		await section.getByText('Praxisvorlagen', { exact: true }).click();
-		await section.getByRole('button', { name: 'Vorlage erstellen' }).click();
-		let dialog = page.getByRole('dialog', { name: 'Vorlage erstellen' });
-		await dialog.getByLabel('Vertragstitel').fill('Empfang und Behandlungsvereinbarung');
-		await dialog.getByLabel('Vertragstext').fill('Text der Praxisvorlage.\nZweiter Absatz.');
-		if (width === 1024) await saveWithLostConfirmation(page, dialog, 'Speichern');
-		else await dialog.getByRole('button', { name: 'Speichern' }).click();
-		await expect(dialog).toBeHidden();
 		await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
-		dialog = page.getByRole('dialog', { name: 'Vertrag erstellen' });
-		await dialog.getByRole('combobox', { name: 'Vorlage' }).click();
-		await page.getByRole('option', { name: 'Empfang und Behandlungsvereinbarung' }).click();
-		const body = dialog.getByLabel('Vertragstext');
-		await expect(body).toHaveValue('Text der Praxisvorlage.\nZweiter Absatz.');
-		await body.fill('Individuelle Fassung für die Behandlung.');
-		const box = await body.boundingBox();
-		expect(box!.x).toBeGreaterThanOrEqual(0);
-		expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-		const screenshotPath = test.info().outputPath('contract-review-' + width + '.png');
-		await page.screenshot({ path: screenshotPath });
-		await test.info().attach('contract-review-' + width, { path: screenshotPath, contentType: 'image/png' });
-		if (width === 1024) await saveWithLostConfirmation(page, dialog, 'Zur Unterschrift freigeben');
-		else await dialog.getByRole('button', { name: 'Zur Unterschrift freigeben' }).click();
-		const link = section.getByRole('textbox', { name: 'Unterschriftslink', exact: true });
-		await expect(link).toHaveValue(/#\/physio-sign\/[\w-]{43}$/u);
-		const url = await link.inputValue();
+		const wizard = page.getByRole('dialog', { name: 'Vertrag erstellen' });
+		await wizard.getByRole('button', { name: 'Weiter' }).click();
+		await wizard.locator('input[type=email]').first().fill('patient@example.invalid');
+		const presign = width === 390;
+		if (presign) {
+			await wizard.getByLabel('Als Praxis jetzt unterschreiben').check();
+			await signPractice(wizard, page);
+		}
+		await wizard.getByRole('button', { name: 'Weiter' }).click();
+		await dimensions(page);
+		if (width === 320) await loseConfirmation(page);
+		await wizard.getByRole('button', { name: 'Zur Unterschrift freigeben' }).click();
+		if (width === 320) {
+			await expect(wizard.getByRole('alert')).toContainText('Die Bestätigung fehlt');
+			await wizard.getByRole('button', { name: 'Erneut versuchen' }).click();
+		}
+		await expect(wizard).toBeHidden();
+		const link = section.getByRole('textbox', { name: /Unterschriftslink/ });
+		await expect(link).toHaveValue(/#\/contract-sign\//);
 		await section.getByRole('button', { name: 'Unterschriftslink kopieren' }).click();
 		await expect(link).toBeFocused();
-		await expect(link).toHaveValue(url);
+		if (!presign) {
+			await section.getByRole('button', { name: 'Gegenzeichnen' }).click();
+			await signPractice(section, page);
+			await section.getByRole('button', { name: 'Gegenzeichnen' }).last().click();
+		}
+		await expect(section.getByText(/Teilweise unterzeichnet/).first()).toBeVisible();
+		await section.getByRole('button', { name: 'Erinnern' }).click();
+		await section.locator('summary').click();
+		await expect(section.locator('ol li').filter({ hasText: /Erinnerung/i })).toHaveCount(1);
 		await section.getByRole('button', { name: 'Link widerrufen' }).click();
-		dialog = page.getByRole('dialog', { name: 'Link widerrufen' });
-		await dialog.getByRole('button', { name: 'Link widerrufen' }).click();
+		const confirm = page.getByRole('dialog', { name: 'Link widerrufen' });
+		await confirm.getByRole('button', { name: 'Link widerrufen' }).click();
 		await expect(link).toHaveCount(0);
-		await expect(section.getByText(/Widerrufen ·/u)).toBeVisible();
-		await section.getByRole('button', { name: 'Vorlage «Empfang und Behandlungsvereinbarung» löschen' }).click();
-		dialog = page.getByRole('dialog', { name: 'Vorlage löschen' });
-		await dialog.getByRole('button', { name: 'Vorlage löschen' }).click();
-		await expect(
-			section.getByRole('button', { name: 'Vorlage «Empfang und Behandlungsvereinbarung» bearbeiten' }),
-		).toHaveCount(0);
-		await expect(section.getByText('Empfang und Behandlungsvereinbarung', { exact: true })).toHaveCount(1);
+		await expect(section.getByText(/Widerrufen ·/).first()).toBeVisible();
+		await page.goto('/#/contracts?tab=templates&scope=physio');
+		await page.getByRole('button', { name: 'Vorlage löschen' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Vorlage löschen' }).click();
+		await expect(page.getByText('Empfangsvereinbarung', { exact: true })).toHaveCount(0);
 	});
 }
+async function signPractice(container: ReturnType<Page['locator']>, page: Page) {
+	await container.getByLabel('Ort', { exact: true }).fill('Zürich');
+	await container.getByRole('button', { name: 'Unterschrift', exact: true }).click();
+	const pad = page.getByRole('dialog', { name: 'Unterschrift', exact: true });
+	await pad.getByRole('button', { name: 'Tippen' }).click();
+	await pad.getByLabel('Name', { exact: true }).fill('Test Praxis');
+	await pad.getByRole('button', { name: 'Unterschrift übernehmen' }).click();
+}
+test('places an overlay with the keyboard and saves a reusable PDF template', async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/#/contracts?tab=templates');
+	await page.getByRole('button', { name: 'Vorlage erstellen' }).click();
+	await page.getByLabel('Vertragstitel').fill('PDF-Vereinbarung');
+	await page.getByLabel('Vorlagenformat').selectOption('pdf_overlay');
+	await page.locator('input[type=file]').setInputFiles(fixture('practice-base.pdf'));
+	const field = page.getByRole('button', { name: /^Unterschrift ·/ });
+	await expect(field).toBeVisible();
+	const x = await field.evaluate((el) => el.parentElement!.style.left);
+	await field.focus();
+	await field.press('ArrowRight');
+	expect(await field.evaluate((el) => el.parentElement!.style.left)).not.toBe(x);
+	const w = await field.evaluate((el) => el.parentElement!.style.width);
+	await field.press('Shift+ArrowRight');
+	expect(await field.evaluate((el) => el.parentElement!.style.width)).not.toBe(w);
+	await dimensions(page);
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByText('PDF-Vereinbarung', { exact: true })).toBeVisible();
+});
