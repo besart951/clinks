@@ -268,6 +268,7 @@ export interface Database {
 		publicToken: string;
 		updatedAt: Timestamp;
 	};
+	'auth.bookingRecipients': { appointmentId: string; tenantId: string; email: string };
 	'auth.bookingHolds': {
 		id: string;
 		tenantId: string;

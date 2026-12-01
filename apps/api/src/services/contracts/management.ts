@@ -24,15 +24,29 @@ import { sealedPdf } from './storage.ts';
 export async function listContracts(
 	tx: Tx,
 	now: Date,
-	filters: { scope?: ContractScope; status?: ContractStatus; partyId?: string; q?: string },
+	member: MemberScope,
+	filters: { scope?: ContractScope; status?: ContractStatus; partyId?: string; q?: string; mine?: boolean },
 ) {
+	if (filters.mine && (filters.partyId || (filters.scope && filters.scope !== 'hr'))) throw invalid();
 	if (
 		filters.partyId &&
 		!(await tx.selectFrom('parties').select('id').where('id', '=', filters.partyId).executeTakeFirst())
 	)
 		throw new ApiError(404, 'error.ws.not_found');
 	let q = tx.selectFrom('contracts').select(summaryColumns);
-	if (filters.scope) q = q.where('scope', '=', filters.scope);
+	if (filters.mine)
+		q = q
+			.where('scope', '=', 'hr')
+			.where(
+				'partyId',
+				'in',
+				tx
+					.selectFrom('employee_facets')
+					.select('partyId')
+					.where('tenantId', '=', member.tenantId)
+					.where('userId', '=', member.userId),
+			);
+	else if (filters.scope) q = q.where('scope', '=', filters.scope);
 	if (filters.partyId) q = q.where('partyId', '=', filters.partyId);
 	if (filters.q) q = q.where('title', 'ilike', '%' + filters.q.replace(/[\\%_]/gu, '\\$&') + '%');
 	if (filters.status === 'expired')

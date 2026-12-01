@@ -5,6 +5,7 @@ import { reminderDue } from '@clinks/domain/appointment-mail';
 import { blocksFromText, type MailBlock } from '@clinks/mail-layout/layout';
 import { translate, pickLocale } from '../../i18n.ts';
 import type { Services } from '../context.ts';
+import { addressOf } from '../../mailer.ts';
 import { defaultSender } from '../mail-senders.ts';
 import { enqueuePrivateMail } from '../private-mail.ts';
 import { enqueueMail } from '../outbox.ts';
@@ -89,7 +90,7 @@ export async function sendOutcome(
 		})),
 		method,
 		now.toISOString(),
-		sender?.address ?? services.config.MAIL_FROM?.match(/<([^>]+)>/)?.[1] ?? services.config.MAIL_FROM,
+		sender?.address ?? (services.config.MAIL_FROM ? addressOf(services.config.MAIL_FROM) : undefined),
 		email,
 	);
 	await enqueuePrivateMail(
@@ -120,6 +121,7 @@ export async function sendOutcome(
 					.onConflict((c) => c.doNothing())
 					.execute();
 		}
+	const assigned = visits.flatMap((v) => (v.assigneeId ? [v.assigneeId] : []));
 	const staff = await tx
 		.selectFrom('memberships as m')
 		.innerJoin('roles as r', 'r.id', 'm.roleId')
@@ -131,11 +133,7 @@ export async function sendOutcome(
 			eb.or([
 				eb('r.kind', '=', 'administrator'),
 				sql<boolean>`'booking.manage'=any(r.permissions)`,
-				eb(
-					'm.userId',
-					'in',
-					visits.map((v) => v.assigneeId).filter((id): id is string => !!id),
-				),
+				sql<boolean>`m.user_id = ANY(${assigned}::uuid[])`,
 			]),
 		)
 		.execute();
