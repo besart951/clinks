@@ -20,7 +20,9 @@ async function checkLayout(page: Page, form: Locator, info: TestInfo, name: stri
 			);
 		}
 	}
-	await info.attach(name, { body: await form.screenshot(), contentType: 'image/png' });
+	const path = info.outputPath(name + '.png');
+	await form.screenshot({ path });
+	await info.attach(name, { path, contentType: 'image/png' });
 }
 
 /** Exercises the same contact-page workflow against both the local mock and the synchronized API. */

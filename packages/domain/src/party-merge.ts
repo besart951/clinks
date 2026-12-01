@@ -235,7 +235,6 @@ function mergeEmployments(
 	return { employments: result, employmentReplacements };
 }
 
-/** Rebinds entries on employees of two merging organisations. A primary at the surviving job has priority. */
 type ScopedEntry = {
 	id: string;
 	partyId: string;
@@ -245,6 +244,7 @@ type ScopedEntry = {
 	isPrimary: boolean;
 };
 
+/** Reassigns scoped entries when jobs merge or are deleted. An existing primary at the destination wins. */
 export function reboundEmploymentEntries<T extends EmploymentId | null>(
 	entries: readonly ScopedEntry[],
 	replacements: ReadonlyMap<string, T>,

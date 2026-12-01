@@ -100,7 +100,7 @@
 {/each}
 {#if shown('address')}<div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
 		<FormField id="c-street" label={workspace.t('ui.ws.field.street')}>
-			<Input id="c-street" bind:value={form.value.address.street} autocomplete="address-line1" />
+			<Input id="c-street" bind:value={form.value.address.street} autocomplete="off" />
 		</FormField>
 		<FormField id="c-house-number" label={workspace.t('ui.ws.field.house_number')}>
 			<Input id="c-house-number" bind:value={form.value.address.houseNumber} />
@@ -111,14 +111,14 @@
 			<Input
 				id="c-zip"
 				bind:value={form.value.address.zip}
-				inputmode="numeric"
-				autocomplete="postal-code"
+				inputmode={!form.value.address.country || form.value.address.country === 'CH' ? 'numeric' : 'text'}
+				autocomplete="off"
 				aria-invalid={!!form.fields['address.zip']}
 				aria-describedby={form.fields['address.zip'] ? 'c-zip-error' : undefined}
 			/>
 		</FormField>
 		<FormField id="c-city" label={workspace.t('ui.ws.field.city')}>
-			<Input id="c-city" bind:value={form.value.address.city} autocomplete="address-level2" />
+			<Input id="c-city" bind:value={form.value.address.city} autocomplete="off" />
 		</FormField>
 	</div>
 {/if}

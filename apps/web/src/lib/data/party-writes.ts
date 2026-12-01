@@ -216,11 +216,15 @@ export async function writeAddress(
 	address: Address,
 	current: PartyAddress | null,
 ): Promise<void> {
-	const next = cleanAddress(address);
+	const next = cleanAddress({
+		...address,
+		country: address.country ?? current?.country,
+		extra: address.extra ?? current?.extra,
+	});
 	if (current) {
-		const same = (['street', 'houseNumber', 'zip', 'city'] as const).every((part) => current[part] === next[part]);
+		const patch = changes(current, next);
 		if (!hasAddress(next)) await api.partyAddresses.remove(current.id);
-		else if (!same) await api.partyAddresses.update(current.id, current.revision, next);
+		else if (patch) await api.partyAddresses.update(current.id, current.revision, patch);
 	} else if (hasAddress(next)) await api.partyAddresses.create(addressDraft(party, next));
 }
 

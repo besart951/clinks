@@ -259,7 +259,8 @@ export class WorkspaceApi {
 			},
 		});
 		this.partyEmployments = repository('party_employments', {
-			touches: ['partyContactPoints', 'partyAddresses'],
+			touches: [],
+			removeTouches: ['partyContactPoints', 'partyAddresses'],
 			after: (before, after) => {
 				if (before && !after) detachJobEntries(db, new Map([[before.id, null]]));
 				if (!after?.isPrimary) return;
