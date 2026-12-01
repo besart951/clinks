@@ -71,7 +71,7 @@ export async function selectNewsletterAddress(page: Page, original: string, seco
 					response.ok(),
 			)
 		: Promise.resolve();
-	await point.getByRole('button', { name: 'Hinzufügen' }).click();
+	await point.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(point).toBeHidden();
 	await uploaded;
 
