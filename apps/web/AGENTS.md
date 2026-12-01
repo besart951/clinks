@@ -5,7 +5,7 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 
 ## Data and backend modes
 
-- Without `VITE_API_URL` everything runs on the in-browser mock (`src/lib/data/database.ts` `MockDatabase`,
+- Without `VITE_API_URL` everything runs on the in-browser mock (`src/lib/data/database.ts` `mockDatabase`,
   `repository.ts`, `account-api.ts`, `seed.ts`). Demo sign-in `besi@stille.ch` / `demo1234`, codes `000000`
   (verify/reset) and `123456` (2FA). The single-file build and `pnpm test:e2e` use this mode.
 - With `VITE_API_URL` sign-in goes through `session/remote-auth.ts` (behind `AuthGateway`; the mock twin is

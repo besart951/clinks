@@ -4,7 +4,7 @@ import { Session } from '../src/lib/session/session.svelte.ts';
 import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
 import { MockAuthGateway } from '../src/lib/session/mock-auth.ts';
 import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
-import { MockApiError, MockDatabase, type StorageLike } from '../src/lib/data/database.ts';
+import { MockApiError, mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { personProfileSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
@@ -46,7 +46,7 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		failureRate: options.failureRate ?? 0,
 		offline: options.offline ?? false,
 	};
-	const db = new MockDatabase({
+	const db = mockDatabase({
 		storage,
 		seed: () => createSeed(new Date('2026-11-21T10:00:00Z')),
 		conditions: () => conditions,
@@ -211,7 +211,7 @@ describe('mock API', () => {
 		env.as('besi@stille.ch');
 		const [party] = await env.api.parties.list();
 		await env.api.parties.update(party.id, party.revision, { notes: 'persisted' });
-		const reloaded = new MockDatabase({
+		const reloaded = mockDatabase({
 			storage: env.storage,
 			seed: () => createSeed(),
 			conditions: () => env.conditions,

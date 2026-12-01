@@ -246,20 +246,32 @@ export function emptySnapshot(): Snapshot {
 	return Object.fromEntries(tableNames.map((name) => [name, []])) as unknown as Snapshot;
 }
 
+type CacheOptions = Pick<DatabaseOptions, 'seed' | 'storage' | 'localize'>;
+
+/** What a request goes through before it runs: the demo's simulated network, or the refusal of local writes. */
+type RequestGate = (changed: readonly TableName[]) => Promise<void>;
+
 /**
  * Local snapshot and table-change subscriptions. The connected workspace caches its authenticated account here.
  */
 export class WorkspaceCache {
 	#data: Snapshot;
-	protected options: Pick<DatabaseOptions, 'seed' | 'storage' | 'localize'>;
+	readonly #options: CacheOptions;
 	readonly #key: string;
+	readonly #gate: RequestGate;
 	#listeners = new Set<(table: TableName) => void>();
 	#pending = 0;
 	#pendingListeners = new Set<(pending: number) => void>();
 
-	constructor(options: Pick<DatabaseOptions, 'seed' | 'storage' | 'localize'>, key = storageKey) {
+	constructor(options: CacheOptions, key = storageKey, gate?: RequestGate) {
 		this.#key = key;
-		this.options = options;
+		this.#options = options;
+		// The connected workspace only caches its account here: its writes go through the API.
+		this.#gate =
+			gate ??
+			(async (changed) => {
+				if (changed.length) throw new MockApiError('validation', options.localize('error.ws.unavailable'));
+			});
 		this.#data = this.#load() ?? options.seed();
 		this.#persist();
 	}
@@ -272,7 +284,7 @@ export class WorkspaceCache {
 	async request<T>(operation: () => T, changed: readonly TableName[] = []): Promise<T> {
 		this.#setPending(this.#pending + 1);
 		try {
-			await this.beforeRequest(changed);
+			await this.#gate(changed);
 			const before = changed.length > 0 ? structuredClone(this.#pick(changed)) : null;
 			const result = operation();
 			if (changed.length > 0) this.#commit(changed, before);
@@ -280,10 +292,6 @@ export class WorkspaceCache {
 		} finally {
 			this.#setPending(this.#pending - 1);
 		}
-	}
-
-	protected async beforeRequest(changed: readonly TableName[]) {
-		if (changed.length) throw new MockApiError('validation', this.options.localize('error.ws.unavailable'));
 	}
 
 	table<Name extends TableName>(name: Name): Tables[Name][] {
@@ -337,14 +345,14 @@ export class WorkspaceCache {
 	}
 
 	reset() {
-		this.#data = this.options.seed();
+		this.#data = this.#options.seed();
 		this.#persist();
 		for (const name of tableNames) this.#emit(name);
 	}
 
 	clear() {
 		this.#data = emptySnapshot();
-		this.options.storage?.removeItem(this.#key);
+		this.#options.storage?.removeItem(this.#key);
 	}
 
 	export(): Snapshot {
@@ -360,7 +368,7 @@ export class WorkspaceCache {
 			this.#persist();
 		} catch {
 			if (before) for (const name of changed) (this.#data as { [key: string]: unknown })[name] = before[name];
-			throw new MockApiError('storage_full', this.options.localize('error.ws.storage_full'));
+			throw new MockApiError('storage_full', this.#options.localize('error.ws.storage_full'));
 		}
 		for (const name of changed) this.#emit(name);
 	}
@@ -375,7 +383,7 @@ export class WorkspaceCache {
 	}
 
 	#load(): Snapshot | null {
-		const raw = this.options.storage?.getItem(this.#key);
+		const raw = this.#options.storage?.getItem(this.#key);
 		if (!raw) return null;
 		try {
 			const parsed = JSON.parse(raw) as Partial<Snapshot>;
@@ -389,24 +397,20 @@ export class WorkspaceCache {
 	}
 
 	#persist() {
-		this.options.storage?.setItem(this.#key, JSON.stringify(this.#data));
+		this.#options.storage?.setItem(this.#key, JSON.stringify(this.#data));
 	}
 }
 
-export class MockDatabase extends WorkspaceCache {
-	readonly #simulation: DatabaseOptions;
-	constructor(options: DatabaseOptions) {
-		super(options);
-		this.#simulation = options;
-	}
-	protected override async beforeRequest() {
-		const conditions = this.#simulation.conditions();
-		const random = this.#simulation.random ?? Math.random;
+/** The demo's database: every request waits like a network would, and fails when the simulation says so. */
+export function mockDatabase(options: DatabaseOptions): WorkspaceCache {
+	return new WorkspaceCache(options, storageKey, async () => {
+		const conditions = options.conditions();
+		const random = options.random ?? Math.random;
 		const latency = conditions.minLatency + random() * Math.max(conditions.maxLatency - conditions.minLatency, 0);
-		await (this.#simulation.sleep ?? defaultSleep)(latency);
-		if (conditions.offline) throw new MockApiError('offline', this.options.localize('error.ws.offline'));
-		if (random() < conditions.failureRate) throw new MockApiError('internal', this.options.localize('error.internal'));
-	}
+		await (options.sleep ?? defaultSleep)(latency);
+		if (conditions.offline) throw new MockApiError('offline', options.localize('error.ws.offline'));
+		if (random() < conditions.failureRate) throw new MockApiError('internal', options.localize('error.internal'));
+	});
 }
 
 export function stamp<T extends RecordMeta>(

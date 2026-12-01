@@ -11,10 +11,10 @@ import { CampaignWorkflow, NewsletterConsents, NewsletterForms } from './data/ne
 import { PartyMerge } from './data/parties.ts';
 import { createContext } from 'svelte';
 import { toast } from 'svelte-sonner';
-import { AccountApi, roleFor } from './data/account-api.ts';
+import { AccountApi, roleFor, type AccountOperations } from './data/account-api.ts';
 import {
 	MockApiError,
-	MockDatabase,
+	mockDatabase,
 	WorkspaceCache,
 	emptySnapshot,
 	tableNames,
@@ -54,7 +54,7 @@ export class Workspace {
 	readonly i18n: Translator;
 	readonly theme: ThemeController;
 	readonly db: WorkspaceCache;
-	readonly account: AccountApi;
+	readonly account: AccountOperations;
 	readonly documentFiles: DocumentFiles;
 	readonly invoiceFiles: InvoiceFiles;
 	readonly invoiceDelivery: InvoiceDelivery;
@@ -93,7 +93,7 @@ export class Workspace {
 		const options = { storage, localize, seed: emptySnapshot };
 		this.db = client
 			? new WorkspaceCache(options, 'clinks.workspace.account.v2')
-			: new MockDatabase({
+			: mockDatabase({
 					...options,
 					seed: () => createSeed(new Date()),
 					conditions: () => this.network.conditions(),
@@ -150,8 +150,9 @@ export class Workspace {
 			this.api = new WorkspaceApi(this.db, context, this.sync);
 		} else {
 			this.sync = null;
-			this.account = new AccountApi(this.db, caller);
-			this.auth = new MockAuthGateway(this.account, localize);
+			const account = new AccountApi(this.db, caller);
+			this.account = account;
+			this.auth = new MockAuthGateway(account, localize);
 			this.api = new WorkspaceApi(this.db, context);
 		}
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {

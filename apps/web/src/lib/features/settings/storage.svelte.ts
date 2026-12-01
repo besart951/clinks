@@ -13,7 +13,7 @@ import {
 	type StorageSettingsView,
 } from '@clinks/domain/storage';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { SettingsForm } from './settings.svelte.ts';
+import { SettingsSubmission } from './settings.svelte.ts';
 
 /** Cloudflare R2 is configured by account id and jurisdiction; the endpoint follows from them. */
 interface R2Fields {
@@ -22,7 +22,9 @@ interface R2Fields {
 }
 
 /** Where the tenant's documents are stored: CLinks storage or the tenant's own S3-compatible bucket. */
-export class StorageSettingsModel extends SettingsForm {
+export class StorageSettingsModel {
+	#workspace: Workspace;
+	#saving: SettingsSubmission;
 	stored = $state.raw<StorageSettingsView | null>(null);
 	loaded = $state(false);
 	/** Set when the current settings could not be read; the form stays hidden so nothing is overwritten blindly. */
@@ -40,9 +42,6 @@ export class StorageSettingsModel extends SettingsForm {
 		this.provider === 'cloudflare' ? r2Endpoint(this.r2.accountId, this.r2.jurisdiction) : this.connection.endpoint,
 	);
 	readonly location = $derived(dataLocation(this.provider, this.endpoint));
-	readonly consentNeeded = $derived(
-		needsLocationConsent(this.location, this.workspace.session.tenant?.enabledModules ?? []),
-	);
 	/** A stored secret only fits the same provider and access key; otherwise a new one is required. */
 	readonly keepsSecret = $derived(
 		this.stored !== null &&
@@ -52,15 +51,32 @@ export class StorageSettingsModel extends SettingsForm {
 	);
 
 	constructor(workspace: Workspace) {
-		super(workspace);
+		this.#workspace = workspace;
+		this.#saving = new SettingsSubmission(workspace);
+	}
+
+	get consentNeeded() {
+		return needsLocationConsent(this.location, this.#workspace.session.tenant?.enabledModules ?? []);
+	}
+
+	get busy() {
+		return this.#saving.busy;
+	}
+
+	get fields() {
+		return this.#saving.fields;
+	}
+
+	set fields(fields: { [field: string]: string }) {
+		this.#saving.fields = fields;
 	}
 
 	async load() {
 		try {
-			this.#show(await this.workspace.account.storageSettings());
+			this.#show(await this.#workspace.account.storageSettings());
 			this.loadError = '';
 		} catch (error) {
-			this.loadError = this.workspace.message(error);
+			this.loadError = this.#workspace.message(error);
 		} finally {
 			this.loaded = true;
 		}
@@ -69,7 +85,7 @@ export class StorageSettingsModel extends SettingsForm {
 	/** Switching provider fills in its defaults, or the saved values if that provider is the saved one. */
 	selectProvider(provider: StorageProvider) {
 		this.provider = provider;
-		this.fields = {};
+		this.#saving.fields = {};
 		if (this.stored?.provider === provider) this.#show(this.stored);
 		else {
 			this.connection = connectionDefaults(provider);
@@ -85,9 +101,9 @@ export class StorageSettingsModel extends SettingsForm {
 	}
 
 	async save(): Promise<boolean> {
-		const result = await this.attempt(
+		const result = await this.#saving.attempt(
 			async () => ({
-				stored: await this.workspace.account.saveStorageSettings({
+				stored: await this.#workspace.account.saveStorageSettings({
 					...this.connection,
 					endpoint: this.endpoint,
 					provider: this.provider,
@@ -105,13 +121,13 @@ export class StorageSettingsModel extends SettingsForm {
 	async test() {
 		this.testing = true;
 		try {
-			const check = await this.workspace.account.testStorageConnection();
+			const check = await this.#workspace.account.testStorageConnection();
 			this.problems = check.problems ?? [];
 			if (this.stored) this.stored = { ...this.stored, lastCheck: { at: check.at, ok: check.ok } };
-			if (check.ok) toast.success(this.workspace.t('ui.ws.storage.test_ok'));
-			else toast.error(this.workspace.t('ui.ws.storage.test_failed'));
+			if (check.ok) toast.success(this.#workspace.t('ui.ws.storage.test_ok'));
+			else toast.error(this.#workspace.t('ui.ws.storage.test_failed'));
 		} catch (error) {
-			toast.error(this.workspace.message(error));
+			toast.error(this.#workspace.message(error));
 		} finally {
 			this.testing = false;
 		}

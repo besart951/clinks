@@ -220,14 +220,14 @@ interface SyncedRow {
 type JsonInput<T> = T extends readonly unknown[] ? string : string | T;
 type Json<T, Optional = never> = ColumnType<T, JsonInput<T> | Optional, JsonInput<T>>;
 
-interface SyncedComment extends SyncedRow {
+type SyncedComment = SyncedRow & {
 	target: Json<domain.Comment['target']>;
 	authorId: string;
 	body: string;
 	mentions: Json<domain.Comment['mentions']>;
-}
+};
 
-interface SyncedNote extends SyncedRow {
+type SyncedNote = SyncedRow & {
 	kind: string;
 	partyId: string;
 	appointmentId: string | null;
@@ -237,7 +237,7 @@ interface SyncedNote extends SyncedRow {
 	objective: string;
 	assessment: string;
 	plan: string;
-}
+};
 
 export interface Database {
 	syncAccess: { id: string; tenantId: string; userId: string; readPermissions: string[] };
