@@ -85,7 +85,8 @@ export function remoteBookingTests(f: Fixtures) {
 		browser,
 		page: office,
 	}) => {
-		test.setTimeout(240000);
+		test.setTimeout(180000);
+		office.setDefaultTimeout(12000);
 		const stamp = Date.now(),
 			slug = 'praxis-' + stamp,
 			staff = 'booking-' + stamp + '@example.ch',
@@ -95,8 +96,22 @@ export function remoteBookingTests(f: Fixtures) {
 		await admin('POST', '/contracts/templates/seed-starter');
 		const templates = await admin<{ id: string; title: string }[]>('GET', '/booking/contract-templates');
 		expect(templates.length).toBeGreaterThan(0);
-		const types = await admin<BookingTypeView[]>('POST', '/booking/types/seed-physio');
-		const series = types.find((t) => t.allowSeries)!;
+		await admin('POST', '/booking/types/seed-physio');
+		const series = await admin<BookingTypeView>('POST', '/booking/types', {
+			name: 'Testserie',
+			description: '',
+			service: 'general',
+			durationMinutes: 30,
+			bufferBeforeMinutes: 0,
+			bufferAfterMinutes: 0,
+			color: 'teal',
+			onlineBookable: true,
+			allowSeries: true,
+			maxSeriesCount: 4,
+			position: 10,
+			assigneeIds: [],
+		});
+
 		const { publicToken: unused, ...config } = await admin<BookingSettingsView>('GET', '/booking/settings');
 		expect(unused).toBeTruthy();
 		const saved = await admin<BookingSettingsView>('PUT', '/booking/settings', {
@@ -156,11 +171,16 @@ export function remoteBookingTests(f: Fixtures) {
 			expect(sign).toMatch(/#\/contract-sign\//);
 			await calendarMail(f.mailpit, guest, sign!);
 			for (const [i, visit] of receipt.appointments.entries()) {
-				if (i) await office.goto('/#/calendar?view=day&date=' + zurichDate(visit.startsAt));
-				await expect(office.getByText(/Silja Buchungstest/).first()).toBeVisible({ timeout: 20000 });
+				if (i) {
+					await office.goto('/#/dashboard');
+					await office.goto('/#/calendar?view=day&date=' + zurichDate(visit.startsAt));
+				}
+				await expect(office.getByRole('grid').getByRole('button', { name: /Testserie/ })).toBeVisible({
+					timeout: 20000,
+				});
 			}
 			await office.goto('/#/contacts');
-			await office.getByText('Silja Buchungstest', { exact: true }).first().click();
+			await office.getByRole('link', { name: 'Silja Buchungstest', exact: true }).click();
 			await expect(office.getByText(/Testweg 12/).first()).toBeVisible();
 			await expect(office.getByText(/79 000 00 00|790000000/).first()).toBeVisible();
 			await view.getByRole('link', { name: 'Buchung verwalten' }).click();

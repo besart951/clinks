@@ -82,7 +82,7 @@ export default defineConfig(({ command }) => ({
 						},
 					},
 				}
-			: {},
+			: undefined,
 	},
 	server: { port: 5176, fs: { allow: ['../..'] } },
 	// The single-file artifact carries its fonts as data URIs.
