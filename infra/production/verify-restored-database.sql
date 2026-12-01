@@ -1,6 +1,17 @@
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name='0043_party_role_model.sql')
+ IF EXISTS (SELECT unnest(ARRAY['0043_party_role_model.sql','0044_physio_contracts.sql',
+       '0045_physio_contract_requests.sql','0046_physio_signature_receipts.sql','0047_party_integrity_hardening.sql'])
+       EXCEPT SELECT name FROM schema_migrations)
+ OR EXISTS (SELECT 1 FROM unnest(ARRAY['physio_contracts','physio_contract_templates','auth.physio_contract_requests']) t(name)
+    WHERE NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=t.name::regclass)
+       OR NOT has_table_privilege('clinks_api',name,'SELECT') OR NOT has_table_privilege('clinks_api', name,'INSERT')
+       OR EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='powersync' AND tablename=split_part(t.name,'.',-1)))
+ OR has_table_privilege('clinks_api','physio_contracts','DELETE')
+ OR has_table_privilege('clinks_api','auth.physio_contract_requests','UPDATE, DELETE')
+ OR NOT has_table_privilege('clinks_api','physio_contracts','UPDATE')
+ OR NOT has_table_privilege('clinks_api','physio_contract_templates','UPDATE')
+ OR NOT has_table_privilege('clinks_api','physio_contract_templates','DELETE')
  OR EXISTS (SELECT 1 FROM pg_publication_tables WHERE schemaname='auth')
  OR EXISTS (
     SELECT FROM unnest(ARRAY[
@@ -22,5 +33,7 @@ SET ROLE clinks_api;
 DO $$ BEGIN
  IF EXISTS (SELECT 1 FROM parties) OR EXISTS (SELECT 1 FROM party_roles) OR EXISTS (SELECT 1 FROM client_facets)
  OR EXISTS (SELECT 1 FROM patient_facets) OR EXISTS (SELECT 1 FROM document_versions)
+ OR EXISTS (SELECT 1 FROM physio_contracts) OR EXISTS (SELECT 1 FROM physio_contract_templates)
+ OR EXISTS (SELECT 1 FROM auth.physio_contract_requests)
  THEN RAISE EXCEPTION 'unscoped API could read restored tenant records'; END IF;
 END $$;

@@ -155,6 +155,7 @@ export class SyncService {
 		if ((table === 'party_people' || table === 'party_organizations') && merged.partyId !== op.id) {
 			throw new ApiError(400, 'error.validation', { partyId: 'error.validation' });
 		}
+		await checkPartyKinds(tx, table, merged);
 		const check = this.#enforceWriteInvariants(scope, table, op.op, existing, fields, merged);
 		if (check === 'skip') return null;
 		if (deferred) deferred.push({ table, fields });
@@ -319,9 +320,20 @@ function facetForTable(table: SyncedTableName): FacetKey | undefined {
 	return tableToFacet[table];
 }
 
-/**
- * Ensures at most one primary row exists in the target scope before persisting a row with `isPrimary: true`.
- */
+async function checkPartyKinds(tx: Tx, table: SyncedTableName, fields: Fields) {
+	async function profile(table: 'party_people' | 'party_organizations', field: string) {
+		const row = await tx.selectFrom(table).select('id').where('partyId', '=', String(fields[field])).executeTakeFirst();
+		if (!row) throw new ApiError(400, 'error.validation', { [field]: 'error.validation' });
+	}
+	if (table === 'party_employments') {
+		await profile('party_people', 'personPartyId');
+		await profile('party_organizations', 'organizationPartyId');
+	} else if (table === 'party_links' && fields.kind === 'insurer') {
+		await profile('party_organizations', 'linkedPartyId');
+	}
+}
+
+/** Ensures at most one primary row exists in the target scope before persisting a primary. */
 async function demoteConflictingPrimaries(tx: Tx, table: SyncedTableName, id: string, merged: Fields, now: Date) {
 	if (merged.isPrimary !== true) return;
 	const { channel, context, employmentId } = merged;
