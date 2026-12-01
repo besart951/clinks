@@ -853,7 +853,8 @@ test('a patient signs the issued text on a separate device and the practice retr
 	request,
 }) => {
 	test.setTimeout(120_000);
-	const tenant = await physiotherapyTenant(`physio-sign-${Date.now()}@example.ch`, 'Praxis am See');
+	const email = `physio-sign-${Date.now()}@example.ch`;
+	const tenant = await physiotherapyTenant(email, 'Praxis am See');
 	const id = newId<string>();
 	await api('POST', '/sync/write', {
 		token: tenant,
@@ -869,7 +870,10 @@ test('a patient signs the issued text on a separate device and the practice retr
 		body: {
 			requestId: newId<string>(),
 			title: 'Therapievertrag',
-			body: 'Ich vereinbare die beschriebenen Leistungen.',
+			body: [
+				'Ich vereinbare die beschriebenen Leistungen.',
+				...Array.from({ length: 55 }, (_, i) => `Testabschnitt ${i + 1}`),
+			].join('\n'),
 		},
 	});
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -923,4 +927,43 @@ test('a patient signs the issued text on a separate device and the practice retr
 	});
 	expect(pdf.status()).toBe(200);
 	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+	await signInOnDevice(page, email);
+	await page.goto('/#/physio/' + id);
+	let downloads = 0;
+	page.on('download', () => downloads++);
+	const preview = page.getByRole('button', { name: 'PDF-Vorschau', exact: true });
+	for (const width of [390, 1440]) {
+		await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+		await preview.click();
+		const dialog = page.getByRole('dialog', { name: 'Therapievertrag' });
+		await expect(dialog.getByRole('figure', { name: /Seite 1 von/ })).toBeVisible();
+		await expect(dialog.locator('.sr-only').filter({ hasText: 'Testabschnitt 1' })).toBeAttached();
+		const canvas = dialog.locator('canvas');
+		expect(
+			await canvas.evaluate(
+				(node) =>
+					node instanceof HTMLCanvasElement &&
+					node
+						.getContext('2d')!
+						.getImageData(0, 0, node.width, node.height)
+						.data.some((v, i) => i % 4 === 0 && v < 120),
+			),
+		).toBeTruthy();
+		expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBeTruthy();
+		await page.screenshot({ path: test.info().outputPath('signed-preview-' + width + '.png') });
+		const zoom = dialog.getByRole('button', { name: 'Vergrösserte Ansicht' });
+		await zoom.click();
+		expect(await dialog.getByRole('figure').evaluate((el) => el.scrollWidth > el.clientWidth * 2)).toBeTruthy();
+		await zoom.click();
+		const next = dialog.getByRole('button', { name: 'Nächste Seite' });
+		await next.click();
+		await expect(dialog.locator('.sr-only').filter({ hasText: 'Winterthur' })).toBeAttached();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await expect(preview).toBeFocused();
+	}
+	expect(downloads).toBe(0);
+	const saved = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Signiertes PDF herunterladen' }).click();
+	expect((await saved).suggestedFilename()).toBe(contract.contract.id + '.pdf');
 });

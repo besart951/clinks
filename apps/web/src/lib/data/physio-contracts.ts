@@ -64,12 +64,14 @@ export class PhysioContracts {
 			: this.backend.revoke(id);
 	}
 
+	pdf(contract: PatientContract): Promise<Blob> {
+		return 'request' in this.backend
+			? this.backend.download('/physio/contracts/' + encodeURIComponent(contract.id) + '/pdf')
+			: this.backend.download(contract.id);
+	}
+
 	async download(contract: PatientContract) {
-		const blob =
-			'request' in this.backend
-				? await this.backend.download('/physio/contracts/' + encodeURIComponent(contract.id) + '/pdf')
-				: await this.backend.download(contract.id);
-		this.files.save(blob, contract.id + '.pdf');
+		this.files.save(await this.pdf(contract), contract.id + '.pdf');
 	}
 
 	details(token: string): Promise<ContractPreview> {
