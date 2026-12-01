@@ -1405,7 +1405,10 @@ test('adds an employment on request and keeps its optional position visible afte
 	await expect(form.getByText('Bitte einen Kontakt wählen.')).toBeVisible();
 	await expect(party).toBeFocused();
 	await party.click();
-	await page.getByRole('listbox').getByRole('option', { name: /Concordia/ }).click();
+	await page
+		.getByRole('listbox')
+		.getByRole('option', { name: /Concordia/ })
+		.click();
 	await expect(form.getByLabel('Funktion', { exact: true })).toHaveCount(0);
 	await form.getByRole('button', { name: 'Funktion ergänzen' }).click();
 	await form.getByLabel('Funktion', { exact: true }).fill('Teamleitung Rehabilitation');
