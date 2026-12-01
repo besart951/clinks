@@ -127,6 +127,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		revoke: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');
+			if (r.legacy) return store.legacy!.revoke(id);
 			if (r.status === 'revoked') return;
 			if (!openRecord(r)) throw store.error('conflict');
 			r.status = 'revoked';
@@ -141,6 +142,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 			if (
 				!openRecord(r) ||
 				effectiveStatus(r) === 'expired' ||
+				r.legacy ||
 				(r.lastReminder && Date.now() - r.lastReminder < 12 * 3600000)
 			)
 				throw store.error('conflict');

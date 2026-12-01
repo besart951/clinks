@@ -8,6 +8,11 @@ import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
 import { MockApiError, mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { personProfileSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
+import { readFileSync } from 'node:fs';
+import { ContractDemoStore } from '../src/lib/data/contracts/mock-store.ts';
+import { demoRecords } from '../src/lib/data/contracts/mock-records.ts';
+import { demoTemplates } from '../src/lib/data/contracts/mock-templates.ts';
+import { createWebPlatform } from '../src/lib/platform/web.svelte.ts';
 import { MockPhysioContracts } from '../src/lib/data/mock-physio-contracts.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
 import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
@@ -87,7 +92,7 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		caller.tenantId = tenant?.id ?? null;
 		return user;
 	};
-	return { db, api, account, as, storage, conditions, contracts };
+	return { db, api, account, as, storage, conditions, contracts, context };
 }
 
 describe('mock API', () => {
@@ -370,6 +375,52 @@ describe('parties', () => {
 		assert.deepEqual(parts(), [1, 3, 1]);
 		assert.equal((await env.api.partyContactPoints.get(scoped.id)).employmentId, job.id);
 		assert.equal(view(party.id).contactable.email, 'rosa@example.ch');
+	});
+
+	it('upgrades historical demo templates and exposes original signed bytes while pending old links remain authoritative', async () => {
+		env.as('besi@stille.ch', 'Stille Physio');
+		const tenant = env.context.tenantId()!,
+			patient = env.db.table('partyRoles').find((p) => p.tenantId === tenant && p.role === 'patient')!.partyId;
+		const template = await env.contracts.saveTemplate(
+			{ title: 'Archiv', body: 'Historische Vorlage' },
+			crypto.randomUUID(),
+		);
+		const pending = await env.contracts.issue(
+			patient,
+			{ title: 'Ausgestellt', body: 'Unveränderter Text' },
+			crypto.randomUUID(),
+		);
+		const signed = await env.contracts.issue(patient, { title: 'Original', body: 'Originaltext' }, crypto.randomUUID());
+		const bytes = readFileSync(new URL('./e2e/fixtures/practice-base.pdf', import.meta.url));
+		const key = 'clinks.demo.physio-contracts.v1',
+			old = JSON.parse(env.storage.getItem(key)!);
+		const completed = old.contracts.find((r: { summary: { id: string } }) => r.summary.id === signed.contract.id);
+		completed.summary.status = 'signed';
+		completed.summary.signedAt = completed.summary.issuedAt;
+		completed.pdf = 'data:application/pdf;base64,' + bytes.toString('base64');
+		env.storage.setItem(key, JSON.stringify(old));
+		const upgraded = new ContractDemoStore(env.db, env.context, env.storage, createWebPlatform(), env.contracts),
+			records = demoRecords(upgraded),
+			templates = demoTemplates(upgraded);
+		assert.deepEqual(
+			new Set((await records.list({ partyId: patient })).map((r) => r.id)),
+			new Set([pending.contract.id, signed.contract.id]),
+		);
+		assert.deepEqual(Buffer.from(await (await records.pdf(signed.contract.id)).arrayBuffer()), bytes);
+		assert.equal((await env.contracts.details(pending.token)).body, 'Unveränderter Text');
+		assert.equal((await templates.get(template.id)).version?.versionNumber, 1);
+		await templates.patch(template.id, { revision: template.revision, title: 'Bearbeitet' });
+		assert.equal((await templates.list('physio')).length, 1);
+		assert.equal((await templates.get(template.id)).title, 'Bearbeitet');
+		await templates.archive(template.id);
+		assert.equal((await templates.list('physio')).length, 0);
+		await records.revoke(pending.contract.id);
+		await assert.rejects(env.contracts.details(pending.token));
+		assert.equal((await records.get(pending.contract.id)).status, 'revoked');
+		assert.ok(!env.storage.getItem('clinks.demo.contracts.v1')!.includes('base64,'));
+		env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		assert.deepEqual(await records.list({}), []);
+		await assert.rejects(records.pdf(signed.contract.id));
 	});
 
 	it('retains the clinical archive on deletion and preserves its issued content on merge', async () => {

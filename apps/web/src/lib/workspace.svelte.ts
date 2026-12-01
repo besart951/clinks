@@ -121,7 +121,16 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
-		const store = client ? null : new ContractDemoStore(this.db, context, storage, platform);
+		const demoContracts = client
+			? null
+			: new MockPhysioContracts(this.db, context, storage, {
+					files: platform.files,
+					locale: () => this.i18n.locale,
+					t: this.t.bind(this),
+				});
+		const store = client
+			? null
+			: new ContractDemoStore(this.db, context, storage, platform, demoContracts ?? undefined);
 		this.demoContractStore = store;
 		const repos = client
 			? remoteContractRepos(client)
@@ -133,13 +142,7 @@ export class Workspace {
 		this.contractsRepo = repos.contractsRepo;
 		this.contractTemplatesRepo = repos.contractTemplatesRepo;
 		this.userSignatureRepo = repos.userSignatureRepo;
-		const demoContracts = client
-			? null
-			: new MockPhysioContracts(this.db, context, storage, {
-					files: platform.files,
-					locale: () => this.i18n.locale,
-					t: this.t.bind(this),
-				});
+
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.documentFiles = new DocumentFiles(client, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(client, platform.files, () => this.api, localize);

@@ -5,6 +5,8 @@ import type { StorageLike, WorkspaceCache } from '../database.ts';
 import { mockError, type RequestContext } from '../repository.ts';
 import type { Platform } from '../../platform/types.ts';
 import { browserFileCache } from '../../platform/web.svelte.ts';
+import type { MockPhysioContracts } from '../mock-physio-contracts.ts';
+import { legacyContracts } from './mock-legacy.ts';
 import { newId } from '@clinks/domain/ids';
 
 export type MockTemplate = TemplateDetail & { tenantId: string; versions: Version[]; seed?: string };
@@ -20,7 +22,8 @@ export type MockSigner = ContractDetail['signers'][number] & {
 };
 export type MockRecord = Omit<ContractDetail, 'signers'> & {
 	tenantId: string;
-	creator: string;
+	creator: string | null;
+	legacy?: true;
 	practice: string;
 	logo?: string | null;
 	signers: MockSigner[];
@@ -47,14 +50,25 @@ export class ContractDemoStore {
 		readonly context: RequestContext,
 		readonly storage: StorageLike | null,
 		readonly platform: Platform,
+		readonly legacy?: MockPhysioContracts,
 	) {}
 	read(): Store {
 		const raw = this.storage?.getItem(storageKey);
-		return raw ? JSON.parse(raw) : structuredClone(this.memory);
+		const s: Store = raw ? JSON.parse(raw) : structuredClone(this.memory);
+		const tenant = this.context.tenantId();
+		if (!tenant || !this.legacy || !this.can('physio', 'read')) return s;
+		const locale = this.db.table('tenants').find((t) => t.id === tenant)?.locale ?? 'de-CH';
+		const old = legacyContracts(this.legacy, tenant, locale === 'en-US' ? 'en-US' : 'de-CH', this.context.localize);
+		const existing = new Set(s.templates.map((t) => t.id));
+		s.templates.push(...old.templates.filter((t) => !existing.has(t.id)));
+		s.contracts.unshift(...old.contracts);
+		return s;
 	}
 	write(s: Store) {
-		if (this.storage) this.storage.setItem(storageKey, JSON.stringify(s));
-		else this.memory = structuredClone(s);
+		// v1 links can still sign or revoke their records. Always read their current status and original signed bytes.
+		const data = { ...s, contracts: s.contracts.filter((r) => !r.legacy) };
+		if (this.storage) this.storage.setItem(storageKey, JSON.stringify(data));
+		else this.memory = structuredClone(data);
 	}
 	error(kind: 'not_found' | 'conflict' | 'validation' | 'forbidden' = 'not_found', key?: string) {
 		return mockError(
