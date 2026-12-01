@@ -4,7 +4,9 @@
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import TaskMainFields from './TaskMainFields.svelte';
 	import TaskMetaFields from './TaskMetaFields.svelte';
-	import { TaskFormModel } from '#lib/features/planner/task-form.svelte';
+	import { tick } from 'svelte';
+	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
+	import { optionalTaskFields, type OptionalTaskField, TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import type { Task } from '@clinks/domain/types';
@@ -27,6 +29,20 @@
 	const form = new TaskFormModel(workspace);
 	let open = $state(false);
 	let confirm = $state<ConfirmRequest | null>(null);
+
+	let sheetForm: HTMLFormElement;
+	const addable = $derived(
+		optionalTaskFields
+			.filter(({ key }) => !form.shows(key))
+			.map(({ key, label }) => ({ key, label: workspace.t(label) })),
+	);
+
+	async function reveal(key: OptionalTaskField) {
+		form.reveal(key);
+		await tick();
+		const field = optionalTaskFields.find((field) => field.key === key);
+		sheetForm.querySelector<HTMLElement>(`#${field?.id}`)?.focus();
+	}
 
 	export function show(preset: Partial<Draft<Task>> = {}) {
 		form.start(null, preset);
@@ -65,9 +81,10 @@
 			<Sheet.Title>{workspace.t('ui.ws.command.new_task')}</Sheet.Title>
 			<Sheet.Description>{workspace.t('ui.ws.planner.form_text')}</Sheet.Description>
 		</Sheet.Header>
-		<form id="task-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
+		<form bind:this={sheetForm} id="task-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
 			<TaskMainFields {form} />
 			<TaskMetaFields {form} {people} {contacts} />
+			<AddFieldMenu options={addable} onadd={reveal} />
 		</form>
 		<Sheet.Footer class="flex-row flex-wrap items-center justify-end">
 			<Button variant="outline" onclick={() => close(false)}>{workspace.t('ui.ws.cancel')}</Button>

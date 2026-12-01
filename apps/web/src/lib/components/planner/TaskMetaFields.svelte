@@ -68,32 +68,36 @@
 		{/each}
 	</div>
 </fieldset>
-<FormField id="t-contact" label={workspace.t('ui.ws.calendar.contact')}>
-	<ContactPicker id="t-contact" bind:value={form.value.partyId} {contacts} />
-</FormField>
-<FormField id="t-labels" label={workspace.t('ui.ws.planner.labels')}>
-	<div class="space-y-2">
-		{#if form.value.labels.length > 0}
-			<div class="flex flex-wrap gap-1">
-				{#each form.value.labels as label (label)}
-					<span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
-						{label}<button
-							type="button"
-							class="hover:bg-background rounded-full p-0.5"
-							onclick={() => (form.value.labels = form.value.labels.filter((candidate) => candidate !== label))}
-							aria-label={workspace.t('ui.ws.contacts.remove_tag', { tag: label })}
-						>
-							<X class="size-3" />
-						</button>
-					</span>
-				{/each}
-			</div>
-		{/if}
-		<Input
-			id="t-labels"
-			bind:value={form.newLabel}
-			onkeydown={(event) => event.key === 'Enter' && (event.preventDefault(), form.addLabel())}
-			onblur={() => form.addLabel()}
-		/>
-	</div>
-</FormField>
+{#if form.shows('partyId')}
+	<FormField error={form.optionalError('partyId')} id="t-contact" label={workspace.t('ui.ws.calendar.contact')}>
+		<ContactPicker id="t-contact" bind:value={form.value.partyId} {contacts} />
+	</FormField>
+{/if}
+{#if form.shows('labels')}
+	<FormField error={form.optionalError('labels')} id="t-labels" label={workspace.t('ui.ws.planner.labels')}>
+		<div class="space-y-2">
+			{#if form.value.labels.length > 0}
+				<div class="flex flex-wrap gap-1">
+					{#each form.value.labels as label (label)}
+						<span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
+							{label}<button
+								type="button"
+								class="hover:bg-background rounded-full p-0.5"
+								onclick={() => (form.value.labels = form.value.labels.filter((candidate) => candidate !== label))}
+								aria-label={workspace.t('ui.ws.contacts.remove_tag', { tag: label })}
+							>
+								<X class="size-3" />
+							</button>
+						</span>
+					{/each}
+				</div>
+			{/if}
+			<Input
+				id="t-labels"
+				bind:value={form.newLabel}
+				onkeydown={(event) => event.key === 'Enter' && (event.preventDefault(), form.addLabel())}
+				onblur={() => form.addLabel()}
+			/>
+		</div>
+	</FormField>
+{/if}

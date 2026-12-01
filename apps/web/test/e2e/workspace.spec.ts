@@ -161,6 +161,7 @@ test('issues an invoice with a QR payment part', async ({ page }) => {
 	await page.getByLabel('Beschreibung').first().fill('Beratung');
 	await page.getByLabel('Preis CHF').first().fill('150');
 	await page.getByLabel('Preis CHF').first().blur();
+	await page.getByRole('button', { name: 'Leistungszeitraum bearbeiten' }).click();
 	await page.getByLabel('Leistung von').fill('2026-11-02');
 	await page.getByLabel('bis', { exact: true }).fill('2026-11-20');
 	await page.getByRole('button', { name: 'Rechnung stellen' }).click();

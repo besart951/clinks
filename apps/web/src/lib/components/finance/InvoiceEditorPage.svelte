@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import Eye from '@lucide/svelte/icons/eye';
@@ -35,6 +35,15 @@
 	const model = new InvoiceEditorModel(workspace, id, { partyId, appointmentId });
 	const vatOptions = $derived(vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) })));
 	onMount(() => model.resource.connect());
+
+	let editingPeriod = $state(false);
+	let periodStart = $state<HTMLInputElement | null>(null);
+
+	async function editPeriod() {
+		editingPeriod = true;
+		await tick();
+		periodStart?.focus();
+	}
 
 	async function save(issue: boolean) {
 		const saved = await model.save(issue);
@@ -103,25 +112,37 @@
 									<Input id="inv-days" type="number" min="0" bind:value={model.paymentDays} />
 								</FormField>
 							</div>
-							<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
-								<FormField id="inv-from" label={workspace.t('ui.ws.invoice.service_from')}>
-									<Input
+							{#if editingPeriod || model.hasExplicitServicePeriod || model.fields.serviceFrom || model.fields.serviceTo}
+								<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
+									<FormField
+										error={model.fields.serviceFrom}
 										id="inv-from"
-										type="date"
-										value={model.serviceFrom}
-										onchange={(event) => model.setService('from', event.currentTarget.value)}
-									/>
-								</FormField>
-								<FormField id="inv-to" label={workspace.t('ui.ws.invoice.service_to')} error={model.fields.serviceTo}>
-									<Input
-										id="inv-to"
-										type="date"
-										value={model.serviceTo}
-										aria-invalid={!!model.fields.serviceTo}
-										onchange={(event) => model.setService('to', event.currentTarget.value)}
-									/>
-								</FormField>
-							</div>
+										label={workspace.t('ui.ws.invoice.service_from')}
+									>
+										<Input
+											id="inv-from"
+											bind:ref={periodStart}
+											aria-invalid={!!model.fields.serviceFrom}
+											type="date"
+											value={model.serviceFrom}
+											onchange={(event) => model.setService('from', event.currentTarget.value)}
+										/>
+									</FormField>
+									<FormField id="inv-to" label={workspace.t('ui.ws.invoice.service_to')} error={model.fields.serviceTo}>
+										<Input
+											id="inv-to"
+											type="date"
+											value={model.serviceTo}
+											aria-invalid={!!model.fields.serviceTo}
+											onchange={(event) => model.setService('to', event.currentTarget.value)}
+										/>
+									</FormField>
+								</div>
+							{:else}
+								<Button type="button" variant="ghost" size="sm" class="justify-self-start" onclick={editPeriod}>
+									<CalendarCheck class="size-4" />{workspace.t('ui.ws.invoice.edit_service_period')}
+								</Button>
+							{/if}
 						</div>
 					</SettingsCard>
 
