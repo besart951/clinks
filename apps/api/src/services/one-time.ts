@@ -14,6 +14,7 @@ export const lifetimes: { [purpose in OneTimePurpose]: number } = {
 	two_factor: 5 * 60_000,
 	invoice_link: linkLifetimeDays * 24 * 60 * 60_000,
 	// Unconfirmed newsletter sign-ups are deleted after this.
+	booking_manage: 366 * 24 * 60 * 60_000,
 	newsletter_optin: 7 * 24 * 60 * 60_000,
 	// The longest a shared file can stay open; each share sets its own end (`expiresAt`).
 	physio_signature: 24 * 60 * 60_000,
