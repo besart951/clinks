@@ -1,0 +1,154 @@
+import { demoPlaceholderContext } from './mock-context.ts';
+import { newId } from '@clinks/domain/ids';
+import { resolveContractPlaceholders } from '@clinks/domain/contracts';
+import { contractDto, contractDetail, issueContract } from '@clinks/contracts/contracts';
+import type { ContractRepos, IssueRequest } from './repositories.ts';
+import { type MockRecord, ContractDemoStore, audit, token } from './mock-store.ts';
+import { activate, effectiveStatus, openRecord, practiceDemo, mockPdf } from './mock-signing.ts';
+import { webLink } from '@clinks/contracts/public-links';
+export function demoRecords(store: ContractDemoStore): ContractRepos['contractsRepo'] {
+	function newRecord(input: IssueRequest) {
+		const parsed = issueContract.parse(input),
+			s = store.read(),
+			t = store.template(s, input.templateId, 'write'),
+			v = t.version;
+		const { tenantId, userId } = store.caller();
+		const party = store.db.table('parties').find((p) => p.tenantId === tenantId && p.id === input.partyId),
+			practice = store.db.table('tenants').find((p) => p.id === tenantId);
+		if (!party || !practice || !v || t.archived) throw store.error();
+		const id = store.receipt(s, 'issue', input.requestId, JSON.stringify(parsed), () => {
+			const now = new Date();
+			const document = input.documentJsonOverride ?? v.documentJson;
+			const record: MockRecord = {
+				id: newId(),
+				tenantId,
+				creator: userId,
+				partyId: party.id,
+				practice: practice.name,
+				logo: document?.attrs?.showLogo ? practice.logoDataUrl : null,
+				kind: t.kind,
+				scope: t.scope,
+				title: t.title,
+				locale: t.locale,
+				templateId: t.id,
+				templateVersionId: v.id,
+				status: 'pending',
+				createdAt: now.toISOString(),
+				completedAt: null,
+				expiresAt: new Date(now.getTime() + t.defaultExpiryHours * 3600000).toISOString(),
+				fields: v.fields,
+				documentJson: document
+					? resolveContractPlaceholders(document, demoPlaceholderContext(store, practice, party.id, t.scope, now))
+					: null,
+				order: t.signingOrder,
+				roles: v.signerRoles,
+				allowDecline: t.allowRecipientDecline,
+				requireOtp: t.requireOtp,
+				declineReason: null,
+				links: [],
+				signers: [],
+				auditEvents: [],
+			};
+			for (const role of v.signerRoles) {
+				const source = input.signers.find((x) => x.roleKey === role.key);
+				if (!source) {
+					if (role.required) throw store.error('validation');
+					continue;
+				}
+				if (role.kind === 'external' && (input.delivery === 'email' || t.requireOtp) && !source.signerEmail)
+					throw store.error('validation');
+				record.signers.push({
+					id: newId(),
+					roleKey: role.key,
+					roleLabel: role.label,
+					kind: role.kind,
+					required: role.required,
+					signingOrder: role.order,
+					signerName: source.signerName,
+					signerEmail: source.signerEmail ?? null,
+					userId: source.userId,
+					status: 'waiting',
+					place: null,
+					signedAt: null,
+					token: token(),
+					values: {},
+				});
+			}
+			activate(record);
+			audit(record, 'issued');
+			if (input.practiceSignature) practiceDemo(store, record, input.practiceSignature);
+			for (const signer of record.signers.filter((v) => v.kind === 'external' && input.delivery !== 'email')) {
+				record.links.push({
+					roleKey: signer.roleKey,
+					url: webLink(
+						location.href,
+						'/contract-sign/' + signer.token + (input.delivery === 'kiosk' ? '?kiosk=1' : ''),
+					),
+				});
+			}
+			s.contracts.push(record);
+			return record.id;
+		});
+		store.write(s);
+		const r = store.record(s, id, 'read');
+		return { id, links: r.links };
+	}
+	return {
+		list: async (f) => {
+			const { tenantId } = store.caller();
+			return store
+				.read()
+				.contracts.filter(
+					(r) =>
+						r.tenantId === tenantId &&
+						store.can(r.scope, 'read') &&
+						(!f.scope || f.scope === r.scope) &&
+						(!f.partyId || f.partyId === r.partyId) &&
+						(!f.status || effectiveStatus(r) === f.status) &&
+						(!f.q || r.title.toLocaleLowerCase().includes(f.q.toLocaleLowerCase())),
+				)
+				.reverse()
+				.map((r) => contractDto.parse({ ...r, status: effectiveStatus(r) }));
+		},
+		get: async (id) => {
+			const r = store.record(store.read(), id, 'read');
+			return contractDetail.parse({
+				...r,
+				links: openRecord(r) && store.can(r.scope, 'write') ? r.links : [],
+				status: effectiveStatus(r),
+			});
+		},
+		issue: async (input) => newRecord(input),
+		revoke: async (id) => {
+			const s = store.read(),
+				r = store.record(s, id, 'write');
+			if (r.status === 'revoked') return;
+			if (!openRecord(r)) throw store.error('conflict');
+			r.status = 'revoked';
+			r.links = [];
+			for (const i of r.signers) if (i.status !== 'signed') i.status = 'revoked';
+			audit(r, 'revoked');
+			store.write(s);
+		},
+		remind: async (id) => {
+			const s = store.read(),
+				r = store.record(s, id, 'write');
+			if (
+				!openRecord(r) ||
+				effectiveStatus(r) === 'expired' ||
+				(r.lastReminder && Date.now() - r.lastReminder < 12 * 3600000)
+			)
+				throw store.error('conflict');
+			r.lastReminder = Date.now();
+			audit(r, 'reminded');
+			store.write(s);
+		},
+		practiceSign: async (id, input) => {
+			const s = store.read(),
+				r = store.record(s, id, 'write');
+			practiceDemo(store, r, input);
+			store.write(s);
+		},
+		pdf: async (id) => mockPdf(store, store.record(store.read(), id, 'read')),
+	};
+}

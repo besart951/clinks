@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContractList from '#lib/components/contracts/ContractList.svelte';
+
 	import { clientStatuses, isClientStatus } from '@clinks/domain/client-status';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ClientStatusBadge from '#lib/components/spitex/ClientStatusBadge.svelte';
@@ -237,6 +239,12 @@
 					</AccordionSection>
 					<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
 						<AttachmentPanel target={{ kind: 'party', id: client.id }} />
+					</AccordionSection>
+					<AccordionSection section={{ id: 'client.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
+						{#key client.id}<ContractList
+								filters={{ scope: 'spitex', partyId: client.id }}
+								recipient={{ id: client.id, name: client.name, email: client.care.email }}
+							/>{/key}
 					</AccordionSection>
 				</Accordion>
 

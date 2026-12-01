@@ -89,6 +89,8 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 - [x] Contact sheets expose permission-scoped employee, payer/supplier and referrer fields with shared identifier validation.
 
+- [x] Scope-aware contract studio, reusable signing controls and agreement workflows across the directory, care and HR.
+
 Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs/product/backlog.md](docs/product/backlog.md).
 
 - [x] **0 · Foundation** — monorepo, tooling, Compose dev stack, CI

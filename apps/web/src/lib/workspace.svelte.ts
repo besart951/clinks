@@ -1,3 +1,7 @@
+import { remoteContractRepos, type ContractRepos } from './data/contracts/repositories';
+import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
+import { demoRecords } from './data/contracts/mock-records';
+import { demoTemplates } from './data/contracts/mock-templates';
 import { PhysioContracts } from './data/physio-contracts.ts';
 import { MockPhysioContracts } from './data/mock-physio-contracts.ts';
 import { RemoteAccountApi } from './data/remote-account.ts';
@@ -61,6 +65,10 @@ export class Workspace {
 	readonly invoiceFiles: InvoiceFiles;
 	readonly invoiceDelivery: InvoiceDelivery;
 	readonly bankImports: BankImports;
+	readonly demoContractStore: ContractDemoStore | null;
+	readonly contractsRepo: ContractRepos['contractsRepo'];
+	readonly contractTemplatesRepo: ContractRepos['contractTemplatesRepo'];
+	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
 	readonly physioContracts: PhysioContracts;
 	readonly mailSettings: MailSettings;
 	readonly mailOutgoing: MailOutgoing;
@@ -113,6 +121,18 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
+		const store = client ? null : new ContractDemoStore(this.db, context, storage, platform);
+		this.demoContractStore = store;
+		const repos = client
+			? remoteContractRepos(client)
+			: {
+					contractsRepo: demoRecords(store!),
+					contractTemplatesRepo: demoTemplates(store!),
+					userSignatureRepo: signatureRepo(store!),
+				};
+		this.contractsRepo = repos.contractsRepo;
+		this.contractTemplatesRepo = repos.contractTemplatesRepo;
+		this.userSignatureRepo = repos.userSignatureRepo;
 		const demoContracts = client
 			? null
 			: new MockPhysioContracts(this.db, context, storage, {
@@ -164,7 +184,13 @@ export class Workspace {
 			const account = new AccountApi(this.db, caller);
 			this.account = account;
 			this.auth = new MockAuthGateway(account, localize);
-			this.api = new WorkspaceApi(this.db, context, null, demoContracts);
+			this.api = new WorkspaceApi(this.db, context, null, {
+				hasPatient: (tenant, id) => !!(store?.hasPatient(tenant, id) || demoContracts?.hasPatient(tenant, id)),
+				mergePatient: (tenant, id, source) => {
+					store?.mergePatient(tenant, id, source);
+					demoContracts?.mergePatient(tenant, id, source);
+				},
+			});
 		}
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);

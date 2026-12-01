@@ -80,7 +80,7 @@ const browserUpdater: Updater = {
 
 /** The service worker puts shared files here (service-worker/index.ts, `share-target`). */
 const sharedCache = 'clinks-shared-files';
-const offlineCache = 'clinks-offline-files';
+
 const offlineKey = (key: string) => `/offline/${encodeURIComponent(key)}`;
 
 const browserInbox: SharedInbox = {
@@ -104,31 +104,32 @@ const browserInbox: SharedInbox = {
 	},
 };
 
-const browserOffline: OfflineFiles = {
-	async get(key) {
-		if (typeof caches === 'undefined') return null;
-		const response = await (await caches.open(offlineCache)).match(offlineKey(key));
-		return response ? response.blob() : null;
-	},
-	async put(key, content) {
-		if (typeof caches === 'undefined') return;
-		await (await caches.open(offlineCache)).put(offlineKey(key), new Response(content));
-	},
-	async keys() {
-		if (typeof caches === 'undefined') return [];
-		const requests = await (await caches.open(offlineCache)).keys();
-		return requests.map((request) => decodeURIComponent(new URL(request.url).pathname.replace('/offline/', '')));
-	},
-	async remove(key) {
-		if (typeof caches === 'undefined') return;
-		await (await caches.open(offlineCache)).delete(offlineKey(key));
-	},
-	async clear() {
-		if (typeof caches === 'undefined') return;
-		await caches.delete(offlineCache);
-	},
-};
-
+export function browserFileCache(offlineCache: string): OfflineFiles {
+	return {
+		async get(key) {
+			if (typeof caches === 'undefined') return null;
+			const response = await (await caches.open(offlineCache)).match(offlineKey(key));
+			return response ? response.blob() : null;
+		},
+		async put(key, content) {
+			if (typeof caches === 'undefined') return;
+			await (await caches.open(offlineCache)).put(offlineKey(key), new Response(content));
+		},
+		async keys() {
+			if (typeof caches === 'undefined') return [];
+			const requests = await (await caches.open(offlineCache)).keys();
+			return requests.map((request) => decodeURIComponent(new URL(request.url).pathname.replace('/offline/', '')));
+		},
+		async remove(key) {
+			if (typeof caches === 'undefined') return;
+			await (await caches.open(offlineCache)).delete(offlineKey(key));
+		},
+		async clear() {
+			if (typeof caches === 'undefined') return;
+			await caches.delete(offlineCache);
+		},
+	};
+}
 export function createWebPlatform(): Platform {
 	const storage = browserStorage();
 	return {
@@ -138,6 +139,6 @@ export function createWebPlatform(): Platform {
 		notifier: browserNotifier,
 		updater: browserUpdater,
 		inbox: browserInbox,
-		offline: browserOffline,
+		offline: browserFileCache('clinks-offline-files'),
 	};
 }

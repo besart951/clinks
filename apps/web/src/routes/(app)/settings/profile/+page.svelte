@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProfileSignature from '#lib/components/contracts/ProfileSignature.svelte';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import MailAlertsCard from '#lib/components/settings/MailAlertsCard.svelte';
 	import LocalePicker from '#lib/components/shell/LocalePicker.svelte';
@@ -68,6 +69,7 @@
 
 <PageHeader title={workspace.t('ui.ws.settings.profile')} description={workspace.t('ui.ws.settings.profile_text')} />
 <div class="space-y-6">
+	{#key workspace.session.user?.id}<ProfileSignature />{/key}
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.personal')}</Card.Title></Card.Header>
 		<Card.Content>

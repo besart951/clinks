@@ -6,7 +6,7 @@
 	import ZoomIn from '@lucide/svelte/icons/zoom-in';
 	import ZoomOut from '@lucide/svelte/icons/zoom-out';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
-	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+	import { openContractPdf } from '#lib/features/contracts/pdf-canvas';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { MockApiError } from '#lib/data/database';
 
@@ -25,11 +25,14 @@
 		let task: PDFDocumentLoadingTask | undefined;
 		async function open() {
 			try {
-				const [library, blob] = await Promise.all([import('pdfjs-dist'), load()]);
+				const blob = await load();
 				const data = await blob.arrayBuffer();
 				if (closed) return;
-				library.GlobalWorkerOptions.workerSrc = workerUrl;
-				task = library.getDocument({ data, useWasm: false });
+				task = await openContractPdf(data);
+				if (closed) {
+					await task.destroy();
+					return;
+				}
 				const document = await task.promise;
 				if (!closed) pdf = document;
 			} catch (cause) {

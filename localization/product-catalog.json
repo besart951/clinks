@@ -9053,6 +9053,714 @@
       "error.ws.contract_otp_required": {
         "de-CH": "Bitte bestätige zuerst deine E-Mail-Adresse mit dem Code.",
         "en-US": "Verify your email address with the code first."
+      },
+      "ui.ws.contract.title": {
+        "de-CH": "Verträge & Vorlagen",
+        "en-US": "Contracts & templates"
+      },
+      "ui.ws.contract.contracts": {
+        "de-CH": "Verträge",
+        "en-US": "Contracts"
+      },
+      "ui.ws.contract.templates": {
+        "de-CH": "Vorlagen",
+        "en-US": "Templates"
+      },
+      "ui.ws.contract.scope": {
+        "de-CH": "Bereich",
+        "en-US": "Area"
+      },
+      "ui.ws.contract.scope_general": {
+        "de-CH": "Allgemein",
+        "en-US": "General"
+      },
+      "ui.ws.contract.scope_physio": {
+        "de-CH": "Physio",
+        "en-US": "Physiotherapy"
+      },
+      "ui.ws.contract.scope_spitex": {
+        "de-CH": "Spitex",
+        "en-US": "Home care"
+      },
+      "ui.ws.contract.scope_hr": {
+        "de-CH": "Personal",
+        "en-US": "Human resources"
+      },
+      "ui.ws.contract.scope_finance": {
+        "de-CH": "Finanzen",
+        "en-US": "Finance"
+      },
+      "ui.ws.contract.all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.contract.search": {
+        "de-CH": "Verträge suchen",
+        "en-US": "Search contracts"
+      },
+      "ui.ws.contract.status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.contract.status_signed": {
+        "de-CH": "Unterzeichnet",
+        "en-US": "Signed"
+      },
+      "ui.ws.contract.status_revoked": {
+        "de-CH": "Widerrufen",
+        "en-US": "Revoked"
+      },
+      "ui.ws.contract.status_pending": {
+        "de-CH": "Offen",
+        "en-US": "Pending"
+      },
+      "ui.ws.contract.status_waiting": {
+        "de-CH": "Wartet",
+        "en-US": "Waiting"
+      },
+      "ui.ws.contract.status_expired": {
+        "de-CH": "Abgelaufen",
+        "en-US": "Expired"
+      },
+      "ui.ws.contract.status_partially_signed": {
+        "de-CH": "Teilweise unterzeichnet",
+        "en-US": "Partially signed"
+      },
+      "ui.ws.contract.status_declined": {
+        "de-CH": "Abgelehnt",
+        "en-US": "Declined"
+      },
+      "ui.ws.contract.field_signature": {
+        "de-CH": "Unterschrift",
+        "en-US": "Signature"
+      },
+      "ui.ws.contract.field_initials": {
+        "de-CH": "Initialen",
+        "en-US": "Initials"
+      },
+      "ui.ws.contract.field_text": {
+        "de-CH": "Textfeld",
+        "en-US": "Text field"
+      },
+      "ui.ws.contract.field_place": {
+        "de-CH": "Ort",
+        "en-US": "Place"
+      },
+      "ui.ws.contract.field_date": {
+        "de-CH": "Datum",
+        "en-US": "Date"
+      },
+      "ui.ws.contract.field_checkbox": {
+        "de-CH": "Checkbox",
+        "en-US": "Checkbox"
+      },
+      "ui.ws.contract.kind_editor": {
+        "de-CH": "A4-Dokument",
+        "en-US": "A4 document"
+      },
+      "ui.ws.contract.kind_pdf_overlay": {
+        "de-CH": "PDF-Vorlage",
+        "en-US": "PDF template"
+      },
+      "ui.ws.contract.version": {
+        "de-CH": "Version {number}",
+        "en-US": "Version {number}"
+      },
+      "ui.ws.contract.seed": {
+        "de-CH": "Branchen-Vorlagen anlegen",
+        "en-US": "Create starter templates"
+      },
+      "ui.ws.contract.duplicate": {
+        "de-CH": "Duplizieren",
+        "en-US": "Duplicate"
+      },
+      "ui.ws.contract.edit": {
+        "de-CH": "Vorlage bearbeiten",
+        "en-US": "Edit template"
+      },
+      "ui.ws.contract.new_template": {
+        "de-CH": "Vorlage erstellen",
+        "en-US": "Create template"
+      },
+      "ui.ws.contract.area_empty": {
+        "de-CH": "Keine Verträge gefunden.",
+        "en-US": "No contracts found."
+      },
+      "ui.ws.contract.templates_empty": {
+        "de-CH": "Noch keine Vorlagen vorhanden.",
+        "en-US": "No templates yet."
+      },
+      "ui.ws.contract.word": {
+        "de-CH": "Word-Dokument (.docx) importieren",
+        "en-US": "Import Word document (.docx)"
+      },
+      "ui.ws.contract.file_drop": {
+        "de-CH": "Datei hier ablegen oder auswählen",
+        "en-US": "Drop or choose a file"
+      },
+      "ui.ws.contract.base": {
+        "de-CH": "Basis-PDF auswählen",
+        "en-US": "Select base PDF"
+      },
+      "ui.ws.contract.paper": {
+        "de-CH": "Vertragstext",
+        "en-US": "Contract text"
+      },
+      "ui.ws.contract.format": {
+        "de-CH": "Formatierung",
+        "en-US": "Formatting"
+      },
+      "ui.ws.contract.action_heading_one": {
+        "de-CH": "Überschrift 1",
+        "en-US": "Heading 1"
+      },
+      "ui.ws.contract.action_heading_two": {
+        "de-CH": "Überschrift 2",
+        "en-US": "Heading 2"
+      },
+      "ui.ws.contract.action_heading_three": {
+        "de-CH": "Überschrift 3",
+        "en-US": "Heading 3"
+      },
+      "ui.ws.contract.action_bold": {
+        "de-CH": "Fett",
+        "en-US": "Bold"
+      },
+      "ui.ws.contract.action_italic": {
+        "de-CH": "Kursiv",
+        "en-US": "Italic"
+      },
+      "ui.ws.contract.action_underline": {
+        "de-CH": "Unterstrichen",
+        "en-US": "Underline"
+      },
+      "ui.ws.contract.action_left": {
+        "de-CH": "Linksbündig",
+        "en-US": "Align left"
+      },
+      "ui.ws.contract.action_center": {
+        "de-CH": "Zentriert",
+        "en-US": "Center"
+      },
+      "ui.ws.contract.action_right": {
+        "de-CH": "Rechtsbündig",
+        "en-US": "Align right"
+      },
+      "ui.ws.contract.action_bullet": {
+        "de-CH": "Aufzählung",
+        "en-US": "Bullet list"
+      },
+      "ui.ws.contract.action_number": {
+        "de-CH": "Nummerierte Liste",
+        "en-US": "Numbered list"
+      },
+      "ui.ws.contract.action_table": {
+        "de-CH": "Tabelle einfügen",
+        "en-US": "Insert table"
+      },
+      "ui.ws.contract.action_rule": {
+        "de-CH": "Trennlinie",
+        "en-US": "Horizontal rule"
+      },
+      "ui.ws.contract.action_break": {
+        "de-CH": "Seitenumbruch",
+        "en-US": "Page break"
+      },
+      "ui.ws.contract.fields": {
+        "de-CH": "Formularfelder",
+        "en-US": "Form fields"
+      },
+      "ui.ws.contract.roles": {
+        "de-CH": "Unterzeichnende Rollen",
+        "en-US": "Signer roles"
+      },
+      "ui.ws.contract.field_add": {
+        "de-CH": "Feld einfügen",
+        "en-US": "Insert field"
+      },
+      "ui.ws.contract.role_add": {
+        "de-CH": "Rolle hinzufügen",
+        "en-US": "Add role"
+      },
+      "ui.ws.contract.role_external": {
+        "de-CH": "Empfänger:in",
+        "en-US": "Recipient"
+      },
+      "ui.ws.contract.role_practice": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.contract.label": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Label"
+      },
+      "ui.ws.contract.role": {
+        "de-CH": "Rolle",
+        "en-US": "Role"
+      },
+      "ui.ws.contract.role_order": {
+        "de-CH": "Reihenfolge",
+        "en-US": "Order"
+      },
+      "ui.ws.contract.required": {
+        "de-CH": "Pflichtfeld",
+        "en-US": "Required"
+      },
+      "ui.ws.contract.placeholder": {
+        "de-CH": "Platzhalter",
+        "en-US": "Placeholder"
+      },
+      "ui.ws.contract.insert": {
+        "de-CH": "Einfügen",
+        "en-US": "Insert"
+      },
+      "ui.ws.contract.sample": {
+        "de-CH": "Mit Beispieldaten anzeigen",
+        "en-US": "Show sample data"
+      },
+      "ui.ws.contract.original": {
+        "de-CH": "Platzhalter anzeigen",
+        "en-US": "Show placeholders"
+      },
+      "ui.ws.contract.settings": {
+        "de-CH": "Versand und Dokumentlayout",
+        "en-US": "Delivery and page layout"
+      },
+      "ui.ws.contract.order": {
+        "de-CH": "Unterschriftsreihenfolge",
+        "en-US": "Signing order"
+      },
+      "ui.ws.contract.parallel": {
+        "de-CH": "Parallel",
+        "en-US": "Parallel"
+      },
+      "ui.ws.contract.sequential": {
+        "de-CH": "Nacheinander",
+        "en-US": "Sequential"
+      },
+      "ui.ws.contract.otp": {
+        "de-CH": "E-Mail-Code verlangen",
+        "en-US": "Require email code"
+      },
+      "ui.ws.contract.decline_allowed": {
+        "de-CH": "Ablehnung zulassen",
+        "en-US": "Allow recipient to decline"
+      },
+      "ui.ws.contract.expiry": {
+        "de-CH": "Gültigkeit in Stunden",
+        "en-US": "Validity in hours"
+      },
+      "ui.ws.contract.margin": {
+        "de-CH": "Seitenrand in Punkten",
+        "en-US": "Page margin in points"
+      },
+      "ui.ws.contract.header": {
+        "de-CH": "Kopfzeile",
+        "en-US": "Header"
+      },
+      "ui.ws.contract.footer": {
+        "de-CH": "Seitenzahlen anzeigen",
+        "en-US": "Show page numbers"
+      },
+      "ui.ws.contract.remove_field": {
+        "de-CH": "Feld entfernen",
+        "en-US": "Remove field"
+      },
+      "ui.ws.contract.move_hint": {
+        "de-CH": "Mit den Pfeiltasten verschieben, mit Umschalt und Pfeiltasten die Grösse ändern.",
+        "en-US": "Move with the arrow keys. Hold Shift and use the arrow keys to resize."
+      },
+      "ui.ws.contract.size": {
+        "de-CH": "Grösse anpassen",
+        "en-US": "Resize"
+      },
+      "ui.ws.contract.import_not_saved": {
+        "de-CH": "Bitte prüfe das importierte Dokument vor dem Speichern.",
+        "en-US": "Review the imported document before saving."
+      },
+      "ui.ws.contract.no_base": {
+        "de-CH": "Wähle zuerst ein Basis-PDF.",
+        "en-US": "Choose a base PDF first."
+      },
+      "ui.ws.contract.signature": {
+        "de-CH": "Meine Unterschrift",
+        "en-US": "My signature"
+      },
+      "ui.ws.contract.draw": {
+        "de-CH": "Zeichnen",
+        "en-US": "Draw"
+      },
+      "ui.ws.contract.type": {
+        "de-CH": "Tippen",
+        "en-US": "Type"
+      },
+      "ui.ws.contract.undo": {
+        "de-CH": "Rückgängig",
+        "en-US": "Undo"
+      },
+      "ui.ws.contract.name": {
+        "de-CH": "Name",
+        "en-US": "Name"
+      },
+      "ui.ws.contract.save_signature": {
+        "de-CH": "Unterschrift übernehmen",
+        "en-US": "Use signature"
+      },
+      "ui.ws.contract.clear_signature": {
+        "de-CH": "Gespeicherte Unterschrift löschen",
+        "en-US": "Delete saved signature"
+      },
+      "ui.ws.contract.saved": {
+        "de-CH": "Gespeichert",
+        "en-US": "Saved"
+      },
+      "ui.ws.contract.select": {
+        "de-CH": "Auswählen",
+        "en-US": "Select"
+      },
+      "ui.ws.contract.preview": {
+        "de-CH": "Vorschau",
+        "en-US": "Preview"
+      },
+      "ui.ws.contract.role_kind": {
+        "de-CH": "Art der Rolle",
+        "en-US": "Role type"
+      },
+      "ui.ws.contract.locale": {
+        "de-CH": "Sprache",
+        "en-US": "Language"
+      },
+      "ui.ws.contract.details": {
+        "de-CH": "Vertragsdetails",
+        "en-US": "Contract details"
+      },
+      "ui.ws.contract.remind": {
+        "de-CH": "Erinnern",
+        "en-US": "Remind"
+      },
+      "ui.ws.contract.practice_sign": {
+        "de-CH": "Gegenzeichnen",
+        "en-US": "Countersign"
+      },
+      "ui.ws.contract.timeline": {
+        "de-CH": "Verlauf",
+        "en-US": "Activity"
+      },
+      "ui.ws.contract.new": {
+        "de-CH": "Vertrag erstellen",
+        "en-US": "Issue contract"
+      },
+      "ui.ws.contract.choose_template": {
+        "de-CH": "Vorlage wählen",
+        "en-US": "Choose template"
+      },
+      "ui.ws.contract.review": {
+        "de-CH": "Text und Empfänger prüfen",
+        "en-US": "Review content and recipients"
+      },
+      "ui.ws.contract.delivery": {
+        "de-CH": "Versandart wählen",
+        "en-US": "Choose delivery"
+      },
+      "ui.ws.contract.delivery_email": {
+        "de-CH": "Per E-Mail senden",
+        "en-US": "Send by email"
+      },
+      "ui.ws.contract.delivery_link": {
+        "de-CH": "Signaturlink kopieren",
+        "en-US": "Copy signing link"
+      },
+      "ui.ws.contract.delivery_kiosk": {
+        "de-CH": "Am Empfang öffnen",
+        "en-US": "Open at reception"
+      },
+      "ui.ws.contract.continue": {
+        "de-CH": "Weiter",
+        "en-US": "Next"
+      },
+      "ui.ws.contract.back": {
+        "de-CH": "Zurück",
+        "en-US": "Back"
+      },
+      "ui.ws.contract.issue": {
+        "de-CH": "Zur Unterschrift freigeben",
+        "en-US": "Release for signing"
+      },
+      "ui.ws.contract.practice_now": {
+        "de-CH": "Als Praxis jetzt unterschreiben",
+        "en-US": "Sign now for the practice"
+      },
+      "ui.ws.contract.saved_signature": {
+        "de-CH": "Gespeicherte Unterschrift verwenden",
+        "en-US": "Use saved signature"
+      },
+      "ui.ws.contract.place": {
+        "de-CH": "Ort",
+        "en-US": "Place"
+      },
+      "ui.ws.contract.email": {
+        "de-CH": "E-Mail",
+        "en-US": "Email"
+      },
+      "ui.ws.contract.use_new": {
+        "de-CH": "Neue Unterschrift erfassen",
+        "en-US": "Enter a new signature"
+      },
+      "ui.ws.contract.pending_sync": {
+        "de-CH": "Änderungen werden synchronisiert.",
+        "en-US": "Syncing changes."
+      },
+      "ui.ws.contract.invalid": {
+        "de-CH": "Prüfe die Pflichtfelder und ordne jeder erforderlichen Rolle ein Unterschriftsfeld zu.",
+        "en-US": "Check required fields and assign a signature field to every required role."
+      },
+      "ui.ws.contract.confirm_revoke": {
+        "de-CH": "Diesen offenen Vertrag widerrufen?",
+        "en-US": "Revoke this pending contract?"
+      },
+      "ui.ws.contract.reason": {
+        "de-CH": "Ablehnungsgrund",
+        "en-US": "Reason for decline"
+      },
+      "ui.ws.contract.otp_active": {
+        "de-CH": "E-Mail-Bestätigung erforderlich",
+        "en-US": "Email confirmation required"
+      },
+      "ui.ws.contract.format_kind": {
+        "de-CH": "Vorlagenformat",
+        "en-US": "Template format"
+      },
+      "ui.ws.contract.manage": {
+        "de-CH": "Vorlagen verwalten",
+        "en-US": "Manage templates"
+      },
+      "ui.ws.contract.retry_save": {
+        "de-CH": "Die Bestätigung fehlt. Wiederhole den Vorgang mit denselben Angaben.",
+        "en-US": "Confirmation is missing. Retry with the same details."
+      },
+      "ui.ws.contract.archived": {
+        "de-CH": "Vorlage archivieren",
+        "en-US": "Archive template"
+      },
+      "ui.ws.contract.has_signature": {
+        "de-CH": "Eine persönliche Unterschrift ist gespeichert.",
+        "en-US": "A personal signature is saved."
+      },
+      "ui.ws.contract.no_signature": {
+        "de-CH": "Noch keine Unterschrift gespeichert.",
+        "en-US": "No signature saved yet."
+      },
+      "ui.ws.contract.no_recipient": {
+        "de-CH": "Empfänger:in auswählen",
+        "en-US": "Select recipient"
+      },
+      "ui.ws.contract.no_role": {
+        "de-CH": "Mindestens eine Rolle wird benötigt.",
+        "en-US": "At least one role is required."
+      },
+      "ui.ws.contract.insert_menu": {
+        "de-CH": "Einfügen oder formatieren",
+        "en-US": "Insert or format"
+      },
+      "ui.ws.contract.position": {
+        "de-CH": "Position",
+        "en-US": "Position"
+      },
+      "ui.ws.contract.signature_accept": {
+        "de-CH": "Ich bestätige die Angaben und unterschreibe.",
+        "en-US": "I confirm the details and sign."
+      },
+      "ui.ws.contract.progress": {
+        "de-CH": "{signed} von {total} unterzeichnet",
+        "en-US": "{signed} of {total} signed"
+      },
+      "ui.ws.contract.field": {
+        "de-CH": "Feld",
+        "en-US": "Field"
+      },
+      "ui.ws.contract.logo": {
+        "de-CH": "Praxislogo anzeigen",
+        "en-US": "Show practice logo"
+      },
+      "ui.ws.contract.signature_required": {
+        "de-CH": "Zeichne deine Unterschrift oder gib deinen Namen ein.",
+        "en-US": "Draw your signature or type your name."
+      },
+      "ui.ws.contract.pages": {
+        "de-CH": "Seitenübersicht",
+        "en-US": "Page thumbnails"
+      },
+      "ui.ws.contract.ph_practice_name": {
+        "de-CH": "Praxisname",
+        "en-US": "Practice name"
+      },
+      "ui.ws.contract.ph_practice_address": {
+        "de-CH": "Praxisadresse",
+        "en-US": "Practice address"
+      },
+      "ui.ws.contract.ph_practice_phone": {
+        "de-CH": "Praxis-Telefon",
+        "en-US": "Practice phone"
+      },
+      "ui.ws.contract.ph_practice_uid": {
+        "de-CH": "UID der Praxis",
+        "en-US": "Practice UID"
+      },
+      "ui.ws.contract.ph_practice_email": {
+        "de-CH": "Praxis-E-Mail",
+        "en-US": "Practice email"
+      },
+      "ui.ws.contract.ph_party_firstname": {
+        "de-CH": "Vorname",
+        "en-US": "First name"
+      },
+      "ui.ws.contract.ph_party_lastname": {
+        "de-CH": "Nachname",
+        "en-US": "Last name"
+      },
+      "ui.ws.contract.ph_party_salutation": {
+        "de-CH": "Anrede",
+        "en-US": "Salutation"
+      },
+      "ui.ws.contract.ph_party_birthdate": {
+        "de-CH": "Geburtsdatum",
+        "en-US": "Date of birth"
+      },
+      "ui.ws.contract.ph_party_email": {
+        "de-CH": "E-Mail der Person",
+        "en-US": "Recipient email"
+      },
+      "ui.ws.contract.ph_party_phone": {
+        "de-CH": "Telefon der Person",
+        "en-US": "Recipient phone"
+      },
+      "ui.ws.contract.ph_party_address": {
+        "de-CH": "Wohnadresse",
+        "en-US": "Home address"
+      },
+      "ui.ws.contract.ph_party_ahv": {
+        "de-CH": "AHV-Nummer",
+        "en-US": "Social insurance number"
+      },
+      "ui.ws.contract.ph_party_insurer": {
+        "de-CH": "Krankenkasse",
+        "en-US": "Insurer"
+      },
+      "ui.ws.contract.ph_issuer_name": {
+        "de-CH": "Ausstellende Person",
+        "en-US": "Issued by"
+      },
+      "ui.ws.contract.ph_issue_date": {
+        "de-CH": "Ausstellungsdatum",
+        "en-US": "Issue date"
+      },
+      "ui.ws.contract.role_delete": {
+        "de-CH": "Rolle entfernen",
+        "en-US": "Remove role"
+      },
+      "ui.ws.contract.role_required": {
+        "de-CH": "Unterschrift erforderlich",
+        "en-US": "Signature required"
+      },
+      "ui.ws.contract.form_button": {
+        "de-CH": "Formularfeld",
+        "en-US": "Form field"
+      },
+      "ui.ws.contract.position_x": {
+        "de-CH": "Von links (%)",
+        "en-US": "From left (%)"
+      },
+      "ui.ws.contract.position_y": {
+        "de-CH": "Von oben (%)",
+        "en-US": "From top (%)"
+      },
+      "ui.ws.contract.width": {
+        "de-CH": "Breite (%)",
+        "en-US": "Width (%)"
+      },
+      "ui.ws.contract.height": {
+        "de-CH": "Höhe (%)",
+        "en-US": "Height (%)"
+      },
+      "ui.ws.contract.placing": {
+        "de-CH": "Auf der PDF-Seite platzieren",
+        "en-US": "Place on PDF page"
+      },
+      "ui.ws.contract.duplicate_title": {
+        "de-CH": "{title} (Kopie)",
+        "en-US": "{title} (copy)"
+      },
+      "ui.ws.contract.audit_issued": {
+        "de-CH": "Ausgestellt",
+        "en-US": "Issued"
+      },
+      "ui.ws.contract.audit_sent": {
+        "de-CH": "Versendet",
+        "en-US": "Sent"
+      },
+      "ui.ws.contract.audit_viewed": {
+        "de-CH": "Geöffnet",
+        "en-US": "Viewed"
+      },
+      "ui.ws.contract.audit_otp_verified": {
+        "de-CH": "E-Mail bestätigt",
+        "en-US": "Email verified"
+      },
+      "ui.ws.contract.audit_signed": {
+        "de-CH": "Unterzeichnet",
+        "en-US": "Signed"
+      },
+      "ui.ws.contract.audit_declined": {
+        "de-CH": "Abgelehnt",
+        "en-US": "Declined"
+      },
+      "ui.ws.contract.audit_revoked": {
+        "de-CH": "Widerrufen",
+        "en-US": "Revoked"
+      },
+      "ui.ws.contract.audit_reminded": {
+        "de-CH": "Erinnerung versendet",
+        "en-US": "Reminder sent"
+      },
+      "ui.ws.contract.audit_sealed": {
+        "de-CH": "PDF versiegelt",
+        "en-US": "PDF sealed"
+      },
+      "ui.ws.contract.edit_fields": {
+        "de-CH": "Rollen und Felder",
+        "en-US": "Roles and fields"
+      },
+      "ui.ws.contract.choose_kind": {
+        "de-CH": "Feldtyp",
+        "en-US": "Field type"
+      },
+      "ui.ws.contract.pdf_replace": {
+        "de-CH": "Anderes PDF auswählen",
+        "en-US": "Choose another PDF"
+      },
+      "ui.ws.contract.copied": {
+        "de-CH": "Link kopiert",
+        "en-US": "Link copied"
+      },
+      "ui.ws.contract.text_adjust": {
+        "de-CH": "Vertragstext anpassen",
+        "en-US": "Adjust contract text"
+      },
+      "ui.ws.contract.summary": {
+        "de-CH": "Zusammenfassung",
+        "en-US": "Summary"
+      },
+      "ui.ws.contract.open_kiosk": {
+        "de-CH": "Am Empfang im neuen Tab öffnen",
+        "en-US": "Open in a new tab at reception"
+      },
+      "ui.ws.contract.readonly": {
+        "de-CH": "Schreibgeschützt",
+        "en-US": "Read only"
+      },
+      "ui.ws.contract.add_recipient": {
+        "de-CH": "Empfänger:in",
+        "en-US": "Recipient"
       }
     }
   }
