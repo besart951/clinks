@@ -569,23 +569,40 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	await plan.context().close();
 });
 
-async function physiotherapyTenant(email: string, name: string) {
+let practiceOwner: Promise<string> | undefined;
+
+async function registerPracticeOwner() {
+	const email = `practice-owner-${newId<string>()}@example.ch`;
 	const signUp = await api<{ verificationId: string }>('POST', '/auth/sign-up', {
-		body: { firstName: 'Fritz', lastName: 'Finanz', email, password },
+		body: { firstName: 'Praxis', lastName: 'Einrichtung', email, password },
 	});
 	const verified = await api<{ accessToken: string }>('POST', '/auth/verify-email', {
 		body: { verificationId: signUp.verificationId, code: await codeFor(email) },
 	});
+	return verified.accessToken;
+}
+
+async function physiotherapyTenant(email: string, name: string) {
+	// Each scenario gets an independent practice and clinician from one verified provisioner.
+	const owner = await (practiceOwner ??= registerPracticeOwner());
 	const tenant = await api<{ tenantId: string }>('POST', '/tenants', {
-		token: verified.accessToken,
+		token: owner,
 		body: { name, industry: 'physio', modules: ['physio', 'finance'] },
 	});
-	return (
-		await api<{ accessToken: string }>('POST', '/me/tenant', {
-			token: verified.accessToken,
-			body: { tenantId: tenant.tenantId },
-		})
-	).accessToken;
+	const { accessToken } = await api<{ accessToken: string }>('POST', '/me/tenant', {
+		token: owner,
+		body: { tenantId: tenant.tenantId },
+	});
+	const { roles } = await api<{ roles: { id: string; kind: string }[] }>('GET', '/tenant/team', { token: accessToken });
+	const admin = roles.find((role) => role.kind === 'administrator');
+	if (!admin) throw new Error('Practice is missing its administrator role');
+	await api('POST', '/tenant/invitations', { token: accessToken, body: { email, roleId: admin.id } });
+	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, /Einladung/))?.[1];
+	if (!invitation) throw new Error('Practice invitation is missing its acceptance link');
+	const accepted = await api<{ session: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
+		body: { firstName: 'Fritz', lastName: 'Finanz', password },
+	});
+	return accepted.session.accessToken;
 }
 
 test('sends an invoice as a secure link the recipient opens, and books its payment from a camt.054', async ({
