@@ -567,6 +567,89 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 		);
 	});
 
+	it('merges duplicate employers and keeps the primary at the surviving employment for employees outside the merged parties', async () => {
+		const person = personPartyOps({ firstName: 'Rosa', lastName: 'Test' });
+		const employers = [uuid(), uuid()];
+		const jobs = [uuid(), uuid()];
+		const points = [uuid(), uuid()];
+		const addresses = [uuid(), uuid()];
+		const seed = await write([
+			...person.ops,
+			...employers.flatMap((id, i) => [
+				{ op: 'PUT', table: 'parties', id, data: { kind: 'organization', display_name: 'Test AG' } },
+				{
+					op: 'PUT',
+					table: 'party_organizations',
+					id,
+					data: { party_id: id, name: 'Test AG', legal_form: '', uid_number: '', vat_number: '', industry: '' },
+				},
+				{
+					op: 'PUT',
+					table: 'party_employments',
+					id: jobs[i],
+					data: {
+						person_party_id: person.id,
+						organization_party_id: id,
+						role_title: 'Leitung',
+						department: '',
+						start_date: null,
+						end_date: null,
+						is_primary: Number(i === 0),
+					},
+				},
+				{
+					op: 'PUT',
+					table: 'party_contact_points',
+					id: points[i],
+					data: {
+						party_id: person.id,
+						channel: 'phone',
+						context: 'business',
+						employment_id: jobs[i],
+						value: '032 555 00 0' + i,
+						label: '',
+						is_primary: 1,
+					},
+				},
+				{
+					op: 'PUT',
+					table: 'party_addresses',
+					id: addresses[i],
+					data: {
+						party_id: person.id,
+						context: 'business',
+						employment_id: jobs[i],
+						street: 'Weg',
+						house_number: String(i + 1),
+						zip: '2500',
+						city: 'Biel',
+						country: 'CH',
+						extra: '',
+						is_primary: 1,
+					},
+				},
+			]),
+		]);
+		assert.equal(seed.status, 200, JSON.stringify(seed.body));
+		const result = await call('POST', '/parties/merge', { keepId: employers[0], mergeId: employers[1] });
+		assert.equal(result.status, 200, JSON.stringify(result.body));
+		for (const [table, ids] of [
+			['party_contact_points', points],
+			['party_addresses', addresses],
+		] as const) {
+			const rows = await api.owner
+				.selectFrom(table)
+				.select(['id', 'employmentId', 'isPrimary'])
+				.where('id', 'in', ids)
+				.execute();
+			for (const [i, id] of ids.entries())
+				assert.deepEqual(
+					rows.find((row) => row.id === id),
+					{ id, employmentId: jobs[0], isPrimary: i === 0 },
+				);
+		}
+	});
+
 	it('supports a single person holding employee and patient roles concurrently with isolated facets', async () => {
 		await api.member(admin, 'dual-staff@example.ch', [
 			'contacts.read',

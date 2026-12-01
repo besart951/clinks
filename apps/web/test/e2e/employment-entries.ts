@@ -15,7 +15,9 @@ async function checkLayout(page: Page, form: Locator, info: TestInfo, name: stri
 		const box = await control.boundingBox();
 		if (box) {
 			expect(box.x).toBeGreaterThanOrEqual(0);
-			expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+			expect(box.x + box.width, (await control.getAttribute('id')) ?? (await control.innerText())).toBeLessThanOrEqual(
+				width + 1,
+			);
 		}
 	}
 	await info.attach(name, { body: await form.screenshot(), contentType: 'image/png' });

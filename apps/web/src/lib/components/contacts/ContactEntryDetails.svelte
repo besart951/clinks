@@ -71,7 +71,12 @@
 </script>
 
 {#each fields.filter((key) => visible.includes(key)) as key (key)}
-	<FormField id="{uid}-{key}" label={workspace.t(labels[key])} error={key === 'country' ? countryError : undefined}>
+	<FormField
+		class="min-w-0"
+		id="{uid}-{key}"
+		label={workspace.t(labels[key])}
+		error={key === 'country' ? countryError : undefined}
+	>
 		{#if key === 'country'}
 			<Choice
 				id="{uid}-{key}"
@@ -86,6 +91,7 @@
 		{:else if key === 'employmentId'}
 			<Choice
 				id="{uid}-{key}"
+				searchable
 				value={draft.employmentId ?? 'general'}
 				options={[
 					{ value: 'general', label: workspace.t('ui.ws.entry.unassigned_employment') },
