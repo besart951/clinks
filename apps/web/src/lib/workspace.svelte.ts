@@ -1,3 +1,5 @@
+import { PhysioContracts } from './data/physio-contracts.ts';
+import { MockPhysioContracts } from './data/mock-physio-contracts.ts';
 import { RemoteAccountApi } from './data/remote-account.ts';
 import type { PageKeys } from './features/shell/page-keys.ts';
 import { DocumentFiles } from './data/document-files.ts';
@@ -59,6 +61,7 @@ export class Workspace {
 	readonly invoiceFiles: InvoiceFiles;
 	readonly invoiceDelivery: InvoiceDelivery;
 	readonly bankImports: BankImports;
+	readonly physioContracts: PhysioContracts;
 	readonly mailSettings: MailSettings;
 	readonly mailOutgoing: MailOutgoing;
 	readonly documentShares: DocumentShares;
@@ -110,6 +113,15 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
+		this.physioContracts = new PhysioContracts(
+			client ??
+				new MockPhysioContracts(this.db, context, storage, {
+					files: platform.files,
+					locale: () => this.i18n.locale,
+					t: this.t.bind(this),
+				}),
+			platform.files,
+		);
 		this.documentFiles = new DocumentFiles(client, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(client, platform.files, () => this.api, localize);
 		this.invoiceDelivery = new InvoiceDelivery(client, platform.files, () => this.api, localize);

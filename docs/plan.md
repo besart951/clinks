@@ -215,3 +215,4 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
+- [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das PDF in der Patientenakte abrufen. [Ablauf](product/physio-vertraege.md)

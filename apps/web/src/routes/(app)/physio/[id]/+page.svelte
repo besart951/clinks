@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PatientContracts from '#lib/components/physio/PatientContracts.svelte';
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
@@ -244,6 +245,9 @@
 								<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.physio.alert_none')}</p>
 							{/each}
 						</div>
+					</AccordionSection>
+					<AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.physio_contract.section') }}>
+						{#key patient.id}<PatientContracts patientId={patient.id} patientName={patient.name} />{/key}
 					</AccordionSection>
 					<AccordionSection section={{ id: 'patient.documents', title: workspace.t('ui.ws.module.documents') }}>
 						<AttachmentPanel target={{ kind: 'party', id: patient.id }} />

@@ -8,8 +8,9 @@
 		icon: Icon,
 		title,
 		description = '',
+		wide = false,
 		children,
-	}: { icon: Component; title: string; description?: string; children: Snippet } = $props();
+	}: { icon: Component; title: string; description?: string; wide?: boolean; children: Snippet } = $props();
 </script>
 
 <svelte:head>
@@ -18,7 +19,7 @@
 </svelte:head>
 
 <main class="bg-muted/40 grid min-h-dvh place-items-center p-4">
-	<div class="w-full max-w-md space-y-4">
+	<div class="w-full space-y-4 {wide ? 'max-w-3xl' : 'max-w-md'}">
 		<Card.Root class="wrap-anywhere">
 			<Card.Header>
 				<div class="bg-primary/10 text-primary mb-2 grid size-10 place-items-center rounded-xl">
