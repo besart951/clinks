@@ -1,0 +1,264 @@
+import { unreachable } from './unreachable.ts';
+import type { Permission, ModuleKey } from './types.ts';
+import type {
+	ContractAuditEventId,
+	ContractId,
+	ContractSignerId,
+	ContractTemplateId,
+	ContractTemplateVersionId,
+	PartyId,
+} from './ids.ts';
+
+export const contractScopes = ['general', 'physio', 'spitex', 'hr', 'finance'] as const;
+export type ContractScope = (typeof contractScopes)[number];
+export const contractScopeAccess = {
+	general: { read: 'contacts.read', write: 'contacts.write', module: null },
+	physio: { read: 'physio.read', write: 'physio.write', module: 'physio' },
+	spitex: { read: 'spitex.read', write: 'spitex.write', module: 'spitex' },
+	hr: { read: 'team.manage', write: 'team.manage', module: null },
+	finance: { read: 'finance.read', write: 'finance.write', module: 'finance' },
+} as const satisfies Record<ContractScope, { read: Permission; write: Permission; module: ModuleKey | null }>;
+export const contractTemplateKinds = ['editor', 'pdf_overlay'] as const;
+export type ContractTemplateKind = (typeof contractTemplateKinds)[number];
+export const signingOrders = ['parallel', 'sequential'] as const;
+export type SigningOrder = (typeof signingOrders)[number];
+export const contractFieldTypes = ['signature', 'initials', 'date', 'place', 'text', 'checkbox'] as const;
+export type ContractFieldType = (typeof contractFieldTypes)[number];
+export const contractSignerStatuses = ['waiting', 'pending', 'signed', 'declined', 'revoked'] as const;
+export type ContractSignerStatus = (typeof contractSignerStatuses)[number];
+export const contractStatuses = ['pending', 'partially_signed', 'signed', 'declined', 'revoked', 'expired'] as const;
+export type ContractStatus = (typeof contractStatuses)[number];
+export const contractAuditEvents = [
+	'issued',
+	'sent',
+	'viewed',
+	'otp_verified',
+	'signed',
+	'declined',
+	'revoked',
+	'reminded',
+	'sealed',
+] as const;
+export type ContractEventType = (typeof contractAuditEvents)[number];
+export type ContractOverlay = { pageIndex: number; xPct: number; yPct: number; widthPct: number; heightPct: number };
+export type ContractFieldDefinition = {
+	id: string;
+	type: ContractFieldType;
+	roleKey: string;
+	label: string;
+	required: boolean;
+	placeholder?: string;
+	overlay?: ContractOverlay;
+};
+export type ContractSignerRole = {
+	key: string;
+	label: string;
+	kind: 'external' | 'practice';
+	order: number;
+	required: boolean;
+};
+export type VectorSignatureStrokes = { kind: 'drawn'; strokes: { x: number; y: number }[][] };
+export type TypedSignature = { kind: 'typed'; name: string };
+export type ContractFieldValue = string | boolean | VectorSignatureStrokes | TypedSignature;
+export type ContractFieldValues = Record<string, ContractFieldValue>;
+export type ContractDocumentNode = {
+	type: string;
+	text?: string;
+	marks?: { type: string; attrs?: Record<string, unknown> }[];
+	attrs?: Record<string, unknown>;
+	content?: ContractDocumentNode[];
+};
+export type ContractDocument = ContractDocumentNode & { type: 'doc' };
+export type ContractTemplate = {
+	id: ContractTemplateId;
+	scope: ContractScope;
+	kind: ContractTemplateKind;
+	title: string;
+	description: string;
+	locale: 'de-CH' | 'en-US';
+	signingOrder: SigningOrder;
+	requireOtp: boolean;
+	defaultExpiryHours: number;
+	allowRecipientDecline: boolean;
+	currentVersionId: ContractTemplateVersionId | null;
+	archived: boolean;
+	revision: number;
+};
+export type ContractTemplateVersion = {
+	id: ContractTemplateVersionId;
+	templateId: ContractTemplateId;
+	versionNumber: number;
+	documentJson: ContractDocument | null;
+	signerRoles: ContractSignerRole[];
+	fields: ContractFieldDefinition[];
+};
+export type ContractRecord = {
+	id: ContractId;
+	scope: ContractScope;
+	kind: ContractTemplateKind;
+	title: string;
+	partyId: PartyId;
+	templateVersionId: ContractTemplateVersionId | null;
+	status: ContractStatus;
+	expiresAt: string;
+	completedAt: string | null;
+};
+export type ContractSigner = {
+	id: ContractSignerId;
+	roleKey: string;
+	roleLabel: string;
+	kind: 'external' | 'practice';
+	signingOrder: number;
+	required: boolean;
+	status: ContractSignerStatus;
+	signerName: string;
+	signerEmail: string | null;
+};
+export type ContractAuditEvent = {
+	id: ContractAuditEventId;
+	contractId: ContractId;
+	signerId: ContractSignerId | null;
+	eventType: ContractEventType;
+	createdAt: string;
+};
+export const contractPlaceholders = [
+	'practice.name',
+	'practice.address',
+	'practice.phone',
+	'practice.uid',
+	'practice.email',
+	'party.firstName',
+	'party.lastName',
+	'party.salutation',
+	'party.birthDate',
+	'party.email',
+	'party.phone',
+	'party.address',
+	'party.ahv',
+	'party.insurer',
+	'issuer.name',
+	'issue.date',
+] as const;
+export type ContractPlaceholderContext = Partial<Record<(typeof contractPlaceholders)[number], string>>;
+function placeholderValue(key: string, context: ContractPlaceholderContext): string | undefined {
+	const supported = contractPlaceholders.find((value) => value === key);
+	return supported ? (context[supported] ?? '') : undefined;
+}
+/** Replace only visible text and explicit placeholder nodes; never interpolate attributes, marks, or field identifiers. */
+export function resolveContractPlaceholders(
+	document: ContractDocument,
+	context: ContractPlaceholderContext,
+): ContractDocument {
+	function resolve(node: ContractDocumentNode): ContractDocumentNode {
+		if (node.type === 'placeholder' && typeof node.attrs?.key === 'string')
+			return {
+				type: 'text',
+				text: placeholderValue(node.attrs.key, context) ?? '',
+				...(node.marks ? { marks: node.marks } : {}),
+			};
+		if (node.type === 'text' && node.text !== undefined)
+			return {
+				...node,
+				text: node.text.replace(/\{\{([\w.]+)\}\}/gu, (match, key: string) => placeholderValue(key, context) ?? match),
+			};
+		return node.content
+			? { ...node, content: node.content.map(resolve).filter((child) => child.type !== 'text' || child.text) }
+			: node;
+	}
+	return { ...document, content: document.content?.map(resolve) };
+}
+export const contractTextDocument = (body: string): ContractDocument => ({
+	type: 'doc',
+	content: body
+		.split(/\r?\n/u)
+		.map((text) => (text ? { type: 'paragraph', content: [{ type: 'text', text }] } : { type: 'paragraph' })),
+});
+type SigningStep = Pick<ContractSigner, 'status' | 'required' | 'signingOrder'>;
+export function activeSignersForOrder<T extends SigningStep>(signers: readonly T[], order: SigningOrder): T[] {
+	const open = signers.filter((s) => s.status === 'waiting' || s.status === 'pending');
+	if (order === 'parallel') return open;
+	const firstRequired = Math.min(...open.filter((s) => s.required).map((s) => s.signingOrder));
+	return open.filter((s) => s.signingOrder <= firstRequired);
+}
+export function canSealContract(signers: readonly SigningStep[]): boolean {
+	const required = signers.filter((s) => s.required);
+	return (
+		required.length > 0 &&
+		required.every((s) => s.status === 'signed') &&
+		!signers.some((s) => s.status === 'revoked' || s.status === 'declined')
+	);
+}
+export function computeContractStatus(signers: readonly SigningStep[]): ContractStatus {
+	if (signers.some((s) => s.status === 'revoked')) return 'revoked';
+	if (signers.some((s) => s.status === 'declined')) return 'declined';
+	if (canSealContract(signers)) return 'signed';
+	return signers.some((s) => s.status === 'signed') ? 'partially_signed' : 'pending';
+}
+const cleanText = (value: unknown, max: number) =>
+	typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+function validSignature(value: ContractFieldValue): boolean {
+	if (typeof value !== 'object' || !value) return false;
+	if (value.kind === 'typed') return cleanText(value.name, 120);
+	if (value.kind !== 'drawn' || !Array.isArray(value.strokes) || value.strokes.length > 96) return false;
+	let total = 0,
+		ink = false;
+	for (const line of value.strokes) {
+		if (!Array.isArray(line) || !line.length || (total += line.length) > 4000) return false;
+		for (const point of line) {
+			if (!point || ![point.x, point.y].every((x) => Number.isFinite(x) && x >= 0 && x <= 1)) return false;
+			if (Math.abs(point.x - line[0].x) + Math.abs(point.y - line[0].y) > 0.003) ink = true;
+		}
+	}
+	return ink;
+}
+function validField(field: ContractFieldDefinition, value: ContractFieldValue): boolean {
+	switch (field.type) {
+		case 'signature':
+			return validSignature(value);
+		case 'initials':
+			return cleanText(value, 12) || validSignature(value);
+		case 'checkbox':
+			return typeof value === 'boolean' && (!field.required || value);
+		case 'date':
+			return (
+				typeof value === 'string' &&
+				/^\d{4}-\d{2}-\d{2}$/u.test(value) &&
+				new Date(value + 'T00:00:00Z').toJSON()?.slice(0, 10) === value
+			);
+		case 'place':
+			return cleanText(value, 120);
+		case 'text':
+			return cleanText(value, 2000);
+		default:
+			return unreachable(field.type);
+	}
+}
+/** Reports missing, invalid and foreign fields. No other role's data may be written. */
+export function validateSignerSubmission(
+	fields: readonly ContractFieldDefinition[],
+	roleKey: string,
+	submission: ContractFieldValues,
+): string[] {
+	const assigned = fields.filter((f) => f.roleKey === roleKey);
+	const invalid = Object.keys(submission).filter((id) => !assigned.some((f) => f.id === id));
+	for (const field of assigned) {
+		if (Object.hasOwn(submission, field.id) ? !validField(field, submission[field.id]) : field.required)
+			invalid.push(field.id);
+	}
+	return invalid;
+}
+export type SigningEvidence = { contractId: ContractId; completed: boolean; sealedPdf: Uint8Array | null };
+export interface ContractSigningProvider {
+	providerKind: 'ees_internal' | 'qes_external';
+	prepareSigning: (contractId: ContractId) => Promise<{ reference: string }>;
+	verifyCompletion: (reference: string, evidence: SigningEvidence) => Promise<boolean>;
+	fetchSealedDocument: (reference: string, evidence: SigningEvidence) => Promise<Uint8Array | null>;
+}
+export const internalSigningProvider: ContractSigningProvider = {
+	providerKind: 'ees_internal',
+	prepareSigning: async (contractId) => ({ reference: contractId }),
+	verifyCompletion: async (reference, evidence) =>
+		reference === evidence.contractId && evidence.completed && !!evidence.sealedPdf?.byteLength,
+	fetchSealedDocument: async (reference, evidence) =>
+		reference === evidence.contractId && evidence.completed ? (evidence.sealedPdf?.slice() ?? null) : null,
+};

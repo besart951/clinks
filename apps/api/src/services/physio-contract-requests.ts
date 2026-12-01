@@ -18,14 +18,14 @@ export async function reserveContractCreation(
 		.digest();
 	const request = { ...scope, operation, requestId: input.requestId };
 	const inserted = await tx
-		.insertInto('auth.physioContractRequests')
+		.insertInto('auth.contractRequests')
 		.values({ id: uuid(), ...request, payloadHash })
 		.onConflict((oc) => oc.columns(['tenantId', 'userId', 'operation', 'requestId']).doNothing())
 		.returning('id')
 		.executeTakeFirst();
 	if (inserted) return { id: inserted.id, replay: false };
 	const original = await tx
-		.selectFrom('auth.physioContractRequests')
+		.selectFrom('auth.contractRequests')
 		.select(['id', 'payloadHash'])
 		.where('tenantId', '=', scope.tenantId)
 		.where('userId', '=', scope.userId)
