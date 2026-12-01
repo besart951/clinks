@@ -1,9 +1,27 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { signIn } from './helpers.ts';
 
 test.skip(!!process.env.VITE_API_URL, 'Uses the Physio practice in the browser demo.');
 failOnCspViolations();
+
+async function saveWithLostConfirmation(page: Page, dialog: Locator, label: string) {
+	// Commit to the demo archive, then lose the outcome, as when the connection drops after a server commit.
+	await page.evaluate(() => {
+		const setItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (key, value) {
+			setItem.call(this, key, value);
+			if (key === 'clinks.demo.physio-contracts.v1') {
+				Storage.prototype.setItem = setItem;
+				throw new Error('Response lost');
+			}
+		};
+	});
+	await dialog.getByRole('button', { name: label }).click();
+	await expect(dialog.getByRole('alert')).toContainText('Die Bestätigung fehlt');
+	await expect(dialog.getByLabel('Vertragstext')).toBeDisabled();
+	await dialog.getByRole('button', { name: 'Erneut versuchen' }).click();
+}
 
 for (const width of [320, 1024, 1440]) {
 	test(`issues a patient contract from a practice template and revokes the link at ${width}px`, async ({ page }) => {
@@ -24,7 +42,8 @@ for (const width of [320, 1024, 1440]) {
 		let dialog = page.getByRole('dialog', { name: 'Vorlage erstellen' });
 		await dialog.getByLabel('Vertragstitel').fill('Empfang und Behandlungsvereinbarung');
 		await dialog.getByLabel('Vertragstext').fill('Text der Praxisvorlage.\nZweiter Absatz.');
-		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		if (width === 1024) await saveWithLostConfirmation(page, dialog, 'Speichern');
+		else await dialog.getByRole('button', { name: 'Speichern' }).click();
 		await expect(dialog).toBeHidden();
 		await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
 		dialog = page.getByRole('dialog', { name: 'Vertrag erstellen' });
@@ -39,7 +58,8 @@ for (const width of [320, 1024, 1440]) {
 		const screenshotPath = test.info().outputPath('contract-review-' + width + '.png');
 		await page.screenshot({ path: screenshotPath });
 		await test.info().attach('contract-review-' + width, { path: screenshotPath, contentType: 'image/png' });
-		await dialog.getByRole('button', { name: 'Zur Unterschrift freigeben' }).click();
+		if (width === 1024) await saveWithLostConfirmation(page, dialog, 'Zur Unterschrift freigeben');
+		else await dialog.getByRole('button', { name: 'Zur Unterschrift freigeben' }).click();
 		const link = section.getByRole('textbox', { name: 'Unterschriftslink', exact: true });
 		await expect(link).toHaveValue(/#\/physio-sign\/[\w-]{43}$/u);
 		const url = await link.inputValue();

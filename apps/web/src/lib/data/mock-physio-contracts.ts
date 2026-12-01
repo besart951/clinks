@@ -20,16 +20,23 @@ interface MockAgreement {
 	body: string;
 	tokenHash: string;
 	pdf?: string;
+	signatureHash?: string;
 }
 interface DemoStore {
-	templates: (ContractTemplate & { tenantId: string })[];
+	templates: (ContractTemplate & {
+		tenantId: string;
+		creation?: { requestId: string; actorId: string; contentHash: string };
+		retired?: boolean;
+	})[];
 	contracts: MockAgreement[];
 }
 
+async function digest(value: string) {
+	return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+}
+
 async function hash(value: string) {
-	return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), (byte) =>
-		byte.toString(16).padStart(2, '0'),
-	).join('');
+	return Array.from(await digest(value), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function statusOf(row: PatientContract): PatientContract['status'] {
@@ -61,13 +68,22 @@ export class MockPhysioContracts {
 		else this.memory = data;
 	}
 
-	private tenant(permission: 'physio.read' | 'physio.write') {
+	private caller(permission: 'physio.read' | 'physio.write') {
 		if (!this.context.booked('physio')) throw mockError(this.context, 'forbidden', 'error.forbidden');
-		return allowedCaller(this.context, permission).tenantId;
+		return allowedCaller(this.context, permission);
 	}
 
 	private missing() {
 		return mockError(this.context, 'not_found', 'error.ws.not_found');
+	}
+
+	private conflict() {
+		return mockError(this.context, 'conflict', 'error.conflict');
+	}
+
+	private invalidLink() {
+		const key = 'error.ws.contract_link_invalid';
+		return new MockApiError('not_found', this.context.localize(key), {}, key);
 	}
 
 	private patient(tenantId: string, id: string) {
@@ -84,25 +100,41 @@ export class MockPhysioContracts {
 
 	templates() {
 		return this.db.request(() => {
-			const tenantId = this.tenant('physio.read');
+			const { tenantId } = this.caller('physio.read');
 			return this.read()
-				.templates.filter((t) => t.tenantId === tenantId)
+				.templates.filter((t) => t.tenantId === tenantId && !t.retired)
 				.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
 				.map(({ id, title, body, revision }) => ({ id, title, body, revision }));
 		});
 	}
 
-	saveTemplate(text: ContractContent, previous?: ContractTemplate) {
+	async saveTemplate(text: ContractContent, requestId: string, previous?: ContractTemplate) {
+		const { title, body } = contractContent.parse(text);
+		const contentHash = previous ? '' : await hash(JSON.stringify([title, body]));
 		return this.db.request(() => {
-			const tenantId = this.tenant('physio.write');
+			const { tenantId, actorId } = this.caller('physio.write');
 			const data = this.read();
-			const content = contractContent.parse(text);
-			const old = previous && data.templates.find((t) => t.tenantId === tenantId && t.id === previous.id);
-			if (previous && !old) throw this.missing();
-			if (old && old.revision !== previous?.revision) throw mockError(this.context, 'conflict', 'error.conflict');
-			const template = { ...content, id: old?.id ?? newId(), revision: (old?.revision ?? 0) + 1 };
-			if (old) Object.assign(old, template);
-			else data.templates.push({ ...template, tenantId });
+			if (previous) {
+				const old = data.templates.find((t) => t.tenantId === tenantId && t.id === previous.id && !t.retired);
+				if (!old) throw this.missing();
+				if (old.revision === previous.revision + 1 && old.title === title && old.body === body) {
+					return { id: old.id, title, body, revision: old.revision };
+				}
+				if (old.revision !== previous.revision) throw this.conflict();
+				const next = { id: old.id, title, body, revision: old.revision + 1 };
+				Object.assign(old, next);
+				this.write(data);
+				return next;
+			}
+			const old = data.templates.find(
+				(t) => t.tenantId === tenantId && t.creation?.requestId === requestId && t.creation.actorId === actorId,
+			);
+			if (old) {
+				if (old.retired || old.creation?.contentHash !== contentHash) throw this.conflict();
+				return { id: old.id, title: old.title, body: old.body, revision: old.revision };
+			}
+			const template = { id: newId(), title, body, revision: 1 };
+			data.templates.push({ ...template, tenantId, creation: { actorId, requestId, contentHash } });
 			this.write(data);
 			return template;
 		});
@@ -110,18 +142,20 @@ export class MockPhysioContracts {
 
 	removeTemplate(id: string) {
 		return this.db.request(() => {
-			const tenantId = this.tenant('physio.write');
+			const { tenantId } = this.caller('physio.write');
 			const data = this.read();
-			const index = data.templates.findIndex((t) => t.tenantId === tenantId && t.id === id);
-			if (index < 0) throw this.missing();
-			data.templates.splice(index, 1);
+			const template = data.templates.find((t) => t.tenantId === tenantId && t.id === id);
+			if (!template || template.retired) return;
+			template.retired = true;
+			template.title = '';
+			template.body = '';
 			this.write(data);
 		});
 	}
 
 	list(id: string) {
 		return this.db.request(() => {
-			const tenantId = this.tenant('physio.read');
+			const { tenantId } = this.caller('physio.read');
 			this.patient(tenantId, id);
 			return this.read()
 				.contracts.filter((r) => r.patientId === id && r.tenantId === tenantId)
@@ -130,19 +164,34 @@ export class MockPhysioContracts {
 		});
 	}
 
-	async issue(patientId: string, text: ContractContent) {
-		const bytes = crypto.getRandomValues(new Uint8Array(32));
+	async issue(patientId: string, text: ContractContent, requestId: string) {
+		const { tenantId, actorId } = this.caller('physio.write');
+		// A random per-action UUID lets the demo re-derive the link without persisting the bearer token.
+		const bytes = await digest(JSON.stringify(['demo-physio-issue', tenantId, actorId, requestId]));
 		const token = btoa(String.fromCharCode(...bytes))
 			.replaceAll('+', '-')
 			.replaceAll('/', '_')
 			.replace(/=+$/u, '');
 		const tokenHash = await hash(token);
 		return this.db.request(() => {
-			const tenantId = this.tenant('physio.write');
+			const caller = this.caller('physio.write');
+			if (caller.tenantId !== tenantId || caller.actorId !== actorId) throw this.missing();
 			const patient = this.patient(tenantId, patientId);
 			const practice = this.db.table('tenants').find((t) => t.id === tenantId);
 			if (!practice) throw this.missing();
 			const { title, body } = contractContent.parse(text);
+			const data = this.read();
+			const previous = data.contracts.find((row) => row.tokenHash === tokenHash);
+			if (previous) {
+				if (
+					previous.patientId !== patientId ||
+					previous.summary.title !== title ||
+					previous.body !== body ||
+					statusOf(previous.summary) !== 'pending'
+				)
+					throw this.conflict();
+				return { contract: previous.summary, token };
+			}
 			const contract: PatientContract = {
 				id: newId(),
 				title,
@@ -153,7 +202,6 @@ export class MockPhysioContracts {
 				signedAt: null,
 				status: 'pending',
 			};
-			const data = this.read();
 			data.contracts.push({ summary: contract, tenantId, patientId, body, tokenHash });
 			this.write(data);
 			return { contract, token };
@@ -162,20 +210,22 @@ export class MockPhysioContracts {
 
 	revoke(id: string) {
 		return this.db.request(() => {
-			const tenantId = this.tenant('physio.write');
+			const { tenantId } = this.caller('physio.write');
 			const data = this.read();
 			const row = data.contracts.find((row) => row.tenantId === tenantId && row.summary.id === id);
-			if (!row || statusOf(row.summary) !== 'pending') throw this.missing();
+			if (row?.summary.status === 'revoked') return;
+			if (!row || row.summary.status === 'signed') throw this.missing();
 			row.summary.status = 'revoked';
 			this.write(data);
 		});
 	}
 
-	private pending(data: DemoStore, tokenHash: string) {
+	private recipient(data: DemoStore, tokenHash: string) {
 		const row = data.contracts.find((r) => r.tokenHash === tokenHash);
 		if (
 			!row ||
-			statusOf(row.summary) !== 'pending' ||
+			(row.summary.status !== 'pending' && row.summary.status !== 'signed') ||
+			Date.parse(row.summary.expiresAt) <= Date.now() ||
 			!this.db
 				.table('tenants')
 				.some((tenant) => tenant.id === row.tenantId && tenant.enabledModules.includes('physio')) ||
@@ -183,26 +233,38 @@ export class MockPhysioContracts {
 				.table('partyRoles')
 				.some((role) => role.tenantId === row.tenantId && role.partyId === row.patientId && role.role === 'patient')
 		) {
-			const key = 'error.ws.contract_link_invalid';
-			throw new MockApiError('not_found', this.context.localize(key), {}, key);
+			throw this.invalidLink();
 		}
 		return row;
+	}
+
+	private preview(row: MockAgreement) {
+		const { id, title, patientName, practiceName, expiresAt } = row.summary;
+		return { id, title, body: row.body, patientName, practiceName, expiresAt };
 	}
 
 	async details(token: string) {
 		const tokenHash = await hash(token);
 		return this.db.request(() => {
-			const {
-				body,
-				summary: { id, title, patientName, practiceName, expiresAt },
-			} = this.pending(this.read(), tokenHash);
-			return { id, title, body, patientName, practiceName, expiresAt };
+			const row = this.recipient(this.read(), tokenHash);
+			if (row.summary.status !== 'pending') throw this.invalidLink();
+			return this.preview(row);
 		});
+	}
+
+	private receipt(row: MockAgreement, signatureHash: string) {
+		if (row.summary.status === 'pending') return null;
+		if (row.summary.signedAt && row.signatureHash === signatureHash) return { signedAt: row.summary.signedAt };
+		throw this.invalidLink();
 	}
 
 	async sign(input: SignatureInput) {
 		const signature = signatureInput.parse(input);
-		const preview = await this.details(signature.token);
+		const [tokenHash, signatureHash] = await Promise.all([hash(signature.token), hash(JSON.stringify(signature))]);
+		const row = await this.db.request(() => this.recipient(this.read(), tokenHash));
+		const receipt = this.receipt(row, signatureHash);
+		if (receipt) return receipt;
+		const preview = this.preview(row);
 		const signedAt = new Date().toISOString();
 		const [{ renderPhysioContract }, { browserPdfAssets }] = await Promise.all([
 			import('@clinks/invoice-pdf/physio-contract'),
@@ -224,10 +286,12 @@ export class MockPhysioContracts {
 		const pdf = await this.pdf.files.readAsDataUrl(
 			new File([new Uint8Array(bytes)], 'contract.pdf', { type: 'application/pdf' }),
 		);
-		const tokenHash = await hash(signature.token);
 		return this.db.request(() => {
 			const data = this.read();
-			const row = this.pending(data, tokenHash);
+			const row = this.recipient(data, tokenHash);
+			const completed = this.receipt(row, signatureHash);
+			if (completed) return completed;
+			row.signatureHash = signatureHash;
 			row.pdf = pdf;
 			row.summary.signedAt = signedAt;
 			row.summary.status = 'signed';
@@ -238,7 +302,7 @@ export class MockPhysioContracts {
 
 	async download(id: string) {
 		const pdf = await this.db.request(() => {
-			const tenantId = this.tenant('physio.read');
+			const { tenantId } = this.caller('physio.read');
 			const row = this.read().contracts.find((r) => r.tenantId === tenantId && r.summary.id === id);
 			if (!row?.pdf) throw this.missing();
 			return row.pdf;

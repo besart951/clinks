@@ -59,28 +59,36 @@
 					void model.save();
 				}}
 			>
-				{#if draft.kind === 'agreement' && choices.length > 1 && !hasEditedText}
-					<FormField id={id + '-source'} label={workspace.t('ui.ws.physio_contract.template')}>
-						<Choice
-							id={id + '-source'}
-							options={choices}
-							value={draft.source || 'blank'}
-							onchange={(value) => model.useTemplate(value === 'blank' ? '' : value)}
-						/>
+				<fieldset disabled={model.busy || !!draft.attempt} class="grid min-w-0 gap-4">
+					{#if draft.kind === 'agreement' && choices.length > 1 && !hasEditedText}
+						<FormField id={id + '-source'} label={workspace.t('ui.ws.physio_contract.template')}>
+							<Choice
+								id={id + '-source'}
+								options={choices}
+								value={draft.source || 'blank'}
+								onchange={(value) => model.useTemplate(value === 'blank' ? '' : value)}
+							/>
+						</FormField>
+					{/if}
+					<FormField id={id + '-title'} label={workspace.t('ui.ws.physio_contract.title')}>
+						<Input id={id + '-title'} maxlength={120} required bind:value={draft.text.title} />
 					</FormField>
-				{/if}
-				<FormField id={id + '-title'} label={workspace.t('ui.ws.physio_contract.title')}>
-					<Input id={id + '-title'} maxlength={120} required bind:value={draft.text.title} />
-				</FormField>
-				<FormField id={id + '-body'} label={workspace.t('ui.ws.physio_contract.body')}>
-					<Textarea id={id + '-body'} maxlength={16000} rows={9} required bind:value={draft.text.body} />
-				</FormField>
+					<FormField id={id + '-body'} label={workspace.t('ui.ws.physio_contract.body')}>
+						<Textarea id={id + '-body'} maxlength={16000} rows={9} required bind:value={draft.text.body} />
+					</FormField>
+				</fieldset>
 				{#if model.error}<p class="text-destructive text-sm" role="alert">{model.error}</p>{/if}
 			</form>
 			<Dialog.Footer>
 				<Button variant="outline" disabled={model.busy} onclick={close}>{workspace.t('ui.ws.cancel')}</Button>
 				<Button type="submit" form={id} disabled={model.busy}>
-					{workspace.t(draft.kind === 'agreement' ? 'ui.ws.physio_contract.issue' : 'ui.save')}
+					{workspace.t(
+						draft.attempt && !model.busy
+							? 'ui.try_again'
+							: draft.kind === 'agreement'
+								? 'ui.ws.physio_contract.issue'
+								: 'ui.save',
+					)}
 				</Button>
 			</Dialog.Footer>
 		{/if}

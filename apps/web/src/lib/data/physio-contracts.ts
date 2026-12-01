@@ -5,12 +5,17 @@ import type {
 	SignatureInput,
 	IssuedContract,
 } from '@clinks/contracts/physio-contracts';
+import { MockApiError } from './database.ts';
 import type { ApiClient } from './api-client.ts';
 import type { FileStore } from '../platform/types.ts';
 import type { MockPhysioContracts } from './mock-physio-contracts.ts';
 
 export type ContractText = Pick<ContractTemplate, 'title' | 'body'>;
 export type PatientSignature = Omit<SignatureInput, 'token'>;
+
+export function receiptUncertain(error: unknown) {
+	return !(error instanceof MockApiError) || error.code === 'offline' || error.code === 'internal';
+}
 
 /** Physio agreements are online-only and never enter the staff device's synced database. */
 export class PhysioContracts {
@@ -31,11 +36,11 @@ export class PhysioContracts {
 			: this.backend.templates();
 	}
 
-	saveTemplate(text: ContractText, previous?: ContractTemplate): Promise<ContractTemplate> {
+	saveTemplate(text: ContractText, requestId: string, previous?: ContractTemplate): Promise<ContractTemplate> {
 		const path = '/physio/contract-templates' + (previous ? '/' + encodeURIComponent(previous.id) : '');
 		return 'request' in this.backend
-			? this.backend.request('POST', path, previous ? { ...text, revision: previous.revision } : text)
-			: this.backend.saveTemplate(text, previous);
+			? this.backend.request('POST', path, previous ? { ...text, revision: previous.revision } : { ...text, requestId })
+			: this.backend.saveTemplate(text, requestId, previous);
 	}
 
 	removeTemplate(id: string): Promise<void> {
@@ -44,10 +49,13 @@ export class PhysioContracts {
 			: this.backend.removeTemplate(id);
 	}
 
-	issue(patientId: string, text: ContractText): Promise<IssuedContract> {
+	issue(patientId: string, text: ContractText, requestId: string): Promise<IssuedContract> {
 		return 'request' in this.backend
-			? this.backend.request('POST', '/physio/patients/' + encodeURIComponent(patientId) + '/contracts', text)
-			: this.backend.issue(patientId, text);
+			? this.backend.request('POST', '/physio/patients/' + encodeURIComponent(patientId) + '/contracts', {
+					...text,
+					requestId,
+				})
+			: this.backend.issue(patientId, text, requestId);
 	}
 
 	revoke(id: string): Promise<void> {

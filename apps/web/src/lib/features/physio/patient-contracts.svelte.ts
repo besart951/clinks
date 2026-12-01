@@ -1,5 +1,6 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { ContractContent, ContractTemplate, PatientContract } from '@clinks/contracts/physio-contracts';
+import { receiptUncertain } from '../../data/physio-contracts';
 import { Resource } from '../../state/resource.svelte';
 import type { Workspace } from '../../workspace.svelte';
 
@@ -8,6 +9,7 @@ interface Editor {
 	original?: ContractTemplate;
 	source: string;
 	text: ContractContent;
+	attempt?: ContractContent & { requestId: string };
 }
 
 export class PatientContractsModel {
@@ -48,7 +50,7 @@ export class PatientContractsModel {
 	}
 
 	useTemplate(id: string) {
-		if (!this.draft) return;
+		if (!this.draft || this.draft.attempt || this.busy) return;
 		const template = this.templates.data?.find((row) => row.id === id);
 		this.draft.source = id;
 		this.draft.text = { title: template?.title ?? '', body: template?.body ?? '' };
@@ -57,26 +59,35 @@ export class PatientContractsModel {
 	async save() {
 		const draft = this.draft;
 		if (!draft || this.busy) return;
-		const text = { title: draft.text.title.trim(), body: draft.text.body.trim() };
+		const { title, body } = draft.attempt ?? draft.text;
+		const text = { title: title.trim(), body: body.trim() };
 		if (!text.title || !text.body) {
 			this.error = this.workspace.t('ui.ws.physio_contract.text_required');
 			return;
 		}
+		const retry = !!draft.attempt;
+		draft.attempt ??= { ...text, requestId: crypto.randomUUID() };
+		const { requestId } = draft.attempt;
 		this.busy = true;
 		this.error = '';
 		try {
 			if (draft.kind === 'template') {
-				await this.workspace.physioContracts.saveTemplate(text, draft.original);
+				await this.workspace.physioContracts.saveTemplate(text, requestId, draft.original);
 				await this.templates.reload(true);
 			} else {
-				const { contract, token } = await this.workspace.physioContracts.issue(this.patientId, text);
+				const { contract, token } = await this.workspace.physioContracts.issue(this.patientId, text, requestId);
 				this.link = { id: contract.id, url: webLink(location.href, publicRoutes.physioSign(token)) };
-				this.list.patch((rows) => [contract, ...rows]);
+				this.list.patch((rows) => [contract, ...rows.filter((row) => row.id !== contract.id)]);
 				await this.list.reload(true);
 			}
 			this.draft = null;
 		} catch (error) {
-			this.error = this.workspace.message(error);
+			if (receiptUncertain(error)) {
+				this.error = this.workspace.t('ui.ws.physio_contract.retry_save');
+			} else {
+				if (!retry) draft.attempt = undefined;
+				this.error = this.workspace.message(error);
+			}
 		} finally {
 			this.busy = false;
 		}

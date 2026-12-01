@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { receiptUncertain, type PatientSignature } from '#lib/data/physio-contracts';
 	import FileSignature from '@lucide/svelte/icons/file-signature';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -20,6 +21,7 @@
 	let consent = $state(false);
 	let limit = $state(false);
 	let busy = $state(false);
+	let submitted = $state.raw<PatientSignature | null>(null);
 	let fatal = $state('');
 	let error = $state('');
 	let signedAt = $state('');
@@ -36,6 +38,7 @@
 
 	function clearDraft() {
 		preview = null;
+		submitted = null;
 		signerName = '';
 		place = '';
 		strokes = [];
@@ -45,8 +48,8 @@
 		const until = Date.parse(expiresAt);
 		function check() {
 			if (Date.now() >= until) {
+				fatal = workspace.t(submitted ? 'ui.ws.physio_contract.check_status' : 'error.ws.contract_link_invalid');
 				clearDraft();
-				fatal = workspace.t('error.ws.contract_link_invalid');
 			}
 		}
 		const timer = window.setTimeout(check, Math.max(0, until - Date.now()));
@@ -66,24 +69,29 @@
 			error = workspace.t('ui.ws.physio_contract.draw_required');
 			return;
 		}
+		const retry = !!submitted;
 		busy = true;
 		error = '';
 		try {
-			const result = await workspace.physioContracts.sign(token, {
+			submitted ??= {
 				signerName: signerName.trim(),
 				place: place.trim(),
 				consent: true,
 				strokes: $state.snapshot(strokes),
-			});
+			};
+			const result = await workspace.physioContracts.sign(token, submitted);
 			signedAt = result.signedAt;
 			clearDraft();
 		} catch (failure) {
 			if (failure instanceof MockApiError && failure.code === 'not_found') {
 				clearDraft();
 				fatal = workspace.t('ui.ws.physio_contract.check_status');
-			} else if (failure instanceof MockApiError && failure.code === 'offline') {
+			} else if (receiptUncertain(failure)) {
 				error = workspace.t('ui.ws.physio_contract.uncertain');
-			} else error = workspace.message(failure);
+			} else {
+				if (!retry) submitted = null;
+				error = workspace.message(failure);
+			}
 		} finally {
 			busy = false;
 		}
@@ -107,7 +115,7 @@
 			<div class="whitespace-pre-wrap [tab-size:4] [overflow-wrap:anywhere] leading-relaxed">{preview.body}</div>
 		</article>
 		<form onsubmit={sign} class="space-y-4">
-			<fieldset disabled={busy} class="grid gap-4 sm:grid-cols-2">
+			<fieldset disabled={busy || submitted !== null} class="grid gap-4 sm:grid-cols-2">
 				<FormField id="signer-name" label={workspace.t('ui.ws.physio_contract.signer_name')}>
 					<Input id="signer-name" bind:value={signerName} required maxlength={120} autocomplete="off" />
 				</FormField>
@@ -115,14 +123,20 @@
 					<Input id="signer-place" bind:value={place} required maxlength={120} autocomplete="off" />
 				</FormField>
 			</fieldset>
-			<SignaturePad bind:limit bind:strokes disabled={busy} />
+			<SignaturePad bind:limit bind:strokes disabled={busy || submitted !== null} />
 			<label class="flex items-start gap-2 text-sm">
-				<input type="checkbox" required disabled={busy} bind:checked={consent} class="mt-1" />{workspace.t(
-					'ui.ws.physio_contract.consent',
-				)}
+				<input
+					type="checkbox"
+					required
+					disabled={busy || submitted !== null}
+					bind:checked={consent}
+					class="mt-1"
+				/>{workspace.t('ui.ws.physio_contract.consent')}
 			</label>
 			{#if error}<p role="alert" class="text-destructive text-sm">{error}</p>{/if}
-			<Button type="submit" disabled={busy || limit}>{workspace.t('ui.ws.physio_contract.sign_submit')}</Button>
+			<Button type="submit" disabled={busy || limit}>
+				{workspace.t(submitted && !busy ? 'ui.try_again' : 'ui.ws.physio_contract.sign_submit')}
+			</Button>
 		</form>
 	{:else}
 		<SkeletonRows rows={3} />

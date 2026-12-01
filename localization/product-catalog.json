@@ -8766,6 +8766,10 @@
         "de-CH": "Dieser Link ist nicht mehr gültig. Falls Sie bereits unterschrieben haben, kann die Praxis den Eingang prüfen.",
         "en-US": "This link is no longer available. If you have already signed, the practice can confirm receipt."
       },
+      "ui.ws.physio_contract.retry_save": {
+        "de-CH": "Die Bestätigung fehlt. Mit «Erneut versuchen» können Sie denselben Vorgang abschliessen.",
+        "en-US": "Confirmation is missing. Select “Try Again” to finish the same request."
+      },
       "ui.ws.physio_contract.uncertain": {
         "de-CH": "Der Eingang konnte nicht bestätigt werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Die Praxis kann den Status einsehen.",
         "en-US": "Receipt could not be confirmed. Check your connection and try again. The practice can check the status."
