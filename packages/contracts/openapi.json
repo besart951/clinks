@@ -20225,6 +20225,14 @@
 				"parameters": [
 					{
 						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "mine",
+						"in": "query"
+					},
+					{
+						"schema": {
 							"type": "string",
 							"enum": [
 								"general",

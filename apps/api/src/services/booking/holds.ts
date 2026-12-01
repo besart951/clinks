@@ -211,9 +211,10 @@ async function complete(tx: Tx, services: Services, tenantId: string, config: Se
 			.set({ holdId: null, appointmentId: appointment.id, expiresAt: null })
 			.where('id', '=', reservation.id)
 			.execute();
-		await sql`insert into auth.booking_recipients(appointment_id,tenant_id,email) values(${appointment.id},${tenantId},${hold.emailNormalized})`.execute(
-			tx,
-		);
+		await tx
+			.insertInto('auth.bookingRecipients')
+			.values({ appointmentId: appointment.id, tenantId, email: hold.emailNormalized })
+			.execute();
 	}
 	await tx
 		.updateTable('auth.bookingHolds')
