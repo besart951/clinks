@@ -94,24 +94,35 @@
 				</Dialog.Description>
 			</Dialog.Header>
 			<form id="consent-form" class="space-y-4" onsubmit={submit}>
-				<FormField id="consent-email" label={workspace.t('ui.ws.newsletter.address')} error={model.errors.email}>
-					{#if draft.status === 'subscribed' && emails.length > 1}
-						<select
-							class="h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm"
-							id="consent-email"
-							name="email"
-							required
-							bind:value={draft.email}
-							aria-invalid={!!model.errors.email}
-							aria-describedby={model.errors.email ? 'consent-email-error' : undefined}
-						>
-							<option value="" disabled>{workspace.t('ui.ws.newsletter.choose_address')}</option>
-							{#each emails as email (email)}<option value={email}>{email}</option>{/each}
-						</select>
-					{:else}
-						<Input id="consent-email" name="email" value={draft.email} readonly />
-					{/if}
-				</FormField>
+				{#if draft.status === 'subscribed' && emails.length > 1}
+					<fieldset class="min-w-0 space-y-1" aria-describedby={model.errors.email ? 'consent-email-error' : undefined}>
+						<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.newsletter.choose_address')}</legend>
+						{#each emails as email (email)}
+							<label
+								class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 has-checked:border-primary"
+							>
+								<input
+									type="radio"
+									name="email"
+									required
+									value={email}
+									bind:group={draft.email}
+									aria-invalid={!!model.errors.email}
+									class="shrink-0 accent-primary"
+								/>
+								<span class="min-w-0 text-sm [overflow-wrap:anywhere]">{email}</span>
+							</label>
+						{/each}
+					</fieldset>
+				{:else}
+					<dl class="text-sm">
+						<dt class="font-medium">{workspace.t('ui.ws.newsletter.address')}</dt>
+						<dd class="mt-1 [overflow-wrap:anywhere]">{draft.email}</dd>
+					</dl>
+				{/if}
+				{#if model.errors.email}<p id="consent-email-error" class="text-destructive text-xs" aria-live="polite">
+						{model.errors.email}
+					</p>{/if}
 				<FormField
 					id="consent-note"
 					label={workspace.t('ui.ws.newsletter.note')}
@@ -131,7 +142,7 @@
 				</FormField>
 			</form>
 			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (model.draft = null)}>{workspace.t('ui.cancel')}</Button>
+				<Button variant="outline" onclick={() => (model.draft = null)}>{workspace.t('ui.ws.cancel')}</Button>
 				<Button type="submit" form="consent-form" disabled={model.busy}>{workspace.t('ui.save')}</Button>
 			</Dialog.Footer>
 		{/if}

@@ -77,10 +77,11 @@ export async function selectNewsletterAddress(page: Page, original: string, seco
 
 	await page.getByRole('button', { name: 'Einwilligung erfassen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Einwilligung erfassen' });
-	const choice = dialog.getByRole('combobox', { name: 'Newsletter-Adresse' });
-	await expect(choice).toHaveValue('');
-	await expect(choice.getByRole('option', { name: second, exact: true })).toHaveCount(1);
-	await choice.selectOption(original);
+	const choice = dialog.getByRole('radio', { name: original, exact: true });
+	await expect(choice).not.toBeChecked();
+	await expect(dialog.getByRole('radio', { name: second, exact: true })).not.toBeChecked();
+	await expect(dialog.getByRole('button', { name: 'Abbrechen' })).toBeVisible();
+	await choice.check();
 	const previous = page.viewportSize()!;
 	for (const [width, height] of [
 		[1440, 900],
