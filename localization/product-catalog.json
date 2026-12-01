@@ -8921,6 +8921,466 @@
       "ui.ws.facet.unavailable_account": {
         "de-CH": "Konto nicht verfügbar",
         "en-US": "Account unavailable"
+      },
+      "ui.ws.booking.title": {
+        "de-CH": "Online-Buchung",
+        "en-US": "Online booking"
+      },
+      "ui.ws.booking.tab.options": {
+        "de-CH": "Buchungseinstellungen",
+        "en-US": "Booking settings"
+      },
+      "ui.ws.booking.tab.types": {
+        "de-CH": "Buchungstypen",
+        "en-US": "Appointment types"
+      },
+      "ui.ws.booking.tab.week": {
+        "de-CH": "Wochenplan",
+        "en-US": "Weekly schedule"
+      },
+      "ui.ws.booking.tab.overrides": {
+        "de-CH": "Ferien und Ausnahmen",
+        "en-US": "Closures and exceptions"
+      },
+      "ui.ws.booking.tab.inbox": {
+        "de-CH": "Freigabe-Inbox",
+        "en-US": "Requests for approval"
+      },
+      "ui.ws.booking.enabled": {
+        "de-CH": "Online-Buchung aktiv",
+        "en-US": "Enable online booking"
+      },
+      "ui.ws.booking.active": {
+        "de-CH": "Aktiv",
+        "en-US": "Active"
+      },
+      "ui.ws.booking.paused": {
+        "de-CH": "Pausiert",
+        "en-US": "Paused"
+      },
+      "ui.ws.booking.slug": {
+        "de-CH": "Öffentlicher Kurzname",
+        "en-US": "Public booking slug"
+      },
+      "ui.ws.booking.slug_hint": {
+        "de-CH": "3–48 Kleinbuchstaben, Ziffern oder Bindestriche. Am Anfang und Ende nur Buchstaben oder Ziffern.",
+        "en-US": "Use 3–48 lowercase letters, digits or hyphens. Begin and end with a letter or digit."
+      },
+      "ui.ws.booking.approval_mode": {
+        "de-CH": "Verbindlichkeit",
+        "en-US": "Booking confirmation"
+      },
+      "ui.ws.booking.instant": {
+        "de-CH": "Sofort verbindlich buchen",
+        "en-US": "Confirm immediately"
+      },
+      "ui.ws.booking.manual": {
+        "de-CH": "Anfragen zuerst freigeben",
+        "en-US": "Approve requests first"
+      },
+      "ui.ws.booking.slot_step_minutes": {
+        "de-CH": "Zeitraster in Minuten",
+        "en-US": "Time increment in minutes"
+      },
+      "ui.ws.booking.min_notice_minutes": {
+        "de-CH": "Mindestvorlauf in Minuten",
+        "en-US": "Minimum notice in minutes"
+      },
+      "ui.ws.booking.max_horizon_days": {
+        "de-CH": "Buchungshorizont in Tagen",
+        "en-US": "Booking window in days"
+      },
+      "ui.ws.booking.cancellation_cutoff_hours": {
+        "de-CH": "Stornofrist in Stunden",
+        "en-US": "Cancellation cutoff in hours"
+      },
+      "ui.ws.booking.max_open_bookings_per_email": {
+        "de-CH": "Maximal offene Buchungen pro E-Mail",
+        "en-US": "Maximum open bookings per email"
+      },
+      "ui.ws.booking.canton": {
+        "de-CH": "Praxiskanton",
+        "en-US": "Practice canton"
+      },
+      "ui.ws.booking.auto_block": {
+        "de-CH": "Kantonale Feiertage automatisch sperren",
+        "en-US": "Automatically block cantonal public holidays"
+      },
+      "ui.ws.booking.require_birthday": {
+        "de-CH": "Geburtsdatum bei der Buchung verlangen",
+        "en-US": "Require date of birth when booking"
+      },
+      "ui.ws.booking.template": {
+        "de-CH": "Standard-Behandlungsvertrag",
+        "en-US": "Default treatment agreement"
+      },
+      "ui.ws.booking.notify_emails": {
+        "de-CH": "Benachrichtigungsadressen, mit Komma getrennt",
+        "en-US": "Notification emails, separated by commas"
+      },
+      "ui.ws.booking.public_texts": {
+        "de-CH": "Texte für Patient:innen",
+        "en-US": "Patient-facing information"
+      },
+      "ui.ws.booking.intro_text": {
+        "de-CH": "Begrüssung",
+        "en-US": "Welcome message"
+      },
+      "ui.ws.booking.cancellation_policy_text": {
+        "de-CH": "Stornoregelung",
+        "en-US": "Cancellation policy"
+      },
+      "ui.ws.booking.privacy_policy_url": {
+        "de-CH": "Link zur Datenschutzerklärung",
+        "en-US": "Privacy policy URL"
+      },
+      "ui.ws.booking.save": {
+        "de-CH": "Speichern",
+        "en-US": "Save"
+      },
+      "ui.ws.booking.saved": {
+        "de-CH": "Änderungen gespeichert",
+        "en-US": "Changes saved"
+      },
+      "ui.ws.booking.links": {
+        "de-CH": "Buchungslink und QR-Code",
+        "en-US": "Booking link and QR code"
+      },
+      "ui.ws.booking.copy": {
+        "de-CH": "Kopieren",
+        "en-US": "Copy"
+      },
+      "ui.ws.booking.copied": {
+        "de-CH": "Kopiert",
+        "en-US": "Copied"
+      },
+      "ui.ws.booking.link_preview": {
+        "de-CH": "Vorschau nach dem Speichern",
+        "en-US": "Preview after saving"
+      },
+      "ui.ws.booking.fallback": {
+        "de-CH": "Dauerhafter Ersatzlink",
+        "en-US": "Permanent fallback link"
+      },
+      "ui.ws.booking.qr": {
+        "de-CH": "QR-Code zur Online-Buchung",
+        "en-US": "QR code for online booking"
+      },
+      "ui.ws.booking.print_qr": {
+        "de-CH": "QR-Code drucken",
+        "en-US": "Print QR code"
+      },
+      "ui.ws.booking.embed": {
+        "de-CH": "Auf Website einbetten",
+        "en-US": "Embed on your website"
+      },
+      "ui.ws.booking.embed_code": {
+        "de-CH": "Einbettungscode",
+        "en-US": "Embed code"
+      },
+      "ui.ws.booking.seed.initial": {
+        "de-CH": "Ersttermin",
+        "en-US": "Initial appointment"
+      },
+      "ui.ws.booking.seed.follow_up": {
+        "de-CH": "Folgetermin",
+        "en-US": "Follow-up appointment"
+      },
+      "ui.ws.booking.seed.complex": {
+        "de-CH": "Komplexe Behandlung",
+        "en-US": "Complex treatment"
+      },
+      "ui.ws.booking.seed.series": {
+        "de-CH": "Folgetermin-Serie",
+        "en-US": "Follow-up series"
+      },
+      "ui.ws.booking.schedule_for": {
+        "de-CH": "Behandelnde Person",
+        "en-US": "Therapist"
+      },
+      "ui.ws.booking.my_schedule": {
+        "de-CH": "Mein Wochenplan",
+        "en-US": "My schedule"
+      },
+      "ui.ws.booking.from": {
+        "de-CH": "Von",
+        "en-US": "From"
+      },
+      "ui.ws.booking.until": {
+        "de-CH": "Bis",
+        "en-US": "Until"
+      },
+      "ui.ws.booking.remove_block": {
+        "de-CH": "Block entfernen",
+        "en-US": "Remove block"
+      },
+      "ui.ws.booking.add_block": {
+        "de-CH": "Block hinzufügen",
+        "en-US": "Add block"
+      },
+      "ui.ws.booking.copy_weekdays": {
+        "de-CH": "Auf Mo–Fr übertragen",
+        "en-US": "Copy to Monday–Friday"
+      },
+      "ui.ws.booking.overlap": {
+        "de-CH": "Prüfe die Zeitblöcke. Das Ende muss nach dem Beginn liegen und Blöcke dürfen sich nicht überschneiden.",
+        "en-US": "Check the time blocks. End time must follow start time and blocks cannot overlap."
+      },
+      "ui.ws.booking.add_type": {
+        "de-CH": "Buchungstyp erstellen",
+        "en-US": "Create appointment type"
+      },
+      "ui.ws.booking.edit_type": {
+        "de-CH": "Buchungstyp bearbeiten",
+        "en-US": "Edit appointment type"
+      },
+      "ui.ws.booking.seed_types": {
+        "de-CH": "Physio-Vorlagen anlegen",
+        "en-US": "Add physio starter types"
+      },
+      "ui.ws.booking.minutes": {
+        "de-CH": "Min.",
+        "en-US": "min"
+      },
+      "ui.ws.booking.name": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Name"
+      },
+      "ui.ws.booking.description": {
+        "de-CH": "Kurzbeschreibung",
+        "en-US": "Short description"
+      },
+      "ui.ws.booking.duration_minutes": {
+        "de-CH": "Dauer in Minuten",
+        "en-US": "Duration in minutes"
+      },
+      "ui.ws.booking.buffer_before_minutes": {
+        "de-CH": "Puffer vorher in Minuten",
+        "en-US": "Buffer before in minutes"
+      },
+      "ui.ws.booking.buffer_after_minutes": {
+        "de-CH": "Puffer nachher in Minuten",
+        "en-US": "Buffer after in minutes"
+      },
+      "ui.ws.booking.position": {
+        "de-CH": "Position",
+        "en-US": "Position"
+      },
+      "ui.ws.booking.color": {
+        "de-CH": "Farbe",
+        "en-US": "Colour"
+      },
+      "ui.ws.booking.color.emerald": {
+        "de-CH": "Smaragd",
+        "en-US": "Emerald"
+      },
+      "ui.ws.booking.color.blue": {
+        "de-CH": "Blau",
+        "en-US": "Blue"
+      },
+      "ui.ws.booking.color.teal": {
+        "de-CH": "Petrol",
+        "en-US": "Teal"
+      },
+      "ui.ws.booking.color.violet": {
+        "de-CH": "Violett",
+        "en-US": "Violet"
+      },
+      "ui.ws.booking.color.amber": {
+        "de-CH": "Bernstein",
+        "en-US": "Amber"
+      },
+      "ui.ws.booking.color.slate": {
+        "de-CH": "Schiefer",
+        "en-US": "Slate"
+      },
+      "ui.ws.booking.service": {
+        "de-CH": "Physio-Leistung",
+        "en-US": "Physio service"
+      },
+      "ui.ws.booking.service.initial": {
+        "de-CH": "Erstbehandlung",
+        "en-US": "Initial treatment"
+      },
+      "ui.ws.booking.service.general": {
+        "de-CH": "Allgemeine Behandlung",
+        "en-US": "General treatment"
+      },
+      "ui.ws.booking.service.complex": {
+        "de-CH": "Komplexe Behandlung",
+        "en-US": "Complex treatment"
+      },
+      "ui.ws.booking.service.home": {
+        "de-CH": "Hausbesuch",
+        "en-US": "Home visit"
+      },
+      "ui.ws.booking.online_bookable": {
+        "de-CH": "Online buchbar",
+        "en-US": "Available online"
+      },
+      "ui.ws.booking.allow_series": {
+        "de-CH": "Terminserie erlauben",
+        "en-US": "Allow appointment series"
+      },
+      "ui.ws.booking.max_series_count": {
+        "de-CH": "Höchstzahl Serientermine",
+        "en-US": "Maximum appointments per series"
+      },
+      "ui.ws.booking.staff": {
+        "de-CH": "Zuständige Mitarbeitende",
+        "en-US": "Eligible staff"
+      },
+      "ui.ws.booking.all_if_none": {
+        "de-CH": "Ohne Auswahl sind alle Mitarbeitenden mit einem Wochenplan buchbar.",
+        "en-US": "With no selection all staff with working hours are eligible."
+      },
+      "ui.ws.booking.archive": {
+        "de-CH": "Archivieren",
+        "en-US": "Archive"
+      },
+      "ui.ws.booking.series": {
+        "de-CH": "Terminserie",
+        "en-US": "Appointment series"
+      },
+      "ui.ws.booking.prescription": {
+        "de-CH": "Verordnung",
+        "en-US": "Prescription"
+      },
+      "ui.ws.booking.yes": {
+        "de-CH": "Ja",
+        "en-US": "Yes"
+      },
+      "ui.ws.booking.no": {
+        "de-CH": "Nein",
+        "en-US": "No"
+      },
+      "ui.ws.booking.self_payer": {
+        "de-CH": "Selbstzahler:in",
+        "en-US": "Self-funded"
+      },
+      "ui.ws.booking.payer": {
+        "de-CH": "Kostenträger",
+        "en-US": "Payer"
+      },
+      "ui.ws.booking.kvg": {
+        "de-CH": "KVG",
+        "en-US": "Health insurance"
+      },
+      "ui.ws.booking.uvg": {
+        "de-CH": "UVG",
+        "en-US": "Accident insurance"
+      },
+      "ui.ws.booking.address_mismatch": {
+        "de-CH": "Abweichende Kontaktdaten prüfen",
+        "en-US": "Review differing contact details"
+      },
+      "ui.ws.booking.decision_note": {
+        "de-CH": "Optionale Nachricht an die buchende Person",
+        "en-US": "Optional message to the patient"
+      },
+      "ui.ws.booking.approve": {
+        "de-CH": "Bestätigen",
+        "en-US": "Approve"
+      },
+      "ui.ws.booking.decline": {
+        "de-CH": "Ablehnen",
+        "en-US": "Decline"
+      },
+      "ui.ws.booking.empty_inbox": {
+        "de-CH": "Keine offenen Buchungsanfragen.",
+        "en-US": "No pending booking requests."
+      },
+      "ui.ws.booking.add_override": {
+        "de-CH": "Ferien oder Ausnahme erfassen",
+        "en-US": "Add a closure or exception"
+      },
+      "ui.ws.booking.override_kind": {
+        "de-CH": "Art der Ausnahme",
+        "en-US": "Exception type"
+      },
+      "ui.ws.booking.vacation": {
+        "de-CH": "Persönliche Ferien",
+        "en-US": "Personal leave"
+      },
+      "ui.ws.booking.absence": {
+        "de-CH": "Abwesenheit",
+        "en-US": "Absence"
+      },
+      "ui.ws.booking.practice_holiday": {
+        "de-CH": "Praxisferien",
+        "en-US": "Practice closure"
+      },
+      "ui.ws.booking.public_holiday": {
+        "de-CH": "Feiertag",
+        "en-US": "Public holiday"
+      },
+      "ui.ws.booking.custom_hours": {
+        "de-CH": "Abweichende Öffnungszeiten",
+        "en-US": "Exceptional opening hours"
+      },
+      "ui.ws.booking.whole_practice": {
+        "de-CH": "Ganze Praxis",
+        "en-US": "Entire practice"
+      },
+      "ui.ws.booking.starts_on": {
+        "de-CH": "Startdatum",
+        "en-US": "Start date"
+      },
+      "ui.ws.booking.ends_on": {
+        "de-CH": "Enddatum",
+        "en-US": "End date"
+      },
+      "ui.ws.booking.partial": {
+        "de-CH": "Nur bestimmte Uhrzeiten",
+        "en-US": "Specific hours only"
+      },
+      "ui.ws.booking.label": {
+        "de-CH": "Bezeichnung der Ausnahme",
+        "en-US": "Exception label"
+      },
+      "ui.ws.booking.remove": {
+        "de-CH": "Entfernen",
+        "en-US": "Remove"
+      },
+      "ui.ws.booking.holidays": {
+        "de-CH": "Kantonsfeiertage",
+        "en-US": "Cantonal public holidays"
+      },
+      "ui.ws.booking.year": {
+        "de-CH": "Jahr",
+        "en-US": "Year"
+      },
+      "ui.ws.booking.preview_holidays": {
+        "de-CH": "Feiertage anzeigen",
+        "en-US": "Preview holidays"
+      },
+      "ui.ws.booking.import_holidays": {
+        "de-CH": "Kantonsfeiertage importieren",
+        "en-US": "Import cantonal holidays"
+      },
+      "ui.ws.booking.conflict_title": {
+        "de-CH": "Bestehende Termine im Zeitraum",
+        "en-US": "Existing appointments in this period"
+      },
+      "ui.ws.booking.conflict_text": {
+        "de-CH": "Diese Termine überschneiden sich mit der Abwesenheit und bleiben bestehen. Möchtest du die Abwesenheit trotzdem speichern?",
+        "en-US": "These appointments overlap the closure and will remain scheduled. Save the closure anyway?"
+      },
+      "ui.ws.booking.confirm_conflict": {
+        "de-CH": "Trotz Terminen speichern",
+        "en-US": "Save with conflicts"
+      },
+      "ui.ws.booking.retry": {
+        "de-CH": "Erneut versuchen",
+        "en-US": "Try again"
+      },
+      "ui.ws.booking.loading": {
+        "de-CH": "Wird geladen …",
+        "en-US": "Loading …"
+      },
+      "ui.ws.booking.work_hours": {
+        "de-CH": "Buchbare Arbeitszeit",
+        "en-US": "Bookable working hours"
       }
     }
   }

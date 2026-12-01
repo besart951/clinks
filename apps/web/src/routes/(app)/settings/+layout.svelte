@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import Tags from '@lucide/svelte/icons/tags';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
@@ -24,13 +25,21 @@
 		{ path: '/settings', label: 'ui.ws.settings.company', icon: Building2, permission: 'settings.manage' },
 		{ path: '/settings/storage', label: 'ui.ws.settings.storage', icon: HardDrive, permission: 'settings.manage' },
 		{ path: '/settings/mail', label: 'ui.ws.settings.mail', icon: AtSign, permission: 'settings.manage' },
+		{ path: '/settings/booking', label: 'ui.ws.booking.title', icon: CalendarClock },
 		{ path: '/settings/team', label: 'ui.ws.settings.team', icon: Users, permission: 'team.manage' },
 		{ path: '/settings/labels', label: 'ui.ws.settings.labels', icon: Tags, permission: 'contacts.labels.manage' },
 		{ path: '/settings/roles', label: 'ui.ws.settings.roles', icon: ShieldCheck, permission: 'roles.manage' },
 		{ path: '/settings/billing', label: 'ui.ws.settings.billing', icon: CreditCard, permission: 'billing.manage' },
 		{ path: '/settings/privacy', label: 'ui.ws.settings.privacy', icon: Lock },
 	];
-	const visible = $derived(items.filter((item) => !item.permission || workspace.session.can(item.permission)));
+	const visible = $derived(
+		items.filter((item) =>
+			item.path === '/settings/booking'
+				? workspace.session.hasModule('physio') &&
+					(workspace.session.can('booking.manage') || workspace.session.can('calendar.write'))
+				: !item.permission || workspace.session.can(item.permission),
+		),
+	);
 	const current = $derived(routePath(page.url));
 	const active = $derived(visible.find((item) => item.path === current));
 </script>

@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
+test.skip(!!process.env.VITE_API_URL, 'Practice management in the isolated browser demo.');
+for (const [width, height] of [
+	[320, 700],
+	[390, 844],
+	[1440, 900],
+]) {
+	test('practice configures booking at ' + width + 'px', async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await signIn(page);
+		await page.goto('/#/settings/booking');
+		const btn = (name: string) => page.getByRole('button', { name, exact: true });
+		await expect(page.getByLabel('Öffentlicher Kurzname')).toBeVisible();
+		await page.getByLabel('Öffentlicher Kurzname').fill('praxis-test');
+		await btn('Speichern').click();
+		await expect(page.getByRole('link', { name: /book\/praxis-test$/ })).toBeVisible();
+		await btn('Wochenplan').click();
+		const monday = page.getByRole('group', { name: 'Montag', exact: true });
+		const before = await monday.getByLabel('Bis', { exact: true }).count();
+		await monday.getByRole('button', { name: 'Block hinzufügen' }).click();
+		const start = monday.getByLabel('Von', { exact: true }).last();
+		const end = monday.getByLabel('Bis', { exact: true }).last();
+		await start.fill('08:15');
+		await end.fill('09:00');
+		await expect(page.getByRole('alert')).toContainText('Zeitblöcke');
+		await start.fill('19:00');
+		await end.fill('20:00');
+		await btn('Speichern').click();
+		await expect(monday.getByLabel('Bis', { exact: true })).toHaveCount(before + 1);
+		await btn('Buchungstypen').click();
+		await btn('Buchungstyp erstellen').click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByLabel('Bezeichnung').fill('Sportphysio Zürich');
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByText('Sportphysio Zürich', { exact: true })).toBeVisible();
+		await btn('Ferien und Ausnahmen').click();
+		await btn('Ferien oder Ausnahme erfassen').click();
+		await page.getByLabel('Startdatum').fill('2026-11-23');
+		await page.getByLabel('Enddatum').fill('2026-11-27');
+		await page.getByLabel('Bezeichnung der Ausnahme').fill('Praxis intern');
+		await btn('Speichern').click();
+		const warning = page.getByRole('dialog', { name: 'Bestehende Termine im Zeitraum' });
+		await expect(warning.getByRole('link').first()).toBeVisible();
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+		).toBe(true);
+		const path = test.info().outputPath('booking-practice-' + width + '.png');
+		await page.screenshot({ path });
+		await test.info().attach('review-' + width, { path, contentType: 'image/png' });
+		await warning.getByRole('button', { name: 'Trotz Terminen speichern' }).click();
+		await expect(warning).toBeHidden();
+		await page.getByText('Kantonsfeiertage', { exact: true }).click();
+		await btn('Feiertage anzeigen').click();
+		await btn('Kantonsfeiertage importieren').click();
+		await expect(page.getByText(/Neujahr/).first()).toBeVisible();
+		await page.getByRole('button', { name: /Freigabe-Inbox/ }).click();
+		await expect(btn('Bestätigen')).toBeVisible();
+		await btn('Bestätigen').click();
+		await expect(page.getByText('Keine offenen Buchungsanfragen.')).toBeVisible();
+	});
+}
