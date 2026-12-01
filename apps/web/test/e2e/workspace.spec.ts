@@ -1347,10 +1347,14 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form).toBeHidden();
 
-	// Her page shows the labels, the role-bound ones included.
+	// Her page shows the assigned values. Catalog controls open on request.
+	await expect(page.getByText('C Grundpflege', { exact: true })).toBeVisible();
+	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Merkmal hinzufügen' }).click();
 	await expect(page.getByRole('combobox', { name: 'Zuweisung durch' })).toHaveText('Spital');
 	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveText('Ins');
 	await expect(page.getByRole('button', { name: 'C Grundpflege' })).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('Escape');
 
 	// The list filters by label.
 	await page.goto('/#/contacts');
@@ -1374,11 +1378,20 @@ test('links contacts to each other: the GP of a patient shows on both pages, the
 	await expect(page.getByText('Krankenkasse', { exact: true }).first()).toBeVisible();
 
 	const form = page.getByRole('form', { name: 'Beziehung hinzufügen' });
+	const add = page.getByRole('button', { name: 'Beziehung hinzufügen', exact: true });
+	await expect(form).toHaveCount(0);
+	await add.click();
+	await expect(form.getByRole('combobox', { name: 'Art der Beziehung' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(add).toBeFocused();
+	await add.click();
 	await form.getByRole('combobox', { name: 'Art der Beziehung' }).click();
 	await page.getByRole('option', { name: 'Hausärzt:in' }).click();
 	await form.getByRole('combobox', { name: 'Kontakt wählen' }).click();
 	await page.getByPlaceholder('Kontakt suchen …').fill('Hausarztpraxis');
 	await page.getByRole('option', { name: /Hausarztpraxis Seeland/ }).click();
+	await expect(form.getByRole('textbox', { name: 'Notiz (optional)' })).toHaveCount(0);
+	await form.getByRole('button', { name: 'Notiz ergänzen' }).click();
 	await form.getByRole('textbox', { name: 'Notiz (optional)' }).fill('seit 2019');
 	await form.getByRole('button', { name: 'Hinzufügen' }).click();
 	// The innermost item: the section's list sits inside the page's own lists.
