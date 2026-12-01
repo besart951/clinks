@@ -59,6 +59,15 @@ export class PartyService {
 				booked: (module: ModuleKey) => modules.has(module),
 			};
 
+			// Serialize competing merges and keep new FK references from joining either party after the snapshot.
+			await tx
+				.selectFrom('parties')
+				.select('id')
+				.where('id', 'in', [input.keepId, input.mergeId])
+				.orderBy('id')
+				.forUpdate()
+				.execute();
+
 			// Check every role/facet held by `mergeId` under tenant system scope so callers cannot destroy
 			// health/finance facets they lack permission to see or edit.
 			await assertMaySetRolesAndFacets(tx, { tenantId, userId: claims.sub }, input.mergeId, check);
@@ -224,6 +233,8 @@ async function persistMergePlan(
 	const dropped = [...plan.employmentReplacements.keys()];
 	const jobs = [...plan.employments.map((item) => item.id), ...dropped];
 	if (jobs.length > 0) {
+		// A concurrently added entry must not attach to a dropped job between rebinding rows and deleting it.
+		await tx.selectFrom('party_employments').select('id').where('id', 'in', jobs).orderBy('id').forUpdate().execute();
 		await tx.updateTable('party_employments').set({ isPrimary: false }).where('id', 'in', jobs).execute();
 		for (const emp of plan.employments) {
 			await tx

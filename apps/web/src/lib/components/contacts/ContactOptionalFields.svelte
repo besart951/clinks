@@ -9,6 +9,7 @@
 	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { groupsFor } from '#lib/features/contacts/contact-labels';
 	import type { ContactFormModel } from '#lib/features/contacts/contact-form.svelte';
+	import { isDomesticAddress } from '@clinks/domain/address';
 	import { formChannels } from '#lib/data/party-writes';
 	import { channelLabels, channelInputTypes } from '#lib/features/contacts/contact-points';
 	import ContactLabelFields from './ContactLabelFields.svelte';
@@ -111,7 +112,7 @@
 			<Input
 				id="c-zip"
 				bind:value={form.value.address.zip}
-				inputmode={!form.value.address.country || form.value.address.country === 'CH' ? 'numeric' : 'text'}
+				inputmode={isDomesticAddress(form.value.address.country) ? 'numeric' : 'text'}
 				autocomplete="off"
 				aria-invalid={!!form.fields['address.zip']}
 				aria-describedby={form.fields['address.zip'] ? 'c-zip-error' : undefined}

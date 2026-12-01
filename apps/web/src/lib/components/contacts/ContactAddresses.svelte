@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
-	import { formatAddress } from '@clinks/domain/address';
+	import { formatAddress, isDomesticAddress } from '@clinks/domain/address';
 	import { addressContexts, isAddressContext, toAddress } from '@clinks/domain/party-addresses';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -91,7 +91,7 @@
 							id="{uid}-zip"
 							bind:value={editor.draft.zip}
 							maxlength={16}
-							inputmode={(editor.draft.country || 'CH') === 'CH' ? 'numeric' : 'text'}
+							inputmode={isDomesticAddress(editor.draft.country) ? 'numeric' : 'text'}
 							autocomplete="off"
 							aria-invalid={!!zipError}
 							aria-describedby={zipError ? `${uid}-zip-error` : undefined}

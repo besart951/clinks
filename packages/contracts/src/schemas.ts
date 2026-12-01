@@ -9,6 +9,7 @@ import {
 } from '@clinks/domain/types';
 import { clientStatuses } from '@clinks/domain/client-status';
 import { partyKinds } from '@clinks/domain/party';
+import { validPostcode } from '@clinks/domain/address';
 import { isCountryCode } from '@clinks/domain/countries';
 import { addressContexts } from '@clinks/domain/party-addresses';
 import { contactPointChannels, contactPointContexts } from '@clinks/domain/party-contact-points';
@@ -121,8 +122,7 @@ export const partyAddressSchema = z
 		const country = value.country.trim().toUpperCase();
 		if (country && !isCountryCode(country))
 			context.addIssue({ code: 'custom', path: ['country'], message: 'error.ws.invalid_country' });
-		const domestic = !country || country === 'CH';
-		if (domestic && !/^(\d{4,5})?$/.test(value.zip)) {
+		if (!validPostcode(value.zip, country)) {
 			context.addIssue({ code: 'custom', path: ['zip'], message: 'error.ws.invalid_zip' });
 		}
 	});

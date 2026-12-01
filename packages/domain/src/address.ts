@@ -24,6 +24,14 @@ export function streetLine(address: Address): string {
 	return [address.street, address.houseNumber].filter(Boolean).join(' ');
 }
 
+export function isDomesticAddress(country?: string): boolean {
+	return (country?.trim().toUpperCase() || 'CH') === 'CH';
+}
+
+export function validPostcode(zip: string, country?: string): boolean {
+	return !isDomesticAddress(country) || /^(\d{4,5})?$/u.test(zip);
+}
+
 /** Postal lines for correspondence; domestic addresses need no country suffix. */
 export function postalLines(address: Address): string[] {
 	const country = address.country?.trim().toUpperCase();
