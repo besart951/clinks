@@ -16,7 +16,7 @@ export const lifetimes: { [purpose in OneTimePurpose]: number } = {
 	// Unconfirmed newsletter sign-ups are deleted after this.
 	newsletter_optin: 7 * 24 * 60 * 60_000,
 	// The longest a shared file can stay open; each share sets its own end (`expiresAt`).
-	contract_sign: 24 * 60 * 60_000,
+	contract_sign: 30 * 24 * 60 * 60_000,
 	document_share: 30 * 24 * 60 * 60_000,
 };
 

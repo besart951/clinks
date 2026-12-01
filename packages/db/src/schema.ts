@@ -244,13 +244,20 @@ type SyncedNote = SyncedRow & {
 };
 
 export interface Database {
+	'auth.contractMail': {
+		outboxId: string;
+		tenantId: string;
+		encryptedContent: string;
+		attachmentContractId: string | null;
+	};
 	'auth.contractRequests': SyncedRow & {
 		userId: string;
-		operation: 'issue' | 'template';
+		operation: 'issue' | 'template' | 'version';
 		requestId: string;
 		payloadHash: Uint8Array;
 	};
 	contractTemplates: SyncedRow & {
+		starterKey: Defaulted<string | null>;
 		scope: contracts.ContractScope;
 		kind: contracts.ContractTemplateKind;
 		title: string;
@@ -269,6 +276,7 @@ export interface Database {
 		templateId: string;
 		versionNumber: number;
 		documentJson: Json<contracts.ContractDocument | null, undefined>;
+		basePdfObjectVersion: Defaulted<string | null>;
 		basePdfObjectKey: Defaulted<string | null>;
 		basePdfStorageId: Defaulted<string | null>;
 		basePdfSha256: Defaulted<string | null>;
@@ -280,6 +288,8 @@ export interface Database {
 		createdAt: Timestamp;
 	};
 	contracts: SyncedRow & {
+		linkDocumentRequested: Defaulted<boolean>;
+		practiceLogoDataUrl: Defaulted<string | null>;
 		scope: contracts.ContractScope;
 		kind: contracts.ContractTemplateKind;
 		templateId: Defaulted<string | null>;
@@ -293,6 +303,7 @@ export interface Database {
 		signingProvider: Defaulted<'ees_internal' | 'qes_external'>;
 		providerExternalId: Defaulted<string | null>;
 		snapshotJson: Json<contracts.ContractDocument | null, undefined>;
+		basePdfObjectVersion: Defaulted<string | null>;
 		basePdfObjectKey: Defaulted<string | null>;
 		basePdfStorageId: Defaulted<string | null>;
 		basePdfSha256: Defaulted<string | null>;
@@ -303,6 +314,7 @@ export interface Database {
 		revokedAt: Defaulted<Date | null>;
 		declinedAt: Defaulted<Date | null>;
 		declineReason: Defaulted<string | null>;
+		sealedPdfObjectVersion: Defaulted<string | null>;
 		sealedPdfObjectKey: Defaulted<string | null>;
 		sealedPdfStorageId: Defaulted<string | null>;
 		sealedPdfSha256: Defaulted<string | null>;

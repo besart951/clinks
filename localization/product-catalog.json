@@ -9017,6 +9017,42 @@
       "ui.ws.contract_cert_signature_hash": {
         "de-CH": "SHA-256 der Unterschrift",
         "en-US": "SHA-256 of the signature"
+      },
+      "mail.contract.notice": {
+        "de-CH": "Mitteilung zu einem Vertrag",
+        "en-US": "Contract notification"
+      },
+      "mail.contract.invite": {
+        "de-CH": "Bitte prüfe und unterschreibe deinen Vertrag.",
+        "en-US": "Please review and sign your contract."
+      },
+      "mail.contract.remind": {
+        "de-CH": "Dein Vertrag wartet noch auf deine Unterschrift.",
+        "en-US": "Your contract is waiting for your signature."
+      },
+      "mail.contract.open": {
+        "de-CH": "Vertrag öffnen",
+        "en-US": "Open contract"
+      },
+      "mail.contract.otp": {
+        "de-CH": "Dein Bestätigungscode lautet {code}. Er gilt zehn Minuten.",
+        "en-US": "Your verification code is {code}. It is valid for ten minutes."
+      },
+      "ui.ws.contract_completed_notice": {
+        "de-CH": "Der Vertrag ist vollständig unterschrieben.",
+        "en-US": "The contract has been signed by all required parties."
+      },
+      "mail.contract.sealed": {
+        "de-CH": "Alle erforderlichen Unterschriften liegen vor. Das unterschriebene PDF ist im Anhang.",
+        "en-US": "All required signatures have been collected. The signed PDF is attached."
+      },
+      "mail.contract.declined": {
+        "de-CH": "Ein Vertrag wurde abgelehnt. Die Details findest du in der Vertragsverwaltung.",
+        "en-US": "A contract was declined. Details are available in contract management."
+      },
+      "error.ws.contract_otp_required": {
+        "de-CH": "Bitte bestätige zuerst deine E-Mail-Adresse mit dem Code.",
+        "en-US": "Verify your email address with the code first."
       }
     }
   }
