@@ -96,7 +96,7 @@ export async function sendOutcome(
 		tx,
 		services,
 		tenantId,
-		{ kind: 'appointment', to: email, subject, content: { blocks }, sender, file: false },
+		{ kind: 'system', to: email, subject, content: { blocks }, sender, file: false },
 		{
 			displaySubject: translate(locale, 'ui.ws.notification.booking_changed'),
 			inlineAttachments: [

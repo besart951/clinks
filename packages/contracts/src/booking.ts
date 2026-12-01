@@ -9,18 +9,16 @@ const address = z.strictObject({
 	zip: z.string().trim().min(1).max(16),
 	city: z.string().trim().min(1).max(100),
 });
-export const publicBookingType = z
-	.object(bookingTypeView.shape)
-	.pick({
-		id: true,
-		name: true,
-		description: true,
-		durationMinutes: true,
-		color: true,
-		allowSeries: true,
-		maxSeriesCount: true,
-		assigneeIds: true,
-	});
+export const publicBookingType = z.object(bookingTypeView.shape).pick({
+	id: true,
+	name: true,
+	description: true,
+	durationMinutes: true,
+	color: true,
+	allowSeries: true,
+	maxSeriesCount: true,
+	assigneeIds: true,
+});
 export const publicPractice = z.object({
 	name: z.string(),
 	logoDataUrl: z.string().nullable(),
@@ -70,7 +68,7 @@ const cleanText = (value: string) =>
 		.join('')
 		.trim();
 export function normalizeBookingPhone(phone: string) {
-	const digits = phone.replace(/[() .\-]/gu, '');
+	const digits = phone.replace(/[() .-]/gu, '');
 	return digits.startsWith('00') ? '+' + digits.slice(2) : /^0\d{9}$/.test(digits) ? '+41' + digits.slice(1) : digits;
 }
 export const holdInput = z.strictObject({

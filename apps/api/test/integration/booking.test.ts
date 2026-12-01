@@ -275,7 +275,7 @@ describe('online booking', () => {
 			bookingManager.token,
 		);
 		expect(approval.status, JSON.stringify(approval.body)).toBe(204);
-		expect(api.mailer.last(other).text).toMatch(/contracts?\/sign/);
+		expect(api.mailer.last(other).text).toContain('/contract-sign/');
 	});
 	it('protects an active hold against overlapping staff calendar writes', async () => {
 		const slots = await available(day(22)),
