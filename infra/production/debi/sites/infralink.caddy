@@ -1,6 +1,8 @@
 infralink.clinks.ch {
 	import security
-	header Content-Security-Policy "frame-ancestors 'none'"
-	header X-Frame-Options DENY
-	reverse_proxy infralink-pilot-web:19870
+	import booking-frame-policy
+	route {
+		import booking-widget
+		reverse_proxy infralink-pilot-web:19870
+	}
 }

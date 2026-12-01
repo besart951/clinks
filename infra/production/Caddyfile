@@ -8,18 +8,47 @@
 	}
 }
 
+# Only the standalone, anonymous booking document can be displayed on another site.
+(booking-frame-policy) {
+	@bookingDocument path /embed/book /embed/book/ /embed/book/index.html
+	@protectedDocument not path /embed/book /embed/book/ /embed/book/index.html
+	header @protectedDocument Content-Security-Policy "frame-ancestors 'none'"
+	header @protectedDocument X-Frame-Options DENY
+	header @bookingDocument Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors https: http://localhost:* http://127.0.0.1:*"
+}
+(booking-widget) {
+	handle @bookingDocument {
+		root * /srv
+		rewrite * /embed/book/index.html
+		file_server {
+			disable_canonical_uris
+		}
+	}
+	handle /embed/api/public/booking/* {
+		uri strip_prefix /embed/api
+		reverse_proxy api:8787 {
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	handle /embed/assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}
+
 {$WEB_HOST} {
 	root * /srv
 	encode zstd gzip
 	header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
 	header /service-worker.js Cache-Control "no-cache"
 	import security
-	# The page's own policy is a <meta> tag from the build; framing can only be forbidden by a header.
-	header Content-Security-Policy "frame-ancestors 'none'"
-	header X-Frame-Options DENY
+	import booking-frame-policy
 	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 	route {
 		import /etc/caddy/web-routes/*.caddy
+		import booking-widget
 		try_files {path} /index.html
 		@appShell path / /index.html
 		header @appShell Cache-Control "no-cache"

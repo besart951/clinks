@@ -1,6 +1,6 @@
 import type { ConfirmedBooking, HoldInput, PublicBooking } from '@clinks/contracts/booking';
 import type { PublicTimeSlot, SeriesSuggestion } from '@clinks/domain/booking';
-import { BookingRequestError, publicBookingRepository, type PublicBookingRepository } from '#lib/data/public-booking';
+import { BookingRequestError, type PublicBookingFactory, type PublicBookingRepository } from '#lib/data/public-booking';
 import { PublicBookingLocale } from './public-locale.svelte';
 import { SlotPicker, slotKey } from './slot-picker.svelte';
 export class BookingJourney {
@@ -26,6 +26,7 @@ export class BookingJourney {
 	constructor(
 		readonly key: string,
 		private initial: URLSearchParams,
+		private repository: PublicBookingFactory,
 	) {}
 	get type() {
 		return this.info?.bookingTypes.find((t) => t.id === this.typeId);
@@ -51,7 +52,7 @@ export class BookingJourney {
 	}
 	async load() {
 		await this.action(async () => {
-			this.repo = await publicBookingRepository({ t: this.lang.t, locale: () => this.lang.locale });
+			this.repo = await this.repository({ t: this.lang.t, locale: () => this.lang.locale });
 			this.info = await this.repo.details(this.key);
 			this.typeId =
 				this.info.bookingTypes.find((t) => t.id === this.initial.get('type'))?.id ??

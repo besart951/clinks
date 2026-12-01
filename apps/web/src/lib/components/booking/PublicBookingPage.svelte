@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { PublicBookingFactory } from '#lib/data/public-booking';
 	import { onMount } from 'svelte';
 	import { buildAppointmentIcs } from '@clinks/domain/ics';
 	import { BookingJourney } from '#lib/features/booking/journey.svelte';
@@ -8,9 +9,13 @@
 	import { saveWebFile } from '#lib/platform/save-file';
 	import './guest.css';
 	import './practice.css';
-	let { route, embed = false }: { route: { key: string; query: URLSearchParams }; embed?: boolean } = $props();
+	let {
+		route,
+		repository,
+		embed = false,
+	}: { repository: PublicBookingFactory; route: { key: string; query: URLSearchParams }; embed?: boolean } = $props();
 	function create() {
-		return new BookingJourney(route.key, route.query);
+		return new BookingJourney(route.key, route.query, repository);
 	}
 	const m = create();
 	let summaryOpen = $state(false);
