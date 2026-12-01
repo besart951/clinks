@@ -15,3 +15,5 @@ Die Person öffnet den Link auf ihrem eigenen Gerät oder in einem separaten Pat
 Bei erfolgreichem Abschluss enthält das PDF die unveränderte Fassung, die Vertragskennung, die eingebettete Handschrift, den angegebenen Namen und Ort sowie die Serverzeit mit Schweizer Zeitzone. Der Ort ist eine Eigenangabe. Mitarbeitende mit Physio-Leserecht können das PDF in der Patientenakte abrufen. Erstellen und Widerrufen benötigen Physio-Schreibrecht.
 
 Der Server speichert das abgeschlossene PDF mit seiner SHA-256-Prüfsumme in der mandantengeschützten PostgreSQL-Datenbank. Das Datenbank-Backup umfasst damit auch diese Verträge. Die Unterschrift wird als Bestandteil des Vertrags gespeichert. Im Demo-Modus sind Verträge auf den lokalen Browser beschränkt.
+
+In der Patientenakte öffnet «PDF-Vorschau» das archivierte, signierte Original direkt im Dialog. Mehrseitige Verträge lassen sich durchblättern. «Signiertes PDF herunterladen» speichert eine Kopie.

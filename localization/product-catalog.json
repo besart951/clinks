@@ -8742,6 +8742,26 @@
         "de-CH": "Link gültig bis {time}",
         "en-US": "Link valid until {time}"
       },
+      "ui.ws.pdf.preview": {
+        "de-CH": "PDF-Vorschau",
+        "en-US": "Preview PDF"
+      },
+      "ui.ws.pdf.preview_failed": {
+        "de-CH": "Die PDF-Vorschau konnte nicht angezeigt werden.",
+        "en-US": "The PDF preview could not be displayed."
+      },
+      "ui.ws.pdf.magnify": {
+        "de-CH": "Vergrösserte Ansicht",
+        "en-US": "Magnified view"
+      },
+      "ui.ws.pdf.previous": {
+        "de-CH": "Vorherige Seite",
+        "en-US": "Previous page"
+      },
+      "ui.ws.pdf.next": {
+        "de-CH": "Nächste Seite",
+        "en-US": "Next page"
+      },
       "ui.ws.physio_contract.download": {
         "de-CH": "Signiertes PDF herunterladen",
         "en-US": "Download signed PDF"

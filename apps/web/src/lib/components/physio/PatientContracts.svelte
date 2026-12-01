@@ -10,6 +10,7 @@
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ContractEditor from './ContractEditor.svelte';
+	import ContractPdfPreview from './ContractPdfPreview.svelte';
 	import { PatientContractsModel } from '#lib/features/physio/patient-contracts.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -100,13 +101,16 @@
 										</p>{/if}
 								</div>
 								{#if row.status === 'signed'}
-									<Button
-										size="sm"
-										variant="outline"
-										onclick={() => void workspace.run(() => workspace.physioContracts.download(row))}
-									>
-										{workspace.t('ui.ws.physio_contract.download')}
-									</Button>
+									<div class="flex min-w-0 flex-wrap gap-2">
+										<ContractPdfPreview contract={row} />
+										<Button
+											size="sm"
+											variant="outline"
+											onclick={() => void workspace.run(() => workspace.physioContracts.download(row))}
+										>
+											{workspace.t('ui.ws.physio_contract.download')}
+										</Button>
+									</div>
 								{:else if row.status === 'pending' && canWrite}
 									<Button size="sm" variant="ghost" onclick={() => revoke(row)}>
 										{workspace.t('ui.ws.physio_contract.revoke')}
