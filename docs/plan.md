@@ -223,3 +223,5 @@ The security model rests on one rule: only values signed into the JWT decide wha
 
 - [x] Online-Buchung in der Praxis einrichten, Terminkonflikte vor Ferien anzeigen und Anfragen freigeben. [#199](https://github.com/besart951/clinks/issues/199)
 - [x] Gäste buchen Einzeltermine oder Serien mit E-Mail-Bestätigung und verwalten ihre Termine über den persönlichen Buchungslink. [#200](https://github.com/besart951/clinks/issues/200)
+- [x] Buchungs-API mit E-Mail-Bestätigung, Praxisfreigabe, Serien, Vertragsausstellung und Selbstverwaltung ([#198](https://github.com/besart951/clinks/issues/198)).
+- [x] Online-Buchung · Verfügbarkeiten, Schweizer Feiertage und zeitlich begrenzte, überlappungsgeschützte Reservierungen ([#197](https://github.com/besart951/clinks/issues/197)).

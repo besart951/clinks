@@ -135,6 +135,7 @@ export const permissions = [
 	'contacts.write',
 	/** Create, rename, order and archive the workspace's contact labels (Einstellungen › Merkmale). */
 	'contacts.labels.manage',
+	'booking.manage',
 	'calendar.read',
 	'calendar.write',
 	'documents.read',
@@ -246,6 +247,9 @@ export interface ArrivalWindow {
 export type Appointment = TenantOwned<AppointmentId> & {
 	title: string;
 	kind: AppointmentKind;
+	bookingTypeId?: string;
+	bookingSource?: 'online' | 'internal';
+	bookingApprovalStatus?: 'pending' | 'approved' | 'declined';
 	status: AppointmentStatus;
 	partyId: PartyId | null;
 	/** `null` marks an open visit that still needs a staff member. */

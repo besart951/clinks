@@ -224,6 +224,9 @@ export const appointments = new Table(
 		revision: column.integer,
 		created_at: column.text,
 		updated_at: column.text,
+		booking_source: column.text,
+		booking_type_id: column.text,
+		booking_approval_status: column.text,
 		title: column.text,
 		kind: column.text,
 		status: column.text,
@@ -583,6 +586,102 @@ export const notifications = new Table(
 	{ indexes: { tenant: ['tenant_id'] } },
 );
 
+export const booking_settings = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		enabled: column.integer,
+		slug: column.text,
+		public_token: column.text,
+		approval_mode: column.text,
+		slot_step_minutes: column.integer,
+		min_notice_minutes: column.integer,
+		max_horizon_days: column.integer,
+		cancellation_cutoff_hours: column.integer,
+		require_birthday: column.integer,
+		canton: column.text,
+		auto_block_canton_holidays: column.integer,
+		public_phone: column.text,
+		intro_text: column.text,
+		cancellation_policy_text: column.text,
+		privacy_policy_url: column.text,
+		default_contract_template_id: column.text,
+		max_open_bookings_per_email: column.integer,
+		notify_emails: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const booking_types = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		name: column.text,
+		description: column.text,
+		service: column.text,
+		duration_minutes: column.integer,
+		buffer_before_minutes: column.integer,
+		buffer_after_minutes: column.integer,
+		color: column.text,
+		online_bookable: column.integer,
+		allow_series: column.integer,
+		max_series_count: column.integer,
+		position: column.integer,
+		archived: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const booking_type_assignees = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		booking_type_id: column.text,
+		user_id: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const availability_rules = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		user_id: column.text,
+		weekday: column.integer,
+		start_minute: column.integer,
+		end_minute: column.integer,
+		valid_from: column.text,
+		valid_until: column.text,
+		bookable_online: column.integer,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const availability_overrides = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		user_id: column.text,
+		kind: column.text,
+		starts_on: column.text,
+		ends_on: column.text,
+		start_minute: column.integer,
+		end_minute: column.integer,
+		label: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
 export const audit = new Table({
 	tenant_id: column.text,
 	actor_id: column.text,
@@ -654,4 +753,4 @@ export const visit_link_contact_points = new Table({
 	is_primary: column.text,
 });
 
-export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });
+export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });
