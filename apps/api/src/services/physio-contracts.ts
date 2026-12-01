@@ -17,7 +17,7 @@ import type {
 	SignatureInput,
 } from '@clinks/contracts/physio-contracts';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
-import { ContractPdfTextError, renderPhysioContract } from '@clinks/invoice-pdf/physio-contract';
+import { ContractPdfTextError, renderPhysioContract } from '@clinks/contract-pdf/legacy';
 import { hashSecret, uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import { translate } from '../i18n.ts';

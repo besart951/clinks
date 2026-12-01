@@ -8926,6 +8926,102 @@
       "ui.ws.facet.unavailable_account": {
         "de-CH": "Konto nicht verfügbar",
         "en-US": "Account unavailable"
+      },
+      "error.ws.contract_base_pdf_invalid": {
+        "de-CH": "Bitte wähle ein unverschlüsseltes PDF mit höchstens 50 Seiten und 15 MB.",
+        "en-US": "Choose an unencrypted PDF with up to 50 pages and 15 MB."
+      },
+      "error.ws.contract_field_overflow": {
+        "de-CH": "Der Inhalt passt nicht in das Vertragsfeld. Passe das Feld oder den Text an.",
+        "en-US": "The content does not fit in this contract field. Adjust the field or its text."
+      },
+      "error.ws.contract_docx_invalid": {
+        "de-CH": "Dieses Word-Dokument kann nicht importiert werden. Bitte wähle eine gültige DOCX-Datei bis 10 MB.",
+        "en-US": "This Word document could not be imported. Choose a valid DOCX file of up to 10 MB."
+      },
+      "ui.ws.contract_docx_warning": {
+        "de-CH": "Einige Word-Elemente konnten nicht übernommen werden. Prüfe das importierte Dokument.",
+        "en-US": "Some Word elements could not be imported. Review the document."
+      },
+      "ui.ws.contract_draft_mark": {
+        "de-CH": "ENTWURF",
+        "en-US": "DRAFT"
+      },
+      "ui.ws.contract_certificate": {
+        "de-CH": "Unterschriftsnachweis",
+        "en-US": "Signature certificate"
+      },
+      "ui.ws.contract_cert_id": {
+        "de-CH": "Vertrags-ID",
+        "en-US": "Contract ID"
+      },
+      "ui.ws.contract_cert_version": {
+        "de-CH": "Vorlagenversion",
+        "en-US": "Template version"
+      },
+      "ui.ws.contract_cert_issued": {
+        "de-CH": "Ausgestellt",
+        "en-US": "Issued"
+      },
+      "ui.ws.contract_cert_completed": {
+        "de-CH": "Abgeschlossen",
+        "en-US": "Completed"
+      },
+      "ui.ws.contract_cert_content_hash": {
+        "de-CH": "SHA-256 des PDF vor dem Nachweis",
+        "en-US": "SHA-256 of the PDF before the certificate"
+      },
+      "ui.ws.contract_cert_provider": {
+        "de-CH": "Signaturverfahren",
+        "en-US": "Signature provider"
+      },
+      "ui.ws.contract_cert_name": {
+        "de-CH": "Name",
+        "en-US": "Name"
+      },
+      "ui.ws.contract_cert_email": {
+        "de-CH": "E-Mail",
+        "en-US": "Email"
+      },
+      "ui.ws.contract_cert_status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.contract_cert_method": {
+        "de-CH": "Erfassung",
+        "en-US": "Signature method"
+      },
+      "ui.ws.contract_cert_drawn": {
+        "de-CH": "Gezeichnet",
+        "en-US": "Drawn"
+      },
+      "ui.ws.contract_cert_typed": {
+        "de-CH": "Getippt",
+        "en-US": "Typed"
+      },
+      "ui.ws.contract_cert_otp": {
+        "de-CH": "E-Mail-Code",
+        "en-US": "Email code"
+      },
+      "ui.ws.contract_cert_verified": {
+        "de-CH": "Bestätigt",
+        "en-US": "Verified"
+      },
+      "ui.ws.contract_cert_unverified": {
+        "de-CH": "Nicht bestätigt",
+        "en-US": "Unverified"
+      },
+      "ui.ws.contract_cert_signed": {
+        "de-CH": "Unterzeichnet",
+        "en-US": "Signed"
+      },
+      "ui.ws.contract_cert_ip": {
+        "de-CH": "IP-Hash",
+        "en-US": "IP hash"
+      },
+      "ui.ws.contract_cert_signature_hash": {
+        "de-CH": "SHA-256 der Unterschrift",
+        "en-US": "SHA-256 of the signature"
       }
     }
   }
