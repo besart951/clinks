@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ContactEntryForm from './ContactEntryForm.svelte';
+	import { EntryEditor, type EntryFields } from '#lib/features/contacts/entry-editor.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import type { PartyId } from '@clinks/domain/ids';
@@ -26,19 +28,24 @@
 	const person = $derived(contact.party.kind === 'person');
 	const rows = $derived(employmentRows(contact, parties));
 	const candidates = $derived(employmentCandidates(contact, parties));
-	let other = $state<PartyId | null>(null);
-	let roleTitle = $state('');
-	let missing = $state(false);
+	const uid = $props.id();
+	const addId = `${uid}-add`;
+	let showTitle = $state(false);
+	const editor = new EntryEditor({
+		blank: () => ({ other: null as PartyId | null, roleTitle: '' }),
+		check: (draft): EntryFields =>
+			candidates.some((party) => party.id === draft.other)
+				? {}
+				: { other: workspace.t('error.ws.employment_party_required') },
+		save: async (draft) => {
+			const chosen = candidates.find((party) => party.id === draft.other);
+			return chosen ? addEmployment(workspace, contact, chosen, draft.roleTitle) : null;
+		},
+	});
 
-	async function add(event: SubmitEvent) {
-		event.preventDefault();
-		const chosen = candidates.find((candidate) => candidate.id === other);
-		missing = !chosen;
-		if (!chosen) return;
-		if ((await addEmployment(workspace, contact, chosen, roleTitle)) !== null) {
-			other = null;
-			roleTitle = '';
-		}
+	function start() {
+		showTitle = false;
+		editor.add();
 	}
 </script>
 
@@ -47,7 +54,7 @@
 		{#each rows as row (row.employment.id)}
 			{@const name = row.other?.name ?? '…'}
 			<li class="flex min-h-10 items-center gap-2 px-1 py-1.5 text-sm">
-				<span class="min-w-0 flex-1">
+				<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
 					{#if row.other}
 						<a class="font-medium hover:underline" href={href(`/contacts/${row.other.id}`)}>{name}</a>
 					{:else}
@@ -73,32 +80,54 @@
 {/if}
 
 {#if !readonly}
-	<form
-		class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-end"
-		aria-label={workspace.t('ui.ws.employment.add_title')}
-		onsubmit={add}
-		novalidate
-	>
-		<FormField
-			id="employment-party"
-			label={workspace.t(person ? 'ui.ws.employment.organization' : 'ui.ws.employment.person')}
-			error={missing ? workspace.t('error.ws.employment_party_required') : undefined}
-		>
-			<ContactPicker
-				id="employment-party"
-				bind:value={other}
-				contacts={candidates}
-				allowEmpty={false}
-				invalid={missing}
-				placeholder={workspace.t(person ? 'ui.ws.employment.choose_organization' : 'ui.ws.employment.choose_person')}
-				onchange={() => (missing = false)}
-			/>
-		</FormField>
-		<FormField id="employment-role" label={workspace.t('ui.ws.employment.role_title')}>
-			<Input id="employment-role" bind:value={roleTitle} maxlength={120} autocomplete="organization-title" />
-		</FormField>
-		<Button type="submit" variant="outline">
-			<Plus class="size-4" />{workspace.t('ui.ws.employment.add')}
+	{#if editor.target === 'new'}
+		<div class="mt-2 px-1">
+			<ContactEntryForm {editor} returnTo={addId} label={workspace.t('ui.ws.employment.add_title')}>
+				<FormField
+					id="{uid}-party"
+					label={workspace.t(person ? 'ui.ws.employment.organization' : 'ui.ws.employment.person')}
+					error={editor.fields.other}
+				>
+					<ContactPicker
+						id="{uid}-party"
+						bind:value={editor.draft.other}
+						contacts={candidates}
+						allowEmpty={false}
+						invalid={!!editor.fields.other}
+						onchange={() => editor.clear('other')}
+						placeholder={workspace.t(
+							person ? 'ui.ws.employment.choose_organization' : 'ui.ws.employment.choose_person',
+						)}
+					/>
+				</FormField>
+				{#if showTitle}
+					<FormField id="{uid}-role" label={workspace.t('ui.ws.employment.role_title')}>
+						<Input
+							id="{uid}-role"
+							bind:value={editor.draft.roleTitle}
+							maxlength={120}
+							autocomplete="organization-title"
+							{@attach (input) => {
+								input.focus();
+							}}
+						/>
+					</FormField>
+				{:else}
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						class="justify-self-start"
+						onclick={() => (showTitle = true)}
+					>
+						<Plus class="size-4" />{workspace.t('ui.ws.employment.add_role_title')}
+					</Button>
+				{/if}
+			</ContactEntryForm>
+		</div>
+	{:else}
+		<Button id={addId} class="mt-2" size="sm" variant="outline" onclick={start}>
+			<Plus class="size-4" />{workspace.t('ui.ws.employment.add_title')}
 		</Button>
-	</form>
+	{/if}
 {/if}

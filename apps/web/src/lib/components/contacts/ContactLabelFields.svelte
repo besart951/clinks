@@ -1,4 +1,8 @@
 <script lang="ts">
+	import * as Popover from '@clinks/ui/components/ui/popover';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import Plus from '@lucide/svelte/icons/plus';
+	import LabelChip from './LabelChip.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import type { PartyRole } from '@clinks/domain/party-roles';
 	import type { LabelId } from '@clinks/domain/ids';
@@ -26,6 +30,7 @@
 		onchange: (labels: LabelId[]) => void;
 	} = $props();
 	const workspace = useWorkspace();
+	const uid = $props.id();
 	const groups = $derived(
 		groupsFor(catalog, roles)
 			.map((group) => ({
@@ -40,12 +45,12 @@
 	const caption = $derived(rows ? 'text-muted-foreground text-[13px] font-normal' : 'text-sm font-medium');
 </script>
 
-{#if groups.length > 0}
+{#snippet choices()}
 	<div class={rows ? 'space-y-1.5' : 'space-y-3'}>
 		{#each groups as group (group.id)}
 			{#if group.multiple}
-				<div class={line} role="group" aria-labelledby="label-group-{group.id}">
-					<span id="label-group-{group.id}" class={caption}>{group.name}</span>
+				<div class={line} role="group" aria-labelledby="{uid}-label-group-{group.id}">
+					<span id="{uid}-label-group-{group.id}" class={caption}>{group.name}</span>
 					<div class="flex flex-wrap gap-1.5">
 						{#each group.options as option (option.id)}
 							{@const on = labels.includes(option.id)}
@@ -64,9 +69,9 @@
 				</div>
 			{:else}
 				<div class={line}>
-					<Label for="label-{group.id}" class={caption}>{group.name}</Label>
+					<Label for="{uid}-label-{group.id}" class={caption}>{group.name}</Label>
 					<Choice
-						id="label-{group.id}"
+						id="{uid}-label-{group.id}"
 						label={group.name}
 						class={rows ? 'h-8 w-full sm:max-w-72' : 'w-full'}
 						value={group.options.find((option) => labels.includes(option.id))?.id ?? ''}
@@ -81,4 +86,40 @@
 			{/if}
 		{/each}
 	</div>
+{/snippet}
+
+{#if groups.length > 0}
+	{#if rows}
+		<div class="space-y-2 px-1">
+			{#each groups as group (group.id)}
+				{@const selected = group.options.filter((option) => labels.includes(option.id))}
+				{#if selected.length}
+					<div class={line}>
+						<span class={caption}>{group.name}</span>
+						<div class="flex min-w-0 flex-wrap gap-1.5">
+							{#each selected as label (label.id)}<LabelChip {label} group={group.name} />{/each}
+						</div>
+					</div>
+				{/if}
+			{/each}
+			<Popover.Root>
+				<Popover.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} type="button" variant="outline" size="sm">
+							<Plus class="size-4" />{workspace.t('ui.ws.labels.add_to_contact')}
+						</Button>
+					{/snippet}
+				</Popover.Trigger>
+				<Popover.Content
+					align="start"
+					class="max-h-[min(65dvh,var(--bits-popover-content-available-height))] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3"
+					aria-label={workspace.t('ui.ws.labels.title')}
+				>
+					{@render choices()}
+				</Popover.Content>
+			</Popover.Root>
+		</div>
+	{:else}
+		{@render choices()}
+	{/if}
 {/if}

@@ -8030,6 +8030,10 @@
         "de-CH": "Merkmale",
         "en-US": "Labels"
       },
+      "ui.ws.labels.add_to_contact": {
+        "de-CH": "Merkmal hinzufügen",
+        "en-US": "Add label"
+      },
       "ui.ws.labels.title": {
         "de-CH": "Merkmale",
         "en-US": "Labels"
@@ -8354,6 +8358,10 @@
         "de-CH": "Person wählen",
         "en-US": "Choose a person"
       },
+      "ui.ws.employment.add_role_title": {
+        "de-CH": "Funktion ergänzen",
+        "en-US": "Add position"
+      },
       "ui.ws.employment.role_title": {
         "de-CH": "Funktion",
         "en-US": "Position"
@@ -8505,6 +8513,10 @@
       "error.ws.address_required": {
         "de-CH": "Bitte mindestens Strasse, PLZ oder Ort angeben.",
         "en-US": "Enter at least a street, postcode or city."
+      },
+      "error.ws.link_party_required": {
+        "de-CH": "Wähle einen Kontakt.",
+        "en-US": "Choose a contact."
       },
       "error.ws.employment_party_required": {
         "de-CH": "Bitte einen Kontakt wählen.",

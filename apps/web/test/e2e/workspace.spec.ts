@@ -1347,10 +1347,14 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form).toBeHidden();
 
-	// Her page shows the labels, the role-bound ones included.
+	// Her page shows the assigned values. Catalog controls open on request.
+	await expect(page.locator('[id="section-contact.labels"]').getByText('C Grundpflege', { exact: true })).toBeVisible();
+	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Merkmal hinzufügen' }).click();
 	await expect(page.getByRole('combobox', { name: 'Zuweisung durch' })).toHaveText('Spital');
 	await expect(page.getByRole('combobox', { name: 'Region' })).toHaveText('Ins');
 	await expect(page.getByRole('button', { name: 'C Grundpflege' })).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('Escape');
 
 	// The list filters by label.
 	await page.goto('/#/contacts');
@@ -1359,6 +1363,32 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('link').filter({ hasText: 'Lena Merkmal' })).toHaveCount(1);
 	await expect(page.locator('tbody tr')).toHaveCount(1);
+});
+
+test('adds an employment on request and keeps its optional position visible after saving', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts?new=1');
+	await page.getByLabel('Vorname').fill('Mira');
+	await page.getByLabel('Nachname').fill('Arbeitsort');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	const add = page.getByRole('button', { name: 'Arbeitsverhältnis hinzufügen', exact: true });
+	const form = page.getByRole('form', { name: 'Arbeitsverhältnis hinzufügen' });
+	await expect(add).toBeVisible();
+	await expect(form).toHaveCount(0);
+	await add.click();
+	const party = form.getByRole('combobox', { name: 'Organisation', exact: true });
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+	await expect(form.getByText('Bitte einen Kontakt wählen.')).toBeVisible();
+	await expect(party).toBeFocused();
+	await party.click();
+	await page.getByRole('option').first().click();
+	await expect(form.getByLabel('Funktion', { exact: true })).toHaveCount(0);
+	await form.getByRole('button', { name: 'Funktion ergänzen' }).click();
+	await form.getByLabel('Funktion', { exact: true }).fill('Teamleitung Rehabilitation');
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+	await expect(form).toHaveCount(0);
+	await expect(page.getByRole('listitem').filter({ hasText: 'Teamleitung Rehabilitation' }).last()).toBeVisible();
+	await expect(add).toBeFocused();
 });
 
 test('links contacts to each other: the GP of a patient shows on both pages, the insurer is a company', async ({
@@ -1374,11 +1404,20 @@ test('links contacts to each other: the GP of a patient shows on both pages, the
 	await expect(page.getByText('Krankenkasse', { exact: true }).first()).toBeVisible();
 
 	const form = page.getByRole('form', { name: 'Beziehung hinzufügen' });
+	const add = page.getByRole('button', { name: 'Beziehung hinzufügen', exact: true });
+	await expect(form).toHaveCount(0);
+	await add.click();
+	await expect(form.getByRole('combobox', { name: 'Art der Beziehung' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(add).toBeFocused();
+	await add.click();
 	await form.getByRole('combobox', { name: 'Art der Beziehung' }).click();
 	await page.getByRole('option', { name: 'Hausärzt:in' }).click();
 	await form.getByRole('combobox', { name: 'Kontakt wählen' }).click();
 	await page.getByPlaceholder('Kontakt suchen …').fill('Hausarztpraxis');
 	await page.getByRole('option', { name: /Hausarztpraxis Seeland/ }).click();
+	await expect(form.getByRole('textbox', { name: 'Notiz (optional)' })).toHaveCount(0);
+	await form.getByRole('button', { name: 'Notiz ergänzen' }).click();
 	await form.getByRole('textbox', { name: 'Notiz (optional)' }).fill('seit 2019');
 	await form.getByRole('button', { name: 'Hinzufügen' }).click();
 	// The innermost item: the section's list sits inside the page's own lists.
