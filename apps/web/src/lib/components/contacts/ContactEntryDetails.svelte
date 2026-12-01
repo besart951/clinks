@@ -60,7 +60,7 @@
 	const countries = $derived.by(() => {
 		const names = new Intl.DisplayNames(workspace.i18n.locale, { type: 'region' });
 		return countryCodes
-			.map((value) => ({ value, label: `${names.of(value)} (${value})` }))
+			.map((value) => ({ value, label: `${names.of(value)} (${value})`, keywords: value }))
 			.sort((a, b) => a.label.localeCompare(b.label, workspace.i18n.locale));
 	});
 	async function reveal(key: Field) {

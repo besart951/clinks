@@ -191,7 +191,8 @@ test('continues from email verification to a fresh sign-in with the second facto
 	await expect(page.getByLabel('Code')).toBeVisible();
 });
 
-test('signs up against the API, onboards, survives a reload and signs out', async ({ page }) => {
+test('signs up against the API, onboards, survives a reload and signs out', async ({ page }, info) => {
+	test.setTimeout(120_000);
 	await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
 	await expect(page.getByText('E2E Praxis').first()).toBeVisible();
 
@@ -199,6 +200,9 @@ test('signs up against the API, onboards, survives a reload and signs out', asyn
 	await page.reload();
 	await expect(page).toHaveURL(/#\/dashboard/);
 	await expect(page.getByText('E2E Praxis').first()).toBeVisible();
+
+	await test.step('preserves business contact details and international addresses when removing an employer', () =>
+		employmentEntryFlow(page, info));
 
 	// With changes still waiting for upload, signing out asks first (and the test browser would cancel that):
 	// wait until everything is saved, as a careful user would.
@@ -853,11 +857,4 @@ test('a patient signs the issued text on a separate device and the practice retr
 	});
 	expect(pdf.status()).toBe(200);
 	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
-});
-
-test('preserves a business contact point and international address when an employment is removed', async ({
-	page,
-}, info) => {
-	await signUpAndOnboard(page, `employment-${Date.now()}@example.ch`, 'Employment Test');
-	await employmentEntryFlow(page, info);
 });
