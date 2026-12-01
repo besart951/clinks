@@ -1,11 +1,11 @@
-import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
-import { eligibleDemoAgreement } from './data/contracts/booking-templates.ts';
-import { demoBookingAdmin } from './data/booking-demo-admin.ts';
-import { DemoBookingStore } from './data/booking-demo-state.ts';
 import { remoteContractRepos, type ContractRepos } from './data/contracts/repositories';
 import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
 import { demoRecords } from './data/contracts/mock-records';
 import { demoTemplates } from './data/contracts/mock-templates';
+import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
+import { eligibleDemoAgreement } from './data/contracts/booking-templates.ts';
+import { demoBookingAdmin } from './data/booking-demo-admin.ts';
+import { DemoBookingStore } from './data/booking-demo-state.ts';
 import { PhysioContracts } from './data/physio-contracts.ts';
 import { MockPhysioContracts } from './data/mock-physio-contracts.ts';
 import { RemoteAccountApi } from './data/remote-account.ts';

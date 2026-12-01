@@ -41,7 +41,7 @@ export class ApiClient {
 	}
 
 	/** Errors come back as `MockApiError` with the API's localized message, like the mock API's. */
-	async request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+	async request<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
 		return this.#read(method, path, body, async (response) => {
 			const text = response.status === 204 ? '' : await response.text();
 			return (text ? JSON.parse(text) : undefined) as T;
