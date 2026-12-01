@@ -9157,6 +9157,18 @@
       "error.ws.contract_otp_required": {
         "de-CH": "Bitte bestätige zuerst deine E-Mail-Adresse mit dem Code.",
         "en-US": "Verify your email address with the code first."
+      },
+      "ui.ws.booking.duration_minutes": {
+        "de-CH": "{count} Minuten",
+        "en-US": "{count} minutes"
+      },
+      "ui.ws.booking.cancel_visit": {
+        "de-CH": "Termin absagen",
+        "en-US": "Cancel appointment"
+      },
+      "ui.ws.booking.confirm_cancel": {
+        "de-CH": "Absage bestätigen",
+        "en-US": "Confirm cancellation"
       }
     }
   }
