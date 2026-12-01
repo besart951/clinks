@@ -1,3 +1,4 @@
+import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
 import { readFileSync } from 'node:fs';
 import { newId } from '@clinks/domain/ids';
@@ -967,3 +968,5 @@ test('a patient signs the issued text on a separate device and the practice retr
 	await page.getByRole('button', { name: 'Signiertes PDF herunterladen' }).click();
 	expect((await saved).suggestedFilename()).toBe(contract.contract.id + '.pdf');
 });
+
+remoteBookingTests({ api, apiUrl, mailpit, codeFor, practice: physiotherapyTenant, signIn: signInOnDevice });

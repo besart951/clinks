@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { BookingRequestError, publicBookingRepository, type PublicBookingRepository } from '#lib/data/public-booking';
+	import { publicBookingRepository } from '#lib/data/public-booking-adapter';
+	import { BookingRequestError, type PublicBookingRepository } from '#lib/data/public-booking';
 	import type { ManageBooking } from '@clinks/contracts/booking';
 	import type { PublicTimeSlot } from '@clinks/domain/booking';
 	import { SlotPicker } from '#lib/features/booking/slot-picker.svelte';

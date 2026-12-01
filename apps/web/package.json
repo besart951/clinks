@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.booking-embed.config.ts",
     "build:artifact": "WORKSPACE_ARTIFACT=1 vite build && node scripts/finalize-artifact.mjs",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

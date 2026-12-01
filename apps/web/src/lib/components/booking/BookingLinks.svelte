@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { bookingWidgetUrl, widgetSnippet } from '#lib/features/booking/embed';
 	import QRCode from 'qrcode';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { publicRoutes, webLink } from '@clinks/contracts/public-links';
@@ -11,13 +12,9 @@
 	const link = (key: string) => webLink(page.url.href, publicRoutes.booking(key));
 	const live = $derived(link(settings.slug || settings.publicToken));
 	const fallback = $derived(link(settings.publicToken));
-	const snippet = $derived(
-		'<iframe src="' +
-			new URL('/embed/book#' + encodeURIComponent(settings.slug || settings.publicToken), page.url.href).href +
-			'" title="' +
-			w.t('ui.ws.booking.title') +
-			'" width="100%" height="700" loading="lazy"></iframe>',
-	);
+	const widget = $derived(bookingWidgetUrl(page.url.href, settings.slug || settings.publicToken));
+	const snippet = $derived(widgetSnippet(widget, w.t('ui.ws.booking.title')));
+	let showPreview = $state(false);
 	const files = w.platform.files;
 	const formats = ['svg', 'png'] as const;
 	async function save(format: 'svg' | 'png') {
@@ -74,6 +71,14 @@
 		</label><Button variant="outline" class="min-h-11" onclick={() => copy(snippet)}>
 			{w.t('ui.ws.booking.copy')}
 		</Button>
+		<label class="check">
+			<input type="checkbox" bind:checked={showPreview} />{w.t('ui.ws.booking.preview_widget')}
+		</label>
+		{#if showPreview}<iframe
+				title={w.t('ui.ws.booking.title')}
+				src={widget.href}
+				class="h-[42rem] w-full rounded-md border"
+			></iframe>{/if}
 	</details>
 </section>
 

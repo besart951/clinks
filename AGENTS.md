@@ -120,3 +120,4 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 
 - [x] Die Praxis verwaltet Online-Buchungsregeln, Arbeitszeiten, Abwesenheiten und offene Freigaben im Kalender und in den Einstellungen. [#199](https://github.com/besart951/clinks/issues/199)
 - [x] Gäste buchen Einzeltermine oder Serien mit E-Mail-Bestätigung und verwalten ihre Termine über den persönlichen Buchungslink. [#200](https://github.com/besart951/clinks/issues/200)
+- [x] Öffentliches Buchungswidget mit eigenem Build, auf das Widget begrenzter iframe-Freigabe und anonymem Terminablauf. [Online-Buchung](docs/product/online-buchung.md)
