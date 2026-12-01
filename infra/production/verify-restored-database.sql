@@ -1,6 +1,12 @@
 DO $$
 BEGIN
  IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name='0043_party_role_model.sql')
+ OR NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name='0048_newsletter_consent_email.sql')
+ OR NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='newsletter_consents' AND column_name='email' AND is_nullable='NO')
+ OR NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='parties' AND column_name='newsletter_email')
+ OR has_table_privilege('clinks_api','newsletter_consents','UPDATE, DELETE')
+ OR NOT has_table_privilege('clinks_api','newsletter_consents','INSERT')
+ OR NOT has_table_privilege('clinks_api','newsletter_consents','SELECT')
  OR EXISTS (SELECT 1 FROM pg_publication_tables WHERE schemaname='auth')
  OR EXISTS (
     SELECT FROM unnest(ARRAY[

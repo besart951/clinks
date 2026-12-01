@@ -44,6 +44,7 @@ export type ConfirmedView = z.infer<typeof confirmedDto>;
 export const consentDto = z.object({
 	id: uuid,
 	status: z.enum(['subscribed', 'unsubscribed']),
+	email: z.string(),
 	source: z.enum(['form', 'manual', 'import', 'unsubscribe_link', 'bounce']),
 	consentText: z.string(),
 	note: z.string(),
@@ -54,6 +55,7 @@ export type ConsentView = z.infer<typeof consentDto>;
 
 /** «Einwilligung erfassen» or «Abmelden» by hand: a note says how it was given (e.g. «Anmeldebogen am Empfang»). */
 export const consentInput = z.strictObject({
+	email: email.optional(),
 	status: z.enum(['subscribed', 'unsubscribed']),
 	note: z.string().trim().min(3).max(500),
 });

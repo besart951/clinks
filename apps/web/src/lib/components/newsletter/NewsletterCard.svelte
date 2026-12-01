@@ -9,7 +9,7 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { newsletterTone } from '#lib/components/common/tones';
 	import { ConsentModel } from '#lib/features/newsletter/consent.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import { partyEmails, type PartyView } from '#lib/data/parties';
 	import type { ConsentView } from '@clinks/contracts/newsletter';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -18,6 +18,10 @@
 	const workspace = useWorkspace();
 	const model = new ConsentModel(workspace, () => contact.id);
 	const status = $derived(contact.party.newsletter ?? 'none');
+	const emails = $derived([...new Set(partyEmails(contact))]);
+	const active = $derived(
+		contact.party.newsletterEmail || (status === 'subscribed' ? contact.contactable.email : null),
+	);
 	const history = $derived(model.history.data ?? []);
 	onMount(() => model.history.connect());
 
@@ -28,9 +32,10 @@
 </script>
 
 {#snippet entry(item: ConsentView)}
-	<li class="text-[13px]">
+	<li class="text-[13px] [overflow-wrap:anywhere]">
 		<span class="font-medium">{workspace.t(`ui.ws.newsletter.status.${item.status}`)}</span>
 		· {workspace.t(`ui.ws.newsletter.source.${item.source}`)} · {workspace.i18n.dateTime(item.createdAt)}
+		{#if item.email}<span class="block">{item.email}</span>{/if}
 		{#if item.note || item.actorName}
 			<span class="text-muted-foreground block">{[item.note, item.actorName].filter(Boolean).join(' · ')}</span>
 		{/if}
@@ -41,13 +46,22 @@
 <SideCard card={{ title: workspace.t('ui.ws.newsletter.title') }}>
 	<div class="flex flex-wrap items-center gap-2">
 		<StatusBadge tone={newsletterTone[status]} label={workspace.t(`ui.ws.newsletter.status.${status}`)} />
+		{#if active && status === 'subscribed'}
+			<span class="min-w-0 text-sm [overflow-wrap:anywhere]">{active}</span>
+		{/if}
 		{#if workspace.session.can('mail.write')}
 			{#if status === 'subscribed'}
-				<Button variant="ghost" size="sm" class="ml-auto" onclick={() => model.start('unsubscribed')}>
+				<Button variant="ghost" size="sm" class="ml-auto" onclick={() => model.start('unsubscribed', active ?? '')}>
 					{workspace.t('ui.ws.newsletter.unsubscribe')}
 				</Button>
-			{:else if contact.contactable.email}
-				<Button variant="ghost" size="sm" class="ml-auto" onclick={() => model.start('subscribed')}>
+			{/if}
+			{#if emails.length && (status !== 'subscribed' || emails.some((email) => email !== active))}
+				<Button
+					variant="ghost"
+					size="sm"
+					class="ml-auto"
+					onclick={() => model.start('subscribed', emails.length === 1 ? emails[0] : '')}
+				>
 					{workspace.t('ui.ws.newsletter.record')}
 				</Button>
 			{/if}
@@ -80,13 +94,40 @@
 				</Dialog.Description>
 			</Dialog.Header>
 			<form id="consent-form" class="space-y-4" onsubmit={submit}>
+				<FormField id="consent-email" label={workspace.t('ui.ws.newsletter.address')} error={model.errors.email}>
+					{#if draft.status === 'subscribed' && emails.length > 1}
+						<select
+							class="h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm"
+							id="consent-email"
+							name="email"
+							required
+							bind:value={draft.email}
+							aria-invalid={!!model.errors.email}
+							aria-describedby={model.errors.email ? 'consent-email-error' : undefined}
+						>
+							<option value="" disabled>{workspace.t('ui.ws.newsletter.choose_address')}</option>
+							{#each emails as email (email)}<option value={email}>{email}</option>{/each}
+						</select>
+					{:else}
+						<Input id="consent-email" name="email" value={draft.email} readonly />
+					{/if}
+				</FormField>
 				<FormField
 					id="consent-note"
 					label={workspace.t('ui.ws.newsletter.note')}
 					hint={workspace.t('ui.ws.newsletter.note_hint')}
 					error={model.errors.note}
 				>
-					<Input id="consent-note" required minlength={3} maxlength={500} bind:value={draft.note} />
+					<Input
+						id="consent-note"
+						name="note"
+						aria-invalid={!!model.errors.note}
+						aria-describedby={model.errors.note ? 'consent-note-error' : 'consent-note-hint'}
+						required
+						minlength={3}
+						maxlength={500}
+						bind:value={draft.note}
+					/>
 				</FormField>
 			</form>
 			<Dialog.Footer>

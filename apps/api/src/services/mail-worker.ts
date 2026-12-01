@@ -1,3 +1,5 @@
+import { newsletterAddress } from '@clinks/domain/party-contactable';
+import { loadPartyAggregate } from './party-loader.ts';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { OutboxAttachment } from '@clinks/db/schema';
 import { createHash } from 'node:crypto';
@@ -6,10 +8,28 @@ import { isPermanentFailure, type MailAttachment } from '../mailer.ts';
 import type { Services } from './context.ts';
 import { documentByteSource } from './files.ts';
 import { ownIdentity } from './mail-senders.ts';
-import { bounceAddress, dequeue, outboxMessageId, settle } from './outbox.ts';
+import { bounceAddress, dequeue, isSuppressed, outboxMessageId, settle } from './outbox.ts';
 
 /** Minutes to wait before the 2nd, 3rd … attempt; after the last one the mail is marked failed. */
 const backoffMinutes = [1, 5, 30, 120, 360];
+
+/** A queued or retried newsletter can outlive a change of consent or removal of the contact point. */
+async function mayDeliverCampaign(tx: Tx, partyId: string, email: string) {
+	const current = await tx
+		.selectFrom('parties')
+		.innerJoin('party_contact_points', 'party_contact_points.partyId', 'parties.id')
+		.select('parties.newsletterEmail')
+		.where('parties.id', '=', partyId)
+		.where('newsletter', '=', 'subscribed')
+		.where('archived', '=', false)
+		.where('channel', '=', 'email')
+		.where(sql<string>`lower(trim(value))`, '=', email)
+		.executeTakeFirst();
+	if (!current || (await isSuppressed(tx, email, 'campaign'))) return false;
+	if (current.newsletterEmail) return current.newsletterEmail === email;
+	const aggregate = await loadPartyAggregate(tx, partyId);
+	return aggregate && newsletterAddress(aggregate) === email;
+}
 
 export interface MailWorkerOptions {
 	/** Mails claimed per round. */
@@ -85,6 +105,15 @@ export class MailWorker {
 			const mail = await tx.selectFrom('mailOutbox').selectAll().where('id', '=', outboxId).executeTakeFirst();
 			if (!mail || mail.status !== 'queued') {
 				await dequeue(tx, outboxId);
+				return null;
+			}
+			// A test copy has no campaign or party and is sent to the authenticated writer.
+			if (
+				mail.kind === 'campaign' &&
+				!mail.headers['List-Unsubscribe']?.endsWith('/test>') &&
+				(!mail.partyId || !(await mayDeliverCampaign(tx, mail.partyId, mail.recipient.toLowerCase())))
+			) {
+				await settle(tx, outboxId, 'suppressed', this.#services.now());
 				return null;
 			}
 			const sources = await Promise.all(

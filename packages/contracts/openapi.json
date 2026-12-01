@@ -2092,7 +2092,7 @@
 						"schema": {
 							"type": "string",
 							"minLength": 10,
-							"maxLength": 200
+							"maxLength": 1024
 						},
 						"required": true,
 						"name": "token",
@@ -2172,7 +2172,7 @@
 						"schema": {
 							"type": "string",
 							"minLength": 10,
-							"maxLength": 200
+							"maxLength": 1024
 						},
 						"required": true,
 						"name": "token",
@@ -2253,7 +2253,7 @@
 						"schema": {
 							"type": "string",
 							"minLength": 10,
-							"maxLength": 200
+							"maxLength": 1024
 						},
 						"required": true,
 						"name": "token",
@@ -2312,7 +2312,7 @@
 						"schema": {
 							"type": "string",
 							"minLength": 10,
-							"maxLength": 200
+							"maxLength": 1024
 						},
 						"required": true,
 						"name": "token",
@@ -16239,6 +16239,9 @@
 													"unsubscribed"
 												]
 											},
+											"email": {
+												"type": "string"
+											},
 											"source": {
 												"type": "string",
 												"enum": [
@@ -16268,6 +16271,7 @@
 										"required": [
 											"id",
 											"status",
+											"email",
 											"source",
 											"consentText",
 											"note",
@@ -16416,6 +16420,11 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"email": {
+										"type": "string",
+										"maxLength": 254,
+										"format": "email"
+									},
 									"status": {
 										"type": "string",
 										"enum": [

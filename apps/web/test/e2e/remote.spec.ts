@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { newId } from '@clinks/domain/ids';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addContactField } from './helpers.ts';
+import { selectNewsletterAddress, addContactField } from './helpers.ts';
 import { failOnCspViolations } from './csp-guard.ts';
 
 failOnCspViolations();
@@ -736,6 +736,11 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 	const optin = await mailFor(reader, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Rundbrief/);
 	await visitor.goto(/(\/#\/newsletter\/confirm\/[A-Za-z0-9_%-]+)/.exec(optin)![1]);
 	await expect(visitor.getByText(/Danke! Sie erhalten ab jetzt den Newsletter/)).toBeVisible();
+
+	await page.goto('/#/contacts');
+	await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Rita Leser');
+	await page.getByRole('link', { name: 'Rita Leser' }).first().click();
+	await selectNewsletterAddress(page, reader, `work-${reader}`);
 
 	// Alone in the workspace, the owner approves their own campaign.
 	await page.goto('/#/mail/campaigns');

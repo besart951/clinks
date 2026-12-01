@@ -5,7 +5,7 @@ import { inScope, type Tx } from '@clinks/db/scope';
 import { campaignChecks, mayApprove } from '@clinks/domain/campaigns';
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import { partyRoleAccess } from '@clinks/domain/party-roles';
-import { toContactable } from '@clinks/domain/party-contactable';
+import { newsletterAddress } from '@clinks/domain/party-contactable';
 import type { LabelId } from '@clinks/domain/ids';
 import { labelOptions } from './label-options.ts';
 import { roleGrants } from '@clinks/domain/permissions';
@@ -98,7 +98,7 @@ export class Campaigns {
 				.executeTakeFirstOrThrow();
 			const compose = await campaignComposer(tx, this.#services, scope.tenantId, campaign);
 			const displayName = `${me.firstName} ${me.lastName}`.trim() || me.email;
-			const mail = compose({ id: scope.userId, kind: 'person', displayName, ...me }, null);
+			const mail = await compose({ id: scope.userId, kind: 'person', displayName, ...me }, null);
 			await enqueueMail(tx, scope.tenantId, { ...mail, subject: `[Test] ${mail.subject}` });
 		});
 	}
@@ -177,7 +177,7 @@ export class CampaignDispatcher {
 		if (campaign?.status === 'scheduled') {
 			const compose = await campaignComposer(tx, this.#services, tenantId, campaign);
 			for (const recipient of await subscribedWithLabels(tx, campaign.audienceLabels, true))
-				await enqueueMail(tx, tenantId, compose(recipient, { partyId: recipient.id, campaignId: campaign.id }));
+				await enqueueMail(tx, tenantId, await compose(recipient, { partyId: recipient.id, campaignId: campaign.id }));
 			await tx.updateTable('campaigns').set({ status: 'sent', sentAt: now }).where('id', '=', campaignId).execute();
 			await refreshCampaignStats(tx, campaignId, now);
 		}
@@ -223,8 +223,8 @@ async function campaignComposer(tx: Tx, services: Services, tenantId: string, ca
 		.executeTakeFirstOrThrow();
 	const sender = await defaultSender(tx, 'newsletter');
 	const label = translate(pickLocale(tenant.locale), 'mail.newsletter.unsubscribe');
-	return (recipient: Recipient, link: { partyId: string; campaignId: string | null } | null) => {
-		const token = link ? unsubscribeToken(services, { tenantId, ...link }) : 'test';
+	return async (recipient: Recipient, link: { partyId: string; campaignId: string | null } | null) => {
+		const token = link ? await unsubscribeToken(services, { tenantId, ...link, email: recipient.email }) : 'test';
 		const oneClick = unsubscribeEndpoint(services.config.API_ORIGIN, token);
 		return {
 			kind: 'campaign' as const,
@@ -282,8 +282,7 @@ async function subscribedWithLabels(tx: Tx, labels: readonly LabelId[], reachabl
 	for (const id of matchingIds) {
 		const agg = aggregates.get(id as Recipient['id'] & string as never);
 		if (!agg) continue;
-		const contactable = toContactable(agg, 'general');
-		const email = contactable.email?.trim() ?? '';
+		const email = newsletterAddress(agg);
 		if (!email) continue;
 		if (reachable && suppressedAddresses.has(email.toLowerCase())) continue;
 		recipients.push({

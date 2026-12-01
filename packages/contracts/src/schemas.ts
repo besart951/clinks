@@ -28,6 +28,7 @@ export const partySchema = z
 		notes: z.string().optional(),
 		labels: z.array(uuid).optional(),
 		newsletter: z.enum(newsletterStatuses).nullish(),
+		newsletterEmail: z.string().nullish(),
 		newsletterConsentAt: z.iso.datetime({ offset: true }).nullish(),
 		reminders: z.boolean().optional(),
 		archived: z.boolean().optional(),

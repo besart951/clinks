@@ -122,7 +122,7 @@ export function outboxMessageId(outboxId: string) {
 }
 
 /** Bounced addresses get no mail at all; unsubscribed ones no newsletters. */
-async function isSuppressed(tx: Tx, address: string, kind: MailKind) {
+export async function isSuppressed(tx: Tx, address: string, kind: MailKind) {
 	const scopes = kind === 'campaign' ? (['all', 'newsletter'] as const) : (['all'] as const);
 	const row = await tx
 		.selectFrom('mailSuppressions')

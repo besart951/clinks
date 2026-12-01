@@ -523,6 +523,7 @@ function createPersonParty(
 		labels: [],
 		notes: options.notes ?? '',
 		newsletter: 'none',
+		newsletterEmail: null,
 		newsletterConsentAt: null,
 		reminders: true,
 		archived: false,
@@ -644,6 +645,7 @@ function createOrganizationParty(
 		labels: [],
 		notes: '',
 		newsletter: 'none',
+		newsletterEmail: null,
 		newsletterConsentAt: null,
 		reminders: true,
 		archived: false,
@@ -1240,10 +1242,17 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	);
 	for (const patient of patients.slice(0, 20)) context.extraLabels.set(patient.id, ['Newsletter']);
 	for (const patient of patients.slice(0, 16)) {
+		const point = context.snapshot.partyContactPoints.find(
+			(row) => row.partyId === patient.id && row.channel === 'email',
+		);
+		if (!point) continue;
+		const email = point.value.trim().toLowerCase();
 		patient.newsletter = 'subscribed';
+		patient.newsletterEmail = email;
 		patient.newsletterConsentAt = patient.createdAt;
 		context.snapshot.newsletterConsents.push({
 			id: `${patient.id}-consent`,
+			email,
 			createdAt: patient.createdAt,
 			tenantId: physioId,
 			partyId: patient.id,

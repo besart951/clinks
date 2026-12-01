@@ -773,6 +773,18 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		),
 		/permission denied/,
 	);
+	await assert.rejects(
+		inScope(app, { tenantId: tenantA, userId: alice }, (tx) =>
+			tx.updateTable('newsletterConsents').set({ email: 'changed@example.ch' }).where('id', '=', consentAId).execute(),
+		),
+		/permission denied/,
+	);
+	for (const role of ['clinks_app', 'clinks_api']) {
+		const privileges = await sql<{
+			canEdit: boolean;
+		}>`select has_table_privilege(${role}, 'newsletter_consents', 'UPDATE, DELETE') as can_edit`.execute(owner);
+		assert.equal(privileges.rows[0].canEdit, false);
+	}
 });
 
 it('enforces per-facet RLS isolation, composite (tenant_id, id) FKs, and kind discriminator FKs', async () => {

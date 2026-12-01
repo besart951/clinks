@@ -20,6 +20,7 @@ export type Party = TenantOwned<PartyId> & {
 	notes: string;
 	labels: LabelId[];
 	newsletter?: NewsletterStatus;
+	newsletterEmail?: string | null;
 	newsletterConsentAt: Timestamp | null;
 	reminders: boolean;
 	archived: boolean;

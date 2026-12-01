@@ -107,6 +107,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 
 - [x] Fehlertolerante Suche in langen Auswahllisten der Web-App auf Desktop und Handy.
 - [x] Kontakte über feste Rollen und einen verwalteten Merkmal-Katalog einordnen statt über freie Tags. [Plan](docs/product/kontakt-merkmale.md)
+- [x] Newsletter-Einwilligungen, Versand und Abmeldungen gelten pro konkreter E-Mail-Adresse. [Ablauf](docs/product/mail.md)
 - [x] Party-Modell: eine Identität mit mehreren Rollen, typisierten Kontaktpunkten, Adressen und Arbeitsverhältnissen statt des flachen Kontakts. [Modell](docs/product/party-modell.md)
 - [x] Alle Kontaktpunkte und Adressen eines Kontakts auf der Kontaktseite führen: pro Kanal und Kontext, mit Haupteintrag. [Ablauf](docs/product/party-modell.md#in-der-web-app)
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.

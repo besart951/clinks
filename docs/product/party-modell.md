@@ -97,11 +97,13 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
 - Der frühere Text «Arbeitgeber» ist ein Arbeitsverhältnis zu einer Organisation (Abschnitt «Arbeitsverhältnisse» auf
   der Kontaktseite). Der CSV-Import legt die Organisation an, wenn es sie noch nicht gibt.
 
+Newsletter-Einwilligungen enthalten die bestätigte Adresse. Bei mehreren Kontaktpunkten wählt die Praxis die Adresse
+im Einwilligungsdialog. Kampagnen erreichen ausschliesslich die aktive Adresse, solange sie beim Kontakt vorhanden ist.
+Nach einem Merge oder Adresswechsel gilt ein vorhandener Abmeldelink weiterhin für das ursprüngliche Postfach.
+
 ## Offen
 
 - Facetten für Mitarbeiter:in, Kostenträger und Zuweiser haben noch keine eigenen Felder in der Oberfläche.
-- Newsletter: Die Einwilligung gilt der Party. Hat sie mehrere E-Mail-Adressen, geht die Kampagne an die allgemeine,
-  auch wenn die Anmeldung über eine andere kam. Die bestätigte Adresse gehört auf den Einwilligungseintrag.
 - Einträge, die an einem Arbeitsverhältnis hängen (`employment_id`), setzt noch keine Oberfläche; die Kontaktseite
   zeigt sie nur an. Vor der ersten braucht es eine Regel für den Haupteintrag, wenn das Arbeitsverhältnis endet oder
   zwei zusammengeführt werden: Der Eintrag fällt dann auf «ohne Arbeitsverhältnis» zurück und kann mit einem zweiten

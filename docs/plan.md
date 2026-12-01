@@ -122,6 +122,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 ### Phase 4 · All modules on sync
 
 - [x] Tasks, comments, notifications, mail metadata, campaigns
+- [x] Newsletter consent, campaign delivery and unsubscribe links bind to the confirmed address. [Mail](product/mail.md)
 - [x] Finance: invoices, payments, expenses; invoice numbers assigned by the server
 - [x] Physio and Spitex: prescriptions, notes (append-only), visits, time entries
 - [x] Connected mode uses the API and SQLite repositories. The standalone demo keeps its isolated mock and seed.

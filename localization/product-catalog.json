@@ -6926,6 +6926,10 @@
         "de-CH": "Die Kampagne ist inzwischen in einem anderen Schritt. Bitte neu laden.",
         "en-US": "The campaign has moved to another step meanwhile. Please reload."
       },
+      "error.ws.newsletter_address_required": {
+        "de-CH": "Bitte die E-Mail-Adresse wählen, für die die Einwilligung gilt.",
+        "en-US": "Choose the email address this consent applies to."
+      },
       "error.ws.newsletter_form_unknown": {
         "de-CH": "Dieses Anmeldeformular gibt es nicht mehr.",
         "en-US": "This sign-up form no longer exists."
@@ -7253,6 +7257,14 @@
       "ui.ws.newsletter.note": {
         "de-CH": "Notiz",
         "en-US": "Note"
+      },
+      "ui.ws.newsletter.address": {
+        "de-CH": "Newsletter-Adresse",
+        "en-US": "Newsletter address"
+      },
+      "ui.ws.newsletter.choose_address": {
+        "de-CH": "E-Mail-Adresse wählen",
+        "en-US": "Choose an email address"
       },
       "ui.ws.newsletter.note_hint": {
         "de-CH": "Wie und wann, z. B. «Anmeldebogen am Empfang, 3.12.»",

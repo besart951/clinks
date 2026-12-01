@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { body, json, route, type RouteDeps, type Router } from './helpers.ts';
 
 const params = z.object({ id: z.uuid() });
+const unsubscribeParams = z.object({ token: z.string().min(10).max(1024) });
 const tokenParams = z.object({ token: z.string().min(10).max(200) });
 const done = { 204: { description: 'Done' } };
 
@@ -214,7 +215,7 @@ export function registerNewsletterRoutes(
 			method: 'get',
 			path: '/newsletter/unsubscribe/{token}',
 			tags: ['newsletter'],
-			request: { params: tokenParams },
+			request: { params: unsubscribeParams },
 			responses: { 200: json(newsletter.unsubscribeDto) },
 		}),
 		async (c) => c.json(await unsubscribe.view(c.req.valid('param').token, caller(c)), 200),
@@ -225,7 +226,7 @@ export function registerNewsletterRoutes(
 			method: 'post',
 			path: '/newsletter/unsubscribe/{token}/reason',
 			tags: ['newsletter'],
-			request: { params: tokenParams, ...body(newsletter.unsubscribeReason) },
+			request: { params: unsubscribeParams, ...body(newsletter.unsubscribeReason) },
 			responses: done,
 		}),
 		async (c) => {
@@ -241,7 +242,7 @@ export function registerNewsletterRoutes(
 			method: 'post',
 			path: '/mail/unsubscribe/{token}',
 			tags: ['newsletter'],
-			request: { params: tokenParams },
+			request: { params: unsubscribeParams },
 			responses: done,
 		}),
 		async (c) => {
@@ -255,7 +256,7 @@ export function registerNewsletterRoutes(
 			method: 'get',
 			path: '/mail/unsubscribe/{token}',
 			tags: ['newsletter'],
-			request: { params: tokenParams },
+			request: { params: unsubscribeParams },
 			responses: { 302: { description: 'To the unsubscribe page' } },
 		}),
 		(c) => c.redirect(webLink(services.config.WEB_ORIGIN, publicRoutes.unsubscribe(c.req.valid('param').token)), 302),

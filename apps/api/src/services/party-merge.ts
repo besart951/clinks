@@ -59,6 +59,15 @@ export class PartyService {
 				booked: (module: ModuleKey) => modules.has(module),
 			};
 
+			// Consent writes and other merges lock the same parties. Read their proof and active destination together.
+			await tx
+				.selectFrom('parties')
+				.select('id')
+				.where('id', 'in', [input.keepId, input.mergeId])
+				.orderBy('id')
+				.forUpdate()
+				.execute();
+
 			// Check every role/facet held by `mergeId` under tenant system scope so callers cannot destroy
 			// health/finance facets they lack permission to see or edit.
 			await assertMaySetRolesAndFacets(tx, { tenantId, userId: claims.sub }, input.mergeId, check);
@@ -158,6 +167,7 @@ async function persistMergePlan(
 			notes: plan.party.notes,
 			labels: JSON.stringify(plan.party.labels) as never,
 			newsletter: plan.party.newsletter ?? 'none',
+			newsletterEmail: plan.party.newsletterEmail ?? null,
 			newsletterConsentAt: plan.party.newsletterConsentAt ? new Date(plan.party.newsletterConsentAt) : null,
 			reminders: plan.party.reminders,
 			revision: eb('revision', '+', 1),
@@ -587,7 +597,18 @@ async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: D
 	// `keepId` by copying entries before `DELETE FROM parties` cascades the old rows away.
 	const mergeConsents = await tx
 		.selectFrom('newsletterConsents')
-		.select(['tenantId', 'status', 'source', 'consentText', 'note', 'ipHash', 'actorId', 'campaignId', 'createdAt'])
+		.select([
+			'tenantId',
+			'status',
+			'source',
+			'email',
+			'consentText',
+			'note',
+			'ipHash',
+			'actorId',
+			'campaignId',
+			'createdAt',
+		])
 		.where('partyId', '=', mergeId)
 		.execute();
 	if (mergeConsents.length > 0) {
@@ -600,6 +621,7 @@ async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: D
 					partyId: keepId,
 					status: row.status,
 					source: row.source,
+					email: row.email,
 					consentText: row.consentText,
 					note: row.note,
 					ipHash: row.ipHash,
