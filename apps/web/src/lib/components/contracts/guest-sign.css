@@ -1,0 +1,167 @@
+.sign-guest {
+	max-width: 53rem;
+	margin: auto;
+	padding: clamp(0.65rem, 3vw, 2rem);
+	overflow-wrap: anywhere;
+	color: var(--foreground);
+	background: var(--background);
+}
+.sign-guest h1 {
+	font-size: clamp(1.65rem, 4vw, 2.5rem);
+	font-weight: 650;
+	line-height: 1.15;
+	margin: 0.45em 0;
+}
+.sign-guest h2,
+.sign-guest h3 {
+	font-weight: 650;
+	font-size: 1.3rem;
+}
+.sign-guest button,
+.sign-guest input:not([type='checkbox']),
+.sign-guest textarea {
+	min-height: 44px;
+	max-width: 100%;
+	border: 1px solid var(--input);
+	border-radius: 0.5rem;
+	padding: 0.5rem 0.8rem;
+}
+.sign-guest button {
+	min-width: 44px;
+	cursor: pointer;
+}
+.sign-guest button:disabled {
+	opacity: 0.65;
+	cursor: default;
+}
+.sign-guest :focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+.sign-guest .primary {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+.sign-progress,
+.sign-field-index {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+.sign-progress {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--background);
+	border-block: 1px solid var(--border);
+	justify-content: space-between;
+	padding: 0.5rem 0;
+}
+.sign-card,
+.sign-guest dialog[open],
+.guest-field {
+	display: grid;
+	gap: 0.65rem;
+}
+.sign-card {
+	margin: 1rem 0;
+	padding: 1rem;
+	border: 1px solid var(--border);
+	border-radius: 0.65rem;
+}
+.sign-card label,
+.sign-guest dialog > label {
+	display: grid;
+	gap: 0.35rem;
+}
+.sign-card label.check {
+	display: flex;
+	gap: 0.65rem;
+	align-items: center;
+	min-height: 44px;
+}
+.sign-paper {
+	margin: 1rem 0;
+	padding: clamp(0.75rem, 5vw, 3rem);
+	border: 1px solid #ccd1d4;
+	border-radius: 0.35rem;
+	background: #fff;
+	color: #182029;
+	line-height: 1.65;
+}
+.sign-paper ul {
+	list-style: disc;
+	padding-left: 1.3em;
+}
+.sign-paper ol {
+	list-style: decimal;
+	padding-left: 1.3em;
+}
+.sign-paper table {
+	table-layout: fixed;
+	width: 100%;
+}
+.sign-paper td,
+.sign-paper th {
+	border: 1px solid #77838b;
+	padding: 0.3em;
+}
+.sign-paper hr {
+	margin: 1em 0;
+}
+.guest-field {
+	margin: 0.65em 0;
+	border-left: 3px solid #626e74;
+	background: #f3f5f6;
+	color: #172129;
+	padding: 0.6rem;
+	scroll-margin-top: 7rem;
+}
+.guest-field.mine {
+	border-color: #0b6551;
+	background: #e9f5f0;
+	color: #0b4137;
+}
+.guest-field button,
+.guest-field input:not([type='checkbox']) {
+	background: white;
+	color: #152026;
+}
+.sign-guest dialog {
+	margin: auto;
+	width: min(32rem, calc(100% - 1.5rem));
+	max-height: 90dvh;
+	overflow: auto;
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+	padding: 1rem;
+	background: var(--background);
+	color: var(--foreground);
+}
+.sign-guest dialog::backdrop {
+	background: rgb(0 0 0/0.55);
+}
+.sign-guest .overlay-hit {
+	position: absolute;
+	overflow: hidden;
+	padding: 0.1em;
+	min-width: 0;
+	min-height: 0;
+	border-radius: 0.2em;
+	border: 2px solid #53616a;
+	background: #edf1f5d9;
+	color: #1d2830;
+	font-size: 0.8em;
+}
+.sign-guest .overlay-hit.mine {
+	border-color: #126b53;
+	background: #e4f7efd9;
+	color: #0f4938;
+}
+.sign-field-index {
+	margin: 0.75rem 0;
+}
+.sign-guest [role='alert'] {
+	color: var(--destructive);
+}
