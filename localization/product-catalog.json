@@ -9078,22 +9078,6 @@
         "de-CH": "Einbettungscode",
         "en-US": "Embed code"
       },
-      "ui.ws.booking.seed.initial": {
-        "de-CH": "Ersttermin",
-        "en-US": "Initial appointment"
-      },
-      "ui.ws.booking.seed.follow_up": {
-        "de-CH": "Folgetermin",
-        "en-US": "Follow-up appointment"
-      },
-      "ui.ws.booking.seed.complex": {
-        "de-CH": "Komplexe Behandlung",
-        "en-US": "Complex treatment"
-      },
-      "ui.ws.booking.seed.series": {
-        "de-CH": "Folgetermin-Serie",
-        "en-US": "Follow-up series"
-      },
       "ui.ws.booking.schedule_for": {
         "de-CH": "Behandelnde Person",
         "en-US": "Therapist"
