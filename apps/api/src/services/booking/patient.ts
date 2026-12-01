@@ -118,3 +118,16 @@ export async function bookingPatient(tx: Tx, tenantId: string, input: HoldInput)
 		addressMismatchWarning: hasPhoneDifference || hasAddressDifference || (!existing && matches.length > 0),
 	};
 }
+
+/** Reminders and self-service messages go to the address verified for this booking. */
+export async function bookingAddress(tx: Tx, appointmentId: string) {
+	return (
+		(
+			await tx
+				.selectFrom('auth.bookingRecipients')
+				.select('email')
+				.where('appointmentId', '=', appointmentId)
+				.executeTakeFirst()
+		)?.email ?? null
+	);
+}
