@@ -795,7 +795,11 @@ test('a patient signs the issued text on a separate device and the practice retr
 	});
 	const contract = await api<{ token: string; contract: { id: string } }>('POST', `/physio/patients/${id}/contracts`, {
 		token: tenant,
-		body: { title: 'Therapievertrag', body: 'Ich vereinbare die beschriebenen Leistungen.' },
+		body: {
+			requestId: newId<string>(),
+			title: 'Therapievertrag',
+			body: 'Ich vereinbare die beschriebenen Leistungen.',
+		},
 	});
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/physio-sign/' + contract.token);
@@ -821,7 +825,25 @@ test('a patient signs the issued text on a separate device and the practice retr
 	await page.setViewportSize({ width: 820, height: 1180 });
 	await expect(page.getByRole('button', { name: 'Unterschrift löschen' })).toBeEnabled();
 	await page.getByRole('checkbox').check();
+	const signPath = '**/public/physio-contracts/sign';
+	let originalReceipt: { signedAt: string } | undefined;
+	await page.route(
+		signPath,
+		async (route) => {
+			const accepted = await route.fetch();
+			expect(accepted.status()).toBe(200);
+			originalReceipt = await accepted.json();
+			await route.abort('failed');
+		},
+		{ times: 1 },
+	);
 	await page.getByRole('button', { name: 'Verbindlich unterschreiben' }).click();
+	const retry = page.getByRole('button', { name: 'Erneut versuchen' });
+	await expect(retry).toBeVisible();
+	await expect(page.getByLabel('Ort der Unterschrift')).toBeDisabled();
+	const receipt = page.waitForResponse(signPath);
+	await retry.click();
+	expect(await (await receipt).json()).toEqual(originalReceipt);
 	await expect(page.getByRole('status').filter({ hasText: 'Ihre Unterschrift wurde' })).toBeVisible();
 	await page.reload();
 	await expect(page.getByText('Dieser Unterschriftslink ist abgelaufen oder nicht mehr verfügbar.')).toBeVisible();

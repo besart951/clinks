@@ -8,7 +8,7 @@ Den Unterschriftslink direkt nach dem Ausstellen kopieren und der vorgesehenen P
 
 ## Auf dem Tablet oder zu Hause
 
-Die Person öffnet den Link auf ihrem eigenen Gerät oder in einem separaten Patienten-Browserprofil am Empfang. Eine angemeldete Praxissitzung bleibt Mitarbeitenden vorbehalten. Die Person liest den Vertrag, gibt Namen und Ort an, unterschreibt mit Finger, Stift oder Maus und bestätigt den Abschluss. Eine Internetverbindung ist erforderlich.
+Die Person öffnet den Link auf ihrem eigenen Gerät oder in einem separaten Patienten-Browserprofil am Empfang. Eine angemeldete Praxissitzung bleibt Mitarbeitenden vorbehalten. Die Person liest den Vertrag, gibt Namen und Ort an, unterschreibt mit Finger, Stift oder Maus und bestätigt den Abschluss. Eine Internetverbindung ist erforderlich. Bricht die Verbindung beim Unterschreiben ab, das Formular geöffnet lassen und **Erneut versuchen** wählen. Wurde die Unterschrift bereits gespeichert, erscheint die Bestätigung mit dem ursprünglichen Zeitpunkt. Pro Vertrag gibt es ein unterschriebenes PDF. Nach dem Schliessen des Formulars kann die Praxis den Status in der Patientenakte prüfen.
 
 ## Ablage und Nachweis
 
