@@ -19,10 +19,7 @@ export class ConcurrentRefreshError extends ApiError {
 	}
 }
 
-export interface OpenedSession extends SessionResponse {
-	refreshToken: string;
-	familyId: string;
-}
+export type OpenedSession = SessionResponse & { refreshToken: string; familyId: string };
 
 /**
  * Signed-in devices. Each device is a family of refresh tokens: every refresh replaces the token, and

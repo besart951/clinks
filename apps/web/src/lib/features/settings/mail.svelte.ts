@@ -7,9 +7,7 @@ import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** The sender dialog's fields; `id` null for a new sender. */
-export interface SenderDraft extends MailSenderInput {
-	id: string | null;
-}
+export type SenderDraft = MailSenderInput & { id: string | null };
 
 /** Settings › E-Mail: sender domains with their DNS records, and the addresses mail goes out from. */
 export class MailSettingsModel {

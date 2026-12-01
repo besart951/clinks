@@ -13,7 +13,7 @@ import { roleGrants } from '@clinks/domain/permissions';
 import type { Member } from '../../data/account-api.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { SettingsForm } from './settings.svelte.ts';
+import { SettingsSubmission } from './settings.svelte.ts';
 
 /** One line of the rights: an area with a read and/or a write right. */
 export interface RightArea {
@@ -56,7 +56,9 @@ export function isSwitch(area: RightArea): boolean {
 }
 
 /** Settings › Rollen: the roles in a list, one role's rights in detail or all roles side by side. */
-export class RolesModel extends SettingsForm {
+export class RolesModel {
+	#workspace: Workspace;
+	#saving: SettingsSubmission;
 	readonly resource: Resource<{ roles: Role[]; members: Member[] }>;
 	/** The role being changed: a copy of a custom role's rights, or a new role (`id: null`). */
 	editing = $state<{ id: RoleId | null; name: string; permissions: Permission[] } | null>(null);
@@ -71,15 +73,28 @@ export class RolesModel extends SettingsForm {
 	#saved = $state('');
 
 	constructor(workspace: Workspace) {
-		super(workspace);
+		this.#workspace = workspace;
+		this.#saving = new SettingsSubmission(workspace);
 		this.resource = new Resource(workspace.db, ['roles', 'memberships'], async () => {
 			const data = await workspace.account.members();
 			return { roles: data.roles, members: data.members };
 		});
 	}
 
+	get busy() {
+		return this.#saving.busy;
+	}
+
+	get fields() {
+		return this.#saving.fields;
+	}
+
+	set fields(fields: { [field: string]: string }) {
+		this.#saving.fields = fields;
+	}
+
 	#tenant() {
-		return this.workspace.session.tenant ?? { plan: 'starter' as const, enabledModules: [] };
+		return this.#workspace.session.tenant ?? { plan: 'starter' as const, enabledModules: [] };
 	}
 
 	/** Roles that can be given in this workspace: templates of unbooked products stay hidden. */
@@ -186,7 +201,7 @@ export class RolesModel extends SettingsForm {
 			? { id: role.id, name: role.name, permissions: [...role.permissions] }
 			: { id: null, name: '', permissions: ['contacts.read', 'calendar.read'] };
 		this.#saved = JSON.stringify(this.editing);
-		this.fields = {};
+		this.#saving.fields = {};
 	}
 
 	/** A new role with the rights of `role`, to save under a name of its own. */
@@ -194,7 +209,7 @@ export class RolesModel extends SettingsForm {
 		this.editing = { id: null, name: copyName, permissions: [...role.permissions] };
 		this.#saved = '';
 		this.tab = 'rights';
-		this.fields = {};
+		this.#saving.fields = {};
 	}
 
 	get dirty(): boolean {
@@ -264,28 +279,31 @@ export class RolesModel extends SettingsForm {
 
 	async save(): Promise<boolean> {
 		if (!this.editing) return false;
-		const saved = await this.attempt(
-			() => this.workspace.account.saveRole($state.snapshot(this.editing!)),
+		const saved = await this.#saving.attempt(
+			() => this.#workspace.account.saveRole($state.snapshot(this.editing!)),
 			'ui.ws.roles.saved',
 		);
 		if (saved) {
 			this.selectedId = saved.id;
 			this.edit(saved);
-			await this.workspace.session.refresh();
+			await this.#workspace.session.refresh();
 		}
 		return saved !== null;
 	}
 
 	async reset(role: Role) {
-		const saved = await this.attempt(() => this.workspace.account.resetRole(role.id), 'ui.ws.roles.reset_done');
+		const saved = await this.#saving.attempt(
+			() => this.#workspace.account.resetRole(role.id),
+			'ui.ws.roles.reset_done',
+		);
 		if (saved) {
 			this.edit(saved);
-			await this.workspace.session.refresh();
+			await this.#workspace.session.refresh();
 		}
 	}
 
 	async remove(role: Role) {
-		const done = await this.workspace.run(() => this.workspace.account.deleteRole(role.id), {
+		const done = await this.#workspace.run(() => this.#workspace.account.deleteRole(role.id), {
 			success: 'ui.ws.roles.deleted',
 		});
 		if (done !== null) {

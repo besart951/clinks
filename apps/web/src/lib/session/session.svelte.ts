@@ -1,7 +1,7 @@
 import type { TenantId, UserId } from '@clinks/domain/ids';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import type { Membership, ModuleKey, Permission, Role, Tenant, User } from '@clinks/domain/types';
-import type { AccountApi } from '../data/account-api.ts';
+import type { AccountOperations } from '../data/account-api.ts';
 import { MockApiError } from '../data/database.ts';
 import type { SecureStorage } from '../platform/types.ts';
 import type { AuthGateway, StoredSession } from './auth-gateway.ts';
@@ -11,7 +11,7 @@ export type SessionStatus = 'loading' | 'anonymous' | 'two_factor' | 'verify_ema
 const storageKey = 'clinks.workspace.session';
 const cacheKey = 'clinks.workspace.session.cache';
 
-type SessionSnapshot = Awaited<ReturnType<AccountApi['snapshotFor']>>;
+type SessionSnapshot = Awaited<ReturnType<AccountOperations['snapshotFor']>>;
 
 function selectedTenant(snapshot: SessionSnapshot, preferred: TenantId | null) {
 	return (
@@ -50,13 +50,13 @@ export class Session {
 	isSuperAdministrator = $derived(this.user?.globalRole === 'super_administrator');
 	displayName = $derived(this.user ? `${this.user.firstName} ${this.user.lastName}`.trim() : '');
 
-	readonly #account: AccountApi;
+	readonly #account: AccountOperations;
 	readonly #gateway: AuthGateway;
 	readonly #secure: SecureStorage;
 	readonly #onClear?: (tenantIds: readonly TenantId[]) => Promise<void> | void;
 
 	constructor(
-		account: AccountApi,
+		account: AccountOperations,
 		gateway: AuthGateway,
 		secure: SecureStorage,
 		onClear?: (tenantIds: readonly TenantId[]) => Promise<void> | void,

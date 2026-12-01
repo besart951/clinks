@@ -11,17 +11,24 @@ export function landingPath(session: Session): string {
 	return '/dashboard';
 }
 
-abstract class Form {
+/** The sending state each sign-in form owns: whether it is busy, the error and the errors per field. */
+class Submission {
 	busy = $state(false);
 	error = $state('');
 	fields = $state<{ [field: string]: string }>({});
-	protected workspace: Workspace;
+	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
-		this.workspace = workspace;
+		this.#workspace = workspace;
 	}
 
-	protected async submitWith(action: () => Promise<void>): Promise<boolean> {
+	/** Refuses before anything is sent, e.g. terms that were not accepted. */
+	refuse(error: string, fields: { [field: string]: string }) {
+		this.error = error;
+		this.fields = fields;
+	}
+
+	async run(action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
 		this.error = '';
 		this.fields = {};
@@ -29,8 +36,8 @@ abstract class Form {
 			await action();
 			return true;
 		} catch (error) {
-			this.error = this.workspace.message(error);
-			this.fields = this.workspace.fieldErrors(error);
+			this.error = this.#workspace.message(error);
+			this.fields = this.#workspace.fieldErrors(error);
 			return false;
 		} finally {
 			this.busy = false;
@@ -38,32 +45,71 @@ abstract class Form {
 	}
 }
 
-export class LoginForm extends Form {
+export class LoginForm {
+	#workspace: Workspace;
+	#submission: Submission;
 	email = $state('');
 	password = $state('');
 
+	constructor(workspace: Workspace) {
+		this.#workspace = workspace;
+		this.#submission = new Submission(workspace);
+	}
+
+	get busy() {
+		return this.#submission.busy;
+	}
+
+	get error() {
+		return this.#submission.error;
+	}
+
+	get fields() {
+		return this.#submission.fields;
+	}
+
 	submit() {
-		return this.submitWith(async () => {
-			await this.workspace.session.signIn(this.email, this.password);
+		return this.#submission.run(async () => {
+			await this.#workspace.session.signIn(this.email, this.password);
 		});
 	}
 }
 
-export class SignupForm extends Form {
+export class SignupForm {
+	#workspace: Workspace;
+	#submission: Submission;
 	firstName = $state('');
 	lastName = $state('');
 	email = $state('');
 	password = $state('');
 	acceptedTerms = $state(false);
 
+	constructor(workspace: Workspace) {
+		this.#workspace = workspace;
+		this.#submission = new Submission(workspace);
+	}
+
+	get busy() {
+		return this.#submission.busy;
+	}
+
+	get error() {
+		return this.#submission.error;
+	}
+
+	get fields() {
+		return this.#submission.fields;
+	}
+
 	async submit() {
 		if (!this.acceptedTerms) {
-			this.error = this.workspace.t('error.validation');
-			this.fields = { terms: this.workspace.t('ui.ws.auth.accept_terms_required') };
+			this.#submission.refuse(this.#workspace.t('error.validation'), {
+				terms: this.#workspace.t('ui.ws.auth.accept_terms_required'),
+			});
 			return false;
 		}
-		return this.submitWith(() =>
-			this.workspace.session.signUp({
+		return this.#submission.run(() =>
+			this.#workspace.session.signUp({
 				firstName: this.firstName,
 				lastName: this.lastName,
 				email: this.email,
@@ -73,21 +119,36 @@ export class SignupForm extends Form {
 	}
 }
 
-export class CodeForm extends Form {
+export class CodeForm {
+	#submission: Submission;
 	code = $state('');
 	#confirm: (code: string) => Promise<void>;
 
 	constructor(workspace: Workspace, confirm: (code: string) => Promise<void>) {
-		super(workspace);
+		this.#submission = new Submission(workspace);
 		this.#confirm = confirm;
 	}
 
+	get busy() {
+		return this.#submission.busy;
+	}
+
+	get error() {
+		return this.#submission.error;
+	}
+
+	get fields() {
+		return this.#submission.fields;
+	}
+
 	submit() {
-		return this.submitWith(() => this.#confirm(this.code));
+		return this.#submission.run(() => this.#confirm(this.code));
 	}
 }
 
-export class PasswordResetForm extends Form {
+export class PasswordResetForm {
+	#workspace: Workspace;
+	#submission: Submission;
 	step = $state<'request' | 'sent' | 'reset' | 'done'>('request');
 	email = $state('');
 	/** The demo code, or the token from the link in the reset mail. */
@@ -97,7 +158,8 @@ export class PasswordResetForm extends Form {
 	fromLink = $state(false);
 
 	constructor(workspace: Workspace, linkToken: string | null = null) {
-		super(workspace);
+		this.#workspace = workspace;
+		this.#submission = new Submission(workspace);
 		if (linkToken) {
 			this.code = linkToken;
 			this.fromLink = true;
@@ -105,16 +167,28 @@ export class PasswordResetForm extends Form {
 		}
 	}
 
+	get busy() {
+		return this.#submission.busy;
+	}
+
+	get error() {
+		return this.#submission.error;
+	}
+
+	get fields() {
+		return this.#submission.fields;
+	}
+
 	request() {
-		return this.submitWith(async () => {
-			await this.workspace.auth.requestPasswordReset(this.email);
+		return this.#submission.run(async () => {
+			await this.#workspace.auth.requestPasswordReset(this.email);
 			this.step = 'sent';
 		});
 	}
 
 	reset() {
-		return this.submitWith(async () => {
-			await this.workspace.auth.resetPassword({ email: this.email, token: this.code, password: this.password });
+		return this.#submission.run(async () => {
+			await this.#workspace.auth.resetPassword({ email: this.email, token: this.code, password: this.password });
 			this.step = 'done';
 		});
 	}

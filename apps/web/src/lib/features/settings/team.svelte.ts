@@ -4,13 +4,15 @@ import { roleAvailable } from '@clinks/domain/products';
 import type { Member } from '../../data/account-api.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { SettingsForm } from './settings.svelte.ts';
+import { SettingsSubmission } from './settings.svelte.ts';
 
 /** Membership changes the team page lists under «Letzte Änderungen». */
 const teamActions = /^(membership|invitation)\./;
 
 /** Settings › Team: who has a login, with which role, when they last signed in, and what changed. */
-export class TeamModel extends SettingsForm {
+export class TeamModel {
+	#workspace: Workspace;
+	#saving: SettingsSubmission;
 	readonly resource: Resource<{ members: Member[]; invitations: Invitation[]; roles: Role[] }>;
 	/** Future Spitex visits and the team's audit entries, as far as the caller may read them. */
 	readonly context: Resource<{ visits: Appointment[]; log: AuditEntry[] }>;
@@ -19,7 +21,8 @@ export class TeamModel extends SettingsForm {
 	search = $state('');
 
 	constructor(workspace: Workspace) {
-		super(workspace);
+		this.#workspace = workspace;
+		this.#saving = new SettingsSubmission(workspace);
 		this.resource = new Resource(workspace.db, ['memberships', 'invitations', 'roles', 'users', 'sessions'], () =>
 			workspace.account.members(),
 		);
@@ -35,6 +38,18 @@ export class TeamModel extends SettingsForm {
 			]);
 			return { visits, log: log.sort((left, right) => right.createdAt.localeCompare(left.createdAt)) };
 		});
+	}
+
+	get busy() {
+		return this.#saving.busy;
+	}
+
+	get fields() {
+		return this.#saving.fields;
+	}
+
+	set fields(fields: { [field: string]: string }) {
+		this.#saving.fields = fields;
 	}
 
 	get members(): Member[] {
@@ -54,7 +69,7 @@ export class TeamModel extends SettingsForm {
 
 	/** Roles that can be given now: templates of unbooked products only stay for whoever already has them. */
 	assignableRoles(current: RoleId | null = null): Role[] {
-		const tenant = this.workspace.session.tenant;
+		const tenant = this.#workspace.session.tenant;
 		return (this.resource.data?.roles ?? []).filter(
 			(role) => role.id === current || !tenant || roleAvailable(role, tenant),
 		);
@@ -80,8 +95,8 @@ export class TeamModel extends SettingsForm {
 
 	async invite(): Promise<boolean> {
 		const roleId = (this.inviteRole || this.resource.data?.roles.find((role) => role.kind === 'user')?.id) as RoleId;
-		const created = await this.attempt(
-			() => this.workspace.account.invite(this.inviteEmail, roleId),
+		const created = await this.#saving.attempt(
+			() => this.#workspace.account.invite(this.inviteEmail, roleId),
 			'ui.ws.team.invited',
 		);
 		if (created) {
@@ -92,39 +107,39 @@ export class TeamModel extends SettingsForm {
 	}
 
 	changeRole(id: MembershipId, roleId: RoleId) {
-		return this.workspace.run(() => this.workspace.account.changeMember(id, { roleId }), {
+		return this.#workspace.run(() => this.#workspace.account.changeMember(id, { roleId }), {
 			success: 'ui.ws.team.role_changed',
 		});
 	}
 
 	/** Deactivating also signs the person out; their future visits can go back to the open visits. */
 	deactivate(id: MembershipId, releaseVisits: boolean) {
-		return this.workspace.run(() => this.workspace.account.changeMember(id, { status: 'inactive', releaseVisits }), {
+		return this.#workspace.run(() => this.#workspace.account.changeMember(id, { status: 'inactive', releaseVisits }), {
 			success: 'ui.ws.team.deactivated',
 		});
 	}
 
 	reactivate(id: MembershipId) {
-		return this.workspace.run(() => this.workspace.account.changeMember(id, { status: 'active' }), {
+		return this.#workspace.run(() => this.#workspace.account.changeMember(id, { status: 'active' }), {
 			success: 'ui.ws.team.reactivated',
 		});
 	}
 
 	signOut(id: MembershipId) {
-		return this.workspace.run(() => this.workspace.account.signOutMember(id), {
+		return this.#workspace.run(() => this.#workspace.account.signOutMember(id), {
 			success: 'ui.ws.team.signed_out',
 		});
 	}
 
 	setJobTitle(id: MembershipId, jobTitle: string) {
-		return this.workspace.run(() => this.workspace.account.changeMember(id, { jobTitle }));
+		return this.#workspace.run(() => this.#workspace.account.changeMember(id, { jobTitle }));
 	}
 
 	resend(id: InvitationId) {
-		return this.workspace.run(() => this.workspace.account.resendInvitation(id), { success: 'ui.ws.team.resent' });
+		return this.#workspace.run(() => this.#workspace.account.resendInvitation(id), { success: 'ui.ws.team.resent' });
 	}
 
 	revoke(id: InvitationId) {
-		return this.workspace.run(() => this.workspace.account.revokeInvitation(id), { success: 'ui.ws.team.revoked' });
+		return this.#workspace.run(() => this.#workspace.account.revokeInvitation(id), { success: 'ui.ws.team.revoked' });
 	}
 }

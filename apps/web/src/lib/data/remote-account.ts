@@ -7,6 +7,7 @@ import type { RemoteAuthGateway } from '../session/remote-auth.ts';
 import {
 	AccountApi,
 	roleFor,
+	type AccountOperations,
 	type BillingSelection,
 	type Caller,
 	type Member,
@@ -21,20 +22,21 @@ function stamps() {
 	const now = new Date().toISOString();
 	return { createdAt: now, updatedAt: now, revision: 1 };
 }
-export class RemoteAccountApi extends AccountApi {
+export class RemoteAccountApi implements AccountOperations {
+	readonly #local: AccountApi;
 	readonly #db: WorkspaceCache;
 	readonly #caller: Caller;
 	readonly #client: ApiClient;
 	readonly #auth: RemoteAuthGateway;
 	constructor(db: WorkspaceCache, caller: Caller, client: ApiClient, auth: RemoteAuthGateway) {
-		super(db, caller);
+		this.#local = new AccountApi(db, caller);
 		this.#db = db;
 		this.#caller = caller;
 		this.#client = client;
 		this.#auth = auth;
 	}
-	override async exportTenantData() {
-		const data = await super.exportTenantData();
+	async exportTenantData() {
+		const data = await this.#local.exportTenantData();
 		// Mail data the synced tables do not hold: senders, consents, blocked addresses, the outbox log.
 		Object.assign(data, await this.#client.request<{ [table: string]: unknown[] }>('GET', '/mail/export'));
 		const role = roleFor(this.#db, this.#caller.userId(), this.#caller.tenantId());
@@ -42,28 +44,28 @@ export class RemoteAccountApi extends AccountApi {
 		const { members, roles, invitations } = await this.members();
 		return { ...data, memberships: members.map(({ membership }) => membership), roles, invitations };
 	}
-	override async updateProfile(changes: Parameters<AccountApi['updateProfile']>[0]) {
+	async updateProfile(changes: Parameters<AccountApi['updateProfile']>[0]) {
 		const { email: _, ...fields } = changes;
 		await this.#client.request('POST', '/me/profile', fields);
 		await this.#auth.loadAccount();
 		return (await this.snapshotFor(this.#caller.userId()!)).user;
 	}
-	override async updateTenant(changes: Parameters<AccountApi['updateTenant']>[0]) {
+	async updateTenant(changes: Parameters<AccountApi['updateTenant']>[0]) {
 		await this.#client.request('POST', '/tenant/settings', changes);
 		await this.#auth.loadAccount();
 		return this.#db.table('tenants').find((t) => t.id === this.#caller.tenantId())!;
 	}
-	override changePassword(currentPassword: string, newPassword: string) {
+	changePassword(currentPassword: string, newPassword: string) {
 		return this.#client.request<void>('POST', '/me/password', { currentPassword, newPassword });
 	}
-	override readonly billingLink = (selection?: BillingSelection) =>
+	readonly billingLink = (selection?: BillingSelection) =>
 		this.#client.request<{ url: string }>('POST', selection ? '/billing/checkout' : '/billing/portal', selection);
 
-	override startTwoFactor() {
+	startTwoFactor() {
 		return this.#client.request<{ secret: string }>('POST', '/me/two-factor/setup');
 	}
 
-	override async setTwoFactor({ enabled, code, password }: TwoFactorChange) {
+	async setTwoFactor({ enabled, code, password }: TwoFactorChange) {
 		const userId = this.#caller.userId();
 		let recoveryCodes: string[] = [];
 		if (enabled) {
@@ -80,7 +82,7 @@ export class RemoteAccountApi extends AccountApi {
 		return recoveryCodes;
 	}
 
-	override async sessions() {
+	async sessions() {
 		const list = await this.#client.request<DeviceSessionDto[]>('GET', '/me/sessions');
 		return list
 			.sort((a, b) => Number(b.current) - Number(a.current))
@@ -92,11 +94,11 @@ export class RemoteAccountApi extends AccountApi {
 				location: row.ip ?? '',
 			}));
 	}
-	override async revokeSession(id: SessionId) {
+	async revokeSession(id: SessionId) {
 		await this.#client.request('DELETE', '/me/sessions/' + id);
 		this.#db.touch('sessions');
 	}
-	override async members() {
+	async members() {
 		const tenantId = this.#caller.tenantId()!;
 		const role = roleFor(this.#db, this.#caller.userId(), tenantId);
 		const [team, invites] = await Promise.all([
@@ -116,58 +118,90 @@ export class RemoteAccountApi extends AccountApi {
 			invitations: invites.filter((row) => row.status === 'pending').map((row) => ({ ...stamps(), ...row, tenantId })),
 		};
 	}
-	override async invite(email: string, roleId: RoleId) {
+	async invite(email: string, roleId: RoleId) {
 		const row = await this.#client.request<InvitationRow>('POST', '/tenant/invitations', { email, roleId });
 		this.#db.touch('invitations');
 		return { ...stamps(), ...row, tenantId: this.#caller.tenantId()! };
 	}
-	override async revokeInvitation(id: InvitationId) {
+	async revokeInvitation(id: InvitationId) {
 		await this.#client.request('DELETE', '/tenant/invitations/' + id);
 		this.#db.touch('invitations');
 	}
-	override async resendInvitation(id: InvitationId) {
+	async resendInvitation(id: InvitationId) {
 		await this.#client.request('POST', '/tenant/invitations/' + id + '/resend');
 		this.#db.touch('invitations');
 	}
-	override async changeMember(id: MembershipId, changes: MemberChanges) {
+	async changeMember(id: MembershipId, changes: MemberChanges) {
 		await this.#client.request('POST', '/tenant/members/' + id, changes);
 		const member = (await this.members()).members.find((member) => member.membership.id === id)!;
 		this.#db.touch('memberships');
 		await this.#auth.loadAccount();
 		return member.membership;
 	}
-	override async signOutMember(id: MembershipId) {
+	async signOutMember(id: MembershipId) {
 		await this.#client.request('POST', `/tenant/members/${id}/sign-out`);
 		this.#db.touch('memberships');
 	}
-	override async saveRole(input: Parameters<AccountApi['saveRole']>[0]) {
+	async saveRole(input: Parameters<AccountApi['saveRole']>[0]) {
 		const { id } = await this.#client.request<{ id: RoleId }>('POST', '/tenant/roles', input);
 		const role = (await this.members()).roles.find((role) => role.id === id)!;
 		await this.#auth.loadAccount();
 		this.#db.touch('roles');
 		return role;
 	}
-	override async resetRole(id: RoleId) {
+	async resetRole(id: RoleId) {
 		await this.#client.request('POST', `/tenant/roles/${id}/reset`);
 		const role = (await this.members()).roles.find((role) => role.id === id)!;
 		await this.#auth.loadAccount();
 		this.#db.touch('roles');
 		return role;
 	}
-	override async deleteRole(id: RoleId) {
+	async deleteRole(id: RoleId) {
 		await this.#client.request('DELETE', '/tenant/roles/' + id);
 		await this.#auth.loadAccount();
 		this.#db.touch('roles');
 	}
 
 	/** Storage settings and the secret live only on the server; nothing of them is cached in the browser. */
-	override storageSettings() {
+	storageSettings() {
 		return this.#client.request<StorageSettingsView | null>('GET', '/tenant/storage');
 	}
-	override saveStorageSettings(input: StorageSettingsInput) {
+	saveStorageSettings(input: StorageSettingsInput) {
 		return this.#client.request<StorageSettingsView | null>('POST', '/tenant/storage', input);
 	}
-	override testStorageConnection() {
+	testStorageConnection() {
 		return this.#client.request<StorageCheck>('POST', '/tenant/storage/test');
+	}
+
+	// Everything below is answered from the local cache of the signed-in account.
+	snapshotFor(...args: Parameters<AccountApi['snapshotFor']>) {
+		return this.#local.snapshotFor(...args);
+	}
+	changePlan(...args: Parameters<AccountApi['changePlan']>) {
+		return this.#local.changePlan(...args);
+	}
+	cancelSubscription(...args: Parameters<AccountApi['cancelSubscription']>) {
+		return this.#local.cancelSubscription(...args);
+	}
+	resumeSubscription(...args: Parameters<AccountApi['resumeSubscription']>) {
+		return this.#local.resumeSubscription(...args);
+	}
+	updatePaymentMethod(...args: Parameters<AccountApi['updatePaymentMethod']>) {
+		return this.#local.updatePaymentMethod(...args);
+	}
+	billingHistory(...args: Parameters<AccountApi['billingHistory']>) {
+		return this.#local.billingHistory(...args);
+	}
+	deleteAccount(...args: Parameters<AccountApi['deleteAccount']>) {
+		return this.#local.deleteAccount(...args);
+	}
+	platformTenants(...args: Parameters<AccountApi['platformTenants']>) {
+		return this.#local.platformTenants(...args);
+	}
+	platformMembers(...args: Parameters<AccountApi['platformMembers']>) {
+		return this.#local.platformMembers(...args);
+	}
+	setFeatureFlag(...args: Parameters<AccountApi['setFeatureFlag']>) {
+		return this.#local.setFeatureFlag(...args);
 	}
 }

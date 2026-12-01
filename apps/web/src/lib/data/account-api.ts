@@ -1013,6 +1013,24 @@ export class AccountApi {
 	}
 }
 
+/** The demo's own sign-in and onboarding, which only its `MockAuthGateway` calls: the server has its own. */
+type DemoSignIn =
+	| 'signIn'
+	| 'verifyTwoFactor'
+	| 'signUp'
+	| 'verifyEmail'
+	| 'requestPasswordReset'
+	| 'resetPassword'
+	| 'completeOnboarding'
+	| 'invitationDetails'
+	| 'acceptInvitation';
+
+/**
+ * What the app asks of the account API once someone is signed in. The demo answers it from the browser,
+ * `RemoteAccountApi` with the server.
+ */
+export type AccountOperations = Omit<Pick<AccountApi, keyof AccountApi>, DemoSignIn>;
+
 function storageView({ secretAccessKey, ...rest }: StorageSettings): StorageSettingsView {
 	return { ...rest, secretHint: secretAccessKey ? secretAccessKey.slice(-4) : null };
 }

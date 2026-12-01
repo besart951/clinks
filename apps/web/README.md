@@ -40,7 +40,7 @@ Codes in the prototype: email verification and password reset `000000`, two-fact
 
 The UI never touches storage directly. In standalone mode the repositories use the following components:
 
-- `src/lib/data/database.ts` — `MockDatabase`: one in-browser data set persisted to `localStorage`. Each call goes
+- `src/lib/data/database.ts` — `mockDatabase`: one in-browser data set persisted to `localStorage`. Each call goes
   through `request()`, which adds latency, can fail on purpose, reports `offline`, and rolls back when the browser
   storage is full.
 - `src/lib/data/repository.ts` — `TenantRepository`: tenant-scoped CRUD with permission checks, optimistic revisions

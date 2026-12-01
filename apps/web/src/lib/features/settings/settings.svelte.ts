@@ -9,25 +9,26 @@ import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { maxUploadBytes } from '../collaboration/attachments.svelte.ts';
 
-export abstract class SettingsForm {
+/** The saving state a settings form owns: whether it is busy, the field errors and the toast for the outcome. */
+export class SettingsSubmission {
 	busy = $state(false);
 	fields = $state<{ [field: string]: string }>({});
-	protected workspace: Workspace;
+	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
-		this.workspace = workspace;
+		this.#workspace = workspace;
 	}
 
-	protected async attempt<T>(action: () => Promise<T>, success?: string): Promise<T | null> {
+	async attempt<T>(action: () => Promise<T>, success?: string): Promise<T | null> {
 		this.busy = true;
 		this.fields = {};
 		try {
 			const result = await action();
-			if (success) toast.success(this.workspace.t(success));
+			if (success) toast.success(this.#workspace.t(success));
 			return result;
 		} catch (error) {
-			this.fields = this.workspace.fieldErrors(error);
-			toast.error(this.workspace.message(error));
+			this.fields = this.#workspace.fieldErrors(error);
+			toast.error(this.#workspace.message(error));
 			return null;
 		} finally {
 			this.busy = false;
@@ -248,7 +249,9 @@ export class CompanySettingsModel {
 	}
 }
 
-export class ProfileModel extends SettingsForm {
+export class ProfileModel {
+	#workspace: Workspace;
+	#saving: SettingsSubmission;
 	firstName = $state('');
 	lastName = $state('');
 	email = $state('');
@@ -264,12 +267,25 @@ export class ProfileModel extends SettingsForm {
 	readonly sessions: Resource<BrowserSession[]>;
 
 	constructor(workspace: Workspace) {
-		super(workspace);
+		this.#workspace = workspace;
+		this.#saving = new SettingsSubmission(workspace);
 		this.sessions = new Resource(workspace.db, ['sessions'], () => workspace.account.sessions());
 	}
 
+	get busy() {
+		return this.#saving.busy;
+	}
+
+	get fields() {
+		return this.#saving.fields;
+	}
+
+	set fields(fields: { [field: string]: string }) {
+		this.#saving.fields = fields;
+	}
+
 	load() {
-		const user = this.workspace.session.user;
+		const user = this.#workspace.session.user;
 		if (!user) return;
 		this.firstName = user.firstName;
 		this.lastName = user.lastName;
@@ -282,16 +298,16 @@ export class ProfileModel extends SettingsForm {
 	async setAvatar(file: File | undefined) {
 		if (!file) return;
 		if (file.size > maxUploadBytes) {
-			toast.error(this.workspace.t('error.ws.file_too_large'));
+			toast.error(this.#workspace.t('error.ws.file_too_large'));
 			return;
 		}
-		this.avatarDataUrl = await this.workspace.platform.files.readAsDataUrl(file);
+		this.avatarDataUrl = await this.#workspace.platform.files.readAsDataUrl(file);
 	}
 
 	async save() {
-		const saved = await this.attempt(
+		const saved = await this.#saving.attempt(
 			() =>
-				this.workspace.account.updateProfile({
+				this.#workspace.account.updateProfile({
 					firstName: this.firstName,
 					lastName: this.lastName,
 					email: this.email,
@@ -301,12 +317,12 @@ export class ProfileModel extends SettingsForm {
 				}),
 			'ui.ws.settings.saved',
 		);
-		if (saved) await this.workspace.session.refresh();
+		if (saved) await this.#workspace.session.refresh();
 	}
 
 	async changePassword() {
-		const ok = await this.attempt(
-			() => this.workspace.account.changePassword(this.currentPassword, this.newPassword),
+		const ok = await this.#saving.attempt(
+			() => this.#workspace.account.changePassword(this.currentPassword, this.newPassword),
 			'ui.ws.settings.password_changed',
 		);
 		if (ok !== null) {
@@ -316,15 +332,15 @@ export class ProfileModel extends SettingsForm {
 	}
 
 	async startTwoFactor() {
-		const result = await this.attempt(() => this.workspace.account.startTwoFactor());
+		const result = await this.#saving.attempt(() => this.#workspace.account.startTwoFactor());
 		this.twoFactorSecret = result?.secret ?? '';
 		return result !== null;
 	}
 
 	async setTwoFactor(enabled: boolean) {
-		const codes = await this.attempt(
+		const codes = await this.#saving.attempt(
 			() =>
-				this.workspace.account.setTwoFactor({ enabled, code: this.twoFactorCode, password: this.twoFactorPassword }),
+				this.#workspace.account.setTwoFactor({ enabled, code: this.twoFactorCode, password: this.twoFactorPassword }),
 			enabled ? 'ui.ws.settings.two_factor_enabled' : 'ui.ws.settings.two_factor_disabled',
 		);
 		if (codes === null) return false;
@@ -332,104 +348,141 @@ export class ProfileModel extends SettingsForm {
 		this.twoFactorSecret = '';
 		this.twoFactorCode = '';
 		this.twoFactorPassword = '';
-		await this.workspace.session.refresh();
+		await this.#workspace.session.refresh();
 		return true;
 	}
 
 	async revoke(id: SessionId) {
-		await this.workspace.run(() => this.workspace.account.revokeSession(id), {
+		await this.#workspace.run(() => this.#workspace.account.revokeSession(id), {
 			success: 'ui.ws.settings.session_revoked',
 		});
 	}
 }
 
-export class BillingModel extends SettingsForm {
+export class BillingModel {
+	#workspace: Workspace;
+	#saving: SettingsSubmission;
 	readonly history: Resource<PlatformInvoice[]>;
 	cycle = $state<'monthly' | 'yearly'>('monthly');
 	cardNumber = $state('');
 	cardExpires = $state('');
 
 	constructor(workspace: Workspace) {
-		super(workspace);
+		this.#workspace = workspace;
+		this.#saving = new SettingsSubmission(workspace);
 		this.history = new Resource(workspace.db, ['tenants'], () => workspace.account.billingHistory());
 		this.cycle = workspace.session.tenant?.billingCycle ?? 'monthly';
 	}
 
+	get busy() {
+		return this.#saving.busy;
+	}
+
+	get fields() {
+		return this.#saving.fields;
+	}
+
+	set fields(fields: { [field: string]: string }) {
+		this.#saving.fields = fields;
+	}
+
 	get hostedBilling() {
-		return Boolean(this.workspace.account.billingLink);
+		return Boolean(this.#workspace.account.billingLink);
 	}
 
 	async openBilling(input?: BillingSelection) {
-		const billingLink = this.workspace.account.billingLink;
+		const billingLink = this.#workspace.account.billingLink;
 		if (!billingLink) return;
-		const result = await this.attempt(() => billingLink(input));
-		if (result) this.workspace.platform.files.open(result.url, 'current-tab');
+		const result = await this.#saving.attempt(() => billingLink(input));
+		if (result) this.#workspace.platform.files.open(result.url, 'current-tab');
 	}
 
 	async choosePlan(plan: PlanCode) {
 		if (this.hostedBilling) return this.openBilling({ plan, cycle: this.cycle });
-		const saved = await this.attempt(
-			() => this.workspace.account.changePlan(plan, this.cycle),
+		const saved = await this.#saving.attempt(
+			() => this.#workspace.account.changePlan(plan, this.cycle),
 			'ui.ws.billing.plan_changed',
 		);
-		if (saved) await this.workspace.session.refresh();
+		if (saved) await this.#workspace.session.refresh();
 	}
 
 	async toggleModule(module: ModuleKey, enabled: boolean) {
-		const tenant = this.workspace.session.tenant!;
+		const tenant = this.#workspace.session.tenant!;
 		const enabledModules = enabled
 			? [...new Set([...tenant.enabledModules, module])]
 			: tenant.enabledModules.filter((candidate) => candidate !== module);
-		const saved = await this.attempt(
-			() => this.workspace.account.updateTenant({ enabledModules }),
+		const saved = await this.#saving.attempt(
+			() => this.#workspace.account.updateTenant({ enabledModules }),
 			enabled ? 'ui.ws.billing.module_enabled' : 'ui.ws.billing.module_disabled',
 		);
-		if (saved) await this.workspace.session.refresh();
+		if (saved) await this.#workspace.session.refresh();
 	}
 
 	async savePaymentMethod(): Promise<boolean> {
-		const saved = await this.attempt(
-			() => this.workspace.account.updatePaymentMethod({ number: this.cardNumber, expires: this.cardExpires }),
+		const saved = await this.#saving.attempt(
+			() => this.#workspace.account.updatePaymentMethod({ number: this.cardNumber, expires: this.cardExpires }),
 			'ui.ws.billing.card_saved',
 		);
 		if (saved) {
 			this.cardNumber = '';
 			this.cardExpires = '';
-			await this.workspace.session.refresh();
+			await this.#workspace.session.refresh();
 		}
 		return saved !== null;
 	}
 
 	async cancel() {
-		if (await this.attempt(() => this.workspace.account.cancelSubscription(), 'ui.ws.billing.cancelled'))
-			await this.workspace.session.refresh();
+		if (await this.#saving.attempt(() => this.#workspace.account.cancelSubscription(), 'ui.ws.billing.cancelled'))
+			await this.#workspace.session.refresh();
 	}
 
 	async resume() {
-		if (await this.attempt(() => this.workspace.account.resumeSubscription(), 'ui.ws.billing.resumed'))
-			await this.workspace.session.refresh();
+		if (await this.#saving.attempt(() => this.#workspace.account.resumeSubscription(), 'ui.ws.billing.resumed'))
+			await this.#workspace.session.refresh();
 	}
 }
 
-export class PrivacyModel extends SettingsForm {
+export class PrivacyModel {
+	#workspace: Workspace;
+	#saving: SettingsSubmission;
 	password = $state('');
 
+	constructor(workspace: Workspace) {
+		this.#workspace = workspace;
+		this.#saving = new SettingsSubmission(workspace);
+	}
+
+	get busy() {
+		return this.#saving.busy;
+	}
+
+	get fields() {
+		return this.#saving.fields;
+	}
+
+	set fields(fields: { [field: string]: string }) {
+		this.#saving.fields = fields;
+	}
+
 	async exportData() {
-		const data = await this.attempt(async () => {
-			const exported = await this.workspace.api.exportTenantData(await this.workspace.account.exportTenantData());
-			const finance = this.workspace.session.can('finance.read') ? await this.workspace.bankImports.exportAll() : {};
+		const data = await this.#saving.attempt(async () => {
+			const exported = await this.#workspace.api.exportTenantData(await this.#workspace.account.exportTenantData());
+			const finance = this.#workspace.session.can('finance.read') ? await this.#workspace.bankImports.exportAll() : {};
 			return { ...exported, ...finance };
 		}, 'ui.ws.privacy.exported');
 		if (!data) return;
-		this.workspace.platform.files.save(
+		this.#workspace.platform.files.save(
 			new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
 			`clinks-export-${new Date().toISOString().slice(0, 10)}.json`,
 		);
 	}
 
 	async deleteAccount(): Promise<boolean> {
-		const ok = await this.attempt(() => this.workspace.account.deleteAccount(this.password), 'ui.ws.privacy.deleted');
-		if (ok !== null) await this.workspace.session.signOut();
+		const ok = await this.#saving.attempt(
+			() => this.#workspace.account.deleteAccount(this.password),
+			'ui.ws.privacy.deleted',
+		);
+		if (ok !== null) await this.#workspace.session.signOut();
 		return ok !== null;
 	}
 }
