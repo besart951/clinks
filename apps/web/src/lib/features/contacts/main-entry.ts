@@ -6,14 +6,14 @@ import type { Workspace } from '../../workspace.svelte.ts';
  * A record a party has several of, one of them the main one per scope: a contact point (per channel and context)
  * or an address (per context).
  */
-export type MainEntry = VersionedRecord & { isPrimary: boolean; employmentId: EmploymentId | null };
+export type MainEntry = VersionedRecord & { partyId: string; isPrimary: boolean; employmentId: EmploymentId | null };
 
 /** The entries that share one main entry have the same scope. */
 export type ScopeOf<Row> = (row: Row) => string;
 
 type MainEntryStore<Row extends MainEntry> = Pick<
 	Repository<Row, unknown, { isPrimary: boolean }>,
-	'get' | 'update' | 'remove' | 'restore'
+	'list' | 'get' | 'update' | 'remove' | 'restore'
 >;
 
 /** An entry as a list shows it. */
@@ -89,11 +89,78 @@ export function makeMainEntry<Row extends MainEntry>(
 	);
 }
 
+async function otherEntries<Row extends MainEntry>(store: MainEntryStore<Row>, entry: Row, scopeOf: ScopeOf<Row>) {
+	const scope = scopeOf(entry);
+	return store.list((row) => row.partyId === entry.partyId && row.id !== entry.id && scopeOf(row) === scope);
+}
+
+async function replaceDepartingMain<Row extends MainEntry>(
+	store: MainEntryStore<Row>,
+	entry: Row,
+	scopeOf: ScopeOf<Row>,
+) {
+	if (!entry.isPrimary) return;
+	const others = await otherEntries(store, entry, scopeOf);
+	if (others.length && takesMain(others)) {
+		others.sort((a, b) => a.id.localeCompare(b.id));
+		await setMain(store, others[0].id, true);
+	}
+}
+
+async function makeRoomForMain<Row extends MainEntry>(store: MainEntryStore<Row>, entry: Row, scopeOf: ScopeOf<Row>) {
+	if (!entry.isPrimary) return;
+	for (const other of await otherEntries(store, entry, scopeOf)) {
+		if (other.isPrimary) await setMain(store, other.id, false);
+	}
+}
+
 export function removeEntry<Row extends MainEntry>(
 	workspace: Workspace,
 	store: MainEntryStore<Row>,
 	entry: Row,
+	scopeOf: ScopeOf<Row>,
 	success: string,
 ) {
-	return workspace.run(() => store.remove(entry.id), { success, undo: () => store.restore(entry) });
+	return workspace.run(
+		async () => {
+			await store.remove(entry.id);
+			await replaceDepartingMain(store, entry, scopeOf);
+		},
+		{
+			success,
+			undo: async () => {
+				await makeRoomForMain(store, entry, scopeOf);
+				return store.restore(entry);
+			},
+		},
+	);
+}
+
+/** Moving an entry changes the main selection in two scopes. Undo also reconciles both scopes. */
+export function moveEntry<Row extends MainEntry, Changes extends Partial<Row>>(
+	workspace: Workspace,
+	store: MainEntryStore<Row> & Pick<Repository<Row, unknown, Changes>, 'update'>,
+	entry: Row,
+	changes: Changes,
+	scopeOf: ScopeOf<Row>,
+	label: string,
+) {
+	const previous = Object.fromEntries(Object.keys(changes).map((key) => [key, entry[key as keyof Row]])) as Changes;
+	return workspace.run(
+		async () => {
+			const moved = await store.update(entry.id, entry.revision, changes);
+			await replaceDepartingMain(store, entry, scopeOf);
+			return moved;
+		},
+		{
+			success: 'ui.ws.inline.saved',
+			successParams: { field: label },
+			undo: async () => {
+				const moved = await store.get(entry.id);
+				await makeRoomForMain(store, entry, scopeOf);
+				await store.update(entry.id, moved.revision, { ...previous, isPrimary: entry.isPrimary });
+				await replaceDepartingMain(store, moved, scopeOf);
+			},
+		},
+	);
 }

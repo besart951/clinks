@@ -703,6 +703,7 @@ export interface Database {
 		institution: Defaulted<string>;
 	};
 	party_links: SyncedRow & {
+		insurerOrganizationId: ColumnType<string | null, never, never>;
 		partyId: string;
 		linkedPartyId: string;
 		kind: PartyLinkKind;

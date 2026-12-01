@@ -37,7 +37,11 @@ export interface RepositoryConfig<T> {
 	 * Runs inside the write, like a trigger on the real server: `before` is `null` for a new record, `after`
 	 * for a removed one. `touches` names the other tables it writes to.
 	 */
-	after?: { run(before: T | null, after: T | null): void; touches: readonly TableName[] };
+	after?: {
+		run(before: T | null, after: T | null): void;
+		touches: readonly TableName[];
+		removeTouches?: readonly TableName[];
+	};
 }
 
 /** Localizes the first issue per field of a failed schema check. */
@@ -131,7 +135,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			this.#db.replace(this.#config.table, this.#rows().filter((row) => row.id !== id) as never);
 			this.#record('deleted', current);
 			this.#config.after?.run(current, null);
-		}, this.#changed());
+		}, [...this.#changed(), ...(this.#config.after?.removeTouches ?? [])]);
 	}
 
 	/** Puts a removed record back, used by undo. */

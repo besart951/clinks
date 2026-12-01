@@ -87,7 +87,10 @@
 			<Input
 				id={'c-' + channel}
 				{type}
-				autocomplete={type}
+				autocomplete="off"
+				autocapitalize="none"
+				autocorrect="off"
+				spellcheck={false}
 				bind:value={form.value[channel]}
 				aria-invalid={!!form.fields[channel]}
 				aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
