@@ -8573,6 +8573,10 @@
       "ui.ws.client_status.no_visits": {
         "de-CH": "Zurzeit keine neuen Einsätze: {status}.",
         "en-US": "No new visits at the moment: {status}."
+      },
+      "ui.ws.physio_contract.signature": {
+        "de-CH": "Unterschrift",
+        "en-US": "Signature"
       }
     }
   }
