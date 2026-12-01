@@ -112,6 +112,7 @@ INSERT INTO contract_template_versions(id,tenant_id,template_id,version_number,d
  '[{"key":"patient","label":"Patient:in","kind":"external","order":1,"required":true}]'::jsonb,
  pg_temp.patient_fields(),created_at FROM physio_contract_templates;
 UPDATE contract_templates t SET current_version_id=v.id FROM contract_template_versions v WHERE v.template_id=t.id;
+SET CONSTRAINTS ALL IMMEDIATE;
 INSERT INTO contracts(id,tenant_id,party_id,scope,kind,title,locale,snapshot_json,fields_snapshot,status,expires_at,
  completed_at,revoked_at,sealed_pdf_object_key,sealed_pdf_sha256,archived_pdf_bytes,created_at,updated_at,revision)
  SELECT id,tenant_id,party_id,'physio','editor',title,locale,
