@@ -32,18 +32,22 @@ test('orders reserve staff and confirms the next person after a decline on deskt
 		await page.keyboard.press('Enter');
 		await expect(dialog.getByRole('listitem').first()).toContainText('1. Ruth Gerber');
 		await expect(dialog.getByRole('button', { name: 'Daniel Moser nach oben' })).toBeFocused();
-		expect(
-			await dialog.evaluate((el) => {
-				const rect = el.getBoundingClientRect();
-				return (
-					rect.left >= 0 &&
-					rect.right <= innerWidth + 1 &&
-					rect.top >= 0 &&
-					rect.bottom <= innerHeight + 1 &&
-					el.scrollWidth <= el.clientWidth + 1
-				);
-			}),
-		).toBe(true);
+		await expect
+			.poll(
+				() =>
+					dialog.evaluate((el) => {
+						const box = el.getBoundingClientRect();
+						return {
+							left: Math.max(0, -box.left),
+							right: Math.max(0, box.right - innerWidth - 1),
+							top: Math.max(0, -box.top),
+							bottom: Math.max(0, box.bottom - innerHeight - 1),
+							overflow: Math.max(0, el.scrollWidth - el.clientWidth - 1),
+						};
+					}),
+				{ message: 'Reserve dialog inside ' + width + ' × ' + height },
+			)
+			.toEqual({ left: 0, right: 0, top: 0, bottom: 0, overflow: 0 });
 		await page.screenshot({ path: test.info().outputPath('reserve-' + width + '.png') });
 		await page.keyboard.press('Enter');
 		await expect(dialog.getByRole('listitem').first()).toContainText('1. Daniel Moser');

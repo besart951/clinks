@@ -88,7 +88,7 @@
 <Dialog.Root open onOpenChange={closeDialog}>
 	<Dialog.Content
 		closeLabel={ws.t('ui.ws.close')}
-		class="flex max-h-[calc(100dvh-1.5rem)] min-w-0 flex-col overflow-hidden sm:max-w-lg"
+		class="inset-0 m-auto flex h-fit max-h-[calc(100dvh_-_2rem)] min-w-0 translate-x-0 translate-y-0 flex-col overflow-clip sm:max-w-lg"
 	>
 		<Dialog.Header class="min-w-0 pe-7">
 			<Dialog.Title>{ws.t('ui.ws.reserve.title')}</Dialog.Title>
