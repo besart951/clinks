@@ -892,7 +892,16 @@ export interface Database {
 		href: string;
 		isRead: boolean;
 	};
+	spitexVisitReserves: SyncedRow & { sourceLabel: string | null };
+	spitexReserveCandidates: Omit<SyncedRow, 'id'> & {
+		id: Generated<string>;
+		appointmentId: string;
+		userId: string;
+		position: number;
+		status: Defaulted<import('@clinks/domain/spitex-reserve').ReserveCandidate['status']>;
+	};
 	appointments: SyncedRow & {
+		reserveState: Defaulted<import('@clinks/domain/spitex-reserve').ReserveState | null>;
 		bookingTypeId: Defaulted<string | null>;
 		bookingSource: Defaulted<'internal' | 'online'>;
 		bookingApprovalStatus: Defaulted<'pending' | 'approved' | 'declined' | null>;

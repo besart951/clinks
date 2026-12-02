@@ -3,7 +3,7 @@ import { roleGrants } from '@clinks/domain/permissions';
 import { changedVisitRecipients, visitWeek } from '@clinks/domain/spitex-release';
 import type { Appointment, Permission, RoleKind } from '@clinks/domain/types';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
-import { forbidden } from '../errors.ts';
+import { ApiError, forbidden } from '../errors.ts';
 import type { Services } from './context.ts';
 import { changeWindow, recordPlanNotices, weekAssignees, type PlanNotice } from './plan-notices.ts';
 
@@ -48,6 +48,14 @@ export class PlanWrites {
 			if (!this.#seesPlan || op === 'PATCH') throw forbidden();
 			if (merged && !existing && merged.releasedBy !== this.#userId) throw forbidden();
 		}
+		// A stale drag/drop or offline sync cannot preempt the planner's explicit reserve decision.
+		if (
+			table === 'appointments' &&
+			existing?.reserveState &&
+			merged &&
+			(merged.kind !== existing.kind || merged.assigneeId !== existing.assigneeId)
+		)
+			throw new ApiError(409, 'error.conflict');
 		// Spitex visits belong to the plan: the calendar's write permission alone does not change them.
 		if (table === 'appointments' && !this.#planner && (existing?.kind === 'spitex' || merged?.kind === 'spitex'))
 			throw forbidden();
