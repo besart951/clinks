@@ -13,6 +13,8 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
 - [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
 
+- [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
+
 ## Goal and guardrails
 
 Build CLinks as a local-first web app (installable PWA) on one small server in Switzerland, in eight phases from an empty repo to a first paying pilot tenant. Desktop (Tauri) and mobile (Flutter) come later and must not require server changes.

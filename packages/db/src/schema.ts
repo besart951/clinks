@@ -257,6 +257,17 @@ type SyncedNote = SyncedRow & {
 };
 
 type MediaRow = SyncedRow & { scope: import('@clinks/domain/media').MediaScope };
+type MediaTime = ColumnType<Date, Date | string, Date | string>;
+type MediaGrantRow = MediaRow & {
+	viewerId: string;
+	source: import('@clinks/domain/media-access').GrantSource;
+	sourceId: string;
+	mediaVersionId: string | null;
+	playlistVersionId: string | null;
+	startsAt: MediaTime;
+	endsAt: MediaTime;
+	revokedAt: Date | null;
+};
 type MediaDraftRow = MediaRow & {
 	draft: Json<Record<string, unknown>>;
 	currentVersionId: Defaulted<string | null>;
@@ -270,6 +281,12 @@ type MediaPublicationRow = MediaRow & {
 	packageEligible: boolean;
 };
 export interface Database extends MediaViewerTables {
+	'auth.mediaGrants': MediaGrantRow;
+	'auth.mediaGrantOperations': MediaRow & {
+		actorId: string | null;
+		grantId: string;
+		command: Json<Record<string, unknown>>;
+	};
 	'auth.mediaUploads': MediaRow & {
 		libraryId: string;
 		assetId: string;
