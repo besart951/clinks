@@ -255,7 +255,12 @@ type SyncedNote = SyncedRow & {
 	plan: string;
 };
 
+type MediaRow = SyncedRow & { scope: import('@clinks/domain/media').MediaScope };
 export interface Database {
+	mediaLibraries: MediaRow;
+	mediaAssets: MediaRow & { libraryId: string };
+	mediaVersions: MediaRow & { assetId: string; title: string; language: string; durationSeconds: number };
+	'auth.mediaSources': MediaRow & { provider: string; providerRef: string };
 	bookingSettings: SyncedRow & Omit<BookingSettings, 'notifyEmails'> & { notifyEmails: Json<string[], undefined> };
 	bookingTypes: SyncedRow & BookingType;
 	bookingTypeAssignees: SyncedRow & BookingTypeAssignee;

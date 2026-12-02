@@ -64,7 +64,16 @@ export const products: readonly Product[] = [
 		key: 'spitex',
 		availability: 'addon',
 		modules: ['spitex'],
-		permissions: ['spitex.read', 'spitex.write', 'spitex.own.read', 'spitex.release'],
+		permissions: [
+			'spitex.media.edit',
+			'spitex.media.publish',
+			'spitex.media.assign',
+			'spitex.media.sell',
+			'spitex.read',
+			'spitex.write',
+			'spitex.own.read',
+			'spitex.release',
+		],
 		templates: [
 			{
 				key: 'spitex.lead',
@@ -103,7 +112,15 @@ export const products: readonly Product[] = [
 		key: 'physio',
 		availability: 'addon',
 		modules: ['physio'],
-		permissions: ['physio.read', 'physio.write', 'booking.manage'],
+		permissions: [
+			'physio.media.edit',
+			'physio.media.publish',
+			'physio.media.assign',
+			'physio.media.sell',
+			'physio.read',
+			'physio.write',
+			'booking.manage',
+		],
 		templates: [
 			{
 				key: 'physio.lead',

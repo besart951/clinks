@@ -5151,8 +5151,16 @@
 																"planner.write",
 																"physio.read",
 																"physio.write",
+																"physio.media.edit",
+																"physio.media.publish",
+																"physio.media.assign",
+																"physio.media.sell",
 																"spitex.read",
 																"spitex.write",
+																"spitex.media.edit",
+																"spitex.media.publish",
+																"spitex.media.assign",
+																"spitex.media.sell",
 																"spitex.own.read",
 																"spitex.release",
 																"team.manage",
@@ -7318,8 +7326,16 @@
 																"planner.write",
 																"physio.read",
 																"physio.write",
+																"physio.media.edit",
+																"physio.media.publish",
+																"physio.media.assign",
+																"physio.media.sell",
 																"spitex.read",
 																"spitex.write",
+																"spitex.media.edit",
+																"spitex.media.publish",
+																"spitex.media.assign",
+																"spitex.media.sell",
 																"spitex.own.read",
 																"spitex.release",
 																"team.manage",
@@ -7629,8 +7645,16 @@
 												"planner.write",
 												"physio.read",
 												"physio.write",
+												"physio.media.edit",
+												"physio.media.publish",
+												"physio.media.assign",
+												"physio.media.sell",
 												"spitex.read",
 												"spitex.write",
+												"spitex.media.edit",
+												"spitex.media.publish",
+												"spitex.media.assign",
+												"spitex.media.sell",
 												"spitex.own.read",
 												"spitex.release",
 												"team.manage",
@@ -7640,7 +7664,7 @@
 												"audit.read"
 											]
 										},
-										"maxItems": 26
+										"maxItems": 34
 									}
 								},
 								"required": [
@@ -10441,6 +10465,205 @@
 										"candidates",
 										"confirmedUserId",
 										"eligibleUserIds"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/assets/{assetId}/versions/{id}": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "assetId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"assetId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"scope": {
+											"type": "string",
+											"enum": [
+												"physio",
+												"spitex"
+											]
+										},
+										"title": {
+											"type": "string"
+										},
+										"language": {
+											"type": "string"
+										},
+										"durationSeconds": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										}
+									},
+									"required": [
+										"id",
+										"assetId",
+										"scope",
+										"title",
+										"language",
+										"durationSeconds"
 									]
 								}
 							}

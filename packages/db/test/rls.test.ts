@@ -1243,3 +1243,65 @@ it('scopes the reserve origin and the private ordered list to the same tenant an
 		{ code: '23503' },
 	);
 });
+
+it('enforces the registered media scopes, scoped foreign keys and immutable versions outside PowerSync', async () => {
+	const { mediaScopes } = await import('@clinks/domain/media');
+	const a = await owner
+		.selectFrom('mediaLibraries')
+		.select(['id', 'scope'])
+		.where('tenantId', '=', tenantA)
+		.orderBy('scope')
+		.execute();
+	assert.deepEqual(
+		a.map((r) => r.scope),
+		mediaScopes,
+	);
+	const library = a[0]!;
+	const assetId = randomUUID(),
+		id = randomUUID();
+	await owner
+		.insertInto('mediaAssets')
+		.values({ id: assetId, tenantId: tenantA, scope: library.scope, libraryId: library.id })
+		.execute();
+	await assert.rejects(
+		owner
+			.insertInto('mediaAssets')
+			.values({ id: randomUUID(), tenantId: tenantB, scope: library.scope, libraryId: library.id })
+			.execute(),
+		/foreign key/,
+	);
+	await assert.rejects(
+		owner
+			.insertInto('mediaAssets')
+			.values({ id: randomUUID(), tenantId: tenantA, scope: 'spitex', libraryId: library.id })
+			.execute(),
+		/foreign key/,
+	);
+	await owner
+		.insertInto('mediaVersions')
+		.values({
+			id,
+			assetId,
+			scope: library.scope,
+			tenantId: tenantA,
+			title: 'Probe',
+			language: 'de',
+			durationSeconds: 5,
+		})
+		.execute();
+	await assert.rejects(
+		inScope(app, { tenantId: tenantA, userId: alice }, (tx) =>
+			tx.updateTable('mediaVersions').set({ title: 'Geändert' }).where('id', '=', id).execute(),
+		),
+		/permission denied/,
+	);
+	const isolation = await sql<{ name: string; protected: boolean; replicated: boolean }>`
+ SELECT c.relname as name,c.relrowsecurity AND c.relforcerowsecurity AS protected,
+ EXISTS (SELECT FROM pg_publication_tables p WHERE p.pubname='powersync' AND p.tablename=c.relname)
+ OR has_table_privilege('clinks_sync',c.oid,'select') AS replicated
+ FROM pg_class c WHERE c.oid IN ('public.media_libraries'::regclass,'public.media_assets'::regclass,'public.media_versions'::regclass,'auth.media_sources'::regclass)`.execute(
+		owner,
+	);
+	assert.equal(isolation.rows.length, 4);
+	assert.ok(isolation.rows.every((row) => row.protected && !row.replicated));
+});
