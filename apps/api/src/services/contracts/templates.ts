@@ -3,7 +3,12 @@ import type { Database } from '@clinks/db/schema';
 import type { Tx } from '@clinks/db/scope';
 import { validateUploadedBasePdf } from '@clinks/contract-pdf';
 import type { TemplateInput, VersionInput } from '@clinks/contracts/contracts';
-import { contractScopeAccess, type ContractScope, type ContractTemplateKind } from '@clinks/domain/contracts';
+import {
+	bookingContractSigner,
+	contractScopeAccess,
+	type ContractScope,
+	type ContractTemplateKind,
+} from '@clinks/domain/contracts';
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 import { roleGrants } from '@clinks/domain/permissions';
 import { uuid } from '../../crypto.ts';
@@ -11,6 +16,7 @@ import { ApiError, forbidden } from '../../errors.ts';
 import { activeRole, type MemberScope } from '../permissions.ts';
 import type { Services } from '../context.ts';
 import { requireWrite, missing, conflict, invalid, reserve, digest, lockKey } from './common.ts';
+import { detachBookingTemplate } from '../booking/default-contract.ts';
 import { basePdf, writePdf } from './storage.ts';
 
 function selectTemplates(tx: Tx) {
@@ -91,15 +97,15 @@ export async function updateTemplate(
 	const row = await writableTemplate(tx, scope, id);
 	const { revision, ...metadata } = patch;
 	const unchanged = Object.entries(metadata).every(([k, v]) => row[k as keyof typeof row] === v);
-	if (!unchanged && revision !== row.revision) throw conflict();
-	if (unchanged && (revision === row.revision || revision + 1 === row.revision))
-		return selectTemplates(tx).where('t.id', '=', id).executeTakeFirstOrThrow();
-	if (revision !== row.revision) throw conflict();
-	await tx
-		.updateTable('contractTemplates')
-		.set({ ...metadata, revision: revision + 1, updatedAt: new Date() })
-		.where('id', '=', id)
-		.execute();
+	const replay = unchanged && revision + 1 === row.revision;
+	if (revision !== row.revision && !replay) throw conflict();
+	if (!unchanged)
+		await tx
+			.updateTable('contractTemplates')
+			.set({ ...metadata, revision: revision + 1, updatedAt: new Date() })
+			.where('id', '=', id)
+			.execute();
+	if (metadata.archived) await detachBookingTemplate(tx, scope.tenantId, id);
 	return await selectTemplates(tx).where('t.id', '=', id).executeTakeFirstOrThrow();
 }
 export async function archiveTemplate(tx: Tx, scope: MemberScope, id: string) {
@@ -110,6 +116,7 @@ export async function archiveTemplate(tx: Tx, scope: MemberScope, id: string) {
 			.set({ archived: true, updatedAt: new Date(), revision: row.revision + 1 })
 			.where('id', '=', id)
 			.execute();
+	await detachBookingTemplate(tx, scope.tenantId, id);
 }
 export async function addVersion(
 	tx: Tx,
@@ -176,6 +183,7 @@ export async function addVersion(
 		.set({ currentVersionId: v.id, updatedAt: services.now(), revision: row.revision + 1 })
 		.where('id', '=', id)
 		.execute();
+	if (!bookingContractSigner(v.signerRoles)) await detachBookingTemplate(tx, scope.tenantId, id);
 	return versionDto(v);
 }
 export async function getBasePdf(tx: Tx, services: Services, templateId: string, versionId: string) {

@@ -1,3 +1,4 @@
+import { bookingTemplateSigner } from './default-contract.ts';
 import { bookingStarterTypes } from '@clinks/domain/booking';
 import { sql } from 'kysely';
 import { inScope, asTenantSystem, type Tx } from '@clinks/db/scope';
@@ -40,14 +41,15 @@ export class BookingAdmin {
 	}
 	saveSettings(claims: AccessClaims, input: BookingSettingsInput) {
 		return this.manage(claims, async (tx, tid) => {
+			const templateId = input.defaultContractTemplateId;
+			if (
+				templateId &&
+				!(await asTenantSystem(tx, { tenantId: tid, userId: claims.sub }, (tx) =>
+					bookingTemplateSigner(tx, templateId),
+				))
+			)
+				throw new ApiError(400, 'error.validation');
 			await settings(tx, tid, true);
-			if (input.defaultContractTemplateId) {
-				const eligible = await asTenantSystem(tx, { tenantId: tid, userId: claims.sub }, (tx) =>
-					this.templateOptions(tx),
-				);
-				if (!eligible.some((t) => t.id === input.defaultContractTemplateId))
-					throw new ApiError(400, 'error.validation');
-			}
 			const { revision, ...data } = input;
 			const result = await tx
 				.updateTable('bookingSettings')
@@ -61,16 +63,6 @@ export class BookingAdmin {
 			if ((e as { code?: string }).code === '23505') throw new ApiError(409, 'error.booking.slug_taken');
 			throw e;
 		});
-	}
-	templateOptions(tx: Tx) {
-		return sql<{
-			id: string;
-			title: string;
-		}>`select t.id,t.title from contract_templates t join contract_template_versions v on v.id=t.current_version_id and v.tenant_id=t.tenant_id
- where t.scope='physio' and not t.archived and (select count(*) from jsonb_array_elements(v.signer_roles) role where (role->>'required')::boolean)=1
- and exists (select from jsonb_array_elements(v.signer_roles) role where (role->>'required')::boolean and role->>'kind'='external') order by t.title,t.id`
-			.execute(tx)
-			.then((r) => r.rows);
 	}
 	listTypes(claims: AccessClaims) {
 		return this.manage(claims, (tx) => types(tx));

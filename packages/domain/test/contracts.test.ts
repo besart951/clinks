@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
 import {
+	bookingContractSigner,
 	contractTextDocument,
 	resolveContractPlaceholders,
 	activeSignersForOrder,
@@ -9,8 +10,19 @@ import {
 	validateSignerSubmission,
 	internalSigningProvider,
 	type ContractFieldDefinition,
+	type ContractSignerRole,
 } from '../src/contracts.ts';
 import { newId, type ContractId } from '../src/ids.ts';
+it('accepts only templates a booking patient can sign alone, ignoring optional signers', () => {
+	const patient: ContractSignerRole = { key: 'patient', kind: 'external', label: 'Patient', required: true, order: 1 };
+	const practice: ContractSignerRole = { key: 'practice', kind: 'practice', label: 'Praxis', required: true, order: 2 };
+	assert.equal(bookingContractSigner([]), null);
+	assert.equal(bookingContractSigner([practice]), null);
+	assert.equal(bookingContractSigner([patient, practice]), null);
+	assert.equal(bookingContractSigner([patient, { ...patient, key: 'guardian' }]), null);
+	assert.equal(bookingContractSigner([patient, { ...practice, required: false }]), patient);
+});
+
 it('freezes nested placeholder text while preserving field identifiers and unknown literals', () => {
 	const original = contractTextDocument('Hallo {{party.firstName}}, {{unknown}}.');
 	original.content!.push({

@@ -1,5 +1,5 @@
 import type { Tx } from '@clinks/db/scope';
-import { sql } from 'kysely';
+import { bookingStaff, notifyBookingStaff } from './notifications.ts';
 import { buildAppointmentIcs } from '@clinks/domain/ics';
 import { reminderDue } from '@clinks/domain/appointment-mail';
 import { blocksFromText, type MailBlock } from '@clinks/mail-layout/layout';
@@ -9,7 +9,6 @@ import { addressOf } from '../../mailer.ts';
 import { defaultSender } from '../mail-senders.ts';
 import { enqueuePrivateMail } from '../private-mail.ts';
 import { enqueueMail } from '../outbox.ts';
-import { uuid } from '../../crypto.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { Selectable } from 'kysely';
 import type { Database } from '@clinks/db/schema';
@@ -56,7 +55,7 @@ export async function sendOutcome(
 	const [tenant, config, sender] = await Promise.all([
 		tx
 			.selectFrom('tenants')
-			.select(['name', 'locale', 'appointmentMail', 'invoiceSettings'])
+			.select(['name', 'locale', 'timeZone', 'appointmentMail', 'invoiceSettings'])
 			.where('id', '=', tenantId)
 			.executeTakeFirstOrThrow(),
 		settings(tx, tenantId),
@@ -65,7 +64,11 @@ export async function sendOutcome(
 	const locale = pickLocale(tenant.locale),
 		subject = translate(locale, ('mail.booking.' + event) as `mail.booking.${Decision}`),
 		now = services.now();
-	const details = new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Zurich', dateStyle: 'long', timeStyle: 'short' });
+	const details = new Intl.DateTimeFormat(locale, {
+		timeZone: tenant.timeZone || 'Europe/Zurich',
+		dateStyle: 'long',
+		timeStyle: 'short',
+	});
 	const blocks: MailBlock[] = [
 		{ kind: 'text', text: subject },
 		{ kind: 'text', text: visits.map((v) => details.format(v.startsAt)).join('\n') },
@@ -122,40 +125,20 @@ export async function sendOutcome(
 					.execute();
 		}
 	const assigned = visits.flatMap((v) => (v.assigneeId ? [v.assigneeId] : []));
-	const staff = await tx
-		.selectFrom('memberships as m')
-		.innerJoin('roles as r', 'r.id', 'm.roleId')
-		.innerJoin('users as u', 'u.id', 'm.userId')
-		.select(['m.userId', 'u.email', 'u.notificationPreferences', 'r.kind', 'r.permissions'])
-		.where('m.status', '=', 'active')
-		.where('m.platformAccess', '=', false)
-		.where((eb) =>
-			eb.or([
-				eb('r.kind', '=', 'administrator'),
-				sql<boolean>`'booking.manage'=any(r.permissions)`,
-				sql<boolean>`m.user_id = ANY(${assigned}::uuid[])`,
-			]),
-		)
-		.execute();
+	const staff = await bookingStaff(tx, tenantId, assigned);
 	const inbox = '/settings/booking?section=inbox';
-	if (staff.length)
-		await tx
-			.insertInto('notifications')
-			.values(
-				staff.map((member) => ({
-					id: uuid(),
-					userId: member.userId,
-					tenantId,
-					kind: 'appointment',
-					isRead: false,
-					message: JSON.stringify({ key: 'ui.ws.notification.booking_changed', params: {} }),
-					href:
-						event === 'pending' && (member.kind === 'administrator' || member.permissions.includes('booking.manage'))
-							? inbox
-							: '/calendar',
-				})),
-			)
-			.execute();
+	await notifyBookingStaff(
+		tx,
+		tenantId,
+		'ui.ws.notification.booking_changed',
+		staff.map((member) => ({
+			userId: member.userId,
+			href:
+				event === 'pending' && (member.kind === 'administrator' || member.permissions.includes('booking.manage'))
+					? inbox
+					: '/calendar',
+		})),
+	);
 	const practiceAddress = sender?.replyTo || sender?.address || tenant.invoiceSettings.replyTo;
 	const practiceEmails = config.notifyEmails.length
 		? config.notifyEmails

@@ -57,6 +57,13 @@ export type ContractSignerRole = {
 	order: number;
 	required: boolean;
 };
+
+/** An online booking supplies the patient's verified identity for exactly one required external signer. */
+export function bookingContractSigner(roles: readonly ContractSignerRole[]) {
+	const required = roles.filter((role) => role.required);
+	return required.length === 1 && required[0].kind === 'external' ? required[0] : null;
+}
+
 export type VectorSignatureStrokes = { kind: 'drawn'; strokes: { x: number; y: number }[][] };
 export type TypedSignature = { kind: 'typed'; name: string };
 export type ContractFieldValue = string | boolean | VectorSignatureStrokes | TypedSignature;
