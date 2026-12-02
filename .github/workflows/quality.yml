@@ -67,7 +67,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - if: github.event_name == 'push'
-        run: pnpm --filter @clinks/web exec playwright install --with-deps chrome
+        run: bash scripts/ci/install-browser.sh
       - run: pnpm test:e2e
       - if: failure()
         uses: actions/upload-artifact@v4
@@ -95,7 +95,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - if: github.event_name == 'push'
-        run: pnpm --filter @clinks/web exec playwright install --with-deps chrome
+        run: bash scripts/ci/install-browser.sh
       # The dev stack; PowerSync starts after the migrations so its sync streams find their tables.
       - run: docker compose -f infra/compose.dev.yml up -d --wait postgres objects mail
       - run: pnpm db:migrate
