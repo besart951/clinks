@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import {
 	offerView,
+	sameOfferTerms,
 	publicOffer,
 	type OfferManagement,
 	type OfferWrite,
@@ -74,7 +75,13 @@ export async function saveOffer(tx: Tx, ctx: MediaContext, input: OfferWrite, no
 		.where('scope', '=', scope)
 		.where('id', '=', input.id)
 		.executeTakeFirst();
-	if ((existing?.revision ?? 0) !== input.revision) throw conflict();
+	if ((existing?.revision ?? 0) !== input.revision) {
+		if (existing?.currentVersionId === input.versionId) {
+			const version = (await readOffers(tx, ctx, now, false)).find((v) => v.id === input.id);
+			if (version && sameOfferTerms(input, version)) return false;
+		}
+		throw conflict();
+	}
 	const seller = await tx
 		.selectFrom('auth.mediaMerchants')
 		.select('id')
@@ -142,6 +149,7 @@ export async function saveOffer(tx: Tx, ctx: MediaContext, input: OfferWrite, no
 		.executeTakeFirst();
 	if (!version) throw conflict();
 	await tx.insertInto('mediaOfferItems').values(items).execute();
+	return true;
 }
 export async function pauseOffer(tx: Tx, { tenantId, scope }: MediaContext, input: OfferPause, now: Date) {
 	const saved = await tx

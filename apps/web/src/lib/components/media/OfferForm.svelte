@@ -44,12 +44,14 @@
 		...data.choices,
 		...(value?.items ?? []).filter((i) => !data.choices.some((c) => c.id === i.id)),
 	]);
+	const id = untrack(() => value?.id ?? newId<string>()),
+		versionId = newId<string>();
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		error = '';
 		const parsed = offerWrite.safeParse({
-			id: value?.id ?? newId<string>(),
-			versionId: newId<string>(),
+			id,
+			versionId,
 			revision: value?.revision ?? 0,
 			title: form.title,
 			terms: form.terms,
