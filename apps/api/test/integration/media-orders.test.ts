@@ -131,12 +131,19 @@ const play = (at = now()) =>
 	);
 it('settles signed account-bound evidence once and keeps personal grants when a pass is refunded', async () => {
 	const pass = await offer('day'),
-		id = uuid(),
-		buy = { versionId: pass.versionId, requestId: id },
-		session = 'cs_' + id;
+		buy = { versionId: pass.versionId, requestId: crypto.randomUUID() };
 	expect((await call('POST', '/checkout', buy, 'absent')).status).toBe(401);
-	for (const response of await Promise.all([call('POST', '/checkout', buy), call('POST', '/checkout', buy)]))
-		expect(response.status).toBe(200);
+	const replies = await Promise.all([
+		call('POST', '/checkout', buy),
+		call('POST', '/checkout', buy),
+		call('POST', '/checkout', { ...buy, requestId: crypto.randomUUID() }),
+	]);
+	for (const r of replies) expect(r.status).toBe(200);
+	const id = replies[0]!.body.orderId,
+		session = 'cs_' + id;
+	expect(new Set(replies.map((r) => r.body.orderId)).size).toBe(1);
+	expect(id[14]).toBe('7');
+	expect(id).not.toBe(buy.requestId);
 	expect(created).toBe(1);
 	const snapshot = sessions.get(session)!;
 	expect(Object.values(snapshot.input)).not.toContain(viewerId);
@@ -203,11 +210,11 @@ it('settles signed account-bound evidence once and keeps personal grants when a 
 });
 it('recovers missed renewals, handles failure, repayment, cancellation and an abandoned checkout', async () => {
 	const abandoned = await offer('day'),
-		aid = uuid();
-	const sub = await offer('month'),
-		id = uuid(),
+		sub = await offer('month');
+	const opened = await call('POST', '/checkout', { versionId: sub.versionId, requestId: crypto.randomUUID() });
+	expect(opened.status).toBe(200);
+	const id = opened.body.orderId,
 		session = 'cs_' + id;
-	expect((await call('POST', '/checkout', { versionId: sub.versionId, requestId: id })).status).toBe(200);
 	const s = sessions.get(session)!,
 		start = now(),
 		end = new Date(+start + 86400000);
@@ -238,7 +245,9 @@ it('recovers missed renewals, handles failure, repayment, cancellation and an ab
 	expect(record.status).toBe('ending');
 	expect(record.periods).toHaveLength(2);
 
-	expect((await call('POST', '/checkout', { versionId: abandoned.versionId, requestId: aid })).status).toBe(200);
+	const abort = await call('POST', '/checkout', { versionId: abandoned.versionId, requestId: crypto.randomUUID() });
+	expect(abort.status).toBe(200);
+	const aid = abort.body.orderId;
 	sessions.get('cs_' + aid)!.state = { state: 'expired', periods: [], subscription: null };
 	await api.processMediaPayments();
 	expect((await call('GET', '/orders')).body.find((o: { id: string }) => o.id === aid).status).toBe('expired');

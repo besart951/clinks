@@ -11,6 +11,11 @@ CREATE TABLE auth.media_orders (
 CREATE UNIQUE INDEX media_order_one_open_purchase ON auth.media_orders(tenant_id,scope,viewer_id,offer_version_id) WHERE status IN ('pending','active','past_due','ending');
 CREATE INDEX media_order_owner ON auth.media_orders(tenant_id,scope,viewer_id,created_at);
 CREATE INDEX media_order_due ON auth.media_orders(next_check_at,id);
+-- Retry keys are opaque, including UUIDv4 browser keys. Persistent order identities are separate UUIDv7s.
+CREATE TABLE auth.media_checkout_requests(
+ id uuid PRIMARY KEY DEFAULT uuidv7(),tenant_id uuid NOT NULL,scope text NOT NULL,request_id uuid NOT NULL UNIQUE,order_id uuid NOT NULL,
+ FOREIGN KEY(tenant_id,scope,order_id) REFERENCES auth.media_orders(tenant_id,scope,id)
+);
 CREATE TABLE auth.media_settlements(
  id uuid PRIMARY KEY DEFAULT uuidv7(), tenant_id uuid NOT NULL, scope text NOT NULL, order_id uuid NOT NULL,
  payment_ref text NOT NULL, charge_ref text NOT NULL, starts_at timestamptz NOT NULL,ends_at timestamptz NOT NULL,refunded boolean NOT NULL, receipt_url text,
@@ -23,7 +28,7 @@ CREATE TABLE auth.media_payment_events(
 DO $$
 DECLARE tbl regclass;
 BEGIN
- FOREACH tbl IN ARRAY ARRAY['auth.media_orders'::regclass,'auth.media_settlements'::regclass] LOOP
+ FOREACH tbl IN ARRAY ARRAY['auth.media_orders'::regclass,'auth.media_checkout_requests'::regclass,'auth.media_settlements'::regclass] LOOP
   EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY',tbl);
   EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY',tbl);
   EXECUTE format('REVOKE ALL ON %s FROM clinks_app,clinks_sync',tbl);

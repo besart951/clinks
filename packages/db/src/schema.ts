@@ -281,6 +281,13 @@ type MediaPublicationRow = MediaRow & {
 	packageEligible: boolean;
 };
 export interface Database extends MediaViewerTables {
+	'auth.mediaCheckoutRequests': {
+		id: Generated<string>;
+		tenantId: string;
+		scope: MediaRow['scope'];
+		requestId: string;
+		orderId: string;
+	};
 	'auth.mediaOrders': MediaRow & {
 		viewerId: string;
 		offerVersionId: string;

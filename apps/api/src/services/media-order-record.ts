@@ -49,7 +49,7 @@ export function paymentTerms(services: Services, o: Order): CheckoutTerms {
 export async function createSession(services: Services, tx: Tx, order: Order) {
 	if (!services.mediaPayments) throw unavailable();
 	if (order.status !== 'pending' || services.now().getTime() - order.createdAt.getTime() > 23 * 3600000)
-		throw conflict();
+		return paymentTerms(services, order).returnUrl;
 	if (order.checkoutUrl && order.sessionRef) return order.checkoutUrl;
 	const session = await services.mediaPayments.create(paymentTerms(services, order));
 	await tx

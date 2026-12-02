@@ -1,3 +1,5 @@
+import { sql } from 'kysely';
+import { uuid } from '../crypto.ts';
 import { inScope } from '@clinks/db/scope';
 import type { MediaOrderView } from '@clinks/contracts/media-orders';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
@@ -16,7 +18,11 @@ export async function openCheckout(
 	if (!services.mediaPayments) throw unavailable();
 	const orderId = await inScope(services.db, binding(ctx), async (tx) => {
 		const { viewerId } = await resolveMediaViewer(tx, ctx, token, services.now());
-		const previous = await orderQuery(tx, ctx).where('o.id', '=', input.requestId).executeTakeFirst();
+		await sql`SELECT pg_advisory_xact_lock(hashtextextended(${viewerId + ':' + input.versionId},0))`.execute(tx);
+		const previous = await orderQuery(tx, ctx)
+			.innerJoin('auth.mediaCheckoutRequests as request', 'request.orderId', 'o.id')
+			.where('request.requestId', '=', input.requestId)
+			.executeTakeFirst();
 		if (previous) {
 			if (previous.viewerId !== viewerId || previous.offerVersionId !== input.versionId) throw conflict();
 			return previous.id;
@@ -37,7 +43,7 @@ export async function openCheckout(
 		const created = await tx
 			.insertInto('auth.mediaOrders')
 			.values({
-				id: input.requestId,
+				id: uuid(),
 				createdAt: services.now(),
 				updatedAt: services.now(),
 				nextCheckAt: services.now(),
@@ -50,14 +56,22 @@ export async function openCheckout(
 			.onConflict((c) => c.doNothing())
 			.returning('id')
 			.executeTakeFirst();
-		if (created) return created.id;
-		const pending = await orderQuery(tx, ctx)
-			.where('o.viewerId', '=', viewerId)
-			.where('o.offerVersionId', '=', input.versionId)
-			.where('o.status', '=', 'pending')
+		const candidate =
+			created ??
+			(await orderQuery(tx, ctx)
+				.where('o.viewerId', '=', viewerId)
+				.where('o.offerVersionId', '=', input.versionId)
+				.where('o.status', '=', 'pending')
+				.executeTakeFirst());
+		if (!candidate) throw conflict();
+		const alias = await tx
+			.insertInto('auth.mediaCheckoutRequests')
+			.values({ ...ctx, requestId: input.requestId, orderId: candidate.id })
+			.onConflict((c) => c.column('requestId').doNothing())
+			.returning('id')
 			.executeTakeFirst();
-		if (!pending) throw conflict();
-		return pending.id;
+		if (!alias) throw conflict();
+		return candidate.id;
 	});
 	// Commit the binding before contacting the provider. Recover identical requests after a network interruption.
 	return inScope(services.db, binding(ctx), async (tx) => {
