@@ -256,7 +256,24 @@ type SyncedNote = SyncedRow & {
 };
 
 type MediaRow = SyncedRow & { scope: import('@clinks/domain/media').MediaScope };
+type MediaTime = ColumnType<Date, Date | string, Date | string>;
+type MediaGrantRow = MediaRow & {
+	viewerId: string;
+	source: import('@clinks/domain/media-access').GrantSource;
+	sourceId: string;
+	mediaVersionId: string | null;
+	playlistVersionId: string | null;
+	startsAt: MediaTime;
+	endsAt: MediaTime;
+	revokedAt: Date | null;
+};
 export interface Database {
+	'auth.mediaGrants': MediaGrantRow;
+	'auth.mediaGrantOperations': MediaRow & {
+		actorId: string | null;
+		grantId: string;
+		command: Json<Record<string, unknown>>;
+	};
 	mediaLibraries: MediaRow;
 	mediaAssets: MediaRow & { libraryId: string };
 	mediaVersions: MediaRow & { assetId: string; title: string; language: string; durationSeconds: number };
