@@ -48,6 +48,14 @@ Beim Wechsel eines geteilten Chromium-Geräts meldete sich die erste Person bei 
 
 Die Abnahme auf einem physischen iPad mit Safari und einem Android-Gerät steht aus. Je Gerät Modell, OS und Browser aufnehmen. Unter WLAN und Mobilfunk beide Playlists öffnen, vorwärts schalten, unterbrechen und fortsetzen, drehen, Netz wechseln und abmelden. Auf dem geteilten Gerät einen zweiten Testnutzer anmelden. Im ersten noch offenen Tab, nach Zurücknavigation und nach Neuladen dürfen ihm die Inhalte der ersten Person nicht zur Verfügung stehen. Nur Testdaten und aggregierte Messwerte in den Bericht aufnehmen.
 
+### Wiederherstellungsprobe auf debi am 2. Dezember 2026
+
+Der Betrieb hat den Dump der beiden synthetischen Pilotmandanten und das dazugehörige Medienarchiv vom Entwicklungsrechner auf den Ziel-VPS übertragen. Als Ziel diente eine frische PostgreSQL-18.7-Instanz ohne Netzwerk, mit eigenem Datenverzeichnis und ohne Zugriff auf die laufenden Datenbanken. Der Restore verwendete eine Transaktion mit Abbruch bei Fehlern. Anschliessend lief `infra/production/verify-restored-database.sql` erfolgreich.
+
+Der Vergleich mit `infra/production/media-restore-fingerprint.sql` ergab in allen elf Gruppen identische Zeilenzahlen und Prüfsummen. Darunter waren vier veröffentlichte Fassungen, zwei Playlists mit vier geordneten Einträgen, zwei Zuweisungen, drei Rechte mit ihren Laufzeiten sowie die Zuordnung einer Bestellung zu einer Zahlung. Auch die vier Buchungstypen und die Buchungseinstellungen stimmten überein. Für Original, Poster, Hauptmanifest, Variantenmanifest und Videosegment stimmten alle fünf vor der Übertragung gebildeten SHA-256-Prüfsummen nach dem Entpacken überein. Die temporäre Instanz und ihre Daten wurden nach der Prüfung entfernt.
+
+Die Probe belegt die Wiederherstellung auf dem vorgesehenen VPS mit Testdaten. Vor dem Kundenbetrieb stehen die Wiederherstellung aus dem tatsächlich eingesetzten Backupdienst und dem privaten Medienbucket sowie die zugehörigen Standortbelege aus.
+
 ## Kontingente und Kosten
 
 Das Uploadkontingent gilt pro Mandant über beide Fachbereiche. Für die private Überwachung `MEDIA_QUOTA_BYTES` auf das tatsächliche API-Kontingent setzen (Standard 5368709120 Bytes). `infra/production/monitor.sh` ruft damit `media-monitor.sh` auf. Der Rückgabewert ist 0 bei normalem Betrieb, 1 bei Warnung und 2 bei kritischem Füllstand oder überfälliger Verarbeitung. `MEDIA_WARN_PCT` und `MEDIA_CRITICAL_PCT` überschreiben 70 und 90 Prozent. Der Betriebsdienst hinterlegt die Prüffrequenz und den Empfänger im CH-Monitor. Die Rohdaten verlassen die Datenbank nicht. Ausgegeben werden pro Mandant die reservierten Originalbytes, der Füllstand, in 24 Stunden fehlgeschlagene Uploadjobs, überfällige Verarbeitung, markierte E-Mails der letzten 24 Stunden, fehlgeschlagene oder zurückgewiesene sowie unterdrückte Zustellungen und der Kontingentstatus. Füllstand und Rechnungsbetrag haben verschiedene Einheiten.
