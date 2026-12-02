@@ -157,6 +157,9 @@ jobs:
         run: |
           if [[ -n "$PROVIDERS" ]]; then
             echo 'ready=true' >> "$GITHUB_OUTPUT"
+            if grep -q '^MEDIA_S3_BUCKET=.' <<<"$PROVIDERS"; then
+              echo 'media=true' >> "$GITHUB_OUTPUT"
+            fi
           else
             echo 'Deployment pending: add CLINKS_PROVIDER_ENV to the production environment.' >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -173,6 +176,9 @@ jobs:
           docker build -f infra/production/Dockerfile --target edge -t "clinks-edge:$GITHUB_SHA" \
             --build-arg API_ORIGIN=https://"$API_HOST" --build-arg SYNC_ORIGIN=https://"$SYNC_HOST" \
             --build-arg COLLAB_ORIGIN=wss://"$COLLAB_HOST" --build-arg SUPPORT_EMAIL="$SUPPORT_EMAIL" .
+      - name: Build optional Swiss media worker
+        if: steps.config.outputs.media == 'true'
+        run: docker build -f infra/production/Dockerfile.media --build-arg "WORKSPACE_IMAGE=clinks-workspace:$GITHUB_SHA" -t "clinks-media-worker:$GITHUB_SHA" .
       - name: Release images over SSH
         if: steps.config.outputs.ready == 'true'
         shell: bash
@@ -189,4 +195,6 @@ jobs:
           printf '%s\n' "$HOST_KEYS" > "$hosts"
           remote=(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$hosts" -i "$key" debian@83.228.246.96)
           printf '%s\n' "$PROVIDERS" | "${remote[@]}" "providers $GITHUB_SHA"
-          docker save "clinks-workspace:$GITHUB_SHA" "clinks-edge:$GITHUB_SHA" | gzip -1 | "${remote[@]}" "release $GITHUB_SHA"
+          images=("clinks-workspace:$GITHUB_SHA" "clinks-edge:$GITHUB_SHA")
+          if grep -q '^MEDIA_S3_BUCKET=.' <<<"$PROVIDERS"; then images+=("clinks-media-worker:$GITHUB_SHA"); fi
+          docker save "${images[@]}" | gzip -1 | "${remote[@]}" "release $GITHUB_SHA"
