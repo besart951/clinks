@@ -245,6 +245,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Gäste buchen Einzeltermine oder Serien mit E-Mail-Bestätigung und verwalten ihre Termine über den persönlichen Buchungslink. [#200](https://github.com/besart951/clinks/issues/200)
 - [x] Online-Buchungen und Praxisfreigaben bleiben bei Vorlagenänderungen gültig. Terminmails verwenden die Zeitzone der Praxis. [#253](https://github.com/besart951/clinks/issues/253)
 - [x] Öffentliches Buchungswidget mit eigenem Build, auf das Widget begrenzter iframe-Freigabe und anonymem Terminablauf. [Online-Buchung](product/online-buchung.md)
+- [x] InfraLink leitet alle Pfade an den Pilot-Gateway weiter und sperrt die Einbettung. [#254](https://github.com/besart951/clinks/issues/254)
 - [x] Buchungs-API mit E-Mail-Bestätigung, Praxisfreigabe, Serien, Vertragsausstellung und Selbstverwaltung ([#198](https://github.com/besart951/clinks/issues/198)).
 - [x] Universelles Vertragsmodell, versionierte Vorlagen, Signaturreihenfolge und Migration vorhandener Physio-Originale mit fachbereichsbezogener Zugriffskontrolle (#203).
 - [x] Online-Buchung · Verfügbarkeiten, Schweizer Feiertage und zeitlich begrenzte, überlappungsgeschützte Reservierungen ([#197](https://github.com/besart951/clinks/issues/197)).

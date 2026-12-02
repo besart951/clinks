@@ -8,12 +8,18 @@
 	}
 }
 
+(deny-frame-headers) {
+	Content-Security-Policy "frame-ancestors 'none'"
+	X-Frame-Options DENY
+}
+
 # Only the standalone, anonymous booking document can be displayed on another site.
 (booking-frame-policy) {
 	@bookingDocument path /embed/book /embed/book/ /embed/book/index.html
 	@protectedDocument not path /embed/book /embed/book/ /embed/book/index.html
-	header @protectedDocument Content-Security-Policy "frame-ancestors 'none'"
-	header @protectedDocument X-Frame-Options DENY
+	header @protectedDocument {
+		import deny-frame-headers
+	}
 	header @bookingDocument Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors https: http://localhost:* http://127.0.0.1:*"
 }
 (booking-widget) {
@@ -57,8 +63,9 @@
 }
 {$API_HOST} {
 	import security
-	header Content-Security-Policy "frame-ancestors 'none'"
-	header X-Frame-Options DENY
+	header {
+		import deny-frame-headers
+	}
 	reverse_proxy api:8787
 }
 {$SYNC_HOST} {

@@ -146,6 +146,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Gäste buchen Einzeltermine oder Serien mit E-Mail-Bestätigung und verwalten ihre Termine über den persönlichen Buchungslink. [#200](https://github.com/besart951/clinks/issues/200)
 - [x] Online-Buchungen und Praxisfreigaben bleiben bei Vorlagenänderungen gültig. Terminmails verwenden die Zeitzone der Praxis. [#253](https://github.com/besart951/clinks/issues/253)
 - [x] Öffentliches Buchungswidget mit eigenem Build, auf das Widget begrenzter iframe-Freigabe und anonymem Terminablauf. [Online-Buchung](docs/product/online-buchung.md)
+- [x] InfraLink leitet alle Pfade an den Pilot-Gateway weiter und sperrt die Einbettung. [#254](https://github.com/besart951/clinks/issues/254)
 - [x] Online-Buchung · mandantenspezifische Arbeitszeiten, Feiertage, Serienvorschläge und atomare Slot-Reservierungen.
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).
 

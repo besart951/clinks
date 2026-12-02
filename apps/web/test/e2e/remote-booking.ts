@@ -233,6 +233,13 @@ export function remoteBookingTests(f: Fixtures) {
 						expect(headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
 					}
 				}
+				for (const path of ['/', '/embed/book', '/embed/assets/example.js', '/embed/api/public/booking/' + slug]) {
+					const response = await page.request.get(edge.origin + path, { headers: { Host: 'infralink.clinks.ch' } });
+					expect(response.ok()).toBe(true);
+					expect(await response.text()).toBe('pilot:' + path);
+					expect(response.headers()['x-frame-options']).toBe('DENY');
+					expect(response.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+				}
 				await page.goto(edge.url);
 				const widget = page.frameLocator('iframe').locator('main');
 				await expect(widget.getByRole('heading', { name: 'Online-Buchung' })).toBeVisible();

@@ -30,7 +30,17 @@ export async function bookingEdge(api: string, key: string) {
 		.replace('{$WEB_HOST}', ':80')
 		.replace('import /etc/caddy/web-routes/*.caddy', '')
 		.replaceAll('api:8787', new URL(api).host.replace(/^(localhost|127\.0\.0\.1)(?=:|$)/, 'host.docker.internal'));
-	writeFileSync(join(dir, 'Caddyfile'), config);
+	const pilot = readFileSync('../../infra/production/debi/sites/infralink.caddy', 'utf8').replace(
+		'infralink.clinks.ch {',
+		'http://infralink.clinks.ch {',
+	);
+	// A distinctive upstream reply proves forwarding and lets the test check the edge's final frame policy.
+	const pilotUpstream = `:19870 {
+		header X-Frame-Options SAMEORIGIN
+		header Content-Security-Policy "frame-ancestors *"
+		respond "pilot:{uri}"
+	}`;
+	writeFileSync(join(dir, 'Caddyfile'), [config, pilot, pilotUpstream].join('\n'));
 	const image =
 		process.env.CLINKS_TEST_CADDY_IMAGE ??
 		/FROM (caddy:[^ ]+) AS edge/.exec(readFileSync('../../infra/production/Dockerfile', 'utf8'))![1];
@@ -65,6 +75,8 @@ export async function bookingEdge(api: string, key: string) {
 				'--rm',
 				'--add-host',
 				'host.docker.internal:host-gateway',
+				'--add-host',
+				'infralink-pilot-web:127.0.0.1',
 				'-p',
 				'127.0.0.1:' + port + ':80',
 				'--name',
