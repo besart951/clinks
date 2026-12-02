@@ -1,4 +1,5 @@
 <script lang="ts">
+ import PersonalPrograms from '#lib/components/media/PersonalPrograms.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -29,6 +30,7 @@
 	{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 	{#if form.viewer}
 		<p role="status">{t('ui.ws.media_viewer.active')}</p>
+ <PersonalPrograms viewer={form.viewer} repo={form.repo} lang={form.lang}/>
 		<Button variant="outline" disabled={form.busy} onclick={() => form.logout()}>
 			{t('ui.ws.media_viewer.signout')}
 		</Button>

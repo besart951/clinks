@@ -87,6 +87,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] Persönliche Übungen und Teamschulungen mit bestätigter Identität, Ablauf, Widerruf und gespeicherter Wiedergabeposition bereitstellen. [#232](https://github.com/besart951/clinks/issues/232)
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
 

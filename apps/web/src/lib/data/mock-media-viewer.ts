@@ -116,7 +116,7 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
  }
  return {
  async plans(){const id=await recipient();return id?mockPersonalPortal(data(),ctx,id):[];},
- async position(id,p){const person=await recipient();if(!person)fail('error.forbidden');mockPlanPosition(data(),ctx,person,id,p);},
+ async position(id,p){const person=await recipient();if(!person)fail('error.forbidden');if(!mockPlanPosition(data(),ctx,person,id,p))fail('error.validation');},
  async current() {
 			const saved = prefs.read<DemoSession | null>(base + 'session', null);
 			if (!saved || saved.expires <= Date.now() || (saved.account && identity()?.userId !== saved.account)) return null;

@@ -15166,10 +15166,36 @@
 										"count": {
 											"type": "integer",
 											"minimum": 0
+										},
+										"links": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"planId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"recipientId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"through": {
+														"type": "string",
+														"format": "date"
+													}
+												},
+												"required": [
+													"planId",
+													"recipientId",
+													"through"
+												]
+											}
 										}
 									},
 									"required": [
-										"count"
+										"count",
+										"links"
 									]
 								}
 							}

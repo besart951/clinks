@@ -9,6 +9,10 @@ interface ViewerRow {
 }
 
 export interface MediaViewerTables {
+ 'auth.mediaPlans': Omit<ViewerRow,'id'> & {id:string;viewerId:string;instruction:string;startsOn:string;through:string;revoked:Generated<boolean>;revision:Generated<number>;positionIndex:number|null;positionSeconds:number|null};
+ 'auth.mediaPlanItems': Omit<ViewerRow,'createdAt'|'id'> & {id:string;planId:string;position:number;grantId:string};
+ 'auth.mediaPlanOperations': Omit<ViewerRow,'id'> & {id:string;planId:string;actorId:string;digest:Uint8Array};
+
 	'auth.mediaViewers': ViewerRow & {
 		email: string | null;
 		userId: string | null;

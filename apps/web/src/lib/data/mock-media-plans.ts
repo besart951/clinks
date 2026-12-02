@@ -42,8 +42,8 @@ export function mockPersonalPortal(db:WorkspaceCache,ctx:ViewerContext,recipient
  return load(ctx).plans.filter(p=>p.recipient===recipient&&!p.revoked&&p.startsOn<=today&&today<=p.through).map(({recipient:_,...p})=>({...p,clips:clips(db,ctx,p.targets)})).filter(p=>p.clips.length);
 }
 export function mockPlanPosition(db:WorkspaceCache,ctx:ViewerContext,recipient:string,id:string,position:NonNullable<PlanView['position']>){
- if(!mockPersonalPortal(db,ctx,recipient).find(p=>p.id===id)?.clips[position.index])throw new Error('Invalid position');
- const data=load(ctx);data.plans.find(p=>p.id===id)!.position=position;prefs().write(slot(ctx),data);
+ if(!mockPersonalPortal(db,ctx,recipient).find(p=>p.id===id)?.clips[position.index])return false;
+ const data=load(ctx);data.plans.find(p=>p.id===id)!.position=position;prefs().write(slot(ctx),data);return true;
 }
 export function mockPlanDesk(db:WorkspaceCache,ctx:RequestContext):MediaAssignmentRepository{
  function subject(scope:MediaScope,id:string){
@@ -105,3 +105,11 @@ export function mockPlanDesk(db:WorkspaceCache,ctx:RequestContext):MediaAssignme
  };
 }
 
+
+export function affectedMockPlans(db:WorkspaceCache,ctx:RequestContext,scope:MediaScope,kind:'video'|'playlist',id:string){
+ const {tenantId}=allowedCaller(ctx,mediaPermission(scope,'publish')),area={tenantId,scope},lib=library(db,area),today=localDay(db,area);
+ const versions=new Set(lib?.published.filter(p=>p.kind===kind&&p.ownerId===id).map(p=>p.id));
+ const plans=load(area).plans.filter(p=>!p.revoked&&p.through>=today&&(p.targets.some(t=>versions.has(t.id))||p.clips.some(c=>versions.has(c.versionId))));
+ const links=ctx.can(mediaPermission(scope,'assign'))&&ctx.can(scope==='physio'?'physio.read':'spitex.read')?plans.slice(0,100).map(p=>({planId:p.id,recipientId:p.recipient,through:p.through})):[];
+ return {count:plans.length,links};
+}

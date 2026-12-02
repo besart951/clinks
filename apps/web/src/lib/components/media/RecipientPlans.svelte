@@ -7,7 +7,8 @@
  import type {ChangePlan,PlanDesk,PlanView} from '@clinks/contracts/media-assignments';
  import type {MediaScope} from '@clinks/domain/media';
  import SearchPicker from '#lib/components/common/SearchPicker.svelte';
- import {href} from '#lib/navigation';
+ import {href,routeQuery} from '#lib/navigation';
+ import {page} from '$app/state';
  import {useWorkspace} from '#lib/workspace.svelte';
  import AssignmentForm from './AssignmentForm.svelte';
  let {scope,recipient,name}:{scope:MediaScope;recipient:string;name:string}=$props();
@@ -16,6 +17,7 @@
  let email=$state(''),link=$state<string|null>(null),notice=$state(''),operation=$state<{id:string;action:'extend'|'revoke';revision:number;through:string}|null>(null);
  let pendingKey='',pendingId='';
  function commandId(input:unknown){const key=JSON.stringify(input);if(key!==pendingKey){pendingKey=key;pendingId=newId();}return pendingId;}
+ function focusPlan(node:HTMLElement,id:string){if(routeQuery(page.url).get('mediaPlan')===id)node.focus();}
  async function refresh(){desk=await w.mediaAssignments.desk(scope,recipient);email=desk.addresses[0]??'';}
  async function act(work:()=>Promise<void>){if(busy)return;busy=true;error='';notice='';try{await work();}catch(e){error=w.message(e);}finally{busy=false;}}
  async function invite(){await act(async()=>{link=await w.mediaAssignments.invite(recipient,email);notice=t('invited');});}
@@ -39,7 +41,7 @@
  <Button variant="ghost" size="sm" disabled={busy} onclick={()=>act(refresh)}>{t('refresh')}</Button>
  {:else if desk.enabled&&!desk.options.length}<p class="text-muted-foreground text-sm">{t('no_options')}</p>{/if}
  {#each desk.plans as p(p.id)}
- <article class="grid min-w-0 gap-2 rounded-md border p-3"><h3 class="break-words font-medium">{p.targets.map(t=>t.title).join(' · ')}</h3>
+ <article tabindex="-1" use:focusPlan={p.id} class="grid min-w-0 gap-2 rounded-md border p-3"><h3 class="break-words font-medium">{p.targets.map(t=>t.title).join(' · ')}</h3>
  <p class="text-muted-foreground text-sm">{w.i18n.date(p.startsOn)} – {w.i18n.date(p.through)} {p.revoked?t('revoked'):''}</p>
  {#if p.instruction}<p class="whitespace-pre-wrap break-words">{p.instruction}</p>{/if}
  {#if !p.revoked}
