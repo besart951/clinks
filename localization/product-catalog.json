@@ -10861,6 +10861,70 @@
       "ui.ws.contract.my_employment": {
         "de-CH": "Meine Arbeitsverträge",
         "en-US": "My employment contracts"
+      },
+      "ui.ws.roles.area_physio_media_edit": {
+        "de-CH": "Physio-Videothek · Redaktion",
+        "en-US": "Physio · Edit media"
+      },
+      "ui.ws.roles.area_hint_physio_media_edit": {
+        "de-CH": "Videos und Playlists bearbeiten.",
+        "en-US": "Edit videos and playlists."
+      },
+      "ui.ws.roles.area_physio_media_publish": {
+        "de-CH": "Physio-Videothek · Veröffentlichung",
+        "en-US": "Physio · Publish media"
+      },
+      "ui.ws.roles.area_hint_physio_media_publish": {
+        "de-CH": "Medien veröffentlichen und zurückziehen.",
+        "en-US": "Publish and withdraw media."
+      },
+      "ui.ws.roles.area_physio_media_assign": {
+        "de-CH": "Physio-Videothek · Zuweisung",
+        "en-US": "Physio · Assign media"
+      },
+      "ui.ws.roles.area_hint_physio_media_assign": {
+        "de-CH": "Medien persönlich freigeben und Freigaben verwalten.",
+        "en-US": "Grant and manage individual access."
+      },
+      "ui.ws.roles.area_physio_media_sell": {
+        "de-CH": "Physio-Videothek · Angebote",
+        "en-US": "Physio · Sell media"
+      },
+      "ui.ws.roles.area_hint_physio_media_sell": {
+        "de-CH": "Verkaufsangebote der Videothek verwalten.",
+        "en-US": "Manage paid media offers."
+      },
+      "ui.ws.roles.area_spitex_media_edit": {
+        "de-CH": "Spitex-Videothek · Redaktion",
+        "en-US": "Spitex · Edit media"
+      },
+      "ui.ws.roles.area_hint_spitex_media_edit": {
+        "de-CH": "Videos und Playlists bearbeiten.",
+        "en-US": "Edit videos and playlists."
+      },
+      "ui.ws.roles.area_spitex_media_publish": {
+        "de-CH": "Spitex-Videothek · Veröffentlichung",
+        "en-US": "Spitex · Publish media"
+      },
+      "ui.ws.roles.area_hint_spitex_media_publish": {
+        "de-CH": "Medien veröffentlichen und zurückziehen.",
+        "en-US": "Publish and withdraw media."
+      },
+      "ui.ws.roles.area_spitex_media_assign": {
+        "de-CH": "Spitex-Videothek · Zuweisung",
+        "en-US": "Spitex · Assign media"
+      },
+      "ui.ws.roles.area_hint_spitex_media_assign": {
+        "de-CH": "Medien persönlich freigeben und Freigaben verwalten.",
+        "en-US": "Grant and manage individual access."
+      },
+      "ui.ws.roles.area_spitex_media_sell": {
+        "de-CH": "Spitex-Videothek · Angebote",
+        "en-US": "Spitex · Sell media"
+      },
+      "ui.ws.roles.area_hint_spitex_media_sell": {
+        "de-CH": "Verkaufsangebote der Videothek verwalten.",
+        "en-US": "Manage paid media offers."
       }
     }
   }

@@ -150,8 +150,16 @@ export const permissions = [
 	'planner.write',
 	'physio.read',
 	'physio.write',
+	'physio.media.edit',
+	'physio.media.publish',
+	'physio.media.assign',
+	'physio.media.sell',
 	'spitex.read',
 	'spitex.write',
+	'spitex.media.edit',
+	'spitex.media.publish',
+	'spitex.media.assign',
+	'spitex.media.sell',
 	/** Only the caller's own visits, and only in weeks that are released. `spitex.read` includes it. */
 	'spitex.own.read',
 	/** Release a week's plan to the staff, and withdraw it again. */
