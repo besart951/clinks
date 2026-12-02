@@ -35,6 +35,7 @@ export const publicPractice = z.object({
 });
 export const publicBooking = z.object({
 	practice: publicPractice,
+ mediaCatalogUrl:z.url().optional(),
 	bookingTypes: z.array(publicBookingType),
 	therapists: z.array(z.object({ userId: id, displayName: z.string(), jobTitle: z.string(), avatarColor: z.string() })),
 });

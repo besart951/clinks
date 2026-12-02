@@ -1,3 +1,4 @@
+import {publicDemoView} from './media-catalog-demo.ts';
 import { newId } from '@clinks/domain/ids';
 import { computeDaySlots, computeMonthAvailability, suggestSeriesSlots, zurichDate } from '@clinks/domain/availability';
 import type { AvailabilityInput, PublicTimeSlot } from '@clinks/domain/booking';
@@ -129,9 +130,10 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 	}
 	return {
 		async details(key) {
-			const { s, brand } = practice(key);
+			const { tenant,s, brand } = practice(key);
 			return publicBooking.parse({
 				practice: { ...brand, ...s.settings, phone: s.settings.publicPhone },
+ mediaCatalogUrl:publicDemoView(db,tenant,'physio')?webLink(location.href,publicRoutes.mediaCatalog(tenant,'physio')):undefined,
 				bookingTypes: s.types.filter((t) => t.onlineBookable && !t.archived),
 				therapists: brand.therapists.filter((t) => s.rules[t.userId]?.some((r) => r.bookableOnline)),
 			});

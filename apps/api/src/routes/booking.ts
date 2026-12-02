@@ -361,7 +361,7 @@ export function registerBookingRoutes(app: Router, me: Router, { services, calle
 			responses: { 200: json(api.publicBooking) },
 		}),
 		async (c) => {
-			return c.json(await inPractice(services, c.req.valid('param').slugOrToken, caller(c), branding), 200);
+			return c.json(await inPractice(services, c.req.valid('param').slugOrToken, caller(c), (tx,tenantId,config)=>branding(tx,tenantId,config,services.config.WEB_ORIGIN)), 200);
 		},
 	);
 	app.openapi(
