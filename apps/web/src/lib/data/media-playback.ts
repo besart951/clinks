@@ -1,0 +1,48 @@
+import { playbackSession } from '@clinks/contracts/media-playback';
+import type { ViewerContext } from '@clinks/contracts/media-viewer';
+import demo from '../assets/media-player-demo.webm?url';
+
+export type PlayerContext = ViewerContext & { playlistVersionId?: string };
+export type PlayerClip = {
+	versionId: string;
+	title: string;
+	instructions?: string | null;
+	pauseSeconds?: number;
+	repetitions?: number;
+	language?: string;
+};
+export type PlayerPosition = { versionId: string; seconds: number };
+export type MediaSession = { url: string; captions?: string; poster?: string; expires: number; demo: boolean };
+export async function openPlayback(
+	ctx: PlayerContext,
+	versionId: string,
+	signal: AbortSignal,
+	canPreviewDemo?: (id: string) => Promise<boolean>,
+): Promise<MediaSession> {
+	const api = import.meta.env.VITE_API_URL?.replace(/\/$/u, '');
+	if (!api) {
+		if (!(await canPreviewDemo?.(versionId))) throw Error('unavailable');
+		signal.throwIfAborted();
+		return { url: demo, expires: Date.now() + 30000, demo: true };
+	}
+	const base = api + '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope + '/play';
+	const response = await fetch(base, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', 'X-Clinks-Client': 'web' },
+		body: JSON.stringify({ versionId, playlistVersionId: ctx.playlistVersionId }),
+		credentials: 'include',
+		cache: 'no-store',
+		referrerPolicy: 'no-referrer',
+		signal,
+	});
+	if (!response.ok) throw Error('unavailable');
+	const session = playbackSession.parse(await response.json());
+	const path = api + session.path;
+	return {
+		url: path + 'index.m3u8',
+		captions: session.hasCaptions ? path + 'captions.vtt' : undefined,
+		poster: path + 'poster.jpg',
+		expires: Date.parse(session.expiresAt),
+		demo: false,
+	};
+}

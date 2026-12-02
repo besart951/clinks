@@ -140,12 +140,13 @@ export class MediaStore {
 			if (!result.IsTruncated) return;
 		}
 	}
-	async renditionBytes(key:string):Promise<Uint8Array<ArrayBuffer>> {
-		const response=await this.client.send(new GetObjectCommand({Bucket:this.bucket,Key:key}));
-		if(!response.Body) throw new ApiError(404,'error.ws.not_found');
-		const stream=response.Body as Readable;
-		if(!response.ContentLength || response.ContentLength>4*1024*1024) {
-			stream.destroy(); throw new ApiError(502,'error.ws.unavailable');
+	async renditionBytes(key: string): Promise<Uint8Array<ArrayBuffer>> {
+		const response = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+		if (!response.Body) throw new ApiError(404, 'error.ws.not_found');
+		const stream = response.Body as Readable;
+		if (!response.ContentLength || response.ContentLength > 4 * 1024 * 1024) {
+			stream.destroy();
+			throw new ApiError(502, 'error.ws.unavailable');
 		}
 		return Uint8Array.from(await response.Body.transformToByteArray());
 	}

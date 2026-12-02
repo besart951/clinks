@@ -1,0 +1,254 @@
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import type { ProductTranslationKey } from '@clinks/i18n-types';
+	import {
+		openPlayback,
+		type MediaSession,
+		type PlayerClip,
+		type PlayerContext,
+		type PlayerPosition,
+	} from '../../data/media-playback.ts';
+	import { attachVideo, saveMediaData } from '../../platform/video-playback.ts';
+
+	let {
+		context,
+		clips,
+		t,
+		startAt,
+		onProgress,
+		canPreviewDemo,
+	}: {
+		context: PlayerContext;
+		clips: readonly PlayerClip[];
+		t: (key: ProductTranslationKey) => string;
+		startAt?: PlayerPosition;
+		onProgress?: (position: PlayerPosition) => void;
+		canPreviewDemo?: (id: string) => Promise<boolean>;
+	} = $props();
+	let index = $state(0),
+		video: HTMLVideoElement,
+		session = $state<MediaSession>(),
+		error = $state(false),
+		loading = $state(true);
+	let selected = $derived(clips[index]),
+		retry = $state(0),
+		repeat = 0,
+		lastReport = 0,
+		position = 0,
+		playWhenReady = false;
+	let wasPrepared = false,
+		pauseTimer: ReturnType<typeof setTimeout> | undefined,
+		prepared: { id: string; key: string; value: MediaSession } | undefined;
+	let scopeKey = $derived(JSON.stringify([context.tenantId, context.scope, context.playlistVersionId]));
+	let initialized = '';
+	function report(force = false) {
+		if (!selected || !video || !Number.isFinite(video.currentTime) || video.readyState === 0) return;
+		position = video.currentTime;
+		if (force || Date.now() - lastReport >= 5000) {
+			lastReport = Date.now();
+			onProgress?.({ versionId: selected.versionId, seconds: position });
+		}
+	}
+	function move(next: number, play: boolean) {
+		if (!clips[next]) return;
+		report(true);
+		clearTimeout(pauseTimer);
+		repeat = 0;
+		position = 0;
+		playWhenReady = play;
+		index = next;
+	}
+	function ended() {
+		report(true);
+		const clip = selected;
+		if (!clip) return;
+		if (++repeat < (clip.repetitions ?? 1)) {
+			pauseTimer = setTimeout(
+				() => {
+					video.currentTime = 0;
+					void video.play().catch(() => {});
+				},
+				(clip.pauseSeconds ?? 0) * 1000,
+			);
+		} else if (clips[index + 1]) pauseTimer = setTimeout(() => move(index + 1, true), (clip.pauseSeconds ?? 0) * 1000);
+	}
+	function restore() {
+		if (position > 0 && Number.isFinite(video.duration)) video.currentTime = Math.min(position, video.duration);
+		if (playWhenReady) {
+			playWhenReady = false;
+			void video.play().catch(() => {});
+		}
+	}
+	function renew() {
+		if (loading || error || !selected) return;
+		report(true);
+		playWhenReady = !video.paused;
+		retry++;
+	}
+
+	$effect(() => {
+		const key = scopeKey;
+		const ids = clips.map((c) => c.versionId).join(',');
+		const initKey = key + ids;
+		if (initialized === initKey) return;
+		initialized = initKey;
+		clearTimeout(pauseTimer);
+		prepared = undefined;
+		repeat = 0;
+		const start = untrack(() => startAt);
+		const first = clips.findIndex((c) => c.versionId === start?.versionId);
+		position = first >= 0 ? start!.seconds : 0;
+		playWhenReady = false;
+		index = Math.max(0, first);
+	});
+	$effect(() => {
+		const ctx = { ...context },
+			clip = selected,
+			key = scopeKey;
+		void retry;
+		if (!clip) return;
+		const ctl = new AbortController();
+		const binding = new AbortController();
+		let timer: ReturnType<typeof setTimeout>, expiry: ReturnType<typeof setTimeout>;
+		loading = true;
+		error = false;
+		session = undefined;
+		wasPrepared = false;
+		function fail() {
+			if (ctl.signal.aborted) return;
+			report(true);
+			loading = false;
+			error = true;
+			binding.abort();
+			session = undefined;
+			clearTimeout(timer);
+			clearTimeout(expiry);
+		}
+		async function load() {
+			try {
+				const cached = prepared;
+				prepared = undefined;
+				const current =
+					cached?.id === clip.versionId && cached.key === key && cached.value.expires > Date.now() + 10000
+						? cached.value
+						: await openPlayback(ctx, clip.versionId, ctl.signal, canPreviewDemo);
+				if (ctl.signal.aborted) return;
+				session = current;
+				const remaining = current.expires - Date.now();
+				if (remaining <= 0) {
+					fail();
+					return;
+				}
+				expiry = setTimeout(fail, remaining);
+				if (remaining > 15000) timer = setTimeout(renew, remaining - 7000);
+				await attachVideo(video, current, binding.signal, fail);
+				if (!ctl.signal.aborted) loading = false;
+			} catch {
+				fail();
+			}
+		}
+		void untrack(load);
+		return () => {
+			ctl.abort();
+			binding.abort();
+			clearTimeout(timer);
+			clearTimeout(expiry);
+			clearTimeout(pauseTimer);
+		};
+	});
+	async function progress() {
+		report();
+		const next = clips[index + 1];
+		const key = scopeKey;
+		if (
+			!session ||
+			!next ||
+			wasPrepared ||
+			saveMediaData() ||
+			!Number.isFinite(video.duration) ||
+			video.duration - video.currentTime > 5
+		)
+			return;
+		wasPrepared = true;
+		try {
+			const value = await openPlayback({ ...context }, next.versionId, new AbortController().signal, canPreviewDemo);
+			if (key === scopeKey && clips[index + 1]?.versionId === next.versionId)
+				prepared = { id: next.versionId, key, value };
+		} catch {
+			/* Validate again on selection. */
+		}
+	}
+	onMount(() => {
+		const visibility = () => {
+			if (document.hidden) report(true);
+			else renew();
+		};
+		document.addEventListener('visibilitychange', visibility);
+		return () => {
+			report(true);
+			document.removeEventListener('visibilitychange', visibility);
+		};
+	});
+</script>
+
+{#if selected}
+	<section class="grid min-w-0 gap-3" aria-label={t('ui.media.player.title')}>
+		<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>
+		<video
+			class="aspect-video w-full min-w-0 rounded-md bg-black"
+			bind:this={video}
+			controls
+			playsinline
+			crossorigin="use-credentials"
+			preload="metadata"
+			poster={session?.poster}
+			onloadedmetadata={restore}
+			ontimeupdate={() => void progress()}
+			onpause={() => report(true)}
+			onended={ended}
+			onerror={() => {
+				if (video?.getAttribute('src') && video.error && !loading) {
+					report(true);
+					error = true;
+				}
+			}}
+		>
+			{#if session?.captions}<track
+					kind="captions"
+					src={session.captions}
+					srclang={selected.language ?? 'de-CH'}
+					label={t('ui.media.player.captions')}
+					default
+				/>{/if}
+		</video>
+		{#if error}<p role="alert">{t('ui.media.player.unavailable')}</p>
+			<Button variant="outline" onclick={() => retry++}>{t('ui.media.player.retry')}</Button>{:else if loading}<p
+				role="status"
+			>
+				{t('ui.media.player.loading')}
+			</p>{/if}
+		{#if session?.demo}<p class="text-sm text-muted-foreground">{t('ui.media.player.demo')}</p>{/if}
+		{#if selected.instructions}<p class="whitespace-pre-line break-words">{selected.instructions}</p>{/if}
+		<div class="flex flex-wrap gap-2">
+			<Button variant="outline" disabled={index === 0} onclick={() => move(index - 1, false)}>
+				{t('ui.media.player.previous')}
+			</Button>
+			<Button
+				variant="outline"
+				disabled={error || loading}
+				onclick={() => {
+					clearTimeout(pauseTimer);
+					repeat = 0;
+					video.currentTime = 0;
+					void video.play().catch(() => {});
+				}}
+			>
+				{t('ui.media.player.repeat')}
+			</Button>
+			<Button variant="outline" disabled={index + 1 >= clips.length} onclick={() => move(index + 1, false)}>
+				{t('ui.media.player.next')}
+			</Button>
+		</div>
+	</section>
+{/if}

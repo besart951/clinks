@@ -1,69 +1,111 @@
-import {sql} from 'kysely';
+import { sql } from 'kysely';
 import { z } from 'zod';
-import {inScope} from '@clinks/db/scope';
-import {playbackClip} from '@clinks/contracts/media-playback';
-import type {ViewerContext} from '@clinks/contracts/media-viewer';
-import {forbidden,ApiError} from '../errors.ts';
-import {authorizeMediaPlayback} from './media-access.ts';
-import {resolveMediaViewer} from './media/viewer-identity.ts';
-import {readPublishedCaptions} from './media-editorial-reads.ts';
-import {storeOf} from './media-uploads.ts';
-import type {Services} from './context.ts';
+import { inScope } from '@clinks/db/scope';
+import { playbackClip } from '@clinks/contracts/media-playback';
+import type { ViewerContext } from '@clinks/contracts/media-viewer';
+import { forbidden, ApiError } from '../errors.ts';
+import { authorizeMediaPlayback } from './media-access.ts';
+import { resolveMediaViewer } from './media/viewer-identity.ts';
+import { readPublishedCaptions } from './media-editorial-reads.ts';
+import { storeOf } from './media-uploads.ts';
+import type { Services } from './context.ts';
 
-const claims=playbackClip.extend({viewerId:z.uuid().nullable(),expiry:z.number().int()});
-type Clip=z.infer<typeof playbackClip>;
-const purpose=(ctx:ViewerContext)=>'media-playback-v1/'+ctx.tenantId+'/'+ctx.scope;
-const absent=()=>new ApiError(404,'error.ws.not_found');
-const maxAgeMs=120000;
+const claims = playbackClip.extend({ viewerId: z.uuid().nullable(), expiry: z.number().int() });
+type Clip = z.infer<typeof playbackClip>;
+const purpose = (ctx: ViewerContext) => 'media-playback-v1/' + ctx.tenantId + '/' + ctx.scope;
+const absent = () => new ApiError(404, 'error.ws.not_found');
+const maxAgeMs = 120000;
 
 /** Only immutable rendition bytes enter this cache. Rights are read before every lookup. */
 export class RenditionCache {
- private entries=new Map<string,Uint8Array<ArrayBuffer>>();
- private bytes=0;
- private readonly limit:number; constructor(limit=32*1024*1024){this.limit=limit;}
- async read(key:string,load:()=>Promise<Uint8Array<ArrayBuffer>>){
-  const hit=this.entries.get(key);
-  if(hit){this.entries.delete(key);this.entries.set(key,hit);return hit;}
-  const bytes=await load();
-  if(bytes.length>this.limit)return bytes;
-  // Another request may have filled the same key while S3 was responding.
-  if(!this.entries.has(key)){
-    while(this.bytes+bytes.length>this.limit){const oldest=this.entries.keys().next().value;if(oldest===undefined)break;this.bytes-=this.entries.get(oldest)!.length;this.entries.delete(oldest);}
-    this.entries.set(key,bytes);this.bytes+=bytes.length;
-  }
-  return bytes;
- }
+	private entries = new Map<string, Uint8Array<ArrayBuffer>>();
+	private bytes = 0;
+	private readonly limit: number;
+	constructor(limit = 32 * 1024 * 1024) {
+		this.limit = limit;
+	}
+	async read(key: string, load: () => Promise<Uint8Array<ArrayBuffer>>) {
+		const hit = this.entries.get(key);
+		if (hit) {
+			this.entries.delete(key);
+			this.entries.set(key, hit);
+			return hit;
+		}
+		const bytes = await load();
+		if (bytes.length > this.limit) return bytes;
+		// Another request may have filled the same key while S3 was responding.
+		if (!this.entries.has(key)) {
+			while (this.bytes + bytes.length > this.limit) {
+				const oldest = this.entries.keys().next().value;
+				if (oldest === undefined) break;
+				this.bytes -= this.entries.get(oldest)!.length;
+				this.entries.delete(oldest);
+			}
+			this.entries.set(key, bytes);
+			this.bytes += bytes.length;
+		}
+		return bytes;
+	}
 }
-export function mediaPlayback(s:Services) {
- const cache=new RenditionCache();
- function check(ctx:ViewerContext, clip:Clip, cookie:string|undefined, expected?:string|null, wantCaptions=false) {
-  return inScope(s.db,{tenantId:ctx.tenantId,userId:null},async tx=>{
-   const now=s.now();
-   const viewerId=expected===null || !cookie ? null:(await resolveMediaViewer(tx,ctx,cookie,now)).viewerId;
-   if(expected!==undefined && expected!==viewerId)throw forbidden();
-   const access=await authorizeMediaPlayback(tx,{...ctx,...clip,viewerId},now);
-   if(!access.allowed)throw forbidden();
-   const {rows}=await sql<{prefix:string}> `select s.provider_ref as prefix from media_version_publications p join auth.media_sources s on
-    (s.tenant_id,s.scope,s.id)=(p.tenant_id,p.scope,p.source_version_id) where p.tenant_id=${ctx.tenantId} and p.scope=${ctx.scope} and p.id=${clip.versionId} and s.provider='ch-s3-hls'`.execute(tx);
-   if(!rows[0])throw absent();
-   return {viewerId,expires:Math.min(now.getTime()+maxAgeMs,access.validUntil?.getTime()??Infinity),prefix:rows[0].prefix,captions:wantCaptions?await readPublishedCaptions(tx,ctx.tenantId,ctx.scope,clip.versionId):null};
-  });
- }
- return {
- async issue(ctx:ViewerContext,clip:Clip,cookie:string|undefined){
-  storeOf(s);
-  const result=await check(ctx,clip,cookie,undefined,true);
-  const ticket=await s.secrets.seal(JSON.stringify({...clip,viewerId:result.viewerId,expiry:result.expires}),purpose(ctx));
-  return {path:'/public/media/'+ctx.tenantId+'/'+ctx.scope+'/play/'+ticket+'/',expiresAt:new Date(result.expires).toISOString(),hasCaptions:!!result.captions};
- },
- async read(ctx:ViewerContext,ticket:string,file:string,cookie:string|undefined){
-  let value:z.infer<typeof claims>;
-  try{value=claims.parse(JSON.parse(await s.secrets.open(ticket,purpose(ctx))));}catch{throw forbidden();}
-  if(s.now().getTime()>=value.expiry)throw forbidden();
-  const result=await check(ctx,value,cookie,value.viewerId,file==='captions.vtt');
-  if(file==='captions.vtt'){if(!result.captions)throw absent();return new TextEncoder().encode(result.captions);}
-  const key=result.prefix+file;
-  return cache.read(key,()=>storeOf(s).renditionBytes(key));
- }
- };
+export function mediaPlayback(s: Services) {
+	const cache = new RenditionCache();
+	function check(
+		ctx: ViewerContext,
+		clip: Clip,
+		cookie: string | undefined,
+		expected?: string | null,
+		wantCaptions = false,
+	) {
+		return inScope(s.db, { tenantId: ctx.tenantId, userId: null }, async (tx) => {
+			const now = s.now();
+			const viewerId = expected === null || !cookie ? null : (await resolveMediaViewer(tx, ctx, cookie, now)).viewerId;
+			if (expected !== undefined && expected !== viewerId) throw forbidden();
+			const access = await authorizeMediaPlayback(tx, { ...ctx, ...clip, viewerId }, now);
+			if (!access.allowed) throw forbidden();
+			const { rows } = await sql<{
+				prefix: string;
+			}>`select s.provider_ref as prefix from media_version_publications p join auth.media_sources s on
+    (s.tenant_id,s.scope,s.id)=(p.tenant_id,p.scope,p.source_version_id) where p.tenant_id=${ctx.tenantId} and p.scope=${ctx.scope} and p.id=${clip.versionId} and s.provider='ch-s3-hls'`.execute(
+				tx,
+			);
+			if (!rows[0]) throw absent();
+			return {
+				viewerId,
+				expires: Math.min(now.getTime() + maxAgeMs, access.validUntil?.getTime() ?? Infinity),
+				prefix: rows[0].prefix,
+				captions: wantCaptions ? await readPublishedCaptions(tx, ctx.tenantId, ctx.scope, clip.versionId) : null,
+			};
+		});
+	}
+	return {
+		async issue(ctx: ViewerContext, clip: Clip, cookie: string | undefined) {
+			storeOf(s);
+			const result = await check(ctx, clip, cookie, undefined, true);
+			const ticket = await s.secrets.seal(
+				JSON.stringify({ ...clip, viewerId: result.viewerId, expiry: result.expires }),
+				purpose(ctx),
+			);
+			return {
+				path: '/public/media/' + ctx.tenantId + '/' + ctx.scope + '/play/' + ticket + '/',
+				expiresAt: new Date(result.expires).toISOString(),
+				hasCaptions: !!result.captions,
+			};
+		},
+		async read(ctx: ViewerContext, ticket: string, file: string, cookie: string | undefined) {
+			let value: z.infer<typeof claims>;
+			try {
+				value = claims.parse(JSON.parse(await s.secrets.open(ticket, purpose(ctx))));
+			} catch {
+				throw forbidden();
+			}
+			if (s.now().getTime() >= value.expiry) throw forbidden();
+			const result = await check(ctx, value, cookie, value.viewerId, file === 'captions.vtt');
+			if (file === 'captions.vtt') {
+				if (!result.captions) throw absent();
+				return new TextEncoder().encode(result.captions);
+			}
+			const key = result.prefix + file;
+			return cache.read(key, () => storeOf(s).renditionBytes(key));
+		},
+	};
 }
