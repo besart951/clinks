@@ -198,7 +198,11 @@ export function remoteContractTests(f: Fixture) {
 			await guest.goto(data.link);
 			await expect(guest.getByText('Prüfvertrag')).toHaveCount(0);
 			await guest.getByLabel('Sechsstelliger Bestätigungscode').fill(await f.codeFor(who.recipient));
+			const verification = guest.waitForResponse(
+				(r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/otp/verify'),
+			);
 			await guest.getByRole('button', { name: 'E-Mail bestätigen', exact: true }).click();
+			expect((await verification).status()).toBe(200);
 			await expect(guest.getByRole('heading', { name: title })).toBeVisible();
 			const independent = await browser.newPage();
 			try {
