@@ -1,10 +1,10 @@
-import { viewerContext, type ViewerSummary } from '@clinks/contracts/media-viewer';
+import { viewerContext, type ViewerPortal } from '@clinks/contracts/media-viewer';
 import { mediaViewerRepository, type MediaViewerRepository } from '#lib/data/media-viewer';
 import { PublicBookingLocale } from '../booking/public-locale.svelte';
 
 export class ViewerAccessForm {
 	readonly lang = new PublicBookingLocale();
-	viewer = $state<ViewerSummary | null>(null);
+	viewer = $state<ViewerPortal | null>(null);
 	challenge = $state('');
 	email = $state('');
 	code = $state('');

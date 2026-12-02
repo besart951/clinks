@@ -178,6 +178,21 @@ it('settles signed account-bound evidence once and keeps personal grants when a 
 	expect((await play(until)).allowed).toBe(false);
 	expect((await call('GET', '/orders')).body[0].periods).toHaveLength(1);
 	expect((await call('GET', '/orders', undefined, other)).body).toEqual([]);
+	expect((await call('GET', '/viewer', undefined, other)).body.showOrders).toBe(true);
+	const setSales = (sales: boolean) =>
+		api.owner
+			.updateTable('mediaLibrarySettings')
+			.set({ sales })
+			.where('tenantId', '=', tenantId)
+			.where('scope', '=', scope)
+			.execute();
+	await setSales(false);
+	try {
+		expect((await call('GET', '/viewer')).body.showOrders).toBe(true);
+		expect((await call('GET', '/viewer', undefined, other)).body.showOrders).toBe(false);
+	} finally {
+		await setSales(true);
+	}
 	await inScope(api.db, { tenantId, userId: null }, (tx) =>
 		changeMediaGrant(
 			tx,

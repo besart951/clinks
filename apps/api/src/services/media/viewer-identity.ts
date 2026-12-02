@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
-import type { ViewerContext, ViewerSummary } from '@clinks/contracts/media-viewer';
+import type { ViewerContext, ViewerPortal, ViewerSummary } from '@clinks/contracts/media-viewer';
 import { roleGrants } from '@clinks/domain/permissions';
 import { ApiError, forbidden, unauthorized } from '../../errors.ts';
 import { hashSecret, randomToken } from '../../crypto.ts';
@@ -96,6 +96,20 @@ export async function physioViewer(tx: Tx, context: ViewerContext, email: string
 	return { ...v, partyId: partyId ?? v.partyId };
 }
 
+/** This UI-only lookup is omitted on the per-segment playback authorization path. */
+export async function portalSummary(tx: Tx, viewer: ViewerSummary): Promise<ViewerPortal> {
+	const { rows } = await sql<{ showOrders: boolean }>`
+        SELECT EXISTS (
+            SELECT FROM media_library_settings
+            WHERE tenant_id=${viewer.tenantId} AND scope=${viewer.scope} AND public_catalog AND sales
+        ) OR EXISTS (
+            SELECT FROM auth.media_orders
+            WHERE tenant_id=${viewer.tenantId} AND scope=${viewer.scope} AND viewer_id=${viewer.viewerId}
+        ) AS "showOrders"
+    `.execute(tx);
+	return { ...viewer, showOrders: rows[0]!.showOrders };
+}
+
 export async function openViewer(
 	tx: Tx,
 	services: Services,
@@ -118,7 +132,7 @@ export async function openViewer(
 		.execute();
 	return {
 		token,
-		summary: { ...context, viewerId: viewer.id, linkedPatient: !!viewer.partyId } satisfies ViewerSummary,
+		summary: await portalSummary(tx, { ...context, viewerId: viewer.id, linkedPatient: !!viewer.partyId }),
 	};
 }
 
