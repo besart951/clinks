@@ -2,10 +2,10 @@ import type { Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { inScope } from '@clinks/db/scope';
 import * as dto from '@clinks/contracts/media-viewer';
-import type { ViewerContext, ViewerSummary } from '@clinks/contracts/media-viewer';
+import type { ViewerContext, ViewerPortal } from '@clinks/contracts/media-viewer';
 import { body, empty, json, route, requireClientHeader, type RouteDeps, type Router } from './helpers.ts';
 import { viewerAccess } from '../services/media/viewer-access.ts';
-import { resolveMediaViewer, viewerCookieSeconds } from '../services/media/viewer-identity.ts';
+import { portalSummary, resolveMediaViewer, viewerCookieSeconds } from '../services/media/viewer-identity.ts';
 import { hashSecret } from '../crypto.ts';
 
 export const mediaViewerCookie = 'clinks_media_viewer';
@@ -14,7 +14,7 @@ export function registerMediaViewerRoutes(app: Router, me: Router, { services, c
 	const access = viewerAccess(services),
 		tags = ['media viewers'];
 	const path = '/public/media/{tenantId}/{scope}/viewer' as const;
-	function deliver(c: Context, result: { token: string; summary: ViewerSummary }) {
+	function deliver(c: Context, result: { token: string; summary: ViewerPortal }) {
 		setCookie(c, mediaViewerCookie, result.token, {
 			path: cookiePath(result.summary),
 			httpOnly: true,
@@ -65,7 +65,7 @@ export function registerMediaViewerRoutes(app: Router, me: Router, { services, c
 			path: `${path}/confirm`,
 			tags,
 			request: { params: dto.viewerContext, ...body(dto.viewerConfirm) },
-			responses: { 200: json(dto.viewerSummary) },
+			responses: { 200: json(dto.viewerPortal) },
 		}),
 		async (c) => {
 			requireClientHeader(c);
@@ -80,7 +80,7 @@ export function registerMediaViewerRoutes(app: Router, me: Router, { services, c
 				path: `${path}/account`,
 				tags,
 				request: { params: dto.viewerContext, ...body(dto.viewerAccount) },
-				responses: { 200: json(dto.viewerSummary) },
+				responses: { 200: json(dto.viewerPortal) },
 			},
 			true,
 		),
@@ -99,13 +99,13 @@ export function registerMediaViewerRoutes(app: Router, me: Router, { services, c
 			path,
 			tags,
 			request: { params: dto.viewerContext },
-			responses: { 200: json(dto.viewerSummary) },
+			responses: { 200: json(dto.viewerPortal) },
 		}),
 		async (c) => {
 			const ctx = c.req.valid('param');
 			return c.json(
-				await inScope(services.db, { tenantId: ctx.tenantId, userId: null }, (tx) =>
-					resolveMediaViewer(tx, ctx, getCookie(c, mediaViewerCookie), services.now()),
+				await inScope(services.db, { tenantId: ctx.tenantId, userId: null }, async (tx) =>
+					portalSummary(tx, await resolveMediaViewer(tx, ctx, getCookie(c, mediaViewerCookie), services.now())),
 				),
 				200,
 			);

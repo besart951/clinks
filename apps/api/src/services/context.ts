@@ -20,6 +20,7 @@ export interface Services {
 	/** DNS for the SSRF check on tenants' S3 endpoints; tests pass a fixed table. */
 	resolveHost?: ResolveHost;
 	billing?: Billing;
+	mediaPayments?: import('./media-payment-gateway.ts').MediaPaymentGateway;
 	tokens: TokenService;
 	mailer: Mailer;
 	/** Sends from workspaces' own verified domains (SMTP_RELAY_URL); without it they use the platform sender. */

@@ -1,13 +1,13 @@
-import type { ViewerContext, ViewerSummary } from '@clinks/contracts/media-viewer';
+import type { ViewerContext, ViewerPortal } from '@clinks/contracts/media-viewer';
 import { ApiClient } from './api-client.ts';
 import { MockApiError } from './database.ts';
 import type { PublicLanguage } from './public-booking.ts';
 
 export interface MediaViewerRepository {
-	current(): Promise<ViewerSummary | null>;
+	current(): Promise<ViewerPortal | null>;
 	code(email: string, invitation?: string): Promise<{ id: string }>;
-	confirm(id: string, code: string): Promise<ViewerSummary>;
-	account(invitation?: string): Promise<ViewerSummary>;
+	confirm(id: string, code: string): Promise<ViewerPortal>;
+	account(invitation?: string): Promise<ViewerPortal>;
 	logout(): Promise<void>;
 }
 export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLanguage): Promise<MediaViewerRepository> {
@@ -18,7 +18,7 @@ export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLang
 	return {
 		async current() {
 			try {
-				return await client.request<ViewerSummary>('GET', path);
+				return await client.request<ViewerPortal>('GET', path);
 			} catch (e) {
 				if (e instanceof MockApiError && e.code === 'unauthorized') return null;
 				throw e;
@@ -29,7 +29,7 @@ export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLang
 		async account(invitation) {
 			if (!(await client.refresh())) throw new MockApiError('unauthorized', lang.t('error.unauthorized'));
 			try {
-				return await client.request<ViewerSummary>('POST', path + '/account', { invitation });
+				return await client.request<ViewerPortal>('POST', path + '/account', { invitation });
 			} finally {
 				client.forget();
 			}
