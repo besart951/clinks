@@ -9,6 +9,7 @@ import { preview } from 'vite';
 import { encodeVideo } from '../../../api/src/services/media-encode.ts';
 import { loopbackMediaPilot } from '../../../api/test/integration/loopback-media-pilot.ts';
 import { measurePlayback } from './measure-playback.ts';
+import { checkSharedDevice, enterCode } from './shared-device.ts';
 import { syntheticPlan } from './acceptance-data.ts';
 
 const webPort = 5598,
@@ -61,14 +62,8 @@ try {
 			portal = origin + '/#/media/viewer/' + fixture.tenantId + '/' + scope;
 		page.setDefaultTimeout(12000);
 		await page.goto(portal + (fixture.invitation ? '?invitation=' + fixture.invitation : ''));
-		if (scope === 'physio') {
-			await page.getByLabel('E-Mail-Adresse').fill(fixture.email);
-			const challenge = page.waitForResponse((r) => r.url().startsWith(apiOrigin) && r.url().endsWith('/viewer/code'));
-			await page.getByRole('button', { name: 'Code anfordern' }).click();
-			assert.equal((await challenge).status(), 202);
-			await page.getByLabel('Bestätigungscode').fill(api.codeIn(fixture.email));
-			await page.getByRole('button', { name: 'Code bestätigen' }).click();
-		} else await page.getByRole('button', { name: 'Mit angemeldetem CLinks-Konto fortfahren' }).click();
+		if (scope === 'physio') await enterCode(page, fixture.email, api.codeIn);
+		else await page.getByRole('button', { name: 'Mit angemeldetem CLinks-Konto fortfahren' }).click();
 		await expect(page.getByText('Sie sind angemeldet.')).toBeVisible();
 		await fixture.assign();
 		const guest = api.client();
@@ -126,6 +121,11 @@ try {
 		await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
 		await page.reload();
 		await expect(page.getByRole('button', { name: /Weiter mit «Zweite Anleitung/ })).toBeVisible();
+		if (scope === 'physio') {
+			await checkSharedDevice(browser, portal, fixture.email, api.codeIn);
+			await page.reload();
+			await expect(page.getByText('Nur für diese Testperson')).toBeVisible();
+		}
 		revocations.push(async () => {
 			await fixture.revoke();
 			await page.reload();
