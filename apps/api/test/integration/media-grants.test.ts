@@ -58,8 +58,11 @@ beforeAll(async () => {
 	);
 	await sql`INSERT INTO media_version_publications(id,asset_id,source_version_id,tenant_id,scope,details,public_listing,free_playback,personal_eligible,package_eligible)
  VALUES(${versionId},${assetId},${source},${tenantId},${scope},'{}',false,false,true,true)`.execute(api.owner);
-	await sql`INSERT INTO media_editorial_assets(id,tenant_id,scope,draft,current_version_id) VALUES(${assetId},${tenantId},${scope},'{}',${versionId})`.execute(
+	await sql`INSERT INTO media_editorial_assets(id,tenant_id,scope,draft) VALUES(${assetId},${tenantId},${scope},'{}')`.execute(
 		api.owner,
+	);
+	await system((tx) =>
+		sql`UPDATE media_editorial_assets SET current_version_id=${versionId} WHERE id=${assetId}`.execute(tx),
 	);
 	await sql`INSERT INTO media_playlists(id,tenant_id,scope,draft) VALUES(${playlistId},${tenantId},${scope},'{}')`.execute(
 		api.owner,
@@ -68,8 +71,8 @@ beforeAll(async () => {
  VALUES(${playlistVersionId},${playlistId},${tenantId},${scope},'{}',true,false,true,true)`.execute(api.owner);
 	await sql`INSERT INTO media_playlist_entries(tenant_id,scope,playlist_version_id,media_version_id,position,pause_seconds,repetitions)
  VALUES(${tenantId},${scope},${playlistVersionId},${versionId},0,5,1)`.execute(api.owner);
-	await sql`UPDATE media_playlists SET current_version_id=${playlistVersionId} WHERE id=${playlistId}`.execute(
-		api.owner,
+	await system((tx) =>
+		sql`UPDATE media_playlists SET current_version_id=${playlistVersionId} WHERE id=${playlistId}`.execute(tx),
 	);
 });
 afterAll(async () => {
@@ -114,12 +117,12 @@ it('separates independent grants, honors exact playlist membership and prevents 
 		system((tx) => authorizeMediaPlayback(tx, { tenantId: tenant, scope: area, viewerId, versionId }, now), tenant);
 	expect((await cross(otherTenant, 'physio')).allowed).toBe(false);
 	expect((await cross(tenantId, 'spitex')).allowed).toBe(false);
-	await sql`UPDATE media_playlists SET blocked=true WHERE id=${playlistId}`.execute(api.owner);
+	await system((tx) => sql`UPDATE media_playlists SET blocked=true WHERE id=${playlistId}`.execute(tx));
 	expect((await play(viewerId, playlistVersionId)).allowed).toBe(false);
 	expect((await play(viewerId)).allowed).toBe(true);
-	await sql`UPDATE media_editorial_assets SET blocked=true WHERE id=${assetId}`.execute(api.owner);
+	await system((tx) => sql`UPDATE media_editorial_assets SET blocked=true WHERE id=${assetId}`.execute(tx));
 	expect((await play(viewerId)).allowed).toBe(false);
-	await sql`UPDATE media_editorial_assets SET blocked=false WHERE id=${assetId}`.execute(api.owner);
+	await system((tx) => sql`UPDATE media_editorial_assets SET blocked=false WHERE id=${assetId}`.execute(tx));
 	await change({ action: 'revoke', revision: 1, grantId: paid.grantId, operationId: uuid() });
 	expect((await play(viewerId)).allowed).toBe(true);
 	const extension = {
