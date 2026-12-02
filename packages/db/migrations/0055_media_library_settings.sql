@@ -31,6 +31,7 @@ BEGIN
   EXECUTE format('CREATE POLICY read_media_settings ON %I FOR SELECT USING (tenant_id=current_tenant_id() AND (media_can(scope,''edit'') OR media_can(scope,''publish'') OR media_can(scope,''assign'') OR media_can(scope,''sell'')))',tbl);
   EXECUTE format('CREATE POLICY write_media_settings ON %I FOR INSERT WITH CHECK (tenant_id=current_tenant_id() AND media_manage_settings(scope))',tbl);
   EXECUTE format('CREATE POLICY update_media_settings ON %I FOR UPDATE USING (tenant_id=current_tenant_id() AND media_manage_settings(scope)) WITH CHECK (tenant_id=current_tenant_id() AND media_manage_settings(scope))',tbl);
+  EXECUTE format('REVOKE ALL ON %I FROM clinks_sync, clinks_app',tbl);
   EXECUTE format('GRANT SELECT, INSERT, UPDATE ON %I TO clinks_app',tbl);
  END LOOP;
 END $$;
