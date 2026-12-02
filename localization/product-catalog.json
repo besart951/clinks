@@ -11497,6 +11497,10 @@
       "ui.ws.audit.media_viewer_invited": {
         "de-CH": "Persönlichen Medienzugang eingeladen",
         "en-US": "Invited a personal media viewer"
+      },
+      "ui.ws.offers.withdrawal": {
+        "de-CH": "Betroffene Angebote: {offers}. Bestehende bezahlte Freigaben: {paid}.",
+        "en-US": "Affected offers: {offers}. Existing paid entitlements: {paid}."
       }
     }
   }

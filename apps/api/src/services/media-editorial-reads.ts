@@ -132,18 +132,21 @@ export async function readPublishedCaptions(
 		.executeTakeFirst();
 	return row?.captions || null;
 }
-export function affectedPlanCount(tx: Tx, actor: MemberScope, scope: MediaScope, kind: EditorialKind, id: string) {
+export function withdrawalImpact(tx: Tx, actor: MemberScope, scope: MediaScope, kind: EditorialKind, id: string) {
 	return asTenantSystem(tx, actor, async (system) => {
 		const target =
 			kind === 'playlist'
 				? sql`EXISTS (SELECT FROM media_playlist_versions v WHERE v.id=t.playlist_version_id AND v.playlist_id=${id})`
 				: sql`EXISTS (
  SELECT FROM media_version_publications v WHERE v.asset_id=${id} AND (v.id=t.media_version_id OR EXISTS (SELECT FROM media_playlist_entries e WHERE e.playlist_version_id=t.playlist_version_id AND e.media_version_id=v.id)))`;
-		const result = await sql<{
-			count: number;
-		}>`SELECT count(DISTINCT t.plan_id)::integer AS count FROM media_current_plan_targets t WHERE t.tenant_id=${actor.tenantId} AND t.scope=${scope} AND ${target}`.execute(
-			system,
-		);
-		return result.rows[0]?.count ?? 0;
+		const result = await sql<{ count: number; offers: number; paid: number }>`WITH targets AS (
+ SELECT 'plan' AS source,plan_id AS id,tenant_id,scope,media_version_id,playlist_version_id FROM media_current_plan_targets
+ UNION ALL SELECT 'offer',offer_id,tenant_id,scope,media_version_id,playlist_version_id FROM media_current_offer_targets
+ UNION ALL SELECT 'paid',id,tenant_id,scope,media_version_id,playlist_version_id FROM auth.media_grants WHERE source='paid' AND ends_at>now() AND revoked_at IS NULL)
+ SELECT (count(DISTINCT t.id) FILTER (WHERE t.source='plan'))::int AS count,
+ (count(DISTINCT t.id) FILTER (WHERE t.source='offer'))::int AS offers,
+ (count(DISTINCT t.id) FILTER (WHERE t.source='paid'))::int AS paid FROM targets t
+ WHERE t.tenant_id=${actor.tenantId} AND t.scope=${scope} AND ${target}`.execute(system);
+		return result.rows[0]!;
 	});
 }

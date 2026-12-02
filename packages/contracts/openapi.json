@@ -16223,10 +16223,20 @@
 										"count": {
 											"type": "integer",
 											"minimum": 0
+										},
+										"offers": {
+											"type": "integer",
+											"minimum": 0
+										},
+										"paid": {
+											"type": "integer",
+											"minimum": 0
 										}
 									},
 									"required": [
-										"count"
+										"count",
+										"offers",
+										"paid"
 									]
 								}
 							}

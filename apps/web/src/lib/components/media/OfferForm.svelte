@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import type { OfferManagement, OfferView, OfferWrite } from '@clinks/contracts/media-offers';
 	import { offerWrite } from '@clinks/contracts/media-offers';
 	import { newId } from '@clinks/domain/ids';
@@ -36,7 +38,7 @@
 			selected: row?.items.map((i) => i.id) ?? [],
 		};
 	}
-	let form = $state(initial(value)),
+	let form = $state(untrack(() => initial(value))),
 		error = $state('');
 	const choices = $derived([
 		...data.choices,
@@ -144,7 +146,18 @@
 	</fieldset>
 	<fieldset disabled={busy}>
 		<legend class="mb-2 font-semibold">{w.t('ui.ws.offers.content')}</legend>
-		{#each choices as item (item.kind + item.id)}<label class="flex min-h-11 items-center gap-2">
+		<SearchPicker
+			value=""
+			label={w.t('ui.ws.offers.content')}
+			placeholder={w.t('ui.ws.offers.content')}
+			options={choices.filter((i) => !form.selected.includes(i.id)).map((i) => ({ value: i.id, label: i.title }))}
+			onchange={(id) => {
+				form.selected = [...form.selected, id];
+			}}
+		/>
+		{#each choices.filter((i) => form.selected.includes(i.id)) as item (item.id)}<label
+				class="flex min-h-11 items-center gap-2"
+			>
 				<input type="checkbox" name="items" value={item.id} bind:group={form.selected} /><span class="break-words">
 					{item.title}
 				</span>
