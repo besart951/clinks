@@ -62,3 +62,20 @@ test('keeps returns pending and presents paid periods, receipts and cancellation
 	await expect(page.getByText('Zum Periodenende gekündigt')).toBeVisible();
 	expect(cancellations).toBe(1);
 });
+
+test('shows the order link in a team portal only when sales or its own previous orders make it relevant', async ({
+	page,
+}) => {
+	const tenantId = '01911111-1111-7111-8111-111111111111';
+	let showOrders = false;
+	await page.route('**/public/media/' + tenantId + '/spitex/viewer', (route) =>
+		route.fulfill({ json: { tenantId, scope: 'spitex', viewerId: tenantId, linkedPatient: false, showOrders } }),
+	);
+	await page.goto('/#/media/viewer/' + tenantId + '/spitex');
+	await expect(page.getByText('Sie sind angemeldet.')).toBeVisible();
+	const link = page.getByRole('link', { name: 'Meine Videozugänge und Belege' });
+	await expect(link).toHaveCount(0);
+	showOrders = true;
+	await page.reload();
+	await expect(link).toBeVisible();
+});

@@ -37,9 +37,11 @@
 			>
 				{t('ui.ws.videos.offers')}
 			</Button>{/if}
-		<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
-			{t('ui.ws.media_orders.title')}
-		</Button>
+		{#if form.viewer.showOrders}
+			<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
+				{t('ui.ws.media_orders.title')}
+			</Button>
+		{/if}
 		<Button variant="outline" disabled={form.busy} onclick={() => form.logout()}>
 			{t('ui.ws.media_viewer.signout')}
 		</Button>

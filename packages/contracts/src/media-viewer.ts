@@ -5,6 +5,8 @@ export const viewerContext = z.object({ tenantId: z.uuid(), scope: z.enum(mediaS
 export type ViewerContext = z.infer<typeof viewerContext>;
 export const viewerSummary = viewerContext.extend({ viewerId: z.uuid(), linkedPatient: z.boolean() });
 export type ViewerSummary = z.infer<typeof viewerSummary>;
+export const viewerPortal = viewerSummary.extend({ showOrders: z.boolean() });
+export type ViewerPortal = z.infer<typeof viewerPortal>;
 export const invitePatientViewer = z.object({ partyId: z.uuid(), email: z.email().max(254).trim().toLowerCase() });
 export const viewerCodeRequest = z.object({
 	email: z.email().max(254).trim().toLowerCase(),
