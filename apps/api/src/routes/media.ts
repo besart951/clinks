@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { mediaScope, mediaVersionView } from '@clinks/contracts/media';
-import { mediaPermission } from '@clinks/domain/media';
 import { route, json, type RouteDeps, type Router } from './helpers.ts';
-import { withPermission } from '../services/permissions.ts';
-import { ApiError } from '../errors.ts';
+import { editorialVersion } from '../services/media.ts';
 
 /** Editorial preview. Playback rights are evaluated separately for guests and viewers. */
 export function registerMediaRoutes(me: Router, { services }: RouteDeps) {
@@ -20,17 +18,7 @@ export function registerMediaRoutes(me: Router, { services }: RouteDeps) {
 		),
 		async (c) => {
 			const { scope, assetId, id } = c.req.valid('param');
-			const version = await withPermission(services.db, c.var.claims, mediaPermission(scope, 'edit'), (tx, actor) =>
-				tx
-					.selectFrom('mediaVersions')
-					.select(['id', 'assetId', 'scope', 'title', 'language', 'durationSeconds'])
-					.where('tenantId', '=', actor.tenantId)
-					.where('scope', '=', scope)
-					.where('assetId', '=', assetId)
-					.where('id', '=', id)
-					.executeTakeFirst(),
-			);
-			if (!version) throw new ApiError(404, 'error.ws.not_found');
+			const version = await editorialVersion(services.db, c.var.claims, scope, assetId, id);
 			c.header('Cache-Control', 'private, no-store');
 			return c.json(version, 200);
 		},
