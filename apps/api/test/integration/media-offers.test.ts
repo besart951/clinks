@@ -1,3 +1,4 @@
+import { inScope } from '@clinks/db/scope';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { startApi, type Api } from './harness.ts';
@@ -48,8 +49,11 @@ beforeAll(async () => {
 		.execute();
 	await sql`INSERT INTO media_version_publications(id,asset_id,source_version_id,tenant_id,scope,details,public_listing,free_playback,personal_eligible,package_eligible)
  VALUES(${video},${asset},${source},${tenantId},${scope},'{"title":"Übung"}',false,false,true,true)`.execute(api.owner);
-	await sql`INSERT INTO media_editorial_assets(id,tenant_id,scope,draft,current_version_id) VALUES(${asset},${tenantId},${scope},'{}',${video})`.execute(
+	await sql`INSERT INTO media_editorial_assets(id,tenant_id,scope,draft) VALUES(${asset},${tenantId},${scope},'{}')`.execute(
 		api.owner,
+	);
+	await inScope(api.db, { tenantId, userId: null }, (tx) =>
+		sql`UPDATE media_editorial_assets SET current_version_id=${video} WHERE id=${asset}`.execute(tx),
 	);
 	for (const id of programs) {
 		const playlist = uuid();
@@ -61,7 +65,9 @@ beforeAll(async () => {
 		await sql`INSERT INTO media_playlist_entries(tenant_id,scope,playlist_version_id,media_version_id,position,pause_seconds,repetitions) VALUES(${tenantId},${scope},${id},${video},0,2,1)`.execute(
 			api.owner,
 		);
-		await sql`UPDATE media_playlists SET current_version_id=${id} WHERE id=${playlist}`.execute(api.owner);
+		await inScope(api.db, { tenantId, userId: null }, (tx) =>
+			sql`UPDATE media_playlists SET current_version_id=${id} WHERE id=${playlist}`.execute(tx),
+		);
 	}
 });
 afterAll(async () => {
@@ -127,6 +133,8 @@ it('shows only explicitly sold content, preserves purchased versions on edits, a
 	expect((await get()).body.map((x: OfferWrite) => x.id)).toEqual([pass.id]);
 	expect((await browser.call('GET', '/public/media/' + tenantId + '/spitex/offers')).body).toEqual([]);
 	expect((await browser.call('GET', '/public/media/' + foreign.tenantId + '/physio/offers')).body).toEqual([]);
-	await sql`UPDATE media_editorial_assets SET blocked=true WHERE tenant_id=${tenantId}`.execute(api.owner);
+	await inScope(api.db, { tenantId, userId: null }, (tx) =>
+		sql`UPDATE media_editorial_assets SET blocked=true WHERE tenant_id=${tenantId}`.execute(tx),
+	);
 	expect((await get()).body).toEqual([]);
 });
