@@ -20,7 +20,7 @@ export async function attachVideo(
 		video.src = session.url;
 		return;
 	}
-	const { default: Hls } = await import('hls.js');
+	const { default: Hls } = await import('hls.js/light');
 	signal.throwIfAborted();
 	if (!Hls.isSupported()) throw Error('unsupported');
 	const hls = new Hls({

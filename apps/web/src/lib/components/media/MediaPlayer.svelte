@@ -27,7 +27,7 @@
 		canPreviewDemo?: (id: string) => Promise<boolean>;
 	} = $props();
 	let index = $state(0),
-		video: HTMLVideoElement,
+		video = $state<HTMLVideoElement>(null!),
 		session = $state<MediaSession>(),
 		error = $state(false),
 		loading = $state(true);
@@ -41,13 +41,22 @@
 		pauseTimer: ReturnType<typeof setTimeout> | undefined,
 		prepared: { id: string; key: string; value: MediaSession } | undefined;
 	let scopeKey = $derived(JSON.stringify([context.tenantId, context.scope, context.playlistVersionId]));
+	function clipContext(ctx: PlayerContext, clip: PlayerClip) {
+		return {
+			...ctx,
+			playlistVersionId:
+				clip.playlistVersionId === undefined ? ctx.playlistVersionId : (clip.playlistVersionId ?? undefined),
+		};
+	}
 	let initialized = '';
+	let activeIndex = -1;
 	function report(force = false) {
-		if (!selected || !video || !Number.isFinite(video.currentTime) || video.readyState === 0) return;
+		if (index !== activeIndex || !selected || !video || !Number.isFinite(video.currentTime) || video.readyState === 0)
+			return;
 		position = video.currentTime;
 		if (force || Date.now() - lastReport >= 5000) {
 			lastReport = Date.now();
-			onProgress?.({ versionId: selected.versionId, seconds: position });
+			onProgress?.({ versionId: selected.versionId, seconds: position, index });
 		}
 	}
 	function move(next: number, play: boolean) {
@@ -89,7 +98,7 @@
 
 	$effect(() => {
 		const key = scopeKey;
-		const ids = clips.map((c) => c.versionId).join(',');
+		const ids = clips.map((c) => [c.versionId, c.playlistVersionId].join('/')).join(',');
 		const initKey = key + ids;
 		if (initialized === initKey) return;
 		initialized = initKey;
@@ -97,7 +106,10 @@
 		prepared = undefined;
 		repeat = 0;
 		const start = untrack(() => startAt);
-		const first = clips.findIndex((c) => c.versionId === start?.versionId);
+		const first =
+			start?.index !== undefined && clips[start.index]?.versionId === start.versionId
+				? start.index
+				: clips.findIndex((c) => c.versionId === start?.versionId);
 		position = first >= 0 ? start!.seconds : 0;
 		playWhenReady = false;
 		index = Math.max(0, first);
@@ -105,7 +117,7 @@
 	$effect(() => {
 		const ctx = { ...context },
 			clip = selected,
-			key = scopeKey;
+			key = scopeKey + JSON.stringify(clip?.playlistVersionId);
 		void retry;
 		if (!clip) return;
 		const ctl = new AbortController();
@@ -125,6 +137,11 @@
 			clearTimeout(timer);
 			clearTimeout(expiry);
 		}
+		const element = video;
+		function mediaError() {
+			if (element?.error && element.getAttribute('src')) fail();
+		}
+		element?.addEventListener('error', mediaError);
 		async function load() {
 			try {
 				const cached = prepared;
@@ -132,9 +149,10 @@
 				const current =
 					cached?.id === clip.versionId && cached.key === key && cached.value.expires > Date.now() + 10000
 						? cached.value
-						: await openPlayback(ctx, clip.versionId, ctl.signal, canPreviewDemo);
+						: await openPlayback(clipContext(ctx, clip), clip.versionId, ctl.signal, canPreviewDemo);
 				if (ctl.signal.aborted) return;
 				session = current;
+				activeIndex = index;
 				const remaining = current.expires - Date.now();
 				if (remaining <= 0) {
 					fail();
@@ -150,6 +168,8 @@
 		}
 		void untrack(load);
 		return () => {
+			activeIndex = -1;
+			element?.removeEventListener('error', mediaError);
 			ctl.abort();
 			binding.abort();
 			clearTimeout(timer);
@@ -160,7 +180,7 @@
 	async function progress() {
 		report();
 		const next = clips[index + 1];
-		const key = scopeKey;
+		const key = scopeKey + JSON.stringify(next?.playlistVersionId);
 		if (
 			!session ||
 			!next ||
@@ -172,8 +192,16 @@
 			return;
 		wasPrepared = true;
 		try {
-			const value = await openPlayback({ ...context }, next.versionId, new AbortController().signal, canPreviewDemo);
-			if (key === scopeKey && clips[index + 1]?.versionId === next.versionId)
+			const value = await openPlayback(
+				clipContext(context, next),
+				next.versionId,
+				new AbortController().signal,
+				canPreviewDemo,
+			);
+			if (
+				key === scopeKey + JSON.stringify(clips[index + 1]?.playlistVersionId) &&
+				clips[index + 1]?.versionId === next.versionId
+			)
 				prepared = { id: next.versionId, key, value };
 		} catch {
 			/* Validate again on selection. */
@@ -207,12 +235,6 @@
 			ontimeupdate={() => void progress()}
 			onpause={() => report(true)}
 			onended={ended}
-			onerror={() => {
-				if (video?.getAttribute('src') && video.error && !loading) {
-					report(true);
-					error = true;
-				}
-			}}
 		>
 			{#if session?.captions}<track
 					kind="captions"
