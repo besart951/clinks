@@ -137,7 +137,13 @@ def stage(plan, bindings, members, cutoff):
                 "blocking": True,
             }
         )
+    eligible_staff = assigned.keys() | reserve.keys()
+    linked_clients = {
+        a["client_id"] for a in plan["appointments"] if a["employee_id"] in eligible_staff
+    }
     for c in plan["clients"]:
+        if c["archived"] and c["source_id"] not in linked_clients:
+            continue
         pid = rows.identity("client", c["source_id"])
         rows.person(c, pid, client=True)
         for rel in c["relations"]:

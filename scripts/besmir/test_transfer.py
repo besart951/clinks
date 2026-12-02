@@ -85,6 +85,16 @@ class TransferTests(unittest.TestCase):
                 {"assignee_membership_missing", "verified_membership_required"},
             )
 
+    def test_archived_client_only_follows_a_staged_historical_visit(self):
+        self.person["archived"] = True
+        self.visit["source_date"] = "2026-11-01"
+        self.plan["appointments"] = [self.visit]
+        rows, _ = stage(self.plan, self.bounds, [], "2026-12-02")
+        self.assertEqual(rows.tables["parties"], [])
+        rows, _ = stage(self.plan, self.bounds, [self.member], "2026-12-02")
+        self.assertTrue(rows.tables["parties"][0]["archived"])
+        self.assertEqual(rows.tables["appointments"][0]["party_id"], rows.tables["parties"][0]["id"])
+
     def test_each_registered_source_has_same_target_on_repeat(self):
         rows, _ = stage(self.plan, self.bounds, [self.member], "2026-12-02")
         registry = {}

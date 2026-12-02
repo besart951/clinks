@@ -160,7 +160,7 @@ def prepare(run, cutoff):
         "eligible_visits": len(active_appointments),
         "import_visits": len(mapped),
         "excluded_visits": len(omitted),
-        "import_clients": len(mapping["clients"]),
+        "import_clients": len(rows.tables["client_facets"]),
         "import_needs": len(mapping["needs"]),
         "draft_needs": len(mapping["need_drafts"]),
         "reserve_visits": len(rows.tables["spitex_visit_reserves"]),

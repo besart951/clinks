@@ -18,6 +18,7 @@ RUN="probe-$(date -u +%Y%m%dT%H%M%SZ)"
 TAG=$(TZ=Europe/Zurich date +%F)
 python3 transfer.py prepare --run "$RUN" --cutoff "$TAG"
 bash rehearsal.sh start
+python3 check_rehearsal.py
 python3 transfer.py rehearse --run "$RUN"
 python3 transfer.py undo-rehearsal --run "$RUN"
 bash rehearsal.sh stop
