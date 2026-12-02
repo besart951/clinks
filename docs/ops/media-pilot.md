@@ -25,7 +25,7 @@ Die Standortvorgabe betrifft den Betrieb. Beim Zugang auf Reisen darf das Gerät
 Im installierten Monorepo benötigt der Versuch FFmpeg mit einem H.264-Encoder und das Chromium aus dem Web-Testpaket. Der Test bindet ausschliesslich an Loopback, hält Originaldateien in einem temporären Verzeichnis und entfernt sie am Ende. Für OpenH264:
 
 ```sh
-VIDEO_ENCODER=libopenh264 PILOT_RUNS=10 node apps/web/test/media-pilot/measure.mjs
+VIDEO_ENCODER=libopenh264 PILOT_RUNS=10 node apps/web/test/media-pilot/measure.ts
 ```
 
 Pro Wiederholung spielt ein frischer Browserkontext je einen Physio- und Spitex-Clip nacheinander vollständig. Der erste Durchgang leert den simulierten Auslieferungscache. Der zweite behält ihn bei. Das Chromium-Netzprofil setzt 5 Mbit/s Downstream und 40 ms Latenz. Das erste präsentierte Bild wird per Video-Frame-Callback gemessen. Pufferpausen zählen ab dem ersten Bild. Manifest, Initialisierungsdatei, Mediensegment und Untertitel werden vor dem Cachezugriff auf Fachbereich und Ablauf geprüft. Ein frischer Zugriffsschlüssel wird anhand des bereits gecachten Segments und der Untertitel geprüft.
@@ -33,3 +33,14 @@ Pro Wiederholung spielt ein frischer Browserkontext je einen Physio- und Spitex-
 ## Offene Geräte- und Anbieterabnahme
 
 Auf einem physischen iPad mit Safari den bestätigten Anbieterplayer und zwei synthetische Clips öffnen. Je zehn kalte und warme Durchläufe durchführen. Jeweils erstes Bild, Zeit vom Ende des ersten Clips zum ersten Bild des nächsten und Sekunden mit Pufferpause erfassen. Dazu Gerät, OS, Netzprofil und Player-Version festhalten. Untertitel einblenden, mitten im Clip spulen und während der Wiedergabe den Zugriff erneuern. Zum Schluss ablaufen lassen und die tatsächliche Restspielzeit aus bereits gelieferten Daten erfassen. Zielwerte: p95 Start unter 3 s, Wechsel unter 2 s und Pufferpausen unter 1 % der Spielzeit. Das Chromium-Protokoll dient als lokale Vergleichsbasis.
+
+## Gemessener Referenzlauf am 2. Dezember 2026
+
+Fedora unter WSL auf dem Entwicklungslaptop, Chromium 159.0.8154.6, zwei sechs Sekunden lange synthetische Clips mit 640 × 360 Pixeln. Pro Cachezustand zehn Läufe mit frischem Browserkontext. Am vorgeschalteten Testcache wurden 242 Treffer gezählt.
+
+| Auslieferungscache | Start p95 | Clipwechsel p95 | Pufferpausen |
+| ------------------ | --------: | --------------: | -----------: |
+| Kalt               |    404 ms |          211 ms |          0 % |
+| Warm               |    440 ms |          250 ms |          0 % |
+
+Das Messnetz liegt auf dem lokalen Rechner. Die Produktionskette mit CDN, mehreren Bitraten, echtem iPad und dem Anbieter-Player ist separat zu messen.
