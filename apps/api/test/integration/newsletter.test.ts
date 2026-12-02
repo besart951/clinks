@@ -310,7 +310,9 @@ describe('campaigns', () => {
 		const opened = await visitor().call('GET', oneClick);
 		assert.equal(opened.status, 302);
 		assert.equal(opened.headers.get('location'), `http://web.test/#/unsubscribe/${token}`);
-		const tampered = `${token.slice(0, -2)}${token.endsWith('aa') ? 'bb' : 'aa'}`;
+		// Change a significant bit of the authentication tag, independent of base64url padding.
+		const tagOffset = token.lastIndexOf('.') + 1;
+		const tampered = token.slice(0, tagOffset) + (token[tagOffset] === 'A' ? 'B' : 'A') + token.slice(tagOffset + 1);
 		assert.equal((await visitor().call('POST', `/mail/unsubscribe/${tampered}`)).status, 404);
 
 		// A pre-migration link refers to the recipient of its campaign even after the contact consented elsewhere.

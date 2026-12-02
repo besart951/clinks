@@ -789,7 +789,9 @@ test('signs a reader up with double opt-in, sends them a campaign and lets their
 		await expect(page.getByRole('button', { name: 'Anmeldeformular erstellen' })).toBeVisible();
 	});
 	await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
-	await page.getByRole('dialog', { name: 'Anmeldeformular' }).getByRole('button', { name: 'Speichern' }).click();
+	const formDialog = page.getByRole('dialog', { name: 'Anmeldeformular' });
+	await formDialog.getByRole('checkbox', { name: 'Newsletter', exact: true }).check();
+	await formDialog.getByRole('button', { name: 'Speichern' }).click();
 	const form = await page.getByRole('link', { name: /#\/newsletter\// }).getAttribute('href');
 
 	const visitor = await (await page.context().browser()!.newContext()).newPage();
