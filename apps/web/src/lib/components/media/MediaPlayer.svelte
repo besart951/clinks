@@ -18,11 +18,13 @@
 		t,
 		startAt,
 		onProgress,
+		showTitle = true,
 		canPreviewDemo,
 	}: {
 		context: PlayerContext;
 		clips: readonly PlayerClip[];
 		t: (key: ProductTranslationKey) => string;
+		showTitle?: boolean;
 		startAt?: PlayerPosition;
 		onProgress?: (position: PlayerPosition) => void;
 		canPreviewDemo?: (id: string) => Promise<boolean>;
@@ -239,8 +241,8 @@
 </script>
 
 {#if selected}
-	<section class="grid min-w-0 gap-3" aria-label={t('ui.media.player.title')}>
-		<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>
+	<section class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" aria-label={t('ui.media.player.title')}>
+		{#if showTitle}<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>{/if}
 		<video
 			class="aspect-video w-full min-w-0 rounded-md bg-black"
 			bind:this={video}
@@ -271,9 +273,9 @@
 		{#if session?.demo}<p class="text-sm text-muted-foreground">{t('ui.media.player.demo')}</p>{/if}
 		{#if selected.instructions}<p class="whitespace-pre-line break-words">{selected.instructions}</p>{/if}
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" disabled={index === 0} onclick={() => move(index - 1, false)}>
-				{t('ui.media.player.previous')}
-			</Button>
+			{#if clips.length > 1}<Button variant="outline" disabled={index === 0} onclick={() => move(index - 1, false)}>
+					{t('ui.media.player.previous')}
+				</Button>{/if}
 			<Button
 				variant="outline"
 				disabled={error || loading}
@@ -286,9 +288,13 @@
 			>
 				{t('ui.media.player.repeat')}
 			</Button>
-			<Button variant="outline" disabled={index + 1 >= clips.length} onclick={() => move(index + 1, false)}>
-				{t('ui.media.player.next')}
-			</Button>
+			{#if clips.length > 1}<Button
+					variant="outline"
+					disabled={index + 1 >= clips.length}
+					onclick={() => move(index + 1, false)}
+				>
+					{t('ui.media.player.next')}
+				</Button>{/if}
 		</div>
 	</section>
 {/if}
