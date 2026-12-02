@@ -1,3 +1,4 @@
+import type { MediaViewerTables } from './media-viewers.ts';
 import type * as contracts from '@clinks/domain/contracts';
 import type {
 	BookingSettings,
@@ -256,7 +257,7 @@ type SyncedNote = SyncedRow & {
 };
 
 type MediaRow = SyncedRow & { scope: import('@clinks/domain/media').MediaScope };
-export interface Database {
+export interface Database extends MediaViewerTables {
 	mediaLibraries: MediaRow;
 	mediaAssets: MediaRow & { libraryId: string };
 	mediaVersions: MediaRow & { assetId: string; title: string; language: string; durationSeconds: number };
