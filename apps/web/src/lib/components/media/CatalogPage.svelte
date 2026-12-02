@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -7,12 +6,11 @@
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { CatalogPage } from '@clinks/contracts/media-catalog';
 	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
-	import { publicMediaRepository, catalogPoster, type CatalogRepo } from '#lib/data/media-catalog';
+	import { publicMediaRepository, catalogPoster } from '#lib/data/media-catalog';
 	let { tenantId, scope }: { tenantId: string; scope: MediaScope } = $props();
 	const lang = new PublicBookingLocale(),
 		t = lang.t;
 	let catalog = $state<CatalogPage | null>(null),
-		repo = $state<CatalogRepo | null>(null),
 		error = $state(false),
 		busy = $state(true);
 	let q = $state(''),
@@ -20,52 +18,30 @@
 		language = $state(''),
 		page = $state(1),
 		retry = $state(0);
-	onMount(() => {
-		let live = true;
-		void publicMediaRepository(tenantId, scope).then(
-			(r) => {
-				if (live) repo = r;
-			},
-			() => {
-				if (live) {
-					error = true;
-					busy = false;
-				}
-			},
-		);
-		return () => {
-			live = false;
-		};
-	});
 	$effect(() => {
-		const r = repo,
+		const context = { tenantId, scope },
 			query = { q, category: category || undefined, language: language || undefined, page };
 		void retry;
-		if (!r) return;
-		let live = true;
+		const controller = new AbortController();
 		busy = true;
 		error = false;
-		const timer = setTimeout(() => {
-			void r
-				.list(query)
-				.then(
-					(result) => {
-						if (live) catalog = result;
-					},
-					() => {
-						if (live) {
-							catalog = null;
-							error = true;
-						}
-					},
-				)
-				.finally(() => {
-					if (live) busy = false;
-				});
+		const timer = setTimeout(async () => {
+			try {
+				const r = await publicMediaRepository(context.tenantId, context.scope);
+				const result = await r.list(query, controller.signal);
+				if (!controller.signal.aborted) catalog = result;
+			} catch {
+				if (!controller.signal.aborted) {
+					catalog = null;
+					error = true;
+				}
+			} finally {
+				if (!controller.signal.aborted) busy = false;
+			}
 		}, 150);
 		return () => {
-			live = false;
 			clearTimeout(timer);
+			controller.abort();
 		};
 	});
 </script>

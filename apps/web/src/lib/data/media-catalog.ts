@@ -10,7 +10,7 @@ import {
 } from '@clinks/contracts/media-catalog';
 import { StoragePreferences, browserStorage } from '../platform/web-storage.ts';
 export type CatalogRepo = {
-	list: (q: CatalogQuery) => Promise<CatalogPage>;
+	list: (q: CatalogQuery, signal?: AbortSignal) => Promise<CatalogPage>;
 	detail: (k: EditorialKind, id: string) => Promise<CatalogDetail>;
 };
 export async function publicMediaRepository(tenantId: string, scope: MediaScope): Promise<CatalogRepo> {
@@ -22,18 +22,18 @@ export async function publicMediaRepository(tenantId: string, scope: MediaScope)
 			scope,
 		);
 	const base = origin + catalogPath(tenantId, scope);
-	async function fetchPublic(path: string) {
-		const reply = await fetch(path, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+	async function fetchPublic(path: string, signal?: AbortSignal) {
+		const reply = await fetch(path, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
 		if (!reply.ok) throw Error('unavailable');
 		return reply.json();
 	}
 	return {
-		async list(q) {
+		async list(q, signal) {
 			const search = new URLSearchParams({ page: String(q.page) });
 			if (q.q) search.set('q', q.q);
 			if (q.category) search.set('category', q.category);
 			if (q.language) search.set('language', q.language);
-			return catalogPage.parse(await fetchPublic(base + '?' + search));
+			return catalogPage.parse(await fetchPublic(base + '?' + search, signal));
 		},
 		async detail(kind, id) {
 			return catalogDetail.parse(await fetchPublic(base + '/' + kind + '/' + encodeURIComponent(id)));
