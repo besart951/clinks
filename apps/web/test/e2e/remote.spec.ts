@@ -557,9 +557,9 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	await expect(staff.getByText('Keine Einsätze in dieser Woche')).toBeVisible({ timeout: 30_000 });
 	// Listing a reserve must not return the client to the staff device until a planner actually confirms takeover.
 	await plan
+		.getByRole('grid', { name: /Paula Planerin/ })
 		.getByRole('button', { name: /Rosa Klientin/ })
-		.first()
-		.click();
+		.dblclick();
 	await plan
 		.getByRole('dialog', { name: 'Termin bearbeiten' })
 		.getByRole('button', { name: 'Springer-Reserve' })
