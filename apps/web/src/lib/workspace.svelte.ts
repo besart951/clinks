@@ -42,6 +42,8 @@ import { Session } from './session/session.svelte.ts';
 import type { AuthGateway } from './session/auth-gateway.ts';
 import { MockAuthGateway } from './session/mock-auth.ts';
 import { RemoteAuthGateway } from './session/remote-auth.ts';
+import { remoteVisitReserve, type VisitReserveRepository } from './data/spitex-reserve.ts';
+import { demoVisitReserve } from './data/mock-spitex-reserve.ts';
 import { ApiClient } from './data/api-client.ts';
 import type { RequestContext } from './data/repository.ts';
 import { SyncEngine } from './sync/sync-engine.svelte.ts';
@@ -74,6 +76,7 @@ export class Workspace {
 	readonly contractTemplatesRepo: ContractRepos['contractTemplatesRepo'];
 	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
 	readonly physioContracts: PhysioContracts;
+	readonly visitReserves: VisitReserveRepository;
 	readonly booking: BookingAdminRepository;
 	readonly mailSettings: MailSettings;
 	readonly mailOutgoing: MailOutgoing;
@@ -126,6 +129,7 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
+		this.visitReserves = client ? remoteVisitReserve(client) : demoVisitReserve(this.db, context);
 		const demoContracts = client
 			? null
 			: new MockPhysioContracts(this.db, context, storage, {

@@ -1,3 +1,4 @@
+import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
 import type { DocumentShareView } from '@clinks/contracts/documents';
 import type { PartyId, TenantId } from '@clinks/domain/ids';
 import type {
@@ -103,6 +104,7 @@ export interface Tables {
 	labelGroups: LabelGroup;
 	labels: ContactLabel;
 	appointments: Appointment;
+	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
 	folders: Folder;
 	documents: StoredDocument;
 	invoices: Invoice;
@@ -158,6 +160,7 @@ export const tableNames: readonly TableName[] = [
 	'labelGroups',
 	'labels',
 	'appointments',
+	'visitReserves',
 	'folders',
 	'documents',
 	'invoices',

@@ -81,6 +81,10 @@ export class PlanningModel {
 			.sort((left, right) => left.start.localeCompare(right.start));
 	}
 
+	get assignableOpen() {
+		return this.open.filter((visit) => !visit.reserveState);
+	}
+
 	get weekStart(): CalendarDate {
 		return startOfWeek(this.date);
 	}
@@ -196,7 +200,7 @@ export class PlanningModel {
 
 	async autoAssign(staff: readonly Person[]) {
 		const plan = planAssignments(
-			this.open,
+			this.assignableOpen,
 			this.day,
 			staff.map((person) => person.id),
 			this.date,

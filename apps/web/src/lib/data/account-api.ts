@@ -519,7 +519,7 @@ export class AccountApi {
 			if (changes.status === 'active' && membership.status === 'inactive') log('reactivated');
 			if (changes.jobTitle !== undefined && changes.jobTitle !== membership.jobTitle) log('updated');
 			return next;
-		}, ['memberships', 'audit', 'sessions', 'appointments']);
+		}, ['memberships', 'audit', 'sessions', 'appointments', 'visitReserves']);
 	}
 
 	/** Ends every sign-in of the person; their devices must sign in again. */
@@ -555,16 +555,23 @@ export class AccountApi {
 	/** Future Spitex visits of someone who leaves go back to the open visits, to be planned again. */
 	#releaseVisits(tenantId: TenantId, userId: UserId) {
 		const now = new Date().toISOString();
-		this.#db.replace(
-			'appointments',
-			this.#db
-				.table('appointments')
-				.map((row) =>
-					row.tenantId === tenantId && row.assigneeId === userId && row.kind === 'spitex' && row.start >= now
-						? { ...row, assigneeId: null, revision: row.revision + 1, updatedAt: now }
-						: row,
-				),
-		);
+		const reopened = new Set<string>();
+		for (const visit of this.#db.table('appointments')) {
+			if (visit.tenantId !== tenantId || visit.assigneeId !== userId || visit.kind !== 'spitex' || visit.start < now)
+				continue;
+			visit.assigneeId = null;
+			visit.updatedAt = now;
+			visit.revision++;
+			if (visit.reserveState === 'confirmed') {
+				visit.reserveState = 'open';
+				reopened.add(visit.id);
+			}
+		}
+		for (const reserve of this.#db.table('visitReserves')) {
+			if (reserve.tenantId !== tenantId || !reopened.has(reserve.id)) continue;
+			const previous = reserve.candidates.find((c) => c.userId === userId && c.status === 'confirmed');
+			if (previous) previous.status = 'declined';
+		}
 	}
 
 	#memberLabel(userId: UserId) {
