@@ -34,8 +34,8 @@ export async function measurePlayback(page: Page, requiresMediaSource: boolean) 
 		);
 	});
 	const start = performance.now();
-	// The ordered program links intentionally open from its first clip, including on a warm resume.
-	await page.getByRole('button', { name: 'Persönliches Programm', exact: true }).click();
+	// Cold and warm starts both begin at the first clip.
+	await page.getByRole('button', { name: /Wiedergabe starten|Weiter mit «Start im Sitzen/ }).click();
 	const video = page.locator('video');
 	async function firstFrame() {
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);

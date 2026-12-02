@@ -86,6 +86,15 @@ try {
 		for (const warmth of ['cold', 'warm']) {
 			const atOrigin = pilot.reads();
 			await page.reload();
+			if (warmth === 'warm') {
+				const plans = apiOrigin + '/public/media/' + fixture.tenantId + '/' + scope + '/viewer/plans/';
+				const restart = await ctx.request.put(plans + fixture.planId + '/position', {
+					headers: { 'X-Clinks-Client': 'web' },
+					data: { index: 0, seconds: 0 },
+				});
+				assert.equal(restart.status(), 204);
+				await page.reload();
+			}
 			await expect(page.getByText('Nur für diese Testperson')).toBeVisible();
 			const timing = await measurePlayback(page, scope === 'spitex');
 			const session = await ctx.cookies(
