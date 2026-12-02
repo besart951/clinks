@@ -3,6 +3,7 @@ import * as api from '@clinks/contracts/booking';
 import { asTenantSystem } from '@clinks/db/scope';
 import { computeMonthAvailability, suggestSeriesSlots } from '@clinks/domain/availability';
 import { body, empty, json, route, type Router, type RouteDeps } from './helpers.ts';
+import { bookingTemplateOptions } from '../services/booking/default-contract.ts';
 import { BookingAdmin } from '../services/booking/admin.ts';
 import { availability, branding, inPractice, therapists } from '../services/booking/catalog.ts';
 import { createHold, resend, confirm } from '../services/booking/holds.ts';
@@ -60,7 +61,7 @@ export function registerBookingRoutes(app: Router, me: Router, { services, calle
 		async (c) => {
 			return c.json(
 				await admin.manage(c.var.claims, (tx, tenantId) =>
-					asTenantSystem(tx, { tenantId, userId: c.var.claims.sub }, (tx) => admin.templateOptions(tx)),
+					asTenantSystem(tx, { tenantId, userId: c.var.claims.sub }, bookingTemplateOptions),
 				),
 				200,
 			);

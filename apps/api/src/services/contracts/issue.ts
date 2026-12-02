@@ -16,7 +16,6 @@ import {
 	requireWrite,
 	missing,
 	invalid,
-	conflict,
 	listSigners,
 	handoffUrl,
 	tokenFor,
@@ -24,6 +23,8 @@ import {
 	reserve,
 	lockKey,
 } from './common.ts';
+import { bookingTemplateSigner, detachBookingTemplate } from '../booking/default-contract.ts';
+import { audit } from '../audit.ts';
 import { activateSigners, practiceSign } from './workflow.ts';
 
 async function context(
@@ -266,19 +267,22 @@ export async function issueBookingContract(
 		)
 		.executeTakeFirst();
 	if (existing) return null;
-	const template = await tx
-		.selectFrom('contractTemplates')
-		.select(['currentVersionId', 'scope', 'archived'])
-		.where('id', '=', input.templateId)
-		.executeTakeFirst();
-	if (!template?.currentVersionId || template.scope !== 'physio' || template.archived) throw invalid();
-	const version = await tx
-		.selectFrom('contractTemplateVersions')
-		.select('signerRoles')
-		.where('id', '=', template.currentVersionId)
-		.executeTakeFirstOrThrow();
-	const roles = version.signerRoles.filter((r) => r.required);
-	if (roles.length !== 1 || roles[0].kind !== 'external') throw conflict();
+	const signer = await bookingTemplateSigner(tx, input.templateId);
+	if (!signer) {
+		await detachBookingTemplate(tx, input.tenantId, input.templateId, 'skipped');
+		await audit(
+			tx,
+			{
+				tenantId: input.tenantId,
+				actorId: null,
+				action: 'booking.contract_skipped',
+				target: input.requestId,
+				meta: { templateId: input.templateId },
+			},
+			caller,
+		);
+		return null;
+	}
 	const person = await tx
 		.selectFrom('parties')
 		.select('displayName')
@@ -297,7 +301,7 @@ export async function issueBookingContract(
 			delivery: 'link',
 			signers: [
 				{
-					roleKey: roles[0].key,
+					roleKey: signer.key,
 					signerName: person.displayName,
 					signerEmail: input.verifiedEmail,
 					partyId: input.partyId,

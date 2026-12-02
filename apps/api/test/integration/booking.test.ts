@@ -37,9 +37,9 @@ function hold(slot: { assigneeId: string; startsAt: string }, email: string, cha
 }
 const confirm = (id: string, email: string) =>
 	call('POST', path + '/holds/' + id + '/confirm', { code: api.codeIn(email) });
-async function setMode(mode: 'instant' | 'manual') {
+async function setSettings(changes: Partial<BookingSettingsInput>) {
 	const { publicToken: _token, ...s } = (await call('GET', '/booking/settings', undefined, admin.token)).body;
-	const r = await call('PUT', '/booking/settings', { ...s, approvalMode: mode }, admin.token);
+	const r = await call('PUT', '/booking/settings', { ...s, ...changes }, admin.token);
 	expect(r.status).toBe(200);
 }
 beforeAll(async () => {
@@ -212,7 +212,7 @@ describe('online booking', () => {
 		}
 	});
 	it('holds manual requests until staff approval and returns conflicts before saving absences', async () => {
-		await setMode('manual');
+		await setSettings({ approvalMode: 'manual' });
 		const slots = await available(day(12)),
 			email = 'manual@example.ch';
 		const first = await hold(slots[0], email),
@@ -257,17 +257,7 @@ describe('online booking', () => {
 		const options = await call('GET', '/booking/contract-templates', undefined, admin.token);
 		expect(options.status, JSON.stringify(options.body)).toBe(200);
 		const templateId = options.body[0].id;
-		const { publicToken: _public, ...settings } = (await call('GET', '/booking/settings', undefined, admin.token)).body;
-		expect(
-			(
-				await call(
-					'PUT',
-					'/booking/settings',
-					{ ...settings, approvalMode: 'instant', defaultContractTemplateId: templateId },
-					admin.token,
-				)
-			).status,
-		).toBe(200);
+		await setSettings({ approvalMode: 'instant', defaultContractTemplateId: templateId });
 		const email = 'contract-booking@example.ch',
 			slots = await available(day(17));
 		const one = await hold(slots[0], email),
@@ -279,7 +269,7 @@ describe('online booking', () => {
 			again = await confirm(two.body.holdId, email);
 		expect(again.status, JSON.stringify(again.body)).toBe(200);
 		expect(again.body.contractSignUrl).toBeNull();
-		await setMode('manual');
+		await setSettings({ approvalMode: 'manual' });
 		const other = 'manual-contract@example.ch',
 			another = await hold(slots[24], other),
 			pending = await confirm(another.body.holdId, other);
@@ -293,6 +283,136 @@ describe('online booking', () => {
 		);
 		expect(approval.status, JSON.stringify(approval.body)).toBe(204);
 		expect(api.mailer.last(other).text).toContain('/contract-sign/');
+	});
+	it.each(['delete', 'patch', 'second signer'] as const)(
+		'keeps bookings valid after template change: %s',
+		async (change) => {
+			const created = await call(
+				'POST',
+				'/contracts/templates',
+				{ scope: 'physio', kind: 'editor', title: 'Intake' },
+				admin.token,
+			);
+			expect(created.status).toBe(201);
+			const templateId = created.body.id;
+			const templatePath = '/contracts/templates/' + templateId;
+			const publish = (multiple: boolean) => {
+				const roles = [{ key: 'patient', kind: 'external', order: 1, label: 'Patient', required: true }];
+				if (multiple) roles.push({ key: 'practice', kind: 'practice', order: 2, label: 'Praxis', required: true });
+				return call(
+					'POST',
+					templatePath + '/versions',
+					{
+						requestId: uuid(),
+						documentJson: {
+							type: 'doc',
+							content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Einverstanden' }] }],
+						},
+						signerRoles: roles,
+						fields: roles.map(({ key }) => ({ id: key, type: 'signature', roleKey: key, required: true, label: key })),
+					},
+					admin.token,
+				);
+			};
+			expect((await publish(false)).status).toBe(201);
+			await setSettings({ approvalMode: 'manual', defaultContractTemplateId: templateId });
+			const date = day(28);
+			const pendingEmail = uuid() + '@example.ch';
+			const pendingHold = await hold((await available(date))[0], pendingEmail);
+			const pending = await confirm(pendingHold.body.holdId, pendingEmail);
+			expect(pending.status).toBe(200);
+			const appointmentId = pending.body.appointments[0].appointmentId;
+
+			await setSettings({ approvalMode: 'instant' });
+			const email = uuid() + '@example.ch';
+			const instantHold = await hold((await available(date))[0], email);
+			const warnings = async (kind: 'unavailable' | 'skipped') =>
+				(
+					await api.owner
+						.selectFrom('notifications')
+						.select('message')
+						.where('tenantId', '=', admin.tenantId)
+						.where('userId', '=', staffId)
+						.execute()
+				).filter((n) => n.message.key === 'ui.ws.notification.booking_contract_' + kind).length;
+			const beforeChange = await warnings('unavailable');
+			const beforeSkip = await warnings('skipped');
+			if (change === 'second signer') expect((await publish(true)).status).toBe(201);
+			else if (change === 'delete')
+				expect((await call('DELETE', templatePath, undefined, admin.token)).status).toBe(204);
+			else {
+				const { body } = await call('GET', templatePath, undefined, admin.token);
+				expect(
+					(await call('PATCH', templatePath, { archived: true, revision: body.revision }, admin.token)).status,
+				).toBe(200);
+			}
+			expect(
+				(await call('GET', '/booking/settings', undefined, admin.token)).body.defaultContractTemplateId,
+			).toBeNull();
+			expect(await warnings('unavailable')).toBe(beforeChange + 1);
+			const stale = () =>
+				api.owner
+					.updateTable('bookingSettings')
+					.set({ defaultContractTemplateId: templateId })
+					.where('tenantId', '=', admin.tenantId)
+					.execute();
+
+			// Earlier releases could leave this reference behind. Exercise each confirmation entry point.
+			if (change === 'patch') await stale();
+			const confirmed = await confirm(instantHold.body.holdId, email);
+			expect(confirmed.status).toBe(200);
+			expect(confirmed.body.contractSignUrl).toBeNull();
+			expect(confirmed.body.appointments[0].status).toBe('confirmed');
+			if (change !== 'patch') await stale();
+			const approve = () => call('POST', '/booking/inbox/' + appointmentId + '/approve', {}, admin.token);
+			expect((await approve()).status).toBe(204);
+			expect((await approve()).status).toBe(204);
+			expect(await warnings('skipped')).toBe(beforeSkip + 1);
+			for (const to of [email, pendingEmail]) {
+				const mail = api.mailer.last(to);
+				expect(mail.text).not.toContain('/contract-sign/');
+				expect(Buffer.from(mail.attachments![0].content).toString()).toContain('METHOD:REQUEST');
+			}
+			const target = change === 'patch' ? confirmed.body.appointments[0].appointmentId : appointmentId;
+			expect(
+				await api.owner
+					.selectFrom('audit')
+					.select('target')
+					.where('target', '=', target)
+					.where('action', '=', 'booking.contract_skipped')
+					.execute(),
+			).toEqual([{ target }]);
+		},
+	);
+
+	it('formats the confirmation email in the practice time zone and keeps the calendar instant', async () => {
+		const timeZone = 'America/New_York';
+		await api.owner.updateTable('tenants').set({ timeZone }).where('id', '=', admin.tenantId).execute();
+		try {
+			await setSettings({ approvalMode: 'instant', defaultContractTemplateId: null });
+			const email = 'timezone@example.ch',
+				[slot] = await available(day(29));
+			const h = await hold(slot, email);
+			expect((await confirm(h.body.holdId, email)).status).toBe(200);
+			const mail = api.mailer.last(email);
+			const startsAt = new Date(slot.startsAt);
+			expect(mail.text).toContain(
+				new Intl.DateTimeFormat('de-CH', { timeZone, dateStyle: 'long', timeStyle: 'short' }).format(startsAt),
+			);
+			expect(Buffer.from(mail.attachments![0].content).toString()).toContain(
+				'DTSTART:' +
+					startsAt
+						.toISOString()
+						.replace(/[-:]/g, '')
+						.replace(/\.\d{3}/, ''),
+			);
+		} finally {
+			await api.owner
+				.updateTable('tenants')
+				.set({ timeZone: 'Europe/Zurich' })
+				.where('id', '=', admin.tenantId)
+				.execute();
+		}
 	});
 	it('protects an active hold against overlapping staff calendar writes', async () => {
 		const slots = await available(day(22)),
@@ -321,7 +441,7 @@ describe('online booking', () => {
 		expect(free.status, JSON.stringify(free.body)).toBe(200);
 	});
 	it('reminds the verified booking address only after approval, even when the practice reschedules its reminder queue', async () => {
-		await setMode('manual');
+		await setSettings({ approvalMode: 'manual' });
 		const email = 'verified-secondary@example.ch',
 			primary = 'primary@example.ch';
 		const patient = personPartyOps({ firstName: 'Lea', lastName: 'Test', email: primary });

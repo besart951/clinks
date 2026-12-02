@@ -9906,6 +9906,14 @@
         "de-CH": "Kalender öffnen",
         "en-US": "Open calendar"
       },
+      "ui.ws.notification.booking_contract_skipped": {
+        "de-CH": "Ein Online-Termin wurde ohne Vertrag bestätigt. Prüfen Sie die Vertragsvorlage in den Buchungseinstellungen.",
+        "en-US": "An online appointment was confirmed without a contract. Review the contract template in booking settings."
+      },
+      "ui.ws.notification.booking_contract_unavailable": {
+        "de-CH": "Die Vertragsvorlage für Online-Buchungen ist nicht mehr verfügbar. Wählen Sie in den Buchungseinstellungen eine neue Vorlage.",
+        "en-US": "The contract template for online bookings is no longer available. Choose a new template in booking settings."
+      },
       "ui.ws.notification.booking_changed": {
         "de-CH": "Eine Online-Buchung wurde aktualisiert.",
         "en-US": "An online booking has been updated."
