@@ -20,7 +20,7 @@ const maxAgeMs=120000;
 export class RenditionCache {
  private entries=new Map<string,Uint8Array<ArrayBuffer>>();
  private bytes=0;
- constructor(private limit=32*1024*1024){}
+ private readonly limit:number; constructor(limit=32*1024*1024){this.limit=limit;}
  async read(key:string,load:()=>Promise<Uint8Array<ArrayBuffer>>){
   const hit=this.entries.get(key);
   if(hit){this.entries.delete(key);this.entries.set(key,hit);return hit;}

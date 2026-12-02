@@ -104,6 +104,16 @@ export interface Tables {
 	labelGroups: LabelGroup;
 	labels: ContactLabel;
 	appointments: Appointment;
+	mediaEditorial: {
+		id: string;
+		tenantId: TenantId;
+		scope: import('@clinks/domain/media').MediaScope;
+		records: import('@clinks/contracts/media-editorial').EditorialRecord[];
+		published: (Omit<import('@clinks/contracts/media-editorial').EditorialPublished, 'draft'> & {
+			draft: import('@clinks/contracts/media-editorial').EditorialDetails;
+		})[];
+		sources: import('@clinks/contracts/media-editorial').EditorialIndex['sources'];
+	};
 	mediaSettings: {
 		id: string;
 		scope: import('@clinks/domain/media').MediaScope;
@@ -168,6 +178,7 @@ export const tableNames: readonly TableName[] = [
 	'appointments',
 	'visitReserves',
 	'mediaSettings',
+	'mediaEditorial',
 	'folders',
 	'documents',
 	'invoices',
