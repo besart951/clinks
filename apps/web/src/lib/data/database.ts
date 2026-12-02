@@ -110,6 +110,22 @@ export interface Tables {
 		versions: import('@clinks/contracts/media-offers').OfferView[];
 	};
 	appointments: Appointment;
+	mediaEditorial: {
+		id: string;
+		tenantId: TenantId;
+		scope: import('@clinks/domain/media').MediaScope;
+		records: import('@clinks/contracts/media-editorial').EditorialRecord[];
+		published: (Omit<import('@clinks/contracts/media-editorial').EditorialPublished, 'draft'> & {
+			draft: import('@clinks/contracts/media-editorial').EditorialDetails;
+		})[];
+		sources: import('@clinks/contracts/media-editorial').EditorialIndex['sources'];
+	};
+	mediaSettings: {
+		id: string;
+		scope: import('@clinks/domain/media').MediaScope;
+		tenantId: TenantId;
+		settings: import('@clinks/contracts/media-settings').LibrarySettings;
+	};
 	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
 	folders: Folder;
 	documents: StoredDocument;
@@ -168,6 +184,8 @@ export const tableNames: readonly TableName[] = [
 	'mediaOffers',
 	'appointments',
 	'visitReserves',
+	'mediaSettings',
+	'mediaEditorial',
 	'folders',
 	'documents',
 	'invoices',

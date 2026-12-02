@@ -1,5 +1,9 @@
 import { registerMediaOfferRoutes } from './routes/media-offers.ts';
+import { registerMediaUploads } from './routes/media-uploads.ts';
+import { registerMediaViewerRoutes } from './routes/media-viewer.ts';
 import { registerMediaRoutes } from './routes/media.ts';
+import { registerMediaEditorial } from './routes/media-editorial.ts';
+import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
 import { registerReserveRoutes } from './routes/spitex-reserve.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
 import { OpenAPIHono } from '@hono/zod-openapi';
@@ -172,12 +176,16 @@ export function createApp({ services, config }: AppOptions) {
 	registerReserveRoutes(me, deps);
 	registerMediaRoutes(me, deps);
 	registerMediaOfferRoutes(app, me, deps);
+	registerMediaUploads(me, deps);
+	registerMediaSettingsRoutes(me, deps);
+	registerMediaEditorial(me, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);
 	registerShareRoutes(app, me, deps);
 	registerPhysioContractRoutes(app, me, deps);
 	registerBookingRoutes(app, me, deps);
+	registerMediaViewerRoutes(app, me, deps, config.COOKIE_SECURE);
 	registerContractRoutes(app, me, deps);
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);

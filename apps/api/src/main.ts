@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { loadMediaStore } from './media-config.ts';
 import { priceBook } from './services/billing.ts';
 import { ObjectStore } from './object-store.ts';
 import { SecretBox } from './crypto.ts';
@@ -40,6 +41,7 @@ const tokens = await TokenService.create({
 if (!config.SIGNING_KEY) console.warn('No SIGNING_KEY: using a key that lasts until restart (development only).');
 
 const services: Services = {
+	...loadMediaStore(process.env),
 	billing,
 	db,
 	objects: config.S3_BUCKET

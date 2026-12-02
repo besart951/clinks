@@ -21,7 +21,12 @@ export const password = 'correct-horse-battery';
 /** The API on a fresh database, with mails kept in memory and a clock tests can move. */
 export async function startApi(
 	billing?: Billing,
-	options: { allowInternalStorage?: boolean; objects?: ObjectStore } = {},
+	options: {
+		allowInternalStorage?: boolean;
+		objects?: ObjectStore;
+		mediaStorage?: import('../../src/media-store.ts').MediaStore;
+		mediaQuotaBytes?: number;
+	} = {},
 ) {
 	const database: TestDatabase = await createTestDatabase();
 	const db: Db = createDb(database.appUrl, { max: 4 });
@@ -34,6 +39,8 @@ export async function startApi(
 	const clock = { offset: 0 };
 	const services = {
 		objects: options.objects,
+		mediaStorage: options.mediaStorage,
+		mediaQuotaBytes: options.mediaQuotaBytes,
 		billing,
 		db,
 		tokens,

@@ -1,3 +1,4 @@
+import type { MediaViewerTables } from './media-viewers.ts';
 import type * as contracts from '@clinks/domain/contracts';
 import type {
 	BookingSettings,
@@ -267,7 +268,19 @@ type MediaGrantRow = MediaRow & {
 	endsAt: MediaTime;
 	revokedAt: Date | null;
 };
-export interface Database {
+type MediaDraftRow = MediaRow & {
+	draft: Json<Record<string, unknown>>;
+	currentVersionId: Defaulted<string | null>;
+	blocked: Defaulted<boolean>;
+};
+type MediaPublicationRow = MediaRow & {
+	details: Json<Record<string, unknown>>;
+	publicListing: boolean;
+	freePlayback: boolean;
+	personalEligible: boolean;
+	packageEligible: boolean;
+};
+export interface Database extends MediaViewerTables {
 	'auth.mediaMerchants': {
 		id: Generated<string>;
 		tenantId: string;
@@ -301,10 +314,57 @@ export interface Database {
 		grantId: string;
 		command: Json<Record<string, unknown>>;
 	};
+	'auth.mediaUploads': MediaRow & {
+		libraryId: string;
+		assetId: string;
+		title: string;
+		language: string;
+		mime: string;
+		sizeBytes: number;
+		multipartId: string;
+		partChecksums: Defaulted<Record<string, string>>;
+		status: Defaulted<'uploading' | 'queued' | 'processing' | 'failed' | 'ready' | 'expired'>;
+		expiresAt: Timestamp;
+		leaseUntil: Defaulted<Date | null>;
+		leaseId: Defaulted<string | null>;
+		attempts: Defaulted<number>;
+		failure: Defaulted<'invalid' | 'processing' | null>;
+		originalRemoved: Defaulted<boolean>;
+	};
+	mediaEditorialAssets: MediaDraftRow;
+	mediaPlaylists: MediaDraftRow;
+	mediaVersionPublications: MediaPublicationRow & { assetId: string; sourceVersionId: string };
+	mediaPlaylistVersions: MediaPublicationRow & { playlistId: string };
+	mediaPlaylistEntries: MediaRow & {
+		playlistVersionId: string;
+		mediaVersionId: string;
+		position: number;
+		pauseSeconds: number;
+		repetitions: number;
+	};
+	mediaCurrentPlanTargets: {
+		tenantId: string;
+		scope: import('@clinks/domain/media').MediaScope;
+		planId: string;
+		mediaVersionId: string | null;
+		playlistVersionId: string | null;
+	};
 	mediaLibraries: MediaRow;
 	mediaAssets: MediaRow & { libraryId: string };
 	mediaVersions: MediaRow & { assetId: string; title: string; language: string; durationSeconds: number };
 	'auth.mediaSources': MediaRow & { provider: string; providerRef: string };
+	mediaLibrarySettings: MediaRow & {
+		displayName: string;
+		internalLibrary: boolean;
+		publicCatalog: boolean;
+		personalAssignments: boolean;
+		sales: boolean;
+		minDays: number;
+		defaultDays: number;
+		maxDays: number;
+	};
+	mediaCategories: MediaRow & { name: string; position: number; filterable: boolean; archived: boolean };
+
 	bookingSettings: SyncedRow & Omit<BookingSettings, 'notifyEmails'> & { notifyEmails: Json<string[], undefined> };
 	bookingTypes: SyncedRow & BookingType;
 	bookingTypeAssignees: SyncedRow & BookingTypeAssignee;

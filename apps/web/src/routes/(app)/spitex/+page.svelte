@@ -437,6 +437,12 @@
 
 	<CalendarToolbar period={model.period} {axis} compactDayTitle status={days}>
 		{#snippet actions()}
+			{#if workspace.session.can('spitex.media.edit') || workspace.session.can('spitex.media.publish')}<Button
+					variant="outline"
+					href={href('/media/spitex')}
+				>
+					{workspace.t('ui.ws.editorial.contents')}
+				</Button>{/if}
 			{@render staffMenu()}
 			<Button
 				variant="outline"
