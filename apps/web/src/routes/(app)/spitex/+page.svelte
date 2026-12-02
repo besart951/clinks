@@ -116,13 +116,23 @@
 		detail: (visit) => (visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : null),
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
-		drop: (appointment, _date, minutes, assigneeId) =>
-			model.assign(appointment, assigneeId ?? null, assigneeId === null ? null : minutes),
+		drop: (appointment, _date, minutes, assigneeId) => {
+			if (appointment.reserveState && appointment.assigneeId !== (assigneeId ?? null))
+				return sheet.showReserve(appointment);
+			return model.assign(appointment, assigneeId ?? null, assigneeId === null ? null : minutes);
+		},
 		resize: (appointment, times) => model.retime(appointment, times),
 		color: (appointment) => people.get(appointment.assigneeId)?.avatarColor ?? '#a1a1aa',
 		assignee: (appointment) => people.get(appointment.assigneeId)?.name ?? null,
 		mark: (appointment) =>
-			model.changedSinceRelease(appointment) ? workspace.t('ui.ws.spitex.release.changed') : null,
+			[
+				appointment.reserveState
+					? workspace.t(appointment.reserveState === 'open' ? 'ui.ws.reserve.open' : 'ui.ws.reserve.confirmed')
+					: null,
+				model.changedSinceRelease(appointment) ? workspace.t('ui.ws.spitex.release.changed') : null,
+			]
+				.filter(Boolean)
+				.join(' · ') || null,
 	};
 
 	const columns = $derived<GridColumn[]>([
@@ -310,7 +320,7 @@
 					variant="outline"
 					size={detail === 'avatar' ? 'icon-xs' : 'xs'}
 					class={detail === 'avatar' ? '' : 'w-full'}
-					disabled={model.open.length === 0}
+					disabled={model.assignableOpen.length === 0}
 					title={workspace.t('ui.ws.spitex.auto_assign')}
 					onclick={() => model.autoAssign(shown)}
 				>
@@ -467,13 +477,14 @@
 							{#each model.open as visit (visit.id)}
 								{@const name = openVisitName(visit)}
 								<li
-									class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite
+									class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite &&
+									!visit.reserveState
 										? 'ps-7'
 										: ''} {dragging?.id === visit.id ? 'opacity-40' : ''}"
 									onpointerenter={() => (pointedVisit = visit)}
 									onpointerleave={() => (pointedVisit = null)}
 								>
-									{#if canWrite}
+									{#if canWrite && !visit.reserveState}
 										<!-- Pointer only; «Zuweisen» below is the keyboard and screen-reader way to do the same. -->
 										<span
 											draggable="true"
@@ -505,7 +516,7 @@
 											? workspace.t(`ui.ws.spitex.service.${visit.service}`)
 											: ''}
 									</p>
-									{#if canWrite}
+									{#if canWrite && !visit.reserveState}
 										<SearchPicker
 											value=""
 											size="sm"
@@ -525,6 +536,17 @@
 											onchange={(id) => assignTo(visit, id as UserId)}
 										/>
 									{/if}
+									{#if canWrite && (visit.reserveState || visit.status !== 'done')}<Button
+											variant="ghost"
+											size="sm"
+											class="mt-2 max-w-full"
+											onclick={() => sheet.showReserve(visit)}
+										>
+											{workspace.t(visit.reserveState ? 'ui.ws.reserve.open' : 'ui.ws.reserve.title')}
+										</Button>
+									{:else if visit.reserveState}<span class="text-muted-foreground text-xs">
+											{workspace.t('ui.ws.reserve.open')}
+										</span>{/if}
 								</li>
 							{:else}
 								<li class="text-muted-foreground flex items-center gap-2 text-sm">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ReserveDialog from '../spitex/ReserveDialog.svelte';
 	import AppointmentTimePlaceFields from './AppointmentTimePlaceFields.svelte';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -40,6 +41,18 @@
 	const session = workspace.session;
 	const form = new AppointmentFormModel(workspace);
 	let open = $state(false);
+	let reserveVisit = $state.raw<Appointment | null>(null);
+	const mayManageReserve = $derived(
+		session.hasModule('spitex') &&
+			session.can('spitex.read') &&
+			session.can('spitex.write') &&
+			session.can('calendar.write'),
+	);
+	export function showReserve(visit: Appointment) {
+		if (!mayManageReserve || visit.kind !== 'spitex' || visit.tenantId !== session.tenantId) return;
+		open = false;
+		reserveVisit = visit;
+	}
 	let showService = $state(false);
 	let showNotes = $state(false);
 	let editLocation = $state(false);
@@ -141,25 +154,27 @@
 	<form id="appointment-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
 		<fieldset disabled={!canWrite} class="space-y-4">
 			<div class="grid grid-cols-2 gap-3">
-				<FormField id="a-kind" label={workspace.t('ui.ws.calendar.kind')}>
-					<Choice
-						id="a-kind"
-						value={form.value.kind}
-						options={appointmentKinds
-							.filter((kind) =>
-								kind === 'physio'
-									? session.hasModule('physio')
-									: kind === 'spitex'
-										? session.hasModule('spitex')
-										: true,
-							)
-							.map((kind) => ({ value: kind, label: workspace.t(`ui.ws.calendar.kind_${kind}`) }))}
-						onchange={(kind) => {
-							form.changeKind(kind as AppointmentFields['kind']);
-							showService = !!form.value.service;
-						}}
-					/>
-				</FormField>
+				<fieldset class="min-w-0" disabled={!!form.original?.reserveState}>
+					<FormField id="a-kind" label={workspace.t('ui.ws.calendar.kind')}>
+						<Choice
+							id="a-kind"
+							value={form.value.kind}
+							options={appointmentKinds
+								.filter((kind) =>
+									kind === 'physio'
+										? session.hasModule('physio')
+										: kind === 'spitex'
+											? session.hasModule('spitex')
+											: true,
+								)
+								.map((kind) => ({ value: kind, label: workspace.t(`ui.ws.calendar.kind_${kind}`) }))}
+							onchange={(kind) => {
+								form.changeKind(kind as AppointmentFields['kind']);
+								showService = !!form.value.service;
+							}}
+						/>
+					</FormField>
+				</fieldset>
 				<FormField id="a-status" label={workspace.t('ui.ws.status')}>
 					<Choice
 						id="a-status"
@@ -231,23 +246,36 @@
 			<AppointmentTimePlaceFields {form} {contact} {canWrite} bind:editLocation />
 			<fieldset class="min-w-0 space-y-3 border-t pt-3">
 				<legend class="pe-2 text-sm font-semibold">{workspace.t('ui.ws.calendar.assignment')}</legend>
-				<FormField id="a-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
-					<Choice
-						searchable
-						id="a-assignee"
-						value={form.value.assigneeId ?? ''}
-						options={[
-							{
-								value: '',
-								label: workspace.t(
-									form.value.kind === 'spitex' ? 'ui.ws.calendar.open_assign' : 'ui.ws.calendar.unassigned',
-								),
-							},
-							...people.map((person) => ({ value: person.id, label: person.name })),
-						]}
-						onchange={(value) => (form.value.assigneeId = (value || null) as AppointmentFields['assigneeId'])}
-					/>
-				</FormField>
+				<fieldset disabled={!!form.original?.reserveState}>
+					<FormField id="a-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
+						<Choice
+							searchable
+							id="a-assignee"
+							value={form.value.assigneeId ?? ''}
+							options={[
+								{
+									value: '',
+									label: workspace.t(
+										form.value.kind === 'spitex' ? 'ui.ws.calendar.open_assign' : 'ui.ws.calendar.unassigned',
+									),
+								},
+								...people.map((person) => ({ value: person.id, label: person.name })),
+							]}
+							onchange={(value) => (form.value.assigneeId = (value || null) as AppointmentFields['assigneeId'])}
+						/>
+					</FormField>
+				</fieldset>
+				{#if mayManageReserve && form.original?.kind === 'spitex'}
+					<Button
+						type="button"
+						variant="outline"
+						disabled={form.dirty}
+						onclick={() => form.original && showReserve(form.original)}
+					>
+						{workspace.t('ui.ws.reserve.title')}
+					</Button>
+					{#if form.dirty}<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.reserve.save_first')}</p>{/if}
+				{/if}
 				{#if conflicts.length > 0 || form.outsideWindow}
 					<div
 						class="space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"
@@ -330,3 +358,10 @@
 	</Dialog.Content>
 </Dialog.Root>
 <ConfirmDialog bind:request={confirm} />
+{#if mayManageReserve && reserveVisit && reserveVisit.tenantId === session.tenantId}
+	{#key reserveVisit.id}<ReserveDialog
+			visit={appointments.find((a) => a.id === reserveVisit?.id) ?? reserveVisit}
+			{people}
+			close={() => (reserveVisit = null)}
+		/>{/key}
+{/if}

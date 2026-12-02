@@ -3526,6 +3526,118 @@
         "de-CH": "Zeiterfassung",
         "en-US": "Time tracking"
       },
+      "ui.ws.audit.spitex.reserve.save": {
+        "de-CH": "Springer-Reserve für «{target}» bearbeitet",
+        "en-US": "Updated reserve staff for “{target}”"
+      },
+      "ui.ws.audit.spitex.reserve.confirm": {
+        "de-CH": "Übernahme für «{target}» bestätigt",
+        "en-US": "Confirmed takeover of “{target}”"
+      },
+      "ui.ws.audit.spitex.reserve.decline": {
+        "de-CH": "Absage für «{target}» erfasst",
+        "en-US": "Recorded a decline for “{target}”"
+      },
+      "ui.ws.reserve.title": {
+        "de-CH": "Springer-Reserve",
+        "en-US": "Reserve staff"
+      },
+      "ui.ws.reserve.open": {
+        "de-CH": "Reserve offen",
+        "en-US": "Reserve open"
+      },
+      "ui.ws.reserve.create": {
+        "de-CH": "Reserve festlegen",
+        "en-US": "Set reserve order"
+      },
+      "ui.ws.reserve.edit": {
+        "de-CH": "Reserve bearbeiten",
+        "en-US": "Edit reserve order"
+      },
+      "ui.ws.reserve.order_hint": {
+        "de-CH": "Die erste verfügbare Person übernimmt. Bei einer Absage rückt die nächste Person nach.",
+        "en-US": "The first available person takes over. If they decline, the next person is asked."
+      },
+      "ui.ws.reserve.none": {
+        "de-CH": "Für diesen Einsatz ist noch keine Reserve eingetragen.",
+        "en-US": "No reserve staff have been listed for this visit."
+      },
+      "ui.ws.reserve.inactive": {
+        "de-CH": "Ehemaliges Teammitglied",
+        "en-US": "Former team member"
+      },
+      "ui.ws.reserve.add": {
+        "de-CH": "Person hinzufügen",
+        "en-US": "Add person"
+      },
+      "ui.ws.reserve.no_available": {
+        "de-CH": "Keine weiteren verfügbaren Mitarbeitenden.",
+        "en-US": "No other eligible staff members."
+      },
+      "ui.ws.reserve.up": {
+        "de-CH": "{name} nach oben",
+        "en-US": "Move {name} up"
+      },
+      "ui.ws.reserve.down": {
+        "de-CH": "{name} nach unten",
+        "en-US": "Move {name} down"
+      },
+      "ui.ws.reserve.remove": {
+        "de-CH": "{name} entfernen",
+        "en-US": "Remove {name}"
+      },
+      "ui.ws.reserve.moved": {
+        "de-CH": "{name} ist jetzt an Position {position}.",
+        "en-US": "{name} is now in position {position}."
+      },
+      "ui.ws.reserve.declined": {
+        "de-CH": "Abgesagt",
+        "en-US": "Declined"
+      },
+      "ui.ws.reserve.confirmed": {
+        "de-CH": "Übernahme bestätigt",
+        "en-US": "Takeover confirmed"
+      },
+      "ui.ws.reserve.waiting": {
+        "de-CH": "In Reserve",
+        "en-US": "On standby"
+      },
+      "ui.ws.reserve.stand_down": {
+        "de-CH": "Nicht mehr benötigt",
+        "en-US": "No longer needed"
+      },
+      "ui.ws.reserve.next": {
+        "de-CH": "Als Nächstes",
+        "en-US": "Next in line"
+      },
+      "ui.ws.reserve.source": {
+        "de-CH": "Bezeichnung in Besmir: {name}",
+        "en-US": "Label in Besmir: {name}"
+      },
+      "ui.ws.reserve.take_over": {
+        "de-CH": "Übernahme bestätigen",
+        "en-US": "Confirm takeover"
+      },
+      "ui.ws.reserve.take_over_text": {
+        "de-CH": "{name} wird diesem Einsatz zugewiesen.",
+        "en-US": "This visit will be assigned to {name}."
+      },
+      "ui.ws.reserve.decline": {
+        "de-CH": "Absage erfassen",
+        "en-US": "Record decline"
+      },
+      "ui.ws.reserve.decline_text": {
+        "de-CH": "{name} hat abgesagt. Die nächste Person rückt nach.",
+        "en-US": "{name} has declined. The next person moves up."
+      },
+      "ui.ws.reserve.exhausted": {
+        "de-CH": "Alle Personen in der Reserve haben abgesagt.",
+        "en-US": "Everyone on the reserve list has declined."
+      },
+      "ui.ws.reserve.save_first": {
+        "de-CH": "Speichere den Termin, um die Reserve zu bearbeiten.",
+        "en-US": "Save the appointment to edit its reserve staff."
+      },
       "ui.ws.spitex.open_visits": {
         "de-CH": "Offene Einsätze",
         "en-US": "Open visits"

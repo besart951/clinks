@@ -14,6 +14,7 @@ import { demoRecords } from '../src/lib/data/contracts/mock-records.ts';
 import { demoTemplates } from '../src/lib/data/contracts/mock-templates.ts';
 import { createWebPlatform } from '../src/lib/platform/web.svelte.ts';
 import { MockPhysioContracts } from '../src/lib/data/mock-physio-contracts.ts';
+import { demoVisitReserve } from '../src/lib/data/mock-spitex-reserve.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
 import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
 import { buildPartyAggregateFromCache, toPartyView } from '../src/lib/data/parties.ts';
@@ -526,7 +527,19 @@ describe('account API', () => {
 			(row) => row.kind === 'spitex' && row.assigneeId === daniel.user.id && row.start >= now,
 		);
 		assert.ok(ahead.length > 0);
+		const reserves = demoVisitReserve(env.db, env.context);
+		const open = await env.api.appointments.update(ahead[0].id, ahead[0].revision, { assigneeId: null });
+		const ruth = members.find((member) => member.user.firstName === 'Ruth')!;
+		const queue = await reserves.save(open.id, open.revision, [daniel.user.id, ruth.user.id]);
+		const confirmed = await reserves.decide(open.id, queue.revision, daniel.user.id, 'confirm');
+		expect(confirmed.confirmedUserId).toBe(daniel.user.id);
 		await env.account.changeMember(daniel.membership.id, { status: 'inactive', releaseVisits: true });
+		const reopened = await reserves.get(open.id);
+		expect(reopened.confirmedUserId).toBeNull();
+		expect(reopened.candidates).toEqual([
+			{ userId: daniel.user.id, status: 'declined' },
+			{ userId: ruth.user.id, status: 'pending' },
+		]);
 		const after = await env.api.appointments.list((row) => ahead.some((visit) => visit.id === row.id));
 		assert.ok(after.every((row) => row.assigneeId === null));
 		const changed = (await env.account.members()).members.find((member) => member.user.id === daniel.user.id)!;

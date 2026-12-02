@@ -383,6 +383,11 @@ export class WorkspaceApi {
 			visible: (row) => row.kind !== 'spitex' || context.can('spitex.read'),
 			check: (before, after) => {
 				if (
+					(before?.reserveState ?? null) !== (after.reserveState ?? null) ||
+					(before?.reserveState && (before.assigneeId !== after.assigneeId || before.kind !== after.kind))
+				)
+					throw mockError(context, 'conflict', 'error.conflict');
+				if (
 					after.kind === 'spitex' &&
 					after.partyId &&
 					before?.partyId !== after.partyId &&
@@ -390,7 +395,15 @@ export class WorkspaceApi {
 				)
 					throw new MockApiError('validation', context.localize('error.ws.client_not_plannable'));
 			},
-			after: (before, after) => plan.visitChanged(before, after),
+			removeTouches: ['visitReserves'],
+			after: (before, after) => {
+				plan.visitChanged(before, after);
+				if (before && !after)
+					db.replace(
+						'visitReserves',
+						db.table('visitReserves').filter((row) => row.id !== before.id || row.tenantId !== before.tenantId),
+					);
+			},
 		});
 		this.folders = repository('folders');
 		this.documents = repository('documents', { label: (row) => row.name });

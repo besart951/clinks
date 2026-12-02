@@ -555,7 +555,29 @@ test('releases the Spitex plan: staff get their own visits on their device, and 
 	// Given to someone else, it leaves the device; given back, it returns.
 	await write(planner, [{ op: 'PATCH', table: 'appointments', id: visitId, data: { assignee_id: plannerId } }]);
 	await expect(staff.getByText('Keine Einsätze in dieser Woche')).toBeVisible({ timeout: 30_000 });
-	await write(planner, [{ op: 'PATCH', table: 'appointments', id: visitId, data: { assignee_id: staffId } }]);
+	// Listing a reserve must not return the client to the staff device until a planner actually confirms takeover.
+	await plan
+		.getByRole('grid', { name: /Paula Planerin/ })
+		.getByRole('button', { name: /Rosa Klientin/ })
+		.dblclick();
+	await plan
+		.getByRole('dialog', { name: 'Termin bearbeiten' })
+		.getByRole('button', { name: 'Springer-Reserve' })
+		.click();
+	const reserve = plan.getByRole('dialog', { name: 'Springer-Reserve' });
+	await reserve.getByRole('button', { name: 'Reserve festlegen' }).click();
+	await reserve.getByRole('combobox', { name: 'Person hinzufügen' }).click();
+	await plan.getByRole('option', { name: /Stefan Staff/ }).click();
+	await reserve.getByRole('button', { name: 'Speichern' }).click();
+	await expect(reserve.getByRole('listitem')).toContainText('Als Nächstes');
+	await expect(visit).toHaveCount(0);
+	await expect(staff.getByRole('button', { name: 'Springer-Reserve' })).toHaveCount(0);
+	await reserve.getByRole('button', { name: 'Übernahme bestätigen' }).click();
+	await plan
+		.getByRole('dialog', { name: 'Übernahme bestätigen' })
+		.getByRole('button', { name: 'Übernahme bestätigen' })
+		.click();
+	await expect(reserve.getByRole('listitem')).toContainText('Übernahme bestätigt');
 	await expect(visit).toBeVisible({ timeout: 30_000 });
 	await expect(visit).toContainText('Geändert');
 
