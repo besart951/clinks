@@ -55,6 +55,17 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 	const pub = await publish(video, 1);
 	expect(pub.status).toBe(200);
 	const v1 = pub.body.currentVersionId;
+	const editingUser = await api.owner
+		.selectFrom('users')
+		.select('id')
+		.where('email', '=', 'video-draft@example.test')
+		.executeTakeFirstOrThrow();
+	await expect(
+		inScope(api.db, { tenantId, userId: editingUser.id }, (tx) =>
+			tx.updateTable('mediaEditorialAssets').set({ blocked: true }).where('id', '=', assetId).execute(),
+		),
+	).rejects.toMatchObject({ code: '42501' });
+
 	expect((await publish(video, 1)).status).toBe(409);
 	const second = { ...first, title: 'Anleitung 2', captions: '' };
 	expect((await save(video, 2, second)).status).toBe(200);

@@ -13,7 +13,7 @@ import { changeEditorial } from '../services/media-editorial.ts';
 import {
 	readEditorialIndex,
 	editorialScope,
-	affectedPlans,
+	withdrawalImpact,
 	readDraft,
 	noEditorialRecord,
 } from '../services/media-editorial-reads.ts';
@@ -112,6 +112,8 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 					200: json(
 						z.object({
 							count: z.int().nonnegative(),
+							offers: z.int().nonnegative(),
+							paid: z.int().nonnegative(),
 							links: z.array(z.object({ planId: z.uuid(), recipientId: z.uuid(), through: z.iso.date() })),
 						}),
 					),
@@ -124,7 +126,7 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 			return c.json(
 				await editorialScope(services, c.var.claims, scope, 'publish', async (tx, actor) => {
 					if (!(await readDraft(tx, actor.tenantId, scope, kind, id))) throw noEditorialRecord();
-					return affectedPlans(tx, actor, scope, kind, id);
+					return withdrawalImpact(tx, actor, scope, kind, id);
 				}),
 				200,
 			);

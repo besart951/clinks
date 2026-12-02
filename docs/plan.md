@@ -15,6 +15,8 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
 - [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
 
+- [x] CHF-Videoangebote je Bereich mit unveränderlichen Paketfassungen und geprüftem Verkaufsprofil. [#233](https://github.com/besart951/clinks/issues/233)
+
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
 
 ## Goal and guardrails
@@ -100,6 +102,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 ### Phase 0 · Foundation
 
 - [x] Enable corepack, set `packageManager: pnpm@12.21.0`, `engines.node: >=26`
+- [x] Reproduzierbarer HLS-Vergleichsversuch für Physio und Spitex. Die Abnahme auf physischem iPad und die Schweizer Anbieternachweise sind offen (#223).
 - [x] Create folders per repo structure, root `tsconfig` (TypeScript 6.0.3), Prettier, ESLint, Vitest, Playwright
 - [x] Docker Compose dev: PostgreSQL 18 (`wal_level=logical`), PowerSync service, RustFS as local S3 (MinIO image is gone), Mailpit, Stripe CLI for webhooks
 - [x] CI (`pnpm verify`: format, types, translations, tests, build); fix the workflow file left over from the cleanup

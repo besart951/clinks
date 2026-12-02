@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 required = set('S3_ENDPOINT S3_BUCKET S3_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY SMTP_URL MAIL_FROM'.split())
 allowed = required | set('MAIL_WORKER MAIL_RATE_PER_SECOND MAIL_DAILY_LIMIT MAIL_UNDO_SECONDS MAIL_SPF_INCLUDE SMTP_RELAY_URL INBOUND_DOMAIN INBOUND_IMAP_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICES STRIPE_TAX'.split())
+media = set('MEDIA_S3_BUCKET MEDIA_S3_REGION MEDIA_S3_ENDPOINT MEDIA_S3_ACCESS_KEY MEDIA_S3_SECRET_KEY'.split())
+allowed |= media | {'MEDIA_QUOTA_BYTES'}
 seen = set()
 for line in Path(sys.argv[1]).read_text().splitlines():
     if not line.strip() or line.startswith('#'):
@@ -26,11 +28,19 @@ for line in Path(sys.argv[1]).read_text().splitlines():
     if not sep or key not in allowed or key in seen or not value.strip():
         sys.exit('Invalid or duplicate provider setting')
     seen.add(key)
+if (seen & (media | {'MEDIA_QUOTA_BYTES'})) and media - seen:
+    sys.exit('Incomplete media provider configuration')
 if required - seen:
     sys.exit('Missing settings: ' + ', '.join(sorted(required - seen)))
 PY
     cat config/api.base "$tmp" > "$CONFIG_DIR/api.env.next"
     mv "$CONFIG_DIR/api.env.next" "$CONFIG_DIR/api.env"
+    if grep -q '^MEDIA_S3_BUCKET=.' "$tmp"; then
+        { grep '^DATABASE_URL=' config/api.base; grep -E '^(S3_BUCKET|MEDIA_S3_(BUCKET|REGION|ENDPOINT|ACCESS_KEY|SECRET_KEY)|MEDIA_QUOTA_BYTES)=' "$tmp"; } > "$CONFIG_DIR/media-worker.env.next"
+        mv "$CONFIG_DIR/media-worker.env.next" "$CONFIG_DIR/media-worker.env"
+    else
+        rm -f "$CONFIG_DIR/media-worker.env"
+    fi
     cp config/{collab,powersync}.env "$CONFIG_DIR/"
     exit
 fi
@@ -50,6 +60,10 @@ sed 's/sslmode: verify-full/sslmode: disable/g' powersync.yaml > /srv/clinks/con
 chmod 644 /srv/clinks/config/powersync.yaml
 chmod 644 ../powersync/sync-config.yaml
 compose=(docker compose -p clinks-live -f compose.yml -f debi/vps.yml)
+if [[ -s "$CONFIG_DIR/media-worker.env" ]]; then
+    docker image inspect "clinks-media-worker:$RELEASE" >/dev/null
+    compose+=(-f debi/media-worker.yml)
+fi
 "${compose[@]}" config -q
 for name in "$WEB_HOST" "$API_HOST" "$SYNC_HOST" "$COLLAB_HOST"; do
     getent ahostsv4 "$name" | awk '{print $1}' | grep -Fx 83.228.246.96 >/dev/null || { echo "DNS missing: $name"; exit 1; }
@@ -61,6 +75,10 @@ unset DATABASE_OWNER_URL
 "${compose[@]}" up -d --no-build --no-deps caddy
 curl --fail --retry 6 --retry-all-errors "https://$API_HOST/.well-known/jwks.json" -o /dev/null
 "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+if [[ ! -s "$CONFIG_DIR/media-worker.env" ]]; then
+    # Removing the optional configuration also stops an earlier worker with its old credentials.
+    docker ps -q --filter label=com.docker.compose.project=clinks-live --filter label=com.docker.compose.service=media-worker | xargs -r docker stop > /dev/null
+fi
 expected=$(docker exec clinks-live-caddy-1 sha256sum /srv/index.html | cut -d' ' -f1)
 for attempt in {1..10}; do
     if actual=$(curl -fsS --max-time 15 "https://$WEB_HOST/" | sha256sum | cut -d' ' -f1) && [[ $actual == "$expected" ]]; then
