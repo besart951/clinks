@@ -414,6 +414,12 @@
 		<h1 class="text-xl font-semibold tracking-tight">{workspace.t('ui.ws.module.spitex')}</h1>
 		<SpitexNav />
 		<div class="ms-auto flex flex-wrap items-center gap-2">
+			{#if workspace.session.can('spitex.media.edit') || workspace.session.can('spitex.media.publish')}<Button
+					variant="outline"
+					href={href('/media/spitex')}
+				>
+					{workspace.t('ui.ws.editorial.contents')}
+				</Button>{/if}
 			<WeekRelease {model} {people} />
 			<Button
 				variant="outline"
