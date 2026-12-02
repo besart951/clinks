@@ -1,8 +1,8 @@
 infralink.clinks.ch {
 	import security
-	import booking-frame-policy
-	route {
-		import booking-widget
-		reverse_proxy infralink-pilot-web:19870
+	header {
+		import deny-frame-headers
+		defer
 	}
+	reverse_proxy infralink-pilot-web:19870
 }
