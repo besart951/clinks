@@ -32,6 +32,11 @@ const csp: CspConfig = {
 		'default-src': ['self'],
 		'script-src': ['self', 'wasm-unsafe-eval'],
 		'worker-src': ['self', 'blob:'],
+		'media-src': [
+			'self',
+			'blob:',
+			...(process.env.VITE_API_URL ? [new URL(process.env.VITE_API_URL).origin as CspSource] : []),
+		],
 		'style-src': ['self', 'unsafe-inline'],
 		'img-src': ['self', 'data:', 'blob:', 'https:'],
 		'font-src': ['self', 'data:'],

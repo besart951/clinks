@@ -6,12 +6,13 @@ export type PlayerContext = ViewerContext & { playlistVersionId?: string };
 export type PlayerClip = {
 	versionId: string;
 	title: string;
+	playlistVersionId?: string | null;
 	instructions?: string | null;
 	pauseSeconds?: number;
 	repetitions?: number;
 	language?: string;
 };
-export type PlayerPosition = { versionId: string; seconds: number };
+export type PlayerPosition = { versionId: string; seconds: number; index?: number };
 export type MediaSession = { url: string; captions?: string; poster?: string; expires: number; demo: boolean };
 export async function openPlayback(
 	ctx: PlayerContext,
