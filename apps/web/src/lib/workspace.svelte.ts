@@ -21,6 +21,7 @@ import { CampaignWorkflow, NewsletterConsents, NewsletterForms } from './data/ne
 import { PartyMerge } from './data/parties.ts';
 import { createContext } from 'svelte';
 import { toast } from 'svelte-sonner';
+import { mediaOffersRepository, type MediaOffersRepository } from './data/media-offers.ts';
 import { AccountApi, roleFor, type AccountOperations } from './data/account-api.ts';
 import {
 	MockApiError,
@@ -76,6 +77,7 @@ export class Workspace {
 	readonly contractTemplatesRepo: ContractRepos['contractTemplatesRepo'];
 	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
 	readonly physioContracts: PhysioContracts;
+	readonly mediaOffers: MediaOffersRepository;
 	readonly visitReserves: VisitReserveRepository;
 	readonly booking: BookingAdminRepository;
 	readonly mailSettings: MailSettings;
@@ -129,6 +131,7 @@ export class Workspace {
 			localize,
 		};
 		this.remote = client;
+		this.mediaOffers = mediaOffersRepository(client, this.db, context);
 		this.visitReserves = client ? remoteVisitReserve(client) : demoVisitReserve(this.db, context);
 		const demoContracts = client
 			? null

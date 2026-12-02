@@ -103,6 +103,12 @@ export interface Tables {
 	partyLinks: PartyLink;
 	labelGroups: LabelGroup;
 	labels: ContactLabel;
+	mediaOffers: {
+		id: string;
+		tenantId: TenantId;
+		scope: import('@clinks/domain/media').MediaScope;
+		versions: import('@clinks/contracts/media-offers').OfferView[];
+	};
 	appointments: Appointment;
 	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
 	folders: Folder;
@@ -159,6 +165,7 @@ export const tableNames: readonly TableName[] = [
 	'partyLinks',
 	'labelGroups',
 	'labels',
+	'mediaOffers',
 	'appointments',
 	'visitReserves',
 	'folders',

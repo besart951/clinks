@@ -1205,6 +1205,187 @@
 				}
 			}
 		},
+		"/public/media/{tenantId}/{scope}/offers": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"title": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 160
+											},
+											"terms": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 5000
+											},
+											"amountRappen": {
+												"type": "integer",
+												"minimum": 50,
+												"maximum": 99999999
+											},
+											"unit": {
+												"type": "string",
+												"enum": [
+													"day",
+													"month",
+													"year"
+												]
+											},
+											"units": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 3660
+											},
+											"startsAt": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date-time"
+											},
+											"endsAt": {
+												"type": [
+													"string",
+													"null"
+												],
+												"format": "date-time"
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"versionId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"seller": {
+												"type": "string"
+											},
+											"items": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"kind": {
+															"type": "string",
+															"enum": [
+																"video",
+																"playlist"
+															]
+														},
+														"id": {
+															"type": "string",
+															"format": "uuid"
+														},
+														"title": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"kind",
+														"id",
+														"title"
+													]
+												}
+											},
+											"checkoutReady": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"title",
+											"terms",
+											"amountRappen",
+											"unit",
+											"units",
+											"startsAt",
+											"endsAt",
+											"id",
+											"versionId",
+											"seller",
+											"items",
+											"checkoutReady"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/shares/{token}": {
 			"get": {
 				"tags": [
@@ -10664,6 +10845,1092 @@
 										"title",
 										"language",
 										"durationSeconds"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/offers": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"merchantId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 160
+													},
+													"terms": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 5000
+													},
+													"amountRappen": {
+														"type": "integer",
+														"minimum": 50,
+														"maximum": 99999999
+													},
+													"unit": {
+														"type": "string",
+														"enum": [
+															"day",
+															"month",
+															"year"
+														]
+													},
+													"units": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 3660
+													},
+													"startsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"versionId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer"
+													},
+													"paused": {
+														"type": "boolean"
+													},
+													"seller": {
+														"type": "string"
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"video",
+																		"playlist"
+																	]
+																},
+																"id": {
+																	"type": "string",
+																	"format": "uuid"
+																},
+																"title": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"id",
+																"title"
+															]
+														}
+													},
+													"checkoutReady": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"merchantId",
+													"title",
+													"terms",
+													"amountRappen",
+													"unit",
+													"units",
+													"startsAt",
+													"endsAt",
+													"id",
+													"versionId",
+													"revision",
+													"paused",
+													"seller",
+													"items",
+													"checkoutReady"
+												]
+											}
+										},
+										"merchants": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"seller": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"seller"
+												]
+											}
+										},
+										"choices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"kind",
+													"id",
+													"title"
+												]
+											}
+										}
+									},
+									"required": [
+										"offers",
+										"merchants",
+										"choices"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"merchantId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"title": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 160
+									},
+									"terms": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 5000
+									},
+									"amountRappen": {
+										"type": "integer",
+										"minimum": 50,
+										"maximum": 99999999
+									},
+									"unit": {
+										"type": "string",
+										"enum": [
+											"day",
+											"month",
+											"year"
+										]
+									},
+									"units": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 3660
+									},
+									"startsAt": {
+										"type": [
+											"string",
+											"null"
+										],
+										"format": "date-time"
+									},
+									"endsAt": {
+										"type": [
+											"string",
+											"null"
+										],
+										"format": "date-time"
+									},
+									"id": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"versionId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"revision": {
+										"type": "integer",
+										"minimum": 0
+									},
+									"items": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"kind": {
+													"type": "string",
+													"enum": [
+														"video",
+														"playlist"
+													]
+												},
+												"id": {
+													"type": "string",
+													"format": "uuid"
+												}
+											},
+											"required": [
+												"kind",
+												"id"
+											]
+										},
+										"minItems": 1,
+										"maxItems": 100
+									}
+								},
+								"required": [
+									"merchantId",
+									"title",
+									"terms",
+									"amountRappen",
+									"unit",
+									"units",
+									"startsAt",
+									"endsAt",
+									"id",
+									"versionId",
+									"revision",
+									"items"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"merchantId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 160
+													},
+													"terms": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 5000
+													},
+													"amountRappen": {
+														"type": "integer",
+														"minimum": 50,
+														"maximum": 99999999
+													},
+													"unit": {
+														"type": "string",
+														"enum": [
+															"day",
+															"month",
+															"year"
+														]
+													},
+													"units": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 3660
+													},
+													"startsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"versionId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer"
+													},
+													"paused": {
+														"type": "boolean"
+													},
+													"seller": {
+														"type": "string"
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"video",
+																		"playlist"
+																	]
+																},
+																"id": {
+																	"type": "string",
+																	"format": "uuid"
+																},
+																"title": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"id",
+																"title"
+															]
+														}
+													},
+													"checkoutReady": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"merchantId",
+													"title",
+													"terms",
+													"amountRappen",
+													"unit",
+													"units",
+													"startsAt",
+													"endsAt",
+													"id",
+													"versionId",
+													"revision",
+													"paused",
+													"seller",
+													"items",
+													"checkoutReady"
+												]
+											}
+										},
+										"merchants": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"seller": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"seller"
+												]
+											}
+										},
+										"choices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"kind",
+													"id",
+													"title"
+												]
+											}
+										}
+									},
+									"required": [
+										"offers",
+										"merchants",
+										"choices"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/offers/pause": {
+			"put": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"id": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"revision": {
+										"type": "integer",
+										"exclusiveMinimum": 0
+									},
+									"paused": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"id",
+									"revision",
+									"paused"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"merchantId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 160
+													},
+													"terms": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 5000
+													},
+													"amountRappen": {
+														"type": "integer",
+														"minimum": 50,
+														"maximum": 99999999
+													},
+													"unit": {
+														"type": "string",
+														"enum": [
+															"day",
+															"month",
+															"year"
+														]
+													},
+													"units": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 3660
+													},
+													"startsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"versionId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer"
+													},
+													"paused": {
+														"type": "boolean"
+													},
+													"seller": {
+														"type": "string"
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"video",
+																		"playlist"
+																	]
+																},
+																"id": {
+																	"type": "string",
+																	"format": "uuid"
+																},
+																"title": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"id",
+																"title"
+															]
+														}
+													},
+													"checkoutReady": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"merchantId",
+													"title",
+													"terms",
+													"amountRappen",
+													"unit",
+													"units",
+													"startsAt",
+													"endsAt",
+													"id",
+													"versionId",
+													"revision",
+													"paused",
+													"seller",
+													"items",
+													"checkoutReady"
+												]
+											}
+										},
+										"merchants": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"seller": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"seller"
+												]
+											}
+										},
+										"choices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"kind",
+													"id",
+													"title"
+												]
+											}
+										}
+									},
+									"required": [
+										"offers",
+										"merchants",
+										"choices"
 									]
 								}
 							}
