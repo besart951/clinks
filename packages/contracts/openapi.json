@@ -3191,6 +3191,314 @@
 				}
 			}
 		},
+		"/public/media/{tenantId}/{scope}/play": {
+			"post": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"versionId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"playlistVersionId": {
+										"type": "string",
+										"format": "uuid"
+									}
+								},
+								"required": [
+									"versionId"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"expiresAt": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"hasCaptions": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"path",
+										"expiresAt",
+										"hasCaptions"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/media/{tenantId}/{scope}/play/{ticket}/renew": {
+			"post": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2048
+						},
+						"required": true,
+						"name": "ticket",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"expiresAt": {
+											"type": "string",
+											"format": "date-time"
+										}
+									},
+									"required": [
+										"expiresAt"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/media/{tenantId}/{scope}/play/{ticket}/{file}": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2048
+						},
+						"required": true,
+						"name": "ticket",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"pattern": "^(?:index\\.m3u8|(?:low|high)(?:\\.m3u8|-\\d{5}\\.ts)|poster\\.jpg|captions\\.vtt)$/u"
+						},
+						"required": true,
+						"name": "file",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Authorized HLS rendition, captions or poster"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/public/media/{tenantId}/{scope}/viewer/code": {
 			"post": {
 				"tags": [

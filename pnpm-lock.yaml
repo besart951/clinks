@@ -393,6 +393,9 @@ importers:
       fuse.js:
         specifier: 7.5.0
         version: 7.5.0
+      hls.js:
+        specifier: 1.7.4
+        version: 1.7.4
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -2091,6 +2094,9 @@ packages:
   he@1.2.0:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
     hasBin: true
+
+  hls.js@1.7.4:
+    resolution: {integrity: sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==}
 
   hono@4.13.19:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
@@ -4502,6 +4508,8 @@ snapshots:
       hookified: 1.15.1
 
   he@1.2.0: {}
+
+  hls.js@1.7.4: {}
 
   hono@4.13.19: {}
 

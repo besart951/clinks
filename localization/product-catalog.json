@@ -11501,6 +11501,42 @@
       "ui.ws.offers.withdrawal": {
         "de-CH": "Betroffene Angebote: {offers}. Bestehende bezahlte Freigaben: {paid}.",
         "en-US": "Affected offers: {offers}. Existing paid entitlements: {paid}."
+      },
+      "ui.media.player.title": {
+        "de-CH": "Videowiedergabe",
+        "en-US": "Video player"
+      },
+      "ui.media.player.loading": {
+        "de-CH": "Video wird geladen …",
+        "en-US": "Loading video…"
+      },
+      "ui.media.player.unavailable": {
+        "de-CH": "Das Video ist derzeit nicht verfügbar. Prüfe deine Verbindung und deinen Zugang.",
+        "en-US": "Video unavailable. Check your connection and access."
+      },
+      "ui.media.player.previous": {
+        "de-CH": "Zurück",
+        "en-US": "Previous"
+      },
+      "ui.media.player.next": {
+        "de-CH": "Weiter",
+        "en-US": "Next"
+      },
+      "ui.media.player.repeat": {
+        "de-CH": "Wiederholen",
+        "en-US": "Replay"
+      },
+      "ui.media.player.retry": {
+        "de-CH": "Erneut versuchen",
+        "en-US": "Retry"
+      },
+      "ui.media.player.demo": {
+        "de-CH": "Demo mit synthetischem Testvideo",
+        "en-US": "Demo with a synthetic test clip"
+      },
+      "ui.media.player.captions": {
+        "de-CH": "Untertitel",
+        "en-US": "Captions"
       }
     }
   }
