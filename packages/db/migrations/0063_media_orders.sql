@@ -38,7 +38,12 @@ BEGIN
 END $$;
 GRANT UPDATE(full_check,session_ref,checkout_url,subscription_ref,status,next_check_at,revision,updated_at) ON auth.media_orders TO clinks_app;
 GRANT UPDATE(refunded,receipt_url) ON auth.media_settlements TO clinks_app;
-REVOKE ALL ON auth.media_payment_events FROM clinks_app,clinks_sync;
+-- Event IDs are global per connected merchant. Only the owner of the signed-event routine
+-- may deduplicate deliveries; workspace sessions and the sync login have no table access.
+ALTER TABLE auth.media_payment_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth.media_payment_events FORCE ROW LEVEL SECURITY;
+CREATE POLICY media_event_receiver ON auth.media_payment_events FOR INSERT TO CURRENT_USER WITH CHECK (true);
+REVOKE ALL ON auth.media_payment_events FROM PUBLIC,clinks_app,clinks_sync;
 -- The worker only receives identifiers. All order details remain inside tenant-scoped transactions.
 CREATE FUNCTION auth.claim_media_order_checks(at_time timestamptz) RETURNS TABLE(id uuid,tenant_id uuid,scope text)
  LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
