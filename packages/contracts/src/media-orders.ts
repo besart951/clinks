@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { orderStatuses } from '@clinks/domain/media-orders';
 export const orderStatus = z.enum(orderStatuses);
 export const startMediaCheckout = z.object({ versionId: z.uuid(), requestId: z.uuid() });
-export const checkoutLink = z.object({ orderId: z.uuid(), url: z.url() });
+export const checkoutLink = z.object({ orderId: z.uuid(), url: z.url({ protocol: /^https$/ }) });
 export const mediaOrderView = z.object({
 	id: z.uuid(),
 	title: z.string(),

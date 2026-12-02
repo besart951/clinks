@@ -35,7 +35,7 @@
 		pending = o.versionId;
 		orderError = false;
 		try {
-			await startMediaCheckout(ctx, viewer.viewerId, o.versionId);
+			await startMediaCheckout(ctx, viewer.viewerId, o.versionId, { t, locale: () => lang.locale });
 		} catch {
 			orderError = true;
 		} finally {
