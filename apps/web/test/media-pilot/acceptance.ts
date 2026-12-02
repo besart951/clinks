@@ -66,6 +66,9 @@ try {
 		if (scope === 'physio') await enterCode(page, fixture.email, api.codeIn);
 		else await page.getByRole('button', { name: 'Mit angemeldetem CLinks-Konto fortfahren' }).click();
 		await expect(page.getByText('Sie sind angemeldet.')).toBeVisible();
+		const receipts = page.getByRole('link', { name: 'Meine Videozugänge und Belege' });
+		if (scope === 'physio') await expect(receipts).toBeVisible();
+		else await expect(receipts).toHaveCount(0);
 		await fixture.assign();
 		const guest = api.client();
 		const guestResult = await guest.call('POST', '/public/media/' + fixture.tenantId + '/' + scope + '/play', {
