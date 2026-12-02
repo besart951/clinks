@@ -925,7 +925,10 @@ test('a patient signs the issued text on a separate device and the practice retr
 				].join('\n'),
 			),
 			signerRoles: [{ key: 'patient', label: 'Patient:in', kind: 'external', order: 1, required: true }],
-			fields: [{ id: 'signature', label: 'Unterschrift', type: 'signature', roleKey: 'patient', required: true }],
+			fields: [
+				{ id: 'signature', label: 'Unterschrift', type: 'signature', roleKey: 'patient', required: true },
+				{ id: 'place', label: 'Ort', type: 'place', roleKey: 'patient', required: true },
+			],
 		},
 	});
 	const contract = await api<{ id: string; links: { url: string }[] }>('POST', '/contracts', {
