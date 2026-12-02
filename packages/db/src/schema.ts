@@ -1,3 +1,4 @@
+import type { MediaViewerTables } from './media-viewers.ts';
 import type * as contracts from '@clinks/domain/contracts';
 import type {
 	BookingSettings,
@@ -268,7 +269,7 @@ type MediaPublicationRow = MediaRow & {
 	personalEligible: boolean;
 	packageEligible: boolean;
 };
-export interface Database {
+export interface Database extends MediaViewerTables {
 	'auth.mediaUploads': MediaRow & {
 		libraryId: string;
 		assetId: string;

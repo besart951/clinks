@@ -11305,6 +11305,74 @@
       "ui.ws.editorial.example.spitex": {
         "de-CH": "Begrüssung im Team",
         "en-US": "Team welcome"
+      },
+      "error.media_viewer.address": {
+        "de-CH": "Die Kontaktadresse muss eindeutig dieser Person zugeordnet sein. Bitte die Praxis um Klärung.",
+        "en-US": "The contact address must uniquely identify this person. Please ask the practice to check it."
+      },
+      "mail.media_viewer.subject": {
+        "de-CH": "Ihr persönlicher Zugang",
+        "en-US": "Your personal access"
+      },
+      "mail.media_viewer.code": {
+        "de-CH": "Ihr Bestätigungscode lautet {code}. Er ist zehn Minuten gültig.",
+        "en-US": "Your confirmation code is {code}. It is valid for ten minutes."
+      },
+      "mail.media_viewer.open": {
+        "de-CH": "Persönlichen Zugang öffnen",
+        "en-US": "Open personal access"
+      },
+      "ui.ws.media_viewer.exercises": {
+        "de-CH": "Meine Übungen",
+        "en-US": "My exercises"
+      },
+      "ui.ws.media_viewer.training": {
+        "de-CH": "Meine Schulungen",
+        "en-US": "My training"
+      },
+      "ui.ws.media_viewer.account": {
+        "de-CH": "Mit angemeldetem CLinks-Konto fortfahren",
+        "en-US": "Continue with signed-in CLinks account"
+      },
+      "ui.ws.media_viewer.code": {
+        "de-CH": "Bestätigungscode",
+        "en-US": "Confirmation code"
+      },
+      "ui.ws.media_viewer.send": {
+        "de-CH": "Code anfordern",
+        "en-US": "Request code"
+      },
+      "ui.ws.media_viewer.verify": {
+        "de-CH": "Code bestätigen",
+        "en-US": "Confirm code"
+      },
+      "ui.ws.media_viewer.change": {
+        "de-CH": "Andere Adresse verwenden",
+        "en-US": "Use a different address"
+      },
+      "ui.ws.media_viewer.sent": {
+        "de-CH": "Wenn der Zugang verfügbar ist, erhalten Sie einen Code per E-Mail.",
+        "en-US": "If this access is available, you will receive a code by email."
+      },
+      "ui.ws.media_viewer.active": {
+        "de-CH": "Sie sind angemeldet.",
+        "en-US": "You are signed in."
+      },
+      "ui.ws.media_viewer.back": {
+        "de-CH": "Zur Anmeldung",
+        "en-US": "Go to sign-in"
+      },
+      "ui.ws.media_viewer.signout": {
+        "de-CH": "Persönlichen Zugang abmelden",
+        "en-US": "Sign out of personal access"
+      },
+      "ui.ws.media_viewer.enter_email": {
+        "de-CH": "E-Mail-Adresse",
+        "en-US": "Email address"
+      },
+      "ui.ws.audit.media_viewer_invited": {
+        "de-CH": "Persönlichen Medienzugang eingeladen",
+        "en-US": "Invited a personal media viewer"
       }
     }
   }
