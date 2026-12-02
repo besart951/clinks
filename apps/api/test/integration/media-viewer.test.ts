@@ -62,6 +62,7 @@ it('keeps a buyer separate from an existing patient until explicit, single-use v
 		tenantId: admin.tenantId,
 		viewerId: expect.any(String),
 		linkedPatient: false,
+		showOrders: true,
 	});
 	expect(initial.headers.get('cache-control')).toContain('no-store');
 	expect(initial.headers.get('set-cookie')).toContain('HttpOnly');

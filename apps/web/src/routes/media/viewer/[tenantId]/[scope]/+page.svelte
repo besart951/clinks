@@ -2,9 +2,9 @@
 	import PersonalPrograms from '#lib/components/media/PersonalPrograms.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { href, routeQuery, setQuery } from '#lib/navigation';
 	import { ViewerAccessForm } from '#lib/features/media/viewer.svelte';
 	const form = untrack(
@@ -37,9 +37,11 @@
 			>
 				{t('ui.ws.videos.offers')}
 			</Button>{/if}
-		<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
-			{t('ui.ws.media_orders.title')}
-		</Button>
+		{#if form.viewer.showOrders}
+			<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
+				{t('ui.ws.media_orders.title')}
+			</Button>
+		{/if}
 		<Button variant="outline" disabled={form.busy} onclick={() => form.logout()}>
 			{t('ui.ws.media_viewer.signout')}
 		</Button>
