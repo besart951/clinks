@@ -14,8 +14,8 @@ const offerTerms = z.object({
 });
 export const offerWrite = offerTerms
 	.extend({
-		id: z.uuid(),
-		versionId: z.uuid(),
+		id: z.uuidv7(),
+		versionId: z.uuidv7(),
 		revision: z.int().nonnegative(),
 		items: z.array(offerItem).min(1).max(100),
 	})
@@ -47,3 +47,25 @@ export type OfferView = z.infer<typeof offerView>;
 export type OfferPause = z.infer<typeof offerPause>;
 export type OfferManagement = z.infer<typeof offerManagement>;
 export type PublicOffer = z.infer<typeof publicOffer>;
+
+/** Compare a repeated PUT against the immutable content; item order has no commercial meaning. */
+export function sameOfferTerms(a: OfferWrite | OfferView, b: OfferWrite | OfferView): boolean {
+	const targets = (o: OfferWrite | OfferView) =>
+		o.items
+			.map((i) => i.kind + ':' + i.id)
+			.sort()
+			.join(',');
+	return (
+		a.id === b.id &&
+		a.versionId === b.versionId &&
+		a.merchantId === b.merchantId &&
+		a.title === b.title &&
+		a.terms === b.terms &&
+		a.amountRappen === b.amountRappen &&
+		a.unit === b.unit &&
+		a.units === b.units &&
+		(a.startsAt ? Date.parse(a.startsAt) : null) === (b.startsAt ? Date.parse(b.startsAt) : null) &&
+		(a.endsAt ? Date.parse(a.endsAt) : null) === (b.endsAt ? Date.parse(b.endsAt) : null) &&
+		targets(a) === targets(b)
+	);
+}

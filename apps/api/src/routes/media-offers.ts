@@ -33,12 +33,13 @@ export function registerMediaOfferRoutes(app: Router, me: Router, { services, ca
 					c.var.claims,
 					mediaPermission(scope, 'sell'),
 					async (tx, { tenantId, userId }) => {
-						await saveOffer(tx, { tenantId, scope }, input, services.now());
-						await audit(
-							tx,
-							{ tenantId, actorId: userId, action: 'media.offer.versioned', target: input.id },
-							caller(c),
-						);
+						const created = await saveOffer(tx, { tenantId, scope }, input, services.now());
+						if (created)
+							await audit(
+								tx,
+								{ tenantId, actorId: userId, action: 'media.offer.versioned', target: input.id },
+								caller(c),
+							);
 						return manageOffers(tx, { tenantId, scope }, services.now());
 					},
 				),

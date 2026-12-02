@@ -74,7 +74,8 @@ it('shows only explicitly sold content, preserves purchased versions on edits, a
 		items: [{ id: video, kind: 'video' }],
 	} as OfferWrite;
 	expect((await put(revised)).status).toBe(200);
-	expect((await put(revised)).status).toBe(409);
+	expect((await put(revised)).status).toBe(200);
+	expect((await put({ ...revised, title: 'Different request' })).status).toBe(409);
 	expect(
 		await api.owner.selectFrom('mediaOfferItems').select('id').where('offerVersionId', '=', sub.versionId).execute(),
 	).toHaveLength(2);
