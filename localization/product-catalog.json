@@ -10925,6 +10925,110 @@
       "ui.ws.roles.area_hint_spitex_media_sell": {
         "de-CH": "Verkaufsangebote der Videothek verwalten.",
         "en-US": "Manage paid media offers."
+      },
+      "error.media.days": {
+        "de-CH": "Die Standarddauer muss zwischen Mindest- und Höchstdauer liegen.",
+        "en-US": "The default duration must be between the minimum and maximum."
+      },
+      "ui.ws.audit.media_settings": {
+        "de-CH": "Einstellungen der Videothek geändert",
+        "en-US": "Video library settings updated"
+      },
+      "ui.ws.media.settings": {
+        "de-CH": "Videothek",
+        "en-US": "Video library"
+      },
+      "ui.ws.media.area": {
+        "de-CH": "Fachbereich",
+        "en-US": "Practice area"
+      },
+      "ui.ws.media.library.physio": {
+        "de-CH": "Meine Übungen",
+        "en-US": "My exercises"
+      },
+      "ui.ws.media.library.spitex": {
+        "de-CH": "Meine Schulungen",
+        "en-US": "My training"
+      },
+      "ui.ws.media.display_name": {
+        "de-CH": "Name der Bibliothek",
+        "en-US": "Library name"
+      },
+      "ui.ws.media.internal_library": {
+        "de-CH": "Interne Bibliothek",
+        "en-US": "Internal library"
+      },
+      "ui.ws.media.public_catalog": {
+        "de-CH": "Öffentlicher Katalog",
+        "en-US": "Public catalog"
+      },
+      "ui.ws.media.personal_assignments": {
+        "de-CH": "Persönliche Zuweisungen",
+        "en-US": "Personal assignments"
+      },
+      "ui.ws.media.sales": {
+        "de-CH": "Neue Verkäufe erlauben",
+        "en-US": "Allow new sales"
+      },
+      "ui.ws.media.sales_hint": {
+        "de-CH": "Das Ausschalten des Verkaufs beendet keine bereits bezahlten Zugänge oder persönlichen Freigaben.",
+        "en-US": "Turning off sales preserves paid access and personal assignments."
+      },
+      "ui.ws.media.duration": {
+        "de-CH": "Freigabedauer in Tagen",
+        "en-US": "Access duration in days"
+      },
+      "ui.ws.media.min_days": {
+        "de-CH": "Mindestens",
+        "en-US": "Minimum"
+      },
+      "ui.ws.media.default_days": {
+        "de-CH": "Standard",
+        "en-US": "Default"
+      },
+      "ui.ws.media.max_days": {
+        "de-CH": "Höchstens",
+        "en-US": "Maximum"
+      },
+      "ui.ws.media.categories": {
+        "de-CH": "Kategorien",
+        "en-US": "Categories"
+      },
+      "ui.ws.media.category_add": {
+        "de-CH": "Kategorie hinzufügen",
+        "en-US": "Add category"
+      },
+      "ui.ws.media.category_new": {
+        "de-CH": "Neue Kategorie",
+        "en-US": "New category"
+      },
+      "ui.ws.media.category_name": {
+        "de-CH": "Kategoriename",
+        "en-US": "Category name"
+      },
+      "ui.ws.media.archived": {
+        "de-CH": "Archiviert",
+        "en-US": "Archived"
+      },
+      "ui.ws.media.filterable": {
+        "de-CH": "Als Filter anzeigen",
+        "en-US": "Show as filter"
+      },
+      "ui.ws.media.up": {
+        "de-CH": "Nach oben",
+        "en-US": "Move up"
+      },
+      "ui.ws.media.down": {
+        "de-CH": "Nach unten",
+        "en-US": "Move down"
+      },
+      "ui.ws.media.reload": {
+        "de-CH": "Aktuellen Stand laden",
+        "en-US": "Reload current settings"
+      },
+      "ui.ws.media.saved": {
+        "de-CH": "Einstellungen gespeichert",
+        "en-US": "Settings saved"
       }
     }
   }

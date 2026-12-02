@@ -1,5 +1,7 @@
 <script lang="ts">
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+	import Library from '@lucide/svelte/icons/library';
+	import {configurableMediaScopes} from '#lib/features/settings/media';
 	import Tags from '@lucide/svelte/icons/tags';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
@@ -25,6 +27,7 @@
 		{ path: '/settings', label: 'ui.ws.settings.company', icon: Building2, permission: 'settings.manage' },
 		{ path: '/settings/storage', label: 'ui.ws.settings.storage', icon: HardDrive, permission: 'settings.manage' },
 		{ path: '/settings/mail', label: 'ui.ws.settings.mail', icon: AtSign, permission: 'settings.manage' },
+		{path:'/settings/media',label:'ui.ws.media.settings',icon:Library},
 		{ path: '/settings/booking', label: 'ui.ws.booking.title', icon: CalendarClock },
 		{ path: '/settings/team', label: 'ui.ws.settings.team', icon: Users, permission: 'team.manage' },
 		{ path: '/settings/labels', label: 'ui.ws.settings.labels', icon: Tags, permission: 'contacts.labels.manage' },
@@ -34,7 +37,7 @@
 	];
 	const visible = $derived(
 		items.filter((item) =>
-			item.path === '/settings/booking'
+			item.path === '/settings/media' ? configurableMediaScopes(workspace).length>0 : item.path === '/settings/booking'
 				? workspace.session.hasModule('physio') &&
 					(workspace.session.can('booking.manage') || workspace.session.can('calendar.write'))
 				: !item.permission || workspace.session.can(item.permission),
