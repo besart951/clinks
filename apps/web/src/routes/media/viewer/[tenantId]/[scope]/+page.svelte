@@ -30,6 +30,11 @@
 	{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 	{#if form.viewer}
 		<p role="status">{t('ui.ws.media_viewer.active')}</p>
+		{#if routeQuery(page.url).get('return') === 'offers'}<Button
+				href={href(publicRoutes.mediaCatalogOffers(form.viewer.tenantId, form.viewer.scope))}
+			>
+				{t('ui.ws.videos.offers')}
+			</Button>{/if}
 		{#if form.viewer.showOrders}
 			<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
 				{t('ui.ws.media_orders.title')}

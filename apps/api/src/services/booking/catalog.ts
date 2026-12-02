@@ -1,3 +1,4 @@
+import { webLink, publicRoutes } from '@clinks/contracts/public-links';
 import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import {
@@ -85,7 +86,12 @@ export async function inPractice<T>(
 		return work(tx, route.tenantId, s);
 	});
 }
-export async function branding(tx: Tx, tenantId: string, config: Awaited<ReturnType<typeof settings>>) {
+export async function branding(
+	tx: Tx,
+	tenantId: string,
+	config: Awaited<ReturnType<typeof settings>>,
+	webOrigin: string,
+) {
 	const [tenant, staff, offered, rules] = await Promise.all([
 		tx
 			.selectFrom('tenants')
@@ -102,7 +108,15 @@ export async function branding(tx: Tx, tenantId: string, config: Awaited<ReturnT
 	const active = offered
 		.filter((t) => t.onlineBookable && (!t.assigneeIds.length || t.assigneeIds.some((id) => ids.has(id))))
 		.map((t) => ({ ...t, assigneeIds: t.assigneeIds.filter((id) => ids.has(id)) }));
+	const catalog = await tx
+		.selectFrom('mediaLibrarySettings')
+		.select('id')
+		.where('tenantId', '=', tenantId)
+		.where('scope', '=', 'physio')
+		.where('publicCatalog', '=', true)
+		.executeTakeFirst();
 	return publicBooking.parse({
+		mediaCatalogUrl: catalog ? webLink(webOrigin, publicRoutes.mediaCatalog(tenantId, 'physio')) : undefined,
 		practice: { ...config, ...tenant, phone: config.publicPhone },
 		bookingTypes: active,
 		therapists: onlineStaff.filter((s) =>

@@ -11593,6 +11593,122 @@
       "ui.media.player.captions": {
         "de-CH": "Untertitel",
         "en-US": "Captions"
+      },
+      "ui.ws.videos.library": {
+        "de-CH": "Videothek",
+        "en-US": "Video library"
+      },
+      "ui.ws.videos.offers": {
+        "de-CH": "Pakete und Abos",
+        "en-US": "Packages and subscriptions"
+      },
+      "ui.ws.videos.account": {
+        "de-CH": "Mein Zugang",
+        "en-US": "My access"
+      },
+      "ui.ws.videos.practice": {
+        "de-CH": "Praxisangebote",
+        "en-US": "Practice services"
+      },
+      "ui.ws.videos.search": {
+        "de-CH": "Videos und Playlists suchen",
+        "en-US": "Search videos and playlists"
+      },
+      "ui.ws.videos.all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.videos.free": {
+        "de-CH": "Kostenlos",
+        "en-US": "Free"
+      },
+      "ui.ws.videos.protected": {
+        "de-CH": "Freigabe erforderlich",
+        "en-US": "Access required"
+      },
+      "ui.ws.videos.empty": {
+        "de-CH": "Keine passenden Videos oder Playlists gefunden.",
+        "en-US": "No matching videos or playlists found."
+      },
+      "ui.ws.videos.pages": {
+        "de-CH": "Ergebnisseiten",
+        "en-US": "Result pages"
+      },
+      "ui.ws.videos.previous": {
+        "de-CH": "Zurück",
+        "en-US": "Previous"
+      },
+      "ui.ws.videos.next": {
+        "de-CH": "Weitere Ergebnisse",
+        "en-US": "More results"
+      },
+      "ui.ws.videos.unavailable": {
+        "de-CH": "Dieser Inhalt ist nicht verfügbar.",
+        "en-US": "This content is unavailable."
+      },
+      "ui.ws.videos.restricted_entries": {
+        "de-CH": "Einträge mit eigener Zugriffsbeschränkung: {count}.",
+        "en-US": "Entries with separate access restrictions: {count}."
+      },
+      "ui.ws.videos.play": {
+        "de-CH": "Wiedergabe starten",
+        "en-US": "Play"
+      },
+      "ui.ws.videos.trailer": {
+        "de-CH": "Trailer ansehen",
+        "en-US": "Watch trailer"
+      },
+      "ui.ws.videos.locked": {
+        "de-CH": "Für die Vollwiedergabe benötigst du eine Freigabe.",
+        "en-US": "Access is required for full playback."
+      },
+      "ui.ws.videos.no_offers": {
+        "de-CH": "Zurzeit sind keine Angebote verfügbar.",
+        "en-US": "No offers are currently available."
+      },
+      "ui.ws.videos.billing_day": {
+        "de-CH": "Einmalzahlung für {count} Tage",
+        "en-US": "One-time payment for {count} days"
+      },
+      "ui.ws.videos.billing_month": {
+        "de-CH": "Wiederkehrende Zahlung alle {count} Monate",
+        "en-US": "Billed every {count} months"
+      },
+      "ui.ws.videos.billing_year": {
+        "de-CH": "Wiederkehrende Zahlung alle {count} Jahre",
+        "en-US": "Billed every {count} years"
+      },
+      "ui.ws.videos.buy": {
+        "de-CH": "Zahlungspflichtig bestellen",
+        "en-US": "Place paid order"
+      },
+      "ui.ws.videos.login_buy": {
+        "de-CH": "Für den Kauf anmelden",
+        "en-US": "Sign in to purchase"
+      },
+      "ui.ws.videos.sales_closed": {
+        "de-CH": "Online-Kauf zurzeit nicht verfügbar.",
+        "en-US": "Online purchases are currently unavailable."
+      },
+      "ui.ws.videos.checkout_failed": {
+        "de-CH": "Der Kauf konnte nicht gestartet werden. Bitte versuche es nochmals.",
+        "en-US": "The purchase could not be started. Please try again."
+      },
+      "ui.ws.videos.open_catalog": {
+        "de-CH": "Öffentliche Videothek öffnen",
+        "en-US": "Open public library"
+      },
+      "ui.ws.videos.billing_day_single": {
+        "de-CH": "Einmalzahlung für einen Tag",
+        "en-US": "One-time payment for one day"
+      },
+      "ui.ws.videos.billing_month_single": {
+        "de-CH": "Monatlich wiederkehrend",
+        "en-US": "Billed monthly"
+      },
+      "ui.ws.videos.billing_year_single": {
+        "de-CH": "Jährlich wiederkehrend",
+        "en-US": "Billed annually"
       }
     }
   }

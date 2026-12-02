@@ -1,5 +1,5 @@
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import type { MediaOrderView } from '@clinks/contracts/media-orders';
+import { checkoutLink, type MediaOrderView } from '@clinks/contracts/media-orders';
 import type { PublicLanguage } from './public-booking.ts';
 import { ApiClient } from './api-client.ts';
 import { MockApiError } from './database.ts';
@@ -12,8 +12,8 @@ export async function mediaOrdersRepository(ctx: ViewerContext, lang: PublicLang
 		return {
 			list: () => api.request<MediaOrderView[]>('GET', base + '/orders'),
 			cancel: (id: string) => api.request<void>('POST', base + '/orders/' + encodeURIComponent(id) + '/cancel'),
-			checkout: (versionId: string, requestId: string) =>
-				api.request<{ orderId: string; url: string }>('POST', base + '/checkout', { versionId, requestId }),
+			checkout: async (versionId: string, requestId: string) =>
+				checkoutLink.parse(await api.request('POST', base + '/checkout', { versionId, requestId })),
 		};
 	}
 	const viewer = await mediaViewerRepository(ctx, lang);
