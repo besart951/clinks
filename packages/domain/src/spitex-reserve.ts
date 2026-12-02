@@ -43,19 +43,28 @@ export function changeReserve(current: ReserveSnapshot, command: ReserveCommand)
 
 	if (command.action === 'save') {
 		const ids = command.userIds;
-		if (ids.length === candidates.length && ids.every((id, i) => id === candidates[i].userId)) return unchanged();
+		const emptyState = current.sourceLabel && !assigneeId ? 'open' : null;
+		if (
+			ids.length === candidates.length &&
+			ids.every((id, i) => id === candidates[i].userId) &&
+			(ids.length > 0 || reserveState === emptyState)
+		)
+			return unchanged();
 		if (command.revision !== current.revision) return conflict;
 		if (
 			new Set(ids).size !== ids.length ||
 			ids.some((id) => id === assigneeId || !current.eligibleUserIds.includes(id))
 		)
 			return invalid;
+		const declined = new Set(
+			reserveState === 'open' ? candidates.filter((c) => c.status === 'declined').map((c) => c.userId) : [],
+		);
 		return {
 			ok: true,
 			changed: true,
 			assigneeId,
-			reserveState: ids.length || (current.sourceLabel && !assigneeId) ? 'open' : null,
-			candidates: ids.map((userId) => ({ userId, status: 'pending' })),
+			reserveState: ids.length ? 'open' : emptyState,
+			candidates: ids.map((userId) => ({ userId, status: declined.has(userId) ? 'declined' : 'pending' })),
 		};
 	}
 	const resultStatus = command.action === 'confirm' ? 'confirmed' : 'declined';

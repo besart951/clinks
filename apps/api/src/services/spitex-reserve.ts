@@ -1,7 +1,7 @@
 import type { Tx } from '@clinks/db/scope';
 import { inScope } from '@clinks/db/scope';
 import type { ReserveView } from '@clinks/contracts/spitex-reserve';
-import { changeReserve, type ReserveCommand } from '@clinks/domain/spitex-reserve';
+import { changeReserve, type ReserveCandidate, type ReserveCommand } from '@clinks/domain/spitex-reserve';
 import { roleGrants } from '@clinks/domain/permissions';
 import { visitWeek } from '@clinks/domain/spitex-release';
 import { ApiError, forbidden } from '../errors.ts';
@@ -92,27 +92,7 @@ export async function visitReserve(
 			throw change.reason === 'conflict' ? new ApiError(409, 'error.conflict') : new ApiError(400, 'error.validation');
 		if (!change.changed) return view;
 		const now = services.now();
-		if (command.action === 'save') {
-			if (!head) await tx.insertInto('spitexVisitReserves').values({ id, tenantId, sourceLabel: null }).execute();
-			await tx.deleteFrom('spitexReserveCandidates').where('appointmentId', '=', id).execute();
-			if (command.userIds.length) {
-				await tx
-					.insertInto('spitexReserveCandidates')
-					.values(command.userIds.map((userId, i) => ({ tenantId, appointmentId: id, userId, position: i + 1 })))
-					.execute();
-			}
-		} else {
-			await tx
-				.updateTable('spitexReserveCandidates')
-				.set((eb) => ({
-					status: command.action === 'confirm' ? 'confirmed' : 'declined',
-					revision: eb('revision', '+', 1),
-					updatedAt: now,
-				}))
-				.where('appointmentId', '=', id)
-				.where('userId', '=', command.userId)
-				.execute();
-		}
+		await saveDecision(tx, tenantId, id, !!head, command, change.candidates, now);
 		// Only changes of the effective assignee touch the assignee column and its scheduling triggers.
 		const revision = visit.revision + 1;
 		await tx
@@ -158,4 +138,36 @@ export async function visitReserve(
 		if ((error as { code?: string })?.code === '23P01') throw new ApiError(409, 'error.conflict');
 		throw error;
 	});
+}
+
+async function saveDecision(
+	tx: Tx,
+	tenantId: string,
+	id: string,
+	hasHeader: boolean,
+	command: ReserveCommand,
+	candidates: ReserveCandidate[],
+	now: Date,
+) {
+	if (command.action === 'save') {
+		if (!hasHeader) await tx.insertInto('spitexVisitReserves').values({ id, tenantId, sourceLabel: null }).execute();
+		await tx.deleteFrom('spitexReserveCandidates').where('appointmentId', '=', id).execute();
+		if (candidates.length) {
+			await tx
+				.insertInto('spitexReserveCandidates')
+				.values(candidates.map((candidate, i) => ({ tenantId, appointmentId: id, ...candidate, position: i + 1 })))
+				.execute();
+		}
+	} else {
+		await tx
+			.updateTable('spitexReserveCandidates')
+			.set((eb) => ({
+				status: command.action === 'confirm' ? 'confirmed' : 'declined',
+				revision: eb('revision', '+', 1),
+				updatedAt: now,
+			}))
+			.where('appointmentId', '=', id)
+			.where('userId', '=', command.userId)
+			.execute();
+	}
 }

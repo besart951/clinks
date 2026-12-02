@@ -1,6 +1,6 @@
 -- The planner's ordered list is private. Only a marker travels with the already visible appointment.
 ALTER TABLE appointments ADD COLUMN reserve_state text CHECK (
-  reserve_state IS NULL OR (kind='spitex' AND reserve_state IN ('open','confirmed'))
+  reserve_state IS NULL OR (kind='spitex' AND reserve_state IN ('open','confirmed') AND (reserve_state<>'confirmed' OR assignee_id IS NOT NULL))
 );
 
 CREATE TABLE spitex_visit_reserves (

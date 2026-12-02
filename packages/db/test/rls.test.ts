@@ -1188,3 +1188,58 @@ it('isolates booking configuration and holds and arbitrates simultaneous buffere
 		),
 	);
 });
+
+it('scopes the reserve origin and the private ordered list to the same tenant and visit', async () => {
+	const id = randomUUID();
+	await owner
+		.insertInto('appointments')
+		.values({
+			id,
+			tenantId: tenantA,
+			kind: 'spitex',
+			status: 'planned',
+			title: 'Reserve',
+			partyId: null,
+			assigneeId: null,
+			seriesId: null,
+			service: null,
+			arrivalWindow: null,
+			billedInvoiceId: null,
+			startsAt: '2027-03-04T10:00Z',
+			endsAt: '2027-03-04T11:00Z',
+		})
+		.execute();
+	await inScope(app, { tenantId: tenantA, userId: null }, async (tx) => {
+		await tx.insertInto('spitexVisitReserves').values({ id, tenantId: tenantA, sourceLabel: 'Springer' }).execute();
+		await tx
+			.insertInto('spitexReserveCandidates')
+			.values({ tenantId: tenantA, appointmentId: id, userId: alice, position: 1 })
+			.execute();
+	});
+	await inScope(app, { tenantId: tenantB, userId: null }, async (tx) => {
+		assert.equal((await tx.selectFrom('spitexVisitReserves').select('id').where('id', '=', id).execute()).length, 0);
+		assert.equal(
+			(await tx.deleteFrom('spitexReserveCandidates').where('appointmentId', '=', id).executeTakeFirst())
+				.numDeletedRows,
+			0n,
+		);
+	});
+	await assert.rejects(
+		inScope(app, { tenantId: tenantB, userId: null }, (tx) =>
+			tx
+				.insertInto('spitexReserveCandidates')
+				.values({ tenantId: tenantB, appointmentId: id, userId: bob, position: 2 })
+				.execute(),
+		),
+		{ code: '23503' },
+	);
+	await assert.rejects(
+		inScope(app, { tenantId: tenantA, userId: null }, (tx) =>
+			tx
+				.insertInto('spitexReserveCandidates')
+				.values({ tenantId: tenantA, appointmentId: id, userId: bob, position: 2 })
+				.execute(),
+		),
+		{ code: '23503' },
+	);
+});
