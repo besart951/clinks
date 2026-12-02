@@ -75,8 +75,11 @@ test('invites a patient, assigns a version and opens the program in a separate t
 	await guest.setViewportSize({ width: 390, height: 844 });
 	await guest.reload();
 	await expect(guest.getByText('Persönliche Demo-Anleitung')).toBeVisible();
-	await guest.getByRole('button', { name: /Weiter mit/ }).click();
+	await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
 	await expect(guest.locator('video')).toBeVisible();
+	await expect(guest.getByRole('heading', { name: /Kontrollierte Bewegung/ })).toHaveCount(1);
+	await expect(guest.getByRole('article').getByRole('list')).toHaveCount(0);
+	await expect(guest.getByRole('button', { name: /Wiedergabe starten|Weiter mit/ })).toHaveCount(0);
 	await expect.poll(() => guest.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
 	await guest.locator('video').evaluate((v: HTMLVideoElement) => v.play());
 	await expect.poll(() => guest.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
@@ -124,7 +127,7 @@ test('opens assigned Spitex training with its own team session while sales are o
 	const viewer = await context.newPage();
 	await viewer.goto('/#/media/viewer/' + tenantId + '/spitex');
 	await viewer.getByRole('button', { name: 'Mit angemeldetem CLinks-Konto fortfahren' }).click();
-	await viewer.getByRole('button', { name: /Weiter mit/ }).click();
+	await viewer.getByRole('button', { name: 'Wiedergabe starten' }).click();
 	await expect.poll(() => viewer.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
 	await viewer.locator('video').evaluate((v: HTMLVideoElement) => v.play());
 	await expect.poll(() => viewer.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);

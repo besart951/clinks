@@ -11479,8 +11479,8 @@
         "en-US": "Remove"
       },
       "ui.ws.media_plan.start": {
-        "de-CH": "Erster Nutzungstag",
-        "en-US": "First day of access"
+        "de-CH": "Wiedergabe starten",
+        "en-US": "Start playback"
       },
       "ui.ws.media_plan.through": {
         "de-CH": "Letzter Nutzungstag",
