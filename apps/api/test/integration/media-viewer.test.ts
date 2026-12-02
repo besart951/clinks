@@ -17,7 +17,13 @@ beforeAll(async () => {
 	for (const scope of ['physio', 'spitex']) {
 		const r = await admin.browser.call('PUT', '/media/' + scope + '/settings', {
 			token: admin.token,
-			body: { ...emptyLibrarySettings(), personalAssignments: true, internalLibrary: true, sales: scope === 'physio' },
+			body: {
+				...emptyLibrarySettings(),
+				personalAssignments: true,
+				internalLibrary: true,
+				publicCatalog: scope === 'physio',
+				sales: scope === 'physio',
+			},
 		});
 		expect(r.status).toBe(200);
 	}

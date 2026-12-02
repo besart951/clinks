@@ -52,7 +52,7 @@ export function viewerAccess(services: Services) {
 			.where('email', '=', email)
 			.where('verifiedAt', 'is not', null)
 			.executeTakeFirst();
-		if (!modes.sales && !known) throw unauthorized();
+		if ((!modes.sales || !modes.publicCatalog) && !known) throw unauthorized();
 		return null;
 	}
 

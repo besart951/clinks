@@ -5,6 +5,7 @@ test.skip(!!process.env.VITE_API_URL, 'Exercises the isolated demo profiles');
 test('opens the personal library by code on desktop and phone and signs out on a shared device', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/settings/media');
+	await page.getByLabel('Öffentlicher Katalog').check();
 	await page.getByLabel('Neue Verkäufe erlauben').check();
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();

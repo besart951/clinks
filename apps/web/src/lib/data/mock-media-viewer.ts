@@ -69,7 +69,8 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
 			verifyRecipient(db, entry.partyId, email);
 			return entry.partyId;
 		}
-		if (!modes.sales && !prefs.read<Profile | null>(base + 'profile:' + email, null)) fail('error.unauthorized');
+		if ((!modes.sales || !modes.publicCatalog) && !prefs.read<Profile | null>(base + 'profile:' + email, null))
+			fail('error.unauthorized');
 		return null;
 	}
 	function team(db: WorkspaceCache) {

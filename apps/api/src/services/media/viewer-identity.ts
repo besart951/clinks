@@ -15,7 +15,13 @@ export async function viewerModes(tx: Tx, context: ViewerContext) {
 	const row = await tx
 		.selectFrom('mediaLibrarySettings as setting')
 		.innerJoin('tenants as tenant', 'tenant.id', 'setting.tenantId')
-		.select(['tenant.enabledModules', 'setting.personalAssignments', 'setting.internalLibrary', 'setting.sales'])
+		.select([
+			'tenant.enabledModules',
+			'setting.personalAssignments',
+			'setting.internalLibrary',
+			'setting.sales',
+			'setting.publicCatalog',
+		])
 		.where('setting.tenantId', '=', context.tenantId)
 		.where('setting.scope', '=', context.scope)
 		.executeTakeFirst();
