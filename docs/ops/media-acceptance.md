@@ -33,12 +33,14 @@ Chromium 159, lokaler HLS-Ursprung und API, 5 Mbit/s im Download, 40 ms simulier
 
 | Fachbereich und Viewport | Cache |   Start | Clipwechsel | Wartezeit | Zugriffe auf den HLS-Ursprung |
 | ------------------------ | ----- | ------: | ----------: | --------: | ----------------------------: |
-| Physio, 390 × 844        | kalt  | 1106 ms |     1042 ms |     12 ms |                             3 |
-| Physio, 390 × 844        | warm  | 1040 ms |      988 ms |     28 ms |                             0 |
-| Spitex, 1440 × 900       | kalt  | 1377 ms |     1134 ms |     21 ms |                             3 |
-| Spitex, 1440 × 900       | warm  | 1082 ms |     1013 ms |     12 ms |                             0 |
+| Physio, 390 × 844        | kalt  | 1113 ms |     1043 ms |     20 ms |                             3 |
+| Physio, 390 × 844        | warm  | 1062 ms |     1009 ms |     20 ms |                             0 |
+| Spitex, 1440 × 900       | kalt  | 1501 ms |     1105 ms |     20 ms |                             3 |
+| Spitex, 1440 × 900       | warm  | 1083 ms |     1035 ms |     14 ms |                             0 |
 
-Archivvergleich im selben Durchlauf: 4 veröffentlichte Fassungen, 2 Playlists mit 4 Positionen, 2 Pläne, 3 Rechte, 1 Bestellung, 1 Zahlung, 4 gekennzeichnete Medienmails, 4 Buchungstypen und 1 Buchungskonfiguration wiesen vor und nach `pg_restore` identische Prüfsummen auf. Die Ausgabe unter `apps/web/test-results/media-acceptance` enthält die einzelnen Messwerte und fünf Screenshots. Bei einem neuen Lauf den verwendeten Commit und die Browser-Version zusammen mit dem Bericht festhalten.
+Archivvergleich im selben Durchlauf: 4 veröffentlichte Fassungen, 2 Playlists mit 4 Positionen, 2 Pläne, 3 Rechte, 1 Bestellung, 1 Zahlung, 4 gekennzeichnete Medienmails, 4 Buchungstypen und 1 Buchungskonfiguration wiesen vor und nach `pg_restore` identische Prüfsummen auf. Eine ergänzende PostgreSQL-Integrationsrunde für Online-Buchung, Katalog, Zahlungen, Rechte, Pläne und Playback bestand mit 18 Tests in sechs Dateien. Die Ausgabe unter `apps/web/test-results/media-acceptance` enthält die einzelnen Messwerte und sechs Screenshots. Bei einem neuen Lauf den verwendeten Commit und die Browser-Version zusammen mit dem Bericht festhalten.
+
+In einem separaten netzisolierten Playwright-Container lieferte WebKitGTK 26.5 bei einem Touch-Viewport von 1024 × 768 Pixeln beide mit dem CLinks-Encoder erzeugten HLS-Clips über HLS.js light/MediaSource aus. Clipwechsel Physio zu Spitex, Seek und manuell aktivierte sichtbare WebVTT-Untertitel bei 640 × 360 Pixeln wurden geprüft.
 
 Die Abnahme auf einem physischen iPad mit Safari und einem Android-Gerät steht aus. Je Gerät Modell, OS und Browser aufnehmen. Unter WLAN und Mobilfunk beide Playlists öffnen, vorwärts schalten, unterbrechen und fortsetzen, drehen, Netz wechseln und abmelden. Auf dem geteilten Gerät einen zweiten Testnutzer anmelden. Im ersten noch offenen Tab, nach Zurücknavigation und nach Neuladen dürfen ihm die Inhalte der ersten Person nicht zur Verfügung stehen. Nur Testdaten und aggregierte Messwerte in den Bericht aufnehmen.
 

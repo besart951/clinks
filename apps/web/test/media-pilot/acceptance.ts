@@ -8,6 +8,7 @@ import { chromium, expect } from '@playwright/test';
 import { preview } from 'vite';
 import { encodeVideo } from '../../../api/src/services/media-encode.ts';
 import { loopbackMediaPilot } from '../../../api/test/integration/loopback-media-pilot.ts';
+import { measurePlayback } from './measure-playback.ts';
 import { syntheticPlan } from './acceptance-data.ts';
 
 const webPort = 5598,
@@ -80,80 +81,17 @@ try {
 			const access = cookies.find((c) => c.name === 'clinks_media_viewer');
 			assert.ok(access);
 			await fixture.buy(access.name + '=' + access.value);
+			const orders = await ctx.newPage();
+			await orders.goto(origin + '/#/media-account/' + fixture.tenantId + '/physio/orders');
+			await expect(orders.getByRole('heading', { name: 'Tagespass' })).toBeVisible();
+			await expect(orders.getByText('Beispielpraxis CH', { exact: false })).toBeVisible();
+			await orders.close();
 		}
 		for (const warmth of ['cold', 'warm']) {
 			const atOrigin = pilot.reads();
 			await page.reload();
 			await expect(page.getByText('Nur für diese Testperson')).toBeVisible();
-			const cdp = await ctx.newCDPSession(page);
-			await cdp.send('Network.enable');
-			await cdp.send('Network.emulateNetworkConditions', {
-				offline: false,
-				latency: 40,
-				downloadThroughput: 625000,
-				uploadThroughput: 125000,
-			});
-			await page.evaluate(() => {
-				const timing = { playing: false, waitingSince: 0, stalls: 0 };
-				(window as unknown as { pilotTiming: typeof timing }).pilotTiming = timing;
-				document.addEventListener(
-					'waiting',
-					(e) => {
-						if (e.target instanceof HTMLVideoElement && timing.playing && !timing.waitingSince)
-							timing.waitingSince = performance.now();
-					},
-					true,
-				);
-				document.addEventListener(
-					'playing',
-					(e) => {
-						if (!(e.target instanceof HTMLVideoElement)) return;
-						if (timing.waitingSince) timing.stalls += performance.now() - timing.waitingSince;
-						timing.waitingSince = 0;
-						timing.playing = true;
-					},
-					true,
-				);
-			});
-			const start = performance.now();
-			// The ordered program links intentionally open from its first clip, including on a warm resume.
-			await page.getByRole('button', { name: 'Persönliches Programm', exact: true }).click();
-			const video = page.locator('video');
-			async function firstFrame() {
-				await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
-				await video.evaluate(
-					(v: HTMLVideoElement) =>
-						new Promise<void>((resolve, reject) => {
-							const deadline = setTimeout(() => reject(Error('No presented frame')), 8000);
-							v.muted = true;
-							v.requestVideoFrameCallback(() => {
-								clearTimeout(deadline);
-								resolve();
-							});
-							void v.play().catch(reject);
-						}),
-				);
-			}
-			await firstFrame();
-			const started = performance.now();
-			if (scope === 'spitex')
-				assert.ok(
-					await video.evaluate((v: HTMLVideoElement) => v.currentSrc.startsWith('blob:')),
-					'MediaSource player must use a blob URL',
-				);
-			await expect(page.getByRole('heading', { name: 'Start im Sitzen' })).toBeVisible();
-			const next = page.getByRole('button', { name: 'Weiter', exact: true });
-			const move = performance.now();
-			await next.focus();
-			await page.keyboard.press('Enter');
-			await expect(page.getByRole('heading', { name: /Zweite Anleitung/ })).toBeVisible();
-			await firstFrame();
-			const nextFrame = performance.now();
-			await video.evaluate((v: HTMLVideoElement) => {
-				v.currentTime = 1.5;
-			});
-			await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThanOrEqual(1.5);
-			await video.evaluate((v: HTMLVideoElement) => v.pause());
+			const timing = await measurePlayback(page, scope === 'spitex');
 			const session = await ctx.cookies(
 				apiOrigin + '/public/media/' + fixture.tenantId + '/' + scope + '/viewer/plans',
 			);
@@ -168,20 +106,8 @@ try {
 					return p?.position?.index === 1 && p.position.seconds >= 1;
 				})
 				.toBe(true);
-			const bufferingMs = await page.evaluate(() =>
-				Math.round((window as unknown as { pilotTiming: { stalls: number } }).pilotTiming.stalls),
-			);
-			samples.push({
-				scope,
-				warmth,
-				firstFrameMs: Math.round(started - start),
-				nextFrameMs: Math.round(nextFrame - move),
-				elapsedMs: Math.round(nextFrame - start),
-				bufferingMs,
-				originReads: pilot.reads() - atOrigin,
-			});
+			samples.push({ scope, warmth, ...timing, originReads: pilot.reads() - atOrigin });
 			await page.screenshot({ path: join(output, scope + '-' + warmth + '.png') });
-			await cdp.detach();
 		}
 		await page.reload();
 		await page.getByRole('button', { name: /Weiter mit «Zweite Anleitung/ }).click();
@@ -212,6 +138,14 @@ try {
 		});
 	}
 	assert.equal((await api.client().call('GET', '/public/booking/synthetic-praxis')).status, 200);
+	const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
+	await guest.goto(origin + '/#/book/synthetic-praxis');
+	await guest.getByRole('link', { name: 'Videothek' }).click();
+	await guest.getByRole('link', { name: /Zweite Anleitung/ }).click();
+	await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
+	await expect.poll(() => guest.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
+	await guest.screenshot({ path: join(output, 'physio-guest.png') });
+	await guest.close();
 	const fingerprints = await pilot.restore();
 	assert.ok(fingerprints.some((row) => row.startsWith('booking_type|4|')));
 	assert.ok(fingerprints.some((row) => row.startsWith('notice|')));
