@@ -51,7 +51,7 @@ export async function verifyRecipient(tx: Tx, partyId: string, email: string) {
 		throw new ApiError(409, 'error.media_viewer.address');
 }
 
-async function verifyTeam(tx: Tx, tenantId: string, userId: string) {
+export async function verifyTeam(tx: Tx, tenantId: string, userId: string) {
 	const m = await tx
 		.selectFrom('memberships')
 		.select('platformAccess')
