@@ -62,10 +62,11 @@
 	<Button variant="outline" onclick={refresh}>{t('ui.ws.media_plan.refresh')}</Button>
 {:else if ready}
 	{#each plans as p (p.id)}
+		{@const title = p.targets.map((t) => t.title).join(' · ')}
 		{@const resume = p.clips[p.position?.index ?? 0]}
 		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-xl border p-4">
 			<h2 class="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
-				{p.targets.map((t) => t.title).join(' · ')}
+				{title}
 			</h2>
 			<p class="text-muted-foreground text-sm">
 				{t(viewer.scope === 'physio' ? 'ui.ws.media_plan.from_physio' : 'ui.ws.media_plan.from_spitex')} · {lang.day(
@@ -73,33 +74,34 @@
 				)} – {lang.day(p.through)}
 			</p>
 			{#if p.instruction}<p class="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{p.instruction}</p>{/if}
-			{#if resume}<Button
+			{#if resume && selected?.id !== p.id}<Button
 					class="h-auto min-h-11 w-full min-w-0 justify-start whitespace-normal px-3 py-2 text-start [overflow-wrap:anywhere]"
 					variant="outline"
 					onclick={() => play(p, p.position?.index ?? 0, p.position?.seconds ?? 0)}
 				>
-					{t('ui.ws.media_plan.continue', { title: resume.title })}
+					{p.position ? t('ui.ws.media_plan.continue', { title: resume.title }) : t('ui.ws.media_plan.start')}
 				</Button>{/if}
-			<ol class="grid min-w-0 list-decimal grid-cols-1 gap-2 pl-6">
-				{#each p.targets as target (target.id)}<li>
-						<button
-							class="max-w-full text-start underline [overflow-wrap:anywhere]"
-							onclick={() =>
-								play(
-									p,
-									p.clips.findIndex((c) => group(c) === target.id),
-								)}
-						>
-							{target.title}
-						</button>
-					</li>{/each}
-			</ol>
+			{#if p.targets.length > 1}<ol class="grid min-w-0 list-decimal grid-cols-1 gap-2 pl-6">
+					{#each p.targets as target (target.id)}<li>
+							<button
+								class="max-w-full text-start underline [overflow-wrap:anywhere]"
+								onclick={() =>
+									play(
+										p,
+										p.clips.findIndex((c) => group(c) === target.id),
+									)}
+							>
+								{target.title}
+							</button>
+						</li>{/each}
+				</ol>{/if}
 			{#if selected?.id === p.id}
 				{@const start = p.clips[selected.index]}
 				{#if start}
 					{#key p.id + ':' + selected.index}<MediaPlayer
 							context={{ tenantId: viewer.tenantId, scope: viewer.scope }}
 							clips={p.clips}
+							showTitle={p.clips.some((clip) => clip.title !== title)}
 							{t}
 							startAt={{ versionId: start.versionId, seconds: selected.seconds, index: selected.index }}
 							onProgress={(pos) => report(p, pos.versionId, pos.seconds, pos.index)}

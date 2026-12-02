@@ -1923,7 +1923,7 @@ export const productDefaultTranslations = {
 	"ui.ws.media_plan.revoked": "Widerrufen",
 	"ui.ws.media_plan.saved": "Änderung gespeichert.",
 	"ui.ws.media_plan.spitex": "Persönliche Schulungen",
-	"ui.ws.media_plan.start": "Erster Nutzungstag",
+	"ui.ws.media_plan.start": "Wiedergabe starten",
 	"ui.ws.media_plan.through": "Letzter Nutzungstag",
 	"ui.ws.media_plan.up": "Nach oben",
 	"ui.ws.media_plan.verified": "Bestätigt",
