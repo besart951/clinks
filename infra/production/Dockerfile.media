@@ -1,0 +1,8 @@
+# Build the worker separately from the API and from the self-hosted runner.
+ARG WORKSPACE_IMAGE
+FROM ${WORKSPACE_IMAGE}
+USER root
+RUN apt-get update && apt-get install --yes --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+USER node
+HEALTHCHECK NONE
+CMD ["node","apps/api/src/media-worker-main.ts"]

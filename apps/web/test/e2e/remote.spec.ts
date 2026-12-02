@@ -1007,6 +1007,36 @@ test('a patient signs the issued text on a separate device and the practice retr
 	expect((await saved).suggestedFilename()).toBe(contract.contract.id + '.pdf');
 });
 
+test('a practice saves its media configuration through the browser and real API', async ({ page }) => {
+	const email = 'media-settings-' + newId<string>() + '@example.ch';
+	const token = await physiotherapyTenant(email, 'Medienpraxis');
+	await signInOnDevice(page, email);
+	await page.goto('/#/settings/media');
+	await page.getByLabel('Öffentlicher Katalog').check();
+	await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+	const result = await api<{ displayName: string; publicCatalog: boolean }>('GET', '/media/physio/settings', { token });
+	expect(result).toMatchObject({ displayName: 'Physio Zuhause', publicCatalog: true });
+});
+
+test('a practice can save an editorial draft from its patient workspace', async ({ page }) => {
+	const email = 'media-playlist-' + newId<string>() + '@example.ch';
+	const token = await physiotherapyTenant(email, 'Videoredaktion');
+	await signInOnDevice(page, email);
+	await page.goto('/#/physio');
+	await page.getByRole('link', { name: 'Videoredaktion' }).click();
+	await page.getByRole('button', { name: 'Playlist erstellen' }).click();
+	await page.getByLabel('Titel', { exact: true }).fill('Synthetische Testfolge');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByText('Fassung gespeichert')).toBeVisible();
+	const { records } = await api<{ records: { title: string; currentVersionId: string | null }[] }>(
+		'GET',
+		'/media/physio/editorial',
+		{ token },
+	);
+	expect(records).toContainEqual(expect.objectContaining({ title: 'Synthetische Testfolge', currentVersionId: null }));
+});
 remoteBookingTests({ api, apiUrl, mailpit, codeFor, practice: physiotherapyTenant, signIn: signInOnDevice });
 
 remoteContractTests({

@@ -38,6 +38,12 @@
 <ModuleGate module="physio" permission="physio.read">
 	<PageHeader title={workspace.t('ui.ws.physio.patients')} description={workspace.t('ui.ws.physio.patients_text')}>
 		{#snippet actions()}
+			{#if workspace.session.can('physio.media.edit') || workspace.session.can('physio.media.publish')}<Button
+					variant="outline"
+					href={href('/media/physio')}
+				>
+					{workspace.t('ui.ws.editorial.contents')}
+				</Button>{/if}
 			<Button variant="outline" href={href('/calendar?view=resources')}>{workspace.t('ui.ws.physio.agenda')}</Button>
 			{#if canWrite}<Button onclick={() => sheet.show(null, {}, ['patient'])} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.physio.new_patient')}

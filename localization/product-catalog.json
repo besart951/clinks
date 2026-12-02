@@ -10925,6 +10925,386 @@
       "ui.ws.roles.area_hint_spitex_media_sell": {
         "de-CH": "Verkaufsangebote der Videothek verwalten.",
         "en-US": "Manage paid media offers."
+      },
+      "error.ws.storage_quota": {
+        "de-CH": "Das Medienkontingent dieser Organisation ist ausgeschöpft.",
+        "en-US": "The organisation’s media quota has been reached."
+      },
+      "error.media.file_mismatch": {
+        "de-CH": "Die Datei stimmt nicht mit dem begonnenen Upload überein.",
+        "en-US": "This file does not match the upload in progress."
+      },
+      "ui.media.upload.choose": {
+        "de-CH": "Videodatei auswählen",
+        "en-US": "Select a video file"
+      },
+      "ui.media.upload.title": {
+        "de-CH": "Videotitel",
+        "en-US": "Video title"
+      },
+      "ui.media.upload.language": {
+        "de-CH": "Sprache des Videos",
+        "en-US": "Video language"
+      },
+      "ui.media.upload.start": {
+        "de-CH": "Video hochladen",
+        "en-US": "Upload video"
+      },
+      "ui.media.upload.resume": {
+        "de-CH": "Upload fortsetzen",
+        "en-US": "Resume upload"
+      },
+      "ui.media.upload.retry": {
+        "de-CH": "Verarbeitung wiederholen",
+        "en-US": "Retry processing"
+      },
+      "ui.media.upload.ready": {
+        "de-CH": "Verwendung in der Redaktion",
+        "en-US": "Use in editor"
+      },
+      "ui.media.upload.demo": {
+        "de-CH": "Der Direktupload benötigt einen verbundenen Medienspeicher.",
+        "en-US": "Direct uploads require connected media storage."
+      },
+      "ui.media.upload.invalid": {
+        "de-CH": "Die Datei konnte nicht als unterstütztes Video gelesen werden.",
+        "en-US": "The file could not be read as a supported video."
+      },
+      "ui.media.upload.progress": {
+        "de-CH": "Upload-Fortschritt",
+        "en-US": "Upload progress"
+      },
+      "ui.media.upload.status.uploading": {
+        "de-CH": "Upload offen",
+        "en-US": "Upload incomplete"
+      },
+      "ui.media.upload.status.queued": {
+        "de-CH": "Wartet auf Verarbeitung",
+        "en-US": "Queued for processing"
+      },
+      "ui.media.upload.status.processing": {
+        "de-CH": "Wird verarbeitet",
+        "en-US": "Processing"
+      },
+      "ui.media.upload.status.failed": {
+        "de-CH": "Verarbeitung fehlgeschlagen",
+        "en-US": "Processing failed"
+      },
+      "ui.media.upload.status.ready": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.media.upload.status.expired": {
+        "de-CH": "Upload abgelaufen",
+        "en-US": "Upload expired"
+      },
+      "ui.media.upload.new": {
+        "de-CH": "Anderes Video hochladen",
+        "en-US": "Upload a different video"
+      },
+      "error.media.days": {
+        "de-CH": "Die Standarddauer muss zwischen Mindest- und Höchstdauer liegen.",
+        "en-US": "The default duration must be between the minimum and maximum."
+      },
+      "ui.ws.audit.media_settings": {
+        "de-CH": "Einstellungen der Videothek geändert",
+        "en-US": "Video library settings updated"
+      },
+      "ui.ws.media.settings": {
+        "de-CH": "Videothek",
+        "en-US": "Video library"
+      },
+      "ui.ws.media.area": {
+        "de-CH": "Fachbereich",
+        "en-US": "Practice area"
+      },
+      "ui.ws.media.library.physio": {
+        "de-CH": "Meine Übungen",
+        "en-US": "My exercises"
+      },
+      "ui.ws.media.library.spitex": {
+        "de-CH": "Meine Schulungen",
+        "en-US": "My training"
+      },
+      "ui.ws.media.display_name": {
+        "de-CH": "Name der Bibliothek",
+        "en-US": "Library name"
+      },
+      "ui.ws.media.internal_library": {
+        "de-CH": "Interne Bibliothek",
+        "en-US": "Internal library"
+      },
+      "ui.ws.media.public_catalog": {
+        "de-CH": "Öffentlicher Katalog",
+        "en-US": "Public catalog"
+      },
+      "ui.ws.media.personal_assignments": {
+        "de-CH": "Persönliche Zuweisungen",
+        "en-US": "Personal assignments"
+      },
+      "ui.ws.media.sales": {
+        "de-CH": "Neue Verkäufe erlauben",
+        "en-US": "Allow new sales"
+      },
+      "ui.ws.media.sales_hint": {
+        "de-CH": "Das Ausschalten des Verkaufs beendet keine bereits bezahlten Zugänge oder persönlichen Freigaben.",
+        "en-US": "Turning off sales preserves paid access and personal assignments."
+      },
+      "ui.ws.media.duration": {
+        "de-CH": "Freigabedauer in Tagen",
+        "en-US": "Access duration in days"
+      },
+      "ui.ws.media.min_days": {
+        "de-CH": "Mindestens",
+        "en-US": "Minimum"
+      },
+      "ui.ws.media.default_days": {
+        "de-CH": "Standard",
+        "en-US": "Default"
+      },
+      "ui.ws.media.max_days": {
+        "de-CH": "Höchstens",
+        "en-US": "Maximum"
+      },
+      "ui.ws.media.categories": {
+        "de-CH": "Kategorien",
+        "en-US": "Categories"
+      },
+      "ui.ws.media.category_add": {
+        "de-CH": "Kategorie hinzufügen",
+        "en-US": "Add category"
+      },
+      "ui.ws.media.category_new": {
+        "de-CH": "Neue Kategorie",
+        "en-US": "New category"
+      },
+      "ui.ws.media.category_name": {
+        "de-CH": "Kategoriename",
+        "en-US": "Category name"
+      },
+      "ui.ws.media.archived": {
+        "de-CH": "Archiviert",
+        "en-US": "Archived"
+      },
+      "ui.ws.media.filterable": {
+        "de-CH": "Als Filter anzeigen",
+        "en-US": "Show as filter"
+      },
+      "ui.ws.media.up": {
+        "de-CH": "Nach oben",
+        "en-US": "Move up"
+      },
+      "ui.ws.media.down": {
+        "de-CH": "Nach unten",
+        "en-US": "Move down"
+      },
+      "ui.ws.media.reload": {
+        "de-CH": "Aktuellen Stand laden",
+        "en-US": "Reload current settings"
+      },
+      "ui.ws.media.saved": {
+        "de-CH": "Einstellungen gespeichert",
+        "en-US": "Settings saved"
+      },
+      "ui.ws.editorial.title": {
+        "de-CH": "Titel",
+        "en-US": "Title"
+      },
+      "ui.ws.editorial.language": {
+        "de-CH": "Sprache",
+        "en-US": "Language"
+      },
+      "ui.ws.editorial.instructions": {
+        "de-CH": "Kurzanleitung",
+        "en-US": "Instructions"
+      },
+      "ui.ws.editorial.captions": {
+        "de-CH": "Untertitel (WebVTT)",
+        "en-US": "Captions (WebVTT)"
+      },
+      "ui.ws.editorial.body_region": {
+        "de-CH": "Körperregion",
+        "en-US": "Body region"
+      },
+      "ui.ws.editorial.equipment": {
+        "de-CH": "Hilfsmittel",
+        "en-US": "Equipment"
+      },
+      "ui.ws.editorial.exercise_goal": {
+        "de-CH": "Übungsziel",
+        "en-US": "Exercise goal"
+      },
+      "ui.ws.editorial.training_topic": {
+        "de-CH": "Schulungsthema",
+        "en-US": "Training topic"
+      },
+      "ui.ws.editorial.audience": {
+        "de-CH": "Zielgruppe",
+        "en-US": "Audience"
+      },
+      "ui.ws.editorial.entries": {
+        "de-CH": "Reihenfolge der Videos",
+        "en-US": "Video sequence"
+      },
+      "ui.ws.editorial.pause": {
+        "de-CH": "Pause danach (Sekunden)",
+        "en-US": "Pause afterwards (seconds)"
+      },
+      "ui.ws.editorial.repetitions": {
+        "de-CH": "Wiederholungen",
+        "en-US": "Repetitions"
+      },
+      "ui.ws.editorial.up": {
+        "de-CH": "Nach oben",
+        "en-US": "Move up"
+      },
+      "ui.ws.editorial.down": {
+        "de-CH": "Nach unten",
+        "en-US": "Move down"
+      },
+      "ui.ws.editorial.remove": {
+        "de-CH": "Entfernen",
+        "en-US": "Remove"
+      },
+      "ui.ws.editorial.moved": {
+        "de-CH": "An Position {position} verschoben.",
+        "en-US": "Moved to position {position}."
+      },
+      "ui.ws.editorial.add_entry": {
+        "de-CH": "Videofassung hinzufügen",
+        "en-US": "Add video version"
+      },
+      "ui.ws.editorial.unavailable": {
+        "de-CH": "Gesperrte Fassung",
+        "en-US": "Unavailable version"
+      },
+      "ui.ws.editorial.preview": {
+        "de-CH": "Zugriffsvorschau",
+        "en-US": "Access preview"
+      },
+      "ui.ws.editorial.audience_preview": {
+        "de-CH": "Vorschau für",
+        "en-US": "Preview as"
+      },
+      "ui.ws.editorial.guest": {
+        "de-CH": "Gast",
+        "en-US": "Guest"
+      },
+      "ui.ws.editorial.package": {
+        "de-CH": "Person mit passendem Paket",
+        "en-US": "Viewer with matching package"
+      },
+      "ui.ws.editorial.assigned": {
+        "de-CH": "Person mit persönlicher Freigabe",
+        "en-US": "Viewer with an individual grant"
+      },
+      "ui.ws.editorial.permitted": {
+        "de-CH": "Vollwiedergabe erlaubt",
+        "en-US": "Full playback permitted"
+      },
+      "ui.ws.editorial.restricted": {
+        "de-CH": "Vollwiedergabe gesperrt",
+        "en-US": "Full playback restricted"
+      },
+      "ui.ws.editorial.add_category": {
+        "de-CH": "Kategorie wählen",
+        "en-US": "Select category"
+      },
+      "ui.ws.editorial.access": {
+        "de-CH": "Veröffentlichung und Zugriff",
+        "en-US": "Publication and access"
+      },
+      "ui.ws.editorial.public_listing": {
+        "de-CH": "Im öffentlichen Katalog auffindbar",
+        "en-US": "List in the public catalog"
+      },
+      "ui.ws.editorial.free_playback": {
+        "de-CH": "Kostenlose Vollwiedergabe erlauben",
+        "en-US": "Allow free full playback"
+      },
+      "ui.ws.editorial.personal_eligible": {
+        "de-CH": "Für persönliche Freigaben geeignet",
+        "en-US": "Eligible for individual grants"
+      },
+      "ui.ws.editorial.package_eligible": {
+        "de-CH": "Für Pakete und Abos geeignet",
+        "en-US": "Eligible for packages and subscriptions"
+      },
+      "ui.ws.editorial.trailer": {
+        "de-CH": "Kostenlosen Trailer wählen",
+        "en-US": "Choose a free trailer"
+      },
+      "ui.ws.editorial.remove_trailer": {
+        "de-CH": "Trailer entfernen",
+        "en-US": "Remove trailer"
+      },
+      "ui.ws.editorial.publish": {
+        "de-CH": "Fassung veröffentlichen",
+        "en-US": "Publish version"
+      },
+      "ui.ws.editorial.block": {
+        "de-CH": "Fachlich sperren",
+        "en-US": "Block content"
+      },
+      "ui.ws.editorial.unblock": {
+        "de-CH": "Sperre aufheben",
+        "en-US": "Unblock content"
+      },
+      "ui.ws.editorial.blocked": {
+        "de-CH": "Fachlich gesperrt",
+        "en-US": "Content blocked"
+      },
+      "ui.ws.editorial.affected": {
+        "de-CH": "Aktive Pläne mit dieser Fassung oder einer früheren Fassung: {count}. Die Sperre unterbricht auch deren Wiedergabe.",
+        "en-US": "Active plans using this or an earlier version: {count}. Blocking also interrupts their playback."
+      },
+      "ui.ws.editorial.confirm_block": {
+        "de-CH": "Alle Fassungen sperren",
+        "en-US": "Block all versions"
+      },
+      "ui.ws.editorial.heading.physio": {
+        "de-CH": "Übungsredaktion",
+        "en-US": "Exercise editor"
+      },
+      "ui.ws.editorial.heading.spitex": {
+        "de-CH": "Schulungsredaktion",
+        "en-US": "Training editor"
+      },
+      "ui.ws.editorial.contents": {
+        "de-CH": "Videoredaktion",
+        "en-US": "Video editor"
+      },
+      "ui.ws.editorial.choose": {
+        "de-CH": "Entwurf bearbeiten",
+        "en-US": "Edit a draft"
+      },
+      "ui.ws.editorial.choose_video": {
+        "de-CH": "Verarbeitetes Video wählen",
+        "en-US": "Choose a processed video"
+      },
+      "ui.ws.editorial.create": {
+        "de-CH": "Playlist erstellen",
+        "en-US": "Create playlist"
+      },
+      "ui.ws.editorial.playlist": {
+        "de-CH": "Playlist",
+        "en-US": "Playlist"
+      },
+      "ui.ws.editorial.video": {
+        "de-CH": "Video",
+        "en-US": "Video"
+      },
+      "ui.ws.editorial.saved": {
+        "de-CH": "Fassung gespeichert",
+        "en-US": "Version saved"
+      },
+      "ui.ws.editorial.example.physio": {
+        "de-CH": "Beweglichkeit im Sitzen",
+        "en-US": "Seated mobility"
+      },
+      "ui.ws.editorial.example.spitex": {
+        "de-CH": "Begrüssung im Team",
+        "en-US": "Team welcome"
       }
     }
   }
