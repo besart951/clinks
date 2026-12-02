@@ -1,4 +1,5 @@
 import { registerMediaUploads } from './routes/media-uploads.ts';
+import { registerMediaViewerRoutes } from './routes/media-viewer.ts';
 import { registerMediaRoutes } from './routes/media.ts';
 import { registerMediaEditorial } from './routes/media-editorial.ts';
 import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
@@ -182,6 +183,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerShareRoutes(app, me, deps);
 	registerPhysioContractRoutes(app, me, deps);
 	registerBookingRoutes(app, me, deps);
+	registerMediaViewerRoutes(app, me, deps, config.COOKIE_SECURE);
 	registerContractRoutes(app, me, deps);
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);
