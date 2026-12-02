@@ -3526,6 +3526,18 @@
         "de-CH": "Zeiterfassung",
         "en-US": "Time tracking"
       },
+      "ui.ws.audit.spitex.reserve.save": {
+        "de-CH": "Springer-Reserve für «{target}» bearbeitet",
+        "en-US": "Updated reserve staff for “{target}”"
+      },
+      "ui.ws.audit.spitex.reserve.confirm": {
+        "de-CH": "Übernahme für «{target}» bestätigt",
+        "en-US": "Confirmed takeover of “{target}”"
+      },
+      "ui.ws.audit.spitex.reserve.decline": {
+        "de-CH": "Absage für «{target}» erfasst",
+        "en-US": "Recorded a decline for “{target}”"
+      },
       "ui.ws.reserve.title": {
         "de-CH": "Springer-Reserve",
         "en-US": "Reserve staff"

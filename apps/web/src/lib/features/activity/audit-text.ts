@@ -26,6 +26,8 @@ const knownActions = new Set([
 
 /** Translation key for an audit action such as `invoice.created`. */
 export function auditKey(entry: Pick<AuditEntry, 'action'>): string {
+	if (['spitex.reserve.save', 'spitex.reserve.confirm', 'spitex.reserve.decline'].includes(entry.action))
+		return 'ui.ws.audit.' + entry.action;
 	const [kind, verb] = entry.action.split('.');
 	return knownActions.has(verb) ? `ui.ws.audit.${kind}.${verb}` : 'ui.ws.audit.generic';
 }
