@@ -1,7 +1,6 @@
 import { publicContract, otpSession, signed, type Submit, type PublicContract } from '@clinks/contracts/contracts';
 
 export interface PublicContractsRepo {
-	drawnOnly?: boolean;
 	view(): Promise<PublicContract>;
 	requestOtp(): Promise<void>;
 	verifyOtp(code: string): Promise<void>;

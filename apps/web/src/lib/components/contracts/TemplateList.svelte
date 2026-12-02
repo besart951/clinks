@@ -36,9 +36,9 @@
 	}
 	function archive(id: string, title: string) {
 		confirm = {
-			title: ws.t('ui.ws.physio_contract.retire'),
-			description: ws.t('ui.ws.physio_contract.retire_help', { title }),
-			confirmLabel: ws.t('ui.ws.physio_contract.retire'),
+			title: ws.t('ui.ws.contract.retire'),
+			description: ws.t('ui.ws.contract.retire_help', { title }),
+			confirmLabel: ws.t('ui.ws.contract.retire'),
 			destructive: true,
 			onConfirm: async () => {
 				await ws.run(() => ws.contractTemplatesRepo.archive(id));
@@ -89,7 +89,7 @@
 										{ws.t('ui.ws.contract.duplicate')}
 									</Button>
 									<Button class="min-h-11" variant="ghost" onclick={() => archive(t.id, t.title)}>
-										{ws.t('ui.ws.physio_contract.retire')}
+										{ws.t('ui.ws.contract.retire')}
 									</Button>
 								</div>{/if}
 						</li>

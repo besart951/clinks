@@ -10,8 +10,6 @@ import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-
 import { eligibleDemoAgreement } from './data/contracts/booking-templates.ts';
 import { demoBookingAdmin } from './data/booking-demo-admin.ts';
 import { DemoBookingStore } from './data/booking-demo-state.ts';
-import { PhysioContracts } from './data/physio-contracts.ts';
-import { MockPhysioContracts } from './data/mock-physio-contracts.ts';
 import { RemoteAccountApi } from './data/remote-account.ts';
 import type { PageKeys } from './features/shell/page-keys.ts';
 import { DocumentFiles } from './data/document-files.ts';
@@ -80,7 +78,6 @@ export class Workspace {
 	readonly contractsRepo: ContractRepos['contractsRepo'];
 	readonly contractTemplatesRepo: ContractRepos['contractTemplatesRepo'];
 	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
-	readonly physioContracts: PhysioContracts;
 	readonly mediaOffers: MediaOffersRepository;
 	readonly visitReserves: VisitReserveRepository;
 	readonly mediaEditorial: MediaEditorialRepository;
@@ -140,16 +137,7 @@ export class Workspace {
 		this.remote = client;
 		this.mediaOffers = mediaOffersRepository(client, this.db, context);
 		this.visitReserves = client ? remoteVisitReserve(client) : demoVisitReserve(this.db, context);
-		const demoContracts = client
-			? null
-			: new MockPhysioContracts(this.db, context, storage, {
-					files: platform.files,
-					locale: () => this.i18n.locale,
-					t: this.t.bind(this),
-				});
-		const store = client
-			? null
-			: new ContractDemoStore(this.db, context, storage, platform, demoContracts ?? undefined);
+		const store = client ? null : new ContractDemoStore(this.db, context, storage);
 		this.demoContractStore = store;
 		const repos = client
 			? remoteContractRepos(client)
@@ -162,7 +150,6 @@ export class Workspace {
 		this.contractTemplatesRepo = repos.contractTemplatesRepo;
 		this.userSignatureRepo = repos.userSignatureRepo;
 
-		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.mediaEditorial = mediaEditorialRepository(client, this.db, context);
 		this.mediaAssignments = mediaAssignmentRepository(client, this.db, context);
 		this.mediaSettings = mediaSettingsRepository(client, this.db, context);
@@ -219,18 +206,7 @@ export class Workspace {
 			const account = new AccountApi(this.db, caller);
 			this.account = account;
 			this.auth = new MockAuthGateway(account, localize);
-			this.api = new WorkspaceApi(this.db, context, null, {
-				scopesForParty: (tenant, id) => [
-					...new Set([
-						...(store?.scopesForParty(tenant, id) ?? []),
-						...(demoContracts?.scopesForParty(tenant, id) ?? []),
-					]),
-				],
-				mergePatient: (tenant, id, source) => {
-					store?.mergePatient(tenant, id, source);
-					demoContracts?.mergePatient(tenant, id, source);
-				},
-			});
+			this.api = new WorkspaceApi(this.db, context, null, store);
 		}
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);

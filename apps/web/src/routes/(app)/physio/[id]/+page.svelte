@@ -251,7 +251,7 @@
 					{#if workspace.session.can('physio.media.assign')}
 						{#key patient.id}<RecipientPlans scope="physio" recipient={patient.id} name={patient.name} />{/key}
 					{/if}
-					<AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.physio_contract.section') }}>
+					<AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
 						{#key patient.id}<ContractList
 								filters={{ scope: 'physio', partyId: patient.id }}
 								recipient={{ id: patient.id, name: patient.name, email: patient.contactable.email }}

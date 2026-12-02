@@ -14,14 +14,7 @@
 		{role?.roleLabel ?? field.roleKey}{field.required ? ' · ' + m.lang.t('ui.ws.guest_sign.required') : ''}
 	</small>
 	{#if own}
-		<FieldInput
-			drawnOnly={m.repo.drawnOnly}
-			t={m.lang.t}
-			{field}
-			{value}
-			disabled={m.busy || !!m.retry}
-			change={(v) => m.change(field, v)}
-		/>
+		<FieldInput t={m.lang.t} {field} {value} disabled={m.busy || !!m.retry} change={(v) => m.change(field, v)} />
 		{#if (field.type === 'signature' || field.type === 'initials') && value && m.ready?.fields.some((f) => f.id !== field.id && f.roleKey === field.roleKey && f.type === field.type && !m.values[f.id])}
 			<button type="button" class="secondary" onclick={() => m.reuse(field)}>
 				{m.lang.t('ui.ws.guest_sign.reuse')}

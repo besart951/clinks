@@ -262,6 +262,40 @@ it('archives templates and seeds editable starters idempotently; revocation inva
 	assert.equal((await call('DELETE', '/contracts/templates/' + id)).status, 204);
 	assert.ok(!(await call('GET', '/contracts/templates?scope=physio')).body.some((t: { id: string }) => t.id === id));
 });
+it('serves the original database-archived PDF to authorized staff through the shared contract route', async () => {
+	const bytes = await renderEditorContractPdf(
+		{ documentJson, title: 'Archiv', locale: 'de-CH', fields: [] },
+		await nodeContractAssets(),
+	);
+	const id = uuid();
+	await api.owner
+		.insertInto('contracts')
+		.values({
+			id,
+			tenantId: admin.tenantId,
+			partyId: party,
+			title: 'Archiv',
+			scope: 'physio',
+			kind: 'editor',
+			locale: 'de-CH',
+			snapshotJson: documentJson,
+			fieldsSnapshot: '[]',
+			status: 'signed',
+			completedAt: new Date(),
+			expiresAt: new Date(),
+			archivedPdfBytes: Buffer.from(bytes),
+			sealedPdfObjectKey: 'db:' + id,
+			sealedPdfSha256: hash(bytes),
+		})
+		.execute();
+	const path = '/contracts/' + id + '/pdf';
+	const fetchPdf = (token: string) => api.app.request(path, { headers: { Authorization: 'Bearer ' + token } });
+	assert.equal((await fetchPdf(reader.token)).status, 404);
+	const response = await fetchPdf(admin.token);
+	assert.equal(response.status, 200);
+	assert.equal(response.headers.get('content-type'), 'application/pdf');
+	assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array(bytes));
+});
 it('pins the uploaded overlay version and checks OTP before serving its original PDF bytes', async () => {
 	const { id, version } = await createTemplate({ overlay: true, otp: true });
 	const base = await renderEditorContractPdf(

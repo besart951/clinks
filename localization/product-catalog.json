@@ -8722,54 +8722,6 @@
         "de-CH": "Zurzeit keine neuen Einsätze: {status}.",
         "en-US": "No new visits at the moment: {status}."
       },
-      "ui.ws.physio_contract.signature": {
-        "de-CH": "Unterschrift",
-        "en-US": "Signature"
-      },
-      "ui.ws.physio_contract.sign_page": {
-        "de-CH": "Vertrag unterschreiben",
-        "en-US": "Sign contract"
-      },
-      "ui.ws.physio_contract.staff_browser": {
-        "de-CH": "In diesem Browser ist ein Praxiskonto angemeldet. Öffnen Sie den Link auf Ihrem eigenen Gerät oder im separaten Patientenprofil des Praxis-Tablets.",
-        "en-US": "A practice account is signed in to this browser. Open the link on your own device or in the tablet’s separate patient profile."
-      },
-      "ui.ws.physio_contract.confirmed": {
-        "de-CH": "Ihre Unterschrift wurde am {time} gespeichert.",
-        "en-US": "Your signature was saved on {time}."
-      },
-      "ui.ws.physio_contract.place": {
-        "de-CH": "Ort der Unterschrift",
-        "en-US": "Place of signing"
-      },
-      "ui.ws.physio_contract.signer_name": {
-        "de-CH": "Name der unterzeichnenden Person",
-        "en-US": "Name of person signing"
-      },
-      "ui.ws.physio_contract.draw_hint": {
-        "de-CH": "Unterschreiben Sie mit Finger, Stift oder Maus im Feld.",
-        "en-US": "Sign in the box with your finger, pen or mouse."
-      },
-      "ui.ws.physio_contract.draw_limit": {
-        "de-CH": "Das Feld ist voll. Bitte löschen Sie die Zeichnung und unterschreiben Sie erneut.",
-        "en-US": "The box is full. Clear it and sign again."
-      },
-      "ui.ws.physio_contract.draw_required": {
-        "de-CH": "Bitte unterschreiben Sie im Feld.",
-        "en-US": "Please sign in the box."
-      },
-      "ui.ws.physio_contract.clear": {
-        "de-CH": "Unterschrift löschen",
-        "en-US": "Clear signature"
-      },
-      "ui.ws.physio_contract.consent": {
-        "de-CH": "Ich habe den oben angezeigten Vertrag gelesen und unterschreibe ihn.",
-        "en-US": "I have read the contract shown above and agree to sign it."
-      },
-      "ui.ws.physio_contract.sign_submit": {
-        "de-CH": "Verbindlich unterschreiben",
-        "en-US": "Sign contract"
-      },
       "error.ws.contract_link_invalid": {
         "de-CH": "Dieser Unterschriftslink ist abgelaufen oder nicht mehr verfügbar.",
         "en-US": "This signing link has expired or is no longer available."
@@ -8777,82 +8729,6 @@
       "error.ws.contract_text_unsupported": {
         "de-CH": "Der Text enthält Zeichen, die im Vertrags-PDF nicht dargestellt werden können.",
         "en-US": "The contract PDF cannot display one or more characters in the text."
-      },
-      "ui.ws.physio_contract.section": {
-        "de-CH": "Verträge",
-        "en-US": "Agreements"
-      },
-      "ui.ws.physio_contract.demo": {
-        "de-CH": "Demo mit Beispieldaten. Bitte hier keine echten Verträge unterschreiben.",
-        "en-US": "Demo with sample data. Please use fictional agreements and signatures."
-      },
-      "ui.ws.physio_contract.new": {
-        "de-CH": "Vertrag erstellen",
-        "en-US": "Create agreement"
-      },
-      "ui.ws.physio_contract.template": {
-        "de-CH": "Vorlage",
-        "en-US": "Template"
-      },
-      "ui.ws.physio_contract.templates": {
-        "de-CH": "Praxisvorlagen",
-        "en-US": "Practice templates"
-      },
-      "ui.ws.physio_contract.new_template": {
-        "de-CH": "Vorlage erstellen",
-        "en-US": "Create template"
-      },
-      "ui.ws.physio_contract.edit_template": {
-        "de-CH": "Vorlage bearbeiten",
-        "en-US": "Edit template"
-      },
-      "ui.ws.physio_contract.blank": {
-        "de-CH": "Ohne Vorlage",
-        "en-US": "Blank agreement"
-      },
-      "ui.ws.physio_contract.title": {
-        "de-CH": "Vertragstitel",
-        "en-US": "Agreement title"
-      },
-      "ui.ws.physio_contract.body": {
-        "de-CH": "Vertragstext",
-        "en-US": "Agreement text"
-      },
-      "ui.ws.physio_contract.text_required": {
-        "de-CH": "Gib einen Titel und einen Vertragstext ein.",
-        "en-US": "Enter a title and agreement text."
-      },
-      "ui.ws.physio_contract.freeze_help": {
-        "de-CH": "Vertrag für {patient}. Beim Freigeben werden Text und Patientenangaben für die Unterschrift festgehalten.",
-        "en-US": "Agreement for {patient}. Issuing the link fixes the text and patient details for signing."
-      },
-      "ui.ws.physio_contract.template_help": {
-        "de-CH": "Alle Mitarbeitenden mit Physio-Schreibrecht können diese Textvorlage verwenden.",
-        "en-US": "Staff with Physio write access can use this text template."
-      },
-      "ui.ws.physio_contract.issue": {
-        "de-CH": "Zur Unterschrift freigeben",
-        "en-US": "Issue for signature"
-      },
-      "ui.ws.physio_contract.pending": {
-        "de-CH": "Unterschrift ausstehend",
-        "en-US": "Awaiting signature"
-      },
-      "ui.ws.physio_contract.signed": {
-        "de-CH": "Unterzeichnet",
-        "en-US": "Signed"
-      },
-      "ui.ws.physio_contract.revoked": {
-        "de-CH": "Widerrufen",
-        "en-US": "Revoked"
-      },
-      "ui.ws.physio_contract.expired": {
-        "de-CH": "Abgelaufen",
-        "en-US": "Expired"
-      },
-      "ui.ws.physio_contract.valid_until": {
-        "de-CH": "Link gültig bis {time}",
-        "en-US": "Link valid until {time}"
       },
       "ui.ws.pdf.preview": {
         "de-CH": "PDF-Vorschau",
@@ -8874,73 +8750,9 @@
         "de-CH": "Nächste Seite",
         "en-US": "Next page"
       },
-      "ui.ws.physio_contract.download": {
-        "de-CH": "Signiertes PDF herunterladen",
-        "en-US": "Download signed PDF"
-      },
-      "ui.ws.physio_contract.revoke": {
-        "de-CH": "Link widerrufen",
-        "en-US": "Revoke link"
-      },
-      "ui.ws.physio_contract.revoke_help": {
-        "de-CH": "Den Unterschriftslink für «{title}» sperren?",
-        "en-US": "Revoke the signing link for “{title}”?"
-      },
-      "ui.ws.physio_contract.retire": {
-        "de-CH": "Vorlage löschen",
-        "en-US": "Delete template"
-      },
-      "ui.ws.physio_contract.retire_help": {
-        "de-CH": "«{title}» aus den Praxisvorlagen entfernen? Bereits freigegebene Verträge bleiben erhalten.",
-        "en-US": "Remove “{title}” from the practice templates? Previously issued agreements are retained."
-      },
-      "ui.ws.physio_contract.edit_named": {
-        "de-CH": "Vorlage «{title}» bearbeiten",
-        "en-US": "Edit template “{title}”"
-      },
-      "ui.ws.physio_contract.retire_named": {
-        "de-CH": "Vorlage «{title}» löschen",
-        "en-US": "Delete template “{title}”"
-      },
-      "ui.ws.physio_contract.empty": {
-        "de-CH": "Für diese Person sind noch keine Verträge erfasst.",
-        "en-US": "This patient has no agreements yet."
-      },
-      "ui.ws.physio_contract.signing_link": {
-        "de-CH": "Unterschriftslink",
-        "en-US": "Signing link"
-      },
-      "ui.ws.physio_contract.share_help": {
-        "de-CH": "Link jetzt kopieren und nur der betreffenden Person geben. Für die Unterschrift ein separates Patienten-iPad ohne Praxisanmeldung oder ein eigenes Gerät verwenden.",
-        "en-US": "Copy the link now and share it only with this patient. Use a separate patient tablet without a staff login, or the patient’s own device."
-      },
-      "ui.ws.physio_contract.copy": {
-        "de-CH": "Unterschriftslink kopieren",
-        "en-US": "Copy signing link"
-      },
-      "ui.ws.physio_contract.copied": {
-        "de-CH": "Unterschriftslink kopiert.",
-        "en-US": "Signing link copied."
-      },
-      "ui.ws.physio_contract.copy_manual": {
-        "de-CH": "Kopiere den markierten Link.",
-        "en-US": "Copy the selected link."
-      },
       "error.ws.patient_contracts_retained": {
         "de-CH": "Für diesen Kontakt sind Verträge erfasst. Du kannst ihn archivieren oder mit einem Duplikat zusammenführen.",
         "en-US": "This contact has contract records. You can archive it or merge it with a duplicate."
-      },
-      "ui.ws.physio_contract.check_status": {
-        "de-CH": "Dieser Link ist nicht mehr gültig. Falls Sie bereits unterschrieben haben, kann die Praxis den Eingang prüfen.",
-        "en-US": "This link is no longer available. If you have already signed, the practice can confirm receipt."
-      },
-      "ui.ws.physio_contract.retry_save": {
-        "de-CH": "Die Bestätigung fehlt. Mit «Erneut versuchen» können Sie denselben Vorgang abschliessen.",
-        "en-US": "Confirmation is missing. Select “Try Again” to finish the same request."
-      },
-      "ui.ws.physio_contract.uncertain": {
-        "de-CH": "Der Eingang konnte nicht bestätigt werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Die Praxis kann den Status einsehen.",
-        "en-US": "Receipt could not be confirmed. Check your connection and try again. The practice can check the status."
       },
       "ui.ws.audit.physio.contract_issued": {
         "de-CH": "Patientenvertrag zur Unterschrift freigegeben",
@@ -11865,6 +11677,46 @@
       "ui.ws.media_plan.open_plan": {
         "de-CH": "Plan {number} bis {date}",
         "en-US": "Plan {number} through {date}"
+      },
+      "ui.ws.contract.clear": {
+        "de-CH": "Unterschrift löschen",
+        "en-US": "Clear signature"
+      },
+      "ui.ws.contract.template_title": {
+        "de-CH": "Vertragstitel",
+        "en-US": "Agreement title"
+      },
+      "ui.ws.contract.download": {
+        "de-CH": "Signiertes PDF herunterladen",
+        "en-US": "Download signed PDF"
+      },
+      "ui.ws.contract.revoke": {
+        "de-CH": "Link widerrufen",
+        "en-US": "Revoke link"
+      },
+      "ui.ws.contract.retire": {
+        "de-CH": "Vorlage löschen",
+        "en-US": "Delete template"
+      },
+      "ui.ws.contract.retire_help": {
+        "de-CH": "«{title}» aus den Praxisvorlagen entfernen? Bereits freigegebene Verträge bleiben erhalten.",
+        "en-US": "Remove “{title}” from the practice templates? Previously issued agreements are retained."
+      },
+      "ui.ws.contract.empty": {
+        "de-CH": "Für diese Person sind noch keine Verträge erfasst.",
+        "en-US": "This person has no contracts yet."
+      },
+      "ui.ws.contract.signing_link": {
+        "de-CH": "Unterschriftslink",
+        "en-US": "Signing link"
+      },
+      "ui.ws.contract.copy_signing_link": {
+        "de-CH": "Unterschriftslink kopieren",
+        "en-US": "Copy signing link"
+      },
+      "ui.ws.contract.copy_manual": {
+        "de-CH": "Kopiere den markierten Link.",
+        "en-US": "Copy the selected link."
       }
     }
   }

@@ -52,13 +52,6 @@ export class ApiClient {
 		return this.#read('GET', path, undefined, (response) => response.blob());
 	}
 
-	/** Capability-only endpoints must never receive or renew an employee session. */
-	async publicPost<T>(path: string, body: unknown): Promise<T> {
-		const response = await this.#send('POST', path, body, true);
-		if (!response.ok) throw await toError(response, this.#localize('error.internal'));
-		return (await response.json()) as T;
-	}
-
 	async #read<T>(method: string, path: string, body: unknown, read: (response: Response) => Promise<T>) {
 		const generation = this.#generation;
 		let response = await this.#send(method, path, body);
@@ -129,18 +122,17 @@ export class ApiClient {
 		this.#expiresAt = 0;
 	}
 
-	async #send(method: string, path: string, body: unknown, anonymous = false): Promise<Response> {
+	async #send(method: string, path: string, body: unknown): Promise<Response> {
 		const headers: Record<string, string> = { 'X-Clinks-Client': 'web', 'Accept-Language': this.#locale() };
 		const form = body instanceof FormData;
 		if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
-		if (!anonymous && this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
+		if (this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
 		try {
 			return await fetch(this.#baseUrl + path, {
 				method,
 				headers,
 				body: form ? body : body === undefined ? undefined : JSON.stringify(body),
-				credentials: anonymous ? 'omit' : 'include',
-				cache: anonymous ? 'no-store' : 'default',
+				credentials: 'include',
 			});
 		} catch {
 			throw new MockApiError('offline', this.#localize('error.ws.offline'));

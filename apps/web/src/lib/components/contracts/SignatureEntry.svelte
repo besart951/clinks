@@ -13,14 +13,12 @@
 		onchange,
 		label,
 		disabled = false,
-		drawnOnly = false,
 	}: {
 		t?: ContractText;
 		value: Signature | null;
 		onchange: (v: Signature) => void;
 		label?: string;
 		disabled?: boolean;
-		drawnOnly?: boolean;
 	} = $props();
 	const translate = contractText(() => t),
 		uid = $props.id();
@@ -62,27 +60,27 @@
 	class="m-auto max-h-[90dvh] w-[min(34rem,calc(100%-1.5rem))] max-w-full overflow-auto rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl backdrop:bg-black/55"
 >
 	<h2 class="mb-3 text-lg font-semibold" id={uid + '-title'}>{label ?? translate('ui.ws.contract.field_signature')}</h2>
-	{#if !drawnOnly}<div class="mb-4 flex gap-1">
-			<Button
-				type="button"
-				class="min-h-11"
-				variant={mode === 'drawn' ? 'default' : 'outline'}
-				aria-pressed={mode === 'drawn'}
-				onclick={() => (mode = 'drawn')}
-			>
-				{translate('ui.ws.contract.draw')}
-			</Button>
-			<Button
-				type="button"
-				class="min-h-11"
-				variant={mode === 'typed' ? 'default' : 'outline'}
-				aria-pressed={mode === 'typed'}
-				onclick={() => (mode = 'typed')}
-			>
-				{translate('ui.ws.contract.type')}
-			</Button>
-		</div>
-	{/if}{#if mode === 'typed'}
+	<div class="mb-4 flex gap-1">
+		<Button
+			type="button"
+			class="min-h-11"
+			variant={mode === 'drawn' ? 'default' : 'outline'}
+			aria-pressed={mode === 'drawn'}
+			onclick={() => (mode = 'drawn')}
+		>
+			{translate('ui.ws.contract.draw')}
+		</Button>
+		<Button
+			type="button"
+			class="min-h-11"
+			variant={mode === 'typed' ? 'default' : 'outline'}
+			aria-pressed={mode === 'typed'}
+			onclick={() => (mode = 'typed')}
+		>
+			{translate('ui.ws.contract.type')}
+		</Button>
+	</div>
+	{#if mode === 'typed'}
 		<label for={uid + '-name'}>{translate('ui.ws.contract.name')}</label><Input
 			class="min-h-11"
 			id={uid + '-name'}

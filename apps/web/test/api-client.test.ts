@@ -20,25 +20,6 @@ function deferred<T>() {
 }
 
 describe('ApiClient', () => {
-	it('sends signing capabilities without employee cookies, bearer credentials or a refresh', async () => {
-		const client = new ApiClient(
-			'https://api.example.ch',
-			() => 'de-CH',
-			(key) => key,
-		);
-		client.adopt({ accessToken: 'employee-fixture', expiresAt: new Date(Date.now() + 900_000).toISOString() });
-		const requests: string[] = [];
-		globalThis.fetch = async (url, init) => {
-			requests.push(String(url));
-			assert.equal(init?.credentials, 'omit');
-			assert.equal(init?.cache, 'no-store');
-			assert.equal(new Headers(init?.headers).get('Authorization'), null);
-			return new Response('{}', { status: 401 });
-		};
-		await assert.rejects(() => client.publicPost('/public/physio-contracts/sign', { token: 'test' }), MockApiError);
-		assert.deepEqual(requests, ['https://api.example.ch/public/physio-contracts/sign']);
-		assert.equal(client.signedIn, true);
-	});
 	it('ignores stale refresh completions after forget() or adopt()', async () => {
 		const gate = deferred<Response>();
 		globalThis.fetch = () => gate.promise;

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PatientContract } from '@clinks/contracts/physio-contracts';
+import type { ContractRepos } from '../src/lib/data/contracts/repositories';
 import { MockApiError } from '../src/lib/data/database';
 import { ContractListModel } from '../src/lib/features/contracts/list.svelte';
 import type { Workspace } from '../src/lib/workspace.svelte';
 
 function chart() {
-	const list = vi.fn<(patientId: string) => Promise<PatientContract[]>>().mockResolvedValue([]);
+	const list = vi.fn<ContractRepos['contractsRepo']['list']>().mockResolvedValue([]);
 	const uploaded = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 	const pendingCount = vi.fn(async () => 1);
 	const session = { tenantId: 'practice' };

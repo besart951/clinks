@@ -2,6 +2,7 @@ import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
 import { readFileSync } from 'node:fs';
+import { contractTextDocument } from '@clinks/domain/contracts';
 import { newId } from '@clinks/domain/ids';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { selectNewsletterAddress, addContactField } from './helpers.ts';
@@ -909,19 +910,39 @@ test('a patient signs the issued text on a separate device and the practice retr
 			],
 		},
 	});
-	const contract = await api<{ token: string; contract: { id: string } }>('POST', `/physio/patients/${id}/contracts`, {
+	const template = await api<{ id: string }>('POST', '/contracts/templates', {
+		token: tenant,
+		body: { title: 'Therapievertrag', scope: 'physio', kind: 'editor', requestId: newId<string>() },
+	});
+	await api('POST', '/contracts/templates/' + template.id + '/versions', {
 		token: tenant,
 		body: {
 			requestId: newId<string>(),
-			title: 'Therapievertrag',
-			body: [
-				'Ich vereinbare die beschriebenen Leistungen.',
-				...Array.from({ length: 55 }, (_, i) => `Testabschnitt ${i + 1}`),
-			].join('\n'),
+			documentJson: contractTextDocument(
+				[
+					'Ich vereinbare die beschriebenen Leistungen.',
+					...Array.from({ length: 55 }, (_, i) => `Testabschnitt ${i + 1}`),
+				].join('\n'),
+			),
+			signerRoles: [{ key: 'patient', label: 'Patient:in', kind: 'external', order: 1, required: true }],
+			fields: [
+				{ id: 'signature', label: 'Unterschrift', type: 'signature', roleKey: 'patient', required: true },
+				{ id: 'place', label: 'Ort', type: 'place', roleKey: 'patient', required: true },
+			],
+		},
+	});
+	const contract = await api<{ id: string; links: { url: string }[] }>('POST', '/contracts', {
+		token: tenant,
+		body: {
+			requestId: newId<string>(),
+			templateId: template.id,
+			partyId: id,
+			delivery: 'link',
+			signers: [{ roleKey: 'patient', signerName: 'Andrea Beispiel', partyId: id }],
 		},
 	});
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/#/physio-sign/' + contract.token);
+	await page.goto(contract.links[0].url);
 	await expect(page.getByRole('heading', { name: 'Therapievertrag' })).toBeVisible();
 	await expect(page.getByText('Ich vereinbare die beschriebenen Leistungen.')).toBeVisible();
 	await expect(page).toHaveURL(/#\/contract-sign\//);
@@ -962,7 +983,7 @@ test('a patient signs the issued text on a separate device and the practice retr
 	await expect(page.getByRole('heading', { name: 'Vertrag abgeschlossen' })).toBeVisible();
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Unterschriebenes PDF herunterladen' })).toBeVisible();
-	const pdf = await request.get(apiUrl + '/contracts/' + contract.contract.id + '/pdf', {
+	const pdf = await request.get(apiUrl + '/contracts/' + contract.id + '/pdf', {
 		headers: { Authorization: 'Bearer ' + tenant, 'X-Clinks-Client': 'web' },
 	});
 	expect(pdf.status()).toBe(200);
@@ -1006,7 +1027,7 @@ test('a patient signs the issued text on a separate device and the practice retr
 	expect(downloads).toBe(0);
 	const saved = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Signiertes PDF herunterladen' }).click();
-	expect((await saved).suggestedFilename()).toBe(contract.contract.id + '.pdf');
+	expect((await saved).suggestedFilename()).toBe(contract.id + '.pdf');
 });
 
 test('a practice saves its media configuration through the browser and real API', async ({ page }) => {

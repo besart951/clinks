@@ -7,7 +7,7 @@ import type {
 } from '@clinks/domain/contracts';
 import type { TemplateDto } from '@clinks/contracts/contracts';
 import type { Workspace } from '#lib/workspace.svelte';
-import { receiptUncertain } from '#lib/data/physio-contracts';
+import { receiptUncertain } from '#lib/data/contracts/repositories';
 import type { TemplateDetail, IssueRequest, Signature } from '#lib/data/contracts/repositories';
 export type Recipient = { id: string; name: string; email?: string | null };
 export class IssueModel {
