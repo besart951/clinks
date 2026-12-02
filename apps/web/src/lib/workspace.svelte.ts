@@ -2,6 +2,7 @@ import { remoteContractRepos, type ContractRepos } from './data/contracts/reposi
 import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
 import { demoRecords } from './data/contracts/mock-records';
 import { demoTemplates } from './data/contracts/mock-templates';
+import { mediaEditorialRepository, type MediaEditorialRepository } from './data/media-editorial.ts';
 import { mediaSettingsRepository, type MediaSettingsRepository } from './data/media-settings.ts';
 import { remoteBookingAdmin, type BookingAdminRepository } from './data/booking-admin.ts';
 import { eligibleDemoAgreement } from './data/contracts/booking-templates.ts';
@@ -78,6 +79,7 @@ export class Workspace {
 	readonly userSignatureRepo: ContractRepos['userSignatureRepo'];
 	readonly physioContracts: PhysioContracts;
 	readonly visitReserves: VisitReserveRepository;
+	readonly mediaEditorial: MediaEditorialRepository;
 	readonly mediaSettings: MediaSettingsRepository;
 	readonly booking: BookingAdminRepository;
 	readonly mailSettings: MailSettings;
@@ -155,6 +157,7 @@ export class Workspace {
 		this.userSignatureRepo = repos.userSignatureRepo;
 
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
+		this.mediaEditorial = mediaEditorialRepository(client, this.db, context);
 		this.mediaSettings = mediaSettingsRepository(client, this.db, context);
 		this.booking = client
 			? remoteBookingAdmin(client)

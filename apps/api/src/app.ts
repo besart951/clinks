@@ -1,5 +1,6 @@
 import { registerMediaUploads } from './routes/media-uploads.ts';
 import { registerMediaRoutes } from './routes/media.ts';
+import { registerMediaEditorial } from './routes/media-editorial.ts';
 import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
 import { registerReserveRoutes } from './routes/spitex-reserve.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
@@ -174,6 +175,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerMediaRoutes(me, deps);
 	registerMediaUploads(me, deps);
 	registerMediaSettingsRoutes(me, deps);
+	registerMediaEditorial(me, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);

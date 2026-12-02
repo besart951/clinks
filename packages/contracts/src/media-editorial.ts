@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import { mediaVersionView } from './media.ts';
+export const editorialKind = z.enum(['video', 'playlist']);
+export type EditorialKind = z.infer<typeof editorialKind>;
+const uuid = z.uuidv7();
+export const editorialAccess = z.strictObject({
+	publicListing: z.boolean(),
+	freePlayback: z.boolean(),
+	personalEligible: z.boolean(),
+	packageEligible: z.boolean(),
+});
+export const playlistEntry = z.strictObject({
+	mediaVersionId: uuid,
+	pauseSeconds: z.int().min(0).max(3600),
+	repetitions: z.int().min(1).max(100),
+});
+const short = z.string().trim().max(240);
+export const editorialDetails = z.strictObject({
+	title: z.string().trim().min(1).max(240),
+	language: z.string().trim().min(2).max(35),
+	instructions: z.string().trim().max(5000),
+	categories: z
+		.array(uuid)
+		.max(200)
+		.refine((ids) => new Set(ids).size === ids.length),
+	fields: z.strictObject({
+		bodyRegion: short.optional(),
+		equipment: short.optional(),
+		exerciseGoal: short.optional(),
+		trainingTopic: short.optional(),
+		audience: short.optional(),
+	}),
+	captions: z
+		.string()
+		.max(125000)
+		.refine((s) => !s || /^WEBVTT(?:[ \t][^\r\n]*)?\r?\n(?:\r?\n|$)/.test(s)),
+	sourceVersionId: uuid.nullable(),
+	trailerVersionId: uuid.nullable(),
+	entries: z.array(playlistEntry).max(200),
+	...editorialAccess.shape,
+});
+export type EditorialDetails = z.infer<typeof editorialDetails>;
+export const writeEditorial = z.strictObject({ revision: z.int().nonnegative(), draft: editorialDetails });
+export const editorialRecord = z.object({
+	id: uuid,
+	kind: editorialKind,
+	revision: z.int().positive(),
+	blocked: z.boolean(),
+	currentVersionId: uuid.nullable(),
+	draft: editorialDetails,
+});
+export type EditorialRecord = z.infer<typeof editorialRecord>;
+const pickerDetails=editorialDetails.pick({title:true,language:true,...{publicListing:true,freePlayback:true,personalEligible:true,packageEligible:true} as const});
+export const editorialPublished = z.object({ id: uuid, kind: editorialKind, ownerId: uuid, draft: pickerDetails });
+export type EditorialPublished = z.infer<typeof editorialPublished>;
+export const editorialIndex = z.object({
+	sources: z.array(mediaVersionView),
+	publicCatalog:z.boolean(),records: z.array(editorialRecord.omit({draft:true}).extend({title:z.string()})),
+	published: z.array(editorialPublished),
+	categories: z.array(z.object({ id: uuid, name: z.string(), archived: z.boolean() })),
+});
+export type EditorialIndex = z.infer<typeof editorialIndex>;
+export const editorialChange = z.strictObject({ revision: z.int().positive() });
+export const editorialBlock = editorialChange.extend({ blocked: z.boolean() });
+export function newEditorialDraft(
+	title = '',
+	sourceVersionId: string | null = null,
+	language = 'de-CH',
+): EditorialDetails {
+	return {
+		title,
+		sourceVersionId,
+		language,
+		instructions: '',
+		categories: [],
+		fields: {},
+		captions: '',
+		trailerVersionId: null,
+		entries: [],
+		publicListing: false,
+		freePlayback: false,
+		personalEligible: false,
+		packageEligible: false,
+	};
+}

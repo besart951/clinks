@@ -256,6 +256,18 @@ type SyncedNote = SyncedRow & {
 };
 
 type MediaRow = SyncedRow & { scope: import('@clinks/domain/media').MediaScope };
+type MediaDraftRow = MediaRow & {
+	draft: Json<Record<string, unknown>>;
+	currentVersionId: Defaulted<string | null>;
+	blocked: Defaulted<boolean>;
+};
+type MediaPublicationRow = MediaRow & {
+	details: Json<Record<string, unknown>>;
+	publicListing: boolean;
+	freePlayback: boolean;
+	personalEligible: boolean;
+	packageEligible: boolean;
+};
 export interface Database {
 	'auth.mediaUploads': MediaRow & {
 		libraryId: string;
@@ -273,6 +285,24 @@ export interface Database {
 		attempts: Defaulted<number>;
 		failure: Defaulted<'invalid' | 'processing' | null>;
 		originalRemoved: Defaulted<boolean>;
+  };
+	mediaEditorialAssets: MediaDraftRow;
+	mediaPlaylists: MediaDraftRow;
+	mediaVersionPublications: MediaPublicationRow & { assetId: string; sourceVersionId: string };
+	mediaPlaylistVersions: MediaPublicationRow & { playlistId: string };
+	mediaPlaylistEntries: MediaRow & {
+		playlistVersionId: string;
+		mediaVersionId: string;
+		position: number;
+		pauseSeconds: number;
+		repetitions: number;
+	};
+	mediaCurrentPlanTargets: {
+		tenantId: string;
+		scope: import('@clinks/domain/media').MediaScope;
+		planId: string;
+		mediaVersionId: string | null;
+		playlistVersionId: string | null;
 	};
 	mediaLibraries: MediaRow;
 	mediaAssets: MediaRow & { libraryId: string };
