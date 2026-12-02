@@ -4,7 +4,6 @@
 	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { href, routeQuery, setQuery } from '#lib/navigation';
 	import { ViewerAccessForm } from '#lib/features/media/viewer.svelte';
 	const form = untrack(
