@@ -37,6 +37,10 @@ Offene Einsätze (noch niemandem zugewiesen) sieht auch nach der Freigabe nur di
   Entwürfe und fremde Einsätze kommen gar nicht auf das Gerät der Mitarbeitenden.
 - Freigeben und Entziehen laufen über `/sync/write` und stehen im Aktivitätsprotokoll.
 
+## Springer-Reserve
+
+In der Spitex-Einsatzplanung öffnet die Leitung einen Einsatz und verwaltet die Springer-Reihenfolge. Der erste verfügbare Eintrag ist an der Reihe. Die Leitung kann eine Absage festhalten und zur nächsten Person wechseln. Erst die bestätigte Übernahme weist den Einsatz dieser Person zu. In «Meine Einsätze» erscheint die Zuweisung bei freigegebener Woche. Die Reihenfolge ist nur für die Einsatzplanung sichtbar.
+
 ## Beim Einspielen
 
 - Nach `pnpm db:migrate` das Leserecht der Replikation erneuern (neue Tabelle):
@@ -52,6 +56,8 @@ Eine einmalige Tätigkeit wird als Spitex-Termin mit Kontakt, aussagekräftigem 
 Alle erzeugten Einsätze haben dieselbe Bedarfs-ID in `appointments.series_id` und eine eigene Termin-UUID. Die Planung kann einen Einsatz verschieben, zuweisen oder absagen. Der nächste Zeitraum beginnt nach dem letzten geplanten Zeitraum und kann andere Wochentage oder Tätigkeiten verwenden. Abgeschlossene, abgesagte und individuell veränderte Termine behalten ihren Inhalt. Die Planung erzeugt keine persönlichen Zuweisungen, Abrechnungen oder Verordnungen. Für Mitarbeitende gilt die bestehende Wochenfreigabe.
 
 ### Übernahme aus Besmir
+
+Für den Gesamttransfer nach Homecare24 gilt der [Betriebsablauf mit isolierter Probe und Rücknahme](../ops/besmir-transfer.md).
 
 1. Originalfelder und Quell-IDs im geschützten Mapping aufbewahren. Eine Tätigkeit aus einem Namensfeld als Vorschlag am passenden Bedarf oder Einzeltermin erfassen. Kontaktadresse, private Telefonnummer und allgemeine Kontakthinweise gehören weiterhin zum Kontakt.
 2. Den Kontakt über die bestätigte Identität und den Bedarf je Quellkontakt und Bedarfs-ID auflösen. Gleichnamigkeit oder ein Hinweis wie «mittags» reichen nicht zur Festlegung von Person, Wiederholung und Uhrzeit.
