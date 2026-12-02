@@ -28,6 +28,16 @@ export async function mediaGrantEndForDate(tx: Tx, tenantId: string, through: st
 type Issue = Extract<MediaGrantCommand, { action: 'issue' }>;
 async function ensureAssignable(tx: Tx, ctx: MediaContext, input: Issue) {
 	const { tenantId, scope } = ctx;
+	// Reconciliation can settle an accepted purchase after new sales close or an exercise is withdrawn.
+	// Its immutable payment and offer must cover this exact person, target and period. Playback still checks withdrawal.
+	if (input.source === 'paid') {
+		const target = input.target.kind === 'video' ? sql.ref('i.media_version_id') : sql.ref('i.playlist_version_id');
+		const settlement = await sql`SELECT FROM auth.media_settlements s JOIN auth.media_orders o ON o.id=s.order_id
+ JOIN media_offer_items i ON i.offer_version_id=o.offer_version_id WHERE s.id=${input.sourceId} AND s.tenant_id=${tenantId}
+ AND s.scope=${scope} AND NOT s.refunded AND o.viewer_id=${input.viewerId} AND ${target}=${input.target.id}
+ AND s.starts_at=${input.startsAt} AND s.ends_at=${input.endsAt}`.execute(tx);
+		if (settlement.rows.length) return;
+	}
 	const eligible = input.source === 'personal' ? sql.ref('p.personal_eligible') : sql.ref('p.package_eligible');
 	const enabled = input.source === 'personal' ? sql.ref('settings.personal_assignments') : sql.ref('settings.sales');
 	const published =

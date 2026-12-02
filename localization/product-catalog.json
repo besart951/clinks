@@ -11685,6 +11685,178 @@
       "ui.ws.offers.withdrawal": {
         "de-CH": "Betroffene Angebote: {offers}. Bestehende bezahlte Freigaben: {paid}.",
         "en-US": "Affected offers: {offers}. Existing paid entitlements: {paid}."
+      },
+      "ui.ws.videos.library": {
+        "de-CH": "Videothek",
+        "en-US": "Video library"
+      },
+      "ui.ws.videos.offers": {
+        "de-CH": "Pakete und Abos",
+        "en-US": "Packages and subscriptions"
+      },
+      "ui.ws.videos.account": {
+        "de-CH": "Mein Zugang",
+        "en-US": "My access"
+      },
+      "ui.ws.videos.practice": {
+        "de-CH": "Praxisangebote",
+        "en-US": "Practice services"
+      },
+      "ui.ws.videos.search": {
+        "de-CH": "Videos und Playlists suchen",
+        "en-US": "Search videos and playlists"
+      },
+      "ui.ws.videos.all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.videos.free": {
+        "de-CH": "Kostenlos",
+        "en-US": "Free"
+      },
+      "ui.ws.videos.protected": {
+        "de-CH": "Freigabe erforderlich",
+        "en-US": "Access required"
+      },
+      "ui.ws.videos.empty": {
+        "de-CH": "Keine passenden Videos oder Playlists gefunden.",
+        "en-US": "No matching videos or playlists found."
+      },
+      "ui.ws.videos.pages": {
+        "de-CH": "Ergebnisseiten",
+        "en-US": "Result pages"
+      },
+      "ui.ws.videos.previous": {
+        "de-CH": "Zurück",
+        "en-US": "Previous"
+      },
+      "ui.ws.videos.next": {
+        "de-CH": "Weitere Ergebnisse",
+        "en-US": "More results"
+      },
+      "ui.ws.videos.unavailable": {
+        "de-CH": "Dieser Inhalt ist nicht verfügbar.",
+        "en-US": "This content is unavailable."
+      },
+      "ui.ws.videos.restricted_entries": {
+        "de-CH": "Einträge mit eigener Zugriffsbeschränkung: {count}.",
+        "en-US": "Entries with separate access restrictions: {count}."
+      },
+      "ui.ws.videos.play": {
+        "de-CH": "Wiedergabe starten",
+        "en-US": "Play"
+      },
+      "ui.ws.videos.trailer": {
+        "de-CH": "Trailer ansehen",
+        "en-US": "Watch trailer"
+      },
+      "ui.ws.videos.locked": {
+        "de-CH": "Für die Vollwiedergabe benötigst du eine Freigabe.",
+        "en-US": "Access is required for full playback."
+      },
+      "ui.ws.videos.no_offers": {
+        "de-CH": "Zurzeit sind keine Angebote verfügbar.",
+        "en-US": "No offers are currently available."
+      },
+      "ui.ws.videos.billing_day": {
+        "de-CH": "Einmalzahlung für {count} Tage",
+        "en-US": "One-time payment for {count} days"
+      },
+      "ui.ws.videos.billing_month": {
+        "de-CH": "Wiederkehrende Zahlung alle {count} Monate",
+        "en-US": "Billed every {count} months"
+      },
+      "ui.ws.videos.billing_year": {
+        "de-CH": "Wiederkehrende Zahlung alle {count} Jahre",
+        "en-US": "Billed every {count} years"
+      },
+      "ui.ws.videos.buy": {
+        "de-CH": "Zahlungspflichtig bestellen",
+        "en-US": "Place paid order"
+      },
+      "ui.ws.videos.login_buy": {
+        "de-CH": "Für den Kauf anmelden",
+        "en-US": "Sign in to purchase"
+      },
+      "ui.ws.videos.sales_closed": {
+        "de-CH": "Online-Kauf zurzeit nicht verfügbar.",
+        "en-US": "Online purchases are currently unavailable."
+      },
+      "ui.ws.videos.checkout_failed": {
+        "de-CH": "Der Kauf konnte nicht gestartet werden. Bitte versuche es nochmals.",
+        "en-US": "The purchase could not be started. Please try again."
+      },
+      "ui.ws.videos.open_catalog": {
+        "de-CH": "Öffentliche Videothek öffnen",
+        "en-US": "Open public library"
+      },
+      "ui.ws.videos.billing_day_single": {
+        "de-CH": "Einmalzahlung für einen Tag",
+        "en-US": "One-time payment for one day"
+      },
+      "ui.ws.videos.billing_month_single": {
+        "de-CH": "Monatlich wiederkehrend",
+        "en-US": "Billed monthly"
+      },
+      "ui.ws.videos.billing_year_single": {
+        "de-CH": "Jährlich wiederkehrend",
+        "en-US": "Billed annually"
+      },
+      "ui.ws.media_orders.title": {
+        "de-CH": "Meine Videozugänge und Belege",
+        "en-US": "My video purchases and receipts"
+      },
+      "ui.ws.media_orders.signin": {
+        "de-CH": "Zum persönlichen Zugang",
+        "en-US": "Open your account"
+      },
+      "ui.ws.media_orders.empty": {
+        "de-CH": "Du hast hier noch keine Videoangebote gekauft.",
+        "en-US": "You have no video purchases here yet."
+      },
+      "ui.ws.media_orders.pending": {
+        "de-CH": "Zahlungsbestätigung ausstehend",
+        "en-US": "Awaiting payment confirmation"
+      },
+      "ui.ws.media_orders.active": {
+        "de-CH": "Bezahlt",
+        "en-US": "Paid"
+      },
+      "ui.ws.media_orders.past_due": {
+        "de-CH": "Verlängerung noch nicht bezahlt",
+        "en-US": "Renewal payment outstanding"
+      },
+      "ui.ws.media_orders.ending": {
+        "de-CH": "Zum Periodenende gekündigt",
+        "en-US": "Cancellation scheduled for period end"
+      },
+      "ui.ws.media_orders.ended": {
+        "de-CH": "Laufzeit beendet",
+        "en-US": "Term ended"
+      },
+      "ui.ws.media_orders.refunded": {
+        "de-CH": "Erstattet",
+        "en-US": "Refunded"
+      },
+      "ui.ws.media_orders.expired": {
+        "de-CH": "Zahlungsvorgang abgelaufen",
+        "en-US": "Checkout expired"
+      },
+      "ui.ws.media_orders.receipt": {
+        "de-CH": "Beleg öffnen",
+        "en-US": "Open receipt"
+      },
+      "ui.ws.media_orders.cancel": {
+        "de-CH": "Abo kündigen",
+        "en-US": "Cancel subscription"
+      },
+      "ui.ws.media_orders.confirm_text": {
+        "de-CH": "Die automatische Verlängerung endet. Dein bezahlter Zugang bleibt bis zum Periodenende gültig.",
+        "en-US": "Automatic renewal will end. Your paid access lasts until the end of the period."
+      },
+      "ui.ws.media_orders.confirm": {
+        "de-CH": "Zum Periodenende kündigen",
+        "en-US": "Cancel at period end"
       }
     }
   }

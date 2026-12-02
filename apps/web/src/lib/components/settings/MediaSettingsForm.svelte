@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -10,6 +11,7 @@
 	let { scope }: { scope: MediaScope } = $props();
 	const w = useWorkspace();
 	let draft = $state<LibrarySettings | null>(null);
+	let hasCatalog = $state(false);
 	let busy = $state(false),
 		error = $state(''),
 		saved = $state(false);
@@ -30,6 +32,7 @@
 		saved = false;
 		try {
 			draft = await w.mediaSettings.get(scope);
+			hasCatalog = draft.publicCatalog;
 		} catch (e) {
 			error = w.message(e);
 		} finally {
@@ -49,6 +52,7 @@
 		busy = true;
 		try {
 			draft = await w.mediaSettings.save(scope, parsed.data);
+			hasCatalog = draft.publicCatalog;
 			saved = true;
 		} catch (e) {
 			error = w.message(e);
@@ -100,6 +104,14 @@
 			</SettingsCard>
 		</fieldset>
 		<div class="flex flex-wrap items-center gap-3">
+			{#if hasCatalog && w.session.tenantId}<Button
+					variant="outline"
+					href={routeHash(publicRoutes.mediaCatalog(w.session.tenantId, scope))}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{w.t('ui.ws.videos.open_catalog')}
+				</Button>{/if}
 			<Button type="submit" disabled={busy}>{w.t('ui.save')}</Button>
 			{#if saved}<span role="status" class="text-sm">{w.t('ui.ws.media.saved')}</span>{/if}
 		</div>

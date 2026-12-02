@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import Check from '@lucide/svelte/icons/check';
@@ -10,6 +10,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { createOptionSearch, type SearchOption } from './option-search';
 	let {
+		translate,
 		id,
 		display,
 		value,
@@ -24,6 +25,7 @@
 		onchange,
 		onopen,
 	}: {
+		translate?: (key: string) => string;
 		id?: string;
 		display?: string;
 		value: string;
@@ -42,7 +44,8 @@
 	onMount(() => {
 		if (focusOnMount) trigger?.focus();
 	});
-	const workspace = useWorkspace();
+	const workspace = untrack(() => (translate ? null : useWorkspace()));
+	const t = (key: string) => (translate ? translate(key) : workspace!.t(key));
 	const phone = new MediaQuery('max-width: 639px');
 	const Root = $derived(phone.current ? Dialog.Root : Popover.Root);
 	const Trigger = $derived(phone.current ? Dialog.Trigger : Popover.Trigger);
@@ -52,7 +55,7 @@
 	const search = $derived(createOptionSearch(options));
 	const matches = $derived(search(query));
 	const selected = $derived(options.find((option) => option.value === value)?.label ?? placeholder);
-	const prompt = $derived(searchLabel ?? workspace.t('ui.ws.shell.search'));
+	const prompt = $derived(searchLabel ?? t('ui.ws.shell.search'));
 	function handleOpen(next: boolean) {
 		if (next) {
 			query = '';
@@ -66,7 +69,7 @@
 	<Command.Root shouldFilter={false}>
 		<Command.Input aria-label={prompt} placeholder={prompt} bind:value={query} oninput={() => (limit = 20)} />
 		<Command.List class="max-h-[min(45dvh,18rem)] overflow-y-auto">
-			{#if matches.length === 0}<p role="status" class="p-3 text-sm">{workspace.t('ui.ws.command.empty')}</p>{/if}
+			{#if matches.length === 0}<p role="status" class="p-3 text-sm">{t('ui.ws.command.empty')}</p>{/if}
 			{#each matches.slice(0, limit) as option (option.value)}
 				<Command.Item
 					value={'option-' + option.value}
@@ -83,7 +86,7 @@
 				</Command.Item>
 			{/each}
 			{#if matches.length > limit}
-				<Command.Item value="more" onSelect={() => (limit += 20)}>{workspace.t('ui.load_more')}</Command.Item>
+				<Command.Item value="more" onSelect={() => (limit += 20)}>{t('ui.load_more')}</Command.Item>
 			{/if}
 		</Command.List>
 	</Command.Root>
@@ -109,7 +112,7 @@
 		{/snippet}
 	</Trigger>
 	{#if phone.current}
-		<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="top-3 translate-y-0 gap-2">
+		<Dialog.Content closeLabel={t('ui.ws.close')} class="top-3 translate-y-0 gap-2">
 			<Dialog.Title class="pr-8">{label ?? prompt}</Dialog.Title>
 			{@render results()}
 		</Dialog.Content>

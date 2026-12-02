@@ -1,0 +1,43 @@
+import { offerCatalog } from '@clinks/contracts/media-offers';
+import type { ViewerContext } from '@clinks/contracts/media-viewer';
+import { StoragePreferences, browserStorage } from '../platform/web-storage.ts';
+import { mediaOrdersRepository } from './media-orders.ts';
+import type { PublicLanguage } from './public-booking.ts';
+import { createWebPlatform } from '../platform/web.svelte.ts';
+const ctxPath = (ctx: ViewerContext) => '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope;
+export async function publicOffers(ctx: ViewerContext) {
+	const origin = import.meta.env.VITE_API_URL?.replace(/\/$/u, '');
+	if (!origin) {
+		const { publicDemoView } = await import('./media-catalog-demo.ts');
+		const view = publicDemoView(new StoragePreferences(browserStorage()), ctx.tenantId, ctx.scope);
+		return (
+			(view?.sales ? view.offers : [])?.filter(
+				(o) =>
+					(!o.startsAt || Date.parse(o.startsAt) <= Date.now()) && (!o.endsAt || Date.parse(o.endsAt) > Date.now()),
+			) ?? []
+		);
+	}
+	const reply = await fetch(origin + ctxPath(ctx) + '/offers', {
+		credentials: 'omit',
+		cache: 'no-store',
+		referrerPolicy: 'no-referrer',
+	});
+	if (!reply.ok) throw Error('unavailable');
+	return offerCatalog.parse(await reply.json());
+}
+export async function startMediaCheckout(
+	ctx: ViewerContext,
+	viewerId: string,
+	versionId: string,
+	lang: PublicLanguage,
+) {
+	const storage = new StoragePreferences(browserStorage()),
+		key = 'clinks.checkout.' + [ctx.tenantId, ctx.scope, viewerId, versionId].join('.');
+	const prior = storage.read<{ id: string; created: number } | null>(key, null);
+	const attempt =
+		prior && Date.now() - prior.created < 15 * 60_000 ? prior : { id: crypto.randomUUID(), created: Date.now() };
+	storage.write(key, attempt);
+	const orders = await mediaOrdersRepository(ctx, lang);
+	const order = await orders.checkout(versionId, attempt.id);
+	createWebPlatform().files.open(order.url, 'current-tab');
+}

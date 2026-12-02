@@ -19,7 +19,7 @@ function hasPage(path: string) {
 describe('public entry points', () => {
 	for (const [name, route] of Object.entries(publicRoutes)) {
 		it(name + ' opens an existing web page under the configured base', () => {
-			const path = route('sample/a?# &');
+			const path = route('sample/a?# &', 'physio', 'video', 'sample/id');
 			const url = new URL(webLink('https://portal.example/site/?old=1#previous', path));
 			expect(url.origin + url.pathname + url.search).toBe('https://portal.example/site/');
 			expect(url.hash.slice(1)).toBe(path);

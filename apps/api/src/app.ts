@@ -1,5 +1,7 @@
 import { registerMediaPlanRoutes } from './routes/media-plans.ts';
 import { registerPlayback } from './routes/media-playback.ts';
+import { registerMediaCatalog } from './routes/media-catalog.ts';
+import { registerMediaOrders } from './routes/media-orders.ts';
 import { registerMediaOfferRoutes } from './routes/media-offers.ts';
 import { registerMediaUploads } from './routes/media-uploads.ts';
 import { registerMediaViewerRoutes } from './routes/media-viewer.ts';
@@ -178,9 +180,11 @@ export function createApp({ services, config }: AppOptions) {
 	registerReserveRoutes(me, deps);
 	registerMediaRoutes(me, deps);
 	registerMediaOfferRoutes(app, me, deps);
+	registerMediaOrders(app, deps);
 	registerMediaUploads(me, deps);
 	registerMediaSettingsRoutes(me, deps);
 	registerMediaEditorial(me, deps);
+	registerMediaCatalog(app, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);
