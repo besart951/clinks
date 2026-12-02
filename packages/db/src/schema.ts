@@ -268,7 +268,6 @@ type MediaGrantRow = MediaRow & {
 	endsAt: MediaTime;
 	revokedAt: Date | null;
 };
-
 type MediaDraftRow = MediaRow & {
 	draft: Json<Record<string, unknown>>;
 	currentVersionId: Defaulted<string | null>;
@@ -282,6 +281,12 @@ type MediaPublicationRow = MediaRow & {
 	packageEligible: boolean;
 };
 export interface Database extends MediaViewerTables {
+	'auth.mediaGrants': MediaGrantRow;
+	'auth.mediaGrantOperations': MediaRow & {
+		actorId: string | null;
+		grantId: string;
+		command: Json<Record<string, unknown>>;
+	};
 	'auth.mediaUploads': MediaRow & {
 		libraryId: string;
 		assetId: string;
@@ -298,12 +303,6 @@ export interface Database extends MediaViewerTables {
 		attempts: Defaulted<number>;
 		failure: Defaulted<'invalid' | 'processing' | null>;
 		originalRemoved: Defaulted<boolean>;
-	};
-	'auth.mediaGrants': MediaGrantRow;
-	'auth.mediaGrantOperations': MediaRow & {
-		actorId: string | null;
-		grantId: string;
-		command: Json<Record<string, unknown>>;
 	};
 	mediaEditorialAssets: MediaDraftRow;
 	mediaPlaylists: MediaDraftRow;
