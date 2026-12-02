@@ -1,3 +1,4 @@
+import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
 import { signBookingContract } from './booking-contract.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
@@ -94,6 +95,11 @@ export function remoteBookingTests(f: Fixtures) {
 			guest = 'series-' + stamp + '@example.ch';
 		const token = await f.practice(staff, 'Praxis Online'),
 			admin = <T>(method: string, path: string, body?: unknown) => f.api<T>(method, path, { token, body });
+		await admin('PUT', '/media/physio/settings', {
+			...emptyLibrarySettings(),
+			publicCatalog: true,
+			displayName: 'Bewegung Testpraxis',
+		});
 		await admin('POST', '/contracts/templates/seed-starter');
 		const templates = await admin<{ id: string; title: string }[]>('GET', '/booking/contract-templates');
 		expect(templates.length).toBeGreaterThan(0);
@@ -153,6 +159,10 @@ export function remoteBookingTests(f: Fixtures) {
 		try {
 			await f.signIn(office, staff);
 			await page.goto('/#/book/' + slug);
+			await expect(view.getByRole('link', { name: 'Videothek' })).toHaveAttribute(
+				'href',
+				/#\/library\/[^/]+\/physio$/u,
+			);
 			await view.getByRole('radio', { name: new RegExp(series.name) }).check();
 			await view.getByRole('button', { name: 'Weiter', exact: true }).click();
 			await view.getByRole('radio', { name: 'Wiederkehrend vorschlagen' }).check();
@@ -226,6 +236,10 @@ export function remoteBookingTests(f: Fixtures) {
 				await page.goto(edge.url);
 				const widget = page.frameLocator('iframe').locator('main');
 				await expect(widget.getByRole('heading', { name: 'Online-Buchung' })).toBeVisible();
+				const libraryLink = widget.getByRole('link', { name: 'Videothek' });
+				await expect(libraryLink).toHaveAttribute('target', '_blank');
+				const url = await libraryLink.getAttribute('href');
+				expect(url).toMatch(/#\/library\/[^/]+\/physio$/u);
 				await expect.poll(async () => Number(await page.locator('iframe').getAttribute('height'))).not.toBe(700);
 				await widget.getByRole('button', { name: 'Weiter', exact: true }).click();
 				for (const [width, height] of [

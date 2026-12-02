@@ -59,6 +59,14 @@
 				/>{/if}
 			<p>{m.info?.practice.name ?? 'CLinks'}</p>
 			<h1>{m.lang.t('ui.ws.booking.title')}</h1>
+			{#if m.info?.mediaCatalogUrl}<a
+					class="underline"
+					href={m.info.mediaCatalogUrl}
+					target={embed ? '_blank' : undefined}
+					rel="noopener noreferrer"
+				>
+					{m.lang.t('ui.ws.videos.library')}
+				</a>{/if}
 		</div>
 		<select aria-label={m.lang.t('ui.ws.booking.language')} bind:value={m.lang.locale}>
 			<option value="de-CH">Deutsch</option><option value="en-US">English</option>
