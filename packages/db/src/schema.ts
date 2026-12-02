@@ -281,6 +281,37 @@ type MediaPublicationRow = MediaRow & {
 	packageEligible: boolean;
 };
 export interface Database extends MediaViewerTables {
+	'auth.mediaCheckoutRequests': {
+		id: Generated<string>;
+		tenantId: string;
+		scope: MediaRow['scope'];
+		requestId: string;
+		orderId: string;
+	};
+	'auth.mediaOrders': MediaRow & {
+		viewerId: string;
+		offerVersionId: string;
+		seller: string;
+		paymentAccount: string;
+		sessionRef: Defaulted<string | null>;
+		checkoutUrl: Defaulted<string | null>;
+		subscriptionRef: Defaulted<string | null>;
+		status: Defaulted<import('@clinks/domain/media-orders').OrderStatus>;
+		nextCheckAt: Timestamp;
+		fullCheck: Defaulted<boolean>;
+	};
+	'auth.mediaSettlements': {
+		id: string;
+		tenantId: string;
+		scope: MediaRow['scope'];
+		orderId: string;
+		paymentRef: string;
+		chargeRef: string;
+		startsAt: MediaTime;
+		endsAt: MediaTime;
+		refunded: boolean;
+		receiptUrl: string | null;
+	};
 	'auth.mediaMerchants': {
 		id: Generated<string>;
 		tenantId: string;

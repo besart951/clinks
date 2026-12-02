@@ -10,6 +10,8 @@ export const publicRoutes = {
 		'/library/' + encodeURIComponent(tenantId) + '/' + scope + '/' + kind + '/' + encodeURIComponent(id),
 	mediaCatalogOffers: (tenantId: string, scope: 'physio' | 'spitex') =>
 		'/library/' + encodeURIComponent(tenantId) + '/' + scope + '/offers',
+	mediaOrders: (tenantId: string, scope: 'physio' | 'spitex' = 'physio') =>
+		'/media-account/' + encodeURIComponent(tenantId) + '/' + scope + '/orders',
 	mediaViewer: (tenantId: string, scope: 'physio' | 'spitex' = 'physio', invitation?: string) =>
 		'/media/viewer/' +
 		encodeURIComponent(tenantId) +

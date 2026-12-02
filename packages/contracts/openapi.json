@@ -1386,6 +1386,380 @@
 				}
 			}
 		},
+		"/public/media/{tenantId}/{scope}/checkout": {
+			"post": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"versionId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"requestId": {
+										"type": "string",
+										"format": "uuid"
+									}
+								},
+								"required": [
+									"versionId",
+									"requestId"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"orderId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"url": {
+											"type": "string",
+											"format": "uri"
+										}
+									},
+									"required": [
+										"orderId",
+										"url"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/media/{tenantId}/{scope}/orders": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"title": {
+												"type": "string"
+											},
+											"seller": {
+												"type": "string"
+											},
+											"amountRappen": {
+												"type": "integer"
+											},
+											"unit": {
+												"type": "string",
+												"enum": [
+													"day",
+													"month",
+													"year"
+												]
+											},
+											"units": {
+												"type": "integer"
+											},
+											"status": {
+												"type": "string",
+												"enum": [
+													"pending",
+													"active",
+													"past_due",
+													"ending",
+													"ended",
+													"refunded",
+													"expired"
+												]
+											},
+											"createdAt": {
+												"type": "string",
+												"format": "date-time"
+											},
+											"canCancel": {
+												"type": "boolean"
+											},
+											"periods": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string",
+															"format": "uuid"
+														},
+														"from": {
+															"type": "string",
+															"format": "date-time"
+														},
+														"until": {
+															"type": "string",
+															"format": "date-time"
+														},
+														"refunded": {
+															"type": "boolean"
+														},
+														"receipt": {
+															"type": [
+																"string",
+																"null"
+															],
+															"format": "uri"
+														}
+													},
+													"required": [
+														"id",
+														"from",
+														"until",
+														"refunded",
+														"receipt"
+													]
+												}
+											}
+										},
+										"required": [
+											"id",
+											"title",
+											"seller",
+											"amountRappen",
+											"unit",
+											"units",
+											"status",
+											"createdAt",
+											"canCancel",
+											"periods"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/media/{tenantId}/{scope}/orders/{id}/cancel": {
+			"post": {
+				"tags": [
+					"media"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/public/media/{tenantId}/{scope}/catalog": {
 			"get": {
 				"tags": [

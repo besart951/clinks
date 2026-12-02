@@ -1,4 +1,6 @@
 import Stripe from 'stripe';
+import { loadMediaPayments } from './services/media-stripe-sandbox.ts';
+import { processMediaPayments } from './services/media-payment-reconcile.ts';
 import { loadMediaStore } from './media-config.ts';
 import { priceBook } from './services/billing.ts';
 import { ObjectStore } from './object-store.ts';
@@ -41,6 +43,7 @@ const tokens = await TokenService.create({
 if (!config.SIGNING_KEY) console.warn('No SIGNING_KEY: using a key that lasts until restart (development only).');
 
 const services: Services = {
+	mediaPayments: loadMediaPayments(process.env),
 	...loadMediaStore(process.env),
 	billing,
 	db,
@@ -92,6 +95,7 @@ const scheduleTimer = config.MAIL_WORKER
 			if (scheduleRunning) return;
 			scheduleRunning = true;
 			const jobs = [
+				['media_payments', () => processMediaPayments(services)],
 				['campaigns', () => campaigns.dispatch()],
 				['reminders', () => reminders.dispatch()],
 				['document_text', () => documentText.run()],

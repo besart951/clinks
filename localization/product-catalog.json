@@ -11653,6 +11653,62 @@
       "ui.ws.videos.billing_year_single": {
         "de-CH": "Jährlich wiederkehrend",
         "en-US": "Billed annually"
+      },
+      "ui.ws.media_orders.title": {
+        "de-CH": "Meine Videozugänge und Belege",
+        "en-US": "My video purchases and receipts"
+      },
+      "ui.ws.media_orders.signin": {
+        "de-CH": "Zum persönlichen Zugang",
+        "en-US": "Open your account"
+      },
+      "ui.ws.media_orders.empty": {
+        "de-CH": "Du hast hier noch keine Videoangebote gekauft.",
+        "en-US": "You have no video purchases here yet."
+      },
+      "ui.ws.media_orders.pending": {
+        "de-CH": "Zahlungsbestätigung ausstehend",
+        "en-US": "Awaiting payment confirmation"
+      },
+      "ui.ws.media_orders.active": {
+        "de-CH": "Bezahlt",
+        "en-US": "Paid"
+      },
+      "ui.ws.media_orders.past_due": {
+        "de-CH": "Verlängerung noch nicht bezahlt",
+        "en-US": "Renewal payment outstanding"
+      },
+      "ui.ws.media_orders.ending": {
+        "de-CH": "Zum Periodenende gekündigt",
+        "en-US": "Cancellation scheduled for period end"
+      },
+      "ui.ws.media_orders.ended": {
+        "de-CH": "Laufzeit beendet",
+        "en-US": "Term ended"
+      },
+      "ui.ws.media_orders.refunded": {
+        "de-CH": "Erstattet",
+        "en-US": "Refunded"
+      },
+      "ui.ws.media_orders.expired": {
+        "de-CH": "Zahlungsvorgang abgelaufen",
+        "en-US": "Checkout expired"
+      },
+      "ui.ws.media_orders.receipt": {
+        "de-CH": "Beleg öffnen",
+        "en-US": "Open receipt"
+      },
+      "ui.ws.media_orders.cancel": {
+        "de-CH": "Abo kündigen",
+        "en-US": "Cancel subscription"
+      },
+      "ui.ws.media_orders.confirm_text": {
+        "de-CH": "Die automatische Verlängerung endet. Dein bezahlter Zugang bleibt bis zum Periodenende gültig.",
+        "en-US": "Automatic renewal will end. Your paid access lasts until the end of the period."
+      },
+      "ui.ws.media_orders.confirm": {
+        "de-CH": "Zum Periodenende kündigen",
+        "en-US": "Cancel at period end"
       }
     }
   }
