@@ -1,3 +1,4 @@
+import type { MediaScope } from '@clinks/domain/media';
 import type { MailKind, OutboxAttachment } from '@clinks/db/schema';
 import type { MailDelivery } from '@clinks/domain/types';
 import type { Tx } from '@clinks/db/scope';
@@ -8,6 +9,7 @@ import type { Sender } from './mail-senders.ts';
 
 /** One mail a workspace sends; the outbox renders it in the workspace's layout and the worker sends it. */
 export interface QueuedMail {
+	mediaScope?: MediaScope;
 	kind: MailKind;
 	to: string;
 	subject: string;
@@ -77,6 +79,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 			id,
 			tenantId,
 			kind: mail.kind,
+			mediaScope: mail.mediaScope ?? null,
 			senderId: sender?.id ?? null,
 			fromName,
 			replyTo,

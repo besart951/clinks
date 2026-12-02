@@ -1,4 +1,4 @@
-import { expectPlayerInsideCard } from '../media-pilot/portal-layout.ts';
+import { expectInsideProgramCard } from '../media-pilot/portal-layout.ts';
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Exercises the local synthetic demo');
@@ -89,7 +89,7 @@ test('invites a patient, assigns a version and opens the program in a separate t
 		[1440, 900],
 	]) {
 		await guest.setViewportSize({ width, height });
-		await expectPlayerInsideCard(guest);
+		await expectInsideProgramCard(guest);
 		await guest.screenshot({ path: test.info().outputPath('viewer-playing-' + width + '.png') });
 	}
 	await page.getByRole('button', { name: 'Widerrufen', exact: true }).click();
@@ -131,7 +131,7 @@ test('opens assigned Spitex training with its own team session while sales are o
 	await expect.poll(() => viewer.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
 	await viewer.locator('video').evaluate((v: HTMLVideoElement) => v.play());
 	await expect.poll(() => viewer.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
-	await expectPlayerInsideCard(viewer);
+	await expectInsideProgramCard(viewer);
 	await viewer.screenshot({ path: test.info().outputPath('spitex-training-desktop.png') });
 	await viewer.getByRole('button', { name: 'Persönlichen Zugang abmelden' }).click();
 	await expect(viewer.locator('video')).toHaveCount(0);

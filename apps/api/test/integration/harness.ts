@@ -28,6 +28,7 @@ export async function startApi(
 		objects?: ObjectStore;
 		mediaStorage?: import('../../src/media-store.ts').MediaStore;
 		mediaQuotaBytes?: number;
+		webOrigin?: string;
 	} = {},
 ) {
 	const database: TestDatabase = await createTestDatabase();
@@ -59,7 +60,7 @@ export async function startApi(
 		// Fixed DNS: provider hosts resolve to a public address, one name points inside.
 		resolveHost: async (host: string) => (host === 'internal.example.com' ? ['10.1.2.3'] : ['185.10.20.30']),
 		config: {
-			WEB_ORIGIN: 'http://web.test',
+			WEB_ORIGIN: options.webOrigin ?? 'http://web.test',
 			API_ORIGIN: 'http://api.test',
 			STORAGE_ALLOW_INTERNAL: options.allowInternalStorage ?? false,
 			INBOUND_DOMAIN: 'in.clinks.test',
@@ -68,7 +69,7 @@ export async function startApi(
 	};
 	const app = createApp({
 		services,
-		config: { WEB_ORIGIN: 'http://web.test', COOKIE_SECURE: true, TRUST_PROXY: true },
+		config: { WEB_ORIGIN: options.webOrigin ?? 'http://web.test', COOKIE_SECURE: true, TRUST_PROXY: true },
 	});
 	// The outbox is sent after every request, so tests see the mails a call caused right after it.
 	const mailWorker = new MailWorker(services, { ratePerSecond: 10_000 });

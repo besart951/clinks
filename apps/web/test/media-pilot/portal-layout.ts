@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function expectPlayerInsideCard(page: Page) {
-	const card = page.getByRole('article').filter({ has: page.locator('video') });
+export async function expectInsideProgramCard(page: Page, content = page.locator('video')) {
+	const card = page.getByRole('article').filter({ has: content });
 	await expect(card).toBeVisible();
 	const overflow = await card.evaluate((article) => {
 		const bounds = article.getBoundingClientRect();
