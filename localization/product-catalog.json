@@ -10925,6 +10925,82 @@
       "ui.ws.roles.area_hint_spitex_media_sell": {
         "de-CH": "Verkaufsangebote der Videothek verwalten.",
         "en-US": "Manage paid media offers."
+      },
+      "error.ws.storage_quota": {
+        "de-CH": "Das Medienkontingent dieser Organisation ist ausgeschöpft.",
+        "en-US": "The organisation’s media quota has been reached."
+      },
+      "error.media.file_mismatch": {
+        "de-CH": "Die Datei stimmt nicht mit dem begonnenen Upload überein.",
+        "en-US": "This file does not match the upload in progress."
+      },
+      "ui.media.upload.choose": {
+        "de-CH": "Videodatei auswählen",
+        "en-US": "Select a video file"
+      },
+      "ui.media.upload.title": {
+        "de-CH": "Videotitel",
+        "en-US": "Video title"
+      },
+      "ui.media.upload.language": {
+        "de-CH": "Sprache des Videos",
+        "en-US": "Video language"
+      },
+      "ui.media.upload.start": {
+        "de-CH": "Video hochladen",
+        "en-US": "Upload video"
+      },
+      "ui.media.upload.resume": {
+        "de-CH": "Upload fortsetzen",
+        "en-US": "Resume upload"
+      },
+      "ui.media.upload.retry": {
+        "de-CH": "Verarbeitung wiederholen",
+        "en-US": "Retry processing"
+      },
+      "ui.media.upload.ready": {
+        "de-CH": "Verwendung in der Redaktion",
+        "en-US": "Use in editor"
+      },
+      "ui.media.upload.demo": {
+        "de-CH": "Der Direktupload benötigt einen verbundenen Medienspeicher.",
+        "en-US": "Direct uploads require connected media storage."
+      },
+      "ui.media.upload.invalid": {
+        "de-CH": "Die Datei konnte nicht als unterstütztes Video gelesen werden.",
+        "en-US": "The file could not be read as a supported video."
+      },
+      "ui.media.upload.progress": {
+        "de-CH": "Upload-Fortschritt",
+        "en-US": "Upload progress"
+      },
+      "ui.media.upload.status.uploading": {
+        "de-CH": "Upload offen",
+        "en-US": "Upload incomplete"
+      },
+      "ui.media.upload.status.queued": {
+        "de-CH": "Wartet auf Verarbeitung",
+        "en-US": "Queued for processing"
+      },
+      "ui.media.upload.status.processing": {
+        "de-CH": "Wird verarbeitet",
+        "en-US": "Processing"
+      },
+      "ui.media.upload.status.failed": {
+        "de-CH": "Verarbeitung fehlgeschlagen",
+        "en-US": "Processing failed"
+      },
+      "ui.media.upload.status.ready": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.media.upload.status.expired": {
+        "de-CH": "Upload abgelaufen",
+        "en-US": "Upload expired"
+      },
+      "ui.media.upload.new": {
+        "de-CH": "Anderes Video hochladen",
+        "en-US": "Upload a different video"
       }
     }
   }

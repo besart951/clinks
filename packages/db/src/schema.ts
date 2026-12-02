@@ -257,6 +257,23 @@ type SyncedNote = SyncedRow & {
 
 type MediaRow = SyncedRow & { scope: import('@clinks/domain/media').MediaScope };
 export interface Database {
+	'auth.mediaUploads': MediaRow & {
+		libraryId: string;
+		assetId: string;
+		title: string;
+		language: string;
+		mime: string;
+		sizeBytes: number;
+		multipartId: string;
+		partChecksums: Defaulted<Record<string, string>>;
+		status: Defaulted<'uploading' | 'queued' | 'processing' | 'failed' | 'ready' | 'expired'>;
+		expiresAt: Timestamp;
+		leaseUntil: Defaulted<Date | null>;
+		leaseId: Defaulted<string | null>;
+		attempts: Defaulted<number>;
+		failure: Defaulted<'invalid' | 'processing' | null>;
+		originalRemoved: Defaulted<boolean>;
+	};
 	mediaLibraries: MediaRow;
 	mediaAssets: MediaRow & { libraryId: string };
 	mediaVersions: MediaRow & { assetId: string; title: string; language: string; durationSeconds: number };
