@@ -43,7 +43,12 @@ test('an anonymous visitor can play an opted-in version and loses its deep link 
 		expect(await guest.locator('main').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
 		await guest.screenshot({ path: test.info().outputPath('playing-' + width + '.png') });
 	}
-	await expect.poll(() => guest.locator('video').evaluate((n: HTMLVideoElement) => n.readyState)).toBeGreaterThan(0);
+	const media = guest.locator('video');
+	await media.evaluate(async (n: HTMLVideoElement) => {
+		n.muted = true;
+		await n.play();
+	});
+	await expect.poll(() => media.evaluate((n: HTMLVideoElement) => n.ended), { timeout: 15_000 }).toBe(true);
 	await page.getByRole('button', { name: 'Fachlich sperren' }).click();
 	await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
 	await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
