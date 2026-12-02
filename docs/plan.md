@@ -9,6 +9,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Geordnete Springer-Liste im Spitex-Kalender mit Übernahme, Absage und rollenabhängiger Sichtbarkeit.
 - [x] Spitex-Bestandsübernahme mit lesendem Quellzugriff, geprüfter Feldzuordnung und wiederholbarem Probelauf. [Betriebsablauf](ops/besmir-transfer.md)
 
+- [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
 - [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
 
 ## Goal and guardrails

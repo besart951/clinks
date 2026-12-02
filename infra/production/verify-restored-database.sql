@@ -13,6 +13,10 @@ BEGIN
        OR has_table_privilege('clinks_api',name,'UPDATE,DELETE')
        OR has_table_privilege('clinks_sync',name,'SELECT')
        OR EXISTS (SELECT FROM pg_publication_tables WHERE pubname='powersync' AND tablename=split_part(name,'.',-1)))
+ OR NOT EXISTS (SELECT FROM schema_migrations WHERE name='0058_media_viewers.sql')
+ OR EXISTS (SELECT FROM unnest(ARRAY['auth.media_viewers','auth.media_viewer_tickets','auth.media_viewer_sessions']) AS viewers(name)
+    WHERE NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=name::regclass)
+       OR has_table_privilege('clinks_sync',name,'SELECT'))
  OR has_table_privilege('clinks_api','contracts','DELETE')
  OR has_table_privilege('clinks_api','auth.contract_requests','UPDATE, DELETE')
  OR NOT has_table_privilege('clinks_api','contracts','UPDATE')
@@ -48,5 +52,6 @@ DO $$ BEGIN
  OR EXISTS (SELECT 1 FROM contracts) OR EXISTS (SELECT 1 FROM contract_templates)
  OR EXISTS (SELECT 1 FROM auth.booking_recipients) OR EXISTS (SELECT 1 FROM auth.booking_holds)
  OR EXISTS (SELECT 1 FROM auth.contract_requests) OR EXISTS (SELECT 1 FROM auth.contract_mail)
+ OR EXISTS (SELECT FROM auth.media_viewers) OR EXISTS (SELECT FROM auth.media_viewer_sessions) OR EXISTS (SELECT FROM auth.media_viewer_tickets)
  THEN RAISE EXCEPTION 'unscoped API could read restored tenant records'; END IF;
 END $$;
