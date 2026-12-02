@@ -36,7 +36,7 @@
 	let draft = $state<EditorialDetails>(untrack(() => structuredClone($state.snapshot(initial))));
 	let error = $state(''),
 		busy = $state(false),
-		affected = $state<number | null>(null);
+		affected = $state<{ count: number; offers: number; paid: number } | null>(null);
 	const dirty = $derived(!record || JSON.stringify(draft) !== JSON.stringify(record.draft));
 	const canEdit = $derived(w.session.can(mediaPermission(scope, 'edit'))),
 		canPublish = $derived(w.session.can(mediaPermission(scope, 'publish')));
@@ -194,7 +194,7 @@
 					disabled={busy || dirty}
 					onclick={() =>
 						act(async () => {
-							affected = (await w.mediaEditorial.affected(scope, kind, id)).count;
+							affected = await w.mediaEditorial.affected(scope, kind, id);
 						})}
 				>
 					{w.t('ui.ws.editorial.block')}
@@ -206,7 +206,8 @@
 			role="group"
 			aria-label={w.t('ui.ws.editorial.confirm_block')}
 		>
-			<p>{w.t('ui.ws.editorial.affected', { count: affected })}</p>
+			<p>{w.t('ui.ws.editorial.affected', { count: affected.count })}</p>
+			<p>{w.t('ui.ws.offers.withdrawal', { offers: affected.offers, paid: affected.paid })}</p>
 			<div class="flex flex-wrap gap-2">
 				<Button
 					type="button"

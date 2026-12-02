@@ -282,6 +282,39 @@ type MediaPublicationRow = MediaRow & {
 	packageEligible: boolean;
 };
 export interface Database extends MediaViewerTables {
+	'auth.mediaMerchants': {
+		id: Generated<string>;
+		tenantId: string;
+		scope: MediaRow['scope'];
+		seller: string;
+		approved: Defaulted<boolean>;
+		paymentAccount: string | null;
+		checkoutApproved: Defaulted<boolean>;
+	};
+	mediaOffers: MediaRow & { paused: Defaulted<boolean>; currentVersionId: string };
+	mediaOfferVersions: MediaRow & {
+		offerId: string;
+		merchantId: string;
+		title: string;
+		terms: string;
+		amountRappen: number;
+		unit: 'day' | 'month' | 'year';
+		units: number;
+		startsAt: Date | null;
+		endsAt: Date | null;
+	};
+	mediaOfferItems: MediaRow & {
+		offerVersionId: string;
+		mediaVersionId: string | null;
+		playlistVersionId: string | null;
+		title: string;
+	};
+	'auth.mediaGrants': MediaGrantRow;
+	'auth.mediaGrantOperations': MediaRow & {
+		actorId: string | null;
+		grantId: string;
+		command: Json<Record<string, unknown>>;
+	};
 	'auth.mediaUploads': MediaRow & {
 		libraryId: string;
 		assetId: string;

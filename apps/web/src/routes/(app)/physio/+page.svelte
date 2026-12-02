@@ -38,6 +38,9 @@
 <ModuleGate module="physio" permission="physio.read">
 	<PageHeader title={workspace.t('ui.ws.physio.patients')} description={workspace.t('ui.ws.physio.patients_text')}>
 		{#snippet actions()}
+			{#if workspace.session.can('physio.media.sell')}<Button variant="outline" href={href('/media/physio/offers')}>
+					{workspace.t('ui.ws.offers.title')}
+				</Button>{/if}
 			{#if workspace.session.can('physio.media.edit') || workspace.session.can('physio.media.publish')}<Button
 					variant="outline"
 					href={href('/media/physio')}

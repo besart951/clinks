@@ -11409,6 +11409,134 @@
       "ui.media.player.captions": {
         "de-CH": "Untertitel",
         "en-US": "Captions"
+      },
+      "ui.ws.offers.title": {
+        "de-CH": "Videoangebote",
+        "en-US": "Video offers"
+      },
+      "ui.ws.offers.add": {
+        "de-CH": "Angebot erstellen",
+        "en-US": "Create offer"
+      },
+      "ui.ws.offers.edit": {
+        "de-CH": "Bearbeiten",
+        "en-US": "Edit"
+      },
+      "ui.ws.offers.save": {
+        "de-CH": "Angebotsversion speichern",
+        "en-US": "Save offer version"
+      },
+      "ui.ws.offers.pause": {
+        "de-CH": "Verkauf pausieren",
+        "en-US": "Pause sales"
+      },
+      "ui.ws.offers.resume": {
+        "de-CH": "Verkauf fortsetzen",
+        "en-US": "Resume sales"
+      },
+      "ui.ws.offers.cancel": {
+        "de-CH": "Abbrechen",
+        "en-US": "Cancel"
+      },
+      "ui.ws.offers.loading": {
+        "de-CH": "Angebote werden geladen …",
+        "en-US": "Loading offers …"
+      },
+      "ui.ws.offers.reload": {
+        "de-CH": "Neu laden",
+        "en-US": "Reload"
+      },
+      "ui.ws.offers.empty": {
+        "de-CH": "Noch keine Angebote.",
+        "en-US": "No offers yet."
+      },
+      "ui.ws.offers.no_merchant": {
+        "de-CH": "Für diesen Bereich ist noch kein Abrechnungsprofil freigegeben.",
+        "en-US": "No billing profile has been approved for this area."
+      },
+      "ui.ws.offers.no_choices": {
+        "de-CH": "Veröffentliche zuerst ein Video oder Programm, das für Pakete freigegeben ist.",
+        "en-US": "Publish a video or program eligible for packages first."
+      },
+      "ui.ws.offers.details": {
+        "de-CH": "Angebotsdetails",
+        "en-US": "Offer details"
+      },
+      "ui.ws.offers.name": {
+        "de-CH": "Angebotsname",
+        "en-US": "Offer name"
+      },
+      "ui.ws.offers.seller": {
+        "de-CH": "Verkäufer",
+        "en-US": "Seller"
+      },
+      "ui.ws.offers.price": {
+        "de-CH": "Preis (CHF)",
+        "en-US": "Price (CHF)"
+      },
+      "ui.ws.offers.terms": {
+        "de-CH": "Leistungen und Bedingungen",
+        "en-US": "Services and terms"
+      },
+      "ui.ws.offers.model": {
+        "de-CH": "Abrechnung",
+        "en-US": "Billing model"
+      },
+      "ui.ws.offers.model_day": {
+        "de-CH": "Einzelpass",
+        "en-US": "One-time pass"
+      },
+      "ui.ws.offers.model_month": {
+        "de-CH": "Monatsabo",
+        "en-US": "Monthly subscription"
+      },
+      "ui.ws.offers.model_year": {
+        "de-CH": "Jahresabo",
+        "en-US": "Annual subscription"
+      },
+      "ui.ws.offers.units_day": {
+        "de-CH": "Dauer in Tagen",
+        "en-US": "Duration in days"
+      },
+      "ui.ws.offers.units_month": {
+        "de-CH": "Intervall in Monaten",
+        "en-US": "Interval in months"
+      },
+      "ui.ws.offers.units_year": {
+        "de-CH": "Intervall in Jahren",
+        "en-US": "Interval in years"
+      },
+      "ui.ws.offers.day": {
+        "de-CH": "einmalig für {count} Tag(e)",
+        "en-US": "once for {count} day(s)"
+      },
+      "ui.ws.offers.month": {
+        "de-CH": "alle {count} Monat(e)",
+        "en-US": "every {count} month(s)"
+      },
+      "ui.ws.offers.year": {
+        "de-CH": "alle {count} Jahr(e)",
+        "en-US": "every {count} year(s)"
+      },
+      "ui.ws.offers.window": {
+        "de-CH": "Verkaufszeitraum festlegen",
+        "en-US": "Set sales window"
+      },
+      "ui.ws.offers.from": {
+        "de-CH": "Verkauf ab",
+        "en-US": "Sales start"
+      },
+      "ui.ws.offers.until": {
+        "de-CH": "Verkauf bis",
+        "en-US": "Sales end"
+      },
+      "ui.ws.offers.content": {
+        "de-CH": "Enthaltene Videos und Programme",
+        "en-US": "Included videos and programs"
+      },
+      "ui.ws.offers.withdrawal": {
+        "de-CH": "Betroffene Angebote: {offers}. Bestehende bezahlte Freigaben: {paid}.",
+        "en-US": "Affected offers: {offers}. Existing paid entitlements: {paid}."
       }
     }
   }
