@@ -1,3 +1,4 @@
+import type { MediaScope } from '@clinks/domain/media';
 import type { MediaViewerTables } from './media-viewers.ts';
 import type * as contracts from '@clinks/domain/contracts';
 import type {
@@ -590,6 +591,7 @@ export interface Database extends MediaViewerTables {
 		tenantId: string;
 		senderId: ColumnType<string | null, string | null | undefined, string | null>;
 		kind: MailKind;
+		mediaScope: Defaulted<MediaScope | null>;
 		fromName: string;
 		replyTo: string | null;
 		recipient: string;

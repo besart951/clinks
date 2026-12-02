@@ -28,6 +28,7 @@ export async function sendViewerMail(
 				];
 	return enqueuePrivateMail(tx, services, tenantId, {
 		kind: 'system',
+		mediaScope: 'physio',
 		to: email,
 		file: false,
 		subject,

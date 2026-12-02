@@ -7,7 +7,10 @@ import { base32Uuid, uuid, uuidFromBase32, uuidToBase32 } from '../crypto.ts';
 import type { Sender } from './mail-senders.ts';
 
 /** One mail a workspace sends; the outbox renders it in the workspace's layout and the worker sends it. */
+import type { MediaScope } from '@clinks/domain/media';
+
 export interface QueuedMail {
+	mediaScope?: MediaScope;
 	kind: MailKind;
 	to: string;
 	subject: string;
@@ -77,6 +80,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 			id,
 			tenantId,
 			kind: mail.kind,
+			mediaScope: mail.mediaScope ?? null,
 			senderId: sender?.id ?? null,
 			fromName,
 			replyTo,

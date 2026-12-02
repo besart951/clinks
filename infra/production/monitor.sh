@@ -31,3 +31,7 @@ if [[ -n "${COMPOSE_FILE:-}" ]]; then
     exit 1
   fi
 fi
+
+if [[ -n ${MEDIA_QUOTA_BYTES:-} ]]; then
+  "$(dirname -- "$0")/media-monitor.sh"
+fi

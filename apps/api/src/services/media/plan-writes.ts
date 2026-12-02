@@ -30,6 +30,7 @@ async function notify(tx: Tx, s: Services, ctx: ViewerContext, email: string) {
 		subject = translate(lang, 'mail.media_viewer.subject');
 	return enqueuePrivateMail(tx, s, ctx.tenantId, {
 		kind: 'system',
+		mediaScope: ctx.scope,
 		to: email,
 		file: false,
 		subject,

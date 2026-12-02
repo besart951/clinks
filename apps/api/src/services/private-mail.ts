@@ -22,6 +22,7 @@ export async function enqueuePrivateMail(
 	const rendered = renderQueuedMail(mail, tenant);
 	const queued = await enqueueMail(tx, tenantId, {
 		kind: mail.kind,
+		mediaScope: mail.mediaScope,
 		sender: mail.sender,
 		replyTo: mail.replyTo,
 		fromName: mail.fromName,

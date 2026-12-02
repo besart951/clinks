@@ -30,5 +30,19 @@ pgcli psql -Xq --set ON_ERROR_STOP=1 --dbname="$target" <"$here/verify-restored-
 pgcli psql -XqAt --set ON_ERROR_STOP=1 --dbname="$source_db" <"$here/media-restore-fingerprint.sql" >"$dir/source.txt"
 pgcli psql -XqAt --set ON_ERROR_STOP=1 --dbname="$target" <"$here/media-restore-fingerprint.sql" >"$dir/restored.txt"
 cmp -- "$dir/source.txt" "$dir/restored.txt"
+# Exercise quota boundaries, delivery failures and lease checks on the disposable restored copy.
+report=$({
+ cat <<'SQL'
+BEGIN;
+INSERT INTO auth.media_uploads(id,tenant_id,scope,library_id,asset_id,title,language,mime,size_bytes,status,multipart_id,expires_at,lease_until)
+ SELECT uuidv7(),tenant_id,scope,library_id,id,'Test','de','video/webm',CASE scope WHEN 'physio' THEN 700 ELSE 900 END,
+ CASE scope WHEN 'physio' THEN 'failed' ELSE 'processing' END,'pilot',now()+interval '1 hour',now()-interval '1 minute' FROM media_assets;
+UPDATE mail_outbox SET status='failed' WHERE media_scope='spitex';
+SQL
+ cat "$here/media-monitor.sql"
+ echo 'ROLLBACK;'
+} | pgcli psql -XqAt -v ON_ERROR_STOP=1 -v quota_bytes=1000 -v warn_pct=70 -v critical_pct=90 --dbname="$target")
+awk -F '|' '$2==700 && $4==1 && $5==0 && $6>0 && $9=="warning"{w++}
+ $2==900 && $4==0 && $5==1 && $7>0 && $9=="critical"{c++} END{exit !(w==1 && c==1)}' <<<"$report"
 cat "$dir/restored.txt"
 
