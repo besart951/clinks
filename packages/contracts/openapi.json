@@ -4064,13 +4064,17 @@
 										},
 										"linkedPatient": {
 											"type": "boolean"
+										},
+										"showOrders": {
+											"type": "boolean"
 										}
 									},
 									"required": [
 										"tenantId",
 										"scope",
 										"viewerId",
-										"linkedPatient"
+										"linkedPatient",
+										"showOrders"
 									]
 								}
 							}
@@ -4169,13 +4173,17 @@
 										},
 										"linkedPatient": {
 											"type": "boolean"
+										},
+										"showOrders": {
+											"type": "boolean"
 										}
 									},
 									"required": [
 										"tenantId",
 										"scope",
 										"viewerId",
-										"linkedPatient"
+										"linkedPatient",
+										"showOrders"
 									]
 								}
 							}
@@ -25238,13 +25246,17 @@
 										},
 										"linkedPatient": {
 											"type": "boolean"
+										},
+										"showOrders": {
+											"type": "boolean"
 										}
 									},
 									"required": [
 										"tenantId",
 										"scope",
 										"viewerId",
-										"linkedPatient"
+										"linkedPatient",
+										"showOrders"
 									]
 								}
 							}

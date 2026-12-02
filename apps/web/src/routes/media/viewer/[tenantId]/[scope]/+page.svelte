@@ -30,9 +30,11 @@
 	{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 	{#if form.viewer}
 		<p role="status">{t('ui.ws.media_viewer.active')}</p>
-		<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
-			{t('ui.ws.media_orders.title')}
-		</Button>
+		{#if form.viewer.showOrders}
+			<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
+				{t('ui.ws.media_orders.title')}
+			</Button>
+		{/if}
 		<Button variant="outline" disabled={form.busy} onclick={() => form.logout()}>
 			{t('ui.ws.media_viewer.signout')}
 		</Button>

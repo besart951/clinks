@@ -44,6 +44,10 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
 			emptyLibrarySettings()
 		);
 	}
+	function showOrders(db: WorkspaceCache) {
+		const { publicCatalog, sales } = settings(db);
+		return publicCatalog && sales;
+	}
 	function verifyRecipient(db: WorkspaceCache, partyId: string, email: string) {
 		const ids = new Set(
 			db
@@ -98,6 +102,7 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
 		const summary = {
 			...ctx,
 			viewerId: profile.viewerId,
+			showOrders: showOrders(db),
 			linkedPatient: !!profile.partyId && settings(db).personalAssignments,
 		};
 		prefs.write(base + 'session', { summary, account, key, expires: Date.now() + 8 * 3600000 } satisfies DemoSession);
@@ -112,7 +117,7 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
 			const profile = prefs.read<Profile | null>(base + 'profile:' + saved.key, null);
 			const linkedPatient = !!profile?.partyId && settings(db).personalAssignments;
 			if (profile?.partyId && linkedPatient) verifyRecipient(db, profile.partyId, saved.key);
-			return { ...saved.summary, linkedPatient };
+			return { ...saved.summary, linkedPatient, showOrders: showOrders(db) };
 		},
 		async code(raw, invitation) {
 			const id = newId(),
