@@ -4,7 +4,7 @@ CREATE TABLE auth.media_viewers (
  email text, user_id uuid, party_id uuid, verified_at timestamptz,
  revision integer NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
  FOREIGN KEY (tenant_id,scope) REFERENCES media_libraries(tenant_id,scope) ON DELETE CASCADE,
- FOREIGN KEY (tenant_id,party_id) REFERENCES parties(tenant_id,id) ON DELETE CASCADE,
+ FOREIGN KEY (tenant_id,party_id) REFERENCES parties(tenant_id,id) ON DELETE RESTRICT,
  FOREIGN KEY (tenant_id,user_id) REFERENCES memberships(tenant_id,user_id) ON DELETE CASCADE,
  CHECK ((scope='physio' AND email IS NOT NULL AND email=lower(trim(email)) AND user_id IS NULL)
      OR (scope='spitex' AND user_id IS NOT NULL AND email IS NULL AND party_id IS NULL)),
@@ -40,6 +40,7 @@ DO $$ DECLARE t text; BEGIN
   EXECUTE format('ALTER TABLE auth.%I ENABLE ROW LEVEL SECURITY',t);
   EXECUTE format('ALTER TABLE auth.%I FORCE ROW LEVEL SECURITY',t);
   EXECUTE format('CREATE POLICY tenant_system ON auth.%I USING(tenant_id=current_tenant_id() AND current_user_id() IS NULL)',t);
+  EXECUTE format('REVOKE ALL ON auth.%I FROM clinks_sync,clinks_app',t);
   EXECUTE format('GRANT SELECT,INSERT,UPDATE,DELETE ON auth.%I TO clinks_app',t);
  END LOOP;
 END $$;

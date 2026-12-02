@@ -11093,6 +11093,10 @@
       "ui.ws.media_viewer.enter_email": {
         "de-CH": "E-Mail-Adresse",
         "en-US": "Email address"
+      },
+      "ui.ws.audit.media_viewer_invited": {
+        "de-CH": "Persönlichen Medienzugang eingeladen",
+        "en-US": "Invited a personal media viewer"
       }
     }
   }
