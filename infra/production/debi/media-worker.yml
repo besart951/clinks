@@ -9,10 +9,13 @@ services:
     mem_limit: 3g
     cpus: 2
     pids_limit: 128
-    tmpfs: [/tmp:size=2g, mode=1777]
+    tmpfs:
+      - /tmp:size=2g,mode=1777
     environment:
       NODE_ENV: production
     env_file:
       - path: ${CONFIG_DIR:?absolute private config directory}/media-worker.env
         format: raw
-    networks: [database]
+    networks: [database, media-egress]
+networks:
+  media-egress: {}
