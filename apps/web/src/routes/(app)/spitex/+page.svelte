@@ -421,6 +421,9 @@
 					{workspace.t('ui.ws.editorial.contents')}
 				</Button>{/if}
 			<WeekRelease {model} {people} />
+			{#if workspace.session.can('spitex.media.sell')}<Button variant="outline" href={href('/media/spitex/offers')}>
+					{workspace.t('ui.ws.offers.title')}
+				</Button>{/if}
 			<Button
 				variant="outline"
 				size="sm"

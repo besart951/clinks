@@ -87,6 +87,8 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] CHF-Videoangebote je Bereich mit unveränderlichen Paketfassungen und geprüftem Verkaufsprofil. [#233](https://github.com/besart951/clinks/issues/233)
+
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
 
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
