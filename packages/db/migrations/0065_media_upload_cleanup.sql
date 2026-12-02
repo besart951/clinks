@@ -1,7 +1,7 @@
 -- Expiry can outlive a subscription or an enabled module. Only a tenant system
 -- transaction may retire these temporary objects after staff permissions end.
 CREATE FUNCTION media_upload_cleanup_due(job auth.media_uploads, checked_at timestamptz)
-RETURNS boolean LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
+RETURNS boolean LANGUAGE sql STABLE SET search_path=pg_catalog,public AS $$
  SELECT NOT job.original_removed AND (
    job.status='expired' OR (job.expires_at<=checked_at AND (
      job.status IN ('uploading','failed') OR (
