@@ -33,10 +33,10 @@ Chromium 159, lokaler HLS-Ursprung und API, 5 Mbit/s im Download, 40 ms simulier
 
 | Fachbereich und Viewport | Cache |   Start | Clipwechsel | Wartezeit | Zugriffe auf den HLS-Ursprung |
 | ------------------------ | ----- | ------: | ----------: | --------: | ----------------------------: |
-| Physio, 390 × 844        | kalt  | 1243 ms |      987 ms |     12 ms |                             3 |
-| Physio, 390 × 844        | warm  | 1073 ms |     1059 ms |     18 ms |                             0 |
-| Spitex, 1440 × 900       | kalt  | 1148 ms |     1029 ms |     21 ms |                             3 |
-| Spitex, 1440 × 900       | warm  | 1039 ms |      987 ms |     12 ms |                             0 |
+| Physio, 390 × 844        | kalt  | 1836 ms |     1489 ms |     32 ms |                             3 |
+| Physio, 390 × 844        | warm  | 1184 ms |     1188 ms |     52 ms |                             0 |
+| Spitex, 1440 × 900       | kalt  | 1361 ms |     1130 ms |     24 ms |                             3 |
+| Spitex, 1440 × 900       | warm  | 1098 ms |     1053 ms |     14 ms |                             0 |
 
 Archivvergleich im selben Durchlauf: 4 veröffentlichte Fassungen, 2 Playlists mit 4 Positionen, 2 Pläne, 3 Rechte, 1 Bestellung, 1 Zahlung, 6 gekennzeichnete Medienmails, 4 Buchungstypen und 1 Buchungskonfiguration wiesen vor und nach `pg_restore` identische Prüfsummen auf. Eine ergänzende PostgreSQL-Integrationsrunde für Online-Buchung, Katalog, Zahlungen, Rechte, Pläne und Playback bestand mit 18 Tests in sechs Dateien. Die Ausgabe unter `apps/web/test-results/media-acceptance` enthält die einzelnen Messwerte und sieben Screenshots. Bei einem neuen Lauf den verwendeten Commit und die Browser-Version zusammen mit dem Bericht festhalten.
 
