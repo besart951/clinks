@@ -23,7 +23,7 @@
 	});
 </script>
 
-<main class="mx-auto grid max-w-md gap-5 px-4 py-10">
+<main class={['mx-auto grid w-full min-w-0 grid-cols-1 gap-5 px-4 py-10', form.viewer ? 'max-w-4xl' : 'max-w-md']}>
 	<h1 class="text-2xl font-semibold">
 		{t(form.scope === 'spitex' ? 'ui.ws.media_viewer.training' : 'ui.ws.media_viewer.exercises')}
 	</h1>
