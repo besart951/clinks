@@ -1,3 +1,4 @@
+import { registerMediaUploads } from './routes/media-uploads.ts';
 import { registerMediaViewerRoutes } from './routes/media-viewer.ts';
 import { registerMediaRoutes } from './routes/media.ts';
 import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
@@ -172,6 +173,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerPartyRoutes(me, deps);
 	registerReserveRoutes(me, deps);
 	registerMediaRoutes(me, deps);
+	registerMediaUploads(me, deps);
 	registerMediaSettingsRoutes(me, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);

@@ -11,6 +11,8 @@ import type { TokenService } from '../tokens.ts';
 /** Everything the services need, built once in main.ts (or per test). */
 export interface Services {
 	db: Db;
+	mediaStorage?: import('../media-store.ts').MediaStore;
+	mediaQuotaBytes?: number;
 	/** CLinks storage; tenants may bring their own bucket instead (see TenantStores). */
 	objects?: ObjectStore;
 	/** Encrypts tenants' own S3 secrets. */
