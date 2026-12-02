@@ -1,4 +1,4 @@
-import {registerMediaCatalog} from './routes/media-catalog.ts';
+import { registerMediaCatalog } from './routes/media-catalog.ts';
 import { registerPlayback } from './routes/media-playback.ts';
 import { registerMediaOfferRoutes } from './routes/media-offers.ts';
 import { registerMediaUploads } from './routes/media-uploads.ts';
@@ -181,7 +181,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerMediaUploads(me, deps);
 	registerMediaSettingsRoutes(me, deps);
 	registerMediaEditorial(me, deps);
- registerMediaCatalog(app,deps);
+	registerMediaCatalog(app, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);

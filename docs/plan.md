@@ -6,6 +6,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 
 - [x] Wiederaufnehmbare private Medienuploads und geprüfte HLS-Fassungen für beide Fachbereiche (#226).
 - [x] Videothek je Mandant und Fachbereich mit versionierten Einstellungen und archivierbaren Filterkategorien konfigurieren (#225).
+- [x] Öffentliche Videotheken, Buchungseinstieg, kostenlose Wiedergabe und eigenständige Angebotsseite für Physio und Spitex (#230).
 - [x] Videos und Playlists fachübergreifend redigieren, unveränderlich veröffentlichen und bei Bedarf für alle Fassungen sperren (#227).
 - [x] Geordnete Springer-Liste im Spitex-Kalender mit Übernahme, Absage und rollenabhängiger Sichtbarkeit.
 - [x] Spitex-Bestandsübernahme mit lesendem Quellzugriff, geprüfter Feldzuordnung und wiederholbarem Probelauf. [Betriebsablauf](ops/besmir-transfer.md)

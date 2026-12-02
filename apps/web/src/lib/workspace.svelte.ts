@@ -1,4 +1,4 @@
-import {projectDemoCatalog} from './data/media-catalog-demo.ts';
+import { projectDemoCatalog } from './data/media-catalog-demo.ts';
 import { remoteContractRepos, type ContractRepos } from './data/contracts/repositories';
 import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
 import { demoRecords } from './data/contracts/mock-records';
@@ -234,7 +234,14 @@ export class Workspace {
 			clearDocumentPreferences(platform.preferences, tenantIds);
 		});
 		this.db.on((table) => (this.versions[table] += 1));
- if(!client){const project=()=>projectDemoCatalog(this.db,platform.preferences);project();this.db.on(table=>{if(table==='mediaEditorial'||table==='mediaSettings'||table==='tenants')project();});}
+		if (!client) {
+			const project = () => projectDemoCatalog(this.db, platform.preferences);
+			project();
+			this.db.on((table) => {
+				if (table === 'mediaEditorial' || table === 'mediaSettings' || table === 'mediaOffers' || table === 'tenants')
+					project();
+			});
+		}
 		this.db.onPending((pending) => (this.network.pending = pending));
 	}
 

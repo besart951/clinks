@@ -4,9 +4,12 @@ export function routeHash(path: string): string {
 
 /** Public entry points shared by email, browser, service worker and payment returns. */
 export const publicRoutes = {
- mediaCatalog:(tenantId:string,scope:'physio'|'spitex')=>'/library/'+encodeURIComponent(tenantId)+'/'+scope,
- mediaCatalogItem:(tenantId:string,scope:'physio'|'spitex',kind:'video'|'playlist',id:string)=>'/library/'+encodeURIComponent(tenantId)+'/'+scope+'/'+kind+'/'+encodeURIComponent(id),
- mediaCatalogOffers:(tenantId:string,scope:'physio'|'spitex')=>'/library/'+encodeURIComponent(tenantId)+'/'+scope+'/offers',
+	mediaCatalog: (tenantId: string, scope: 'physio' | 'spitex') =>
+		'/library/' + encodeURIComponent(tenantId) + '/' + scope,
+	mediaCatalogItem: (tenantId: string, scope: 'physio' | 'spitex', kind: 'video' | 'playlist', id: string) =>
+		'/library/' + encodeURIComponent(tenantId) + '/' + scope + '/' + kind + '/' + encodeURIComponent(id),
+	mediaCatalogOffers: (tenantId: string, scope: 'physio' | 'spitex') =>
+		'/library/' + encodeURIComponent(tenantId) + '/' + scope + '/offers',
 	mediaViewer: (tenantId: string, scope: 'physio' | 'spitex' = 'physio', invitation?: string) =>
 		'/media/viewer/' +
 		encodeURIComponent(tenantId) +

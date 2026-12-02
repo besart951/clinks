@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
+	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { href, routeQuery, setQuery } from '#lib/navigation';
 	import { ViewerAccessForm } from '#lib/features/media/viewer.svelte';
 	const form = untrack(
@@ -29,6 +30,11 @@
 	{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 	{#if form.viewer}
 		<p role="status">{t('ui.ws.media_viewer.active')}</p>
+		{#if routeQuery(page.url).get('return') === 'offers'}<Button
+				href={href(publicRoutes.mediaCatalogOffers(form.viewer.tenantId, form.viewer.scope))}
+			>
+				{t('ui.ws.videos.offers')}
+			</Button>{/if}
 		<Button variant="outline" disabled={form.busy} onclick={() => form.logout()}>
 			{t('ui.ws.media_viewer.signout')}
 		</Button>

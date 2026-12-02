@@ -309,12 +309,6 @@ export interface Database extends MediaViewerTables {
 		playlistVersionId: string | null;
 		title: string;
 	};
-	'auth.mediaGrants': MediaGrantRow;
-	'auth.mediaGrantOperations': MediaRow & {
-		actorId: string | null;
-		grantId: string;
-		command: Json<Record<string, unknown>>;
-	};
 	'auth.mediaUploads': MediaRow & {
 		libraryId: string;
 		assetId: string;
