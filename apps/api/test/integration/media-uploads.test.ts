@@ -60,3 +60,34 @@ it('reserves once across both scopes, enforces the quota concurrently, and publi
 		{ provider: 'ch-s3-hls' },
 	]);
 });
+
+it('retires an expired unpublished upload after the module was disabled', async () => {
+	const owner = await api.administrator('disabled-upload@example.test', 'Cleanup');
+	const id = uuid(),
+		scope = 'physio' as const;
+	const root = '/media/' + scope + '/uploads';
+	const post = (p: string, body?: object) => owner.browser.call('POST', p, { token: owner.token, body });
+	expect(
+		(await post(root, { id, sizeBytes: 10, title: 'Synthetic', mime: 'video/mp4', language: 'de-CH' })).status,
+	).toBe(200);
+	expect((await post(root + '/' + id + '/finish')).status).toBe(200);
+	await api.owner.updateTable('tenants').set({ enabledModules: [] }).where('id', '=', owner.tenantId).execute();
+	await api.owner
+		.updateTable('auth.mediaUploads')
+		.set({ expiresAt: new Date(Date.now() - 60000) })
+		.where('id', '=', id)
+		.execute();
+	const abort = vi.spyOn(store, 'abort').mockResolvedValue();
+	const remove = vi.spyOn(store, 'remove').mockResolvedValue();
+	await runMediaJobs(api.db, store);
+	await runMediaJobs(api.db, store);
+	expect(abort).toHaveBeenCalledOnce();
+	expect(remove).toHaveBeenCalledOnce();
+	expect(
+		await api.owner
+			.selectFrom('auth.mediaUploads')
+			.select(['originalRemoved', 'status'])
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow(),
+	).toEqual({ originalRemoved: true, status: 'expired' });
+});

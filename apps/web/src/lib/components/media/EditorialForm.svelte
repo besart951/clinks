@@ -214,6 +214,7 @@
 				>
 					{w.t('ui.ws.media_plan.open_plan', { number: l.planId.slice(-8), date: w.i18n.date(l.through) })}
 				</a>{/each}
+			<p>{w.t('ui.ws.offers.withdrawal', { offers: affected.offers, paid: affected.paid })}</p>
 			<div class="flex flex-wrap gap-2">
 				<Button
 					type="button"

@@ -33,7 +33,12 @@ export interface MediaEditorialRepository {
 		scope: MediaScope,
 		kind: EditorialKind,
 		id: string,
-	): Promise<{ count: number; links: { planId: string; recipientId: string; through: string }[] }>;
+	): Promise<{
+		count: number;
+		offers: number;
+		paid: number;
+		links: { planId: string; recipientId: string; through: string }[];
+	}>;
 }
 const base = (scope: MediaScope) => '/media/' + scope + '/editorial';
 const item = (scope: MediaScope, kind: EditorialKind, id: string) => base(scope) + '/' + kind + '/' + id;
@@ -203,8 +208,24 @@ export function mediaEditorialRepository(
 			}, ['mediaEditorial']),
 		affected: (scope, kind, id) =>
 			db.request(() => {
-				if (!library(scope, 'publish').records.some((r) => r.kind === kind && r.id === id)) invalid();
-				return affectedMockPlans(db, ctx, scope, kind, id);
+				const lib = library(scope, 'publish');
+				if (!lib.records.some((r) => r.kind === kind && r.id === id)) invalid();
+				const versions = new Set(lib.published.filter((v) => v.kind === kind && v.ownerId === id).map((v) => v.id));
+				const targetIds = new Set([
+					...versions,
+					...lib.published
+						.filter((v) => v.kind === 'playlist' && v.draft.entries.some((e) => versions.has(e.mediaVersionId)))
+						.map((v) => v.id),
+				]);
+				const offers = db
+					.table('mediaOffers')
+					.filter(
+						(o) =>
+							o.tenantId === lib.tenantId &&
+							o.scope === scope &&
+							o.versions.at(-1)?.items.some((i) => targetIds.has(i.id)),
+					).length;
+				return { ...affectedMockPlans(db, ctx, scope, kind, id), offers, paid: 0 };
 			}),
 	};
 }
