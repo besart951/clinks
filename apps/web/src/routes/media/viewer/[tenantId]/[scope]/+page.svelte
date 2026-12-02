@@ -2,7 +2,6 @@
 	import PersonalPrograms from '#lib/components/media/PersonalPrograms.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { publicRoutes } from '@clinks/contracts/public-links';
