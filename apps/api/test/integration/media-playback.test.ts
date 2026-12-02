@@ -1,3 +1,4 @@
+import { playbackSession } from '@clinks/contracts/media-playback';
 import { inScope } from '@clinks/db/scope';
 import { S3Client } from '@aws-sdk/client-s3';
 import { sql } from 'kysely';
@@ -78,7 +79,7 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 		});
 	const session = await issue();
 	expect(session.status).toBe(200);
-	const { path, hasCaptions } = await session.json();
+	const { path, hasCaptions } = playbackSession.parse(await session.json());
 	expect(hasCaptions).toBe(true);
 	const readBefore = read.mock.calls.length;
 	for (const file of ['index.m3u8', 'low.m3u8', 'low-00000.ts', 'poster.jpg', 'captions.vtt', 'low-00000.ts']) {
@@ -106,7 +107,7 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 		);
 		const personal = await issue(token);
 		expect(personal.status).toBe(200);
-		const own = (await personal.json()).path + 'low-00000.ts';
+		const own = playbackSession.parse(await personal.json()).path + 'low-00000.ts';
 		expect((await api.app.request(own)).status).toBe(403);
 		expect((await api.app.request(own, { headers: { Cookie: 'clinks_media_viewer=' + token } })).status).toBe(200);
 		await sql`delete from auth.media_viewer_sessions where viewer_id=${viewer}`.execute(api.owner);
