@@ -66,7 +66,7 @@ async function cleanExpired(db: Db, store: MediaStore, area: Area, now: Date) {
 		if (row.leaseId) await store.removeRendition(rendition(row, row.leaseId));
 		await tx
 			.updateTable('auth.mediaUploads')
-			.set({ status: 'expired', originalRemoved: true, updatedAt: now })
+			.set({ status: 'expired', originalRemoved: true, leaseId: null, leaseUntil: null, updatedAt: now })
 			.where('id', '=', row.id)
 			.execute();
 	});
@@ -96,11 +96,11 @@ export async function runMediaJobs(db: Db, store: MediaStore, encode = encodeVid
 			await scoped(db, row.tenantId, async (tx) => {
 				const current = await tx
 					.selectFrom('auth.mediaUploads')
-					.select('leaseId')
+					.select(['leaseId', 'status'])
 					.where('id', '=', row.id)
 					.forUpdate()
 					.executeTakeFirstOrThrow();
-				if (current.leaseId !== lease) throw Error('Stale media lease');
+				if (current.status !== 'processing' || current.leaseId !== lease) throw Error('Stale media lease');
 				await tx
 					.insertInto('mediaVersions')
 					.values({
