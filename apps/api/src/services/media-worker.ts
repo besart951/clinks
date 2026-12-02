@@ -23,7 +23,9 @@ async function claim(db: Db, area: Area, now: Date) {
 			.selectAll()
 			.where('scope', '=', area.area)
 			.where(stale(now))
+			.where(sql<boolean>`media_can(scope,'edit')`)
 			.orderBy('createdAt')
+			.limit(1)
 			.forUpdate()
 			.skipLocked()
 			.executeTakeFirst();
@@ -53,12 +55,7 @@ async function cleanExpired(db: Db, store: MediaStore, area: Area, now: Date) {
 			.selectFrom('auth.mediaUploads')
 			.selectAll()
 			.where('scope', '=', area.area)
-			.where((eb) =>
-				eb.or([
-					eb.and([eb('status', 'in', ['uploading', 'failed']), eb('expiresAt', '<=', now)]),
-					eb.and([eb('status', '=', 'expired'), eb('originalRemoved', '=', false)]),
-				]),
-			)
+			.where(sql<boolean>`media_upload_cleanup_due(media_uploads,${now})`)
 			.forUpdate()
 			.skipLocked()
 			.limit(1)
