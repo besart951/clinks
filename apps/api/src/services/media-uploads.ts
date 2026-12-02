@@ -41,13 +41,7 @@ function view(row: Upload, receivedParts: MediaUploadView['receivedParts'] = [])
 async function status(s: Services, row: Upload) {
 	if (row.status !== 'uploading') return view(row);
 	if (row.expiresAt <= s.now()) return { ...view(row), status: 'expired' as const };
-	return view(
-		row,
-		(await storeOf(s).parts(sourceKey(row), row.multipartId)).map(({ n, checksum }) => ({
-			n,
-			checksum: checksum || row.partChecksums[n] || '',
-		})),
-	);
+	return view(row, await storeOf(s).received(sourceKey(row), row.multipartId, row.sizeBytes, row.partChecksums));
 }
 export function reserveUpload(
 	s: Services,

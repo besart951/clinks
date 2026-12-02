@@ -144,7 +144,17 @@ export async function runMediaJobs(db: Db, store: MediaStore, encode = encodeVid
 					.returning('id')
 					.executeTakeFirst(),
 			);
-			if (failed) await store.removeRendition(prefix);
+			const committed =
+				!failed &&
+				(await scoped(db, row.tenantId, (tx) =>
+					tx
+						.selectFrom('auth.mediaSources')
+						.select('id')
+						.where('id', '=', row.id)
+						.where('providerRef', '=', prefix)
+						.executeTakeFirst(),
+				));
+			if (!committed) await store.removeRendition(prefix);
 		} finally {
 			await rm(folder, { recursive: true, force: true });
 		}

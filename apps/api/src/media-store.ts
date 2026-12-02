@@ -70,15 +70,27 @@ export class MediaStore {
 			},
 		);
 	}
-	async finish(key: string, uploadId: string, bytes: number, checksums: Record<string, string>) {
-		// A successful S3 completion may precede a transaction retry.
+	async completed(key: string, bytes: number) {
 		try {
 			const head = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
 			if (head.ContentLength !== bytes) throw new ApiError(409, 'error.conflict');
-			return;
+			return true;
 		} catch (e) {
 			if (!missing(e)) throw e;
+			return false;
 		}
+	}
+	async received(key: string, uploadId: string, bytes: number, checksums: Record<string, string>) {
+		try {
+			return (await this.parts(key, uploadId)).map((p) => ({ n: p.n, checksum: p.checksum || checksums[p.n] || '' }));
+		} catch (e) {
+			// Storage may have committed before the API transaction or its response was lost.
+			if (!missing(e) || !(await this.completed(key, bytes))) throw e;
+			return Object.entries(checksums).map(([n, checksum]) => ({ n: Number(n), checksum }));
+		}
+	}
+	async finish(key: string, uploadId: string, bytes: number, checksums: Record<string, string>) {
+		if (await this.completed(key, bytes)) return;
 		const parts = await this.parts(key, uploadId);
 		if (
 			parts.length !== Math.ceil(bytes / partBytes) ||
