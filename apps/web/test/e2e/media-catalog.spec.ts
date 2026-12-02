@@ -112,6 +112,11 @@ test('catalog filters and pagination stay usable on desktop and small phones', a
 	await page.getByRole('link', { name: /Bewegung 31/ }).click();
 	await expect(page.getByText('Für die Vollwiedergabe', { exact: false })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Wiedergabe starten' })).toHaveCount(0);
+	await page.evaluate(() => {
+		location.hash = location.hash.replace(/[^/]+$/u, '018dd182-0f11-711c-85b3-000000000135');
+	});
+	await expect(page.getByRole('heading', { name: /Bewegung 35/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /Bewegung 31/ })).toHaveCount(0);
 });
 
 test('shows CHF terms and contents without starting checkout for an unapproved offer', async ({ page }) => {
