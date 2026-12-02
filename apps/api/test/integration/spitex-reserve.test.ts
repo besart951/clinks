@@ -141,3 +141,70 @@ it('rejects foreign, inactive, platform and duplicated candidates without partia
 		{ userId: inactive.id, status: 'declined' },
 	]);
 });
+it('limits a released visit to its confirmed nurse and reopens the queue when that nurse leaves', async () => {
+	const leaving = await nurse('queue-leaving@example.ch');
+	const backup = await nurse('queue-backup@example.ch');
+	const url = await visit();
+	const id = url.split('/')[3];
+	const lead = await api.owner
+		.selectFrom('users')
+		.select('id')
+		.where('email', '=', 'queue-lead@example.ch')
+		.executeTakeFirstOrThrow();
+	const membership = await api.owner
+		.selectFrom('memberships')
+		.select('id')
+		.where('tenantId', '=', planner.tenantId)
+		.where('userId', '=', leaving.id)
+		.executeTakeFirstOrThrow();
+	const visible = (userId: string) =>
+		inScope(api.db, { tenantId: planner.tenantId, userId }, (tx) =>
+			tx.selectFrom('appointments').select('id').where('id', '=', id).execute(),
+		);
+	const notices = (userId: string) =>
+		api.owner
+			.selectFrom('notifications')
+			.select('id')
+			.where('tenantId', '=', planner.tenantId)
+			.where('userId', '=', userId)
+			.where('kind', '=', 'plan')
+			.execute();
+	expect((await call('PUT', url, { revision: 1, userIds: [leaving.id, backup.id] })).status).toBe(200);
+	expect(
+		(
+			await call('POST', '/sync/write', {
+				ops: [
+					{
+						op: 'PUT',
+						table: 'spitex_week_releases',
+						id: uuid(),
+						data: { week_start: '2030-03-04', released_by: lead.id },
+					},
+				],
+			})
+		).status,
+	).toBe(200);
+	expect(await visible(leaving.id)).toEqual([]);
+	expect(await notices(leaving.id)).toEqual([]);
+	const revision = (await call('GET', url)).body.revision;
+	expect((await call('POST', url + '/confirm', { revision, userId: leaving.id })).status).toBe(200);
+	expect((await call('POST', url + '/confirm', { revision, userId: leaving.id })).status).toBe(200);
+	expect(await visible(leaving.id)).toEqual([{ id }]);
+	expect(await notices(leaving.id)).toHaveLength(1);
+	expect(await visible(backup.id)).toEqual([]);
+	expect(await notices(backup.id)).toEqual([]);
+	expect(
+		(await call('POST', '/tenant/members/' + membership.id, { status: 'inactive', releaseVisits: true })).status,
+	).toBe(204);
+	const reopened = (await call('GET', url)).body;
+	expect(reopened).toMatchObject({
+		confirmedUserId: null,
+		candidates: [
+			{ userId: leaving.id, status: 'declined' },
+			{ userId: backup.id, status: 'pending' },
+		],
+	});
+	expect((await call('POST', url + '/confirm', { revision: reopened.revision, userId: backup.id })).status).toBe(200);
+	expect(await visible(backup.id)).toEqual([{ id }]);
+	expect(await notices(backup.id)).toHaveLength(1);
+});
