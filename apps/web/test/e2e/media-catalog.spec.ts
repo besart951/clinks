@@ -105,3 +105,55 @@ test('catalog filters and pagination stay usable on desktop and small phones', a
 	await expect(page.getByText('Für die Vollwiedergabe', { exact: false })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Wiedergabe starten' })).toHaveCount(0);
 });
+
+test('shows CHF terms and contents without starting checkout for an unapproved offer', async ({ page }) => {
+	const tenant = '018dd182-0f11-711c-85b3-f91c47230101',
+		scope = 'physio';
+	let payments = 0;
+	page.on('request', (r) => {
+		if (r.url().endsWith('/checkout')) payments++;
+	});
+	await page.addInitScript(
+		({ tenant, scope }) => {
+			const offer = {
+				id: '018dd182-0f11-711c-85b3-f91c47230102',
+				versionId: '018dd182-0f11-711c-85b3-f91c47230103',
+				title: 'Bewegungspaket',
+				terms: 'Kündbar zum Ende der Laufzeit.',
+				amountRappen: 1290,
+				unit: 'month',
+				units: 1,
+				seller: 'Beispielpraxis',
+				startsAt: null,
+				endsAt: null,
+				checkoutReady: false,
+				items: [{ id: '018dd182-0f11-711c-85b3-f91c47230104', kind: 'video', title: 'Bewegung A' }],
+			};
+			localStorage.setItem(
+				'clinks.demo.public-media.v1',
+				JSON.stringify({
+					[tenant + '/' + scope]: {
+						practice: 'Test',
+						name: 'Bibliothek',
+						sales: true,
+						bookingUrl: null,
+						entries: [],
+						categories: [],
+						languages: [],
+						offers: [offer],
+					},
+				}),
+			);
+		},
+		{ tenant, scope },
+	);
+	await page.goto('/#/library/' + tenant + '/' + scope);
+	await page.getByRole('link', { name: 'Pakete und Abos' }).click();
+	await expect(page.getByText('Bewegungspaket', { exact: true })).toBeVisible();
+	await expect(page.getByText(/CHF.*12.90/)).toContainText('Monatlich wiederkehrend');
+	await expect(page.getByText('Kündbar zum Ende der Laufzeit.')).toBeVisible();
+	await expect(page.getByText('Bewegung A', { exact: true })).toBeVisible();
+	await expect(page.getByText('Online-Kauf zurzeit nicht verfügbar.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Zahlungspflichtig bestellen' })).toHaveCount(0);
+	expect(payments).toBe(0);
+});

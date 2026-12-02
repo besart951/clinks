@@ -95,6 +95,12 @@ it('keeps public catalog, free playback and listed previews independent of draft
 	).toEqual([free.id]);
 	expect((await get(root + '?category=' + privateCategory)).body.items).toEqual([]);
 	const protectedDetail = (await get(root + '/video/' + paid.id)).body;
+	const poster = await api.app.request(root + '/video/' + paid.id + '/poster');
+	expect(poster.status).toBe(200);
+	expect(poster.headers.get('content-type')).toBe('image/jpeg');
+	expect(poster.headers.get('cache-control')).toBe('no-store');
+	expect(new Uint8Array(await poster.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+	expect(storage.renditionBytes).toHaveBeenCalledWith('synthetic/' + paid.source + '/poster.jpg');
 	expect(protectedDetail.clips).toEqual([]);
 	expect(protectedDetail.instructions).toBe('');
 	expect(protectedDetail.trailer.versionId).toBe(free.id);
