@@ -1,22 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expectPlayerInsideCard } from '../media-pilot/portal-layout.ts';
+import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Exercises the local synthetic demo');
-async function expectPlayerInsideCard(page: Page) {
-	const card = page.getByRole('article').filter({ has: page.locator('video') });
-	await expect(card).toBeVisible();
-	const overflow = await card.evaluate((article) => {
-		const bounds = article.getBoundingClientRect();
-		return [...article.querySelectorAll('button, h2, h3, section, video, ol, li, p')]
-			.filter((child) => {
-				const rect = child.getBoundingClientRect();
-				return (
-					rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || child.scrollWidth > child.clientWidth + 1
-				);
-			})
-			.map((child) => child.tagName);
-	});
-	expect(overflow).toEqual([]);
-}
 test('invites a patient, assigns a version and opens the program in a separate tab', async ({ page, context }) => {
 	await signIn(page);
 	await page.goto('/#/settings/media');
