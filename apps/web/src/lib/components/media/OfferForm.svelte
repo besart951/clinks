@@ -67,6 +67,12 @@
 		}
 		await save(parsed.data);
 	}
+	const billingLabels = {
+		day: { model: 'ui.ws.offers.model_day', units: 'ui.ws.offers.units_day' },
+		month: { model: 'ui.ws.offers.model_month', units: 'ui.ws.offers.units_month' },
+		year: { model: 'ui.ws.offers.model_year', units: 'ui.ws.offers.units_year' },
+	} as const;
+	const intervals = ['day', 'month', 'year'] as const;
 	const control = 'w-full min-w-0 rounded-md border bg-background px-3 py-2';
 </script>
 
@@ -96,13 +102,13 @@
 			</label>
 			<label>
 				{w.t('ui.ws.offers.model')}<select class={control} name="unit" bind:value={form.unit}>
-					{#each ['day', 'month', 'year'] as unit (unit)}<option value={unit}>
-							{w.t('ui.ws.offers.model_' + unit)}
+					{#each intervals as unit (unit)}<option value={unit}>
+							{w.t(billingLabels[unit].model)}
 						</option>{/each}
 				</select>
 			</label>
 			<label>
-				{w.t('ui.ws.offers.units_' + form.unit)}<input
+				{w.t(billingLabels[form.unit].units)}<input
 					class={control}
 					name="units"
 					type="number"
