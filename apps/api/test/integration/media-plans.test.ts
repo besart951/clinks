@@ -1,79 +1,187 @@
-import {beforeAll,afterAll,expect,it,vi} from 'vitest';
-import {startApi,type Api} from './harness.ts';
-import {personPartyOps} from './fixtures.ts';
-import {emptyLibrarySettings} from '@clinks/contracts/media-settings';
-import {newEditorialDraft} from '@clinks/contracts/media-editorial';
-import {addDays} from '@clinks/domain/dates';
-import {S3Client} from '@aws-sdk/client-s3';
-import {MediaStore} from '../../src/media-store.ts';
-import {uuid} from '../../src/crypto.ts';
-import {inScope} from '@clinks/db/scope';
-import {authorizeMediaPlayback} from '../../src/services/media-access.ts';
-let api:Api,admin:Awaited<ReturnType<Api['administrator']>>;
-const store=new MediaStore(new S3Client({region:'test'}),'synthetic');
-beforeAll(async()=>{vi.spyOn(store,'renditionBytes').mockResolvedValue(new TextEncoder().encode('#EXTM3U'));api=await startApi(undefined,{mediaStorage:store}); admin=await api.administrator('plans-lead@example.test','Lehrpraxis');});
-afterAll(async()=>{await api?.stop();store.client.destroy()});
-for(const scope of ['physio','spitex'] as const)it('assigns, notifies once, extends, replaces and revokes a personal '+scope+' plan',async()=>{
- const t=admin.tenantId,owner=api.owner,w=admin.browser,token=admin.token,email=scope+'-viewer@example.test',guest=api.client();
- expect((await w.call('PUT','/media/'+scope+'/settings',{token,body:{...emptyLibrarySettings(),personalAssignments:true,internalLibrary:true}})).status).toBe(200);
- const settings=await owner.selectFrom('mediaLibraries').select('id').where('tenantId','=',t).where('scope','=',scope).executeTakeFirstOrThrow();
- const asset=uuid(),source=uuid();
- await owner.insertInto('mediaAssets').values({id:asset,tenantId:t,scope,libraryId:settings.id}).execute();
- await owner.insertInto('mediaVersions').values({id:source,tenantId:t,scope,assetId:asset,title:'Quelle',language:'de',durationSeconds:60}).execute();
- await owner.insertInto('auth.mediaSources').values({id:source,scope,tenantId:t,provider:'ch-s3-hls',providerRef:'synthetic/'+scope+'/'}).execute();
- const edit='/media/'+scope+'/editorial/video/'+asset;
- const details={...newEditorialDraft('Erste Fassung',source),instructions:'Ausführung',personalEligible:true};
- async function publish(revision:number,title:string){
-  expect((await w.call('PUT',edit,{token,body:{revision,draft:{...details,title}}})).status).toBe(200);
-  const published=await w.call('POST',edit+'/publish',{token,body:{revision:revision+1}});
-  expect(published.status).toBe(200);return published.body.currentVersionId as string;
- }
- const version=await publish(0,'Erste Fassung');
- let recipient:string;
- const viewer='/public/media/'+t+'/'+scope+'/viewer';
- if(scope==='physio'){
-  const patient=personPartyOps({email}); recipient=patient.id;
-  expect((await w.call('POST','/sync/write',{token,body:{ops:[...patient.ops,{op:'PUT',table:'party_roles',id:uuid(),data:{party_id:recipient,role:'patient'}}]}})).status).toBe(200);
-  expect((await w.call('POST','/media/physio/viewer-invitations',{token,body:{partyId:recipient,email}})).status).toBe(204);
-  const invitation=/[?&]invitation=([A-Za-z0-9_-]+)/.exec(api.mailer.last(email).text)![1];
-  const challenge=await guest.call('POST',viewer+'/code',{body:{email,invitation}});
-  expect((await guest.call('POST',viewer+'/confirm',{body:{id:challenge.body.id,code:api.codeIn(email)}})).status).toBe(200);
- }else{
-  const member=await api.member(admin,email,['spitex.own.read']);
-  recipient=(await owner.selectFrom('users').select('id').where('email','=',email).executeTakeFirstOrThrow()).id;
-  expect((await guest.call('POST',viewer+'/account',{token:member.token,body:{}})).status).toBe(200);
- }
- const endpoint='/media/'+scope+'/recipients/'+recipient+'/plans',desk=await w.call('GET',endpoint,{token});
- expect(desk.status).toBe(200);expect(desk.body.options).toContainEqual({kind:'video',id:version,title:'Erste Fassung'});
- const now=desk.body.today,planId=uuid(),body={operationId:uuid(),planId,instruction:'Nur für Empfänger',startsOn:now,through:addDays(now,5),targets:[{kind:'video',id:version}]};
- const before=api.mailer.sent.length;
- const both=await Promise.all([w.call('POST',endpoint,{token,body}),api.client().call('POST',endpoint,{token,body})]);
- expect(both.map(x=>[x.status,x.body])).toEqual([[204,null],[204,null]]);
- expect(api.mailer.sent).toHaveLength(before+1);expect(api.mailer.last(email).text).not.toContain(body.instruction);
- const programs=async()=>guest.call('GET',viewer+'/plans');
- expect((await programs()).body[0]).toMatchObject({id:planId,instruction:body.instruction,clips:[{versionId:version,title:'Erste Fassung'}]});
- const viewerId=(await guest.call('GET',viewer)).body.viewerId;
- const play=()=>inScope(api.db,{tenantId:t,userId:null},tx=>authorizeMediaPlayback(tx,{tenantId:t,scope,viewerId,versionId:version},new Date()));
- expect((await play()).allowed).toBe(true);
- const ticket=await guest.call('POST','/public/media/'+t+'/'+scope+'/play',{body:{versionId:version}});
- expect(ticket.status).toBe(200);
- const manifest=()=>api.app.request(ticket.body.path+'index.m3u8',{headers:{Cookie:guest.cookie!}});
- expect(await (await manifest()).text()).toBe('#EXTM3U');
- expect((await guest.call('PUT',viewer+'/plans/'+planId+'/position',{body:{index:0,seconds:14}})).status).toBe(204);
- expect((await programs()).body[0].position).toEqual({index:0,seconds:14});
- expect((await api.client().call('GET',viewer+'/plans')).status).toBe(401);
- expect((await api.client().call('GET',endpoint)).status).toBe(401);
- const resend={operationId:uuid(),action:'resend',revision:1};
- for(let n=0;n<2;n++)expect((await w.call('POST',endpoint+'/'+planId,{token,body:resend})).status).toBe(204);
- expect(api.mailer.sent).toHaveLength(before+2);
- expect((await w.call('POST',endpoint+'/'+planId,{token,body:{operationId:uuid(),action:'extend',revision:1,through:addDays(now,8)}})).status).toBe(204);
- const newVersion=await publish(2,'Neuer Titel');
- expect((await programs()).body[0].clips[0].title).toBe('Erste Fassung');
- const replaced={...body,operationId:uuid(),planId:uuid(),targets:[{kind:'video',id:newVersion}],replaces:{planId,revision:2}};
- expect((await w.call('POST',endpoint,{token,body:replaced})).status).toBe(204);
- expect((await programs()).body).toHaveLength(1);expect((await programs()).body[0].clips[0].title).toBe('Neuer Titel');
- expect((await play()).allowed).toBe(false);expect((await manifest()).status).toBe(403);
- expect((await w.call('POST',endpoint+'/'+replaced.planId,{token,body:{operationId:uuid(),action:'revoke',revision:1}})).status).toBe(204);
- expect((await programs()).body).toEqual([]);
+import { beforeAll, afterAll, expect, it, vi } from 'vitest';
+import { startApi, type Api } from './harness.ts';
+import { personPartyOps } from './fixtures.ts';
+import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
+import { newEditorialDraft } from '@clinks/contracts/media-editorial';
+import { addDays } from '@clinks/domain/dates';
+import { S3Client } from '@aws-sdk/client-s3';
+import { MediaStore } from '../../src/media-store.ts';
+import { uuid } from '../../src/crypto.ts';
+import { inScope } from '@clinks/db/scope';
+import { authorizeMediaPlayback } from '../../src/services/media-access.ts';
+let api: Api, admin: Awaited<ReturnType<Api['administrator']>>;
+const store = new MediaStore(new S3Client({ region: 'test' }), 'synthetic');
+beforeAll(async () => {
+	vi.spyOn(store, 'renditionBytes').mockResolvedValue(new TextEncoder().encode('#EXTM3U'));
+	api = await startApi(undefined, { mediaStorage: store });
+	admin = await api.administrator('plans-lead@example.test', 'Lehrpraxis');
 });
-
+afterAll(async () => {
+	await api?.stop();
+	store.client.destroy();
+});
+for (const scope of ['physio', 'spitex'] as const)
+	it('assigns, notifies once, extends, replaces and revokes a personal ' + scope + ' plan', async () => {
+		const t = admin.tenantId,
+			owner = api.owner,
+			w = admin.browser,
+			token = admin.token,
+			email = scope + '-viewer@example.test',
+			guest = api.client();
+		expect(
+			(
+				await w.call('PUT', '/media/' + scope + '/settings', {
+					token,
+					body: { ...emptyLibrarySettings(), personalAssignments: true, internalLibrary: true },
+				})
+			).status,
+		).toBe(200);
+		const settings = await owner
+			.selectFrom('mediaLibraries')
+			.select('id')
+			.where('tenantId', '=', t)
+			.where('scope', '=', scope)
+			.executeTakeFirstOrThrow();
+		const asset = uuid(),
+			source = uuid();
+		await owner.insertInto('mediaAssets').values({ id: asset, tenantId: t, scope, libraryId: settings.id }).execute();
+		await owner
+			.insertInto('mediaVersions')
+			.values({ id: source, tenantId: t, scope, assetId: asset, title: 'Quelle', language: 'de', durationSeconds: 60 })
+			.execute();
+		await owner
+			.insertInto('auth.mediaSources')
+			.values({ id: source, scope, tenantId: t, provider: 'ch-s3-hls', providerRef: 'synthetic/' + scope + '/' })
+			.execute();
+		const edit = '/media/' + scope + '/editorial/video/' + asset;
+		const details = {
+			...newEditorialDraft('Erste Fassung', source),
+			instructions: 'Ausführung',
+			personalEligible: true,
+		};
+		async function publish(revision: number, title: string) {
+			expect((await w.call('PUT', edit, { token, body: { revision, draft: { ...details, title } } })).status).toBe(200);
+			const published = await w.call('POST', edit + '/publish', { token, body: { revision: revision + 1 } });
+			expect(published.status).toBe(200);
+			return published.body.currentVersionId as string;
+		}
+		const version = await publish(0, 'Erste Fassung');
+		let recipient: string;
+		const viewer = '/public/media/' + t + '/' + scope + '/viewer';
+		if (scope === 'physio') {
+			const patient = personPartyOps({ email });
+			recipient = patient.id;
+			expect(
+				(
+					await w.call('POST', '/sync/write', {
+						token,
+						body: {
+							ops: [
+								...patient.ops,
+								{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: recipient, role: 'patient' } },
+							],
+						},
+					})
+				).status,
+			).toBe(200);
+			expect(
+				(await w.call('POST', '/media/physio/viewer-invitations', { token, body: { partyId: recipient, email } }))
+					.status,
+			).toBe(204);
+			const invitation = /[?&]invitation=([A-Za-z0-9_-]+)/.exec(api.mailer.last(email).text)![1];
+			const challenge = await guest.call('POST', viewer + '/code', { body: { email, invitation } });
+			expect(
+				(await guest.call('POST', viewer + '/confirm', { body: { id: challenge.body.id, code: api.codeIn(email) } }))
+					.status,
+			).toBe(200);
+		} else {
+			const member = await api.member(admin, email, ['spitex.own.read']);
+			recipient = (await owner.selectFrom('users').select('id').where('email', '=', email).executeTakeFirstOrThrow())
+				.id;
+			expect((await guest.call('POST', viewer + '/account', { token: member.token, body: {} })).status).toBe(200);
+		}
+		const endpoint = '/media/' + scope + '/recipients/' + recipient + '/plans',
+			desk = await w.call('GET', endpoint, { token });
+		expect(desk.status).toBe(200);
+		expect(desk.body.options).toContainEqual({ kind: 'video', id: version, title: 'Erste Fassung' });
+		const now = desk.body.today,
+			planId = uuid(),
+			body = {
+				operationId: uuid(),
+				planId,
+				instruction: 'Nur für Empfänger',
+				startsOn: now,
+				through: addDays(now, 5),
+				targets: [{ kind: 'video', id: version }],
+			};
+		const before = api.mailer.sent.length;
+		const both = await Promise.all([
+			w.call('POST', endpoint, { token, body }),
+			api.client().call('POST', endpoint, { token, body }),
+		]);
+		expect(both.map((x) => [x.status, x.body])).toEqual([
+			[204, null],
+			[204, null],
+		]);
+		expect(api.mailer.sent).toHaveLength(before + 1);
+		expect(api.mailer.last(email).text).not.toContain(body.instruction);
+		const programs = async () => guest.call('GET', viewer + '/plans');
+		expect((await programs()).body[0]).toMatchObject({
+			id: planId,
+			instruction: body.instruction,
+			clips: [{ versionId: version, title: 'Erste Fassung' }],
+		});
+		const viewerId = (await guest.call('GET', viewer)).body.viewerId;
+		const play = () =>
+			inScope(api.db, { tenantId: t, userId: null }, (tx) =>
+				authorizeMediaPlayback(tx, { tenantId: t, scope, viewerId, versionId: version }, new Date()),
+			);
+		expect((await play()).allowed).toBe(true);
+		const ticket = await guest.call('POST', '/public/media/' + t + '/' + scope + '/play', {
+			body: { versionId: version },
+		});
+		expect(ticket.status).toBe(200);
+		const manifest = () => api.app.request(ticket.body.path + 'index.m3u8', { headers: { Cookie: guest.cookie! } });
+		expect(await (await manifest()).text()).toBe('#EXTM3U');
+		expect(
+			(await guest.call('PUT', viewer + '/plans/' + planId + '/position', { body: { index: 0, seconds: 14 } })).status,
+		).toBe(204);
+		expect((await programs()).body[0].position).toEqual({ index: 0, seconds: 14 });
+		expect((await api.client().call('GET', viewer + '/plans')).status).toBe(401);
+		expect((await api.client().call('GET', endpoint)).status).toBe(401);
+		const resend = { operationId: uuid(), action: 'resend', revision: 1 };
+		for (let n = 0; n < 2; n++)
+			expect((await w.call('POST', endpoint + '/' + planId, { token, body: resend })).status).toBe(204);
+		expect(api.mailer.sent).toHaveLength(before + 2);
+		expect(
+			(
+				await w.call('POST', endpoint + '/' + planId, {
+					token,
+					body: { operationId: uuid(), action: 'extend', revision: 1, through: addDays(now, 8) },
+				})
+			).status,
+		).toBe(204);
+		const newVersion = await publish(2, 'Neuer Titel');
+		expect((await programs()).body[0].clips[0].title).toBe('Erste Fassung');
+		const replaced = {
+			...body,
+			operationId: uuid(),
+			planId: uuid(),
+			targets: [{ kind: 'video', id: newVersion }],
+			replaces: { planId, revision: 2 },
+		};
+		expect((await w.call('POST', endpoint, { token, body: replaced })).status).toBe(204);
+		expect((await programs()).body).toHaveLength(1);
+		expect((await programs()).body[0].clips[0].title).toBe('Neuer Titel');
+		expect((await play()).allowed).toBe(false);
+		expect((await manifest()).status).toBe(403);
+		expect(
+			(
+				await w.call('POST', endpoint + '/' + replaced.planId, {
+					token,
+					body: { operationId: uuid(), action: 'revoke', revision: 1 },
+				})
+			).status,
+		).toBe(204);
+		expect((await programs()).body).toEqual([]);
+	});

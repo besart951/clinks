@@ -108,7 +108,14 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 				path: item + '/affected-plans',
 				tags,
 				request: { params },
-				responses: { 200: json(z.object({ count: z.int().nonnegative(),links:z.array(z.object({planId:z.uuid(),recipientId:z.uuid(),through:z.iso.date()})) })) },
+				responses: {
+					200: json(
+						z.object({
+							count: z.int().nonnegative(),
+							links: z.array(z.object({ planId: z.uuid(), recipientId: z.uuid(), through: z.iso.date() })),
+						}),
+					),
+				},
 			},
 			true,
 		),
@@ -117,7 +124,7 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 			return c.json(
 				await editorialScope(services, c.var.claims, scope, 'publish', async (tx, actor) => {
 					if (!(await readDraft(tx, actor.tenantId, scope, kind, id))) throw noEditorialRecord();
-					return affectedPlans(tx,actor,scope,kind,id);
+					return affectedPlans(tx, actor, scope, kind, id);
 				}),
 				200,
 			);

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import {href} from '#lib/navigation';
- import { untrack } from 'svelte';
+	import { href } from '#lib/navigation';
+	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -37,7 +37,7 @@
 	let draft = $state<EditorialDetails>(untrack(() => structuredClone($state.snapshot(initial))));
 	let error = $state(''),
 		busy = $state(false),
-		affected = $state<Awaited<ReturnType<typeof w.mediaEditorial.affected>>|null>(null);
+		affected = $state<Awaited<ReturnType<typeof w.mediaEditorial.affected>> | null>(null);
 	const dirty = $derived(!record || JSON.stringify(draft) !== JSON.stringify(record.draft));
 	const canEdit = $derived(w.session.can(mediaPermission(scope, 'edit'))),
 		canPublish = $derived(w.session.can(mediaPermission(scope, 'publish')));
@@ -208,7 +208,12 @@
 			aria-label={w.t('ui.ws.editorial.confirm_block')}
 		>
 			<p>{w.t('ui.ws.editorial.affected', { count: affected.count })}</p>
- {#each affected.links as l(l.planId)}<a class="underline" href={href('/'+(scope==='physio'?'physio':'team')+'/'+l.recipientId+'?mediaPlan='+l.planId)}>{w.t('ui.ws.media_plan.open_plan',{number:l.planId.slice(-8),date:w.i18n.date(l.through)})}</a>{/each}
+			{#each affected.links as l (l.planId)}<a
+					class="underline"
+					href={href('/' + (scope === 'physio' ? 'physio' : 'team') + '/' + l.recipientId + '?mediaPlan=' + l.planId)}
+				>
+					{w.t('ui.ws.media_plan.open_plan', { number: l.planId.slice(-8), date: w.i18n.date(l.through) })}
+				</a>{/each}
 			<div class="flex flex-wrap gap-2">
 				<Button
 					type="button"

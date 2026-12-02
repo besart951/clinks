@@ -1,50 +1,106 @@
 <script lang="ts">
- import {onMount} from 'svelte';
- import type {PlanView} from '@clinks/contracts/media-assignments';
- import type {ViewerSummary} from '@clinks/contracts/media-viewer';
- import type {MediaViewerRepository} from '#lib/data/media-viewer';
- import type {PublicBookingLocale} from '#lib/features/booking/public-locale.svelte';
- import {Button} from '@clinks/ui/components/ui/button';
- import MediaPlayer from './MediaPlayer.svelte';
- let {viewer,repo,lang}:{viewer:ViewerSummary;repo:MediaViewerRepository;lang:PublicBookingLocale}=$props();
- const t=(key:string,params:Record<string,number|string>={})=>lang.t(key,params);
- let plans=$state<PlanView[]>([]),ready=$state(false),error=$state(''),progressError=$state(''),selected=$state<{id:string;index:number;seconds:number}|null>(null);
- let seq=0,pending=Promise.resolve();
- async function refresh(){
-  const req=++seq;try{const rows=await repo.plans();if(req!==seq)return;plans=rows;error='';ready=true;}catch(e){if(req!==seq)return;plans=[];selected=null;error=e instanceof Error?e.message:t('error.ws.unavailable');}
- }
- onMount(()=>{void refresh();const clock=setInterval(refresh,60000);return()=>{clearInterval(clock);seq++;};});
- function play(p:PlanView,index:number,seconds=0){selected={id:p.id,index,seconds};progressError='';}
- const group=(c:PlanView['clips'][number])=>c.playlistVersionId??c.versionId;
- function report(plan:PlanView,versionId:string,seconds:number,i?:number){
-  const index=i!==undefined && plan.clips[i]?.versionId===versionId?i:plan.clips.findIndex(c=>c.versionId===versionId);
-  if(index<0)return;
-  const save=()=>repo.position(plan.id,{index,seconds});
-  pending=pending.then(save,save).catch(()=>{progressError=t('ui.ws.media_plan.position_failed');});
- }
+	import { onMount } from 'svelte';
+	import type { PlanView } from '@clinks/contracts/media-assignments';
+	import type { ViewerSummary } from '@clinks/contracts/media-viewer';
+	import type { MediaViewerRepository } from '#lib/data/media-viewer';
+	import type { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import MediaPlayer from './MediaPlayer.svelte';
+	let { viewer, repo, lang }: { viewer: ViewerSummary; repo: MediaViewerRepository; lang: PublicBookingLocale } =
+		$props();
+	const t = (key: string, params: Record<string, number | string> = {}) => lang.t(key, params);
+	let plans = $state<PlanView[]>([]),
+		ready = $state(false),
+		error = $state(''),
+		progressError = $state(''),
+		selected = $state<{ id: string; index: number; seconds: number } | null>(null);
+	let seq = 0,
+		pending = Promise.resolve();
+	async function refresh() {
+		const req = ++seq;
+		try {
+			const rows = await repo.plans();
+			if (req !== seq) return;
+			plans = rows;
+			error = '';
+			ready = true;
+		} catch (e) {
+			if (req !== seq) return;
+			plans = [];
+			selected = null;
+			error = e instanceof Error ? e.message : t('error.ws.unavailable');
+		}
+	}
+	onMount(() => {
+		void refresh();
+		const clock = setInterval(refresh, 60000);
+		return () => {
+			clearInterval(clock);
+			seq++;
+		};
+	});
+	function play(p: PlanView, index: number, seconds = 0) {
+		selected = { id: p.id, index, seconds };
+		progressError = '';
+	}
+	const group = (c: PlanView['clips'][number]) => c.playlistVersionId ?? c.versionId;
+	function report(plan: PlanView, versionId: string, seconds: number, i?: number) {
+		const index =
+			i !== undefined && plan.clips[i]?.versionId === versionId
+				? i
+				: plan.clips.findIndex((c) => c.versionId === versionId);
+		if (index < 0) return;
+		const save = () => repo.position(plan.id, { index, seconds });
+		pending = pending.then(save, save).catch(() => {
+			progressError = t('ui.ws.media_plan.position_failed');
+		});
+	}
 </script>
-<svelte:window onfocus={()=>void refresh()}/>
-{#if error}<p role="alert">{error}</p><Button variant="outline" onclick={refresh}>{t('ui.ws.media_plan.refresh')}</Button>
-{:else if ready}
-{#each plans as p(p.id)}
- {@const resume=p.clips[p.position?.index??0]}
- <article class="grid min-w-0 gap-3 rounded-xl border p-4">
- <h2 class="break-words text-lg font-semibold">{p.targets.map(t=>t.title).join(' · ')}</h2>
- <p class="text-muted-foreground text-sm">{t(viewer.scope==='physio'?'ui.ws.media_plan.from_physio':'ui.ws.media_plan.from_spitex')} · {lang.day(p.startsOn)} – {lang.day(p.through)}</p>
- {#if p.instruction}<p class="whitespace-pre-wrap break-words">{p.instruction}</p>{/if}
- {#if resume}<Button variant="outline" onclick={()=>play(p,p.position?.index??0,p.position?.seconds??0)}>{t('ui.ws.media_plan.continue',{title:resume.title})}</Button>{/if}
- <ol class="grid gap-2 pl-6 list-decimal">
- {#each p.targets as target(target.id)}<li><button class="text-start break-words underline" onclick={()=>play(p,p.clips.findIndex(c=>group(c)===target.id))}>{target.title}</button></li>{/each}
- </ol>
- {#if selected?.id===p.id}
-  {@const start=p.clips[selected.index]}
- {#if start}
- {#key p.id+':'+selected.index}<MediaPlayer context={{tenantId:viewer.tenantId,scope:viewer.scope}}
- clips={p.clips} {t} startAt={{versionId:start.versionId,seconds:selected.seconds,index:selected.index}}
- onProgress={pos=>report(p,pos.versionId,pos.seconds,pos.index)}
- canPreviewDemo={async id=>(await repo.plans()).some(plan=>plan.id===p.id&&plan.clips.some(c=>c.versionId===id))}/>
- {/key}{/if}{/if}
- </article>
-{:else}<p class="text-muted-foreground text-sm">{t('ui.ws.media_plan.empty')}</p>{/each}
-{#if progressError}<p role="status">{progressError}</p>{/if}{/if}
 
+<svelte:window onfocus={() => void refresh()} />
+{#if error}<p role="alert">{error}</p>
+	<Button variant="outline" onclick={refresh}>{t('ui.ws.media_plan.refresh')}</Button>
+{:else if ready}
+	{#each plans as p (p.id)}
+		{@const resume = p.clips[p.position?.index ?? 0]}
+		<article class="grid min-w-0 gap-3 rounded-xl border p-4">
+			<h2 class="break-words text-lg font-semibold">{p.targets.map((t) => t.title).join(' · ')}</h2>
+			<p class="text-muted-foreground text-sm">
+				{t(viewer.scope === 'physio' ? 'ui.ws.media_plan.from_physio' : 'ui.ws.media_plan.from_spitex')} · {lang.day(
+					p.startsOn,
+				)} – {lang.day(p.through)}
+			</p>
+			{#if p.instruction}<p class="whitespace-pre-wrap break-words">{p.instruction}</p>{/if}
+			{#if resume}<Button variant="outline" onclick={() => play(p, p.position?.index ?? 0, p.position?.seconds ?? 0)}>
+					{t('ui.ws.media_plan.continue', { title: resume.title })}
+				</Button>{/if}
+			<ol class="grid gap-2 pl-6 list-decimal">
+				{#each p.targets as target (target.id)}<li>
+						<button
+							class="text-start break-words underline"
+							onclick={() =>
+								play(
+									p,
+									p.clips.findIndex((c) => group(c) === target.id),
+								)}
+						>
+							{target.title}
+						</button>
+					</li>{/each}
+			</ol>
+			{#if selected?.id === p.id}
+				{@const start = p.clips[selected.index]}
+				{#if start}
+					{#key p.id + ':' + selected.index}<MediaPlayer
+							context={{ tenantId: viewer.tenantId, scope: viewer.scope }}
+							clips={p.clips}
+							{t}
+							startAt={{ versionId: start.versionId, seconds: selected.seconds, index: selected.index }}
+							onProgress={(pos) => report(p, pos.versionId, pos.seconds, pos.index)}
+							canPreviewDemo={async (id) =>
+								(await repo.plans()).some((plan) => plan.id === p.id && plan.clips.some((c) => c.versionId === id))}
+						/>
+					{/key}{/if}{/if}
+		</article>
+	{:else}<p class="text-muted-foreground text-sm">{t('ui.ws.media_plan.empty')}</p>{/each}
+	{#if progressError}<p role="status">{progressError}</p>{/if}{/if}

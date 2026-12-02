@@ -1,4 +1,4 @@
-import {affectedMockPlans} from './mock-media-plans.ts';
+import { affectedMockPlans } from './mock-media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
 import {
@@ -29,7 +29,11 @@ export interface MediaEditorialRepository {
 		revision: number,
 		blocked: boolean,
 	): Promise<EditorialRecord>;
-	affected(scope: MediaScope, kind: EditorialKind, id: string): Promise<{count:number;links:{planId:string;recipientId:string;through:string}[]}>;
+	affected(
+		scope: MediaScope,
+		kind: EditorialKind,
+		id: string,
+	): Promise<{ count: number; links: { planId: string; recipientId: string; through: string }[] }>;
 }
 const base = (scope: MediaScope) => '/media/' + scope + '/editorial';
 const item = (scope: MediaScope, kind: EditorialKind, id: string) => base(scope) + '/' + kind + '/' + id;
@@ -200,7 +204,7 @@ export function mediaEditorialRepository(
 		affected: (scope, kind, id) =>
 			db.request(() => {
 				if (!library(scope, 'publish').records.some((r) => r.kind === kind && r.id === id)) invalid();
-				return affectedMockPlans(db,ctx,scope,kind,id);
+				return affectedMockPlans(db, ctx, scope, kind, id);
 			}),
 	};
 }
