@@ -5,6 +5,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
 - [x] Reproduzierbarer HLS-Vergleichsversuch für Physio und Spitex. Die Abnahme auf physischem iPad und die Schweizer Anbieternachweise sind offen (#223).
+- [x] Videothek je Mandant und Fachbereich mit versionierten Einstellungen und archivierbaren Filterkategorien konfigurieren (#225).
 - [x] Geordnete Springer-Liste im Spitex-Kalender mit Übernahme, Absage und rollenabhängiger Sichtbarkeit.
 - [x] Spitex-Bestandsübernahme mit lesendem Quellzugriff, geprüfter Feldzuordnung und wiederholbarem Probelauf. [Betriebsablauf](ops/besmir-transfer.md)
 
