@@ -4,6 +4,7 @@
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import {
 		openPlayback,
+		extendPlayback,
 		type MediaSession,
 		type PlayerClip,
 		type PlayerContext,
@@ -89,12 +90,7 @@
 			void video.play().catch(() => {});
 		}
 	}
-	function renew() {
-		if (loading || error || !selected) return;
-		report(true);
-		playWhenReady = !video.paused;
-		retry++;
-	}
+	let renewCurrent: (() => void) | undefined;
 
 	$effect(() => {
 		const key = scopeKey;
@@ -137,6 +133,33 @@
 			clearTimeout(timer);
 			clearTimeout(expiry);
 		}
+		let renewing = false;
+		function schedule(expires: number) {
+			clearTimeout(timer);
+			clearTimeout(expiry);
+			const remaining = expires - Date.now();
+			if (remaining <= 0) {
+				fail();
+				return false;
+			}
+			expiry = setTimeout(fail, remaining);
+			if (remaining > 15000) timer = setTimeout(refresh, remaining - 7000);
+			return true;
+		}
+		async function refresh() {
+			const active = session;
+			if (!active || renewing || ctl.signal.aborted || binding.signal.aborted) return;
+			renewing = true;
+			try {
+				const expires = await extendPlayback(active, clip.versionId, ctl.signal, canPreviewDemo);
+				if (!ctl.signal.aborted && !binding.signal.aborted) schedule(expires);
+			} catch {
+				fail();
+			} finally {
+				renewing = false;
+			}
+		}
+		renewCurrent = refresh;
 		const element = video;
 		function mediaError() {
 			if (element?.error && element.getAttribute('src')) fail();
@@ -153,13 +176,7 @@
 				if (ctl.signal.aborted) return;
 				session = current;
 				activeIndex = index;
-				const remaining = current.expires - Date.now();
-				if (remaining <= 0) {
-					fail();
-					return;
-				}
-				expiry = setTimeout(fail, remaining);
-				if (remaining > 15000) timer = setTimeout(renew, remaining - 7000);
+				if (!schedule(current.expires)) return;
 				await attachVideo(video, current, binding.signal, fail);
 				if (!ctl.signal.aborted) loading = false;
 			} catch {
@@ -168,6 +185,7 @@
 		}
 		void untrack(load);
 		return () => {
+			renewCurrent = undefined;
 			activeIndex = -1;
 			element?.removeEventListener('error', mediaError);
 			ctl.abort();
@@ -210,7 +228,7 @@
 	onMount(() => {
 		const visibility = () => {
 			if (document.hidden) report(true);
-			else renew();
+			else renewCurrent?.();
 		};
 		document.addEventListener('visibilitychange', visibility);
 		return () => {

@@ -117,7 +117,24 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 	for (const f of ['low-00000.ts', 'poster.jpg', 'captions.vtt', 'index.m3u8'])
 		expect((await api.app.request(path + f)).status).toBe(403);
 	await publish({ blocked: false });
-	api.clock.offset += 121000;
+	api.clock.offset += 60000;
+	const renewed = await api.app.request(path + 'renew', { method: 'POST', headers: { 'X-Clinks-Client': 'web' } });
+	expect(renewed.status).toBe(200);
+	const cookie = renewed.headers.get('set-cookie')!.split(';')[0];
+	expect(renewed.headers.get('set-cookie')).toContain('HttpOnly');
+	api.clock.offset += 61000;
+	const renewHeaders = { Cookie: cookie };
+	expect((await api.app.request(path + 'low-00000.ts', { headers: renewHeaders })).status).toBe(200);
+	const independent = playbackSession.parse(await (await issue()).json()).path;
+	expect((await api.app.request(independent + 'low-00000.ts', { headers: renewHeaders })).status).toBe(403);
+	await publish({ blocked: true });
+	expect(
+		(await api.app.request(path + 'renew', { method: 'POST', headers: { ...renewHeaders, 'X-Clinks-Client': 'web' } }))
+			.status,
+	).toBe(403);
+	await publish({ blocked: false });
+	api.clock.offset += 61000;
+	expect((await api.app.request(path + 'low-00000.ts', { headers: renewHeaders })).status).toBe(403);
 	expect((await api.app.request(path + 'low-00000.ts')).status).toBe(403);
 	expect((await issue()).status).toBe(200);
 });

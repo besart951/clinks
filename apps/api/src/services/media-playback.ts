@@ -1,3 +1,4 @@
+import { hashSecret } from '../crypto.ts';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { inScope } from '@clinks/db/scope';
@@ -77,6 +78,20 @@ export function mediaPlayback(s: Services) {
 			};
 		});
 	}
+	const renewPurpose = (ctx: ViewerContext, ticket: string) =>
+		purpose(ctx) + '/renew/' + hashSecret(ticket).toString('hex');
+	async function unpack(ctx: ViewerContext, ticket: string, lease: string | undefined) {
+		let value: z.infer<typeof claims>;
+		try {
+			value = claims.parse(
+				JSON.parse(await s.secrets.open(lease ?? ticket, lease ? renewPurpose(ctx, ticket) : purpose(ctx))),
+			);
+		} catch {
+			throw forbidden();
+		}
+		if (s.now().getTime() >= value.expiry) throw forbidden();
+		return value;
+	}
 	return {
 		async issue(ctx: ViewerContext, clip: Clip, cookie: string | undefined) {
 			storeOf(s);
@@ -91,14 +106,22 @@ export function mediaPlayback(s: Services) {
 				hasCaptions: !!result.captions,
 			};
 		},
-		async read(ctx: ViewerContext, ticket: string, file: string, cookie: string | undefined) {
-			let value: z.infer<typeof claims>;
-			try {
-				value = claims.parse(JSON.parse(await s.secrets.open(ticket, purpose(ctx))));
-			} catch {
-				throw forbidden();
-			}
-			if (s.now().getTime() >= value.expiry) throw forbidden();
+		async renew(ctx: ViewerContext, ticket: string, cookie: string | undefined, lease: string | undefined) {
+			const value = await unpack(ctx, ticket, lease);
+			const { expires } = await check(ctx, value, cookie, value.viewerId);
+			return {
+				lease: await s.secrets.seal(JSON.stringify({ ...value, expiry: expires }), renewPurpose(ctx, ticket)),
+				expiresAt: new Date(expires).toISOString(),
+			};
+		},
+		async read(
+			ctx: ViewerContext,
+			ticket: string,
+			file: string,
+			cookie: string | undefined,
+			lease: string | undefined,
+		) {
+			const value = await unpack(ctx, ticket, lease);
 			const result = await check(ctx, value, cookie, value.viewerId, file === 'captions.vtt');
 			if (file === 'captions.vtt') {
 				if (!result.captions) throw absent();

@@ -185,7 +185,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerShareRoutes(app, me, deps);
 	registerPhysioContractRoutes(app, me, deps);
 	registerBookingRoutes(app, me, deps);
-	registerPlayback(app, deps);
+	registerPlayback(app, deps, config.COOKIE_SECURE);
 	registerMediaViewerRoutes(app, me, deps, config.COOKIE_SECURE);
 	registerMediaPlanRoutes(app, me, deps);
 	registerContractRoutes(app, me, deps);
