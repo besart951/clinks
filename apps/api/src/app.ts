@@ -100,7 +100,7 @@ export function createApp({ services, config }: AppOptions) {
 	const allowedOrigins = new Set([config.WEB_ORIGIN, ...(config.ALLOWED_ORIGINS ?? [])]);
 
 	app.use(secureHeaders());
-	for (const path of ['/physio/*', '/contracts', '/contracts/*', '/account/signature', '/public/contracts/*']) {
+	for (const path of ['/contracts', '/contracts/*', '/account/signature', '/public/contracts/*']) {
 		app.use(path, async (c, next) => {
 			c.header('Cache-Control', 'no-store');
 			await next();
