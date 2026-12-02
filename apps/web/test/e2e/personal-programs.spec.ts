@@ -76,9 +76,9 @@ test('invites a patient, assigns a version and opens the program in a separate t
 	await expect(guest.getByText('Persönliche Demo-Anleitung')).toBeVisible();
 	await guest.getByRole('button', { name: /Weiter mit/ }).click();
 	await expect(guest.locator('video')).toBeVisible();
-	await expect.poll(() => guest.locator('video').evaluate((v) => v.readyState)).toBeGreaterThan(1);
-	await guest.locator('video').evaluate((v) => v.play());
-	await expect.poll(() => guest.locator('video').evaluate((v) => v.currentTime)).toBeGreaterThan(0);
+	await expect.poll(() => guest.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
+	await guest.locator('video').evaluate((v: HTMLVideoElement) => v.play());
+	await expect.poll(() => guest.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
 	await guest.screenshot({ path: test.info().outputPath('viewer-playing-mobile.png') });
 	await page.getByRole('button', { name: 'Widerrufen', exact: true }).click();
 	await page.getByRole('button', { name: 'Bestätigen', exact: true }).click();
@@ -116,9 +116,9 @@ test('opens assigned Spitex training with its own team session while sales are o
 	await viewer.goto('/#/media/viewer/' + tenantId + '/spitex');
 	await viewer.getByRole('button', { name: 'Mit angemeldetem CLinks-Konto fortfahren' }).click();
 	await viewer.getByRole('button', { name: /Weiter mit/ }).click();
-	await expect.poll(() => viewer.locator('video').evaluate((v) => v.readyState)).toBeGreaterThan(1);
-	await viewer.locator('video').evaluate((v) => v.play());
-	await expect.poll(() => viewer.locator('video').evaluate((v) => v.currentTime)).toBeGreaterThan(0);
+	await expect.poll(() => viewer.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
+	await viewer.locator('video').evaluate((v: HTMLVideoElement) => v.play());
+	await expect.poll(() => viewer.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
 	await viewer.screenshot({ path: test.info().outputPath('spitex-training-desktop.png') });
 	await viewer.getByRole('button', { name: 'Persönlichen Zugang abmelden' }).click();
 	await expect(viewer.locator('video')).toHaveCount(0);
