@@ -50,19 +50,21 @@
 		<p class="text-sm text-muted-foreground">
 			{t('ui.ws.editorial.' + kind)} · {detail.language} · {Math.ceil(detail.durationSeconds / 60)} min
 		</p>
-		{#if detail.instructions}<p class="whitespace-pre-line break-words">{detail.instructions}</p>{/if}
+		{#if detail.instructions && (kind === 'playlist' || active !== 'full')}<p class="whitespace-pre-line break-words">
+				{detail.instructions}
+			</p>{/if}
 		{#if detail.restrictedEntries > 0}<p>
 				{t('ui.ws.videos.restricted_entries', { count: detail.restrictedEntries })}
 			</p>{/if}
-		<div class="flex flex-wrap gap-2">
-			{#if detail.free && detail.clips.length}<Button
+		<div class="flex flex-wrap gap-2 empty:hidden">
+			{#if detail.free && detail.clips.length && active !== 'full'}<Button
 					onclick={() => {
 						active = 'full';
 					}}
 				>
 					{t('ui.ws.videos.play')}
 				</Button>{/if}
-			{#if detail.trailer}<Button
+			{#if detail.trailer && active !== 'trailer'}<Button
 					variant="outline"
 					onclick={() => {
 						active = 'trailer';
@@ -81,6 +83,7 @@
 					clips={active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips}
 					{t}
 					canPreviewDemo={allowed}
+					showTitle={kind === 'playlist'}
 				/>
 			{/key}{/if}
 	{:else if error}<p role="alert">{t('ui.ws.videos.unavailable')}</p>

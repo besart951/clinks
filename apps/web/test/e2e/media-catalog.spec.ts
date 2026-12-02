@@ -33,8 +33,16 @@ test('an anonymous visitor can play an opted-in version and loses its deep link 
 	await guest.getByRole('link', { name: /Beweglichkeit/ }).click();
 	await expect(guest).toHaveURL(/#\/library\/[^/]+\/physio\/video\/[^/]+$/u);
 	const link = guest.url();
+	const title = (await guest.getByRole('heading', { level: 1 }).innerText()).trim();
 	await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
 	await expect(guest.locator('video')).toBeVisible();
+	await expect(guest.getByRole('button', { name: 'Wiedergabe starten', exact: true })).toHaveCount(0);
+	await expect(guest.getByText(title, { exact: true })).toHaveCount(1);
+	for (const width of [320, 1440]) {
+		await guest.setViewportSize({ width, height: width === 320 ? 700 : 900 });
+		expect(await guest.locator('main').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+		await guest.screenshot({ path: test.info().outputPath('playing-' + width + '.png') });
+	}
 	await expect.poll(() => guest.locator('video').evaluate((n: HTMLVideoElement) => n.readyState)).toBeGreaterThan(0);
 	await page.getByRole('button', { name: 'Fachlich sperren' }).click();
 	await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
