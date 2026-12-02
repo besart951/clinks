@@ -4,6 +4,8 @@ export function routeHash(path: string): string {
 
 /** Public entry points shared by email, browser, service worker and payment returns. */
 export const publicRoutes = {
+	mediaOrders: (tenantId: string, scope: 'physio' | 'spitex' = 'physio') =>
+		'/media-account/' + encodeURIComponent(tenantId) + '/' + scope + '/orders',
 	mediaViewer: (tenantId: string, scope: 'physio' | 'spitex' = 'physio', invitation?: string) =>
 		'/media/viewer/' +
 		encodeURIComponent(tenantId) +

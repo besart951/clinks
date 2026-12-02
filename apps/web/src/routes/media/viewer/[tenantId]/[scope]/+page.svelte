@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import { publicRoutes } from '@clinks/contracts/public-links';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { href, routeQuery, setQuery } from '#lib/navigation';
@@ -29,6 +30,9 @@
 	{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 	{#if form.viewer}
 		<p role="status">{t('ui.ws.media_viewer.active')}</p>
+		<Button variant="outline" href={href(publicRoutes.mediaOrders(form.viewer.tenantId, form.viewer.scope))}>
+			{t('ui.ws.media_orders.title')}
+		</Button>
 		<Button variant="outline" disabled={form.busy} onclick={() => form.logout()}>
 			{t('ui.ws.media_viewer.signout')}
 		</Button>

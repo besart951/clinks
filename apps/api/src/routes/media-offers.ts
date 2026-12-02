@@ -83,7 +83,7 @@ export function registerMediaOfferRoutes(app: Router, me: Router, { services, ca
 			c.header('Cache-Control', 'private, no-store');
 			return c.json(
 				await inScope(services.db, { tenantId: ctx.tenantId, userId: null }, (tx) =>
-					catalogOffers(tx, ctx, services.now()),
+					catalogOffers(tx, ctx, services.now(), !!services.mediaPayments),
 				),
 				200,
 			);

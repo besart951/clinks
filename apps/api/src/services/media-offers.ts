@@ -15,7 +15,14 @@ import type { MediaContext } from './media-access.ts';
 const conflict = () => new ApiError(409, 'error.conflict');
 const invalid = () => new ApiError(400, 'error.validation');
 /** Includes room for the independent checkout gateway to veto a merchant using its configured mode. */
-async function readOffers(tx: Tx, ctx: MediaContext, now: Date, publicOnly: boolean, gatewayReady = false) {
+async function readOffers(
+	tx: Tx,
+	ctx: MediaContext,
+	now: Date,
+	publicOnly: boolean,
+	gatewayReady = false,
+	versionId?: string,
+) {
 	const { tenantId, scope } = ctx;
 	const published = publicOnly
 		? sql`AND NOT o.paused AND m.approved AND coalesce(settings.public_catalog,false) AND coalesce(settings.sales,false)
@@ -31,7 +38,9 @@ async function readOffers(tx: Tx, ctx: MediaContext, now: Date, publicOnly: bool
  bool_and(t.id IS NOT NULL) AS eligible FROM media_offer_items i
  LEFT JOIN media_sale_targets t ON (t.tenant_id,t.scope,t.id,t.kind)=(i.tenant_id,i.scope,coalesce(i.media_version_id,i.playlist_version_id),CASE WHEN i.media_version_id IS NULL THEN 'playlist' ELSE 'video' END)
  WHERE i.offer_version_id=v.id) content
- WHERE o.tenant_id=${tenantId} AND o.scope=${scope} ${published} ORDER BY v.title,o.id`.execute(tx);
+ WHERE o.tenant_id=${tenantId} AND o.scope=${scope} ${versionId ? sql`AND v.id=${versionId}` : sql``} ${published} ORDER BY v.title,o.id`.execute(
+		tx,
+	);
 	return result.rows.map((row) =>
 		offerView.parse({
 			...row,
@@ -41,8 +50,8 @@ async function readOffers(tx: Tx, ctx: MediaContext, now: Date, publicOnly: bool
 	);
 }
 
-export async function catalogOffers(tx: Tx, ctx: MediaContext, now: Date, gatewayReady = false) {
-	return (await readOffers(tx, ctx, now, true, gatewayReady)).map((offer) => publicOffer.parse(offer));
+export async function catalogOffers(tx: Tx, ctx: MediaContext, now: Date, gatewayReady = false, versionId?: string) {
+	return (await readOffers(tx, ctx, now, true, gatewayReady, versionId)).map((offer) => publicOffer.parse(offer));
 }
 
 export async function manageOffers(tx: Tx, ctx: MediaContext, now: Date): Promise<OfferManagement> {
