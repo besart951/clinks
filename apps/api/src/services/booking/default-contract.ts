@@ -1,11 +1,6 @@
 import type { Tx } from '@clinks/db/scope';
-import type { ContractSignerRole } from '@clinks/domain/contracts';
+import { bookingContractSigner } from '@clinks/domain/contracts';
 import { bookingStaff, notifyBookingStaff } from './notifications.ts';
-
-export function bookingSigner(roles: ContractSignerRole[]) {
-	const required = roles.filter((role) => role.required);
-	return required.length === 1 && required[0].kind === 'external' ? required[0] : null;
-}
 
 export async function bookingTemplateOptions(tx: Tx) {
 	const templates = await tx
@@ -17,7 +12,7 @@ export async function bookingTemplateOptions(tx: Tx) {
 		.orderBy('t.title')
 		.orderBy('t.id')
 		.execute();
-	return templates.filter((t) => bookingSigner(t.signerRoles)).map(({ id, title }) => ({ id, title }));
+	return templates.filter((t) => bookingContractSigner(t.signerRoles)).map(({ id, title }) => ({ id, title }));
 }
 
 export async function bookingTemplateSigner(tx: Tx, id: string) {
@@ -37,7 +32,7 @@ export async function bookingTemplateSigner(tx: Tx, id: string) {
 		.where('id', '=', template.currentVersionId)
 		.where('templateId', '=', id)
 		.executeTakeFirst();
-	return version ? bookingSigner(version.signerRoles) : null;
+	return version ? bookingContractSigner(version.signerRoles) : null;
 }
 
 export async function detachBookingTemplate(

@@ -3,7 +3,12 @@ import type { Database } from '@clinks/db/schema';
 import type { Tx } from '@clinks/db/scope';
 import { validateUploadedBasePdf } from '@clinks/contract-pdf';
 import type { TemplateInput, VersionInput } from '@clinks/contracts/contracts';
-import { contractScopeAccess, type ContractScope, type ContractTemplateKind } from '@clinks/domain/contracts';
+import {
+	bookingContractSigner,
+	contractScopeAccess,
+	type ContractScope,
+	type ContractTemplateKind,
+} from '@clinks/domain/contracts';
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 import { roleGrants } from '@clinks/domain/permissions';
 import { uuid } from '../../crypto.ts';
@@ -11,7 +16,7 @@ import { ApiError, forbidden } from '../../errors.ts';
 import { activeRole, type MemberScope } from '../permissions.ts';
 import type { Services } from '../context.ts';
 import { requireWrite, missing, conflict, invalid, reserve, digest, lockKey } from './common.ts';
-import { bookingSigner, detachBookingTemplate } from '../booking/default-contract.ts';
+import { detachBookingTemplate } from '../booking/default-contract.ts';
 import { basePdf, writePdf } from './storage.ts';
 
 function selectTemplates(tx: Tx) {
@@ -178,7 +183,7 @@ export async function addVersion(
 		.set({ currentVersionId: v.id, updatedAt: services.now(), revision: row.revision + 1 })
 		.where('id', '=', id)
 		.execute();
-	if (!bookingSigner(v.signerRoles)) await detachBookingTemplate(tx, scope.tenantId, id);
+	if (!bookingContractSigner(v.signerRoles)) await detachBookingTemplate(tx, scope.tenantId, id);
 	return versionDto(v);
 }
 export async function getBasePdf(tx: Tx, services: Services, templateId: string, versionId: string) {
