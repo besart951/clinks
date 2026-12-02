@@ -278,6 +278,18 @@ export interface Database {
 	mediaAssets: MediaRow & { libraryId: string };
 	mediaVersions: MediaRow & { assetId: string; title: string; language: string; durationSeconds: number };
 	'auth.mediaSources': MediaRow & { provider: string; providerRef: string };
+	mediaLibrarySettings: MediaRow & {
+		displayName: string;
+		internalLibrary: boolean;
+		publicCatalog: boolean;
+		personalAssignments: boolean;
+		sales: boolean;
+		minDays: number;
+		defaultDays: number;
+		maxDays: number;
+	};
+	mediaCategories: MediaRow & { name: string; position: number; filterable: boolean; archived: boolean };
+
 	bookingSettings: SyncedRow & Omit<BookingSettings, 'notifyEmails'> & { notifyEmails: Json<string[], undefined> };
 	bookingTypes: SyncedRow & BookingType;
 	bookingTypeAssignees: SyncedRow & BookingTypeAssignee;

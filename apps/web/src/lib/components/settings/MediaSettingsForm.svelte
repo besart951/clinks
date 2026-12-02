@@ -1,0 +1,107 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import type { MediaScope } from '@clinks/domain/media';
+	import { librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
+	import { useWorkspace } from '#lib/workspace.svelte';
+	import MediaCategories from './MediaCategories.svelte';
+	let { scope }: { scope: MediaScope } = $props();
+	const w = useWorkspace();
+	let draft = $state<LibrarySettings | null>(null);
+	let busy = $state(false),
+		error = $state(''),
+		saved = $state(false);
+	const flags = [
+		['internalLibrary', 'internal_library'],
+		['publicCatalog', 'public_catalog'],
+		['personalAssignments', 'personal_assignments'],
+		['sales', 'sales'],
+	] as const;
+	const days = [
+		['minDays', 'min_days'],
+		['defaultDays', 'default_days'],
+		['maxDays', 'max_days'],
+	] as const;
+	async function load() {
+		busy = true;
+		error = '';
+		saved = false;
+		try {
+			draft = await w.mediaSettings.get(scope);
+		} catch (e) {
+			error = w.message(e);
+		} finally {
+			busy = false;
+		}
+	}
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		if (!draft || busy) return;
+		error = '';
+		saved = false;
+		const parsed = librarySettings.safeParse($state.snapshot(draft));
+		if (!parsed.success) {
+			error = w.t(parsed.error.issues[0]?.message === 'error.media.days' ? 'error.media.days' : 'error.validation');
+			return;
+		}
+		busy = true;
+		try {
+			draft = await w.mediaSettings.save(scope, parsed.data);
+			saved = true;
+		} catch (e) {
+			error = w.message(e);
+		} finally {
+			busy = false;
+		}
+	}
+	onMount(() => {
+		void load();
+	});
+</script>
+
+{#if error}<div class="mb-3" role="alert">
+		<p>{error}</p>
+		<Button variant="outline" disabled={busy} onclick={load}>{w.t('ui.ws.media.reload')}</Button>
+	</div>{/if}
+{#if draft}
+	<form onsubmit={save} oninput={() => (saved = false)} class="space-y-4">
+		<fieldset disabled={busy} class="grid min-w-0 gap-4 xl:grid-cols-2">
+			<SettingsCard card={{ title: w.t('ui.ws.module.' + scope) }}>
+				<div class="grid gap-4">
+					<label class="grid gap-1 text-sm">
+						{w.t('ui.ws.media.display_name')}<Input
+							maxlength={100}
+							bind:value={draft.displayName}
+							placeholder={w.t('ui.ws.media.library.' + scope)}
+						/>
+					</label>
+					{#each flags as [flag, label] (flag)}<label class="flex min-h-11 items-center gap-3 text-sm">
+							<input type="checkbox" bind:checked={draft[flag]} />{w.t('ui.ws.media.' + label)}
+						</label>{/each}
+					<p class="text-sm text-muted-foreground">{w.t('ui.ws.media.sales_hint')}</p>
+					{#if draft.personalAssignments}<fieldset class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+							<legend class="mb-2 text-sm font-medium">{w.t('ui.ws.media.duration')}</legend>
+							{#each days as [key, label] (key)}<label class="grid min-w-0 gap-1 text-sm">
+									{w.t('ui.ws.media.' + label)}<Input
+										type="number"
+										min={1}
+										max={3650}
+										required
+										bind:value={draft[key]}
+									/>
+								</label>{/each}
+						</fieldset>{/if}
+				</div>
+			</SettingsCard>
+			<SettingsCard card={{ title: w.t('ui.ws.media.categories') }}>
+				<MediaCategories bind:categories={draft.categories} />
+			</SettingsCard>
+		</fieldset>
+		<div class="flex flex-wrap items-center gap-3">
+			<Button type="submit" disabled={busy}>{w.t('ui.save')}</Button>
+			{#if saved}<span role="status" class="text-sm">{w.t('ui.ws.media.saved')}</span>{/if}
+		</div>
+	</form>
+{:else if busy}<p role="status">{w.t('ui.ws.booking.loading')}</p>{/if}

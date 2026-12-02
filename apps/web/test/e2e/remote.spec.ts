@@ -1007,6 +1007,19 @@ test('a patient signs the issued text on a separate device and the practice retr
 	expect((await saved).suggestedFilename()).toBe(contract.contract.id + '.pdf');
 });
 
+test('a practice saves its media configuration through the browser and real API', async ({ page }) => {
+	const email = 'media-settings-' + newId<string>() + '@example.ch';
+	const token = await physiotherapyTenant(email, 'Medienpraxis');
+	await signInOnDevice(page, email);
+	await page.goto('/#/settings/media');
+	await page.getByLabel('Öffentlicher Katalog').check();
+	await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+	const result = await api<{ displayName: string; publicCatalog: boolean }>('GET', '/media/physio/settings', { token });
+	expect(result).toMatchObject({ displayName: 'Physio Zuhause', publicCatalog: true });
+});
+
 remoteBookingTests({ api, apiUrl, mailpit, codeFor, practice: physiotherapyTenant, signIn: signInOnDevice });
 
 remoteContractTests({

@@ -104,6 +104,12 @@ export interface Tables {
 	labelGroups: LabelGroup;
 	labels: ContactLabel;
 	appointments: Appointment;
+	mediaSettings: {
+		id: string;
+		scope: import('@clinks/domain/media').MediaScope;
+		tenantId: TenantId;
+		settings: import('@clinks/contracts/media-settings').LibrarySettings;
+	};
 	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
 	folders: Folder;
 	documents: StoredDocument;
@@ -161,6 +167,7 @@ export const tableNames: readonly TableName[] = [
 	'labels',
 	'appointments',
 	'visitReserves',
+	'mediaSettings',
 	'folders',
 	'documents',
 	'invoices',
