@@ -4,6 +4,9 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Geordnete Springer-Liste im Spitex-Kalender mit Übernahme, Absage und rollenabhängiger Sichtbarkeit.
+- [x] Spitex-Bestandsübernahme mit lesendem Quellzugriff, geprüfter Feldzuordnung und wiederholbarem Probelauf. [Betriebsablauf](ops/besmir-transfer.md)
+
 ## Goal and guardrails
 
 Build CLinks as a local-first web app (installable PWA) on one small server in Switzerland, in eight phases from an empty repo to a first paying pilot tenant. Desktop (Tauri) and mobile (Flutter) come later and must not require server changes.
