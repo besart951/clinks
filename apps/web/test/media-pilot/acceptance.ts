@@ -8,7 +8,7 @@ import { chromium, expect } from '@playwright/test';
 import { preview } from 'vite';
 import { encodeVideo } from '../../../api/src/services/media-encode.ts';
 import { loopbackMediaPilot } from '../../../api/test/integration/loopback-media-pilot.ts';
-import { expectPlayerInsideCard } from './portal-layout.ts';
+import { expectInsideProgramCard } from './portal-layout.ts';
 import { measurePlayback } from './measure-playback.ts';
 import { checkSharedDevice, enterCode } from './shared-device.ts';
 import { syntheticPlan } from './acceptance-data.ts';
@@ -115,21 +115,30 @@ try {
 				})
 				.toBe(true);
 			samples.push({ scope, warmth, ...timing, originReads: pilot.reads() - atOrigin });
-			await expectPlayerInsideCard(page);
+			await expectInsideProgramCard(page);
 			await page.screenshot({ path: join(output, scope + '-' + warmth + '.png') });
 		}
 		await page.reload();
-		await page.getByRole('button', { name: /Weiter mit «Zweite Anleitung/ }).click();
+		const resume = page.getByRole('button', { name: /Weiter mit «Zweite Anleitung/ });
+		await expect(resume).toBeVisible();
+		if (scope === 'physio') {
+			for (const width of [320, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				await expectInsideProgramCard(page, resume);
+				await page.screenshot({ path: join(output, 'physio-resume-' + width + '.png') });
+			}
+		}
+		await resume.click();
 		await expect(page.getByRole('heading', { name: /Zweite Anleitung/ })).toBeVisible();
 		await expect
 			.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime))
 			.toBeGreaterThan(0.9);
 		if (scope === 'physio') {
 			await page.setViewportSize({ width: 320, height: 700 });
-			await expectPlayerInsideCard(page);
+			await expectInsideProgramCard(page);
 			await page.screenshot({ path: join(output, 'physio-320.png') });
 			await page.setViewportSize({ width: 844, height: 390 });
-			await expectPlayerInsideCard(page);
+			await expectInsideProgramCard(page);
 			assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 			await page.screenshot({ path: join(output, 'physio-landscape.png') });
 		}
