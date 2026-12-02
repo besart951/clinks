@@ -1,5 +1,6 @@
 import {
 	offerWrite,
+	sameOfferTerms,
 	type OfferManagement,
 	type OfferPause,
 	type OfferView,
@@ -60,7 +61,10 @@ export function mediaOffersRepository(
 				const lib = library(scope);
 				const row = lib.rows.find((r) => r.id === input.id),
 					previous = row?.versions.at(-1);
-				if ((previous?.revision ?? 0) !== input.revision) throw mockError(ctx, 'conflict', 'error.conflict');
+				if ((previous?.revision ?? 0) !== input.revision) {
+					if (previous && sameOfferTerms(input, previous)) return lib.view();
+					throw mockError(ctx, 'conflict', 'error.conflict');
+				}
 				if (!offerWrite.safeParse(input).success || input.merchantId !== lib.merchant.id)
 					throw mockError(ctx, 'validation', 'error.validation');
 				if (
