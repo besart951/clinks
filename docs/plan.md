@@ -8,6 +8,8 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Geordnete Springer-Liste im Spitex-Kalender mit Übernahme, Absage und rollenabhängiger Sichtbarkeit.
 - [x] Spitex-Bestandsübernahme mit lesendem Quellzugriff, geprüfter Feldzuordnung und wiederholbarem Probelauf. [Betriebsablauf](ops/besmir-transfer.md)
 
+- [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
+
 ## Goal and guardrails
 
 Build CLinks as a local-first web app (installable PWA) on one small server in Switzerland, in eight phases from an empty repo to a first paying pilot tenant. Desktop (Tauri) and mobile (Flutter) come later and must not require server changes.
