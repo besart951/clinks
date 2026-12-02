@@ -1,3 +1,4 @@
+import { affectedMockPlans } from './mock-media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
 import {
@@ -32,7 +33,12 @@ export interface MediaEditorialRepository {
 		scope: MediaScope,
 		kind: EditorialKind,
 		id: string,
-	): Promise<{ count: number; offers: number; paid: number }>;
+	): Promise<{
+		count: number;
+		offers: number;
+		paid: number;
+		links: { planId: string; recipientId: string; through: string }[];
+	}>;
 }
 const base = (scope: MediaScope) => '/media/' + scope + '/editorial';
 const item = (scope: MediaScope, kind: EditorialKind, id: string) => base(scope) + '/' + kind + '/' + id;
@@ -219,7 +225,7 @@ export function mediaEditorialRepository(
 							o.scope === scope &&
 							o.versions.at(-1)?.items.some((i) => targetIds.has(i.id)),
 					).length;
-				return { count: 0, offers, paid: 0 };
+				return { ...affectedMockPlans(db, ctx, scope, kind, id), offers, paid: 0 };
 			}),
 	};
 }

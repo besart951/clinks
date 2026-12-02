@@ -1,0 +1,166 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import * as Dialog from '@clinks/ui/components/ui/dialog';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import { newId } from '@clinks/domain/ids';
+	import { addDays, daysBetween } from '@clinks/domain/dates';
+	import type { MediaScope } from '@clinks/domain/media';
+	import type { PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
+	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+	let {
+		desk,
+		recipient,
+		recipientName,
+		scope,
+		replaces,
+		onclose,
+		onsaved,
+	}: {
+		desk: PlanDesk;
+		recipient: string;
+		recipientName: string;
+		scope: MediaScope;
+		replaces: PlanView | null;
+		onclose: () => void;
+		onsaved: () => Promise<void>;
+	} = $props();
+	const w = useWorkspace(),
+		t = (k: string) => w.t('ui.ws.media_plan.' + k);
+	let starts = $state(untrack(() => desk.today)),
+		through = $state(untrack(() => addDays(desk.today, desk.defaultDays - 1)));
+	let instruction = $state(untrack(() => replaces?.instruction ?? '')),
+		showNote = $state(untrack(() => !!replaces?.instruction));
+	let targets = $state<PlanDesk['options']>(
+		untrack(() => replaces?.targets.filter((t) => desk.options.some((o) => o.id === t.id)) ?? []),
+	);
+	let busy = $state(false),
+		error = $state(''),
+		key = '';
+	const planId = newId<string>();
+	let operationId = newId<string>();
+	const candidates = $derived(
+		desk.options
+			.filter((o) => !targets.some((t) => t.id === o.id))
+			.map((o) => ({ value: o.id, label: o.title, detail: t(o.kind) })),
+	);
+	const duration = $derived(daysBetween(starts, through) + 1);
+	async function submit() {
+		if (busy || !targets.length) return;
+		busy = true;
+		error = '';
+		try {
+			const draft = {
+				startsOn: starts,
+				through,
+				instruction,
+				targets: targets.map(({ id, kind }) => ({ id, kind })),
+				...(replaces ? { replaces: { planId: replaces.id, revision: replaces.revision } } : {}),
+			};
+			const digest = JSON.stringify(draft);
+			if (key && key !== digest) operationId = newId();
+			key = digest;
+			await w.mediaAssignments.save(scope, recipient, { ...draft, planId, operationId });
+			await onsaved();
+			onclose();
+		} catch (e) {
+			error = w.message(e);
+		} finally {
+			busy = false;
+		}
+	}
+	function shift(index: number, by: number) {
+		const next = [...targets];
+		[next[index], next[index + by]] = [next[index + by], next[index]];
+		targets = next;
+	}
+</script>
+
+<Dialog.Root
+	open
+	onOpenChange={(open) => {
+		if (!open && !busy) onclose();
+	}}
+>
+	<Dialog.Content closeLabel={w.t('ui.ws.close')} class="sm:max-w-lg">
+		<Dialog.Header>
+			<Dialog.Title>{t(replaces ? 'replace' : 'assign')}</Dialog.Title><Dialog.Description>
+				{recipientName}
+			</Dialog.Description>
+		</Dialog.Header>
+		<form
+			class="grid min-w-0 gap-4"
+			onsubmit={(e) => {
+				e.preventDefault();
+				void submit();
+			}}
+		>
+			<SearchPicker
+				value=""
+				options={candidates}
+				label={t('pick')}
+				placeholder={t('pick')}
+				onchange={(id) => {
+					const o = desk.options.find((o) => o.id === id);
+					if (o && !targets.some((t) => t.id === id)) targets = [...targets, o];
+				}}
+			/>
+			{#if targets.length}<ol class="grid gap-2">
+					{#each targets as item, i (item.id)}<li class="grid min-w-0 gap-1 rounded-md border p-2">
+							<span class="break-words">{i + 1}. {item.title}</span>
+							<div class="flex flex-wrap gap-1">
+								<Button type="button" size="sm" variant="ghost" disabled={!i} onclick={() => shift(i, -1)}>
+									{t('up')}
+								</Button><Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									disabled={i === targets.length - 1}
+									onclick={() => shift(i, 1)}
+								>
+									{t('down')}
+								</Button><Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									onclick={() => (targets = targets.filter((t) => t.id !== item.id))}
+								>
+									{t('remove')}
+								</Button>
+							</div>
+						</li>{/each}
+				</ol>
+				<div class="grid min-w-0 gap-3 sm:grid-cols-2">
+					<label>{t('start')}<Input type="date" required min={desk.today} bind:value={starts} /></label><label>
+						{t('through')}<Input
+							type="date"
+							required
+							min={addDays(starts, desk.minDays - 1)}
+							max={addDays(starts, desk.maxDays - 1)}
+							bind:value={through}
+						/>
+					</label>
+				</div>
+				{#if showNote}<label>
+						{t('instruction')}<Textarea rows={3} maxlength={4000} bind:value={instruction} />
+					</label>{:else}<Button type="button" variant="outline" onclick={() => (showNote = true)}>
+						{t('add_instruction')}
+					</Button>{/if}
+				<p class="text-muted-foreground text-sm" aria-live="polite">
+					{w.t('ui.ws.media_plan.preview', { name: recipientName, count: targets.length, until: through })}
+				</p>
+			{/if}
+			{#if error}<p role="alert">{error}</p>{/if}
+			<Dialog.Footer>
+				<Button type="button" variant="outline" disabled={busy} onclick={onclose}>{w.t('ui.cancel')}</Button><Button
+					type="submit"
+					disabled={busy || !targets.length || duration < desk.minDays || duration > desk.maxDays}
+				>
+					{t('confirm')}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

@@ -1,3 +1,4 @@
+import { mediaAssignmentRepository, type MediaAssignmentRepository } from './data/media-assignments.ts';
 import { projectDemoCatalog } from './data/media-catalog-demo.ts';
 import { remoteContractRepos, type ContractRepos } from './data/contracts/repositories';
 import { ContractDemoStore, signatureRepo } from './data/contracts/mock-store';
@@ -83,6 +84,7 @@ export class Workspace {
 	readonly mediaOffers: MediaOffersRepository;
 	readonly visitReserves: VisitReserveRepository;
 	readonly mediaEditorial: MediaEditorialRepository;
+	readonly mediaAssignments: MediaAssignmentRepository;
 	readonly mediaSettings: MediaSettingsRepository;
 	readonly booking: BookingAdminRepository;
 	readonly mailSettings: MailSettings;
@@ -162,6 +164,7 @@ export class Workspace {
 
 		this.physioContracts = new PhysioContracts(client ?? demoContracts!, platform.files);
 		this.mediaEditorial = mediaEditorialRepository(client, this.db, context);
+		this.mediaAssignments = mediaAssignmentRepository(client, this.db, context);
 		this.mediaSettings = mediaSettingsRepository(client, this.db, context);
 		this.booking = client
 			? remoteBookingAdmin(client)

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PersonalPrograms from '#lib/components/media/PersonalPrograms.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { publicRoutes } from '@clinks/contracts/public-links';
@@ -23,13 +24,14 @@
 	});
 </script>
 
-<main class="mx-auto grid max-w-md gap-5 px-4 py-10">
+<main class={['mx-auto grid w-full min-w-0 grid-cols-1 gap-5 px-4 py-10', form.viewer ? 'max-w-4xl' : 'max-w-md']}>
 	<h1 class="text-2xl font-semibold">
 		{t(form.scope === 'spitex' ? 'ui.ws.media_viewer.training' : 'ui.ws.media_viewer.exercises')}
 	</h1>
 	{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 	{#if form.viewer}
 		<p role="status">{t('ui.ws.media_viewer.active')}</p>
+		<PersonalPrograms viewer={form.viewer} repo={form.repo} lang={form.lang} />
 		{#if routeQuery(page.url).get('return') === 'offers'}<Button
 				href={href(publicRoutes.mediaCatalogOffers(form.viewer.tenantId, form.viewer.scope))}
 			>

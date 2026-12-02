@@ -10,6 +10,9 @@ import {
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Services } from './context.ts';
+import { activeRole } from './permissions.ts';
+import { roleGrants } from '@clinks/domain/permissions';
+import { mediaPermission } from '@clinks/domain/media';
 import type { MemberScope } from './permissions.ts';
 
 export const draftTable = (kind: EditorialKind) => (kind === 'video' ? 'mediaEditorialAssets' : 'mediaPlaylists');
@@ -132,7 +135,11 @@ export async function readPublishedCaptions(
 		.executeTakeFirst();
 	return row?.captions || null;
 }
-export function withdrawalImpact(tx: Tx, actor: MemberScope, scope: MediaScope, kind: EditorialKind, id: string) {
+export async function withdrawalImpact(tx: Tx, actor: MemberScope, scope: MediaScope, kind: EditorialKind, id: string) {
+	const role = await activeRole(tx, actor.tenantId, actor.userId);
+	const mayOpen =
+		roleGrants(role, mediaPermission(scope, 'assign')) &&
+		roleGrants(role, scope === 'physio' ? 'physio.read' : 'spitex.read');
 	return asTenantSystem(tx, actor, async (system) => {
 		const target =
 			kind === 'playlist'
@@ -147,6 +154,20 @@ export function withdrawalImpact(tx: Tx, actor: MemberScope, scope: MediaScope, 
  (count(DISTINCT t.id) FILTER (WHERE t.source='offer'))::int AS offers,
  (count(DISTINCT t.id) FILTER (WHERE t.source='paid'))::int AS paid FROM targets t
  WHERE t.tenant_id=${actor.tenantId} AND t.scope=${scope} AND ${target}`.execute(system);
-		return result.rows[0]!;
+		const links = mayOpen
+			? (
+					await sql<{
+						planId: string;
+						recipientId: string;
+						through: string;
+					}>`SELECT DISTINCT t.plan_id,coalesce(v.party_id,v.user_id) AS recipient_id,p.through FROM media_current_plan_targets t
+ JOIN auth.media_plans p ON p.id=t.plan_id JOIN auth.media_viewers v ON v.id=p.viewer_id
+ WHERE t.tenant_id=${actor.tenantId} AND t.scope=${scope} AND ${target}
+ AND ((v.scope='physio' AND EXISTS(SELECT FROM parties x JOIN party_roles r ON r.party_id=x.id WHERE x.id=v.party_id AND NOT x.archived AND r.role='patient'))
+ OR (v.scope='spitex' AND EXISTS(SELECT FROM memberships m JOIN roles r ON r.id=m.role_id WHERE m.tenant_id=t.tenant_id AND m.user_id=v.user_id AND m.status='active' AND NOT m.platform_access AND (r.kind='administrator' OR r.permissions && ARRAY['spitex.read','spitex.own.read']::text[]))))
+ ORDER BY p.through,t.plan_id LIMIT 100`.execute(system)
+				).rows
+			: [];
+		return { ...result.rows[0]!, links };
 	});
 }

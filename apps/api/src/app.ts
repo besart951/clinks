@@ -1,5 +1,6 @@
-import { registerMediaCatalog } from './routes/media-catalog.ts';
+import { registerMediaPlanRoutes } from './routes/media-plans.ts';
 import { registerPlayback } from './routes/media-playback.ts';
+import { registerMediaCatalog } from './routes/media-catalog.ts';
 import { registerMediaOrders } from './routes/media-orders.ts';
 import { registerMediaOfferRoutes } from './routes/media-offers.ts';
 import { registerMediaUploads } from './routes/media-uploads.ts';
@@ -192,6 +193,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerBookingRoutes(app, me, deps);
 	registerPlayback(app, deps, config.COOKIE_SECURE);
 	registerMediaViewerRoutes(app, me, deps, config.COOKIE_SECURE);
+	registerMediaPlanRoutes(app, me, deps);
 	registerContractRoutes(app, me, deps);
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);

@@ -110,7 +110,12 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 				request: { params },
 				responses: {
 					200: json(
-						z.object({ count: z.int().nonnegative(), offers: z.int().nonnegative(), paid: z.int().nonnegative() }),
+						z.object({
+							count: z.int().nonnegative(),
+							offers: z.int().nonnegative(),
+							paid: z.int().nonnegative(),
+							links: z.array(z.object({ planId: z.uuid(), recipientId: z.uuid(), through: z.iso.date() })),
+						}),
 					),
 				},
 			},

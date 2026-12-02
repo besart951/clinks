@@ -1,3 +1,4 @@
+import type { PlanView } from '@clinks/contracts/media-assignments';
 import type { ViewerContext, ViewerPortal } from '@clinks/contracts/media-viewer';
 import { ApiClient } from './api-client.ts';
 import { MockApiError } from './database.ts';
@@ -8,6 +9,8 @@ export interface MediaViewerRepository {
 	code(email: string, invitation?: string): Promise<{ id: string }>;
 	confirm(id: string, code: string): Promise<ViewerPortal>;
 	account(invitation?: string): Promise<ViewerPortal>;
+	plans(): Promise<PlanView[]>;
+	position(id: string, p: NonNullable<PlanView['position']>): Promise<void>;
 	logout(): Promise<void>;
 }
 export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLanguage): Promise<MediaViewerRepository> {
@@ -34,6 +37,8 @@ export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLang
 				client.forget();
 			}
 		},
+		plans: () => client.request('GET', path + '/plans'),
+		position: (id, p) => client.request('PUT', path + '/plans/' + encodeURIComponent(id) + '/position', p),
 		async logout() {
 			await client.request('DELETE', path);
 			client.forget();

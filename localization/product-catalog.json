@@ -11709,6 +11709,154 @@
       "ui.ws.videos.billing_year_single": {
         "de-CH": "Jährlich wiederkehrend",
         "en-US": "Billed annually"
+      },
+      "ui.ws.media_plan.physio": {
+        "de-CH": "Persönliche Übungen",
+        "en-US": "Personal exercises"
+      },
+      "ui.ws.media_plan.spitex": {
+        "de-CH": "Persönliche Schulungen",
+        "en-US": "Personal training"
+      },
+      "ui.ws.media_plan.verified": {
+        "de-CH": "Bestätigt",
+        "en-US": "Verified"
+      },
+      "ui.ws.media_plan.assign": {
+        "de-CH": "Inhalte zuweisen",
+        "en-US": "Assign content"
+      },
+      "ui.ws.media_plan.confirm": {
+        "de-CH": "Bestätigen",
+        "en-US": "Confirm"
+      },
+      "ui.ws.media_plan.replace": {
+        "de-CH": "Plan ersetzen",
+        "en-US": "Replace plan"
+      },
+      "ui.ws.media_plan.extend": {
+        "de-CH": "Verlängern",
+        "en-US": "Extend"
+      },
+      "ui.ws.media_plan.resend": {
+        "de-CH": "Erneut zustellen",
+        "en-US": "Send again"
+      },
+      "ui.ws.media_plan.revoke": {
+        "de-CH": "Widerrufen",
+        "en-US": "Revoke"
+      },
+      "ui.ws.media_plan.confirm_revoke": {
+        "de-CH": "Zugriff auf diesen Plan jetzt beenden?",
+        "en-US": "End access to this plan now?"
+      },
+      "ui.ws.media_plan.revoked": {
+        "de-CH": "Widerrufen",
+        "en-US": "Revoked"
+      },
+      "ui.ws.media_plan.pick": {
+        "de-CH": "Übung oder Playlist auswählen",
+        "en-US": "Choose a video or playlist"
+      },
+      "ui.ws.media_plan.video": {
+        "de-CH": "Video",
+        "en-US": "Video"
+      },
+      "ui.ws.media_plan.playlist": {
+        "de-CH": "Playlist",
+        "en-US": "Playlist"
+      },
+      "ui.ws.media_plan.up": {
+        "de-CH": "Nach oben",
+        "en-US": "Move up"
+      },
+      "ui.ws.media_plan.down": {
+        "de-CH": "Nach unten",
+        "en-US": "Move down"
+      },
+      "ui.ws.media_plan.remove": {
+        "de-CH": "Entfernen",
+        "en-US": "Remove"
+      },
+      "ui.ws.media_plan.start": {
+        "de-CH": "Wiedergabe starten",
+        "en-US": "Start playback"
+      },
+      "ui.ws.media_plan.through": {
+        "de-CH": "Letzter Nutzungstag",
+        "en-US": "Last day of access"
+      },
+      "ui.ws.media_plan.instruction": {
+        "de-CH": "Persönliche Anleitung",
+        "en-US": "Personal guidance"
+      },
+      "ui.ws.media_plan.add_instruction": {
+        "de-CH": "Persönliche Anleitung hinzufügen",
+        "en-US": "Add personal guidance"
+      },
+      "ui.ws.media_plan.preview": {
+        "de-CH": "{name} erhält {count} Inhalte bis einschliesslich {until}.",
+        "en-US": "{name} gets access to {count} items through {until}."
+      },
+      "ui.ws.media_plan.verify": {
+        "de-CH": "Laden Sie die Person ein. Nach der Bestätigung können Sie Inhalte zuweisen.",
+        "en-US": "Invite the person. Once confirmed, you can assign content."
+      },
+      "ui.ws.media_plan.address": {
+        "de-CH": "Zustelladresse",
+        "en-US": "Delivery address"
+      },
+      "ui.ws.media_plan.invite": {
+        "de-CH": "Zugang einladen",
+        "en-US": "Invite to the library"
+      },
+      "ui.ws.media_plan.invited": {
+        "de-CH": "Einladung vorbereitet. Die Person kann jetzt ihren Zugang bestätigen.",
+        "en-US": "Invitation prepared. The person can now confirm access."
+      },
+      "ui.ws.media_plan.no_address": {
+        "de-CH": "Für die Einladung braucht es eine eindeutige E-Mail-Adresse im Kontakt.",
+        "en-US": "An invitation needs a unique email address in the contact record."
+      },
+      "ui.ws.media_plan.demo_link": {
+        "de-CH": "Demo-Einladung öffnen",
+        "en-US": "Open demo invitation"
+      },
+      "ui.ws.media_plan.refresh": {
+        "de-CH": "Aktualisieren",
+        "en-US": "Refresh"
+      },
+      "ui.ws.media_plan.no_options": {
+        "de-CH": "Aktuell sind keine Inhalte für persönliche Zuweisungen veröffentlicht.",
+        "en-US": "There is currently no published content available for personal assignments."
+      },
+      "ui.ws.media_plan.saved": {
+        "de-CH": "Änderung gespeichert.",
+        "en-US": "Changes saved."
+      },
+      "ui.ws.media_plan.position_failed": {
+        "de-CH": "Die Wiedergabeposition konnte nicht gespeichert werden.",
+        "en-US": "The playback position could not be saved."
+      },
+      "ui.ws.media_plan.from_physio": {
+        "de-CH": "Von Ihrer Praxis zugewiesen",
+        "en-US": "Assigned by your practice"
+      },
+      "ui.ws.media_plan.from_spitex": {
+        "de-CH": "Von Ihrer Spitex-Leitung zugewiesen",
+        "en-US": "Assigned by your care team lead"
+      },
+      "ui.ws.media_plan.continue": {
+        "de-CH": "Weiter mit «{title}»",
+        "en-US": "Continue with “{title}”"
+      },
+      "ui.ws.media_plan.empty": {
+        "de-CH": "Aktuell sind keine Inhalte für Sie freigegeben.",
+        "en-US": "There is currently no content assigned to you."
+      },
+      "ui.ws.media_plan.open_plan": {
+        "de-CH": "Plan {number} bis {date}",
+        "en-US": "Plan {number} through {date}"
       }
     }
   }
