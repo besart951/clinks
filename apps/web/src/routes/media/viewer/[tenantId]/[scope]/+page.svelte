@@ -3,7 +3,7 @@
  import {page} from '$app/state';
  import { Button } from '@clinks/ui/components/ui/button';
  import { Input } from '@clinks/ui/components/ui/input';
- import {routeQuery} from '#lib/navigation';
+ import {href,routeQuery} from '#lib/navigation';
  import {ViewerAccessForm} from '#lib/features/media/viewer.svelte';
  const form=untrack(()=>new ViewerAccessForm(page.params.tenantId??'',page.params.scope??'',routeQuery(page.url).get('invitation')??undefined));
  const t=form.lang.t;
@@ -34,6 +34,7 @@
  {/if}
  {#if !form.challenge}
  <Button variant="outline" class="h-auto min-h-11 whitespace-normal" disabled={form.busy} onclick={()=>form.account()}>{t('ui.ws.media_viewer.account')}</Button>
+ <a class="min-h-11 underline" href={href('/login')} target="_blank" rel="noopener noreferrer">{t('ui.ws.media_viewer.back')}</a>
  {/if}
  {/if}
 </main>

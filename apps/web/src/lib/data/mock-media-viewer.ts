@@ -17,10 +17,10 @@ export function mockMediaViewer(ctx:ViewerContext,lang:PublicLanguage): MediaVie
  function team(){
   const s=identity();
   if(!s?.verified||s.impersonatorId||s.tenantId!==ctx.tenantId)refuse('error.forbidden');
-  const db=new WorkspaceCache({storage,seed:emptySnapshot,localize:lang.t,conditions:()=>({offline:false,minLatency:0,maxLatency:0,failureRate:0})},'clinks.workspace.database.v2');
+  const db=new WorkspaceCache({storage,seed:emptySnapshot,localize:lang.t},'clinks.workspace.database.v2');
   const role=roleFor(db,s.userId,s.tenantId);
   const m=db.table('memberships').find(x=>x.tenantId===s.tenantId&&x.userId===s.userId&&x.status==='active');
-  if(!m||m.platformAccess||!(roleGrants(role,'spitex.read')||roleGrants(role,'spitex.own.read')))refuse('error.forbidden');
+  if(!m||!(roleGrants(role,'spitex.read')||roleGrants(role,'spitex.own.read')))refuse('error.forbidden');
   return s.userId;
  }
  function open(key:string,account:string|null){
