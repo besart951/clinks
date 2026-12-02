@@ -1,4 +1,4 @@
-import { playbackSession } from '@clinks/contracts/media-playback';
+import { playbackSession, playbackRenewal } from '@clinks/contracts/media-playback';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import demo from '../assets/media-player-demo.webm?url';
 
@@ -46,4 +46,27 @@ export async function openPlayback(
 		expires: Date.parse(session.expiresAt),
 		demo: false,
 	};
+}
+
+/** Renew the directory-scoped cookie without replacing the video element's source or losing its buffer. */
+export async function extendPlayback(
+	current: MediaSession,
+	versionId: string,
+	signal: AbortSignal,
+	canPreviewDemo?: (id: string) => Promise<boolean>,
+) {
+	if (current.demo) {
+		if (!(await canPreviewDemo?.(versionId))) throw Error('unavailable');
+		return Date.now() + 30000;
+	}
+	const response = await fetch(new URL('renew', current.url), {
+		method: 'POST',
+		headers: { 'X-Clinks-Client': 'web' },
+		credentials: 'include',
+		cache: 'no-store',
+		referrerPolicy: 'no-referrer',
+		signal,
+	});
+	if (!response.ok) throw Error('unavailable');
+	return Date.parse(playbackRenewal.parse(await response.json()).expiresAt);
 }
