@@ -1,0 +1,35 @@
+# Medienpilot für Physio und Spitex
+
+## Betriebsentscheidung
+
+Die erste Integration verwendet einen privaten, separat konfigurierten Schweizer Medienursprung mit eigenem Worker. Nur diese Komponenten erhalten Zugang zu Originaldateien. Eine Veröffentlichung referenziert die geprüfte Fassung. Ein Schweizer Auslieferungscache kann die Bytes einer Fassung teilen, nachdem die Anfrage auf Berechtigung geprüft wurde. In der Entwicklungsumgebung werden zwei generierte Clips verwendet. Produktivfreigabe und Schweizer Restore-Probe benötigen dokumentierte Standortnachweise.
+
+Infomaniak VOD bleibt eine Option mit geringem Betriebsaufwand. Die VOD-Bedingungen 6.1 belegen Schweizer Speicherung und Hosting übermittelter Daten. Die Tokenfunktion ist für den eingebetteten Infomaniak-Player dokumentiert. Für den vorgesehenen tariflichen und technischen Pfad fehlen bisher Einzelnachweise und Gerätemessungen. [VOD-Bedingungen](https://welcome.infomaniak.com/api/components/cgu/latest?id=83&locale=en_GB) · [Token und Player](https://www.infomaniak.com/en/support/faq/1366/restrict-access-to-vod-videos-with-a-temporary-token)
+
+| Datenfluss                                            | Beleg für den geplanten Produktivbetrieb                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Master, Upload und gespeicherte Fassungen             | Vertragsnachweis für den konkreten Tarif und die ausgewählte CH-Region hinterlegen.                                                                                      |
+| Transcoding, temporäre Dateien, Untertitel und Poster | Standort des Workers, temporäre Volumes und Aufräumfristen verifizieren.                                                                                                 |
+| Auslieferung und Cache                                | Schweizer Standorte aller speichernden Auslieferungsknoten nachweisen. Für die eigene Variante den privaten Ursprung und Cache in einer bestätigten CH-Region betreiben. |
+| Protokolle, Messwerte und Fehlerberichte              | Standorte, Empfänger, Aufbewahrung und Unterauftragnehmer prüfen. Player-Telemetrie nur nach dieser Prüfung aktivieren.                                                  |
+| Sicherungen und Wiederherstellung                     | Replikationsziele und Wiederherstellungsregion prüfen. Testwiederherstellung samt Fassungsliste dokumentieren.                                                           |
+
+Die Standortvorgabe betrifft den Betrieb. Beim Zugang auf Reisen darf das Gerät im Ausland stehen.
+
+## Mengen für die Offerte
+
+300 Minuten Programm bei 1,5 Mbit/s entsprechen rund 3,38 GB einer Auslieferungsqualität. Weitere Qualitätsstufen, Master und Sicherungen kommen hinzu. 12'000 monatliche Wiedergabeminuten ergeben rund 135 GB bei derselben Bitrate. 10 % zusätzlich abgerufene Pufferdaten erhöhen die Auslieferung auf 148,5 GB. 100 gleichzeitige Sitzungen benötigen bei diesem Mittel rund 150 Mbit/s. Das sind Kapazitätsannahmen. Die Offerte muss die Kosten für Speicherung, Transcoding-Minuten, Auslieferung und Mehrverbrauch ausweisen. Bei Eigenbetrieb kommen Worker-Zeit, Betrieb, Backup und Wiederherstellung hinzu. Ein verbindlicher CHF-Betrag hängt vom gewählten CH-Tarif ab.
+
+## Reproduzierbarer Browser-Versuch
+
+Im installierten Monorepo benötigt der Versuch FFmpeg mit einem H.264-Encoder und das Chromium aus dem Web-Testpaket. Der Test bindet ausschliesslich an Loopback, hält Originaldateien in einem temporären Verzeichnis und entfernt sie am Ende. Für OpenH264:
+
+```sh
+VIDEO_ENCODER=libopenh264 PILOT_RUNS=10 node apps/web/test/media-pilot/measure.mjs
+```
+
+Pro Wiederholung spielt ein frischer Browserkontext je einen Physio- und Spitex-Clip nacheinander vollständig. Der erste Durchgang leert den simulierten Auslieferungscache. Der zweite behält ihn bei. Das Chromium-Netzprofil setzt 5 Mbit/s Downstream und 40 ms Latenz. Das erste präsentierte Bild wird per Video-Frame-Callback gemessen. Pufferpausen zählen ab dem ersten Bild. Manifest, Initialisierungsdatei, Mediensegment und Untertitel werden vor dem Cachezugriff auf Fachbereich und Ablauf geprüft. Ein frischer Zugriffsschlüssel wird anhand des bereits gecachten Segments und der Untertitel geprüft.
+
+## Offene Geräte- und Anbieterabnahme
+
+Auf einem physischen iPad mit Safari den bestätigten Anbieterplayer und zwei synthetische Clips öffnen. Je zehn kalte und warme Durchläufe durchführen. Jeweils erstes Bild, Zeit vom Ende des ersten Clips zum ersten Bild des nächsten und Sekunden mit Pufferpause erfassen. Dazu Gerät, OS, Netzprofil und Player-Version festhalten. Untertitel einblenden, mitten im Clip spulen und während der Wiedergabe den Zugriff erneuern. Zum Schluss ablaufen lassen und die tatsächliche Restspielzeit aus bereits gelieferten Daten erfassen. Zielwerte: p95 Start unter 3 s, Wechsel unter 2 s und Pufferpausen unter 1 % der Spielzeit. Das Chromium-Protokoll dient als lokale Vergleichsbasis.
