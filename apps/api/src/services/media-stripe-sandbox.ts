@@ -14,22 +14,22 @@ const signal = z.object({
 });
 /** Sandbox only. No buyer name, clinical title, library, patient, exercise or tenant ID in provider metadata. */
 export function stripeMediaSandbox(stripe: Stripe, secret: string): MediaPaymentGateway {
-	async function paidCharge(account: string, intentId: string | undefined) {
-		if (!intentId) return null;
+	async function paymentEvidence(account: string, intentId: string | undefined) {
+		if (!intentId) return { failed: false, charge: null };
 		const intent = await stripe.paymentIntents.retrieve(
 			intentId,
 			{ expand: ['latest_charge.balance_transaction'] },
 			{ stripeAccount: account },
 		);
+		if (intent.livemode) throw unavailable();
 		const charge = intent.latest_charge;
-		return !intent.livemode &&
-			intent.status === 'succeeded' &&
-			charge &&
-			typeof charge !== 'string' &&
-			charge.paid &&
-			!charge.livemode
-			? charge
-			: null;
+		return {
+			failed: intent.status === 'canceled' || intent.status === 'requires_payment_method',
+			charge:
+				intent.status === 'succeeded' && charge && typeof charge !== 'string' && charge.paid && !charge.livemode
+					? charge
+					: null,
+		};
 	}
 	async function invoicePeriod(
 		account: string,
@@ -57,7 +57,7 @@ export function stripeMediaSandbox(stripe: Stripe, secret: string): MediaPayment
 		);
 		const payment = paid.data[0];
 		if (paid.has_more || paid.data.length !== 1 || payment?.amount_paid !== terms.amountRappen) return null;
-		const charge = await paidCharge(account, id(payment.payment.payment_intent));
+		const { charge } = await paymentEvidence(account, id(payment.payment.payment_intent));
 		if (!charge || charge.currency !== 'chf' || charge.amount_captured !== terms.amountRappen) return null;
 		const { start, end } = lines[0]!.period;
 		return {
@@ -109,7 +109,8 @@ export function stripeMediaSandbox(stripe: Stripe, secret: string): MediaPayment
 			if (session.status !== 'complete')
 				return { state: session.status === 'expired' ? 'expired' : 'pending', periods: [], subscription: null };
 			if (terms.unit === 'day') {
-				const charge = await paidCharge(terms.account, id(session.payment_intent));
+				const { charge, failed } = await paymentEvidence(terms.account, id(session.payment_intent));
+				if (failed) return { state: 'expired', periods: [], subscription: null };
 				if (
 					session.payment_status !== 'paid' ||
 					!charge ||
