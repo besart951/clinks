@@ -4,6 +4,15 @@ test.skip(!!process.env.VITE_API_URL, 'Exercises the persistent local demo');
 test.use({ hasTouch: true });
 test('publishes immutable videos and reorders a playlist using a keyboard and touch', async ({ page }) => {
 	await signIn(page);
+	await page.goto('/#/settings/media');
+	for (let i = 0; i < 24; i++) {
+		await page.getByRole('button', { name: 'Kategorie hinzufügen' }).click();
+		await page
+			.getByLabel('Kategoriename')
+			.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
+	}
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
 	await page.goto('/#/physio');
 	await page.getByRole('link', { name: 'Videoredaktion' }).click();
 	const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
@@ -33,6 +42,7 @@ test('publishes immutable videos and reorders a playlist using a keyboard and to
 	await publish();
 	await page.getByRole('button', { name: 'Playlist erstellen' }).click();
 	await title.fill('Übungsfolge');
+	await pick('Kategorien', 'Bewegungsprogramm 08');
 	await pick('Videofassung hinzufügen', longTitle);
 	await pick('Videofassung hinzufügen', 'Zweite Anleitung');
 	const list = page.locator('form ol').first(),

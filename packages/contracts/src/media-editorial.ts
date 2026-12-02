@@ -50,12 +50,20 @@ export const editorialRecord = z.object({
 	draft: editorialDetails,
 });
 export type EditorialRecord = z.infer<typeof editorialRecord>;
-const pickerDetails=editorialDetails.pick({title:true,language:true,...{publicListing:true,freePlayback:true,personalEligible:true,packageEligible:true} as const});
+const pickerDetails = editorialDetails.pick({
+	title: true,
+	language: true,
+	publicListing: true,
+	freePlayback: true,
+	personalEligible: true,
+	packageEligible: true,
+});
 export const editorialPublished = z.object({ id: uuid, kind: editorialKind, ownerId: uuid, draft: pickerDetails });
 export type EditorialPublished = z.infer<typeof editorialPublished>;
 export const editorialIndex = z.object({
 	sources: z.array(mediaVersionView),
-	publicCatalog:z.boolean(),records: z.array(editorialRecord.omit({draft:true}).extend({title:z.string()})),
+	publicCatalog: z.boolean(),
+	records: z.array(editorialRecord.omit({ draft: true }).extend({ title: z.string() })),
 	published: z.array(editorialPublished),
 	categories: z.array(z.object({ id: uuid, name: z.string(), archived: z.boolean() })),
 });

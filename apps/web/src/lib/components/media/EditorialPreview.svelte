@@ -9,9 +9,18 @@
 	}: { index: EditorialIndex; draft: EditorialDetails; kind: EditorialKind; blocked: boolean } = $props();
 	const w = useWorkspace();
 	let audience = $state<'guest' | 'package' | 'assigned'>('guest');
-	const can = (d: Pick<EditorialDetails,'publicListing'|'freePlayback'|'personalEligible'|'packageEligible'>,current=true) =>
-		(index.publicCatalog&&d.publicListing&&current&&d.freePlayback) || (audience === 'package' && d.packageEligible) || (audience === 'assigned' && d.personalEligible);
-	const current = $derived(!blocked && can(draft));
+	type Flags = Pick<EditorialDetails, 'publicListing' | 'freePlayback' | 'personalEligible' | 'packageEligible'>;
+	const free = (d: Flags) => d.publicListing && d.freePlayback;
+	const eligible = (d: Flags) =>
+		audience === 'package' ? d.packageEligible : audience === 'assigned' && d.personalEligible;
+	function can(clip?: Flags, isCurrent = true) {
+		return (
+			!blocked &&
+			((index.publicCatalog && free(draft) && (!clip || (isCurrent && free(clip)))) ||
+				(eligible(draft) && (!clip || eligible(clip))))
+		);
+	}
+	const current = $derived(can());
 </script>
 
 <details class="min-w-0 rounded-lg border p-3">
@@ -21,7 +30,7 @@
 			class="min-w-0 rounded-md border bg-background p-2"
 			bind:value={audience}
 		>
-			{#each ['guest', 'package', 'assigned'] as role}<option value={role}>
+			{#each ['guest', 'package', 'assigned'] as role (role)}<option value={role}>
 					{w.t('ui.ws.editorial.' + role)}
 				</option>{/each}
 		</select>
@@ -33,7 +42,10 @@
 				{@const usable =
 					video &&
 					!index.records.some((r) => r.kind === 'video' && r.id === video.ownerId && r.blocked) &&
-					can(video.draft,index.records.some(r=>r.currentVersionId===video.id))}
+					can(
+						video.draft,
+						index.records.some((r) => r.currentVersionId === video.id),
+					)}
 				<li class="break-words">
 					{video?.draft.title ?? w.t('ui.ws.editorial.unavailable')} · {w.t(
 						current && usable ? 'ui.ws.editorial.permitted' : 'ui.ws.editorial.restricted',

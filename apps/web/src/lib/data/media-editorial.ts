@@ -8,11 +8,11 @@ import {
 	type EditorialIndex,
 } from '@clinks/contracts/media-editorial';
 import type { ApiClient } from './api-client.ts';
-import type { WorkspaceCache,Tables } from './database.ts';
+import type { WorkspaceCache, Tables } from './database.ts';
 import { allowedCaller, mockError, type RequestContext } from './repository.ts';
 export interface MediaEditorialRepository {
-	get(scope:MediaScope,kind:EditorialKind,id:string):Promise<EditorialRecord>;
- list(scope: MediaScope): Promise<EditorialIndex>;
+	get(scope: MediaScope, kind: EditorialKind, id: string): Promise<EditorialRecord>;
+	list(scope: MediaScope): Promise<EditorialIndex>;
 	save(
 		scope: MediaScope,
 		kind: EditorialKind,
@@ -39,8 +39,8 @@ export function mediaEditorialRepository(
 ): MediaEditorialRepository {
 	if (api)
 		return {
-			get:(s,k,id)=>api.request('GET',item(s,k,id)),
- list: (s) => api.request('GET', base(s)),
+			get: (s, k, id) => api.request('GET', item(s, k, id)),
+			list: (s) => api.request('GET', base(s)),
 			save: (s, k, id, revision, draft) => api.request('PUT', item(s, k, id), { revision, draft }),
 			publish: (s, k, id, revision) => api.request('POST', item(s, k, id) + '/publish', { revision }),
 			block: (s, k, id, revision, blocked) => api.request('PUT', item(s, k, id) + '/blocked', { revision, blocked }),
@@ -56,9 +56,9 @@ export function mediaEditorialRepository(
 		);
 		if (!ctx.booked(scope)) throw mockError(ctx, 'forbidden', 'error.forbidden');
 		const stored = db.table('mediaEditorial').find((r) => r.tenantId === tenantId && r.scope === scope);
- const settings=db.table('mediaSettings').find(r=>r.tenantId===tenantId&&r.scope===scope)?.settings;
- const meta={categories:settings?.categories??[],publicCatalog:settings?.publicCatalog??false};
- if(stored)return {...stored,...meta};
+		const settings = db.table('mediaSettings').find((r) => r.tenantId === tenantId && r.scope === scope)?.settings;
+		const meta = { categories: settings?.categories ?? [], publicCatalog: settings?.publicCatalog ?? false };
+		if (stored) return { ...stored, ...meta };
 		const id = newId<string>();
 		const sources = [
 			{
@@ -121,15 +121,42 @@ export function mediaEditorialRepository(
 		if (d.entries.some((e) => !video(e.mediaVersionId))) invalid();
 		if (d.trailerVersionId) {
 			const trailer = video(d.trailerVersionId);
-			if (!trailer?.draft.freePlayback || (kind === 'video' && trailer.ownerId === id)) invalid();
+			if (
+				!trailer?.draft.freePlayback ||
+				!trailer.draft.publicListing ||
+				!lib.records.some((r) => r.currentVersionId === trailer.id) ||
+				(kind === 'video' && trailer.ownerId === id)
+			)
+				invalid();
 		}
 	}
 	return {
-		get:(scope,kind,id)=>db.request(()=>{const row=library(scope,'read').records.find(r=>r.id===id&&r.kind===kind);if(!row)invalid();return row;}),
- list: (scope) =>
+		get: (scope, kind, id) =>
 			db.request(() => {
-				const {sources,records,published,categories,publicCatalog}=library(scope,'read');
- return {sources,categories,publicCatalog,records:records.map(({draft,...r})=>({...r,title:draft.title})),published:published.map(({draft,...r})=>({...r,draft:{title:draft.title,language:draft.language,freePlayback:draft.freePlayback,personalEligible:draft.personalEligible,packageEligible:draft.packageEligible,publicListing:draft.publicListing}}))};
+				const row = library(scope, 'read').records.find((r) => r.id === id && r.kind === kind);
+				if (!row) invalid();
+				return row;
+			}),
+		list: (scope) =>
+			db.request(() => {
+				const { sources, records, published, categories, publicCatalog } = library(scope, 'read');
+				return {
+					sources,
+					categories,
+					publicCatalog,
+					records: records.map(({ draft, ...r }) => ({ ...r, title: draft.title })),
+					published: published.map(({ draft, ...r }) => ({
+						...r,
+						draft: {
+							title: draft.title,
+							language: draft.language,
+							freePlayback: draft.freePlayback,
+							personalEligible: draft.personalEligible,
+							packageEligible: draft.packageEligible,
+							publicListing: draft.publicListing,
+						},
+					})),
+				};
 			}, ['mediaEditorial']),
 		save: (scope, kind, id, revision, draft) =>
 			db.request(() => {

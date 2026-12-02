@@ -12641,7 +12641,7 @@
 				}
 			}
 		},
-		"/media/{scope}/editorial": {
+		"/media/{scope}/editorial/{kind}/{id}": {
 			"get": {
 				"tags": [
 					"media"
@@ -12663,6 +12663,27 @@
 						"required": true,
 						"name": "scope",
 						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"video",
+								"playlist"
+							]
+						},
+						"required": true,
+						"name": "kind",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
 					}
 				],
 				"responses": {
@@ -12673,402 +12694,167 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"sources": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"id": {
-														"type": "string",
-														"format": "uuid"
-													},
-													"assetId": {
-														"type": "string",
-														"format": "uuid"
-													},
-													"scope": {
-														"type": "string",
-														"enum": [
-															"physio",
-															"spitex"
-														]
-													},
-													"title": {
-														"type": "string"
-													},
-													"language": {
-														"type": "string"
-													},
-													"durationSeconds": {
-														"type": "integer",
-														"exclusiveMinimum": 0
-													}
-												},
-												"required": [
-													"id",
-													"assetId",
-													"scope",
-													"title",
-													"language",
-													"durationSeconds"
-												]
-											}
+										"id": {
+											"type": "string",
+											"format": "uuid"
 										},
-										"records": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"id": {
+										"kind": {
+											"type": "string",
+											"enum": [
+												"video",
+												"playlist"
+											]
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										},
+										"blocked": {
+											"type": "boolean"
+										},
+										"currentVersionId": {
+											"type": [
+												"string",
+												"null"
+											],
+											"format": "uuid"
+										},
+										"draft": {
+											"type": "object",
+											"properties": {
+												"title": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 240
+												},
+												"language": {
+													"type": "string",
+													"minLength": 2,
+													"maxLength": 35
+												},
+												"instructions": {
+													"type": "string",
+													"maxLength": 5000
+												},
+												"categories": {
+													"type": "array",
+													"items": {
 														"type": "string",
 														"format": "uuid"
 													},
-													"kind": {
-														"type": "string",
-														"enum": [
-															"video",
-															"playlist"
-														]
+													"maxItems": 200
+												},
+												"fields": {
+													"type": "object",
+													"properties": {
+														"bodyRegion": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"equipment": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"exerciseGoal": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"trainingTopic": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"audience": {
+															"type": "string",
+															"maxLength": 240
+														}
 													},
-													"revision": {
-														"type": "integer",
-														"exclusiveMinimum": 0
-													},
-													"blocked": {
-														"type": "boolean"
-													},
-													"currentVersionId": {
-														"type": [
-															"string",
-															"null"
-														],
-														"format": "uuid"
-													},
-													"draft": {
+													"additionalProperties": false
+												},
+												"captions": {
+													"type": "string",
+													"maxLength": 125000
+												},
+												"sourceVersionId": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "uuid"
+												},
+												"trailerVersionId": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "uuid"
+												},
+												"entries": {
+													"type": "array",
+													"items": {
 														"type": "object",
 														"properties": {
-															"title": {
+															"mediaVersionId": {
 																"type": "string",
-																"minLength": 1,
-																"maxLength": 240
-															},
-															"language": {
-																"type": "string",
-																"minLength": 2,
-																"maxLength": 35
-															},
-															"instructions": {
-																"type": "string",
-																"maxLength": 5000
-															},
-															"categories": {
-																"type": "array",
-																"items": {
-																	"type": "string",
-																	"format": "uuid"
-																},
-																"maxItems": 200
-															},
-															"fields": {
-																"type": "object",
-																"properties": {
-																	"bodyRegion": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"equipment": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"exerciseGoal": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"trainingTopic": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"audience": {
-																		"type": "string",
-																		"maxLength": 240
-																	}
-																},
-																"additionalProperties": false
-															},
-															"captions": {
-																"type": "string",
-																"maxLength": 125000
-															},
-															"sourceVersionId": {
-																"type": [
-																	"string",
-																	"null"
-																],
 																"format": "uuid"
 															},
-															"trailerVersionId": {
-																"type": [
-																	"string",
-																	"null"
-																],
-																"format": "uuid"
+															"pauseSeconds": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 3600
 															},
-															"entries": {
-																"type": "array",
-																"items": {
-																	"type": "object",
-																	"properties": {
-																		"mediaVersionId": {
-																			"type": "string",
-																			"format": "uuid"
-																		},
-																		"pauseSeconds": {
-																			"type": "integer",
-																			"minimum": 0,
-																			"maximum": 3600
-																		},
-																		"repetitions": {
-																			"type": "integer",
-																			"minimum": 1,
-																			"maximum": 100
-																		}
-																	},
-																	"required": [
-																		"mediaVersionId",
-																		"pauseSeconds",
-																		"repetitions"
-																	],
-																	"additionalProperties": false
-																},
-																"maxItems": 200
-															},
-															"publicListing": {
-																"type": "boolean"
-															},
-															"freePlayback": {
-																"type": "boolean"
-															},
-															"personalEligible": {
-																"type": "boolean"
-															},
-															"packageEligible": {
-																"type": "boolean"
+															"repetitions": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100
 															}
 														},
 														"required": [
-															"title",
-															"language",
-															"instructions",
-															"categories",
-															"fields",
-															"captions",
-															"sourceVersionId",
-															"trailerVersionId",
-															"entries",
-															"publicListing",
-															"freePlayback",
-															"personalEligible",
-															"packageEligible"
+															"mediaVersionId",
+															"pauseSeconds",
+															"repetitions"
 														],
 														"additionalProperties": false
-													}
+													},
+													"maxItems": 200
 												},
-												"required": [
-													"id",
-													"kind",
-													"revision",
-													"blocked",
-													"currentVersionId",
-													"draft"
-												]
-											}
-										},
-										"published": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"id": {
-														"type": "string",
-														"format": "uuid"
-													},
-													"kind": {
-														"type": "string",
-														"enum": [
-															"video",
-															"playlist"
-														]
-													},
-													"ownerId": {
-														"type": "string",
-														"format": "uuid"
-													},
-													"draft": {
-														"type": "object",
-														"properties": {
-															"title": {
-																"type": "string",
-																"minLength": 1,
-																"maxLength": 240
-															},
-															"language": {
-																"type": "string",
-																"minLength": 2,
-																"maxLength": 35
-															},
-															"instructions": {
-																"type": "string",
-																"maxLength": 5000
-															},
-															"categories": {
-																"type": "array",
-																"items": {
-																	"type": "string",
-																	"format": "uuid"
-																},
-																"maxItems": 200
-															},
-															"fields": {
-																"type": "object",
-																"properties": {
-																	"bodyRegion": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"equipment": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"exerciseGoal": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"trainingTopic": {
-																		"type": "string",
-																		"maxLength": 240
-																	},
-																	"audience": {
-																		"type": "string",
-																		"maxLength": 240
-																	}
-																},
-																"additionalProperties": false
-															},
-															"captions": {
-																"type": "string",
-																"maxLength": 125000
-															},
-															"sourceVersionId": {
-																"type": [
-																	"string",
-																	"null"
-																],
-																"format": "uuid"
-															},
-															"trailerVersionId": {
-																"type": [
-																	"string",
-																	"null"
-																],
-																"format": "uuid"
-															},
-															"entries": {
-																"type": "array",
-																"items": {
-																	"type": "object",
-																	"properties": {
-																		"mediaVersionId": {
-																			"type": "string",
-																			"format": "uuid"
-																		},
-																		"pauseSeconds": {
-																			"type": "integer",
-																			"minimum": 0,
-																			"maximum": 3600
-																		},
-																		"repetitions": {
-																			"type": "integer",
-																			"minimum": 1,
-																			"maximum": 100
-																		}
-																	},
-																	"required": [
-																		"mediaVersionId",
-																		"pauseSeconds",
-																		"repetitions"
-																	],
-																	"additionalProperties": false
-																},
-																"maxItems": 200
-															},
-															"publicListing": {
-																"type": "boolean"
-															},
-															"freePlayback": {
-																"type": "boolean"
-															},
-															"personalEligible": {
-																"type": "boolean"
-															},
-															"packageEligible": {
-																"type": "boolean"
-															}
-														},
-														"required": [
-															"title",
-															"language",
-															"instructions",
-															"categories",
-															"fields",
-															"captions",
-															"sourceVersionId",
-															"trailerVersionId",
-															"entries",
-															"publicListing",
-															"freePlayback",
-															"personalEligible",
-															"packageEligible"
-														],
-														"additionalProperties": false
-													}
+												"publicListing": {
+													"type": "boolean"
 												},
-												"required": [
-													"id",
-													"kind",
-													"ownerId",
-													"draft"
-												]
-											}
-										},
-										"categories": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"id": {
-														"type": "string",
-														"format": "uuid"
-													},
-													"name": {
-														"type": "string"
-													},
-													"archived": {
-														"type": "boolean"
-													}
+												"freePlayback": {
+													"type": "boolean"
 												},
-												"required": [
-													"id",
-													"name",
-													"archived"
-												]
-											}
+												"personalEligible": {
+													"type": "boolean"
+												},
+												"packageEligible": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"title",
+												"language",
+												"instructions",
+												"categories",
+												"fields",
+												"captions",
+												"sourceVersionId",
+												"trailerVersionId",
+												"entries",
+												"publicListing",
+												"freePlayback",
+												"personalEligible",
+												"packageEligible"
+											],
+											"additionalProperties": false
 										}
 									},
 									"required": [
-										"sources",
-										"records",
-										"published",
-										"categories"
+										"id",
+										"kind",
+										"revision",
+										"blocked",
+										"currentVersionId",
+										"draft"
 									]
 								}
 							}
@@ -13183,9 +12969,7 @@
 						}
 					}
 				}
-			}
-		},
-		"/media/{scope}/editorial/{kind}/{id}": {
+			},
 			"put": {
 				"tags": [
 					"media"
@@ -13548,6 +13332,337 @@
 										"blocked",
 										"currentVersionId",
 										"draft"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/editorial": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"assetId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"scope": {
+														"type": "string",
+														"enum": [
+															"physio",
+															"spitex"
+														]
+													},
+													"title": {
+														"type": "string"
+													},
+													"language": {
+														"type": "string"
+													},
+													"durationSeconds": {
+														"type": "integer",
+														"exclusiveMinimum": 0
+													}
+												},
+												"required": [
+													"id",
+													"assetId",
+													"scope",
+													"title",
+													"language",
+													"durationSeconds"
+												]
+											}
+										},
+										"publicCatalog": {
+											"type": "boolean"
+										},
+										"records": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"revision": {
+														"type": "integer",
+														"exclusiveMinimum": 0
+													},
+													"blocked": {
+														"type": "boolean"
+													},
+													"currentVersionId": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"kind",
+													"revision",
+													"blocked",
+													"currentVersionId",
+													"title"
+												]
+											}
+										},
+										"published": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"ownerId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"draft": {
+														"type": "object",
+														"properties": {
+															"title": {
+																"type": "string",
+																"minLength": 1,
+																"maxLength": 240
+															},
+															"language": {
+																"type": "string",
+																"minLength": 2,
+																"maxLength": 35
+															},
+															"publicListing": {
+																"type": "boolean"
+															},
+															"freePlayback": {
+																"type": "boolean"
+															},
+															"personalEligible": {
+																"type": "boolean"
+															},
+															"packageEligible": {
+																"type": "boolean"
+															}
+														},
+														"required": [
+															"title",
+															"language",
+															"publicListing",
+															"freePlayback",
+															"personalEligible",
+															"packageEligible"
+														],
+														"additionalProperties": false
+													}
+												},
+												"required": [
+													"id",
+													"kind",
+													"ownerId",
+													"draft"
+												]
+											}
+										},
+										"categories": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"name": {
+														"type": "string"
+													},
+													"archived": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"id",
+													"name",
+													"archived"
+												]
+											}
+										}
+									},
+									"required": [
+										"sources",
+										"publicCatalog",
+										"records",
+										"published",
+										"categories"
 									]
 								}
 							}

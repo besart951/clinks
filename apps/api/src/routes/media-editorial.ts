@@ -23,10 +23,17 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 	const tags = ['media'];
 	const params = mediaScopeParam.extend({ kind: editorialKind, id: z.uuidv7() });
 	const responses = { 200: json(editorialRecord) };
- me.openapi(route({method:'get',path:item,tags,request:{params},responses},true),async c=>{
- const {scope,kind,id}=c.req.valid('param');
- return c.json(await editorialScope(services,c.var.claims,scope,'read',async(tx,actor)=>{const record=await readDraft(tx,actor.tenantId,scope,kind,id);if(!record)throw noEditorialRecord();return record;}),200);
- });
+	me.openapi(route({ method: 'get', path: item, tags, request: { params }, responses }, true), async (c) => {
+		const { scope, kind, id } = c.req.valid('param');
+		return c.json(
+			await editorialScope(services, c.var.claims, scope, 'read', async (tx, actor) => {
+				const record = await readDraft(tx, actor.tenantId, scope, kind, id);
+				if (!record) throw noEditorialRecord();
+				return record;
+			}),
+			200,
+		);
+	});
 
 	me.openapi(
 		route(

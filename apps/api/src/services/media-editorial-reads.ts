@@ -66,13 +66,20 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 			.selectFrom(draftTable(kind))
 			.where('tenantId', '=', tenantId)
 			.where('scope', '=', scope)
-			.select(['id', 'currentVersionId', 'revision', 'blocked',sql<string>`draft ->> 'title'`.as('title')])
+			.select(['id', 'currentVersionId', 'revision', 'blocked', sql<string>`draft ->> 'title'`.as('title')])
 			.orderBy('updatedAt', 'desc')
 			.execute();
 		records.push(...drafts.map((r) => ({ ...r, kind })));
 	}
-	const vis=['publicListing','freePlayback','personalEligible','packageEligible',sql<string>`details ->> 'title'`.as('title'),sql<string>`details ->> 'language'`.as('language')] as const;
- const videos = await tx
+	const vis = [
+		'publicListing',
+		'freePlayback',
+		'personalEligible',
+		'packageEligible',
+		sql<string>`details ->> 'title'`.as('title'),
+		sql<string>`details ->> 'language'`.as('language'),
+	] as const;
+	const videos = await tx
 		.selectFrom('mediaVersionPublications')
 		.select(['id', 'assetId as ownerId', ...vis])
 		.where('tenantId', '=', tenantId)
@@ -90,9 +97,7 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		['video', videos],
 		['playlist', playlists],
 	] as const) {
-		published.push(
-			...rows.map(({id,ownerId,...draft}) => ({ id, ownerId, kind, draft })),
-		);
+		published.push(...rows.map(({ id, ownerId, ...draft }) => ({ id, ownerId, kind, draft })));
 	}
 	const sources = await editorialSources(tx, tenantId, scope).orderBy('v.createdAt', 'desc').execute();
 	const categories = await tx
@@ -102,8 +107,13 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		.where('tenantId', '=', tenantId)
 		.orderBy('position')
 		.execute();
-	const config=await tx.selectFrom('mediaLibrarySettings').select('publicCatalog').where('tenantId','=',tenantId).where('scope','=',scope).executeTakeFirst();
- return { sources, records, published, categories,publicCatalog:config?.publicCatalog??false };
+	const config = await tx
+		.selectFrom('mediaLibrarySettings')
+		.select('publicCatalog')
+		.where('tenantId', '=', tenantId)
+		.where('scope', '=', scope)
+		.executeTakeFirst();
+	return { sources, records, published, categories, publicCatalog: config?.publicCatalog ?? false };
 }
 export async function readPublishedCaptions(
 	tx: Tx,

@@ -285,7 +285,7 @@ export interface Database {
 		attempts: Defaulted<number>;
 		failure: Defaulted<'invalid' | 'processing' | null>;
 		originalRemoved: Defaulted<boolean>;
-  };
+	};
 	mediaEditorialAssets: MediaDraftRow;
 	mediaPlaylists: MediaDraftRow;
 	mediaVersionPublications: MediaPublicationRow & { assetId: string; sourceVersionId: string };

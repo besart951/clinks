@@ -53,7 +53,7 @@ async function validateDraft(
 		const rows = await tx
 			.selectFrom('mediaVersionPublications as p')
 			.innerJoin('mediaEditorialAssets as a', 'a.id', 'p.assetId')
-			.select(['p.id', 'a.blocked', 'p.freePlayback', 'p.assetId'])
+			.select(['p.id', 'a.blocked', 'p.freePlayback', 'p.publicListing', 'a.currentVersionId', 'p.assetId'])
 			.where('p.scope', '=', scope)
 			.where('p.tenantId', '=', tenantId)
 			.where('p.id', 'in', [...ids])
@@ -62,7 +62,12 @@ async function validateDraft(
 			rows.length !== ids.size ||
 			rows.some(
 				(r) =>
-					r.blocked || (r.id === draft.trailerVersionId && (!r.freePlayback || (kind === 'video' && r.assetId === id))),
+					r.blocked ||
+					(r.id === draft.trailerVersionId &&
+						(!r.freePlayback ||
+							!r.publicListing ||
+							r.id !== r.currentVersionId ||
+							(kind === 'video' && r.assetId === id))),
 			)
 		)
 			throw invalid();

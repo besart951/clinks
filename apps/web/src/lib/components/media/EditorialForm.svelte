@@ -47,7 +47,13 @@
 	);
 	const trailerOptions = $derived(
 		videos
-			.filter((v) => v.draft.freePlayback && (kind !== 'video' || v.ownerId !== id))
+			.filter(
+				(v) =>
+					v.draft.freePlayback &&
+					v.draft.publicListing &&
+					index.records.some((r) => r.currentVersionId === v.id) &&
+					(kind !== 'video' || v.ownerId !== id),
+			)
 			.map((v) => ({ value: v.id, label: v.draft.title, detail: v.id.slice(-8) })),
 	);
 	const fieldLabel = (name: string) => 'ui.ws.editorial.' + name.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -92,7 +98,7 @@
 				{w.t('ui.ws.editorial.captions')}<Textarea
 					bind:value={draft.captions}
 					maxlength={125000}
-					placeholder={'WEBVTT'}
+					placeholder="WEBVTT"
 				/>
 			</label>{/if}
 		{#each mediaProfiles[scope].fields as field (field)}<label class="grid gap-1 text-sm">
