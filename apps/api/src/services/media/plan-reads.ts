@@ -18,7 +18,7 @@ export async function planRecipient(tx:Tx,ctx:ViewerContext,id:string,reserve:bo
  const user=await tx.selectFrom('users').select('email').where('id','=',id).where('emailVerifiedAt','is not',null).executeTakeFirst();
  if(!user)throw forbidden();
  const query=tx.selectFrom('auth.mediaViewers').select('id').where('scope','=','spitex').where('userId','=',id);
- const viewer=reserve?await tx.insertInto('auth.mediaViewers').values({...ctx,userId:id,partyId:null,email:null,verifiedAt:null}).onConflict(o=>o.columns(['tenantId','scope','userId']).doUpdateSet({userId:id})).returning('id').executeTakeFirstOrThrow():await query.executeTakeFirst();
+ const viewer=reserve?await tx.insertInto('auth.mediaViewers').values({tenantId:ctx.tenantId,scope:ctx.scope,userId:id,partyId:null,email:null,verifiedAt:null}).onConflict(o=>o.columns(['tenantId','scope','userId']).doUpdateSet({userId:id})).returning('id').executeTakeFirstOrThrow():await query.executeTakeFirst();
  return {viewerId:viewer?.id,email:user.email,addresses:[user.email]};
 }
 export async function planOptions(tx:Tx,ctx:ViewerContext){

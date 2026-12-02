@@ -1,4 +1,5 @@
 <script lang="ts">
+ import RecipientPlans from '#lib/components/media/RecipientPlans.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
@@ -247,7 +248,10 @@
 							{/each}
 						</div>
 					</AccordionSection>
-					<AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.physio_contract.section') }}>
+					{#if workspace.session.can('physio.media.assign')}
+ {#key patient.id}<RecipientPlans scope="physio" recipient={patient.id} name={patient.name}/>{/key}
+ {/if}
+ <AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.physio_contract.section') }}>
 						{#key patient.id}<ContractList
 								filters={{ scope: 'physio', partyId: patient.id }}
 								recipient={{ id: patient.id, name: patient.name, email: patient.contactable.email }}

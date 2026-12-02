@@ -1,3 +1,4 @@
+import {mockPersonalPortal,mockPlanPosition} from './mock-media-plans.ts';
 import { newId } from '@clinks/domain/ids';
 import { roleGrants } from '@clinks/domain/permissions';
 import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
@@ -13,6 +14,7 @@ type Invitation = { partyId: string; email: string; expires: number };
 type Profile = { viewerId: string; partyId: string | null };
 type DemoSession = { summary: ViewerSummary; key: string; account: string | null; expires: number };
 const prefix = (ctx: ViewerContext) => 'clinks.demo.media-viewer.' + ctx.tenantId + '.' + ctx.scope + '.';
+export const mockProfile=(ctx:ViewerContext,key:string)=>new StoragePreferences(browserStorage()).read<Profile|null>(prefix(ctx)+'profile:'+key,null);
 /** The staff repository calls this after authorizing the current patient, as it does in the API. */
 export function issueMockViewerInvitation(ctx: ViewerContext, partyId: string, email: string) {
 	const prefs = new StoragePreferences(browserStorage()),
@@ -103,8 +105,19 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
 		prefs.write(base + 'session', { summary, account, key, expires: Date.now() + 8 * 3600000 } satisfies DemoSession);
 		return summary;
 	}
-	return {
-		async current() {
+	async function recipient(){
+ const saved=prefs.read<DemoSession|null>(base+'session',null);
+ if(!saved||saved.expires<=Date.now()||(saved.account&&identity()?.userId!==saved.account))fail('error.unauthorized');
+ const db=data();
+ if(ctx.scope==='spitex')return team(db);
+ const profile=mockProfile(ctx,saved.key);
+ if(!profile?.partyId||!settings(db).personalAssignments)return null;
+ verifyRecipient(db,profile.partyId,saved.key);return profile.partyId;
+ }
+ return {
+ async plans(){const id=await recipient();return id?mockPersonalPortal(data(),ctx,id):[];},
+ async position(id,p){const person=await recipient();if(!person)fail('error.forbidden');mockPlanPosition(data(),ctx,person,id,p);},
+ async current() {
 			const saved = prefs.read<DemoSession | null>(base + 'session', null);
 			if (!saved || saved.expires <= Date.now() || (saved.account && identity()?.userId !== saved.account)) return null;
 			const db = data();

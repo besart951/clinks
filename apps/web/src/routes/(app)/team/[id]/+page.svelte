@@ -1,4 +1,5 @@
 <script lang="ts">
+ import RecipientPlans from '#lib/components/media/RecipientPlans.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
 	import { onMount } from 'svelte';
@@ -137,7 +138,10 @@
 						{/each}
 					</section>
 				{/if}
-				{#if model.resource.data?.employeePartyId && workspace.session.can('team.manage')}
+				{#if workspace.session.hasModule('spitex') && workspace.session.can('spitex.media.assign') && workspace.session.can('spitex.read')}
+ {#key id}<RecipientPlans scope="spitex" recipient={id} name={person.name}/>{/key}
+ {/if}
+ {#if model.resource.data?.employeePartyId && workspace.session.can('team.manage')}
 					<section class="bg-card min-w-0 rounded-xl border p-5">
 						<h2 class="mb-3 text-sm font-semibold">{workspace.t('ui.ws.contract.contracts')}</h2>
 						{#key model.resource.data.employeePartyId}<ContractList
