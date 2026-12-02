@@ -14,13 +14,6 @@ CORS erlaubt ausschliesslich die gewünschten Web-Ursprünge, PUT und den Header
 
 Der Upload besteht aus nummerierten Teilen zu 8 MiB, maximal 1 GiB pro Datei. Beim Fortsetzen vergleicht der Client die SHA-256-Prüfsummen der vorhandenen Teile. Nach Fertigstellung überprüft der Worker Format, Videospur, Auflösung und Laufzeit (maximal eine Stunde). Er erzeugt ein Poster und private HLS-Fassungen. Erst wenn alle Objekte gespeichert sind, legt eine PostgreSQL-Transaktion die redaktionelle Fassung an. Die spätere Veröffentlichung ist ein eigener Schritt.
 
-Der Worker läuft mit limitierten Ressourcen auf einem Schweizer Host. Aus dem zum API-Release gehörenden Workspace-Image bauen und mit einer privaten env-Datei, einem begrenzten temporären Dateisystem, Zugriff nur auf Datenbank und Medienbucket sowie einem Ressourcenlimit starten:
+Nach der Freigabe der Schweizer Datenflüsse den aktuellen Receiver aus diesem Release auf debi installieren (siehe [VPS-Betrieb](../../infra/production/debi/README.md)). Die fünf MEDIA_S3-Werte im bestehenden GitHub-Environment-Secret CLINKS_PROVIDER_ENV ergänzen. Der nächste Main-Release baut den separaten Worker und startet ihn mit der privaten Datenbankverbindung und den dedizierten Medienzugangsdaten. Fehlt die Medienkonfiguration, läuft der normale Release weiter. Wird sie entfernt, stoppt der Release auch den bisherigen Worker. API und Worker müssen denselben Medienbucket verwenden.
 
-```sh
-docker build -f infra/production/Dockerfile.media --build-arg WORKSPACE_IMAGE="clinks-workspace:$RELEASE" -t "clinks-media-worker:$RELEASE" .
-docker run -d --name clinks-media-worker --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --memory 2g --cpus 2 --pids-limit 128 --tmpfs /tmp:size=3g,mode=1777 --network clinks-database \
-  --env-file /srv/clinks/config/media-worker.env "clinks-media-worker:$RELEASE"
-```
-
-Für den API-Prozess dieselben MEDIA-Einstellungen über die private Deployment-Konfiguration setzen. Bei einem Workerwechsel laufende Aufträge auslaufen lassen. Abgelaufene Arbeitsaufträge erhalten eine neue Lease und einen neuen Ausgabepräfix. Ein veralteter Worker kann keine fertige Fassung überschreiben. Die bei einem Fehler angelegten Ausgabedateien werden nur nach dem Abgleich des aktuellen Auftrags entfernt.
+Bei einem Workerwechsel laufende Aufträge auslaufen lassen. Abgelaufene Arbeitsaufträge erhalten eine neue Lease und einen neuen Ausgabepräfix. Ein veralteter Worker kann keine fertige Fassung überschreiben. Die bei einem Fehler angelegten Ausgabedateien werden nur nach dem Abgleich des aktuellen Auftrags entfernt.
