@@ -53,3 +53,7 @@ Fedora unter WSL auf dem Entwicklungslaptop, Chromium 159.0.8154.6, zwei sechs S
 | Warm               |    440 ms |          250 ms |          0 % |
 
 Das Messnetz liegt auf dem lokalen Rechner. Die Produktionskette mit CDN, mehreren Bitraten, echtem iPad und dem Anbieter-Player ist separat zu messen.
+
+### Restspielzeit nach dem Widerruf
+
+Im lokalen Spitex-Pilotlauf am 2. Dezember 2026 mit Chromium 159 waren beim Widerruf 4,0 Sekunden des synthetischen Clips bereits gepuffert. Der erste erneute Abruf des zuvor gecachten Segments lieferte nach 22 ms HTTP 403. Auch die Verlängerung des Wiedergaberechts wurde abgelehnt. Der Browser spielte noch die 4,0 Sekunden aus seinem Puffer ab. Nach 54,7 Sekunden war der Puffer leer und die Quelle vom Videoelement entfernt. Der Test misst die abgespielte Zeit und die Freigabe des Puffers getrennt. Für Safari auf dem iPad steht dieselbe Messung aus.

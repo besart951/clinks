@@ -9,6 +9,7 @@ import { preview } from 'vite';
 import { encodeVideo } from '../../../api/src/services/media-encode.ts';
 import { loopbackMediaPilot } from '../../../api/test/integration/loopback-media-pilot.ts';
 import { expectInsideProgramCard } from './portal-layout.ts';
+import { measureRevokedBuffer } from './revoked-buffer.ts';
 import { measurePlayback } from './measure-playback.ts';
 import { checkSharedDevice, enterCode } from './shared-device.ts';
 import { syntheticPlan } from './acceptance-data.ts';
@@ -43,6 +44,7 @@ try {
 	browser = await chromium.launch({ headless: true });
 	const { api } = pilot;
 	const revocations: (() => Promise<void>)[] = [];
+	let revokedBuffer: Awaited<ReturnType<typeof measureRevokedBuffer>> | undefined;
 	for (const scope of ['physio', 'spitex'] as const) {
 		const fixture = await syntheticPlan(api, scope);
 		const ctx = await browser.newContext({
@@ -154,7 +156,8 @@ try {
 			await expect(page.getByText('Nur für diese Testperson')).toBeVisible();
 		}
 		revocations.push(async () => {
-			await fixture.revoke();
+			if (scope === 'spitex') revokedBuffer = await measureRevokedBuffer(page, fixture.revoke);
+			else await fixture.revoke();
 			await page.reload();
 			await expect(page.getByText('Aktuell sind keine Inhalte für Sie freigegeben.')).toBeVisible();
 			await page.getByRole('button', { name: 'Abmelden' }).click();
@@ -178,7 +181,8 @@ try {
 	assert.ok(fingerprints.some((row) => row.startsWith('notice|')));
 	assert.ok(fingerprints.some((row) => row.startsWith('settlement|1|')));
 	for (const probe of revocations) await probe();
-	const result = { browser: browser.version(), network: '5 Mbit/s, 40 ms', fingerprints, samples };
+	assert.ok(revokedBuffer);
+	const result = { browser: browser.version(), network: '5 Mbit/s, 40 ms', fingerprints, samples, revokedBuffer };
 	await writeFile(join(output, 'results.json'), JSON.stringify(result, null, 2) + '\n');
 	console.log(JSON.stringify(result));
 } finally {
