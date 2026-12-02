@@ -5,7 +5,7 @@
 	import '../app.css';
 	let { children }: { children: Snippet } = $props();
 	const bookingGuest = $derived(
-		['/book/', '/booking/manage/', '/contract-sign/', '/physio-sign/'].some((prefix) =>
+		['/media/viewer/', '/book/', '/booking/manage/', '/contract-sign/', '/physio-sign/'].some((prefix) =>
 			page.route.id?.startsWith(prefix),
 		) || page.route.id === '/sign-complete',
 	);
