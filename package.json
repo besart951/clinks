@@ -17,7 +17,7 @@
     "ops:check": "pnpm --filter @clinks/api ops:check",
     "check": "pnpm -r check",
     "lint": "eslint .",
-    "test": "pnpm -r test && pnpm test:besmir",
+    "test": "pnpm -r test && pnpm test:besmir && node --test infra/production/media-budget.test.mjs",
     "test:besmir": "python3 -m unittest discover -s scripts/besmir",
     "test:integration": "pnpm --filter @clinks/db --filter @clinks/api test:integration",
     "test:e2e": "pnpm --filter @clinks/web test:e2e",
