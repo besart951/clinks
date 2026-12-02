@@ -247,6 +247,7 @@ export interface ArrivalWindow {
 export type Appointment = TenantOwned<AppointmentId> & {
 	title: string;
 	kind: AppointmentKind;
+	reserveState?: import('./spitex-reserve.ts').ReserveState | null;
 	bookingTypeId?: string;
 	bookingSource?: 'online' | 'internal';
 	bookingApprovalStatus?: 'pending' | 'approved' | 'declined';

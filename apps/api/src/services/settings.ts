@@ -224,13 +224,35 @@ export class SettingsService {
 		return asTenantSystem(tx, { tenantId, userId: actorId }, async () => {
 			const released = await tx
 				.updateTable('appointments')
-				.set((tx) => ({ assigneeId: null, revision: tx('revision', '+', 1), updatedAt: this.#services.now() }))
+				.set((eb) => ({
+					assigneeId: null,
+					revision: eb('revision', '+', 1),
+					updatedAt: this.#services.now(),
+					reserveState: eb
+						.case()
+						.when('reserveState', '=', 'confirmed')
+						.then('open' as const)
+						.else(eb.ref('reserveState'))
+						.end(),
+				}))
 				.where('tenantId', '=', tenantId)
 				.where('assigneeId', '=', userId)
 				.where('kind', '=', 'spitex')
 				.where('startsAt', '>=', this.#services.now())
 				.returning('id')
 				.execute();
+			if (released.length)
+				await tx
+					.updateTable('spitexReserveCandidates')
+					.set((eb) => ({ status: 'declined', revision: eb('revision', '+', 1), updatedAt: this.#services.now() }))
+					.where(
+						'appointmentId',
+						'in',
+						released.map((r) => r.id),
+					)
+					.where('userId', '=', userId)
+					.where('status', '=', 'confirmed')
+					.execute();
 			return released.length;
 		});
 	}

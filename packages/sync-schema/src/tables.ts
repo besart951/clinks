@@ -282,6 +282,7 @@ export const syncedTables = {
 		write: 'calendar.write',
 		audit: 'appointment',
 		columns: [
+			{ column: 'reserve_state', field: 'reserveState', type: 'text', nullable: true, optional: true, serverSet: true },
 			{ column: 'booking_source', field: 'bookingSource', type: 'text', serverSet: true },
 			{
 				column: 'booking_type_id',

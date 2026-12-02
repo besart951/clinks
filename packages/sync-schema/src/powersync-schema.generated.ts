@@ -225,6 +225,7 @@ export const appointments = new Table(
 		revision: column.integer,
 		created_at: column.text,
 		updated_at: column.text,
+		reserve_state: column.text,
 		booking_source: column.text,
 		booking_type_id: column.text,
 		booking_approval_status: column.text,

@@ -1,3 +1,4 @@
+import { registerReserveRoutes } from './routes/spitex-reserve.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
@@ -166,6 +167,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerAuthRoutes(app, deps);
 	registerAccountRoutes(app, me, deps);
 	registerPartyRoutes(me, deps);
+	registerReserveRoutes(me, deps);
 	registerSyncRoutes(me, deps);
 	registerBillingRoutes(app, me, deps);
 	registerFileRoutes(me, deps);

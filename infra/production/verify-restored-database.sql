@@ -2,9 +2,9 @@ DO $$
 BEGIN
  IF EXISTS (SELECT unnest(ARRAY['0043_party_role_model.sql','0044_physio_contracts.sql',
        '0045_physio_contract_requests.sql','0046_physio_signature_receipts.sql','0047_party_integrity_hardening.sql',
-       '0048_newsletter_consent_email.sql','0049_online_booking.sql','0052_booking_workflow.sql','0050_universal_contracts.sql','0051_contract_delivery.sql'])
+       '0048_newsletter_consent_email.sql','0049_online_booking.sql','0052_booking_workflow.sql','0050_universal_contracts.sql','0051_contract_delivery.sql','0053_spitex_reserves.sql'])
        EXCEPT SELECT name FROM schema_migrations)
- OR EXISTS (SELECT 1 FROM unnest(ARRAY['contracts','contract_templates','contract_template_versions','contract_signers','contract_audit_events','auth.contract_requests','auth.user_saved_signatures','auth.contract_otp_challenges','auth.contract_mail','auth.booking_recipients','auth.booking_holds','auth.booking_slot_reservations']) t(name)
+ OR EXISTS (SELECT 1 FROM unnest(ARRAY['spitex_visit_reserves','spitex_reserve_candidates','contracts','contract_templates','contract_template_versions','contract_signers','contract_audit_events','auth.contract_requests','auth.user_saved_signatures','auth.contract_otp_challenges','auth.contract_mail','auth.booking_recipients','auth.booking_holds','auth.booking_slot_reservations']) t(name)
     WHERE NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=t.name::regclass)
        OR NOT has_table_privilege('clinks_api',name,'SELECT') OR NOT has_table_privilege('clinks_api', name,'INSERT')
        OR EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='powersync' AND tablename=split_part(t.name,'.',-1)))
