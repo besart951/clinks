@@ -8,12 +8,9 @@ import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
 import { MockApiError, mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { personProfileSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
-import { readFileSync } from 'node:fs';
 import { ContractDemoStore } from '../src/lib/data/contracts/mock-store.ts';
 import { demoRecords } from '../src/lib/data/contracts/mock-records.ts';
 import { demoTemplates } from '../src/lib/data/contracts/mock-templates.ts';
-import { createWebPlatform } from '../src/lib/platform/web.svelte.ts';
-import { MockPhysioContracts } from '../src/lib/data/mock-physio-contracts.ts';
 import { demoVisitReserve } from '../src/lib/data/mock-spitex-reserve.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
 import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
@@ -74,11 +71,7 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		},
 		localize,
 	};
-	const contracts = new MockPhysioContracts(db, context, storage, {
-		files: { readAsDataUrl: vi.fn(), save: vi.fn(), open: vi.fn(), print: vi.fn(), copyText: vi.fn() },
-		locale: () => 'de-CH',
-		t: localize,
-	});
+	const contracts = new ContractDemoStore(db, context, storage);
 	const api = new WorkspaceApi(db, context, null, contracts);
 	const account = new AccountApi(db, { userId: () => caller.userId, tenantId: () => caller.tenantId, localize });
 	const as = (email: string, tenantName?: string) => {
@@ -378,78 +371,47 @@ describe('parties', () => {
 		assert.equal(view(party.id).contactable.email, 'rosa@example.ch');
 	});
 
-	it('upgrades historical demo templates and exposes original signed bytes while pending old links remain authoritative', async () => {
-		env.as('besi@stille.ch', 'Stille Physio');
-		const tenant = env.context.tenantId()!,
-			patient = env.db.table('partyRoles').find((p) => p.tenantId === tenant && p.role === 'patient')!.partyId;
-		const template = await env.contracts.saveTemplate(
-			{ title: 'Archiv', body: 'Historische Vorlage' },
-			crypto.randomUUID(),
-		);
-		const pending = await env.contracts.issue(
-			patient,
-			{ title: 'Ausgestellt', body: 'Unveränderter Text' },
-			crypto.randomUUID(),
-		);
-		const signed = await env.contracts.issue(patient, { title: 'Original', body: 'Originaltext' }, crypto.randomUUID());
-		const bytes = readFileSync(new URL('./e2e/fixtures/practice-base.pdf', import.meta.url));
-		const key = 'clinks.demo.physio-contracts.v1',
-			old = JSON.parse(env.storage.getItem(key)!);
-		const completed = old.contracts.find((r: { summary: { id: string } }) => r.summary.id === signed.contract.id);
-		completed.summary.status = 'signed';
-		completed.summary.signedAt = completed.summary.issuedAt;
-		completed.pdf = 'data:application/pdf;base64,' + bytes.toString('base64');
-		env.storage.setItem(key, JSON.stringify(old));
-		const upgraded = new ContractDemoStore(env.db, env.context, env.storage, createWebPlatform(), env.contracts),
-			records = demoRecords(upgraded),
-			templates = demoTemplates(upgraded);
-		assert.deepEqual(
-			new Set((await records.list({ partyId: patient })).map((r) => r.id)),
-			new Set([pending.contract.id, signed.contract.id]),
-		);
-		assert.deepEqual(Buffer.from(await (await records.pdf(signed.contract.id)).arrayBuffer()), bytes);
-		assert.equal((await env.contracts.details(pending.token)).body, 'Unveränderter Text');
-		assert.equal((await templates.get(template.id)).version?.versionNumber, 1);
-		await templates.patch(template.id, { revision: template.revision, title: 'Bearbeitet' });
-		assert.equal((await templates.list('physio')).length, 1);
-		assert.equal((await templates.get(template.id)).title, 'Bearbeitet');
-		await templates.archive(template.id);
-		assert.equal((await templates.list('physio')).length, 0);
-		await records.revoke(pending.contract.id);
-		await assert.rejects(env.contracts.details(pending.token));
-		assert.equal((await records.get(pending.contract.id)).status, 'revoked');
-		assert.ok(!env.storage.getItem('clinks.demo.contracts.v1')!.includes('base64,'));
-		env.as('besi@stille.ch', 'Stille Spitex Seeland');
-		assert.deepEqual(await records.list({}), []);
-		await assert.rejects(records.pdf(signed.contract.id));
-	});
-
 	it('retains the clinical archive on deletion and preserves its issued content on merge', async () => {
 		env.as('besi@stille.ch', 'Stille Physio');
 		const kept = await createParty(env.api, form(), localize);
 		const source = env.db
 			.table('partyRoles')
 			.find((row) => row.tenantId === kept.tenantId && row.role === 'patient')!.partyId;
-		const { contract } = await env.contracts.issue(
-			source,
-			{ title: 'Archivtest', body: 'Testvereinbarung' },
-			crypto.randomUUID(),
-		);
+		const records = demoRecords(env.contracts);
+		const templates = demoTemplates(env.contracts);
+		await templates.seed();
+		const template = (await templates.list('physio'))[0];
+		const version = (await templates.get(template.id)).version!;
+		const { id } = await records.issue({
+			templateId: template.id,
+			partyId: source,
+			requestId: crypto.randomUUID(),
+			delivery: 'email',
+			linkDocument: false,
+			signers: version.signerRoles.map((role) => ({
+				roleKey: role.key,
+				signerName: 'Demo',
+				signerEmail: 'demo@example.invalid',
+			})),
+		});
+		const original = await records.get(id);
 		await assert.rejects(
 			env.api.parties.remove(source),
 			(error: MockApiError) => error.code === 'conflict' && error.serverCode === 'error.ws.patient_contracts_retained',
 		);
 		const originalWrite = env.storage.setItem.bind(env.storage);
 		const write = vi.spyOn(env.storage, 'setItem').mockImplementation((key, value) => {
-			if (key.includes('physio-contracts')) throw new Error('QuotaExceededError');
+			if (key === 'clinks.demo.contracts.v1') throw new Error('QuotaExceededError');
 			originalWrite(key, value);
 		});
 		await assert.rejects(env.api.mergeParties(kept.id, source), (error: MockApiError) => error.code === 'storage_full');
 		write.mockRestore();
-		assert.deepEqual(await env.contracts.list(source), [contract]);
+		assert.equal((await records.get(id)).partyId, source);
 		await env.api.mergeParties(kept.id, source);
-		assert.equal(env.contracts.hasPatient(kept.tenantId, source), false);
-		assert.deepEqual(await env.contracts.list(kept.id), [contract]);
+		assert.deepEqual(env.contracts.scopesForParty(kept.tenantId, source), []);
+		const merged = await records.get(id);
+		assert.equal(merged.partyId, kept.id);
+		assert.deepEqual(merged.documentJson, original.documentJson);
 	});
 
 	it('merges two parties and keeps what was decided, also a blank', async () => {

@@ -46,7 +46,7 @@
 <div class="grid min-w-0 gap-3">
 	{#if writable && recipient}<div class="flex flex-wrap items-center gap-2">
 			<Button class="min-h-11" disabled={model.list.status !== 'ready'} onclick={() => (creating = true)}>
-				{ws.t('ui.ws.physio_contract.new')}
+				{ws.t('ui.ws.contract.new')}
 			</Button>
 			<a
 				class="inline-flex min-h-11 items-center px-2 text-sm underline"
@@ -90,14 +90,14 @@
 									onclick={() =>
 										ws.run(async () => ws.platform.files.save(await ws.contractsRepo.pdf(row.id), row.id + '.pdf'))}
 								>
-									{ws.t('ui.ws.physio_contract.download')}
+									{ws.t('ui.ws.contract.download')}
 								</Button>{/if}
 						</div>
 						{#if expanded === row.id}<AsyncView resource={detail}>
 								{#snippet children(record)}{#key record.id}<RecordDetails {record} {reload} />{/key}{/snippet}
 							</AsyncView>{/if}
 					</li>{:else}<li class="py-2 text-sm text-muted-foreground">
-						{ws.t(recipient ? 'ui.ws.physio_contract.empty' : 'ui.ws.contract.area_empty')}
+						{ws.t(recipient ? 'ui.ws.contract.empty' : 'ui.ws.contract.area_empty')}
 					</li>{/each}
 			</ul>
 		{/snippet}

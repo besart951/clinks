@@ -45,19 +45,19 @@
 	async function copy(url: string, button: HTMLElement) {
 		try {
 			await ws.platform.files.copyText(url);
-			toast.success(ws.t('ui.ws.physio_contract.copied'));
+			toast.success(ws.t('ui.ws.contract.copied'));
 		} catch {
 			const input = button.parentElement?.querySelector('input');
 			input?.focus();
 			input?.select();
-			toast.message(ws.t('ui.ws.physio_contract.copy_manual'));
+			toast.message(ws.t('ui.ws.contract.copy_manual'));
 		}
 	}
 	function revoke() {
 		confirm = {
-			title: ws.t('ui.ws.physio_contract.revoke'),
+			title: ws.t('ui.ws.contract.revoke'),
 			description: ws.t('ui.ws.contract.confirm_revoke'),
-			confirmLabel: ws.t('ui.ws.physio_contract.revoke'),
+			confirmLabel: ws.t('ui.ws.contract.revoke'),
 			destructive: true,
 			onConfirm: () => act(() => ws.contractsRepo.revoke(record.id)),
 		};
@@ -120,16 +120,16 @@
 				{ws.t('ui.ws.contract.remind')}
 			</Button>
 			<Button class="min-h-11" variant="ghost" disabled={busy} onclick={revoke}>
-				{ws.t('ui.ws.physio_contract.revoke')}
+				{ws.t('ui.ws.contract.revoke')}
 			</Button>
 		</div>
 		{#each record.links as link (link.roleKey)}<div class="grid min-w-0 gap-1">
 				<label class="grid min-w-0 gap-1">
-					{ws.t('ui.ws.physio_contract.signing_link')} · {record.signers.find((s) => s.roleKey === link.roleKey)
+					{ws.t('ui.ws.contract.signing_link')} · {record.signers.find((s) => s.roleKey === link.roleKey)
 						?.roleLabel}<Input class="min-h-11" readonly value={link.url} />
 				</label>
 				<Button class="min-h-11 justify-self-start" variant="outline" onclick={(e) => copy(link.url, e.currentTarget)}>
-					{ws.t('ui.ws.physio_contract.copy')}
+					{ws.t('ui.ws.contract.copy_signing_link')}
 				</Button>
 			</div>{/each}{/if}
 	<details>

@@ -35,8 +35,11 @@ describe('ApiClient', () => {
 			assert.equal(new Headers(init?.headers).get('Authorization'), null);
 			return new Response('{}', { status: 401 });
 		};
-		await assert.rejects(() => client.publicPost('/public/physio-contracts/sign', { token: 'test' }), MockApiError);
-		assert.deepEqual(requests, ['https://api.example.ch/public/physio-contracts/sign']);
+		await assert.rejects(
+			() => client.publicPost('/public/contracts/sign/test/submit', { token: 'test' }),
+			MockApiError,
+		);
+		assert.deepEqual(requests, ['https://api.example.ch/public/contracts/sign/test/submit']);
 		assert.equal(client.signedIn, true);
 	});
 	it('ignores stale refresh completions after forget() or adopt()', async () => {

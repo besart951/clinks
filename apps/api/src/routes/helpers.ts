@@ -22,7 +22,6 @@ import type { Caller, Services } from '../services/context.ts';
 import type { FileService } from '../services/files.ts';
 import type { InvoiceService } from '../services/invoices.ts';
 import type { InvoiceLinks } from '../services/invoice-links.ts';
-import type { PhysioContracts } from '../services/patient-contract-compatibility.ts';
 import type { DocumentShares } from '../services/document-shares.ts';
 import type { OpenedSession, SessionService } from '../services/sessions.ts';
 import type { SettingsService } from '../services/settings.ts';
@@ -48,7 +47,6 @@ export interface RouteDeps {
 	billing: BillingService;
 	files: FileService;
 	documentShares: DocumentShares;
-	physioContracts: PhysioContracts;
 	invoices: InvoiceService;
 	invoiceLinks: InvoiceLinks;
 	bankImports: BankImportService;

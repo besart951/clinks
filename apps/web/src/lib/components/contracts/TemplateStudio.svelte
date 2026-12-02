@@ -85,7 +85,7 @@
 	<div class="grid min-w-0 gap-4" inert={studio.uncertain || studio.busy}>
 		<div class="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
 			<label class="grid gap-1 text-sm">
-				{ws.t('ui.ws.physio_contract.title')}<Input
+				{ws.t('ui.ws.contract.template_title')}<Input
 					class="min-h-11"
 					required
 					bind:value={studio.meta.title}

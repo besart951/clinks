@@ -1,4 +1,4 @@
-import { receiptUncertain } from '#lib/data/physio-contracts';
+import { receiptUncertain } from '#lib/data/contracts/repositories';
 import { contractLogo } from '#lib/data/contracts/logo';
 import { newId } from '@clinks/domain/ids';
 import {

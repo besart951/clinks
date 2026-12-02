@@ -1,9 +1,7 @@
 import { publicContract } from '@clinks/contracts/contracts';
 import { createSeed } from '../seed.ts';
-import { legacyGuest } from './legacy-guest.ts';
 import { mockDatabase } from '../database.ts';
 import { browserStorage } from '../../platform/web-storage.ts';
-import { createWebPlatform } from '../../platform/web.svelte.ts';
 import { ContractDemoStore, audit } from './mock-store.ts';
 import { baseFromDemo } from './mock-templates.ts';
 import { effectiveStatus, submitDemo, mockPdf } from './mock-signing.ts';
@@ -21,15 +19,10 @@ export function publicDemoStore(localize: (k: string) => string, scope?: Request
 		}),
 		scope ?? { tenantId: () => null, actorId: () => null, can: () => false, booked: () => false, localize },
 		storage,
-		createWebPlatform(),
 	);
 }
 export function publicDemo(token: string, t: (k: string) => string): PublicContractsRepo {
 	const store = publicDemoStore(t);
-	if (
-		!store.read().contracts.some((r) => !r.legacy && r.signers.some((s) => s.kind === 'external' && s.token === token))
-	)
-		return legacyGuest(token, store, t);
 	const error = (status: number, key: string): never => {
 		throw new PublicContractError(status, t(key), key);
 	};
@@ -37,7 +30,7 @@ export function publicDemo(token: string, t: (k: string) => string): PublicContr
 	const authorized = () => Date.now() < proofUntil;
 	function session() {
 		const data = store.read(),
-			row = data.contracts.find((r) => !r.legacy && r.signers.some((s) => s.kind === 'external' && s.token === token)),
+			row = data.contracts.find((r) => r.signers.some((s) => s.kind === 'external' && s.token === token)),
 			signer = row?.signers.find((s) => s.kind === 'external' && s.token === token);
 		if (
 			!row ||

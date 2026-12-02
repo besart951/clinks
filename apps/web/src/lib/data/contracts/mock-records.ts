@@ -127,7 +127,6 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		revoke: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');
-			if (r.legacy) return store.legacy!.revoke(id);
 			if (r.status === 'revoked') return;
 			if (!openRecord(r) || effectiveStatus(r) === 'expired') throw store.error('conflict');
 			r.status = 'revoked';
@@ -139,7 +138,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		remind: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');
-			if (!openRecord(r) || effectiveStatus(r) === 'expired' || r.legacy) throw store.error('conflict');
+			if (!openRecord(r) || effectiveStatus(r) === 'expired') throw store.error('conflict');
 			const pending = r.signers.filter((s) => s.kind === 'external' && s.status === 'pending' && s.signerEmail);
 			if (!pending.length) throw store.error('validation');
 			const now = Date.now(),

@@ -10,21 +10,18 @@
 		value,
 		change,
 		disabled = false,
-		drawnOnly = false,
 	}: {
 		t?: ContractText;
 		field: ContractFieldDefinition;
 		value: ContractFieldValue | undefined;
 		change: (v: ContractFieldValue) => void;
 		disabled?: boolean;
-		drawnOnly?: boolean;
 	} = $props();
 	const uid = $props.id();
 </script>
 
 {#if field.type === 'signature'}
 	<SignatureEntry
-		{drawnOnly}
 		{t}
 		value={typeof value === 'object' ? (value as Signature) : null}
 		onchange={change}

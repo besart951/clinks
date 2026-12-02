@@ -109,6 +109,6 @@
 		disabled={!strokes.length}
 		onclick={() => (strokes = [])}
 	>
-		{translate('ui.ws.physio_contract.clear')}
+		{translate('ui.ws.contract.clear')}
 	</Button>
 </div>
