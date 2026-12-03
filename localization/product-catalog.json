@@ -10011,8 +10011,8 @@
         "en-US": "Edit template"
       },
       "ui.ws.contract.new_template": {
-        "de-CH": "Vorlage erstellen",
-        "en-US": "Create template"
+        "de-CH": "Neue Vorlage",
+        "en-US": "New template"
       },
       "ui.ws.contract.area_empty": {
         "de-CH": "Keine Verträge gefunden.",
@@ -10102,17 +10102,13 @@
         "de-CH": "Formularfelder",
         "en-US": "Form fields"
       },
-      "ui.ws.contract.roles": {
-        "de-CH": "Unterzeichnende Rollen",
-        "en-US": "Signer roles"
-      },
       "ui.ws.contract.field_add": {
         "de-CH": "Feld einfügen",
         "en-US": "Insert field"
       },
       "ui.ws.contract.role_add": {
-        "de-CH": "Rolle hinzufügen",
-        "en-US": "Add role"
+        "de-CH": "Unterzeichnende hinzufügen",
+        "en-US": "Add signer"
       },
       "ui.ws.contract.role_external": {
         "de-CH": "Empfänger:in",
@@ -10126,14 +10122,6 @@
         "de-CH": "Bezeichnung",
         "en-US": "Label"
       },
-      "ui.ws.contract.role": {
-        "de-CH": "Rolle",
-        "en-US": "Role"
-      },
-      "ui.ws.contract.role_order": {
-        "de-CH": "Reihenfolge",
-        "en-US": "Order"
-      },
       "ui.ws.contract.required": {
         "de-CH": "Pflichtfeld",
         "en-US": "Required"
@@ -10145,18 +10133,6 @@
       "ui.ws.contract.insert": {
         "de-CH": "Einfügen",
         "en-US": "Insert"
-      },
-      "ui.ws.contract.sample": {
-        "de-CH": "Mit Beispieldaten anzeigen",
-        "en-US": "Show sample data"
-      },
-      "ui.ws.contract.original": {
-        "de-CH": "Platzhalter anzeigen",
-        "en-US": "Show placeholders"
-      },
-      "ui.ws.contract.settings": {
-        "de-CH": "Versand und Dokumentlayout",
-        "en-US": "Delivery and page layout"
       },
       "ui.ws.contract.order": {
         "de-CH": "Unterschriftsreihenfolge",
@@ -10486,10 +10462,6 @@
         "de-CH": "Ausstellungsdatum",
         "en-US": "Issue date"
       },
-      "ui.ws.contract.role_delete": {
-        "de-CH": "Rolle entfernen",
-        "en-US": "Remove role"
-      },
       "ui.ws.contract.role_required": {
         "de-CH": "Unterschrift erforderlich",
         "en-US": "Signature required"
@@ -10557,10 +10529,6 @@
       "ui.ws.contract.audit_sealed": {
         "de-CH": "PDF versiegelt",
         "en-US": "PDF sealed"
-      },
-      "ui.ws.contract.edit_fields": {
-        "de-CH": "Rollen und Felder",
-        "en-US": "Roles and fields"
       },
       "ui.ws.contract.choose_kind": {
         "de-CH": "Feldtyp",
@@ -11717,6 +11685,222 @@
       "ui.ws.contract.copy_manual": {
         "de-CH": "Kopiere den markierten Link.",
         "en-US": "Copy the selected link."
+      },
+      "ui.ws.contract.action_paragraph": {
+        "de-CH": "Absatz",
+        "en-US": "Paragraph"
+      },
+      "ui.ws.contract.block_style": {
+        "de-CH": "Textart",
+        "en-US": "Text style"
+      },
+      "ui.ws.contract.placeholder_hint": {
+        "de-CH": "Platzhalter einfügen – oder / am Wortanfang tippen",
+        "en-US": "Insert a placeholder – or type / at the start of a word"
+      },
+      "ui.ws.contract.ph_group_practice": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.contract.ph_group_party": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.contract.ph_group_contract": {
+        "de-CH": "Vertrag",
+        "en-US": "Contract"
+      },
+      "ui.ws.contract.move_up": {
+        "de-CH": "«{name}» nach oben",
+        "en-US": "Move “{name}” up"
+      },
+      "ui.ws.contract.move_down": {
+        "de-CH": "«{name}» nach unten",
+        "en-US": "Move “{name}” down"
+      },
+      "ui.ws.contract.role_delete_named": {
+        "de-CH": "«{name}» entfernen",
+        "en-US": "Remove “{name}”"
+      },
+      "ui.ws.contract.role_kind_external": {
+        "de-CH": "Kontakt des Vertrags",
+        "en-US": "Contact of the contract"
+      },
+      "ui.ws.contract.role_kind_practice": {
+        "de-CH": "Praxis (angemeldete Person)",
+        "en-US": "Practice (signed-in person)"
+      },
+      "ui.ws.contract.no_fields": {
+        "de-CH": "Noch keine Felder.",
+        "en-US": "No fields yet."
+      },
+      "ui.ws.contract.selected_field": {
+        "de-CH": "Ausgewähltes Feld",
+        "en-US": "Selected field"
+      },
+      "ui.ws.contract.filled_by": {
+        "de-CH": "Wer füllt aus",
+        "en-US": "Filled in by"
+      },
+      "ui.ws.contract.choose_field_hint": {
+        "de-CH": "Ein Feld im Dokument oder in der Liste anklicken, um es zu bearbeiten.",
+        "en-US": "Click a field in the document or the list to edit it."
+      },
+      "ui.ws.contract.all_fields": {
+        "de-CH": "Alle Felder",
+        "en-US": "All fields"
+      },
+      "ui.ws.contract.for_signer": {
+        "de-CH": "Für",
+        "en-US": "For"
+      },
+      "ui.ws.contract.section_template": {
+        "de-CH": "Vorlage",
+        "en-US": "Template"
+      },
+      "ui.ws.contract.fixed_after_save": {
+        "de-CH": "Bereich und Format stehen nach dem ersten Speichern fest.",
+        "en-US": "Area and format are fixed after the first save."
+      },
+      "ui.ws.contract.section_delivery": {
+        "de-CH": "Versand",
+        "en-US": "Delivery"
+      },
+      "ui.ws.contract.section_page": {
+        "de-CH": "Seite",
+        "en-US": "Page"
+      },
+      "ui.ws.contract.section_source": {
+        "de-CH": "Inhalt ersetzen",
+        "en-US": "Replace content"
+      },
+      "ui.ws.contract.word_replace": {
+        "de-CH": "Text aus Word-Dokument (.docx) übernehmen",
+        "en-US": "Take the text from a Word document (.docx)"
+      },
+      "ui.ws.contract.tab_signers": {
+        "de-CH": "Unterzeichnende",
+        "en-US": "Signers"
+      },
+      "ui.ws.contract.tab_fields": {
+        "de-CH": "Felder",
+        "en-US": "Fields"
+      },
+      "ui.ws.contract.tab_layout": {
+        "de-CH": "Layout & Versand",
+        "en-US": "Layout & delivery"
+      },
+      "ui.ws.contract.mode_edit": {
+        "de-CH": "Bearbeiten",
+        "en-US": "Edit"
+      },
+      "ui.ws.contract.mode_preview": {
+        "de-CH": "Vorschau",
+        "en-US": "Preview"
+      },
+      "ui.ws.contract.saving": {
+        "de-CH": "Speichert …",
+        "en-US": "Saving …"
+      },
+      "ui.ws.contract.not_saved_yet": {
+        "de-CH": "Noch nicht gespeichert",
+        "en-US": "Not saved yet"
+      },
+      "ui.ws.contract.unsaved": {
+        "de-CH": "Ungespeicherte Änderungen",
+        "en-US": "Unsaved changes"
+      },
+      "ui.ws.contract.template_title_placeholder": {
+        "de-CH": "Titel der Vorlage",
+        "en-US": "Template title"
+      },
+      "ui.ws.contract.view": {
+        "de-CH": "Ansicht",
+        "en-US": "View"
+      },
+      "ui.ws.contract.sample_with": {
+        "de-CH": "Mit Beispieldaten von {name}",
+        "en-US": "With sample data of {name}"
+      },
+      "ui.ws.contract.inspector": {
+        "de-CH": "Einstellungen der Vorlage",
+        "en-US": "Template settings"
+      },
+      "ui.ws.contract.discard_title": {
+        "de-CH": "Änderungen verwerfen?",
+        "en-US": "Discard changes?"
+      },
+      "ui.ws.contract.discard_help": {
+        "de-CH": "Die ungespeicherten Änderungen an dieser Vorlage gehen verloren.",
+        "en-US": "The unsaved changes to this template will be lost."
+      },
+      "ui.ws.contract.discard": {
+        "de-CH": "Verwerfen",
+        "en-US": "Discard"
+      },
+      "ui.ws.contract.new_how": {
+        "de-CH": "Womit möchtest du beginnen?",
+        "en-US": "How would you like to start?"
+      },
+      "ui.ws.contract.new_blank": {
+        "de-CH": "Leeres Dokument",
+        "en-US": "Blank document"
+      },
+      "ui.ws.contract.new_blank_help": {
+        "de-CH": "A4-Seite mit Briefkopf der Praxis",
+        "en-US": "A4 page with the practice letterhead"
+      },
+      "ui.ws.contract.new_word": {
+        "de-CH": "Aus Word-Dokument (.docx)",
+        "en-US": "From a Word document (.docx)"
+      },
+      "ui.ws.contract.new_word_help": {
+        "de-CH": "Text und Formatierung werden übernommen",
+        "en-US": "Text and formatting are taken over"
+      },
+      "ui.ws.contract.new_pdf": {
+        "de-CH": "PDF mit Feldern",
+        "en-US": "PDF with fields"
+      },
+      "ui.ws.contract.new_pdf_help": {
+        "de-CH": "Ein bestehendes PDF, auf dem Unterschriftsfelder platziert werden",
+        "en-US": "An existing PDF with signature fields placed on it"
+      },
+      "ui.ws.contract.new_copy": {
+        "de-CH": "Kopie einer Vorlage",
+        "en-US": "Copy of a template"
+      },
+      "ui.ws.contract.version_head": {
+        "de-CH": "Version",
+        "en-US": "Version"
+      },
+      "ui.ws.contract.actions_for": {
+        "de-CH": "Aktionen für «{title}»",
+        "en-US": "Actions for “{title}”"
+      },
+      "ui.ws.contract.templates_none_found": {
+        "de-CH": "Keine Vorlage gefunden.",
+        "en-US": "No template found."
+      },
+      "ui.ws.contract.title_help": {
+        "de-CH": "Vorlagen werden zu Verträgen, sobald ein Kontakt eingesetzt ist.",
+        "en-US": "Templates become contracts once a contact is filled in."
+      },
+      "ui.ws.contract.search_templates": {
+        "de-CH": "Vorlagen suchen",
+        "en-US": "Search templates"
+      },
+      "ui.ws.contract.group_marks": {
+        "de-CH": "Auszeichnung",
+        "en-US": "Emphasis"
+      },
+      "ui.ws.contract.group_align": {
+        "de-CH": "Ausrichtung",
+        "en-US": "Alignment"
+      },
+      "ui.ws.contract.group_lists": {
+        "de-CH": "Listen",
+        "en-US": "Lists"
       }
     }
   }

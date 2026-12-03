@@ -3,6 +3,7 @@ import { contractLogo } from '#lib/data/contracts/logo';
 import { newId } from '@clinks/domain/ids';
 import {
 	contractTextDocument,
+	linkContractPlaceholders,
 	resolveContractPlaceholders,
 	type ContractFieldType,
 	type ContractFieldDefinition,
@@ -14,7 +15,17 @@ import type { Workspace } from '#lib/workspace.svelte';
 import type { TemplateDetail } from '#lib/data/contracts/repositories';
 import { fieldLabel } from './access';
 import { newOverlay } from './overlay';
+/** The inspector's tabs beside the document. */
+export const studioTabs = ['signers', 'fields', 'layout'] as const;
+export type StudioTab = (typeof studioTabs)[number];
+/** Editing the template, or reading it filled with sample data. */
+export type StudioMode = 'edit' | 'preview';
+
 export class Studio {
+	tab = $state<StudioTab>('signers');
+	mode = $state<StudioMode>('edit');
+	/** What was last saved (or loaded), to tell unsaved changes apart. */
+	#baseline = $state('');
 	meta = $state<TemplateInput>(templateInput.parse({ scope: 'general', kind: 'editor', title: '–' }));
 	version = $state<VersionInput>({ documentJson: contractTextDocument(''), signerRoles: [], fields: [] });
 	selected = $state('');
@@ -50,19 +61,72 @@ export class Studio {
 			label: ws.t(fieldLabel('signature')),
 			required: true,
 		};
-		this.version = original?.version
+		const version = original?.version
 			? versionInput.parse(original.version)
 			: { documentJson: contractTextDocument(''), fields: [signature], signerRoles: [recipient] };
+		this.version = {
+			...version,
+			documentJson: version.documentJson && linkContractPlaceholders(version.documentJson),
+		};
 		if (original && !duplicate) {
 			this.savedId = original.id;
 			this.revision = original.revision;
+			this.#baseline = this.#snapshot();
 		}
+	}
+	#snapshot() {
+		return JSON.stringify([this.meta, this.version, this.file?.size ?? 0]);
+	}
+	/** Unsaved changes: a new template always has some until it is saved. */
+	get dirty() {
+		return this.#snapshot() !== this.#baseline;
+	}
+	get isNew() {
+		return !this.savedId;
+	}
+	/** The colour of a signer (and their fields) in the document and the inspector. */
+	toneOf(roleKey: string) {
+		return (
+			Math.max(
+				0,
+				this.version.signerRoles.findIndex((r) => r.key === roleKey),
+			) % 4
+		);
+	}
+	fieldsOf(roleKey: string) {
+		return this.version.fields.filter((f) => f.roleKey === roleKey);
+	}
+	/** Selects a field and shows its settings. */
+	select(id: string) {
+		this.selected = id;
+		if (id) this.tab = 'fields';
+	}
+	addSigner(label: string) {
+		const key = newId<string>();
+		this.version.signerRoles.push({
+			key,
+			label,
+			kind: 'practice',
+			order: this.version.signerRoles.length + 1,
+			required: true,
+		});
+		return key;
+	}
+	/** Moves a signer one place up or down and renumbers the signing order. */
+	moveSigner(key: string, step: -1 | 1) {
+		const roles = [...this.version.signerRoles].sort((a, b) => a.order - b.order);
+		const index = roles.findIndex((r) => r.key === key);
+		const target = index + step;
+		if (index < 0 || target < 0 || target >= roles.length) return;
+		[roles[index], roles[target]] = [roles[target], roles[index]];
+		this.version.signerRoles = roles.map((r, i) => ({ ...r, order: i + 1 }));
 	}
 	async loadBase(original: TemplateDetail | undefined) {
 		if (original?.kind === 'pdf_overlay' && original.currentVersionId)
 			await this.run(async () => {
 				this.file = await this.ws.contractTemplatesRepo.basePdf(original.id, original.currentVersionId!);
 			});
+		if (original && this.savedId) this.#baseline = this.#snapshot();
 	}
 	get field() {
 		return this.version.fields.find((f) => f.id === this.selected);
@@ -77,7 +141,7 @@ export class Studio {
 			...(position ? { overlay: newOverlay(position.page, position.x, position.y) } : {}),
 		};
 		this.version.fields.push(field);
-		this.selected = field.id;
+		this.select(field.id);
 		return field;
 	}
 	async run<T>(work: () => Promise<T>) {
@@ -176,6 +240,11 @@ export class Studio {
 					{ ...data.data, requestId: this.versionId },
 					this.meta.kind === 'pdf_overlay' ? (this.file ?? undefined) : undefined,
 				);
+				// The next save patches the template again (a new version may bump its revision) and adds a version.
+				this.revision = (await repo.get(this.savedId!)).revision;
+				this.versionId = newId<string>();
+				this.versionStarted = false;
+				this.#baseline = this.#snapshot();
 			} catch (error) {
 				this.uncertain = receiptUncertain(error);
 				if (this.uncertain) {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { routeQuery, setQuery } from '#lib/navigation';
+	import { href, routeQuery, setQuery } from '#lib/navigation';
 	import { contractStatuses, type ContractStatus } from '@clinks/domain/contracts';
 	import { contractAreas, scopeLabel, statusLabel } from '#lib/features/contracts/access';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -9,59 +9,96 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import TemplateList from '#lib/components/contracts/TemplateList.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
+	import TemplateStudio, { type StudioStart } from '#lib/components/contracts/TemplateStudio.svelte';
+	import type { TemplateDetail } from '#lib/data/contracts/repositories';
 	const ws = useWorkspace(),
 		areas = $derived(contractAreas(ws.session)),
+		writable = $derived(contractAreas(ws.session, 'write')),
 		query = $derived(routeQuery(page.url)),
 		templates = $derived(query.get('tab') === 'templates');
 	const scope = $derived(areas.find((s) => s === query.get('scope')));
 	let status = $state<ContractStatus | ''>(''),
 		search = $state(''),
-		q = $state('');
+		q = $state(''),
+		creating = $state(false),
+		editing = $state.raw<{ original?: TemplateDetail; duplicate?: boolean; start?: StudioStart } | null>(null);
 	$effect(() => {
 		const value = search.trim();
 		const timer = setTimeout(() => (q = value), 180);
 		return () => clearTimeout(timer);
 	});
+	async function edit(id: string, duplicate = false) {
+		const original = await ws.run(() => ws.contractTemplatesRepo.get(id));
+		if (original) editing = { original, duplicate };
+	}
 </script>
 
 <svelte:head><title>{ws.t('ui.ws.contract.title')} · CLinks</title></svelte:head>
-<PageHeader title={ws.t('ui.ws.contract.title')} />
-{#if areas.length}<div class="grid min-w-0 gap-4">
-		<nav class="flex flex-wrap gap-1" aria-label={ws.t('ui.ws.contract.title')}>
-			{#each ['contracts', 'templates'] as tab (tab)}<Button
-					class="min-h-11"
-					variant={(tab === 'templates') === templates ? 'default' : 'outline'}
-					aria-current={(tab === 'templates') === templates ? 'page' : undefined}
-					onclick={() => setQuery(page.url, { tab })}
-				>
-					{ws.t('ui.ws.contract.' + tab)}
-				</Button>{/each}
-		</nav>
-		<div class="flex flex-wrap items-end gap-3 text-sm">
-			<label class="grid gap-1">
-				{ws.t('ui.ws.contract.scope')}<select
-					class="min-h-11 rounded border bg-background px-2"
-					value={scope ?? ''}
-					onchange={(e) => setQuery(page.url, { scope: e.currentTarget.value || null })}
-				>
-					<option value="">{ws.t('ui.ws.contract.all')}</option>{#each areas as a (a)}<option value={a}>
-							{ws.t(scopeLabel(a))}
-						</option>{/each}
-				</select>
-			</label>
-			{#if !templates}<label class="grid gap-1">
-					{ws.t('ui.ws.contract.status')}<select class="min-h-11 rounded border bg-background px-2" bind:value={status}>
-						<option value="">{ws.t('ui.ws.contract.all')}</option>{#each contractStatuses as s (s)}<option value={s}>
-								{ws.t(statusLabel(s))}
-							</option>{/each}
-					</select>
+{#if editing}
+	<TemplateStudio
+		scope={scope && writable.includes(scope) ? scope : writable[0]}
+		original={editing.original}
+		duplicate={editing.duplicate}
+		start={editing.start}
+		done={() => (editing = null)}
+	/>
+{:else}
+	<PageHeader title={ws.t('ui.ws.contract.title')} description={ws.t('ui.ws.contract.title_help')}>
+		{#snippet actions()}{#if templates && writable.length}<Button onclick={() => (creating = true)}>
+					{ws.t('ui.ws.contract.new_template')}
+				</Button>{/if}{/snippet}
+	</PageHeader>
+	{#if areas.length}<div class="grid min-w-0 gap-4">
+			<nav class="flex gap-1 border-b" aria-label={ws.t('ui.ws.contract.title')}>
+				{#each ['contracts', 'templates'] as tab (tab)}{@const current = (tab === 'templates') === templates}<a
+						href={href('/contracts?tab=' + tab)}
+						class="inline-flex min-h-11 items-center px-3 text-sm font-medium {current
+							? 'text-foreground shadow-[inset_0_-2px_0_var(--foreground)]'
+							: 'text-muted-foreground hover:text-foreground'}"
+						aria-current={current ? 'page' : undefined}
+						onclick={(e) => {
+							e.preventDefault();
+							setQuery(page.url, { tab });
+						}}
+					>
+						{ws.t('ui.ws.contract.' + tab)}
+					</a>{/each}
+			</nav>
+			<div class="flex flex-wrap items-center gap-2">
+				<label class="w-full sm:w-72">
+					<span class="sr-only">{ws.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}</span>
+					<Input
+						type="search"
+						placeholder={ws.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}
+						bind:value={search}
+					/>
 				</label>
-				<label class="grid min-w-0 gap-1">
-					{ws.t('ui.ws.contract.search')}<Input type="search" class="min-h-11" bind:value={search} />
-				</label>{/if}
+				{#if areas.length > 1}<div class="flex flex-wrap gap-1" role="group" aria-label={ws.t('ui.ws.contract.scope')}>
+						{#each [undefined, ...areas] as a (a ?? 'all')}<button
+								type="button"
+								class="min-h-8 rounded-full border px-3 text-sm aria-pressed:border-input aria-pressed:bg-accent pointer-coarse:min-h-10"
+								aria-pressed={scope === a}
+								onclick={() => setQuery(page.url, { scope: a ?? null })}
+							>
+								{ws.t(a ? scopeLabel(a) : 'ui.ws.contract.all')}
+							</button>{/each}
+					</div>{/if}
+				{#if !templates}<label class="flex items-center gap-2 text-sm">
+						<span class="text-muted-foreground">{ws.t('ui.ws.contract.status')}</span>
+						<select class="h-9 rounded-md border border-input bg-background px-2" bind:value={status}>
+							<option value="">{ws.t('ui.ws.contract.all')}</option>{#each contractStatuses as s (s)}<option value={s}>
+									{ws.t(statusLabel(s))}
+								</option>{/each}
+						</select>
+					</label>{/if}
+			</div>
+			{#key JSON.stringify( [ws.session.tenantId, scope, templates, status, templates ? '' : q] )}{#if templates}<TemplateList
+						{scope}
+						{q}
+						bind:creating
+						{edit}
+						start={(how) => (editing = { start: how })}
+					/>{:else}<ContractList filters={{ scope, status: status || undefined, q }} />{/if}{/key}
 		</div>
-		{#key JSON.stringify([ws.session.tenantId, scope, templates, status, q])}{#if templates}<TemplateList
-					{scope}
-				/>{:else}<ContractList filters={{ scope, status: status || undefined, q }} />{/if}{/key}
-	</div>
-{:else}<p>{ws.t('error.forbidden')}</p>{/if}
+	{:else}<p>{ws.t('error.forbidden')}</p>{/if}
+{/if}
