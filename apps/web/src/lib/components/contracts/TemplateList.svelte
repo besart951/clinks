@@ -11,18 +11,23 @@
 	import AsyncView from '../common/AsyncView.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
 	import NewTemplateDialog from './NewTemplateDialog.svelte';
+	import TemplatePreview from './TemplatePreview.svelte';
+	import type { ListView } from '../common/ViewToggle.svelte';
+	import type { TemplateDto } from '@clinks/contracts/contracts';
 	import type { StudioStart } from './TemplateStudio.svelte';
 
 	/** The templates as a table: open one by its name, the rest in the row's menu; «Neue Vorlage» asks how to start. */
 	let {
 		scope,
 		q,
+		view = 'table',
 		creating = $bindable(false),
 		edit,
 		start,
 	}: {
 		scope?: ContractScope;
 		q: string;
+		view?: ListView;
 		creating: boolean;
 		edit: (id: string, duplicate?: boolean) => void;
 		start: (how: StudioStart) => void;
@@ -60,6 +65,30 @@
 	}
 </script>
 
+{#snippet actions(t: TemplateDto, reveal: string)}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}<Button
+					{...props}
+					variant="ghost"
+					size="icon"
+					class="size-8 {reveal}"
+					aria-label={workspace.t('ui.ws.contract.actions_for', { title: t.title })}
+				>
+					<Ellipsis class="size-4" aria-hidden="true" />
+				</Button>{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end">
+			<DropdownMenu.Item onclick={() => edit(t.id)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
+			<DropdownMenu.Item onclick={() => edit(t.id, true)}>{workspace.t('ui.ws.contract.duplicate')}</DropdownMenu.Item>
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item class="text-destructive" onclick={() => archive(t.id, t.title)}>
+				{workspace.t('ui.ws.contract.retire')}
+			</DropdownMenu.Item>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
 <AsyncView resource={list}>
 	{#snippet children(rows)}
 		{#if rows.length === 0}
@@ -69,6 +98,38 @@
 						{workspace.t('ui.ws.contract.seed')}
 					</Button>{/if}
 			</div>
+		{:else if view === 'cards'}
+			{#if shown.length === 0}<p class="text-muted-foreground text-sm">
+					{workspace.t('ui.ws.contract.templates_none_found')}
+				</p>{/if}
+			<ul
+				class="grid grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4"
+			>
+				{#each shown as t (t.id)}{@const editable = canAccessContracts(workspace.session, t.scope, 'write')}
+					<li>
+						<article class="bg-card flex h-full flex-col overflow-hidden rounded-lg border">
+							<TemplatePreview template={t} />
+							<header class="flex items-start gap-2 px-3 pt-3">
+								<h3 class="min-w-0 flex-1 text-sm font-medium hyphens-auto [overflow-wrap:break-word]">
+									{#if editable}<button type="button" class="text-left hover:underline" onclick={() => edit(t.id)}>
+											{t.title}
+										</button>{:else}{t.title}{/if}
+								</h3>
+								{#if editable}{@render actions(t, '-me-1 -mt-1')}{/if}
+							</header>
+							<div class="grid gap-1 px-3 pt-1 pb-3">
+								{#if t.description}<p class="text-muted-foreground line-clamp-3 text-xs">{t.description}</p>{/if}
+								<p class="text-muted-foreground text-xs">
+									{workspace.t(scopeLabel(t.scope))} · {workspace.t(`ui.ws.contract.kind_${t.kind}`)} · {workspace.t(
+										'ui.ws.contract.version',
+										{ number: t.currentVersionNumber ?? '–' },
+									)}
+								</p>
+							</div>
+						</article>
+					</li>
+				{/each}
+			</ul>
 		{:else}
 			<div class="overflow-x-auto rounded-lg border bg-card">
 				<Table.Root>
@@ -101,29 +162,10 @@
 									{t.currentVersionNumber ?? '–'}
 								</Table.Cell>
 								<Table.Cell>
-									{#if editable}<DropdownMenu.Root>
-											<DropdownMenu.Trigger>
-												{#snippet child({ props })}<Button
-														{...props}
-														variant="ghost"
-														size="icon"
-														class="size-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
-														aria-label={workspace.t('ui.ws.contract.actions_for', { title: t.title })}
-													>
-														<Ellipsis class="size-4" aria-hidden="true" />
-													</Button>{/snippet}
-											</DropdownMenu.Trigger>
-											<DropdownMenu.Content align="end">
-												<DropdownMenu.Item onclick={() => edit(t.id)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
-												<DropdownMenu.Item onclick={() => edit(t.id, true)}>
-													{workspace.t('ui.ws.contract.duplicate')}
-												</DropdownMenu.Item>
-												<DropdownMenu.Separator />
-												<DropdownMenu.Item class="text-destructive" onclick={() => archive(t.id, t.title)}>
-													{workspace.t('ui.ws.contract.retire')}
-												</DropdownMenu.Item>
-											</DropdownMenu.Content>
-										</DropdownMenu.Root>{/if}
+									{#if editable}{@render actions(
+											t,
+											'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100',
+										)}{/if}
 								</Table.Cell>
 							</Table.Row>
 						{:else}<Table.Row>

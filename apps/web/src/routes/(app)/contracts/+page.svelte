@@ -9,9 +9,11 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import TemplateList from '#lib/components/contracts/TemplateList.svelte';
+	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 	import TemplateStudio, { type StudioStart } from '#lib/components/contracts/TemplateStudio.svelte';
 	import type { TemplateDetail } from '#lib/data/contracts/repositories';
+	const viewKey = 'clinks.contracts.template_view';
 	const workspace = useWorkspace(),
 		areas = $derived(contractAreas(workspace.session)),
 		writable = $derived(contractAreas(workspace.session, 'write')),
@@ -22,6 +24,7 @@
 		search = $state(''),
 		q = $state(''),
 		creating = $state(false),
+		templateView = $state<ListView>(workspace.platform.preferences.read<ListView>(viewKey, 'table')),
 		editing = $state.raw<{ original?: TemplateDetail; duplicate?: boolean; start?: StudioStart } | null>(null);
 	$effect(() => {
 		const value = search.trim();
@@ -90,6 +93,15 @@
 								{workspace.t(a ? scopeLabel(a) : 'ui.ws.contract.all')}
 							</button>{/each}
 					</div>{/if}
+				{#if templates}<div class="ms-auto">
+						<ViewToggle
+							view={templateView}
+							onchange={(view) => {
+								templateView = view;
+								workspace.platform.preferences.write(viewKey, view);
+							}}
+						/>
+					</div>{/if}
 				{#if !templates}<label class="flex items-center gap-2 text-sm">
 						<span class="text-muted-foreground">{workspace.t('ui.ws.contract.status')}</span>
 						<Choice
@@ -106,6 +118,7 @@
 			{#key JSON.stringify( [workspace.session.tenantId, scope, templates, status, templates ? '' : q] )}{#if templates}<TemplateList
 						{scope}
 						{q}
+						view={templateView}
 						bind:creating
 						{edit}
 						start={(how) => (editing = { start: how })}
