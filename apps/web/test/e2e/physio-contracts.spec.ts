@@ -76,6 +76,14 @@ for (const [width, height] of [
 		}
 		await wizard.getByRole('button', { name: 'Weiter' }).click();
 		await dimensions(page);
+		// The delivery is one named group of radios; the arrow keys move between its options.
+		const delivery = wizard.getByRole('group', { name: 'Versandart wählen' });
+		await expect(delivery.getByRole('radio', { name: 'Signaturlink kopieren' })).toBeChecked();
+		await delivery.getByRole('radio', { name: 'Signaturlink kopieren' }).focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(delivery.getByRole('radio', { name: 'Per E-Mail senden' })).toBeChecked();
+		await page.keyboard.press('ArrowUp');
+		await expect(delivery.getByRole('radio', { name: 'Signaturlink kopieren' })).toBeChecked();
 		if (width === 320) await loseConfirmation(page);
 		await wizard.getByRole('button', { name: 'Zur Unterschrift freigeben' }).click();
 		if (width === 320) {

@@ -4,6 +4,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Send from '@lucide/svelte/icons/send';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import OptionCards from '#lib/components/common/OptionCards.svelte';
 	import type { Invoice } from '@clinks/domain/types';
 	import type { DeliveryMethod } from '@clinks/domain/invoicing';
 	import type { InvoiceSendModel } from '#lib/features/finance/invoice-send.svelte';
@@ -46,30 +47,20 @@
 			<FormField id="send-to" label={workspace.t('ui.ws.invoice.send_to')}>
 				<Input id="send-to" type="email" autocomplete="off" required bind:value={model.to} />
 			</FormField>
-			<fieldset class="space-y-2">
-				<legend class="mb-2 text-sm font-medium">{workspace.t('ui.ws.invoice.send_method')}</legend>
-				{#each methods as method (method)}
-					<label
-						class="has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-3 text-sm has-[:focus-visible]:ring-[3px]"
-					>
-						<input
-							type="radio"
-							name="send-method"
-							value={method}
-							class="accent-primary mt-0.5 size-4 shrink-0"
-							bind:group={model.method}
-						/>
-						<span>
-							<span class="block font-medium">{workspace.t(`ui.ws.invoice.send_${method}`)}</span>
-							<span class="text-muted-foreground block">
-								{method === 'link'
-									? workspace.t('ui.ws.invoice.send_link_hint', { zip: model.zip || '–' })
-									: workspace.t('ui.ws.invoice.send_attachment_hint')}
-							</span>
-						</span>
-					</label>
-				{/each}
-			</fieldset>
+			<OptionCards
+				bind:value={model.method}
+				group={{
+					legend: workspace.t('ui.ws.invoice.send_method'),
+					options: methods.map((method) => ({
+						value: method,
+						title: workspace.t(`ui.ws.invoice.send_${method}`),
+						hint:
+							method === 'link'
+								? workspace.t('ui.ws.invoice.send_link_hint', { zip: model.zip || '–' })
+								: workspace.t('ui.ws.invoice.send_attachment_hint'),
+					})),
+				}}
+			/>
 			{#if model.blocked}
 				<p class="text-destructive text-sm" role="alert">{workspace.t('ui.ws.invoice.send_link_no_zip')}</p>
 			{/if}

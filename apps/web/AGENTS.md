@@ -11,6 +11,9 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   rules for the demo tables in `DemoWorkspaceTables`, the `Mock…` stand-ins, `MockAuthGateway`); the build fails
   when code outside that folder imports it statically (`demoStaysLazy` in `vite.config.ts`). A demo-only flag or
   value reaches screens as `workspace.demo` (null with the API), never by importing from `demo/`.
+- What only one backend can do is a capability on its interface, `null` where it is missing: `AccountOperations`
+  has `billing` (`hosted` or `in_app`), `deleteAccount` and `platform`. Screens ask for the capability and say what
+  applies instead; they do not check `workspace.remote` for it and no backend answers with a stand-in.
 - A service with both backends is an interface in `src/lib/data` with its remote implementation next to it
   (`RemoteMailSettings`, `remoteMediaOffers`, `syncedWorkspaceTables`); the demo's twin implements the same shape.
   No `client ? remote : demo` branches inside a service.
@@ -42,7 +45,8 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 - Tailwind utilities, tokens from the design system ([docs/design-system](../../docs/design-system)); accessible
   labels, focus states and live regions; keyboard-operable controls.
 - In-app forms use `FormField`, `Input`, `Textarea`, `Choice`, `Switch` and `Checkbox`, never native `<select>` or
-  checkboxes. Only the public guest pages (booking widget, signing, catalog) keep native controls and their own CSS
+  checkboxes. One choice out of a few that each need an explanation is an `OptionCards` group (real radios in a
+  fieldset); a file is picked with `FileButton`. Only the public guest pages (booking widget, signing, catalog) keep native controls and their own CSS
   (`guest.css`, `guest-form.css`, `guest-sign.css`), because the booking widget is built on its own. Call the
   workspace `workspace`.
 - Every visible text is a catalog key (`ui.ws.*`, `error.ws.*`). Dates and CHF in de-CH format.

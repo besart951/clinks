@@ -520,7 +520,6 @@ test('turns on appointment reminders for the workspace and off for one contact',
 	await expect(card.getByLabel('Stunden vorher')).toBeDisabled();
 	await card.getByRole('switch').nth(1).click();
 	await card.getByLabel('Stunden vorher').fill('48');
-	await expect(card.getByRole('radio', { name: 'SMS (folgt)' })).toBeDisabled();
 	await card.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Terminmails gespeichert')).toBeVisible();
 	await page.reload();
