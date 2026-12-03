@@ -4,12 +4,12 @@
 	import * as D from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import Choice from '../common/Choice.svelte';
 	import OptionCards from '../common/OptionCards.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { IssueModel, type Recipient } from '#lib/features/contracts/issue.svelte';
 	import type { ContractScope } from '@clinks/domain/contracts';
 	import RichDocument from './RichDocument.svelte';
+	import TemplatePicker from './TemplatePicker.svelte';
 	import FieldInput from './FieldInput.svelte';
 	let {
 		scope,
@@ -54,14 +54,7 @@
 		</D.Header>
 		<form class="grid min-w-0 gap-4" onsubmit={next}>
 			{#if m.step === 1}
-				<Choice
-					label={workspace.t('ui.ws.contract.choose_template')}
-					placeholder={workspace.t('ui.ws.contract.choose_template')}
-					value={m.templateId}
-					options={m.templates.map((t) => ({ value: t.id, label: t.title }))}
-					onchange={(id) => void m.select(id)}
-					searchable={m.templates.length > 6}
-				/>
+				<TemplatePicker templates={m.templates} value={m.templateId} onchange={(id) => void m.select(id)} />
 				{#if !m.templates.length}<p>{workspace.t('ui.ws.contract.templates_empty')}</p>
 					<Button
 						type="button"

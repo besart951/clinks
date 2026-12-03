@@ -62,11 +62,21 @@ for (const [width, height] of [
 		await expect(page.getByRole('status').filter({ hasText: /^Gespeichert$/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Vorlagen', exact: true }).click();
 		await expect(page.getByRole('row').filter({ hasText: 'Empfangsvereinbarung' })).toBeVisible();
+		// The same templates as cards: the first lines of the text above, name and facts below.
+		await page.getByRole('button', { name: 'Karten' }).click();
+		const card = page.getByRole('article').filter({ hasText: 'Empfangsvereinbarung' });
+		await expect(card.getByRole('button', { name: 'Empfangsvereinbarung', exact: true })).toBeVisible();
+		await expect(card).toContainText('Vereinbarung aus der Praxis');
+		await expect(card).toContainText('Version 1');
+		await dimensions(page);
+		await page.getByRole('button', { name: 'Tabelle' }).click();
 		await page.goto('/#/physio');
 		await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
 		const section = page.locator('[id="section-patient.contracts"]');
 		await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
 		const wizard = page.getByRole('dialog', { name: 'Vertrag erstellen' });
+		// Templates are picked by their picture; a single one is chosen already.
+		await expect(wizard.getByRole('radio', { name: 'Empfangsvereinbarung' })).toBeChecked();
 		await wizard.getByRole('button', { name: 'Weiter' }).click();
 		await wizard.locator('input[type=email]').first().fill('patient@example.invalid');
 		const presign = width === 390;
