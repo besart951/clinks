@@ -1,19 +1,15 @@
 <script lang="ts">
 	import DocumentFiles from '#lib/components/documents/DocumentFiles.svelte';
 	import DocumentFolderTiles from '#lib/components/documents/DocumentFolderTiles.svelte';
-	import FileButton from '#lib/components/common/FileButton.svelte';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Upload from '@lucide/svelte/icons/upload';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
-	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import { DocumentsModel } from '#lib/features/documents/documents.svelte';
@@ -32,52 +28,30 @@
 	import FolderTree, { type FolderTreeActions } from '#lib/components/documents/FolderTree.svelte';
 	import { carriesFiles, carriesItem, readItem } from '#lib/features/documents/drag-item';
 	import DocumentPreviewDialog from '#lib/components/documents/DocumentPreviewDialog.svelte';
+	import DocumentLinkDialog from '#lib/components/documents/DocumentLinkDialog.svelte';
+	import DocumentVersionsDialog from '#lib/components/documents/DocumentVersionsDialog.svelte';
+	import NameDialog from '#lib/components/common/NameDialog.svelte';
 	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/types';
-	import type { FolderId, PartyId } from '@clinks/domain/ids';
+	import type { FolderId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
 	const model = new DocumentsModel(workspace);
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	let previewDialog: DocumentPreviewDialog;
-	let versioned = $state<StoredDocument | null>(null);
-	let versions = $state<import('#lib/data/document-files').DocumentVersion[]>([]);
+	let versionsDialog: DocumentVersionsDialog;
+	let linkDialog: DocumentLinkDialog;
+	let nameDialog: NameDialog;
 	async function showPreview(doc: StoredDocument) {
 		model.opened(doc);
 		await previewDialog.show(() => workspace.documentFiles.preview(doc));
 	}
-	async function showVersions(doc: StoredDocument) {
-		const list = await workspace.run(() => workspace.documentFiles.versions(doc));
-		if (list) {
-			versions = list;
-			versioned = doc;
-		}
-	}
-	async function replace(doc: StoredDocument, file?: File) {
-		if (
-			file &&
-			(await workspace.run(async () => {
-				await workspace.documentFiles.replace(doc, file);
-				return true;
-			}))
-		)
-			await showVersions(doc);
-	}
-	async function restore(doc: StoredDocument, id: string) {
-		if (
-			await workspace.run(async () => {
-				await workspace.documentFiles.restore(doc, id);
-				return true;
-			})
-		)
-			await showVersions(doc);
-	}
 	const list = documentList(workspace, model, {
 		preview: showPreview,
-		versions: showVersions,
+		versions: (document) => versionsDialog.show(document),
 		rename: (document) =>
-			ask(workspace.t('ui.ws.documents.rename'), document.name, (name) => model.rename(document, name)),
-		link: (document) => (linking = document),
+			nameDialog.ask(workspace.t('ui.ws.documents.rename'), document.name, (name) => model.rename(document, name)),
+		link: (document) => linkDialog.show(document),
 		share: (document) => (sharing = document),
 	});
 	let sharing = $state<StoredDocument | null>(null);
@@ -103,9 +77,6 @@
 		event.preventDefault();
 		void model.dropInto(item, folderId);
 	}
-	let naming = $state<{ title: string; value: string; save: (name: string) => Promise<unknown> } | null>(null);
-	let linking = $state<StoredDocument | null>(null);
-	let linkContact = $state<PartyId | null>(null);
 	let confirm = $state<ConfirmRequest | null>(null);
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
@@ -151,24 +122,14 @@
 		};
 	});
 
-	function ask(title: string, value: string, save: (name: string) => Promise<unknown>) {
-		naming = { title, value, save };
-	}
-
-	async function submitName(event: SubmitEvent) {
-		event.preventDefault();
-		if (!naming || !naming.value.trim()) return;
-		await naming.save(naming.value);
-		naming = null;
-	}
-
 	let tree = $state<FolderTree>();
 	/** Wide screens name the new folder right in the tree; without the tree (narrow screens) a dialog asks. */
 	const showsTree = new MediaQuery('min-width: 64rem');
 
 	function newFolder() {
 		if (tree && showsTree.current) tree.startCreate(model.folderId);
-		else ask(workspace.t('ui.ws.documents.new_folder'), '', (name) => model.createFolder(name, model.folderId));
+		else
+			nameDialog.ask(workspace.t('ui.ws.documents.new_folder'), '', (name) => model.createFolder(name, model.folderId));
 	}
 
 	const treeActions: FolderTreeActions = {
@@ -182,13 +143,6 @@
 			destructive: true,
 			onConfirm: () => model.deleteFolder(folder),
 		};
-	}
-
-	async function saveLink() {
-		const contact = model.resource.data?.contacts.find((candidate) => candidate.id === linkContact);
-		if (linking && contact) await model.link(linking, contact);
-		linking = null;
-		linkContact = null;
 	}
 
 	function drop(event: DragEvent) {
@@ -307,7 +261,9 @@
 					<DocumentFolderTiles
 						{model}
 						rename={(folder) =>
-							ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) => model.renameFolder(folder, name))}
+							nameDialog.ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) =>
+								model.renameFolder(folder, name),
+							)}
 						remove={deleteFolder}
 					/>
 					<DocumentFiles {model} {list} {showPreview} />
@@ -322,71 +278,10 @@
 
 <DocumentPreviewDialog bind:this={previewDialog} />
 
-<Dialog.Root open={naming !== null} onOpenChange={(open) => !open && (naming = null)}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-sm">
-		{#if naming}
-			<Dialog.Header><Dialog.Title>{naming.title}</Dialog.Title></Dialog.Header>
-			<form id="name-form" onsubmit={submitName}>
-				<Input bind:value={naming.value} aria-label={workspace.t('ui.ws.contacts.name')} />
-			</form>
-			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (naming = null)}>{workspace.t('ui.ws.cancel')}</Button><Button
-					type="submit"
-					form="name-form"
-				>
-					{workspace.t('ui.save')}
-				</Button>
-			</Dialog.Footer>
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
-
-<Dialog.Root open={linking !== null} onOpenChange={(open) => !open && (linking = null)}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">
-		<Dialog.Header>
-			<Dialog.Title>{workspace.t('ui.ws.documents.link_contact')}</Dialog.Title><Dialog.Description>
-				{linking?.name}
-			</Dialog.Description>
-		</Dialog.Header>
-		<ContactPicker bind:value={linkContact} contacts={model.resource.data?.contacts ?? []} allowEmpty={false} />
-		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (linking = null)}>{workspace.t('ui.ws.cancel')}</Button><Button
-				disabled={!linkContact}
-				onclick={saveLink}
-			>
-				{workspace.t('ui.ws.documents.link')}
-			</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
+<NameDialog bind:this={nameDialog} />
+<DocumentLinkDialog bind:this={linkDialog} {model} />
+<DocumentVersionsDialog bind:this={versionsDialog} {canWrite} />
 <ConfirmDialog bind:request={confirm} />
 <ShareDialog bind:document={sharing} />
 <ScanDialog bind:open={scanning} folderId={model.folderId} />
 <SharedFilesDialog bind:files={shared} {model} />
-
-<Dialog.Root open={versioned !== null} onOpenChange={(open) => !open && (versioned = null)}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')}>
-		{#if versioned}{@const doc = versioned}
-			<Dialog.Header>
-				<Dialog.Title>{workspace.t('ui.ws.documents.versions')}</Dialog.Title><Dialog.Description>
-					{doc.name}
-				</Dialog.Description>
-			</Dialog.Header>
-			<ul>
-				{#each versions as version (version.id)}<li class="flex items-center justify-between gap-3 py-2">
-						{workspace.i18n.dateTime(version.createdAt)}
-						{#if canWrite && version.id !== versions[0]?.id}<Button
-								variant="outline"
-								onclick={() => restore(doc, version.id)}
-							>
-								{workspace.t('ui.ws.documents.restore_version')}
-							</Button>{/if}
-					</li>{/each}
-			</ul>
-			{#if canWrite && !doc.locked}<FileButton
-					label={workspace.t('ui.ws.documents.upload_version')}
-					onpick={(files) => replace(doc, files[0])}
-				/>{/if}
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
