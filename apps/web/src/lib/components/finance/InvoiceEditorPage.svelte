@@ -274,12 +274,13 @@
 						</SettingsCard>
 					{/if}
 
-					<SettingsCard card={{ title: workspace.t('ui.ws.finance.notes') }}>
+					<!-- The card's title is the field's visible label. -->
+					<SettingsCard card={{ title: workspace.t('ui.ws.finance.notes'), titleId: 'inv-notes-label' }}>
 						<Textarea
 							id="inv-notes"
 							rows={3}
 							class="bg-field"
-							aria-label={workspace.t('ui.ws.finance.notes')}
+							aria-labelledby="inv-notes-label"
 							bind:value={model.notes}
 						/>
 					</SettingsCard>
