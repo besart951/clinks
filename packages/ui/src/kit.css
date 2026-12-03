@@ -52,7 +52,8 @@
  * A loading placeholder waits before it shows: most data is there within a few hundred milliseconds, and a
  * skeleton that flashes up and vanishes reads as a glitch. After 300 ms it fades in over 200 ms, so one that has
  * only just started is barely seen when the content arrives. Opacity, not `display` or `visibility`: the region
- * stays in the accessibility tree and announces «loading» at once.
+ * stays in the accessibility tree and announces «loading» at once. `Resource` keeps a placeholder that has shown
+ * for a minimum time; its delay (`placeholderDelay`) matches the 300 ms here.
  */
 @keyframes loading-appear {
 	from {
