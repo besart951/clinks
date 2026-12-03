@@ -36,6 +36,37 @@ for (const width of [390, 1024, 1440]) {
 	});
 }
 
+test('shows a skeleton only when loading takes long enough to notice', async ({ page }) => {
+	await signIn(page);
+	const loading = page.locator('main [aria-busy="true"]');
+	const opacity = () => loading.evaluate((element) => Number(getComputedStyle(element).opacity));
+
+	// A quick answer: the list is there before the placeholder would have faded in.
+	await page.goto('/#/contacts');
+	await expect(page.getByRole('link', { name: 'Giuseppe Hofer' })).toBeVisible();
+	await expect(loading).toHaveCount(0);
+
+	// A slow answer: nothing at first, then the placeholder, then the list.
+	await page.evaluate(() =>
+		localStorage.setItem(
+			'clinks.workspace.network',
+			JSON.stringify({ minLatency: 2500, maxLatency: 2500, failureRate: 0, simulateOffline: false }),
+		),
+	);
+	await page.reload();
+	await page.goto('/#/finance/expenses');
+	await expect(loading).toBeAttached();
+	// It waits 300 ms and then fades in; by then a quick answer has replaced it.
+	expect(
+		await loading.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return [style.animationName, style.animationDelay, style.animationFillMode];
+		}),
+	).toEqual(['loading-appear', '0.3s', 'both']);
+	await expect.poll(opacity, { timeout: 2000 }).toBe(1);
+	await expect(loading).toHaveCount(0, { timeout: 20_000 });
+});
+
 test('keeps the platform name and account actions visible in the mobile admin header', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
 	await page.goto('/#/login');
