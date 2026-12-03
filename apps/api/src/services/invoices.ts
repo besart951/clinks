@@ -1,8 +1,9 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
+import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import type { InvoiceSendInput } from '@clinks/contracts/finance';
 import { nextReminder, type InvoiceSettings } from '@clinks/domain/invoicing';
-import type { Invoice, InvoiceReminder, InvoiceSend } from '@clinks/domain/types';
+import type { InvoiceReminder, InvoiceSend } from '@clinks/domain/types';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
@@ -83,7 +84,7 @@ export class InvoiceService {
 				.forUpdate()
 				.executeTakeFirst();
 			if (!row) throw new ApiError(404, 'error.ws.not_found');
-			const invoice = row as unknown as Invoice;
+			const invoice = invoiceFromRow(row);
 			const tenant = await tx
 				.selectFrom('tenants')
 				.select(['invoiceSettings', 'timeZone'])
