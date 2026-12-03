@@ -5,44 +5,34 @@ import type {
 	SharedFileDetails,
 } from '@clinks/contracts/documents';
 import type { ApiClient } from './api-client.ts';
-import type { WorkspaceApi } from './workspace-api.ts';
 
-/** «Teilen-Link» through the API or the demo's stand-in: made and ended in the workspace, opened without an account. */
-export class DocumentShares {
-	readonly #client: ApiClient | null;
-	readonly #api: () => WorkspaceApi;
-	constructor(client: ApiClient | null, api: () => WorkspaceApi) {
+/** «Teilen-Link» on the API: made and ended in the workspace, opened without an account. */
+export class RemoteDocumentShares {
+	readonly #client: ApiClient;
+	constructor(client: ApiClient) {
 		this.#client = client;
-		this.#api = api;
 	}
 
 	list(documentId: string): Promise<DocumentShareView[]> {
-		return this.#client
-			? this.#client.request<DocumentShareView[]>('GET', `/documents/${documentId}/shares`)
-			: this.#api().documentShares.list(documentId);
+		return this.#client.request<DocumentShareView[]>('GET', `/documents/${documentId}/shares`);
 	}
 
 	create(documentId: string, days: 1 | 7 | 30): Promise<DocumentShareCreated> {
-		return this.#client
-			? this.#client.request<DocumentShareCreated>('POST', `/documents/${documentId}/shares`, { days })
-			: this.#api().documentShares.create(documentId, days);
+		return this.#client.request<DocumentShareCreated>('POST', `/documents/${documentId}/shares`, { days });
 	}
 
 	revoke(shareId: string): Promise<void> {
-		return this.#client
-			? this.#client.request<void>('DELETE', `/document-shares/${shareId}`)
-			: this.#api().documentShares.revoke(shareId);
+		return this.#client.request<void>('DELETE', `/document-shares/${shareId}`);
 	}
 
 	details(token: string): Promise<SharedFileDetails> {
-		return this.#client
-			? this.#client.request<SharedFileDetails>('GET', `/shares/${encodeURIComponent(token)}`)
-			: this.#api().documentShares.details(token);
+		return this.#client.request<SharedFileDetails>('GET', `/shares/${encodeURIComponent(token)}`);
 	}
 
 	open(token: string): Promise<SharedFile> {
-		return this.#client
-			? this.#client.request<SharedFile>('POST', `/shares/${encodeURIComponent(token)}`)
-			: this.#api().documentShares.open(token);
+		return this.#client.request<SharedFile>('POST', `/shares/${encodeURIComponent(token)}`);
 	}
 }
+
+/** The screens' view of it: `RemoteDocumentShares` on the API, `MockDocumentShares` in the demo. */
+export type DocumentSharesService = Pick<RemoteDocumentShares, keyof RemoteDocumentShares>;

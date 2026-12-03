@@ -1,5 +1,5 @@
 import type { ObjectStore } from '../../src/object-store.ts';
-import type { MediaPaymentGateway } from '../../src/services/media-payment-gateway.ts';
+import type { MediaPaymentGateway } from '../../src/services/media/payment-gateway.ts';
 import type { Billing } from '../../src/services/billing.ts';
 import { createDb, type Db } from '@clinks/db/client';
 import { createTestDatabase, type TestDatabase } from '@clinks/db/testing';
@@ -183,7 +183,7 @@ export async function startApi(
 		/** What signs the links in mails, for a test that needs a link without sending the mail. */
 		services: { secrets: services.secrets },
 		processMediaPayments: async () => {
-			const { processMediaPayments } = await import('../../src/services/media-payment-reconcile.ts');
+			const { processMediaPayments } = await import('../../src/services/media/payment-reconcile.ts');
 			await processMediaPayments(services);
 		},
 		/** The services' settings, for a test that changes one (and sets it back). */

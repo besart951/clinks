@@ -1,34 +1,51 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { Button } from '@clinks/ui/components/ui/button';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
+	import * as Table from '@clinks/ui/components/ui/table';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { Resource } from '#lib/state/resource.svelte';
 	import { canAccessContracts, contractAreas, scopeLabel } from '#lib/features/contracts/access';
 	import type { ContractScope } from '@clinks/domain/contracts';
-	import type { TemplateDetail } from '#lib/data/contracts/repositories';
 	import AsyncView from '../common/AsyncView.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
-	import TemplateStudio from './TemplateStudio.svelte';
-	let { scope }: { scope?: ContractScope } = $props();
-	const ws = useWorkspace();
-	const list = new Resource(ws.db, [], () => ws.contractTemplatesRepo.list(scope));
-	const writable = $derived(contractAreas(ws.session, 'write'));
-	let editing = $state.raw<{ original?: TemplateDetail; duplicate?: boolean } | null>(null),
-		busy = $state(false),
+	import NewTemplateDialog from './NewTemplateDialog.svelte';
+	import TemplatePreview from './TemplatePreview.svelte';
+	import type { ListView } from '../common/ViewToggle.svelte';
+	import type { TemplateDto } from '@clinks/contracts/contracts';
+	import type { StudioStart } from './TemplateStudio.svelte';
+
+	/** The templates as a table: open one by its name, the rest in the row's menu; «Neue Vorlage» asks how to start. */
+	let {
+		scope,
+		q,
+		view = 'table',
+		creating = $bindable(false),
+		edit,
+		start,
+	}: {
+		scope?: ContractScope;
+		q: string;
+		view?: ListView;
+		creating: boolean;
+		edit: (id: string, duplicate?: boolean) => void;
+		start: (how: StudioStart) => void;
+	} = $props();
+	const workspace = useWorkspace();
+	const list = new Resource(workspace.db, [], () => workspace.contractTemplatesRepo.list(scope));
+	const writable = $derived(contractAreas(workspace.session, 'write').length > 0);
+	let busy = $state(false),
 		confirm = $state<ConfirmRequest | null>(null);
 	onMount(() => list.connect());
-	async function edit(id: string, duplicate = false) {
-		if (busy) return;
-		busy = true;
-		const original = await ws.run(() => ws.contractTemplatesRepo.get(id));
-		busy = false;
-		if (original) editing = { original, duplicate };
-	}
+	const shown = $derived(
+		(list.data ?? []).filter((t) => !q || t.title.toLocaleLowerCase('de').includes(q.toLocaleLowerCase('de'))),
+	);
 	async function seed() {
 		if (busy) return;
 		busy = true;
 		try {
-			await ws.run(() => ws.contractTemplatesRepo.seed());
+			await workspace.run(() => workspace.contractTemplatesRepo.seed());
 			await list.reload();
 		} finally {
 			busy = false;
@@ -36,65 +53,136 @@
 	}
 	function archive(id: string, title: string) {
 		confirm = {
-			title: ws.t('ui.ws.contract.retire'),
-			description: ws.t('ui.ws.contract.retire_help', { title }),
-			confirmLabel: ws.t('ui.ws.contract.retire'),
+			title: workspace.t('ui.ws.contract.retire'),
+			description: workspace.t('ui.ws.contract.retire_help', { title }),
+			confirmLabel: workspace.t('ui.ws.contract.retire'),
 			destructive: true,
 			onConfirm: async () => {
-				await ws.run(() => ws.contractTemplatesRepo.archive(id));
+				await workspace.run(() => workspace.contractTemplatesRepo.archive(id));
 				await list.reload();
 			},
 		};
 	}
-	function done() {
-		editing = null;
-		void list.reload();
-	}
 </script>
 
-{#if editing}<TemplateStudio
-		scope={scope ?? writable[0]}
-		original={editing.original}
-		duplicate={editing.duplicate}
-		{done}
-	/>
-{:else}<div class="grid gap-3">
-		{#if scope ? writable.includes(scope) : writable.length > 0}
-			<div class="flex flex-wrap gap-2">
-				<Button class="min-h-11 whitespace-normal" onclick={() => (editing = {})}>
-					{ws.t('ui.ws.contract.new_template')}
-				</Button>
-				<Button class="min-h-11 whitespace-normal" variant="outline" disabled={busy} onclick={seed}>
-					{ws.t('ui.ws.contract.seed')}
-				</Button>
-			</div>{/if}
-		<AsyncView resource={list}>
-			{#snippet children(rows)}<ul class="divide-y">
-					{#each rows as t (t.id)}
-						<li class="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
-							<div class="min-w-0">
-								<strong class="[overflow-wrap:anywhere]">{t.title}</strong>
-								<p class="text-sm text-muted-foreground">
-									{ws.t(scopeLabel(t.scope))} · {ws.t(`ui.ws.contract.kind_${t.kind}`)} · {ws.t(
+{#snippet actions(t: TemplateDto, reveal: string)}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}<Button
+					{...props}
+					variant="ghost"
+					size="icon"
+					class="size-8 {reveal}"
+					aria-label={workspace.t('ui.ws.contract.actions_for', { title: t.title })}
+				>
+					<Ellipsis class="size-4" aria-hidden="true" />
+				</Button>{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end">
+			<DropdownMenu.Item onclick={() => edit(t.id)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
+			<DropdownMenu.Item onclick={() => edit(t.id, true)}>{workspace.t('ui.ws.contract.duplicate')}</DropdownMenu.Item>
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item class="text-destructive" onclick={() => archive(t.id, t.title)}>
+				{workspace.t('ui.ws.contract.retire')}
+			</DropdownMenu.Item>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
+<AsyncView resource={list}>
+	{#snippet children(rows)}
+		{#if rows.length === 0}
+			<div class="grid justify-items-start gap-3 rounded-lg border border-dashed p-6">
+				<p class="text-sm text-muted-foreground">{workspace.t('ui.ws.contract.templates_empty')}</p>
+				{#if writable}<Button variant="outline" disabled={busy} onclick={seed}>
+						{workspace.t('ui.ws.contract.seed')}
+					</Button>{/if}
+			</div>
+		{:else if view === 'cards'}
+			{#if shown.length === 0}<p class="text-muted-foreground text-sm">
+					{workspace.t('ui.ws.contract.templates_none_found')}
+				</p>{/if}
+			<ul
+				class="grid grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4"
+			>
+				{#each shown as t (t.id)}{@const editable = canAccessContracts(workspace.session, t.scope, 'write')}
+					<li>
+						<article class="bg-card flex h-full flex-col overflow-hidden rounded-lg border">
+							<TemplatePreview template={t} />
+							<header class="flex items-start gap-2 px-3 pt-3">
+								<h3 class="min-w-0 flex-1 text-sm font-medium hyphens-auto [overflow-wrap:break-word]">
+									{#if editable}<button type="button" class="text-left hover:underline" onclick={() => edit(t.id)}>
+											{t.title}
+										</button>{:else}{t.title}{/if}
+								</h3>
+								{#if editable}{@render actions(t, '-me-1 -mt-1')}{/if}
+							</header>
+							<div class="grid gap-1 px-3 pt-1 pb-3">
+								{#if t.description}<p class="text-muted-foreground line-clamp-3 text-xs">{t.description}</p>{/if}
+								<p class="text-muted-foreground text-xs">
+									{workspace.t(scopeLabel(t.scope))} · {workspace.t(`ui.ws.contract.kind_${t.kind}`)} · {workspace.t(
 										'ui.ws.contract.version',
-										{ number: t.currentVersionNumber ?? 0 },
+										{ number: t.currentVersionNumber ?? '–' },
 									)}
 								</p>
 							</div>
-							{#if canAccessContracts(ws.session, t.scope, 'write')}<div class="flex flex-wrap gap-1">
-									<Button class="min-h-11" variant="outline" disabled={busy} onclick={() => edit(t.id)}>
-										{ws.t('ui.ws.edit')}
-									</Button>
-									<Button class="min-h-11" variant="outline" disabled={busy} onclick={() => edit(t.id, true)}>
-										{ws.t('ui.ws.contract.duplicate')}
-									</Button>
-									<Button class="min-h-11" variant="ghost" onclick={() => archive(t.id, t.title)}>
-										{ws.t('ui.ws.contract.retire')}
-									</Button>
-								</div>{/if}
-						</li>
-					{:else}<li class="py-2 text-muted-foreground">{ws.t('ui.ws.contract.templates_empty')}</li>{/each}
-				</ul>{/snippet}
-		</AsyncView>
-	</div>{/if}
+						</article>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<div class="overflow-x-auto rounded-lg border bg-card">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>{workspace.t('ui.ws.contract.name')}</Table.Head>
+							<Table.Head>{workspace.t('ui.ws.contract.scope')}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.contract.format_kind')}</Table.Head>
+							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.contract.version_head')}</Table.Head>
+							<Table.Head class="w-12"><span class="sr-only">{workspace.t('ui.ws.more_actions')}</span></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each shown as t (t.id)}{@const editable = canAccessContracts(workspace.session, t.scope, 'write')}
+							<Table.Row class="group">
+								<Table.Cell class="font-medium [overflow-wrap:anywhere]">
+									{#if editable}<button
+											type="button"
+											class="min-h-9 text-left hover:underline"
+											onclick={() => edit(t.id)}
+										>
+											{t.title}
+										</button>{:else}{t.title}{/if}
+								</Table.Cell>
+								<Table.Cell class="text-muted-foreground">{workspace.t(scopeLabel(t.scope))}</Table.Cell>
+								<Table.Cell class="hidden text-muted-foreground sm:table-cell">
+									{workspace.t(`ui.ws.contract.kind_${t.kind}`)}
+								</Table.Cell>
+								<Table.Cell class="hidden font-mono text-xs tabular-nums md:table-cell">
+									{t.currentVersionNumber ?? '–'}
+								</Table.Cell>
+								<Table.Cell>
+									{#if editable}{@render actions(
+											t,
+											'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100',
+										)}{/if}
+								</Table.Cell>
+							</Table.Row>
+						{:else}<Table.Row>
+								<Table.Cell colspan={5} class="text-muted-foreground">
+									{workspace.t('ui.ws.contract.templates_none_found')}
+								</Table.Cell>
+							</Table.Row>{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+		{/if}
+	{/snippet}
+</AsyncView>
+<NewTemplateDialog
+	bind:open={creating}
+	templates={(list.data ?? []).filter((t) => canAccessContracts(workspace.session, t.scope, 'write'))}
+	{start}
+	copy={(id) => edit(id, true)}
+/>
 <ConfirmDialog bind:request={confirm} />

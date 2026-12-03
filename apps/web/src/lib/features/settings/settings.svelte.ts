@@ -4,7 +4,7 @@ import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
 import type { BrowserSession, ModuleKey, NotificationPreferences, PlanCode, Tenant } from '@clinks/domain/types';
-import type { BillingSelection, PlatformInvoice } from '../../data/account-api.ts';
+import type { BillingSelection, InAppBilling, PlatformInvoice } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { maxUploadBytes } from '../collaboration/attachments.svelte.ts';
@@ -85,7 +85,6 @@ export class CompanySettingsModel {
 				key: 'invoice.paymentTermDays',
 				label: t('ui.ws.settings.payment_term'),
 				value: String(settings.paymentTermDays),
-				mono: true,
 				validate: (value) =>
 					/^\d{1,3}$/.test(value) && Number(value) <= 120 ? null : t('ui.ws.settings.payment_term_invalid'),
 			},
@@ -111,18 +110,17 @@ export class CompanySettingsModel {
 		];
 	}
 
-	/** Three reminder levels: the days each gives to pay, its fee and an own text; default interest on or off. */
-	reminderFields(tenant: Tenant): InlineFieldSpec[] {
+	/** The three reminder levels, each with the days it gives to pay, its fee and an own text. */
+	reminderLevels(tenant: Tenant): { level: number; title: string; fields: InlineFieldSpec[] }[] {
 		const t = (key: string, params?: { [name: string]: string | number }) => this.#workspace.t(key, params);
-		const settings = tenant.invoiceSettings;
-		const levels = settings.reminders.flatMap((step, index): InlineFieldSpec[] => {
-			const level = index + 1;
-			return [
+		return tenant.invoiceSettings.reminders.map((step, index) => ({
+			level: index + 1,
+			title: t('ui.ws.settings.reminder_level', { level: index + 1 }),
+			fields: [
 				{
 					key: `reminder.${index}.days`,
-					label: t('ui.ws.settings.reminder_days', { level }),
+					label: t('ui.ws.settings.reminder_days'),
 					value: String(step.days),
-					mono: true,
 					validate: (value) =>
 						/^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 90
 							? null
@@ -130,28 +128,31 @@ export class CompanySettingsModel {
 				},
 				{
 					key: `reminder.${index}.fee`,
-					label: t('ui.ws.settings.reminder_fee', { level }),
+					label: t('ui.ws.settings.reminder_fee'),
 					value: (step.fee / 100).toFixed(2),
 					display: step.fee > 0 ? this.#workspace.i18n.money(step.fee) : t('ui.ws.settings.reminder_no_fee'),
-					mono: true,
 					validate: (value) =>
 						/^\d{1,3}([.,]\d{1,2})?$/.test(value.trim()) ? null : t('ui.ws.settings.reminder_fee_invalid'),
 				},
 				{
 					key: `reminder.${index}.text`,
-					label: t('ui.ws.settings.reminder_text', { level }),
+					label: t('ui.ws.settings.reminder_text'),
 					value: step.text,
 					kind: 'textarea',
 					display: step.text || t('ui.ws.settings.reminder_default_text'),
 				},
-			];
-		});
+			],
+		}));
+	}
+
+	/** Default interest on reminders: on or off for the whole workspace. */
+	interestFields(tenant: Tenant): InlineFieldSpec[] {
+		const t = (key: string) => this.#workspace.t(key);
 		return [
-			...levels,
 			{
 				key: 'invoice.defaultInterest',
 				label: t('ui.ws.settings.default_interest'),
-				value: settings.defaultInterest ? 'on' : 'off',
+				value: tenant.invoiceSettings.defaultInterest ? 'on' : 'off',
 				kind: 'select',
 				options: [
 					{ value: 'off', label: t('ui.ws.settings.default_interest_off') },
@@ -190,7 +191,7 @@ export class CompanySettingsModel {
 			// A plain copy: the session's tenant is reactive state, which storage cannot clone.
 			const previous = $state.snapshot(tenant.invoiceSettings) as Tenant['invoiceSettings'];
 			const invoiceSettings = invoiceSettingsWith(previous, field.key, value);
-			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, field.label);
+			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, this.#savedName(field));
 		}
 		const address = ['street', 'houseNumber', 'zip', 'city'].includes(field.key);
 		const patch: Partial<Tenant> = address
@@ -200,6 +201,13 @@ export class CompanySettingsModel {
 			? { address: tenant.address }
 			: { [field.key]: tenant[field.key as keyof Tenant] };
 		return this.#apply(patch, previous, field.label);
+	}
+
+	/** What the confirmation names: a reminder field with its level, since all three levels share their labels. */
+	#savedName(field: InlineFieldSpec): string {
+		const [scope, index] = field.key.split('.');
+		if (scope !== 'reminder') return field.label;
+		return `${this.#workspace.t('ui.ws.settings.reminder_level', { level: Number(index) + 1 })}: ${field.label}`;
 	}
 
 	setBrandColor(color: string) {
@@ -370,7 +378,10 @@ export class BillingModel {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.#saving = new SettingsSubmission(workspace);
-		this.history = new Resource(workspace.db, ['tenants'], () => workspace.account.billingHistory());
+		const billing = workspace.account.billing;
+		this.history = new Resource(workspace.db, ['tenants'], () =>
+			billing.kind === 'in_app' ? billing.history() : Promise.resolve([]),
+		);
 		this.cycle = workspace.session.tenant?.billingCycle ?? 'monthly';
 	}
 
@@ -386,24 +397,32 @@ export class BillingModel {
 		this.#saving.fields = fields;
 	}
 
+	/** Plan, card and invoices live on the payment provider's pages; the app only opens them. */
 	get hostedBilling() {
-		return Boolean(this.#workspace.account.billingLink);
+		return this.#workspace.account.billing.kind === 'hosted';
 	}
 
 	async openBilling(input?: BillingSelection) {
-		const billingLink = this.#workspace.account.billingLink;
-		if (!billingLink) return;
-		const result = await this.#saving.attempt(() => billingLink(input));
+		const billing = this.#workspace.account.billing;
+		if (billing.kind !== 'hosted') return;
+		const result = await this.#saving.attempt(() => billing.link(input));
 		if (result) this.#workspace.platform.files.open(result.url, 'current-tab');
 	}
 
 	async choosePlan(plan: PlanCode) {
-		if (this.hostedBilling) return this.openBilling({ plan, cycle: this.cycle });
-		const saved = await this.#saving.attempt(
-			() => this.#workspace.account.changePlan(plan, this.cycle),
-			'ui.ws.billing.plan_changed',
-		);
+		const billing = this.#workspace.account.billing;
+		if (billing.kind === 'hosted') return this.openBilling({ plan, cycle: this.cycle });
+		const saved = await this.#saving.attempt(() => billing.changePlan(plan, this.cycle), 'ui.ws.billing.plan_changed');
 		if (saved) await this.#workspace.session.refresh();
+	}
+
+	/** One of the steps only in-app billing has; with hosted billing the page does not offer them. */
+	async #inApp(step: (billing: InAppBilling) => Promise<Tenant>, success: string) {
+		const billing = this.#workspace.account.billing;
+		if (billing.kind !== 'in_app') return null;
+		const saved = await this.#saving.attempt(() => step(billing), success);
+		if (saved) await this.#workspace.session.refresh();
+		return saved;
 	}
 
 	async toggleModule(module: ModuleKey, enabled: boolean) {
@@ -419,26 +438,23 @@ export class BillingModel {
 	}
 
 	async savePaymentMethod(): Promise<boolean> {
-		const saved = await this.#saving.attempt(
-			() => this.#workspace.account.updatePaymentMethod({ number: this.cardNumber, expires: this.cardExpires }),
+		const saved = await this.#inApp(
+			(billing) => billing.updatePaymentMethod({ number: this.cardNumber, expires: this.cardExpires }),
 			'ui.ws.billing.card_saved',
 		);
 		if (saved) {
 			this.cardNumber = '';
 			this.cardExpires = '';
-			await this.#workspace.session.refresh();
 		}
 		return saved !== null;
 	}
 
 	async cancel() {
-		if (await this.#saving.attempt(() => this.#workspace.account.cancelSubscription(), 'ui.ws.billing.cancelled'))
-			await this.#workspace.session.refresh();
+		await this.#inApp((billing) => billing.cancelSubscription(), 'ui.ws.billing.cancelled');
 	}
 
 	async resume() {
-		if (await this.#saving.attempt(() => this.#workspace.account.resumeSubscription(), 'ui.ws.billing.resumed'))
-			await this.#workspace.session.refresh();
+		await this.#inApp((billing) => billing.resumeSubscription(), 'ui.ws.billing.resumed');
 	}
 }
 
@@ -477,11 +493,15 @@ export class PrivacyModel {
 		);
 	}
 
+	/** Whether the account can be deleted right here; otherwise the page says how to ask for it. */
+	get canDelete() {
+		return this.#workspace.account.deleteAccount !== null;
+	}
+
 	async deleteAccount(): Promise<boolean> {
-		const ok = await this.#saving.attempt(
-			() => this.#workspace.account.deleteAccount(this.password),
-			'ui.ws.privacy.deleted',
-		);
+		const remove = this.#workspace.account.deleteAccount;
+		if (!remove) return false;
+		const ok = await this.#saving.attempt(() => remove(this.password), 'ui.ws.privacy.deleted');
 		if (ok !== null) await this.#workspace.session.signOut();
 		return ok !== null;
 	}

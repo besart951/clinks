@@ -10,6 +10,8 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import { chooseLabel, groupsFor, labelColorClasses, type LabelCatalog } from '#lib/features/contacts/contact-labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
+	import { untrack } from 'svelte';
 
 	/**
 	 * A contact's labels, picked from the catalog: a choice per single-choice group, chips to switch per
@@ -22,15 +24,34 @@
 		roles,
 		rows = false,
 		onchange,
+		reveal,
 	}: {
 		catalog: LabelCatalog;
 		labels: readonly LabelId[];
 		roles: readonly PartyRole[];
 		rows?: boolean;
 		onchange: (labels: LabelId[]) => void;
+		/** With `rows`: the section was just opened from «Feld hinzufügen», so the picker opens at once. */
+		reveal?: SectionReveal;
 	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
+	let pending = untrack(() => reveal);
+	let open = $state(!!pending?.start);
+
+	/** The labels saved last; the contact's own arrive only once the save is through. */
+	let picked: readonly LabelId[] | null = null;
+
+	function change(next: LabelId[]) {
+		picked = next;
+		onchange(next);
+	}
+
+	function openChange(next: boolean) {
+		if (next || !pending) return;
+		pending.done((picked ?? labels).length > 0);
+		pending = undefined;
+	}
 	const groups = $derived(
 		groupsFor(catalog, roles)
 			.map((group) => ({
@@ -60,7 +81,7 @@
 									? labelColorClasses[option.color]
 									: 'text-muted-foreground hover:bg-accent'}"
 								aria-pressed={on}
-								onclick={() => onchange(chooseLabel(labels, group, option.id))}
+								onclick={() => change(chooseLabel(labels, group, option.id))}
 							>
 								{#if on}<Check class="size-3" aria-hidden="true" />{/if}{option.name}
 							</button>
@@ -80,7 +101,7 @@
 							{ value: '', label: workspace.t('ui.ws.labels.none') },
 							...group.options.map((option) => ({ value: option.id, label: option.name })),
 						]}
-						onchange={(value) => onchange(chooseLabel(labels, group, (value || null) as LabelId | null))}
+						onchange={(value) => change(chooseLabel(labels, group, (value || null) as LabelId | null))}
 					/>
 				</div>
 			{/if}
@@ -102,10 +123,10 @@
 					</div>
 				{/if}
 			{/each}
-			<Popover.Root>
+			<Popover.Root bind:open onOpenChange={openChange}>
 				<Popover.Trigger>
 					{#snippet child({ props })}
-						<Button {...props} type="button" variant="outline" size="sm">
+						<Button {...props} type="button" class="text-muted-foreground" variant="ghost" size="sm">
 							<Plus class="size-4" />{workspace.t('ui.ws.labels.add_to_contact')}
 						</Button>
 					{/snippet}

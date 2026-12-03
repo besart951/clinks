@@ -7,7 +7,7 @@ import { carePhone, myVisits, toVisitParty, type VisitLinkedParty } from '@clink
 import type { Appointment, AuditEntry, AuditTargetKind, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/types';
 import { rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
 import { syncedTableNames, syncedTables } from '@clinks/sync-schema/tables';
-import { MockApiError } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import type { RequestContext } from '../data/repository.ts';
 import { workspaceTable } from '../data/workspace-tables.ts';
 import type { SyncEngine } from './sync-engine.svelte.ts';
@@ -34,7 +34,7 @@ export class SyncedWorkspaceReads {
 	async activity(where: (entry: AuditEntry) => boolean = () => true) {
 		const tenantId = this.#context.tenantId();
 		if (!tenantId || !this.#context.can('audit.read'))
-			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		const db = await this.#engine.database();
 		const rows = await db.getAll<{
 			id: AuditEntry['id'];
@@ -62,7 +62,7 @@ export class SyncedWorkspaceReads {
 	async exportModules() {
 		const tenantId = this.#context.tenantId();
 		if (!tenantId || !this.#context.can('settings.manage'))
-			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		const actorId = this.#context.actorId();
 		const result: Record<string, unknown[]> = {};
 		const db = await this.#engine.database();
@@ -90,7 +90,7 @@ export class SyncedWorkspaceReads {
 		const tenantId = this.#context.tenantId();
 		const actorId = this.#context.actorId();
 		if (!tenantId || !actorId || !this.#context.can('spitex.own.read'))
-			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		const db = await this.#engine.database();
 		const releases = (
 			await db.getAll<SqliteRow>('SELECT * FROM spitex_week_releases WHERE tenant_id = ?', [tenantId])

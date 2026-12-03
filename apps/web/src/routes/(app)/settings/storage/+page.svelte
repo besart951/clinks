@@ -6,7 +6,7 @@
 	import * as Alert from '@clinks/ui/components/ui/alert';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
-	import { Skeleton } from '@clinks/ui/components/ui/skeleton';
+	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import StorageProviderPicker from '#lib/components/settings/StorageProviderPicker.svelte';
@@ -33,7 +33,7 @@
 <ModuleGate permission="settings.manage">
 	<PageHeader title={workspace.t('ui.ws.settings.storage')} description={workspace.t('ui.ws.storage.text')} />
 	{#if !model.loaded}
-		<Skeleton class="h-64 w-full" />
+		<SkeletonRows variant="detail" />
 	{:else if model.loadError}
 		<Alert.Root variant="destructive">
 			<ShieldAlert class="size-4" />

@@ -1,0 +1,159 @@
+import type { InvitationId, MembershipId, RoleId, SessionId, TenantId, UserId } from '@clinks/domain/ids';
+import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@clinks/domain/storage';
+import type {
+	BrowserSession,
+	Invitation,
+	Membership,
+	NotificationPreferences,
+	Permission,
+	PlanCode,
+	Rappen,
+	Role,
+	Tenant,
+	User,
+} from '@clinks/domain/types';
+import type { WorkspaceCache } from './database.ts';
+
+export interface Caller {
+	userId(): UserId | null;
+	tenantId(): TenantId | null;
+	localize(key: string): string;
+}
+
+export interface Member {
+	membership: Membership;
+	user: Pick<User, 'id' | 'email' | 'firstName' | 'lastName' | 'avatarColor' | 'avatarDataUrl'>;
+	role: Role;
+	/** Last sign-in and signed-in devices; only for those who manage the team. */
+	access: MemberAccess | null;
+}
+
+export interface MemberAccess {
+	lastActiveAt: string | null;
+	devices: number;
+}
+
+export interface MemberChanges {
+	roleId?: RoleId;
+	status?: 'active' | 'inactive';
+	jobTitle?: string;
+	/** With `status: 'inactive'`: future Spitex visits go back to the open visits. */
+	releaseVisits?: boolean;
+}
+
+export interface BillingSelection {
+	plan: PlanCode;
+	cycle: 'monthly' | 'yearly';
+}
+
+export interface TwoFactorChange {
+	enabled: boolean;
+	code: string;
+	password: string;
+}
+
+export interface PlatformInvoice {
+	number: string;
+	date: string;
+	amount: Rappen;
+	status: 'paid' | 'open';
+}
+
+export interface TenantOverview {
+	tenant: Tenant;
+	members: number;
+	contacts: number;
+	invoices: number;
+}
+
+export function roleFor(db: WorkspaceCache, userId: UserId | null, tenantId: TenantId | null): Role | null {
+	if (!userId || !tenantId) return null;
+	const membership = db
+		.table('memberships')
+		.find((row) => row.userId === userId && row.tenantId === tenantId && row.status === 'active');
+	return membership ? (db.table('roles').find((role) => role.id === membership.roleId) ?? null) : null;
+}
+
+/** The signed-in person with the workspaces they belong to. */
+export interface AccountSnapshot {
+	user: User;
+	memberships: Membership[];
+	tenants: Tenant[];
+	roles: Role[];
+}
+
+export interface ProfileChanges {
+	firstName?: string;
+	lastName?: string;
+	email?: string;
+	locale?: string;
+	avatarDataUrl?: string | null;
+	notificationPreferences?: NotificationPreferences;
+	mailSignature?: string;
+}
+
+export type TenantChanges = Partial<Omit<Tenant, 'id' | 'revision' | 'createdAt' | 'updatedAt'>>;
+
+export interface RoleInput {
+	id: RoleId | null;
+	name: string;
+	permissions: Permission[];
+}
+
+/** Plan, card and invoices handled inside the app. */
+export interface InAppBilling {
+	changePlan(plan: PlanCode, cycle: BillingSelection['cycle']): Promise<Tenant>;
+	cancelSubscription(): Promise<Tenant>;
+	resumeSubscription(): Promise<Tenant>;
+	updatePaymentMethod(card: { number: string; expires: string }): Promise<Tenant>;
+	history(): Promise<PlatformInvoice[]>;
+}
+
+/**
+ * Where a workspace changes its plan: on the payment provider's pages (the app only opens them) or in the app
+ * itself. A backend has exactly one of the two, so a screen cannot offer what nothing carries out.
+ */
+export type Billing =
+	| { kind: 'hosted'; link(selection?: BillingSelection): Promise<{ url: string }> }
+	| ({ kind: 'in_app' } & InAppBilling);
+
+/** The platform backoffice of a super administrator: every workspace, its people and its feature flags. */
+export interface PlatformBackoffice {
+	tenants(): Promise<TenantOverview[]>;
+	members(tenantId: TenantId): Promise<Member[]>;
+	setFeatureFlag(tenantId: TenantId, flag: string, enabled: boolean): Promise<Tenant>;
+}
+
+/**
+ * What the app asks of the account API once someone is signed in. The demo answers it in the browser,
+ * `RemoteAccountApi` with the server. What a backend cannot do is `null` here instead of a method that pretends.
+ */
+export interface AccountOperations {
+	snapshotFor(userId: UserId): Promise<AccountSnapshot>;
+	updateProfile(changes: ProfileChanges): Promise<User>;
+	updateTenant(changes: TenantChanges): Promise<Tenant>;
+	changePassword(current: string, next: string): Promise<void>;
+	startTwoFactor(): Promise<{ secret: string }>;
+	/** Resolves with the recovery codes when two-factor sign-in was just switched on. */
+	setTwoFactor(change: TwoFactorChange): Promise<string[]>;
+	sessions(): Promise<BrowserSession[]>;
+	revokeSession(id: SessionId): Promise<void>;
+	members(): Promise<{ members: Member[]; invitations: Invitation[]; roles: Role[] }>;
+	invite(email: string, roleId: RoleId): Promise<Invitation>;
+	resendInvitation(id: InvitationId): Promise<void>;
+	revokeInvitation(id: InvitationId): Promise<void>;
+	changeMember(id: MembershipId, changes: MemberChanges): Promise<Membership>;
+	signOutMember(id: MembershipId): Promise<void>;
+	saveRole(role: RoleInput): Promise<Role>;
+	resetRole(id: RoleId): Promise<Role>;
+	deleteRole(id: RoleId): Promise<void>;
+	storageSettings(): Promise<StorageSettingsView | null>;
+	saveStorageSettings(input: StorageSettingsInput): Promise<StorageSettingsView | null>;
+	testStorageConnection(): Promise<StorageCheck>;
+	exportTenantData(): Promise<{ [table: string]: unknown[] }>;
+	readonly billing: Billing;
+	/** Deletes the signed-in account; `null` where that is requested from support instead. */
+	readonly deleteAccount: ((password: string) => Promise<void>) | null;
+	/** `null` where the backend has no backoffice. */
+	readonly platform: PlatformBackoffice | null;
+}

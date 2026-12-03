@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -125,7 +126,11 @@
 				<legend>{workspace.t('ui.ws.spitex.days')}</legend>
 				<div class="flex flex-wrap gap-2">
 					{#each weekdays as day (day)}<label class="inline-flex min-h-10 items-center gap-1">
-							<input type="checkbox" bind:group={draft.weekdays} value={day} />{dayLabel(day)}
+							<Checkbox
+								checked={draft.weekdays.includes(day)}
+								onCheckedChange={(on) =>
+									(draft.weekdays = on ? [...draft.weekdays, day] : draft.weekdays.filter((entry) => entry !== day))}
+							/>{dayLabel(day)}
 						</label>{/each}
 				</div>
 			</fieldset>

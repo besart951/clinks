@@ -239,7 +239,8 @@ export type NewsletterStatus = (typeof newsletterStatuses)[number];
 
 export const appointmentKinds = ['meeting', 'physio', 'spitex', 'other'] as const;
 export type AppointmentKind = (typeof appointmentKinds)[number];
-export type AppointmentStatus = 'planned' | 'confirmed' | 'done' | 'cancelled';
+export const appointmentStatuses = ['planned', 'confirmed', 'done', 'cancelled'] as const;
+export type AppointmentStatus = (typeof appointmentStatuses)[number];
 
 export const spitexServices = ['assessment', 'treatment_care', 'basic_care', 'housekeeping', 'support'] as const;
 export type SpitexService = (typeof spitexServices)[number];

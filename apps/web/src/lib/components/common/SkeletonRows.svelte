@@ -6,7 +6,8 @@
 	const workspace = useWorkspace();
 </script>
 
-<div aria-busy="true" aria-live="polite" class="space-y-3">
+<!-- Shown late on purpose (`loading-defer`): a quick answer never flashes a skeleton. -->
+<div aria-busy="true" aria-live="polite" class="loading-defer space-y-3">
 	<span class="sr-only">{workspace.t('ui.loading')}</span>
 	{#if variant === 'cards'}
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

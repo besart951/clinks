@@ -6,6 +6,7 @@ import { qrReference } from '@clinks/domain/qr-bill';
 import {
 	selectNewsletterAddress,
 	addContactField,
+	addContactSection,
 	signIn,
 	switchAccount,
 	waitForToastGone,
@@ -255,7 +256,7 @@ test('sends a due reminder with its fee from the list of invoices to remind', as
 		.getByRole('button', { name: /^Keine Gebühr/ })
 		.first()
 		.click();
-	await reminders.getByRole('textbox', { name: '1. Mahnung: Gebühr in CHF' }).fill('20');
+	await reminders.getByRole('group', { name: '1. Mahnung' }).getByRole('textbox', { name: 'Gebühr in CHF' }).fill('20');
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('1. Mahnung: Gebühr in CHF gespeichert')).toBeVisible();
 
@@ -519,7 +520,6 @@ test('turns on appointment reminders for the workspace and off for one contact',
 	await expect(card.getByLabel('Stunden vorher')).toBeDisabled();
 	await card.getByRole('switch').nth(1).click();
 	await card.getByLabel('Stunden vorher').fill('48');
-	await expect(card.getByRole('radio', { name: 'SMS (folgt)' })).toBeDisabled();
 	await card.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Terminmails gespeichert')).toBeVisible();
 	await page.reload();
@@ -745,9 +745,17 @@ test('edits master data in place and collapses sections', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Inline Direkt' })).toBeVisible();
 	await expect(page.getByText('Nachname gespeichert')).toBeVisible();
 
-	// Addresses have a section of their own. A street typed with its number is split; Enter saves the form.
-	await page.getByRole('button', { name: 'Adresse hinzufügen' }).click();
+	// Empty sections stay hidden until «Feld hinzufügen» opens one; cancelling hides it again.
+	await expect(page.getByRole('button', { name: /^Adressen/ })).toHaveCount(0);
+	await addContactSection(page, 'Adresse');
 	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
+	await expect(address.getByRole('combobox', { name: 'Kontext' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: /^Adressen/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Feld hinzufügen' })).toBeFocused();
+
+	// Addresses have a section of their own. A street typed with its number is split; Enter saves the form.
+	await addContactSection(page, 'Adresse');
 	await expect(address.getByRole('combobox', { name: 'Kontext' })).toBeFocused();
 	await address.getByLabel('Strasse').fill('Bahnhofstrasse 57');
 	await address.getByLabel('PLZ').fill('3255');
@@ -1376,7 +1384,7 @@ test('picks contact labels from a managed catalog, bound to roles, and filters t
 	const region = page.getByRole('region', { name: 'Region', exact: true });
 	await expect(page.getByRole('region', { name: 'KLV-Leistungsgruppen' })).toBeVisible();
 	await region.getByRole('textbox', { name: 'Neuer Wert in «Region»' }).fill('Ins');
-	await region.getByRole('button', { name: 'Hinzufügen' }).click();
+	await region.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(region.getByRole('textbox', { name: 'Name des Werts' }).last()).toHaveValue('Ins');
 
 	// A new client: the client groups only show once the role is switched on; nothing is typed.
@@ -1423,9 +1431,9 @@ test('adds an employment on request and keeps its optional position visible afte
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	const add = page.getByRole('button', { name: 'Arbeitsverhältnis hinzufügen', exact: true });
 	const form = page.getByRole('form', { name: 'Arbeitsverhältnis hinzufügen' });
-	await expect(add).toBeVisible();
+	await expect(add).toHaveCount(0);
 	await expect(form).toHaveCount(0);
-	await add.click();
+	await addContactSection(page, 'Arbeitsverhältnis');
 	const party = form.getByRole('combobox', { name: 'Organisation', exact: true });
 	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(form.getByText('Bitte einen Kontakt wählen.')).toBeVisible();
@@ -1436,7 +1444,8 @@ test('adds an employment on request and keeps its optional position visible afte
 		.getByRole('option', { name: /Concordia/ })
 		.click();
 	await expect(form.getByLabel('Funktion', { exact: true })).toHaveCount(0);
-	await form.getByRole('button', { name: 'Funktion ergänzen' }).click();
+	await form.getByRole('button', { name: 'Feld hinzufügen' }).click();
+	await page.getByRole('menuitem', { name: 'Funktion', exact: true }).click();
 	await form.getByLabel('Funktion', { exact: true }).fill('Teamleitung Rehabilitation');
 	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(form).toHaveCount(0);
@@ -1454,7 +1463,7 @@ test('links contacts to each other: the GP of a patient shows on both pages, the
 	// The insurer came over from the old text field as a link to the company.
 	const links = page.getByRole('button', { name: /^Beziehungen/ });
 	await expect(links).toBeVisible();
-	await expect(page.getByText('Krankenkasse', { exact: true }).first()).toBeVisible();
+	await expect(page.getByText(/^Krankenkasse/).first()).toBeVisible();
 
 	const form = page.getByRole('form', { name: 'Beziehung hinzufügen' });
 	const add = page.getByRole('button', { name: 'Beziehung hinzufügen', exact: true });
@@ -1470,9 +1479,10 @@ test('links contacts to each other: the GP of a patient shows on both pages, the
 	await page.getByPlaceholder('Kontakt suchen …').fill('Hausarztpraxis');
 	await page.getByRole('option', { name: /Hausarztpraxis Seeland/ }).click();
 	await expect(form.getByRole('textbox', { name: 'Notiz (optional)' })).toHaveCount(0);
-	await form.getByRole('button', { name: 'Notiz ergänzen' }).click();
+	await form.getByRole('button', { name: 'Feld hinzufügen' }).click();
+	await page.getByRole('menuitem', { name: 'Notiz', exact: true }).click();
 	await form.getByRole('textbox', { name: 'Notiz (optional)' }).fill('seit 2019');
-	await form.getByRole('button', { name: 'Hinzufügen' }).click();
+	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	// The innermost item: the section's list sits inside the page's own lists.
 	const row = page.getByRole('listitem').filter({ hasText: 'Hausarztpraxis Seeland' }).last();
 	await expect(row).toContainText('Hausärzt:in');

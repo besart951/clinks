@@ -158,11 +158,14 @@
 								</div>{/each}
 							<div class="flex justify-between">
 								<dt>{workspace.t('ui.ws.expense.input_vat')}</dt>
-								<dd>− {workspace.i18n.money(report.quarter.input)}</dd>
+								<dd>{workspace.i18n.money(-report.quarter.input)}</dd>
 							</div>
+							<!-- More input tax than VAT owed is a credit, not a negative amount to pay. -->
 							<div class="flex justify-between border-t pt-2 font-semibold">
-								<dt>{workspace.t('ui.ws.report.vat_payable')}</dt>
-								<dd>{workspace.i18n.money(report.quarter.payable)}</dd>
+								<dt>
+									{workspace.t(report.quarter.payable < 0 ? 'ui.ws.report.vat_credit' : 'ui.ws.report.vat_payable')}
+								</dt>
+								<dd>{workspace.i18n.money(Math.abs(report.quarter.payable))}</dd>
 							</div>
 						</dl>
 					</Card.Content>

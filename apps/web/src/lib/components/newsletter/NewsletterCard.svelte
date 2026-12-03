@@ -6,6 +6,7 @@
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import OptionCards from '#lib/components/common/OptionCards.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { newsletterTone } from '#lib/components/common/tones';
 	import { ConsentModel } from '#lib/features/newsletter/consent.svelte';
@@ -95,24 +96,15 @@
 			</Dialog.Header>
 			<form id="consent-form" class="space-y-4" onsubmit={submit}>
 				{#if draft.status === 'subscribed' && emails.length > 1}
-					<fieldset class="min-w-0 space-y-1" aria-describedby={model.errors.email ? 'consent-email-error' : undefined}>
-						<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.newsletter.choose_address')}</legend>
-						{#each emails as email (email)}
-							<label
-								class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 has-checked:border-primary"
-							>
-								<input
-									type="radio"
-									name="email"
-									required
-									value={email}
-									bind:group={draft.email}
-									class="shrink-0 accent-primary"
-								/>
-								<span class="min-w-0 text-sm [overflow-wrap:anywhere]">{email}</span>
-							</label>
-						{/each}
-					</fieldset>
+					<OptionCards
+						bind:value={draft.email}
+						group={{
+							legend: workspace.t('ui.ws.newsletter.choose_address'),
+							options: emails.map((email) => ({ value: email, title: email })),
+							required: true,
+							describedBy: model.errors.email ? 'consent-email-error' : undefined,
+						}}
+					/>
 				{:else}
 					<dl class="text-sm">
 						<dt class="font-medium">{workspace.t('ui.ws.newsletter.address')}</dt>

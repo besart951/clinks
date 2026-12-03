@@ -7,7 +7,7 @@
 	import { Label } from '@clinks/ui/components/ui/label';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import type { Member } from '#lib/data/account-api';
+	import type { Member } from '#lib/data/account';
 	import type { MailSettingsModel } from '#lib/features/settings/mail.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

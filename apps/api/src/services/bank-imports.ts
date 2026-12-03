@@ -1,4 +1,5 @@
 import type { BankEntryView, BankImportInput, BankImportView } from '@clinks/contracts/finance';
+import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import { sql } from 'kysely';
 import { CamtError, matchCredit, parseCamt, suggestInvoices, type BankCredit } from '@clinks/domain/camt';
@@ -268,10 +269,10 @@ export class BankImportService {
 	async #invoices(tx: Tx) {
 		const rows = await tx
 			.selectFrom('invoices')
-			.select(['id', 'number', 'status', 'lines', 'payments', 'reminders', 'partyId'])
+			.selectAll()
 			.where('status', 'not in', ['draft', 'cancelled'])
 			.execute();
-		return rows as unknown as Invoice[];
+		return rows.map(invoiceFromRow);
 	}
 
 	async #importView(tx: Tx, id: string) {

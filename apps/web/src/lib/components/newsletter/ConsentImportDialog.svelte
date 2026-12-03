@@ -51,7 +51,7 @@
 					</FormField>
 				</form>
 				<Dialog.Footer>
-					<Button variant="outline" onclick={() => (model.importing = null)}>{workspace.t('ui.cancel')}</Button>
+					<Button variant="outline" onclick={() => (model.importing = null)}>{workspace.t('ui.ws.cancel')}</Button>
 					<Button type="submit" form="consent-import" disabled={model.busy}>
 						{workspace.t('ui.ws.newsletter_forms.import_run')}
 					</Button>

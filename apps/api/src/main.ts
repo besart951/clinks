@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
-import { loadMediaPayments } from './services/media-stripe-sandbox.ts';
-import { processMediaPayments } from './services/media-payment-reconcile.ts';
+import { loadMediaPayments } from './services/media/stripe-sandbox.ts';
+import { processMediaPayments } from './services/media/payment-reconcile.ts';
 import { loadMediaStore } from './media-config.ts';
 import { priceBook } from './services/billing.ts';
 import { ObjectStore } from './object-store.ts';

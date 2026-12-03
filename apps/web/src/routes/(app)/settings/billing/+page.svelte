@@ -68,7 +68,7 @@
 			<Tabs.List class="max-w-full group-data-horizontal/tabs:h-auto">
 				<Tabs.Trigger value="monthly">{workspace.t('ui.ws.billing.monthly')}</Tabs.Trigger><Tabs.Trigger
 					value="yearly"
-					class="whitespace-normal"
+					class="whitespace-normal sm:whitespace-nowrap"
 				>
 					{workspace.t('ui.ws.billing.yearly')}
 				</Tabs.Trigger>
@@ -78,7 +78,7 @@
 	<div class="mb-8 grid gap-4 lg:grid-cols-3">
 		{#each plans as plan (plan.code)}
 			{@const current = tenant.plan === plan.code}
-			<Card.Root class={current ? 'border-foreground ring-foreground ring-1' : ''}>
+			<Card.Root class="flex flex-col {current ? 'border-foreground ring-foreground ring-1' : ''}">
 				<Card.Header>
 					<Card.Title>{workspace.t(`ui.ws.billing.plan_${plan.code}`)}</Card.Title>
 					<Card.Description>{workspace.t(`ui.ws.billing.plan_${plan.code}_text`)}</Card.Description>
@@ -86,7 +86,8 @@
 							<StatusBadge tone="success" label={workspace.t('ui.ws.billing.current')} />
 						</Card.Action>{/if}
 				</Card.Header>
-				<Card.Content class="space-y-4">
+				<!-- The cards share a row: the button sits at the bottom, level with its neighbours. -->
+				<Card.Content class="flex flex-1 flex-col gap-4">
 					<p>
 						<span class="text-2xl font-semibold">{workspace.i18n.money(priceFor(plan, memberCount, model.cycle))}</span>
 						<span class="text-muted-foreground text-sm">
@@ -107,7 +108,7 @@
 							</li>{/each}
 					</ul>
 					{#if model.hostedBilling || !current || tenant.billingCycle !== model.cycle}<Button
-							class="w-full"
+							class="mt-auto w-full"
 							variant={current ? 'outline' : 'default'}
 							disabled={model.busy}
 							onclick={() => model.choosePlan(plan.code)}
@@ -122,7 +123,7 @@
 	{#if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
 			{workspace.t('ui.ws.billing.portal')}
 		</Button>{:else}
-		<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+		<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{workspace.t('ui.ws.billing.modules')}</Card.Title><Card.Description>

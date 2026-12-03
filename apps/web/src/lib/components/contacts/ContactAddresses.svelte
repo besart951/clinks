@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { formatAddress, isDomesticAddress } from '@clinks/domain/address';
 	import { addressContexts, isAddressContext, toAddress } from '@clinks/domain/party-addresses';
@@ -17,13 +18,16 @@
 	import ContactEntryActions from './ContactEntryActions.svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
 	import ContactEntryDetails from './ContactEntryDetails.svelte';
+	import ContactEntryRow from './ContactEntryRow.svelte';
+	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
 
 	/** Every address of a contact, each for what it is used: where they live, where the bill or the staff go. */
 	let {
 		contact,
 		parties,
 		readonly = false,
-	}: { contact: PartyView; parties: readonly PartyView[]; readonly?: boolean } = $props();
+		reveal,
+	}: { contact: PartyView; parties: readonly PartyView[]; readonly?: boolean; reveal?: SectionReveal } = $props();
 	const workspace = useWorkspace();
 	const model = new ContactAddressesModel(
 		workspace,
@@ -33,9 +37,13 @@
 	const editor = model.editor;
 	const uid = $props.id();
 	const addId = `${uid}-add`;
+	// Opened from «Feld hinzufügen»: the section mounts with its add form open.
+	untrack(() => {
+		if (reveal?.start) editor.addOnce(reveal.done);
+	});
 
 	/** The context, the organisation of a work relationship, and the mark of the main entry. */
-	function caption(row: AddressRow): string {
+	function captionOf(row: AddressRow): string {
 		return [
 			workspace.t(addressContextLabels[row.entry.context]),
 			row.employer,
@@ -137,39 +145,37 @@
 				{#if editor.target === address.id}
 					{@render form(menuId)}
 				{:else}
-					<div class="flex min-h-10 items-center gap-2">
-						<div class="min-w-0 flex-1">
-							<p class="font-medium [overflow-wrap:anywhere]">
-								{place}
-								{#if place}<MapLink {place} />{/if}
-							</p>
-							<p class="text-muted-foreground text-[13px] [overflow-wrap:anywhere]">{caption(row)}</p>
-						</div>
-						{#if !readonly}
-							<ContactEntryActions
-								id={menuId}
-								name={place}
-								actions={{
-									edit: () => model.edit(address),
-									makeMain: row.promotable ? () => model.makeMain(address) : undefined,
-									remove: () => model.remove(address),
-								}}
-							/>
-						{/if}
-					</div>
+					<ContactEntryRow>
+						{#snippet value()}
+							{place}
+							{#if place}<MapLink {place} />{/if}
+						{/snippet}
+						{#snippet caption()}{captionOf(row)}{/snippet}
+						{#snippet actions()}
+							{#if !readonly}
+								<ContactEntryActions
+									id={menuId}
+									name={place}
+									actions={{
+										edit: () => model.edit(address),
+										makeMain: row.promotable ? () => model.makeMain(address) : undefined,
+										remove: () => model.remove(address),
+									}}
+								/>
+							{/if}
+						{/snippet}
+					</ContactEntryRow>
 				{/if}
 			</li>
 		{/each}
 	</ul>
-{:else}
-	<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.party_address.empty')}</p>
 {/if}
 
 {#if !readonly}
 	{#if editor.target === 'new'}
 		<div class="mt-2 px-1">{@render form(addId)}</div>
 	{:else}
-		<Button id={addId} class="mt-2" variant="outline" size="sm" onclick={() => editor.add()}>
+		<Button id={addId} class="text-muted-foreground mt-1" variant="ghost" size="sm" onclick={() => editor.add()}>
 			<Plus class="size-4" />{workspace.t('ui.ws.party_address.add')}
 		</Button>
 	{/if}

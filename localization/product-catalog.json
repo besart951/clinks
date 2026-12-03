@@ -2794,6 +2794,10 @@
         "de-CH": "{count} Dateien",
         "en-US": "{count} files"
       },
+      "ui.ws.documents.file_count_one": {
+        "de-CH": "1 Datei",
+        "en-US": "1 file"
+      },
       "ui.ws.documents.rename": {
         "de-CH": "Umbenennen",
         "en-US": "Rename"
@@ -3261,6 +3265,10 @@
       "ui.ws.report.vat_payable": {
         "de-CH": "Zu bezahlen",
         "en-US": "Payable"
+      },
+      "ui.ws.report.vat_credit": {
+        "de-CH": "Guthaben",
+        "en-US": "Credit"
       },
       "ui.ws.report.categories": {
         "de-CH": "Ausgaben nach Kategorie (dieses Jahr)",
@@ -4502,6 +4510,14 @@
         "de-CH": "Bestätige mit deinem Passwort. Das kann nicht rückgängig gemacht werden.",
         "en-US": "Confirm with your password. This cannot be undone."
       },
+      "ui.ws.privacy.delete_request_text": {
+        "de-CH": "Die Löschung deines Benutzerkontos verlangst du beim Support. Deine Mitgliedschaften enden dann, die Daten des Arbeitsbereichs bleiben erhalten.",
+        "en-US": "Ask support to delete your user account. Your memberships then end; workspace data is kept."
+      },
+      "ui.ws.privacy.delete_request_button": {
+        "de-CH": "Zu Hilfe & Support",
+        "en-US": "Go to help & support"
+      },
       "ui.ws.activity.kind_party": {
         "de-CH": "Kontakte",
         "en-US": "Contacts"
@@ -4801,6 +4817,14 @@
       "ui.ws.admin.text": {
         "de-CH": "Alle Mandanten mit Nutzung, Feature-Flags und Support-Zugang.",
         "en-US": "All tenants with usage, feature flags and support access."
+      },
+      "ui.ws.admin.unavailable": {
+        "de-CH": "Kein Backoffice in dieser Umgebung",
+        "en-US": "No backoffice in this environment"
+      },
+      "ui.ws.admin.unavailable_text": {
+        "de-CH": "Mandanten, Feature-Flags und Support-Zugang lassen sich hier nicht verwalten.",
+        "en-US": "Tenants, feature flags and support access cannot be managed here."
       },
       "ui.ws.admin.search": {
         "de-CH": "Mandant suchen",
@@ -6495,20 +6519,20 @@
         "en-US": "Reminders"
       },
       "ui.ws.settings.reminders_text": {
-        "de-CH": "Drei Stufen. Eine Mahnung wird fällig, sobald die Zahlungsfrist der Rechnung oder der vorherigen Mahnung abgelaufen ist; versendet wird nur auf Klick. Gebühren und Verzugszins nur, wenn mit der Kundschaft vereinbart.",
-        "en-US": "Three levels. A reminder is due once the deadline of the invoice or the previous reminder has passed; nothing is sent without a click. Fees and default interest only if agreed with the customer."
+        "de-CH": "Drei Stufen. Eine Mahnung wird fällig, sobald die Zahlungsfrist der Rechnung oder der vorherigen Mahnung abgelaufen ist; versendet wird nur auf Klick. Gebühren und Verzugszins (Art. 104 OR) nur, wenn mit der Kundschaft vereinbart.",
+        "en-US": "Three levels. A reminder is due once the deadline of the invoice or the previous reminder has passed; nothing is sent without a click. Fees and default interest (Art. 104 CO) only if agreed with the customer."
       },
       "ui.ws.settings.reminder_days": {
-        "de-CH": "{level}. Mahnung: Zahlungsfrist in Tagen",
-        "en-US": "Reminder {level}: days to pay"
+        "de-CH": "Frist in Tagen",
+        "en-US": "Days to pay"
       },
       "ui.ws.settings.reminder_days_invalid": {
         "de-CH": "Bitte 1 bis 90 Tage eingeben.",
         "en-US": "Please enter 1 to 90 days."
       },
       "ui.ws.settings.reminder_fee": {
-        "de-CH": "{level}. Mahnung: Gebühr in CHF",
-        "en-US": "Reminder {level}: fee in CHF"
+        "de-CH": "Gebühr in CHF",
+        "en-US": "Fee in CHF"
       },
       "ui.ws.settings.reminder_no_fee": {
         "de-CH": "Keine Gebühr",
@@ -6519,16 +6543,20 @@
         "en-US": "Please enter an amount such as 20.00."
       },
       "ui.ws.settings.reminder_text": {
-        "de-CH": "{level}. Mahnung: Text",
-        "en-US": "Reminder {level}: text"
+        "de-CH": "Text",
+        "en-US": "Text"
       },
       "ui.ws.settings.reminder_default_text": {
         "de-CH": "Standardtext",
         "en-US": "Default text"
       },
       "ui.ws.settings.default_interest": {
-        "de-CH": "Verzugszins 5 % (Art. 104 OR)",
-        "en-US": "Default interest 5 % (Art. 104 CO)"
+        "de-CH": "Verzugszins 5 %",
+        "en-US": "Default interest 5 %"
+      },
+      "ui.ws.settings.reminder_level": {
+        "de-CH": "{level}. Mahnung",
+        "en-US": "Reminder {level}"
       },
       "ui.ws.settings.default_interest_off": {
         "de-CH": "Nicht verrechnen",
@@ -7474,14 +7502,6 @@
         "de-CH": "Zum Beispiel, wo man parkiert oder was mitzubringen ist.",
         "en-US": "For example where to park or what to bring."
       },
-      "ui.ws.appointment_mail.channel": {
-        "de-CH": "Kanal",
-        "en-US": "Channel"
-      },
-      "ui.ws.appointment_mail.sms_soon": {
-        "de-CH": "SMS (folgt)",
-        "en-US": "SMS (coming)"
-      },
       "ui.ws.appointment_mail.privacy": {
         "de-CH": "Die Mails nennen nur Arbeitsbereich, Datum, Uhrzeit und Adresse – nie Behandlung, Leistung oder Notizen.",
         "en-US": "The mails name only the workspace, date, time and address – never treatment, service or notes."
@@ -8186,10 +8206,6 @@
         "de-CH": "Keine Angabe",
         "en-US": "Not set"
       },
-      "ui.ws.labels.empty": {
-        "de-CH": "Keine Merkmale gesetzt.",
-        "en-US": "No labels set."
-      },
       "ui.ws.labels.filter_clear": {
         "de-CH": "Filter zurücksetzen",
         "en-US": "Clear filter"
@@ -8382,6 +8398,30 @@
         "de-CH": "Schlagwort {tag} entfernen",
         "en-US": "Remove tag {tag}"
       },
+      "ui.ws.contacts.section_add.points": {
+        "de-CH": "Kontaktpunkt",
+        "en-US": "Contact point"
+      },
+      "ui.ws.contacts.section_add.addresses": {
+        "de-CH": "Adresse",
+        "en-US": "Address"
+      },
+      "ui.ws.contacts.section_add.labels": {
+        "de-CH": "Merkmal",
+        "en-US": "Label"
+      },
+      "ui.ws.contacts.section_add.links": {
+        "de-CH": "Beziehung",
+        "en-US": "Relationship"
+      },
+      "ui.ws.contacts.section_add.employments": {
+        "de-CH": "Arbeitsverhältnis",
+        "en-US": "Work relationship"
+      },
+      "ui.ws.contacts.section_add.notes": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
       "ui.ws.link.title": {
         "de-CH": "Beziehungen",
         "en-US": "Relationships"
@@ -8434,10 +8474,6 @@
         "de-CH": "Beistand von",
         "en-US": "Legal guardian of"
       },
-      "ui.ws.link.empty": {
-        "de-CH": "Noch keine Beziehungen.",
-        "en-US": "No relationships yet."
-      },
       "ui.ws.link.add_title": {
         "de-CH": "Beziehung hinzufügen",
         "en-US": "Add relationship"
@@ -8466,10 +8502,6 @@
         "de-CH": "Beziehung entfernt.",
         "en-US": "Relationship removed."
       },
-      "ui.ws.link.remove": {
-        "de-CH": "Beziehung zu {name} entfernen",
-        "en-US": "Remove relationship to {name}"
-      },
       "ui.ws.link.call": {
         "de-CH": "{name} anrufen ({phone})",
         "en-US": "Call {name} ({phone})"
@@ -8477,10 +8509,6 @@
       "ui.ws.employment.title": {
         "de-CH": "Arbeitsverhältnisse",
         "en-US": "Work relationships"
-      },
-      "ui.ws.employment.empty": {
-        "de-CH": "Noch kein Arbeitsverhältnis erfasst.",
-        "en-US": "No work relationship recorded yet."
       },
       "ui.ws.employment.add_title": {
         "de-CH": "Arbeitsverhältnis hinzufügen",
@@ -8502,10 +8530,6 @@
         "de-CH": "Person wählen",
         "en-US": "Choose a person"
       },
-      "ui.ws.employment.add_role_title": {
-        "de-CH": "Funktion ergänzen",
-        "en-US": "Add position"
-      },
       "ui.ws.employment.role_title": {
         "de-CH": "Funktion",
         "en-US": "Position"
@@ -8522,17 +8546,9 @@
         "de-CH": "Arbeitsverhältnis entfernt",
         "en-US": "Work relationship removed"
       },
-      "ui.ws.employment.remove": {
-        "de-CH": "Arbeitsverhältnis mit {name} entfernen",
-        "en-US": "Remove work relationship with {name}"
-      },
       "ui.ws.contact_point.title": {
         "de-CH": "Kontaktpunkte",
         "en-US": "Contact points"
-      },
-      "ui.ws.contact_point.empty": {
-        "de-CH": "Noch kein Kontaktpunkt erfasst.",
-        "en-US": "No contact point recorded yet."
       },
       "ui.ws.contact_point.add": {
         "de-CH": "Kontaktpunkt hinzufügen",
@@ -8653,10 +8669,6 @@
       "ui.ws.party_address.title": {
         "de-CH": "Adressen",
         "en-US": "Addresses"
-      },
-      "ui.ws.party_address.empty": {
-        "de-CH": "Noch keine Adresse erfasst.",
-        "en-US": "No address recorded yet."
       },
       "ui.ws.party_address.add": {
         "de-CH": "Adresse hinzufügen",
@@ -9089,6 +9101,10 @@
       "ui.ws.booking.duration_minutes": {
         "de-CH": "{count} Minuten",
         "en-US": "{count} minutes"
+      },
+      "ui.ws.booking.duration_field": {
+        "de-CH": "Dauer in Minuten",
+        "en-US": "Duration in minutes"
       },
       "ui.ws.booking.buffer_before_minutes": {
         "de-CH": "Puffer vorher in Minuten",
@@ -10023,8 +10039,8 @@
         "en-US": "Edit template"
       },
       "ui.ws.contract.new_template": {
-        "de-CH": "Vorlage erstellen",
-        "en-US": "Create template"
+        "de-CH": "Neue Vorlage",
+        "en-US": "New template"
       },
       "ui.ws.contract.area_empty": {
         "de-CH": "Keine Verträge gefunden.",
@@ -10114,17 +10130,13 @@
         "de-CH": "Formularfelder",
         "en-US": "Form fields"
       },
-      "ui.ws.contract.roles": {
-        "de-CH": "Unterzeichnende Rollen",
-        "en-US": "Signer roles"
-      },
       "ui.ws.contract.field_add": {
         "de-CH": "Feld einfügen",
         "en-US": "Insert field"
       },
       "ui.ws.contract.role_add": {
-        "de-CH": "Rolle hinzufügen",
-        "en-US": "Add role"
+        "de-CH": "Unterzeichnende hinzufügen",
+        "en-US": "Add signer"
       },
       "ui.ws.contract.role_external": {
         "de-CH": "Empfänger:in",
@@ -10138,14 +10150,6 @@
         "de-CH": "Bezeichnung",
         "en-US": "Label"
       },
-      "ui.ws.contract.role": {
-        "de-CH": "Rolle",
-        "en-US": "Role"
-      },
-      "ui.ws.contract.role_order": {
-        "de-CH": "Reihenfolge",
-        "en-US": "Order"
-      },
       "ui.ws.contract.required": {
         "de-CH": "Pflichtfeld",
         "en-US": "Required"
@@ -10157,18 +10161,6 @@
       "ui.ws.contract.insert": {
         "de-CH": "Einfügen",
         "en-US": "Insert"
-      },
-      "ui.ws.contract.sample": {
-        "de-CH": "Mit Beispieldaten anzeigen",
-        "en-US": "Show sample data"
-      },
-      "ui.ws.contract.original": {
-        "de-CH": "Platzhalter anzeigen",
-        "en-US": "Show placeholders"
-      },
-      "ui.ws.contract.settings": {
-        "de-CH": "Versand und Dokumentlayout",
-        "en-US": "Delivery and page layout"
       },
       "ui.ws.contract.order": {
         "de-CH": "Unterschriftsreihenfolge",
@@ -10498,10 +10490,6 @@
         "de-CH": "Ausstellungsdatum",
         "en-US": "Issue date"
       },
-      "ui.ws.contract.role_delete": {
-        "de-CH": "Rolle entfernen",
-        "en-US": "Remove role"
-      },
       "ui.ws.contract.role_required": {
         "de-CH": "Unterschrift erforderlich",
         "en-US": "Signature required"
@@ -10569,10 +10557,6 @@
       "ui.ws.contract.audit_sealed": {
         "de-CH": "PDF versiegelt",
         "en-US": "PDF sealed"
-      },
-      "ui.ws.contract.edit_fields": {
-        "de-CH": "Rollen und Felder",
-        "en-US": "Roles and fields"
       },
       "ui.ws.contract.choose_kind": {
         "de-CH": "Feldtyp",
@@ -10689,6 +10673,26 @@
       "ui.ws.booking.cancel_visit": {
         "de-CH": "Termin absagen",
         "en-US": "Cancel appointment"
+      },
+      "ui.ws.booking.group.status": {
+        "de-CH": "Status und Link",
+        "en-US": "Status and link"
+      },
+      "ui.ws.booking.group.flow": {
+        "de-CH": "Buchungsablauf",
+        "en-US": "Booking rules"
+      },
+      "ui.ws.booking.group.holidays": {
+        "de-CH": "Feiertage",
+        "en-US": "Public holidays"
+      },
+      "ui.ws.booking.group.guests": {
+        "de-CH": "Angaben der Patient:innen",
+        "en-US": "Patient details"
+      },
+      "ui.ws.booking.group.contact": {
+        "de-CH": "Kontakt und Benachrichtigungen",
+        "en-US": "Contact and notifications"
       },
       "ui.ws.contract.my_employment": {
         "de-CH": "Meine Arbeitsverträge",
@@ -11006,6 +11010,22 @@
         "de-CH": "Das Ausschalten des Verkaufs beendet keine bereits bezahlten Zugänge oder persönlichen Freigaben.",
         "en-US": "Turning off sales preserves paid access and personal assignments."
       },
+      "ui.ws.media.internal_library_hint": {
+        "de-CH": "Das Team sieht die freigegebenen Videos im Arbeitsbereich.",
+        "en-US": "Your team sees the released videos in the workspace."
+      },
+      "ui.ws.media.public_catalog_hint": {
+        "de-CH": "Eine öffentliche Seite zeigt freigegebene Videos ohne Anmeldung.",
+        "en-US": "A public page shows released videos without signing in."
+      },
+      "ui.ws.media.personal_assignments_hint": {
+        "de-CH": "Einzelne Personen erhalten Videos für eine begrenzte Zeit.",
+        "en-US": "Individual people receive videos for a limited time."
+      },
+      "ui.ws.media.categories_hint": {
+        "de-CH": "Gliedern die Videothek und erscheinen auf Wunsch als Filter.",
+        "en-US": "Group the library and can appear as filters."
+      },
       "ui.ws.media.duration": {
         "de-CH": "Freigabedauer in Tagen",
         "en-US": "Access duration in days"
@@ -11262,6 +11282,18 @@
         "de-CH": "Begrüssung im Team",
         "en-US": "Team welcome"
       },
+      "ui.ws.editorial.none_selected": {
+        "de-CH": "Nichts ausgewählt",
+        "en-US": "Nothing selected"
+      },
+      "ui.ws.editorial.none_selected_hint": {
+        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist under video editing, upload a video or create a playlist."
+      },
+      "ui.ws.editorial.none_selected_read": {
+        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist.",
+        "en-US": "Choose a video or playlist under video editing."
+      },
       "error.media_viewer.address": {
         "de-CH": "Die Kontaktadresse muss eindeutig dieser Person zugeordnet sein. Bitte die Praxis um Klärung.",
         "en-US": "The contact address must uniquely identify this person. Please ask the practice to check it."
@@ -11333,6 +11365,18 @@
       "ui.ws.offers.withdrawal": {
         "de-CH": "Betroffene Angebote: {offers}. Bestehende bezahlte Freigaben: {paid}.",
         "en-US": "Affected offers: {offers}. Existing paid entitlements: {paid}."
+      },
+      "ui.ws.offers.no_merchant_title": {
+        "de-CH": "Kein Abrechnungsprofil",
+        "en-US": "No billing profile"
+      },
+      "ui.ws.offers.no_choices_title": {
+        "de-CH": "Noch nichts zum Verkaufen",
+        "en-US": "Nothing to sell yet"
+      },
+      "ui.ws.offers.to_editorial": {
+        "de-CH": "Zur Redaktion",
+        "en-US": "Open the editorial view"
       },
       "ui.ws.media_orders.title": {
         "de-CH": "Meine Videozugänge und Belege",
@@ -11630,6 +11674,10 @@
         "de-CH": "{name} erhält {count} Inhalte bis einschliesslich {until}.",
         "en-US": "{name} gets access to {count} items through {until}."
       },
+      "ui.ws.media_plan.preview_one": {
+        "de-CH": "{name} erhält einen Inhalt bis einschliesslich {until}.",
+        "en-US": "{name} gets access to one item through {until}."
+      },
       "ui.ws.media_plan.verify": {
         "de-CH": "Laden Sie die Person ein. Nach der Bestätigung können Sie Inhalte zuweisen.",
         "en-US": "Invite the person. Once confirmed, you can assign content."
@@ -11729,6 +11777,222 @@
       "ui.ws.contract.copy_manual": {
         "de-CH": "Kopiere den markierten Link.",
         "en-US": "Copy the selected link."
+      },
+      "ui.ws.contract.action_paragraph": {
+        "de-CH": "Absatz",
+        "en-US": "Paragraph"
+      },
+      "ui.ws.contract.block_style": {
+        "de-CH": "Textart",
+        "en-US": "Text style"
+      },
+      "ui.ws.contract.placeholder_hint": {
+        "de-CH": "Platzhalter einfügen – oder / am Wortanfang tippen",
+        "en-US": "Insert a placeholder – or type / at the start of a word"
+      },
+      "ui.ws.contract.ph_group_practice": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.contract.ph_group_party": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.contract.ph_group_contract": {
+        "de-CH": "Vertrag",
+        "en-US": "Contract"
+      },
+      "ui.ws.contract.move_up": {
+        "de-CH": "«{name}» nach oben",
+        "en-US": "Move “{name}” up"
+      },
+      "ui.ws.contract.move_down": {
+        "de-CH": "«{name}» nach unten",
+        "en-US": "Move “{name}” down"
+      },
+      "ui.ws.contract.role_delete_named": {
+        "de-CH": "«{name}» entfernen",
+        "en-US": "Remove “{name}”"
+      },
+      "ui.ws.contract.role_kind_external": {
+        "de-CH": "Kontakt des Vertrags",
+        "en-US": "Contact of the contract"
+      },
+      "ui.ws.contract.role_kind_practice": {
+        "de-CH": "Praxis (angemeldete Person)",
+        "en-US": "Practice (signed-in person)"
+      },
+      "ui.ws.contract.no_fields": {
+        "de-CH": "Noch keine Felder.",
+        "en-US": "No fields yet."
+      },
+      "ui.ws.contract.selected_field": {
+        "de-CH": "Ausgewähltes Feld",
+        "en-US": "Selected field"
+      },
+      "ui.ws.contract.filled_by": {
+        "de-CH": "Wer füllt aus",
+        "en-US": "Filled in by"
+      },
+      "ui.ws.contract.choose_field_hint": {
+        "de-CH": "Ein Feld im Dokument oder in der Liste anklicken, um es zu bearbeiten.",
+        "en-US": "Click a field in the document or the list to edit it."
+      },
+      "ui.ws.contract.all_fields": {
+        "de-CH": "Alle Felder",
+        "en-US": "All fields"
+      },
+      "ui.ws.contract.for_signer": {
+        "de-CH": "Für",
+        "en-US": "For"
+      },
+      "ui.ws.contract.section_template": {
+        "de-CH": "Vorlage",
+        "en-US": "Template"
+      },
+      "ui.ws.contract.fixed_after_save": {
+        "de-CH": "Bereich und Format stehen nach dem ersten Speichern fest.",
+        "en-US": "Area and format are fixed after the first save."
+      },
+      "ui.ws.contract.section_delivery": {
+        "de-CH": "Versand",
+        "en-US": "Delivery"
+      },
+      "ui.ws.contract.section_page": {
+        "de-CH": "Seite",
+        "en-US": "Page"
+      },
+      "ui.ws.contract.section_source": {
+        "de-CH": "Inhalt ersetzen",
+        "en-US": "Replace content"
+      },
+      "ui.ws.contract.word_replace": {
+        "de-CH": "Text aus Word-Dokument (.docx) übernehmen",
+        "en-US": "Take the text from a Word document (.docx)"
+      },
+      "ui.ws.contract.tab_signers": {
+        "de-CH": "Unterzeichnende",
+        "en-US": "Signers"
+      },
+      "ui.ws.contract.tab_fields": {
+        "de-CH": "Felder",
+        "en-US": "Fields"
+      },
+      "ui.ws.contract.tab_layout": {
+        "de-CH": "Layout & Versand",
+        "en-US": "Layout & delivery"
+      },
+      "ui.ws.contract.mode_edit": {
+        "de-CH": "Bearbeiten",
+        "en-US": "Edit"
+      },
+      "ui.ws.contract.mode_preview": {
+        "de-CH": "Vorschau",
+        "en-US": "Preview"
+      },
+      "ui.ws.contract.saving": {
+        "de-CH": "Speichert …",
+        "en-US": "Saving …"
+      },
+      "ui.ws.contract.not_saved_yet": {
+        "de-CH": "Noch nicht gespeichert",
+        "en-US": "Not saved yet"
+      },
+      "ui.ws.contract.unsaved": {
+        "de-CH": "Ungespeicherte Änderungen",
+        "en-US": "Unsaved changes"
+      },
+      "ui.ws.contract.template_title_placeholder": {
+        "de-CH": "Titel der Vorlage",
+        "en-US": "Template title"
+      },
+      "ui.ws.contract.view": {
+        "de-CH": "Ansicht",
+        "en-US": "View"
+      },
+      "ui.ws.contract.sample_with": {
+        "de-CH": "Mit Beispieldaten von {name}",
+        "en-US": "With sample data of {name}"
+      },
+      "ui.ws.contract.inspector": {
+        "de-CH": "Einstellungen der Vorlage",
+        "en-US": "Template settings"
+      },
+      "ui.ws.contract.discard_title": {
+        "de-CH": "Änderungen verwerfen?",
+        "en-US": "Discard changes?"
+      },
+      "ui.ws.contract.discard_help": {
+        "de-CH": "Die ungespeicherten Änderungen an dieser Vorlage gehen verloren.",
+        "en-US": "The unsaved changes to this template will be lost."
+      },
+      "ui.ws.contract.discard": {
+        "de-CH": "Verwerfen",
+        "en-US": "Discard"
+      },
+      "ui.ws.contract.new_how": {
+        "de-CH": "Womit möchtest du beginnen?",
+        "en-US": "How would you like to start?"
+      },
+      "ui.ws.contract.new_blank": {
+        "de-CH": "Leeres Dokument",
+        "en-US": "Blank document"
+      },
+      "ui.ws.contract.new_blank_help": {
+        "de-CH": "A4-Seite mit Briefkopf der Praxis",
+        "en-US": "A4 page with the practice letterhead"
+      },
+      "ui.ws.contract.new_word": {
+        "de-CH": "Aus Word-Dokument (.docx)",
+        "en-US": "From a Word document (.docx)"
+      },
+      "ui.ws.contract.new_word_help": {
+        "de-CH": "Text und Formatierung werden übernommen",
+        "en-US": "Text and formatting are taken over"
+      },
+      "ui.ws.contract.new_pdf": {
+        "de-CH": "PDF mit Feldern",
+        "en-US": "PDF with fields"
+      },
+      "ui.ws.contract.new_pdf_help": {
+        "de-CH": "Ein bestehendes PDF, auf dem Unterschriftsfelder platziert werden",
+        "en-US": "An existing PDF with signature fields placed on it"
+      },
+      "ui.ws.contract.new_copy": {
+        "de-CH": "Kopie einer Vorlage",
+        "en-US": "Copy of a template"
+      },
+      "ui.ws.contract.version_head": {
+        "de-CH": "Version",
+        "en-US": "Version"
+      },
+      "ui.ws.contract.actions_for": {
+        "de-CH": "Aktionen für «{title}»",
+        "en-US": "Actions for “{title}”"
+      },
+      "ui.ws.contract.templates_none_found": {
+        "de-CH": "Keine Vorlage gefunden.",
+        "en-US": "No template found."
+      },
+      "ui.ws.contract.title_help": {
+        "de-CH": "Vorlagen werden zu Verträgen, sobald ein Kontakt eingesetzt ist.",
+        "en-US": "Templates become contracts once a contact is filled in."
+      },
+      "ui.ws.contract.search_templates": {
+        "de-CH": "Vorlagen suchen",
+        "en-US": "Search templates"
+      },
+      "ui.ws.contract.group_marks": {
+        "de-CH": "Auszeichnung",
+        "en-US": "Emphasis"
+      },
+      "ui.ws.contract.group_align": {
+        "de-CH": "Ausrichtung",
+        "en-US": "Alignment"
+      },
+      "ui.ws.contract.group_lists": {
+        "de-CH": "Listen",
+        "en-US": "Lists"
       }
     }
   }

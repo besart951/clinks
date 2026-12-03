@@ -5,7 +5,7 @@ import { offerCatalog, offerManagement, offerPause, offerWrite } from '@clinks/c
 import { mediaPermission } from '@clinks/domain/media';
 import { route, json, body, type RouteDeps, type Router } from './helpers.ts';
 import { withPermission } from '../services/permissions.ts';
-import { catalogOffers, manageOffers, pauseOffer, saveOffer } from '../services/media-offers.ts';
+import { catalogOffers, manageOffers, pauseOffer, saveOffer } from '../services/media/offers.ts';
 import { audit } from '../services/audit.ts';
 export function registerMediaOfferRoutes(app: Router, me: Router, { services, caller }: RouteDeps) {
 	const tags = ['media'],

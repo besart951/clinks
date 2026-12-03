@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { uuid } from '../../src/crypto.ts';
 import { MediaStore } from '../../src/media-store.ts';
-import { runMediaJobs } from '../../src/services/media-worker.ts';
+import { runMediaJobs } from '../../src/services/media/worker.ts';
 import { startApi, type Api } from './harness.ts';
 let api: Api;
 const store = new MediaStore(new S3Client({ region: 'test' }), 'unit-test');

@@ -20,6 +20,7 @@
 		size = 'default',
 		invalid = false,
 		searchable = false,
+		disabled = false,
 	}: {
 		id?: string;
 		value?: string;
@@ -31,12 +32,14 @@
 		size?: 'sm' | 'default';
 		invalid?: boolean;
 		searchable?: boolean;
+		/** Shown but not changeable, e.g. a template's area once it exists. */
+		disabled?: boolean;
 	} = $props();
 
 	const selected = $derived(options.find((option) => option.value === value)?.label ?? placeholder);
 </script>
 
-{#if searchable || options.length > 8}
+{#if (searchable || options.length > 8) && !disabled}
 	<SearchPicker
 		{id}
 		{value}
@@ -52,7 +55,7 @@
 		}}
 	/>
 {:else}
-	<Select.Root type="single" bind:value onValueChange={(next) => onchange?.(next)}>
+	<Select.Root type="single" bind:value {disabled} onValueChange={(next) => onchange?.(next)}>
 		<Select.Trigger {id} class={className} {size} aria-label={label} aria-invalid={invalid || undefined}>
 			<span data-slot="select-value" class:text-muted-foreground={!value}>{selected}</span>
 		</Select.Trigger>

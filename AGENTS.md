@@ -111,6 +111,22 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Contact sheets expose permission-scoped employee, payer/supplier and referrer fields with shared identifier validation.
 
 - [x] Scope-aware contract studio, reusable signing controls and agreement workflows across the directory, care and HR.
+- [x] Konto-API nach Fähigkeiten: Abo in der App, Konto löschen und Plattform-Backoffice gibt es nur, wo ein Backend sie ausführt; der Server-Build verweist für das Löschen an den Support. Die Demo-Konto-API liegt in `demo/`, der Fehlertyp heisst `ApiError`. [#270](https://github.com/besart951/clinks/issues/270)
+- [x] Einstellungen › Firma: Mahnwesen pro Stufe gegliedert, Labels brechen um statt abzuschneiden, leere Felder nennen den Standard («Standardtext», «Person, die sendet»). [#271](https://github.com/besart951/clinks/issues/271)
+- [x] Dokumente: Die Dateiliste richtet sich nach ihrer eigenen Breite (Container-Abfragen), die Vorschau belegt ihre Spalte nur bei markierter Datei, Ordnerkacheln behalten eine Mindestbreite. [#272](https://github.com/besart951/clinks/issues/272)
+- [x] Finanzen: negative Beträge als «− CHF 244.54», MWST-Guthaben benannt, Titel der neuen Rechnung in normaler Schrift, Bemerkungsfeld beschriftet. [#273](https://github.com/besart951/clinks/issues/273)
+- [x] Optionskarten als eine Komponente (`OptionCards`) für Versandart, Newsletter-Adresse, Speicheranbieter und Vertragszustellung; Video-Upload der Redaktion mit Designsystem-Feldern; gesperrte Kanalwahl der Terminmails entfernt. [#274](https://github.com/besart951/clinks/issues/274)
+- [x] Feinschliff aus dem Seitendurchgang: Felder auf dem Handy mit Label über dem Wert, Abo-Knöpfe auf einer Höhe, Aktivitätsfilter paarweise, Passwortformular mit eigener Knopfzeile, lesbare Demo-Mails. [#275](https://github.com/besart951/clinks/issues/275)
+- [x] Dokumente: Versionen, Kontaktverknüpfung und Namensdialog als eigene Komponenten; die Seite hält noch 8 Zustandsfelder. [#282](https://github.com/besart951/clinks/issues/282)
+- [x] Verträge: Vorlagen als Karten mit Vorschau der ersten Zeilen (Liste und «Vertrag erstellen»), Kopier-Icon im Feld des Unterschriftslinks, «Erinnern» und «Link widerrufen» als Icon-Knöpfe. [#285](https://github.com/besart951/clinks/issues/285)
+- [x] Skeletons erscheinen erst nach 300 ms und blenden dann ein; schnelle Antworten zeigen keine Ladeanzeige. [#287](https://github.com/besart951/clinks/issues/287)
+- [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
+- [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
+- [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.
+- [x] Spitex-Schulungen: Aktionen eines Plans im ⋯-Menü, Vorschau mit Einzahl und Schweizer Datum, Zugriffsoptionen der Redaktion als Schalter. «Abbrechen» erscheint in Medien- und Newsletter-Dialogen wieder als Text statt als Schlüssel.
+- [x] Einstellungen Videothek und Online-Buchung gegliedert: Schalter mit Erklärung, Buchungsregeln in benannten Gruppen. Leere Redaktion und Videoangebote führen mit Hinweis und Weg zum nächsten Schritt.
+- [x] Kontaktansicht einheitlich: alle Einträge als Wert-, Untertitel- und Menüzeile, leere Bereiche und Seitenkarten ausgeblendet und über «Feld hinzufügen» bei den Stammdaten eingeblendet. Die Behandlungsauswahl der Online-Buchung zeigt das Optionsfeld wieder neben dem Text.
+- [x] Vorlagenstudio neu: Vorlagen als Tabelle, «Neue Vorlage» mit Startart, eigene Editor-Ansicht mit Kopfleiste, gruppierter Werkzeugleiste, Platzhalter-Chips und Tabs für Unterzeichnende, Felder sowie Layout & Versand. [Ablauf](docs/product/vertraege.md)
 
 Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs/product/backlog.md](docs/product/backlog.md).
 

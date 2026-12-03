@@ -1,9 +1,6 @@
 import type { MediaScope } from '@clinks/domain/media';
 import type { NewPlan, ChangePlan, PlanDesk } from '@clinks/contracts/media-assignments';
 import type { ApiClient } from './api-client.ts';
-import type { WorkspaceCache } from './database.ts';
-import type { RequestContext } from './repository.ts';
-import { mockPlanDesk } from './mock-media-plans.ts';
 
 export interface MediaAssignmentRepository {
 	desk(scope: MediaScope, recipient: string): Promise<PlanDesk>;
@@ -11,12 +8,7 @@ export interface MediaAssignmentRepository {
 	save(scope: MediaScope, recipient: string, input: NewPlan): Promise<void>;
 	change(scope: MediaScope, recipient: string, planId: string, input: ChangePlan): Promise<void>;
 }
-export function mediaAssignmentRepository(
-	api: ApiClient | null,
-	db: WorkspaceCache,
-	ctx: RequestContext,
-): MediaAssignmentRepository {
-	if (!api) return mockPlanDesk(db, ctx);
+export function remoteMediaAssignments(api: ApiClient): MediaAssignmentRepository {
 	const path = (scope: MediaScope, recipient: string) =>
 		'/media/' + scope + '/recipients/' + encodeURIComponent(recipient) + '/plans';
 	return {

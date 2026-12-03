@@ -23,7 +23,7 @@ export async function publicContractsRepo(
 	locale: () => string,
 ): Promise<PublicContractsRepo> {
 	const origin = import.meta.env.VITE_API_URL;
-	if (!origin) return (await import('./public-demo.ts')).publicDemo(token, t);
+	if (!origin) return (await import('../../demo/contracts/public.ts')).publicDemo(token, t);
 	const base = origin.replace(/\/$/, '') + '/public/contracts/sign/' + encodeURIComponent(token);
 	const sessionId = crypto.randomUUID();
 	let proof = '';

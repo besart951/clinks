@@ -1,6 +1,6 @@
 import { librarySettings, mediaScopeParam } from '@clinks/contracts/media-settings';
 import { route, body, json, type RouteDeps, type Router } from './helpers.ts';
-import { manageLibrarySettings } from '../services/media-settings.ts';
+import { manageLibrarySettings } from '../services/media/settings.ts';
 
 export function registerMediaSettingsRoutes(me: Router, { services, caller }: RouteDeps) {
 	const path = '/media/{scope}/settings';

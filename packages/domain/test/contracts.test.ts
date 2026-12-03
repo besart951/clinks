@@ -3,12 +3,14 @@ import { it } from 'vitest';
 import {
 	bookingContractSigner,
 	contractTextDocument,
+	linkContractPlaceholders,
 	resolveContractPlaceholders,
 	activeSignersForOrder,
 	canSealContract,
 	computeContractStatus,
 	validateSignerSubmission,
 	internalSigningProvider,
+	type ContractDocument,
 	type ContractFieldDefinition,
 	type ContractSignerRole,
 } from '../src/contracts.ts';
@@ -24,7 +26,11 @@ it('accepts only templates a booking patient can sign alone, ignoring optional s
 });
 
 it('freezes nested placeholder text while preserving field identifiers and unknown literals', () => {
-	const original = contractTextDocument('Hallo {{party.firstName}}, {{unknown}}.');
+	// Text with braces as an API client may send it (not linked into chips).
+	const original: ContractDocument = {
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hallo {{party.firstName}}, {{unknown}}.' }] }],
+	};
 	original.content!.push({
 		type: 'paragraph',
 		content: [
@@ -84,4 +90,33 @@ it('binds internal signing evidence and sealed bytes to the requested contract',
 	const result = await internalSigningProvider.fetchSealedDocument(reference, evidence);
 	assert.deepEqual(result, evidence.sealedPdf);
 	assert.notEqual(result, evidence.sealedPdf);
+});
+
+it('turns typed placeholders into named chips and leaves unknown ones as text', () => {
+	const doc = linkContractPlaceholders({
+		type: 'doc',
+		content: [
+			{
+				type: 'paragraph',
+				content: [
+					{
+						type: 'text',
+						text: 'Hallo {{ party.firstName }}, {{unknown}} aus {{practice.name}}',
+						marks: [{ type: 'bold' }],
+					},
+				],
+			},
+		],
+	});
+	assert.deepEqual(doc.content?.[0].content, [
+		{ type: 'text', text: 'Hallo ', marks: [{ type: 'bold' }] },
+		{ type: 'placeholder', attrs: { key: 'party.firstName' }, marks: [{ type: 'bold' }] },
+		{ type: 'text', text: ', {{unknown}} aus ', marks: [{ type: 'bold' }] },
+		{ type: 'placeholder', attrs: { key: 'practice.name' }, marks: [{ type: 'bold' }] },
+	]);
+	// Starter texts are linked too.
+	assert.deepEqual(contractTextDocument('Datum: {{issue.date}}').content?.[0].content?.[1], {
+		type: 'placeholder',
+		attrs: { key: 'issue.date' },
+	});
 });

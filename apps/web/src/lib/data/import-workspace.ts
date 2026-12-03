@@ -3,7 +3,7 @@ import { roleGrants } from '@clinks/domain/permissions';
 import { recordToRow } from '@clinks/sync-schema/mapping';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
-import { roleFor } from './account-api.ts';
+import { roleFor } from '../data/account.ts';
 import type { ApiClient } from './api-client.ts';
 import type { WorkspaceCache, TableName } from './database.ts';
 import { workspaceTable } from './workspace-tables.ts';

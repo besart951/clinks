@@ -37,14 +37,24 @@ async function setup(f: Fixture, page: Page) {
 	await f.signIn(page, email);
 	return { email, recipient, partyId, token };
 }
-async function startTemplate(page: Page, title: string) {
+/** «Neue Vorlage» and how it starts: empty, or from a Word file or PDF picked in the dialog. */
+async function startTemplate(
+	page: Page,
+	title: string,
+	from?: { option: RegExp; file: Parameters<Page['setInputFiles']>[1] },
+) {
 	await page.goto('/#/contracts?tab=templates&scope=physio');
-	await page.getByRole('button', { name: 'Vorlage erstellen', exact: true }).click();
+	await page.getByRole('button', { name: 'Neue Vorlage', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Neue Vorlage' });
+	if (from) await dialog.getByRole('button', { name: from.option }).setInputFiles(from.file);
+	else await dialog.getByRole('button', { name: /^Leeres Dokument/ }).click();
 	await page.getByLabel('Vertragstitel').fill(title);
 }
 async function saveTemplate(page: Page, title: string) {
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await expect(page.getByRole('listitem').filter({ hasText: title })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: /^Gespeichert$/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Vorlagen', exact: true }).click();
+	await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();
 }
 async function issueFromChart(page: Page, partyId: string, recipient: string, withPractice: boolean) {
 	await page.goto('/#/physio/' + partyId);
@@ -165,32 +175,34 @@ export function remoteContractTests(f: Fixture) {
 		test.setTimeout(180000);
 		const who = await setup(f, office),
 			title = 'Behandlungsvereinbarung';
-		await startTemplate(office, title);
-		await office
-			.locator('input[type=file]')
-			.setInputFiles(new URL('../../../api/test/integration/fixtures/contract-import.docx', import.meta.url).pathname);
+		await startTemplate(office, title, {
+			option: /^Aus Word-Dokument/,
+			file: new URL('../../../api/test/integration/fixtures/contract-import.docx', import.meta.url).pathname,
+		});
 		const paper = office.locator('[contenteditable=true][role=textbox]');
 		await expect(paper).toContainText('Prüfvertrag');
 		await paper.click();
 		await office.keyboard.press('Control+End');
-		await office.getByLabel('Platzhalter', { exact: true }).selectOption('party.firstName');
-		await office.getByRole('button', { name: 'Checkbox', exact: true }).click();
+		await office.getByRole('button', { name: 'Platzhalter', exact: true }).click();
+		await office.getByRole('menuitem', { name: 'Vorname', exact: true }).click();
+		await office.getByRole('button', { name: 'Feld', exact: true }).click();
+		await office.getByRole('menuitem', { name: 'Checkbox', exact: true }).click();
 		await office
-			.locator('section')
-			.filter({ has: office.getByRole('heading', { name: 'Formularfelder' }) })
+			.getByRole('region', { name: 'Ausgewähltes Feld' })
 			.getByLabel('Bezeichnung', { exact: true })
 			.fill('Behandlung akzeptiert');
-		await expect(office.getByRole('option', { name: 'Behandlung akzeptiert · Empfänger:in', exact: true })).toHaveCount(
-			1,
-		);
-		await office.locator('summary').filter({ hasText: 'Unterzeichnende Rollen' }).click();
-		await office.getByRole('button', { name: 'Rolle hinzufügen' }).click();
-		const role = office.locator('fieldset').last();
+		const fields = office.getByRole('region', { name: 'Alle Felder' });
+		await expect(fields.getByRole('button', { name: /^Behandlung akzeptiert\s*Empfänger:in$/ })).toHaveCount(1);
+		await office.getByRole('tab', { name: 'Unterzeichnende' }).click();
+		await office.getByRole('button', { name: 'Unterzeichnende hinzufügen' }).click();
+		const role = office.getByRole('tabpanel').getByRole('listitem').last();
 		await role.getByLabel('Bezeichnung', { exact: true }).fill('Praxis');
-		await role.getByLabel('Art der Rolle').selectOption('practice');
-		await expect(office.getByRole('option', { name: 'Unterschrift · Praxis', exact: true })).toHaveCount(1);
-		await office.locator('summary').filter({ hasText: 'Versand und Dokumentlayout' }).click();
-		await office.getByLabel('E-Mail-Code verlangen').check();
+		await role.getByRole('combobox', { name: 'Art der Rolle' }).click();
+		await office.getByRole('option', { name: 'Praxis (angemeldete Person)' }).click();
+		await office.getByRole('tab', { name: 'Felder' }).click();
+		await expect(fields.getByRole('button', { name: /^Unterschrift\s*Praxis$/ })).toHaveCount(1);
+		await office.getByRole('tab', { name: 'Layout & Versand' }).click();
+		await office.getByRole('switch', { name: 'E-Mail-Code verlangen' }).click();
 		await saveTemplate(office, title);
 		const data = await issueFromChart(office, who.partyId, who.recipient, true);
 		const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -238,19 +250,19 @@ export function remoteContractTests(f: Fixture) {
 		test.setTimeout(180000);
 		const who = await setup(f, office),
 			title = 'Overlay-Behandlung';
-		await startTemplate(office, title);
-		await office.getByLabel('Vorlagenformat').selectOption('pdf_overlay');
 		const base = await renderEditorContractPdf(
 			{ title, locale: 'de-CH', fields: [], documentJson: contractTextDocument('Vorlage für die Behandlung') },
 			await nodeContractAssets(),
 		);
-		await office
-			.locator('input[type=file]')
-			.setInputFiles({ name: 'behandlung.pdf', mimeType: 'application/pdf', buffer: Buffer.from(base) });
+		await startTemplate(office, title, {
+			option: /^PDF mit Feldern/,
+			file: { name: 'behandlung.pdf', mimeType: 'application/pdf', buffer: Buffer.from(base) },
+		});
 		const placed = office.getByRole('button', { name: 'Unterschrift · Empfänger:in', exact: true });
 		await expect(placed).toBeVisible();
 		await placed.focus();
 		await placed.press('ArrowRight');
+		await office.getByRole('tab', { name: 'Felder' }).click();
 		await office.getByRole('button', { name: 'Datum', exact: true }).click();
 		await saveTemplate(office, title);
 		const data = await issueFromChart(office, who.partyId, who.recipient, false);

@@ -5,9 +5,15 @@
 		card,
 		actions,
 		children,
-	}: { card: { title: string; description?: string }; actions?: Snippet; children: Snippet } = $props();
+	}: {
+		/** `titleId`: an own id for the title, when a control inside the card takes its name from it. */
+		card: { title: string; description?: string; titleId?: string };
+		actions?: Snippet;
+		children: Snippet;
+	} = $props();
 	// The card is a named region, so assistive technology and tests find it by its title.
-	const titleId = $props.id();
+	const generatedId = $props.id();
+	const titleId = $derived(card.titleId ?? generatedId);
 </script>
 
 <section class="bg-card text-card-foreground rounded-xl border p-4 shadow-[var(--shadow-sm)]" aria-labelledby={titleId}>

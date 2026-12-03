@@ -2,73 +2,50 @@ import type { MailDomainView, MailSenderInput, MailSenderView, MailSettingsView 
 import type { DomainPurpose } from '@clinks/domain/mail-domains';
 import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { ApiClient } from './api-client.ts';
-import type { WorkspaceApi } from './workspace-api.ts';
 
-/** Settings › E-Mail: sender domains and addresses, through the API or the demo's stand-in. */
-export class MailSettings {
-	readonly #client: ApiClient | null;
-	readonly #api: () => WorkspaceApi;
-	constructor(client: ApiClient | null, api: () => WorkspaceApi) {
+/** Settings › E-Mail: sender domains and addresses, on the API. */
+export class RemoteMailSettings {
+	readonly #client: ApiClient;
+	constructor(client: ApiClient) {
 		this.#client = client;
-		this.#api = api;
-	}
-
-	/** True in the demo: «Prüfen» does not look into DNS there. */
-	get demo() {
-		return this.#client === null;
 	}
 
 	settings(): Promise<MailSettingsView> {
-		return this.#client
-			? this.#client.request<MailSettingsView>('GET', '/mail/settings')
-			: this.#api().mailSettings.settings();
+		return this.#client.request<MailSettingsView>('GET', '/mail/settings');
 	}
 
 	addDomain(input: { domain: string; purpose: DomainPurpose }): Promise<MailDomainView> {
-		return this.#client
-			? this.#client.request<MailDomainView>('POST', '/mail/domains', input)
-			: this.#api().mailSettings.addDomain(input);
+		return this.#client.request<MailDomainView>('POST', '/mail/domains', input);
 	}
 
 	checkDomain(id: string): Promise<MailDomainView> {
-		return this.#client
-			? this.#client.request<MailDomainView>('POST', `/mail/domains/${id}/check`, {})
-			: this.#api().mailSettings.checkDomain(id);
+		return this.#client.request<MailDomainView>('POST', `/mail/domains/${id}/check`, {});
 	}
 
 	removeDomain(id: string): Promise<void> {
-		return this.#client
-			? this.#client.request<void>('DELETE', `/mail/domains/${id}`)
-			: this.#api().mailSettings.removeDomain(id);
+		return this.#client.request<void>('DELETE', `/mail/domains/${id}`);
 	}
 
 	saveSender(id: string | null, input: MailSenderInput): Promise<MailSenderView> {
-		return this.#client
-			? this.#client.request<MailSenderView>('POST', id ? `/mail/senders/${id}` : '/mail/senders', input)
-			: this.#api().mailSettings.saveSender(id, input);
+		return this.#client.request<MailSenderView>('POST', id ? `/mail/senders/${id}` : '/mail/senders', input);
 	}
 
 	rotateFilingAddress(): Promise<MailSettingsView> {
-		return this.#client
-			? this.#client.request<MailSettingsView>('POST', '/mail/filing-address', {})
-			: this.#api().mailSettings.rotateFilingAddress();
+		return this.#client.request<MailSettingsView>('POST', '/mail/filing-address', {});
 	}
 
 	removeSender(id: string): Promise<void> {
-		return this.#client
-			? this.#client.request<void>('DELETE', `/mail/senders/${id}`)
-			: this.#api().mailSettings.removeSender(id);
+		return this.#client.request<void>('DELETE', `/mail/senders/${id}`);
 	}
 
 	appointmentMail(): Promise<AppointmentMailSettings> {
-		return this.#client
-			? this.#client.request<AppointmentMailSettings>('GET', '/mail/appointment-settings')
-			: this.#api().mailSettings.appointmentMail();
+		return this.#client.request<AppointmentMailSettings>('GET', '/mail/appointment-settings');
 	}
 
 	saveAppointmentMail(input: AppointmentMailSettings): Promise<void> {
-		return this.#client
-			? this.#client.request<void>('POST', '/mail/appointment-settings', input)
-			: this.#api().mailSettings.saveAppointmentMail(input);
+		return this.#client.request<void>('POST', '/mail/appointment-settings', input);
 	}
 }
+
+/** The screens' view of it: `RemoteMailSettings` on the API, `MockMailSettings` in the demo. */
+export type MailSettingsService = Pick<RemoteMailSettings, keyof RemoteMailSettings>;

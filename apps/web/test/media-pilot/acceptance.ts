@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { preview } from 'vite';
-import { encodeVideo } from '../../../api/src/services/media-encode.ts';
+import { encodeVideo } from '../../../api/src/services/media/encode.ts';
 import { loopbackMediaPilot } from '../../../api/test/integration/loopback-media-pilot.ts';
 import { expectInsideProgramCard } from './portal-layout.ts';
 import { measureRevokedBuffer } from './revoked-buffer.ts';

@@ -69,16 +69,22 @@
 	async function blurCommit() {
 		await editor.commit();
 	}
+
+	// A label that does not fit wraps: cut off, «1. Mahnung: Zahlungs…» and «1. Mahnung: Gebühr …» read alike.
+	// In a list narrower than 24rem (a phone) the label stands above its value, which then has the whole width:
+	// an e-mail address or an IBAN stays on one line instead of breaking inside a word.
+	const labelClass =
+		'text-muted-foreground col-span-2 pt-1.5 text-[13px] leading-4 [overflow-wrap:anywhere] @sm:col-span-1 @sm:py-1';
 </script>
 
 <div
-	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] items-center gap-2 rounded-md px-1 transition-colors"
+	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-2 rounded-md px-1 transition-colors @sm:grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] @sm:gap-y-2"
 	data-revealed={editor.editing ? '' : undefined}
 >
 	{#if (editor.editing && kind !== 'group') || searchable}
-		<label for={partId} class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</label>
+		<label for={partId} class={labelClass}>{field.label}</label>
 	{:else}
-		<span class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</span>
+		<span class={labelClass}>{field.label}</span>
 	{/if}
 	{#if editor.editing}
 		<div class="min-w-0 py-0.5">
@@ -168,7 +174,8 @@
 
 				{#if kind === 'select' && !field.readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
 			{:else}
-				<span class="text-muted-foreground">{workspace.t('ui.ws.inline.empty')}</span>
+				<!-- An empty field may say what applies instead, e.g. «Standardtext». -->
+				<span class="text-muted-foreground">{field.display || workspace.t('ui.ws.inline.empty')}</span>
 			{/if}
 		{/snippet}
 		<div class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">

@@ -29,8 +29,9 @@ it('uses only catalog keys that exist (a removed key would show up as raw text)'
 	const missing = new Set<string>();
 	for (const file of sources(new URL('../src', import.meta.url).pathname)) {
 		const text = readFileSync(file, 'utf8');
-		// Literal keys only: `t('ui.ws.…')`, `success: 'ui.ws.…'`; keys built with `${…}` are checked where they are built.
-		for (const match of text.matchAll(/['"`]((?:ui|error|mail)\.[a-z0-9_]+(?:\.[a-z0-9_]+)+)['"`]/g))
+		// Literal keys only: `t('ui.ws.…')`, `t('ui.save')`, `success: 'ui.ws.…'`; keys built with `${…}` are checked where
+		// they are built. `mail.read` and the like are permissions, so only `ui.` is checked with a single segment.
+		for (const match of text.matchAll(/['"`]((?:ui|error|mail)\.[a-z0-9_]+(?:\.[a-z0-9_]+)+|ui\.[a-z0-9_]+)['"`]/g))
 			if (!keys.has(match[1])) missing.add(`${match[1]} (${file.split('/src/')[1]})`);
 	}
 	assert.deepEqual([...missing], []);

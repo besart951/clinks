@@ -203,14 +203,20 @@
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.security')}</Card.Title></Card.Header>
 		<Card.Content class="space-y-6">
-			<form class="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onsubmit={changePassword} novalidate>
+			<!-- Each field carries its «show» switch below, so the button gets its own row instead of hanging beside them. -->
+			<form class="grid gap-4 sm:grid-cols-2" onsubmit={changePassword} novalidate>
 				<FormField id="pw-current" label={workspace.t('ui.ws.settings.current_password')} error={model.fields.current}>
 					<PasswordInput id="pw-current" autocomplete="current-password" bind:value={model.currentPassword} />
 				</FormField>
 				<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} error={model.fields.next}>
 					<PasswordInput id="pw-new" autocomplete="new-password" bind:value={model.newPassword} />
 				</FormField>
-				<Button type="submit" variant="outline" disabled={!model.currentPassword || !model.newPassword}>
+				<Button
+					type="submit"
+					variant="outline"
+					class="sm:col-span-2 sm:justify-self-end"
+					disabled={!model.currentPassword || !model.newPassword}
+				>
 					{workspace.t('ui.ws.settings.change_password')}
 				</Button>
 			</form>

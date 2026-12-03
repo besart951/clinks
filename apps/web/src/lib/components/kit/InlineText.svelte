@@ -1,16 +1,34 @@
 <script lang="ts">
 	import { InlineEditor, type InlineSave } from '@clinks/ui/kit/inline-edit';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
+	import { untrack } from 'svelte';
 
 	/** Free text (notes, descriptions) edited in place: click to edit, Ctrl/Cmd+Enter or blur saves, Escape restores. */
 	let {
 		text,
 		onsave,
 		readonly = false,
-	}: { text: { value: string; placeholder: string; label: string }; onsave: InlineSave; readonly?: boolean } = $props();
+		reveal,
+	}: {
+		text: { value: string; placeholder: string; label: string };
+		onsave: InlineSave;
+		readonly?: boolean;
+		/** Opened from «Feld hinzufügen»: starts editing, and says when the text was left empty again. */
+		reveal?: SectionReveal;
+	} = $props();
 
 	const workspace = useWorkspace();
 	const editor = new InlineEditor((value) => onsave(value));
+	let pending = untrack(() => reveal);
+	if (pending?.start) editor.start('');
+
+	/** Once editing ends, a text just opened from the menu hides again if it stayed empty. */
+	function settle() {
+		if (!pending || editor.editing) return;
+		pending.done(text.value.trim() !== '' || editor.draft.trim() !== '');
+		pending = undefined;
+	}
 
 	function begin() {
 		if (!readonly) editor.start(text.value);
@@ -18,6 +36,12 @@
 
 	async function blurCommit() {
 		if (!(await editor.commit())) editor.cancel();
+		settle();
+	}
+
+	function keydown(event: KeyboardEvent) {
+		editor.keydown(event, true);
+		settle();
 	}
 </script>
 
@@ -27,7 +51,7 @@
 		aria-label={text.label}
 		placeholder={text.placeholder}
 		bind:value={editor.draft}
-		onkeydown={(event) => editor.keydown(event, true)}
+		onkeydown={keydown}
 		onblur={blurCommit}
 		{@attach (node) => node.focus()}></textarea>
 {:else}

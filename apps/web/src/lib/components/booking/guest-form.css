@@ -1,0 +1,86 @@
+.booking-form {
+	display: grid;
+	gap: 1rem;
+	min-width: 0;
+}
+.booking-form label {
+	font-size: 0.875rem;
+	font-weight: 500;
+	display: grid;
+	gap: 0.25rem;
+	min-width: 0;
+}
+.booking-form input:not([type='checkbox'], [type='radio']),
+.booking-form select,
+.booking-form textarea {
+	min-height: 44px;
+	min-width: 0;
+	width: 100%;
+	padding: 0.5rem 0.7rem;
+	border: 1px solid var(--input);
+	border-radius: 0.5rem;
+	background: var(--background);
+	color: var(--foreground);
+}
+.booking-form input:is([type='checkbox'], [type='radio']) {
+	width: 1.15rem;
+	height: 1.15rem;
+	flex-shrink: 0;
+}
+.booking-form .check {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-height: 44px;
+}
+.booking-form details > summary {
+	cursor: pointer;
+	min-height: 44px;
+	align-content: center;
+}
+.booking-form details[open] > label {
+	margin-top: 0.65rem;
+}
+.booking-form h3,
+.booking-form legend {
+	font-weight: 600;
+}
+.booking-group {
+	display: grid;
+	gap: 0.75rem;
+	min-width: 0;
+	padding-bottom: 1.25rem;
+	border-bottom: 1px solid var(--border);
+}
+.booking-group > legend {
+	margin-bottom: 0.75rem;
+	font-size: 0.95rem;
+}
+.booking-form .hint {
+	display: block;
+	color: var(--muted-foreground);
+	font-size: 0.8rem;
+	font-weight: 400;
+}
+.booking-form label.narrow {
+	max-inline-size: 12rem;
+}
+.booking-fields {
+	align-items: end;
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.booking-form :focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+.booking-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+}
+.booking-form [aria-invalid='true'] {
+	border-color: var(--destructive);
+}

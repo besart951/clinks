@@ -13,16 +13,16 @@
 	import RecordDetails from './RecordDetails.svelte';
 	import IssueWizard from './IssueWizard.svelte';
 	let { filters, recipient }: { filters: ContractFilters; recipient?: Recipient } = $props();
-	const ws = useWorkspace(),
-		model = untrack(() => new ContractListModel(ws, filters));
+	const workspace = useWorkspace(),
+		model = untrack(() => new ContractListModel(workspace, filters));
 	let creating = $state(false),
 		expanded = $state(''),
 		kioskUrl = $state('');
-	const detail = new Resource(ws.db, [], () => ws.contractsRepo.get(expanded));
-	const writable = $derived(filters.scope && canAccessContracts(ws.session, filters.scope, 'write'));
+	const detail = new Resource(workspace.db, [], () => workspace.contractsRepo.get(expanded));
+	const writable = $derived(filters.scope && canAccessContracts(workspace.session, filters.scope, 'write'));
 	onMount(() => model.connect());
 	$effect(() => {
-		if (model.retryOnUpload && ws.sync?.pendingWrites === 0) {
+		if (model.retryOnUpload && workspace.sync?.pendingWrites === 0) {
 			model.retryOnUpload = false;
 			untrack(() => void model.list.reload(true));
 		}
@@ -45,14 +45,19 @@
 
 <div class="grid min-w-0 gap-3">
 	{#if writable && recipient}<div class="flex flex-wrap items-center gap-2">
-			<Button class="min-h-11" disabled={model.list.status !== 'ready'} onclick={() => (creating = true)}>
-				{ws.t('ui.ws.contract.new')}
+			<Button
+				class="min-h-11"
+				variant="outline"
+				disabled={model.list.status !== 'ready'}
+				onclick={() => (creating = true)}
+			>
+				{workspace.t('ui.ws.contract.new')}
 			</Button>
 			<a
 				class="inline-flex min-h-11 items-center px-2 text-sm underline"
 				href={href('/contracts?tab=templates&scope=' + filters.scope)}
 			>
-				{ws.t('ui.ws.contract.manage')}
+				{workspace.t('ui.ws.contract.manage')}
 			</a>
 		</div>{/if}
 	{#if kioskUrl}<a
@@ -61,7 +66,7 @@
 			target="_blank"
 			rel="noopener noreferrer"
 		>
-			{ws.t('ui.ws.contract.open_kiosk')}
+			{workspace.t('ui.ws.contract.open_kiosk')}
 		</a>{/if}
 	<AsyncView resource={model.list}>
 		{#snippet children(rows)}
@@ -75,29 +80,31 @@
 								onclick={() => expand(expanded === row.id ? '' : row.id)}
 							>
 								<strong class="[overflow-wrap:anywhere]">{row.title}</strong><span class="text-muted-foreground">
-									{ws.t(scopeLabel(row.scope))} · {ws.t(statusLabel(row.status))} · {ws.i18n.dateTime(
+									{workspace.t(scopeLabel(row.scope))} · {workspace.t(statusLabel(row.status))} · {workspace.i18n.dateTime(
 										row.completedAt ?? row.createdAt,
 									)}
 								</span>
 							</button>
 							{#if row.status === 'signed'}<ContractPdfPreview
 									title={row.title}
-									load={() => ws.contractsRepo.pdf(row.id)}
+									load={() => workspace.contractsRepo.pdf(row.id)}
 								/>
 								<Button
 									class="min-h-11"
 									variant="outline"
 									onclick={() =>
-										ws.run(async () => ws.platform.files.save(await ws.contractsRepo.pdf(row.id), row.id + '.pdf'))}
+										workspace.run(async () =>
+											workspace.platform.files.save(await workspace.contractsRepo.pdf(row.id), row.id + '.pdf'),
+										)}
 								>
-									{ws.t('ui.ws.contract.download')}
+									{workspace.t('ui.ws.contract.download')}
 								</Button>{/if}
 						</div>
 						{#if expanded === row.id}<AsyncView resource={detail}>
 								{#snippet children(record)}{#key record.id}<RecordDetails {record} {reload} />{/key}{/snippet}
 							</AsyncView>{/if}
 					</li>{:else}<li class="py-2 text-sm text-muted-foreground">
-						{ws.t(recipient ? 'ui.ws.contract.empty' : 'ui.ws.contract.area_empty')}
+						{workspace.t(recipient ? 'ui.ws.contract.empty' : 'ui.ws.contract.area_empty')}
 					</li>{/each}
 			</ul>
 		{/snippet}

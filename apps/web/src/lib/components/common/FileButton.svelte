@@ -11,12 +11,15 @@
 		label,
 		accept,
 		multiple = false,
+		disabled = false,
 		onpick,
 	}: {
+		/** With an id, a `<label for>` outside names the field; without one the button's text does. */
 		id?: string;
 		label: string;
 		accept?: string;
 		multiple?: boolean;
+		disabled?: boolean;
 		onpick: (files: FileList) => void;
 	} = $props();
 	let input: HTMLInputElement;
@@ -30,6 +33,8 @@
 		type="file"
 		{accept}
 		{multiple}
+		{disabled}
+		aria-label={id ? undefined : label}
 		class="sr-only"
 		onchange={(event) => {
 			const files = event.currentTarget.files;
@@ -38,7 +43,7 @@
 			onpick(files);
 		}}
 	/>
-	<Button type="button" variant="outline" size="sm" onclick={() => input.click()}>
+	<Button type="button" variant="outline" size="sm" {disabled} onclick={() => input.click()}>
 		<Upload class="size-4" />{label}
 	</Button>
 	{#if chosen}<span class="text-muted-foreground min-w-0 truncate text-xs">{chosen}</span>{/if}

@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- Consumers compile this source outside the package tsconfig and need the browser-only module declaration.
 /// <reference path="./imports.d.ts" />
 import { parseDocument } from 'htmlparser2';
-import type { ContractDocument, ContractDocumentNode } from '@clinks/domain/contracts';
+import { linkContractPlaceholders, type ContractDocument, type ContractDocumentNode } from '@clinks/domain/contracts';
 import { invalidDocx, validatedWordArchive } from './docx-archive.ts';
 
 type HtmlNode = ReturnType<typeof parseDocument>['children'][number];
@@ -67,7 +67,7 @@ function blocks(nodes: HtmlNode[]): ContractDocumentNode[] {
 // Only structural nodes and textual marks are copied. URLs, styles, attributes and executable nodes never enter the editor.
 export function wordHtmlToDocument(html: string): ContractDocument {
 	const content = blocks(parseDocument(html).children);
-	return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] };
+	return linkContractPlaceholders({ type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] });
 }
 export async function importDocxToTiptap(bytes: Uint8Array) {
 	const checked = validatedWordArchive(bytes);

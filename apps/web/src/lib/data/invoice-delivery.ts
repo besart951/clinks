@@ -1,71 +1,72 @@
 import type { InvoiceLinkDetails, InvoiceLinkFile, InvoiceSendInput } from '@clinks/contracts/finance';
-import type { InvoiceId } from '@clinks/domain/ids';
+import type { InvoiceId, InvoiceSendId } from '@clinks/domain/ids';
 import type { InvoiceSend } from '@clinks/domain/types';
 import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
-import { MockApiError } from './database.ts';
+import { ApiError } from './api-error.ts';
 import type { FileStore } from '../platform/types.ts';
-import type { WorkspaceApi } from './workspace-api.ts';
 
-/**
- * Sending invoices by e-mail and the recipient's secure link: through the API, or in the demo through its
- * stand-in, which files the mail under Mail › Gesendet.
- */
+/** The calls behind sending invoices: `remoteInvoiceSends` on the API, `MockInvoiceSends` in the demo. */
+export interface InvoiceSendsPort {
+	send(invoiceId: InvoiceId, input: InvoiceSendInput): Promise<InvoiceSend>;
+	remind(invoiceId: InvoiceId, input: InvoiceSendInput): Promise<InvoiceSend>;
+	list(invoiceId: InvoiceId): Promise<InvoiceSend[]>;
+	/** The link the recipient would get; only the demo shows it, as no mail leaves the browser. */
+	demoLink(sendId: InvoiceSendId): string | null;
+	linkDetails(token: string): Promise<InvoiceLinkDetails>;
+	open(token: string, postcode: string): Promise<InvoiceLinkFile>;
+}
+
+export function remoteInvoiceSends(client: ApiClient): InvoiceSendsPort {
+	const link = (token: string) => `/invoice-links/${encodeURIComponent(token)}`;
+	return {
+		send: (invoiceId, input) => client.request('POST', `/finance/invoices/${invoiceId}/send`, input),
+		// The server renders and archives the reminder's PDF.
+		remind: (invoiceId, input) => client.request('POST', `/finance/invoices/${invoiceId}/remind`, input),
+		list: (invoiceId) => client.request('GET', `/finance/invoices/${invoiceId}/sends`),
+		demoLink: () => null,
+		linkDetails: (token) => client.request('GET', link(token)),
+		open: (token, postcode) => client.request('POST', link(token), { postcode }),
+	};
+}
+
+/** Sending invoices by e-mail and the recipient's secure link, whichever backend answers. */
 export class InvoiceDelivery {
-	readonly #client: ApiClient | null;
+	readonly #port: InvoiceSendsPort;
 	readonly #files: FileStore;
-	readonly #api: () => WorkspaceApi;
 	readonly #t: (key: string) => string;
-	constructor(client: ApiClient | null, files: FileStore, api: () => WorkspaceApi, t: (key: string) => string) {
-		this.#client = client;
+	constructor(port: InvoiceSendsPort, files: FileStore, t: (key: string) => string) {
+		this.#port = port;
 		this.#files = files;
-		this.#api = api;
 		this.#t = t;
 	}
 
-	/** True in the demo: the log can offer the link the recipient would get. */
-	get demo() {
-		return this.#client === null;
-	}
-
 	send(invoiceId: InvoiceId, input: InvoiceSendInput): Promise<InvoiceSend> {
-		return this.#client
-			? this.#client.request<InvoiceSend>('POST', `/finance/invoices/${invoiceId}/send`, input)
-			: this.#api().invoiceSends.send(invoiceId, input);
+		return this.#port.send(invoiceId, input);
 	}
 
-	/** Sends the next reminder level; the server renders and archives its PDF. */
+	/** Sends the next reminder level. */
 	remind(invoiceId: InvoiceId, input: InvoiceSendInput): Promise<InvoiceSend> {
-		return this.#client
-			? this.#client.request<InvoiceSend>('POST', `/finance/invoices/${invoiceId}/remind`, input)
-			: this.#api().invoiceSends.remind(invoiceId, input);
+		return this.#port.remind(invoiceId, input);
 	}
 
 	sends(invoiceId: InvoiceId): Promise<InvoiceSend[]> {
-		return this.#client
-			? this.#client.request<InvoiceSend[]>('GET', `/finance/invoices/${invoiceId}/sends`)
-			: this.#api().invoiceSends.list(invoiceId);
+		return this.#port.list(invoiceId);
 	}
 
 	demoLink(send: InvoiceSend): string | null {
-		return this.#client ? null : this.#api().invoiceSends.demoLink(send.id);
+		return this.#port.demoLink(send.id);
 	}
 
 	linkDetails(token: string): Promise<InvoiceLinkDetails> {
-		return this.#client
-			? this.#client.request<InvoiceLinkDetails>('GET', `/invoice-links/${encodeURIComponent(token)}`)
-			: this.#api().invoiceSends.linkDetails(token);
+		return this.#port.linkDetails(token);
 	}
 
 	/** Opens the file behind a secure link with the postcode and saves it on the device. */
 	async open(token: string, postcode: string) {
-		const file = this.#client
-			? await this.#client.request<InvoiceLinkFile>('POST', `/invoice-links/${encodeURIComponent(token)}`, {
-					postcode,
-				})
-			: await this.#api().invoiceSends.open(token, postcode);
+		const file = await this.#port.open(token, postcode);
 		const bytes = await bytesOf(file.url).catch(() => {
-			throw new MockApiError('offline', this.#t('error.ws.offline'));
+			throw new ApiError('offline', this.#t('error.ws.offline'));
 		});
 		this.#files.save(new File([new Uint8Array(bytes)], file.name, { type: 'application/pdf' }), file.name);
 		return file.name;

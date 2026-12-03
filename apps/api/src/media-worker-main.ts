@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { createDb } from '@clinks/db/client';
 import { loadMediaStore } from './media-config.ts';
-import { runMediaJobs } from './services/media-worker.ts';
+import { runMediaJobs } from './services/media/worker.ts';
 
 const { mediaStorage } = loadMediaStore(process.env);
 if (!mediaStorage || !process.env.DATABASE_URL)

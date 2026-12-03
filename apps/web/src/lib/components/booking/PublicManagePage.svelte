@@ -8,7 +8,7 @@
 	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
 	import SlotCalendar from './SlotCalendar.svelte';
 	import './guest.css';
-	import './practice.css';
+	import './guest-form.css';
 	let { token }: { token: string } = $props();
 	const lang = new PublicBookingLocale();
 	let repo: PublicBookingRepository;

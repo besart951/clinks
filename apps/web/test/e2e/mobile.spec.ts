@@ -1,10 +1,71 @@
 import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test, type Locator } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
-import { addContactField, signIn } from './helpers.ts';
+import { addContactField, addContactSection, signIn } from './helpers.ts';
 
 // Phones and touch screens: layout, navigation and target sizes.
 failOnCspViolations();
+
+for (const width of [390, 1024, 1440]) {
+	test(`fits the file list to its own width at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/documents');
+		const name = page.getByText('Kostengutsprache.txt', { exact: true });
+		await expect(name).toBeVisible();
+		// The whole name shows: the list takes the width a closed preview would otherwise reserve.
+		expect(await name.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
+		const tops = await page
+			.getByRole('group', { name: 'Sortierung' })
+			.getByRole('button')
+			.evaluateAll((sorters) =>
+				sorters
+					.filter((sorter) => sorter.getClientRects().length > 0)
+					.map((sorter) => sorter.getBoundingClientRect().top),
+			);
+		expect(tops).toHaveLength(3);
+		expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+		const folder = page.getByRole('button', { name: /^Formulare/ }).last();
+		expect(
+			await folder
+				.locator('span')
+				.first()
+				.evaluate((el) => el.clientWidth >= el.scrollWidth),
+		).toBe(true);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+}
+
+test('shows a skeleton only when loading takes long enough to notice', async ({ page }) => {
+	await signIn(page);
+	const loading = page.locator('main [aria-busy="true"]');
+	const opacity = () => loading.evaluate((element) => Number(getComputedStyle(element).opacity));
+
+	// A quick answer: the list is there before the placeholder would have faded in.
+	await page.goto('/#/contacts');
+	await expect(page.getByRole('link', { name: 'Giuseppe Hofer' })).toBeVisible();
+	await expect(loading).toHaveCount(0);
+
+	// A slow answer: nothing at first, then the placeholder, then the list.
+	await page.evaluate(() =>
+		localStorage.setItem(
+			'clinks.workspace.network',
+			JSON.stringify({ minLatency: 2500, maxLatency: 2500, failureRate: 0, simulateOffline: false }),
+		),
+	);
+	await page.reload();
+	await page.goto('/#/finance/expenses');
+	await expect(loading).toBeAttached();
+	// It waits 300 ms and then fades in; by then a quick answer has replaced it.
+	expect(
+		await loading.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return [style.animationName, style.animationDelay, style.animationFillMode];
+		}),
+	).toEqual(['loading-appear', '0.3s', 'both']);
+	await expect.poll(opacity, { timeout: 2000 }).toBe(1);
+	await expect(loading).toHaveCount(0, { timeout: 20_000 });
+});
 
 test('keeps the platform name and account actions visible in the mobile admin header', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
@@ -260,7 +321,8 @@ test('gives fingers big enough targets on a touch screen', async ({ browser }) =
 	// Bigger buttons must still fit: the mail footer with three of them stays inside the screen.
 	await page.goto('/#/mail');
 	await page.getByRole('button', { name: 'Neue Mail' }).click();
-	const send = page.getByRole('button', { name: 'Senden' });
+	// Exact: a mail in the list may contain the word «senden».
+	const send = page.getByRole('button', { name: 'Senden', exact: true });
 	await expect(send).toBeInViewport({ ratio: 1 });
 	await context.close();
 });
@@ -334,7 +396,7 @@ test('edits contact points and addresses on a phone: forms and row menu stay ins
 	await page.keyboard.press('Escape');
 
 	// The form of an address.
-	await page.getByRole('button', { name: 'Adresse hinzufügen' }).tap();
+	await addContactSection(page, 'Adresse');
 	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
 	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
 	await expect(address.getByText('Bitte mindestens Strasse, PLZ oder Ort angeben.')).toBeVisible();

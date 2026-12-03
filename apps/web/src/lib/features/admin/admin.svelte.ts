@@ -1,5 +1,5 @@
 import type { TenantId } from '@clinks/domain/ids';
-import type { TenantOverview } from '../../data/account-api.ts';
+import type { PlatformBackoffice, TenantOverview } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -10,11 +10,13 @@ export class AdminModel {
 	readonly resource: Resource<TenantOverview[]>;
 	search = $state('');
 	#workspace: Workspace;
+	#platform: PlatformBackoffice;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: Workspace, platform: PlatformBackoffice) {
 		this.#workspace = workspace;
+		this.#platform = platform;
 		this.resource = new Resource(workspace.db, ['tenants', 'memberships', 'parties', 'invoices'], () =>
-			workspace.account.platformTenants(),
+			platform.tenants(),
 		);
 	}
 
@@ -24,14 +26,14 @@ export class AdminModel {
 	}
 
 	setFlag(tenantId: TenantId, flag: string, enabled: boolean) {
-		return this.#workspace.run(() => this.#workspace.account.setFeatureFlag(tenantId, flag, enabled), {
+		return this.#workspace.run(() => this.#platform.setFeatureFlag(tenantId, flag, enabled), {
 			success: 'ui.ws.admin.flag_saved',
 		});
 	}
 
 	/** Support access: view the tenant as one of its administrators, clearly marked by a banner. */
 	async impersonate(tenantId: TenantId): Promise<boolean> {
-		const members = await this.#workspace.account.platformMembers(tenantId);
+		const members = await this.#platform.members(tenantId);
 		const target = members.find((member) => member.role.kind === 'administrator') ?? members[0];
 		if (!target) return false;
 		await this.#workspace.session.impersonate(target.user.id, tenantId);

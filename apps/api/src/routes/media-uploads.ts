@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { mediaScope, mediaUploadInput, mediaUploadView } from '@clinks/contracts/media-uploads';
 import { route, body, json, type Router, type RouteDeps } from './helpers.ts';
-import { getUpload, recentUploads, queueUpload, reserveUpload, uploadPart } from '../services/media-uploads.ts';
+import { getUpload, recentUploads, queueUpload, reserveUpload, uploadPart } from '../services/media/uploads.ts';
 export function registerMediaUploads(me: Router, { services, caller }: RouteDeps) {
 	me.use('/media/:scope/uploads/*', async (c, next) => {
 		c.header('Cache-Control', 'private, no-store');

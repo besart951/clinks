@@ -9,9 +9,11 @@ import {
 	type MailableParty,
 } from '@clinks/domain/appointment-mail';
 import { toContactable } from '@clinks/domain/party-contactable';
-import type { Address, Appointment } from '@clinks/domain/types';
+import type { AppointmentId, PartyId } from '@clinks/domain/ids';
+import { appointmentKinds, appointmentStatuses, type Address, type Appointment } from '@clinks/domain/types';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { sql } from 'kysely';
+import { z } from 'zod';
 import { pickLocale, translate } from '../i18n.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
@@ -32,6 +34,64 @@ type Recipient = MailableParty & {
 	displayName: string;
 	language: string | null;
 };
+
+/** A mailed appointment from its row: kind and status are text columns, so only known values pass. */
+function mailedAppointment(row: {
+	id: string;
+	kind: string;
+	status: string;
+	start: Date;
+	arrivalWindow: Appointment['arrivalWindow'];
+	partyId: string | null;
+	remindedAt: Date | null;
+	published: boolean;
+	bookingSource: Appointment['bookingSource'];
+	bookingApprovalStatus: NonNullable<Appointment['bookingApprovalStatus']> | null;
+}): MailedAppointment & { published: boolean } {
+	const kind = appointmentKinds.find((entry) => entry === row.kind);
+	const status = appointmentStatuses.find((entry) => entry === row.status);
+	if (!kind || !status) throw new Error(`Unknown appointment kind or status «${row.kind}/${row.status}»`);
+	return {
+		...row,
+		id: row.id as AppointmentId,
+		partyId: row.partyId as PartyId | null,
+		kind,
+		status,
+		start: row.start.toISOString(),
+		remindedAt: row.remindedAt?.toISOString() ?? null,
+		// The column is null where the domain leaves the field out.
+		bookingApprovalStatus: row.bookingApprovalStatus ?? undefined,
+	};
+}
+
+/** The fields mail cares about, read from a synced appointment: unknown values never reach the mail. */
+const mailedFields = z.object({
+	kind: z.enum(appointmentKinds),
+	status: z.enum(appointmentStatuses),
+	start: z.string(),
+	arrivalWindow: z
+		.object({ from: z.string(), to: z.string() })
+		.nullish()
+		.transform((window) => window ?? null),
+	partyId: z
+		.string()
+		.nullish()
+		.transform((partyId) => (partyId ?? null) as PartyId | null),
+	remindedAt: z.string().nullish(),
+	bookingSource: z
+		.enum(['online', 'internal'])
+		.nullish()
+		.transform((source) => source ?? undefined),
+	bookingApprovalStatus: z
+		.enum(['pending', 'approved', 'declined'])
+		.nullish()
+		.transform((status) => status ?? undefined),
+});
+
+/** A mailed appointment from the fields a sync write stored. */
+export function mailedFromFields(id: string, fields: Record<string, unknown>): MailedAppointment {
+	return { ...mailedFields.parse(fields), id: id as AppointmentId };
+}
 
 /**
  * After an appointment is saved (sync) or deleted: a confirmation when it is new or moved, and its reminder queued
@@ -127,7 +187,7 @@ export class AppointmentReminders {
 
 	/** Checked again at sending: the party may have turned reminders off, the appointment may be cancelled. */
 	async #processReminder(tx: Tx, tenantId: string, appointmentId: string, now: Date) {
-		const appointment = (await tx
+		const row = await tx
 			.selectFrom('appointments')
 			.select([
 				'id',
@@ -143,7 +203,8 @@ export class AppointmentReminders {
 			])
 			.where('id', '=', appointmentId)
 			.forUpdate()
-			.executeTakeFirst()) as unknown as (MailedAppointment & { start: Date | string; published: boolean }) | undefined;
+			.executeTakeFirst();
+		const appointment = row ? mailedAppointment(row) : undefined;
 		// A visit of a week not released yet may still move: it is not reminded.
 		if (
 			!appointment ||
@@ -152,7 +213,7 @@ export class AppointmentReminders {
 			(appointment.kind === 'spitex' && !appointment.published)
 		)
 			return;
-		const start = new Date(appointment.start).toISOString();
+		const start = appointment.start;
 		const settings = await settingsOf(tx, tenantId);
 		const party = await recipientOf(tx, appointment);
 		if (!settings.reminder || !mailable(appointment, party, settings) || new Date(start) <= now) return;

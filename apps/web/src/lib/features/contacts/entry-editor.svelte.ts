@@ -17,6 +17,7 @@ export class EntryEditor<Id extends string, Draft> {
 	draft = $state<Draft>(undefined as Draft);
 	fields = $state<EntryFields>({});
 	busy = $state(false);
+	#onclose: ((saved: boolean) => void) | null = null;
 	readonly #spec: EntryEditorSpec<Id, Draft>;
 
 	constructor(spec: EntryEditorSpec<Id, Draft>) {
@@ -28,13 +29,22 @@ export class EntryEditor<Id extends string, Draft> {
 		this.#open('new', this.#spec.blank());
 	}
 
+	/** Opens the form for a new entry and tells `onclose` once whether it closed because the entry was saved. */
+	addOnce(onclose: (saved: boolean) => void) {
+		this.#onclose = onclose;
+		this.add();
+	}
+
 	edit(id: Id, draft: Draft) {
 		this.#open(id, draft);
 	}
 
-	close() {
+	close(saved = false) {
 		this.target = null;
 		this.fields = {};
+		const onclose = this.#onclose;
+		this.#onclose = null;
+		onclose?.(saved);
 	}
 
 	/** Takes a field's error away once its value is being corrected. */
@@ -53,7 +63,7 @@ export class EntryEditor<Id extends string, Draft> {
 		this.busy = true;
 		try {
 			if ((await this.#spec.save(draft, target === 'new' ? null : target)) === null) return false;
-			this.close();
+			this.close(true);
 			return true;
 		} finally {
 			this.busy = false;

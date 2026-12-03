@@ -10,7 +10,7 @@
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
 	import NewsletterCard from '#lib/components/newsletter/NewsletterCard.svelte';
 	import AppointmentMailSwitch from '#lib/components/contacts/AppointmentMailSwitch.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
@@ -55,6 +55,13 @@
 	import { href, navigate } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import { rememberSection } from '#lib/components/kit/section-memory';
+	import ListTodo from '@lucide/svelte/icons/list-todo';
+	import {
+		ContactSections,
+		optionalContactSections,
+		type OptionalContactSection,
+	} from '#lib/features/contacts/contact-sections.svelte';
 
 	const workspace = useWorkspace();
 	const quick = useQuickCreate();
@@ -66,6 +73,25 @@
 	const canWrite = $derived(session.can('contacts.write'));
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	let confirm = $state<ConfirmRequest | null>(null);
+	const uid = $props.id();
+	const addSectionId = `${uid}-add-section`;
+	const sections = new ContactSections({
+		open: (sectionId) => rememberSection(workspace.platform.preferences, sectionId, true),
+		hidden: () => void tick().then(() => document.getElementById(addSectionId)?.focus()),
+	});
+	const sectionLabels = {
+		points: 'ui.ws.contacts.section_add.points',
+		addresses: 'ui.ws.contacts.section_add.addresses',
+		labels: 'ui.ws.contacts.section_add.labels',
+		links: 'ui.ws.contacts.section_add.links',
+		employments: 'ui.ws.contacts.section_add.employments',
+		notes: 'ui.ws.contacts.section_add.notes',
+	} as const satisfies Record<OptionalContactSection, string>;
+
+	function revealSection(key: string) {
+		const section = optionalContactSections.find((entry) => entry === key);
+		if (section) sections.reveal(section);
+	}
 
 	onMount(() => {
 		const stops = [model.resource.connect(), links.connect()];
@@ -103,6 +129,20 @@
 			{@const paidInvoices = invoices.filter((entry) => effectiveStatus(entry, today()) === 'paid')}
 			{@const openTasks = tasks.filter((entry) => entry.status !== 'done')}
 			{@const doneTasks = tasks.filter((entry) => entry.status === 'done')}
+			{@const labelsOffered = groupsFor(catalog, roles).length > 0}
+			{@const counts = {
+				points: contact.aggregate.contactPoints.length,
+				addresses: contact.aggregate.addresses.length,
+				labels: namedLabels(catalog, party.labels).length,
+				links: links.rows.length,
+				employments: contact.aggregate.employments.length,
+				notes: party.notes.trim() ? 1 : 0,
+			} satisfies Record<OptionalContactSection, number>}
+			{@const addable = canWrite
+				? optionalContactSections
+						.filter((key) => !sections.shows(key, counts[key]) && (key !== 'labels' || labelsOffered))
+						.map((key) => ({ key, label: workspace.t(sectionLabels[key]) }))
+				: []}
 			{#snippet invoiceRow(invoice: (typeof invoices)[number])}
 				{@const status = effectiveStatus(invoice, today())}
 				<a
@@ -199,6 +239,11 @@
 								</Button>{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end">
+							{#if session.can('planner.write') && session.hasModule('planner')}
+								<DropdownMenu.Item onclick={() => quick.task({ partyId: contact.id })}>
+									<ListTodo class="size-4" />{workspace.t('ui.ws.command.new_task')}
+								</DropdownMenu.Item>
+							{/if}
 							{#if session.can('mail.write') && session.hasModule('mail') && contactable.email}
 								{@const to = contactable.email}
 								<DropdownMenu.Item onclick={() => quick.mail({ to: [to] })}>
@@ -229,28 +274,39 @@
 								fields: [...identityFields(contact, text), languageField(contact, text)],
 								readonly: !canWrite,
 							}}
+							more={{ id: addSectionId, options: addable, onadd: revealSection }}
 							onsave={(field, value) => model.saveField(contact, field.key, value, field.label)}
 						/>
 					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'contact.points',
-							title: workspace.t('ui.ws.contact_point.title'),
-							count: contact.aggregate.contactPoints.length,
-						}}
-					>
-						<ContactPoints {contact} parties={links.parties} readonly={!canWrite} />
-					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'contact.addresses',
-							title: workspace.t('ui.ws.party_address.title'),
-							count: contact.aggregate.addresses.length,
-						}}
-					>
-						<ContactAddresses {contact} parties={links.parties} readonly={!canWrite} />
-					</AccordionSection>
-					{#if groupsFor(catalog, roles).length > 0}
+					{#if sections.shows('points', counts.points)}<AccordionSection
+							section={{
+								id: 'contact.points',
+								title: workspace.t('ui.ws.contact_point.title'),
+								count: contact.aggregate.contactPoints.length,
+							}}
+						>
+							<ContactPoints
+								{contact}
+								parties={links.parties}
+								readonly={!canWrite}
+								reveal={sections.revealOf('points')}
+							/>
+						</AccordionSection>{/if}
+					{#if sections.shows('addresses', counts.addresses)}<AccordionSection
+							section={{
+								id: 'contact.addresses',
+								title: workspace.t('ui.ws.party_address.title'),
+								count: contact.aggregate.addresses.length,
+							}}
+						>
+							<ContactAddresses
+								{contact}
+								parties={links.parties}
+								readonly={!canWrite}
+								reveal={sections.revealOf('addresses')}
+							/>
+						</AccordionSection>{/if}
+					{#if labelsOffered && sections.shows('labels', counts.labels)}
 						{@const labels = namedLabels(catalog, party.labels)}
 						<AccordionSection
 							section={{ id: 'contact.labels', title: workspace.t('ui.ws.labels.title'), count: labels.length }}
@@ -262,13 +318,12 @@
 									labels={party.labels}
 									{roles}
 									onchange={(next) => model.saveLabels(contact, next)}
+									reveal={sections.revealOf('labels')}
 								/>
-							{:else if labels.length > 0}
+							{:else}
 								<div class="flex flex-wrap gap-1.5">
 									{#each labels as label (label.id)}<LabelChip {label} />{/each}
 								</div>
-							{:else}
-								<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.labels.empty')}</p>
 							{/if}
 						</AccordionSection>
 					{/if}
@@ -281,31 +336,39 @@
 							/>
 						</AccordionSection>
 					{/each}
-					<AccordionSection
-						section={{ id: 'contact.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
-					>
-						<ContactLinks model={links} readonly={!canWrite} />
-					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'contact.employments',
-							title: workspace.t('ui.ws.employment.title'),
-							count: contact.aggregate.employments.length,
-						}}
-					>
-						<ContactEmployments {contact} parties={links.parties} readonly={!canWrite} />
-					</AccordionSection>
-					<AccordionSection section={{ id: 'contact.notes', title: workspace.t('ui.ws.field.notes') }}>
-						<InlineText
-							text={{
-								value: party.notes,
-								placeholder: workspace.t('ui.ws.contacts.notes_placeholder'),
-								label: workspace.t('ui.ws.field.notes'),
+					{#if sections.shows('links', counts.links)}<AccordionSection
+							section={{ id: 'contact.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
+						>
+							<ContactLinks model={links} readonly={!canWrite} reveal={sections.revealOf('links')} />
+						</AccordionSection>{/if}
+					{#if sections.shows('employments', counts.employments)}<AccordionSection
+							section={{
+								id: 'contact.employments',
+								title: workspace.t('ui.ws.employment.title'),
+								count: contact.aggregate.employments.length,
 							}}
-							readonly={!canWrite}
-							onsave={(value) => model.saveField(contact, 'notes', value, workspace.t('ui.ws.field.notes'))}
-						/>
-					</AccordionSection>
+						>
+							<ContactEmployments
+								{contact}
+								parties={links.parties}
+								readonly={!canWrite}
+								reveal={sections.revealOf('employments')}
+							/>
+						</AccordionSection>{/if}
+					{#if sections.shows('notes', counts.notes)}<AccordionSection
+							section={{ id: 'contact.notes', title: workspace.t('ui.ws.field.notes') }}
+						>
+							<InlineText
+								text={{
+									value: party.notes,
+									placeholder: workspace.t('ui.ws.contacts.notes_placeholder'),
+									label: workspace.t('ui.ws.field.notes'),
+								}}
+								readonly={!canWrite}
+								reveal={sections.revealOf('notes')}
+								onsave={(value) => model.saveField(contact, 'notes', value, workspace.t('ui.ws.field.notes'))}
+							/>
+						</AccordionSection>{/if}
 					{#if session.can('documents.read')}
 						<AccordionSection section={{ id: 'contact.documents', title: workspace.t('ui.ws.module.documents') }}>
 							<AttachmentPanel target={{ kind: 'party', id: contact.id }} />
@@ -334,7 +397,7 @@
 				</Accordion>
 
 				<aside class="grid gap-4">
-					{#if session.can('calendar.read')}
+					{#if session.can('calendar.read') && appointments.length > 0}
 						<SideCard
 							card={{
 								title: workspace.t('ui.ws.contacts.upcoming'),
@@ -355,7 +418,7 @@
 							{/if}
 						</SideCard>
 					{/if}
-					{#if session.can('finance.read') && session.hasModule('finance')}
+					{#if session.can('finance.read') && session.hasModule('finance') && invoices.length > 0}
 						<SideCard
 							card={{
 								title: workspace.t('ui.ws.command.group_invoices'),
@@ -378,7 +441,7 @@
 							{/if}
 						</SideCard>
 					{/if}
-					{#if session.can('planner.read') && session.hasModule('planner')}
+					{#if session.can('planner.read') && session.hasModule('planner') && tasks.length > 0}
 						<SideCard
 							card={{
 								title: workspace.t('ui.ws.contacts.open_tasks'),
@@ -399,7 +462,7 @@
 							{/if}
 						</SideCard>
 					{/if}
-					{#if session.can('mail.read') && session.hasModule('mail')}
+					{#if session.can('mail.read') && session.hasModule('mail') && mails.length > 0}
 						<SideCard
 							card={{
 								title: workspace.t('ui.ws.command.group_mails'),

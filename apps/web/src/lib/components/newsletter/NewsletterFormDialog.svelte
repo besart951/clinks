@@ -55,7 +55,7 @@
 				</FormField>
 			</form>
 			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (model.draft = null)}>{workspace.t('ui.cancel')}</Button>
+				<Button variant="outline" onclick={() => (model.draft = null)}>{workspace.t('ui.ws.cancel')}</Button>
 				<Button type="submit" form="newsletter-form" disabled={model.busy}>{workspace.t('ui.save')}</Button>
 			</Dialog.Footer>
 		{/if}

@@ -32,9 +32,14 @@
 	);
 	let svg = $state('');
 
+	// The library draws asynchronously: a code for an older payload must not replace a newer one.
 	$effect(() => {
 		if (!valid) return;
-		void QRCode.toString(payload, { type: 'svg', errorCorrectionLevel: 'M', margin: 0 }).then((value) => (svg = value));
+		let current = true;
+		void QRCode.toString(payload, { type: 'svg', errorCorrectionLevel: 'M', margin: 0 }).then((value) => {
+			if (current) svg = value;
+		});
+		return () => (current = false);
 	});
 </script>
 

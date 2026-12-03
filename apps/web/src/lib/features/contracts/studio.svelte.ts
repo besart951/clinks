@@ -3,6 +3,7 @@ import { contractLogo } from '#lib/data/contracts/logo';
 import { newId } from '@clinks/domain/ids';
 import {
 	contractTextDocument,
+	linkContractPlaceholders,
 	resolveContractPlaceholders,
 	type ContractFieldType,
 	type ContractFieldDefinition,
@@ -14,7 +15,17 @@ import type { Workspace } from '#lib/workspace.svelte';
 import type { TemplateDetail } from '#lib/data/contracts/repositories';
 import { fieldLabel } from './access';
 import { newOverlay } from './overlay';
+/** The inspector's tabs beside the document. */
+export const studioTabs = ['signers', 'fields', 'layout'] as const;
+export type StudioTab = (typeof studioTabs)[number];
+/** Editing the template, or reading it filled with sample data. */
+export type StudioMode = 'edit' | 'preview';
+
 export class Studio {
+	tab = $state<StudioTab>('signers');
+	mode = $state<StudioMode>('edit');
+	/** What was last saved (or loaded), to tell unsaved changes apart. */
+	#baseline = $state('');
 	meta = $state<TemplateInput>(templateInput.parse({ scope: 'general', kind: 'editor', title: '–' }));
 	version = $state<VersionInput>({ documentJson: contractTextDocument(''), signerRoles: [], fields: [] });
 	selected = $state('');
@@ -30,7 +41,7 @@ export class Studio {
 	private versionStarted = false;
 	epoch = $state(0);
 	constructor(
-		readonly ws: Workspace,
+		readonly workspace: Workspace,
 		scope: ContractScope,
 		original?: TemplateDetail,
 		duplicate = false,
@@ -39,7 +50,7 @@ export class Studio {
 		const recipient = {
 			key: 'recipient',
 			kind: 'external' as const,
-			label: ws.t('ui.ws.contract.role_external'),
+			label: workspace.t('ui.ws.contract.role_external'),
 			order: 1,
 			required: true,
 		};
@@ -47,22 +58,75 @@ export class Studio {
 			id: newId<string>(),
 			type: 'signature' as const,
 			roleKey: recipient.key,
-			label: ws.t(fieldLabel('signature')),
+			label: workspace.t(fieldLabel('signature')),
 			required: true,
 		};
-		this.version = original?.version
+		const version = original?.version
 			? versionInput.parse(original.version)
 			: { documentJson: contractTextDocument(''), fields: [signature], signerRoles: [recipient] };
+		this.version = {
+			...version,
+			documentJson: version.documentJson && linkContractPlaceholders(version.documentJson),
+		};
 		if (original && !duplicate) {
 			this.savedId = original.id;
 			this.revision = original.revision;
+			this.#baseline = this.#snapshot();
 		}
+	}
+	#snapshot() {
+		return JSON.stringify([this.meta, this.version, this.file?.size ?? 0]);
+	}
+	/** Unsaved changes: a new template always has some until it is saved. */
+	get dirty() {
+		return this.#snapshot() !== this.#baseline;
+	}
+	get isNew() {
+		return !this.savedId;
+	}
+	/** The colour of a signer (and their fields) in the document and the inspector. */
+	toneOf(roleKey: string) {
+		return (
+			Math.max(
+				0,
+				this.version.signerRoles.findIndex((r) => r.key === roleKey),
+			) % 4
+		);
+	}
+	fieldsOf(roleKey: string) {
+		return this.version.fields.filter((f) => f.roleKey === roleKey);
+	}
+	/** Selects a field and shows its settings. */
+	select(id: string) {
+		this.selected = id;
+		if (id) this.tab = 'fields';
+	}
+	addSigner(label: string) {
+		const key = newId<string>();
+		this.version.signerRoles.push({
+			key,
+			label,
+			kind: 'practice',
+			order: this.version.signerRoles.length + 1,
+			required: true,
+		});
+		return key;
+	}
+	/** Moves a signer one place up or down and renumbers the signing order. */
+	moveSigner(key: string, step: -1 | 1) {
+		const roles = [...this.version.signerRoles].sort((a, b) => a.order - b.order);
+		const index = roles.findIndex((r) => r.key === key);
+		const target = index + step;
+		if (index < 0 || target < 0 || target >= roles.length) return;
+		[roles[index], roles[target]] = [roles[target], roles[index]];
+		this.version.signerRoles = roles.map((r, i) => ({ ...r, order: i + 1 }));
 	}
 	async loadBase(original: TemplateDetail | undefined) {
 		if (original?.kind === 'pdf_overlay' && original.currentVersionId)
 			await this.run(async () => {
-				this.file = await this.ws.contractTemplatesRepo.basePdf(original.id, original.currentVersionId!);
+				this.file = await this.workspace.contractTemplatesRepo.basePdf(original.id, original.currentVersionId!);
 			});
+		if (original && this.savedId) this.#baseline = this.#snapshot();
 	}
 	get field() {
 		return this.version.fields.find((f) => f.id === this.selected);
@@ -72,12 +136,12 @@ export class Studio {
 			id: newId(),
 			type: kind,
 			roleKey,
-			label: this.ws.t(fieldLabel(kind)),
+			label: this.workspace.t(fieldLabel(kind)),
 			required: true,
 			...(position ? { overlay: newOverlay(position.page, position.x, position.y) } : {}),
 		};
 		this.version.fields.push(field);
-		this.selected = field.id;
+		this.select(field.id);
 		return field;
 	}
 	async run<T>(work: () => Promise<T>) {
@@ -87,14 +151,15 @@ export class Studio {
 		try {
 			return await work();
 		} catch (e) {
-			this.error = e instanceof Error && /^error\./.test(e.message) ? this.ws.t(e.message) : this.ws.message(e);
+			this.error =
+				e instanceof Error && /^error\./.test(e.message) ? this.workspace.t(e.message) : this.workspace.message(e);
 		} finally {
 			this.busy = false;
 		}
 	}
 	async importWord(file: File) {
 		await this.run(async () => {
-			const r = await this.ws.contractTemplatesRepo.importWord(file);
+			const r = await this.workspace.contractTemplatesRepo.importWord(file);
 			this.version.documentJson = r.documentJson;
 			this.warnings = r.warnings;
 			this.epoch++;
@@ -111,13 +176,13 @@ export class Studio {
 	}
 	sample() {
 		const context: ContractPlaceholderContext = {
-			'practice.name': this.ws.session.tenant?.name ?? '',
+			'practice.name': this.workspace.session.tenant?.name ?? '',
 			'party.firstName': 'Léa',
 			'party.lastName': 'Muster',
 			'party.email': 'lea@example.invalid',
 			'party.address': 'Musterstrasse 1, 8000 Zürich',
-			'issuer.name': this.ws.session.displayName,
-			'issue.date': this.ws.i18n.date(new Date().toISOString()),
+			'issuer.name': this.workspace.session.displayName,
+			'issue.date': this.workspace.i18n.date(new Date().toISOString()),
 		};
 		return resolveContractPlaceholders(this.version.documentJson ?? contractTextDocument(''), context);
 	}
@@ -137,13 +202,13 @@ export class Studio {
 			roleLabels: Object.fromEntries(this.version.signerRoles.map((r) => [r.key, r.label])),
 			draft: true,
 			layout: {
-				logo: a.showLogo ? contractLogo(this.ws.session.tenant?.logoDataUrl) : undefined,
+				logo: a.showLogo ? contractLogo(this.workspace.session.tenant?.logoDataUrl) : undefined,
 				margin: Number(a.margin ?? 48),
 				header: String(a.header ?? ''),
 				footer: a.footer !== false,
 			},
 		};
-		if (this.meta.kind === 'pdf_overlay' && !this.file) throw Error(this.ws.t('ui.ws.contract.no_base'));
+		if (this.meta.kind === 'pdf_overlay' && !this.file) throw Error(this.workspace.t('ui.ws.contract.no_base'));
 		const result =
 			this.meta.kind === 'editor'
 				? await renderEditorContractPdf(input, fonts)
@@ -158,10 +223,10 @@ export class Studio {
 				documentJson: this.meta.kind === 'editor' ? $state.snapshot(this.version.documentJson) : null,
 			});
 			if (!meta.success || !data.success || (this.meta.kind === 'pdf_overlay' && !this.file)) {
-				this.error = this.ws.t('ui.ws.contract.invalid');
+				this.error = this.workspace.t('ui.ws.contract.invalid');
 				return false;
 			}
-			const repo = this.ws.contractTemplatesRepo;
+			const repo = this.workspace.contractTemplatesRepo;
 			try {
 				if (!this.versionStarted) {
 					const current = this.savedId
@@ -176,10 +241,15 @@ export class Studio {
 					{ ...data.data, requestId: this.versionId },
 					this.meta.kind === 'pdf_overlay' ? (this.file ?? undefined) : undefined,
 				);
+				// The next save patches the template again (a new version may bump its revision) and adds a version.
+				this.revision = (await repo.get(this.savedId!)).revision;
+				this.versionId = newId<string>();
+				this.versionStarted = false;
+				this.#baseline = this.#snapshot();
 			} catch (error) {
 				this.uncertain = receiptUncertain(error);
 				if (this.uncertain) {
-					this.error = this.ws.t('ui.ws.contract.retry_save');
+					this.error = this.workspace.t('ui.ws.contract.retry_save');
 					return false;
 				}
 				this.versionStarted = false;

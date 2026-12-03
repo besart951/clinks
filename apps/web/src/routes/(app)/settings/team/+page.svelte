@@ -22,7 +22,7 @@
 	import DeactivateMemberDialog from '#lib/components/settings/DeactivateMemberDialog.svelte';
 	import MemberAccess from '#lib/components/settings/MemberAccess.svelte';
 	import TeamHistory from '#lib/components/settings/TeamHistory.svelte';
-	import type { Member } from '#lib/data/account-api';
+	import type { Member } from '#lib/data/account';
 	import { planFor } from '@clinks/domain/plans';
 	import type { RoleId } from '@clinks/domain/ids';
 	import { href } from '#lib/navigation';

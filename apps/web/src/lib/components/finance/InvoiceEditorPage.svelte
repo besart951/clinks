@@ -64,7 +64,7 @@
 				<ChevronLeft class="size-4" />{workspace.t('ui.ws.command.group_invoices')}
 			</a>
 			<header class="mt-2 mb-5 flex flex-wrap items-center gap-3">
-				<h1 class="font-mono text-lg font-semibold">
+				<h1 class="text-lg font-semibold">
 					{data.invoice?.number ?? workspace.t('ui.ws.invoice.new_draft')}
 				</h1>
 				<span class="bg-muted text-muted-foreground inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs">
@@ -274,8 +274,15 @@
 						</SettingsCard>
 					{/if}
 
-					<SettingsCard card={{ title: workspace.t('ui.ws.finance.notes') }}>
-						<Textarea id="inv-notes" rows={3} class="bg-field" bind:value={model.notes} />
+					<!-- The card's title is the field's visible label. -->
+					<SettingsCard card={{ title: workspace.t('ui.ws.finance.notes'), titleId: 'inv-notes-label' }}>
+						<Textarea
+							id="inv-notes"
+							rows={3}
+							class="bg-field"
+							aria-labelledby="inv-notes-label"
+							bind:value={model.notes}
+						/>
 					</SettingsCard>
 				</div>
 			</div>

@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import type { MediaPaymentGateway } from '../../src/services/media-payment-gateway.ts';
+import type { MediaPaymentGateway } from '../../src/services/media/payment-gateway.ts';
 import { serve } from '@hono/node-server';
 import { S3Client } from '@aws-sdk/client-s3';
 import { basename, join } from 'node:path';

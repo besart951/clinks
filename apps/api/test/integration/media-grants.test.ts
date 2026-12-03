@@ -3,8 +3,8 @@ import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { MediaGrantCommand } from '@clinks/contracts/media-grants';
 import { uuid } from '../../src/crypto.ts';
-import { changeMediaGrant, mediaGrantEndForDate } from '../../src/services/media-grants.ts';
-import { authorizeMediaPlayback } from '../../src/services/media-access.ts';
+import { changeMediaGrant, mediaGrantEndForDate } from '../../src/services/media/grants.ts';
+import { authorizeMediaPlayback } from '../../src/services/media/access.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api, tenantId: string, otherTenant: string;

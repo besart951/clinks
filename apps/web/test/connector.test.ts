@@ -3,8 +3,9 @@ import { afterEach, describe, it, vi } from 'vitest';
 import type { AbstractPowerSyncDatabase } from '@powersync/web';
 import type { TenantId } from '@clinks/domain/ids';
 import { ApiClient } from '../src/lib/data/api-client.ts';
-import { MockApiError, WorkspaceCache, emptySnapshot } from '../src/lib/data/database.ts';
-import { demoRowsFor } from '../src/lib/data/seed.ts';
+import { WorkspaceCache, emptySnapshot } from '../src/lib/data/database.ts';
+import { ApiError } from '../src/lib/data/api-error.ts';
+import { demoRowsFor } from '../src/lib/demo/seed.ts';
 import { requestSignOut } from '../src/lib/features/shell/sign-out.ts';
 import { RemoteAuthGateway } from '../src/lib/session/remote-auth.ts';
 import { ApiConnector } from '../src/lib/sync/connector.ts';
@@ -66,7 +67,7 @@ describe('ApiConnector', () => {
 
 	for (const code of ['validation', 'forbidden', 'conflict', 'not_found'] as const) {
 		it(`drops permanent ${code} error with notification`, async () => {
-			const { thrown, completeCalls, rejected } = await uploadWithError(new MockApiError(code, `err:${code}`));
+			const { thrown, completeCalls, rejected } = await uploadWithError(new ApiError(code, `err:${code}`));
 			assert.equal(thrown, null);
 			assert.equal(completeCalls, 1);
 			assert.deepEqual(rejected, [`err:${code}`]);
@@ -75,7 +76,7 @@ describe('ApiConnector', () => {
 
 	for (const code of ['unauthorized', 'rate_limited', 'locked', 'offline', 'internal'] as const) {
 		it(`keeps local transaction queued on transient/auth ${code} error`, async () => {
-			const error = new MockApiError(code, `err:${code}`);
+			const error = new ApiError(code, `err:${code}`);
 			const { thrown, completeCalls, rejected } = await uploadWithError(error);
 			assert.equal(thrown, error);
 			assert.equal(completeCalls, 0);
@@ -120,7 +121,7 @@ describe('ApiClient error mapping', () => {
 			);
 			await assert.rejects(
 				client.request('GET', '/me'),
-				(error: MockApiError) => error.code === expectedCode && error.message === 'msg',
+				(error: ApiError) => error.code === expectedCode && error.message === 'msg',
 			);
 		});
 	}
@@ -143,7 +144,7 @@ describe('ApiClient error mapping', () => {
 		);
 		await assert.rejects(
 			client.request('GET', '/me'),
-			(error: MockApiError) => error.code === 'internal' && error.message === 'Bad Gateway',
+			(error: ApiError) => error.code === 'internal' && error.message === 'Bad Gateway',
 		);
 	});
 });
@@ -187,7 +188,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		const syncCalls: string[] = [];
 		let pendingWrites = pending;
 		const client = {
-			localError: (key: string) => new MockApiError('validation', key),
+			localError: (key: string) => new ApiError('validation', key),
 			request: vi.fn(async (_method: string, path: string) => {
 				if (path === '/tenants') return { tenantId: 'tenant-new' as TenantId };
 				return { accessToken: 'tok', expiresAt: new Date(Date.now() + 60_000).toISOString() };
@@ -235,7 +236,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		setPending(2);
 		await assert.rejects(
 			gateway.switchTenant('tenant-b' as TenantId),
-			(error: MockApiError) => error.message === 'error.ws.sync.switch_pending',
+			(error: ApiError) => error.message === 'error.ws.sync.switch_pending',
 		);
 		assert.equal((client.request as ReturnType<typeof vi.fn>).mock.calls.length, 1);
 		assert.deepEqual(syncCalls, []);
@@ -248,9 +249,9 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		await assert.rejects(
 			gateway.createTenant(
 				{ companyName: 'Zweite Praxis', industry: 'services', modules: ['contacts'], demoData: false, invites: [] },
-				(tenantId) => demoRowsFor(tenantId),
+				async (tenantId) => demoRowsFor(tenantId),
 			),
-			(error: MockApiError) => error.message === 'error.ws.sync.switch_pending',
+			(error: ApiError) => error.message === 'error.ws.sync.switch_pending',
 		);
 		assert.equal((client.request as ReturnType<typeof vi.fn>).mock.calls.length, 1);
 	});

@@ -27,8 +27,8 @@
 		onclose: () => void;
 		onsaved: () => Promise<void>;
 	} = $props();
-	const w = useWorkspace(),
-		t = (k: string) => w.t('ui.ws.media_plan.' + k);
+	const workspace = useWorkspace(),
+		t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
 	let starts = $state(untrack(() => desk.today)),
 		through = $state(untrack(() => addDays(desk.today, desk.defaultDays - 1)));
 	let instruction = $state(untrack(() => replaces?.instruction ?? '')),
@@ -62,11 +62,11 @@
 			const digest = JSON.stringify(draft);
 			if (key && key !== digest) operationId = newId();
 			key = digest;
-			await w.mediaAssignments.save(scope, recipient, { ...draft, planId, operationId });
+			await workspace.mediaAssignments.save(scope, recipient, { ...draft, planId, operationId });
 			await onsaved();
 			onclose();
 		} catch (e) {
-			error = w.message(e);
+			error = workspace.message(e);
 		} finally {
 			busy = false;
 		}
@@ -84,7 +84,7 @@
 		if (!open && !busy) onclose();
 	}}
 >
-	<Dialog.Content closeLabel={w.t('ui.ws.close')} class="sm:max-w-lg">
+	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-lg">
 		<Dialog.Header>
 			<Dialog.Title>{t(replaces ? 'replace' : 'assign')}</Dialog.Title><Dialog.Description>
 				{recipientName}
@@ -149,12 +149,18 @@
 						{t('add_instruction')}
 					</Button>{/if}
 				<p class="text-muted-foreground text-sm" aria-live="polite">
-					{w.t('ui.ws.media_plan.preview', { name: recipientName, count: targets.length, until: through })}
+					{workspace.t(targets.length === 1 ? 'ui.ws.media_plan.preview_one' : 'ui.ws.media_plan.preview', {
+						name: recipientName,
+						count: targets.length,
+						until: workspace.i18n.date(through),
+					})}
 				</p>
 			{/if}
 			{#if error}<p role="alert">{error}</p>{/if}
 			<Dialog.Footer>
-				<Button type="button" variant="outline" disabled={busy} onclick={onclose}>{w.t('ui.cancel')}</Button><Button
+				<Button type="button" variant="outline" disabled={busy} onclick={onclose}>
+					{workspace.t('ui.ws.cancel')}
+				</Button><Button
 					type="submit"
 					disabled={busy || !targets.length || duration < desk.minDays || duration > desk.maxDays}
 				>

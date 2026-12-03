@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
+import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
 import { renderInvoicePdf, type InvoicePdfInput, type PdfReminder } from '@clinks/invoice-pdf/render';
 import { emptyAddress } from '@clinks/domain/address';
 import { toContactable } from '@clinks/domain/party-contactable';
-import type { Invoice, Tenant } from '@clinks/domain/types';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { translate } from '../i18n.ts';
 import type { Services } from './context.ts';
@@ -60,12 +60,22 @@ export class InvoiceArchive {
 	async #input(tx: Tx, tenantId: string, invoiceId: string) {
 		const row = await tx.selectFrom('invoices').selectAll().where('id', '=', invoiceId).executeTakeFirst();
 		if (!row || row.status === 'draft') return null;
-		const invoice = row as unknown as Invoice;
-		const tenant = (await tx
+		const invoice = invoiceFromRow(row);
+		const tenant = await tx
 			.selectFrom('tenants')
-			.selectAll()
+			.select([
+				'name',
+				'address',
+				'vatNumber',
+				'iban',
+				'qrIban',
+				'brandColor',
+				'logoDataUrl',
+				'invoiceSettings',
+				'locale',
+			])
 			.where('id', '=', tenantId)
-			.executeTakeFirstOrThrow()) as unknown as Tenant;
+			.executeTakeFirstOrThrow();
 		const aggregate = await loadPartyAggregate(tx, invoice.partyId);
 		const billing = aggregate ? toContactable(aggregate, 'billing') : null;
 		const locale: 'de-CH' | 'en-US' = tenant.locale === 'en-US' ? 'en-US' : 'de-CH';

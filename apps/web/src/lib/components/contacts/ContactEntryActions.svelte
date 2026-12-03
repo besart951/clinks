@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	export interface EntryActions {
-		edit: () => void;
+		/** Left out for entries that are replaced rather than edited (a relationship, a work relationship). */
+		edit?: () => void;
 		/** Left out when the entry cannot become the main one: it is, or it is the only one of its kind. */
 		makeMain?: () => void;
 		remove: () => void;
@@ -24,7 +25,7 @@
 
 	function edit() {
 		editing = true;
-		actions.edit();
+		actions.edit?.();
 	}
 </script>
 
@@ -44,15 +45,17 @@
 			editing = false;
 		}}
 	>
-		<DropdownMenu.Item onclick={edit}>
-			<Pencil class="size-4" />{workspace.t('ui.ws.edit')}
-		</DropdownMenu.Item>
+		{#if actions.edit}
+			<DropdownMenu.Item onclick={edit}>
+				<Pencil class="size-4" />{workspace.t('ui.ws.edit')}
+			</DropdownMenu.Item>
+		{/if}
 		{#if actions.makeMain}
 			<DropdownMenu.Item onclick={actions.makeMain}>
 				<Star class="size-4" />{workspace.t('ui.ws.entry.make_main')}
 			</DropdownMenu.Item>
 		{/if}
-		<DropdownMenu.Separator />
+		{#if actions.edit || actions.makeMain}<DropdownMenu.Separator />{/if}
 		<DropdownMenu.Item variant="destructive" onclick={actions.remove}>
 			<Trash2 class="size-4" />{workspace.t('ui.ws.entry.remove')}
 		</DropdownMenu.Item>

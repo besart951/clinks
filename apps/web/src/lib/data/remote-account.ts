@@ -5,15 +5,19 @@ import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@c
 import { roleGrants } from '@clinks/domain/permissions';
 import type { RemoteAuthGateway } from '../session/remote-auth.ts';
 import {
-	AccountApi,
 	roleFor,
 	type AccountOperations,
-	type BillingSelection,
+	type Billing,
 	type Caller,
 	type Member,
 	type MemberChanges,
+	type ProfileChanges,
+	type RoleInput,
+	type TenantChanges,
 	type TwoFactorChange,
-} from './account-api.ts';
+} from './account.ts';
+import { accountSnapshot, exportTenantRows } from './account-reads.ts';
+import { ApiError } from './api-error.ts';
 import type { ApiClient } from './api-client.ts';
 import type { WorkspaceCache } from './database.ts';
 
@@ -22,35 +26,47 @@ function stamps() {
 	const now = new Date().toISOString();
 	return { createdAt: now, updatedAt: now, revision: 1 };
 }
+/**
+ * The account on the server. Billing happens on the payment provider's pages; deleting an account and the platform
+ * backoffice have no endpoint, so they are `null` here and the screens say so.
+ */
 export class RemoteAccountApi implements AccountOperations {
-	readonly #local: AccountApi;
+	readonly billing: Billing = {
+		kind: 'hosted',
+		link: (selection) =>
+			this.#client.request<{ url: string }>('POST', selection ? '/billing/checkout' : '/billing/portal', selection),
+	};
+	readonly deleteAccount = null;
+	readonly platform = null;
 	readonly #db: WorkspaceCache;
 	readonly #caller: Caller;
 	readonly #client: ApiClient;
 	readonly #auth: RemoteAuthGateway;
 	constructor(db: WorkspaceCache, caller: Caller, client: ApiClient, auth: RemoteAuthGateway) {
-		this.#local = new AccountApi(db, caller);
 		this.#db = db;
 		this.#caller = caller;
 		this.#client = client;
 		this.#auth = auth;
 	}
 	async exportTenantData() {
-		const data = await this.#local.exportTenantData();
+		const tenantId = this.#caller.tenantId();
+		const role = roleFor(this.#db, this.#caller.userId(), tenantId);
+		if (!tenantId || !roleGrants(role, 'settings.manage'))
+			throw new ApiError('unauthorized', this.#caller.localize('error.unauthorized'));
+		const data = exportTenantRows(this.#db, tenantId);
 		// Mail data the synced tables do not hold: senders, consents, blocked addresses, the outbox log.
 		Object.assign(data, await this.#client.request<{ [table: string]: unknown[] }>('GET', '/mail/export'));
-		const role = roleFor(this.#db, this.#caller.userId(), this.#caller.tenantId());
 		if (!roleGrants(role, 'team.manage') && !roleGrants(role, 'roles.manage')) return data;
 		const { members, roles, invitations } = await this.members();
 		return { ...data, memberships: members.map(({ membership }) => membership), roles, invitations };
 	}
-	async updateProfile(changes: Parameters<AccountApi['updateProfile']>[0]) {
+	async updateProfile(changes: ProfileChanges) {
 		const { email: _, ...fields } = changes;
 		await this.#client.request('POST', '/me/profile', fields);
 		await this.#auth.loadAccount();
 		return (await this.snapshotFor(this.#caller.userId()!)).user;
 	}
-	async updateTenant(changes: Parameters<AccountApi['updateTenant']>[0]) {
+	async updateTenant(changes: TenantChanges) {
 		await this.#client.request('POST', '/tenant/settings', changes);
 		await this.#auth.loadAccount();
 		return this.#db.table('tenants').find((t) => t.id === this.#caller.tenantId())!;
@@ -58,9 +74,6 @@ export class RemoteAccountApi implements AccountOperations {
 	changePassword(currentPassword: string, newPassword: string) {
 		return this.#client.request<void>('POST', '/me/password', { currentPassword, newPassword });
 	}
-	readonly billingLink = (selection?: BillingSelection) =>
-		this.#client.request<{ url: string }>('POST', selection ? '/billing/checkout' : '/billing/portal', selection);
-
 	startTwoFactor() {
 		return this.#client.request<{ secret: string }>('POST', '/me/two-factor/setup');
 	}
@@ -142,7 +155,7 @@ export class RemoteAccountApi implements AccountOperations {
 		await this.#client.request('POST', `/tenant/members/${id}/sign-out`);
 		this.#db.touch('memberships');
 	}
-	async saveRole(input: Parameters<AccountApi['saveRole']>[0]) {
+	async saveRole(input: RoleInput) {
 		const { id } = await this.#client.request<{ id: RoleId }>('POST', '/tenant/roles', input);
 		const role = (await this.members()).roles.find((role) => role.id === id)!;
 		await this.#auth.loadAccount();
@@ -173,35 +186,11 @@ export class RemoteAccountApi implements AccountOperations {
 		return this.#client.request<StorageCheck>('POST', '/tenant/storage/test');
 	}
 
-	// Everything below is answered from the local cache of the signed-in account.
-	snapshotFor(...args: Parameters<AccountApi['snapshotFor']>) {
-		return this.#local.snapshotFor(...args);
-	}
-	changePlan(...args: Parameters<AccountApi['changePlan']>) {
-		return this.#local.changePlan(...args);
-	}
-	cancelSubscription(...args: Parameters<AccountApi['cancelSubscription']>) {
-		return this.#local.cancelSubscription(...args);
-	}
-	resumeSubscription(...args: Parameters<AccountApi['resumeSubscription']>) {
-		return this.#local.resumeSubscription(...args);
-	}
-	updatePaymentMethod(...args: Parameters<AccountApi['updatePaymentMethod']>) {
-		return this.#local.updatePaymentMethod(...args);
-	}
-	billingHistory(...args: Parameters<AccountApi['billingHistory']>) {
-		return this.#local.billingHistory(...args);
-	}
-	deleteAccount(...args: Parameters<AccountApi['deleteAccount']>) {
-		return this.#local.deleteAccount(...args);
-	}
-	platformTenants(...args: Parameters<AccountApi['platformTenants']>) {
-		return this.#local.platformTenants(...args);
-	}
-	platformMembers(...args: Parameters<AccountApi['platformMembers']>) {
-		return this.#local.platformMembers(...args);
-	}
-	setFeatureFlag(...args: Parameters<AccountApi['setFeatureFlag']>) {
-		return this.#local.setFeatureFlag(...args);
+	/** The account `RemoteAuthGateway.loadAccount` last put into the cache. */
+	snapshotFor(userId: UserId) {
+		const snapshot = accountSnapshot(this.#db, userId);
+		return snapshot
+			? Promise.resolve(snapshot)
+			: Promise.reject(new ApiError('unauthorized', this.#caller.localize('error.unauthorized')));
 	}
 }

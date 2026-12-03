@@ -10,7 +10,7 @@ import type { LabelId } from '@clinks/domain/ids';
 import { labelOptions } from './label-options.ts';
 import { roleGrants } from '@clinks/domain/permissions';
 import { fillPlaceholders, placeholderRecipient, type PlaceholderRecipient } from '@clinks/domain/placeholders';
-import type { CampaignStatus, Permission, RoleKind } from '@clinks/domain/types';
+import { campaignStatuses, type CampaignStatus, type Permission, type RoleKind } from '@clinks/domain/types';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { sql } from 'kysely';
 import { ApiError } from '../errors.ts';
@@ -191,8 +191,12 @@ async function findCampaign(tx: Tx, id: string, lock: boolean): Promise<StoredCa
 		.select(['id', 'subject', 'previewText', 'body', 'audienceLabels', 'status', 'submittedBy'])
 		.where('id', '=', id);
 	if (lock) query = query.forUpdate();
-	// Synced columns are untyped in the schema.
-	return (await query.executeTakeFirst()) as unknown as StoredCampaign | undefined;
+	const row = await query.executeTakeFirst();
+	if (!row) return undefined;
+	// The status column is text in the schema: only a known status passes.
+	const status = campaignStatuses.find((entry) => entry === row.status);
+	if (!status) throw new Error(`Unknown campaign status «${row.status}»`);
+	return { ...row, audienceLabels: row.audienceLabels ?? [], status };
 }
 
 /** Leases due campaigns with SKIP LOCKED; each worker deletes its row inside the tenant transaction once handled. */
