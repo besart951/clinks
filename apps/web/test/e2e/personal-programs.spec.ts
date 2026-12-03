@@ -92,7 +92,8 @@ test('invites a patient, assigns a version and opens the program in a separate t
 		await expectInsideProgramCard(guest);
 		await guest.screenshot({ path: test.info().outputPath('viewer-playing-' + width + '.png') });
 	}
-	await page.getByRole('button', { name: 'Widerrufen', exact: true }).click();
+	await page.getByRole('button', { name: /^Aktionen für Kontrollierte Bewegung/ }).click();
+	await page.getByRole('menuitem', { name: 'Widerrufen', exact: true }).click();
 	await page.getByRole('button', { name: 'Bestätigen', exact: true }).click();
 	await guest.reload();
 	await expect(guest.getByText('Aktuell sind keine Inhalte für Sie freigegeben.')).toBeVisible();
