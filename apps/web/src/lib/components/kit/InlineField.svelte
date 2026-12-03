@@ -71,11 +71,14 @@
 	}
 
 	// A label that does not fit wraps: cut off, «1. Mahnung: Zahlungs…» and «1. Mahnung: Gebühr …» read alike.
-	const labelClass = 'text-muted-foreground py-1 text-[13px] leading-4 [overflow-wrap:anywhere]';
+	// In a list narrower than 24rem (a phone) the label stands above its value, which then has the whole width:
+	// an e-mail address or an IBAN stays on one line instead of breaking inside a word.
+	const labelClass =
+		'text-muted-foreground col-span-2 pt-1.5 text-[13px] leading-4 [overflow-wrap:anywhere] @sm:col-span-1 @sm:py-1';
 </script>
 
 <div
-	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] items-center gap-2 rounded-md px-1 transition-colors"
+	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-2 rounded-md px-1 transition-colors @sm:grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] @sm:gap-y-2"
 	data-revealed={editor.editing ? '' : undefined}
 >
 	{#if (editor.editing && kind !== 'group') || searchable}
