@@ -106,7 +106,7 @@
 							<Table.Cell class="whitespace-normal">
 								<p class="font-medium">{expense.description}</p>
 								<p class="text-muted-foreground text-xs">
-									<span class="sm:hidden">{workspace.i18n.date(expense.date)} · </span>{expense.supplier}
+									<span class="sm:hidden">{workspace.i18n.date(expense.date)} ·&nbsp;</span>{expense.supplier}
 								</p>
 							</Table.Cell>
 							<Table.Cell class="hidden md:table-cell">
