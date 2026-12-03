@@ -19,6 +19,7 @@
 	import SharedBoard from '#lib/components/planner/SharedBoard.svelte';
 	import KanbanBoard from '#lib/components/planner/KanbanBoard.svelte';
 	import TaskMonth from '#lib/components/planner/TaskMonth.svelte';
+	import TaskWindow from '#lib/components/planner/TaskWindow.svelte';
 	import TaskSheet from '#lib/components/planner/TaskSheet.svelte';
 	import { PlannerModel, type PlannerView } from '#lib/features/planner/planner.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
@@ -33,6 +34,7 @@
 	const people = new PeopleDirectory(workspace);
 	const canWrite = $derived(workspace.session.can('planner.write'));
 	let sheet: TaskSheet;
+	let selected = $state<Task['id'] | null>(null);
 	const query = routeQuery(page.url);
 	if (query.get('view')) model.view = query.get('view') as PlannerView;
 
@@ -54,7 +56,7 @@
 	}
 
 	function open(task: Task) {
-		void navigate(`/planner/${task.id}`);
+		selected = task.id;
 	}
 </script>
 
@@ -195,3 +197,7 @@
 	{people}
 	onClose={() => setQuery(page.url, { new: null })}
 />
+
+{#if selected}
+	<TaskWindow id={selected} onClose={() => (selected = null)} />
+{/if}

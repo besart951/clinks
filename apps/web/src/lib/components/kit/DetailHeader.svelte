@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	export interface DetailHeaderSpec {
 		title: string;
-		back: { label: string; path: string };
+		back?: { label: string; path: string };
 		/** Muted facts under the title: age, insurer, language … */
 		meta?: string[];
 		badges?: string[];
@@ -17,12 +17,14 @@
 	let { header, actions }: { header: DetailHeaderSpec; actions?: Snippet } = $props();
 </script>
 
-<a
-	class="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1 pr-2 text-[13px] transition-transform hover:-translate-x-0.5"
-	href={href(header.back.path)}
->
-	<ChevronLeft class="size-4" />{header.back.label}
-</a>
+{#if header.back}
+	<a
+		class="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1 pr-2 text-[13px] transition-transform hover:-translate-x-0.5"
+		href={href(header.back.path)}
+	>
+		<ChevronLeft class="size-4" />{header.back.label}
+	</a>
+{/if}
 <header class="mt-2 mb-6 flex flex-wrap items-center gap-4">
 	{#if header.avatar}
 		<span
