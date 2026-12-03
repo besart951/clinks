@@ -7490,14 +7490,6 @@
         "de-CH": "Zum Beispiel, wo man parkiert oder was mitzubringen ist.",
         "en-US": "For example where to park or what to bring."
       },
-      "ui.ws.appointment_mail.channel": {
-        "de-CH": "Kanal",
-        "en-US": "Channel"
-      },
-      "ui.ws.appointment_mail.sms_soon": {
-        "de-CH": "SMS (folgt)",
-        "en-US": "SMS (coming)"
-      },
       "ui.ws.appointment_mail.privacy": {
         "de-CH": "Die Mails nennen nur Arbeitsbereich, Datum, Uhrzeit und Adresse – nie Behandlung, Leistung oder Notizen.",
         "en-US": "The mails name only the workspace, date, time and address – never treatment, service or notes."

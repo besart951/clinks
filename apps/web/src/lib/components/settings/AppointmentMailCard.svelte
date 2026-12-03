@@ -71,17 +71,6 @@
 			>
 				<Textarea id="am-text" rows={2} maxlength={500} bind:value={model.value.text} />
 			</FormField>
-			<fieldset class="space-y-1 text-sm">
-				<legend class="font-medium">{workspace.t('ui.ws.appointment_mail.channel')}</legend>
-				<label class="flex items-center gap-2">
-					<input type="radio" name="am-channel" checked disabled />
-					{workspace.t('ui.email')}
-				</label>
-				<label class="text-muted-foreground flex items-center gap-2">
-					<input type="radio" name="am-channel" disabled />
-					{workspace.t('ui.ws.appointment_mail.sms_soon')}
-				</label>
-			</fieldset>
 			<p class="text-muted-foreground text-xs">
 				{workspace.t('ui.ws.appointment_mail.privacy')}
 			</p>

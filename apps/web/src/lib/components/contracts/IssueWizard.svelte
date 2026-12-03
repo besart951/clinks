@@ -5,6 +5,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '../common/Choice.svelte';
+	import OptionCards from '../common/OptionCards.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { IssueModel, type Recipient } from '#lib/features/contracts/issue.svelte';
 	import type { ContractScope } from '@clinks/domain/contracts';
@@ -23,6 +24,7 @@
 	} = $props();
 	const workspace = useWorkspace(),
 		m = untrack(() => new IssueModel(workspace, scope, recipient));
+	const deliveries = ['link', 'email', 'kiosk'] as const;
 	let adjust = $state(false);
 	onMount(() => void m.start());
 	async function next(event: SubmitEvent) {
@@ -121,11 +123,22 @@
 					{/if}{/if}
 			{:else if m.step === 3}
 				<p class="font-medium">{m.template?.title} · {recipient.name}</p>
-				{#each ['link', 'email', 'kiosk'] as d (d)}<label class="flex min-h-11 items-center gap-2 rounded border px-3">
-						<input type="radio" disabled={!!m.attempt} name="delivery" value={d} bind:group={m.delivery} />{workspace.t(
-							`ui.ws.contract.delivery_${d}`,
-						)}
-					</label>{/each}
+				<OptionCards
+					value={m.delivery}
+					onchange={(delivery) => {
+						const chosen = deliveries.find((candidate) => candidate === delivery);
+						if (chosen) m.delivery = chosen;
+					}}
+					group={{
+						legend: workspace.t('ui.ws.contract.delivery'),
+						legendHidden: true,
+						disabled: !!m.attempt,
+						options: deliveries.map((delivery) => ({
+							value: delivery,
+							title: workspace.t(`ui.ws.contract.delivery_${delivery}`),
+						})),
+					}}
+				/>
 			{/if}
 			{#if m.error}<p class="text-destructive" role="alert">{m.error}</p>{/if}
 			<div class="flex flex-wrap justify-end gap-2">
