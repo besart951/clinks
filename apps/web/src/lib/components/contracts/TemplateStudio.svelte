@@ -295,7 +295,6 @@
 						type="button"
 						role="tab"
 						id="{uid}-tab-{tab}"
-						aria-controls="{uid}-panel"
 						aria-selected={studio.tab === tab}
 						tabindex={studio.tab === tab ? 0 : -1}
 						class="min-h-11 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground aria-selected:text-foreground aria-selected:shadow-[inset_0_-2px_0_var(--foreground)]"

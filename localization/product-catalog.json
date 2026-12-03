@@ -11889,6 +11889,18 @@
       "ui.ws.contract.search_templates": {
         "de-CH": "Vorlagen suchen",
         "en-US": "Search templates"
+      },
+      "ui.ws.contract.group_marks": {
+        "de-CH": "Auszeichnung",
+        "en-US": "Emphasis"
+      },
+      "ui.ws.contract.group_align": {
+        "de-CH": "Ausrichtung",
+        "en-US": "Alignment"
+      },
+      "ui.ws.contract.group_lists": {
+        "de-CH": "Listen",
+        "en-US": "Lists"
       }
     }
   }

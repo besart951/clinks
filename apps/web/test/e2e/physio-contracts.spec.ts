@@ -169,3 +169,26 @@ test('keeps focus in the field settings when a new contract field is named', asy
 			.getByRole('button', { name: /^Behandlung akzeptiert\s*Empfänger:in$/ }),
 	).toHaveCount(1);
 });
+
+test('opens a new template from the dialog and moves through the toolbar with the arrow keys', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contracts?tab=templates');
+	await page.getByRole('button', { name: 'Neue Vorlage', exact: true }).click();
+	await page.getByRole('button', { name: /^Leeres Dokument/ }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'Noch nicht gespeichert' })).toBeVisible();
+	const toolbar = page.getByRole('toolbar', { name: 'Formatierung' });
+	const bold = toolbar.getByRole('button', { name: /^Fett/ });
+	await bold.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(toolbar.getByRole('button', { name: /^Kursiv/ })).toBeFocused();
+	await expect(bold).toHaveAttribute('tabindex', '-1');
+	// Typed placeholders become chips; leaving with changes asks first.
+	await page.getByRole('textbox', { name: 'Vertragstext' }).click();
+	await page.keyboard.type('Guten Tag {{party.firstName}}');
+	await expect(
+		page.getByRole('textbox', { name: 'Vertragstext' }).locator('[data-contract-node="placeholder"]'),
+	).toHaveText('Vorname');
+	await page.getByRole('button', { name: 'Vorlagen', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Änderungen verwerfen?' }).getByRole('button', { name: 'Verwerfen' }).click();
+	await expect(page.getByRole('heading', { name: 'Verträge & Vorlagen' })).toBeVisible();
+});

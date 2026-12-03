@@ -11,6 +11,7 @@
 		type StudioAction,
 	} from '#lib/features/contracts/document-editor';
 	import { placeholderGroups, placeholderLabel } from '#lib/features/contracts/placeholders';
+	import { rovingToolbar } from '#lib/features/contracts/roving-toolbar';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { Editor } from '@tiptap/core';
@@ -97,6 +98,11 @@
 		rule: Minus,
 		break: SeparatorHorizontal,
 	} as const satisfies Record<StudioAction, Component>;
+	const groupLabels = [
+		'ui.ws.contract.group_marks',
+		'ui.ws.contract.group_align',
+		'ui.ws.contract.group_lists',
+	] as const satisfies { length: (typeof toolbarGroups)['length'] };
 	const shortcuts: Partial<Record<StudioAction, string>> = { bold: 'Ctrl+B', italic: 'Ctrl+I', underline: 'Ctrl+U' };
 	const label = (a: StudioAction) => translate(labels[a]) + (shortcuts[a] ? ` (${shortcuts[a]})` : '');
 	function active(a: StudioAction) {
@@ -148,6 +154,7 @@
 		class="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-0.5 border-b bg-background/95 px-4 py-2 backdrop-blur"
 		role="toolbar"
 		aria-label={translate('ui.ws.contract.format')}
+		{@attach rovingToolbar}
 	>
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
@@ -171,21 +178,23 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 		{#each toolbarGroups as group, index (index)}
-			<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-			{#each group as a (a)}{@const Icon = icons[a]}<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					class="size-8 aria-pressed:bg-accent pointer-coarse:size-10"
-					aria-label={label(a)}
-					title={label(a)}
-					aria-pressed={active(a)}
-					onclick={() => format(a)}
-				>
-					<Icon class="size-4" aria-hidden="true" />
-				</Button>{/each}
+			<span class="mx-1 h-5 w-px bg-border" role="separator" aria-orientation="vertical"></span>
+			<div class="flex items-center gap-0.5" role="group" aria-label={translate(groupLabels[index])}>
+				{#each group as a (a)}{@const Icon = icons[a]}<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						class="size-8 aria-pressed:bg-accent pointer-coarse:size-10"
+						aria-label={label(a)}
+						title={label(a)}
+						aria-pressed={active(a)}
+						onclick={() => format(a)}
+					>
+						<Icon class="size-4" aria-hidden="true" />
+					</Button>{/each}
+			</div>
 		{/each}
-		<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+		<span class="mx-1 h-5 w-px bg-border" role="separator" aria-orientation="vertical"></span>
 		<DropdownMenu.Root bind:open={inserts}>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}<Button
