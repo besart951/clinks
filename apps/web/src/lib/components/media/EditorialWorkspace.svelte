@@ -1,4 +1,6 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import Clapperboard from '@lucide/svelte/icons/clapperboard';
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { mediaPermission, type MediaScope } from '@clinks/domain/media';
@@ -140,6 +142,10 @@
 							{done}
 						/>{/key}
 					{#if notice}<p role="status" class="text-sm">{notice}</p>{/if}
-				</section>{/if}
+				</section>{:else}<EmptyState
+					icon={Clapperboard}
+					title={w.t('ui.ws.editorial.none_selected')}
+					description={w.t(canEdit ? 'ui.ws.editorial.none_selected_hint' : 'ui.ws.editorial.none_selected_read')}
+				/>{/if}
 		</div>{:else if busy}<p role="status">{w.t('ui.loading')}</p>{/if}
 </div>

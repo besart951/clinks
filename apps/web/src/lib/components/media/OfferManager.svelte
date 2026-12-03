@@ -5,6 +5,11 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import OfferForm from './OfferForm.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import { href } from '#lib/navigation';
+	import Store from '@lucide/svelte/icons/store';
+	import Clapperboard from '@lucide/svelte/icons/clapperboard';
+	import Tag from '@lucide/svelte/icons/tag';
 	let { scope }: { scope: MediaScope } = $props();
 	const w = useWorkspace();
 	let data = $state<OfferManagement | null>(null),
@@ -50,9 +55,19 @@
 				cancel={() => (editing = undefined)}
 			/>{/key}
 	{:else}
-		{#if !data.merchants.length}<p>{w.t('ui.ws.offers.no_merchant')}</p>{:else if !data.choices.length}<p>
-				{w.t('ui.ws.offers.no_choices')}
-			</p>{:else if !data.offers.length}<p>{w.t('ui.ws.offers.empty')}</p>{/if}
+		{#if !data.merchants.length}<EmptyState
+				icon={Store}
+				title={w.t('ui.ws.offers.no_merchant_title')}
+				description={w.t('ui.ws.offers.no_merchant')}
+			/>{:else if !data.choices.length}<EmptyState
+				icon={Clapperboard}
+				title={w.t('ui.ws.offers.no_choices_title')}
+				description={w.t('ui.ws.offers.no_choices')}
+			>
+				{#snippet action()}<Button variant="outline" href={href('/media/' + scope)}>
+						{w.t('ui.ws.offers.to_editorial')}
+					</Button>{/snippet}
+			</EmptyState>{:else if !data.offers.length}<EmptyState icon={Tag} title={w.t('ui.ws.offers.empty')} />{/if}
 		<ul class="divide-y">
 			{#each data.offers as row (row.id)}<li class="flex flex-wrap items-center gap-3 py-3">
 					<div class="min-w-0 flex-1">

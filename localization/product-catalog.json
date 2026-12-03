@@ -10638,6 +10638,26 @@
         "de-CH": "Termin absagen",
         "en-US": "Cancel appointment"
       },
+      "ui.ws.booking.group.status": {
+        "de-CH": "Status und Link",
+        "en-US": "Status and link"
+      },
+      "ui.ws.booking.group.flow": {
+        "de-CH": "Buchungsablauf",
+        "en-US": "Booking rules"
+      },
+      "ui.ws.booking.group.holidays": {
+        "de-CH": "Feiertage",
+        "en-US": "Public holidays"
+      },
+      "ui.ws.booking.group.guests": {
+        "de-CH": "Angaben der Patient:innen",
+        "en-US": "Patient details"
+      },
+      "ui.ws.booking.group.contact": {
+        "de-CH": "Kontakt und Benachrichtigungen",
+        "en-US": "Contact and notifications"
+      },
       "ui.ws.contract.my_employment": {
         "de-CH": "Meine Arbeitsverträge",
         "en-US": "My employment contracts"
@@ -10954,6 +10974,22 @@
         "de-CH": "Das Ausschalten des Verkaufs beendet keine bereits bezahlten Zugänge oder persönlichen Freigaben.",
         "en-US": "Turning off sales preserves paid access and personal assignments."
       },
+      "ui.ws.media.internal_library_hint": {
+        "de-CH": "Das Team sieht die freigegebenen Videos im Arbeitsbereich.",
+        "en-US": "Your team sees the released videos in the workspace."
+      },
+      "ui.ws.media.public_catalog_hint": {
+        "de-CH": "Eine öffentliche Seite zeigt freigegebene Videos ohne Anmeldung.",
+        "en-US": "A public page shows released videos without signing in."
+      },
+      "ui.ws.media.personal_assignments_hint": {
+        "de-CH": "Einzelne Personen erhalten Videos für eine begrenzte Zeit.",
+        "en-US": "Individual people receive videos for a limited time."
+      },
+      "ui.ws.media.categories_hint": {
+        "de-CH": "Gliedern die Videothek und erscheinen auf Wunsch als Filter.",
+        "en-US": "Group the library and can appear as filters."
+      },
       "ui.ws.media.duration": {
         "de-CH": "Freigabedauer in Tagen",
         "en-US": "Access duration in days"
@@ -11210,6 +11246,18 @@
         "de-CH": "Begrüssung im Team",
         "en-US": "Team welcome"
       },
+      "ui.ws.editorial.none_selected": {
+        "de-CH": "Nichts ausgewählt",
+        "en-US": "Nothing selected"
+      },
+      "ui.ws.editorial.none_selected_hint": {
+        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist under video editing, upload a video or create a playlist."
+      },
+      "ui.ws.editorial.none_selected_read": {
+        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist.",
+        "en-US": "Choose a video or playlist under video editing."
+      },
       "error.media_viewer.address": {
         "de-CH": "Die Kontaktadresse muss eindeutig dieser Person zugeordnet sein. Bitte die Praxis um Klärung.",
         "en-US": "The contact address must uniquely identify this person. Please ask the practice to check it."
@@ -11281,6 +11329,18 @@
       "ui.ws.offers.withdrawal": {
         "de-CH": "Betroffene Angebote: {offers}. Bestehende bezahlte Freigaben: {paid}.",
         "en-US": "Affected offers: {offers}. Existing paid entitlements: {paid}."
+      },
+      "ui.ws.offers.no_merchant_title": {
+        "de-CH": "Kein Abrechnungsprofil",
+        "en-US": "No billing profile"
+      },
+      "ui.ws.offers.no_choices_title": {
+        "de-CH": "Noch nichts zum Verkaufen",
+        "en-US": "Nothing to sell yet"
+      },
+      "ui.ws.offers.to_editorial": {
+        "de-CH": "Zur Redaktion",
+        "en-US": "Open the editorial view"
       },
       "ui.ws.media_orders.title": {
         "de-CH": "Meine Videozugänge und Belege",
