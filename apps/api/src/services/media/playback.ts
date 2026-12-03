@@ -1,15 +1,15 @@
-import { hashSecret } from '../crypto.ts';
+import { hashSecret } from '../../crypto.ts';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { inScope } from '@clinks/db/scope';
 import { playbackClip } from '@clinks/contracts/media-playback';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import { forbidden, ApiError } from '../errors.ts';
-import { authorizeMediaPlayback } from './media-access.ts';
-import { resolveMediaViewer } from './media/viewer-identity.ts';
-import { readPublishedCaptions } from './media-editorial-reads.ts';
-import { storeOf } from './media-uploads.ts';
-import type { Services } from './context.ts';
+import { forbidden, ApiError } from '../../errors.ts';
+import { authorizeMediaPlayback } from './access.ts';
+import { resolveMediaViewer } from './viewer-identity.ts';
+import { readPublishedCaptions } from './editorial-reads.ts';
+import { storeOf } from './uploads.ts';
+import type { Services } from '../context.ts';
 
 const claims = playbackClip.extend({ viewerId: z.uuid().nullable(), expiry: z.number().int() });
 type Clip = z.infer<typeof playbackClip>;

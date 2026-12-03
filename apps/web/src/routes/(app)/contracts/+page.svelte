@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '#lib/components/common/Choice.svelte';
 	import { page } from '$app/state';
 	import { href, routeQuery, setQuery } from '#lib/navigation';
 	import { contractStatuses, type ContractStatus } from '@clinks/domain/contracts';
@@ -11,9 +12,9 @@
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 	import TemplateStudio, { type StudioStart } from '#lib/components/contracts/TemplateStudio.svelte';
 	import type { TemplateDetail } from '#lib/data/contracts/repositories';
-	const ws = useWorkspace(),
-		areas = $derived(contractAreas(ws.session)),
-		writable = $derived(contractAreas(ws.session, 'write')),
+	const workspace = useWorkspace(),
+		areas = $derived(contractAreas(workspace.session)),
+		writable = $derived(contractAreas(workspace.session, 'write')),
 		query = $derived(routeQuery(page.url)),
 		templates = $derived(query.get('tab') === 'templates');
 	const scope = $derived(areas.find((s) => s === query.get('scope')));
@@ -28,12 +29,12 @@
 		return () => clearTimeout(timer);
 	});
 	async function edit(id: string, duplicate = false) {
-		const original = await ws.run(() => ws.contractTemplatesRepo.get(id));
+		const original = await workspace.run(() => workspace.contractTemplatesRepo.get(id));
 		if (original) editing = { original, duplicate };
 	}
 </script>
 
-<svelte:head><title>{ws.t('ui.ws.contract.title')} · CLinks</title></svelte:head>
+<svelte:head><title>{workspace.t('ui.ws.contract.title')} · CLinks</title></svelte:head>
 {#if editing}
 	<TemplateStudio
 		scope={scope && writable.includes(scope) ? scope : writable[0]}
@@ -43,13 +44,13 @@
 		done={() => (editing = null)}
 	/>
 {:else}
-	<PageHeader title={ws.t('ui.ws.contract.title')} description={ws.t('ui.ws.contract.title_help')}>
+	<PageHeader title={workspace.t('ui.ws.contract.title')} description={workspace.t('ui.ws.contract.title_help')}>
 		{#snippet actions()}{#if templates && writable.length}<Button onclick={() => (creating = true)}>
-					{ws.t('ui.ws.contract.new_template')}
+					{workspace.t('ui.ws.contract.new_template')}
 				</Button>{/if}{/snippet}
 	</PageHeader>
 	{#if areas.length}<div class="grid min-w-0 gap-4">
-			<nav class="flex gap-1 border-b" aria-label={ws.t('ui.ws.contract.title')}>
+			<nav class="flex gap-1 border-b" aria-label={workspace.t('ui.ws.contract.title')}>
 				{#each ['contracts', 'templates'] as tab (tab)}{@const current = (tab === 'templates') === templates}<a
 						href={href('/contracts?tab=' + tab)}
 						class="inline-flex min-h-11 items-center px-3 text-sm font-medium {current
@@ -61,38 +62,48 @@
 							setQuery(page.url, { tab });
 						}}
 					>
-						{ws.t('ui.ws.contract.' + tab)}
+						{workspace.t('ui.ws.contract.' + tab)}
 					</a>{/each}
 			</nav>
 			<div class="flex flex-wrap items-center gap-2">
 				<label class="w-full sm:w-72">
-					<span class="sr-only">{ws.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}</span>
+					<span class="sr-only">
+						{workspace.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}
+					</span>
 					<Input
 						type="search"
-						placeholder={ws.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}
+						placeholder={workspace.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}
 						bind:value={search}
 					/>
 				</label>
-				{#if areas.length > 1}<div class="flex flex-wrap gap-1" role="group" aria-label={ws.t('ui.ws.contract.scope')}>
+				{#if areas.length > 1}<div
+						class="flex flex-wrap gap-1"
+						role="group"
+						aria-label={workspace.t('ui.ws.contract.scope')}
+					>
 						{#each [undefined, ...areas] as a (a ?? 'all')}<button
 								type="button"
 								class="min-h-8 rounded-full border px-3 text-sm aria-pressed:border-input aria-pressed:bg-accent pointer-coarse:min-h-10"
 								aria-pressed={scope === a}
 								onclick={() => setQuery(page.url, { scope: a ?? null })}
 							>
-								{ws.t(a ? scopeLabel(a) : 'ui.ws.contract.all')}
+								{workspace.t(a ? scopeLabel(a) : 'ui.ws.contract.all')}
 							</button>{/each}
 					</div>{/if}
 				{#if !templates}<label class="flex items-center gap-2 text-sm">
-						<span class="text-muted-foreground">{ws.t('ui.ws.contract.status')}</span>
-						<select class="h-9 rounded-md border border-input bg-background px-2" bind:value={status}>
-							<option value="">{ws.t('ui.ws.contract.all')}</option>{#each contractStatuses as s (s)}<option value={s}>
-									{ws.t(statusLabel(s))}
-								</option>{/each}
-						</select>
+						<span class="text-muted-foreground">{workspace.t('ui.ws.contract.status')}</span>
+						<Choice
+							class="w-44"
+							label={workspace.t('ui.ws.contract.status')}
+							bind:value={status}
+							options={[
+								{ value: '', label: workspace.t('ui.ws.contract.all') },
+								...contractStatuses.map((s) => ({ value: s, label: workspace.t(statusLabel(s)) })),
+							]}
+						/>
 					</label>{/if}
 			</div>
-			{#key JSON.stringify( [ws.session.tenantId, scope, templates, status, templates ? '' : q] )}{#if templates}<TemplateList
+			{#key JSON.stringify( [workspace.session.tenantId, scope, templates, status, templates ? '' : q] )}{#if templates}<TemplateList
 						{scope}
 						{q}
 						bind:creating
@@ -100,5 +111,5 @@
 						start={(how) => (editing = { start: how })}
 					/>{:else}<ContractList filters={{ scope, status: status || undefined, q }} />{/if}{/key}
 		</div>
-	{:else}<p>{ws.t('error.forbidden')}</p>{/if}
+	{:else}<p>{workspace.t('error.forbidden')}</p>{/if}
 {/if}

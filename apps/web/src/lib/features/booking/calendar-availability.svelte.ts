@@ -12,20 +12,23 @@ export class CalendarBookingHours {
 	private rules = $state<Record<string, AvailabilityRuleInput[]>>({});
 	private overrides = $state<AvailabilityOverrideView[]>([]);
 	count = $state(0);
-	constructor(private readonly w: Workspace) {}
+	constructor(private readonly workspace: Workspace) {}
 	async load() {
-		const w = this.w;
-		if (!w.session.hasModule('physio') || (!w.session.can('calendar.write') && !w.session.can('booking.manage')))
+		const workspace = this.workspace;
+		if (
+			!workspace.session.hasModule('physio') ||
+			(!workspace.session.can('calendar.write') && !workspace.session.can('booking.manage'))
+		)
 			return;
-		const manager = w.session.can('booking.manage');
+		const manager = workspace.session.can('booking.manage');
 		const [overrides, staff, inbox] = await Promise.all([
-			w.booking.overrides(),
-			manager ? w.booking.therapists() : Promise.resolve([]),
-			manager ? w.booking.inbox() : Promise.resolve([]),
+			workspace.booking.overrides(),
+			manager ? workspace.booking.therapists() : Promise.resolve([]),
+			manager ? workspace.booking.inbox() : Promise.resolve([]),
 		]);
 		const entries = manager
-			? await Promise.all(staff.map(async (p) => [p.userId, await w.booking.rules(p.userId)] as const))
-			: [[w.session.user!.id, await w.booking.rules('me')] as const];
+			? await Promise.all(staff.map(async (p) => [p.userId, await workspace.booking.rules(p.userId)] as const))
+			: [[workspace.session.user!.id, await workspace.booking.rules('me')] as const];
 		this.rules = Object.fromEntries(entries);
 		this.overrides = overrides;
 		this.count = inbox.length;
@@ -53,14 +56,14 @@ export class CalendarBookingHours {
 					from: r.startMinute,
 					to: r.endMinute,
 					closed: false,
-					label: this.w.t('ui.ws.booking.work_hours'),
+					label: this.workspace.t('ui.ws.booking.work_hours'),
 				});
 			for (const o of exceptions.filter((o) => o.kind !== 'custom_hours' && (user || !o.userId)))
 				result.push({
 					from: o.startMinute ?? 0,
 					to: o.endMinute ?? 1440,
 					closed: true,
-					label: o.label || this.w.t('ui.ws.booking.' + o.kind),
+					label: o.label || this.workspace.t('ui.ws.booking.' + o.kind),
 				});
 		}
 		return [...new Map(result.map((b) => [[b.from, b.to, b.closed, b.label].join('/'), b])).values()].sort(

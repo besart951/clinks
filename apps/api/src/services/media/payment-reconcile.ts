@@ -1,11 +1,11 @@
 import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import { uuid } from '../crypto.ts';
-import type { Services } from './context.ts';
-import { changeMediaGrant } from './media-grants.ts';
-import type { PaidPeriod } from './media-payment-gateway.ts';
-import { orderQuery, type Order, paymentTerms, createSession, binding, unavailable } from './media-order-record.ts';
+import { uuid } from '../../crypto.ts';
+import type { Services } from '../context.ts';
+import { changeMediaGrant } from './grants.ts';
+import type { PaidPeriod } from './payment-gateway.ts';
+import { orderQuery, type Order, paymentTerms, createSession, binding, unavailable } from './order-record.ts';
 async function settle(tx: Tx, order: Order, period: PaidPeriod, now: Date) {
 	const { tenantId, scope, viewerId } = order;
 	let payment = await tx

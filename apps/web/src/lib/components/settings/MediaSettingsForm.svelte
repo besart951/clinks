@@ -10,7 +10,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MediaCategories from './MediaCategories.svelte';
 	let { scope }: { scope: MediaScope } = $props();
-	const w = useWorkspace();
+	const workspace = useWorkspace();
 	let draft = $state<LibrarySettings | null>(null);
 	let hasCatalog = $state(false);
 	let busy = $state(false),
@@ -32,10 +32,10 @@
 		error = '';
 		saved = false;
 		try {
-			draft = await w.mediaSettings.get(scope);
+			draft = await workspace.mediaSettings.get(scope);
 			hasCatalog = draft.publicCatalog;
 		} catch (e) {
-			error = w.message(e);
+			error = workspace.message(e);
 		} finally {
 			busy = false;
 		}
@@ -47,16 +47,18 @@
 		saved = false;
 		const parsed = librarySettings.safeParse($state.snapshot(draft));
 		if (!parsed.success) {
-			error = w.t(parsed.error.issues[0]?.message === 'error.media.days' ? 'error.media.days' : 'error.validation');
+			error = workspace.t(
+				parsed.error.issues[0]?.message === 'error.media.days' ? 'error.media.days' : 'error.validation',
+			);
 			return;
 		}
 		busy = true;
 		try {
-			draft = await w.mediaSettings.save(scope, parsed.data);
+			draft = await workspace.mediaSettings.save(scope, parsed.data);
 			hasCatalog = draft.publicCatalog;
 			saved = true;
 		} catch (e) {
-			error = w.message(e);
+			error = workspace.message(e);
 		} finally {
 			busy = false;
 		}
@@ -68,35 +70,35 @@
 
 {#if error}<div class="mb-3" role="alert">
 		<p>{error}</p>
-		<Button variant="outline" disabled={busy} onclick={load}>{w.t('ui.ws.media.reload')}</Button>
+		<Button variant="outline" disabled={busy} onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 	</div>{/if}
 {#if draft}
 	<form onsubmit={save} oninput={() => (saved = false)} class="space-y-4">
 		<fieldset disabled={busy} class="grid min-w-0 max-w-3xl gap-4">
-			<SettingsCard card={{ title: w.t('ui.ws.module.' + scope) }}>
+			<SettingsCard card={{ title: workspace.t('ui.ws.module.' + scope) }}>
 				<div class="grid gap-4">
 					<label class="grid gap-1 text-sm">
-						{w.t('ui.ws.media.display_name')}<Input
+						{workspace.t('ui.ws.media.display_name')}<Input
 							maxlength={100}
 							bind:value={draft.displayName}
-							placeholder={w.t('ui.ws.media.library.' + scope)}
+							placeholder={workspace.t('ui.ws.media.library.' + scope)}
 						/>
 					</label>
 					<div class="grid divide-y rounded-lg border">
 						{#each flags as [flag, label] (flag)}<label class="flex min-h-14 items-start gap-3 px-3 py-2.5 text-sm">
 								<Switch bind:checked={draft[flag]} class="mt-0.5" />
 								<span class="min-w-0">
-									{w.t('ui.ws.media.' + label)}
+									{workspace.t('ui.ws.media.' + label)}
 									<span class="text-muted-foreground block text-xs leading-relaxed">
-										{w.t('ui.ws.media.' + label + '_hint')}
+										{workspace.t('ui.ws.media.' + label + '_hint')}
 									</span>
 								</span>
 							</label>{/each}
 					</div>
 					{#if draft.personalAssignments}<fieldset class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-							<legend class="mb-2 text-sm font-medium">{w.t('ui.ws.media.duration')}</legend>
+							<legend class="mb-2 text-sm font-medium">{workspace.t('ui.ws.media.duration')}</legend>
 							{#each days as [key, label] (key)}<label class="grid min-w-0 gap-1 text-sm">
-									{w.t('ui.ws.media.' + label)}<Input
+									{workspace.t('ui.ws.media.' + label)}<Input
 										type="number"
 										min={1}
 										max={3650}
@@ -107,21 +109,23 @@
 						</fieldset>{/if}
 				</div>
 			</SettingsCard>
-			<SettingsCard card={{ title: w.t('ui.ws.media.categories'), description: w.t('ui.ws.media.categories_hint') }}>
+			<SettingsCard
+				card={{ title: workspace.t('ui.ws.media.categories'), description: workspace.t('ui.ws.media.categories_hint') }}
+			>
 				<MediaCategories bind:categories={draft.categories} />
 			</SettingsCard>
 		</fieldset>
 		<div class="flex flex-wrap items-center gap-3">
-			{#if hasCatalog && w.session.tenantId}<Button
+			{#if hasCatalog && workspace.session.tenantId}<Button
 					variant="outline"
-					href={routeHash(publicRoutes.mediaCatalog(w.session.tenantId, scope))}
+					href={routeHash(publicRoutes.mediaCatalog(workspace.session.tenantId, scope))}
 					target="_blank"
 					rel="noopener noreferrer"
 				>
-					{w.t('ui.ws.videos.open_catalog')}
+					{workspace.t('ui.ws.videos.open_catalog')}
 				</Button>{/if}
-			<Button type="submit" disabled={busy}>{w.t('ui.save')}</Button>
-			{#if saved}<span role="status" class="text-sm">{w.t('ui.ws.media.saved')}</span>{/if}
+			<Button type="submit" disabled={busy}>{workspace.t('ui.save')}</Button>
+			{#if saved}<span role="status" class="text-sm">{workspace.t('ui.ws.media.saved')}</span>{/if}
 		</div>
 	</form>
-{:else if busy}<p role="status">{w.t('ui.ws.booking.loading')}</p>{/if}
+{:else if busy}<p role="status">{workspace.t('ui.ws.booking.loading')}</p>{/if}

@@ -41,6 +41,10 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   shadcn-svelte CLI instead of hand-rolling it. App-specific building blocks go in `packages/ui/src/lib/kit`.
 - Tailwind utilities, tokens from the design system ([docs/design-system](../../docs/design-system)); accessible
   labels, focus states and live regions; keyboard-operable controls.
+- In-app forms use `FormField`, `Input`, `Textarea`, `Choice`, `Switch` and `Checkbox`, never native `<select>` or
+  checkboxes. Only the public guest pages (booking widget, signing, catalog) keep native controls and their own CSS
+  (`guest.css`, `guest-form.css`, `guest-sign.css`), because the booking widget is built on its own. Call the
+  workspace `workspace`.
 - Every visible text is a catalog key (`ui.ws.*`, `error.ws.*`). Dates and CHF in de-CH format.
 - Run the `modern-web-guidance` skill before writing HTML/CSS/client JS (see root `AGENTS.md`).
 

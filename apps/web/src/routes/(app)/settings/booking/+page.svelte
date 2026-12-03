@@ -12,10 +12,11 @@
 	import BookingWeek from '#lib/components/booking/BookingWeek.svelte';
 	import BookingOverrides from '#lib/components/booking/BookingOverrides.svelte';
 	import BookingInbox from '#lib/components/booking/BookingInbox.svelte';
-	import '#lib/components/booking/practice.css';
-	const w = useWorkspace();
-	const model = new BookingPractice(w);
-	const can = $derived(w.session.hasModule('physio') && (model.manage || w.session.can('calendar.write')));
+	const workspace = useWorkspace();
+	const model = new BookingPractice(workspace);
+	const can = $derived(
+		workspace.session.hasModule('physio') && (model.manage || workspace.session.can('calendar.write')),
+	);
 	const initial = routeQuery(page.url).get('section');
 	const all = ['options', 'types', 'week', 'overrides', 'inbox'] as const;
 	const tabs = $derived(model.manage ? all : all.filter((t) => t === 'week' || t === 'overrides'));
@@ -25,23 +26,25 @@
 	});
 </script>
 
-<svelte:head><title>{w.t('ui.ws.booking.title')} · CLinks</title></svelte:head>
-{#if !can}<Forbidden />{:else}<h1 class="mb-4 text-3xl font-semibold">{w.t('ui.ws.booking.title')}</h1>
-	<nav class="mb-4 flex flex-wrap gap-1" aria-label={w.t('ui.ws.booking.title')}>
+<svelte:head><title>{workspace.t('ui.ws.booking.title')} · CLinks</title></svelte:head>
+{#if !can}<Forbidden />{:else}<h1 class="mb-4 text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
+	<nav class="mb-4 flex flex-wrap gap-1" aria-label={workspace.t('ui.ws.booking.title')}>
 		{#each tabs as key (key)}<Button
 				variant={key === tab ? 'secondary' : 'ghost'}
 				class="min-h-11"
 				aria-current={key === tab ? 'page' : undefined}
 				onclick={() => (tab = key)}
 			>
-				{w.t('ui.ws.booking.tab.' + key)}{key === 'inbox' && model.inbox.length ? ' (' + model.inbox.length + ')' : ''}
+				{workspace.t('ui.ws.booking.tab.' + key)}{key === 'inbox' && model.inbox.length
+					? ' (' + model.inbox.length + ')'
+					: ''}
 			</Button>{/each}
 	</nav>
 	{#if model.error}<p role="alert">{model.error}</p>
 		<Button class="min-h-11" onclick={() => model.load()}>
-			{w.t('ui.ws.booking.retry')}
-		</Button>{:else if model.loading}<p role="status">{w.t('ui.ws.booking.loading')}</p>{:else}<SettingsCard
-			card={{ title: w.t('ui.ws.booking.tab.' + tab) }}
+			{workspace.t('ui.ws.booking.retry')}
+		</Button>{:else if model.loading}<p role="status">{workspace.t('ui.ws.booking.loading')}</p>{:else}<SettingsCard
+			card={{ title: workspace.t('ui.ws.booking.tab.' + tab) }}
 		>
 			{#if tab === 'options' && model.settings}<BookingOptions {model} />{:else if tab === 'types'}<BookingTypes
 					{model}

@@ -7,8 +7,8 @@ import {
 	catalogDetail,
 } from '@clinks/contracts/media-catalog';
 import { route, json, type Router, type RouteDeps } from './helpers.ts';
-import { catalogScope, publicCatalog, publicCatalogDetail, publicPosterPrefix } from '../services/media-catalog.ts';
-import { storeOf } from '../services/media-uploads.ts';
+import { catalogScope, publicCatalog, publicCatalogDetail, publicPosterPrefix } from '../services/media/catalog.ts';
+import { storeOf } from '../services/media/uploads.ts';
 export function registerMediaCatalog(app: Router, { services, caller }: RouteDeps) {
 	const base = '/public/media/{tenantId}/{scope}/catalog';
 	const tags = ['media'];

@@ -1,11 +1,11 @@
-import { mediaPaymentEvent } from '../services/media-payment-reconcile.ts';
+import { mediaPaymentEvent } from '../services/media/payment-reconcile.ts';
 import { getCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { viewerContext } from '@clinks/contracts/media-viewer';
 import { checkoutLink, mediaOrderView, startMediaCheckout } from '@clinks/contracts/media-orders';
 import { route, json, empty, body, requireClientHeader, type RouteDeps, type Router } from './helpers.ts';
 import { mediaViewerCookie } from './media-viewer.ts';
-import { cancelOrder, listMediaOrders, openCheckout } from '../services/media-orders.ts';
+import { cancelOrder, listMediaOrders, openCheckout } from '../services/media/orders.ts';
 export function registerMediaOrders(app: Router, { services }: RouteDeps) {
 	const path = '/public/media/{tenantId}/{scope}/',
 		tags = ['media'];

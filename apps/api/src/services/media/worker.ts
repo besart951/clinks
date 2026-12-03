@@ -5,11 +5,11 @@ import { sql } from 'kysely';
 import { inScope } from '@clinks/db/scope';
 import type { Db } from '@clinks/db/client';
 import type { MediaScope } from '@clinks/domain/media';
-import { uuid } from '../crypto.ts';
-import type { MediaStore } from '../media-store.ts';
-import { sourceKey, type Upload } from './media-uploads.ts';
-import { encodeVideo, InvalidVideo } from './media-encode.ts';
-import { audit } from './audit.ts';
+import { uuid } from '../../crypto.ts';
+import type { MediaStore } from '../../media-store.ts';
+import { sourceKey, type Upload } from './uploads.ts';
+import { encodeVideo, InvalidVideo } from './encode.ts';
+import { audit } from '../audit.ts';
 
 type Area = { workspace: string; area: MediaScope };
 function scoped<T>(db: Db, workspace: string, fn: Parameters<typeof inScope<T>>[2]) {

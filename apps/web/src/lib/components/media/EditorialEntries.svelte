@@ -6,7 +6,7 @@
 	import type { EditorialDetails, EditorialPublished } from '@clinks/contracts/media-editorial';
 	let { entries = $bindable(), videos }: { entries: EditorialDetails['entries']; videos: EditorialPublished[] } =
 		$props();
-	const w = useWorkspace();
+	const workspace = useWorkspace();
 	let activeIndex = $state<number | null>(null);
 	let list: HTMLOListElement;
 	const options = $derived(
@@ -26,17 +26,17 @@
 </script>
 
 <fieldset class="grid min-w-0 gap-3">
-	<legend class="mb-2 font-medium">{w.t('ui.ws.editorial.entries')}</legend>
+	<legend class="mb-2 font-medium">{workspace.t('ui.ws.editorial.entries')}</legend>
 	<ol bind:this={list} class="grid min-w-0 gap-2">
 		{#each entries as entry, i (i)}
 			<li data-index={i} tabindex="-1" class="grid min-w-0 gap-2 rounded-lg border p-3">
 				<p class="break-words font-medium">
 					{i + 1}. {videos.find((v) => v.id === entry.mediaVersionId)?.draft.title ??
-						w.t('ui.ws.editorial.unavailable')}
+						workspace.t('ui.ws.editorial.unavailable')}
 				</p>
 				<div class="grid gap-2 sm:grid-cols-2">
 					<label class="grid gap-1 text-sm">
-						{w.t('ui.ws.editorial.pause')}<Input
+						{workspace.t('ui.ws.editorial.pause')}<Input
 							type="number"
 							min={0}
 							max={3600}
@@ -45,7 +45,7 @@
 						/>
 					</label>
 					<label class="grid gap-1 text-sm">
-						{w.t('ui.ws.editorial.repetitions')}<Input
+						{workspace.t('ui.ws.editorial.repetitions')}<Input
 							type="number"
 							min={1}
 							max={100}
@@ -56,10 +56,10 @@
 				</div>
 				<div class="flex flex-wrap gap-1">
 					<Button type="button" variant="outline" disabled={i === 0} onclick={() => move(i, -1)}>
-						{w.t('ui.ws.editorial.up')}
+						{workspace.t('ui.ws.editorial.up')}
 					</Button>
 					<Button type="button" variant="outline" disabled={i === entries.length - 1} onclick={() => move(i, 1)}>
-						{w.t('ui.ws.editorial.down')}
+						{workspace.t('ui.ws.editorial.down')}
 					</Button>
 					<Button
 						type="button"
@@ -69,19 +69,19 @@
 							activeIndex = null;
 						}}
 					>
-						{w.t('ui.ws.editorial.remove')}
+						{workspace.t('ui.ws.editorial.remove')}
 					</Button>
 				</div>
 			</li>{/each}
 	</ol>
 	{#if activeIndex !== null}<span class="sr-only" role="status">
-			{w.t('ui.ws.editorial.moved', { position: activeIndex + 1 })}
+			{workspace.t('ui.ws.editorial.moved', { position: activeIndex + 1 })}
 		</span>{/if}
 	<SearchPicker
 		value=""
 		{options}
-		label={w.t('ui.ws.editorial.add_entry')}
-		placeholder={w.t('ui.ws.editorial.add_entry')}
+		label={workspace.t('ui.ws.editorial.add_entry')}
+		placeholder={workspace.t('ui.ws.editorial.add_entry')}
 		onchange={(mediaVersionId) => {
 			entries = [...entries, { mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
 		}}

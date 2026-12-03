@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '#lib/components/common/Choice.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { contractAreas, scopeLabel } from '#lib/features/contracts/access';
 	import type { Recipient } from '#lib/features/contracts/issue.svelte';
@@ -6,9 +7,9 @@
 	import type { PartyRole } from '@clinks/domain/party-roles';
 	import ContractList from './ContractList.svelte';
 	let { recipient, roles }: { recipient: Recipient; roles: PartyRole[] } = $props();
-	const ws = useWorkspace();
+	const workspace = useWorkspace();
 	const areas = $derived(
-		contractAreas(ws.session).filter(
+		contractAreas(workspace.session).filter(
 			(s) =>
 				s === 'general' ||
 				s === 'finance' ||
@@ -22,13 +23,12 @@
 </script>
 
 {#if areas.length > 1}<label class="mb-3 grid max-w-sm gap-1 text-sm">
-		{ws.t('ui.ws.contract.scope')}
-		<select
-			class="min-h-11 rounded-md border bg-background px-2"
+		{workspace.t('ui.ws.contract.scope')}
+		<Choice
+			label={workspace.t('ui.ws.contract.scope')}
 			value={scope}
-			onchange={(e) => (selected = e.currentTarget.value as ContractScope)}
-		>
-			{#each areas as a (a)}<option value={a}>{ws.t(scopeLabel(a))}</option>{/each}
-		</select>
+			options={areas.map((a) => ({ value: a, label: workspace.t(scopeLabel(a)) }))}
+			onchange={(value) => (selected = areas.find((a) => a === value) ?? selected)}
+		/>
 	</label>{/if}
 {#if scope}{#key scope}<ContractList filters={{ scope, partyId: recipient.id }} {recipient} />{/key}{/if}

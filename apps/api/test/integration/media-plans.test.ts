@@ -8,7 +8,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { MediaStore } from '../../src/media-store.ts';
 import { uuid } from '../../src/crypto.ts';
 import { inScope } from '@clinks/db/scope';
-import { authorizeMediaPlayback } from '../../src/services/media-access.ts';
+import { authorizeMediaPlayback } from '../../src/services/media/access.ts';
 let api: Api, admin: Awaited<ReturnType<Api['administrator']>>;
 const store = new MediaStore(new S3Client({ region: 'test' }), 'synthetic');
 beforeAll(async () => {

@@ -13,7 +13,7 @@ export default defineConfig({
 					if (entry.type !== 'chunk') continue;
 					for (const moduleId of Object.keys(entry.modules)) {
 						if (
-							/@powersync\/|\/workspace\.svelte|\/data\/(auth|session|mock|booking-demo|public-booking-demo)|\/routes\/|\/kit\/src\/runtime\/client\//.test(
+							/@powersync\/|\/workspace\.svelte|\/data\/(auth|session)|\/lib\/demo\/|\/routes\/|\/kit\/src\/runtime\/client\//.test(
 								moduleId,
 							)
 						) {

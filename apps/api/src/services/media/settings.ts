@@ -2,11 +2,11 @@ import { sql } from 'kysely';
 import { emptyLibrarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
 import type { Tx } from '@clinks/db/scope';
-import { ApiError } from '../errors.ts';
-import type { AccessClaims } from '../tokens.ts';
-import { audit } from './audit.ts';
-import type { Caller, Services } from './context.ts';
-import { requirePermission, withPermission } from './permissions.ts';
+import { ApiError } from '../../errors.ts';
+import type { AccessClaims } from '../../tokens.ts';
+import { audit } from '../audit.ts';
+import type { Caller, Services } from '../context.ts';
+import { requirePermission, withPermission } from '../permissions.ts';
 
 const fields = [
 	'revision',

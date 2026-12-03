@@ -3,15 +3,15 @@ import Stripe from 'stripe';
 import { inScope } from '@clinks/db/scope';
 import type { OfferWrite } from '@clinks/contracts/media-offers';
 import { uuid, randomToken, hashSecret } from '../../src/crypto.ts';
-import { authorizeMediaPlayback } from '../../src/services/media-access.ts';
-import { changeMediaGrant } from '../../src/services/media-grants.ts';
-import { stripeMediaSandbox, loadMediaPayments } from '../../src/services/media-stripe-sandbox.ts';
+import { authorizeMediaPlayback } from '../../src/services/media/access.ts';
+import { changeMediaGrant } from '../../src/services/media/grants.ts';
+import { stripeMediaSandbox, loadMediaPayments } from '../../src/services/media/stripe-sandbox.ts';
 import type {
 	MediaPaymentGateway,
 	CheckoutTerms,
 	PaymentSnapshot,
 	PaidPeriod,
-} from '../../src/services/media-payment-gateway.ts';
+} from '../../src/services/media/payment-gateway.ts';
 import { startApi, type Api } from './harness.ts';
 import { seedMediaSelling } from './media-commerce-fixture.ts';
 const stripe = new Stripe('sk_test_synthetic'),

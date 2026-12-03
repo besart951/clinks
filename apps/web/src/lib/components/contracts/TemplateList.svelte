@@ -27,9 +27,9 @@
 		edit: (id: string, duplicate?: boolean) => void;
 		start: (how: StudioStart) => void;
 	} = $props();
-	const ws = useWorkspace();
-	const list = new Resource(ws.db, [], () => ws.contractTemplatesRepo.list(scope));
-	const writable = $derived(contractAreas(ws.session, 'write').length > 0);
+	const workspace = useWorkspace();
+	const list = new Resource(workspace.db, [], () => workspace.contractTemplatesRepo.list(scope));
+	const writable = $derived(contractAreas(workspace.session, 'write').length > 0);
 	let busy = $state(false),
 		confirm = $state<ConfirmRequest | null>(null);
 	onMount(() => list.connect());
@@ -40,7 +40,7 @@
 		if (busy) return;
 		busy = true;
 		try {
-			await ws.run(() => ws.contractTemplatesRepo.seed());
+			await workspace.run(() => workspace.contractTemplatesRepo.seed());
 			await list.reload();
 		} finally {
 			busy = false;
@@ -48,12 +48,12 @@
 	}
 	function archive(id: string, title: string) {
 		confirm = {
-			title: ws.t('ui.ws.contract.retire'),
-			description: ws.t('ui.ws.contract.retire_help', { title }),
-			confirmLabel: ws.t('ui.ws.contract.retire'),
+			title: workspace.t('ui.ws.contract.retire'),
+			description: workspace.t('ui.ws.contract.retire_help', { title }),
+			confirmLabel: workspace.t('ui.ws.contract.retire'),
 			destructive: true,
 			onConfirm: async () => {
-				await ws.run(() => ws.contractTemplatesRepo.archive(id));
+				await workspace.run(() => workspace.contractTemplatesRepo.archive(id));
 				await list.reload();
 			},
 		};
@@ -64,9 +64,9 @@
 	{#snippet children(rows)}
 		{#if rows.length === 0}
 			<div class="grid justify-items-start gap-3 rounded-lg border border-dashed p-6">
-				<p class="text-sm text-muted-foreground">{ws.t('ui.ws.contract.templates_empty')}</p>
+				<p class="text-sm text-muted-foreground">{workspace.t('ui.ws.contract.templates_empty')}</p>
 				{#if writable}<Button variant="outline" disabled={busy} onclick={seed}>
-						{ws.t('ui.ws.contract.seed')}
+						{workspace.t('ui.ws.contract.seed')}
 					</Button>{/if}
 			</div>
 		{:else}
@@ -74,15 +74,15 @@
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head>{ws.t('ui.ws.contract.name')}</Table.Head>
-							<Table.Head>{ws.t('ui.ws.contract.scope')}</Table.Head>
-							<Table.Head class="hidden sm:table-cell">{ws.t('ui.ws.contract.format_kind')}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{ws.t('ui.ws.contract.version_head')}</Table.Head>
-							<Table.Head class="w-12"><span class="sr-only">{ws.t('ui.ws.more_actions')}</span></Table.Head>
+							<Table.Head>{workspace.t('ui.ws.contract.name')}</Table.Head>
+							<Table.Head>{workspace.t('ui.ws.contract.scope')}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.contract.format_kind')}</Table.Head>
+							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.contract.version_head')}</Table.Head>
+							<Table.Head class="w-12"><span class="sr-only">{workspace.t('ui.ws.more_actions')}</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
-						{#each shown as t (t.id)}{@const editable = canAccessContracts(ws.session, t.scope, 'write')}
+						{#each shown as t (t.id)}{@const editable = canAccessContracts(workspace.session, t.scope, 'write')}
 							<Table.Row class="group">
 								<Table.Cell class="font-medium [overflow-wrap:anywhere]">
 									{#if editable}<button
@@ -93,9 +93,9 @@
 											{t.title}
 										</button>{:else}{t.title}{/if}
 								</Table.Cell>
-								<Table.Cell class="text-muted-foreground">{ws.t(scopeLabel(t.scope))}</Table.Cell>
+								<Table.Cell class="text-muted-foreground">{workspace.t(scopeLabel(t.scope))}</Table.Cell>
 								<Table.Cell class="hidden text-muted-foreground sm:table-cell">
-									{ws.t(`ui.ws.contract.kind_${t.kind}`)}
+									{workspace.t(`ui.ws.contract.kind_${t.kind}`)}
 								</Table.Cell>
 								<Table.Cell class="hidden font-mono text-xs tabular-nums md:table-cell">
 									{t.currentVersionNumber ?? '–'}
@@ -108,19 +108,19 @@
 														variant="ghost"
 														size="icon"
 														class="size-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
-														aria-label={ws.t('ui.ws.contract.actions_for', { title: t.title })}
+														aria-label={workspace.t('ui.ws.contract.actions_for', { title: t.title })}
 													>
 														<Ellipsis class="size-4" aria-hidden="true" />
 													</Button>{/snippet}
 											</DropdownMenu.Trigger>
 											<DropdownMenu.Content align="end">
-												<DropdownMenu.Item onclick={() => edit(t.id)}>{ws.t('ui.ws.edit')}</DropdownMenu.Item>
+												<DropdownMenu.Item onclick={() => edit(t.id)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
 												<DropdownMenu.Item onclick={() => edit(t.id, true)}>
-													{ws.t('ui.ws.contract.duplicate')}
+													{workspace.t('ui.ws.contract.duplicate')}
 												</DropdownMenu.Item>
 												<DropdownMenu.Separator />
 												<DropdownMenu.Item class="text-destructive" onclick={() => archive(t.id, t.title)}>
-													{ws.t('ui.ws.contract.retire')}
+													{workspace.t('ui.ws.contract.retire')}
 												</DropdownMenu.Item>
 											</DropdownMenu.Content>
 										</DropdownMenu.Root>{/if}
@@ -128,7 +128,7 @@
 							</Table.Row>
 						{:else}<Table.Row>
 								<Table.Cell colspan={5} class="text-muted-foreground">
-									{ws.t('ui.ws.contract.templates_none_found')}
+									{workspace.t('ui.ws.contract.templates_none_found')}
 								</Table.Cell>
 							</Table.Row>{/each}
 					</Table.Body>
@@ -139,7 +139,7 @@
 </AsyncView>
 <NewTemplateDialog
 	bind:open={creating}
-	templates={(list.data ?? []).filter((t) => canAccessContracts(ws.session, t.scope, 'write'))}
+	templates={(list.data ?? []).filter((t) => canAccessContracts(workspace.session, t.scope, 'write'))}
 	{start}
 	copy={(id) => edit(id, true)}
 />

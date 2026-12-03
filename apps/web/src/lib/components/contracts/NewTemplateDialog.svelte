@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '#lib/components/common/Choice.svelte';
 	import FilePlus from '@lucide/svelte/icons/file-plus';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import FileType from '@lucide/svelte/icons/file-type';
@@ -20,7 +21,7 @@
 		start: (how: StudioStart) => void;
 		copy: (id: string) => void;
 	} = $props();
-	const ws = useWorkspace(),
+	const workspace = useWorkspace(),
 		uid = $props.id();
 	let source = $state('');
 	const option =
@@ -38,32 +39,32 @@
 </script>
 
 <D.Root bind:open>
-	<D.Content class="sm:max-w-lg" closeLabel={ws.t('ui.ws.close')}>
+	<D.Content class="sm:max-w-lg" closeLabel={workspace.t('ui.ws.close')}>
 		<D.Header>
-			<D.Title>{ws.t('ui.ws.contract.new_template')}</D.Title>
-			<D.Description>{ws.t('ui.ws.contract.new_how')}</D.Description>
+			<D.Title>{workspace.t('ui.ws.contract.new_template')}</D.Title>
+			<D.Description>{workspace.t('ui.ws.contract.new_how')}</D.Description>
 		</D.Header>
 		<div class="grid gap-2">
 			<button type="button" class={option} onclick={() => choose({ kind: 'editor' })}>
 				<FilePlus class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
 				<span>
-					<span class="block font-medium">{ws.t('ui.ws.contract.new_blank')}</span>
-					<span class="text-sm text-muted-foreground">{ws.t('ui.ws.contract.new_blank_help')}</span>
+					<span class="block font-medium">{workspace.t('ui.ws.contract.new_blank')}</span>
+					<span class="text-sm text-muted-foreground">{workspace.t('ui.ws.contract.new_blank_help')}</span>
 				</span>
 			</button>
 			<label class={option}>
 				<FileText class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
 				<span>
-					<span class="block font-medium">{ws.t('ui.ws.contract.new_word')}</span>
-					<span class="text-sm text-muted-foreground">{ws.t('ui.ws.contract.new_word_help')}</span>
+					<span class="block font-medium">{workspace.t('ui.ws.contract.new_word')}</span>
+					<span class="text-sm text-muted-foreground">{workspace.t('ui.ws.contract.new_word_help')}</span>
 				</span>
 				<input class="sr-only" type="file" accept=".docx" onchange={(e) => file('editor', e.currentTarget)} />
 			</label>
 			<label class={option}>
 				<FileType class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
 				<span>
-					<span class="block font-medium">{ws.t('ui.ws.contract.new_pdf')}</span>
-					<span class="text-sm text-muted-foreground">{ws.t('ui.ws.contract.new_pdf_help')}</span>
+					<span class="block font-medium">{workspace.t('ui.ws.contract.new_pdf')}</span>
+					<span class="text-sm text-muted-foreground">{workspace.t('ui.ws.contract.new_pdf_help')}</span>
 				</span>
 				<input
 					class="sr-only"
@@ -76,16 +77,15 @@
 				<div class="{option} cursor-default hover:bg-background">
 					<Copy class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
 					<div class="grid min-w-0 flex-1 gap-2">
-						<label for="{uid}-copy" class="font-medium">{ws.t('ui.ws.contract.new_copy')}</label>
+						<label for="{uid}-copy" class="font-medium">{workspace.t('ui.ws.contract.new_copy')}</label>
 						<div class="flex gap-2">
-							<select
+							<Choice
 								id="{uid}-copy"
-								class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+								class="min-w-0 flex-1"
 								bind:value={source}
-							>
-								<option value="">{ws.t('ui.ws.contract.choose_template')}</option>
-								{#each templates as t (t.id)}<option value={t.id}>{t.title}</option>{/each}
-							</select>
+								placeholder={workspace.t('ui.ws.contract.choose_template')}
+								options={templates.map((t) => ({ value: t.id, label: t.title }))}
+							/>
 							<Button
 								type="button"
 								variant="outline"
@@ -95,7 +95,7 @@
 									copy(source);
 								}}
 							>
-								{ws.t('ui.ws.contract.duplicate')}
+								{workspace.t('ui.ws.contract.duplicate')}
 							</Button>
 						</div>
 					</div>

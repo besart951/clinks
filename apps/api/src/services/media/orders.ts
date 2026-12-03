@@ -1,13 +1,13 @@
 import { sql } from 'kysely';
-import { uuid } from '../crypto.ts';
+import { uuid } from '../../crypto.ts';
 import { inScope } from '@clinks/db/scope';
 import type { MediaOrderView } from '@clinks/contracts/media-orders';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import { ApiError } from '../errors.ts';
-import type { Services } from './context.ts';
-import { catalogOffers } from './media-offers.ts';
-import { resolveMediaViewer } from './media/viewer-identity.ts';
-import { orderQuery, createSession, binding, unavailable, conflict } from './media-order-record.ts';
+import { ApiError } from '../../errors.ts';
+import type { Services } from '../context.ts';
+import { catalogOffers } from './offers.ts';
+import { resolveMediaViewer } from './viewer-identity.ts';
+import { orderQuery, createSession, binding, unavailable, conflict } from './order-record.ts';
 const missing = () => new ApiError(404, 'error.ws.not_found');
 export async function openCheckout(
 	services: Services,

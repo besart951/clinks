@@ -7,18 +7,18 @@
 	import SignatureEntry from './SignatureEntry.svelte';
 	import { Resource } from '#lib/state/resource.svelte';
 	import AsyncView from '../common/AsyncView.svelte';
-	const ws = useWorkspace(),
-		signature = new Resource(ws.db, [], () => ws.userSignatureRepo.get());
+	const workspace = useWorkspace(),
+		signature = new Resource(workspace.db, [], () => workspace.userSignatureRepo.get());
 	let busy = $state(false);
 	onMount(() => signature.connect());
 	async function update(v: Signature | null) {
 		if (busy) return;
 		busy = true;
 		try {
-			await ws.run(
+			await workspace.run(
 				async () => {
-					if (v) await ws.userSignatureRepo.set(v);
-					else await ws.userSignatureRepo.remove();
+					if (v) await workspace.userSignatureRepo.set(v);
+					else await workspace.userSignatureRepo.remove();
 					await signature.reload();
 				},
 				{ success: 'ui.ws.contract.saved' },
@@ -30,16 +30,16 @@
 </script>
 
 <Card.Root>
-	<Card.Header><Card.Title>{ws.t('ui.ws.contract.signature')}</Card.Title></Card.Header><Card.Content>
+	<Card.Header><Card.Title>{workspace.t('ui.ws.contract.signature')}</Card.Title></Card.Header><Card.Content>
 		<AsyncView resource={signature}>
 			{#snippet children(value)}<div class="flex flex-wrap items-center gap-2">
 					<SignatureEntry
 						{value}
 						disabled={busy}
 						onchange={update}
-						label={ws.t('ui.ws.contract.save_signature')}
+						label={workspace.t('ui.ws.contract.save_signature')}
 					/>{#if value}<Button variant="outline" class="min-h-11" disabled={busy} onclick={() => update(null)}>
-							{ws.t('ui.ws.delete')}
+							{workspace.t('ui.ws.delete')}
 						</Button>{/if}
 				</div>{/snippet}
 		</AsyncView>

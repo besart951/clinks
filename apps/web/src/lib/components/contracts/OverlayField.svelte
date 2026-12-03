@@ -9,7 +9,7 @@
 		select,
 	}: { field: ContractFieldDefinition; role: string; change: (b: ContractOverlay) => void; select: () => void } =
 		$props();
-	const ws = useWorkspace();
+	const workspace = useWorkspace();
 	const box = $derived(field.overlay!);
 	let frame: HTMLDivElement;
 	let drag: {
@@ -61,7 +61,7 @@
 		type="button"
 		class="min-w-0 flex-1 cursor-move touch-none truncate text-left text-xs"
 		aria-label={field.label + ' · ' + role}
-		title={ws.t('ui.ws.contract.move_hint')}
+		title={workspace.t('ui.ws.contract.move_hint')}
 		onkeydown={key}
 		onpointerdown={(e) => start(e, false)}
 		onpointermove={move}
@@ -74,7 +74,7 @@
 	<button
 		type="button"
 		class="w-4 cursor-nwse-resize touch-none self-end text-xs"
-		aria-label={ws.t('ui.ws.contract.size') + ' · ' + field.label}
+		aria-label={workspace.t('ui.ws.contract.size') + ' · ' + field.label}
 		onpointerdown={(e) => start(e, true)}
 		onkeydown={key}
 		onpointermove={move}

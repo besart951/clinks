@@ -10,9 +10,9 @@ import {
 	type CatalogItem,
 } from '@clinks/contracts/media-catalog';
 import { webLink, publicRoutes } from '@clinks/contracts/public-links';
-import type { Caller, Services } from './context.ts';
-import { enforceRateLimit } from '../rate-limit.ts';
-import { ApiError } from '../errors.ts';
+import type { Caller, Services } from '../context.ts';
+import { enforceRateLimit } from '../../rate-limit.ts';
+import { ApiError } from '../../errors.ts';
 
 type Context = { tenantId: string; scope: MediaScope };
 const absent = () => new ApiError(404, 'error.ws.not_found');
