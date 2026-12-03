@@ -256,7 +256,7 @@ test('sends a due reminder with its fee from the list of invoices to remind', as
 		.getByRole('button', { name: /^Keine Gebühr/ })
 		.first()
 		.click();
-	await reminders.getByRole('textbox', { name: '1. Mahnung: Gebühr in CHF' }).fill('20');
+	await reminders.getByRole('group', { name: '1. Mahnung' }).getByRole('textbox', { name: 'Gebühr in CHF' }).fill('20');
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('1. Mahnung: Gebühr in CHF gespeichert')).toBeVisible();
 

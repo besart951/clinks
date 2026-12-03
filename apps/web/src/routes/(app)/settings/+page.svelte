@@ -94,10 +94,23 @@
 							description: workspace.t('ui.ws.settings.reminders_text'),
 						}}
 					>
-						<AttributeList
-							list={{ fields: model.reminderFields(tenant) }}
-							onsave={(field, value) => model.saveField(field, value)}
-						/>
+						<div class="grid gap-3">
+							{#each model.reminderLevels(tenant) as step (step.level)}
+								<div role="group" aria-labelledby="reminder-level-{step.level}">
+									<h3 id="reminder-level-{step.level}" class="px-1 pb-0.5 text-[13px] font-medium">{step.title}</h3>
+									<AttributeList
+										list={{ fields: step.fields }}
+										onsave={(field, value) => model.saveField(field, value)}
+									/>
+								</div>
+							{/each}
+							<div class="border-t pt-2">
+								<AttributeList
+									list={{ fields: model.interestFields(tenant) }}
+									onsave={(field, value) => model.saveField(field, value)}
+								/>
+							</div>
+						</div>
 					</SettingsCard>
 				{/if}
 				<SettingsCard

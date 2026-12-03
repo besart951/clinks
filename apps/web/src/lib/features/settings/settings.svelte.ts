@@ -85,7 +85,6 @@ export class CompanySettingsModel {
 				key: 'invoice.paymentTermDays',
 				label: t('ui.ws.settings.payment_term'),
 				value: String(settings.paymentTermDays),
-				mono: true,
 				validate: (value) =>
 					/^\d{1,3}$/.test(value) && Number(value) <= 120 ? null : t('ui.ws.settings.payment_term_invalid'),
 			},
@@ -111,18 +110,17 @@ export class CompanySettingsModel {
 		];
 	}
 
-	/** Three reminder levels: the days each gives to pay, its fee and an own text; default interest on or off. */
-	reminderFields(tenant: Tenant): InlineFieldSpec[] {
+	/** The three reminder levels, each with the days it gives to pay, its fee and an own text. */
+	reminderLevels(tenant: Tenant): { level: number; title: string; fields: InlineFieldSpec[] }[] {
 		const t = (key: string, params?: { [name: string]: string | number }) => this.#workspace.t(key, params);
-		const settings = tenant.invoiceSettings;
-		const levels = settings.reminders.flatMap((step, index): InlineFieldSpec[] => {
-			const level = index + 1;
-			return [
+		return tenant.invoiceSettings.reminders.map((step, index) => ({
+			level: index + 1,
+			title: t('ui.ws.settings.reminder_level', { level: index + 1 }),
+			fields: [
 				{
 					key: `reminder.${index}.days`,
-					label: t('ui.ws.settings.reminder_days', { level }),
+					label: t('ui.ws.settings.reminder_days'),
 					value: String(step.days),
-					mono: true,
 					validate: (value) =>
 						/^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 90
 							? null
@@ -130,28 +128,31 @@ export class CompanySettingsModel {
 				},
 				{
 					key: `reminder.${index}.fee`,
-					label: t('ui.ws.settings.reminder_fee', { level }),
+					label: t('ui.ws.settings.reminder_fee'),
 					value: (step.fee / 100).toFixed(2),
 					display: step.fee > 0 ? this.#workspace.i18n.money(step.fee) : t('ui.ws.settings.reminder_no_fee'),
-					mono: true,
 					validate: (value) =>
 						/^\d{1,3}([.,]\d{1,2})?$/.test(value.trim()) ? null : t('ui.ws.settings.reminder_fee_invalid'),
 				},
 				{
 					key: `reminder.${index}.text`,
-					label: t('ui.ws.settings.reminder_text', { level }),
+					label: t('ui.ws.settings.reminder_text'),
 					value: step.text,
 					kind: 'textarea',
 					display: step.text || t('ui.ws.settings.reminder_default_text'),
 				},
-			];
-		});
+			],
+		}));
+	}
+
+	/** Default interest on reminders: on or off for the whole workspace. */
+	interestFields(tenant: Tenant): InlineFieldSpec[] {
+		const t = (key: string) => this.#workspace.t(key);
 		return [
-			...levels,
 			{
 				key: 'invoice.defaultInterest',
 				label: t('ui.ws.settings.default_interest'),
-				value: settings.defaultInterest ? 'on' : 'off',
+				value: tenant.invoiceSettings.defaultInterest ? 'on' : 'off',
 				kind: 'select',
 				options: [
 					{ value: 'off', label: t('ui.ws.settings.default_interest_off') },
@@ -190,7 +191,7 @@ export class CompanySettingsModel {
 			// A plain copy: the session's tenant is reactive state, which storage cannot clone.
 			const previous = $state.snapshot(tenant.invoiceSettings) as Tenant['invoiceSettings'];
 			const invoiceSettings = invoiceSettingsWith(previous, field.key, value);
-			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, field.label);
+			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, this.#savedName(field));
 		}
 		const address = ['street', 'houseNumber', 'zip', 'city'].includes(field.key);
 		const patch: Partial<Tenant> = address
@@ -200,6 +201,13 @@ export class CompanySettingsModel {
 			? { address: tenant.address }
 			: { [field.key]: tenant[field.key as keyof Tenant] };
 		return this.#apply(patch, previous, field.label);
+	}
+
+	/** What the confirmation names: a reminder field with its level, since all three levels share their labels. */
+	#savedName(field: InlineFieldSpec): string {
+		const [scope, index] = field.key.split('.');
+		if (scope !== 'reminder') return field.label;
+		return `${this.#workspace.t('ui.ws.settings.reminder_level', { level: Number(index) + 1 })}: ${field.label}`;
 	}
 
 	setBrandColor(color: string) {
