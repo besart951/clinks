@@ -1,5 +1,6 @@
 import { type WorkspaceCache, type TableName } from '../data/database.ts';
 import { ApiError } from '../data/api-error.ts';
+import { placeholderHold } from './loading.ts';
 
 export type ResourceStatus = 'loading' | 'ready' | 'error' | 'forbidden';
 
@@ -28,13 +29,22 @@ export class Resource<T> {
 
 	async reload(quiet = false) {
 		const request = ++this.#request;
-		if (!quiet || this.data === null) this.status = 'loading';
+		const placeholder = !quiet || this.data === null;
+		if (placeholder) this.status = 'loading';
+		const started = Date.now();
+		// A skeleton that has just appeared stays a moment instead of blinking away (see `placeholderHold`).
+		const settle = async () => {
+			const hold = placeholder ? placeholderHold(Date.now() - started) : 0;
+			if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold));
+		};
 		try {
 			const data = await this.#load();
+			await settle();
 			if (request !== this.#request) return;
 			this.data = data;
 			this.status = 'ready';
 		} catch (error) {
+			await settle();
 			if (request !== this.#request) return;
 			const forbidden = error instanceof ApiError && ['unauthorized', 'forbidden'].includes(error.code);
 			if (quiet && this.data !== null && !forbidden) return;
