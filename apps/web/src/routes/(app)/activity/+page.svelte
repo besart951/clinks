@@ -26,34 +26,43 @@
 
 <ModuleGate permission="audit.read">
 	<PageHeader title={workspace.t('ui.ws.nav.activity')} description={workspace.t('ui.audit_immutable')} />
-	<div class="mb-4 flex flex-wrap items-end gap-2">
+	<div class="mb-4 grid gap-2 sm:flex sm:flex-wrap sm:items-center">
 		<SearchInput bind:value={model.search} label={workspace.t('ui.ws.activity.search')} class="w-full sm:w-64" />
-		<Choice
-			searchable
-			bind:value={model.actor}
-			class="w-48"
-			label={workspace.t('ui.ws.activity.who')}
-			options={[
-				{ value: '', label: workspace.t('ui.ws.activity.everyone') },
-				...people.people.map((person) => ({ value: person.id, label: person.name })),
-			]}
-		/>
-		<Choice
-			value={model.kind}
-			class="w-44"
-			label={workspace.t('ui.ws.activity.what')}
-			options={[
-				{ value: '', label: workspace.t('ui.ws.activity.everything') },
-				...model.kinds.map((kind) => ({ value: kind, label: workspace.t(`ui.ws.activity.kind_${kind}`) })),
-			]}
-			onchange={(value) => (model.kind = value as AuditTargetKind | '')}
-		/>
-		<label class="text-muted-foreground flex items-center gap-1 text-sm">
-			{workspace.t('ui.from')}<Input type="date" class="w-36" bind:value={model.from} />
-		</label>
-		<label class="text-muted-foreground flex items-center gap-1 text-sm">
-			{workspace.t('ui.to')}<Input type="date" class="w-36" bind:value={model.to} />
-		</label>
+		<!-- On a phone the filters pair up: who and what, then from and to. -->
+		<div class="grid grid-cols-2 gap-2 sm:contents">
+			<Choice
+				searchable
+				bind:value={model.actor}
+				class="w-full sm:w-48"
+				label={workspace.t('ui.ws.activity.who')}
+				options={[
+					{ value: '', label: workspace.t('ui.ws.activity.everyone') },
+					...people.people.map((person) => ({ value: person.id, label: person.name })),
+				]}
+			/>
+			<Choice
+				value={model.kind}
+				class="w-full sm:w-44"
+				label={workspace.t('ui.ws.activity.what')}
+				options={[
+					{ value: '', label: workspace.t('ui.ws.activity.everything') },
+					...model.kinds.map((kind) => ({ value: kind, label: workspace.t(`ui.ws.activity.kind_${kind}`) })),
+				]}
+				onchange={(value) => (model.kind = value as AuditTargetKind | '')}
+			/>
+		</div>
+		<div class="grid grid-cols-2 gap-2 sm:contents">
+			<label class="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
+				{workspace.t('ui.from')}<Input
+					type="date"
+					class="min-w-0 flex-1 sm:w-36 sm:flex-none"
+					bind:value={model.from}
+				/>
+			</label>
+			<label class="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
+				{workspace.t('ui.to')}<Input type="date" class="min-w-0 flex-1 sm:w-36 sm:flex-none" bind:value={model.to} />
+			</label>
+		</div>
 	</div>
 	<AsyncView resource={model.resource}>
 		<Card.Root>

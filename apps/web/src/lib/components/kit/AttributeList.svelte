@@ -54,7 +54,8 @@
 	}
 </script>
 
-<div class="grid">
+<!-- The rows lay themselves out by this list's width (see `InlineField`). -->
+<div class="@container grid">
 	{#each visible as field (field.key)}
 		<InlineField
 			field={list.readonly ? { ...field, readonly: true } : field}

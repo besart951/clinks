@@ -290,7 +290,8 @@ test('gives fingers big enough targets on a touch screen', async ({ browser }) =
 	// Bigger buttons must still fit: the mail footer with three of them stays inside the screen.
 	await page.goto('/#/mail');
 	await page.getByRole('button', { name: 'Neue Mail' }).click();
-	const send = page.getByRole('button', { name: 'Senden' });
+	// Exact: a mail in the list may contain the word «senden».
+	const send = page.getByRole('button', { name: 'Senden', exact: true });
 	await expect(send).toBeInViewport({ ratio: 1 });
 	await context.close();
 });
