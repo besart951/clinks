@@ -239,6 +239,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Beziehungen, Arbeitsverhältnisse und Merkmale lassen sich aus der Kontaktansicht gezielt ergänzen.
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Kontaktansicht einheitlich: Einträge als Wert-, Untertitel- und Menüzeile, leere Bereiche und Seitenkarten ausgeblendet und über «Feld hinzufügen» bei den Stammdaten eingeblendet.
+- [x] Einstellungen Videothek und Online-Buchung gegliedert: Schalter mit Erklärung, Buchungsregeln in benannten Gruppen. Leere Redaktion und Videoangebote führen mit Hinweis und Weg zum nächsten Schritt.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
 - [x] Gemeinsamer PDF-Renderer für A4-Verträge, PDF-Formularfelder und Unterschriftsnachweise mit Word-Import. [#204](https://github.com/besart951/clinks/issues/204)
 - [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](product/vertraege.md)

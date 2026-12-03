@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
+	import { Switch } from '@clinks/ui/components/ui/switch';
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import { librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
@@ -71,7 +72,7 @@
 	</div>{/if}
 {#if draft}
 	<form onsubmit={save} oninput={() => (saved = false)} class="space-y-4">
-		<fieldset disabled={busy} class="grid min-w-0 gap-4 xl:grid-cols-2">
+		<fieldset disabled={busy} class="grid min-w-0 max-w-3xl gap-4">
 			<SettingsCard card={{ title: w.t('ui.ws.module.' + scope) }}>
 				<div class="grid gap-4">
 					<label class="grid gap-1 text-sm">
@@ -81,10 +82,17 @@
 							placeholder={w.t('ui.ws.media.library.' + scope)}
 						/>
 					</label>
-					{#each flags as [flag, label] (flag)}<label class="flex min-h-11 items-center gap-3 text-sm">
-							<input type="checkbox" bind:checked={draft[flag]} />{w.t('ui.ws.media.' + label)}
-						</label>{/each}
-					<p class="text-sm text-muted-foreground">{w.t('ui.ws.media.sales_hint')}</p>
+					<div class="grid divide-y rounded-lg border">
+						{#each flags as [flag, label] (flag)}<label class="flex min-h-14 items-start gap-3 px-3 py-2.5 text-sm">
+								<Switch bind:checked={draft[flag]} class="mt-0.5" />
+								<span class="min-w-0">
+									{w.t('ui.ws.media.' + label)}
+									<span class="text-muted-foreground block text-xs leading-relaxed">
+										{w.t('ui.ws.media.' + label + '_hint')}
+									</span>
+								</span>
+							</label>{/each}
+					</div>
 					{#if draft.personalAssignments}<fieldset class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
 							<legend class="mb-2 text-sm font-medium">{w.t('ui.ws.media.duration')}</legend>
 							{#each days as [key, label] (key)}<label class="grid min-w-0 gap-1 text-sm">
@@ -99,7 +107,7 @@
 						</fieldset>{/if}
 				</div>
 			</SettingsCard>
-			<SettingsCard card={{ title: w.t('ui.ws.media.categories') }}>
+			<SettingsCard card={{ title: w.t('ui.ws.media.categories'), description: w.t('ui.ws.media.categories_hint') }}>
 				<MediaCategories bind:categories={draft.categories} />
 			</SettingsCard>
 		</fieldset>
