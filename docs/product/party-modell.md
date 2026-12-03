@@ -80,6 +80,10 @@ Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
   «Adressen» (`ContactPoints`, `ContactAddresses` mit `ContactPointsModel`, `ContactAddressesModel`): hinzufügen,
   in der Zeile bearbeiten, entfernen (mit Rückgängig) und «Als Haupteintrag festlegen». Kanal, Kontext und
   «Haupteintrag» stehen als Text unter dem Wert.
+- Beziehungen und Arbeitsverhältnisse stehen in derselben Zeilenform: Name oben, Art oder Funktion darunter, Aktionen
+  im ⋯-Menü. Leere Abschnitte (Kontaktpunkte, Adressen, Merkmale, Beziehungen, Arbeitsverhältnisse, Notizen) und leere
+  Seitenkarten (Termine, Rechnungen, Aufgaben, Mails) sind ausgeblendet. «Feld hinzufügen» bei den Stammdaten blendet
+  einen Abschnitt mit offenem Formular ein; wird es abgebrochen, verschwindet der Abschnitt wieder.
   - Der erste Eintrag eines Kanals und Kontexts ist der Haupteintrag, jeder weitere nicht. Wechselt ein Eintrag den
     Kontext, wird er dort nur Haupteintrag, wenn es noch keinen gibt.
   - «Haupteintrag» ist nur markiert, wo es eine Wahl gibt (mehrere Einträge im selben Kanal und Kontext). Ein

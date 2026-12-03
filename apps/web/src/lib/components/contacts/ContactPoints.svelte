@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import {
 		contactPointChannels,
@@ -24,13 +25,16 @@
 	import ContactEntryActions from './ContactEntryActions.svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
 	import ContactEntryDetails from './ContactEntryDetails.svelte';
+	import ContactEntryRow from './ContactEntryRow.svelte';
+	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
 
 	/** Every way to reach a contact: e-mail, phone, mobile, fax and website, each for what it is used. */
 	let {
 		contact,
 		parties,
 		readonly = false,
-	}: { contact: PartyView; parties: readonly PartyView[]; readonly?: boolean } = $props();
+		reveal,
+	}: { contact: PartyView; parties: readonly PartyView[]; readonly?: boolean; reveal?: SectionReveal } = $props();
 	const workspace = useWorkspace();
 	const model = new ContactPointsModel(
 		workspace,
@@ -40,9 +44,13 @@
 	const editor = model.editor;
 	const uid = $props.id();
 	const addId = `${uid}-add`;
+	// Opened from «Feld hinzufügen»: the section mounts with its add form open.
+	untrack(() => {
+		if (reveal?.start) editor.addOnce(reveal.done);
+	});
 
 	/** Channel and context, the organisation of a work relationship, and the mark of the main entry. */
-	function caption(row: ContactPointRow): string {
+	function captionOf(row: ContactPointRow): string {
 		const { entry } = row;
 		return [
 			workspace.t(channelLabels[entry.channel]),
@@ -127,53 +135,51 @@
 				{#if editor.target === point.id}
 					{@render form(menuId)}
 				{:else}
-					<div class="flex min-h-10 items-center gap-2">
-						<div class="min-w-0 flex-1">
-							<p class="font-medium [overflow-wrap:anywhere]">
-								{#if link && point.channel === 'website'}
-									<a
-										class="hover:underline"
-										href={link}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label={workspace.t('ui.ws.contact_point.open_website', { url: point.value })}
-									>
-										{point.value}
-									</a>
-								{:else if link}
-									<a class="hover:underline" href={link}>{point.value}</a>
-								{:else}
+					<ContactEntryRow>
+						{#snippet value()}
+							{#if link && point.channel === 'website'}
+								<a
+									class="hover:underline"
+									href={link}
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label={workspace.t('ui.ws.contact_point.open_website', { url: point.value })}
+								>
 									{point.value}
-								{/if}
-								{#if point.channel === 'email'}<MailLink address={point.value} />{/if}
-							</p>
-							<p class="text-muted-foreground text-[13px] [overflow-wrap:anywhere]">{caption(row)}</p>
-						</div>
-						{#if !readonly}
-							<ContactEntryActions
-								id={menuId}
-								name={point.value}
-								actions={{
-									edit: () => model.edit(point),
-									makeMain: row.promotable ? () => model.makeMain(point) : undefined,
-									remove: () => model.remove(point),
-								}}
-							/>
-						{/if}
-					</div>
+								</a>
+							{:else if link}
+								<a class="hover:underline" href={link}>{point.value}</a>
+							{:else}
+								{point.value}
+							{/if}
+							{#if point.channel === 'email'}<MailLink address={point.value} />{/if}
+						{/snippet}
+						{#snippet caption()}{captionOf(row)}{/snippet}
+						{#snippet actions()}
+							{#if !readonly}
+								<ContactEntryActions
+									id={menuId}
+									name={point.value}
+									actions={{
+										edit: () => model.edit(point),
+										makeMain: row.promotable ? () => model.makeMain(point) : undefined,
+										remove: () => model.remove(point),
+									}}
+								/>
+							{/if}
+						{/snippet}
+					</ContactEntryRow>
 				{/if}
 			</li>
 		{/each}
 	</ul>
-{:else}
-	<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.contact_point.empty')}</p>
 {/if}
 
 {#if !readonly}
 	{#if editor.target === 'new'}
 		<div class="mt-2 px-1">{@render form(addId)}</div>
 	{:else}
-		<Button id={addId} class="mt-2" variant="outline" size="sm" onclick={() => editor.add()}>
+		<Button id={addId} class="text-muted-foreground mt-1" variant="ghost" size="sm" onclick={() => editor.add()}>
 			<Plus class="size-4" />{workspace.t('ui.ws.contact_point.add')}
 		</Button>
 	{/if}

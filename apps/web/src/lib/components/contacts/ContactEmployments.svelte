@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
+	import ContactEntryRow from './ContactEntryRow.svelte';
+	import ContactEntryActions from './ContactEntryActions.svelte';
+	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
+	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
 	import { EntryEditor, type EntryFields } from '#lib/features/contacts/entry-editor.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
-	import X from '@lucide/svelte/icons/x';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -23,7 +27,8 @@
 		contact,
 		parties,
 		readonly = false,
-	}: { contact: PartyView; parties: readonly PartyView[]; readonly?: boolean } = $props();
+		reveal,
+	}: { contact: PartyView; parties: readonly PartyView[]; readonly?: boolean; reveal?: SectionReveal } = $props();
 	const workspace = useWorkspace();
 	const person = $derived(contact.party.kind === 'person');
 	const rows = $derived(employmentRows(contact, parties));
@@ -47,36 +52,43 @@
 		showTitle = false;
 		editor.add();
 	}
+
+	// Opened from «Feld hinzufügen»: the section mounts with its add form open.
+	untrack(() => {
+		if (reveal?.start) editor.addOnce(reveal.done);
+	});
 </script>
 
 {#if rows.length > 0}
 	<ul class="divide-y">
 		{#each rows as row (row.employment.id)}
 			{@const name = row.other?.name ?? '…'}
-			<li class="flex min-h-10 items-center gap-2 px-1 py-1.5 text-sm">
-				<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-					{#if row.other}
-						<a class="font-medium hover:underline" href={href(`/contacts/${row.other.id}`)}>{name}</a>
-					{:else}
-						<span class="font-medium">{name}</span>
-					{/if}
-					{#if row.employment.roleTitle}<span class="text-muted-foreground"> · {row.employment.roleTitle}</span>{/if}
-				</span>
-				{#if !readonly}
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={workspace.t('ui.ws.employment.remove', { name })}
-						onclick={() => removeEmployment(workspace, row.employment)}
-					>
-						<X class="size-4" />
-					</Button>
-				{/if}
+			<li class="px-1 py-1.5 text-sm">
+				<ContactEntryRow>
+					{#snippet value()}
+						{#if row.other}
+							<a class="hover:underline" href={href(`/contacts/${row.other.id}`)}>{name}</a>
+						{:else}
+							{name}
+						{/if}
+					{/snippet}
+					{#snippet caption()}
+						{row.employment.roleTitle ||
+							workspace.t(person ? 'ui.ws.employment.organization' : 'ui.ws.employment.person')}
+					{/snippet}
+					{#snippet actions()}
+						{#if !readonly}
+							<ContactEntryActions
+								id="{uid}-{row.employment.id}"
+								{name}
+								actions={{ remove: () => removeEmployment(workspace, row.employment) }}
+							/>
+						{/if}
+					{/snippet}
+				</ContactEntryRow>
 			</li>
 		{/each}
 	</ul>
-{:else}
-	<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.employment.empty')}</p>
 {/if}
 
 {#if !readonly}
@@ -113,20 +125,15 @@
 						/>
 					</FormField>
 				{:else}
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						class="justify-self-start"
-						onclick={() => (showTitle = true)}
-					>
-						<Plus class="size-4" />{workspace.t('ui.ws.employment.add_role_title')}
-					</Button>
+					<AddFieldMenu
+						options={[{ key: 'role', label: workspace.t('ui.ws.employment.role_title') }]}
+						onadd={() => (showTitle = true)}
+					/>
 				{/if}
 			</ContactEntryForm>
 		</div>
 	{:else}
-		<Button id={addId} class="mt-2" size="sm" variant="outline" onclick={start}>
+		<Button id={addId} class="text-muted-foreground mt-1" variant="ghost" size="sm" onclick={start}>
 			<Plus class="size-4" />{workspace.t('ui.ws.employment.add_title')}
 		</Button>
 	{/if}

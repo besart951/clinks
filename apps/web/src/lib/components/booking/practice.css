@@ -10,7 +10,7 @@
 	gap: 0.25rem;
 	min-width: 0;
 }
-.booking-form input:not([type='checkbox']),
+.booking-form input:not([type='checkbox'], [type='radio']),
 .booking-form select,
 .booking-form textarea {
 	min-height: 44px;
@@ -22,7 +22,7 @@
 	background: var(--background);
 	color: var(--foreground);
 }
-.booking-form input[type='checkbox'] {
+.booking-form input:is([type='checkbox'], [type='radio']) {
 	width: 1.15rem;
 	height: 1.15rem;
 	flex-shrink: 0;

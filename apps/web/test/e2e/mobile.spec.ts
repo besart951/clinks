@@ -1,7 +1,7 @@
 import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test, type Locator } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
-import { addContactField, signIn } from './helpers.ts';
+import { addContactField, addContactSection, signIn } from './helpers.ts';
 
 // Phones and touch screens: layout, navigation and target sizes.
 failOnCspViolations();
@@ -334,7 +334,7 @@ test('edits contact points and addresses on a phone: forms and row menu stay ins
 	await page.keyboard.press('Escape');
 
 	// The form of an address.
-	await page.getByRole('button', { name: 'Adresse hinzufügen' }).tap();
+	await addContactSection(page, 'Adresse');
 	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
 	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
 	await expect(address.getByText('Bitte mindestens Strasse, PLZ oder Ort angeben.')).toBeVisible();

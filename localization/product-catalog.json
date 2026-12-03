@@ -8174,10 +8174,6 @@
         "de-CH": "Keine Angabe",
         "en-US": "Not set"
       },
-      "ui.ws.labels.empty": {
-        "de-CH": "Keine Merkmale gesetzt.",
-        "en-US": "No labels set."
-      },
       "ui.ws.labels.filter_clear": {
         "de-CH": "Filter zurücksetzen",
         "en-US": "Clear filter"
@@ -8370,6 +8366,30 @@
         "de-CH": "Schlagwort {tag} entfernen",
         "en-US": "Remove tag {tag}"
       },
+      "ui.ws.contacts.section_add.points": {
+        "de-CH": "Kontaktpunkt",
+        "en-US": "Contact point"
+      },
+      "ui.ws.contacts.section_add.addresses": {
+        "de-CH": "Adresse",
+        "en-US": "Address"
+      },
+      "ui.ws.contacts.section_add.labels": {
+        "de-CH": "Merkmal",
+        "en-US": "Label"
+      },
+      "ui.ws.contacts.section_add.links": {
+        "de-CH": "Beziehung",
+        "en-US": "Relationship"
+      },
+      "ui.ws.contacts.section_add.employments": {
+        "de-CH": "Arbeitsverhältnis",
+        "en-US": "Work relationship"
+      },
+      "ui.ws.contacts.section_add.notes": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
       "ui.ws.link.title": {
         "de-CH": "Beziehungen",
         "en-US": "Relationships"
@@ -8422,10 +8442,6 @@
         "de-CH": "Beistand von",
         "en-US": "Legal guardian of"
       },
-      "ui.ws.link.empty": {
-        "de-CH": "Noch keine Beziehungen.",
-        "en-US": "No relationships yet."
-      },
       "ui.ws.link.add_title": {
         "de-CH": "Beziehung hinzufügen",
         "en-US": "Add relationship"
@@ -8454,10 +8470,6 @@
         "de-CH": "Beziehung entfernt.",
         "en-US": "Relationship removed."
       },
-      "ui.ws.link.remove": {
-        "de-CH": "Beziehung zu {name} entfernen",
-        "en-US": "Remove relationship to {name}"
-      },
       "ui.ws.link.call": {
         "de-CH": "{name} anrufen ({phone})",
         "en-US": "Call {name} ({phone})"
@@ -8465,10 +8477,6 @@
       "ui.ws.employment.title": {
         "de-CH": "Arbeitsverhältnisse",
         "en-US": "Work relationships"
-      },
-      "ui.ws.employment.empty": {
-        "de-CH": "Noch kein Arbeitsverhältnis erfasst.",
-        "en-US": "No work relationship recorded yet."
       },
       "ui.ws.employment.add_title": {
         "de-CH": "Arbeitsverhältnis hinzufügen",
@@ -8490,10 +8498,6 @@
         "de-CH": "Person wählen",
         "en-US": "Choose a person"
       },
-      "ui.ws.employment.add_role_title": {
-        "de-CH": "Funktion ergänzen",
-        "en-US": "Add position"
-      },
       "ui.ws.employment.role_title": {
         "de-CH": "Funktion",
         "en-US": "Position"
@@ -8510,17 +8514,9 @@
         "de-CH": "Arbeitsverhältnis entfernt",
         "en-US": "Work relationship removed"
       },
-      "ui.ws.employment.remove": {
-        "de-CH": "Arbeitsverhältnis mit {name} entfernen",
-        "en-US": "Remove work relationship with {name}"
-      },
       "ui.ws.contact_point.title": {
         "de-CH": "Kontaktpunkte",
         "en-US": "Contact points"
-      },
-      "ui.ws.contact_point.empty": {
-        "de-CH": "Noch kein Kontaktpunkt erfasst.",
-        "en-US": "No contact point recorded yet."
       },
       "ui.ws.contact_point.add": {
         "de-CH": "Kontaktpunkt hinzufügen",
@@ -8641,10 +8637,6 @@
       "ui.ws.party_address.title": {
         "de-CH": "Adressen",
         "en-US": "Addresses"
-      },
-      "ui.ws.party_address.empty": {
-        "de-CH": "Noch keine Adresse erfasst.",
-        "en-US": "No address recorded yet."
       },
       "ui.ws.party_address.add": {
         "de-CH": "Adresse hinzufügen",

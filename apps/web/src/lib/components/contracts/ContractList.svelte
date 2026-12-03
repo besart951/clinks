@@ -45,7 +45,12 @@
 
 <div class="grid min-w-0 gap-3">
 	{#if writable && recipient}<div class="flex flex-wrap items-center gap-2">
-			<Button class="min-h-11" disabled={model.list.status !== 'ready'} onclick={() => (creating = true)}>
+			<Button
+				class="min-h-11"
+				variant="outline"
+				disabled={model.list.status !== 'ready'}
+				onclick={() => (creating = true)}
+			>
 				{ws.t('ui.ws.contract.new')}
 			</Button>
 			<a
