@@ -1167,28 +1167,54 @@ test('scales the time axis with Ctrl and the mouse wheel, keeping the time under
 	await expect.poll(height).toBeCloseTo(fitted * 1.25, 0);
 });
 
-test('opens a task on its own page and edits it there', async ({ page }) => {
+test('edits an existing task in the planner and restores its chosen window placement', async ({ page }, testInfo) => {
 	await signIn(page);
+	const deepLink = await page.locator('a[href*="/planner/"]').first().getAttribute('href');
 	await page.goto('/#/planner?view=list');
 	const row = page.getByRole('table').getByRole('button').first();
 	const title = (await row.textContent())!.trim();
 	await row.click();
-	await expect(page).toHaveURL(/#\/planner\/[0-9a-f-]+$/);
-	const taskUrl = page.url();
-	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	const save = page.getByRole('button', { name: 'Speichern' });
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
+	const save = dialog.getByRole('button', { name: 'Speichern' });
 	await expect(save).toBeDisabled();
-	await page.getByLabel('Beschreibung').fill('Mehr Platz für die Details.');
+	await dialog.getByLabel('Beschreibung').fill('Mehr Platz für die Details.');
 	await save.click();
 	await expect(page.getByText('Aufgabe gespeichert', { exact: true })).toBeVisible();
 	await expect(save).toBeDisabled();
-	await page.getByRole('link', { name: 'Aufgaben' }).first().click();
-	await expect(page).toHaveURL(/#\/planner(\?|$)/);
-	// Older links with ?task= lead to the page as well.
-	await page.goto(`/#/planner?task=${taskUrl.split('/').pop()}`);
-	await expect(page).toHaveURL(taskUrl);
-	await expect(page.getByLabel('Beschreibung')).toHaveValue('Mehr Platz für die Details.');
+	const move = dialog.getByRole('button', { name: /Fenster verschieben/ });
+	const original = (await dialog.boundingBox())!;
+	const handle = (await move.boundingBox())!;
+	await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(handle.x + handle.width / 2 - 55, handle.y + handle.height / 2 + 12, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(async () => (await dialog.boundingBox())!.x).toBeLessThan(original.x - 40);
+	const moved = (await dialog.boundingBox())!;
+	await page.screenshot({ path: testInfo.outputPath('planner-floating-desktop.png') });
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await row.click();
+	await expect.poll(async () => (await dialog.boundingBox())!.x).toBeCloseTo(moved.x, 0);
+	await dialog.getByRole('button', { name: 'Rechts andocken' }).click();
+	const viewport = page.viewportSize()!;
+	await expect.poll(async () => {
+		const bounds = (await dialog.boundingBox())!;
+		return bounds.x + bounds.width;
+	}).toBeCloseTo(viewport.width, 0);
+	await page.screenshot({ path: testInfo.outputPath('planner-docked-desktop.png') });
+	await page.reload();
+	await row.click();
+	await expect(dialog.getByRole('button', { name: 'Frei platzieren' })).toBeVisible();
+	await expect(dialog.getByLabel('Beschreibung')).toHaveValue('Mehr Platz für die Details.');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect.poll(async () => (await dialog.boundingBox())!.width).toBeLessThanOrEqual(390);
+	await page.screenshot({ path: testInfo.outputPath('planner-phone.png') });
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await page.goto('/#/planner?task=' + deepLink!.split('/').pop());
+	await expect(page).toHaveURL(/#\/planner\/[0-9a-f-]+$/);
+	await expect(page.getByLabel('Beschreibung')).toBeVisible();
 });
 
 test('shows a client’s arrival window in the plan and drops visits inside it', async ({ page }) => {
