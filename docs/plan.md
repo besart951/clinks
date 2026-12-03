@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.
 - [x] Verträge über das gemeinsame Modul ausstellen, unterschreiben und archivierte Original-PDFs abrufen. [#255](https://github.com/besart951/clinks/issues/255)
 - [x] Wiederaufnehmbare private Medienuploads und geprüfte HLS-Fassungen für beide Fachbereiche (#226).
 - [x] Geschützte Wiedergabe mit erneut geprüften HLS-Abrufen, Untertiteln und Positionsübernahme. Geräteabnahme siehe #229.
