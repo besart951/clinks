@@ -1942,6 +1942,18 @@
         "de-CH": "Neue Aufgaben landen in «Zu erledigen».",
         "en-US": "New tasks go to “To do”."
       },
+      "ui.ws.planner.window_move": {
+        "de-CH": "Fenster verschieben (Pfeiltasten)",
+        "en-US": "Move window (arrow keys)"
+      },
+      "ui.ws.planner.window_dock": {
+        "de-CH": "Rechts andocken",
+        "en-US": "Dock on the right"
+      },
+      "ui.ws.planner.window_float": {
+        "de-CH": "Frei platzieren",
+        "en-US": "Float window"
+      },
       "ui.ws.planner.details": {
         "de-CH": "Details",
         "en-US": "Details"
