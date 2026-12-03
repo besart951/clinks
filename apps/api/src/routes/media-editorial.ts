@@ -9,14 +9,14 @@ import {
 } from '@clinks/contracts/media-editorial';
 import { mediaScopeParam } from '@clinks/contracts/media-settings';
 import { route, body, json, type RouteDeps, type Router } from './helpers.ts';
-import { changeEditorial } from '../services/media-editorial.ts';
+import { changeEditorial } from '../services/media/editorial.ts';
 import {
 	readEditorialIndex,
 	editorialScope,
 	withdrawalImpact,
 	readDraft,
 	noEditorialRecord,
-} from '../services/media-editorial-reads.ts';
+} from '../services/media/editorial-reads.ts';
 export function registerMediaEditorial(me: Router, { services, caller }: RouteDeps) {
 	const root = '/media/{scope}/editorial';
 	const item = root + '/{kind}/{id}';

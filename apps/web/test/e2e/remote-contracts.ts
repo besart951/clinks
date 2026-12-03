@@ -197,7 +197,8 @@ export function remoteContractTests(f: Fixture) {
 		await office.getByRole('button', { name: 'Unterzeichnende hinzufügen' }).click();
 		const role = office.getByRole('tabpanel').getByRole('listitem').last();
 		await role.getByLabel('Bezeichnung', { exact: true }).fill('Praxis');
-		await role.getByLabel('Art der Rolle').selectOption('practice');
+		await role.getByRole('combobox', { name: 'Art der Rolle' }).click();
+		await office.getByRole('option', { name: 'Praxis (angemeldete Person)' }).click();
 		await office.getByRole('tab', { name: 'Felder' }).click();
 		await expect(fields.getByRole('button', { name: /^Unterschrift\s*Praxis$/ })).toHaveCount(1);
 		await office.getByRole('tab', { name: 'Layout & Versand' }).click();

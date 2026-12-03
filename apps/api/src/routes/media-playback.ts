@@ -2,7 +2,7 @@ import { getCookie, setCookie } from 'hono/cookie';
 import { viewerContext } from '@clinks/contracts/media-viewer';
 import { playbackClip, playbackParams, playbackSession, playbackRenewal } from '@clinks/contracts/media-playback';
 import { route, body, json, requireClientHeader, type Router, type RouteDeps } from './helpers.ts';
-import { mediaPlayback } from '../services/media-playback.ts';
+import { mediaPlayback } from '../services/media/playback.ts';
 import { mediaViewerCookie } from './media-viewer.ts';
 
 export function registerPlayback(app: Router, { services }: RouteDeps, secure: boolean) {

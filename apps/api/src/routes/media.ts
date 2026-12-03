@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { mediaScope, mediaVersionView } from '@clinks/contracts/media';
 import { route, json, type RouteDeps, type Router } from './helpers.ts';
-import { editorialVersion } from '../services/media.ts';
+import { editorialVersion } from '../services/media/core.ts';
 
 /** Editorial preview. Playback rights are evaluated separately for guests and viewers. */
 export function registerMediaRoutes(me: Router, { services }: RouteDeps) {

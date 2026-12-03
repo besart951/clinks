@@ -7,13 +7,13 @@ import {
 	type EditorialKind,
 	type EditorialRecord,
 } from '@clinks/contracts/media-editorial';
-import { ApiError, forbidden } from '../errors.ts';
-import type { AccessClaims } from '../tokens.ts';
-import type { Services } from './context.ts';
-import { activeRole } from './permissions.ts';
+import { ApiError, forbidden } from '../../errors.ts';
+import type { AccessClaims } from '../../tokens.ts';
+import type { Services } from '../context.ts';
+import { activeRole } from '../permissions.ts';
 import { roleGrants } from '@clinks/domain/permissions';
 import { mediaPermission } from '@clinks/domain/media';
-import type { MemberScope } from './permissions.ts';
+import type { MemberScope } from '../permissions.ts';
 
 export const draftTable = (kind: EditorialKind) => (kind === 'video' ? 'mediaEditorialAssets' : 'mediaPlaylists');
 export function editorialScope<T>(

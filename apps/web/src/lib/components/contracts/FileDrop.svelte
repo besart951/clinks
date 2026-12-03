@@ -7,7 +7,7 @@
 		disabled = false,
 	}: { label: string; accept: string; choose: (f: File) => void; disabled?: boolean } = $props();
 	const uid = $props.id(),
-		ws = useWorkspace();
+		workspace = useWorkspace();
 	let over = $state(false);
 </script>
 
@@ -41,5 +41,5 @@
 			if (f) choose(f);
 		}}
 	/>
-	<span class="text-xs text-muted-foreground">{ws.t('ui.ws.contract.file_drop')}</span>
+	<span class="text-xs text-muted-foreground">{workspace.t('ui.ws.contract.file_drop')}</span>
 </div>

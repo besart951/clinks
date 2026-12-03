@@ -2,12 +2,12 @@ import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import { mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import type { EditorialDetails, EditorialKind } from '@clinks/contracts/media-editorial';
-import { ApiError } from '../errors.ts';
-import { uuid } from '../crypto.ts';
-import type { AccessClaims } from '../tokens.ts';
-import type { Caller, Services } from './context.ts';
-import { audit } from './audit.ts';
-import { editorialScope, editorialSources, draftTable, readDraft, noEditorialRecord } from './media-editorial-reads.ts';
+import { ApiError } from '../../errors.ts';
+import { uuid } from '../../crypto.ts';
+import type { AccessClaims } from '../../tokens.ts';
+import type { Caller, Services } from '../context.ts';
+import { audit } from '../audit.ts';
+import { editorialScope, editorialSources, draftTable, readDraft, noEditorialRecord } from './editorial-reads.ts';
 
 type Command =
 	| { type: 'save'; revision: number; draft: EditorialDetails }

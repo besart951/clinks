@@ -8,7 +8,7 @@
 	import BookingOtp from './BookingOtp.svelte';
 	import { saveWebFile } from '#lib/platform/save-file';
 	import './guest.css';
-	import './practice.css';
+	import './guest-form.css';
 	let {
 		route,
 		repository,

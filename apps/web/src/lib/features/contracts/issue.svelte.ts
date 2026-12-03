@@ -28,16 +28,18 @@ export class IssueModel {
 	attempt = $state.raw<IssueRequest | null>(null);
 	private seq = 0;
 	constructor(
-		readonly ws: Workspace,
+		readonly workspace: Workspace,
 		readonly scope: ContractScope,
 		readonly recipient: Recipient,
 	) {}
 	async start() {
 		try {
-			this.templates = (await this.ws.contractTemplatesRepo.list(this.scope)).filter((t) => !!t.currentVersionId);
+			this.templates = (await this.workspace.contractTemplatesRepo.list(this.scope)).filter(
+				(t) => !!t.currentVersionId,
+			);
 			if (this.templates.length === 1) await this.select(this.templates[0].id);
 		} catch (e) {
-			this.error = this.ws.message(e);
+			this.error = this.workspace.message(e);
 		}
 	}
 	async select(id: string) {
@@ -47,7 +49,7 @@ export class IssueModel {
 		this.error = '';
 		if (!id) return;
 		try {
-			const t = await this.ws.contractTemplatesRepo.get(id);
+			const t = await this.workspace.contractTemplatesRepo.get(id);
 			if (seq !== this.seq) return;
 			this.template = t;
 			this.document = t.version?.documentJson ? structuredClone(t.version.documentJson) : null;
@@ -55,11 +57,11 @@ export class IssueModel {
 				const primary = i === all.findIndex((x) => x.kind === 'external');
 				return {
 					roleKey: r.key,
-					signerName: r.kind === 'practice' ? this.ws.session.displayName : primary ? this.recipient.name : '',
+					signerName: r.kind === 'practice' ? this.workspace.session.displayName : primary ? this.recipient.name : '',
 					...(primary
 						? { partyId: this.recipient.id, signerEmail: this.recipient.email || undefined }
 						: r.kind === 'practice'
-							? { userId: this.ws.session.user?.id, signerEmail: this.ws.session.user?.email }
+							? { userId: this.workspace.session.user?.id, signerEmail: this.workspace.session.user?.email }
 							: {}),
 				};
 			});
@@ -67,11 +69,11 @@ export class IssueModel {
 			this.practiceValues = {};
 			this.saved = null;
 			if (t.version?.signerRoles.some((r) => r.kind === 'practice')) {
-				const saved = await this.ws.userSignatureRepo.get();
+				const saved = await this.workspace.userSignatureRepo.get();
 				if (seq === this.seq) this.saved = saved;
 			}
 		} catch (e) {
-			if (seq === this.seq) this.error = this.ws.message(e);
+			if (seq === this.seq) this.error = this.workspace.message(e);
 		}
 	}
 	get role() {
@@ -98,7 +100,7 @@ export class IssueModel {
 							!s.signerEmail),
 				)
 			) {
-				this.error = this.ws.t('ui.ws.contract.invalid');
+				this.error = this.workspace.t('ui.ws.contract.invalid');
 				this.step = 2;
 				return;
 			}
@@ -124,14 +126,14 @@ export class IssueModel {
 					: {}),
 			};
 			this.attempt ??= data;
-			const result = await this.ws.contractsRepo.issue(this.attempt);
+			const result = await this.workspace.contractsRepo.issue(this.attempt);
 			return result;
 		} catch (e) {
 			if (receiptUncertain(e)) {
-				this.error = this.ws.t('ui.ws.contract.retry_save');
+				this.error = this.workspace.t('ui.ws.contract.retry_save');
 			} else {
 				this.attempt = null;
-				this.error = this.ws.message(e);
+				this.error = this.workspace.message(e);
 			}
 		} finally {
 			this.working = false;

@@ -17,22 +17,22 @@
 	import EditorialForm from './EditorialForm.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	let { scope }: { scope: MediaScope } = $props();
-	const w = useWorkspace();
+	const workspace = useWorkspace();
 	let index = $state<EditorialIndex | null>(null),
 		selection = $state<{ id: string; kind: EditorialKind; draft: EditorialDetails; key: string } | null>(null);
 	let error = $state(''),
 		notice = $state(''),
 		busy = $state(false);
-	const canEdit = $derived(w.session.can(mediaPermission(scope, 'edit')));
+	const canEdit = $derived(workspace.session.can(mediaPermission(scope, 'edit')));
 	let record = $state<EditorialRecord | null>(null);
 	let selectedRequest = 0;
 	async function load() {
 		busy = true;
 		error = '';
 		try {
-			index = await w.mediaEditorial.list(scope);
+			index = await workspace.mediaEditorial.list(scope);
 		} catch (e) {
-			error = w.message(e);
+			error = workspace.message(e);
 		} finally {
 			busy = false;
 		}
@@ -48,10 +48,10 @@
 		const seq = ++selectedRequest;
 		error = '';
 		try {
-			const row = await w.mediaEditorial.get(scope, kind, id);
+			const row = await workspace.mediaEditorial.get(scope, kind, id);
 			if (seq === selectedRequest) next(row);
 		} catch (e) {
-			if (seq === selectedRequest) error = w.message(e);
+			if (seq === selectedRequest) error = workspace.message(e);
 		}
 	}
 	function choose(id: string) {
@@ -70,7 +70,7 @@
 	async function done(r: EditorialRecord) {
 		await load();
 		select(r.kind, r.id, r.draft, r);
-		notice = w.t('ui.ws.editorial.saved');
+		notice = workspace.t('ui.ws.editorial.saved');
 	}
 	onMount(() => {
 		void load();
@@ -78,31 +78,31 @@
 </script>
 
 <div class="mx-auto grid w-full min-w-0 max-w-5xl gap-4">
-	<h1 class="text-3xl font-semibold">{w.t('ui.ws.editorial.heading.' + scope)}</h1>
+	<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.editorial.heading.' + scope)}</h1>
 	{#if error}<div role="alert">
 			{error}
-			<Button variant="outline" onclick={load}>{w.t('ui.ws.media.reload')}</Button>
+			<Button variant="outline" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 		</div>{/if}
 	{#if index}
 		<div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-			<section class="grid min-w-0 gap-3 rounded-xl border p-4" aria-label={w.t('ui.ws.editorial.contents')}>
-				<h2 class="font-semibold">{w.t('ui.ws.editorial.contents')}</h2>
+			<section class="grid min-w-0 gap-3 rounded-xl border p-4" aria-label={workspace.t('ui.ws.editorial.contents')}>
+				<h2 class="font-semibold">{workspace.t('ui.ws.editorial.contents')}</h2>
 				{#if index.records.length}<SearchPicker
 						value={record ? record.kind + '/' + record.id : ''}
-						label={w.t('ui.ws.editorial.choose')}
-						placeholder={w.t('ui.ws.editorial.choose')}
+						label={workspace.t('ui.ws.editorial.choose')}
+						placeholder={workspace.t('ui.ws.editorial.choose')}
 						options={index.records.map((r) => ({
 							value: r.kind + '/' + r.id,
 							label: r.title,
-							detail: w.t('ui.ws.editorial.' + r.kind),
+							detail: workspace.t('ui.ws.editorial.' + r.kind),
 						}))}
 						onchange={choose}
 					/>{/if}
 				{#if canEdit}
-					{#if w.remote}<MediaUpload
+					{#if workspace.remote}<MediaUpload
 							{scope}
-							client={w.remote}
-							t={(k) => w.t(k)}
+							client={workspace.remote}
+							t={(k) => workspace.t(k)}
 							onready={async (id) => {
 								await load();
 								selectSource(id);
@@ -110,8 +110,8 @@
 						/>{/if}
 					{#if index.sources.length}<SearchPicker
 							value=""
-							placeholder={w.t('ui.ws.editorial.choose_video')}
-							label={w.t('ui.ws.editorial.choose_video')}
+							placeholder={workspace.t('ui.ws.editorial.choose_video')}
+							label={workspace.t('ui.ws.editorial.choose_video')}
 							options={index.sources.map((r) => ({
 								value: r.id,
 								label: r.title,
@@ -124,14 +124,14 @@
 						disabled={busy}
 						onclick={() => select('playlist', newId<string>(), newEditorialDraft())}
 					>
-						{w.t('ui.ws.editorial.create')}
+						{workspace.t('ui.ws.editorial.create')}
 					</Button>
 				{/if}
 			</section>
 			{#if selection}
 				<section class="grid min-w-0 gap-3 rounded-xl border p-4">
-					<h2 class="font-semibold">{w.t('ui.ws.editorial.' + selection.kind)}</h2>
-					{#if record?.blocked}<p role="status">{w.t('ui.ws.editorial.blocked')}</p>{/if}
+					<h2 class="font-semibold">{workspace.t('ui.ws.editorial.' + selection.kind)}</h2>
+					{#if record?.blocked}<p role="status">{workspace.t('ui.ws.editorial.blocked')}</p>{/if}
 					{#key selection.key}<EditorialForm
 							{scope}
 							kind={selection.kind}
@@ -144,8 +144,10 @@
 					{#if notice}<p role="status" class="text-sm">{notice}</p>{/if}
 				</section>{:else}<EmptyState
 					icon={Clapperboard}
-					title={w.t('ui.ws.editorial.none_selected')}
-					description={w.t(canEdit ? 'ui.ws.editorial.none_selected_hint' : 'ui.ws.editorial.none_selected_read')}
+					title={workspace.t('ui.ws.editorial.none_selected')}
+					description={workspace.t(
+						canEdit ? 'ui.ws.editorial.none_selected_hint' : 'ui.ws.editorial.none_selected_read',
+					)}
 				/>{/if}
-		</div>{:else if busy}<p role="status">{w.t('ui.loading')}</p>{/if}
+		</div>{:else if busy}<p role="status">{workspace.t('ui.loading')}</p>{/if}
 </div>

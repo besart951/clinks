@@ -9070,6 +9070,10 @@
         "de-CH": "{count} Minuten",
         "en-US": "{count} minutes"
       },
+      "ui.ws.booking.duration_field": {
+        "de-CH": "Dauer in Minuten",
+        "en-US": "Duration in minutes"
+      },
       "ui.ws.booking.buffer_before_minutes": {
         "de-CH": "Puffer vorher in Minuten",
         "en-US": "Buffer before in minutes"

@@ -1,8 +1,8 @@
 import type { Db } from '@clinks/db/client';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
-import type { AccessClaims } from '../tokens.ts';
-import { ApiError } from '../errors.ts';
-import { withPermission } from './permissions.ts';
+import type { AccessClaims } from '../../tokens.ts';
+import { ApiError } from '../../errors.ts';
+import { withPermission } from '../permissions.ts';
 
 export async function editorialVersion(db: Db, claims: AccessClaims, scope: MediaScope, assetId: string, id: string) {
 	const version = await withPermission(db, claims, mediaPermission(scope, 'edit'), (tx, actor) =>

@@ -3,12 +3,12 @@ import { mediaPermission, type MediaScope } from '@clinks/domain/media';
 import { partBytes, type MediaUploadInput, type MediaUploadView } from '@clinks/contracts/media-uploads';
 import type { Database } from '@clinks/db/schema';
 import type { Tx } from '@clinks/db/scope';
-import type { AccessClaims } from '../tokens.ts';
-import { ApiError } from '../errors.ts';
-import type { Services, Caller } from './context.ts';
-import { withPermission } from './permissions.ts';
-import { audit } from './audit.ts';
-import { uuid } from '../crypto.ts';
+import type { AccessClaims } from '../../tokens.ts';
+import { ApiError } from '../../errors.ts';
+import type { Services, Caller } from '../context.ts';
+import { withPermission } from '../permissions.ts';
+import { audit } from '../audit.ts';
+import { uuid } from '../../crypto.ts';
 
 export type Upload = Selectable<Database['auth.mediaUploads']>;
 const notFound = () => new ApiError(404, 'error.ws.not_found');

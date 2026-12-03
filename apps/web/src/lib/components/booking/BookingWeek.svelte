@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import FormField from '#lib/components/common/FormField.svelte';
 	import { newId } from '@clinks/domain/ids';
 	import { minutesToTime, timeToMinutes } from '@clinks/domain/dates';
 	import { availabilityWeekInput, type AvailabilityRuleInput } from '@clinks/contracts/booking-admin';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
 	let { model }: { model: BookingPractice } = $props();
-	const w = $derived(model.workspace);
+	const workspace = $derived(model.workspace);
+	const uid = $props.id();
 	function edit(r: AvailabilityRuleInput) {
 		return {
 			...r,
@@ -51,62 +55,67 @@
 		];
 	}
 	function name(day: number) {
-		return new Intl.DateTimeFormat(w.i18n.locale, { weekday: 'long', timeZone: 'UTC' }).format(
+		return new Intl.DateTimeFormat(workspace.i18n.locale, { weekday: 'long', timeZone: 'UTC' }).format(
 			new Date(Date.UTC(2024, 0, day)),
 		);
 	}
 </script>
 
 <form
-	class="booking-form"
+	class="grid min-w-0 gap-4"
 	onsubmit={(e) => {
 		e.preventDefault();
 		if (valid) void model.act(() => model.repo.saveRules(model.selectedUser, $state.snapshot(rules)));
 	}}
 >
-	{#if model.manage}<label>
-			{w.t('ui.ws.booking.schedule_for')}<select
+	{#if model.manage}
+		<FormField id="{uid}-for" label={workspace.t('ui.ws.booking.schedule_for')} class="sm:max-w-sm">
+			<Choice
+				id="{uid}-for"
 				value={model.selected}
-				onchange={(e) => void model.choose(e.currentTarget.value)}
-			>
-				<option value="me">
-					{w.t('ui.ws.booking.my_schedule')}
-				</option>{#each model.staff.filter((p) => p.userId !== w.session.user?.id) as staff (staff.userId)}<option
-						value={staff.userId}
+				options={[
+					{ value: 'me', label: workspace.t('ui.ws.booking.my_schedule') },
+					...model.staff
+						.filter((p) => p.userId !== workspace.session.user?.id)
+						.map((staff) => ({ value: staff.userId, label: staff.displayName })),
+				]}
+				onchange={(value) => void model.choose(value)}
+			/>
+		</FormField>
+	{/if}
+	<div class="divide-y rounded-lg border">
+		{#each [1, 2, 3, 4, 5, 6, 7] as weekday (weekday)}<fieldset class="grid min-w-0 gap-2 px-3 py-3">
+				<legend class="sr-only">{name(weekday)}</legend>
+				<p class="text-sm font-medium" aria-hidden="true">{name(weekday)}</p>
+				{#each rows.filter((r) => r.weekday === weekday) as r (r.key)}<div
+						class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 sm:max-w-md"
 					>
-						{staff.displayName}
-					</option>{/each}
-			</select>
-		</label>{/if}
-	{#each [1, 2, 3, 4, 5, 6, 7] as weekday (weekday)}<fieldset class="min-w-0 border-t py-2">
-			<legend>{name(weekday)}</legend>
-			{#each rows.filter((r) => r.weekday === weekday) as r (r.key)}<div class="booking-fields my-2 items-end">
-					<label>{w.t('ui.ws.booking.from')}<input required type="time" bind:value={r.start} /></label><label>
-						{w.t('ui.ws.booking.until')}<input required type="time" bind:value={r.end} />
-					</label><Button
-						type="button"
-						class="min-h-11"
-						variant="ghost"
-						onclick={() => (rows = rows.filter((x) => x.key !== r.key))}
-					>
-						{w.t('ui.ws.booking.remove_block')}
-					</Button>
-				</div>{/each}
-			<div class="booking-row">
-				<Button type="button" class="min-h-11" variant="outline" onclick={() => add(weekday)}>
-					{w.t('ui.ws.booking.add_block')}
-				</Button>{#if rows.some((r) => r.weekday === weekday)}<Button
-						type="button"
-						class="min-h-11"
-						variant="ghost"
-						onclick={() => weekdays(weekday)}
-					>
-						{w.t('ui.ws.booking.copy_weekdays')}
-					</Button>{/if}
-			</div>
-		</fieldset>{/each}
-	{#if !valid}<p role="alert" class="text-destructive">{w.t('ui.ws.booking.overlap')}</p>{/if}
-	<Button type="submit" class="min-h-11 justify-self-start" disabled={!valid || model.busy}>
-		{w.t('ui.ws.booking.save')}
+						<FormField id="{uid}-{r.key}-from" label={workspace.t('ui.ws.booking.from')}>
+							<Input id="{uid}-{r.key}-from" required type="time" bind:value={r.start} />
+						</FormField>
+						<FormField id="{uid}-{r.key}-until" label={workspace.t('ui.ws.booking.until')}>
+							<Input id="{uid}-{r.key}-until" required type="time" bind:value={r.end} />
+						</FormField>
+						<Button type="button" variant="ghost" onclick={() => (rows = rows.filter((x) => x.key !== r.key))}>
+							{workspace.t('ui.ws.booking.remove_block')}
+						</Button>
+					</div>{/each}
+				<div class="flex flex-wrap gap-2">
+					<Button type="button" size="sm" variant="outline" onclick={() => add(weekday)}>
+						{workspace.t('ui.ws.booking.add_block')}
+					</Button>{#if rows.some((r) => r.weekday === weekday)}<Button
+							type="button"
+							size="sm"
+							variant="ghost"
+							onclick={() => weekdays(weekday)}
+						>
+							{workspace.t('ui.ws.booking.copy_weekdays')}
+						</Button>{/if}
+				</div>
+			</fieldset>{/each}
+	</div>
+	{#if !valid}<p role="alert" class="text-destructive text-sm">{workspace.t('ui.ws.booking.overlap')}</p>{/if}
+	<Button type="submit" class="justify-self-start" disabled={!valid || model.busy}>
+		{workspace.t('ui.ws.booking.save')}
 	</Button>
 </form>

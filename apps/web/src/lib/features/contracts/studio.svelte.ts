@@ -41,7 +41,7 @@ export class Studio {
 	private versionStarted = false;
 	epoch = $state(0);
 	constructor(
-		readonly ws: Workspace,
+		readonly workspace: Workspace,
 		scope: ContractScope,
 		original?: TemplateDetail,
 		duplicate = false,
@@ -50,7 +50,7 @@ export class Studio {
 		const recipient = {
 			key: 'recipient',
 			kind: 'external' as const,
-			label: ws.t('ui.ws.contract.role_external'),
+			label: workspace.t('ui.ws.contract.role_external'),
 			order: 1,
 			required: true,
 		};
@@ -58,7 +58,7 @@ export class Studio {
 			id: newId<string>(),
 			type: 'signature' as const,
 			roleKey: recipient.key,
-			label: ws.t(fieldLabel('signature')),
+			label: workspace.t(fieldLabel('signature')),
 			required: true,
 		};
 		const version = original?.version
@@ -124,7 +124,7 @@ export class Studio {
 	async loadBase(original: TemplateDetail | undefined) {
 		if (original?.kind === 'pdf_overlay' && original.currentVersionId)
 			await this.run(async () => {
-				this.file = await this.ws.contractTemplatesRepo.basePdf(original.id, original.currentVersionId!);
+				this.file = await this.workspace.contractTemplatesRepo.basePdf(original.id, original.currentVersionId!);
 			});
 		if (original && this.savedId) this.#baseline = this.#snapshot();
 	}
@@ -136,7 +136,7 @@ export class Studio {
 			id: newId(),
 			type: kind,
 			roleKey,
-			label: this.ws.t(fieldLabel(kind)),
+			label: this.workspace.t(fieldLabel(kind)),
 			required: true,
 			...(position ? { overlay: newOverlay(position.page, position.x, position.y) } : {}),
 		};
@@ -151,14 +151,15 @@ export class Studio {
 		try {
 			return await work();
 		} catch (e) {
-			this.error = e instanceof Error && /^error\./.test(e.message) ? this.ws.t(e.message) : this.ws.message(e);
+			this.error =
+				e instanceof Error && /^error\./.test(e.message) ? this.workspace.t(e.message) : this.workspace.message(e);
 		} finally {
 			this.busy = false;
 		}
 	}
 	async importWord(file: File) {
 		await this.run(async () => {
-			const r = await this.ws.contractTemplatesRepo.importWord(file);
+			const r = await this.workspace.contractTemplatesRepo.importWord(file);
 			this.version.documentJson = r.documentJson;
 			this.warnings = r.warnings;
 			this.epoch++;
@@ -175,13 +176,13 @@ export class Studio {
 	}
 	sample() {
 		const context: ContractPlaceholderContext = {
-			'practice.name': this.ws.session.tenant?.name ?? '',
+			'practice.name': this.workspace.session.tenant?.name ?? '',
 			'party.firstName': 'Léa',
 			'party.lastName': 'Muster',
 			'party.email': 'lea@example.invalid',
 			'party.address': 'Musterstrasse 1, 8000 Zürich',
-			'issuer.name': this.ws.session.displayName,
-			'issue.date': this.ws.i18n.date(new Date().toISOString()),
+			'issuer.name': this.workspace.session.displayName,
+			'issue.date': this.workspace.i18n.date(new Date().toISOString()),
 		};
 		return resolveContractPlaceholders(this.version.documentJson ?? contractTextDocument(''), context);
 	}
@@ -201,13 +202,13 @@ export class Studio {
 			roleLabels: Object.fromEntries(this.version.signerRoles.map((r) => [r.key, r.label])),
 			draft: true,
 			layout: {
-				logo: a.showLogo ? contractLogo(this.ws.session.tenant?.logoDataUrl) : undefined,
+				logo: a.showLogo ? contractLogo(this.workspace.session.tenant?.logoDataUrl) : undefined,
 				margin: Number(a.margin ?? 48),
 				header: String(a.header ?? ''),
 				footer: a.footer !== false,
 			},
 		};
-		if (this.meta.kind === 'pdf_overlay' && !this.file) throw Error(this.ws.t('ui.ws.contract.no_base'));
+		if (this.meta.kind === 'pdf_overlay' && !this.file) throw Error(this.workspace.t('ui.ws.contract.no_base'));
 		const result =
 			this.meta.kind === 'editor'
 				? await renderEditorContractPdf(input, fonts)
@@ -222,10 +223,10 @@ export class Studio {
 				documentJson: this.meta.kind === 'editor' ? $state.snapshot(this.version.documentJson) : null,
 			});
 			if (!meta.success || !data.success || (this.meta.kind === 'pdf_overlay' && !this.file)) {
-				this.error = this.ws.t('ui.ws.contract.invalid');
+				this.error = this.workspace.t('ui.ws.contract.invalid');
 				return false;
 			}
-			const repo = this.ws.contractTemplatesRepo;
+			const repo = this.workspace.contractTemplatesRepo;
 			try {
 				if (!this.versionStarted) {
 					const current = this.savedId
@@ -248,7 +249,7 @@ export class Studio {
 			} catch (error) {
 				this.uncertain = receiptUncertain(error);
 				if (this.uncertain) {
-					this.error = this.ws.t('ui.ws.contract.retry_save');
+					this.error = this.workspace.t('ui.ws.contract.retry_save');
 					return false;
 				}
 				this.versionStarted = false;

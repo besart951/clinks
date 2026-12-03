@@ -1,9 +1,9 @@
 import type { Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import type { Services } from './context.ts';
-import type { CheckoutTerms } from './media-payment-gateway.ts';
+import type { Services } from '../context.ts';
+import type { CheckoutTerms } from './payment-gateway.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-import { ApiError } from '../errors.ts';
+import { ApiError } from '../../errors.ts';
 export const unavailable = () => new ApiError(503, 'error.billing.unavailable');
 export const conflict = () => new ApiError(409, 'error.conflict');
 export const binding = (ctx: ViewerContext) => ({ tenantId: ctx.tenantId, userId: null });

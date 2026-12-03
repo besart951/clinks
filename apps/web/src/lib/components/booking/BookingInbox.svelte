@@ -1,31 +1,35 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
+	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import FormField from '#lib/components/common/FormField.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import Inbox from '@lucide/svelte/icons/inbox';
 	import { href } from '#lib/navigation';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
 	let { model }: { model: BookingPractice } = $props();
-	const w = $derived(model.workspace);
+	const workspace = $derived(model.workspace);
 	let notes = $state<Record<string, string>>({});
 </script>
 
-<div class="booking-form">
-	{#each model.inbox as row (row.appointmentId)}<article class="grid gap-2 rounded-lg border p-3">
-			<h3>{row.bookingTypeName} · {row.patientName}</h3>
-			<p>{w.i18n.format(new Date(row.startsAt), { dateStyle: 'medium', timeStyle: 'short' })}</p>
-			{#if row.seriesId}<p>{w.t('ui.ws.booking.series')}</p>{/if}{#if row.hasPrescription}<p>
-					{w.t('ui.ws.booking.prescription')} · {w.t('ui.ws.booking.' + row.hasPrescription)}
+<div class="grid min-w-0 gap-3">
+	{#each model.inbox as row (row.appointmentId)}<article class="grid gap-2 rounded-lg border p-4 text-sm">
+			<h3 class="font-semibold">{row.bookingTypeName} · {row.patientName}</h3>
+			<p>{workspace.i18n.format(new Date(row.startsAt), { dateStyle: 'medium', timeStyle: 'short' })}</p>
+			{#if row.seriesId}<p>{workspace.t('ui.ws.booking.series')}</p>{/if}{#if row.hasPrescription}<p>
+					{workspace.t('ui.ws.booking.prescription')} · {workspace.t('ui.ws.booking.' + row.hasPrescription)}
 				</p>{/if}{#if row.payerKind}<p>
-					{w.t('ui.ws.booking.payer')} · {w.t('ui.ws.booking.' + row.payerKind)}
+					{workspace.t('ui.ws.booking.payer')} · {workspace.t('ui.ws.booking.' + row.payerKind)}
 				</p>{/if}{#if row.note}<p>{row.note}</p>{/if}
 			{#if row.addressMismatchWarning}<a
 					class="min-h-11 content-center font-medium underline"
 					href={href('/contacts/' + row.partyId)}
 				>
-					{w.t('ui.ws.booking.address_mismatch')}
+					{workspace.t('ui.ws.booking.address_mismatch')}
 				</a>{/if}
-			<label>
-				{w.t('ui.ws.booking.decision_note')}<textarea maxlength="1000" bind:value={notes[row.appointmentId]}></textarea>
-			</label>
-			<div class="booking-row">
+			<FormField id="note-{row.appointmentId}" label={workspace.t('ui.ws.booking.decision_note')}>
+				<Textarea id="note-{row.appointmentId}" rows={2} maxlength={1000} bind:value={notes[row.appointmentId]} />
+			</FormField>
+			<div class="flex flex-wrap gap-2">
 				{#each [true, false] as approve (approve)}<Button
 						variant={approve ? 'default' : 'outline'}
 						class="min-h-11"
@@ -33,8 +37,8 @@
 						onclick={() =>
 							model.act(() => model.repo.decide(row.appointmentId, approve, notes[row.appointmentId] ?? ''))}
 					>
-						{w.t(approve ? 'ui.ws.booking.approve' : 'ui.ws.booking.decline')}
+						{workspace.t(approve ? 'ui.ws.booking.approve' : 'ui.ws.booking.decline')}
 					</Button>{/each}
 			</div>
-		</article>{:else}<p>{w.t('ui.ws.booking.empty_inbox')}</p>{/each}
+		</article>{:else}<EmptyState icon={Inbox} title={workspace.t('ui.ws.booking.empty_inbox')} />{/each}
 </div>

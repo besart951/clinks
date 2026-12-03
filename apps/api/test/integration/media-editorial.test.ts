@@ -2,7 +2,7 @@ import { beforeAll, afterAll, it, expect } from 'vitest';
 import { inScope } from '@clinks/db/scope';
 import { newEditorialDraft, type EditorialDetails } from '@clinks/contracts/media-editorial';
 import { uuid } from '../../src/crypto.ts';
-import { readPublishedCaptions } from '../../src/services/media-editorial-reads.ts';
+import { readPublishedCaptions } from '../../src/services/media/editorial-reads.ts';
 import { startApi, type Api } from './harness.ts';
 let api: Api;
 beforeAll(async () => {

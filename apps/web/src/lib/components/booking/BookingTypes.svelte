@@ -1,10 +1,18 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
+	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import { Switch } from '@clinks/ui/components/ui/switch';
+	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import FormField from '#lib/components/common/FormField.svelte';
 	import { bookingColors, type BookingTypeInput, type BookingTypeView } from '@clinks/contracts/booking-admin';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
 	let { model }: { model: BookingPractice } = $props();
-	const w = $derived(model.workspace);
+	const workspace = $derived(model.workspace);
+	const uid = $props.id();
+	const services = ['initial', 'general', 'complex', 'home'] as const;
 	let previous = $state<BookingTypeView>();
 	let draft = $state<BookingTypeInput | null>(null);
 	const fields = [
@@ -35,6 +43,22 @@
 				assigneeIds: [],
 			};
 	}
+	function label(key: (typeof fields)[number][0]) {
+		if (key === 'durationMinutes') return workspace.t('ui.ws.booking.duration_field');
+		return workspace.t('ui.ws.booking.' + key.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()));
+	}
+
+	function setSeries(on: boolean) {
+		if (!draft) return;
+		draft.allowSeries = on;
+		draft.maxSeriesCount = on ? 6 : 1;
+	}
+
+	function toggleAssignee(userId: string, on: boolean) {
+		if (!draft) return;
+		draft.assigneeIds = on ? [...draft.assigneeIds, userId] : draft.assigneeIds.filter((id) => id !== userId);
+	}
+
 	async function save() {
 		if (!draft) return;
 		const input = $state.snapshot(draft);
@@ -43,27 +67,27 @@
 	}
 </script>
 
-<div class="booking-form">
-	<div class="booking-row">
-		<Button class="min-h-11" onclick={() => open()}>{w.t('ui.ws.booking.add_type')}</Button><Button
-			class="min-h-11"
+<div class="grid min-w-0 gap-3">
+	<div class="flex flex-wrap gap-2">
+		<Button onclick={() => open()}>{workspace.t('ui.ws.booking.add_type')}</Button><Button
 			variant="outline"
 			disabled={model.busy}
 			onclick={() => model.act(() => model.repo.seedTypes())}
 		>
-			{w.t('ui.ws.booking.seed_types')}
+			{workspace.t('ui.ws.booking.seed_types')}
 		</Button>
 	</div>
-	<ul class="divide-y">
-		{#each model.types as type (type.id)}<li class="booking-row py-2">
+	<ul class="divide-y rounded-lg border">
+		{#each model.types as type (type.id)}<li class="flex min-h-12 items-center gap-3 px-3 py-2 text-sm">
 				<span class="min-w-0 flex-1">
-					<strong>{type.name}</strong><small class="block">
+					<span class="block font-medium">{type.name}</span>
+					<span class="text-muted-foreground block text-[13px]">
 						{type.durationMinutes}
-						{w.t('ui.ws.booking.minutes')} · {w.t(
+						{workspace.t('ui.ws.booking.minutes')} · {workspace.t(
 							type.onlineBookable ? 'ui.ws.booking.active' : 'ui.ws.booking.paused',
 						)}
-					</small>
-				</span><Button variant="outline" class="min-h-11" onclick={() => open(type)}>{w.t('ui.ws.edit')}</Button>
+					</span>
+				</span><Button variant="outline" size="sm" onclick={() => open(type)}>{workspace.t('ui.ws.edit')}</Button>
 			</li>{/each}
 	</ul>
 </div>
@@ -73,81 +97,90 @@
 		if (!open) draft = null;
 	}}
 >
-	<Dialog.Content class="max-h-[90dvh] overflow-y-auto" closeLabel={w.t('ui.ws.close')}>
+	<Dialog.Content class="max-h-[90dvh] overflow-y-auto" closeLabel={workspace.t('ui.ws.close')}>
 		<Dialog.Header>
-			<Dialog.Title>{w.t(previous ? 'ui.ws.booking.edit_type' : 'ui.ws.booking.add_type')}</Dialog.Title>
+			<Dialog.Title>{workspace.t(previous ? 'ui.ws.booking.edit_type' : 'ui.ws.booking.add_type')}</Dialog.Title>
 		</Dialog.Header>
 		{#if draft}<form
-				class="booking-form"
+				class="grid min-w-0 gap-4"
 				onsubmit={(e) => {
 					e.preventDefault();
 					void save();
 				}}
 			>
-				<label>{w.t('ui.ws.booking.name')}<input required maxlength="120" bind:value={draft.name} /></label><label>
-					{w.t('ui.ws.booking.description')}<textarea maxlength="1500" bind:value={draft.description}></textarea>
-				</label>
-				<div class="booking-fields">
-					{#each fields as [key, min, max] (key)}<label>
-							{w.t('ui.ws.booking.' + key.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()))}<input
-								type="number"
-								required
-								{min}
-								{max}
-								bind:value={draft[key]}
-							/>
-						</label>{/each}
-					<label>
-						{w.t('ui.ws.booking.color')}<select bind:value={draft.color}>
-							{#each bookingColors as c (c)}<option value={c}>{w.t('ui.ws.booking.color.' + c)}</option>{/each}
-						</select>
-					</label>
-					<label>
-						{w.t('ui.ws.booking.service')}<select bind:value={draft.service}>
-							<option value={null}>—</option>{#each ['initial', 'general', 'complex', 'home'] as s (s)}<option
-									value={s}
-								>
-									{w.t('ui.ws.booking.service.' + s)}
-								</option>{/each}
-						</select>
-					</label>
+				<FormField id="{uid}-name" label={workspace.t('ui.ws.booking.name')}>
+					<Input id="{uid}-name" required maxlength={120} bind:value={draft.name} />
+				</FormField>
+				<FormField id="{uid}-description" label={workspace.t('ui.ws.booking.description')}>
+					<Textarea id="{uid}-description" rows={3} maxlength={1500} bind:value={draft.description} />
+				</FormField>
+				<div class="grid items-end gap-3 sm:grid-cols-2">
+					{#each fields as [key, min, max] (key)}
+						<FormField id="{uid}-{key}" label={label(key)}>
+							<Input id="{uid}-{key}" type="number" inputmode="numeric" required {min} {max} bind:value={draft[key]} />
+						</FormField>
+					{/each}
+					<FormField id="{uid}-color" label={workspace.t('ui.ws.booking.color')}>
+						<Choice
+							id="{uid}-color"
+							value={draft.color}
+							options={bookingColors.map((c) => ({ value: c, label: workspace.t('ui.ws.booking.color.' + c) }))}
+							onchange={(value) => {
+								const color = bookingColors.find((c) => c === value);
+								if (draft && color) draft.color = color;
+							}}
+						/>
+					</FormField>
+					<FormField id="{uid}-service" label={workspace.t('ui.ws.booking.service')}>
+						<Choice
+							id="{uid}-service"
+							value={draft.service ?? ''}
+							options={[
+								{ value: '', label: '—' },
+								...services.map((s) => ({ value: s, label: workspace.t('ui.ws.booking.service.' + s) })),
+							]}
+							onchange={(value) => {
+								if (draft) draft.service = services.find((s) => s === value) ?? null;
+							}}
+						/>
+					</FormField>
 				</div>
-				<label class="check">
-					<input type="checkbox" bind:checked={draft.onlineBookable} />{w.t('ui.ws.booking.online_bookable')}
+				<label for="{uid}-online" class="flex min-h-11 items-center gap-3 text-sm">
+					<Switch id="{uid}-online" bind:checked={draft.onlineBookable} />{workspace.t('ui.ws.booking.online_bookable')}
 				</label>
-				<label class="check">
-					<input
-						type="checkbox"
-						checked={draft.allowSeries}
-						onchange={(e) => {
-							if (draft) {
-								draft.allowSeries = e.currentTarget.checked;
-								draft.maxSeriesCount = draft.allowSeries ? 6 : 1;
-							}
-						}}
-					/>{w.t('ui.ws.booking.allow_series')}
+				<label for="{uid}-series" class="flex min-h-11 items-center gap-3 text-sm">
+					<Switch id="{uid}-series" checked={draft.allowSeries} onCheckedChange={setSeries} />{workspace.t(
+						'ui.ws.booking.allow_series',
+					)}
 				</label>
-				{#if draft.allowSeries}<label>
-						{w.t('ui.ws.booking.max_series_count')}<input
+				{#if draft.allowSeries}
+					<FormField id="{uid}-series-count" label={workspace.t('ui.ws.booking.max_series_count')} class="sm:max-w-48">
+						<Input
+							id="{uid}-series-count"
 							type="number"
+							inputmode="numeric"
 							required
-							min="2"
-							max="12"
+							min={2}
+							max={12}
 							bind:value={draft.maxSeriesCount}
 						/>
-					</label>{/if}
-				<fieldset>
-					<legend>{w.t('ui.ws.booking.staff')}</legend><small>
-						{w.t('ui.ws.booking.all_if_none')}
-					</small>{#each model.staff as person (person.userId)}<label class="check">
-							<input type="checkbox" bind:group={draft.assigneeIds} value={person.userId} />{person.displayName}
-						</label>{/each}
+					</FormField>
+				{/if}
+				<fieldset class="grid gap-2">
+					<legend class="text-sm font-medium">{workspace.t('ui.ws.booking.staff')}</legend>
+					<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.booking.all_if_none')}</p>
+					{#each model.staff as person (person.userId)}
+						<label for="{uid}-staff-{person.userId}" class="flex min-h-10 items-center gap-3 text-sm">
+							<Checkbox
+								id="{uid}-staff-{person.userId}"
+								checked={draft.assigneeIds.includes(person.userId)}
+								onCheckedChange={(on) => toggleAssignee(person.userId, on === true)}
+							/>{person.displayName}
+						</label>
+					{/each}
 				</fieldset>
-				<div class="booking-row">
-					<Button class="min-h-11" type="submit" disabled={model.busy}>
-						{w.t('ui.ws.booking.save')}
-					</Button>{#if previous}<Button
-							class="min-h-11"
+				<Dialog.Footer>
+					{#if previous}<Button
 							variant="outline"
 							type="button"
 							disabled={model.busy}
@@ -156,9 +189,10 @@
 								if (id && (await model.act(() => model.repo.archiveType(id)))) draft = null;
 							}}
 						>
-							{w.t('ui.ws.booking.archive')}
+							{workspace.t('ui.ws.booking.archive')}
 						</Button>{/if}
-				</div>
+					<Button type="submit" disabled={model.busy}>{workspace.t('ui.ws.booking.save')}</Button>
+				</Dialog.Footer>
 			</form>{/if}
 	</Dialog.Content>
 </Dialog.Root>

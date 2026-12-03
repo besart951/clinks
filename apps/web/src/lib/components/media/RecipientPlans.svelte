@@ -14,8 +14,8 @@
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	let { scope, recipient, name }: { scope: MediaScope; recipient: string; name: string } = $props();
-	const w = useWorkspace(),
-		t = (k: string) => w.t('ui.ws.media_plan.' + k);
+	const workspace = useWorkspace(),
+		t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
 	let desk = $state<PlanDesk | null>(null),
 		error = $state(''),
 		busy = $state(false),
@@ -39,7 +39,7 @@
 		if (routeQuery(page.url).get('mediaPlan') === id) node.focus();
 	}
 	async function refresh() {
-		desk = await w.mediaAssignments.desk(scope, recipient);
+		desk = await workspace.mediaAssignments.desk(scope, recipient);
 		email = desk.addresses[0] ?? '';
 	}
 	async function act(work: () => Promise<void>) {
@@ -50,14 +50,14 @@
 		try {
 			await work();
 		} catch (e) {
-			error = w.message(e);
+			error = workspace.message(e);
 		} finally {
 			busy = false;
 		}
 	}
 	async function invite() {
 		await act(async () => {
-			link = await w.mediaAssignments.invite(recipient, email);
+			link = await workspace.mediaAssignments.invite(recipient, email);
 			notice = t('invited');
 		});
 	}
@@ -73,7 +73,7 @@
 				action === 'extend'
 					? { operationId, action, revision: p.revision, through: through! }
 					: { operationId, action, revision: p.revision };
-			await w.mediaAssignments.change(scope, recipient, p.id, input);
+			await workspace.mediaAssignments.change(scope, recipient, p.id, input);
 			pendingKey = '';
 			operation = null;
 			await refresh();
@@ -126,7 +126,7 @@
 											variant="ghost"
 											size="icon-sm"
 											disabled={busy}
-											aria-label={w.t('ui.ws.entry.actions', { name: title })}
+											aria-label={workspace.t('ui.ws.entry.actions', { name: title })}
 										>
 											<Ellipsis class="size-4" />
 										</Button>{/snippet}
@@ -156,7 +156,7 @@
 							</DropdownMenu.Root>{/if}
 					</div>
 					<p class="text-muted-foreground text-sm">
-						{w.i18n.date(p.startsOn)} – {w.i18n.date(p.through)}
+						{workspace.i18n.date(p.startsOn)} – {workspace.i18n.date(p.through)}
 						{p.revoked ? t('revoked') : ''}
 					</p>
 					{#if p.instruction}<p class="whitespace-pre-wrap break-words">{p.instruction}</p>{/if}
@@ -178,7 +178,7 @@
 								>
 									{t('confirm')}
 								</Button><Button size="sm" variant="outline" onclick={() => (operation = null)}>
-									{w.t('ui.ws.cancel')}
+									{workspace.t('ui.ws.cancel')}
 								</Button>
 							</div>
 						{/if}{/if}

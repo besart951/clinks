@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { z } from 'zod';
-import { ApiError } from '../errors.ts';
-import type { CheckoutTerms, MediaPaymentGateway, PaidPeriod, PaymentSnapshot } from './media-payment-gateway.ts';
+import { ApiError } from '../../errors.ts';
+import type { CheckoutTerms, MediaPaymentGateway, PaidPeriod, PaymentSnapshot } from './payment-gateway.ts';
 
 const invalid = () => new ApiError(400, 'error.validation');
 const unavailable = () => new ApiError(502, 'error.billing.unavailable');

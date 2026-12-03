@@ -9,9 +9,9 @@ import {
 	type OfferPause,
 	type OfferView,
 } from '@clinks/contracts/media-offers';
-import { ApiError } from '../errors.ts';
-import { uuid } from '../crypto.ts';
-import type { MediaContext } from './media-access.ts';
+import { ApiError } from '../../errors.ts';
+import { uuid } from '../../crypto.ts';
+import type { MediaContext } from './access.ts';
 
 const conflict = () => new ApiError(409, 'error.conflict');
 const invalid = () => new ApiError(400, 'error.validation');

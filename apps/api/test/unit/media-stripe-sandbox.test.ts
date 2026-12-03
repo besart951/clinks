@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { expect, it } from 'vitest';
-import { stripeMediaSandbox } from '../../src/services/media-stripe-sandbox.ts';
-import type { CheckoutTerms } from '../../src/services/media-payment-gateway.ts';
+import { stripeMediaSandbox } from '../../src/services/media/stripe-sandbox.ts';
+import type { CheckoutTerms } from '../../src/services/media/payment-gateway.ts';
 const terms: CheckoutTerms = {
 	orderId: '01911111-1111-7111-8111-111111111111',
 	account: 'acct_example',

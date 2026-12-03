@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { onMount, untrack } from 'svelte';
 	import * as D from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -20,8 +21,8 @@
 		close: () => void;
 		issued: (result: { id: string; links: { roleKey: string; url: string }[] }, kiosk: boolean) => void;
 	} = $props();
-	const ws = useWorkspace(),
-		m = untrack(() => new IssueModel(ws, scope, recipient));
+	const workspace = useWorkspace(),
+		m = untrack(() => new IssueModel(workspace, scope, recipient));
 	let adjust = $state(false);
 	onMount(() => void m.start());
 	async function next(event: SubmitEvent) {
@@ -41,10 +42,10 @@
 		if (!v && !m.working) close();
 	}}
 >
-	<D.Content closeLabel={ws.t('ui.ws.close')} class="max-h-[90dvh] min-w-0 overflow-y-auto sm:max-w-3xl">
+	<D.Content closeLabel={workspace.t('ui.ws.close')} class="max-h-[90dvh] min-w-0 overflow-y-auto sm:max-w-3xl">
 		<D.Header>
-			<D.Title>{ws.t('ui.ws.contract.new')}</D.Title><D.Description>
-				{m.step} / 3 · {ws.t(
+			<D.Title>{workspace.t('ui.ws.contract.new')}</D.Title><D.Description>
+				{m.step} / 3 · {workspace.t(
 					['ui.ws.contract.choose_template', 'ui.ws.contract.review', 'ui.ws.contract.delivery'][m.step - 1],
 				)}
 			</D.Description>
@@ -52,31 +53,31 @@
 		<form class="grid min-w-0 gap-4" onsubmit={next}>
 			{#if m.step === 1}
 				<Choice
-					label={ws.t('ui.ws.contract.choose_template')}
-					placeholder={ws.t('ui.ws.contract.choose_template')}
+					label={workspace.t('ui.ws.contract.choose_template')}
+					placeholder={workspace.t('ui.ws.contract.choose_template')}
 					value={m.templateId}
 					options={m.templates.map((t) => ({ value: t.id, label: t.title }))}
 					onchange={(id) => void m.select(id)}
 					searchable={m.templates.length > 6}
 				/>
-				{#if !m.templates.length}<p>{ws.t('ui.ws.contract.templates_empty')}</p>
+				{#if !m.templates.length}<p>{workspace.t('ui.ws.contract.templates_empty')}</p>
 					<Button
 						type="button"
 						variant="outline"
 						class="min-h-11"
 						onclick={async () => {
-							await ws.run(async () => {
-								await ws.contractTemplatesRepo.seed();
+							await workspace.run(async () => {
+								await workspace.contractTemplatesRepo.seed();
 								await m.start();
 							});
 						}}
 					>
-						{ws.t('ui.ws.contract.seed')}
+						{workspace.t('ui.ws.contract.seed')}
 					</Button>{/if}
 			{:else if m.step === 2 && m.template}
 				{#if m.template.kind === 'editor' && m.document}
 					<label class="flex min-h-11 items-center gap-2">
-						<input type="checkbox" bind:checked={adjust} />{ws.t('ui.ws.contract.text_adjust')}
+						<Switch bind:checked={adjust} />{workspace.t('ui.ws.contract.text_adjust')}
 					</label>
 					{#if adjust}<RichDocument
 							document={m.document}
@@ -87,7 +88,7 @@
 					<fieldset class="grid min-w-0 gap-2 rounded-md border p-3 sm:grid-cols-2">
 						<legend class="px-1 text-sm font-semibold">{role.label}</legend>
 						<label class="grid gap-1 text-sm">
-							{ws.t('ui.ws.contract.name')}<Input
+							{workspace.t('ui.ws.contract.name')}<Input
 								class="min-h-11"
 								bind:value={s.signerName}
 								required={role.required}
@@ -95,7 +96,7 @@
 							/>
 						</label>
 						<label class="grid gap-1 text-sm">
-							{ws.t('ui.ws.contract.email')}<Input
+							{workspace.t('ui.ws.contract.email')}<Input
 								class="min-h-11"
 								type="email"
 								bind:value={s.signerEmail}
@@ -104,13 +105,13 @@
 						</label>
 					</fieldset>{/each}
 				{#if m.role}<label class="flex min-h-11 items-center gap-2">
-						<input type="checkbox" bind:checked={m.practice} />{ws.t('ui.ws.contract.practice_now')}
+						<Switch bind:checked={m.practice} />{workspace.t('ui.ws.contract.practice_now')}
 					</label>
 					{#if m.practice}<label>
-							{ws.t('ui.ws.contract.place')}<Input class="min-h-11" required bind:value={m.place} />
+							{workspace.t('ui.ws.contract.place')}<Input class="min-h-11" required bind:value={m.place} />
 						</label>
 						{#if m.saved}<label class="flex min-h-11 items-center gap-2">
-								<input type="checkbox" bind:checked={m.useSaved} />{ws.t('ui.ws.contract.saved_signature')}
+								<Switch bind:checked={m.useSaved} />{workspace.t('ui.ws.contract.saved_signature')}
 							</label>{/if}
 						{#each m.template.version?.fields.filter((f) => f.roleKey === m.role?.key && (!m.useSaved || f.type !== 'signature')) ?? [] as f (f.id)}<FieldInput
 								field={f}
@@ -121,7 +122,7 @@
 			{:else if m.step === 3}
 				<p class="font-medium">{m.template?.title} · {recipient.name}</p>
 				{#each ['link', 'email', 'kiosk'] as d (d)}<label class="flex min-h-11 items-center gap-2 rounded border px-3">
-						<input type="radio" disabled={!!m.attempt} name="delivery" value={d} bind:group={m.delivery} />{ws.t(
+						<input type="radio" disabled={!!m.attempt} name="delivery" value={d} bind:group={m.delivery} />{workspace.t(
 							`ui.ws.contract.delivery_${d}`,
 						)}
 					</label>{/each}
@@ -135,10 +136,10 @@
 						disabled={m.working || !!m.attempt}
 						onclick={() => m.step--}
 					>
-						{ws.t('ui.ws.contract.back')}
+						{workspace.t('ui.ws.contract.back')}
 					</Button>{/if}
 				<Button type="submit" class="min-h-11" disabled={m.working || !m.template}>
-					{ws.t(m.step < 3 ? 'ui.ws.contract.continue' : m.attempt ? 'ui.try_again' : 'ui.ws.contract.issue')}
+					{workspace.t(m.step < 3 ? 'ui.ws.contract.continue' : m.attempt ? 'ui.try_again' : 'ui.ws.contract.issue')}
 				</Button>
 			</div>
 		</form>

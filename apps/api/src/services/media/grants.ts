@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { asTenantSystem, type Tx } from '@clinks/db/scope';
 import { mediaPermission } from '@clinks/domain/media';
 import { mediaGrantCommand, type MediaGrantCommand } from '@clinks/contracts/media-grants';
-import { ApiError, forbidden } from '../errors.ts';
-import { requirePermission } from './permissions.ts';
-import type { MediaContext } from './media-access.ts';
+import { ApiError, forbidden } from '../../errors.ts';
+import { requirePermission } from '../permissions.ts';
+import type { MediaContext } from './access.ts';
 
 export interface GrantActor extends MediaContext {
 	actorId: string | null;
