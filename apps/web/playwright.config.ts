@@ -9,6 +9,7 @@ export default defineConfig({
 	testDir: 'test/e2e',
 	testMatch: '*.spec.ts',
 	testIgnore: remote ? ['workspace.spec.ts', 'mobile.spec.ts'] : 'remote.spec.ts',
+	workers: process.env.CI && !remote ? 4 : undefined,
 	timeout: 60_000,
 	use: {
 		baseURL: `http://localhost:${port}`,

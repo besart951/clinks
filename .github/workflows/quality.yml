@@ -8,14 +8,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: quality-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   verify:
     name: Verify (format, lint, types, unit tests, build)
     runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    concurrency:
+      group: quality-verify-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -30,6 +29,9 @@ jobs:
   integration:
     name: Integration (API + database)
     runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    concurrency:
+      group: quality-integration-${{ github.ref }}
+      cancel-in-progress: true
     services:
       postgres:
         image: postgres:18.7
@@ -56,8 +58,15 @@ jobs:
       - run: pnpm test:integration
 
   e2e:
-    name: Browser tests (mock)
+    name: Browser tests (mock ${{ matrix.shard }}/2)
     runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    concurrency:
+      group: quality-e2e-${{ matrix.shard }}-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -68,17 +77,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: github.event_name == 'push'
         run: bash scripts/ci/install-browser.sh
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e -- --shard=${{ matrix.shard }}/2
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.shard }}
           path: apps/web/test-results
           retention-days: 7
 
   e2e-remote:
     name: Browser tests (API, PowerSync, S3)
     runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    concurrency:
+      group: quality-e2e-remote-${{ github.ref }}
+      cancel-in-progress: true
     env:
       S3_ENDPOINT: http://localhost:9000
       S3_BUCKET: clinks-e2e-documents
@@ -148,6 +160,9 @@ jobs:
     needs: [verify, integration, e2e, e2e-remote]
     runs-on: clinks-zep
     environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
       - name: Check production configuration
         id: config
@@ -197,4 +212,4 @@ jobs:
           printf '%s\n' "$PROVIDERS" | "${remote[@]}" "providers $GITHUB_SHA"
           images=("clinks-workspace:$GITHUB_SHA" "clinks-edge:$GITHUB_SHA")
           if grep -q '^MEDIA_S3_BUCKET=.' <<<"$PROVIDERS"; then images+=("clinks-media-worker:$GITHUB_SHA"); fi
-          docker save "${images[@]}" | gzip -1 | "${remote[@]}" "release $GITHUB_SHA"
+          docker save "${images[@]}" | zstd -T0 -3 | "${remote[@]}" "release $GITHUB_SHA"

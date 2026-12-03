@@ -2,20 +2,11 @@ FROM node:26.13.1-bookworm-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@12.21.0
 
-FROM base AS web
-COPY . .
-RUN pnpm install --filter @clinks/web... --frozen-lockfile
-ARG WEB_ORIGIN
-ARG API_ORIGIN
-ARG SYNC_ORIGIN
-ARG COLLAB_ORIGIN
-ARG SUPPORT_EMAIL
-RUN test -n "$API_ORIGIN" && test -n "$SYNC_ORIGIN" && test -n "$COLLAB_ORIGIN" && VITE_API_URL="$API_ORIGIN" VITE_POWERSYNC_URL="$SYNC_ORIGIN" VITE_COLLAB_URL="$COLLAB_ORIGIN" VITE_SUPPORT_EMAIL="$SUPPORT_EMAIL" pnpm --filter @clinks/web build
-
-FROM base AS workspace
+FROM base AS manifests
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/collab/package.json apps/collab/package.json
+COPY apps/desktop/package.json apps/desktop/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/contract-pdf/package.json packages/contract-pdf/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
@@ -26,6 +17,18 @@ COPY packages/invoice-pdf/package.json packages/invoice-pdf/package.json
 COPY packages/mail-layout/package.json packages/mail-layout/package.json
 COPY packages/sync-schema/package.json packages/sync-schema/package.json
 COPY packages/ui/package.json packages/ui/package.json
+
+FROM manifests AS web
+RUN pnpm install --filter @clinks/web... --frozen-lockfile
+COPY . .
+ARG WEB_ORIGIN
+ARG API_ORIGIN
+ARG SYNC_ORIGIN
+ARG COLLAB_ORIGIN
+ARG SUPPORT_EMAIL
+RUN test -n "$API_ORIGIN" && test -n "$SYNC_ORIGIN" && test -n "$COLLAB_ORIGIN" && VITE_API_URL="$API_ORIGIN" VITE_POWERSYNC_URL="$SYNC_ORIGIN" VITE_COLLAB_URL="$COLLAB_ORIGIN" VITE_SUPPORT_EMAIL="$SUPPORT_EMAIL" pnpm --filter @clinks/web build
+
+FROM manifests AS workspace
 RUN pnpm install --filter @clinks/api... --filter @clinks/collab... --frozen-lockfile --prod --ignore-scripts
 COPY localization localization
 COPY apps/api/src apps/api/src
