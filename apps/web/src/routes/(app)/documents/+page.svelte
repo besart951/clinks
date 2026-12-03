@@ -218,7 +218,7 @@
 					bind:this={fileInput}
 					type="file"
 					multiple
-					class="sr-only"
+					hidden
 					onchange={(event) => model.upload(event.currentTarget.files)}
 				/>
 			{/if}
