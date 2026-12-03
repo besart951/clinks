@@ -1,15 +1,38 @@
 <script lang="ts">
 	import { contractText, type ContractText } from '#lib/features/contracts/translate';
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import {
+		blockStyles,
 		createDocumentEditor,
+		insertActions,
+		isStudioActionActive,
 		runStudioAction,
-		studioActions,
+		toolbarGroups,
 		type StudioAction,
 	} from '#lib/features/contracts/document-editor';
+	import { placeholderGroups, placeholderLabel } from '#lib/features/contracts/placeholders';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { Editor } from '@tiptap/core';
-	import { contractPlaceholders, type ContractDocument } from '@clinks/domain/contracts';
+	import type { Component } from 'svelte';
+	import type { ContractDocument } from '@clinks/domain/contracts';
+	import Bold from '@lucide/svelte/icons/bold';
+	import Italic from '@lucide/svelte/icons/italic';
+	import Underline from '@lucide/svelte/icons/underline';
+	import AlignLeft from '@lucide/svelte/icons/align-left';
+	import AlignCenter from '@lucide/svelte/icons/align-center';
+	import AlignRight from '@lucide/svelte/icons/align-right';
+	import List from '@lucide/svelte/icons/list';
+	import ListOrdered from '@lucide/svelte/icons/list-ordered';
+	import Table from '@lucide/svelte/icons/table';
+	import Minus from '@lucide/svelte/icons/minus';
+	import SeparatorHorizontal from '@lucide/svelte/icons/separator-horizontal';
+	import Pilcrow from '@lucide/svelte/icons/pilcrow';
+	import Heading1 from '@lucide/svelte/icons/heading-1';
+	import Heading2 from '@lucide/svelte/icons/heading-2';
+	import Heading3 from '@lucide/svelte/icons/heading-3';
+	import Braces from '@lucide/svelte/icons/braces';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	let {
 		t,
@@ -20,6 +43,7 @@
 		fieldCaption,
 		fieldTone,
 		chooseField,
+		toolbarEnd,
 	}: {
 		logoUrl?: string | null;
 		t?: ContractText;
@@ -29,29 +53,57 @@
 		fieldCaption?: (id: string) => string;
 		fieldTone?: (id: string) => number;
 		chooseField?: (id: string) => void;
+		/** Extra toolbar controls at the end, e.g. the studio's «Feld» menu. */
+		toolbarEnd?: Snippet;
 	} = $props();
 	const translate = contractText(() => t);
 	let host: HTMLDivElement;
 	let engine = $state.raw<Editor | null>(null),
-		menu = $state(false);
-	const names: Partial<Record<StudioAction, string>> = { h1: 'heading_one', h2: 'heading_two', h3: 'heading_three' };
-	const translated = (a: StudioAction) => translate(`ui.ws.contract.action_${names[a] ?? a}`);
-	const glyph: Record<StudioAction, string> = {
-		h1: 'H1',
-		h2: 'H2',
-		h3: 'H3',
-		bold: 'B',
-		italic: 'I',
-		underline: 'U',
-		left: '⇤',
-		center: '↔',
-		right: '⇥',
-		bullet: '•',
-		number: '1.',
-		table: '▦',
-		rule: '―',
-		break: '↵',
-	};
+		/** Bumped on every editor transaction so active states re-read. */
+		tick = $state(0),
+		placeholders = $state(false),
+		inserts = $state(false);
+	const labels = {
+		paragraph: 'ui.ws.contract.action_paragraph',
+		h1: 'ui.ws.contract.action_heading_one',
+		h2: 'ui.ws.contract.action_heading_two',
+		h3: 'ui.ws.contract.action_heading_three',
+		bold: 'ui.ws.contract.action_bold',
+		italic: 'ui.ws.contract.action_italic',
+		underline: 'ui.ws.contract.action_underline',
+		left: 'ui.ws.contract.action_left',
+		center: 'ui.ws.contract.action_center',
+		right: 'ui.ws.contract.action_right',
+		bullet: 'ui.ws.contract.action_bullet',
+		number: 'ui.ws.contract.action_number',
+		table: 'ui.ws.contract.action_table',
+		rule: 'ui.ws.contract.action_rule',
+		break: 'ui.ws.contract.action_break',
+	} as const satisfies Record<StudioAction, string>;
+	const icons = {
+		paragraph: Pilcrow,
+		h1: Heading1,
+		h2: Heading2,
+		h3: Heading3,
+		bold: Bold,
+		italic: Italic,
+		underline: Underline,
+		left: AlignLeft,
+		center: AlignCenter,
+		right: AlignRight,
+		bullet: List,
+		number: ListOrdered,
+		table: Table,
+		rule: Minus,
+		break: SeparatorHorizontal,
+	} as const satisfies Record<StudioAction, Component>;
+	const shortcuts: Partial<Record<StudioAction, string>> = { bold: 'Ctrl+B', italic: 'Ctrl+I', underline: 'Ctrl+U' };
+	const label = (a: StudioAction) => translate(labels[a]) + (shortcuts[a] ? ` (${shortcuts[a]})` : '');
+	function active(a: StudioAction) {
+		void tick; // re-read after each editor transaction
+		return engine ? isStudioActionActive(engine, a) : false;
+	}
+	const block = $derived(blockStyles.find((style) => active(style)) ?? 'paragraph');
 	export function insertField(id: string) {
 		// Keep focus in the field settings while inserting at the saved document selection.
 		engine?.commands.insertContent({ type: 'contractField', attrs: { id } });
@@ -71,81 +123,115 @@
 	}
 	function format(a: StudioAction) {
 		if (engine) runStudioAction(engine, a);
-		menu = false;
 	}
 	function placeholder(key: string) {
-		if (!key) return;
-		engine?.commands.insertContent({ type: 'placeholder', attrs: { key } });
-		engine?.view.focus();
-		menu = false;
+		engine?.chain().focus().insertContent({ type: 'placeholder', attrs: { key } }).run();
 	}
 	onMount(() => {
 		engine = createDocumentEditor(host, document, {
 			label: translate('ui.ws.contract.paper'),
 			editable,
-			placeholder: (key) => translate(`ui.ws.contract.ph_${key.replace('.', '_').toLowerCase()}`),
+			placeholder: (key) => placeholderLabel(translate, key),
 			tone: fieldTone,
 			field: (id) => fieldCaption?.(id) ?? translate('ui.ws.contract.field'),
 			update: (d) => onchange?.({ ...d, attrs: document.attrs }),
 			chooseField,
-			slash: editable
-				? () => {
-						menu = true;
-					}
-				: undefined,
+			slash: editable ? () => (placeholders = true) : undefined,
 		});
+		engine.on('transaction', () => tick++);
 		return () => engine?.destroy();
 	});
 </script>
 
 {#if editable}
-	<div class="mb-2 flex flex-wrap gap-1" role="group" aria-label={translate('ui.ws.contract.format')}>
-		{#each studioActions as a (a)}<Button
-				type="button"
-				variant="outline"
-				class="min-h-11 min-w-11 px-2"
-				aria-label={translated(a)}
-				title={translated(a)}
-				onclick={() => format(a)}
-			>
-				{glyph[a]}
-			</Button>{/each}
-		<label class="inline-flex min-h-11 min-w-0 items-center">
-			<select
-				class="min-h-11 max-w-full rounded-md border bg-background px-2 text-sm"
-				aria-label={translate('ui.ws.contract.placeholder')}
-				onchange={(e) => {
-					placeholder(e.currentTarget.value);
-					e.currentTarget.selectedIndex = 0;
-				}}
-			>
-				<option value="">{translate('ui.ws.contract.placeholder')}</option>{#each contractPlaceholders as k (k)}<option
-						value={k}
+	<div
+		class="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-0.5 border-b bg-background/95 px-4 py-2 backdrop-blur"
+		role="toolbar"
+		aria-label={translate('ui.ws.contract.format')}
+	>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}<Button
+						{...props}
+						type="button"
+						variant="outline"
+						size="sm"
+						class="min-w-36 justify-between pointer-coarse:min-h-10"
+						aria-label={translate('ui.ws.contract.block_style') + ': ' + translate(labels[block])}
 					>
-						{translate(`ui.ws.contract.ph_${k.replace('.', '_').toLowerCase()}`)}
-					</option>{/each}
-			</select>
-		</label>
+						{translate(labels[block])}<ChevronDown class="size-4" aria-hidden="true" />
+					</Button>{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="start">
+				{#each blockStyles as style (style)}{@const Icon = icons[style]}<DropdownMenu.Item
+						onclick={() => format(style)}
+					>
+						<Icon class="size-4" aria-hidden="true" />{translate(labels[style])}
+					</DropdownMenu.Item>{/each}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		{#each toolbarGroups as group, index (index)}
+			<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+			{#each group as a (a)}{@const Icon = icons[a]}<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					class="size-8 aria-pressed:bg-accent pointer-coarse:size-10"
+					aria-label={label(a)}
+					title={label(a)}
+					aria-pressed={active(a)}
+					onclick={() => format(a)}
+				>
+					<Icon class="size-4" aria-hidden="true" />
+				</Button>{/each}
+		{/each}
+		<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+		<DropdownMenu.Root bind:open={inserts}>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}<Button
+						{...props}
+						type="button"
+						variant="ghost"
+						size="sm"
+						class="pointer-coarse:min-h-10"
+					>
+						{translate('ui.ws.contract.insert')}<ChevronDown class="size-4" aria-hidden="true" />
+					</Button>{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="start">
+				{#each insertActions as a (a)}{@const Icon = icons[a]}<DropdownMenu.Item onclick={() => format(a)}>
+						<Icon class="size-4" aria-hidden="true" />{translate(labels[a])}
+					</DropdownMenu.Item>{/each}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		<span class="flex-1"></span>
+		<DropdownMenu.Root bind:open={placeholders}>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}<Button
+						{...props}
+						type="button"
+						variant="outline"
+						size="sm"
+						class="pointer-coarse:min-h-10"
+						title={translate('ui.ws.contract.placeholder_hint')}
+					>
+						<Braces class="size-4" aria-hidden="true" />{translate('ui.ws.contract.placeholder')}
+					</Button>{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="max-h-[min(70vh,28rem)] w-64 overflow-y-auto">
+				{#each placeholderGroups as group, index (group.label)}
+					{#if index > 0}<DropdownMenu.Separator />{/if}
+					<DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
+						{translate(group.label)}
+					</DropdownMenu.Label>
+					{#each group.keys as key (key)}<DropdownMenu.Item onclick={() => placeholder(key)}>
+							{placeholderLabel(translate, key)}
+						</DropdownMenu.Item>{/each}
+				{/each}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		{@render toolbarEnd?.()}
 	</div>
-	{#if menu}<div
-			class="mb-2 flex flex-wrap gap-1 rounded-md border p-2"
-			role="group"
-			aria-label={translate('ui.ws.contract.insert_menu')}
-		>
-			{#each studioActions as a (a)}<Button type="button" class="min-h-11" variant="ghost" onclick={() => format(a)}>
-					{translated(a)}
-				</Button>{/each}<Button
-				type="button"
-				variant="outline"
-				class="min-h-11"
-				onclick={() => {
-					menu = false;
-					engine?.view.focus();
-				}}
-			>
-				{translate('ui.ws.close')}
-			</Button>
-		</div>{/if}
 {/if}
 <div
 	class="paper-host mx-auto grid w-full max-w-[46rem] content-start rounded-sm border bg-white text-neutral-900 shadow-sm"
@@ -230,8 +316,12 @@
 		box-decoration-break: clone;
 	}
 	.paper-host :global([data-contract-node='placeholder']) {
-		color: #4a3472;
-		background: #f3e8ff;
+		color: #3730a3;
+		background: #e0e7ff;
+	}
+	.paper-host :global([data-contract-node='contractField']) {
+		cursor: pointer;
+		border: 1px dashed currentColor;
 	}
 
 	.paper-host :global([data-tone='1']) {

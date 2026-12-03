@@ -39,12 +39,14 @@ for (const [width, height] of [
 		);
 		await signIn(page);
 		await page.goto('/#/contracts?tab=templates&scope=physio');
-		await page.getByRole('button', { name: 'Vorlage erstellen' }).click();
+		await page.getByRole('button', { name: 'Neue Vorlage' }).click();
+		await page
+			.getByRole('dialog', { name: 'Neue Vorlage' })
+			.getByRole('button', { name: /^Aus Word-Dokument/ })
+			.setInputFiles(fixture('practice-consent.docx'));
 		await page.getByLabel('Vertragstitel').fill('Empfangsvereinbarung');
-		await page.locator('input[type=file][accept=".docx"]').setInputFiles(fixture('practice-consent.docx'));
 		await expect(page.getByRole('textbox', { name: 'Vertragstext' })).toContainText('Vereinbarung aus der Praxis');
-		await page.getByText('Unterzeichnende Rollen', { exact: true }).click();
-		await page.getByRole('button', { name: 'Rolle hinzufügen' }).click();
+		await page.getByRole('button', { name: 'Unterzeichnende hinzufügen' }).click();
 		await dimensions(page);
 		await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png') });
 		if (width === 390) await loseConfirmation(page, 'version');
@@ -52,9 +54,10 @@ for (const [width, height] of [
 		if (width === 390) {
 			await expect(page.getByRole('alert')).toContainText('Die Bestätigung fehlt');
 			await page.getByRole('button', { name: 'Erneut versuchen' }).click();
-			await expect(page.getByText(/Version 1/)).toBeVisible();
 		}
-		await expect(page.getByText('Empfangsvereinbarung', { exact: true })).toBeVisible();
+		await expect(page.getByRole('status').filter({ hasText: /^Gespeichert$/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Vorlagen', exact: true }).click();
+		await expect(page.getByRole('row').filter({ hasText: 'Empfangsvereinbarung' })).toBeVisible();
 		await page.goto('/#/physio');
 		await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
 		const section = page.locator('[id="section-patient.contracts"]');
@@ -95,7 +98,8 @@ for (const [width, height] of [
 		await expect(link).toHaveCount(0);
 		await expect(section.getByText(/Widerrufen ·/).first()).toBeVisible();
 		await page.goto('/#/contracts?tab=templates&scope=physio');
-		await page.getByRole('button', { name: 'Vorlage löschen' }).click();
+		await page.getByRole('button', { name: 'Aktionen für «Empfangsvereinbarung»' }).click();
+		await page.getByRole('menuitem', { name: 'Vorlage löschen' }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Vorlage löschen' }).click();
 		await expect(page.getByText('Empfangsvereinbarung', { exact: true })).toHaveCount(0);
 	});
@@ -112,10 +116,12 @@ test('places an overlay with the keyboard and saves a reusable PDF template', as
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/contracts?tab=templates');
-	await page.getByRole('button', { name: 'Vorlage erstellen' }).click();
+	await page.getByRole('button', { name: 'Neue Vorlage' }).click();
+	await page
+		.getByRole('dialog', { name: 'Neue Vorlage' })
+		.getByRole('button', { name: /^PDF mit Feldern/ })
+		.setInputFiles(fixture('practice-base.pdf'));
 	await page.getByLabel('Vertragstitel').fill('PDF-Vereinbarung');
-	await page.getByLabel('Vorlagenformat').selectOption('pdf_overlay');
-	await page.locator('input[type=file]').setInputFiles(fixture('practice-base.pdf'));
 	const field = page.getByRole('button', { name: /^Unterschrift ·/ });
 	await expect(field).toBeVisible();
 	const x = await field.evaluate((el) => el.parentElement!.style.left);
@@ -127,23 +133,28 @@ test('places an overlay with the keyboard and saves a reusable PDF template', as
 	expect(await field.evaluate((el) => el.parentElement!.style.width)).not.toBe(w);
 	await dimensions(page);
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await expect(page.getByText('PDF-Vereinbarung', { exact: true })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: /^Gespeichert$/ })).toBeVisible();
 });
 
 test('keeps focus in the field settings when a new contract field is named', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/contracts?tab=templates&scope=physio');
-	await page.getByRole('button', { name: 'Vorlage erstellen', exact: true }).click();
-	const add = page.getByRole('button', { name: 'Checkbox', exact: true });
-	const settings = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Formularfelder' }) });
-	const label = settings.getByLabel('Bezeichnung', { exact: true });
+	await page.getByRole('button', { name: 'Neue Vorlage', exact: true }).click();
+	await page.getByRole('button', { name: /^Leeres Dokument/ }).click();
+	await page.getByRole('tab', { name: 'Felder' }).click();
+	const add = page
+		.getByRole('region', { name: 'Feld einfügen' })
+		.getByRole('button', { name: 'Checkbox', exact: true });
+	const label = page.getByRole('region', { name: 'Ausgewähltes Feld' }).getByLabel('Bezeichnung', { exact: true });
 	// Move into the new setting before the browser paints, as a fast keyboard user can.
 	const retained = await add.evaluate(async (button) => {
 		if (!(button instanceof HTMLButtonElement)) throw new Error('Expected the add-field button');
 		button.focus();
 		button.click();
 		await Promise.resolve();
-		const input = button.closest('section')?.querySelector<HTMLInputElement>('input[data-slot="input"]');
+		const input = button
+			.closest('[role="tabpanel"]')
+			?.querySelector<HTMLInputElement>('section input[data-slot="input"]');
 		if (!input) throw new Error('Field settings did not open');
 		input.focus();
 		await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -152,5 +163,9 @@ test('keeps focus in the field settings when a new contract field is named', asy
 	expect(retained).toBe(true);
 	await label.fill('Behandlung akzeptiert');
 	await label.press('Tab');
-	await expect(settings.getByRole('option', { name: 'Behandlung akzeptiert · Empfänger:in' })).toHaveCount(1);
+	await expect(
+		page
+			.getByRole('region', { name: 'Alle Felder' })
+			.getByRole('button', { name: /^Behandlung akzeptiert\s*Empfänger:in$/ }),
+	).toHaveCount(1);
 });

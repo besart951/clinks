@@ -174,12 +174,37 @@ export function resolveContractPlaceholders(
 	}
 	return { ...document, content: document.content?.map(resolve) };
 }
-export const contractTextDocument = (body: string): ContractDocument => ({
-	type: 'doc',
-	content: body
-		.split(/\r?\n/u)
-		.map((text) => (text ? { type: 'paragraph', content: [{ type: 'text', text }] } : { type: 'paragraph' })),
-});
+/**
+ * Turns `{{key}}` written in text (typed, imported from Word, starter texts) into placeholder nodes, so the editor
+ * shows a named chip instead of code. Unknown keys stay text; marks carry over to the chip.
+ */
+export function linkContractPlaceholders<T extends ContractDocumentNode>(node: T): T {
+	if (!node.content) return node;
+	const content = node.content.flatMap((child): ContractDocumentNode[] => {
+		if (child.type !== 'text' || !child.text?.includes('{{')) return [linkContractPlaceholders(child)];
+		const parts: ContractDocumentNode[] = [];
+		let rest = 0;
+		const marks = child.marks ? { marks: child.marks } : {};
+		for (const match of child.text.matchAll(/\{\{\s*([\w.]+)\s*\}\}/gu)) {
+			const key = contractPlaceholders.find((value) => value === match[1]);
+			if (!key) continue;
+			if (match.index > rest) parts.push({ ...child, text: child.text.slice(rest, match.index) });
+			parts.push({ type: 'placeholder', attrs: { key }, ...marks });
+			rest = match.index + match[0].length;
+		}
+		if (rest === 0) return [child];
+		if (rest < child.text.length) parts.push({ ...child, text: child.text.slice(rest) });
+		return parts;
+	});
+	return { ...node, content };
+}
+export const contractTextDocument = (body: string): ContractDocument =>
+	linkContractPlaceholders({
+		type: 'doc',
+		content: body
+			.split(/\r?\n/u)
+			.map((text) => (text ? { type: 'paragraph', content: [{ type: 'text', text }] } : { type: 'paragraph' })),
+	});
 type SigningStep = Pick<ContractSigner, 'status' | 'required' | 'signingOrder'>;
 export function activeSignersForOrder<T extends SigningStep>(signers: readonly T[], order: SigningOrder): T[] {
 	const open = signers.filter((s) => s.status === 'waiting' || s.status === 'pending');

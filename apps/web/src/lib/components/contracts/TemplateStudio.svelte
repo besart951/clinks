@@ -1,40 +1,81 @@
+<script lang="ts" module>
+	/** How a new template starts: from the dialog «Neue Vorlage». */
+	export type StudioStart = { kind: 'editor' | 'pdf_overlay'; file?: File };
+</script>
+
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import FileDown from '@lucide/svelte/icons/file-down';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Input } from '@clinks/ui/components/ui/input';
 	import * as D from '@clinks/ui/components/ui/dialog';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import type { ContractScope, ContractFieldType } from '@clinks/domain/contracts';
 	import { contractFieldTypes } from '@clinks/domain/contracts';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { Studio } from '#lib/features/contracts/studio.svelte';
-	import { scopeLabel, contractAreas } from '#lib/features/contracts/access';
+	import { Studio, studioTabs, type StudioMode, type StudioTab } from '#lib/features/contracts/studio.svelte';
+	import { fieldLabel, scopeLabel } from '#lib/features/contracts/access';
+	import { signerToneDots } from '#lib/features/contracts/signer-tones';
 	import type { TemplateDetail } from '#lib/data/contracts/repositories';
 	import RichDocument from './RichDocument.svelte';
-	import StudioFields from './StudioFields.svelte';
 	import FileDrop from './FileDrop.svelte';
 	import PdfSurface from './PdfSurface.svelte';
 	import OverlayField from './OverlayField.svelte';
 	import PdfPreview from '../documents/PdfPreview.svelte';
+	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
+	import StudioSigners from './studio/StudioSigners.svelte';
+	import StudioFields from './studio/StudioFields.svelte';
+	import StudioSettings from './studio/StudioSettings.svelte';
+
 	let {
 		scope,
 		original,
 		duplicate = false,
+		start,
 		done,
-	}: { scope: ContractScope; original?: TemplateDetail; duplicate?: boolean; done: () => void } = $props();
+	}: {
+		scope: ContractScope;
+		original?: TemplateDetail;
+		duplicate?: boolean;
+		start?: StudioStart;
+		done: () => void;
+	} = $props();
 	const ws = useWorkspace(),
-		studio = untrack(() => new Studio(ws, scope, original, duplicate));
+		studio = untrack(() => new Studio(ws, scope, original, duplicate)),
+		uid = $props.id();
 	let editor = $state<RichDocument>();
-	let showSample = $state(false),
-		preview = $state(false),
-		index = $state(0);
-	const areas = $derived(contractAreas(ws.session, 'write'));
+	let pdf = $state(false),
+		page = $state(0),
+		confirm = $state<ConfirmRequest | null>(null);
+	const tabLabels = {
+		signers: 'ui.ws.contract.tab_signers',
+		fields: 'ui.ws.contract.tab_fields',
+		layout: 'ui.ws.contract.tab_layout',
+	} as const satisfies Record<StudioTab, string>;
+	const modes = { edit: 'ui.ws.contract.mode_edit', preview: 'ui.ws.contract.mode_preview' } as const satisfies Record<
+		StudioMode,
+		string
+	>;
+	const status = $derived(
+		studio.busy
+			? 'ui.ws.contract.saving'
+			: studio.dirty
+				? studio.isNew
+					? 'ui.ws.contract.not_saved_yet'
+					: 'ui.ws.contract.unsaved'
+				: 'ui.ws.contract.saved',
+	);
 	onMount(() => {
 		if (duplicate && original) studio.meta.title = ws.t('ui.ws.contract.duplicate_title', { title: original.title });
 		void studio.loadBase(original);
+		if (start?.kind === 'pdf_overlay') setKind('pdf_overlay');
+		if (start?.file) void (start.kind === 'editor' ? studio.importWord(start.file) : studio.choosePdf(start.file));
 	});
 	function add(kind: ContractFieldType, role: string, x = 10, y = 12) {
 		const overlay = studio.meta.kind === 'pdf_overlay';
-		const f = studio.add(kind, role, overlay ? { page: index, x, y } : undefined);
+		const f = studio.add(kind, role, overlay ? { page, x, y } : undefined);
 		if (!overlay) editor?.insertField(f.id);
 	}
 	function remove(id: string) {
@@ -42,10 +83,10 @@
 		studio.version.fields = studio.version.fields.filter((f) => f.id !== id);
 		studio.selected = '';
 	}
-	function drop(raw: string, page: number, x: number, y: number) {
+	function drop(raw: string, at: number, x: number, y: number) {
 		const [kind, role] = raw.split('|');
 		if (
-			page === index &&
+			at === page &&
 			contractFieldTypes.some((k) => k === kind) &&
 			studio.version.signerRoles.some((r) => r.key === role)
 		)
@@ -54,11 +95,10 @@
 	const caption = (id: string) => {
 		const f = studio.version.fields.find((f) => f.id === id);
 		return f
-			? '✎ ' + f.label + ' · ' + (studio.version.signerRoles.find((r) => r.key === f.roleKey)?.label ?? '')
+			? f.label + ' · ' + (studio.version.signerRoles.find((r) => r.key === f.roleKey)?.label ?? '')
 			: ws.t('ui.ws.contract.field');
 	};
-	const tone = (id: string) =>
-		studio.version.signerRoles.findIndex((r) => r.key === studio.version.fields.find((f) => f.id === id)?.roleKey) % 4;
+	const tone = (id: string) => studio.toneOf(studio.version.fields.find((f) => f.id === id)?.roleKey ?? '');
 	function layout(key: string, value: unknown) {
 		const d = studio.version.documentJson;
 		if (d) d.attrs = { ...d.attrs, [key]: value };
@@ -73,202 +113,219 @@
 					: undefined,
 		}));
 	}
+	function leave() {
+		if (!studio.dirty) return done();
+		confirm = {
+			title: ws.t('ui.ws.contract.discard_title'),
+			description: ws.t('ui.ws.contract.discard_help'),
+			confirmLabel: ws.t('ui.ws.contract.discard'),
+			destructive: true,
+			onConfirm: done,
+		};
+	}
 </script>
 
 <form
-	class="grid min-w-0 gap-4"
-	onsubmit={async (e) => {
+	class="-mx-4 -mt-4 grid min-w-0 sm:-mx-6"
+	aria-labelledby="{uid}-title"
+	onsubmit={(e) => {
 		e.preventDefault();
-		if (await studio.save()) done();
+		void studio.save();
 	}}
 >
-	<div class="grid min-w-0 gap-4" inert={studio.uncertain || studio.busy}>
-		<div class="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
-			<label class="grid gap-1 text-sm">
-				{ws.t('ui.ws.contract.template_title')}<Input
-					class="min-h-11"
-					required
-					bind:value={studio.meta.title}
-					maxlength={160}
-				/>
-			</label>
-			<label class="grid gap-1 text-sm">
-				{ws.t('ui.ws.contract.scope')}<select
-					class="min-h-11 rounded border bg-background px-2"
-					disabled={!!studio.savedId}
-					bind:value={studio.meta.scope}
+	<!-- One bar for where you are, what it is, whether it is saved and the one primary action. -->
+	<header
+		class="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-2.5 sm:px-6 lg:sticky lg:top-0"
+	>
+		<Button type="button" variant="ghost" size="sm" class="-ml-2 text-muted-foreground" onclick={leave}>
+			<ArrowLeft class="size-4" aria-hidden="true" />{ws.t('ui.ws.contract.templates')}
+		</Button>
+		<span class="hidden text-border sm:inline" aria-hidden="true">/</span>
+		<h1 id="{uid}-title" class="sr-only">{studio.meta.title || ws.t('ui.ws.contract.new_template')}</h1>
+		<input
+			class="h-9 min-w-48 flex-1 rounded-md border border-transparent bg-transparent px-2 text-lg font-semibold hover:border-input focus-visible:border-input sm:w-[22rem] sm:flex-none"
+			aria-label={ws.t('ui.ws.contract.template_title')}
+			placeholder={ws.t('ui.ws.contract.template_title_placeholder')}
+			required
+			maxlength={160}
+			bind:value={studio.meta.title}
+			inert={studio.uncertain}
+		/>
+		<button
+			type="button"
+			class="min-h-7 rounded-full border px-2.5 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-10"
+			title={ws.t('ui.ws.contract.tab_layout')}
+			onclick={() => (studio.tab = 'layout')}
+		>
+			{ws.t(scopeLabel(studio.meta.scope))} · {ws.t(`ui.ws.contract.kind_${studio.meta.kind}`)}
+		</button>
+		<span class="flex-1"></span>
+		<span role="status" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+			<span
+				class="size-1.5 rounded-full {studio.dirty ? 'bg-amber-500' : 'bg-green-600 dark:bg-green-400'}"
+				aria-hidden="true"
+			></span>{ws.t(status)}
+		</span>
+		<div class="inline-flex rounded-lg border bg-muted/40 p-0.5" role="group" aria-label={ws.t('ui.ws.contract.view')}>
+			{#each ['edit', 'preview'] as const as mode (mode)}<button
+					type="button"
+					class="min-h-8 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:shadow-sm pointer-coarse:min-h-10"
+					aria-pressed={studio.mode === mode}
+					onclick={() => (studio.mode = mode)}
 				>
-					{#each areas as a (a)}<option value={a}>{ws.t(scopeLabel(a))}</option>{/each}
-				</select>
-			</label>
-			<label class="grid gap-1 text-sm">
-				{ws.t('ui.ws.contract.format_kind')}<select
-					class="min-h-11 rounded border bg-background px-2"
-					disabled={!!studio.savedId}
-					value={studio.meta.kind}
-					onchange={(e) => setKind(e.currentTarget.value as 'editor' | 'pdf_overlay')}
-				>
-					<option value="editor">{ws.t('ui.ws.contract.kind_editor')}</option><option value="pdf_overlay">
-						{ws.t('ui.ws.contract.kind_pdf_overlay')}
-					</option>
-				</select>
-			</label>
+					{ws.t(modes[mode])}
+				</button>{/each}
 		</div>
-		<details class="rounded-lg border p-3">
-			<summary class="min-h-11 cursor-pointer py-2 font-medium">{ws.t('ui.ws.contract.settings')}</summary>
-			<div class="grid gap-3 sm:grid-cols-2">
-				<label class="grid gap-1">
-					{ws.t('ui.ws.contract.order')}<select
-						class="min-h-11 rounded border bg-background px-2"
-						bind:value={studio.meta.signingOrder}
-					>
-						<option value="parallel">{ws.t('ui.ws.contract.parallel')}</option><option value="sequential">
-							{ws.t('ui.ws.contract.sequential')}
-						</option>
-					</select>
-				</label>
-				<label>
-					{ws.t('ui.ws.contract.expiry')}<Input
-						class="min-h-11"
-						type="number"
-						min={1}
-						max={720}
-						bind:value={studio.meta.defaultExpiryHours}
-					/>
-				</label>
-				<label class="grid gap-1">
-					{ws.t('ui.ws.contract.locale')}<select
-						class="min-h-11 rounded border bg-background px-2"
-						bind:value={studio.meta.locale}
-					>
-						<option value="de-CH">Deutsch (Schweiz)</option><option value="en-US">English</option>
-					</select>
-				</label>
-				<label class="flex min-h-11 items-center gap-2">
-					<input type="checkbox" bind:checked={studio.meta.requireOtp} />{ws.t('ui.ws.contract.otp')}
-				</label>
-				<label class="flex min-h-11 items-center gap-2">
-					<input type="checkbox" bind:checked={studio.meta.allowRecipientDecline} />{ws.t(
-						'ui.ws.contract.decline_allowed',
-					)}
-				</label>
-				{#if studio.meta.kind === 'editor'}
-					<label>
-						{ws.t('ui.ws.contract.margin')}<Input
-							class="min-h-11"
-							type="number"
-							min={18}
-							max={140}
-							value={Number(studio.version.documentJson?.attrs?.margin ?? 48)}
-							onchange={(e) => layout('margin', e.currentTarget.valueAsNumber)}
-						/>
-					</label>
-					<label class="flex min-h-11 items-center gap-2">
-						<input
-							type="checkbox"
-							checked={studio.version.documentJson?.attrs?.showLogo === true}
-							onchange={(e) => layout('showLogo', e.currentTarget.checked)}
-						/>{ws.t('ui.ws.contract.logo')}
-					</label>
-					<label>
-						{ws.t('ui.ws.contract.header')}<Input
-							class="min-h-11"
-							value={String(studio.version.documentJson?.attrs?.header ?? '')}
-							onchange={(e) => layout('header', e.currentTarget.value)}
-						/>
-					</label>
-					<label class="flex min-h-11 items-center gap-2">
-						<input
-							type="checkbox"
-							checked={studio.version.documentJson?.attrs?.footer !== false}
-							onchange={(e) => layout('footer', e.currentTarget.checked)}
-						/>{ws.t('ui.ws.contract.footer')}
-					</label>{/if}
-			</div>
-		</details>
-		<div class="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
-			<div class="grid min-w-0 gap-2">
-				{#if studio.meta.kind === 'editor'}
-					<FileDrop
-						label={ws.t('ui.ws.contract.word')}
-						accept=".docx"
-						disabled={studio.busy}
-						choose={(f) => void studio.importWord(f)}
-					/>
-					{#each studio.warnings as w (w)}<p class="rounded border p-2 text-sm" role="status">{ws.t(w)}</p>{/each}
+		<Button type="submit" disabled={studio.busy || (!studio.dirty && !studio.uncertain)}>
+			{ws.t(studio.uncertain ? 'ui.try_again' : 'ui.save')}
+		</Button>
+	</header>
+
+	{#if studio.error}<p role="alert" class="border-b bg-destructive/10 px-4 py-2 text-sm text-destructive sm:px-6">
+			{studio.error}
+		</p>{/if}
+	{#each studio.warnings as w (w)}<p role="status" class="border-b px-4 py-2 text-sm sm:px-6">{ws.t(w)}</p>{/each}
+
+	<div class="flex min-w-0 flex-wrap" inert={studio.uncertain || studio.busy}>
+		<!-- The document: edited in place, or filled with sample data in the preview. -->
+		<section
+			class="min-w-0 flex-[999_1_36rem] bg-muted/30 px-4 pb-16 sm:px-6"
+			style:--studio-bar="3.75rem"
+			aria-label={ws.t('ui.ws.contract.paper')}
+		>
+			{#if studio.mode === 'preview'}
+				<div
+					class="-mx-4 mb-4 flex flex-wrap items-center gap-3 border-b bg-background px-4 py-2 text-sm sm:-mx-6 sm:px-6"
+				>
+					<span class="text-muted-foreground">{ws.t('ui.ws.contract.sample_with', { name: 'Léa Muster' })}</span>
+					<span class="flex-1"></span>
 					<Button
 						type="button"
-						class="min-h-11 justify-self-start"
-						variant="ghost"
-						aria-pressed={showSample}
-						onclick={() => (showSample = !showSample)}
+						variant="outline"
+						size="sm"
+						disabled={studio.meta.kind === 'pdf_overlay' && !studio.file}
+						onclick={() => (pdf = true)}
 					>
-						{ws.t(showSample ? 'ui.ws.contract.original' : 'ui.ws.contract.sample')}
+						<FileDown class="size-4" aria-hidden="true" />{ws.t('ui.ws.pdf.preview')}
 					</Button>
-					{#key [studio.epoch, showSample].join('-')}{#if showSample}<RichDocument
-								document={studio.sample()}
-								editable={false}
-								fieldCaption={caption}
-								fieldTone={tone}
-								logoUrl={ws.session.tenant?.logoDataUrl}
-							/>{:else if studio.version.documentJson}<RichDocument
-								bind:this={editor}
-								document={studio.version.documentJson}
-								onchange={(d) => (studio.version.documentJson = d)}
-								fieldCaption={caption}
-								fieldTone={tone}
-								logoUrl={ws.session.tenant?.logoDataUrl}
-								chooseField={(id) => (studio.selected = id)}
-							/>{/if}{/key}
-				{:else}
+				</div>
+				{#if studio.meta.kind === 'editor'}{#key studio.epoch}<RichDocument
+							document={studio.sample()}
+							editable={false}
+							fieldCaption={caption}
+							fieldTone={tone}
+							logoUrl={ws.session.tenant?.logoDataUrl}
+						/>{/key}{:else if studio.file}<PdfPreview load={() => studio.preview()} />{/if}
+			{:else if studio.meta.kind === 'editor'}
+				{#key studio.epoch}{#if studio.version.documentJson}<RichDocument
+							bind:this={editor}
+							document={studio.version.documentJson}
+							onchange={(d) => (studio.version.documentJson = d)}
+							fieldCaption={caption}
+							fieldTone={tone}
+							logoUrl={ws.session.tenant?.logoDataUrl}
+							chooseField={(id) => studio.select(id)}
+						>
+							{#snippet toolbarEnd()}
+								<DropdownMenu.Root>
+									<DropdownMenu.Trigger>
+										{#snippet child({ props })}<Button
+												{...props}
+												type="button"
+												variant="outline"
+												size="sm"
+												class="pointer-coarse:min-h-10"
+											>
+												<Plus class="size-4" aria-hidden="true" />{ws.t('ui.ws.contract.field')}<ChevronDown
+													class="size-4"
+													aria-hidden="true"
+												/>
+											</Button>{/snippet}
+									</DropdownMenu.Trigger>
+									<DropdownMenu.Content align="end" class="max-h-[min(70vh,28rem)] w-60 overflow-y-auto">
+										{#each studio.version.signerRoles as r, index (r.key)}
+											{#if index > 0}<DropdownMenu.Separator />{/if}
+											<DropdownMenu.Label class="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+												<span class="size-2 rounded-full {signerToneDots[studio.toneOf(r.key)]}" aria-hidden="true"
+												></span>{r.label}
+											</DropdownMenu.Label>
+											{#each contractFieldTypes as kind (kind)}<DropdownMenu.Item onclick={() => add(kind, r.key)}>
+													{ws.t(fieldLabel(kind))}
+												</DropdownMenu.Item>{/each}
+										{/each}
+									</DropdownMenu.Content>
+								</DropdownMenu.Root>
+							{/snippet}
+						</RichDocument>{/if}{/key}
+			{:else if studio.file}
+				{#key studio.file}<div class="pt-4">
+						<PdfSurface file={studio.file} thumbnails bind:pageIndex={page} ondropfield={drop}>
+							{#snippet layer(at)}
+								{#each studio.version.fields.filter((f) => f.overlay?.pageIndex === at) as f (f.id)}<OverlayField
+										field={f}
+										role={studio.version.signerRoles.find((r) => r.key === f.roleKey)?.label ?? ''}
+										change={(b) => (f.overlay = b)}
+										select={() => studio.select(f.id)}
+									/>{/each}{/snippet}
+						</PdfSurface>
+						<p class="mt-2 text-xs text-muted-foreground">{ws.t('ui.ws.contract.move_hint')}</p>
+					</div>{/key}
+			{:else}
+				<div class="mx-auto max-w-xl pt-10">
 					<FileDrop
 						label={ws.t('ui.ws.contract.base')}
 						accept="application/pdf,.pdf"
 						choose={(f) => void studio.choosePdf(f)}
 					/>
-					{#if studio.file}{#key studio.file}<PdfSurface
-								file={studio.file}
-								thumbnails
-								bind:pageIndex={index}
-								ondropfield={drop}
-							>
-								{#snippet layer(page)}
-									{#each studio.version.fields.filter((f) => f.overlay?.pageIndex === page) as f (f.id)}<OverlayField
-											field={f}
-											role={studio.version.signerRoles.find((r) => r.key === f.roleKey)?.label ?? ''}
-											change={(b) => (f.overlay = b)}
-											select={() => (studio.selected = f.id)}
-										/>{/each}{/snippet}
-							</PdfSurface>{/key}
-						<p class="text-xs text-muted-foreground">{ws.t('ui.ws.contract.move_hint')}</p>{/if}
-				{/if}
-			</div>
-			<div class="grid min-w-0 gap-2"><StudioFields {studio} {add} {remove} refresh={() => editor?.refresh()} /></div>
-		</div>
-	</div>
-	{#if studio.error}<p role="alert" class="text-destructive">{studio.error}</p>{/if}
-	<div class="flex flex-wrap gap-2">
-		<Button type="submit" class="min-h-11" disabled={studio.busy}>
-			{ws.t(studio.uncertain ? 'ui.try_again' : 'ui.save')}
-		</Button>
-		<Button
-			type="button"
-			class="min-h-11"
-			variant="outline"
-			disabled={studio.meta.kind === 'pdf_overlay' && !studio.file}
-			onclick={() => (preview = true)}
+				</div>
+			{/if}
+		</section>
+
+		<!-- The inspector: who signs, the fields, and layout and delivery. -->
+		<aside
+			class="min-w-0 flex-[1_1_22rem] border-t bg-background lg:max-w-sm lg:border-t-0 lg:border-l"
+			aria-label={ws.t('ui.ws.contract.inspector')}
 		>
-			{ws.t('ui.ws.pdf.preview')}
-		</Button>
-		<Button type="button" class="min-h-11" variant="ghost" onclick={done}>{ws.t('ui.ws.cancel')}</Button>
+			<div
+				class="flex gap-1 overflow-x-auto border-b px-3"
+				role="tablist"
+				aria-label={ws.t('ui.ws.contract.inspector')}
+			>
+				{#each studioTabs as tab (tab)}<button
+						type="button"
+						role="tab"
+						id="{uid}-tab-{tab}"
+						aria-controls="{uid}-panel"
+						aria-selected={studio.tab === tab}
+						tabindex={studio.tab === tab ? 0 : -1}
+						class="min-h-11 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground aria-selected:text-foreground aria-selected:shadow-[inset_0_-2px_0_var(--foreground)]"
+						onclick={() => (studio.tab = tab)}
+						onkeydown={(e) => {
+							const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+							if (!step) return;
+							const next = studioTabs[(studioTabs.indexOf(tab) + step + studioTabs.length) % studioTabs.length];
+							studio.tab = next;
+							document.getElementById(`${uid}-tab-${next}`)?.focus();
+						}}
+					>
+						{ws.t(tabLabels[tab])}
+					</button>{/each}
+			</div>
+			<div id="{uid}-panel" role="tabpanel" aria-labelledby="{uid}-tab-{studio.tab}" class="p-4">
+				{#if studio.tab === 'signers'}<StudioSigners {studio} {remove} refresh={() => editor?.refresh()} />
+				{:else if studio.tab === 'fields'}<StudioFields {studio} {add} {remove} refresh={() => editor?.refresh()} />
+				{:else}<StudioSettings {studio} {setKind} {layout} />{/if}
+			</div>
+		</aside>
 	</div>
 </form>
-<D.Root bind:open={preview}>
+<D.Root bind:open={pdf}>
 	<D.Content class="min-w-0 sm:max-w-3xl" closeLabel={ws.t('ui.ws.close')}>
 		<D.Header>
 			<D.Title>{studio.meta.title || ws.t('ui.ws.pdf.preview')}</D.Title><D.Description>
-				{ws.t('ui.ws.pdf.preview')}
+				{ws.t('ui.ws.contract.sample_with', { name: 'Léa Muster' })}
 			</D.Description>
-		</D.Header>{#if preview}<PdfPreview load={() => studio.preview()} />{/if}
+		</D.Header>{#if pdf}<PdfPreview load={() => studio.preview()} />{/if}
 	</D.Content>
 </D.Root>
+<ConfirmDialog bind:request={confirm} />
