@@ -2,7 +2,8 @@ import { newId, type TenantId } from '@clinks/domain/ids';
 import type { ZodType } from 'zod';
 import type { AuditTargetKind, Permission } from '@clinks/domain/types';
 import type { Draft, Patch, Repository } from '@clinks/contracts/repository';
-import { MockApiError, stamp, type WorkspaceCache, type TableName } from '../data/database.ts';
+import { stamp, type WorkspaceCache, type TableName } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import { appendAudit, validationError, type RequestContext, type Row, type TenantTable } from '../data/repository.ts';
 
 export interface RepositoryConfig<T> {
@@ -13,10 +14,10 @@ export interface RepositoryConfig<T> {
 	visible?: (row: T) => boolean;
 	/** A write check per row on top of `write`, like the real API's (e.g. a contact role's own write right). */
 	allows?: (row: T) => boolean;
-	/** A business rule the API checks before writing; throws its `MockApiError` (e.g. a paused client's visit). */
+	/** A business rule the API checks before writing; throws its `ApiError` (e.g. a paused client's visit). */
 	check?: (before: T | null, after: T) => void;
 	/** The error a removal is refused with: others still need the record, or the caller may not remove all of it. */
-	keeps?: (row: T) => MockApiError | null;
+	keeps?: (row: T) => ApiError | null;
 	audit?: { kind: AuditTargetKind; label(record: T): string };
 	/**
 	 * Runs inside the write, like a trigger on the real server: `before` is `null` for a new record, `after`
@@ -59,7 +60,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			const tenantId = this.#authorize(this.#config.write);
 			this.#validate(draft);
 			if (this.#rows().some((row) => row.id === id))
-				throw new MockApiError('conflict', this.#context.localize('error.conflict'));
+				throw new ApiError('conflict', this.#context.localize('error.conflict'));
 			const record = stamp<Row<Name>>({ ...draft, id, tenantId } as unknown as Row<Name>);
 			this.#allow(record);
 			this.#config.check?.(null, record);
@@ -74,7 +75,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 		return this.#db.request(() => {
 			const tenantId = this.#authorize(this.#config.write);
 			const current = this.#find(id, tenantId);
-			if (current.revision !== revision) throw new MockApiError('conflict', this.#context.localize('error.conflict'));
+			if (current.revision !== revision) throw new ApiError('conflict', this.#context.localize('error.conflict'));
 			const next = {
 				...current,
 				...patch,
@@ -112,7 +113,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 		return this.#db.request(() => {
 			const tenantId = this.#authorize(this.#config.write);
 			if (record.tenantId !== tenantId)
-				throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+				throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 			this.#validate(record);
 			this.#allow(record);
 			this.#rows().push(record);
@@ -137,14 +138,14 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 	#authorize(permission: Permission | null): TenantId {
 		const tenantId = this.#context.tenantId();
 		if (!tenantId || !this.#context.can(permission)) {
-			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		}
 		return tenantId;
 	}
 
 	#allow(row: Row<Name>) {
 		if (this.#config.allows && !this.#config.allows(row))
-			throw new MockApiError('forbidden', this.#context.localize('error.forbidden'));
+			throw new ApiError('forbidden', this.#context.localize('error.forbidden'));
 	}
 
 	#find(id: string, tenantId: TenantId): Row<Name> {
@@ -152,7 +153,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			(candidate) =>
 				candidate.id === id && candidate.tenantId === tenantId && (this.#config.visible?.(candidate) ?? true),
 		);
-		if (!row) throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
+		if (!row) throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
 		return row;
 	}
 
@@ -185,6 +186,6 @@ export function allowedCaller(context: RequestContext, permission: Permission) {
 }
 
 /** An API error of the demo backend, with its message in the caller's language. */
-export function mockError(context: RequestContext, code: ConstructorParameters<typeof MockApiError>[0], key: string) {
-	return new MockApiError(code, context.localize(key));
+export function mockError(context: RequestContext, code: ConstructorParameters<typeof ApiError>[0], key: string) {
+	return new ApiError(code, context.localize(key));
 }

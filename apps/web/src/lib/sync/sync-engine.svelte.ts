@@ -1,7 +1,7 @@
 import type { AbstractPowerSyncDatabase, SyncStatus } from '@powersync/web';
 import { recordToRow } from '@clinks/sync-schema/mapping';
 import { localTableNames, type LocalTableName, type SyncedTableName } from '@clinks/sync-schema/tables';
-import { MockApiError } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import type { ApiClient } from '../data/api-client.ts';
 import { ApiConnector } from './connector.ts';
 
@@ -107,7 +107,7 @@ export class SyncEngine {
 	}
 
 	reportImportError(error: unknown) {
-		if (error instanceof MockApiError) this.#rejected(error.message);
+		if (error instanceof ApiError) this.#rejected(error.message);
 		else throw error;
 	}
 

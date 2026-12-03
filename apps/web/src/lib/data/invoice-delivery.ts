@@ -3,7 +3,7 @@ import type { InvoiceId, InvoiceSendId } from '@clinks/domain/ids';
 import type { InvoiceSend } from '@clinks/domain/types';
 import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
-import { MockApiError } from './database.ts';
+import { ApiError } from './api-error.ts';
 import type { FileStore } from '../platform/types.ts';
 
 /** The calls behind sending invoices: `remoteInvoiceSends` on the API, `MockInvoiceSends` in the demo. */
@@ -66,7 +66,7 @@ export class InvoiceDelivery {
 	async open(token: string, postcode: string) {
 		const file = await this.#port.open(token, postcode);
 		const bytes = await bytesOf(file.url).catch(() => {
-			throw new MockApiError('offline', this.#t('error.ws.offline'));
+			throw new ApiError('offline', this.#t('error.ws.offline'));
 		});
 		this.#files.save(new File([new Uint8Array(bytes)], file.name, { type: 'application/pdf' }), file.name);
 		return file.name;

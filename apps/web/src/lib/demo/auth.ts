@@ -1,7 +1,7 @@
 import type { InvitationDetails } from '@clinks/contracts/auth';
 import type { InvitationId, TenantId, UserId } from '@clinks/domain/ids';
-import type { AccountApi } from '../data/account-api.ts';
-import { MockApiError } from '../data/database.ts';
+import type { AccountApi } from './account-api.ts';
+import { ApiError } from '../data/api-error.ts';
 import { demoPassword } from './seed.ts';
 import type { AuthGateway, NewTenant, SignInStep, StoredSession } from '../session/auth-gateway.ts';
 
@@ -30,7 +30,7 @@ export class MockAuthGateway implements AuthGateway {
 
 	async confirmTwoFactor(code: string): Promise<UserId> {
 		const userId = this.#twoFactorUser;
-		if (!userId) throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
+		if (!userId) throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
 		await this.#account.verifyTwoFactor(code);
 		this.#twoFactorUser = null;
 		return userId;
@@ -41,7 +41,7 @@ export class MockAuthGateway implements AuthGateway {
 	}
 
 	async verifyEmail(code: string, pendingUserId: UserId | null): Promise<UserId> {
-		if (!pendingUserId) throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
+		if (!pendingUserId) throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
 		return (await this.#account.verifyEmail(pendingUserId, code)).id;
 	}
 

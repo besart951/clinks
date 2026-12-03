@@ -23,7 +23,7 @@ import {
 import { canSetPartyRole, type RoleCheck } from '@clinks/domain/party-roles';
 import type { Address, CalendarDate, ContactLanguage } from '@clinks/domain/types';
 import type { ZodType } from 'zod';
-import { MockApiError } from './database.ts';
+import { ApiError } from './api-error.ts';
 import type { PartyView } from './parties.ts';
 import { validationError } from './repository.ts';
 import type { WorkspaceApi } from './workspace-api.ts';
@@ -168,7 +168,7 @@ export function checkPartyForm(value: PartyFormValue, localize: (key: string) =>
 	for (const channel of formChannels)
 		check(partyContactPointSchema, contactPointDraft(party, channel, value[channel]), { value: channel });
 	check(partyAddressSchema, addressDraft(party, value.address), { zip: 'address.zip' });
-	if (Object.keys(fields).length > 0) throw new MockApiError('validation', localize('error.validation'), fields);
+	if (Object.keys(fields).length > 0) throw new ApiError('validation', localize('error.validation'), fields);
 }
 
 /** Creates the party with its profile, contact points and address. */

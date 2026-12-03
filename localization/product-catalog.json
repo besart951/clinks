@@ -4490,6 +4490,14 @@
         "de-CH": "Bestätige mit deinem Passwort. Das kann nicht rückgängig gemacht werden.",
         "en-US": "Confirm with your password. This cannot be undone."
       },
+      "ui.ws.privacy.delete_request_text": {
+        "de-CH": "Die Löschung deines Benutzerkontos verlangst du beim Support. Deine Mitgliedschaften enden dann, die Daten des Arbeitsbereichs bleiben erhalten.",
+        "en-US": "Ask support to delete your user account. Your memberships then end; workspace data is kept."
+      },
+      "ui.ws.privacy.delete_request_button": {
+        "de-CH": "Zu Hilfe & Support",
+        "en-US": "Go to help & support"
+      },
       "ui.ws.activity.kind_party": {
         "de-CH": "Kontakte",
         "en-US": "Contacts"
@@ -4789,6 +4797,14 @@
       "ui.ws.admin.text": {
         "de-CH": "Alle Mandanten mit Nutzung, Feature-Flags und Support-Zugang.",
         "en-US": "All tenants with usage, feature flags and support access."
+      },
+      "ui.ws.admin.unavailable": {
+        "de-CH": "Kein Backoffice in dieser Umgebung",
+        "en-US": "No backoffice in this environment"
+      },
+      "ui.ws.admin.unavailable_text": {
+        "de-CH": "Mandanten, Feature-Flags und Support-Zugang lassen sich hier nicht verwalten.",
+        "en-US": "Tenants, feature flags and support access cannot be managed here."
       },
       "ui.ws.admin.search": {
         "de-CH": "Mandant suchen",

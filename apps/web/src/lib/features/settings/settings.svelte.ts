@@ -4,7 +4,7 @@ import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
 import type { BrowserSession, ModuleKey, NotificationPreferences, PlanCode, Tenant } from '@clinks/domain/types';
-import type { BillingSelection, PlatformInvoice } from '../../data/account.ts';
+import type { BillingSelection, InAppBilling, PlatformInvoice } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { maxUploadBytes } from '../collaboration/attachments.svelte.ts';
@@ -370,7 +370,10 @@ export class BillingModel {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.#saving = new SettingsSubmission(workspace);
-		this.history = new Resource(workspace.db, ['tenants'], () => workspace.account.billingHistory());
+		const billing = workspace.account.billing;
+		this.history = new Resource(workspace.db, ['tenants'], () =>
+			billing.kind === 'in_app' ? billing.history() : Promise.resolve([]),
+		);
 		this.cycle = workspace.session.tenant?.billingCycle ?? 'monthly';
 	}
 
@@ -386,24 +389,32 @@ export class BillingModel {
 		this.#saving.fields = fields;
 	}
 
+	/** Plan, card and invoices live on the payment provider's pages; the app only opens them. */
 	get hostedBilling() {
-		return Boolean(this.#workspace.account.billingLink);
+		return this.#workspace.account.billing.kind === 'hosted';
 	}
 
 	async openBilling(input?: BillingSelection) {
-		const billingLink = this.#workspace.account.billingLink;
-		if (!billingLink) return;
-		const result = await this.#saving.attempt(() => billingLink(input));
+		const billing = this.#workspace.account.billing;
+		if (billing.kind !== 'hosted') return;
+		const result = await this.#saving.attempt(() => billing.link(input));
 		if (result) this.#workspace.platform.files.open(result.url, 'current-tab');
 	}
 
 	async choosePlan(plan: PlanCode) {
-		if (this.hostedBilling) return this.openBilling({ plan, cycle: this.cycle });
-		const saved = await this.#saving.attempt(
-			() => this.#workspace.account.changePlan(plan, this.cycle),
-			'ui.ws.billing.plan_changed',
-		);
+		const billing = this.#workspace.account.billing;
+		if (billing.kind === 'hosted') return this.openBilling({ plan, cycle: this.cycle });
+		const saved = await this.#saving.attempt(() => billing.changePlan(plan, this.cycle), 'ui.ws.billing.plan_changed');
 		if (saved) await this.#workspace.session.refresh();
+	}
+
+	/** One of the steps only in-app billing has; with hosted billing the page does not offer them. */
+	async #inApp(step: (billing: InAppBilling) => Promise<Tenant>, success: string) {
+		const billing = this.#workspace.account.billing;
+		if (billing.kind !== 'in_app') return null;
+		const saved = await this.#saving.attempt(() => step(billing), success);
+		if (saved) await this.#workspace.session.refresh();
+		return saved;
 	}
 
 	async toggleModule(module: ModuleKey, enabled: boolean) {
@@ -419,26 +430,23 @@ export class BillingModel {
 	}
 
 	async savePaymentMethod(): Promise<boolean> {
-		const saved = await this.#saving.attempt(
-			() => this.#workspace.account.updatePaymentMethod({ number: this.cardNumber, expires: this.cardExpires }),
+		const saved = await this.#inApp(
+			(billing) => billing.updatePaymentMethod({ number: this.cardNumber, expires: this.cardExpires }),
 			'ui.ws.billing.card_saved',
 		);
 		if (saved) {
 			this.cardNumber = '';
 			this.cardExpires = '';
-			await this.#workspace.session.refresh();
 		}
 		return saved !== null;
 	}
 
 	async cancel() {
-		if (await this.#saving.attempt(() => this.#workspace.account.cancelSubscription(), 'ui.ws.billing.cancelled'))
-			await this.#workspace.session.refresh();
+		await this.#inApp((billing) => billing.cancelSubscription(), 'ui.ws.billing.cancelled');
 	}
 
 	async resume() {
-		if (await this.#saving.attempt(() => this.#workspace.account.resumeSubscription(), 'ui.ws.billing.resumed'))
-			await this.#workspace.session.refresh();
+		await this.#inApp((billing) => billing.resumeSubscription(), 'ui.ws.billing.resumed');
 	}
 }
 
@@ -477,11 +485,15 @@ export class PrivacyModel {
 		);
 	}
 
+	/** Whether the account can be deleted right here; otherwise the page says how to ask for it. */
+	get canDelete() {
+		return this.#workspace.account.deleteAccount !== null;
+	}
+
 	async deleteAccount(): Promise<boolean> {
-		const ok = await this.#saving.attempt(
-			() => this.#workspace.account.deleteAccount(this.password),
-			'ui.ws.privacy.deleted',
-		);
+		const remove = this.#workspace.account.deleteAccount;
+		if (!remove) return false;
+		const ok = await this.#saving.attempt(() => remove(this.password), 'ui.ws.privacy.deleted');
 		if (ok !== null) await this.#workspace.session.signOut();
 		return ok !== null;
 	}

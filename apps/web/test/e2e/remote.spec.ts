@@ -207,6 +207,16 @@ test('signs up against the API, onboards, survives a reload and signs out', asyn
 	await test.step('preserves business contact details and international addresses when removing an employer', () =>
 		employmentEntryFlow(page, info));
 
+	await test.step('offers only what the server carries out: billing at the provider, deletion through support', async () => {
+		await page.goto('/#/settings/privacy');
+		await expect(page.getByText('Die Löschung deines Benutzerkontos verlangst du beim Support.')).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Zu Hilfe & Support' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Konto endgültig löschen' })).toHaveCount(0);
+		await page.goto('/#/settings/billing');
+		await expect(page.getByRole('button', { name: 'Abo und Rechnungen verwalten' })).toBeVisible();
+		await expect(page.getByText('Zahlungsmethode')).toHaveCount(0);
+	});
+
 	// With changes still waiting for upload, signing out asks first (and the test browser would cancel that):
 	// wait until everything is saved, as a careful user would.
 	await expect(page.getByRole('status', { name: 'Sync-Status' })).toContainText('Alles gespeichert', {

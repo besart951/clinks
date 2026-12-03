@@ -3,7 +3,8 @@ import type { ZodType } from 'zod';
 import { newId, type TenantId, type UserId } from '@clinks/domain/ids';
 import type { AuditEntry, ModuleKey, Permission, TenantOwned } from '@clinks/domain/types';
 import type { Draft } from '@clinks/contracts/repository';
-import { MockApiError, stamp, type TableName, type Tables, type WorkspaceCache } from './database.ts';
+import { stamp, type TableName, type Tables, type WorkspaceCache } from './database.ts';
+import { ApiError } from './api-error.ts';
 
 export type TenantTable = {
 	[Name in TableName]: Tables[Name] extends TenantOwned ? Name : never;
@@ -27,7 +28,7 @@ export function validationError(
 	value: unknown,
 	localize: (key: string) => string,
 	before?: object,
-): MockApiError | null {
+): ApiError | null {
 	const issues = writeValidationIssues(schema, value, before);
 	if (!issues.length) return null;
 	const fields: { [field: string]: string } = {};
@@ -35,7 +36,7 @@ export function validationError(
 		const field = issue.path.join('.') || '_';
 		fields[field] ??= localize(issue.message.startsWith('error.') ? issue.message : 'error.validation');
 	}
-	return new MockApiError('validation', localize('error.validation'), fields);
+	return new ApiError('validation', localize('error.validation'), fields);
 }
 
 /** Writes an audit entry into the local cache, as the server does for its own writes. */

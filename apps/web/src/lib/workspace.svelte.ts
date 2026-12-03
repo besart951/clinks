@@ -5,7 +5,8 @@ import { InvoiceDelivery } from './data/invoice-delivery.ts';
 import { createContext } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { roleFor, type AccountOperations } from './data/account.ts';
-import { MockApiError, WorkspaceCache, tableNames, type TableName } from './data/database.ts';
+import { WorkspaceCache, tableNames, type TableName } from './data/database.ts';
+import { ApiError } from './data/api-error.ts';
 import { NetworkSimulator } from './data/network.svelte.ts';
 import type { WorkspaceApi } from './data/workspace-api.ts';
 import type { Patchable } from '@clinks/contracts/repository';
@@ -147,11 +148,11 @@ export class Workspace {
 	}
 
 	message(error: unknown): string {
-		return error instanceof MockApiError ? error.message : this.t('error.internal');
+		return error instanceof ApiError ? error.message : this.t('error.internal');
 	}
 
 	fieldErrors(error: unknown): { [field: string]: string } {
-		return error instanceof MockApiError ? error.fields : {};
+		return error instanceof ApiError ? error.fields : {};
 	}
 
 	/** Runs a change and reports the outcome as a toast, with an undo action where one is given. */

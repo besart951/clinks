@@ -23,28 +23,26 @@ import type {
 	Tenant,
 	User,
 } from '@clinks/domain/types';
-import {
-	MockApiError,
-	stamp,
-	type MockInvoiceSend,
-	type MockNewsletterRequest,
-	type MockDocumentShare,
-	type WorkspaceCache,
-} from './database.ts';
-import { appendAudit, validationError } from './repository.ts';
-import { starterTableNames, type StarterRows } from './starter-data.ts';
+import { stamp, type WorkspaceCache } from '../data/database.ts';
+import { accountSnapshot, exportTenantRows, storageView } from '../data/account-reads.ts';
+import { ApiError } from '../data/api-error.ts';
+import { appendAudit, validationError } from '../data/repository.ts';
+import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import type { NewTenant } from '../session/auth-gateway.ts';
 import {
 	roleFor,
-	type BillingSelection,
+	type AccountOperations,
+	type AccountSnapshot,
+	type Billing,
 	type Caller,
 	type Member,
 	type MemberAccess,
 	type MemberChanges,
+	type PlatformBackoffice,
 	type PlatformInvoice,
 	type TenantOverview,
 	type TwoFactorChange,
-} from './account.ts';
+} from '../data/account.ts';
 import { invitationSchema, roleSchema, storageSettingsSchema } from '@clinks/contracts/schemas';
 import {
 	dataLocation,
@@ -61,11 +59,23 @@ export interface DemoAccountSeed {
 	starterRows: (tenantId: TenantId) => StarterRows;
 }
 
-/**
- * Accounts, tenants, memberships and billing on the local cache: the whole control plane in the demo; with the
- * API, `RemoteAccountApi` answers the parts the server has from here (see its last section).
- */
-export class AccountApi {
+/** Accounts, tenants, memberships and billing on the local cache: the whole control plane of the demo. */
+export class AccountApi implements AccountOperations {
+	/** The demo bills by itself: plan, card and invoices are rows in the browser. */
+	readonly billing: Billing = {
+		kind: 'in_app',
+		changePlan: (plan, cycle) => this.#changePlan(plan, cycle),
+		cancelSubscription: () => this.#cancelSubscription(),
+		resumeSubscription: () => this.#resumeSubscription(),
+		updatePaymentMethod: (card) => this.#updatePaymentMethod(card),
+		history: () => this.#billingHistory(),
+	};
+	readonly platform: PlatformBackoffice = {
+		tenants: () => this.#platformTenants(),
+		members: (tenantId) => this.#platformMembers(tenantId),
+		setFeatureFlag: (tenantId, flag, enabled) => this.#setFeatureFlag(tenantId, flag, enabled),
+	};
+
 	#db: WorkspaceCache;
 	#caller: Caller;
 	#demo: DemoAccountSeed | null;
@@ -80,14 +90,14 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const user = this.#db.table('users').find((row) => row.email.toLowerCase() === email.trim().toLowerCase());
 			if (!user || user.password !== password)
-				throw new MockApiError('unauthorized', this.#localize('error.invalid_credentials'));
+				throw new ApiError('unauthorized', this.#localize('error.invalid_credentials'));
 			return user;
 		});
 	}
 
 	verifyTwoFactor(code: string): Promise<void> {
 		return this.#db.request(() => {
-			if (code.trim() !== '123456') throw new MockApiError('validation', this.#localize('error.ws.invalid_code'));
+			if (code.trim() !== '123456') throw new ApiError('validation', this.#localize('error.ws.invalid_code'));
 		});
 	}
 
@@ -101,8 +111,7 @@ export class AccountApi {
 			if (input.password.length < 8) fields.password = this.#localize('error.ws.password_too_short');
 			if (this.#db.table('users').some((row) => row.email === email))
 				fields.email = this.#localize('error.email_taken');
-			if (Object.keys(fields).length > 0)
-				throw new MockApiError('validation', this.#localize('error.validation'), fields);
+			if (Object.keys(fields).length > 0) throw new ApiError('validation', this.#localize('error.validation'), fields);
 			const user = stamp<User>({
 				id: newId(),
 				email,
@@ -125,7 +134,7 @@ export class AccountApi {
 
 	verifyEmail(userId: UserId, code: string): Promise<User> {
 		return this.#db.request(() => {
-			if (code.trim() !== '000000') throw new MockApiError('validation', this.#localize('error.ws.invalid_code'));
+			if (code.trim() !== '000000') throw new ApiError('validation', this.#localize('error.ws.invalid_code'));
 			return this.#patchUser(userId, { emailVerified: true });
 		}, ['users']);
 	}
@@ -138,12 +147,12 @@ export class AccountApi {
 	resetPassword(email: string, code: string, password: string): Promise<void> {
 		return this.#db.request(() => {
 			if (code.trim() !== '000000') {
-				throw new MockApiError('validation', this.#localize('error.ws.invalid_code'), {
+				throw new ApiError('validation', this.#localize('error.ws.invalid_code'), {
 					code: this.#localize('error.ws.invalid_code'),
 				});
 			}
 			if (password.length < 8) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					password: this.#localize('error.ws.password_too_short'),
 				});
 			}
@@ -152,20 +161,11 @@ export class AccountApi {
 		}, ['users']);
 	}
 
-	snapshotFor(userId: UserId): Promise<{ user: User; memberships: Membership[]; tenants: Tenant[]; roles: Role[] }> {
+	snapshotFor(userId: UserId): Promise<AccountSnapshot> {
 		return this.#db.request(() => {
-			const user = this.#db.table('users').find((row) => row.id === userId);
-			if (!user) throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
-			const memberships = this.#db
-				.table('memberships')
-				.filter((row) => row.userId === userId && row.status === 'active');
-			const tenantIds = new Set(memberships.map((row) => row.tenantId));
-			return {
-				user,
-				memberships,
-				tenants: this.#db.table('tenants').filter((row) => tenantIds.has(row.id)),
-				roles: this.#db.table('roles').filter((row) => tenantIds.has(row.tenantId)),
-			};
+			const snapshot = accountSnapshot(this.#db, userId);
+			if (!snapshot) throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
+			return snapshot;
 		});
 	}
 
@@ -173,7 +173,7 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const userId = this.#requireUser();
 			if (!input.companyName.trim()) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					companyName: this.#localize('error.ws.required'),
 				});
 			}
@@ -249,12 +249,12 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const userId = this.#requireUser();
 			if (changes.firstName !== undefined && !changes.firstName.trim()) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					firstName: this.#localize('error.ws.required'),
 				});
 			}
 			if (changes.email !== undefined && !/^\S+@\S+\.\S+$/.test(changes.email)) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					email: this.#localize('error.ws.invalid_email'),
 				});
 			}
@@ -267,20 +267,18 @@ export class AccountApi {
 			const userId = this.#requireUser();
 			const user = this.#db.table('users').find((row) => row.id === userId);
 			if (!user || user.password !== current) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					current: this.#localize('error.ws.wrong_password'),
 				});
 			}
 			if (next.length < 8) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					next: this.#localize('error.ws.password_too_short'),
 				});
 			}
 			this.#patchUser(userId, { password: next });
 		}, ['users']);
 	}
-
-	readonly billingLink?: (selection?: BillingSelection) => Promise<{ url: string }>;
 
 	startTwoFactor(): Promise<{ secret: string }> {
 		return Promise.resolve({ secret: '' });
@@ -289,7 +287,7 @@ export class AccountApi {
 	setTwoFactor({ enabled, code }: TwoFactorChange): Promise<string[]> {
 		return this.#db.request(() => {
 			if (enabled && code.trim() !== '123456') {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					code: this.#localize('error.ws.invalid_code'),
 				});
 			}
@@ -346,7 +344,7 @@ export class AccountApi {
 				.filter((row) => row.tenantId === tenantId && row.status === 'active')
 				.map((row) => row.userId);
 			if (this.#db.table('users').some((row) => memberIds.includes(row.id) && row.email === normalized)) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					email: this.#localize('error.ws.already_member'),
 				});
 			}
@@ -377,7 +375,7 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize('team.manage');
 			const invitation = this.#db.table('invitations').find((row) => row.id === id && row.tenantId === tenantId);
-			if (!invitation) throw new MockApiError('not_found', this.#localize('error.invitation_invalid'));
+			if (!invitation) throw new ApiError('not_found', this.#localize('error.invitation_invalid'));
 			this.#db.replace(
 				'invitations',
 				this.#db.table('invitations').map((row) => (row.id === id ? { ...row, status: 'revoked' as const } : row)),
@@ -393,9 +391,9 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const invitation = this.#db.table('invitations').find((row) => row.id === id);
 			if (!invitation || invitation.status !== 'pending')
-				throw new MockApiError('not_found', this.#localize('error.invitation_invalid'));
+				throw new ApiError('not_found', this.#localize('error.invitation_invalid'));
 			if (new Date(invitation.expiresAt) < new Date())
-				throw new MockApiError('validation', this.#localize('error.invitation_expired'));
+				throw new ApiError('validation', this.#localize('error.invitation_expired'));
 			return {
 				invitation,
 				tenantName: this.#db.table('tenants').find((row) => row.id === invitation.tenantId)?.name ?? '',
@@ -412,9 +410,9 @@ export class AccountApi {
 	): Promise<Membership> {
 		return this.#db.request(() => {
 			const invitation = this.#db.table('invitations').find((row) => row.id === id && row.status === 'pending');
-			if (!invitation) throw new MockApiError('not_found', this.#localize('error.invitation_invalid'));
+			if (!invitation) throw new ApiError('not_found', this.#localize('error.invitation_invalid'));
 			if (new Date(invitation.expiresAt) < new Date())
-				throw new MockApiError('validation', this.#localize('error.invitation_expired'));
+				throw new ApiError('validation', this.#localize('error.invitation_expired'));
 			let user = this.#db.table('users').find((row) => row.email === invitation.email);
 			if (!user) {
 				user = stamp<User>({
@@ -456,7 +454,7 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize('team.manage');
 			const membership = this.#db.table('memberships').find((row) => row.id === id && row.tenantId === tenantId);
-			if (!membership) throw new MockApiError('not_found', this.#localize('error.membership_not_found'));
+			if (!membership) throw new ApiError('not_found', this.#localize('error.membership_not_found'));
 			const next = {
 				...membership,
 				...changes,
@@ -488,7 +486,7 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize('team.manage');
 			const membership = this.#db.table('memberships').find((row) => row.id === id && row.tenantId === tenantId);
-			if (!membership) throw new MockApiError('not_found', this.#localize('error.membership_not_found'));
+			if (!membership) throw new ApiError('not_found', this.#localize('error.membership_not_found'));
 			this.#signOut(membership.userId);
 			this.#audit(tenantId, 'membership.signed_out', 'membership', id, this.#memberLabel(membership.userId));
 		}, ['sessions', 'audit']);
@@ -551,8 +549,8 @@ export class AccountApi {
 				return created;
 			}
 			const current = this.#db.table('roles').find((row) => row.id === role.id && row.tenantId === tenantId);
-			if (!current) throw new MockApiError('not_found', this.#localize('error.role_not_found'));
-			if (current.kind !== 'custom') throw new MockApiError('validation', this.#localize('error.ws.protected_role'));
+			if (!current) throw new ApiError('not_found', this.#localize('error.role_not_found'));
+			if (current.kind !== 'custom') throw new ApiError('validation', this.#localize('error.ws.protected_role'));
 			const next = {
 				...current,
 				name: role.name.trim(),
@@ -574,7 +572,7 @@ export class AccountApi {
 			const tenantId = this.#authorize('roles.manage');
 			const current = this.#db.table('roles').find((row) => row.id === id && row.tenantId === tenantId);
 			const template = templateFor(current?.template);
-			if (!current || !template) throw new MockApiError('not_found', this.#localize('error.role_not_found'));
+			if (!current || !template) throw new ApiError('not_found', this.#localize('error.role_not_found'));
 			const next = { ...current, permissions: [...template.permissions], revision: current.revision + 1 };
 			this.#db.replace(
 				'roles',
@@ -589,10 +587,10 @@ export class AccountApi {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize('roles.manage');
 			const role = this.#db.table('roles').find((row) => row.id === id && row.tenantId === tenantId);
-			if (!role) throw new MockApiError('not_found', this.#localize('error.role_not_found'));
-			if (role.kind !== 'custom') throw new MockApiError('validation', this.#localize('error.ws.protected_role'));
+			if (!role) throw new ApiError('not_found', this.#localize('error.role_not_found'));
+			if (role.kind !== 'custom') throw new ApiError('validation', this.#localize('error.ws.protected_role'));
 			if (this.#db.table('memberships').some((row) => row.roleId === id && row.status === 'active')) {
-				throw new MockApiError('validation', this.#localize('error.ws.role_in_use'));
+				throw new ApiError('validation', this.#localize('error.ws.role_in_use'));
 			}
 			this.#db.replace(
 				'roles',
@@ -602,7 +600,7 @@ export class AccountApi {
 		}, ['roles', 'audit']);
 	}
 
-	changePlan(plan: PlanCode, cycle: 'monthly' | 'yearly'): Promise<Tenant> {
+	#changePlan(plan: PlanCode, cycle: 'monthly' | 'yearly'): Promise<Tenant> {
 		return this.#db.request(() => {
 			const tenant = this.#mutateTenant('billing.manage', 'tenant.plan_changed', {
 				plan,
@@ -616,28 +614,27 @@ export class AccountApi {
 		}, ['tenants', 'audit', 'roles']);
 	}
 
-	cancelSubscription(): Promise<Tenant> {
+	#cancelSubscription(): Promise<Tenant> {
 		return this.#db.request(
 			() => this.#mutateTenant('billing.manage', 'tenant.cancelled', { cancelledAt: new Date().toISOString() }),
 			['tenants', 'audit'],
 		);
 	}
 
-	resumeSubscription(): Promise<Tenant> {
+	#resumeSubscription(): Promise<Tenant> {
 		return this.#db.request(
 			() => this.#mutateTenant('billing.manage', 'tenant.resumed', { cancelledAt: null }),
 			['tenants', 'audit'],
 		);
 	}
 
-	updatePaymentMethod(card: { number: string; expires: string }): Promise<Tenant> {
+	#updatePaymentMethod(card: { number: string; expires: string }): Promise<Tenant> {
 		return this.#db.request(() => {
 			const digits = card.number.replace(/\D/g, '');
 			const fields: { [field: string]: string } = {};
 			if (digits.length < 13 || digits.length > 19) fields.number = this.#localize('error.ws.invalid_card');
 			if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card.expires)) fields.expires = this.#localize('error.ws.invalid_expiry');
-			if (Object.keys(fields).length > 0)
-				throw new MockApiError('validation', this.#localize('error.validation'), fields);
+			if (Object.keys(fields).length > 0) throw new ApiError('validation', this.#localize('error.validation'), fields);
 			const brand = digits.startsWith('4') ? 'Visa' : digits.startsWith('5') ? 'Mastercard' : 'Karte';
 			return this.#mutateTenant('billing.manage', 'tenant.payment_method_changed', {
 				paymentMethod: { brand, last4: digits.slice(-4), expires: card.expires },
@@ -645,7 +642,7 @@ export class AccountApi {
 		}, ['tenants', 'audit']);
 	}
 
-	billingHistory(): Promise<PlatformInvoice[]> {
+	#billingHistory(): Promise<PlatformInvoice[]> {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize('billing.manage');
 			const tenant = this.#db.table('tenants').find((row) => row.id === tenantId)!;
@@ -739,35 +736,7 @@ export class AccountApi {
 	}
 
 	exportTenantData(): Promise<{ [table: string]: unknown[] }> {
-		return this.#db.request(() => {
-			const tenantId = this.#authorize('settings.manage');
-			const snapshot = this.#db.export();
-			const result: { [table: string]: unknown[] } = {};
-			for (const [name, rows] of Object.entries(snapshot)) {
-				const owned = (rows as { tenantId?: string }[]).filter((row) => row.tenantId === tenantId);
-				if (owned.length > 0) result[name] = owned;
-			}
-			result.tenant = snapshot.tenants.filter((row) => row.id === tenantId);
-			// Link tokens give access to an invoice; they stay with the recipient.
-			if (result.invoiceSends)
-				result.invoiceSends = (result.invoiceSends as MockInvoiceSend[]).map(
-					({ token: _token, attempts: _attempts, ...send }) => send,
-				);
-			// A sign-up's confirmation token is the person's, like an invoice link.
-			if (result.newsletterRequests)
-				result.newsletterRequests = (result.newsletterRequests as MockNewsletterRequest[]).map(
-					({ token: _token, ...request }) => request,
-				);
-			// A share's token opens the file for anyone who has it.
-			if (result.documentShares)
-				result.documentShares = (result.documentShares as MockDocumentShare[]).map(
-					({ token: _token, ...share }) => share,
-				);
-			// Access keys stay out of exports.
-			if (result.storageSettings)
-				result.storageSettings = (result.storageSettings as StorageSettings[]).map(storageView);
-			return result;
-		});
+		return this.#db.request(() => exportTenantRows(this.#db, this.#authorize('settings.manage')));
 	}
 
 	deleteAccount(password: string): Promise<void> {
@@ -775,7 +744,7 @@ export class AccountApi {
 			const userId = this.#requireUser();
 			const user = this.#db.table('users').find((row) => row.id === userId);
 			if (!user || user.password !== password) {
-				throw new MockApiError('validation', this.#localize('error.validation'), {
+				throw new ApiError('validation', this.#localize('error.validation'), {
 					password: this.#localize('error.ws.wrong_password'),
 				});
 			}
@@ -803,7 +772,7 @@ export class AccountApi {
 		}, ['users', 'memberships', 'mailSenders']);
 	}
 
-	platformTenants(): Promise<TenantOverview[]> {
+	#platformTenants(): Promise<TenantOverview[]> {
 		return this.#db.request(() => {
 			this.#requireSuperAdministrator();
 			return this.#db.table('tenants').map((tenant) => ({
@@ -816,7 +785,7 @@ export class AccountApi {
 		});
 	}
 
-	platformMembers(tenantId: TenantId): Promise<Member[]> {
+	#platformMembers(tenantId: TenantId): Promise<Member[]> {
 		return this.#db.request(() => {
 			this.#requireSuperAdministrator();
 			return this.#db
@@ -830,11 +799,11 @@ export class AccountApi {
 		});
 	}
 
-	setFeatureFlag(tenantId: TenantId, flag: string, enabled: boolean): Promise<Tenant> {
+	#setFeatureFlag(tenantId: TenantId, flag: string, enabled: boolean): Promise<Tenant> {
 		return this.#db.request(() => {
 			this.#requireSuperAdministrator();
 			const tenant = this.#db.table('tenants').find((row) => row.id === tenantId);
-			if (!tenant) throw new MockApiError('not_found', this.#localize('error.tenant_not_found'));
+			if (!tenant) throw new ApiError('not_found', this.#localize('error.tenant_not_found'));
 			const flags = new Set(tenant.featureFlags);
 			if (enabled) flags.add(flag);
 			else flags.delete(flag);
@@ -857,33 +826,33 @@ export class AccountApi {
 
 	#requireUser(): UserId {
 		const userId = this.#caller.userId();
-		if (!userId) throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
+		if (!userId) throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
 		return userId;
 	}
 
 	#requireTenant(): TenantId {
 		const tenantId = this.#caller.tenantId();
-		if (!tenantId) throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
+		if (!tenantId) throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
 		return tenantId;
 	}
 
 	#requireSuperAdministrator() {
 		const user = this.#db.table('users').find((row) => row.id === this.#caller.userId());
 		if (user?.globalRole !== 'super_administrator')
-			throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
 	}
 
 	#authorize(permission: Permission): TenantId {
 		const tenantId = this.#requireTenant();
 		if (!roleGrants(roleFor(this.#db, this.#caller.userId(), tenantId), permission)) {
-			throw new MockApiError('unauthorized', this.#localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#localize('error.unauthorized'));
 		}
 		return tenantId;
 	}
 
 	#patchUser(userId: UserId, changes: Partial<User>): User {
 		const user = this.#db.table('users').find((row) => row.id === userId);
-		if (!user) throw new MockApiError('not_found', this.#localize('error.user_not_found'));
+		if (!user) throw new ApiError('not_found', this.#localize('error.user_not_found'));
 		const next = { ...user, ...changes, id: user.id, revision: user.revision + 1, updatedAt: new Date().toISOString() };
 		this.#db.replace(
 			'users',
@@ -895,7 +864,7 @@ export class AccountApi {
 	#mutateTenant(permission: Permission, action: string, changes: Partial<Tenant>): Tenant {
 		const tenantId = this.#authorize(permission);
 		const tenant = this.#db.table('tenants').find((row) => row.id === tenantId);
-		if (!tenant) throw new MockApiError('not_found', this.#localize('error.tenant_not_found'));
+		if (!tenant) throw new ApiError('not_found', this.#localize('error.tenant_not_found'));
 		const next = {
 			...tenant,
 			...changes,
@@ -927,7 +896,7 @@ export class AccountApi {
 		const role = this.#db.table('roles').find((row) => row.id === roleId && row.tenantId === tenantId);
 		const tenant = this.#db.table('tenants').find((row) => row.id === tenantId);
 		if (role && tenant && !roleAvailable(role, tenant))
-			throw new MockApiError('validation', this.#localize('error.ws.role_unavailable'));
+			throw new ApiError('validation', this.#localize('error.ws.role_unavailable'));
 	}
 
 	#insertRole(
@@ -965,7 +934,7 @@ export class AccountApi {
 		const others = this.#db
 			.table('memberships')
 			.filter((row) => row.tenantId === tenantId && row.id !== current.id && isAdministrator(row));
-		if (others.length === 0) throw new MockApiError('validation', this.#localize('error.ws.last_administrator'));
+		if (others.length === 0) throw new ApiError('validation', this.#localize('error.ws.last_administrator'));
 	}
 
 	#audit(
@@ -982,7 +951,3 @@ export class AccountApi {
 }
 
 /** The demo's own sign-in and onboarding, which only its `MockAuthGateway` calls: the server has its own. */
-
-function storageView({ secretAccessKey, ...rest }: StorageSettings): StorageSettingsView {
-	return { ...rest, secretHint: secretAccessKey ? secretAccessKey.slice(-4) : null };
-}

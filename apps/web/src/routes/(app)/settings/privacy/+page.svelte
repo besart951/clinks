@@ -7,7 +7,7 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { PrivacyModel } from '#lib/features/settings/settings.svelte';
-	import { navigate } from '#lib/navigation';
+	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
@@ -45,7 +45,7 @@
 			</Card.Content>
 		</Card.Root>
 	{/if}
-	{#if !workspace.remote}
+	{#if model.canDelete}
 		<Card.Root class="border-destructive/40">
 			<Card.Header>
 				<Card.Title class="text-destructive">{workspace.t('ui.ws.privacy.delete')}</Card.Title><Card.Description>
@@ -56,6 +56,17 @@
 				<Button variant="destructive" onclick={() => (deleteOpen = true)}>
 					{workspace.t('ui.ws.privacy.delete_button')}
 				</Button>
+			</Card.Content>
+		</Card.Root>
+	{:else}
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{workspace.t('ui.ws.privacy.delete')}</Card.Title><Card.Description>
+					{workspace.t('ui.ws.privacy.delete_request_text')}
+				</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<Button variant="outline" href={href('/help')}>{workspace.t('ui.ws.privacy.delete_request_button')}</Button>
 			</Card.Content>
 		</Card.Root>
 	{/if}

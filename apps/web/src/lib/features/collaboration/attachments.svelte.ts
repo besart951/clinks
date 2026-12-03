@@ -1,6 +1,6 @@
 import { searchableText } from '@clinks/domain/search-text';
 import type { AttachmentTarget, StoredDocument } from '@clinks/domain/types';
-import { MockApiError } from '../../data/database.ts';
+import { ApiError } from '../../data/api-error.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -13,7 +13,7 @@ export async function uploadDocument(
 	file: File,
 	options: { folderId?: StoredDocument['folderId']; target?: AttachmentTarget },
 ) {
-	if (file.size > maxUploadBytes) throw new MockApiError('validation', workspace.t('error.ws.file_too_large'));
+	if (file.size > maxUploadBytes) throw new ApiError('validation', workspace.t('error.ws.file_too_large'));
 	const dataUrl = await workspace.platform.files.readAsDataUrl(file);
 	return workspace.api.documents.create({
 		name: file.name,
