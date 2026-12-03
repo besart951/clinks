@@ -6,6 +6,36 @@ import { addContactField, addContactSection, signIn } from './helpers.ts';
 // Phones and touch screens: layout, navigation and target sizes.
 failOnCspViolations();
 
+for (const width of [390, 1024, 1440]) {
+	test(`fits the file list to its own width at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/documents');
+		const name = page.getByText('Kostengutsprache.txt', { exact: true });
+		await expect(name).toBeVisible();
+		// The whole name shows: the list takes the width a closed preview would otherwise reserve.
+		expect(await name.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
+		const tops = await page
+			.getByRole('group', { name: 'Sortierung' })
+			.getByRole('button')
+			.evaluateAll((sorters) =>
+				sorters
+					.filter((sorter) => sorter.getClientRects().length > 0)
+					.map((sorter) => sorter.getBoundingClientRect().top),
+			);
+		expect(tops).toHaveLength(3);
+		expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+		const folder = page.getByRole('button', { name: /^Formulare/ }).last();
+		expect(
+			await folder
+				.locator('span')
+				.first()
+				.evaluate((el) => el.clientWidth >= el.scrollWidth),
+		).toBe(true);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+}
+
 test('keeps the platform name and account actions visible in the mobile admin header', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
 	await page.goto('/#/login');

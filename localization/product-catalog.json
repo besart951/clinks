@@ -2782,6 +2782,10 @@
         "de-CH": "{count} Dateien",
         "en-US": "{count} files"
       },
+      "ui.ws.documents.file_count_one": {
+        "de-CH": "1 Datei",
+        "en-US": "1 file"
+      },
       "ui.ws.documents.rename": {
         "de-CH": "Umbenennen",
         "en-US": "Rename"

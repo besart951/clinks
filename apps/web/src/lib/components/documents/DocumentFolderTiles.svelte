@@ -41,7 +41,8 @@
 </script>
 
 {#if !model.search && model.children.length > 0}
-	<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+	<!-- As many tiles per row as fit their own minimum width, whatever stands beside the list. -->
+	<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-3">
 		{#each model.children as folder (folder.id)}
 			<li
 				class="hover:bg-muted/60 flex items-center gap-3 rounded-xl border p-3 {overTile === folder.id
@@ -57,7 +58,9 @@
 				<button class="min-w-0 flex-1 text-left" onclick={() => model.open(folder.id)}>
 					<span class="block truncate text-sm font-medium">{folder.name}</span>
 					<span class="text-muted-foreground text-xs">
-						{workspace.t('ui.ws.documents.file_count', { count: model.count(folder.id) })}
+						{model.count(folder.id) === 1
+							? workspace.t('ui.ws.documents.file_count_one')
+							: workspace.t('ui.ws.documents.file_count', { count: model.count(folder.id) })}
 					</span>
 				</button>
 				{#if canWrite}

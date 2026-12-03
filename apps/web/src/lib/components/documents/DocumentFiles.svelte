@@ -26,6 +26,9 @@
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	/** The one marked file, shown beside the list on wide screens. */
 	const marked = $derived(list.many ? null : (list.selected[0] ?? null));
+	/** Columns by the list's own width: name and size always, linked contacts from 36rem, the date from 48rem. */
+	const columns =
+		'grid-cols-[minmax(0,1fr)_5rem] @xl:grid-cols-[minmax(0,1fr)_12rem_5rem] @3xl:grid-cols-[minmax(0,1fr)_12rem_5rem_7rem]';
 	function linkedContacts(document: StoredDocument) {
 		const contacts = model.resource.data?.contacts ?? [];
 		return document.targets.flatMap((target) =>
@@ -34,13 +37,11 @@
 	}
 </script>
 
-{#snippet sorter(key: DocumentSortKey, label: string, className = '')}
+{#snippet sorter(key: DocumentSortKey, label: string, display = 'inline-flex')}
 	{@const active = model.sort.key === key}
 	<button
 		type="button"
-		class="hover:text-foreground inline-flex items-center gap-1 rounded px-1 py-0.5 {active
-			? 'text-foreground'
-			: ''} {className}"
+		class="hover:text-foreground items-center gap-1 rounded px-1 py-0.5 {active ? 'text-foreground' : ''} {display}"
 		aria-pressed={active}
 		aria-label={workspace.t('ui.ws.documents.sort_by', { column: workspace.t(label) })}
 		onclick={() => model.setSort(key)}
@@ -57,25 +58,30 @@
 	/>
 {:else}
 	<ListBar {list} class="mb-2" />
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
-		<div class={model.view === 'table' ? 'rounded-xl border' : ''}>
+	<!-- The preview only takes its column while a file is marked; the list adapts to its own width, not the window's. -->
+	<div class="grid items-start gap-4 {marked ? 'xl:grid-cols-[minmax(0,1fr)_18rem]' : ''}">
+		<div class="@container {model.view === 'table' ? 'rounded-xl border' : ''}">
 			<div
 				class="text-muted-foreground text-xs font-medium {model.view === 'table'
-					? 'grid grid-cols-[minmax(0,1fr)_6rem] gap-3 border-b py-1.5 ps-9 pe-3 md:grid-cols-[minmax(0,1fr)_12rem_6rem] lg:grid-cols-[minmax(0,1fr)_12rem_6rem_7rem]'
+					? `grid ${columns} gap-3 border-b py-1.5 ps-9 pe-3`
 					: 'mb-2 flex flex-wrap items-center gap-1'}"
 				role="group"
 				aria-label={workspace.t('ui.ws.documents.sorting')}
 			>
-				{@render sorter('name', 'ui.ws.contacts.name')}
-				{#if model.view === 'table'}<span class="hidden self-center md:block">
-						{workspace.t('ui.ws.documents.linked_to')}
-					</span>{/if}
-				{@render sorter('size', 'ui.ws.documents.size')}
-				{@render sorter(
-					'createdAt',
-					'ui.ws.documents.uploaded_at',
-					model.view === 'table' ? 'hidden lg:inline-flex' : '',
-				)}
+				{#if model.view === 'table'}
+					<span class="flex min-w-0 items-center gap-2">
+						{@render sorter('name', 'ui.ws.contacts.name')}
+						<!-- Without its own column the date sits under the name, and its sorter beside the name's. -->
+						{@render sorter('createdAt', 'ui.ws.documents.uploaded_at', 'inline-flex @3xl:hidden')}
+					</span>
+					<span class="hidden self-center @xl:block">{workspace.t('ui.ws.documents.linked_to')}</span>
+					{@render sorter('size', 'ui.ws.documents.size')}
+					{@render sorter('createdAt', 'ui.ws.documents.uploaded_at', 'hidden @3xl:inline-flex')}
+				{:else}
+					{@render sorter('name', 'ui.ws.contacts.name')}
+					{@render sorter('size', 'ui.ws.documents.size')}
+					{@render sorter('createdAt', 'ui.ws.documents.uploaded_at')}
+				{/if}
 			</div>
 			<SelectableList {list}>
 				{#snippet row(document: StoredDocument)}
@@ -92,9 +98,7 @@
 							</span>
 						</span>
 					{:else}
-						<span
-							class="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 py-2.5 ps-2 pe-3 text-sm md:grid-cols-[minmax(0,1fr)_12rem_6rem] lg:grid-cols-[minmax(0,1fr)_12rem_6rem_7rem]"
-						>
+						<span class="grid {columns} items-center gap-3 py-2.5 ps-2 pe-3 text-sm">
 							<span class="flex min-w-0 items-center gap-2 font-medium">
 								{#if document.mimeType.startsWith('image/')}<FileImage
 										class="text-muted-foreground size-4 shrink-0"
@@ -104,6 +108,9 @@
 									{#if model.excerptOf(document)}<span class="text-muted-foreground block truncate text-xs font-normal">
 											{model.excerptOf(document)}
 										</span>{/if}
+									<span class="text-muted-foreground block text-xs font-normal @3xl:hidden">
+										{workspace.i18n.date(document.createdAt)}
+									</span>
 								</span>
 								{#if model.kept(document)}<CloudCheck
 										class="text-muted-foreground size-3.5 shrink-0"
@@ -116,7 +123,7 @@
 										<Lock class="size-3" aria-hidden="true" />{workspace.t('ui.ws.documents.archived')}
 									</span>{/if}
 							</span>
-							<span class="hidden min-w-0 flex-wrap gap-1 md:flex">
+							<span class="hidden min-w-0 flex-wrap gap-1 @xl:flex">
 								{#each linkedContacts(document) as contact (contact.id)}<span
 										class="bg-muted truncate rounded-full px-2 py-0.5 text-xs"
 									>
@@ -126,7 +133,7 @@
 							<span class="text-muted-foreground">
 								{formatBytes(document.size, (value) => workspace.i18n.number(value))}
 							</span>
-							<span class="text-muted-foreground hidden lg:block">
+							<span class="text-muted-foreground hidden @3xl:block">
 								{workspace.i18n.date(document.createdAt)}
 							</span>
 						</span>
