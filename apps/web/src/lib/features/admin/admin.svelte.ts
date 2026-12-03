@@ -1,5 +1,5 @@
 import type { TenantId } from '@clinks/domain/ids';
-import type { TenantOverview } from '../../data/account-api.ts';
+import type { TenantOverview } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

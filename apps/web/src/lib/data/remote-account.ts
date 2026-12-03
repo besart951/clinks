@@ -5,7 +5,6 @@ import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@c
 import { roleGrants } from '@clinks/domain/permissions';
 import type { RemoteAuthGateway } from '../session/remote-auth.ts';
 import {
-	AccountApi,
 	roleFor,
 	type AccountOperations,
 	type BillingSelection,
@@ -13,7 +12,8 @@ import {
 	type Member,
 	type MemberChanges,
 	type TwoFactorChange,
-} from './account-api.ts';
+} from '../data/account.ts';
+import { AccountApi } from './account-api.ts';
 import type { ApiClient } from './api-client.ts';
 import type { WorkspaceCache } from './database.ts';
 

@@ -188,7 +188,7 @@ export class ContactsModel {
 		const done = await this.#workspace.run(
 			async () => {
 				checkPartyForm(decided, (key) => this.#workspace.t(key));
-				for (const other of others) await partyMerge.merge(kept.id, other.id);
+				for (const other of others) await partyMerge(kept.id, other.id);
 				await writeDecidedIdentity(api, kept.party, decided);
 			},
 			{ success: 'ui.ws.contacts.merged', successParams: { count: others.length + 1 } },

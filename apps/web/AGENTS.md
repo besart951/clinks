@@ -5,12 +5,20 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 
 ## Data and backend modes
 
-- Without `VITE_API_URL` everything runs on the in-browser mock (`src/lib/data/database.ts` `mockDatabase`,
-  `repository.ts`, `account-api.ts`, `seed.ts`). Demo sign-in `besi@stille.ch` / `demo1234`, codes `000000`
+- The workspace talks to one `Backend` (`src/lib/backend/types.ts`), chosen when the app is built:
+  `backend/remote.ts` with `VITE_API_URL`, `demo/backend.ts` without. `backend/load.ts` loads it with `import()`,
+  so a build for the API ships no demo code. Everything demo-only lives in `src/lib/demo/` (seed, the server's
+  rules for the demo tables in `DemoWorkspaceTables`, the `Mock…` stand-ins, `MockAuthGateway`); the build fails
+  when code outside that folder imports it statically (`demoStaysLazy` in `vite.config.ts`). A demo-only flag or
+  value reaches screens as `workspace.demo` (null with the API), never by importing from `demo/`.
+- A service with both backends is an interface in `src/lib/data` with its remote implementation next to it
+  (`RemoteMailSettings`, `remoteMediaOffers`, `syncedWorkspaceTables`); the demo's twin implements the same shape.
+  No `client ? remote : demo` branches inside a service.
+- Without `VITE_API_URL` everything runs in the browser. Demo sign-in `besi@stille.ch` / `demo1234`, codes `000000`
   (verify/reset) and `123456` (2FA). The single-file build and `pnpm test:e2e` use this mode.
-- With `VITE_API_URL` sign-in goes through `session/remote-auth.ts` (behind `AuthGateway`; the mock twin is
-  `mock-auth.ts`), and synced tables go through `src/lib/sync` (`@powersync/web`, lazy-loaded only in this mode).
-  Writes land in local SQLite first and go up via `POST /sync/write`.
+- With `VITE_API_URL` sign-in goes through `session/remote-auth.ts` (behind `AuthGateway`), and synced tables go
+  through `src/lib/sync` (`@powersync/web`). Writes land in local SQLite first and go up via `POST /sync/write`.
+  The starter data a new tenant can choose is loaded on demand (`data/starter-data.ts`).
 - Screens and view models depend only on repository methods (`list`, `get`, `create`, `update`, `remove`,
   `restore`, `subscribe`) and platform interfaces (`src/lib/platform`: `FileStore`, `SecureStorage`, `Notifier`,
   `Updater`). Never call `fetch`, `localStorage` or IndexedDB from a screen.

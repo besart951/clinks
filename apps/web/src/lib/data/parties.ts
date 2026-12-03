@@ -16,7 +16,7 @@ import {
 	type ReferrerFacet,
 } from '@clinks/domain/party-facets';
 import type { PartyRoleEntry, RoleCheck } from '@clinks/domain/party-roles';
-import type { Workspace } from '../workspace.svelte.ts';
+import type { Session } from '../session/session.svelte.ts';
 import type { ApiClient } from './api-client.ts';
 import type { TableName, WorkspaceCache } from './database.ts';
 import type { WorkspaceApi } from './workspace-api.ts';
@@ -239,16 +239,22 @@ async function emptyList<T>(): Promise<T[]> {
 	return [];
 }
 
+/** Who is signed in, as the loaders and role checks need it: a workspace passes itself. */
+export interface PartyReader {
+	api: WorkspaceApi;
+	session: Pick<Session, 'can' | 'hasModule'>;
+}
+
 /** What the signed-in person may do with roles and facets: their rights and the booked modules. */
-export function sessionRoleCheck(workspace: Workspace): RoleCheck {
+export function sessionRoleCheck({ session }: Pick<PartyReader, 'session'>): RoleCheck {
 	return {
-		grants: (permission) => workspace.session.can(permission),
-		booked: (module) => workspace.session.hasModule(module),
+		grants: (permission) => session.can(permission),
+		booked: (module) => session.hasModule(module),
 	};
 }
 
 /** Loads all visible parties with their roles, endpoints, addresses, employments and permitted facets. */
-export async function loadPartyViews(workspace: Workspace, where?: (party: Party) => boolean): Promise<PartyView[]> {
+export async function loadPartyViews(workspace: PartyReader, where?: (party: Party) => boolean): Promise<PartyView[]> {
 	const { api } = workspace;
 	const check = sessionRoleCheck(workspace);
 	const [
@@ -294,7 +300,7 @@ export async function loadPartyViews(workspace: Workspace, where?: (party: Party
 }
 
 /** Loads one party and its composed aggregate parts, skipping facets the caller may not see. */
-export async function loadPartyView(workspace: Workspace, partyId: PartyId): Promise<PartyView> {
+export async function loadPartyView(workspace: PartyReader, partyId: PartyId): Promise<PartyView> {
 	const { api } = workspace;
 	const check = sessionRoleCheck(workspace);
 	const forParty = <T extends { partyId: PartyId }>(row: T) => row.partyId === partyId;
@@ -341,21 +347,13 @@ export async function loadPartyView(workspace: Workspace, partyId: PartyId): Pro
 	return toPartyView(aggregate);
 }
 
-/** Atomically merges `mergeId` into `keepId` on the API (after syncing local writes) or the in-browser mock. */
-export class PartyMerge {
-	readonly #client: ApiClient | null;
-	readonly #api: () => WorkspaceApi;
-	readonly #sync: () => { uploaded(): Promise<void> } | null;
+/** Merges `mergeId` into `keepId`: `remotePartyMerge` on the API, the demo's own in the browser. */
+export type PartyMerge = (keepId: PartyId, mergeId: PartyId) => Promise<MergePartiesResponse>;
 
-	constructor(client: ApiClient | null, api: () => WorkspaceApi, sync: () => { uploaded(): Promise<void> } | null) {
-		this.#client = client;
-		this.#api = api;
-		this.#sync = sync;
-	}
-
-	async merge(keepId: PartyId, mergeId: PartyId): Promise<MergePartiesResponse> {
-		if (!this.#client) return this.#api().mergeParties(keepId, mergeId);
-		await this.#sync()?.uploaded();
-		return this.#client.request<MergePartiesResponse>('POST', '/parties/merge', { keepId, mergeId });
-	}
+/** The server merges atomically; the edits saved on this device are uploaded first. */
+export function remotePartyMerge(client: ApiClient, sync: () => { uploaded(): Promise<void> } | null): PartyMerge {
+	return async (keepId, mergeId) => {
+		await sync()?.uploaded();
+		return client.request<MergePartiesResponse>('POST', '/parties/merge', { keepId, mergeId });
+	};
 }

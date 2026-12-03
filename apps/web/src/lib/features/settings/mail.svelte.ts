@@ -1,6 +1,6 @@
 import type { MailSenderInput, MailSenderView, MailSettingsView } from '@clinks/contracts/mail';
 import type { DomainPurpose, SenderKind } from '@clinks/domain/mail-domains';
-import type { Member } from '../../data/account-api.ts';
+import type { Member } from '../../data/account.ts';
 import { MockApiError } from '../../data/database.ts';
 import { toast } from 'svelte-sonner';
 import { Resource } from '../../state/resource.svelte.ts';
@@ -32,7 +32,7 @@ export class MailSettingsModel {
 	}
 
 	get demo() {
-		return this.#workspace.mailSettings.demo;
+		return this.#workspace.demo !== null;
 	}
 
 	async addDomain() {

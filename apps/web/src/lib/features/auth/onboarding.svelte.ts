@@ -1,5 +1,6 @@
 import { coreModules, moduleKeys, type Industry, type ModuleKey } from '@clinks/domain/types';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { loadStarterRows } from '../../data/starter-data.ts';
 
 export const onboardingSteps = ['company', 'industry', 'modules', 'team', 'finish'] as const;
 export type OnboardingStep = (typeof onboardingSteps)[number];
@@ -78,7 +79,7 @@ export class OnboardingModel {
 					invites: this.inviteList,
 					demoData: this.demoData,
 				},
-				(tenantId) => this.#workspace.seedDemo(tenantId),
+				loadStarterRows,
 			);
 			await this.#workspace.session.refresh();
 			await this.#workspace.session.switchTenant(tenantId);

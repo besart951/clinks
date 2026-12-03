@@ -1,7 +1,7 @@
 import type { InvitationId, MembershipId, RoleId } from '@clinks/domain/ids';
 import type { Appointment, AuditEntry, Invitation, Role } from '@clinks/domain/types';
 import { roleAvailable } from '@clinks/domain/products';
-import type { Member } from '../../data/account-api.ts';
+import type { Member } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { SettingsSubmission } from './settings.svelte.ts';

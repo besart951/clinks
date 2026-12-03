@@ -15,7 +15,7 @@ export interface MediaViewerRepository {
 }
 export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLanguage): Promise<MediaViewerRepository> {
 	const origin = import.meta.env.VITE_API_URL;
-	if (!origin) return (await import('./mock-media-viewer.ts')).mockMediaViewer(ctx, lang);
+	if (!origin) return (await import('../demo/media-viewer.ts')).mockMediaViewer(ctx, lang);
 	const client = new ApiClient(origin, lang.locale, lang.t);
 	const path = '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope + '/viewer';
 	return {

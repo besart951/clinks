@@ -6,9 +6,9 @@ import type { PublicLanguage } from './public-booking.ts';
 import { createWebPlatform } from '../platform/web.svelte.ts';
 const ctxPath = (ctx: ViewerContext) => '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope;
 export async function publicOffers(ctx: ViewerContext) {
-	const origin = import.meta.env.VITE_API_URL?.replace(/\/$/u, '');
-	if (!origin) {
-		const { publicDemoView } = await import('./media-catalog-demo.ts');
+	// Checked on the build constant itself, so a build for the API drops the demo branch.
+	if (!import.meta.env.VITE_API_URL) {
+		const { publicDemoView } = await import('../demo/media-catalog.ts');
 		const view = publicDemoView(new StoragePreferences(browserStorage()), ctx.tenantId, ctx.scope);
 		return (
 			(view?.sales ? view.offers : [])?.filter(
@@ -17,6 +17,7 @@ export async function publicOffers(ctx: ViewerContext) {
 			) ?? []
 		);
 	}
+	const origin = import.meta.env.VITE_API_URL.replace(/\/$/u, '');
 	const reply = await fetch(origin + ctxPath(ctx) + '/offers', {
 		credentials: 'omit',
 		cache: 'no-store',

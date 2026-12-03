@@ -3,12 +3,14 @@ import { beforeEach, describe, it } from 'vitest';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import type { PartyId, TenantId, UserId } from '@clinks/domain/ids';
 import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
-import { roleFor } from '../src/lib/data/account-api.ts';
+import { roleFor } from '../src/lib/data/account.ts';
 import { mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { buildPartyAggregateFromCache, toPartyView, type PartyView } from '../src/lib/data/parties.ts';
 import { createParty, emptyPartyForm, type PartyFormValue } from '../src/lib/data/party-writes.ts';
-import { createSeed } from '../src/lib/data/seed.ts';
+import { createSeed } from '../src/lib/demo/seed.ts';
+import type { RequestContext } from '../src/lib/data/repository.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
+import { DemoWorkspaceTables } from '../src/lib/demo/workspace-tables.ts';
 import { addressRows, ContactAddressesModel } from '../src/lib/features/contacts/contact-addresses.ts';
 import {
 	contactPointHref,
@@ -47,7 +49,7 @@ function setup() {
 	const user = db.table('users').find((row) => row.email === 'besi@stille.ch')!;
 	const membership = db.table('memberships').find((row) => row.userId === user.id)!;
 	const caller = { userId: user.id as UserId, tenantId: membership.tenantId as TenantId };
-	const api = new WorkspaceApi(db, {
+	const context: RequestContext = {
 		tenantId: () => caller.tenantId,
 		actorId: () => caller.userId,
 		can: (permission) => roleGrants(roleFor(db, caller.userId, caller.tenantId), permission),
@@ -57,7 +59,8 @@ function setup() {
 				module,
 			),
 		localize,
-	});
+	};
+	const api = new WorkspaceApi(new DemoWorkspaceTables(db, context), context);
 	/** The undo of every change that offered one, oldest first. */
 	const undos: (() => Promise<unknown>)[] = [];
 	async function run<T>(action: () => Promise<T>, options: RunOptions = {}): Promise<T | null> {
