@@ -1,6 +1,7 @@
 import type { CalendarDate, Rappen, Timestamp } from '@clinks/domain/types';
 import { fromCalendarDate } from '@clinks/domain/dates';
 import type { Preferences } from '../platform/types.ts';
+import { formatMoney } from './money.ts';
 import { bundleFor, defaultLocale, interpolate, locales, type Locale } from '@clinks/i18n-types/catalog';
 
 export type TranslationParams = { [name: string]: string | number };
@@ -41,7 +42,7 @@ export class Translator {
 	}
 
 	money(amount: Rappen): string {
-		return this.#money.format(amount / 100);
+		return formatMoney(this.#money, amount);
 	}
 
 	number(value: number): string {

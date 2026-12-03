@@ -3254,6 +3254,10 @@
         "de-CH": "Zu bezahlen",
         "en-US": "Payable"
       },
+      "ui.ws.report.vat_credit": {
+        "de-CH": "Guthaben",
+        "en-US": "Credit"
+      },
       "ui.ws.report.categories": {
         "de-CH": "Ausgaben nach Kategorie (dieses Jahr)",
         "en-US": "Expenses by category (this year)"
