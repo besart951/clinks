@@ -69,6 +69,9 @@
 	async function blurCommit() {
 		await editor.commit();
 	}
+
+	// A label that does not fit wraps: cut off, «1. Mahnung: Zahlungs…» and «1. Mahnung: Gebühr …» read alike.
+	const labelClass = 'text-muted-foreground py-1 text-[13px] leading-4 [overflow-wrap:anywhere]';
 </script>
 
 <div
@@ -76,9 +79,9 @@
 	data-revealed={editor.editing ? '' : undefined}
 >
 	{#if (editor.editing && kind !== 'group') || searchable}
-		<label for={partId} class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</label>
+		<label for={partId} class={labelClass}>{field.label}</label>
 	{:else}
-		<span class="text-muted-foreground truncate text-[13px]" title={field.label}>{field.label}</span>
+		<span class={labelClass}>{field.label}</span>
 	{/if}
 	{#if editor.editing}
 		<div class="min-w-0 py-0.5">
@@ -168,7 +171,8 @@
 
 				{#if kind === 'select' && !field.readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
 			{:else}
-				<span class="text-muted-foreground">{workspace.t('ui.ws.inline.empty')}</span>
+				<!-- An empty field may say what applies instead, e.g. «Standardtext». -->
+				<span class="text-muted-foreground">{field.display || workspace.t('ui.ws.inline.empty')}</span>
 			{/if}
 		{/snippet}
 		<div class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">

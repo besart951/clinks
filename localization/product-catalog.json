@@ -6499,20 +6499,20 @@
         "en-US": "Reminders"
       },
       "ui.ws.settings.reminders_text": {
-        "de-CH": "Drei Stufen. Eine Mahnung wird fällig, sobald die Zahlungsfrist der Rechnung oder der vorherigen Mahnung abgelaufen ist; versendet wird nur auf Klick. Gebühren und Verzugszins nur, wenn mit der Kundschaft vereinbart.",
-        "en-US": "Three levels. A reminder is due once the deadline of the invoice or the previous reminder has passed; nothing is sent without a click. Fees and default interest only if agreed with the customer."
+        "de-CH": "Drei Stufen. Eine Mahnung wird fällig, sobald die Zahlungsfrist der Rechnung oder der vorherigen Mahnung abgelaufen ist; versendet wird nur auf Klick. Gebühren und Verzugszins (Art. 104 OR) nur, wenn mit der Kundschaft vereinbart.",
+        "en-US": "Three levels. A reminder is due once the deadline of the invoice or the previous reminder has passed; nothing is sent without a click. Fees and default interest (Art. 104 CO) only if agreed with the customer."
       },
       "ui.ws.settings.reminder_days": {
-        "de-CH": "{level}. Mahnung: Zahlungsfrist in Tagen",
-        "en-US": "Reminder {level}: days to pay"
+        "de-CH": "Frist in Tagen",
+        "en-US": "Days to pay"
       },
       "ui.ws.settings.reminder_days_invalid": {
         "de-CH": "Bitte 1 bis 90 Tage eingeben.",
         "en-US": "Please enter 1 to 90 days."
       },
       "ui.ws.settings.reminder_fee": {
-        "de-CH": "{level}. Mahnung: Gebühr in CHF",
-        "en-US": "Reminder {level}: fee in CHF"
+        "de-CH": "Gebühr in CHF",
+        "en-US": "Fee in CHF"
       },
       "ui.ws.settings.reminder_no_fee": {
         "de-CH": "Keine Gebühr",
@@ -6523,16 +6523,20 @@
         "en-US": "Please enter an amount such as 20.00."
       },
       "ui.ws.settings.reminder_text": {
-        "de-CH": "{level}. Mahnung: Text",
-        "en-US": "Reminder {level}: text"
+        "de-CH": "Text",
+        "en-US": "Text"
       },
       "ui.ws.settings.reminder_default_text": {
         "de-CH": "Standardtext",
         "en-US": "Default text"
       },
       "ui.ws.settings.default_interest": {
-        "de-CH": "Verzugszins 5 % (Art. 104 OR)",
-        "en-US": "Default interest 5 % (Art. 104 CO)"
+        "de-CH": "Verzugszins 5 %",
+        "en-US": "Default interest 5 %"
+      },
+      "ui.ws.settings.reminder_level": {
+        "de-CH": "{level}. Mahnung",
+        "en-US": "Reminder {level}"
       },
       "ui.ws.settings.default_interest_off": {
         "de-CH": "Nicht verrechnen",
