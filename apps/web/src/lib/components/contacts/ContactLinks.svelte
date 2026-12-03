@@ -1,9 +1,12 @@
 <script lang="ts">
-	import Phone from '@lucide/svelte/icons/phone';
+	import { untrack } from 'svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
+	import ContactEntryRow from './ContactEntryRow.svelte';
+	import ContactEntryActions from './ContactEntryActions.svelte';
+	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
+	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
 	import { EntryEditor, type EntryFields } from '#lib/features/contacts/entry-editor.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
-	import X from '@lucide/svelte/icons/x';
 	import { isPartyLinkKind, partyLinkKinds, type PartyLinkKind } from '@clinks/domain/party-links';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -22,7 +25,11 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** A contact's relationships: who is what to them and what they are to others, and adding one. */
-	let { model, readonly = false }: { model: ContactLinksModel; readonly?: boolean } = $props();
+	let {
+		model,
+		readonly = false,
+		reveal,
+	}: { model: ContactLinksModel; readonly?: boolean; reveal?: SectionReveal } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	const addId = `${uid}-add`;
@@ -44,6 +51,11 @@
 		showNote = false;
 		editor.add();
 	}
+
+	// Opened from «Feld hinzufügen»: the section mounts with its add form open.
+	untrack(() => {
+		if (reveal?.start) editor.addOnce(reveal.done);
+	});
 </script>
 
 {#if model.rows.length > 0}
@@ -51,39 +63,32 @@
 		{#each model.rows as row (row.link.id)}
 			{@const name = row.party?.name ?? '…'}
 			{@const phone = row.party ? bestPhone(row.party.contactable) : null}
-			<li class="flex min-h-10 items-center gap-2 px-1 py-1.5 text-sm">
-				<span class="text-muted-foreground w-36 shrink-0 text-[13px]">
-					{workspace.t(row.outgoing ? linkKindLabels[row.link.kind].to : linkKindLabels[row.link.kind].of)}
-				</span>
-				<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-					<a class="font-medium hover:underline" href={href(`/contacts/${row.other}`)}>{name}</a>
-					{#if row.link.note}<span class="text-muted-foreground"> · {row.link.note}</span>{/if}
-				</span>
-				{#if phone}
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						href="tel:{phone}"
-						aria-label={workspace.t('ui.ws.link.call', { name, phone })}
-					>
-						<Phone class="size-4" />
-					</Button>
-				{/if}
-				{#if !readonly && (!row.link.role || canSetRole(workspace, row.link.role))}
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={workspace.t('ui.ws.link.remove', { name })}
-						onclick={() => model.remove(row.link)}
-					>
-						<X class="size-4" />
-					</Button>
-				{/if}
+			<li class="px-1 py-1.5 text-sm">
+				<ContactEntryRow>
+					{#snippet value()}
+						<a class="hover:underline" href={href(`/contacts/${row.other}`)}>{name}</a>
+					{/snippet}
+					{#snippet caption()}
+						{workspace.t(row.outgoing ? linkKindLabels[row.link.kind].to : linkKindLabels[row.link.kind].of)}
+						{#if row.link.note}· {row.link.note}{/if}
+						{#if phone}·
+							<a
+								class="hover:text-foreground hover:underline"
+								href="tel:{phone}"
+								aria-label={workspace.t('ui.ws.link.call', { name, phone })}
+							>
+								{phone}
+							</a>{/if}
+					{/snippet}
+					{#snippet actions()}
+						{#if !readonly && (!row.link.role || canSetRole(workspace, row.link.role))}
+							<ContactEntryActions id="{uid}-{row.link.id}" {name} actions={{ remove: () => model.remove(row.link) }} />
+						{/if}
+					{/snippet}
+				</ContactEntryRow>
 			</li>
 		{/each}
 	</ul>
-{:else}
-	<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.link.empty')}</p>
 {/if}
 
 {#if !readonly}
@@ -123,20 +128,15 @@
 						/>
 					</FormField>
 				{:else}
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						class="justify-self-start"
-						onclick={() => (showNote = true)}
-					>
-						<Plus class="size-4" />{workspace.t('ui.ws.calendar.add_note')}
-					</Button>
+					<AddFieldMenu
+						options={[{ key: 'note', label: workspace.t('ui.ws.contacts.section_add.notes') }]}
+						onadd={() => (showNote = true)}
+					/>
 				{/if}
 			</ContactEntryForm>
 		</div>
 	{:else}
-		<Button id={addId} class="mt-2" size="sm" variant="outline" onclick={start}>
+		<Button id={addId} class="text-muted-foreground mt-1" variant="ghost" size="sm" onclick={start}>
 			<Plus class="size-4" />{workspace.t('ui.ws.link.add_title')}
 		</Button>
 	{/if}

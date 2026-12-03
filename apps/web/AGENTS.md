@@ -74,6 +74,9 @@ Model and reasons: [docs/product/party-modell.md](../../docs/product/party-model
   main one per scope use `main-entry.ts` (`takesMain`, `makeMainEntry`). The contact page lists contact points and
   addresses in their sections, so its master data only holds `identityFields`; the files of patients and clients keep
   `contactFields` with the entry their purpose picks.
+- Every entry row on the contact page is a `ContactEntryRow` (value, caption, `ContactEntryActions` menu). Empty
+  sections and side cards are hidden; `ContactSections` opens one from the master data's «Feld hinzufügen»
+  (`AttributeList` `more`) with its add form (`reveal`), and hides it again when that form is cancelled.
 - Arrays from a `$state` draft go to a repository as `$state.snapshot(…)`: the demo store clones what it keeps.
 
 For UI changes, follow the [desktop and mobile review](../../docs/design-system/responsive-review.md) and verify the opened interaction with populated data.

@@ -55,6 +55,13 @@ export async function addContactField(page: Page, name: string) {
 	await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
+/** Opens an empty section of the contact page from «Feld hinzufügen» under the master data. */
+export async function addContactSection(page: Page, name: string) {
+	const master = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+	await master.getByRole('button', { name: 'Feld hinzufügen' }).click();
+	await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
 /** Record consent on a two-address contact and check the choice fits touch and desktop screens. */
 export async function selectNewsletterAddress(page: Page, original: string, second: string) {
 	const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });

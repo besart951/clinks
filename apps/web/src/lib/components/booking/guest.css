@@ -79,7 +79,7 @@
 	position: sticky;
 	top: 1rem;
 }
-.booking-guest .treatment {
+.booking-guest .booking-form .treatment {
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
@@ -89,9 +89,23 @@
 	margin: 0.4rem 0;
 	min-height: 44px;
 }
+.booking-guest .treatment:has(input:checked) {
+	border-color: var(--foreground);
+}
 .booking-guest .treatment input {
-	width: 1rem;
+	/* Other guest-form inputs fill their row; the radio stays a fixed control left of its text. */
+	flex: none;
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
 	min-height: initial;
+	margin: 0;
+	padding: 0;
+	accent-color: var(--primary);
+}
+.booking-guest .treatment > span {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: normal;
 }
 .booking-guest .treatment small {
 	display: block;

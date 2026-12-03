@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { addContactSection } from './helpers.ts';
 
 const employer = 'Internationales Zentrum für Physiotherapie und interdisziplinäre Rehabilitation';
 const email = 'direktwahl@example.ch';
@@ -36,15 +37,15 @@ export async function employmentEntryFlow(page: Page, info: TestInfo) {
 	await page.getByLabel('Vorname').fill('Mirjam');
 	await page.getByLabel('Nachname').fill('Arbeitsort');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await page.getByRole('button', { name: 'Arbeitsverhältnis hinzufügen' }).click();
+	await addContactSection(page, 'Arbeitsverhältnis');
 	const job = page.getByRole('form', { name: 'Arbeitsverhältnis hinzufügen' });
 	await job.getByRole('combobox', { name: 'Organisation' }).click();
 	await page.getByPlaceholder('Kontakt suchen …').fill(employer);
 	await page.getByRole('option', { name: employer }).click();
-	await job.getByRole('button', { name: 'Hinzufügen' }).click();
+	await job.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(job).toHaveCount(0);
 
-	await page.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+	await addContactSection(page, 'Kontaktpunkt');
 	const point = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
 	await point.getByRole('combobox', { name: 'Kontext' }).click();
 	await page.getByRole('option', { name: 'Geschäftlich' }).click();
@@ -60,7 +61,7 @@ export async function employmentEntryFlow(page: Page, info: TestInfo) {
 	await expect(row).toContainText(employer);
 	await expect(row).toContainText('Direktwahl');
 
-	await page.getByRole('button', { name: 'Adresse hinzufügen' }).click();
+	await addContactSection(page, 'Adresse');
 	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
 	await addField(page, address, 'Land');
 	await address.getByRole('combobox', { name: 'Land' }).click();
@@ -74,7 +75,8 @@ export async function employmentEntryFlow(page: Page, info: TestInfo) {
 	await checkLayout(page, address, info, 'Auslandsadresse');
 	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(page.getByRole('listitem').filter({ hasText: 'SW1A 2AA London' })).toContainText('GB');
-	await page.getByRole('button', { name: 'Arbeitsverhältnis mit ' + employer + ' entfernen' }).click();
+	await page.getByRole('button', { name: 'Aktionen für ' + employer }).click();
+	await page.getByRole('menuitem', { name: 'Entfernen' }).click();
 	await expect(row).toContainText('Direktwahl');
 	await expect(row).not.toContainText(employer);
 	await expect(row).not.toContainText('…');

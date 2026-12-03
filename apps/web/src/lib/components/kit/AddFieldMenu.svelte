@@ -3,7 +3,16 @@
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { options, onadd }: { options: readonly { key: Key; label: string }[]; onadd: (key: Key) => void } = $props();
+	let {
+		options,
+		onadd,
+		id,
+	}: {
+		options: readonly { key: Key; label: string }[];
+		onadd: (key: Key) => void;
+		/** Lets a field that is taken away again hand the focus back here. */
+		id?: string;
+	} = $props();
 	const workspace = useWorkspace();
 	let focusAdded = false;
 
@@ -15,7 +24,7 @@
 
 {#if options.length > 0}
 	<DropdownMenu.Root>
-		<DropdownMenu.Trigger>
+		<DropdownMenu.Trigger {id}>
 			{#snippet child({ props })}
 				<button
 					{...props}

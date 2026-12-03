@@ -111,6 +111,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Contact sheets expose permission-scoped employee, payer/supplier and referrer fields with shared identifier validation.
 
 - [x] Scope-aware contract studio, reusable signing controls and agreement workflows across the directory, care and HR.
+- [x] Kontaktansicht einheitlich: alle Einträge als Wert-, Untertitel- und Menüzeile, leere Bereiche und Seitenkarten ausgeblendet und über «Feld hinzufügen» bei den Stammdaten eingeblendet. Die Behandlungsauswahl der Online-Buchung zeigt das Optionsfeld wieder neben dem Text.
 - [x] Vorlagenstudio neu: Vorlagen als Tabelle, «Neue Vorlage» mit Startart, eigene Editor-Ansicht mit Kopfleiste, gruppierter Werkzeugleiste, Platzhalter-Chips und Tabs für Unterzeichnende, Felder sowie Layout & Versand. [Ablauf](docs/product/vertraege.md)
 
 Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs/product/backlog.md](docs/product/backlog.md).
