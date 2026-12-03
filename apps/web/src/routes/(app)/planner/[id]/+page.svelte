@@ -30,17 +30,16 @@
 	let confirm = $state<ConfirmRequest | null>(null);
 	const resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
 		const [task, contacts] = await Promise.all([workspace.api.tasks.get(id), loadPartyViews(workspace)]);
+		adopt(task);
 		return { task, contacts };
 	});
 
 	onMount(() => resource.connect());
 
-	// Shows the stored task, and changes others make to it, as long as nothing is being edited here.
-	$effect(() => {
-		const task = resource.data?.task;
-		if (!task) return;
+	/** Shows the stored task, and changes others make to it, as long as nothing is being edited here. */
+	function adopt(task: Task) {
 		if (!form.original || (!form.dirty && task.revision !== form.original.revision)) form.start(task);
-	});
+	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();

@@ -7,9 +7,9 @@ import { ApiError, forbidden } from '../../errors.ts';
 import { requirePermission } from '../permissions.ts';
 import type { MediaContext } from './access.ts';
 
-export interface GrantActor extends MediaContext {
+export type GrantActor = MediaContext & {
 	actorId: string | null;
-}
+};
 
 /** Convert a user-visible inclusive end date to the exact start of the following local day.
  * Window boundaries use the tenant's configured timezone, including DST crossings.

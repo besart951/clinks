@@ -111,6 +111,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Contact sheets expose permission-scoped employee, payer/supplier and referrer fields with shared identifier validation.
 
 - [x] Scope-aware contract studio, reusable signing controls and agreement workflows across the directory, care and HR.
+- [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
 - [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
 - [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.
 - [x] Spitex-Schulungen: Aktionen eines Plans im ⋯-Menü, Vorschau mit Einzahl und Schweizer Datum, Zugriffsoptionen der Redaktion als Schalter. «Abbrechen» erscheint in Medien- und Newsletter-Dialogen wieder als Text statt als Schlüssel.

@@ -82,7 +82,7 @@ export class DocumentShares {
 				expiresAt: new Date(row.expiresAt).toISOString(),
 				revokedAt: row.revokedAt ? new Date(row.revokedAt).toISOString() : null,
 				openCount: Number(row.openCount),
-				createdAt: new Date(row.createdAt as unknown as string).toISOString(),
+				createdAt: new Date(row.createdAt).toISOString(),
 			}));
 		});
 	}

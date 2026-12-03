@@ -12,18 +12,18 @@ export interface MediaContext {
 	tenantId: string;
 	scope: MediaScope;
 }
-export interface PlaybackRequest extends MediaContext {
+export type PlaybackRequest = MediaContext & {
 	viewerId: string | null;
 	versionId: string;
 	playlistVersionId?: string | null;
-}
+};
 
-interface PlaybackRow extends PublishedMedia {
+type PlaybackRow = PublishedMedia & {
 	catalog: boolean;
 	source: GrantSource | null;
 	startsAt: Date | null;
 	endsAt: Date | null;
-}
+};
 
 /** Internal API. The portal session supplies viewerId; RLS binds the transaction to the verified tenant.
  * Read publication, suspensions, exact playlist membership and grants from one database snapshot.

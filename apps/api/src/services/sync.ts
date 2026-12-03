@@ -27,7 +27,7 @@ import { isSyncedTable, syncedTables, type Column, type SyncedTableName } from '
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { z } from 'zod';
 import { sql } from 'kysely';
-import { appointmentChanged } from './appointment-mail.ts';
+import { appointmentChanged, mailedFromFields } from './appointment-mail.ts';
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
@@ -193,13 +193,12 @@ export class SyncService {
 	}
 
 	#appointmentChanged(tx: Tx, tenantId: string, id: string, before: Fields | undefined, after: Fields | null) {
-		const view = (fields: Fields) => ({ ...fields, id }) as unknown as Parameters<typeof appointmentChanged>[3];
 		return appointmentChanged(
 			tx,
 			this.#services,
 			tenantId,
-			before ? view(dbToFields('appointments', before)) : null,
-			after ? view(after) : null,
+			before ? mailedFromFields(id, dbToFields('appointments', before)) : null,
+			after ? mailedFromFields(id, after) : null,
 		);
 	}
 
