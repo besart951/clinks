@@ -1,4 +1,5 @@
 import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
+import { ApiError } from './api-error.ts';
 import type { DocumentShareView } from '@clinks/contracts/documents';
 import type { PartyId, TenantId } from '@clinks/domain/ids';
 import type {
@@ -215,33 +216,6 @@ export const tableNames: readonly TableName[] = [
 	'documentShares',
 ];
 
-export type ErrorCode =
-	| 'validation'
-	| 'not_found'
-	| 'conflict'
-	| 'unauthorized'
-	| 'forbidden'
-	| 'locked'
-	| 'rate_limited'
-	| 'offline'
-	| 'storage_full'
-	| 'internal';
-
-/** Carries a message that is already localized, like errors from the real API. */
-export class MockApiError extends Error {
-	readonly code: ErrorCode;
-	readonly serverCode?: string;
-	readonly fields: { [field: string]: string };
-
-	constructor(code: ErrorCode, message: string, fields: { [field: string]: string } = {}, serverCode?: string) {
-		super(message);
-		this.name = 'MockApiError';
-		this.code = code;
-		this.serverCode = serverCode;
-		this.fields = fields;
-	}
-}
-
 export interface NetworkConditions {
 	minLatency: number;
 	maxLatency: number;
@@ -298,7 +272,7 @@ export class WorkspaceCache {
 		this.#gate =
 			gate ??
 			(async (changed) => {
-				if (changed.length) throw new MockApiError('validation', options.localize('error.ws.unavailable'));
+				if (changed.length) throw new ApiError('validation', options.localize('error.ws.unavailable'));
 			});
 		this.#data = this.#load() ?? options.seed();
 		this.#persist();
@@ -400,7 +374,7 @@ export class WorkspaceCache {
 		} catch {
 			if (before) for (const name of changed) (this.#data as { [key: string]: unknown })[name] = before[name];
 			if (persisted && before) this.#persist();
-			throw new MockApiError('storage_full', this.#options.localize('error.ws.storage_full'));
+			throw new ApiError('storage_full', this.#options.localize('error.ws.storage_full'));
 		}
 		for (const name of changed) this.#emit(name);
 	}
@@ -440,8 +414,8 @@ export function mockDatabase(options: DatabaseOptions): WorkspaceCache {
 		const random = options.random ?? Math.random;
 		const latency = conditions.minLatency + random() * Math.max(conditions.maxLatency - conditions.minLatency, 0);
 		await (options.sleep ?? defaultSleep)(latency);
-		if (conditions.offline) throw new MockApiError('offline', options.localize('error.ws.offline'));
-		if (random() < conditions.failureRate) throw new MockApiError('internal', options.localize('error.internal'));
+		if (conditions.offline) throw new ApiError('offline', options.localize('error.ws.offline'));
+		if (random() < conditions.failureRate) throw new ApiError('internal', options.localize('error.internal'));
 	});
 }
 

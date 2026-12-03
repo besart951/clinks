@@ -11,7 +11,8 @@ import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry }
 import { myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import type { LabelGroup, MyVisits, Permission, VisitParty } from '@clinks/domain/types';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
-import { MockApiError, stamp, type TableName, type Tables, type WorkspaceCache } from '../data/database.ts';
+import { stamp, type TableName, type Tables, type WorkspaceCache } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import { MockBankImports } from './bank-imports.ts';
 import { MockDocumentShares } from './document-shares.ts';
 import { MockInvoiceArchive } from './invoice-archive.ts';
@@ -90,7 +91,7 @@ interface DemoRules<Name extends SyncedTableName> {
 	label?: (row: TableRow<Name>) => string;
 	allows?: (row: TableRow<Name>) => boolean;
 	/** The error a removal is refused with. */
-	keeps?: (row: TableRow<Name>) => MockApiError | null;
+	keeps?: (row: TableRow<Name>) => ApiError | null;
 	check?: (before: TableRow<Name> | null, after: TableRow<Name>) => void;
 	/** Runs inside the write, like a trigger on the server. */
 	after?: (before: TableRow<Name> | null, after: TableRow<Name> | null) => void;
@@ -170,18 +171,18 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 									link.role === null ||
 									canSetPartyRole(link.role, roleCheck),
 							);
-					if (!settable) return new MockApiError('forbidden', context.localize('error.forbidden'));
+					if (!settable) return new ApiError('forbidden', context.localize('error.forbidden'));
 					const scopes = this.contractArchive?.scopesForParty(row.tenantId, row.id) ?? [];
 					if (scopes.length) {
 						if (!mayMoveContracts(scopes, context)) return mockError(context, 'forbidden', 'error.forbidden');
 						const code = 'error.ws.patient_contracts_retained';
-						return new MockApiError('conflict', context.localize(code), {}, code);
+						return new ApiError('conflict', context.localize(code), {}, code);
 					}
 					// Invoices and clinical records keep their party (the real database restricts the removal).
 					const needed = (['invoices', 'prescriptions', 'notes', 'visitNeeds'] as const).some((table) =>
 						db.table(table).some((record) => record.partyId === row.id),
 					);
-					return needed ? new MockApiError('conflict', context.localize('error.ws.party_in_use')) : null;
+					return needed ? new ApiError('conflict', context.localize('error.ws.party_in_use')) : null;
 				},
 				// Like the foreign keys of the real database: a removed party takes everything that belongs to it along.
 				after: (before, after) => {
@@ -316,7 +317,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 						before?.partyId !== after.partyId &&
 						!canPlanVisit(statusOf(after.partyId))
 					)
-						throw new MockApiError('validation', context.localize('error.ws.client_not_plannable'));
+						throw new ApiError('validation', context.localize('error.ws.client_not_plannable'));
 				},
 				removeTouches: ['visitReserves'],
 				after: (before, after) => {
@@ -353,7 +354,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 						after.startsOn !== before.startsOn ||
 						after.endsOn !== before.endsOn;
 					if (periodChanged && !canPlanNeed(statusOf(after.partyId)))
-						throw new MockApiError('validation', context.localize('error.ws.client_need_inactive'));
+						throw new ApiError('validation', context.localize('error.ws.client_need_inactive'));
 				},
 				touches: ['appointments'],
 				after: (before, after) => {
@@ -647,7 +648,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 			const tenantId = this.#context.tenantId();
 			const actorId = this.#context.actorId();
 			if (!tenantId || !actorId || !this.#context.can('spitex.own.read'))
-				throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+				throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 			const own = <T extends { tenantId: string }>(rows: T[]) => rows.filter((row) => row.tenantId === tenantId);
 			const clients: VisitParty[] = [];
 			const linked: VisitLinkedParty[] = [];

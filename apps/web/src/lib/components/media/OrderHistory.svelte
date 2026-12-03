@@ -5,7 +5,7 @@
 	import type { ViewerContext } from '@clinks/contracts/media-viewer';
 	import type { MediaOrderView } from '@clinks/contracts/media-orders';
 	import { mediaOrdersRepository } from '#lib/data/media-orders';
-	import { MockApiError } from '#lib/data/database';
+	import { ApiError } from '#lib/data/api-error';
 	import { href } from '#lib/navigation';
 	import type { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
 	let { ctx, lang }: { ctx: ViewerContext; lang: PublicBookingLocale } = $props();
@@ -25,7 +25,7 @@
 			confirming = null;
 			signedOut = false;
 		} catch (e) {
-			signedOut = e instanceof MockApiError && e.code === 'unauthorized';
+			signedOut = e instanceof ApiError && e.code === 'unauthorized';
 			error = e instanceof Error ? e.message : lang.t('error.ws.unavailable');
 		} finally {
 			busy = false;

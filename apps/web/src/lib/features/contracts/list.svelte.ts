@@ -1,4 +1,4 @@
-import { MockApiError } from '../../data/database';
+import { ApiError } from '../../data/api-error';
 import type { ContractFilters } from '../../data/contracts/repositories';
 import type { ContractDto } from '@clinks/contracts/contracts';
 import { Resource } from '../../state/resource.svelte';
@@ -23,7 +23,7 @@ export class ContractListModel {
 		try {
 			return await contractsRepo.list(this.filters);
 		} catch (error) {
-			if (!sync || !pending || !(error instanceof MockApiError) || error.code !== 'not_found') throw error;
+			if (!sync || !pending || !(error instanceof ApiError) || error.code !== 'not_found') throw error;
 			try {
 				await sync.uploaded();
 			} catch (uploadError) {

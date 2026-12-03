@@ -8,7 +8,7 @@
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 	import { openContractPdf, previewViewport } from '#lib/features/contracts/pdf-canvas';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { MockApiError } from '#lib/data/database';
+	import { ApiError } from '#lib/data/api-error';
 
 	let { load }: { load: () => Promise<Blob> } = $props();
 	const workspace = useWorkspace();
@@ -37,7 +37,7 @@
 				if (!closed) pdf = document;
 			} catch (cause) {
 				if (!closed) {
-					error = cause instanceof MockApiError ? cause.message : workspace.t('ui.ws.pdf.preview_failed');
+					error = cause instanceof ApiError ? cause.message : workspace.t('ui.ws.pdf.preview_failed');
 					busy = false;
 				}
 			}

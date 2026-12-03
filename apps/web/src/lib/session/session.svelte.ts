@@ -2,7 +2,7 @@ import type { TenantId, UserId } from '@clinks/domain/ids';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import type { Membership, ModuleKey, Permission, Role, Tenant, User } from '@clinks/domain/types';
 import type { AccountOperations } from '../data/account.ts';
-import { MockApiError } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import type { SecureStorage } from '../platform/types.ts';
 import type { AuthGateway, StoredSession } from './auth-gateway.ts';
 
@@ -100,9 +100,7 @@ export class Session {
 		} catch (error) {
 			// Offline or a flaky connection: the last snapshot still opens the workspace.
 			const cached =
-				stored && error instanceof MockApiError && error.code !== 'unauthorized'
-					? this.#readCache(stored.userId)
-					: null;
+				stored && error instanceof ApiError && error.code !== 'unauthorized' ? this.#readCache(stored.userId) : null;
 			if (!cached || !stored) return this.#clear();
 			this.status = stored.verified ? 'authenticated' : 'verify_email';
 			this.#apply(cached, selectedTenant(cached, stored.tenantId));

@@ -1,7 +1,7 @@
 import type { MailSenderInput, MailSenderView, MailSettingsView } from '@clinks/contracts/mail';
 import type { DomainPurpose, SenderKind } from '@clinks/domain/mail-domains';
 import type { Member } from '../../data/account.ts';
-import { MockApiError } from '../../data/database.ts';
+import { ApiError } from '../../data/api-error.ts';
 import { toast } from 'svelte-sonner';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -81,7 +81,7 @@ export class MailSettingsModel {
 			this.draft = null;
 			await this.resource.reload(true);
 		} catch (error) {
-			this.draftErrors = error instanceof MockApiError ? error.fields : {};
+			this.draftErrors = error instanceof ApiError ? error.fields : {};
 			if (!Object.keys(this.draftErrors).length) toast.error(this.#workspace.message(error));
 		} finally {
 			this.busy = false;
@@ -110,7 +110,7 @@ export class MailSettingsModel {
 			await this.resource.reload(true);
 			return result;
 		} catch (error) {
-			if (error instanceof MockApiError && error.fields.domain) this.domainError = error.fields.domain;
+			if (error instanceof ApiError && error.fields.domain) this.domainError = error.fields.domain;
 			else toast.error(this.#workspace.message(error));
 			return null;
 		} finally {

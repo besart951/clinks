@@ -2,7 +2,7 @@ import { mockDatabase } from '../data/database.ts';
 import { eligibleDemoAgreement } from './contracts/booking-templates.ts';
 import { WorkspaceApi } from '../data/workspace-api.ts';
 import type { Backend, BackendCore } from '../backend/types.ts';
-import { AccountApi } from '../data/account-api.ts';
+import { AccountApi } from './account-api.ts';
 import { MockAuthGateway } from './auth.ts';
 import { demoBookingAdmin } from './booking-admin.ts';
 import { DemoBookingStore } from './booking-state.ts';

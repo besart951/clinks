@@ -1,6 +1,6 @@
 import type { AbstractPowerSyncDatabase, PowerSyncBackendConnector } from '@powersync/web';
 import type { ApiClient } from '../data/api-client.ts';
-import { MockApiError, type ErrorCode } from '../data/database.ts';
+import { ApiError, type ErrorCode } from '../data/api-error.ts';
 
 const permanentUploadErrors: ReadonlySet<ErrorCode> = new Set(['validation', 'forbidden', 'conflict', 'not_found']);
 
@@ -44,7 +44,7 @@ export class ApiConnector implements PowerSyncBackendConnector {
 			try {
 				await this.#client.request('POST', '/sync/write', { ops });
 			} catch (error) {
-				if (!(error instanceof MockApiError) || !permanentUploadErrors.has(error.code)) throw error;
+				if (!(error instanceof ApiError) || !permanentUploadErrors.has(error.code)) throw error;
 				this.#onRejected(error.message);
 			}
 			await transaction.complete();

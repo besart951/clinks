@@ -4,7 +4,8 @@ import type { MembershipId, RoleId, TenantId, UserId } from '@clinks/domain/ids'
 import type { Membership, Permission, PlanCode, Role, Tenant, User } from '@clinks/domain/types';
 import { importWorkspace } from '../data/import-workspace.ts';
 import type { ApiClient } from '../data/api-client.ts';
-import { MockApiError, type WorkspaceCache, type Snapshot } from '../data/database.ts';
+import { type WorkspaceCache, type Snapshot } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
 import type { SyncEngine } from '../sync/sync-engine.svelte.ts';
@@ -92,7 +93,7 @@ export class RemoteAuthGateway implements AuthGateway {
 				code,
 			});
 		} catch (error) {
-			if (!(error instanceof MockApiError) || error.serverCode !== 'error.verified_sign_in_required') throw error;
+			if (!(error instanceof ApiError) || error.serverCode !== 'error.verified_sign_in_required') throw error;
 			this.#verificationId = null;
 			return null;
 		}

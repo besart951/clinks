@@ -4,7 +4,7 @@ import type { Permission } from '@clinks/domain/types';
 import { recordToRow, rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
 import type { ZodType } from 'zod';
-import { MockApiError } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import { validationError, type RequestContext } from '../data/repository.ts';
 import type { SyncEngine } from './sync-engine.svelte.ts';
 
@@ -48,7 +48,7 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 		const tenantId = this.#authorize(this.#config.read);
 		const row = await this.#find(id, tenantId);
 		if (!row || this.#config.visible?.(row) === false)
-			throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
+			throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
 		return row;
 	}
 
@@ -69,11 +69,11 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 				`SELECT * FROM ${this.#config.table} WHERE id = ? AND tenant_id = ?`,
 				[id, tenantId],
 			);
-			if (!row) throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
+			if (!row) throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
 			const current = rowToRecord<Row>(this.#config.table, row);
 			if (this.#config.visible?.(current) === false)
-				throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
-			if (current.revision !== revision) throw new MockApiError('conflict', this.#context.localize('error.conflict'));
+				throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
+			if (current.revision !== revision) throw new ApiError('conflict', this.#context.localize('error.conflict'));
 			const next = {
 				...current,
 				...patch,
@@ -98,7 +98,7 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 		const tenantId = this.#authorize(this.#config.write);
 		const row = await this.#find(id, tenantId);
 		if (!row || this.#config.visible?.(row) === false)
-			throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
+			throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
 		const database = await this.#engine.database();
 		await database.execute(`DELETE FROM ${this.#config.table} WHERE id = ? AND tenant_id = ?`, [id, tenantId]);
 	}
@@ -106,8 +106,7 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 	/** Puts a removed record back, used by undo. */
 	async restore(record: Row): Promise<Row> {
 		const tenantId = this.#authorize(this.#config.write);
-		if (record.tenantId !== tenantId)
-			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+		if (record.tenantId !== tenantId) throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		this.#validate(record);
 		await this.#insert(record);
 		return record;
@@ -129,7 +128,7 @@ export class SyncedRepository<Row extends Synced> implements Repository<Row> {
 	#authorize(permission: Permission | null): TenantId {
 		const tenantId = this.#context.tenantId();
 		if (!tenantId || !this.#context.can(permission))
-			throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+			throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		return tenantId;
 	}
 

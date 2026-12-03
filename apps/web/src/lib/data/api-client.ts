@@ -1,5 +1,5 @@
 import type { ErrorResponse, SessionResponse } from '@clinks/contracts/auth';
-import { MockApiError, type ErrorCode } from './database.ts';
+import { ApiError, type ErrorCode } from './api-error.ts';
 
 const statusCodes: { [status: number]: ErrorCode } = {
 	400: 'validation',
@@ -33,14 +33,14 @@ export class ApiClient {
 	}
 
 	localError(key: string) {
-		return new MockApiError('validation', this.#localize(key));
+		return new ApiError('validation', this.#localize(key));
 	}
 
 	get signedIn(): boolean {
 		return this.#accessToken !== null;
 	}
 
-	/** Errors come back as `MockApiError` with the API's localized message, like the mock API's. */
+	/** Errors come back as `ApiError` with the API's localized message, like the mock API's. */
 	async request<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
 		return this.#read(method, path, body, async (response) => {
 			const text = response.status === 204 ? '' : await response.text();
@@ -135,15 +135,15 @@ export class ApiClient {
 				credentials: 'include',
 			});
 		} catch {
-			throw new MockApiError('offline', this.#localize('error.ws.offline'));
+			throw new ApiError('offline', this.#localize('error.ws.offline'));
 		}
 	}
 }
 
-async function toError(response: Response, fallback: string): Promise<MockApiError> {
+async function toError(response: Response, fallback: string): Promise<ApiError> {
 	const parsed = (await response.json().catch(() => null)) as Partial<ErrorResponse> | null;
 	const code = statusCodes[response.status] ?? 'internal';
-	return new MockApiError(
+	return new ApiError(
 		code,
 		parsed?.error?.message || response.statusText || fallback,
 		parsed?.error?.fields ?? {},

@@ -3,7 +3,7 @@ import type { StoredDocument } from '@clinks/domain/types';
 import { maxDocumentBytes } from '@clinks/contracts/workspace-schemas';
 import type { ApiClient } from './api-client.ts';
 import type { FileStore, OfflineFiles, Platform } from '../platform/types.ts';
-import { MockApiError } from './database.ts';
+import { ApiError } from './api-error.ts';
 import { bytesOf } from './data-url.ts';
 export interface DocumentVersion {
 	id: string;
@@ -56,7 +56,7 @@ export class DocumentFiles {
 				).url
 			: doc.dataUrl;
 		const bytes = await bytesOf(url).catch(() => {
-			throw new MockApiError('offline', this.#t('error.ws.offline'));
+			throw new ApiError('offline', this.#t('error.ws.offline'));
 		});
 		return new File([new Uint8Array(bytes)], doc.name, { type: doc.mimeType });
 	}
@@ -78,7 +78,7 @@ export class DocumentFiles {
 		await this.#client!.request('POST', `/documents/${doc.id}/versions/${newId()}/commit`, { restoreFrom: id });
 	}
 	async replace(doc: StoredDocument, file: File) {
-		if (file.size > maxDocumentBytes) throw new MockApiError('validation', this.#t('error.ws.file_too_large'));
+		if (file.size > maxDocumentBytes) throw new ApiError('validation', this.#t('error.ws.file_too_large'));
 		const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
 		const mimeType = file.type || 'application/octet-stream';
 		const base = `/documents/${doc.id}/versions`;
@@ -93,7 +93,7 @@ export class DocumentFiles {
 			headers: { 'Content-Type': mimeType },
 			credentials: 'omit',
 		});
-		if (!response.ok) throw new MockApiError('offline', this.#t('error.ws.offline'));
+		if (!response.ok) throw new ApiError('offline', this.#t('error.ws.offline'));
 		await this.#client!.request('POST', base + '/' + id + '/commit', {});
 	}
 }

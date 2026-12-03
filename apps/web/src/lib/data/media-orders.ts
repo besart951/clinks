@@ -2,7 +2,7 @@ import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import { checkoutLink, type MediaOrderView } from '@clinks/contracts/media-orders';
 import type { PublicLanguage } from './public-booking.ts';
 import { ApiClient } from './api-client.ts';
-import { MockApiError } from './database.ts';
+import { ApiError } from './api-error.ts';
 import { mediaViewerRepository } from './media-viewer.ts';
 export async function mediaOrdersRepository(ctx: ViewerContext, lang: PublicLanguage) {
 	const origin = import.meta.env.VITE_API_URL;
@@ -22,7 +22,7 @@ export async function mediaOrdersRepository(ctx: ViewerContext, lang: PublicLang
 	};
 	return {
 		list: async (): Promise<MediaOrderView[]> => {
-			if (!(await viewer.current())) throw new MockApiError('unauthorized', lang.t('error.unauthorized'));
+			if (!(await viewer.current())) throw new ApiError('unauthorized', lang.t('error.unauthorized'));
 			return [];
 		},
 		cancel: unavailable,

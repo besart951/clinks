@@ -8,7 +8,8 @@ import {
 import { newId } from '@clinks/domain/ids';
 import { expectedRecords, normalizeDomain, senderFits, type DomainPurpose } from '@clinks/domain/mail-domains';
 import { defaultAppointmentMail, type AppointmentMailSettings } from '@clinks/domain/appointment-mail';
-import { MockApiError, type MockMailDomain, type MockMailSender, type WorkspaceCache } from '../data/database.ts';
+import { type MockMailDomain, type MockMailSender, type WorkspaceCache } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import type { RequestContext } from '../data/repository.ts';
 
 /** The SPF include and inbound domain the demo shows; the API's come from MAIL_SPF_INCLUDE and INBOUND_DOMAIN. */
@@ -40,7 +41,7 @@ export class MockMailSettings {
 		return this.#db.request(() => {
 			const tenantId = this.#tenant();
 			if (this.#domains(tenantId).some((row) => row.domain === domain))
-				throw new MockApiError('conflict', this.#context.localize('error.ws.mail_domain_taken'));
+				throw new ApiError('conflict', this.#context.localize('error.ws.mail_domain_taken'));
 			const row: MockMailDomain = {
 				id: newId(),
 				tenantId,
@@ -63,7 +64,7 @@ export class MockMailSettings {
 	checkDomain(id: string): Promise<MailDomainView> {
 		return this.#db.request(() => {
 			const row = this.#domains(this.#tenant()).find((candidate) => candidate.id === id);
-			if (!row) throw new MockApiError('not_found', this.#context.localize('error.ws.not_found'));
+			if (!row) throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
 			const expected = expectedRecords(
 				row.domain,
 				{ selector: row.selector, publicKey: row.dkimPublicKey },
@@ -80,7 +81,7 @@ export class MockMailSettings {
 		return this.#db.request(() => {
 			const tenantId = this.#tenant();
 			if (this.#senders(tenantId).some((sender) => sender.domainId === id))
-				throw new MockApiError('conflict', this.#context.localize('error.ws.mail_domain_in_use'));
+				throw new ApiError('conflict', this.#context.localize('error.ws.mail_domain_in_use'));
 			this.#db.replace(
 				'mailDomains',
 				this.#db.table('mailDomains').filter((row) => row.id !== id),
@@ -97,7 +98,7 @@ export class MockMailSettings {
 				throw this.#invalid('address', 'error.ws.mail_sender_domain');
 			const senders = this.#senders(tenantId);
 			if (senders.some((sender) => sender.address === address && sender.id !== id))
-				throw new MockApiError('conflict', this.#context.localize('error.ws.mail_sender_taken'));
+				throw new ApiError('conflict', this.#context.localize('error.ws.mail_sender_taken'));
 			if (input.isDefault && input.kind !== 'personal')
 				for (const sender of senders) if (sender.kind === input.kind) sender.isDefault = false;
 			const row: MockMailSender = { ...input, address, id: id ?? newId(), tenantId, domainId: domain.id };
@@ -172,14 +173,14 @@ export class MockMailSettings {
 
 	#tenant() {
 		const tenantId = this.#context.tenantId();
-		if (!tenantId) throw new MockApiError('unauthorized', this.#context.localize('error.unauthorized'));
+		if (!tenantId) throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
 		if (!this.#context.can('settings.manage'))
-			throw new MockApiError('forbidden', this.#context.localize('error.forbidden'));
+			throw new ApiError('forbidden', this.#context.localize('error.forbidden'));
 		return tenantId;
 	}
 
 	#invalid(field: string, key: string) {
-		return new MockApiError('validation', this.#context.localize('error.validation'), {
+		return new ApiError('validation', this.#context.localize('error.validation'), {
 			[field]: this.#context.localize(key),
 		});
 	}

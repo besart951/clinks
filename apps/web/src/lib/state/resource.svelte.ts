@@ -1,4 +1,5 @@
-import { MockApiError, type WorkspaceCache, type TableName } from '../data/database.ts';
+import { type WorkspaceCache, type TableName } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 
 export type ResourceStatus = 'loading' | 'ready' | 'error' | 'forbidden';
 
@@ -35,9 +36,9 @@ export class Resource<T> {
 			this.status = 'ready';
 		} catch (error) {
 			if (request !== this.#request) return;
-			const forbidden = error instanceof MockApiError && ['unauthorized', 'forbidden'].includes(error.code);
+			const forbidden = error instanceof ApiError && ['unauthorized', 'forbidden'].includes(error.code);
 			if (quiet && this.data !== null && !forbidden) return;
-			this.error = error instanceof MockApiError ? error.message : '';
+			this.error = error instanceof ApiError ? error.message : '';
 			this.data = null;
 			this.status = forbidden ? 'forbidden' : 'error';
 		}

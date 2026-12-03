@@ -1,4 +1,4 @@
-import { MockApiError } from '../database.ts';
+import { ApiError } from '../api-error.ts';
 import type { z } from 'zod';
 import type * as schema from '@clinks/contracts/contracts';
 import type { ContractScope, ContractStatus, TypedSignature, VectorSignatureStrokes } from '@clinks/domain/contracts';
@@ -81,5 +81,5 @@ export function remoteContractRepos(client: ApiClient) {
 }
 
 export function receiptUncertain(error: unknown) {
-	return !(error instanceof MockApiError) || error.code === 'offline' || error.code === 'internal';
+	return !(error instanceof ApiError) || error.code === 'offline' || error.code === 'internal';
 }

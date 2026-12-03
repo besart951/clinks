@@ -1,7 +1,7 @@
 import type { Invoice } from '@clinks/domain/types';
 import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
-import { MockApiError } from './database.ts';
+import { ApiError } from './api-error.ts';
 import type { FileStore } from '../platform/types.ts';
 
 /** Where the archived PDF/A of an issued invoice is read from: the API, or in the demo its document. */
@@ -24,10 +24,10 @@ export class InvoiceFiles {
 	}
 
 	async pdf(invoice: Pick<Invoice, 'id' | 'number' | 'documentId'>): Promise<File> {
-		if (!invoice.documentId) throw new MockApiError('not_found', this.#t('error.ws.not_found'));
+		if (!invoice.documentId) throw new ApiError('not_found', this.#t('error.ws.not_found'));
 		const url = await this.#url({ ...invoice, documentId: invoice.documentId });
 		const bytes = await bytesOf(url).catch(() => {
-			throw new MockApiError('offline', this.#t('error.ws.offline'));
+			throw new ApiError('offline', this.#t('error.ws.offline'));
 		});
 		return new File([new Uint8Array(bytes)], `${invoice.number}.pdf`, { type: 'application/pdf' });
 	}

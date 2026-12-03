@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'vitest';
 import { ApiClient } from '../src/lib/data/api-client.ts';
-import { MockApiError } from '../src/lib/data/database.ts';
+import { ApiError } from '../src/lib/data/api-error.ts';
 
 const originalFetch = globalThis.fetch;
 
@@ -85,7 +85,7 @@ describe('ApiClient', () => {
 
 		await assert.rejects(
 			client.accessToken(),
-			(error: MockApiError) => error.code === 'internal' && error.message === '[error.internal]',
+			(error: ApiError) => error.code === 'internal' && error.message === '[error.internal]',
 		);
 		assert.equal(client.signedIn, true);
 	});
@@ -130,6 +130,6 @@ it('does not retry a pending write in a different tenant', async () => {
 	const pending = client.request('POST', '/tenant/settings', {});
 	client.adopt({ accessToken: 'new', expiresAt });
 	first.resolve(new Response(null, { status: 401 }));
-	await assert.rejects(pending, MockApiError);
+	await assert.rejects(pending, ApiError);
 	assert.equal(requests, 1);
 });

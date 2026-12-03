@@ -5,8 +5,9 @@ import { Session } from '../src/lib/session/session.svelte.ts';
 import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
 import { MockAuthGateway } from '../src/lib/demo/auth.ts';
 import { roleFor } from '../src/lib/data/account.ts';
-import { AccountApi } from '../src/lib/data/account-api.ts';
-import { MockApiError, mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
+import { AccountApi } from '../src/lib/demo/account-api.ts';
+import { mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
+import { ApiError } from '../src/lib/data/api-error.ts';
 import { personProfileSchema } from '@clinks/contracts/schemas';
 import { createSeed, demoPassword, demoRowsFor } from '../src/lib/demo/seed.ts';
 import { ContractDemoStore } from '../src/lib/demo/contracts/store.ts';
@@ -156,7 +157,7 @@ describe('mock API', () => {
 		env.as('jonas.keller@stille.ch');
 		await assert.rejects(
 			env.api.tasks.list(),
-			(error: MockApiError) => error.code === 'unauthorized' && error.message === '[error.unauthorized]',
+			(error: ApiError) => error.code === 'unauthorized' && error.message === '[error.unauthorized]',
 		);
 		assert.ok((await env.api.invoices.list()).length > 0);
 	});
@@ -167,7 +168,7 @@ describe('mock API', () => {
 		await env.api.parties.update(party.id, party.revision, { notes: 'first' });
 		await assert.rejects(
 			env.api.parties.update(party.id, party.revision, { notes: 'second' }),
-			(error: MockApiError) => error.code === 'conflict',
+			(error: ApiError) => error.code === 'conflict',
 		);
 	});
 
@@ -176,12 +177,12 @@ describe('mock API', () => {
 		const [person] = await env.api.partyPeople.list();
 		await assert.rejects(
 			env.api.partyPeople.update(person.id, person.revision, { lastName: '' }),
-			(error: MockApiError) => error.code === 'validation' && error.fields.lastName === '[error.ws.required]',
+			(error: ApiError) => error.code === 'validation' && error.fields.lastName === '[error.ws.required]',
 		);
 		const [point] = await env.api.partyContactPoints.list((row) => row.channel === 'email');
 		await assert.rejects(
 			env.api.partyContactPoints.update(point.id, point.revision, { value: 'nope' }),
-			(error: MockApiError) => error.code === 'validation' && error.fields.value === '[error.ws.invalid_email]',
+			(error: ApiError) => error.code === 'validation' && error.fields.value === '[error.ws.invalid_email]',
 		);
 		assert.equal(personProfileSchema.safeParse(person).success, true);
 	});
@@ -203,10 +204,10 @@ describe('mock API', () => {
 	it('fails on purpose when offline or when the failure rate hits', async () => {
 		env.as('besi@stille.ch');
 		env.conditions.offline = true;
-		await assert.rejects(env.api.parties.list(), (error: MockApiError) => error.code === 'offline');
+		await assert.rejects(env.api.parties.list(), (error: ApiError) => error.code === 'offline');
 		env.conditions.offline = false;
 		env.conditions.failureRate = 1;
-		await assert.rejects(env.api.parties.list(), (error: MockApiError) => error.code === 'internal');
+		await assert.rejects(env.api.parties.list(), (error: ApiError) => error.code === 'internal');
 	});
 
 	it('rolls back a write when browser storage is full', async () => {
@@ -215,7 +216,7 @@ describe('mock API', () => {
 		env.storage.limit = 10;
 		await assert.rejects(
 			env.api.parties.update(party.id, party.revision, { notes: 'x' }),
-			(error: MockApiError) => error.code === 'storage_full',
+			(error: ApiError) => error.code === 'storage_full',
 		);
 		assert.equal(env.db.table('parties').find((row) => row.id === party.id)?.notes, party.notes);
 	});
@@ -306,7 +307,7 @@ describe('parties', () => {
 		const before = env.db.table('parties').length;
 		await assert.rejects(
 			createParty(env.api, form({ lastName: '', email: 'nope', address: { ...form().address, zip: 'x' } }), localize),
-			(error: MockApiError) =>
+			(error: ApiError) =>
 				error.code === 'validation' &&
 				error.fields.lastName === '[error.ws.required]' &&
 				error.fields.email === '[error.ws.invalid_email]' &&
@@ -404,17 +405,14 @@ describe('parties', () => {
 		const original = await records.get(id);
 		await assert.rejects(
 			env.api.parties.remove(source),
-			(error: MockApiError) => error.code === 'conflict' && error.serverCode === 'error.ws.patient_contracts_retained',
+			(error: ApiError) => error.code === 'conflict' && error.serverCode === 'error.ws.patient_contracts_retained',
 		);
 		const originalWrite = env.storage.setItem.bind(env.storage);
 		const write = vi.spyOn(env.storage, 'setItem').mockImplementation((key, value) => {
 			if (key === 'clinks.demo.contracts.v1') throw new Error('QuotaExceededError');
 			originalWrite(key, value);
 		});
-		await assert.rejects(
-			env.tables.mergeParties(kept.id, source),
-			(error: MockApiError) => error.code === 'storage_full',
-		);
+		await assert.rejects(env.tables.mergeParties(kept.id, source), (error: ApiError) => error.code === 'storage_full');
 		write.mockRestore();
 		assert.equal((await records.get(id)).partyId, source);
 		await env.tables.mergeParties(kept.id, source);
@@ -460,7 +458,7 @@ describe('parties', () => {
 		const [invoice] = await env.api.invoices.list();
 		await assert.rejects(
 			removeParty(env.api, view(invoice.partyId), check),
-			(error: MockApiError) => error.code === 'conflict' && error.message === '[error.ws.party_in_use]',
+			(error: ApiError) => error.code === 'conflict' && error.message === '[error.ws.party_in_use]',
 		);
 		assert.ok(view(invoice.partyId).aggregate.contactPoints.length > 0, 'nothing of it was removed');
 	});
@@ -471,7 +469,7 @@ describe('account API', () => {
 		const env = setup();
 		await assert.rejects(
 			env.account.signIn('besi@stille.ch', 'wrong'),
-			(error: MockApiError) => error.message === '[error.invalid_credentials]',
+			(error: ApiError) => error.message === '[error.invalid_credentials]',
 		);
 		assert.equal((await env.account.signIn('BESI@stille.ch', demoPassword)).firstName, 'Besi');
 	});
@@ -484,7 +482,7 @@ describe('account API', () => {
 		const user = roles.find((role) => role.kind === 'user')!;
 		await assert.rejects(
 			env.account.changeMember(me.membership.id, { roleId: user.id }),
-			(error: MockApiError) => error.message === '[error.ws.last_administrator]',
+			(error: ApiError) => error.message === '[error.ws.last_administrator]',
 		);
 	});
 
@@ -530,7 +528,7 @@ describe('account API', () => {
 		const invitation = await env.account.invite('neu@example.ch', roles.find((role) => role.kind === 'user')!.id);
 		await assert.rejects(
 			env.account.invite('sandra.roth@stille.ch', invitation.roleId),
-			(error: MockApiError) => error.fields.email === '[error.ws.already_member]',
+			(error: ApiError) => error.fields.email === '[error.ws.already_member]',
 		);
 		const details = await env.account.invitationDetails(invitation.id);
 		assert.equal(details.tenantName, 'Stille Physio');
@@ -547,7 +545,7 @@ describe('account API', () => {
 		const administrator = roles.find((role) => role.kind === 'administrator')!;
 		await assert.rejects(
 			env.account.saveRole({ id: administrator.id, name: 'X', permissions: [] }),
-			(error: MockApiError) => error.message === '[error.ws.protected_role]',
+			(error: ApiError) => error.message === '[error.ws.protected_role]',
 		);
 		const custom = await env.account.saveRole({ id: null, name: 'Praktikum', permissions: ['contacts.read'] });
 		await env.account.deleteRole(custom.id);
@@ -556,9 +554,9 @@ describe('account API', () => {
 	it('only lets super administrators into the platform view', async () => {
 		const env = setup();
 		env.as('besi@stille.ch');
-		await assert.rejects(env.account.platformTenants());
+		await assert.rejects(env.account.platform.tenants());
 		env.as('admin@clinks.ch');
-		assert.equal((await env.account.platformTenants()).length, 2);
+		assert.equal((await env.account.platform.tenants()).length, 2);
 	});
 });
 
@@ -580,7 +578,7 @@ describe('storage settings', () => {
 		assert.equal(await env.account.storageSettings(), null);
 		await assert.rejects(
 			env.account.saveStorageSettings(infomaniak),
-			(error: MockApiError) => error.fields.secretAccessKey === '[error.ws.required]',
+			(error: ApiError) => error.fields.secretAccessKey === '[error.ws.required]',
 		);
 		const saved = await env.account.saveStorageSettings({ ...infomaniak, secretAccessKey: 'top-secret-9876' });
 		assert.equal(saved?.secretHint, '9876');
@@ -604,11 +602,11 @@ describe('storage settings', () => {
 		};
 		await assert.rejects(
 			env.account.saveStorageSettings({ ...r2, endpoint: 'https://.eu.r2.cloudflarestorage.com' }),
-			(error: MockApiError) => error.fields.endpoint === '[error.ws.storage_cloudflare_account]',
+			(error: ApiError) => error.fields.endpoint === '[error.ws.storage_cloudflare_account]',
 		);
 		await assert.rejects(
 			env.account.saveStorageSettings(r2),
-			(error: MockApiError) => error.fields.acknowledgeLocation === '[error.ws.storage_location_consent]',
+			(error: ApiError) => error.fields.acknowledgeLocation === '[error.ws.storage_location_consent]',
 		);
 		const saved = await env.account.saveStorageSettings({ ...r2, acknowledgeLocation: true });
 		assert.ok(saved?.locationAcknowledgedAt);
@@ -624,6 +622,6 @@ describe('storage settings', () => {
 		env.as('besi@stille.ch', 'Stille Spitex Seeland');
 		assert.equal(await env.account.storageSettings(), null);
 		env.as('jonas.keller@stille.ch');
-		await assert.rejects(env.account.storageSettings(), (error: MockApiError) => error.code === 'unauthorized');
+		await assert.rejects(env.account.storageSettings(), (error: ApiError) => error.code === 'unauthorized');
 	});
 });

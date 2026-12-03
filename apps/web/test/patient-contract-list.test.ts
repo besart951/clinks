@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ContractRepos } from '../src/lib/data/contracts/repositories';
-import { MockApiError } from '../src/lib/data/database';
+import { ApiError } from '../src/lib/data/api-error';
 import { ContractListModel } from '../src/lib/features/contracts/list.svelte';
 import type { Workspace } from '../src/lib/workspace.svelte';
 
@@ -29,7 +29,7 @@ describe('patient contract list during upload', () => {
 
 	it('keeps a permission denial without waiting for another upload', async () => {
 		const { list, uploaded, model } = chart();
-		list.mockRejectedValue(new MockApiError('forbidden', 'Access denied'));
+		list.mockRejectedValue(new ApiError('forbidden', 'Access denied'));
 		await model.list.reload();
 		expect(model.list.status).toBe('forbidden');
 		expect(list).toHaveBeenCalledTimes(1);
@@ -38,7 +38,7 @@ describe('patient contract list during upload', () => {
 
 	it('reports a genuinely missing patient when the queue drains after a rejected write', async () => {
 		const { list, uploaded, model } = chart();
-		list.mockRejectedValue(new MockApiError('not_found', 'Patient missing'));
+		list.mockRejectedValue(new ApiError('not_found', 'Patient missing'));
 		await model.list.reload();
 		expect(uploaded).toHaveBeenCalledTimes(1);
 		expect(list).toHaveBeenCalledTimes(2);
@@ -50,7 +50,7 @@ describe('patient contract list during upload', () => {
 		const { list, pendingCount, model } = chart();
 		list.mockImplementationOnce(async () => {
 			pendingCount.mockResolvedValue(0);
-			throw new MockApiError('not_found', 'Patient missing');
+			throw new ApiError('not_found', 'Patient missing');
 		});
 		await model.list.reload();
 		expect(model.list.status).toBe('ready');
@@ -59,8 +59,8 @@ describe('patient contract list during upload', () => {
 
 	it('keeps the pending upload eligible for automatic refresh after a timeout', async () => {
 		const { list, uploaded, model } = chart();
-		list.mockRejectedValueOnce(new MockApiError('not_found', 'Patient missing'));
-		uploaded.mockRejectedValueOnce(new MockApiError('validation', 'Still uploading'));
+		list.mockRejectedValueOnce(new ApiError('not_found', 'Patient missing'));
+		uploaded.mockRejectedValueOnce(new ApiError('validation', 'Still uploading'));
 		await model.list.reload();
 		expect(model.retryOnUpload).toBe(true);
 		expect(model.list.error).toBe('Still uploading');
@@ -68,7 +68,7 @@ describe('patient contract list during upload', () => {
 
 	it('does not retry a previous tenant’s request after switching practice during upload', async () => {
 		const { list, uploaded, session, model } = chart();
-		list.mockRejectedValueOnce(new MockApiError('not_found', 'Patient missing'));
+		list.mockRejectedValueOnce(new ApiError('not_found', 'Patient missing'));
 		uploaded.mockImplementationOnce(async () => {
 			session.tenantId = 'other-practice';
 		});
