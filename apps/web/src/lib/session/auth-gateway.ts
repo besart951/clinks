@@ -1,7 +1,7 @@
 import type { InvitationDetails } from '@clinks/contracts/auth';
 import type { TenantId, UserId } from '@clinks/domain/ids';
 import type { Industry, ModuleKey, User } from '@clinks/domain/types';
-import type { DemoRows } from '../data/seed.ts';
+import type { StarterRows } from '../data/starter-data.ts';
 
 export type SignInStep =
 	{ status: 'authenticated'; userId: UserId } | { status: 'two_factor' } | { status: 'verify_email' };
@@ -48,7 +48,7 @@ export interface AuthGateway {
 	/** `token` is the code from the demo screen or the token from the link in the mail. */
 	resetPassword(input: { email: string; token: string; password: string }): Promise<void>;
 	/** Onboarding: creates the tenant, invites the team and, if asked, fills it with demo data. */
-	createTenant(input: NewTenant, demoRows: (tenantId: TenantId) => DemoRows): Promise<TenantId>;
+	createTenant(input: NewTenant, starterRows: (tenantId: TenantId) => Promise<StarterRows>): Promise<TenantId>;
 	invitationDetails(token: string): Promise<InvitationDetails>;
 	/** Returns the tenant and, for a new account, the user it is now signed in as. */
 	acceptInvitation(

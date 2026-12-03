@@ -5,20 +5,20 @@ import type { Membership, Permission, PlanCode, Role, Tenant, User } from '@clin
 import { importWorkspace } from '../data/import-workspace.ts';
 import type { ApiClient } from '../data/api-client.ts';
 import { MockApiError, type WorkspaceCache, type Snapshot } from '../data/database.ts';
-import { demoTableNames, type DemoRows } from '../data/seed.ts';
+import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
 import type { SyncEngine } from '../sync/sync-engine.svelte.ts';
 import type { AuthGateway, NewTenant, SignInStep } from './auth-gateway.ts';
 
 /** Where each table of the starter set is synced. */
-const demoSyncTables = {
+const starterSyncTables = {
 	parties: 'parties',
 	partyPeople: 'party_people',
 	partyContactPoints: 'party_contact_points',
 	partyAddresses: 'party_addresses',
 	appointments: 'appointments',
 	tasks: 'tasks',
-} as const satisfies Record<(typeof demoTableNames)[number], SyncedTableName>;
+} as const satisfies Record<(typeof starterTableNames)[number], SyncedTableName>;
 
 /**
  * Sign-in against the CLinks API. After each sign-in the account (user, tenants, roles, memberships) is
@@ -145,7 +145,7 @@ export class RemoteAuthGateway implements AuthGateway {
 		return this.#client.request<void>('POST', '/auth/password-reset', { token: input.token, password: input.password });
 	}
 
-	async createTenant(input: NewTenant, demoRows: (tenantId: TenantId) => DemoRows): Promise<TenantId> {
+	async createTenant(input: NewTenant, starterRows: (tenantId: TenantId) => Promise<StarterRows>): Promise<TenantId> {
 		await this.#assertCanSwitch();
 		const { tenantId } = await this.#client.request<{ tenantId: TenantId }>('POST', '/tenants', {
 			name: input.companyName,
@@ -162,8 +162,8 @@ export class RemoteAuthGateway implements AuthGateway {
 		);
 		if (input.demoData) {
 			// One table after the other, so every row finds what it refers to.
-			const rows = demoRows(tenantId);
-			for (const name of demoTableNames) await this.#sync.insert(demoSyncTables[name], rows[name]);
+			const rows = await starterRows(tenantId);
+			for (const name of starterTableNames) await this.#sync.insert(starterSyncTables[name], rows[name]);
 		}
 		return tenantId;
 	}

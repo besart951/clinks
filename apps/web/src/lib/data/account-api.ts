@@ -19,7 +19,6 @@ import type {
 	NotificationPreferences,
 	Permission,
 	PlanCode,
-	Rappen,
 	Role,
 	Tenant,
 	User,
@@ -33,8 +32,19 @@ import {
 	type WorkspaceCache,
 } from './database.ts';
 import { appendAudit, validationError } from './repository.ts';
-import { demoPassword, demoTableNames, type DemoRows } from './seed.ts';
+import { starterTableNames, type StarterRows } from './starter-data.ts';
 import type { NewTenant } from '../session/auth-gateway.ts';
+import {
+	roleFor,
+	type BillingSelection,
+	type Caller,
+	type Member,
+	type MemberAccess,
+	type MemberChanges,
+	type PlatformInvoice,
+	type TenantOverview,
+	type TwoFactorChange,
+} from './account.ts';
 import { invitationSchema, roleSchema, storageSettingsSchema } from '@clinks/contracts/schemas';
 import {
 	dataLocation,
@@ -45,74 +55,25 @@ import {
 	type StorageSettingsView,
 } from '@clinks/domain/storage';
 
-export interface Caller {
-	userId(): UserId | null;
-	tenantId(): TenantId | null;
-	localize(key: string): string;
-}
-
-export interface Member {
-	membership: Membership;
-	user: Pick<User, 'id' | 'email' | 'firstName' | 'lastName' | 'avatarColor' | 'avatarDataUrl'>;
-	role: Role;
-	/** Last sign-in and signed-in devices; only for those who manage the team. */
-	access: MemberAccess | null;
-}
-
-export interface MemberAccess {
-	lastActiveAt: string | null;
-	devices: number;
-}
-
-export interface MemberChanges {
-	roleId?: RoleId;
-	status?: 'active' | 'inactive';
-	jobTitle?: string;
-	/** With `status: 'inactive'`: future Spitex visits go back to the open visits. */
-	releaseVisits?: boolean;
-}
-
-export interface BillingSelection {
-	plan: PlanCode;
-	cycle: 'monthly' | 'yearly';
-}
-
-export interface TwoFactorChange {
-	enabled: boolean;
-	code: string;
+/** What only the demo signs people up with: its one password and the starter data of a new tenant. */
+export interface DemoAccountSeed {
 	password: string;
+	starterRows: (tenantId: TenantId) => StarterRows;
 }
 
-export interface PlatformInvoice {
-	number: string;
-	date: string;
-	amount: Rappen;
-	status: 'paid' | 'open';
-}
-
-export interface TenantOverview {
-	tenant: Tenant;
-	members: number;
-	contacts: number;
-	invoices: number;
-}
-
-export function roleFor(db: WorkspaceCache, userId: UserId | null, tenantId: TenantId | null): Role | null {
-	if (!userId || !tenantId) return null;
-	const membership = db
-		.table('memberships')
-		.find((row) => row.userId === userId && row.tenantId === tenantId && row.status === 'active');
-	return membership ? (db.table('roles').find((role) => role.id === membership.roleId) ?? null) : null;
-}
-
-/** Accounts, tenants, memberships and billing: the control-plane part of the mock API. */
+/**
+ * Accounts, tenants, memberships and billing on the local cache: the whole control plane in the demo; with the
+ * API, `RemoteAccountApi` answers the parts the server has from here (see its last section).
+ */
 export class AccountApi {
 	#db: WorkspaceCache;
 	#caller: Caller;
+	#demo: DemoAccountSeed | null;
 
-	constructor(db: WorkspaceCache, caller: Caller) {
+	constructor(db: WorkspaceCache, caller: Caller, demo: DemoAccountSeed | null = null) {
 		this.#db = db;
 		this.#caller = caller;
+		this.#demo = demo;
 	}
 
 	signIn(email: string, password: string): Promise<User> {
@@ -208,7 +169,7 @@ export class AccountApi {
 		});
 	}
 
-	completeOnboarding(input: NewTenant, seedDemo: (tenantId: TenantId) => DemoRows): Promise<Tenant> {
+	completeOnboarding(input: NewTenant): Promise<Tenant> {
 		return this.#db.request(() => {
 			const userId = this.#requireUser();
 			if (!input.companyName.trim()) {
@@ -255,9 +216,9 @@ export class AccountApi {
 			for (const email of input.invites.map((value) => value.trim().toLowerCase()).filter(Boolean)) {
 				this.#insertInvitation(tenant.id, email, user.id, userId);
 			}
-			if (input.demoData) {
-				const rows = seedDemo(tenant.id);
-				for (const name of demoTableNames) this.#db.table(name).push(...(rows[name] as never[]));
+			if (input.demoData && this.#demo) {
+				const rows = this.#demo.starterRows(tenant.id);
+				for (const name of starterTableNames) this.#db.table(name).push(...(rows[name] as never[]));
 			}
 			appendAudit(this.#db, {
 				tenantId: tenant.id,
@@ -266,7 +227,7 @@ export class AccountApi {
 				target: { kind: 'tenant', id: tenant.id, label: tenant.name },
 			});
 			return tenant;
-		}, ['tenants', 'roles', 'memberships', 'invitations', ...demoTableNames, 'audit']);
+		}, ['tenants', 'roles', 'memberships', 'invitations', ...starterTableNames, 'audit']);
 	}
 
 	updateTenant(changes: Partial<Omit<Tenant, 'id' | 'revision' | 'createdAt' | 'updatedAt'>>): Promise<Tenant> {
@@ -463,7 +424,7 @@ export class AccountApi {
 					lastName: name.lastName,
 					avatarColor: '#1d4ed8',
 					avatarDataUrl: null,
-					password: name.password ?? demoPassword,
+					password: name.password ?? this.#demo?.password ?? '',
 					emailVerified: true,
 					twoFactorEnabled: false,
 					locale: 'de-CH',
@@ -1021,22 +982,6 @@ export class AccountApi {
 }
 
 /** The demo's own sign-in and onboarding, which only its `MockAuthGateway` calls: the server has its own. */
-type DemoSignIn =
-	| 'signIn'
-	| 'verifyTwoFactor'
-	| 'signUp'
-	| 'verifyEmail'
-	| 'requestPasswordReset'
-	| 'resetPassword'
-	| 'completeOnboarding'
-	| 'invitationDetails'
-	| 'acceptInvitation';
-
-/**
- * What the app asks of the account API once someone is signed in. The demo answers it from the browser,
- * `RemoteAccountApi` with the server.
- */
-export type AccountOperations = Omit<Pick<AccountApi, keyof AccountApi>, DemoSignIn>;
 
 function storageView({ secretAccessKey, ...rest }: StorageSettings): StorageSettingsView {
 	return { ...rest, secretHint: secretAccessKey ? secretAccessKey.slice(-4) : null };

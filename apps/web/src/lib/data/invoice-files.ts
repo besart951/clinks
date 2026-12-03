@@ -3,26 +3,29 @@ import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
 import { MockApiError } from './database.ts';
 import type { FileStore } from '../platform/types.ts';
-import type { WorkspaceApi } from './workspace-api.ts';
 
-/** The archived PDF/A of an issued invoice: from the API (finance right is enough) or, in the demo, its document. */
+/** Where the archived PDF/A of an issued invoice is read from: the API, or in the demo its document. */
+export type InvoicePdfUrl = (invoice: Pick<Invoice, 'id' | 'documentId'> & { documentId: string }) => Promise<string>;
+
+/** The API answers with a short-lived link; the finance right is enough. */
+export function remoteInvoicePdfUrl(client: ApiClient): InvoicePdfUrl {
+	return async (invoice) => (await client.request<{ url: string }>('GET', `/finance/invoices/${invoice.id}/pdf`)).url;
+}
+
+/** The archived PDF/A of an issued invoice, as a file to show or save. */
 export class InvoiceFiles {
-	readonly #client: ApiClient | null;
+	readonly #url: InvoicePdfUrl;
 	readonly #files: FileStore;
-	readonly #api: () => WorkspaceApi;
 	readonly #t: (key: string) => string;
-	constructor(client: ApiClient | null, files: FileStore, api: () => WorkspaceApi, t: (key: string) => string) {
-		this.#client = client;
+	constructor(url: InvoicePdfUrl, files: FileStore, t: (key: string) => string) {
+		this.#url = url;
 		this.#files = files;
-		this.#api = api;
 		this.#t = t;
 	}
 
 	async pdf(invoice: Pick<Invoice, 'id' | 'number' | 'documentId'>): Promise<File> {
 		if (!invoice.documentId) throw new MockApiError('not_found', this.#t('error.ws.not_found'));
-		const url = this.#client
-			? (await this.#client.request<{ url: string }>('GET', `/finance/invoices/${invoice.id}/pdf`)).url
-			: (await this.#api().documents.get(invoice.documentId)).dataUrl;
+		const url = await this.#url({ ...invoice, documentId: invoice.documentId });
 		const bytes = await bytesOf(url).catch(() => {
 			throw new MockApiError('offline', this.#t('error.ws.offline'));
 		});

@@ -1,5 +1,5 @@
-import type { Preferences } from '../../platform/types.ts';
 import type { FolderId } from '@clinks/domain/ids';
+import { documentPreferencePrefix, tenantScopedKeys } from './preferences.ts';
 import type { Folder, StoredDocument } from '@clinks/domain/types';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
@@ -22,16 +22,7 @@ import { excerpt } from '@clinks/domain/search-text';
 /** How the files show: rows with columns, or tiles with a picture. */
 export type DocumentView = 'table' | 'cards';
 
-const prefix = 'clinks.workspace.documents.';
-const tenantScopedKeys = ['pinned', 'offline', 'recent'] as const;
-
-export function clearDocumentPreferences(preferences: Preferences, tenantIds: readonly string[]) {
-	for (const key of tenantScopedKeys) preferences.remove(`${prefix}${key}`);
-	for (const tenantId of tenantIds) {
-		if (!tenantId) continue;
-		for (const key of tenantScopedKeys) preferences.remove(`${prefix}${tenantId}.${key}`);
-	}
-}
+const prefix = documentPreferencePrefix;
 
 export interface DocumentsData {
 	folders: Folder[];

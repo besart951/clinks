@@ -49,7 +49,7 @@
 			{form.busy ? workspace.t('ui.loading') : workspace.t('ui.sign_in')}
 		</Button>
 	</form>
-	{#if !workspace.auth.remote}
+	{#if workspace.demo}
 		<DemoAccounts onPick={pick} />
 	{/if}
 	{#snippet footer()}

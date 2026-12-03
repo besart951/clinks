@@ -4,7 +4,7 @@ import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
 import type { BrowserSession, ModuleKey, NotificationPreferences, PlanCode, Tenant } from '@clinks/domain/types';
-import type { BillingSelection, PlatformInvoice } from '../../data/account-api.ts';
+import type { BillingSelection, PlatformInvoice } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { maxUploadBytes } from '../collaboration/attachments.svelte.ts';

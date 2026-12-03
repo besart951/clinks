@@ -2,9 +2,29 @@
 import adapter from '@sveltejs/adapter-static';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 const artifact = process.env.WORKSPACE_ARTIFACT === '1';
+
+const demoFolder = '/src/lib/demo/';
+
+/**
+ * The demo backend lives in `src/lib/demo` and is only ever loaded with `import()` (`backend/load.ts`), so a build
+ * for the API ships none of it. The build fails when code outside that folder imports it statically.
+ */
+function demoStaysLazy(): Plugin {
+	return {
+		name: 'clinks-demo-stays-lazy',
+		apply: 'build',
+		buildEnd() {
+			for (const id of this.getModuleIds()) {
+				if (id.includes(demoFolder) || !id.includes('/apps/web/src/')) continue;
+				const demo = this.getModuleInfo(id)?.importedIds.find((imported) => imported.includes(demoFolder));
+				if (demo) this.error(`${id} imports the demo backend statically (${demo}); load it with import().`);
+			}
+		},
+	};
+}
 
 type CspConfig = NonNullable<NonNullable<Parameters<typeof sveltekit>[0]>['csp']>;
 type CspSource = NonNullable<NonNullable<CspConfig['directives']>['connect-src']>[number];
@@ -56,6 +76,7 @@ const csp: CspConfig = {
 
 export default defineConfig(({ command }) => ({
 	plugins: [
+		demoStaysLazy(),
 		tailwindcss(),
 		// Static SPA with hash routing: runs from any file host, as a single HTML file, and later inside Tauri.
 		sveltekit({

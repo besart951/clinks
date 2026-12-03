@@ -14,13 +14,14 @@ export type CatalogRepo = {
 	detail: (k: EditorialKind, id: string) => Promise<CatalogDetail>;
 };
 export async function publicMediaRepository(tenantId: string, scope: MediaScope): Promise<CatalogRepo> {
-	const origin = import.meta.env.VITE_API_URL?.replace(/\/$/u, '');
-	if (!origin)
-		return (await import('./media-catalog-demo.ts')).demoCatalog(
+	// Checked on the build constant itself, so a build for the API drops the demo branch.
+	if (!import.meta.env.VITE_API_URL)
+		return (await import('../demo/media-catalog.ts')).demoCatalog(
 			new StoragePreferences(browserStorage()),
 			tenantId,
 			scope,
 		);
+	const origin = import.meta.env.VITE_API_URL.replace(/\/$/u, '');
 	const base = origin + catalogPath(tenantId, scope);
 	async function fetchPublic(path: string, signal?: AbortSignal) {
 		const reply = await fetch(path, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });

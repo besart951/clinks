@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { StoragePreferences, StorageSecrets, type KeyValueStorage } from '../src/lib/platform/web-storage.ts';
 import { rememberSection, sectionOpen } from '../src/lib/components/kit/section-memory.ts';
-import { clearDocumentPreferences } from '../src/lib/features/documents/documents.svelte.ts';
+import { clearDocumentPreferences } from '../src/lib/features/documents/preferences.ts';
 import { Session } from '../src/lib/session/session.svelte.ts';
 import type { TenantId, UserId } from '@clinks/domain/ids';
 

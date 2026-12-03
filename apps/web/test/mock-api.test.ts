@@ -3,16 +3,18 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../src/lib/session/session.svelte.ts';
 import type { AuthGateway } from '../src/lib/session/auth-gateway.ts';
-import { MockAuthGateway } from '../src/lib/session/mock-auth.ts';
-import { AccountApi, roleFor } from '../src/lib/data/account-api.ts';
+import { MockAuthGateway } from '../src/lib/demo/auth.ts';
+import { roleFor } from '../src/lib/data/account.ts';
+import { AccountApi } from '../src/lib/data/account-api.ts';
 import { MockApiError, mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
 import { personProfileSchema } from '@clinks/contracts/schemas';
-import { createSeed, demoPassword } from '../src/lib/data/seed.ts';
-import { ContractDemoStore } from '../src/lib/data/contracts/mock-store.ts';
-import { demoRecords } from '../src/lib/data/contracts/mock-records.ts';
-import { demoTemplates } from '../src/lib/data/contracts/mock-templates.ts';
-import { demoVisitReserve } from '../src/lib/data/mock-spitex-reserve.ts';
+import { createSeed, demoPassword, demoRowsFor } from '../src/lib/demo/seed.ts';
+import { ContractDemoStore } from '../src/lib/demo/contracts/store.ts';
+import { demoRecords } from '../src/lib/demo/contracts/records.ts';
+import { demoTemplates } from '../src/lib/demo/contracts/templates.ts';
+import { demoVisitReserve } from '../src/lib/demo/spitex-reserve.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
+import { DemoWorkspaceTables } from '../src/lib/demo/workspace-tables.ts';
 import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
 import { buildPartyAggregateFromCache, toPartyView } from '../src/lib/data/parties.ts';
 import {
@@ -72,8 +74,13 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		localize,
 	};
 	const contracts = new ContractDemoStore(db, context, storage);
-	const api = new WorkspaceApi(db, context, null, contracts);
-	const account = new AccountApi(db, { userId: () => caller.userId, tenantId: () => caller.tenantId, localize });
+	const tables = new DemoWorkspaceTables(db, context, contracts);
+	const api = new WorkspaceApi(tables, context);
+	const account = new AccountApi(
+		db,
+		{ userId: () => caller.userId, tenantId: () => caller.tenantId, localize },
+		{ password: demoPassword, starterRows: demoRowsFor },
+	);
 	const as = (email: string, tenantName?: string) => {
 		const user = db.table('users').find((row) => row.email === email)!;
 		caller.userId = user.id;
@@ -86,7 +93,7 @@ function setup(options: { failureRate?: number; offline?: boolean } = {}) {
 		caller.tenantId = tenant?.id ?? null;
 		return user;
 	};
-	return { db, api, account, as, storage, conditions, contracts, context };
+	return { db, api, tables, account, as, storage, conditions, contracts, context };
 }
 
 describe('mock API', () => {
@@ -404,10 +411,13 @@ describe('parties', () => {
 			if (key === 'clinks.demo.contracts.v1') throw new Error('QuotaExceededError');
 			originalWrite(key, value);
 		});
-		await assert.rejects(env.api.mergeParties(kept.id, source), (error: MockApiError) => error.code === 'storage_full');
+		await assert.rejects(
+			env.tables.mergeParties(kept.id, source),
+			(error: MockApiError) => error.code === 'storage_full',
+		);
 		write.mockRestore();
 		assert.equal((await records.get(id)).partyId, source);
-		await env.api.mergeParties(kept.id, source);
+		await env.tables.mergeParties(kept.id, source);
 		assert.deepEqual(env.contracts.scopesForParty(kept.tenantId, source), []);
 		const merged = await records.get(id);
 		assert.equal(merged.partyId, kept.id);
@@ -417,7 +427,7 @@ describe('parties', () => {
 	it('merges two parties and keeps what was decided, also a blank', async () => {
 		const kept = await createParty(env.api, form({ firstName: '', phone: '032 111 11 11' }), localize);
 		const other = await createParty(env.api, form({ firstName: 'Rosa', phone: '079 222 22 22' }), localize);
-		await env.api.mergeParties(kept.id, other.id);
+		await env.tables.mergeParties(kept.id, other.id);
 		assert.equal(view(kept.id).name, 'Rosa Neu', 'the merge fills the blank first name');
 		await writeDecidedIdentity(env.api, kept, form({ firstName: '' }));
 		const merged = view(kept.id);

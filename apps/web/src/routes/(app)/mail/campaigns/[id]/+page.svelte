@@ -23,7 +23,6 @@
 	import { campaignTone } from '#lib/components/common/tones';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import { CampaignEditorModel } from '#lib/features/mail/campaign.svelte';
-	import { demoUnsubscribeToken } from '#lib/data/mock-newsletter';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 	import { fillPlaceholders, placeholders } from '@clinks/domain/placeholders';
 	import type { CampaignId } from '@clinks/domain/ids';
@@ -341,11 +340,12 @@
 					{/each}
 				</div>
 				<p class="text-muted-foreground mt-3 text-[13px]">{workspace.t('ui.ws.campaign.no_tracking')}</p>
-				{#if workspace.campaignWorkflow.demo && model.recipients[0]}
+				{#if workspace.demo && model.recipients[0]}
+					{@const demo = workspace.demo}
 					<a
 						class="text-primary mt-2 inline-block text-[13px] underline-offset-2 hover:underline"
 						href={href(
-							`/unsubscribe/${demoUnsubscribeToken(model.recipients[0].id, campaign.id, model.recipients[0].email)}`,
+							`/unsubscribe/${demo.unsubscribeToken(model.recipients[0].id, campaign.id, model.recipients[0].email)}`,
 						)}
 					>
 						{workspace.t('ui.ws.campaign.demo_unsubscribe', { email: model.recipients[0].email })}

@@ -2,7 +2,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
-	import type { Member } from '#lib/data/account-api';
+	import type { Member } from '#lib/data/account';
 	import type { TeamModel } from '#lib/features/settings/team.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

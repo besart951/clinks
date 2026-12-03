@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MemberAccess } from '#lib/data/account-api';
+	import type { MemberAccess } from '#lib/data/account';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** When someone last signed in, and on how many devices they are signed in now. */
