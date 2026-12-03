@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
+	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { mediaProfiles, mediaPermission, type MediaScope } from '@clinks/domain/media';
 	import {
@@ -135,11 +136,13 @@
 				/>
 			</fieldset>{/if}
 		{#if kind === 'playlist'}<EditorialEntries bind:entries={draft.entries} {videos} />{/if}
-		<fieldset class="grid min-w-0 gap-1">
-			<legend>{w.t('ui.ws.editorial.access')}</legend>
-			{#each flags as flag (flag)}<label class="flex min-h-10 items-center gap-2 text-sm">
-					<input type="checkbox" bind:checked={draft[flag]} />{w.t(fieldLabel(flag))}
-				</label>{/each}
+		<fieldset class="grid min-w-0 gap-2">
+			<legend class="mb-1 font-medium">{w.t('ui.ws.editorial.access')}</legend>
+			<div class="grid divide-y rounded-lg border">
+				{#each flags as flag (flag)}<label class="flex min-h-11 items-center gap-3 px-3 py-2 text-sm">
+						<Switch bind:checked={draft[flag]} />{w.t(fieldLabel(flag))}
+					</label>{/each}
+			</div>
 			<SearchPicker
 				label={w.t('ui.ws.editorial.trailer')}
 				placeholder={w.t('ui.ws.editorial.trailer')}
@@ -234,7 +237,7 @@
 						affected = null;
 					}}
 				>
-					{w.t('ui.cancel')}
+					{w.t('ui.ws.cancel')}
 				</Button>
 			</div>
 		</div>{/if}

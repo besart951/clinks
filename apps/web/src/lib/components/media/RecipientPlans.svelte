@@ -11,6 +11,8 @@
 	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import AssignmentForm from './AssignmentForm.svelte';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	let { scope, recipient, name }: { scope: MediaScope; recipient: string; name: string } = $props();
 	const w = useWorkspace(),
 		t = (k: string) => w.t('ui.ws.media_plan.' + k);
@@ -113,8 +115,46 @@
 				<Button variant="ghost" size="sm" disabled={busy} onclick={() => act(refresh)}>{t('refresh')}</Button>
 			{:else if desk.enabled && !desk.options.length}<p class="text-muted-foreground text-sm">{t('no_options')}</p>{/if}
 			{#each desk.plans as p (p.id)}
+				{@const title = p.targets.map((t) => t.title).join(' · ')}
 				<article tabindex="-1" use:focusPlan={p.id} class="grid min-w-0 gap-2 rounded-md border p-3">
-					<h3 class="break-words font-medium">{p.targets.map((t) => t.title).join(' · ')}</h3>
+					<div class="flex min-w-0 items-start gap-2">
+						<h3 class="min-w-0 flex-1 break-words font-medium">{title}</h3>
+						{#if !p.revoked && operation?.id !== p.id}<DropdownMenu.Root>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}<Button
+											{...props}
+											variant="ghost"
+											size="icon-sm"
+											disabled={busy}
+											aria-label={w.t('ui.ws.entry.actions', { name: title })}
+										>
+											<Ellipsis class="size-4" />
+										</Button>{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content align="end" class="min-w-48">
+									<DropdownMenu.Item
+										onclick={() =>
+											(operation = {
+												id: p.id,
+												action: 'extend',
+												through: addDays(p.through, 1),
+												revision: p.revision,
+											})}
+									>
+										{t('extend')}
+									</DropdownMenu.Item>
+									{#if desk.enabled}<DropdownMenu.Item onclick={() => start(p)}>{t('replace')}</DropdownMenu.Item>{/if}
+									<DropdownMenu.Item onclick={() => perform(p, 'resend')}>{t('resend')}</DropdownMenu.Item>
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item
+										variant="destructive"
+										onclick={() => (operation = { id: p.id, action: 'revoke', through: '', revision: p.revision })}
+									>
+										{t('revoke')}
+									</DropdownMenu.Item>
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>{/if}
+					</div>
 					<p class="text-muted-foreground text-sm">
 						{w.i18n.date(p.startsOn)} – {w.i18n.date(p.through)}
 						{p.revoked ? t('revoked') : ''}
@@ -138,34 +178,10 @@
 								>
 									{t('confirm')}
 								</Button><Button size="sm" variant="outline" onclick={() => (operation = null)}>
-									{w.t('ui.cancel')}
+									{w.t('ui.ws.cancel')}
 								</Button>
 							</div>
-						{:else}<div class="flex flex-wrap gap-2">
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={busy}
-									onclick={() =>
-										(operation = { id: p.id, action: 'extend', through: addDays(p.through, 1), revision: p.revision })}
-								>
-									{t('extend')}
-								</Button>
-								{#if desk.enabled}<Button variant="outline" size="sm" disabled={busy} onclick={() => start(p)}>
-										{t('replace')}
-									</Button>{/if}
-								<Button variant="outline" size="sm" disabled={busy} onclick={() => perform(p, 'resend')}>
-									{t('resend')}
-								</Button>
-								<Button
-									variant="ghost"
-									size="sm"
-									disabled={busy}
-									onclick={() => (operation = { id: p.id, action: 'revoke', through: '', revision: p.revision })}
-								>
-									{t('revoke')}
-								</Button>
-							</div>{/if}{/if}
+						{/if}{/if}
 				</article>{/each}
 			{#if form}<AssignmentForm
 					{desk}
@@ -180,7 +196,7 @@
 					}}
 				/>{/if}
 		{/if}
-		{#if notice}<p role="status">{notice}</p>{/if}
+		{#if notice}<p role="status" class="text-muted-foreground text-sm">{notice}</p>{/if}
 		{#if error}<p role="alert">{error}</p>
 			<Button size="sm" variant="outline" onclick={() => act(refresh)}>{t('refresh')}</Button>{/if}
 	</section>{/if}

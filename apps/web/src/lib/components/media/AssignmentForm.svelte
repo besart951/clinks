@@ -149,12 +149,16 @@
 						{t('add_instruction')}
 					</Button>{/if}
 				<p class="text-muted-foreground text-sm" aria-live="polite">
-					{w.t('ui.ws.media_plan.preview', { name: recipientName, count: targets.length, until: through })}
+					{w.t(targets.length === 1 ? 'ui.ws.media_plan.preview_one' : 'ui.ws.media_plan.preview', {
+						name: recipientName,
+						count: targets.length,
+						until: w.i18n.date(through),
+					})}
 				</p>
 			{/if}
 			{#if error}<p role="alert">{error}</p>{/if}
 			<Dialog.Footer>
-				<Button type="button" variant="outline" disabled={busy} onclick={onclose}>{w.t('ui.cancel')}</Button><Button
+				<Button type="button" variant="outline" disabled={busy} onclick={onclose}>{w.t('ui.ws.cancel')}</Button><Button
 					type="submit"
 					disabled={busy || !targets.length || duration < desk.minDays || duration > desk.maxDays}
 				>

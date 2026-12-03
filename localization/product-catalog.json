@@ -11638,6 +11638,10 @@
         "de-CH": "{name} erhält {count} Inhalte bis einschliesslich {until}.",
         "en-US": "{name} gets access to {count} items through {until}."
       },
+      "ui.ws.media_plan.preview_one": {
+        "de-CH": "{name} erhält einen Inhalt bis einschliesslich {until}.",
+        "en-US": "{name} gets access to one item through {until}."
+      },
       "ui.ws.media_plan.verify": {
         "de-CH": "Laden Sie die Person ein. Nach der Bestätigung können Sie Inhalte zuweisen.",
         "en-US": "Invite the person. Once confirmed, you can assign content."
