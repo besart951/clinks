@@ -3,6 +3,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import type { ContractFieldType } from '@clinks/domain/contracts';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Switch } from '@clinks/ui/components/ui/switch';
@@ -10,7 +11,17 @@
 	import type { Studio } from '#lib/features/contracts/studio.svelte';
 
 	/** Who signs, in which order, and which fields each of them fills. */
-	let { studio, remove, refresh }: { studio: Studio; remove: (id: string) => void; refresh: () => void } = $props();
+	let {
+		studio,
+		add,
+		remove,
+		refresh,
+	}: {
+		studio: Studio;
+		add: (kind: ContractFieldType, role: string) => void;
+		remove: (id: string) => void;
+		refresh: () => void;
+	} = $props();
 	const ws = $derived(studio.ws);
 	const roles = $derived([...studio.version.signerRoles].sort((a, b) => a.order - b.order));
 	const sequential = $derived(studio.meta.signingOrder === 'sequential');
@@ -21,7 +32,9 @@
 	}
 	function addSigner() {
 		const key = studio.addSigner(ws.t('ui.ws.contract.role_practice'));
-		studio.add('signature', key);
+		// Every signer needs a signature field; it goes into the document, the new signer stays in view.
+		add('signature', key);
+		studio.tab = 'signers';
 	}
 </script>
 

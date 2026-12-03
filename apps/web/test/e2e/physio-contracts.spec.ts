@@ -47,6 +47,10 @@ for (const [width, height] of [
 		await page.getByLabel('Vertragstitel').fill('Empfangsvereinbarung');
 		await expect(page.getByRole('textbox', { name: 'Vertragstext' })).toContainText('Vereinbarung aus der Praxis');
 		await page.getByRole('button', { name: 'Unterzeichnende hinzufügen' }).click();
+		// The new signer stays in view with its signature field.
+		await expect(
+			page.getByRole('tabpanel').getByRole('listitem').last().getByRole('button', { name: 'Unterschrift' }),
+		).toBeVisible();
 		await dimensions(page);
 		await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png') });
 		if (width === 390) await loseConfirmation(page, 'version');

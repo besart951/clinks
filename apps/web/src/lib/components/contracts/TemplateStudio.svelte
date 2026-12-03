@@ -311,7 +311,7 @@
 					</button>{/each}
 			</div>
 			<div id="{uid}-panel" role="tabpanel" aria-labelledby="{uid}-tab-{studio.tab}" class="p-4">
-				{#if studio.tab === 'signers'}<StudioSigners {studio} {remove} refresh={() => editor?.refresh()} />
+				{#if studio.tab === 'signers'}<StudioSigners {studio} {add} {remove} refresh={() => editor?.refresh()} />
 				{:else if studio.tab === 'fields'}<StudioFields {studio} {add} {remove} refresh={() => editor?.refresh()} />
 				{:else}<StudioSettings {studio} {setKind} {layout} />{/if}
 			</div>
