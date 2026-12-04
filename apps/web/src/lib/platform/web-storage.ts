@@ -78,8 +78,24 @@ export class StorageSecrets implements SecureStorage {
 	}
 }
 
+/** Remove account-scoped entries even when their tenant, viewer or version is no longer cached. */
+export function removePreferencePrefixes(
+	storage: Pick<Storage, 'length' | 'key' | 'removeItem'> | null,
+	prefixes: readonly string[],
+) {
+	if (!storage) return;
+	try {
+		for (let index = storage.length - 1; index >= 0; index--) {
+			const key = storage.key(index);
+			if (key && prefixes.some((prefix) => key.startsWith(prefix))) storage.removeItem(key);
+		}
+	} catch {
+		// Private browsing can revoke storage access during a session.
+	}
+}
+
 /** localStorage when it is usable; null in private modes that throw on access. */
-export function browserStorage(): KeyValueStorage | null {
+export function browserStorage(): Storage | null {
 	try {
 		const probe = 'clinks.workspace.probe';
 		localStorage.setItem(probe, '1');

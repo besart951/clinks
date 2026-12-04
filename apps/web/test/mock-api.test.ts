@@ -24,6 +24,8 @@ import {
 	removeParty,
 	updateParty,
 	writeDecidedIdentity,
+	writePatientFacet,
+	writeClientFacet,
 	type PartyFormValue,
 } from '../src/lib/data/party-writes.ts';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
@@ -237,6 +239,28 @@ describe('mock API', () => {
 });
 
 describe('parties', () => {
+	it('serializes the first patient and client facet edits', async () => {
+		const { api, db, as } = setup();
+		as('besi@stille.ch');
+		const person = await createParty(api, { ...emptyPartyForm(), firstName: 'Facet', lastName: 'Test' }, localize);
+		await api.partyRoles.create({ partyId: person.id, role: 'patient', status: null });
+		db.table('tenants')
+			.find((tenant) => tenant.id === person.tenantId)!
+			.enabledModules.push('spitex');
+		await api.partyRoles.create({ partyId: person.id, role: 'client', status: 'active' });
+		await Promise.all([
+			writePatientFacet(api, person.id, { referralNote: 'Note' }),
+			writePatientFacet(api, person.id, { insuranceNumber: 'A' }),
+			writeClientFacet(api, person.id, { region: 'Nord' }),
+			writeClientFacet(api, person.id, { careLevel: '1' }),
+		]);
+		expect(db.table('patientFacets').filter((r) => r.partyId === person.id)).toMatchObject([
+			{ referralNote: 'Note', insuranceNumber: 'A' },
+		]);
+		expect(db.table('clientFacets').filter((r) => r.partyId === person.id)).toMatchObject([
+			{ region: 'Nord', careLevel: '1', status: 'active' },
+		]);
+	});
 	it('routes successive and overlapping facet edits to one fresh record per role', async () => {
 		const { api, db, as } = setup();
 		as('besi@stille.ch');

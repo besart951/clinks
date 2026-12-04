@@ -26,6 +26,7 @@ export class Studio {
 	mode = $state<StudioMode>('edit');
 	/** What was last saved (or loaded), to tell unsaved changes apart. */
 	#baseline = $state('');
+	#fileRevision = $state(0);
 	meta = $state<TemplateInput>(templateInput.parse({ scope: 'general', kind: 'editor', title: '–' }));
 	version = $state<VersionInput>({ documentJson: contractTextDocument(''), signerRoles: [], fields: [] });
 	selected = $state('');
@@ -75,7 +76,7 @@ export class Studio {
 		}
 	}
 	#snapshot() {
-		return JSON.stringify([this.meta, this.version, this.file?.size ?? 0]);
+		return JSON.stringify([this.meta, this.version, this.#fileRevision]);
 	}
 	/** Unsaved changes: a new template always has some until it is saved. */
 	get dirty() {
@@ -126,7 +127,6 @@ export class Studio {
 			await this.run(async () => {
 				this.file = await this.workspace.contractTemplatesRepo.basePdf(original.id, original.currentVersionId!);
 			});
-		if (original && this.savedId) this.#baseline = this.#snapshot();
 	}
 	get field() {
 		return this.version.fields.find((f) => f.id === this.selected);
@@ -171,6 +171,7 @@ export class Studio {
 				await import('@clinks/contract-pdf/pdf-input')
 			).validateUploadedBasePdf(new Uint8Array(await file.arrayBuffer()));
 			this.file = file;
+			this.#fileRevision++;
 			this.epoch++;
 		});
 	}

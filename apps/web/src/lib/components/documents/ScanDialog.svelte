@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import Camera from '@lucide/svelte/icons/camera';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Crop from '@lucide/svelte/icons/crop';
@@ -22,6 +23,7 @@
 	let { open = $bindable(false), folderId }: { open: boolean; folderId: FolderId | null } = $props();
 	const workspace = useWorkspace();
 	const session = new ScanSession(workspace, renderPage);
+	onDestroy(() => session.discard());
 	let camera = $state<HTMLInputElement | null>(null);
 
 	function close(next: boolean) {

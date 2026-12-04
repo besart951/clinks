@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { StoragePreferences, StorageSecrets, type KeyValueStorage } from '../src/lib/platform/web-storage.ts';
+import {
+	StoragePreferences,
+	StorageSecrets,
+	removePreferencePrefixes,
+	type KeyValueStorage,
+} from '../src/lib/platform/web-storage.ts';
 import { rememberSection, sectionOpen } from '../src/lib/components/kit/section-memory.ts';
 import { clearDocumentPreferences } from '../src/lib/features/documents/preferences.ts';
 import { Session } from '../src/lib/session/session.svelte.ts';
@@ -39,6 +44,23 @@ describe('web platform storage', () => {
 		assert.deepEqual(preferences.read('broken', { a: 1 }), { a: 1 });
 		preferences.remove('theme');
 		assert.equal(storage.items.has('theme'), false);
+	});
+
+	it('removes every matching account preference and preserves unrelated keys', () => {
+		const keys = ['theme', 'clinks.checkout.t1', 'clinks.checkout.t2', 'planner.taskWindow.u1'];
+		removePreferencePrefixes(
+			{
+				get length() {
+					return keys.length;
+				},
+				key: (index) => keys[index] ?? null,
+				removeItem: (key) => {
+					keys.splice(keys.indexOf(key), 1);
+				},
+			},
+			['clinks.checkout.', 'planner.taskWindow.'],
+		);
+		assert.deepEqual(keys, ['theme']);
 	});
 
 	it('never throws when storage is unavailable or full', () => {

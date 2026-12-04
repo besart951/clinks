@@ -1,7 +1,7 @@
 import { saveWebFile } from './save-file.ts';
 import { updated } from '$app/state';
 import type { OfflineFiles, SharedInbox, FileStore, Notifier, Platform, Updater } from './types.ts';
-import { StoragePreferences, StorageSecrets, browserStorage } from './web-storage.ts';
+import { StoragePreferences, StorageSecrets, browserStorage, removePreferencePrefixes } from './web-storage.ts';
 
 const browserFiles: FileStore = {
 	readAsDataUrl(file) {
@@ -129,6 +129,12 @@ export function createWebPlatform(): Platform {
 	const storage = browserStorage();
 	return {
 		preferences: new StoragePreferences(storage),
+		clearAccountPreferences: () =>
+			removePreferencePrefixes(storage, [
+				'planner.taskWindow.',
+				'clinks.checkout.',
+				'clinks.workspace.setup_dismissed.',
+			]),
 		secure: new StorageSecrets(storage),
 		files: browserFiles,
 		notifier: browserNotifier,

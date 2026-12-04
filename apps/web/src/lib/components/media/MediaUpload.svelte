@@ -63,6 +63,7 @@
 		};
 	});
 	function pick(row: RecentMediaUpload) {
+		pendingId = undefined;
 		resume = row;
 		title = row.title;
 		language = row.language;
@@ -138,12 +139,22 @@
 			label={t('ui.media.upload.choose')}
 			accept="video/mp4,video/quicktime,video/webm"
 			disabled={busy}
-			onpick={(files) => (file = files[0])}
+			onpick={(files) => {
+				pendingId = undefined;
+				file = files[0];
+			}}
 		/>
 		<!-- The form sits in a side column: its fields go side by side by its own width, not the window's. -->
 		<div class="grid gap-3 @md:grid-cols-[minmax(0,1fr)_10rem]">
 			<FormField id="{id}-title" label={t('ui.media.upload.title')}>
-				<Input id="{id}-title" required maxlength={240} bind:value={title} disabled={busy || !!resume} />
+				<Input
+					id="{id}-title"
+					required
+					maxlength={240}
+					oninput={() => (pendingId = undefined)}
+					bind:value={title}
+					disabled={busy || !!resume}
+				/>
 			</FormField>
 			<FormField id="{id}-language" label={t('ui.media.upload.language')}>
 				<Input
@@ -151,6 +162,7 @@
 					required
 					minlength={2}
 					maxlength={35}
+					oninput={() => (pendingId = undefined)}
 					bind:value={language}
 					disabled={busy || !!resume}
 				/>

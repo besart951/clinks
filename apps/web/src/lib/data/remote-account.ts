@@ -16,7 +16,7 @@ import {
 	type TenantChanges,
 	type TwoFactorChange,
 } from './account.ts';
-import { accountSnapshot, exportTenantRows } from './account-reads.ts';
+import { accountSnapshot } from './account-reads.ts';
 import { ApiError } from './api-error.ts';
 import type { ApiClient } from './api-client.ts';
 import type { WorkspaceCache } from './database.ts';
@@ -53,7 +53,7 @@ export class RemoteAccountApi implements AccountOperations {
 		const role = roleFor(this.#db, this.#caller.userId(), tenantId);
 		if (!tenantId || !roleGrants(role, 'settings.manage'))
 			throw new ApiError('unauthorized', this.#caller.localize('error.unauthorized'));
-		const data = exportTenantRows(this.#db, tenantId);
+		const data: Record<string, unknown[]> = { tenant: this.#db.table('tenants').filter((row) => row.id === tenantId) };
 		// Mail data the synced tables do not hold: senders, consents, blocked addresses, the outbox log.
 		Object.assign(data, await this.#client.request<{ [table: string]: unknown[] }>('GET', '/mail/export'));
 		if (!roleGrants(role, 'team.manage') && !roleGrants(role, 'roles.manage')) return data;

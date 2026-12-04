@@ -28,7 +28,10 @@
 	const canWrite = $derived(workspace.session.can('planner.write'));
 	let confirm = $state<ConfirmRequest | null>(null);
 	const resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
-		const [task, contacts] = await Promise.all([workspace.api.tasks.get(id), loadPartyViews(workspace)]);
+		const [task, contacts] = await Promise.all([
+			workspace.api.tasks.get(id),
+			workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
+		]);
 		adopt(task);
 		return { task, contacts };
 	});

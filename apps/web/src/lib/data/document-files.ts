@@ -12,7 +12,7 @@ export interface DocumentVersion {
 	createdAt: string;
 }
 
-export type DocumentPreview = StoredDocument & { text: string };
+export type DocumentPreview = StoredDocument & { text: string; file: Blob };
 
 /** A version's copy on the device: a new version is a new key. */
 function offlineKey(doc: StoredDocument) {
@@ -64,7 +64,11 @@ export class DocumentFiles {
 		const file = await this.blob(doc);
 		return {
 			...doc,
-			dataUrl: await this.#files.readAsDataUrl(file),
+			file,
+			dataUrl:
+				doc.mimeType.startsWith('image/') && !doc.dataUrl.startsWith('data:')
+					? await this.#files.readAsDataUrl(file)
+					: doc.dataUrl,
 			text: doc.mimeType.startsWith('text/') ? await file.text() : '',
 		};
 	}

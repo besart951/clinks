@@ -1303,6 +1303,10 @@ test(
 		await edge.focus();
 		await page.keyboard.press('ArrowRight');
 		await expect.poll(width).toBe(docked - 16);
+		await page.setViewportSize({ ...viewport, width: 1100 });
+		await expect.poll(width).toBe(460);
+		await page.setViewportSize(viewport);
+		await expect.poll(width).toBe(docked - 16);
 		// Another task opens in the same window while it stays docked.
 		const other = page.getByRole('table').getByRole('button').nth(1);
 		const otherTitle = (await other.textContent())!.trim();
@@ -1325,6 +1329,12 @@ test(
 		await expect(dialog.getByRole('button', { name: 'Frei platzieren' })).toBeVisible();
 		await page.setViewportSize({ width: 390, height: 844 });
 		await expect.poll(async () => (await dialog.boundingBox())!.width).toBeLessThanOrEqual(390);
+		await expect(
+			page
+				.getByRole('table', { includeHidden: true })
+				.first()
+				.locator('xpath=ancestor::div[contains(@style, "padding-inline-end")][1]'),
+		).toHaveCSS('padding-inline-end', '0px');
 		await page.screenshot({ path: testInfo.outputPath('planner-phone.png') });
 		await dialog.getByLabel('Beschreibung').fill('Noch offen');
 		await page.keyboard.press('Escape');
@@ -2329,6 +2339,15 @@ test(
 		await scan.getByRole('button', { name: 'Als PDF speichern (2 Seiten)' }).click();
 		await expect(page.getByText('«Arztzeugnis.pdf» hochgeladen')).toBeVisible();
 		await expect(page.getByRole('list', { name: 'Dateien' })).toContainText('Arztzeugnis.pdf');
+
+		const uploaded = page.getByRole('list', { name: 'Dateien' }).getByText('Arztzeugnis.pdf', { exact: true });
+		await uploaded.click();
+		const pane = page.getByRole('complementary', { name: /Arztzeugnis/ });
+		await expect(pane.locator('figure[aria-busy="false"] canvas')).toBeVisible();
+		await pane.getByRole('button', { name: 'Vorschau' }).click();
+		const preview = page.getByRole('dialog', { name: 'Arztzeugnis.pdf' });
+		await expect(preview.locator('figure[aria-busy="false"] canvas')).toBeVisible();
+		await page.keyboard.press('Escape');
 
 		// «Teilen → CLinks»: the service worker leaves the file in the shared-files cache and opens the page.
 		await page.evaluate(async () => {

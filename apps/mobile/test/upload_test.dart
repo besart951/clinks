@@ -40,6 +40,16 @@ class RecordingBackend extends MobileBackend {
   }
 }
 
+class LogoutBackend extends MobileBackend {
+  LogoutBackend() : super('de-CH');
+  String? revoked;
+  @override
+  Future<dynamic> request(String path, {Map<String, dynamic>? body}) async {
+    expect(path, '/auth/sign-out');
+    revoked = body?['refreshToken'] as String?;
+  }
+}
+
 class ExpiredBackend extends MobileBackend {
   ExpiredBackend(super.locale, {super.onSessionExpired});
   final paths = <String>[];
@@ -90,7 +100,7 @@ void main() {
     'a failing refresh cannot retain the local session during logout',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
-      final backend = MobileBackend('de-CH');
+      final backend = LogoutBackend();
       await backend.adopt({
         'accessToken': 'old',
         'refreshToken': 'old',
@@ -104,6 +114,7 @@ void main() {
       );
       delayed.completeError(TimeoutException('test'));
       await result;
+      expect(backend.revoked, 'old');
       expect(backend.session, isNull);
       expect(await backend.store.read(key: 'refresh'), isNull);
     },

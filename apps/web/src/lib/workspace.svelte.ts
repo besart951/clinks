@@ -138,6 +138,7 @@ export class Workspace {
 		this.invoiceDelivery = new InvoiceDelivery(backend.invoiceSends, platform.files, localize);
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);
+			platform.clearAccountPreferences();
 			clearDocumentPreferences(platform.preferences, tenantIds);
 			platform.preferences.remove(mailAlertKey);
 		});

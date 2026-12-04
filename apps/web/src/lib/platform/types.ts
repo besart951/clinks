@@ -5,6 +5,7 @@
  */
 export interface Platform {
 	preferences: Preferences;
+	clearAccountPreferences(): void;
 	secure: SecureStorage;
 	files: FileStore;
 	notifier: Notifier;

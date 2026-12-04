@@ -1,5 +1,6 @@
 import { viewerContext, type ViewerPortal } from '@clinks/contracts/media-viewer';
 import { mediaViewerRepository, type MediaViewerRepository } from '#lib/data/media-viewer';
+import { forgetMediaCheckouts } from '#lib/data/media-shop';
 import { PublicBookingLocale } from '../booking/public-locale.svelte';
 
 export class ViewerAccessForm {
@@ -56,6 +57,7 @@ export class ViewerAccessForm {
 	async logout() {
 		await this.act(async () => {
 			await this.repo.logout();
+			if (this.viewer) forgetMediaCheckouts(this.tenantId, this.scope, this.viewer.viewerId);
 			this.viewer = null;
 			this.reset();
 		});
