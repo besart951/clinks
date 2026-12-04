@@ -150,253 +150,277 @@ async function saveContact(page: Page, firstName: string, lastName: string) {
 	await expect(page.getByRole('heading', { level: 1, name: `${firstName} ${lastName}` })).toBeVisible();
 }
 
-test('continues from email verification to a fresh sign-in with the second factor', async ({ page }) => {
-	// The integration suite covers the server transition. Exercise both client responses without depending on a legacy account.
-	const verificationId = newId();
-	let verified = false;
-	await page.route('**/auth/refresh', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/auth/sign-in', (route) =>
-		route.fulfill({
-			json: verified ? { status: 'two_factor', challengeId: newId() } : { status: 'verify_email', verificationId },
-		}),
-	);
-	await page.route('**/auth/verify-email', (route) => {
-		const input = route.request().postDataJSON();
-		expect(input.verificationId).toBe(verificationId);
-		verified = input.code === '654321';
-		return route.fulfill(
-			verified
-				? {
-						status: 401,
-						json: { error: { code: 'error.verified_sign_in_required', message: 'Please sign in.' } },
-					}
-				: { status: 400, json: { error: { code: 'error.ws.invalid_code', message: 'Code invalid.' } } },
+test(
+	'continues from email verification to a fresh sign-in with the second factor',
+	{ tag: '@auth' },
+	async ({ page }) => {
+		// The integration suite covers the server transition. Exercise both client responses without depending on a legacy account.
+		const verificationId = newId();
+		let verified = false;
+		await page.route('**/auth/refresh', (route) => route.fulfill({ status: 401 }));
+		await page.route('**/auth/sign-in', (route) =>
+			route.fulfill({
+				json: verified ? { status: 'two_factor', challengeId: newId() } : { status: 'verify_email', verificationId },
+			}),
 		);
-	});
-	const signIn = async () => {
-		await page.getByLabel('E-Mail-Adresse').fill('second-factor@example.ch');
-		await page.getByLabel('Passwort', { exact: true }).fill(password);
-		await page.getByRole('button', { name: 'Anmelden' }).click();
-	};
-	await page.goto('/#/login');
-	await signIn();
-	const code = page.getByLabel('Code');
-	await code.fill('000000');
-	await page.getByRole('button', { name: 'Bestätigen' }).click();
-	await expect(page.getByText('Code invalid.')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeVisible();
-	await code.fill('654321');
-	await page.getByRole('button', { name: 'Bestätigen' }).click();
-	await expect(code).toHaveCount(0);
-	await page.getByRole('link', { name: 'Anmelden' }).click();
-	await signIn();
-	await expect(page).toHaveURL(/#\/two-factor/);
-	await expect(page.getByLabel('Code')).toBeVisible();
-});
+		await page.route('**/auth/verify-email', (route) => {
+			const input = route.request().postDataJSON();
+			expect(input.verificationId).toBe(verificationId);
+			verified = input.code === '654321';
+			return route.fulfill(
+				verified
+					? {
+							status: 401,
+							json: { error: { code: 'error.verified_sign_in_required', message: 'Please sign in.' } },
+						}
+					: { status: 400, json: { error: { code: 'error.ws.invalid_code', message: 'Code invalid.' } } },
+			);
+		});
+		const signIn = async () => {
+			await page.getByLabel('E-Mail-Adresse').fill('second-factor@example.ch');
+			await page.getByLabel('Passwort', { exact: true }).fill(password);
+			await page.getByRole('button', { name: 'Anmelden' }).click();
+		};
+		await page.goto('/#/login');
+		await signIn();
+		const code = page.getByLabel('Code');
+		await code.fill('000000');
+		await page.getByRole('button', { name: 'Bestätigen' }).click();
+		await expect(page.getByText('Code invalid.')).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeVisible();
+		await code.fill('654321');
+		await page.getByRole('button', { name: 'Bestätigen' }).click();
+		await expect(code).toHaveCount(0);
+		await page.getByRole('link', { name: 'Anmelden' }).click();
+		await signIn();
+		await expect(page).toHaveURL(/#\/two-factor/);
+		await expect(page.getByLabel('Code')).toBeVisible();
+	},
+);
 
-test('signs up against the API, onboards, survives a reload and signs out', async ({ page }, info) => {
-	test.setTimeout(120_000);
-	await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
-	await expect(page.getByText('E2E Praxis').first()).toBeVisible();
+test(
+	'signs up against the API, onboards, survives a reload and signs out',
+	{ tag: ['@auth', '@contacts', '@settings', '@smoke'] },
+	async ({ page }, info) => {
+		test.setTimeout(120_000);
+		await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
+		await expect(page.getByText('E2E Praxis').first()).toBeVisible();
 
-	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('eyJ'); // no token in storage
-	await page.reload();
-	await expect(page).toHaveURL(/#\/dashboard/);
-	await expect(page.getByText('E2E Praxis').first()).toBeVisible();
+		expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('eyJ'); // no token in storage
+		await page.reload();
+		await expect(page).toHaveURL(/#\/dashboard/);
+		await expect(page.getByText('E2E Praxis').first()).toBeVisible();
 
-	await test.step('preserves business contact details and international addresses when removing an employer', () =>
-		employmentEntryFlow(page, info));
+		await test.step('preserves business contact details and international addresses when removing an employer', () =>
+			employmentEntryFlow(page, info));
 
-	await test.step('offers only what the server carries out: billing at the provider, deletion through support', async () => {
-		await page.goto('/#/settings/privacy');
-		await expect(page.getByText('Die Löschung deines Benutzerkontos verlangst du beim Support.')).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Zu Hilfe & Support' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Konto endgültig löschen' })).toHaveCount(0);
-		await page.goto('/#/settings/billing');
-		await expect(page.getByRole('button', { name: 'Abo und Rechnungen verwalten' })).toBeVisible();
-		await expect(page.getByText('Zahlungsmethode')).toHaveCount(0);
-	});
+		await test.step('offers only what the server carries out: billing at the provider, deletion through support', async () => {
+			await page.goto('/#/settings/privacy');
+			await expect(page.getByText('Die Löschung deines Benutzerkontos verlangst du beim Support.')).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Zu Hilfe & Support' })).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Konto endgültig löschen' })).toHaveCount(0);
+			await page.goto('/#/settings/billing');
+			await expect(page.getByRole('button', { name: 'Abo und Rechnungen verwalten' })).toBeVisible();
+			await expect(page.getByText('Zahlungsmethode')).toHaveCount(0);
+		});
 
-	// With changes still waiting for upload, signing out asks first (and the test browser would cancel that):
-	// wait until everything is saved, as a careful user would.
-	await expect(page.getByRole('status', { name: 'Sync-Status' })).toContainText('Alles gespeichert', {
-		timeout: 30_000,
-	});
-	await page.getByRole('button', { name: 'Kontomenü' }).click();
-	await page.getByRole('menuitem', { name: 'Abmelden' }).click();
-	// Signing out wipes the local database first, which takes a moment on a slow runner.
-	await expect(page).toHaveURL(/#\/login/, { timeout: 15_000 });
-	await page.reload();
-	await expect(page).toHaveURL(/#\/login/);
-});
+		// With changes still waiting for upload, signing out asks first (and the test browser would cancel that):
+		// wait until everything is saved, as a careful user would.
+		await expect(page.getByRole('status', { name: 'Sync-Status' })).toContainText('Alles gespeichert', {
+			timeout: 30_000,
+		});
+		await page.getByRole('button', { name: 'Kontomenü' }).click();
+		await page.getByRole('menuitem', { name: 'Abmelden' }).click();
+		// Signing out wipes the local database first, which takes a moment on a slow runner.
+		await expect(page).toHaveURL(/#\/login/, { timeout: 15_000 });
+		await page.reload();
+		await expect(page).toHaveURL(/#\/login/);
+	},
+);
 
-test('syncs contacts between devices, also after working offline', async ({ page, browser, context }) => {
-	const email = `sync-${Date.now()}@example.ch`;
-	await signUpAndOnboard(page, email, 'Sync Praxis');
+test(
+	'syncs contacts between devices, also after working offline',
+	{ tag: ['@contacts', '@sync', '@smoke'] },
+	async ({ page, browser, context }) => {
+		const email = `sync-${Date.now()}@example.ch`;
+		await signUpAndOnboard(page, email, 'Sync Praxis');
 
-	// Demo contacts were written locally and uploaded.
-	await page.goto('/#/contacts');
-	await expect(
-		page
-			.getByRole('link')
-			.filter({ hasText: /\w+ \w+/ })
-			.first(),
-	).toBeVisible();
+		// Demo contacts were written locally and uploaded.
+		await page.goto('/#/contacts');
+		await expect(
+			page
+				.getByRole('link')
+				.filter({ hasText: /\w+ \w+/ })
+				.first(),
+		).toBeVisible();
 
-	await openNewContact(page);
-	await expect(page.getByLabel('Telefon', { exact: true })).toHaveCount(0);
-	await addContactField(page, 'Telefon');
-	await page.getByLabel('Telefon', { exact: true }).fill('+41315550123');
-	await addContactField(page, 'Rollen');
-	await page.getByRole('switch', { name: 'Zuweiser:in' }).click();
-	await saveContact(page, 'Lea', 'Synchron');
-	const laptop = await secondDevice(browser, email);
-	await laptop.goto('/#/contacts');
-	await laptop.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Synchron');
-	await expect(laptop.getByRole('link', { name: 'Lea Synchron' })).toBeVisible({ timeout: 15_000 });
+		await openNewContact(page);
+		await expect(page.getByLabel('Telefon', { exact: true })).toHaveCount(0);
+		await addContactField(page, 'Telefon');
+		await page.getByLabel('Telefon', { exact: true }).fill('+41315550123');
+		await addContactField(page, 'Rollen');
+		await page.getByRole('switch', { name: 'Zuweiser:in' }).click();
+		await saveContact(page, 'Lea', 'Synchron');
+		const laptop = await secondDevice(browser, email);
+		await laptop.goto('/#/contacts');
+		await laptop.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Synchron');
+		await expect(laptop.getByRole('link', { name: 'Lea Synchron' })).toBeVisible({ timeout: 15_000 });
 
-	await test.step('persists a referrer facet after upload and reload on the second device', async () => {
-		const section = page.locator('[id="section-contact.referrer"]');
-		await section.getByRole('button', { name: 'Feld hinzufügen' }).click();
-		await page.getByRole('menuitem', { name: 'ZSR-Nummer', exact: true }).click();
-		const zsr = section.getByLabel('ZSR-Nummer', { exact: true });
-		await zsr.fill('B123456');
-		const saved = page.waitForResponse(
-			(r) =>
-				r.url().endsWith('/sync/write') && r.status() === 200 && r.request().postData()?.includes('B123456') === true,
-		);
-		await zsr.press('Enter');
-		await saved;
-		await laptop.getByRole('link', { name: 'Lea Synchron' }).click();
-		const persisted = laptop.locator('[id="section-contact.referrer"]').getByText('B123456', { exact: true });
-		await expect(persisted).toBeVisible({ timeout: 20000 });
-		await laptop.reload();
-		await expect(persisted).toBeVisible();
-	});
+		await test.step('persists a referrer facet after upload and reload on the second device', async () => {
+			const section = page.locator('[id="section-contact.referrer"]');
+			await section.getByRole('button', { name: 'Feld hinzufügen' }).click();
+			await page.getByRole('menuitem', { name: 'ZSR-Nummer', exact: true }).click();
+			const zsr = section.getByLabel('ZSR-Nummer', { exact: true });
+			await zsr.fill('B123456');
+			const saved = page.waitForResponse(
+				(r) =>
+					r.url().endsWith('/sync/write') && r.status() === 200 && r.request().postData()?.includes('B123456') === true,
+			);
+			await zsr.press('Enter');
+			await saved;
+			await laptop.getByRole('link', { name: 'Lea Synchron' }).click();
+			const persisted = laptop.locator('[id="section-contact.referrer"]').getByText('B123456', { exact: true });
+			await expect(persisted).toBeVisible({ timeout: 20000 });
+			await laptop.reload();
+			await expect(persisted).toBeVisible();
+		});
 
-	// A previously loaded PWA can restart offline with its pending SQLite transaction.
-	await openNewContact(page);
-	await context.setOffline(true);
-	await saveContact(page, 'Otto', 'Offline');
-	// The contact waits as two writes: the party and its profile.
-	await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
-	await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-	await page.reload();
-	await expect(page.getByRole('heading', { level: 1, name: 'Otto Offline' })).toBeVisible();
-	await context.setOffline(false);
-	await laptop.goto('/#/contacts');
-	await laptop.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Offline');
-	await expect(laptop.getByRole('link', { name: 'Otto Offline' })).toBeVisible({ timeout: 30_000 });
-});
+		// A previously loaded PWA can restart offline with its pending SQLite transaction.
+		await openNewContact(page);
+		await context.setOffline(true);
+		await saveContact(page, 'Otto', 'Offline');
+		// The contact waits as two writes: the party and its profile.
+		await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
+		await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+		await page.reload();
+		await expect(page.getByRole('heading', { level: 1, name: 'Otto Offline' })).toBeVisible();
+		await context.setOffline(false);
+		await laptop.goto('/#/contacts');
+		await laptop.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Offline');
+		await expect(laptop.getByRole('link', { name: 'Otto Offline' })).toBeVisible({ timeout: 30_000 });
+	},
+);
 
-test('syncs a document uploaded offline to another device', async ({ page, browser, context }) => {
-	const email = `documents-${Date.now()}@example.ch`;
-	await signUpAndOnboard(page, email, 'Dokumente Praxis');
-	const laptop = await secondDevice(browser, email);
-	await laptop.goto('/#/documents');
-	await page.goto('/#/documents');
-	const file = page.locator('input[type=file]');
-	await expect(file).toBeAttached();
-	await context.setOffline(true);
-	await file.setInputFiles({
-		name: 'Besuchsbericht.txt',
-		mimeType: 'text/plain',
-		buffer: Buffer.from('Termin bestätigt'),
-	});
-	await expect(page.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible();
-	await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toHaveCount(0);
-	await context.setOffline(false);
-	await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible({ timeout: 30_000 });
-	// A click marks the file, a double click opens it.
-	await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
-	await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
-	if (process.env.TEST_VERSIONED_FILES) {
-		await laptop.keyboard.press('Escape');
-		const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
-		await row.click({ button: 'right' });
-		await laptop.getByRole('menuitem', { name: 'Versionen' }).click();
-		await laptop
-			.getByLabel('Neue Version hochladen')
-			.setInputFiles({ name: 'revision.txt', mimeType: 'text/plain', buffer: Buffer.from('Zweite Version') });
-		const dialog = laptop.getByRole('dialog');
-		await expect(dialog.getByRole('listitem')).toHaveCount(2);
-		await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
-		await expect(dialog.getByRole('listitem')).toHaveCount(3);
-		await laptop.keyboard.press('Escape');
+test(
+	'syncs a document uploaded offline to another device',
+	{ tag: ['@documents', '@sync', '@smoke'] },
+	async ({ page, browser, context }) => {
+		const email = `documents-${Date.now()}@example.ch`;
+		await signUpAndOnboard(page, email, 'Dokumente Praxis');
+		const laptop = await secondDevice(browser, email);
+		await laptop.goto('/#/documents');
+		await page.goto('/#/documents');
+		const file = page.locator('input[type=file]');
+		await expect(file).toBeAttached();
+		await context.setOffline(true);
+		await file.setInputFiles({
+			name: 'Besuchsbericht.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from('Termin bestätigt'),
+		});
+		await expect(page.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible();
+		await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toHaveCount(0);
+		await context.setOffline(false);
+		await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible({ timeout: 30_000 });
+		// A click marks the file, a double click opens it.
 		await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
 		await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
-	}
-});
+		if (process.env.TEST_VERSIONED_FILES) {
+			await laptop.keyboard.press('Escape');
+			const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
+			await row.click({ button: 'right' });
+			await laptop.getByRole('menuitem', { name: 'Versionen' }).click();
+			await laptop
+				.getByLabel('Neue Version hochladen')
+				.setInputFiles({ name: 'revision.txt', mimeType: 'text/plain', buffer: Buffer.from('Zweite Version') });
+			const dialog = laptop.getByRole('dialog');
+			await expect(dialog.getByRole('listitem')).toHaveCount(2);
+			await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
+			await expect(dialog.getByRole('listitem')).toHaveCount(3);
+			await laptop.keyboard.press('Escape');
+			await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
+			await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
+		}
+	},
+);
 
-test('moves an existing local task to sync on the next sign-in', async ({ page, browser }) => {
-	const email = `upgrade-${Date.now()}@example.ch`;
-	await signUpAndOnboard(page, email, 'Migration Praxis');
-	const storedTenant = await page.evaluate(
-		() => JSON.parse(localStorage.getItem('clinks.workspace.session')!).tenantId,
-	);
-	expect(storedTenant).toMatch(/^[a-f0-9-]{36}$/);
-	const title = 'Aufgabe aus Phase 3';
-	await page.evaluate(
-		({ id, title, tenantId }) => {
-			const key = 'clinks.workspace.database.v2';
-			const data = JSON.parse(localStorage.getItem(key) ?? '{"tasks":[]}');
-			const now = new Date().toISOString();
-			data.tasks.push({
-				id,
-				tenantId,
-				title,
-				description: '',
-				revision: 1,
-				createdAt: now,
-				updatedAt: now,
-				status: 'todo',
-				priority: 'medium',
-				assigneeIds: [],
-				labels: [],
-				order: 0,
-				dueDate: null,
-				checklist: [],
-				partyId: null,
-			});
-			localStorage.setItem(key, JSON.stringify(data));
-		},
-		{ id: newId(), title, tenantId: storedTenant },
-	);
-	await page.reload();
-	await expect
-		.poll(() =>
-			page.evaluate(
-				(title) =>
-					JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!).tasks.some(
-						(row: { title: string }) => row.title === title,
-					),
-				title,
-			),
-		)
-		.toBe(false);
-	const laptop = await secondDevice(browser, email);
-	await laptop.goto('/#/planner');
-	await expect(laptop.getByText(title, { exact: true })).toBeVisible({ timeout: 15_000 });
-});
+test(
+	'moves an existing local task to sync on the next sign-in',
+	{ tag: ['@planner', '@sync'] },
+	async ({ page, browser }) => {
+		const email = `upgrade-${Date.now()}@example.ch`;
+		await signUpAndOnboard(page, email, 'Migration Praxis');
+		const storedTenant = await page.evaluate(
+			() => JSON.parse(localStorage.getItem('clinks.workspace.session')!).tenantId,
+		);
+		expect(storedTenant).toMatch(/^[a-f0-9-]{36}$/);
+		const title = 'Aufgabe aus Phase 3';
+		await page.evaluate(
+			({ id, title, tenantId }) => {
+				const key = 'clinks.workspace.database.v2';
+				const data = JSON.parse(localStorage.getItem(key) ?? '{"tasks":[]}');
+				const now = new Date().toISOString();
+				data.tasks.push({
+					id,
+					tenantId,
+					title,
+					description: '',
+					revision: 1,
+					createdAt: now,
+					updatedAt: now,
+					status: 'todo',
+					priority: 'medium',
+					assigneeIds: [],
+					labels: [],
+					order: 0,
+					dueDate: null,
+					checklist: [],
+					partyId: null,
+				});
+				localStorage.setItem(key, JSON.stringify(data));
+			},
+			{ id: newId(), title, tenantId: storedTenant },
+		);
+		await page.reload();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					(title) =>
+						JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!).tasks.some(
+							(row: { title: string }) => row.title === title,
+						),
+					title,
+				),
+			)
+			.toBe(false);
+		const laptop = await secondDevice(browser, email);
+		await laptop.goto('/#/planner');
+		await expect(laptop.getByText(title, { exact: true })).toBeVisible({ timeout: 15_000 });
+	},
+);
 
-test('shows board presence and stores shared planning notes', async ({ page, browser }) => {
-	test.skip(!process.env.VITE_COLLAB_URL, 'Requires the collaboration server');
-	const email = `collab-${Date.now()}@example.ch`;
-	await signUpAndOnboard(page, email, 'Collab Praxis');
-	const other = await secondDevice(browser, email);
-	for (const device of [page, other]) {
-		await device.goto('/#/planner');
-		await device.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' }).click();
-	}
-	await expect(other.getByText('Anwesend: 2')).toBeVisible();
-	await page.locator('[contenteditable=true]').fill('Gemeinsamer Wochenplan');
-	await expect(other.locator('[contenteditable=true]')).toHaveText('Gemeinsamer Wochenplan');
-	await page.goto('/#/dashboard');
-	await other.goto('/#/dashboard');
-	await other.goto('/#/planner');
-	await other.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' }).click();
-	await expect(other.locator('[contenteditable=true]')).toHaveText('Gemeinsamer Wochenplan');
-});
+test(
+	'shows board presence and stores shared planning notes',
+	{ tag: ['@collab', '@planner'] },
+	async ({ page, browser }) => {
+		test.skip(!process.env.VITE_COLLAB_URL, 'Requires the collaboration server');
+		const email = `collab-${Date.now()}@example.ch`;
+		await signUpAndOnboard(page, email, 'Collab Praxis');
+		const other = await secondDevice(browser, email);
+		for (const device of [page, other]) {
+			await device.goto('/#/planner');
+			await device.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' }).click();
+		}
+		await expect(other.getByText('Anwesend: 2')).toBeVisible();
+		await page.locator('[contenteditable=true]').fill('Gemeinsamer Wochenplan');
+		await expect(other.locator('[contenteditable=true]')).toHaveText('Gemeinsamer Wochenplan');
+		await page.goto('/#/dashboard');
+		await other.goto('/#/dashboard');
+		await other.goto('/#/planner');
+		await other.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' }).click();
+		await expect(other.locator('[contenteditable=true]')).toHaveText('Gemeinsamer Wochenplan');
+	},
+);
 
 const apiUrl = process.env.VITE_API_URL ?? 'http://localhost:8787';
 
@@ -431,176 +455,180 @@ async function mailFor(email: string, subject: RegExp): Promise<string> {
 	throw new Error(`no mail «${subject}» to ${email}`);
 }
 
-test('releases the Spitex plan: staff get their own visits on their device, and lose them again', async ({
-	browser,
-}) => {
-	test.setTimeout(180_000);
-	const stamp = Date.now();
-	const plannerEmail = `plan-${stamp}@example.ch`;
-	const staffEmail = `staff-${stamp}@example.ch`;
-	const write = (token: string, ops: unknown[]) => api('POST', '/sync/write', { token, body: { ops } });
+test(
+	'releases the Spitex plan: staff get their own visits on their device, and lose them again',
+	{ tag: ['@spitex', '@sync'] },
+	async ({ browser }) => {
+		test.setTimeout(180_000);
+		const stamp = Date.now();
+		const plannerEmail = `plan-${stamp}@example.ch`;
+		const staffEmail = `staff-${stamp}@example.ch`;
+		const write = (token: string, ops: unknown[]) => api('POST', '/sync/write', { token, body: { ops } });
 
-	// A planner with a Spitex tenant, a role that only sees its own visits, and one staff member in it.
-	const signUp = await api<{ verificationId: string }>('POST', '/auth/sign-up', {
-		body: { firstName: 'Paula', lastName: 'Planerin', email: plannerEmail, password },
-	});
-	const verified = await api<{ accessToken: string }>('POST', '/auth/verify-email', {
-		body: { verificationId: signUp.verificationId, code: await codeFor(plannerEmail) },
-	});
-	const tenant = await api<{ tenantId: string }>('POST', '/tenants', {
-		token: verified.accessToken,
-		body: { name: 'Spitex Freigabe', industry: 'spitex', modules: ['spitex', 'planner'] },
-	});
-	const planner = (
-		await api<{ accessToken: string }>('POST', '/me/tenant', {
+		// A planner with a Spitex tenant, a role that only sees its own visits, and one staff member in it.
+		const signUp = await api<{ verificationId: string }>('POST', '/auth/sign-up', {
+			body: { firstName: 'Paula', lastName: 'Planerin', email: plannerEmail, password },
+		});
+		const verified = await api<{ accessToken: string }>('POST', '/auth/verify-email', {
+			body: { verificationId: signUp.verificationId, code: await codeFor(plannerEmail) },
+		});
+		const tenant = await api<{ tenantId: string }>('POST', '/tenants', {
 			token: verified.accessToken,
-			body: { tenantId: tenant.tenantId },
-		})
-	).accessToken;
-	const plannerId = (await api<{ user: { id: string } }>('GET', '/me', { token: planner })).user.id;
-	const role = await api<{ id: string }>('POST', '/tenant/roles', {
-		token: planner,
-		body: { id: null, name: 'Spitex-Mitarbeitende', permissions: ['spitex.own.read'] },
-	});
-	await api('POST', '/tenant/invitations', { token: planner, body: { email: staffEmail, roleId: role.id } });
-	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(staffEmail, /Einladung/))![1];
-	await api('POST', `/invitations/${invitation}/accept`, {
-		body: { firstName: 'Stefan', lastName: 'Staff', password },
-	});
-	const staffToken = (
-		await api<{ session: { accessToken: string } }>('POST', '/auth/sign-in', { body: { email: staffEmail, password } })
-	).session.accessToken;
-	const staffId = (await api<{ user: { id: string } }>('GET', '/me', { token: staffToken })).user.id;
+			body: { name: 'Spitex Freigabe', industry: 'spitex', modules: ['spitex', 'planner'] },
+		});
+		const planner = (
+			await api<{ accessToken: string }>('POST', '/me/tenant', {
+				token: verified.accessToken,
+				body: { tenantId: tenant.tenantId },
+			})
+		).accessToken;
+		const plannerId = (await api<{ user: { id: string } }>('GET', '/me', { token: planner })).user.id;
+		const role = await api<{ id: string }>('POST', '/tenant/roles', {
+			token: planner,
+			body: { id: null, name: 'Spitex-Mitarbeitende', permissions: ['spitex.own.read'] },
+		});
+		await api('POST', '/tenant/invitations', { token: planner, body: { email: staffEmail, roleId: role.id } });
+		const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(staffEmail, /Einladung/))![1];
+		await api('POST', `/invitations/${invitation}/accept`, {
+			body: { firstName: 'Stefan', lastName: 'Staff', password },
+		});
+		const staffToken = (
+			await api<{ session: { accessToken: string } }>('POST', '/auth/sign-in', {
+				body: { email: staffEmail, password },
+			})
+		).session.accessToken;
+		const staffId = (await api<{ user: { id: string } }>('GET', '/me', { token: staffToken })).user.id;
 
-	// Next week: one client and one visit for the staff member, still a draft.
-	const monday = new Date();
-	monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
-	const weekStart = monday.toISOString().slice(0, 10);
-	const tuesday = new Date(`${weekStart}T09:00:00.000Z`);
-	tuesday.setUTCDate(tuesday.getUTCDate() + 1);
-	const [clientId, visitId, releaseId] = [newId<string>(), newId<string>(), newId<string>()];
-	const [doctorId, insurerId] = [newId<string>(), newId<string>()];
-	const link = (linkedId: string, kind: string) => ({
-		op: 'PUT',
-		table: 'party_links',
-		id: newId<string>(),
-		data: { party_id: clientId, linked_party_id: linkedId, kind, role: 'client', note: '' },
-	});
-	await write(planner, [
-		...partyOps(clientId, {
-			firstName: 'Rosa',
-			lastName: 'Klientin',
-			email: 'rosa@example.ch',
-			phone: '+41 32 555 01 01',
-			address: { street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' },
-			notes: 'Nur für die Planung',
-		}),
-		{ op: 'PUT', table: 'party_roles', id: newId<string>(), data: { party_id: clientId, role: 'client' } },
-		...partyOps(doctorId, { firstName: 'Dr. med. Remo', lastName: 'Arzt', phone: '+41 32 555 09 09' }),
-		...partyOps(insurerId, { organization: 'Geheime Kasse' }),
-		link(doctorId, 'gp'),
-		link(insurerId, 'insurer'),
-		{
+		// Next week: one client and one visit for the staff member, still a draft.
+		const monday = new Date();
+		monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
+		const weekStart = monday.toISOString().slice(0, 10);
+		const tuesday = new Date(`${weekStart}T09:00:00.000Z`);
+		tuesday.setUTCDate(tuesday.getUTCDate() + 1);
+		const [clientId, visitId, releaseId] = [newId<string>(), newId<string>(), newId<string>()];
+		const [doctorId, insurerId] = [newId<string>(), newId<string>()];
+		const link = (linkedId: string, kind: string) => ({
 			op: 'PUT',
-			table: 'appointments',
-			id: visitId,
-			data: {
-				title: 'Rosa Klientin',
-				kind: 'spitex',
-				status: 'planned',
-				party_id: clientId,
-				assignee_id: staffId,
-				starts_at: tuesday.toISOString(),
-				ends_at: new Date(tuesday.getTime() + 45 * 60_000).toISOString(),
-				location: '',
-				notes: 'Schlüssel beim Nachbarn',
-				service: 'basic_care',
+			table: 'party_links',
+			id: newId<string>(),
+			data: { party_id: clientId, linked_party_id: linkedId, kind, role: 'client', note: '' },
+		});
+		await write(planner, [
+			...partyOps(clientId, {
+				firstName: 'Rosa',
+				lastName: 'Klientin',
+				email: 'rosa@example.ch',
+				phone: '+41 32 555 01 01',
+				address: { street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' },
+				notes: 'Nur für die Planung',
+			}),
+			{ op: 'PUT', table: 'party_roles', id: newId<string>(), data: { party_id: clientId, role: 'client' } },
+			...partyOps(doctorId, { firstName: 'Dr. med. Remo', lastName: 'Arzt', phone: '+41 32 555 09 09' }),
+			...partyOps(insurerId, { organization: 'Geheime Kasse' }),
+			link(doctorId, 'gp'),
+			link(insurerId, 'insurer'),
+			{
+				op: 'PUT',
+				table: 'appointments',
+				id: visitId,
+				data: {
+					title: 'Rosa Klientin',
+					kind: 'spitex',
+					status: 'planned',
+					party_id: clientId,
+					assignee_id: staffId,
+					starts_at: tuesday.toISOString(),
+					ends_at: new Date(tuesday.getTime() + 45 * 60_000).toISOString(),
+					location: '',
+					notes: 'Schlüssel beim Nachbarn',
+					service: 'basic_care',
+				},
 			},
-		},
-	]);
+		]);
 
-	const staff = await secondDevice(browser, staffEmail);
-	await staff.goto(`/#/visits?week=${weekStart}`);
-	const pending = staff.getByText(/Der Plan für KW \d+ ist noch in Arbeit/);
-	const visit = staff.getByRole('listitem').filter({ hasText: 'Rosa Klientin' });
-	await expect(pending).toBeVisible({ timeout: 30_000 });
-	await expect(staff.getByRole('status', { name: 'Sync-Status' })).toContainText('Alles gespeichert', {
-		timeout: 30_000,
-	});
-	await expect(visit).toHaveCount(0);
+		const staff = await secondDevice(browser, staffEmail);
+		await staff.goto(`/#/visits?week=${weekStart}`);
+		const pending = staff.getByText(/Der Plan für KW \d+ ist noch in Arbeit/);
+		const visit = staff.getByRole('listitem').filter({ hasText: 'Rosa Klientin' });
+		await expect(pending).toBeVisible({ timeout: 30_000 });
+		await expect(staff.getByRole('status', { name: 'Sync-Status' })).toContainText('Alles gespeichert', {
+			timeout: 30_000,
+		});
+		await expect(visit).toHaveCount(0);
 
-	// The planner sees the draft in the plan.
-	const plan = await secondDevice(browser, plannerEmail);
-	await plan.goto(`/#/spitex?date=${tuesday.toISOString().slice(0, 10)}`);
-	const status = plan.getByRole('status').filter({ hasText: /KW \d+ ·/ });
-	await expect(status).toContainText('Entwurf', { timeout: 30_000 });
-	await expect(plan.getByRole('button', { name: /Rosa Klientin/ }).first()).toBeVisible({ timeout: 30_000 });
+		// The planner sees the draft in the plan.
+		const plan = await secondDevice(browser, plannerEmail);
+		await plan.goto(`/#/spitex?date=${tuesday.toISOString().slice(0, 10)}`);
+		const status = plan.getByRole('status').filter({ hasText: /KW \d+ ·/ });
+		await expect(status).toContainText('Entwurf', { timeout: 30_000 });
+		await expect(plan.getByRole('button', { name: /Rosa Klientin/ }).first()).toBeVisible({ timeout: 30_000 });
 
-	// Released: the visit arrives on the staff member's device with what they need of the client, and a mail goes out.
-	await write(planner, [
-		{
-			op: 'PUT',
-			table: 'spitex_week_releases',
-			id: releaseId,
-			data: { week_start: weekStart, released_by: plannerId },
-		},
-	]);
-	await expect(visit).toBeVisible({ timeout: 30_000 });
-	await expect(visit).toContainText('Seeweg 5, 3250 Lyss');
-	await expect(visit).toContainText('+41 32 555 01 01');
-	await expect(visit).toContainText('Schlüssel beim Nachbarn');
-	// Whom to call comes along: the GP with the number, but not the insurer.
-	await expect(visit).toContainText('Dr. med. Remo Arzt');
-	await expect(visit).toContainText('+41 32 555 09 09');
-	await expect(staff.getByText('Geheime Kasse')).toHaveCount(0);
-	await expect(status).toContainText('Freigegeben', { timeout: 30_000 });
-	const mail = await mailFor(staffEmail, /Dein Einsatzplan für KW \d+ ist da/);
-	expect(mail).toContain(`/#/visits?week=${weekStart}`);
-	expect(mail).not.toContain('Rosa');
-	// Nothing else of the client reached the device: no contacts, no plan.
-	await staff.goto('/#/contacts');
-	await expect(staff.getByText('Kein Zugriff')).toBeVisible();
-	await staff.goto(`/#/visits?week=${weekStart}`);
-	await expect(visit).toBeVisible();
+		// Released: the visit arrives on the staff member's device with what they need of the client, and a mail goes out.
+		await write(planner, [
+			{
+				op: 'PUT',
+				table: 'spitex_week_releases',
+				id: releaseId,
+				data: { week_start: weekStart, released_by: plannerId },
+			},
+		]);
+		await expect(visit).toBeVisible({ timeout: 30_000 });
+		await expect(visit).toContainText('Seeweg 5, 3250 Lyss');
+		await expect(visit).toContainText('+41 32 555 01 01');
+		await expect(visit).toContainText('Schlüssel beim Nachbarn');
+		// Whom to call comes along: the GP with the number, but not the insurer.
+		await expect(visit).toContainText('Dr. med. Remo Arzt');
+		await expect(visit).toContainText('+41 32 555 09 09');
+		await expect(staff.getByText('Geheime Kasse')).toHaveCount(0);
+		await expect(status).toContainText('Freigegeben', { timeout: 30_000 });
+		const mail = await mailFor(staffEmail, /Dein Einsatzplan für KW \d+ ist da/);
+		expect(mail).toContain(`/#/visits?week=${weekStart}`);
+		expect(mail).not.toContain('Rosa');
+		// Nothing else of the client reached the device: no contacts, no plan.
+		await staff.goto('/#/contacts');
+		await expect(staff.getByText('Kein Zugriff')).toBeVisible();
+		await staff.goto(`/#/visits?week=${weekStart}`);
+		await expect(visit).toBeVisible();
 
-	// Given to someone else, it leaves the device; given back, it returns.
-	await write(planner, [{ op: 'PATCH', table: 'appointments', id: visitId, data: { assignee_id: plannerId } }]);
-	await expect(staff.getByText('Keine Einsätze in dieser Woche')).toBeVisible({ timeout: 30_000 });
-	// Listing a reserve must not return the client to the staff device until a planner actually confirms takeover.
-	await plan
-		.getByRole('grid', { name: /Paula Planerin/ })
-		.getByRole('button', { name: /Rosa Klientin/ })
-		.dblclick();
-	await plan
-		.getByRole('dialog', { name: 'Termin bearbeiten' })
-		.getByRole('button', { name: 'Springer-Reserve' })
-		.click();
-	const reserve = plan.getByRole('dialog', { name: 'Springer-Reserve' });
-	await reserve.getByRole('button', { name: 'Reserve festlegen' }).click();
-	await reserve.getByRole('combobox', { name: 'Person hinzufügen' }).click();
-	await plan.getByRole('option', { name: /Stefan Staff/ }).click();
-	await reserve.getByRole('button', { name: 'Speichern' }).click();
-	await expect(reserve.getByRole('listitem')).toContainText('Als Nächstes');
-	await expect(visit).toHaveCount(0);
-	await expect(staff.getByRole('button', { name: 'Springer-Reserve' })).toHaveCount(0);
-	await reserve.getByRole('button', { name: 'Übernahme bestätigen' }).click();
-	await plan
-		.getByRole('dialog', { name: 'Übernahme bestätigen' })
-		.getByRole('button', { name: 'Übernahme bestätigen' })
-		.click();
-	await expect(reserve.getByRole('listitem')).toContainText('Übernahme bestätigt');
-	await expect(visit).toBeVisible({ timeout: 30_000 });
-	await expect(visit).toContainText('Geändert');
+		// Given to someone else, it leaves the device; given back, it returns.
+		await write(planner, [{ op: 'PATCH', table: 'appointments', id: visitId, data: { assignee_id: plannerId } }]);
+		await expect(staff.getByText('Keine Einsätze in dieser Woche')).toBeVisible({ timeout: 30_000 });
+		// Listing a reserve must not return the client to the staff device until a planner actually confirms takeover.
+		await plan
+			.getByRole('grid', { name: /Paula Planerin/ })
+			.getByRole('button', { name: /Rosa Klientin/ })
+			.dblclick();
+		await plan
+			.getByRole('dialog', { name: 'Termin bearbeiten' })
+			.getByRole('button', { name: 'Springer-Reserve' })
+			.click();
+		const reserve = plan.getByRole('dialog', { name: 'Springer-Reserve' });
+		await reserve.getByRole('button', { name: 'Reserve festlegen' }).click();
+		await reserve.getByRole('combobox', { name: 'Person hinzufügen' }).click();
+		await plan.getByRole('option', { name: /Stefan Staff/ }).click();
+		await reserve.getByRole('button', { name: 'Speichern' }).click();
+		await expect(reserve.getByRole('listitem')).toContainText('Als Nächstes');
+		await expect(visit).toHaveCount(0);
+		await expect(staff.getByRole('button', { name: 'Springer-Reserve' })).toHaveCount(0);
+		await reserve.getByRole('button', { name: 'Übernahme bestätigen' }).click();
+		await plan
+			.getByRole('dialog', { name: 'Übernahme bestätigen' })
+			.getByRole('button', { name: 'Übernahme bestätigen' })
+			.click();
+		await expect(reserve.getByRole('listitem')).toContainText('Übernahme bestätigt');
+		await expect(visit).toBeVisible({ timeout: 30_000 });
+		await expect(visit).toContainText('Geändert');
 
-	// Withdrawn: the week is a draft again and gone from the device.
-	await write(planner, [{ op: 'DELETE', table: 'spitex_week_releases', id: releaseId }]);
-	await expect(pending).toBeVisible({ timeout: 30_000 });
-	await expect(visit).toHaveCount(0);
-	await expect(status).toContainText('Entwurf', { timeout: 30_000 });
+		// Withdrawn: the week is a draft again and gone from the device.
+		await write(planner, [{ op: 'DELETE', table: 'spitex_week_releases', id: releaseId }]);
+		await expect(pending).toBeVisible({ timeout: 30_000 });
+		await expect(visit).toHaveCount(0);
+		await expect(status).toContainText('Entwurf', { timeout: 30_000 });
 
-	await staff.context().close();
-	await plan.context().close();
-});
+		await staff.context().close();
+		await plan.context().close();
+	},
+);
 
 let practiceOwner: Promise<string> | undefined;
 
@@ -638,438 +666,458 @@ async function physiotherapyTenant(email: string, name: string) {
 	return accepted.session.accessToken;
 }
 
-test('sends an invoice as a secure link the recipient opens, and books its payment from a camt.054', async ({
-	browser,
-	page: office,
-}) => {
-	test.setTimeout(180_000);
-	const email = `rechnung-${Date.now()}@example.ch`;
-	const recipient = `patient-${Date.now()}@example.ch`;
-	const token = await physiotherapyTenant(email, 'Physio Versand');
-	await api('POST', '/tenant/settings', { token, body: { iban: 'CH93 0076 2011 6238 5295 7' } });
-	const [partyId, invoiceId] = [newId<string>(), newId<string>()];
-	await api('POST', '/sync/write', {
-		token,
-		body: {
-			ops: [
-				...partyOps(partyId, {
-					firstName: 'Paula',
-					lastName: 'Patientin',
-					email: recipient,
-					address: { street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' },
-				}),
-				{
-					op: 'PUT',
-					table: 'invoices',
-					id: invoiceId,
-					data: {
-						number: '',
-						kind: 'invoice',
-						party_id: partyId,
-						issue_date: '2026-11-20',
-						due_date: '2026-12-20',
-						status: 'open',
-						lines: JSON.stringify([{ description: 'Physiotherapie', quantity: 1, unitPrice: 12000, vatRate: 0 }]),
-						payments: '[]',
-						notes: '',
-						appointment_ids: '[]',
-						service_from: '2026-11-02',
-						service_to: '2026-11-20',
+test(
+	'sends an invoice as a secure link the recipient opens, and books its payment from a camt.054',
+	{ tag: ['@finance', '@mail'] },
+	async ({ browser, page: office }) => {
+		test.setTimeout(180_000);
+		const email = `rechnung-${Date.now()}@example.ch`;
+		const recipient = `patient-${Date.now()}@example.ch`;
+		const token = await physiotherapyTenant(email, 'Physio Versand');
+		await api('POST', '/tenant/settings', { token, body: { iban: 'CH93 0076 2011 6238 5295 7' } });
+		const [partyId, invoiceId] = [newId<string>(), newId<string>()];
+		await api('POST', '/sync/write', {
+			token,
+			body: {
+				ops: [
+					...partyOps(partyId, {
+						firstName: 'Paula',
+						lastName: 'Patientin',
+						email: recipient,
+						address: { street: 'Seeweg', houseNumber: '5', zip: '3250', city: 'Lyss' },
+					}),
+					{
+						op: 'PUT',
+						table: 'invoices',
+						id: invoiceId,
+						data: {
+							number: '',
+							kind: 'invoice',
+							party_id: partyId,
+							issue_date: '2026-11-20',
+							due_date: '2026-12-20',
+							status: 'open',
+							lines: JSON.stringify([{ description: 'Physiotherapie', quantity: 1, unitPrice: 12000, vatRate: 0 }]),
+							payments: '[]',
+							notes: '',
+							appointment_ids: '[]',
+							service_from: '2026-11-02',
+							service_to: '2026-11-20',
+						},
 					},
-				},
-			],
-		},
-	});
-
-	// The workspace sends it from the invoice page; Physio picks the secure link.
-	await signInOnDevice(office, email);
-	await office.goto(`/#/finance/invoices/${invoiceId}`);
-	await expect(office.getByText('PDF/A archiviert')).toBeVisible({ timeout: 20_000 });
-	const number = (await office.getByRole('heading', { level: 1 }).innerText()).replace('Rechnung ', '');
-	await office.getByRole('button', { name: 'Senden', exact: true }).click();
-	const dialog = office.getByRole('dialog');
-	await expect(dialog.getByRole('radio', { name: /Sicherer Link/ })).toBeChecked();
-	await dialog.getByRole('button', { name: 'Senden' }).click();
-	await expect(office.getByText(`Rechnung ${number} an ${recipient} gesendet`)).toBeVisible();
-
-	// The recipient: the mail names no amount; the link opens with the postcode only.
-	const mail = await mailFor(recipient, new RegExp(`Rechnung ${number} von Physio Versand`));
-	expect(mail).not.toMatch(/120|Physiotherapie/);
-	// It went through the outbox: the send log knows it was handed over.
-	await expect
-		.poll(
-			async () =>
-				(await api<{ delivery: string }[]>('GET', `/finance/invoices/${invoiceId}/sends`, { token }))[0]?.delivery,
-		)
-		.toBe('sent');
-	const link = /(\/#\/invoice-link\/[A-Za-z0-9_%-]+)/.exec(mail)![1];
-	await test.step('The recipient downloads the archived invoice', async () => {
-		const guest = await browser.newPage();
-		try {
-			await guest.goto(link);
-			await expect(guest.getByRole('heading', { level: 1, name: `Rechnung ${number}` })).toBeVisible();
-			await guest.getByLabel('Postleitzahl').fill('3251');
-			await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
-			await expect(guest.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
-			await guest.getByLabel('Postleitzahl').fill('3250');
-			const download = guest.waitForEvent('download');
-			await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
-			expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
-		} finally {
-			await guest.close();
-		}
-	});
-
-	// The bank file books the payment by its Creditor Reference.
-	const { creditorReference } = await import('@clinks/domain/qr-bill');
-	const fixture = readFileSync(
-		new URL('../../../../packages/domain/test/fixtures/camt054.xml', import.meta.url),
-		'utf8',
-	);
-	const content = fixture
-		.replace('RF61 2026 0043', creditorReference(number))
-		.replaceAll('>50.00<', '>120.00<')
-		.replaceAll('ZV20261205', `ZV${Date.now()}`);
-	await office.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Finanzen' }).click();
-	const finance = office.getByRole('navigation', { name: 'Finanzen', exact: true });
-	await finance.getByRole('link', { name: 'Zahlungseingang' }).click();
-	await expect(office.getByRole('heading', { name: 'Bankdatei importieren' })).toBeVisible();
-	await office
-		.getByLabel('Datei wählen')
-		.setInputFiles({ name: 'camt054.xml', mimeType: 'application/xml', buffer: Buffer.from(content) });
-	await expect(office.getByText(/camt054\.xml: 3 Gutschriften, 1 verbucht/)).toBeVisible();
-	await finance.getByRole('link', { name: 'Rechnungen' }).click();
-	// The payment and the delivery history load independently. A temporary history outage must offer a retry.
-	const sendsPath = '/finance/invoices/' + invoiceId + '/sends';
-	await office.route('**' + sendsPath, (route) => route.fulfill({ status: 503 }), { times: 1 });
-	await office.getByRole('link', { name: number, exact: true }).click();
-	const retry = office.getByRole('alert').getByRole('button', { name: 'Erneut versuchen' });
-	await expect(retry).toBeVisible();
-	const log = office.waitForResponse((response) => new URL(response.url()).pathname.endsWith(sendsPath));
-	await retry.click();
-	const response = await log;
-	expect(response.status()).toBe(200);
-	expect(await response.json()).toEqual(
-		expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 1 })]),
-	);
-	await expect(office.getByText('Bezahlt', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
-	await expect(office.getByText(/^Geöffnet am /)).toBeVisible();
-});
-
-test('signs a reader up with double opt-in, sends them a campaign and lets their mail app unsubscribe them', async ({
-	page,
-}) => {
-	test.setTimeout(180_000);
-	const owner = `newsletter-${newId()}@example.ch`;
-	const reader = `leserin-${newId()}@example.org`;
-	await signUpAndOnboard(page, owner, 'Praxis Rundbrief');
-	// The sign-up form gives the label «Newsletter», which the campaign then picks as its audience.
-	await page.goto('/#/settings/labels');
-	const tags = page.getByRole('region', { name: 'Etiketten', exact: true });
-	const uploaded = page.waitForResponse(
-		(response) =>
-			response.request().method() === 'POST' &&
-			new URL(response.url()).pathname.endsWith('/sync/write') &&
-			response.status() === 200,
-	);
-	await tags.getByRole('textbox', { name: 'Neuer Wert in «Etiketten»' }).fill('Newsletter');
-	await tags.getByRole('button', { name: 'Hinzufügen' }).click();
-	await expect(tags.getByRole('textbox', { name: 'Name des Werts' })).toHaveValue('Newsletter');
-	await uploaded;
-	await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
-		await page.goto('about:blank');
-		const release = Promise.withResolvers<void>();
-		await page.route(
-			'**/me/tenant',
-			async (route) => {
-				await release.promise;
-				await route.continue();
+				],
 			},
-			{ times: 1 },
+		});
+
+		// The workspace sends it from the invoice page; Physio picks the secure link.
+		await signInOnDevice(office, email);
+		await office.goto(`/#/finance/invoices/${invoiceId}`);
+		await expect(office.getByText('PDF/A archiviert')).toBeVisible({ timeout: 20_000 });
+		const number = (await office.getByRole('heading', { level: 1 }).innerText()).replace('Rechnung ', '');
+		await office.getByRole('button', { name: 'Senden', exact: true }).click();
+		const dialog = office.getByRole('dialog');
+		await expect(dialog.getByRole('radio', { name: /Sicherer Link/ })).toBeChecked();
+		await dialog.getByRole('button', { name: 'Senden' }).click();
+		await expect(office.getByText(`Rechnung ${number} an ${recipient} gesendet`)).toBeVisible();
+
+		// The recipient: the mail names no amount; the link opens with the postcode only.
+		const mail = await mailFor(recipient, new RegExp(`Rechnung ${number} von Physio Versand`));
+		expect(mail).not.toMatch(/120|Physiotherapie/);
+		// It went through the outbox: the send log knows it was handed over.
+		await expect
+			.poll(
+				async () =>
+					(await api<{ delivery: string }[]>('GET', `/finance/invoices/${invoiceId}/sends`, { token }))[0]?.delivery,
+			)
+			.toBe('sent');
+		const link = /(\/#\/invoice-link\/[A-Za-z0-9_%-]+)/.exec(mail)![1];
+		await test.step('The recipient downloads the archived invoice', async () => {
+			const guest = await browser.newPage();
+			try {
+				await guest.goto(link);
+				await expect(guest.getByRole('heading', { level: 1, name: `Rechnung ${number}` })).toBeVisible();
+				await guest.getByLabel('Postleitzahl').fill('3251');
+				await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
+				await expect(guest.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
+				await guest.getByLabel('Postleitzahl').fill('3250');
+				const download = guest.waitForEvent('download');
+				await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
+				expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
+			} finally {
+				await guest.close();
+			}
+		});
+
+		// The bank file books the payment by its Creditor Reference.
+		const { creditorReference } = await import('@clinks/domain/qr-bill');
+		const fixture = readFileSync(
+			new URL('../../../../packages/domain/test/fixtures/camt054.xml', import.meta.url),
+			'utf8',
 		);
-		const selecting = page.waitForRequest(
-			(request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/me/tenant'),
+		const content = fixture
+			.replace('RF61 2026 0043', creditorReference(number))
+			.replaceAll('>50.00<', '>120.00<')
+			.replaceAll('ZV20261205', `ZV${Date.now()}`);
+		await office.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Finanzen' }).click();
+		const finance = office.getByRole('navigation', { name: 'Finanzen', exact: true });
+		await finance.getByRole('link', { name: 'Zahlungseingang' }).click();
+		await expect(office.getByRole('heading', { name: 'Bankdatei importieren' })).toBeVisible();
+		await office
+			.getByLabel('Datei wählen')
+			.setInputFiles({ name: 'camt054.xml', mimeType: 'application/xml', buffer: Buffer.from(content) });
+		await expect(office.getByText(/camt054\.xml: 3 Gutschriften, 1 verbucht/)).toBeVisible();
+		await finance.getByRole('link', { name: 'Rechnungen' }).click();
+		// The payment and the delivery history load independently. A temporary history outage must offer a retry.
+		const sendsPath = '/finance/invoices/' + invoiceId + '/sends';
+		await office.route('**' + sendsPath, (route) => route.fulfill({ status: 503 }), { times: 1 });
+		await office.getByRole('link', { name: number, exact: true }).click();
+		const retry = office.getByRole('alert').getByRole('button', { name: 'Erneut versuchen' });
+		await expect(retry).toBeVisible();
+		const log = office.waitForResponse((response) => new URL(response.url()).pathname.endsWith(sendsPath));
+		await retry.click();
+		const response = await log;
+		expect(response.status()).toBe(200);
+		expect(await response.json()).toEqual(
+			expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 1 })]),
+		);
+		await expect(office.getByText('Bezahlt', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+		await expect(office.getByText(/^Geöffnet am /)).toBeVisible();
+	},
+);
+
+test(
+	'signs a reader up with double opt-in, sends them a campaign and lets their mail app unsubscribe them',
+	{ tag: ['@mail', '@contacts'] },
+	async ({ page }) => {
+		test.setTimeout(180_000);
+		const owner = `newsletter-${newId()}@example.ch`;
+		const reader = `leserin-${newId()}@example.org`;
+		await signUpAndOnboard(page, owner, 'Praxis Rundbrief');
+		// The sign-up form gives the label «Newsletter», which the campaign then picks as its audience.
+		await page.goto('/#/settings/labels');
+		const tags = page.getByRole('region', { name: 'Etiketten', exact: true });
+		const uploaded = page.waitForResponse(
+			(response) =>
+				response.request().method() === 'POST' &&
+				new URL(response.url()).pathname.endsWith('/sync/write') &&
+				response.status() === 200,
+		);
+		await tags.getByRole('textbox', { name: 'Neuer Wert in «Etiketten»' }).fill('Newsletter');
+		await tags.getByRole('button', { name: 'Hinzufügen' }).click();
+		await expect(tags.getByRole('textbox', { name: 'Name des Werts' })).toHaveValue('Newsletter');
+		await uploaded;
+		await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
+			await page.goto('about:blank');
+			const release = Promise.withResolvers<void>();
+			await page.route(
+				'**/me/tenant',
+				async (route) => {
+					await release.promise;
+					await route.continue();
+				},
+				{ times: 1 },
+			);
+			const selecting = page.waitForRequest(
+				(request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/me/tenant'),
+			);
+			try {
+				await page.goto('/#/settings/mail', { waitUntil: 'domcontentloaded' });
+				await selecting;
+				await expect(page.getByRole('heading', { name: 'E-Mail', exact: true })).toHaveCount(0);
+			} finally {
+				release.resolve();
+			}
+			await expect(page.getByRole('button', { name: 'Anmeldeformular erstellen' })).toBeVisible();
+		});
+		await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
+		const formDialog = page.getByRole('dialog', { name: 'Anmeldeformular' });
+		await formDialog.getByRole('checkbox', { name: 'Newsletter', exact: true }).check();
+		await formDialog.getByRole('button', { name: 'Speichern' }).click();
+		const form = await page.getByRole('link', { name: /#\/newsletter\// }).getAttribute('href');
+
+		const visitor = await (await page.context().browser()!.newContext()).newPage();
+		await visitor.goto(form!);
+		await visitor.getByLabel('Vorname').fill('Rita');
+		await visitor.getByLabel('Nachname').fill('Leser');
+		await visitor.getByRole('textbox', { name: 'E-Mail' }).fill(reader);
+		await visitor.getByRole('checkbox').check();
+		await visitor.getByRole('button', { name: 'Anmelden' }).click();
+		await expect(visitor.getByRole('heading', { name: 'Bitte bestätigen Sie die Mail' })).toBeVisible();
+		const optin = await mailFor(reader, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Rundbrief/);
+		await visitor.goto(/(\/#\/newsletter\/confirm\/[A-Za-z0-9_%-]+)/.exec(optin)![1]);
+		await expect(visitor.getByText(/Danke! Sie erhalten ab jetzt den Newsletter/)).toBeVisible();
+
+		await page.goto('/#/contacts');
+		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Rita Leser');
+		await page.getByRole('link', { name: 'Rita Leser' }).first().click();
+		await selectNewsletterAddress(page, reader, `work-${reader}`);
+
+		// Alone in the workspace, the owner approves their own campaign.
+		await page.goto('/#/mail/campaigns');
+		await page.getByRole('button', { name: 'Neue Kampagne' }).first().click();
+		await expect(page).toHaveURL(/#\/mail\/campaigns\/[0-9a-f-]{36}/);
+		await page.getByRole('checkbox', { name: /^Newsletter/ }).check();
+		// Wait for the double-opt-in subscriber to sync before submitting the campaign for review.
+		await expect(page.getByRole('tab', { name: /Empfänger.*1/ })).toBeVisible({ timeout: 15_000 });
+		await page.getByLabel('Betreff').fill('Neuigkeiten für {vorname} aus der Praxis');
+		// The step goes to the server once the edits are uploaded; the new status then syncs back.
+		await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
+		await expect(page.getByText('Zur Prüfung eingereicht')).toBeVisible({ timeout: 20_000 });
+		await page.getByRole('button', { name: 'Freigeben' }).click();
+		await expect(page.getByText('Kampagne freigegeben')).toBeVisible();
+		await page.getByRole('tab', { name: /Prüfung/ }).click();
+		await page.getByRole('button', { name: 'Jetzt an 1 senden' }).click();
+		await expect(page.getByText('Kampagne geht jetzt raus')).toBeVisible();
+
+		// The worker expands due campaigns every 30 seconds.
+		let id: string | undefined;
+		for (let attempt = 0; attempt < 120 && !id; attempt++) {
+			const { messages } = (await (
+				await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${reader}`)}`)
+			).json()) as { messages: { ID: string; Subject: string }[] };
+			id = messages.find((message) => message.Subject === 'Neuigkeiten für Rita aus der Praxis')?.ID;
+			if (!id) await new Promise((resolve) => setTimeout(resolve, 500));
+		}
+		const headers = (await (await fetch(`${mailpit}/api/v1/message/${id}/headers`)).json()) as Record<string, string[]>;
+		expect(headers['List-Unsubscribe-Post']).toEqual(['List-Unsubscribe=One-Click']);
+		const oneClick = /^<(.+)>$/.exec(headers['List-Unsubscribe'][0])![1];
+		// What a mail app does for «Abmelden» (RFC 8058).
+		const response = await fetch(oneClick, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'List-Unsubscribe=One-Click',
+		});
+		expect(response.status).toBe(204);
+		await visitor.goto(`/#/unsubscribe/${oneClick.split('/').at(-1)}`);
+		await expect(visitor.getByRole('heading', { name: 'Sie sind abgemeldet' })).toBeVisible();
+	},
+);
+
+test(
+	'loads contracts automatically after a newly created patient reaches the server',
+	{ tag: ['@physio', '@contracts', '@sync'] },
+	async ({ page }) => {
+		const email = `patient-sync-${newId()}@example.ch`;
+		await physiotherapyTenant(email, 'Praxis Synchronisation');
+		await signInOnDevice(page, email);
+		await page.goto('/#/physio');
+		await page.getByRole('button', { name: 'Neue:r Patient:in' }).click();
+
+		// The chart opens from local data while the API still has no patient.
+		const uploadStarted = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		await page.route('**/sync/write', async (route) => {
+			const { ops } = route.request().postDataJSON() as { ops: { table: string }[] };
+			if (ops.some((op) => op.table === 'parties')) {
+				uploadStarted.resolve();
+				await release.promise;
+			}
+			await route.continue();
+		});
+		const section = page.locator('[id="section-patient.contracts"]');
+		const firstLoad = page.waitForResponse(
+			(response) =>
+				response.request().method() === 'GET' &&
+				new URL(response.url()).pathname.endsWith('/contracts') &&
+				new URL(response.url()).searchParams.has('partyId'),
 		);
 		try {
-			await page.goto('/#/settings/mail', { waitUntil: 'domcontentloaded' });
-			await selecting;
-			await expect(page.getByRole('heading', { name: 'E-Mail', exact: true })).toHaveCount(0);
+			await saveContact(page, 'Livia', 'Vertragstest');
+			await uploadStarted.promise;
+			expect((await firstLoad).status()).toBe(404);
+			await expect(section.getByRole('button', { name: 'Vertrag erstellen' })).toBeDisabled();
+			await expect(section.locator('[aria-busy="true"]:visible')).toBeVisible();
+			await expect(section.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(0);
 		} finally {
 			release.resolve();
 		}
-		await expect(page.getByRole('button', { name: 'Anmeldeformular erstellen' })).toBeVisible();
-	});
-	await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
-	const formDialog = page.getByRole('dialog', { name: 'Anmeldeformular' });
-	await formDialog.getByRole('checkbox', { name: 'Newsletter', exact: true }).check();
-	await formDialog.getByRole('button', { name: 'Speichern' }).click();
-	const form = await page.getByRole('link', { name: /#\/newsletter\// }).getAttribute('href');
+		await expect(section.getByText('Für diese Person sind noch keine Verträge erfasst.')).toBeVisible({
+			timeout: 20_000,
+		});
+		await expect(section.getByRole('button', { name: 'Vertrag erstellen' })).toBeEnabled();
+	},
+);
 
-	const visitor = await (await page.context().browser()!.newContext()).newPage();
-	await visitor.goto(form!);
-	await visitor.getByLabel('Vorname').fill('Rita');
-	await visitor.getByLabel('Nachname').fill('Leser');
-	await visitor.getByRole('textbox', { name: 'E-Mail' }).fill(reader);
-	await visitor.getByRole('checkbox').check();
-	await visitor.getByRole('button', { name: 'Anmelden' }).click();
-	await expect(visitor.getByRole('heading', { name: 'Bitte bestätigen Sie die Mail' })).toBeVisible();
-	const optin = await mailFor(reader, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Rundbrief/);
-	await visitor.goto(/(\/#\/newsletter\/confirm\/[A-Za-z0-9_%-]+)/.exec(optin)![1]);
-	await expect(visitor.getByText(/Danke! Sie erhalten ab jetzt den Newsletter/)).toBeVisible();
+test(
+	'a patient signs the issued text on a separate device and the practice retrieves the archived PDF',
+	{ tag: ['@physio', '@contracts', '@documents'] },
+	async ({ page, request }) => {
+		test.setTimeout(120_000);
+		const email = `physio-sign-${Date.now()}@example.ch`;
+		const tenant = await physiotherapyTenant(email, 'Praxis am See');
+		const id = newId<string>();
+		await api('POST', '/sync/write', {
+			token: tenant,
+			body: {
+				ops: [
+					...partyOps(id, { firstName: 'Andrea', lastName: 'Beispiel' }),
+					{ op: 'PUT', table: 'party_roles', id: newId<string>(), data: { party_id: id, role: 'patient' } },
+				],
+			},
+		});
+		const template = await api<{ id: string }>('POST', '/contracts/templates', {
+			token: tenant,
+			body: { title: 'Therapievertrag', scope: 'physio', kind: 'editor', requestId: newId<string>() },
+		});
+		await api('POST', '/contracts/templates/' + template.id + '/versions', {
+			token: tenant,
+			body: {
+				requestId: newId<string>(),
+				documentJson: contractTextDocument(
+					[
+						'Ich vereinbare die beschriebenen Leistungen.',
+						...Array.from({ length: 55 }, (_, i) => `Testabschnitt ${i + 1}`),
+					].join('\n'),
+				),
+				signerRoles: [{ key: 'patient', label: 'Patient:in', kind: 'external', order: 1, required: true }],
+				fields: [
+					{ id: 'signature', label: 'Unterschrift', type: 'signature', roleKey: 'patient', required: true },
+					{ id: 'place', label: 'Ort', type: 'place', roleKey: 'patient', required: true },
+				],
+			},
+		});
+		const contract = await api<{ id: string; links: { url: string }[] }>('POST', '/contracts', {
+			token: tenant,
+			body: {
+				requestId: newId<string>(),
+				templateId: template.id,
+				partyId: id,
+				delivery: 'link',
+				signers: [{ roleKey: 'patient', signerName: 'Andrea Beispiel', partyId: id }],
+			},
+		});
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(contract.links[0].url);
+		await expect(page.getByRole('heading', { name: 'Therapievertrag' })).toBeVisible();
+		await expect(page.getByText('Ich vereinbare die beschriebenen Leistungen.')).toBeVisible();
+		await expect(page).toHaveURL(/#\/contract-sign\//);
+		await page.getByRole('button', { name: 'Unterschrift', exact: true }).click();
+		const modal = page.getByRole('dialog', { name: 'Unterschrift', exact: true });
+		const pad = modal.locator('canvas');
+		const box = (await pad.boundingBox())!;
+		const touch = await page.context().newCDPSession(page);
+		await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+		for (const [type, x, y] of [
+			['touchStart', 10, 15],
+			['touchMove', 28, 38],
+			['touchMove', 59, 12],
+		] as const)
+			await touch.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: box.x + x, y: box.y + y }] });
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await touch.detach();
+		await modal.getByRole('button', { name: 'Unterschrift übernehmen' }).click();
+		await page.getByLabel('Ort', { exact: true }).fill('Winterthur');
+		await page.getByRole('checkbox').check();
+		const path = '**/public/contracts/sign/*/submit';
+		let original: unknown;
+		await page.route(
+			path,
+			async (route) => {
+				const accepted = await route.fetch();
+				expect(accepted.status()).toBe(200);
+				original = await accepted.json();
+				await route.abort('failed');
+			},
+			{ times: 1 },
+		);
+		await page.getByRole('button', { name: 'Verbindlich unterschreiben' }).click();
+		await expect(page.getByLabel('Ort', { exact: true })).toBeDisabled();
+		const receipt = page.waitForResponse(path);
+		await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+		expect(await (await receipt).json()).toEqual(original);
+		await expect(page.getByRole('heading', { name: 'Vertrag abgeschlossen' })).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('button', { name: 'Unterschriebenes PDF herunterladen' })).toBeVisible();
+		const pdf = await request.get(apiUrl + '/contracts/' + contract.id + '/pdf', {
+			headers: { Authorization: 'Bearer ' + tenant, 'X-Clinks-Client': 'web' },
+		});
+		expect(pdf.status()).toBe(200);
+		expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 
-	await page.goto('/#/contacts');
-	await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Rita Leser');
-	await page.getByRole('link', { name: 'Rita Leser' }).first().click();
-	await selectNewsletterAddress(page, reader, `work-${reader}`);
-
-	// Alone in the workspace, the owner approves their own campaign.
-	await page.goto('/#/mail/campaigns');
-	await page.getByRole('button', { name: 'Neue Kampagne' }).first().click();
-	await expect(page).toHaveURL(/#\/mail\/campaigns\/[0-9a-f-]{36}/);
-	await page.getByRole('checkbox', { name: /^Newsletter/ }).check();
-	// Wait for the double-opt-in subscriber to sync before submitting the campaign for review.
-	await expect(page.getByRole('tab', { name: /Empfänger.*1/ })).toBeVisible({ timeout: 15_000 });
-	await page.getByLabel('Betreff').fill('Neuigkeiten für {vorname} aus der Praxis');
-	// The step goes to the server once the edits are uploaded; the new status then syncs back.
-	await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
-	await expect(page.getByText('Zur Prüfung eingereicht')).toBeVisible({ timeout: 20_000 });
-	await page.getByRole('button', { name: 'Freigeben' }).click();
-	await expect(page.getByText('Kampagne freigegeben')).toBeVisible();
-	await page.getByRole('tab', { name: /Prüfung/ }).click();
-	await page.getByRole('button', { name: 'Jetzt an 1 senden' }).click();
-	await expect(page.getByText('Kampagne geht jetzt raus')).toBeVisible();
-
-	// The worker expands due campaigns every 30 seconds.
-	let id: string | undefined;
-	for (let attempt = 0; attempt < 120 && !id; attempt++) {
-		const { messages } = (await (
-			await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${reader}`)}`)
-		).json()) as { messages: { ID: string; Subject: string }[] };
-		id = messages.find((message) => message.Subject === 'Neuigkeiten für Rita aus der Praxis')?.ID;
-		if (!id) await new Promise((resolve) => setTimeout(resolve, 500));
-	}
-	const headers = (await (await fetch(`${mailpit}/api/v1/message/${id}/headers`)).json()) as Record<string, string[]>;
-	expect(headers['List-Unsubscribe-Post']).toEqual(['List-Unsubscribe=One-Click']);
-	const oneClick = /^<(.+)>$/.exec(headers['List-Unsubscribe'][0])![1];
-	// What a mail app does for «Abmelden» (RFC 8058).
-	const response = await fetch(oneClick, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-		body: 'List-Unsubscribe=One-Click',
-	});
-	expect(response.status).toBe(204);
-	await visitor.goto(`/#/unsubscribe/${oneClick.split('/').at(-1)}`);
-	await expect(visitor.getByRole('heading', { name: 'Sie sind abgemeldet' })).toBeVisible();
-});
-
-test('loads contracts automatically after a newly created patient reaches the server', async ({ page }) => {
-	const email = `patient-sync-${newId()}@example.ch`;
-	await physiotherapyTenant(email, 'Praxis Synchronisation');
-	await signInOnDevice(page, email);
-	await page.goto('/#/physio');
-	await page.getByRole('button', { name: 'Neue:r Patient:in' }).click();
-
-	// The chart opens from local data while the API still has no patient.
-	const uploadStarted = Promise.withResolvers<void>();
-	const release = Promise.withResolvers<void>();
-	await page.route('**/sync/write', async (route) => {
-		const { ops } = route.request().postDataJSON() as { ops: { table: string }[] };
-		if (ops.some((op) => op.table === 'parties')) {
-			uploadStarted.resolve();
-			await release.promise;
+		await signInOnDevice(page, email);
+		await page.goto('/#/physio/' + id);
+		let downloads = 0;
+		page.on('download', () => downloads++);
+		const preview = page.getByRole('button', { name: 'PDF-Vorschau', exact: true });
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+			await preview.click();
+			const dialog = page.getByRole('dialog', { name: 'Therapievertrag' });
+			await expect(dialog.getByRole('figure', { name: /Seite 1 von/ })).toBeVisible();
+			await expect(dialog.locator('.sr-only').filter({ hasText: 'Testabschnitt 1' })).toBeAttached();
+			const canvas = dialog.locator('canvas');
+			expect(
+				await canvas.evaluate(
+					(node) =>
+						node instanceof HTMLCanvasElement &&
+						node
+							.getContext('2d')!
+							.getImageData(0, 0, node.width, node.height)
+							.data.some((v, i) => i % 4 === 0 && v < 120),
+				),
+			).toBeTruthy();
+			expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBeTruthy();
+			await page.screenshot({ path: test.info().outputPath('signed-preview-' + width + '.png') });
+			const zoom = dialog.getByRole('button', { name: 'Vergrösserte Ansicht' });
+			await zoom.click();
+			expect(await dialog.getByRole('figure').evaluate((el) => el.scrollWidth > el.clientWidth * 2)).toBeTruthy();
+			await zoom.click();
+			const next = dialog.getByRole('button', { name: 'Nächste Seite' });
+			await next.click();
+			await expect(dialog.locator('.sr-only').filter({ hasText: 'Winterthur' })).toBeAttached();
+			await page.keyboard.press('Escape');
+			await expect(dialog).toBeHidden();
+			await expect(preview).toBeFocused();
 		}
-		await route.continue();
-	});
-	const section = page.locator('[id="section-patient.contracts"]');
-	const firstLoad = page.waitForResponse(
-		(response) =>
-			response.request().method() === 'GET' &&
-			new URL(response.url()).pathname.endsWith('/contracts') &&
-			new URL(response.url()).searchParams.has('partyId'),
-	);
-	try {
-		await saveContact(page, 'Livia', 'Vertragstest');
-		await uploadStarted.promise;
-		expect((await firstLoad).status()).toBe(404);
-		await expect(section.getByRole('button', { name: 'Vertrag erstellen' })).toBeDisabled();
-		await expect(section.locator('[aria-busy="true"]:visible')).toBeVisible();
-		await expect(section.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(0);
-	} finally {
-		release.resolve();
-	}
-	await expect(section.getByText('Für diese Person sind noch keine Verträge erfasst.')).toBeVisible({
-		timeout: 20_000,
-	});
-	await expect(section.getByRole('button', { name: 'Vertrag erstellen' })).toBeEnabled();
-});
+		expect(downloads).toBe(0);
+		const saved = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Signiertes PDF herunterladen' }).click();
+		expect((await saved).suggestedFilename()).toBe(contract.id + '.pdf');
+	},
+);
 
-test('a patient signs the issued text on a separate device and the practice retrieves the archived PDF', async ({
-	page,
-	request,
-}) => {
-	test.setTimeout(120_000);
-	const email = `physio-sign-${Date.now()}@example.ch`;
-	const tenant = await physiotherapyTenant(email, 'Praxis am See');
-	const id = newId<string>();
-	await api('POST', '/sync/write', {
-		token: tenant,
-		body: {
-			ops: [
-				...partyOps(id, { firstName: 'Andrea', lastName: 'Beispiel' }),
-				{ op: 'PUT', table: 'party_roles', id: newId<string>(), data: { party_id: id, role: 'patient' } },
-			],
-		},
-	});
-	const template = await api<{ id: string }>('POST', '/contracts/templates', {
-		token: tenant,
-		body: { title: 'Therapievertrag', scope: 'physio', kind: 'editor', requestId: newId<string>() },
-	});
-	await api('POST', '/contracts/templates/' + template.id + '/versions', {
-		token: tenant,
-		body: {
-			requestId: newId<string>(),
-			documentJson: contractTextDocument(
-				[
-					'Ich vereinbare die beschriebenen Leistungen.',
-					...Array.from({ length: 55 }, (_, i) => `Testabschnitt ${i + 1}`),
-				].join('\n'),
-			),
-			signerRoles: [{ key: 'patient', label: 'Patient:in', kind: 'external', order: 1, required: true }],
-			fields: [
-				{ id: 'signature', label: 'Unterschrift', type: 'signature', roleKey: 'patient', required: true },
-				{ id: 'place', label: 'Ort', type: 'place', roleKey: 'patient', required: true },
-			],
-		},
-	});
-	const contract = await api<{ id: string; links: { url: string }[] }>('POST', '/contracts', {
-		token: tenant,
-		body: {
-			requestId: newId<string>(),
-			templateId: template.id,
-			partyId: id,
-			delivery: 'link',
-			signers: [{ roleKey: 'patient', signerName: 'Andrea Beispiel', partyId: id }],
-		},
-	});
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto(contract.links[0].url);
-	await expect(page.getByRole('heading', { name: 'Therapievertrag' })).toBeVisible();
-	await expect(page.getByText('Ich vereinbare die beschriebenen Leistungen.')).toBeVisible();
-	await expect(page).toHaveURL(/#\/contract-sign\//);
-	await page.getByRole('button', { name: 'Unterschrift', exact: true }).click();
-	const modal = page.getByRole('dialog', { name: 'Unterschrift', exact: true });
-	const pad = modal.locator('canvas');
-	const box = (await pad.boundingBox())!;
-	const touch = await page.context().newCDPSession(page);
-	await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-	for (const [type, x, y] of [
-		['touchStart', 10, 15],
-		['touchMove', 28, 38],
-		['touchMove', 59, 12],
-	] as const)
-		await touch.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: box.x + x, y: box.y + y }] });
-	await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-	await touch.detach();
-	await modal.getByRole('button', { name: 'Unterschrift übernehmen' }).click();
-	await page.getByLabel('Ort', { exact: true }).fill('Winterthur');
-	await page.getByRole('checkbox').check();
-	const path = '**/public/contracts/sign/*/submit';
-	let original: unknown;
-	await page.route(
-		path,
-		async (route) => {
-			const accepted = await route.fetch();
-			expect(accepted.status()).toBe(200);
-			original = await accepted.json();
-			await route.abort('failed');
-		},
-		{ times: 1 },
-	);
-	await page.getByRole('button', { name: 'Verbindlich unterschreiben' }).click();
-	await expect(page.getByLabel('Ort', { exact: true })).toBeDisabled();
-	const receipt = page.waitForResponse(path);
-	await page.getByRole('button', { name: 'Erneut versuchen' }).click();
-	expect(await (await receipt).json()).toEqual(original);
-	await expect(page.getByRole('heading', { name: 'Vertrag abgeschlossen' })).toBeVisible();
-	await page.reload();
-	await expect(page.getByRole('button', { name: 'Unterschriebenes PDF herunterladen' })).toBeVisible();
-	const pdf = await request.get(apiUrl + '/contracts/' + contract.id + '/pdf', {
-		headers: { Authorization: 'Bearer ' + tenant, 'X-Clinks-Client': 'web' },
-	});
-	expect(pdf.status()).toBe(200);
-	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+test(
+	'a practice saves its media configuration through the browser and real API',
+	{ tag: ['@media', '@settings'] },
+	async ({ page }) => {
+		const email = 'media-settings-' + newId<string>() + '@example.ch';
+		const token = await physiotherapyTenant(email, 'Medienpraxis');
+		await signInOnDevice(page, email);
+		await page.goto('/#/settings/media');
+		await page.getByLabel('Öffentlicher Katalog').check();
+		await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		const result = await api<{ displayName: string; publicCatalog: boolean }>('GET', '/media/physio/settings', {
+			token,
+		});
+		expect(result).toMatchObject({ displayName: 'Physio Zuhause', publicCatalog: true });
+	},
+);
 
-	await signInOnDevice(page, email);
-	await page.goto('/#/physio/' + id);
-	let downloads = 0;
-	page.on('download', () => downloads++);
-	const preview = page.getByRole('button', { name: 'PDF-Vorschau', exact: true });
-	for (const width of [390, 1440]) {
-		await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-		await preview.click();
-		const dialog = page.getByRole('dialog', { name: 'Therapievertrag' });
-		await expect(dialog.getByRole('figure', { name: /Seite 1 von/ })).toBeVisible();
-		await expect(dialog.locator('.sr-only').filter({ hasText: 'Testabschnitt 1' })).toBeAttached();
-		const canvas = dialog.locator('canvas');
-		expect(
-			await canvas.evaluate(
-				(node) =>
-					node instanceof HTMLCanvasElement &&
-					node
-						.getContext('2d')!
-						.getImageData(0, 0, node.width, node.height)
-						.data.some((v, i) => i % 4 === 0 && v < 120),
-			),
-		).toBeTruthy();
-		expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBeTruthy();
-		await page.screenshot({ path: test.info().outputPath('signed-preview-' + width + '.png') });
-		const zoom = dialog.getByRole('button', { name: 'Vergrösserte Ansicht' });
-		await zoom.click();
-		expect(await dialog.getByRole('figure').evaluate((el) => el.scrollWidth > el.clientWidth * 2)).toBeTruthy();
-		await zoom.click();
-		const next = dialog.getByRole('button', { name: 'Nächste Seite' });
-		await next.click();
-		await expect(dialog.locator('.sr-only').filter({ hasText: 'Winterthur' })).toBeAttached();
-		await page.keyboard.press('Escape');
-		await expect(dialog).toBeHidden();
-		await expect(preview).toBeFocused();
-	}
-	expect(downloads).toBe(0);
-	const saved = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Signiertes PDF herunterladen' }).click();
-	expect((await saved).suggestedFilename()).toBe(contract.id + '.pdf');
-});
-
-test('a practice saves its media configuration through the browser and real API', async ({ page }) => {
-	const email = 'media-settings-' + newId<string>() + '@example.ch';
-	const token = await physiotherapyTenant(email, 'Medienpraxis');
-	await signInOnDevice(page, email);
-	await page.goto('/#/settings/media');
-	await page.getByLabel('Öffentlicher Katalog').check();
-	await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
-	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
-	const result = await api<{ displayName: string; publicCatalog: boolean }>('GET', '/media/physio/settings', { token });
-	expect(result).toMatchObject({ displayName: 'Physio Zuhause', publicCatalog: true });
-});
-
-test('a practice can save an editorial draft from its patient workspace', async ({ page }) => {
-	const email = 'media-playlist-' + newId<string>() + '@example.ch';
-	const token = await physiotherapyTenant(email, 'Videoredaktion');
-	await signInOnDevice(page, email);
-	await page.goto('/#/physio');
-	await page.getByRole('link', { name: 'Videoredaktion' }).click();
-	await page.getByRole('button', { name: 'Playlist erstellen' }).click();
-	await page.getByLabel('Titel', { exact: true }).fill('Synthetische Testfolge');
-	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await expect(page.getByText('Fassung gespeichert')).toBeVisible();
-	const { records } = await api<{ records: { title: string; currentVersionId: string | null }[] }>(
-		'GET',
-		'/media/physio/editorial',
-		{ token },
-	);
-	expect(records).toContainEqual(expect.objectContaining({ title: 'Synthetische Testfolge', currentVersionId: null }));
-});
+test(
+	'a practice can save an editorial draft from its patient workspace',
+	{ tag: ['@media', '@physio'] },
+	async ({ page }) => {
+		const email = 'media-playlist-' + newId<string>() + '@example.ch';
+		const token = await physiotherapyTenant(email, 'Videoredaktion');
+		await signInOnDevice(page, email);
+		await page.goto('/#/physio');
+		await page.getByRole('link', { name: 'Videoredaktion' }).click();
+		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
+		await page.getByLabel('Titel', { exact: true }).fill('Synthetische Testfolge');
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
+		const { records } = await api<{ records: { title: string; currentVersionId: string | null }[] }>(
+			'GET',
+			'/media/physio/editorial',
+			{ token },
+		);
+		expect(records).toContainEqual(
+			expect.objectContaining({ title: 'Synthetische Testfolge', currentVersionId: null }),
+		);
+	},
+);
 remoteBookingTests({ api, apiUrl, mailpit, codeFor, practice: physiotherapyTenant, signIn: signInOnDevice });
 
 remoteContractTests({

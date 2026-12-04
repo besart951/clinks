@@ -83,202 +83,204 @@ async function accessibleCalendar(view: Locator) {
 	expect(result).toEqual({ fits: true, contrast: true });
 }
 export function remoteBookingTests(f: Fixtures) {
-	test('a practice receives a verified patient series from its website and an embedded appointment', async ({
-		browser,
-		page: office,
-	}) => {
-		test.setTimeout(180000);
-		office.setDefaultTimeout(12000);
-		const stamp = Date.now(),
-			slug = 'praxis-' + stamp,
-			staff = 'booking-' + stamp + '@example.ch',
-			guest = 'series-' + stamp + '@example.ch';
-		const token = await f.practice(staff, 'Praxis Online'),
-			admin = <T>(method: string, path: string, body?: unknown) => f.api<T>(method, path, { token, body });
-		await admin('PUT', '/media/physio/settings', {
-			...emptyLibrarySettings(),
-			publicCatalog: true,
-			displayName: 'Bewegung Testpraxis',
-		});
-		await admin('POST', '/contracts/templates/seed-starter');
-		const templates = await admin<{ id: string; title: string }[]>('GET', '/booking/contract-templates');
-		expect(templates.length).toBeGreaterThan(0);
-		await admin('POST', '/booking/types/seed-physio');
-		const series = await admin<BookingTypeView>('POST', '/booking/types', {
-			name: 'Testserie',
-			description: '',
-			service: 'general',
-			durationMinutes: 30,
-			bufferBeforeMinutes: 0,
-			bufferAfterMinutes: 0,
-			color: 'teal',
-			onlineBookable: true,
-			allowSeries: true,
-			maxSeriesCount: 4,
-			position: 10,
-			assigneeIds: [],
-		});
+	test(
+		'a practice receives a verified patient series from its website and an embedded appointment',
+		{ tag: '@booking' },
+		async ({ browser, page: office }) => {
+			test.setTimeout(180000);
+			office.setDefaultTimeout(12000);
+			const stamp = Date.now(),
+				slug = 'praxis-' + stamp,
+				staff = 'booking-' + stamp + '@example.ch',
+				guest = 'series-' + stamp + '@example.ch';
+			const token = await f.practice(staff, 'Praxis Online'),
+				admin = <T>(method: string, path: string, body?: unknown) => f.api<T>(method, path, { token, body });
+			await admin('PUT', '/media/physio/settings', {
+				...emptyLibrarySettings(),
+				publicCatalog: true,
+				displayName: 'Bewegung Testpraxis',
+			});
+			await admin('POST', '/contracts/templates/seed-starter');
+			const templates = await admin<{ id: string; title: string }[]>('GET', '/booking/contract-templates');
+			expect(templates.length).toBeGreaterThan(0);
+			await admin('POST', '/booking/types/seed-physio');
+			const series = await admin<BookingTypeView>('POST', '/booking/types', {
+				name: 'Testserie',
+				description: '',
+				service: 'general',
+				durationMinutes: 30,
+				bufferBeforeMinutes: 0,
+				bufferAfterMinutes: 0,
+				color: 'teal',
+				onlineBookable: true,
+				allowSeries: true,
+				maxSeriesCount: 4,
+				position: 10,
+				assigneeIds: [],
+			});
 
-		const { publicToken: unused, ...config } = await admin<BookingSettingsView>('GET', '/booking/settings');
-		expect(unused).toBeTruthy();
-		const saved = await admin<BookingSettingsView>('PUT', '/booking/settings', {
-			...config,
-			slug,
-			enabled: true,
-			minNoticeMinutes: 720,
-			cancellationCutoffHours: 0,
-			defaultContractTemplateId: templates[0].id,
-			approvalMode: 'instant',
-			canton: 'ZH',
-			publicPhone: '+41 44 000 00 00',
-		});
-		await admin('PUT', '/booking/availability/me', {
-			rules: Array.from({ length: 7 }, (_, i) => ({
-				weekday: i + 1,
-				startMinute: 480,
-				endMinute: 1080,
-				bookableOnline: true,
-				validFrom: null,
-				validUntil: null,
-			})),
-		});
-		const vacation = shiftDate(zurichDate(Date.now()), 20);
-		await admin('POST', '/booking/overrides', {
-			kind: 'practice_holiday',
-			userId: null,
-			startsOn: vacation,
-			endsOn: vacation,
-			startMinute: null,
-			endMinute: null,
-			label: 'Praxisferien',
-			confirmConflicts: false,
-		});
-		await admin('POST', '/booking/overrides/import-holidays', { canton: 'ZH', year: Number(vacation.slice(0, 4)) });
-		const page = await browser.newPage(),
-			view = page.locator('main');
-		try {
-			await f.signIn(office, staff);
-			await page.goto('/#/book/' + slug);
-			await expect(view.getByRole('link', { name: 'Videothek' })).toHaveAttribute(
-				'href',
-				/#\/library\/[^/]+\/physio$/u,
-			);
-			await view.getByRole('radio', { name: new RegExp(series.name) }).check();
-			await view.getByRole('button', { name: 'Weiter', exact: true }).click();
-			await view.getByRole('radio', { name: 'Wiederkehrend vorschlagen' }).check();
-			await view.getByRole('button', { name: 'Nächster freier Termin' }).click();
-			const firstDate = await view.locator('button[aria-pressed="true"][data-date]').getAttribute('data-date');
-			await office.goto('/#/calendar?view=day&date=' + firstDate);
-			await view
-				.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
-				.first()
-				.click();
-			for (const alt of await view.getByRole('button', { name: /Ausweichtermin übernehmen/ }).all()) await alt.click();
-			const response = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/confirm'));
-			await patient(view, guest, f.codeFor);
-			const receipt = (await (await response).json()) as ConfirmedBooking;
-			expect(receipt.appointments).toHaveLength(2);
-			const sign = await view.getByRole('link', { name: /jetzt online unterschreiben/i }).getAttribute('href');
-			expect(sign).toMatch(/#\/contract-sign\//);
-			await calendarMail(f.mailpit, guest, sign!);
-			const contractPage = await browser.newPage();
+			const { publicToken: unused, ...config } = await admin<BookingSettingsView>('GET', '/booking/settings');
+			expect(unused).toBeTruthy();
+			const saved = await admin<BookingSettingsView>('PUT', '/booking/settings', {
+				...config,
+				slug,
+				enabled: true,
+				minNoticeMinutes: 720,
+				cancellationCutoffHours: 0,
+				defaultContractTemplateId: templates[0].id,
+				approvalMode: 'instant',
+				canton: 'ZH',
+				publicPhone: '+41 44 000 00 00',
+			});
+			await admin('PUT', '/booking/availability/me', {
+				rules: Array.from({ length: 7 }, (_, i) => ({
+					weekday: i + 1,
+					startMinute: 480,
+					endMinute: 1080,
+					bookableOnline: true,
+					validFrom: null,
+					validUntil: null,
+				})),
+			});
+			const vacation = shiftDate(zurichDate(Date.now()), 20);
+			await admin('POST', '/booking/overrides', {
+				kind: 'practice_holiday',
+				userId: null,
+				startsOn: vacation,
+				endsOn: vacation,
+				startMinute: null,
+				endMinute: null,
+				label: 'Praxisferien',
+				confirmConflicts: false,
+			});
+			await admin('POST', '/booking/overrides/import-holidays', { canton: 'ZH', year: Number(vacation.slice(0, 4)) });
+			const page = await browser.newPage(),
+				view = page.locator('main');
 			try {
-				await signBookingContract(contractPage, sign!);
-			} finally {
-				await contractPage.close();
-			}
-			for (const [i, visit] of receipt.appointments.entries()) {
-				if (i) {
-					await office.goto('/#/dashboard');
-					await office.goto('/#/calendar?view=day&date=' + zurichDate(visit.startsAt));
-				}
-				await expect(office.getByRole('grid').getByRole('button', { name: /Testserie/ })).toBeVisible({
-					timeout: 20000,
-				});
-			}
-			await office.goto('/#/contacts');
-			await office.getByRole('link', { name: 'Silja Buchungstest', exact: true }).click();
-			await expect(office.getByText(/Testweg 12/).first()).toBeVisible();
-			await expect(office.getByText(/79 000 00 00|790000000/).first()).toBeVisible();
-			await view.getByRole('link', { name: 'Buchung verwalten' }).click();
-			await view.getByRole('button', { name: 'Termin umbuchen' }).first().click();
-			await view.getByRole('button', { name: 'Nächster freier Termin' }).click();
-			await view
-				.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
-				.nth(2)
-				.click();
-			await view.getByRole('button', { name: 'Umbuchung bestätigen' }).click();
-			await expect(view.getByRole('status')).toContainText('gebucht');
-			await view.getByRole('button', { name: 'Termin absagen' }).first().click();
-			await view.getByLabel('Alle verbleibenden Termine dieser Serie absagen').check();
-			await view.getByRole('button', { name: 'Absage bestätigen' }).click();
-			await expect(view.getByText('Abgesagt', { exact: true })).toHaveCount(2);
-			const freed = await f.api<{ days: { slots: { startsAt: string }[] }[] }>(
-				'GET',
-				'/public/booking/' + slug + '/availability?typeId=' + series.id + '&month=' + firstDate!.slice(0, 7),
-			);
-			expect(freed.days.flatMap((d) => d.slots).map((s) => s.startsAt)).toContain(receipt.appointments[0].startsAt);
-
-			const edge = await bookingEdge(f.apiUrl, slug);
-			try {
-				for (const path of ['/', '/login', '/embed/book-missing', '/embed/book']) {
-					const headers = (await fetch(edge.origin + path)).headers;
-					if (path === '/embed/book') {
-						expect(headers.get('x-frame-options')).toBeNull();
-						expect(headers.get('content-security-policy')).toContain(
-							'frame-ancestors https: http://localhost:* http://127.0.0.1:*',
-						);
-					} else {
-						expect(headers.get('x-frame-options')).toBe('DENY');
-						expect(headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
-					}
-				}
-				for (const path of ['/', '/embed/book', '/embed/assets/example.js', '/embed/api/public/booking/' + slug]) {
-					const response = await page.request.get(edge.origin + path, { headers: { Host: 'infralink.clinks.ch' } });
-					expect(response.ok()).toBe(true);
-					expect(await response.text()).toBe('pilot:' + path);
-					expect(response.headers()['x-frame-options']).toBe('DENY');
-					expect(response.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
-				}
-				await page.goto(edge.url);
-				const widget = page.frameLocator('iframe').locator('main');
-				await expect(widget.getByRole('heading', { name: 'Online-Buchung' })).toBeVisible();
-				const libraryLink = widget.getByRole('link', { name: 'Videothek' });
-				await expect(libraryLink).toHaveAttribute('target', '_blank');
-				const url = await libraryLink.getAttribute('href');
-				expect(url).toMatch(/#\/library\/[^/]+\/physio$/u);
-				await expect.poll(async () => Number(await page.locator('iframe').getAttribute('height'))).not.toBe(700);
-				await widget.getByRole('button', { name: 'Weiter', exact: true }).click();
-				for (const [width, height] of [
-					[1440, 900],
-					[390, 844],
-					[320, 700],
-				]) {
-					await page.setViewportSize({ width, height });
-					await accessibleCalendar(widget);
-				}
-				const { publicToken: _unused, ...opts } = saved;
-				await admin('PUT', '/booking/settings', { ...opts, cancellationCutoffHours: 168 });
-				await widget.getByRole('button', { name: 'Nächster freier Termin' }).click();
-				await widget
+				await f.signIn(office, staff);
+				await page.goto('/#/book/' + slug);
+				await expect(view.getByRole('link', { name: 'Videothek' })).toHaveAttribute(
+					'href',
+					/#\/library\/[^/]+\/physio$/u,
+				);
+				await view.getByRole('radio', { name: new RegExp(series.name) }).check();
+				await view.getByRole('button', { name: 'Weiter', exact: true }).click();
+				await view.getByRole('radio', { name: 'Wiederkehrend vorschlagen' }).check();
+				await view.getByRole('button', { name: 'Nächster freier Termin' }).click();
+				const firstDate = await view.locator('button[aria-pressed="true"][data-date]').getAttribute('data-date');
+				await office.goto('/#/calendar?view=day&date=' + firstDate);
+				await view
 					.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
 					.first()
 					.click();
-				await patient(widget, 'embed-' + stamp + '@example.ch', f.codeFor);
-				const link = await widget.getByRole('link', { name: 'Buchung verwalten' }).getAttribute('href');
-				await page.goto(link!);
-				await expect(view.getByRole('button', { name: 'Termin absagen' })).toBeDisabled();
-				const rejected = await fetch(f.apiUrl + '/public/booking/manage/' + link!.split('/manage/')[1] + '/cancel', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: '{}',
-				});
-				expect(rejected.status).toBe(409);
+				for (const alt of await view.getByRole('button', { name: /Ausweichtermin übernehmen/ }).all())
+					await alt.click();
+				const response = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/confirm'));
+				await patient(view, guest, f.codeFor);
+				const receipt = (await (await response).json()) as ConfirmedBooking;
+				expect(receipt.appointments).toHaveLength(2);
+				const sign = await view.getByRole('link', { name: /jetzt online unterschreiben/i }).getAttribute('href');
+				expect(sign).toMatch(/#\/contract-sign\//);
+				await calendarMail(f.mailpit, guest, sign!);
+				const contractPage = await browser.newPage();
+				try {
+					await signBookingContract(contractPage, sign!);
+				} finally {
+					await contractPage.close();
+				}
+				for (const [i, visit] of receipt.appointments.entries()) {
+					if (i) {
+						await office.goto('/#/dashboard');
+						await office.goto('/#/calendar?view=day&date=' + zurichDate(visit.startsAt));
+					}
+					await expect(office.getByRole('grid').getByRole('button', { name: /Testserie/ })).toBeVisible({
+						timeout: 20000,
+					});
+				}
+				await office.goto('/#/contacts');
+				await office.getByRole('link', { name: 'Silja Buchungstest', exact: true }).click();
+				await expect(office.getByText(/Testweg 12/).first()).toBeVisible();
+				await expect(office.getByText(/79 000 00 00|790000000/).first()).toBeVisible();
+				await view.getByRole('link', { name: 'Buchung verwalten' }).click();
+				await view.getByRole('button', { name: 'Termin umbuchen' }).first().click();
+				await view.getByRole('button', { name: 'Nächster freier Termin' }).click();
+				await view
+					.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
+					.nth(2)
+					.click();
+				await view.getByRole('button', { name: 'Umbuchung bestätigen' }).click();
+				await expect(view.getByRole('status')).toContainText('gebucht');
+				await view.getByRole('button', { name: 'Termin absagen' }).first().click();
+				await view.getByLabel('Alle verbleibenden Termine dieser Serie absagen').check();
+				await view.getByRole('button', { name: 'Absage bestätigen' }).click();
+				await expect(view.getByText('Abgesagt', { exact: true })).toHaveCount(2);
+				const freed = await f.api<{ days: { slots: { startsAt: string }[] }[] }>(
+					'GET',
+					'/public/booking/' + slug + '/availability?typeId=' + series.id + '&month=' + firstDate!.slice(0, 7),
+				);
+				expect(freed.days.flatMap((d) => d.slots).map((s) => s.startsAt)).toContain(receipt.appointments[0].startsAt);
+
+				const edge = await bookingEdge(f.apiUrl, slug);
+				try {
+					for (const path of ['/', '/login', '/embed/book-missing', '/embed/book']) {
+						const headers = (await fetch(edge.origin + path)).headers;
+						if (path === '/embed/book') {
+							expect(headers.get('x-frame-options')).toBeNull();
+							expect(headers.get('content-security-policy')).toContain(
+								'frame-ancestors https: http://localhost:* http://127.0.0.1:*',
+							);
+						} else {
+							expect(headers.get('x-frame-options')).toBe('DENY');
+							expect(headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+						}
+					}
+					for (const path of ['/', '/embed/book', '/embed/assets/example.js', '/embed/api/public/booking/' + slug]) {
+						const response = await page.request.get(edge.origin + path, { headers: { Host: 'infralink.clinks.ch' } });
+						expect(response.ok()).toBe(true);
+						expect(await response.text()).toBe('pilot:' + path);
+						expect(response.headers()['x-frame-options']).toBe('DENY');
+						expect(response.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+					}
+					await page.goto(edge.url);
+					const widget = page.frameLocator('iframe').locator('main');
+					await expect(widget.getByRole('heading', { name: 'Online-Buchung' })).toBeVisible();
+					const libraryLink = widget.getByRole('link', { name: 'Videothek' });
+					await expect(libraryLink).toHaveAttribute('target', '_blank');
+					const url = await libraryLink.getAttribute('href');
+					expect(url).toMatch(/#\/library\/[^/]+\/physio$/u);
+					await expect.poll(async () => Number(await page.locator('iframe').getAttribute('height'))).not.toBe(700);
+					await widget.getByRole('button', { name: 'Weiter', exact: true }).click();
+					for (const [width, height] of [
+						[1440, 900],
+						[390, 844],
+						[320, 700],
+					]) {
+						await page.setViewportSize({ width, height });
+						await accessibleCalendar(widget);
+					}
+					const { publicToken: _unused, ...opts } = saved;
+					await admin('PUT', '/booking/settings', { ...opts, cancellationCutoffHours: 168 });
+					await widget.getByRole('button', { name: 'Nächster freier Termin' }).click();
+					await widget
+						.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
+						.first()
+						.click();
+					await patient(widget, 'embed-' + stamp + '@example.ch', f.codeFor);
+					const link = await widget.getByRole('link', { name: 'Buchung verwalten' }).getAttribute('href');
+					await page.goto(link!);
+					await expect(view.getByRole('button', { name: 'Termin absagen' })).toBeDisabled();
+					const rejected = await fetch(f.apiUrl + '/public/booking/manage/' + link!.split('/manage/')[1] + '/cancel', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: '{}',
+					});
+					expect(rejected.status).toBe(409);
+				} finally {
+					await edge.close();
+				}
 			} finally {
-				await edge.close();
+				await page.close();
 			}
-		} finally {
-			await page.close();
-		}
-	});
+		},
+	);
 }

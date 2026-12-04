@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('shows and hides the entered password without submitting the form', async ({ page }) => {
+test('shows and hides the entered password without submitting the form', { tag: '@auth' }, async ({ page }) => {
 	await page.goto('/#/login');
 	const field = page.getByLabel('Passwort', { exact: true });
 	const toggle = page.getByRole('button', { name: 'Passwort anzeigen' });
