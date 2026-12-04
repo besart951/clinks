@@ -2586,10 +2586,6 @@
         "de-CH": "Ordnerstruktur",
         "en-US": "Folder structure"
       },
-      "ui.ws.documents.folder_usage": {
-        "de-CH": "{count} Dateien, {size}",
-        "en-US": "{count} files, {size}"
-      },
       "ui.ws.documents.storage": {
         "de-CH": "Speicher",
         "en-US": "Storage"

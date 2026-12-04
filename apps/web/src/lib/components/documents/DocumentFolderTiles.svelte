@@ -12,7 +12,7 @@
 	import type { Folder as FolderRecord } from '@clinks/domain/types';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
 	let {
 		model,
 		rename,
@@ -69,7 +69,7 @@
 							usage.files === 1
 								? workspace.t('ui.ws.documents.file_count_one')
 								: workspace.t('ui.ws.documents.file_count', { count: usage.files }),
-							...(usage.bytes > 0 ? [formatBytes(usage.bytes, (value) => workspace.i18n.number(value))] : []),
+							...(usage.bytes > 0 ? [formatStorage(usage.bytes, (value) => workspace.i18n.number(value))] : []),
 						].join(' · ')}
 					</span>
 				</button>
