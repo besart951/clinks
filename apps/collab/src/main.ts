@@ -2,6 +2,8 @@ import { createDb } from '@clinks/db/client';
 import { inScope } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
 import type { Permission } from '@clinks/domain/types';
+import type { Doc } from 'yjs';
+import { maxRoomBytes, RoomSize } from './room-size.ts';
 import { Database } from '@hocuspocus/extension-database';
 import { Server } from '@hocuspocus/server';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -50,10 +52,20 @@ async function access(identity: Identity) {
 	});
 }
 
-const maxRoomBytes = 8 * 1024 * 1024;
+const roomSizes = new WeakMap<Doc, RoomSize>();
 const server = new Server<Identity & { canWrite: () => Promise<boolean> }>({
 	port: env.PORT,
-	websocketOptions: { maxPayload: maxRoomBytes },
+	// Full-document sync frames also include the document name and protocol headers.
+	websocketOptions: { maxPayload: maxRoomBytes + 1024 },
+	async afterLoadDocument({ document }) {
+		roomSizes.set(document, new RoomSize(document));
+	},
+	async beforeSync({ type, payload, document, connection }) {
+		if (type !== 0 && !connection.readOnly) roomSizes.get(document)!.reserve(connection, payload);
+	},
+	async afterHandleMessage({ document, connection }) {
+		roomSizes.get(document)?.release(connection);
+	},
 	stopOnSignals: false,
 	async onAuthenticate({ token, documentName, connectionConfig }) {
 		const { payload } = await jwtVerify(token, keys, {
