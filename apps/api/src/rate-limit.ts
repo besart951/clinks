@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from 'node:crypto';
 import { rateLimited } from './errors.ts';
 
 export const defaultLimitWindow = 15 * 60_000;
@@ -6,11 +7,15 @@ export const defaultLimitWindow = 15 * 60_000;
  * Fixed-window counters in memory. Enough for one API instance; with several instances behind the
  * proxy the same interface moves to Postgres or Redis.
  */
+type Window = { count: number; resetAt: number };
+
 export class RateLimiter {
-	readonly #windows = new Map<string, { count: number; limit: number; resetAt: number }>();
+	readonly #windows = new Map<string, Window>();
 	readonly #now: () => number;
 	readonly #capacity: number;
-	#nextSweep = 0;
+	#cursor = this.#windows.entries();
+	readonly #salt = randomBytes(16);
+	readonly #overflow = new Array<{ key: string; window: Window } | undefined>(1024);
 
 	constructor(now: () => number = Date.now, capacity = 10_000) {
 		this.#capacity = capacity;
@@ -20,41 +25,52 @@ export class RateLimiter {
 	/** Counts one attempt; false once `limit` attempts happened within `windowMs`. */
 	attempt(key: string, limit: number, windowMs: number): boolean {
 		const now = this.#now();
-		const window = this.#windows.get(key);
-		if (!window || window.resetAt <= now) {
-			if (!window && this.#windows.size >= this.#capacity) {
-				if (now >= this.#nextSweep) this.#sweep(now);
-				// Full: make room by forgetting the oldest counter that is not blocking anyone. Refusing every new
-				// key would lock everybody out once someone floods the table; blocked keys are kept, so a flood
-				// cannot lift a block either.
-				if (this.#windows.size >= this.#capacity && !this.#evictOne()) return false;
+		let window = this.#windows.get(key);
+		if (!window) {
+			const slot = this.#slot(key);
+			const bucket = this.#overflow[slot];
+			if (bucket?.key === key && bucket.window.resetAt > now) window = bucket.window;
+			else {
+				if (this.#windows.size >= this.#capacity) this.#reclaim(now);
+				window = { count: 0, resetAt: now + windowMs };
+				if (this.#windows.size < this.#capacity) this.#windows.set(key, window);
+				else {
+					// Never replace a live counter. A collision affects only this overflow slot.
+					if (bucket && bucket.window.resetAt > now) return false;
+					this.#overflow[slot] = { key, window };
+				}
 			}
-			this.#windows.set(key, { count: 1, limit, resetAt: now + windowMs });
-			this.#nextSweep = Math.min(this.#nextSweep, now + windowMs);
-			return true;
 		}
-		window.count += 1;
-		return window.count <= limit;
+		if (window.resetAt <= now) {
+			window.count = 0;
+			window.resetAt = now + windowMs;
+		}
+		if (window.count >= limit) return false;
+		window.count++;
+		return true;
 	}
 
 	reset(key: string) {
 		this.#windows.delete(key);
+		const slot = this.#slot(key);
+		if (this.#overflow[slot]?.key === key) this.#overflow[slot] = undefined;
 	}
 
-	#evictOne() {
-		for (const [key, window] of this.#windows)
-			if (window.count < window.limit) {
-				this.#windows.delete(key);
-				return true;
+	#slot(key: string) {
+		return createHmac('sha256', this.#salt).update(key).digest().readUInt32LE() % this.#overflow.length;
+	}
+
+	#reclaim(now: number) {
+		for (let i = 0; i < 8; i++) {
+			const entry = this.#cursor.next();
+			if (entry.done) {
+				this.#cursor = this.#windows.entries();
+				break;
 			}
-		return false;
-	}
-
-	#sweep(now: number) {
-		this.#nextSweep = Infinity;
-		for (const [key, window] of this.#windows) {
-			if (window.resetAt <= now) this.#windows.delete(key);
-			else this.#nextSweep = Math.min(this.#nextSweep, window.resetAt);
+			if (entry.value[1].resetAt <= now) {
+				this.#windows.delete(entry.value[0]);
+				break;
+			}
 		}
 	}
 }

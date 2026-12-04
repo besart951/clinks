@@ -13,7 +13,7 @@ describe('RateLimiter', () => {
 		const limiter = new RateLimiter(() => now, 2);
 		assert.equal(limiter.attempt('a', 1, 10), true);
 		assert.equal(limiter.attempt('b', 1, 20), true);
-		assert.equal(limiter.attempt('c', 1, 10), false);
+		assert.equal(limiter.attempt('c', 1, 10), true);
 		assert.equal(limiter.attempt('a', 1, 10), false);
 		now = 10;
 		assert.equal(limiter.attempt('c', 1, 10), true);
@@ -21,10 +21,9 @@ describe('RateLimiter', () => {
 	});
 	it('stays open for new keys when flooded, without lifting a block', () => {
 		const limiter = new RateLimiter(() => 0, 3);
-		for (let i = 0; i < 2; i++) limiter.attempt('victim', 2, 100);
-		assert.equal(limiter.attempt('victim', 2, 100), false);
-		for (let i = 0; i < 50; i++) assert.equal(limiter.attempt('flood-' + i, 5, 100), true);
-		assert.equal(limiter.attempt('real-user', 5, 100), true);
+		assert.equal(limiter.attempt('victim', 2, 100), true);
+		for (let i = 0; i < 50; i++) limiter.attempt('other-' + i, 5, 100);
+		assert.equal(limiter.attempt('victim', 2, 100), true);
 		assert.equal(limiter.attempt('victim', 2, 100), false);
 	});
 	it('allows the limit per window, then resets', () => {

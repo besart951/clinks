@@ -3,8 +3,8 @@ import { bookingAddress } from './patient.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { bookingInboxItem } from '@clinks/contracts/booking';
 import { issueBookingContract } from '../contracts/issue.ts';
-import { findLink, issueLink } from '../one-time.ts';
-import { availability, conflict, missing, settings } from './catalog.ts';
+import { findLink, issueLink, lifetimes } from '../one-time.ts';
+import { availability, releaseExpired, conflict, missing, settings } from './catalog.ts';
 import { enforceRateLimit } from '../../rate-limit.ts';
 import { ApiError } from '../../errors.ts';
 import { audit } from '../audit.ts';
@@ -20,7 +20,13 @@ async function withLink<T>(
 	services: Services,
 	token: string,
 	caller: Caller,
-	work: (tx: Tx, tid: string, visits: Visit[], config: Awaited<ReturnType<typeof settings>>) => Promise<T>,
+	work: (
+		tx: Tx,
+		tid: string,
+		visits: Visit[],
+		config: Awaited<ReturnType<typeof settings>>,
+		linkId: string,
+	) => Promise<T>,
 ) {
 	enforceRateLimit(services.limiter, 'booking-manage:' + caller.ip, 100);
 	const now = services.now(),
@@ -28,11 +34,17 @@ async function withLink<T>(
 	if (!link?.tenantId || !link.appointmentId) throw missing();
 	const { tenantId } = link;
 	return inScope(services.db, { tenantId, userId: null }, async (tx) => {
+		const practice = await tx
+			.selectFrom('tenants')
+			.select('enabledModules')
+			.where('id', '=', tenantId)
+			.executeTakeFirst();
+		if (!practice?.enabledModules.includes('physio')) throw missing();
 		let query = tx.selectFrom('appointments').selectAll().where('bookingSource', '=', 'online');
 		query = link.seriesId ? query.where('seriesId', '=', link.seriesId) : query.where('id', '=', link.appointmentId!);
 		const rows = await query.orderBy('startsAt').orderBy('id').forUpdate().execute();
 		if (!rows.length) throw missing();
-		return work(tx, tenantId, rows, await settings(tx, tenantId));
+		return work(tx, tenantId, rows, await settings(tx, tenantId), link.id);
 	});
 }
 export function manage(services: Services, token: string, caller: Caller) {
@@ -60,7 +72,7 @@ async function change(
 	id?: string,
 	slot?: { assigneeId: string; startsAt: string },
 ) {
-	return withLink(services, token, caller, async (tx, tid, visits, config) => {
+	return withLink(services, token, caller, async (tx, tid, visits, config, linkId) => {
 		const now = services.now(),
 			rows = id
 				? visits.filter((v) => v.id === id)
@@ -81,6 +93,7 @@ async function change(
 			]);
 			let values: Partial<Pick<Visit, 'status' | 'assigneeId' | 'startsAt' | 'endsAt'>> = { status: 'cancelled' };
 			if (slot) {
+				await releaseExpired(tx, now);
 				const state = await availability(tx, config, visit.bookingTypeId!, now, visit.id),
 					next = selectSlot(state, slot);
 				values = { startsAt: new Date(next.startsAt), endsAt: new Date(next.endsAt), assigneeId: next.assigneeId };
@@ -94,6 +107,20 @@ async function change(
 			changed.push(row);
 		}
 		if (!changed.length) return;
+		if (slot) {
+			const expiresAt = new Date(
+				Math.min(
+					Math.max(...changed.map((v) => v.endsAt.valueOf())) + 86_400_000,
+					now.valueOf() + lifetimes.booking_manage,
+				),
+			);
+			await tx
+				.updateTable('auth.oneTimeTokens')
+				.set({ expiresAt })
+				.where('id', '=', linkId)
+				.where('expiresAt', '<', expiresAt)
+				.execute();
+		}
 		await sendOutcome(
 			tx,
 			services,

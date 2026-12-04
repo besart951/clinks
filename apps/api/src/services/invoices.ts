@@ -54,6 +54,9 @@ export class InvoiceService {
 			// Issued before the archive existed: archived now, once, before it goes out.
 			const documentId = invoice.documentId ?? (await this.#archive.issue(tx, scope, invoiceId));
 			if (!documentId) throw new ApiError(400, 'error.ws.invoice_not_issued');
+			const archive = invoice.documentId
+				? invoice
+				: await tx.selectFrom('invoices').select('pdfSha256').where('id', '=', invoiceId).executeTakeFirstOrThrow();
 			return this.deliver(
 				tx,
 				scope,
@@ -62,7 +65,7 @@ export class InvoiceService {
 					kind: 'invoice',
 					level: null,
 					documentId: String(documentId),
-					sha256: invoice.documentId ? (invoice.pdfSha256 as string | null) : null,
+					sha256: archive.pdfSha256 as string | null,
 					to: input.to,
 					method: input.method,
 				},

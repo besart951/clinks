@@ -5,6 +5,7 @@ import type { Services } from '../../src/services/context.ts';
 
 /** Every lookup of a filing address fails, as a broken message or an outage would. */
 const failing = {
+	now: () => new Date(),
 	db: {
 		selectFrom: () => {
 			throw new Error('boom');
@@ -39,7 +40,7 @@ describe('inbound polling', () => {
 		box.deliver(Buffer.alloc(maxMessageBytes + 1, 65));
 		const read = vi.spyOn(box, 'batch');
 		expect(await new InboundMail(failing, box, 'in.clinks.test').poll()).toBe(1);
-		expect((await read.mock.results[0].value).messages[0].raw).toBeNull();
+		expect(await (await read.mock.results[0].value).messages[0].read()).toBeNull();
 		expect(events).toEqual(['mail.inbound_too_large']);
 		expect(box.size).toBe(0);
 	});

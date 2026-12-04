@@ -29,6 +29,7 @@ export interface QueuedMail {
 	file?: boolean;
 	/** Not before then, e.g. while «undo send» can still take it back; omitted: right away. */
 	dueAt?: Date;
+	createdAt?: Date;
 	extras?: MailExtras;
 }
 
@@ -80,6 +81,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 			tenantId,
 			kind: mail.kind,
 			mediaScope: mail.mediaScope ?? null,
+			createdAt: mail.createdAt,
 			senderId: sender?.id ?? null,
 			fromName,
 			replyTo,
@@ -106,7 +108,7 @@ export async function enqueueMail(tx: Tx, tenantId: string, mail: QueuedMail): P
 		.onConflict((conflict) => conflict.doNothing())
 		.execute();
 	if (mail.file ?? (!!mail.partyId && mail.kind !== 'campaign')) {
-		const now = new Date();
+		const now = mail.createdAt ?? new Date();
 		await tx
 			.insertInto('mails')
 			.values({
@@ -168,6 +170,7 @@ export async function settle(tx: Tx, outboxId: string, status: MailDelivery, now
 		.where('id', '=', outboxId)
 		.returning('campaignId')
 		.executeTakeFirst();
+	if (row) await tx.deleteFrom('auth.contractMail').where('outboxId', '=', outboxId).execute();
 	if (row?.campaignId) await refreshCampaignStats(tx, row.campaignId, now);
 	await tx
 		.updateTable('mails')

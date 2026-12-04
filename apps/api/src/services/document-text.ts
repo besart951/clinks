@@ -55,14 +55,23 @@ export class DocumentText {
 								return null;
 							})
 					: null;
-				await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, async (tx) => {
+				const completed = await inScope(this.#services.db, { tenantId: row.tenantId, userId: null }, async (tx) => {
+					await tx.selectFrom('documents').select('id').where('id', '=', row.documentId).forUpdate().executeTakeFirst();
+					const claim = await tx
+						.deleteFrom('auth.documentTextQueue')
+						.where('documentId', '=', row.documentId)
+						.where(sql<boolean>`xmin::text = ${row.claimVersion}`)
+						.where('lockedUntil', '=', row.lockedUntil)
+						.where('lockedUntil', '>', this.#services.now())
+						.executeTakeFirst();
+					if (!claim.numDeletedRows) return false;
 					if (source) {
 						// No new revision: the text belongs to the version already there and must not clash with edits.
 						await tx.updateTable('documents').set({ searchText: text }).where('id', '=', row.documentId).execute();
 					}
-					await tx.deleteFrom('auth.documentTextQueue').where('documentId', '=', row.documentId).execute();
+					return true;
 				});
-				handled++;
+				if (completed) handled++;
 			} catch (error) {
 				console.error(JSON.stringify({ event: 'documents.text_failed', errorType: (error as Error)?.name ?? 'Error' }));
 			}
@@ -78,7 +87,7 @@ export class DocumentText {
 
 async function claim(db: Db, now: Date) {
 	const lockUntil = new Date(now.getTime() + 5 * 60_000);
-	const { rows } = await sql<{ documentId: string; tenantId: string }>`
+	const { rows } = await sql<{ documentId: string; tenantId: string; lockedUntil: Date; claimVersion: string }>`
 		UPDATE auth.document_text_queue SET locked_until = ${lockUntil}
 		WHERE document_id IN (
 			SELECT document_id FROM auth.document_text_queue
@@ -86,6 +95,6 @@ async function claim(db: Db, now: Date) {
 			ORDER BY queued_at LIMIT 20
 			FOR UPDATE SKIP LOCKED
 		)
-		RETURNING document_id, tenant_id`.execute(db);
+		RETURNING document_id, tenant_id, locked_until, xmin::text as claim_version`.execute(db);
 	return rows;
 }

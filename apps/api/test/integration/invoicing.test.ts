@@ -418,6 +418,15 @@ describe('bank files', () => {
 		const open = await call('GET', '/finance/bank-entries');
 		assert.equal(open.body.length, 1);
 		const [entry] = open.body;
+		const setCurrency = (currency: string) =>
+			api.owner.updateTable('bankEntries').set({ currency }).where('id', '=', entry.id).execute();
+		await setCurrency('EUR');
+		assert.equal(
+			(await call('POST', `/finance/bank-entries/${entry.id}/assign`, { invoiceId: byHand.id })).body.error.code,
+			'error.ws.bank_currency',
+		);
+		assert.equal((await payments(byHand.id)).length, 0);
+		await setCurrency('CHF');
 		assert.deepEqual([entry.amount, entry.debtor, entry.info], [28045, 'Bruno Häfliger & Co', 'Rechnung vom November']);
 		assert.equal(
 			(await call('POST', `/finance/bank-entries/${entry.id}/assign`, { invoiceId: byHand.id })).status,

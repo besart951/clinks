@@ -7,11 +7,11 @@ import type { Services } from './context.ts';
 import { storeFile } from './files.ts';
 import { readBounceAddress, settle } from './outbox.ts';
 
-/** One message in the catch-all mailbox; `raw` is left out when it is larger than the reader asked for. */
+/** Mailbox metadata with a deferred body read. Oversized bodies return null. */
 export interface InboundMessage {
 	id: string;
 	size: number;
-	raw: Buffer | null;
+	read(): Promise<Buffer | null>;
 }
 
 /** One round of reading the mailbox: what is there now, and the connection to remove handled messages. */
@@ -45,8 +45,8 @@ export class InboundMail {
 	readonly #services: Services;
 	readonly #source: InboundSource;
 	readonly #domain: string;
-	/** Failed attempts per message id since this process started. */
-	readonly #failures = new Map<string, number>();
+	/** Retry history expires after a week so manually removed messages do not stay parked in memory. */
+	readonly #failures = new Map<string, { attempts: number; lastFailure: number }>();
 
 	constructor(services: Services, source: InboundSource, domain: string) {
 		this.#services = services;
@@ -60,20 +60,31 @@ export class InboundMail {
 	 * Too large messages are logged and removed.
 	 */
 	async poll(): Promise<number> {
-		const skip = new Set([...this.#failures].filter(([, count]) => count >= maxAttempts).map(([id]) => id));
+		const now = this.#services.now().getTime();
+		const skip = new Set<string>();
+		for (const [id, failure] of this.#failures) {
+			if (now - failure.lastFailure >= 7 * 86_400_000) this.#failures.delete(id);
+			else if (failure.attempts >= maxAttempts) skip.add(id);
+		}
 		const batch = await this.#source.batch(50, skip, maxMessageBytes);
 		let handled = 0;
 		try {
 			for (const message of batch.messages) {
 				try {
-					if (message.raw && message.raw.length <= maxMessageBytes) await this.#handle(await simpleParser(message.raw));
+					const raw = await message.read();
+					if (raw && raw.length <= maxMessageBytes) await this.#handle(await simpleParser(raw));
 					else console.warn(JSON.stringify({ event: 'mail.inbound_too_large', bytes: message.size }));
 					await batch.remove(message.id);
 					this.#failures.delete(message.id);
 					handled++;
 				} catch (error) {
-					const attempts = (this.#failures.get(message.id) ?? 0) + 1;
-					this.#failures.set(message.id, attempts);
+					const attempts = (this.#failures.get(message.id)?.attempts ?? 0) + 1;
+					this.#failures.delete(message.id);
+					if (this.#failures.size >= 10_000) {
+						const oldest = this.#failures.keys().next();
+						if (!oldest.done) this.#failures.delete(oldest.value);
+					}
+					this.#failures.set(message.id, { attempts, lastFailure: now });
 					console.error(
 						JSON.stringify({
 							event: attempts >= maxAttempts ? 'mail.inbound_message_parked' : 'mail.inbound_message_failed',

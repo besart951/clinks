@@ -166,6 +166,7 @@ export class BankImportService {
 	assign(claims: AccessClaims, entryId: string, invoiceId: string, caller: Caller) {
 		return withPermission(this.#services.db, claims, 'finance.write', async (tx, scope) => {
 			const entry = await this.#openEntry(tx, entryId);
+			if (entry.currency !== 'CHF') throw new ApiError(400, 'error.ws.bank_currency');
 			const invoice = await tx.selectFrom('invoices').select(['status']).where('id', '=', invoiceId).executeTakeFirst();
 			if (!invoice) throw new ApiError(404, 'error.ws.not_found');
 			if (invoice.status === 'draft' || invoice.status === 'cancelled')
