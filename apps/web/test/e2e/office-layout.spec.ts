@@ -5,33 +5,37 @@ import { failOnCspViolations } from './csp-guard.ts';
 test.skip(!!process.env.VITE_API_URL, 'Uses the populated office demo.');
 failOnCspViolations();
 
-test('selects mail recipients by keyboard and keeps long addresses inside the compose field', async ({ page }) => {
-	await signIn(page);
-	await page.setViewportSize({ width: 320, height: 710 });
-	await page.goto('/#/mail');
-	await page.getByRole('button', { name: 'Neue Mail' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Neue Mail' });
-	const to = sheet.getByLabel('An', { exact: true });
-	await to.fill('example');
-	const option = sheet.locator('ul button').first();
-	await to.press('Tab');
-	await expect(option).toBeFocused();
-	const email = (await option.innerText()).split('\n').at(-1)!;
-	await option.press('Enter');
-	await expect(sheet.getByRole('button', { name: email + ' entfernen' })).toBeVisible();
-	await expect(to).toBeFocused();
-	const long = 'therapiekoordination.ostschweiz@praxisgemeinschaft-beispiel.example.ch';
-	await to.fill(long);
-	await to.press('Enter');
-	const remove = sheet.getByRole('button', { name: long + ' entfernen' });
-	const field = await to.locator('..').boundingBox();
-	const action = await remove.boundingBox();
-	expect(action!.x + action!.width).toBeLessThanOrEqual(field!.x + field!.width);
-	await remove.click();
-	await expect(remove).toHaveCount(0);
-});
+test(
+	'selects mail recipients by keyboard and keeps long addresses inside the compose field',
+	{ tag: '@mail' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 320, height: 710 });
+		await page.goto('/#/mail');
+		await page.getByRole('button', { name: 'Neue Mail' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Neue Mail' });
+		const to = sheet.getByLabel('An', { exact: true });
+		await to.fill('example');
+		const option = sheet.locator('ul button').first();
+		await to.press('Tab');
+		await expect(option).toBeFocused();
+		const email = (await option.innerText()).split('\n').at(-1)!;
+		await option.press('Enter');
+		await expect(sheet.getByRole('button', { name: email + ' entfernen' })).toBeVisible();
+		await expect(to).toBeFocused();
+		const long = 'therapiekoordination.ostschweiz@praxisgemeinschaft-beispiel.example.ch';
+		await to.fill(long);
+		await to.press('Enter');
+		const remove = sheet.getByRole('button', { name: long + ' entfernen' });
+		const field = await to.locator('..').boundingBox();
+		const action = await remove.boundingBox();
+		expect(action!.x + action!.width).toBeLessThanOrEqual(field!.x + field!.width);
+		await remove.click();
+		await expect(remove).toHaveCount(0);
+	},
+);
 
-test('keeps template actions clear of long names on phones', async ({ page }) => {
+test('keeps template actions clear of long names on phones', { tag: '@contracts' }, async ({ page }) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 320, height: 710 });
 	await page.goto('/#/mail/templates');
@@ -46,225 +50,254 @@ test('keeps template actions clear of long names on phones', async ({ page }) =>
 	await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue('Terminbestätigung');
 });
 
-test('shows the complete invoice dates and keeps unit prices editable on a narrow phone', async ({ page }) => {
-	await signIn(page);
-	await page.setViewportSize({ width: 320, height: 710 });
-	await page.goto('/#/finance/invoices/new');
-	await page.getByRole('button', { name: 'Position hinzufügen' }).click();
-	await expect(page.locator('#inv-from')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Leistungszeitraum bearbeiten' }).click();
-	await expect(page.locator('#inv-from')).toBeFocused();
-	for (const id of ['inv-date', 'inv-from', 'inv-to']) {
-		expect((await page.locator('#' + id).boundingBox())!.width).toBeGreaterThanOrEqual(144);
-	}
-	const price = page.getByRole('textbox', { name: 'Preis CHF' }).first();
-	await price.fill('1234.90');
-	expect((await price.boundingBox())!.width).toBeGreaterThanOrEqual(80);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-});
+test(
+	'shows the complete invoice dates and keeps unit prices editable on a narrow phone',
+	{ tag: '@finance' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 320, height: 710 });
+		await page.goto('/#/finance/invoices/new');
+		await page.getByRole('button', { name: 'Position hinzufügen' }).click();
+		await expect(page.locator('#inv-from')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Leistungszeitraum bearbeiten' }).click();
+		await expect(page.locator('#inv-from')).toBeFocused();
+		for (const id of ['inv-date', 'inv-from', 'inv-to']) {
+			expect((await page.locator('#' + id).boundingBox())!.width).toBeGreaterThanOrEqual(144);
+		}
+		const price = page.getByRole('textbox', { name: 'Preis CHF' }).first();
+		await price.fill('1234.90');
+		expect((await price.boundingBox())!.width).toBeGreaterThanOrEqual(80);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+	},
+);
 
-test('opens a receipt from the phone expense list and keeps a dismissed preview closed', async ({ page }) => {
-	await signIn(page);
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/#/finance/expenses');
-	await page.getByRole('button', { name: 'Neue Ausgabe' }).click();
-	const sheet = page.getByRole('dialog');
-	await sheet.locator('#e-description').fill('Büromaterial mit Beleg');
-	await sheet.locator('#e-amount').fill('16.50');
-	await sheet.locator('input[type=file]').setInputFiles({
-		name: 'beleg.png',
-		mimeType: 'image/png',
-		buffer: Buffer.from(
-			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAwMCAOURh6sAAAAASUVORK5CYII=',
-			'base64',
-		),
-	});
-	await sheet.getByRole('button', { name: 'Speichern' }).click();
-	const receipt = page
-		.getByRole('row')
-		.filter({ hasText: 'Büromaterial mit Beleg' })
-		.getByRole('button', { name: 'Beleg anzeigen' });
-	await receipt.click();
-	const preview = page.getByRole('dialog', { name: 'beleg.png' });
-	await expect(preview.getByRole('img', { name: 'beleg.png' })).toBeVisible();
-	await expect(preview.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute('download', 'beleg.png');
-	await page.keyboard.press('Escape');
-	await page.evaluate(() => {
-		const read = FileReader.prototype.readAsDataURL;
-		FileReader.prototype.readAsDataURL = function (file) {
-			FileReader.prototype.readAsDataURL = read;
-			document.documentElement.dataset.previewRead = 'waiting';
-			this.addEventListener(
-				'loadend',
-				() => {
-					document.documentElement.dataset.previewRead = 'finished';
-				},
-				{ once: true },
-			);
-			window.addEventListener('resume-preview', () => read.call(this, file), { once: true });
-		};
-	});
-	await receipt.click();
-	await expect(page.getByRole('dialog')).toContainText('Vorschau');
-	await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'waiting');
-	await page.keyboard.press('Escape');
-	await page.evaluate(() => window.dispatchEvent(new Event('resume-preview')));
-	await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'finished');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-});
+test(
+	'opens a receipt from the phone expense list and keeps a dismissed preview closed',
+	{ tag: ['@finance', '@documents'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/finance/expenses');
+		await page.getByRole('button', { name: 'Neue Ausgabe' }).click();
+		const sheet = page.getByRole('dialog');
+		await sheet.locator('#e-description').fill('Büromaterial mit Beleg');
+		await sheet.locator('#e-amount').fill('16.50');
+		await sheet.locator('input[type=file]').setInputFiles({
+			name: 'beleg.png',
+			mimeType: 'image/png',
+			buffer: Buffer.from(
+				'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAwMCAOURh6sAAAAASUVORK5CYII=',
+				'base64',
+			),
+		});
+		await sheet.getByRole('button', { name: 'Speichern' }).click();
+		const receipt = page
+			.getByRole('row')
+			.filter({ hasText: 'Büromaterial mit Beleg' })
+			.getByRole('button', { name: 'Beleg anzeigen' });
+		await receipt.click();
+		const preview = page.getByRole('dialog', { name: 'beleg.png' });
+		await expect(preview.getByRole('img', { name: 'beleg.png' })).toBeVisible();
+		await expect(preview.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute('download', 'beleg.png');
+		await page.keyboard.press('Escape');
+		await page.evaluate(() => {
+			const read = FileReader.prototype.readAsDataURL;
+			FileReader.prototype.readAsDataURL = function (file) {
+				FileReader.prototype.readAsDataURL = read;
+				document.documentElement.dataset.previewRead = 'waiting';
+				this.addEventListener(
+					'loadend',
+					() => {
+						document.documentElement.dataset.previewRead = 'finished';
+					},
+					{ once: true },
+				);
+				window.addEventListener('resume-preview', () => read.call(this, file), { once: true });
+			};
+		});
+		await receipt.click();
+		await expect(page.getByRole('dialog')).toContainText('Vorschau');
+		await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'waiting');
+		await page.keyboard.press('Escape');
+		await page.evaluate(() => window.dispatchEvent(new Event('resume-preview')));
+		await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'finished');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	},
+);
 
-test('adds optional task fields on demand and resets the menu for the next task', async ({ page }) => {
-	await signIn(page);
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/#/planner?new=1');
-	const sheet = page.getByRole('dialog');
-	await sheet.getByLabel('Titel', { exact: true }).fill('Koordination Telefonat');
-	for (const [label, id] of [
-		['Beschreibung', 't-description'],
-		['Checkliste', 't-checklist'],
-		['Kontakt', 't-contact'],
-		['Labels', 't-labels'],
-	]) {
-		const control = sheet.locator('#' + id);
-		await expect(control).toHaveCount(0);
-		await sheet.getByRole('button', { name: 'Feld hinzufügen' }).click();
-		await page.getByRole('menuitem', { name: label, exact: true }).click();
-		await expect(control).toBeFocused();
-		const box = (await control.boundingBox())!;
-		expect(box.x).toBeGreaterThanOrEqual(0);
-		expect(box.x + box.width).toBeLessThanOrEqual(390);
-	}
-	await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toHaveCount(0);
-	await sheet.getByLabel('Beschreibung').fill('Rückruf vorbereiten');
-	await sheet.getByRole('button', { name: 'Speichern' }).click();
-	await expect(sheet).toBeHidden();
-	await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).click();
-	await expect(sheet.getByLabel('Beschreibung')).toHaveCount(0);
-	await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toBeVisible();
-});
+test(
+	'adds optional task fields on demand and resets the menu for the next task',
+	{ tag: '@planner' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/planner?new=1');
+		const sheet = page.getByRole('dialog');
+		await sheet.getByLabel('Titel', { exact: true }).fill('Koordination Telefonat');
+		for (const [label, id] of [
+			['Beschreibung', 't-description'],
+			['Checkliste', 't-checklist'],
+			['Kontakt', 't-contact'],
+			['Labels', 't-labels'],
+		]) {
+			const control = sheet.locator('#' + id);
+			await expect(control).toHaveCount(0);
+			await sheet.getByRole('button', { name: 'Feld hinzufügen' }).click();
+			await page.getByRole('menuitem', { name: label, exact: true }).click();
+			await expect(control).toBeFocused();
+			const box = (await control.boundingBox())!;
+			expect(box.x).toBeGreaterThanOrEqual(0);
+			expect(box.x + box.width).toBeLessThanOrEqual(390);
+		}
+		await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toHaveCount(0);
+		await sheet.getByLabel('Beschreibung').fill('Rückruf vorbereiten');
+		await sheet.getByRole('button', { name: 'Speichern' }).click();
+		await expect(sheet).toBeHidden();
+		await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).click();
+		await expect(sheet.getByLabel('Beschreibung')).toHaveCount(0);
+		await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toBeVisible();
+	},
+);
 
-test('lays the invoice editor out as a sheet with an inspector that offers what was billed before', async ({
-	page,
-}) => {
-	await signIn(page);
-	await page.goto('/#/finance/invoices/new');
-	const sheet = page.getByRole('region', { name: 'Vorschau der Rechnung' });
-	const inspector = page.getByRole('complementary', { name: 'Angaben zur Rechnung' });
-	// No recipient yet: the sheet says what belongs into the address block.
-	await expect(sheet.getByText('Empfänger wählen')).toBeVisible();
-	const [paper, panel] = [(await sheet.boundingBox())!, (await inspector.boundingBox())!];
-	expect(panel.x).toBeGreaterThanOrEqual(paper.x + paper.width - 1);
-	expect(panel.width).toBe(384);
+test(
+	'lays the invoice editor out as a sheet with an inspector that offers what was billed before',
+	{ tag: '@finance' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/finance/invoices/new');
+		const sheet = page.getByRole('region', { name: 'Vorschau der Rechnung' });
+		const inspector = page.getByRole('complementary', { name: 'Angaben zur Rechnung' });
+		// No recipient yet: the sheet says what belongs into the address block.
+		await expect(sheet.getByText('Empfänger wählen')).toBeVisible();
+		const [paper, panel] = [(await sheet.boundingBox())!, (await inspector.boundingBox())!];
+		expect(panel.x).toBeGreaterThanOrEqual(paper.x + paper.width - 1);
+		expect(panel.width).toBe(384);
 
-	await inspector.getByRole('combobox').first().click();
-	await page.getByRole('option').nth(1).click();
-	await expect(sheet.getByText('Empfänger wählen')).toHaveCount(0);
-	await inspector.getByRole('list', { name: 'Vorschläge' }).getByRole('button', { name: 'Domizilbehandlung' }).click();
-	await expect(inspector.getByLabel('Beschreibung').first()).toHaveValue('Tarifposition 7350 · Domizilbehandlung');
-	await expect(sheet.getByRole('cell', { name: 'Tarifposition 7350 · Domizilbehandlung' })).toBeVisible();
-	await inspector.getByRole('button', { name: 'Position 1 entfernen' }).click();
-	await expect(inspector.getByLabel('Beschreibung')).toHaveCount(0);
+		await inspector.getByRole('combobox').first().click();
+		await page.getByRole('option').nth(1).click();
+		await expect(sheet.getByText('Empfänger wählen')).toHaveCount(0);
+		await inspector
+			.getByRole('list', { name: 'Vorschläge' })
+			.getByRole('button', { name: 'Domizilbehandlung' })
+			.click();
+		await expect(inspector.getByLabel('Beschreibung').first()).toHaveValue('Tarifposition 7350 · Domizilbehandlung');
+		await expect(sheet.getByRole('cell', { name: 'Tarifposition 7350 · Domizilbehandlung' })).toBeVisible();
+		await inspector.getByRole('button', { name: 'Position 1 entfernen' }).click();
+		await expect(inspector.getByLabel('Beschreibung')).toHaveCount(0);
 
-	// The bar stays while the page scrolls; the inspector keeps its own scroll area below it.
-	await page.mouse.move(500, 500);
-	await page.mouse.wheel(0, 400);
-	await expect.poll(async () => (await page.getByRole('heading', { level: 1 }).boundingBox())!.y).toBeLessThan(60);
-	expect((await inspector.boundingBox())!.y).toBeGreaterThanOrEqual(55);
-});
+		// The bar stays while the page scrolls; the inspector keeps its own scroll area below it.
+		await page.mouse.move(500, 500);
+		await page.mouse.wheel(0, 400);
+		await expect.poll(async () => (await page.getByRole('heading', { level: 1 }).boundingBox())!.y).toBeLessThan(60);
+		expect((await inspector.boundingBox())!.y).toBeGreaterThanOrEqual(55);
+	},
+);
 
-test('asks for the IBAN in the invoice editor while the payment part has no account', async ({ page }) => {
-	await signIn(page);
-	await page.goto('/#/settings');
-	await page.getByRole('button', { name: 'CH93 0076 2011 6238 5295 7' }).click();
-	await page.getByRole('textbox', { name: 'IBAN', exact: true }).fill('');
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('IBAN gespeichert', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'CH44 3199 9123 0008 8901 2' }).click();
-	await page.getByRole('textbox', { name: 'QR-IBAN (optional)' }).fill('');
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('QR-IBAN (optional) gespeichert')).toBeVisible();
-	await page.goto('/#/finance/invoices/new');
-	const hint = page.getByRole('region', { name: 'IBAN für den Zahlteil' });
-	await hint.getByLabel('IBAN').fill('CH00 1234');
-	await hint.getByRole('button', { name: 'Speichern' }).click();
-	await expect(hint.getByText('Bitte gib eine gültige Schweizer IBAN ein.', { exact: false })).toBeVisible();
-	await expect(hint.getByLabel('IBAN')).toHaveAttribute('aria-invalid', 'true');
-	await hint.getByLabel('IBAN').fill('CH93 0076 2011 6238 5295 7');
-	await hint.getByRole('button', { name: 'Speichern' }).click();
-	await expect(hint).toHaveCount(0);
-	await expect(
-		page.getByRole('region', { name: 'Vorschau der Rechnung' }).getByText('CH93 0076 2011 6238 5295 7'),
-	).toBeVisible();
-});
+test(
+	'asks for the IBAN in the invoice editor while the payment part has no account',
+	{ tag: ['@finance', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings');
+		await page.getByRole('button', { name: 'CH93 0076 2011 6238 5295 7' }).click();
+		await page.getByRole('textbox', { name: 'IBAN', exact: true }).fill('');
+		await page.keyboard.press('Enter');
+		await expect(page.getByText('IBAN gespeichert', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'CH44 3199 9123 0008 8901 2' }).click();
+		await page.getByRole('textbox', { name: 'QR-IBAN (optional)' }).fill('');
+		await page.keyboard.press('Enter');
+		await expect(page.getByText('QR-IBAN (optional) gespeichert')).toBeVisible();
+		await page.goto('/#/finance/invoices/new');
+		const hint = page.getByRole('region', { name: 'IBAN für den Zahlteil' });
+		await hint.getByLabel('IBAN').fill('CH00 1234');
+		await hint.getByRole('button', { name: 'Speichern' }).click();
+		await expect(hint.getByText('Bitte gib eine gültige Schweizer IBAN ein.', { exact: false })).toBeVisible();
+		await expect(hint.getByLabel('IBAN')).toHaveAttribute('aria-invalid', 'true');
+		await hint.getByLabel('IBAN').fill('CH93 0076 2011 6238 5295 7');
+		await hint.getByRole('button', { name: 'Speichern' }).click();
+		await expect(hint).toHaveCount(0);
+		await expect(
+			page.getByRole('region', { name: 'Vorschau der Rechnung' }).getByText('CH93 0076 2011 6238 5295 7'),
+		).toBeVisible();
+	},
+);
 
-test('edits who signs what in the template studio with one click per field', async ({ page }) => {
-	await signIn(page);
-	await page.goto('/#/contracts?tab=templates');
-	await page.getByRole('button', { name: 'Branchen-Vorlagen anlegen' }).click();
-	await page.getByText('Auftragsbestätigung', { exact: true }).first().click();
-	const signer = page.getByRole('tabpanel').getByRole('listitem').first();
-	const overview = page.getByRole('region', { name: 'Unterschriften' });
-	// A field is switched on and off where the signer is described; the overview below the sheet follows.
-	const date = signer.getByRole('button', { name: 'Datum' });
-	await expect(date).toHaveAttribute('aria-pressed', 'false');
-	await date.click();
-	await expect(date).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('tab', { name: 'Unterzeichnende' })).toHaveAttribute('aria-selected', 'true');
-	await expect(overview.getByRole('button', { name: /^Datum/ })).toHaveCount(1);
-	await date.click();
-	await expect(overview.getByRole('button', { name: /^Datum/ })).toHaveCount(0);
+test(
+	'edits who signs what in the template studio with one click per field',
+	{ tag: '@contracts' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/contracts?tab=templates');
+		await page.getByRole('button', { name: 'Branchen-Vorlagen anlegen' }).click();
+		await page.getByText('Auftragsbestätigung', { exact: true }).first().click();
+		const signer = page.getByRole('tabpanel').getByRole('listitem').first();
+		const overview = page.getByRole('region', { name: 'Unterschriften' });
+		// A field is switched on and off where the signer is described; the overview below the sheet follows.
+		const date = signer.getByRole('button', { name: 'Datum' });
+		await expect(date).toHaveAttribute('aria-pressed', 'false');
+		await date.click();
+		await expect(date).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByRole('tab', { name: 'Unterzeichnende' })).toHaveAttribute('aria-selected', 'true');
+		await expect(overview.getByRole('button', { name: /^Datum/ })).toHaveCount(1);
+		await date.click();
+		await expect(overview.getByRole('button', { name: /^Datum/ })).toHaveCount(0);
 
-	// The inspector keeps its own scroll area below the bar while the long sheet scrolls.
-	const inspector = page.getByRole('complementary', { name: 'Einstellungen der Vorlage' });
-	await page.mouse.move(500, 500);
-	await page.mouse.wheel(0, 600);
-	await expect.poll(async () => (await page.getByLabel('Vertragstitel').boundingBox())!.y).toBeLessThan(40);
-	const bar = (await page.locator('.stuck-bar').boundingBox())!;
-	expect(Math.abs((await inspector.boundingBox())!.y - (bar.y + bar.height))).toBeLessThan(2);
-	expect((await page.getByRole('toolbar').first().boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+		// The inspector keeps its own scroll area below the bar while the long sheet scrolls.
+		const inspector = page.getByRole('complementary', { name: 'Einstellungen der Vorlage' });
+		await page.mouse.move(500, 500);
+		await page.mouse.wheel(0, 600);
+		await expect.poll(async () => (await page.getByLabel('Vertragstitel').boundingBox())!.y).toBeLessThan(40);
+		const bar = (await page.locator('.stuck-bar').boundingBox())!;
+		expect(Math.abs((await inspector.boundingBox())!.y - (bar.y + bar.height))).toBeLessThan(2);
+		expect((await page.getByRole('toolbar').first().boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
 
-	// The link's validity is one choice of the usual spans; anything else is entered in hours.
-	await page.getByRole('tab', { name: 'Layout & Versand' }).click();
-	const validity = page.getByRole('group', { name: 'Gültigkeit des Signaturlinks' });
-	await expect(validity.getByRole('radio', { name: '7 Tage' })).toBeChecked();
-	await validity.getByText('14 Tage').click();
-	await expect(validity.getByRole('radio', { name: '14 Tage' })).toBeChecked();
-	await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveCount(0);
-	await validity.getByText('Andere').click();
-	await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveValue('336');
-});
+		// The link's validity is one choice of the usual spans; anything else is entered in hours.
+		await page.getByRole('tab', { name: 'Layout & Versand' }).click();
+		const validity = page.getByRole('group', { name: 'Gültigkeit des Signaturlinks' });
+		await expect(validity.getByRole('radio', { name: '7 Tage' })).toBeChecked();
+		await validity.getByText('14 Tage').click();
+		await expect(validity.getByRole('radio', { name: '14 Tage' })).toBeChecked();
+		await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveCount(0);
+		await validity.getByText('Andere').click();
+		await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveValue('336');
+	},
+);
 
-test('shows what each folder occupies and narrows the files by shortcut and type', async ({ page }) => {
-	await signIn(page);
-	await page.goto('/#/documents');
-	const tree = page.getByRole('navigation', { name: 'Ordner', exact: true });
-	// Each folder carries its files and size, subfolders included; the whole store stands at the root.
-	await expect(tree.getByRole('listitem').filter({ hasText: 'Verträge' })).toContainText('0.1 KB');
-	await expect(tree.getByRole('listitem').first()).toContainText('0.2 KB');
-	await expect(tree.getByRole('button', { name: 'Verträge', exact: true })).toBeVisible();
-	// The sizes form one column at the right edge of the tree.
-	const edges = await tree
-		.locator('span[title*="Dateien,"], span[title*="Datei,"]')
-		.evaluateAll((spans) => spans.map((span) => Math.round(span.getBoundingClientRect().right)));
-	expect(edges.length).toBeGreaterThanOrEqual(3);
-	expect(new Set(edges).size).toBe(1);
+test(
+	'shows what each folder occupies and narrows the files by shortcut and type',
+	{ tag: '@documents' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/documents');
+		const tree = page.getByRole('navigation', { name: 'Ordner', exact: true });
+		// Each folder carries its files and size, subfolders included; the whole store stands at the root.
+		await expect(tree.getByRole('listitem').filter({ hasText: 'Verträge' })).toContainText('0.1 KB');
+		await expect(tree.getByRole('listitem').first()).toContainText('0.2 KB');
+		await expect(tree.getByRole('button', { name: 'Verträge', exact: true })).toBeVisible();
+		// The sizes form one column at the right edge of the tree.
+		const edges = await tree
+			.locator('span[title*="Dateien,"], span[title*="Datei,"]')
+			.evaluateAll((spans) => spans.map((span) => Math.round(span.getBoundingClientRect().right)));
+		expect(edges.length).toBeGreaterThanOrEqual(3);
+		expect(new Set(edges).size).toBe(1);
 
-	const storage = page.getByRole('region', { name: 'Speicher' }).first();
-	await expect(storage).toContainText('0.2 KB belegt');
-	const shares = storage.getByRole('list', { name: 'Belegung nach Ordner' }).getByRole('listitem');
-	await expect(shares).toHaveText([/Verträge\s*0\.1 KB/, /Formulare\s*0\.1 KB/, /Ohne Ordner\s*0\.1 KB/]);
-	await storage.getByRole('button', { name: /Formulare/ }).click();
-	await expect(tree.getByRole('button', { name: 'Formulare', exact: true })).toHaveAttribute('aria-current', 'true');
+		const storage = page.getByRole('region', { name: 'Speicher' }).first();
+		await expect(storage).toContainText('0.2 KB belegt');
+		const shares = storage.getByRole('list', { name: 'Belegung nach Ordner' }).getByRole('listitem');
+		await expect(shares).toHaveText([/Verträge\s*0\.1 KB/, /Formulare\s*0\.1 KB/, /Ohne Ordner\s*0\.1 KB/]);
+		await storage.getByRole('button', { name: /Formulare/ }).click();
+		await expect(tree.getByRole('button', { name: 'Formulare', exact: true })).toHaveAttribute('aria-current', 'true');
 
-	// A view across folders: every file attached to a contact, wherever it lies.
-	await page.getByRole('button', { name: /^Mit Kontakten verknüpft/ }).click();
-	const files = page.getByRole('list', { name: 'Dateien' }).getByRole('listitem');
-	await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
-	await expect(page.getByRole('navigation', { name: 'Pfad' })).toContainText('Mit Kontakten verknüpft');
-	const types = page.getByRole('group', { name: 'Dateityp' });
-	await types.getByRole('button', { name: 'PDF' }).click();
-	await expect(types.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true');
-	await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(0);
-	await types.getByRole('button', { name: 'Andere' }).click();
-	await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
-});
+		// A view across folders: every file attached to a contact, wherever it lies.
+		await page.getByRole('button', { name: /^Mit Kontakten verknüpft/ }).click();
+		const files = page.getByRole('list', { name: 'Dateien' }).getByRole('listitem');
+		await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
+		await expect(page.getByRole('navigation', { name: 'Pfad' })).toContainText('Mit Kontakten verknüpft');
+		const types = page.getByRole('group', { name: 'Dateityp' });
+		await types.getByRole('button', { name: 'PDF' }).click();
+		await expect(types.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true');
+		await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(0);
+		await types.getByRole('button', { name: 'Andere' }).click();
+		await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
+	},
+);

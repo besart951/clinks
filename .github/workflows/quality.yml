@@ -4,12 +4,67 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  ui-plan:
+    name: Select browser tests
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      grep: ${{ steps.plan.outputs.grep }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - if: github.event_name == 'pull_request'
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Select suite and parallelism
+        id: plan
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=true
+          grep='@smoke'
+          shards='["1/1"]'
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              grep=$(node scripts/ci/select-ui-tests.mjs "$PR_BASE" "$PR_HEAD")
+              ;;
+            schedule|workflow_dispatch)
+              grep='.*'
+              if [[ $GITHUB_EVENT_NAME == schedule ]]; then
+                # A skipped nightly can only follow a successful full run for this exact main SHA.
+                for event in schedule workflow_dispatch; do
+                  count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/quality.yml/runs" \
+                    -f branch=main -f "head_sha=$GITHUB_SHA" -f "event=$event" -f status=success -F per_page=1 --jq '.total_count')
+                  if (( count > 0 )); then run=false; break; fi
+                done
+              fi
+              ;;
+          esac
+          [[ -n "$grep" && "$grep" != *$'\n'* ]] || { echo 'Expected a single test selection' >&2; exit 1; }
+          if [[ $grep == '.*' ]]; then shards='["1/2","2/2"]'; fi
+          printf 'run=%s\ngrep=%s\nshards=%s\n' "$run" "$grep" "$shards" >> "$GITHUB_OUTPUT"
+          printf 'Browser tests: run=%s, selection=`%s`, shards=`%s`\n' "$run" "$grep" "$shards" >> "$GITHUB_STEP_SUMMARY"
+
   verify:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Verify (format, lint, types, unit tests, build)
     runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
     concurrency:
@@ -27,6 +82,7 @@ jobs:
       - run: pnpm audit --prod --audit-level=high
 
   integration:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Integration (API + database)
     runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
     concurrency:
@@ -58,14 +114,16 @@ jobs:
       - run: pnpm test:integration
 
   e2e:
-    name: Browser tests (mock ${{ matrix.shard }}/2)
-    runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    needs: ui-plan
+    if: github.event_name != 'push' && needs.ui-plan.outputs.run == 'true'
+    name: Browser tests (mock ${{ matrix.shard }})
+    runs-on: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'clinks-zep' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: ${{ fromJSON(needs.ui-plan.outputs.shards) }}
     concurrency:
-      group: quality-e2e-${{ matrix.shard }}-${{ github.ref }}
+      group: quality-e2e-${{ matrix.shard }}-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
@@ -75,21 +133,26 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - if: github.event_name == 'push'
+      - if: runner.environment == 'self-hosted'
         run: bash scripts/ci/install-browser.sh
-      - run: pnpm test:e2e -- --shard=${{ matrix.shard }}/2
+      - run: pnpm --filter @clinks/web test:e2e --grep "$UI_GREP" --shard "$SHARD"
+        env:
+          UI_GREP: ${{ needs.ui-plan.outputs.grep }}
+          SHARD: ${{ matrix.shard }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results-${{ matrix.shard }}
+          name: playwright-results-${{ strategy.job-index }}
           path: apps/web/test-results
           retention-days: 7
 
   e2e-remote:
+    needs: ui-plan
+    if: needs.ui-plan.outputs.run == 'true'
     name: Browser tests (API, PowerSync, S3)
-    runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    runs-on: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'clinks-zep' || 'ubuntu-latest' }}
     concurrency:
-      group: quality-e2e-remote-${{ github.ref }}
+      group: quality-e2e-remote-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     env:
       S3_ENDPOINT: http://localhost:9000
@@ -106,7 +169,7 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - if: github.event_name == 'push'
+      - if: runner.environment == 'self-hosted'
         run: bash scripts/ci/install-browser.sh
       # The dev stack; PowerSync starts after the migrations so its sync streams find their tables.
       - run: docker compose -f infra/compose.dev.yml up -d --wait postgres objects mail
@@ -139,8 +202,9 @@ jobs:
           done
           cat "$RUNNER_TEMP/collab.log"
           exit 1
-      - run: pnpm --filter @clinks/web test:e2e:remote
+      - run: pnpm --filter @clinks/web test:e2e:remote --grep "$UI_GREP"
         env:
+          UI_GREP: ${{ needs.ui-plan.outputs.grep }}
           VITE_COLLAB_URL: ws://localhost:1234
       - if: failure()
         run: |
@@ -157,7 +221,7 @@ jobs:
   deploy:
     name: Deploy to debi
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [verify, integration, e2e, e2e-remote]
+    needs: [verify, integration, ui-plan, e2e-remote]
     runs-on: clinks-zep
     environment: production
     concurrency:

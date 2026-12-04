@@ -63,7 +63,8 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 4. Self-review the diff for smells (dead code, long methods, duplicated branches, primitive IDs where a domain type
    fits) without gold-plating.
 5. Tick the item in `docs/plan.md` and in [Phases](#phases) below in the same PR.
-6. Merge only when CI (`verify`, `integration`, `e2e`, `e2e-remote`) is green.
+6. Give every new Playwright case its module tag(s). Reserve `@smoke` for critical cross-module journeys. When adding a module, update the mapping and tests in `scripts/ci/select-ui-tests.mjs`. See [UI test selection](docs/ops/ui-tests.md).
+7. Merge only when CI (`verify`, `integration`, `e2e`, `e2e-remote`) is green.
 
 Workflow files under `.github/workflows` are maintained by hand (agents in sandboxes may be unable to push them).
 
@@ -87,6 +88,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.
 - [x] Verträge über das gemeinsame Modul ausstellen, unterschreiben und archivierte Original-PDFs abrufen. [#255](https://github.com/besart951/clinks/issues/255)
 - [x] Persönliche Übungen und Teamschulungen mit bestätigter Identität, Ablauf, Widerruf und gespeicherter Wiedergabeposition bereitstellen. [#232](https://github.com/besart951/clinks/issues/232)

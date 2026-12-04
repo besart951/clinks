@@ -91,7 +91,7 @@ for (const [width, height] of [
 	[390, 844],
 	[320, 700],
 ]) {
-	test('guides and clears an isolated kiosk signature at ' + width + 'px', async ({ page }) => {
+	test('guides and clears an isolated kiosk signature at ' + width + 'px', { tag: '@contracts' }, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await recipient(page, true);
 		await expect(page.getByText(/t\*\*\*@example.ch/)).toBeVisible();
@@ -152,7 +152,7 @@ for (const [width, height] of [
 		await expect(page.getByRole('heading', { name: /nächste Person/ })).toBeVisible();
 	});
 }
-test('a recipient can decline and explain a correction', async ({ page }) => {
+test('a recipient can decline and explain a correction', { tag: '@contracts' }, async ({ page }) => {
 	await recipient(page, false);
 	await page.getByRole('button', { name: 'Ablehnen oder Korrektur anfragen' }).click();
 	const dialog = page.getByRole('dialog');

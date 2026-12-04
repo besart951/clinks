@@ -8,7 +8,7 @@ for (const [width, height] of [
 	[390, 844],
 	[320, 700],
 ]) {
-	test(`edits role facets with progressive disclosure at ${width}px`, async ({ page }, info) => {
+	test(`edits role facets with progressive disclosure at ${width}px`, { tag: '@contacts' }, async ({ page }, info) => {
 		await page.setViewportSize({ width, height });
 		await signIn(page);
 		if (width === 1440) {

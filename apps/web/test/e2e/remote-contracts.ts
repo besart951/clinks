@@ -168,210 +168,213 @@ async function verifyEvidence(
 	await expect(office.getByText(title + '.pdf', { exact: true })).toHaveCount(0);
 }
 export function remoteContractTests(f: Fixture) {
-	test('imports Word, adds two roles and signs after an email code on a separate device', async ({
-		page: office,
-		browser,
-	}) => {
-		test.setTimeout(180000);
-		const who = await setup(f, office),
-			title = 'Behandlungsvereinbarung';
-		await startTemplate(office, title, {
-			option: /^Aus Word-Dokument/,
-			file: new URL('../../../api/test/integration/fixtures/contract-import.docx', import.meta.url).pathname,
-		});
-		const paper = office.locator('[contenteditable=true][role=textbox]');
-		await expect(paper).toContainText('Prüfvertrag');
-		await paper.click();
-		await office.keyboard.press('Control+End');
-		await office.getByRole('button', { name: 'Platzhalter', exact: true }).click();
-		await office.getByRole('menuitem', { name: 'Vorname', exact: true }).click();
-		await office.getByRole('button', { name: 'Feld', exact: true }).click();
-		await office.getByRole('menuitem', { name: 'Checkbox', exact: true }).click();
-		await office
-			.getByRole('region', { name: 'Ausgewähltes Feld' })
-			.getByLabel('Bezeichnung', { exact: true })
-			.fill('Behandlung akzeptiert');
-		const fields = office.getByRole('region', { name: 'Alle Felder' });
-		await expect(fields.getByRole('button', { name: /^Behandlung akzeptiert\s*Empfänger:in$/ })).toHaveCount(1);
-		await office.getByRole('tab', { name: 'Unterzeichnende' }).click();
-		await office.getByRole('button', { name: 'Unterzeichnende hinzufügen' }).click();
-		const role = office.getByRole('tabpanel').getByRole('listitem').last();
-		await role.getByLabel('Bezeichnung', { exact: true }).fill('Praxis');
-		await role.getByRole('combobox', { name: 'Art der Rolle' }).click();
-		await office.getByRole('option', { name: 'Praxis (angemeldete Person)' }).click();
-		await office.getByRole('tab', { name: 'Felder' }).click();
-		await expect(fields.getByRole('button', { name: /^Unterschrift\s*Praxis$/ })).toHaveCount(1);
-		await office.getByRole('tab', { name: 'Layout & Versand' }).click();
-		await office.getByRole('switch', { name: 'E-Mail-Code verlangen' }).click();
-		await saveTemplate(office, title);
-		const data = await issueFromChart(office, who.partyId, who.recipient, true);
-		const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
-		try {
-			await guest.goto(data.link);
-			await expect(guest.getByText('Prüfvertrag')).toHaveCount(0);
-			await guest.getByLabel('Sechsstelliger Bestätigungscode').fill(await f.codeFor(who.recipient));
-			const verification = guest.waitForResponse(
-				(r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/otp/verify'),
-			);
-			await guest.getByRole('button', { name: 'E-Mail bestätigen', exact: true }).click();
-			expect((await verification).status()).toBe(200);
-			await expect(guest.getByRole('heading', { name: title })).toBeVisible();
-			const independent = await browser.newPage();
+	test(
+		'imports Word, adds two roles and signs after an email code on a separate device',
+		{ tag: '@contracts' },
+		async ({ page: office, browser }) => {
+			test.setTimeout(180000);
+			const who = await setup(f, office),
+				title = 'Behandlungsvereinbarung';
+			await startTemplate(office, title, {
+				option: /^Aus Word-Dokument/,
+				file: new URL('../../../api/test/integration/fixtures/contract-import.docx', import.meta.url).pathname,
+			});
+			const paper = office.locator('[contenteditable=true][role=textbox]');
+			await expect(paper).toContainText('Prüfvertrag');
+			await paper.click();
+			await office.keyboard.press('Control+End');
+			await office.getByRole('button', { name: 'Platzhalter', exact: true }).click();
+			await office.getByRole('menuitem', { name: 'Vorname', exact: true }).click();
+			await office.getByRole('button', { name: 'Feld', exact: true }).click();
+			await office.getByRole('menuitem', { name: 'Checkbox', exact: true }).click();
+			await office
+				.getByRole('region', { name: 'Ausgewähltes Feld' })
+				.getByLabel('Bezeichnung', { exact: true })
+				.fill('Behandlung akzeptiert');
+			const fields = office.getByRole('region', { name: 'Alle Felder' });
+			await expect(fields.getByRole('button', { name: /^Behandlung akzeptiert\s*Empfänger:in$/ })).toHaveCount(1);
+			await office.getByRole('tab', { name: 'Unterzeichnende' }).click();
+			await office.getByRole('button', { name: 'Unterzeichnende hinzufügen' }).click();
+			const role = office.getByRole('tabpanel').getByRole('listitem').last();
+			await role.getByLabel('Bezeichnung', { exact: true }).fill('Praxis');
+			await role.getByRole('combobox', { name: 'Art der Rolle' }).click();
+			await office.getByRole('option', { name: 'Praxis (angemeldete Person)' }).click();
+			await office.getByRole('tab', { name: 'Felder' }).click();
+			await expect(fields.getByRole('button', { name: /^Unterschrift\s*Praxis$/ })).toHaveCount(1);
+			await office.getByRole('tab', { name: 'Layout & Versand' }).click();
+			await office.getByRole('switch', { name: 'E-Mail-Code verlangen' }).click();
+			await saveTemplate(office, title);
+			const data = await issueFromChart(office, who.partyId, who.recipient, true);
+			const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
 			try {
-				await independent.goto(data.link);
-				await expect(independent.getByLabel('Sechsstelliger Bestätigungscode')).toBeVisible();
-				await expect(independent.getByText(/Prüfvertrag/)).toHaveCount(0);
+				await guest.goto(data.link);
+				await expect(guest.getByText('Prüfvertrag')).toHaveCount(0);
+				await guest.getByLabel('Sechsstelliger Bestätigungscode').fill(await f.codeFor(who.recipient));
+				const verification = guest.waitForResponse(
+					(r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/otp/verify'),
+				);
+				await guest.getByRole('button', { name: 'E-Mail bestätigen', exact: true }).click();
+				expect((await verification).status()).toBe(200);
+				await expect(guest.getByRole('heading', { name: title })).toBeVisible();
+				const independent = await browser.newPage();
+				try {
+					await independent.goto(data.link);
+					await expect(independent.getByLabel('Sechsstelliger Bestätigungscode')).toBeVisible();
+					await expect(independent.getByText(/Prüfvertrag/)).toHaveCount(0);
+				} finally {
+					await independent.close();
+				}
+				await expect(guest.getByText(/Prüfvertrag/).first()).toBeVisible();
+				await expect(guest.locator('.sign-paper')).toContainText('Fritz Finanz');
+				await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
+				const acceptance = guest.getByRole('checkbox', { name: 'Behandlung akzeptiert', exact: true });
+				await expect(acceptance).toBeFocused();
+				await acceptance.check();
+				await guest.getByRole('button', { name: 'Unterschrift', exact: true }).click();
+				await draw(guest);
+				await completeGuest(guest);
+				await verifyEvidence(f, office, guest, data, who.token, who.recipient, who.partyId, title, [
+					'Prüfvertrag',
+					'Nora',
+					'Behandlung akzeptiert',
+					'Fritz Finanz',
+				]);
 			} finally {
-				await independent.close();
+				await guest.close();
 			}
-			await expect(guest.getByText(/Prüfvertrag/).first()).toBeVisible();
-			await expect(guest.locator('.sign-paper')).toContainText('Fritz Finanz');
-			await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
-			const acceptance = guest.getByRole('checkbox', { name: 'Behandlung akzeptiert', exact: true });
-			await expect(acceptance).toBeFocused();
-			await acceptance.check();
-			await guest.getByRole('button', { name: 'Unterschrift', exact: true }).click();
-			await draw(guest);
-			await completeGuest(guest);
-			await verifyEvidence(f, office, guest, data, who.token, who.recipient, who.partyId, title, [
-				'Prüfvertrag',
-				'Nora',
-				'Behandlung akzeptiert',
-				'Fritz Finanz',
-			]);
-		} finally {
-			await guest.close();
-		}
-	});
-	test('places fields on an uploaded PDF and opens the completed overlay and its certificate', async ({
-		page: office,
-		browser,
-	}) => {
-		test.setTimeout(180000);
-		const who = await setup(f, office),
-			title = 'Overlay-Behandlung';
-		const base = await renderEditorContractPdf(
-			{ title, locale: 'de-CH', fields: [], documentJson: contractTextDocument('Vorlage für die Behandlung') },
-			await nodeContractAssets(),
-		);
-		await startTemplate(office, title, {
-			option: /^PDF mit Feldern/,
-			file: { name: 'behandlung.pdf', mimeType: 'application/pdf', buffer: Buffer.from(base) },
-		});
-		const placed = office.getByRole('button', { name: 'Unterschrift · Empfänger:in', exact: true });
-		await expect(placed).toBeVisible();
-		await placed.focus();
-		await placed.press('ArrowRight');
-		await office.getByRole('tab', { name: 'Felder' }).click();
-		await office.getByRole('button', { name: 'Datum', exact: true }).click();
-		await saveTemplate(office, title);
-		const data = await issueFromChart(office, who.partyId, who.recipient, false);
-		const guest = await browser.newPage();
-		try {
-			// An unreadable overlay must never allow a guest to sign unseen pages.
-			await guest.route(
-				'**/base-pdf',
-				(route) => route.fulfill({ contentType: 'application/pdf', body: 'not a PDF' }),
-				{ times: 1 },
+		},
+	);
+	test(
+		'places fields on an uploaded PDF and opens the completed overlay and its certificate',
+		{ tag: '@contracts' },
+		async ({ page: office, browser }) => {
+			test.setTimeout(180000);
+			const who = await setup(f, office),
+				title = 'Overlay-Behandlung';
+			const base = await renderEditorContractPdf(
+				{ title, locale: 'de-CH', fields: [], documentJson: contractTextDocument('Vorlage für die Behandlung') },
+				await nodeContractAssets(),
 			);
-			await guest.goto(data.link);
-			await expect(guest.getByRole('alert')).toBeVisible();
-			await expect(guest.getByRole('button', { name: 'Nächstes Pflichtfeld' })).toBeDisabled();
-			await expect(guest.getByRole('button', { name: 'Verbindlich unterschreiben' })).toBeDisabled();
-			await guest.getByRole('button', { name: 'Erneut versuchen' }).click();
-			await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
-			const outer = guest.locator('dialog[open]').first();
-			await outer.getByRole('button', { name: 'Unterschrift', exact: true }).click();
-			await draw(guest);
-			await outer.getByRole('button', { name: 'Schliessen' }).click();
-			await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
-			await outer.getByLabel('Datum', { exact: true }).fill('2026-12-01');
-			await outer.getByRole('button', { name: 'Schliessen' }).click();
-			await completeGuest(guest);
-			await verifyEvidence(f, office, guest, data, who.token, who.recipient, who.partyId, title, [
-				'Vorlage für die Behandlung',
-				'2026-12-01',
-			]);
-		} finally {
-			await guest.close();
-		}
-	});
-	test('shows office staff their general contracts and hides both clinical scopes in lists and links', async ({
-		page,
-		browser,
-	}) => {
-		test.setTimeout(120000);
-		const owner = 'scope-' + newId() + '@example.ch',
-			staff = 'office-' + newId() + '@example.ch';
-		const original = await f.practice(owner, 'Praxis');
-		const { tenantId } = await f.api<{ tenantId: string }>('POST', '/tenants', {
-			token: original,
-			body: { name: 'Praxis und Pflege', industry: 'physio', modules: ['physio', 'spitex', 'finance'] },
-		});
-		const { accessToken: token } = await f.api<{ accessToken: string }>('POST', '/me/tenant', {
-			token: original,
-			body: { tenantId },
-		});
-		const partyId = newId<string>();
-		await f.api('POST', '/sync/write', {
-			token,
-			body: { ops: f.partyOps(partyId, { firstName: 'Nora', lastName: 'Test', email: 'example@example.ch' }) },
-		});
-		const records: Record<string, string> = {};
-		for (const scope of ['general', 'physio', 'spitex']) {
-			const { id } = await f.api<{ id: string }>('POST', '/contracts/templates', {
-				token,
-				body: { scope, title: 'Vertrag ' + scope, kind: 'editor' },
+			await startTemplate(office, title, {
+				option: /^PDF mit Feldern/,
+				file: { name: 'behandlung.pdf', mimeType: 'application/pdf', buffer: Buffer.from(base) },
 			});
-			await f.api('POST', '/contracts/templates/' + id + '/versions', {
-				token,
-				body: {
-					documentJson: contractTextDocument('Vereinbarung'),
-					signerRoles: [{ key: 'r', label: 'Empfängerin', kind: 'external', order: 1, required: true }],
-					fields: [{ id: 's', type: 'signature', roleKey: 'r', label: 'Unterschrift', required: true }],
-				},
+			const placed = office.getByRole('button', { name: 'Unterschrift · Empfänger:in', exact: true });
+			await expect(placed).toBeVisible();
+			await placed.focus();
+			await placed.press('ArrowRight');
+			await office.getByRole('tab', { name: 'Felder' }).click();
+			await office.getByRole('button', { name: 'Datum', exact: true }).click();
+			await saveTemplate(office, title);
+			const data = await issueFromChart(office, who.partyId, who.recipient, false);
+			const guest = await browser.newPage();
+			try {
+				// An unreadable overlay must never allow a guest to sign unseen pages.
+				await guest.route(
+					'**/base-pdf',
+					(route) => route.fulfill({ contentType: 'application/pdf', body: 'not a PDF' }),
+					{ times: 1 },
+				);
+				await guest.goto(data.link);
+				await expect(guest.getByRole('alert')).toBeVisible();
+				await expect(guest.getByRole('button', { name: 'Nächstes Pflichtfeld' })).toBeDisabled();
+				await expect(guest.getByRole('button', { name: 'Verbindlich unterschreiben' })).toBeDisabled();
+				await guest.getByRole('button', { name: 'Erneut versuchen' }).click();
+				await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
+				const outer = guest.locator('dialog[open]').first();
+				await outer.getByRole('button', { name: 'Unterschrift', exact: true }).click();
+				await draw(guest);
+				await outer.getByRole('button', { name: 'Schliessen' }).click();
+				await guest.getByRole('button', { name: 'Nächstes Pflichtfeld' }).click();
+				await outer.getByLabel('Datum', { exact: true }).fill('2026-12-01');
+				await outer.getByRole('button', { name: 'Schliessen' }).click();
+				await completeGuest(guest);
+				await verifyEvidence(f, office, guest, data, who.token, who.recipient, who.partyId, title, [
+					'Vorlage für die Behandlung',
+					'2026-12-01',
+				]);
+			} finally {
+				await guest.close();
+			}
+		},
+	);
+	test(
+		'shows office staff their general contracts and hides both clinical scopes in lists and links',
+		{ tag: '@contracts' },
+		async ({ page, browser }) => {
+			test.setTimeout(120000);
+			const owner = 'scope-' + newId() + '@example.ch',
+				staff = 'office-' + newId() + '@example.ch';
+			const original = await f.practice(owner, 'Praxis');
+			const { tenantId } = await f.api<{ tenantId: string }>('POST', '/tenants', {
+				token: original,
+				body: { name: 'Praxis und Pflege', industry: 'physio', modules: ['physio', 'spitex', 'finance'] },
 			});
-			const instance = await f.api<{ id: string }>('POST', '/contracts', {
-				token,
-				body: {
-					requestId: newId(),
-					templateId: id,
-					partyId,
-					delivery: 'link',
-					signers: [{ roleKey: 'r', signerName: 'Nora Test' }],
-				},
+			const { accessToken: token } = await f.api<{ accessToken: string }>('POST', '/me/tenant', {
+				token: original,
+				body: { tenantId },
 			});
-			records[scope] = instance.id;
-		}
-		const { id: roleId } = await f.api<{ id: string }>('POST', '/tenant/roles', {
-			token,
-			body: { id: null, name: 'Büro', permissions: ['contacts.read', 'documents.read'] },
-		});
-		await f.api('POST', '/tenant/invitations', { token, body: { email: staff, roleId } });
-		const mail = await f.mailFor(staff, /Einladung/);
-		const invite = /invitation\/([A-Za-z0-9_%-]+)/.exec(mail);
-		expect(invite).toBeTruthy();
-		await f.api('POST', '/invitations/' + invite![1] + '/accept', {
-			body: { firstName: 'Büro', lastName: 'Test', password: f.password },
-		});
-		const session = await f.api<{ session: { accessToken: string } }>('POST', '/auth/sign-in', {
-			body: { email: staff, password: f.password },
-		});
-		const headers = { Authorization: 'Bearer ' + session.session.accessToken };
-		const summary = await page.request.get(f.apiUrl + '/contracts', { headers });
-		expect(summary.status()).toBe(200);
-		expect(((await summary.json()) as { scope: string }[]).map((r) => r.scope)).toEqual(['general']);
-		for (const scope of ['physio', 'spitex'])
-			expect((await page.request.get(f.apiUrl + '/contracts/' + records[scope], { headers })).status()).toBe(404);
-		const limited = await browser.newPage();
-		try {
-			await f.signIn(limited, staff);
-			await limited.goto('/#/contracts');
-			await expect(limited.getByText('Vertrag general', { exact: true })).toBeVisible();
+			const partyId = newId<string>();
+			await f.api('POST', '/sync/write', {
+				token,
+				body: { ops: f.partyOps(partyId, { firstName: 'Nora', lastName: 'Test', email: 'example@example.ch' }) },
+			});
+			const records: Record<string, string> = {};
+			for (const scope of ['general', 'physio', 'spitex']) {
+				const { id } = await f.api<{ id: string }>('POST', '/contracts/templates', {
+					token,
+					body: { scope, title: 'Vertrag ' + scope, kind: 'editor' },
+				});
+				await f.api('POST', '/contracts/templates/' + id + '/versions', {
+					token,
+					body: {
+						documentJson: contractTextDocument('Vereinbarung'),
+						signerRoles: [{ key: 'r', label: 'Empfängerin', kind: 'external', order: 1, required: true }],
+						fields: [{ id: 's', type: 'signature', roleKey: 'r', label: 'Unterschrift', required: true }],
+					},
+				});
+				const instance = await f.api<{ id: string }>('POST', '/contracts', {
+					token,
+					body: {
+						requestId: newId(),
+						templateId: id,
+						partyId,
+						delivery: 'link',
+						signers: [{ roleKey: 'r', signerName: 'Nora Test' }],
+					},
+				});
+				records[scope] = instance.id;
+			}
+			const { id: roleId } = await f.api<{ id: string }>('POST', '/tenant/roles', {
+				token,
+				body: { id: null, name: 'Büro', permissions: ['contacts.read', 'documents.read'] },
+			});
+			await f.api('POST', '/tenant/invitations', { token, body: { email: staff, roleId } });
+			const mail = await f.mailFor(staff, /Einladung/);
+			const invite = /invitation\/([A-Za-z0-9_%-]+)/.exec(mail);
+			expect(invite).toBeTruthy();
+			await f.api('POST', '/invitations/' + invite![1] + '/accept', {
+				body: { firstName: 'Büro', lastName: 'Test', password: f.password },
+			});
+			const session = await f.api<{ session: { accessToken: string } }>('POST', '/auth/sign-in', {
+				body: { email: staff, password: f.password },
+			});
+			const headers = { Authorization: 'Bearer ' + session.session.accessToken };
+			const summary = await page.request.get(f.apiUrl + '/contracts', { headers });
+			expect(summary.status()).toBe(200);
+			expect(((await summary.json()) as { scope: string }[]).map((r) => r.scope)).toEqual(['general']);
 			for (const scope of ['physio', 'spitex'])
-				await expect(limited.getByText('Vertrag ' + scope, { exact: true })).toHaveCount(0);
-		} finally {
-			await limited.close();
-		}
-	});
+				expect((await page.request.get(f.apiUrl + '/contracts/' + records[scope], { headers })).status()).toBe(404);
+			const limited = await browser.newPage();
+			try {
+				await f.signIn(limited, staff);
+				await limited.goto('/#/contracts');
+				await expect(limited.getByText('Vertrag general', { exact: true })).toBeVisible();
+				for (const scope of ['physio', 'spitex'])
+					await expect(limited.getByText('Vertrag ' + scope, { exact: true })).toHaveCount(0);
+			} finally {
+				await limited.close();
+			}
+		},
+	);
 }

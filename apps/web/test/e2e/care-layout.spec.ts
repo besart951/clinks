@@ -5,7 +5,7 @@ import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Exercises the populated Physio and Spitex demo workspaces.');
 failOnCspViolations();
 
-test('keeps native date and time fields legible in the narrow Physio forms', async ({ page }) => {
+test('keeps native date and time fields legible in the narrow Physio forms', { tag: '@physio' }, async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/physio');
 	await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
@@ -27,7 +27,7 @@ test('keeps native date and time fields legible in the narrow Physio forms', asy
 	}
 });
 
-test('names the phone report actions and separates the team period controls', async ({ page }) => {
+test('names the phone report actions and separates the team period controls', { tag: '@spitex' }, async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
