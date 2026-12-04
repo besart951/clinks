@@ -89,6 +89,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 ## Phases
 
 - [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.
+- [x] Im API-Browsertest Web-Build und Vorbereitung der Testdatenbanken gleichzeitig starten.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.
 - [x] Verträge über das gemeinsame Modul ausstellen, unterschreiben und archivierte Original-PDFs abrufen. [#255](https://github.com/besart951/clinks/issues/255)
 - [x] Persönliche Übungen und Teamschulungen mit bestätigter Identität, Ablauf, Widerruf und gespeicherter Wiedergabeposition bereitstellen. [#232](https://github.com/besart951/clinks/issues/232)

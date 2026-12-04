@@ -153,6 +153,9 @@ jobs:
       AWS_ACCESS_KEY_ID: clinks
       AWS_SECRET_ACCESS_KEY: clinks-dev-secret
       WEB_ORIGIN: http://localhost:5176
+      VITE_API_URL: http://localhost:8787
+      VITE_CSP_CONNECT: http://localhost:9000
+      VITE_COLLAB_URL: ws://localhost:1234
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -163,10 +166,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: runner.environment == 'self-hosted'
         run: bash scripts/ci/install-browser.sh
-      # The dev stack; PowerSync starts after the migrations so its sync streams find their tables.
-      - run: docker compose -f infra/compose.dev.yml up -d --wait postgres objects mail
-      - run: pnpm db:migrate
-      - run: docker compose -f infra/compose.dev.yml up -d --wait powersync
+      - name: Build web app while preparing the test databases
+        run: |
+          # Build the same remote-mode bundle the browser will open. Its build needs no running API.
+          pnpm --filter @clinks/web build &
+          build_pid=$!
+          docker compose -f infra/compose.dev.yml up -d --wait postgres objects mail
+          pnpm db:migrate
+          docker compose -f infra/compose.dev.yml up -d --wait powersync
+          wait "$build_pid"
       - name: Create the versioned bucket
         working-directory: apps/api
         run: node src/init-bucket.ts
@@ -197,7 +205,7 @@ jobs:
       - run: pnpm --filter @clinks/web test:e2e:remote --grep "$UI_GREP"
         env:
           UI_GREP: ${{ needs.ui-plan.outputs.grep }}
-          VITE_COLLAB_URL: ws://localhost:1234
+          PLAYWRIGHT_PREBUILT: '1'
       - if: failure()
         run: |
           cat "$RUNNER_TEMP/api.log"
