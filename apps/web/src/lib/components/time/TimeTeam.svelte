@@ -127,12 +127,14 @@
 						{#if row.week?.status === 'submitted'}
 							{@const week = row.week}
 							<Button
-								size="icon-sm"
+								variant="outline"
+								size="sm"
 								aria-label={workspace.t('ui.ws.time.approve', { name: row.person.name })}
 								disabled={busy}
 								onclick={() => act(() => model.approve(week))}
 							>
 								<Check />
+								{workspace.t('ui.ws.time.approve_short')}
 							</Button>
 						{/if}
 						{#if row.week}
