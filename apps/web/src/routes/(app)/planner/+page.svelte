@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { innerWidth } from 'svelte/reactivity/window';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -41,7 +42,9 @@
 	let board = $state<HTMLElement | null>(null);
 	/** Only what the window really covers: the page may already end left of it. */
 	const aside = $derived(
-		reserved && board ? Math.max(0, board.getBoundingClientRect().right - (window.innerWidth - reserved) + 16) : 0,
+		reserved && board && innerWidth.current
+			? Math.max(0, board.getBoundingClientRect().right - (innerWidth.current - reserved) + 16)
+			: 0,
 	);
 	const query = routeQuery(page.url);
 	if (query.get('view')) model.view = query.get('view') as PlannerView;

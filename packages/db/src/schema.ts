@@ -290,6 +290,8 @@ export interface Database extends MediaViewerTables {
 		orderId: string;
 	};
 	'auth.mediaOrders': MediaRow & {
+		offerId: Generated<string>;
+		legacyPurchaseSlot: Defaulted<string | null>;
 		viewerId: string;
 		offerVersionId: string;
 		seller: string;

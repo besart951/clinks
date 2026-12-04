@@ -214,11 +214,19 @@ export function remoteBookingTests(f: Fixtures) {
 				await view.getByLabel('Alle verbleibenden Termine dieser Serie absagen').check();
 				await view.getByRole('button', { name: 'Absage bestätigen' }).click();
 				await expect(view.getByText('Abgesagt', { exact: true })).toHaveCount(2);
+				// The first slot can cross the practice's minimum-notice boundary during this flow.
+				// The next week's appointment stays eligible and must be released by series cancellation.
+				const cancelledStart = receipt.appointments[1]!.startsAt;
 				const freed = await f.api<{ days: { slots: { startsAt: string }[] }[] }>(
 					'GET',
-					'/public/booking/' + slug + '/availability?typeId=' + series.id + '&month=' + firstDate!.slice(0, 7),
+					'/public/booking/' +
+						slug +
+						'/availability?typeId=' +
+						series.id +
+						'&month=' +
+						zurichDate(cancelledStart).slice(0, 7),
 				);
-				expect(freed.days.flatMap((d) => d.slots).map((s) => s.startsAt)).toContain(receipt.appointments[0].startsAt);
+				expect(freed.days.flatMap((d) => d.slots).map((s) => s.startsAt)).toContain(cancelledStart);
 
 				const edge = await bookingEdge(f.apiUrl, slug);
 				try {

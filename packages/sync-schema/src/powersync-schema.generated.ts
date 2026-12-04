@@ -721,7 +721,7 @@ export const visit_party_addresses = new Table({
 	city: column.text,
 	country: column.text,
 	extra: column.text,
-	is_primary: column.text,
+	is_primary: column.integer,
 });
 
 export const visit_party_contact_points = new Table({
@@ -730,7 +730,7 @@ export const visit_party_contact_points = new Table({
 	channel: column.text,
 	context: column.text,
 	value: column.text,
-	is_primary: column.text,
+	is_primary: column.integer,
 });
 
 export const visit_links = new Table({
@@ -752,7 +752,7 @@ export const visit_link_contact_points = new Table({
 	channel: column.text,
 	context: column.text,
 	value: column.text,
-	is_primary: column.text,
+	is_primary: column.integer,
 });
 
 export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });

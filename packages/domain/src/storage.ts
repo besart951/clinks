@@ -19,6 +19,15 @@ export const infomaniakRegions = [
 	{ region: 'dc4-a', endpoint: 'https://s3.pub2.infomaniak.cloud' },
 ] as const;
 
+export const infomaniakGenevaOrigins: ReadonlySet<string> = new Set([
+	'https://s3.gva1.infomaniak.cloud',
+	'https://s3.gva2.infomaniak.cloud',
+]);
+const swissStorageEndpoints = new Set([
+	...infomaniakRegions.map(({ endpoint }) => endpoint),
+	...infomaniakGenevaOrigins,
+]);
+
 /** Modules whose documents hold health data. */
 const healthModules: readonly ModuleKey[] = ['physio', 'spitex'];
 
@@ -85,8 +94,9 @@ export function parseR2Endpoint(endpoint: string): { accountId: string; jurisdic
 export function dataLocation(provider: StorageProvider, endpoint: string): DataLocation {
 	switch (provider) {
 		case 'clinks':
-		case 'infomaniak':
 			return 'switzerland';
+		case 'infomaniak':
+			return swissStorageEndpoints.has(endpoint.trim().toLowerCase().replace(/\/$/, '')) ? 'switzerland' : 'unknown';
 		case 'cloudflare':
 			return parseR2Endpoint(endpoint)?.jurisdiction === 'eu' ? 'eu' : 'unknown';
 		case 'custom':

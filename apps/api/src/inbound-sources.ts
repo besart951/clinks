@@ -27,12 +27,21 @@ export function imapSource(url: string): InboundSource {
 							if (!skip.has(String(message.uid))) picked.push({ uid: message.uid, size: message.size ?? 0 });
 							if (picked.length >= limit) break;
 						}
-						const small = picked.filter((m) => m.size <= maxBytes).map((m) => m.uid);
-						const sources = new Map<number, Buffer>();
-						if (small.length)
-							for await (const message of client.fetch(small.join(','), { uid: true, source: true }, { uid: true }))
-								if (message.source) sources.set(message.uid, message.source);
-						for (const m of picked) messages.push({ id: String(m.uid), size: m.size, raw: sources.get(m.uid) ?? null });
+						for (const { uid, size } of picked)
+							messages.push({
+								id: String(uid),
+								size,
+								read: async () => {
+									if (size > maxBytes) return null;
+									const m = await client.fetchOne(
+										String(uid),
+										{ source: { start: 0, maxLength: maxBytes + 1 } },
+										{ uid: true },
+									);
+									if (!m || !m.source) throw new Error('IMAP message unavailable');
+									return m.source;
+								},
+							});
 					}
 					return {
 						messages,
@@ -65,21 +74,20 @@ export function mailpitSource(baseUrl: string, domain: string): InboundSource {
 				`${api}/api/v1/search?query=${encodeURIComponent(`to:"@${domain}"`)}&limit=${limit + skip.size}`,
 			);
 			const { messages } = (await search.json()) as { messages: { ID: string; Size: number }[] };
-			const raw = await Promise.all(
-				messages
+			return {
+				messages: messages
 					.filter(({ ID }) => !skip.has(ID))
 					.slice(0, limit)
-					.map(async ({ ID, Size }) => ({
+					.map(({ ID, Size }) => ({
 						id: ID,
 						size: Size,
-						raw:
-							Size > maxBytes
-								? null
-								: Buffer.from(await (await fetch(`${api}/api/v1/message/${ID}/raw`)).arrayBuffer()),
+						read: async () => {
+							if (Size > maxBytes) return null;
+							const response = await fetch(`${api}/api/v1/message/${ID}/raw`);
+							if (!response.ok) throw new Error('Mailpit message unavailable');
+							return Buffer.from(await response.arrayBuffer());
+						},
 					})),
-			);
-			return {
-				messages: raw,
 				remove: async (id) => {
 					await fetch(`${api}/api/v1/messages`, {
 						method: 'DELETE',
@@ -111,7 +119,7 @@ export class MemoryInbound implements InboundSource {
 			messages: [...this.#messages]
 				.filter(([id]) => !skip.has(id))
 				.slice(0, limit)
-				.map(([id, raw]) => ({ id, size: raw.length, raw: raw.length > maxBytes ? null : raw })),
+				.map(([id, raw]) => ({ id, size: raw.length, read: async () => (raw.length > maxBytes ? null : raw) })),
 			remove: async (id) => void this.#messages.delete(id),
 			close: async () => {},
 		};

@@ -2,6 +2,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import PdfPreview from './PdfPreview.svelte';
 	import type { DocumentPreview } from '#lib/data/document-files';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -36,7 +37,7 @@
 					{#if preview.mimeType.startsWith('image/')}
 						<img src={preview.dataUrl} alt={preview.name} class="mx-auto max-h-[68vh]" />
 					{:else if preview.mimeType === 'application/pdf'}
-						<iframe sandbox="" src={preview.dataUrl} title={preview.name} class="h-[68vh] w-full"></iframe>
+						{#key preview.file}<PdfPreview load={async () => preview.file} />{/key}
 					{:else if preview.mimeType.startsWith('text/')}
 						<pre class="p-4 text-sm whitespace-pre-wrap">{preview.text}</pre>
 					{:else}
@@ -44,7 +45,9 @@
 					{/if}
 				</div>
 				<Dialog.Footer>
-					<Button href={preview.dataUrl} download={preview.name}>{workspace.t('ui.ws.documents.download')}</Button>
+					<Button onclick={() => workspace.platform.files.save(preview.file, preview.name)}>
+						{workspace.t('ui.ws.documents.download')}
+					</Button>
 				</Dialog.Footer>
 			{/if}
 		{/await}

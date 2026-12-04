@@ -31,11 +31,19 @@ export function inScope<T>(db: Db, scope: Scope, work: (tx: Tx) => Promise<T>): 
 /**
  * Runs `work` within an existing scoped transaction with `app.user_id` temporarily cleared so tenant-wide
  * system operations (e.g. offboarding visit release, reminder rescheduling) bypass per-user row filters while
- * staying inside the tenant. Restores `scope` once `work` completes cleanly.
+ * staying inside the tenant. Restores the calling scope even if the database rejects the work.
  */
 export async function asTenantSystem<T>(tx: Tx, scope: Scope, work: (tx: Tx) => Promise<T>): Promise<T> {
-	await setScope(tx, { tenantId: scope.tenantId, userId: null });
-	const result = await work(tx);
-	await setScope(tx, scope);
-	return result;
+	await sql`SAVEPOINT tenant_system_scope`.execute(tx);
+	try {
+		await setScope(tx, { tenantId: scope.tenantId, userId: null });
+		const result = await work(tx);
+		await setScope(tx, scope);
+		return result;
+	} catch (error) {
+		await sql`ROLLBACK TO SAVEPOINT tenant_system_scope`.execute(tx);
+		throw error;
+	} finally {
+		await sql`RELEASE SAVEPOINT tenant_system_scope`.execute(tx);
+	}
 }

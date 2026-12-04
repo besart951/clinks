@@ -19,6 +19,8 @@ it('uses the connected merchant for every request, neutral hosted checkout and c
 			paid: true,
 			livemode: false,
 			refunded: false,
+			amount_refunded: 0,
+			disputed: false,
 			receipt_url: 'https://pay.stripe.com/receipt/test',
 			created: capture - 30000,
 			balance_transaction: { created: capture },
@@ -69,6 +71,12 @@ it('uses the connected merchant for every request, neutral hosted checkout and c
 	expect(snapshot.state).toBe('active');
 	expect(snapshot.periods[0]?.from).toEqual(new Date(capture * 1000));
 	expect(snapshot.periods[0]?.until).toEqual(new Date((capture + 7 * 86400) * 1000));
+	charge.amount_refunded = 50;
+	expect((await gateway.read(terms, 'cs_sample', new Date(capture * 1000))).state).toBe('refunded');
+	charge.amount_refunded = 0;
+	charge.disputed = true;
+	expect((await gateway.read(terms, 'cs_sample', new Date(capture * 1000))).state).toBe('refunded');
+	charge.disputed = false;
 	charge.refunded = true;
 	expect((await gateway.read(terms, 'cs_sample', new Date())).state).toBe('refunded');
 	state = 'requires_payment_method';

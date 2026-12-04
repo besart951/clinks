@@ -6,7 +6,8 @@
 	import Float from '@lucide/svelte/icons/panels-top-left';
 	import type { Task } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
+	import { innerWidth } from 'svelte/reactivity/window';
 	import { MediaQuery } from 'svelte/reactivity';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import TaskDetail from './TaskDetail.svelte';
@@ -27,7 +28,7 @@
 	const wide = new MediaQuery('(min-width: 48rem)');
 	const panelId = $props.id();
 	/** The board keeps at least this much beside a docked window. */
-	const maxWidth = () => Math.max(minWidth, window.innerWidth - 640);
+	const maxWidth = $derived(Math.max(minWidth, (innerWidth.current ?? minWidth) - 640));
 	const saved = workspace.platform.preferences.read<Layout | null>(preferenceKey, null);
 	let layout = $state<Layout>({
 		docked: saved?.docked === true,
@@ -35,7 +36,7 @@
 			saved?.position && Number.isFinite(saved.position.x) && Number.isFinite(saved.position.y) ? saved.position : null,
 		width: Number.isFinite(saved?.width) ? Math.max(minWidth, saved!.width) : defaultWidth,
 	});
-	const dockedWidth = $derived(Math.min(layout.width, maxWidth()));
+	const dockedWidth = $derived(Math.min(layout.width, maxWidth));
 
 	function reserve() {
 		onreserve?.(layout.docked && wide.current ? dockedWidth : 0);
@@ -46,10 +47,8 @@
 		panel?.setAttribute('aria-modal', wide.current ? 'false' : 'true');
 	});
 
-	onMount(() => {
-		reserve();
-		return () => onreserve?.(0);
-	});
+	$effect(reserve);
+	onDestroy(() => onreserve?.(0));
 	let panel = $state<HTMLElement | null>(null);
 	let detail = $state<TaskDetail>();
 	let drag: { id: number; offset: Position } | null = null;
@@ -62,12 +61,10 @@
 	function toggleDock() {
 		layout.docked = !layout.docked;
 		save();
-		reserve();
 	}
 
 	function resize(width: number) {
 		layout.width = width;
-		reserve();
 	}
 
 	/** Shows another task in this window; asks first when the open one has unsaved changes. */
@@ -106,7 +103,6 @@
 		drag = null;
 		if (event.type === 'pointerup' && event.clientX >= window.innerWidth - 24) layout.docked = true;
 		save();
-		reserve();
 	}
 
 	function keyboard(event: KeyboardEvent) {
@@ -164,7 +160,7 @@
 				controls={panelId}
 				value={dockedWidth}
 				min={minWidth}
-				max={maxWidth()}
+				max={maxWidth}
 				reversed
 				class="right-auto left-0 -translate-x-1/2"
 				onresize={resize}

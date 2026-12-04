@@ -17,12 +17,20 @@
 		error = isValidSwissIban(value) && !isQrIban(value) ? '' : workspace.t('ui.ws.settings.iban_invalid');
 		if (error) return;
 		busy = true;
-		const saved = await workspace.run(() => workspace.account.updateTenant({ iban: value }), {
-			success: 'ui.ws.inline.saved',
-			successParams: { field: workspace.t('ui.ws.settings.iban') },
-		});
-		if (saved) await workspace.session.refresh();
-		busy = false;
+		try {
+			await workspace.run(
+				async () => {
+					await workspace.account.updateTenant({ iban: value });
+					await workspace.session.refresh();
+				},
+				{
+					success: 'ui.ws.inline.saved',
+					successParams: { field: workspace.t('ui.ws.settings.iban') },
+				},
+			);
+		} finally {
+			busy = false;
+		}
 	}
 </script>
 

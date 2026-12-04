@@ -10,6 +10,7 @@ import { withPermission } from '../permissions.ts';
 import { audit } from '../audit.ts';
 import { uuid } from '../../crypto.ts';
 
+export const maxEncodingAttempts = 3;
 export type Upload = Selectable<Database['auth.mediaUploads']>;
 const notFound = () => new ApiError(404, 'error.ws.not_found');
 const conflict = () => new ApiError(409, 'error.conflict');
@@ -187,6 +188,7 @@ export function queueUpload(
 		if (!row) throw notFound();
 		if (['queued', 'processing', 'ready'].includes(row.status)) return view(row);
 		if (row.expiresAt <= s.now() || row.status !== (retry ? 'failed' : 'uploading')) throw conflict();
+		if (retry && row.attempts >= maxEncodingAttempts) throw conflict();
 		if (retry && row.failure === 'invalid') throw new ApiError(400, 'error.validation');
 		if (!retry) await storeOf(s).finish(sourceKey(row), row.multipartId, row.sizeBytes, row.partChecksums);
 		const updated = await tx

@@ -67,7 +67,7 @@ export function validatedWordArchive(bytes: Uint8Array) {
 			.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml')
 	)
 		throw invalidDocx();
-	const xmlFiles = Object.entries(files).filter(([name]) => name.endsWith('.xml') || name.endsWith('.rels'));
+	const xmlFiles = Object.entries(files).filter(([name]) => /\.(?:xml|rels)$/i.test(name));
 	if (xmlFiles.some(([, b]) => /<!DOCTYPE|<!ENTITY/i.test(xmlText(b)))) throw invalidDocx();
 	unsupported ||= /<(?:\w+:)?(?:txbxContent|drawing|pict|altChunk)\b/.test(xmlText(files['word/document.xml']));
 	return { archive: zipSync(files, { level: 0 }), unsupported };

@@ -1,7 +1,7 @@
 import type { Selectable } from 'kysely';
 import type { Database } from '@clinks/db/schema';
 import type { Tx } from '@clinks/db/scope';
-import { validateUploadedBasePdf } from '@clinks/contract-pdf';
+import { sanitizeBasePdf } from '@clinks/contract-pdf';
 import type { TemplateInput, VersionInput } from '@clinks/contracts/contracts';
 import {
 	bookingContractSigner,
@@ -143,14 +143,14 @@ export async function addVersion(
 		throw invalid();
 	let blob = {};
 	if (bytes) {
-		const result = await validateUploadedBasePdf(bytes).catch(() => {
+		const result = await sanitizeBasePdf(bytes).catch(() => {
 			throw new ApiError(422, 'error.ws.contract_base_pdf_invalid');
 		});
 		if (input.fields.some((f) => f.overlay!.pageIndex >= result.pageCount)) throw invalid();
-		const ref = await writePdf(tx, services, scope.tenantId, receipt.id, 'base', bytes);
+		const ref = await writePdf(tx, services, scope.tenantId, receipt.id, 'clean-base', result.bytes);
 		blob = {
 			basePdfPageCount: result.pageCount,
-			basePdfSize: bytes.length,
+			basePdfSize: result.bytes.length,
 			basePdfObjectKey: ref.key,
 			basePdfStorageId: ref.storageId,
 			basePdfObjectVersion: ref.version,

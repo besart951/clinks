@@ -152,7 +152,7 @@ export class BillingService {
 			await tx.updateTable('billingAccounts').set({ status }).where('tenantId', '=', tenantId).execute();
 			// Keep previously granted entitlements while Stripe retries payment.
 			if (!inGrace) {
-				await tx
+				const updated = await tx
 					.updateTable('tenants')
 					.set((tx) => ({
 						plan: code,
@@ -163,8 +163,11 @@ export class BillingService {
 						revision: tx('revision', '+', 1),
 					}))
 					.where('id', '=', tenantId)
-					.execute();
-				await addRoleTemplates(tx, tenantId);
+					.$if(!current, (q) =>
+						q.where((eb) => eb.or([eb('trialEndsAt', 'is', null), eb('trialEndsAt', '<=', this.#services.now())])),
+					)
+					.executeTakeFirst();
+				if (updated.numUpdatedRows) await addRoleTemplates(tx, tenantId);
 			}
 			await audit(
 				tx,

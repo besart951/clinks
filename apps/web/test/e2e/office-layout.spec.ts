@@ -98,27 +98,34 @@ test(
 		await receipt.click();
 		const preview = page.getByRole('dialog', { name: 'beleg.png' });
 		await expect(preview.getByRole('img', { name: 'beleg.png' })).toBeVisible();
-		await expect(preview.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute('download', 'beleg.png');
+		const [download] = await Promise.all([
+			page.waitForEvent('download'),
+			preview.getByRole('button', { name: 'Herunterladen' }).click(),
+		]);
+		expect(download.suggestedFilename()).toBe('beleg.png');
+		expect(await download.failure()).toBeNull();
 		await page.keyboard.press('Escape');
 		await page.evaluate(() => {
-			const read = FileReader.prototype.readAsDataURL;
-			FileReader.prototype.readAsDataURL = function (file) {
-				FileReader.prototype.readAsDataURL = read;
+			// Every receipt first checks the offline copy, including an inline demo image.
+			const match = Cache.prototype.match;
+			Cache.prototype.match = async function (request, options) {
+				const url = new URL(request instanceof Request ? request.url : request.toString(), location.href);
+				if (!url.pathname.startsWith('/offline/')) return match.call(this, request, options);
+				Cache.prototype.match = match;
 				document.documentElement.dataset.previewRead = 'waiting';
-				this.addEventListener(
-					'loadend',
-					() => {
-						document.documentElement.dataset.previewRead = 'finished';
-					},
-					{ once: true },
+				await new Promise<void>((resolve) =>
+					window.addEventListener('resume-preview', () => resolve(), { once: true }),
 				);
-				window.addEventListener('resume-preview', () => read.call(this, file), { once: true });
+				const response = await match.call(this, request, options);
+				document.documentElement.dataset.previewRead = 'finished';
+				return response;
 			};
 		});
 		await receipt.click();
 		await expect(page.getByRole('dialog')).toContainText('Vorschau');
 		await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'waiting');
 		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await page.evaluate(() => window.dispatchEvent(new Event('resume-preview')));
 		await expect(page.locator('html')).toHaveAttribute('data-preview-read', 'finished');
 		await expect(page.getByRole('dialog')).toHaveCount(0);

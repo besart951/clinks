@@ -7,7 +7,7 @@ import type { Db } from '@clinks/db/client';
 import type { MediaScope } from '@clinks/domain/media';
 import { uuid } from '../../crypto.ts';
 import type { MediaStore } from '../../media-store.ts';
-import { sourceKey, type Upload } from './uploads.ts';
+import { maxEncodingAttempts, sourceKey, type Upload } from './uploads.ts';
 import { encodeVideo, InvalidVideo } from './encode.ts';
 import { audit } from '../audit.ts';
 
@@ -30,6 +30,14 @@ async function claim(db: Db, area: Area, now: Date) {
 			.skipLocked()
 			.executeTakeFirst();
 		if (!job) return;
+		if (job.attempts >= maxEncodingAttempts) {
+			await tx
+				.updateTable('auth.mediaUploads')
+				.set({ status: 'failed', failure: 'processing', leaseUntil: null, updatedAt: now })
+				.where('id', '=', job.id)
+				.execute();
+			return;
+		}
 		const leaseId = uuid();
 		const row = await tx
 			.updateTable('auth.mediaUploads')
@@ -61,12 +69,18 @@ async function cleanExpired(db: Db, store: MediaStore, area: Area, now: Date) {
 			.limit(1)
 			.executeTakeFirst();
 		if (!row) return;
-		await store.abort(sourceKey(row), row.multipartId);
+		if (row.status !== 'ready') await store.abort(sourceKey(row), row.multipartId);
 		await store.remove(sourceKey(row));
-		if (row.leaseId) await store.removeRendition(rendition(row, row.leaseId));
+		if (row.status !== 'ready' && row.leaseId) await store.removeRendition(rendition(row, row.leaseId));
 		await tx
 			.updateTable('auth.mediaUploads')
-			.set({ status: 'expired', originalRemoved: true, leaseId: null, leaseUntil: null, updatedAt: now })
+			.set({
+				status: row.status === 'ready' ? 'ready' : 'expired',
+				originalRemoved: true,
+				leaseId: null,
+				leaseUntil: null,
+				updatedAt: now,
+			})
 			.where('id', '=', row.id)
 			.execute();
 	});

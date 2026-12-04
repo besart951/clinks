@@ -152,7 +152,7 @@ export async function availability(
 		.where('archived', '=', false)
 		.executeTakeFirst();
 	if (!type) throw missing();
-	await releaseExpired(tx, now);
+
 	const horizon = new Date(now.valueOf() + (config.maxHorizonDays + 2) * 86400000),
 		floor = new Date(now.valueOf() - 86400000);
 	const [staff, assigned, rules, changes, appointments, reservations] = await Promise.all([
@@ -176,6 +176,7 @@ export async function availability(
 			.selectFrom('auth.bookingSlotReservations')
 			.select(['assigneeId', 'effectiveStart', 'effectiveEnd', 'appointmentId'])
 			.where('releasedAt', 'is', null)
+			.where((eb) => eb.or([eb('expiresAt', 'is', null), eb('expiresAt', '>', now)]))
 			.where('effectiveEnd', '>', floor)
 			.where('effectiveStart', '<', horizon)
 			.execute(),

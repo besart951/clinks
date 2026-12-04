@@ -6,6 +6,7 @@ import type { CheckoutTerms, MediaPaymentGateway, PaidPeriod, PaymentSnapshot } 
 const invalid = () => new ApiError(400, 'error.validation');
 const unavailable = () => new ApiError(502, 'error.billing.unavailable');
 const id = (obj: string | { id: string } | null | undefined) => (typeof obj === 'string' ? obj : obj?.id);
+const reversed = (charge: Stripe.Charge) => charge.refunded || charge.amount_refunded > 0 || charge.disputed === true;
 const instant = (seconds: number) => new Date(seconds * 1000);
 const signal = z.object({
 	id: z.string(),
@@ -65,7 +66,7 @@ export function stripeMediaSandbox(stripe: Stripe, secret: string): MediaPayment
 			charge: charge.id,
 			from: instant(start),
 			until: instant(end),
-			refunded: charge.refunded,
+			refunded: reversed(charge),
 			receipt: invoice.hosted_invoice_url ?? charge.receipt_url,
 		};
 	}
@@ -127,10 +128,10 @@ export function stripeMediaSandbox(stripe: Stripe, secret: string): MediaPayment
 				const from = instant(captured.created),
 					until = new Date(+from + terms.units * 86400000);
 				return {
-					state: charge.refunded ? 'refunded' : until <= now ? 'ended' : 'active',
+					state: reversed(charge) ? 'refunded' : until <= now ? 'ended' : 'active',
 					subscription: null,
 					periods: [
-						{ ref: charge.id, charge: charge.id, from, until, refunded: charge.refunded, receipt: charge.receipt_url },
+						{ ref: charge.id, charge: charge.id, from, until, refunded: reversed(charge), receipt: charge.receipt_url },
 					],
 				};
 			}

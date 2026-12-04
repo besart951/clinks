@@ -6834,6 +6834,10 @@
         "de-CH": "Die Datei ist keine camt.053- oder camt.054-Datei aus dem E-Banking.",
         "en-US": "The file is not a camt.053 or camt.054 file from e-banking."
       },
+      "error.ws.bank_currency": {
+        "de-CH": "Nur Gutschriften in CHF können einer Rechnung zugeordnet werden.",
+        "en-US": "Only credits in CHF can be assigned to an invoice."
+      },
       "error.ws.bank_entry_done": {
         "de-CH": "Diese Gutschrift wurde bereits zugeordnet oder ignoriert.",
         "en-US": "This credit has already been assigned or ignored."

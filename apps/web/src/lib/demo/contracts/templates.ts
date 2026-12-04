@@ -11,7 +11,19 @@ import {
 } from '@clinks/contracts/contracts';
 import type { ContractRepos, VersionCreate } from '../../data/contracts/repositories.ts';
 import { ContractDemoStore } from './store.ts';
-const baseKey = (id: string) => 'clinks.demo.contract-base.' + id;
+const baseKey = (id: string) => 'clinks.demo.contract-base.clean.' + id;
+async function cleanBase(file: Blob) {
+	const { sanitizeBasePdf } = await import('@clinks/contract-pdf/overlay');
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	const base = await sanitizeBasePdf(bytes);
+	const { sha256 } = await import('@clinks/contract-pdf/pdf-input');
+	return {
+		file: new Blob([new Uint8Array(base.bytes)], { type: 'application/pdf' }),
+		pageCount: base.pageCount,
+		sha256: await sha256(base.bytes),
+		sourceHash: await sha256(bytes),
+	};
+}
 export function demoTemplates(store: ContractDemoStore): ContractRepos['contractTemplatesRepo'] {
 	const api: ContractRepos['contractTemplatesRepo'] = {
 		list: async (scope) => {
@@ -69,14 +81,10 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 			const { tenantId, userId } = store.caller();
 			store.template(store.read(), id, 'write');
 			const parsed = versionInput.parse(input);
-			const base = file
-				? await (
-						await import('@clinks/contract-pdf/pdf-input')
-					).validateUploadedBasePdf(new Uint8Array(await file.arrayBuffer()))
-				: null;
-			const fingerprint = JSON.stringify([parsed, base?.sha256]),
+			const base = file ? await cleanBase(file) : null;
+			const fingerprint = JSON.stringify([parsed, base?.sourceHash]),
 				versionId = newId<string>();
-			if (file) await store.files.put(baseKey(versionId), file);
+			if (base) await store.files.put(baseKey(versionId), base.file);
 			try {
 				const actor = store.caller();
 				if (tenantId !== actor.tenantId || userId !== actor.userId) throw store.error('forbidden');
@@ -166,6 +174,8 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 }
 export async function baseFromDemo(store: ContractDemoStore, version: string) {
 	const file = await store.files.get(baseKey(version));
-	if (!file) throw store.error();
-	return file;
+	if (file) return file;
+	const original = await store.files.get('clinks.demo.contract-base.' + version);
+	if (!original) throw store.error();
+	return (await cleanBase(original)).file;
 }

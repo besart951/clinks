@@ -60,7 +60,7 @@ export class InvoiceEditorModel {
 		this.#workspace = workspace;
 		this.resource = new Resource(workspace.db, partyTableNames, async () => {
 			const [contacts, invoices, appointments, invoice] = await Promise.all([
-				loadPartyViews(workspace),
+				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 				workspace.api.invoices.list(),
 				workspace.session.can('calendar.read')
 					? workspace.api.appointments.list(

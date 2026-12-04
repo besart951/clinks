@@ -19,7 +19,8 @@ import { isContactPointChannel, isContactPointContext } from '@clinks/domain/par
 import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import { assertMayRemoveParty } from './party-guard.ts';
-import { activeRole } from './permissions.ts';
+import { enforceRateLimit } from '../rate-limit.ts';
+import { activeRole, permissionModule } from './permissions.ts';
 import { labelOptions } from './label-options.ts';
 import { storeDocument } from './files.ts';
 import { uploadToFields } from '@clinks/sync-schema/mapping';
@@ -66,12 +67,15 @@ export class SyncService {
 		const tenantId = claims.tenant_id;
 		if (!tenantId) throw forbidden();
 		await inScope(this.#services.db, { tenantId, userId: claims.sub }, async (tx) => {
-			// Snapshot imports bring their own appointments, including manually moved visits.
-			if (mode === 'import' && request.ops.some((op) => op.table === 'spitex_visit_needs'))
-				await sql`select set_config('clinks.import_visit_snapshot','on',true)`.execute(tx);
 			const deferred: { table: SyncedTableName; fields: Fields }[] = [];
 			const role = await activeRole(tx, tenantId, claims.sub);
 			if (!role) throw forbidden();
+			if (mode === 'import') {
+				if (!roleGrants(role, 'settings.manage')) throw forbidden();
+				enforceRateLimit(this.#services.limiter, 'sync-import:' + tenantId + ':' + claims.sub, 120);
+				if (request.ops.some((op) => op.table === 'spitex_visit_needs'))
+					await sql`select set_config('clinks.import_visit_snapshot','on',true)`.execute(tx);
+			}
 			const entitlements = await tx
 				.selectFrom('tenants')
 				.select(['enabledModules', 'timeZone'])
@@ -87,7 +91,8 @@ export class SyncService {
 				if (!isSyncedTable(op.table)) throw new ApiError(400, 'error.validation', { table: 'error.ws.not_found' });
 				const table = op.table;
 				const permission = syncedTables[table].write;
-				if (!roleGrants(role, permission) || (permission && !modules.has(permission.split('.')[0]))) throw forbidden();
+				const mod = permission && permissionModule(permission);
+				if (!roleGrants(role, permission) || (mod && !modules.has(mod))) throw forbidden();
 				if (op.data?.tenant_id !== undefined && op.data.tenant_id !== tenantId) throw forbidden();
 				const roleCheck: RoleCheck = {
 					grants: (permission) => roleGrants(role, permission),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -79,12 +80,12 @@ class MobileBackend extends PowerSyncBackendConnector {
   }
 
   Future<void> adopt(Map<String, dynamic> body, {bool rotation = false}) async {
-    if (!rotation) _context++;
+    final context = rotation ? _context : ++_context;
     final next = SessionTokens.fromJson(body);
     if (next.refreshToken != null) {
       await store.write(key: 'refresh', value: next.refreshToken!);
     }
-    session = next;
+    if (context == _context) session = next;
   }
 
   Future<void> login(String email, String password) async {
@@ -129,6 +130,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   Future<void> _refresh() async {
     final context = _context;
     final token = await store.read(key: 'refresh');
+    if (context != _context) return;
     if (token == null) {
       if (session != null) _expire();
       return;
@@ -142,7 +144,7 @@ class MobileBackend extends PowerSyncBackendConnector {
     } on ApiFailure catch (error) {
       if (error.status == 401 && _context == context) {
         await store.delete(key: 'refresh');
-        _expire();
+        if (_context == context) _expire();
       }
       rethrow;
     }
@@ -240,11 +242,19 @@ class MobileBackend extends PowerSyncBackendConnector {
     challenge = verification = null;
     final db = database;
     database = null;
-    onSessionExpired?.call();
     if (db != null) {
       // Leave the connector callback before disconnecting its database.
-      cleanup = Future(() => _close(db, clear: true));
+      cleanup = Future(() => _close(db, clear: true))
+          .catchError((Object error, StackTrace stack) {
+            // open() always clears the database before reconnecting.
+            developer.log(
+              'Expired database cleanup failed',
+              error: error,
+              stackTrace: stack,
+            );
+          });
     }
+    onSessionExpired?.call();
   }
 
   Future<void> _close(PowerSyncDatabase db, {required bool clear}) async {
@@ -266,14 +276,24 @@ class MobileBackend extends PowerSyncBackendConnector {
     _context++;
     final db = database;
     database = null;
-    try {
-      if (db != null) await _close(db, clear: true);
-      // A successful in-flight refresh may have rotated the token.
-      await refreshing;
-      final token = await store.read(key: 'refresh');
-      if (token != null) {
-        await request('/auth/sign-out', body: {'refreshToken': token});
+    Future<void> revoke() async {
+      try {
+        // Rotation may have stored a new refresh token before noticing logout.
+        await refreshing;
+      } finally {
+        final token = await store.read(key: 'refresh');
+        if (token != null || session != null) {
+          await request('/auth/sign-out', body: {'refreshToken': ?token});
+        }
       }
+    }
+
+    try {
+      await Future.wait([
+        cleanup,
+        if (db != null) _close(db, clear: true),
+        revoke(),
+      ]);
     } finally {
       session = null;
       tenants = [];

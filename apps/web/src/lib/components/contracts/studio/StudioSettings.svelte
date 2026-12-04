@@ -151,7 +151,11 @@
 					min={18}
 					max={140}
 					value={Number(attrs.margin ?? 48)}
-					onchange={(e) => layout('margin', e.currentTarget.valueAsNumber)}
+					onchange={(e) => {
+						const input = e.currentTarget;
+						if (input.value && input.validity.valid) layout('margin', input.valueAsNumber);
+						else input.value = String(attrs.margin ?? 48);
+					}}
 				/>
 			</label>
 		</section>

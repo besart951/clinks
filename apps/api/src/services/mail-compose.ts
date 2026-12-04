@@ -75,6 +75,7 @@ export class MailComposeService {
 				const recipient = parties.get(to.toLowerCase()) ?? null;
 				const queued = await enqueueMail(tx, scope.tenantId, {
 					kind: 'personal',
+					createdAt: this.#services.now(),
 					to,
 					subject: fillPlaceholders(input.subject, recipient, tenant.name),
 					content: { blocks: blocksFromText(fillPlaceholders(input.body, recipient, tenant.name)) },
@@ -160,7 +161,7 @@ export class MailComposeService {
 			.selectFrom('mailOutbox')
 			.select((eb) => eb.fn.countAll<string>().as('count'))
 			.where('kind', '=', 'personal')
-			.where('createdAt', '>=', sql<Date>`now() - interval '1 day'`)
+			.where('createdAt', '>=', new Date(this.#services.now().getTime() - 86_400_000))
 			.executeTakeFirstOrThrow();
 		if (Number(count) + adding > limit) throw new ApiError(429, 'error.ws.mail_limit');
 	}

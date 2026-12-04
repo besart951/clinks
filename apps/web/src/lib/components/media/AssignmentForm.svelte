@@ -46,7 +46,7 @@
 			.filter((o) => !targets.some((t) => t.id === o.id))
 			.map((o) => ({ value: o.id, label: o.title, detail: t(o.kind) })),
 	);
-	const duration = $derived(daysBetween(starts, through) + 1);
+	const duration = $derived(starts && through ? daysBetween(starts, through) + 1 : 0);
 	async function submit() {
 		if (busy || !targets.length) return;
 		busy = true;
@@ -137,8 +137,8 @@
 						{t('through')}<Input
 							type="date"
 							required
-							min={addDays(starts, desk.minDays - 1)}
-							max={addDays(starts, desk.maxDays - 1)}
+							min={starts ? addDays(starts, desk.minDays - 1) : undefined}
+							max={starts ? addDays(starts, desk.maxDays - 1) : undefined}
 							bind:value={through}
 						/>
 					</label>

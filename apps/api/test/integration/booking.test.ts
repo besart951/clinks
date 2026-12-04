@@ -123,7 +123,15 @@ describe('online booking', () => {
 		expect((await resend()).status).toBe(429);
 		api.clock.offset += 600000;
 		expect((await confirm(r.body.holdId, email)).status).toBe(410);
+		const reservation = () =>
+			api.owner
+				.selectFrom('auth.bookingSlotReservations')
+				.select('releasedAt')
+				.where('holdId', '=', r.body.holdId)
+				.executeTakeFirstOrThrow();
+		const before = await reservation();
 		expect((await available(day(5))).some((s) => s.startsAt === slot.startsAt)).toBe(true);
+		expect(await reservation()).toEqual(before);
 		api.clock.offset = 0;
 	});
 	it('retains known patients and their primary contact details; sends calendar updates and enforces cutoff', async () => {
@@ -151,6 +159,16 @@ describe('online booking', () => {
 		const selected = confirmed.body.manageUrl.split('/manage/')[1],
 			manage = '/public/booking/manage/' + selected;
 		expect((await call('GET', manage)).body.appointments[0].appointmentId).toBe(firstId);
+		const expiry = async () =>
+			(
+				await api.owner
+					.selectFrom('auth.oneTimeTokens')
+					.select('expiresAt')
+					.where('appointmentId', '=', firstId)
+					.where('purpose', '=', 'booking_manage')
+					.executeTakeFirstOrThrow()
+			).expiresAt.valueOf();
+		const originalExpiry = await expiry();
 		const newSlot = slots[12];
 		expect(
 			(
@@ -160,6 +178,7 @@ describe('online booking', () => {
 				})
 			).status,
 		).toBe(204);
+		expect(await expiry()).toBeGreaterThan(originalExpiry);
 		expect(attachment()).toContain('SEQUENCE:2');
 		const history = await api.owner
 			.selectFrom('auth.bookingSlotReservations')

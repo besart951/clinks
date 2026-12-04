@@ -24,7 +24,7 @@ const tables = Object.entries(localRecordTables).map(([name, table]) => {
 
 for (const [name, columns] of Object.entries(readOnlyColumns)) {
 	tables.push(
-		`export const ${name} = new Table({\n${columns.map((column) => `\t${column}: column.text,`).join('\n')}\n});`,
+		`export const ${name} = new Table({\n${columns.map((column) => `\t${column}: column.${column === 'is_primary' ? 'integer' : 'text'},`).join('\n')}\n});`,
 	);
 }
 

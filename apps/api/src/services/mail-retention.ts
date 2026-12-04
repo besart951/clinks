@@ -24,6 +24,19 @@ export async function pruneMailOutbox(db: Db, now: Date) {
 				.deleteFrom('mailOutbox')
 				.where('createdAt', '<', new Date(now.getTime() - outboxRowDays * day))
 				.execute();
+			const cutoff = new Date(now.getTime() - outboxBodyDays * day);
+			await tx
+				.deleteFrom('auth.contractMail')
+				.where(
+					'outboxId',
+					'in',
+					tx
+						.selectFrom('mailOutbox')
+						.select('id')
+						.where('createdAt', '<', cutoff)
+						.where('status', 'in', ['sent', 'failed', 'suppressed', 'bounced']),
+				)
+				.execute();
 			const result = await tx
 				.updateTable('mailOutbox')
 				.set({ textBody: '', htmlBody: '', attachments: '[]' as never, headers: '{}' as never })

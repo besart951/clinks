@@ -180,12 +180,9 @@ export class PublicContracts {
 				.selectFrom('auth.contractOtpChallenges')
 				.selectAll()
 				.where('contractSignerId', '=', s.signer.id)
+				.forUpdate()
 				.executeTakeFirst();
-			const recent = previous && now.getTime() - previous.lastSentAt.getTime() < 600000;
-			if (
-				recent &&
-				((!previous.verifiedAt && now.getTime() - previous.lastSentAt.getTime() < 60000) || previous.resendCount >= 8)
-			)
+			if (previous && (now.getTime() - previous.lastSentAt.getTime() < 60000 || previous.resendCount >= 8))
 				throw rateLimited();
 			const id = uuid(),
 				code = String(randomInt(100000, 1000000));
@@ -195,7 +192,7 @@ export class PublicContracts {
 				contractSignerId: s.signer.id,
 				otpHash: codeHash(this.#services, id, code),
 				attempts: 0,
-				resendCount: recent ? previous.resendCount + 1 : 0,
+				resendCount: previous ? previous.resendCount + 1 : 0,
 				lastSentAt: now,
 				verifiedAt: null,
 				expiresAt: new Date(Math.min(s.row.expiresAt.getTime(), now.getTime() + 600000)),
@@ -216,6 +213,7 @@ export class PublicContracts {
 				.selectFrom('auth.contractOtpChallenges')
 				.selectAll()
 				.where('contractSignerId', '=', s.signer.id)
+				.forUpdate()
 				.executeTakeFirst();
 			if (!challenge || challenge.expiresAt <= now) return null;
 			// An interrupted verification can be retried in the same tab. The consumed code no longer authorizes another tab.

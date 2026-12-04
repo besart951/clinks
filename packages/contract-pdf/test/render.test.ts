@@ -8,6 +8,7 @@ import {
 	appendAuditCertificatePage,
 	renderOverlayContractPdf,
 	validateUploadedBasePdf,
+	sanitizeBasePdf,
 } from '../src/index.ts';
 import { displayTransform } from '../src/overlay.ts';
 import { sha256 } from '../src/pdf-input.ts';
@@ -187,15 +188,19 @@ describe('contract rendering', () => {
 		);
 		expect((await text(result))[0]).toContain('Genève');
 	});
-	it('does not carry embedded document actions into a sealed overlay', async () => {
+	it('omits document actions in base previews and sealed overlays', async () => {
 		const doc = await base();
 		doc.addJavaScript('inert', '');
 		doc.catalog.set(PDFName.of('OpenAction'), doc.context.obj([doc.getPage(0).ref, 'Fit']));
-		const sealed = await PDFDocument.load(
-			await renderOverlayContractPdf(await doc.save(), input, await nodeContractAssets()),
-		);
-		expect(sealed.catalog.has(PDFName.of('OpenAction'))).toBe(false);
-		expect(sealed.catalog.has(PDFName.of('Names'))).toBe(false);
+		const original = await doc.save();
+		for (const bytes of [
+			(await sanitizeBasePdf(original)).bytes,
+			await renderOverlayContractPdf(original, input, await nodeContractAssets()),
+		]) {
+			const pdf = await PDFDocument.load(bytes);
+			expect(pdf.catalog.has(PDFName.of('OpenAction'))).toBe(false);
+			expect(pdf.catalog.has(PDFName.of('Names'))).toBe(false);
+		}
 	});
 	it('seals a form whose fields have no appearance of their own', async () => {
 		const doc = await base();
