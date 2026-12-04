@@ -114,6 +114,26 @@
         "de-CH": "Speichern",
         "en-US": "Save"
       },
+      "ui.sortable.handle": {
+        "de-CH": "{item} verschieben",
+        "en-US": "Move {item}"
+      },
+      "ui.sortable.grabbed": {
+        "de-CH": "{item} aufgenommen. Mit den Pfeiltasten verschieben, Leertaste legt ab, Esc bricht ab.",
+        "en-US": "{item} picked up. Move with the arrow keys, Space drops, Esc cancels."
+      },
+      "ui.sortable.moved": {
+        "de-CH": "{item}: Position {position} von {count}.",
+        "en-US": "{item}: position {position} of {count}."
+      },
+      "ui.sortable.dropped": {
+        "de-CH": "{item} abgelegt auf Position {position} von {count}.",
+        "en-US": "{item} dropped at position {position} of {count}."
+      },
+      "ui.sortable.cancelled": {
+        "de-CH": "Verschieben abgebrochen.",
+        "en-US": "Move cancelled."
+      },
       "ui.sign_in": {
         "de-CH": "Anmelden",
         "en-US": "Sign in"
@@ -11406,10 +11426,6 @@
         "de-CH": "Wiederholungen",
         "en-US": "Repetitions"
       },
-      "ui.ws.editorial.up": {
-        "de-CH": "Nach oben",
-        "en-US": "Move up"
-      },
       "ui.ws.editorial.chip_add": {
         "de-CH": "{label} ergänzen",
         "en-US": "Add {label}"
@@ -11514,17 +11530,9 @@
         "de-CH": "Entwurf",
         "en-US": "draft"
       },
-      "ui.ws.editorial.down": {
-        "de-CH": "Nach unten",
-        "en-US": "Move down"
-      },
-      "ui.ws.editorial.remove": {
-        "de-CH": "Entfernen",
-        "en-US": "Remove"
-      },
-      "ui.ws.editorial.moved": {
-        "de-CH": "An Position {position} verschoben.",
-        "en-US": "Moved to position {position}."
+      "ui.ws.editorial.remove_entry": {
+        "de-CH": "{title} entfernen",
+        "en-US": "Remove {title}"
       },
       "ui.ws.editorial.add_entry": {
         "de-CH": "Videofassung hinzufügen",

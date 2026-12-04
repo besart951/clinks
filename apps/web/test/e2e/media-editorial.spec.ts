@@ -53,9 +53,14 @@ test('publishes immutable videos and reorders a playlist using a keyboard and to
 	await pick('Videofassung hinzufügen', 'Zweite Anleitung');
 	const list = page.locator('form ol').first(),
 		rows = list.getByRole('listitem');
-	await rows.first().getByRole('button', { name: 'Nach unten' }).focus();
-	await page.keyboard.press('Enter');
+	const grip = (row: number) => rows.nth(row).getByRole('button', { name: / verschieben$/ });
+	await grip(0).focus();
+	await page.keyboard.press('Space');
+	await expect(grip(0)).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Space');
 	await expect(rows.first()).toContainText('Zweite Anleitung');
+	await expect(page.getByRole('status').filter({ hasText: 'Position 2 von 2' })).toBeAttached();
 	for (const [width, height] of [
 		[1440, 900],
 		[390, 844],
@@ -72,7 +77,13 @@ test('publishes immutable videos and reorders a playlist using a keyboard and to
 		await page.screenshot({ path: test.info().outputPath('playlist-' + width + '.png') });
 	}
 	await page.setViewportSize({ width: 390, height: 844 });
-	await rows.first().getByRole('button', { name: 'Nach unten' }).tap();
+	// Drag the first row's grip below the second row.
+	const from = (await grip(0).boundingBox())!,
+		target = (await rows.nth(1).boundingBox())!;
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
+	await page.mouse.up();
 	await expect(rows.first()).toContainText(longTitle);
 	await rows.first().getByLabel('Pause danach (Sekunden)').fill('15');
 	await save();
