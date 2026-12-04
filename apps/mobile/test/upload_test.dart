@@ -147,13 +147,9 @@ void main() {
       );
     },
   );
-  test('contact kind determines which name to show', () {
-    const fields = {
-      'first_name': 'Ana',
-      'last_name': 'Moser',
-      'company_name': 'Planning AG',
-    };
-    expect(contactDisplayName({...fields, 'kind': 'person'}), 'Ana Moser');
-    expect(contactDisplayName({...fields, 'kind': 'company'}), 'Planning AG');
+  test('a party shows its stored display name', () {
+    expect(partyDisplayName({'display_name': 'Ana Moser'}), 'Ana Moser');
+    expect(partyDisplayName({'display_name': 'Planning AG'}), 'Planning AG');
+    expect(partyDisplayName({}), '');
   });
 }

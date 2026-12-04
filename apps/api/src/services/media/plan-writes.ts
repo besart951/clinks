@@ -174,7 +174,7 @@ export function planAdministration(s: Services) {
 					maxDays,
 					defaultDays,
 					today,
-					verified: !!r.viewerId || scope === 'spitex',
+					verified: (!!r.viewerId && r.current) || scope === 'spitex',
 					addresses: r.addresses,
 					options: enabled ? await planOptions(tx, a) : [],
 					plans: r.viewerId ? await readPlans(tx, a, r.viewerId, false, s.now()) : [],
@@ -190,6 +190,8 @@ export function planAdministration(s: Services) {
 		) =>
 			scoped(claims, scope, id, true, async (tx, a, r) => {
 				if (!r.viewerId || !r.email) throw conflict();
+				// Withdrawing works whatever happened to the address; anything that reaches the patient needs it current.
+				if (!r.current && !('action' in input && input.action === 'revoke')) throw conflict();
 				const now = s.now();
 				if (!(await operation(tx, a, input.operationId, planId, id, input))) return;
 				if ('targets' in input) {

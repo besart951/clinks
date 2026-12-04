@@ -8,6 +8,8 @@ export interface CheckoutTerms {
 	unit: 'day' | 'month' | 'year';
 	units: number;
 	returnUrl: string;
+	/** When the order stops taking a payment: its checkout page must not outlive it. */
+	expiresAt?: Date;
 }
 export interface PaidPeriod {
 	ref: string;

@@ -44,11 +44,14 @@ export function paymentTerms(services: Services, o: Order): CheckoutTerms {
 		unit: o.unit,
 		units: o.units,
 		returnUrl: webLink(services.config.WEB_ORIGIN, publicRoutes.mediaOrders(o.tenantId, o.scope)),
+		expiresAt: new Date(+o.createdAt + checkoutWindowMs),
 	};
 }
+/** A pending order takes a payment for this long; its checkout page closes with it. */
+export const checkoutWindowMs = 23 * 3600000;
 export async function createSession(services: Services, tx: Tx, order: Order) {
 	if (!services.mediaPayments) throw unavailable();
-	if (order.status !== 'pending' || services.now().getTime() - order.createdAt.getTime() > 23 * 3600000)
+	if (order.status !== 'pending' || services.now().getTime() - order.createdAt.getTime() > checkoutWindowMs)
 		return paymentTerms(services, order).returnUrl;
 	if (order.checkoutUrl && order.sessionRef) return order.checkoutUrl;
 	const session = await services.mediaPayments.create(paymentTerms(services, order));

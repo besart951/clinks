@@ -223,6 +223,23 @@ it('settles signed account-bound evidence once and keeps personal grants when a 
 	expect((await play()).allowed).toBe(true);
 	expect((await call('GET', '/orders')).body[0].periods[0].refunded).toBe(true);
 });
+it('opens a fresh checkout once a pending order has passed its payment window', async () => {
+	const pass = await offer('day');
+	const first = await call('POST', '/checkout', { versionId: pass.versionId, requestId: crypto.randomUUID() });
+	expect(first.status).toBe(200);
+	const session = sessions.get('cs_' + first.body.orderId)!;
+	expect(+session.input.expiresAt! - +now()).toBeLessThanOrEqual(23 * 3600000);
+	api.clock.offset += 23 * 3600000 + 60000;
+	// The provider closed the page with the order; the next attempt must not land on the dead one.
+	session.state = { state: 'expired', periods: [], subscription: null };
+	const again = await call('POST', '/checkout', { versionId: pass.versionId, requestId: crypto.randomUUID() });
+	expect(again.status).toBe(200);
+	expect(again.body.orderId).not.toBe(first.body.orderId);
+	expect(again.body.url).toContain('checkout.stripe.com');
+	const orders = (await call('GET', '/orders')).body as { id: string; status: string }[];
+	expect(orders.find((o) => o.id === first.body.orderId)?.status).toBe('expired');
+	api.clock.offset -= 23 * 3600000 + 60000;
+});
 it('recovers missed renewals, handles failure, repayment, cancellation and an abandoned checkout', async () => {
 	const abandoned = await offer('day'),
 		sub = await offer('month');

@@ -34,6 +34,14 @@
 		}, 1000);
 		return () => clearInterval(timer);
 	});
+	// Modal dialogs live in the top layer, outside the page's branches: once the link is gone or the document is
+	// declined, close them, so the next person at a kiosk sees no field or comment of the last one.
+	$effect(() => {
+		if (!m.expired && !m.declined) return;
+		fieldDialog?.close();
+		declineDialog?.close();
+		active = null;
+	});
 	async function edit(field: ContractFieldDefinition) {
 		if (!m.documentVisible) return;
 		if (field.overlay && field.overlay.pageIndex !== pageIndex) {

@@ -89,6 +89,10 @@ export function stripeMediaSandbox(stripe: Stripe, secret: string): MediaPayment
 					],
 					success_url: terms.returnUrl,
 					cancel_url: terms.returnUrl,
+					// Stripe keeps a page open 24 h by default; close it with the order. Stripe needs at least 30 minutes.
+					...(terms.expiresAt
+						? { expires_at: Math.floor(Math.max(+terms.expiresAt, Date.now() + 31 * 60000) / 1000) }
+						: {}),
 				},
 				{ stripeAccount: terms.account, idempotencyKey: 'media-checkout-' + terms.orderId },
 			);

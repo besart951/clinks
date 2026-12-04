@@ -5,7 +5,7 @@ import type { InboundBatch, InboundMessage, InboundSource } from './services/inb
 export function imapSource(url: string): InboundSource {
 	const target = new URL(url);
 	return {
-		async batch(limit) {
+		async batch(limit, skip, maxBytes) {
 			const client = new ImapFlow({
 				host: target.hostname,
 				port: Number(target.port || 993),
@@ -20,12 +20,19 @@ export function imapSource(url: string): InboundSource {
 				try {
 					const total = client.mailbox && typeof client.mailbox === 'object' ? client.mailbox.exists : 0;
 					if (total > 0 && limit > 0) {
-						const end = Math.min(total, limit);
+						// Sizes first (cheap), so parked messages are passed over and large ones never downloaded.
 						// Read first, act after: IMAP takes no other command while a fetch runs.
-						for await (const message of client.fetch(`1:${end}`, { uid: true, source: true }, { uid: false })) {
-							if (message.source) messages.push({ id: String(message.uid), raw: message.source });
-							if (messages.length >= limit) break;
+						const picked: { uid: number; size: number }[] = [];
+						for await (const message of client.fetch('1:*', { uid: true, size: true }, { uid: false })) {
+							if (!skip.has(String(message.uid))) picked.push({ uid: message.uid, size: message.size ?? 0 });
+							if (picked.length >= limit) break;
 						}
+						const small = picked.filter((m) => m.size <= maxBytes).map((m) => m.uid);
+						const sources = new Map<number, Buffer>();
+						if (small.length)
+							for await (const message of client.fetch(small.join(','), { uid: true, source: true }, { uid: true }))
+								if (message.source) sources.set(message.uid, message.source);
+						for (const m of picked) messages.push({ id: String(m.uid), size: m.size, raw: sources.get(m.uid) ?? null });
 					}
 					return {
 						messages,
@@ -53,14 +60,23 @@ export function imapSource(url: string): InboundSource {
 export function mailpitSource(baseUrl: string, domain: string): InboundSource {
 	const api = baseUrl.replace(/\/$/, '');
 	return {
-		async batch(limit) {
-			const search = await fetch(`${api}/api/v1/search?query=${encodeURIComponent(`to:"@${domain}"`)}&limit=${limit}`);
-			const { messages } = (await search.json()) as { messages: { ID: string }[] };
+		async batch(limit, skip, maxBytes) {
+			const search = await fetch(
+				`${api}/api/v1/search?query=${encodeURIComponent(`to:"@${domain}"`)}&limit=${limit + skip.size}`,
+			);
+			const { messages } = (await search.json()) as { messages: { ID: string; Size: number }[] };
 			const raw = await Promise.all(
-				messages.map(async ({ ID }) => ({
-					id: ID,
-					raw: Buffer.from(await (await fetch(`${api}/api/v1/message/${ID}/raw`)).arrayBuffer()),
-				})),
+				messages
+					.filter(({ ID }) => !skip.has(ID))
+					.slice(0, limit)
+					.map(async ({ ID, Size }) => ({
+						id: ID,
+						size: Size,
+						raw:
+							Size > maxBytes
+								? null
+								: Buffer.from(await (await fetch(`${api}/api/v1/message/${ID}/raw`)).arrayBuffer()),
+					})),
 			);
 			return {
 				messages: raw,
@@ -90,9 +106,12 @@ export class MemoryInbound implements InboundSource {
 		return this.#messages.size;
 	}
 
-	async batch(limit: number): Promise<InboundBatch> {
+	async batch(limit: number, skip: ReadonlySet<string>, maxBytes: number): Promise<InboundBatch> {
 		return {
-			messages: [...this.#messages].slice(0, limit).map(([id, raw]) => ({ id, raw })),
+			messages: [...this.#messages]
+				.filter(([id]) => !skip.has(id))
+				.slice(0, limit)
+				.map(([id, raw]) => ({ id, size: raw.length, raw: raw.length > maxBytes ? null : raw })),
 			remove: async (id) => void this.#messages.delete(id),
 			close: async () => {},
 		};

@@ -14,6 +14,15 @@ function word(contents: string, other: Record<string, Uint8Array> = {}) {
 		...other,
 	});
 }
+/** Little-endian UTF-16 bytes, as Word could write them. */
+function utf16(text: string) {
+	const bytes = new Uint8Array(text.length * 2);
+	for (let i = 0; i < text.length; i++) {
+		bytes[i * 2] = text.charCodeAt(i) & 0xff;
+		bytes[i * 2 + 1] = text.charCodeAt(i) >> 8;
+	}
+	return bytes;
+}
 describe('Word import', () => {
 	it('imports real WordprocessingML as editable text and preserves emphasis', async () => {
 		const result = await importDocxToTiptap(
@@ -43,6 +52,10 @@ describe('Word import', () => {
 			new Uint8Array(10 * 1024 * 1024 + 1),
 			zipSync({ hello: strToU8('World') }),
 			word('<w:p/>', { 'word/media/blank.bin': new Uint8Array(800000) }),
+			// A DTD hidden from a UTF-8 reading: UTF-16 with and without a byte order mark, and UTF-32.
+			word('<w:p/>', { 'word/settings.xml': utf16('\ufeff<!DOCTYPE x [<!ENTITY a "b">]><x/>') }),
+			word('<w:p/>', { 'word/settings.xml': utf16('<!DOCTYPE x [<!ENTITY a "b">]><x/>') }),
+			word('<w:p/>', { 'word/settings.xml': new Uint8Array([0xff, 0xfe, 0, 0, 0x3c, 0, 0, 0]) }),
 		]) {
 			await expect(importDocxToTiptap(bytes)).rejects.toThrow('error.ws.contract_docx_invalid');
 		}

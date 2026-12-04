@@ -46,7 +46,48 @@ async function uploadWithError(error: unknown) {
 	return { thrown, completeCalls: completed(), rejected };
 }
 
+/** A queue holding one local transaction of `size` ops, served the way PowerSync serves it. */
+function bigTxDatabase(size: number) {
+	let queue = Array.from({ length: size }, (_, i) => ({ op: 'PUT', table: 'contacts', id: 'id-' + i, opData: {} }));
+	const database = {
+		async getNextCrudTransaction() {
+			if (!queue.length) return null;
+			const crud = queue;
+			return { crud, complete: async () => void (queue = []) };
+		},
+		async getCrudBatch(limit: number) {
+			if (!queue.length) return null;
+			const crud = queue.slice(0, limit);
+			return { crud, complete: async () => void (queue = queue.slice(crud.length)) };
+		},
+	} as unknown as AbstractPowerSyncDatabase;
+	return { database, left: () => queue.length };
+}
+
 describe('ApiConnector', () => {
+	it('sends a transaction over the write limit in slices, confirming each', async () => {
+		const sizes: number[] = [];
+		const client = {
+			request: vi.fn(async (_m: string, _p: string, body: { ops: unknown[] }) => void sizes.push(body.ops.length)),
+		} as unknown as ApiClient;
+		const { database, left } = bigTxDatabase(1203);
+		await new ApiConnector(client, 'http://sync.invalid', () => {}).uploadData(database);
+		assert.deepEqual(sizes, [500, 500, 203]);
+		assert.equal(left(), 0);
+	});
+
+	it('keeps the unsent slices when a slice fails for a passing reason', async () => {
+		let calls = 0;
+		const client = {
+			request: vi.fn(async () => {
+				if (++calls === 2) throw new TypeError('offline');
+			}),
+		} as unknown as ApiClient;
+		const { database, left } = bigTxDatabase(1203);
+		await assert.rejects(new ApiConnector(client, 'http://sync.invalid', () => {}).uploadData(database));
+		assert.equal(left(), 703);
+	});
+
 	it('uploads ops and completes the transaction on success', async () => {
 		const calls: unknown[] = [];
 		const client = {

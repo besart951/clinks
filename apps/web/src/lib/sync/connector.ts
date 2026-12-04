@@ -2,6 +2,8 @@ import type { AbstractPowerSyncDatabase, PowerSyncBackendConnector } from '@powe
 import type { ApiClient } from '../data/api-client.ts';
 import { ApiError, type ErrorCode } from '../data/api-error.ts';
 
+/** The API's limit per `/sync/write` (`syncWriteRequest`). */
+const maxOpsPerWrite = 500;
 const permanentUploadErrors: ReadonlySet<ErrorCode> = new Set(['validation', 'forbidden', 'conflict', 'not_found']);
 
 /**
@@ -35,7 +37,11 @@ export class ApiConnector implements PowerSyncBackendConnector {
 			transaction;
 			transaction = await database.getNextCrudTransaction()
 		) {
-			const ops = transaction.crud.map((entry) => ({
+			// The API takes at most 500 changes per write. A larger local transaction (bulk inserts) goes up in
+			// slices of the queue, each confirmed on its own, so a retry never repeats or drops a slice.
+			const slice = transaction.crud.length > maxOpsPerWrite ? await database.getCrudBatch(maxOpsPerWrite) : null;
+			if (transaction.crud.length > maxOpsPerWrite && !slice) return;
+			const ops = (slice?.crud ?? transaction.crud).map((entry) => ({
 				op: entry.op,
 				table: entry.table,
 				id: entry.id,
@@ -47,7 +53,7 @@ export class ApiConnector implements PowerSyncBackendConnector {
 				if (!(error instanceof ApiError) || !permanentUploadErrors.has(error.code)) throw error;
 				this.#onRejected(error.message);
 			}
-			await transaction.complete();
+			await (slice ?? transaction).complete();
 		}
 	}
 }

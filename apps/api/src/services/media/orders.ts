@@ -7,7 +7,8 @@ import { ApiError } from '../../errors.ts';
 import type { Services } from '../context.ts';
 import { catalogOffers } from './offers.ts';
 import { resolveMediaViewer } from './viewer-identity.ts';
-import { orderQuery, createSession, binding, unavailable, conflict } from './order-record.ts';
+import { orderQuery, createSession, binding, unavailable, conflict, checkoutWindowMs } from './order-record.ts';
+import { reconcileMediaOrder } from './payment-reconcile.ts';
 const missing = () => new ApiError(404, 'error.ws.not_found');
 export async function openCheckout(
 	services: Services,
@@ -16,63 +17,75 @@ export async function openCheckout(
 	input: { versionId: string; requestId: string },
 ) {
 	if (!services.mediaPayments) throw unavailable();
-	const orderId = await inScope(services.db, binding(ctx), async (tx) => {
-		const { viewerId } = await resolveMediaViewer(tx, ctx, token, services.now());
-		await sql`SELECT pg_advisory_xact_lock(hashtextextended(${viewerId + ':' + input.versionId},0))`.execute(tx);
-		const previous = await orderQuery(tx, ctx)
-			.innerJoin('auth.mediaCheckoutRequests as request', 'request.orderId', 'o.id')
-			.where('request.requestId', '=', input.requestId)
-			.executeTakeFirst();
-		if (previous) {
-			if (previous.viewerId !== viewerId || previous.offerVersionId !== input.versionId) throw conflict();
-			return previous.id;
-		}
-		const offer = (await catalogOffers(tx, ctx, services.now(), true, input.versionId)).find(
-			(v) => v.versionId === input.versionId && v.checkoutReady,
-		);
-		if (!offer) throw missing();
-		const merchant = await tx
-			.selectFrom('auth.mediaMerchants as m')
-			.innerJoin('mediaOfferVersions as v', 'v.merchantId', 'm.id')
-			.select(['m.seller', 'm.paymentAccount'])
-			.where('v.id', '=', offer.versionId)
-			.where('m.approved', '=', true)
-			.where('m.checkoutApproved', '=', true)
-			.executeTakeFirst();
-		if (!merchant?.paymentAccount) throw unavailable();
-		const created = await tx
-			.insertInto('auth.mediaOrders')
-			.values({
-				id: uuid(),
-				createdAt: services.now(),
-				updatedAt: services.now(),
-				nextCheckAt: services.now(),
-				...ctx,
-				viewerId,
-				offerVersionId: input.versionId,
-				paymentAccount: merchant.paymentAccount,
-				seller: merchant.seller,
-			})
-			.onConflict((c) => c.doNothing())
-			.returning('id')
-			.executeTakeFirst();
-		const candidate =
-			created ??
-			(await orderQuery(tx, ctx)
-				.where('o.viewerId', '=', viewerId)
-				.where('o.offerVersionId', '=', input.versionId)
-				.where('o.status', '=', 'pending')
-				.executeTakeFirst());
-		if (!candidate) throw conflict();
-		const alias = await tx
-			.insertInto('auth.mediaCheckoutRequests')
-			.values({ ...ctx, requestId: input.requestId, orderId: candidate.id })
-			.onConflict((c) => c.column('requestId').doNothing())
-			.returning('id')
-			.executeTakeFirst();
-		if (!alias) throw conflict();
-		return candidate.id;
-	});
+	const bind = (settleStale: boolean) =>
+		inScope(services.db, binding(ctx), async (tx) => {
+			const { viewerId } = await resolveMediaViewer(tx, ctx, token, services.now());
+			await sql`SELECT pg_advisory_xact_lock(hashtextextended(${viewerId + ':' + input.versionId},0))`.execute(tx);
+			const previous = await orderQuery(tx, ctx)
+				.innerJoin('auth.mediaCheckoutRequests as request', 'request.orderId', 'o.id')
+				.where('request.requestId', '=', input.requestId)
+				.executeTakeFirst();
+			if (previous) {
+				if (previous.viewerId !== viewerId || previous.offerVersionId !== input.versionId) throw conflict();
+				return { id: previous.id, stale: false };
+			}
+			const offer = (await catalogOffers(tx, ctx, services.now(), true, input.versionId)).find(
+				(v) => v.versionId === input.versionId && v.checkoutReady,
+			);
+			if (!offer) throw missing();
+			const merchant = await tx
+				.selectFrom('auth.mediaMerchants as m')
+				.innerJoin('mediaOfferVersions as v', 'v.merchantId', 'm.id')
+				.select(['m.seller', 'm.paymentAccount'])
+				.where('v.id', '=', offer.versionId)
+				.where('m.approved', '=', true)
+				.where('m.checkoutApproved', '=', true)
+				.executeTakeFirst();
+			if (!merchant?.paymentAccount) throw unavailable();
+			const created = await tx
+				.insertInto('auth.mediaOrders')
+				.values({
+					id: uuid(),
+					createdAt: services.now(),
+					updatedAt: services.now(),
+					nextCheckAt: services.now(),
+					...ctx,
+					viewerId,
+					offerVersionId: input.versionId,
+					paymentAccount: merchant.paymentAccount,
+					seller: merchant.seller,
+				})
+				.onConflict((c) => c.doNothing())
+				.returning('id')
+				.executeTakeFirst();
+			const existing = created
+				? undefined
+				: await orderQuery(tx, ctx)
+						.where('o.viewerId', '=', viewerId)
+						.where('o.offerVersionId', '=', input.versionId)
+						.where('o.status', '=', 'pending')
+						.executeTakeFirst();
+			const candidate = created ?? existing;
+			if (!candidate) throw conflict();
+			// An open order past its payment window blocks a new one until it is closed: check it with the provider first.
+			if (settleStale && existing && +services.now() - +existing.createdAt > checkoutWindowMs)
+				return { id: candidate.id, stale: true };
+			const alias = await tx
+				.insertInto('auth.mediaCheckoutRequests')
+				.values({ ...ctx, requestId: input.requestId, orderId: candidate.id })
+				.onConflict((c) => c.column('requestId').doNothing())
+				.returning('id')
+				.executeTakeFirst();
+			if (!alias) throw conflict();
+			return { id: candidate.id, stale: false };
+		});
+	let bound = await bind(true);
+	if (bound.stale) {
+		// Marks it expired once the provider confirms its page closed; a late payment is still settled there.
+		await reconcileMediaOrder(services, ctx, bound.id).catch(() => undefined);
+		bound = await bind(false);
+	}
+	const orderId = bound.id;
 	// Commit the binding before contacting the provider. Recover identical requests after a network interruption.
 	return inScope(services.db, binding(ctx), async (tx) => {
 		const viewer = await resolveMediaViewer(tx, ctx, token, services.now());

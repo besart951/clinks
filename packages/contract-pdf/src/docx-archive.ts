@@ -2,6 +2,18 @@ import { Unzip, UnzipInflate, zipSync } from 'fflate';
 
 const maxInput = 10 * 1024 * 1024,
 	maxOutput = 32 * 1024 * 1024;
+/**
+ * XML text in the encoding the file declares by its first bytes (UTF-8, or UTF-16 with or without a byte order mark),
+ * so the checks below see what the XML parser will see. UTF-32 is refused: Word never writes it.
+ */
+function xmlText(bytes: Uint8Array) {
+	const [a, b, c, d] = bytes;
+	if ((a === 0 && b === 0 && c === 0xfe && d === 0xff) || (a === 0xff && b === 0xfe && c === 0 && d === 0))
+		throw invalidDocx();
+	if ((a === 0xff && b === 0xfe) || (a !== 0 && b === 0)) return new TextDecoder('utf-16le').decode(bytes);
+	if ((a === 0xfe && b === 0xff) || (a === 0 && b !== 0)) return new TextDecoder('utf-16be').decode(bytes);
+	return new TextDecoder().decode(bytes);
+}
 export const invalidDocx = () => new Error('error.ws.contract_docx_invalid');
 // Repack only the entries whose actual inflated bytes we counted. A second ZIP reader
 // must never choose different entries based on a conflicting central directory.
@@ -56,9 +68,7 @@ export function validatedWordArchive(bytes: Uint8Array) {
 	)
 		throw invalidDocx();
 	const xmlFiles = Object.entries(files).filter(([name]) => name.endsWith('.xml') || name.endsWith('.rels'));
-	if (xmlFiles.some(([, b]) => /<!DOCTYPE|<!ENTITY/i.test(new TextDecoder().decode(b)))) throw invalidDocx();
-	unsupported ||= /<(?:\w+:)?(?:txbxContent|drawing|pict|altChunk)\b/.test(
-		new TextDecoder().decode(files['word/document.xml']),
-	);
+	if (xmlFiles.some(([, b]) => /<!DOCTYPE|<!ENTITY/i.test(xmlText(b)))) throw invalidDocx();
+	unsupported ||= /<(?:\w+:)?(?:txbxContent|drawing|pict|altChunk)\b/.test(xmlText(files['word/document.xml']));
 	return { archive: zipSync(files, { level: 0 }), unsupported };
 }

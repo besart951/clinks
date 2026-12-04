@@ -126,6 +126,7 @@
 			{/if}
 			<UnderlineTabs
 				bind:value={tab}
+				label={workspace.t('ui.ws.campaign.tabs')}
 				tabs={[
 					{ value: 'content', label: workspace.t('ui.ws.campaign.tab_content') },
 					{ value: 'recipients', label: workspace.t('ui.ws.campaign.tab_recipients'), count: model.recipients.length },

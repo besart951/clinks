@@ -4,6 +4,14 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const run = promisify(execFile);
 export class InvalidVideo extends Error {}
+/**
+ * A failure that says nothing about the file: the tool is missing, or it was stopped (timeout, out of memory, the
+ * worker shutting down). Such an upload may be tried again; only a probe that ran and rejected the file is invalid.
+ */
+function transient(e: unknown) {
+	const error = e as NodeJS.ErrnoException & { killed?: boolean; signal?: string | null };
+	return error.code === 'ENOENT' || error.code === 'ENOMEM' || error.killed === true || !!error.signal;
+}
 const inputFlags = ['-protocol_whitelist', 'file,pipe', '-format_whitelist', 'mov,matroska,webm'];
 /** Only local regular input files from the private media bucket are passed to the decoder. */
 export async function encodeVideo(folder: string, mime: string, encoder: 'libx264' | 'libopenh264' = 'libx264') {
@@ -29,7 +37,7 @@ export async function encodeVideo(folder: string, mime: string, encoder: 'libx26
 			streams: { codec_type: string; width?: number; height?: number }[];
 		};
 	} catch (e) {
-		if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw e;
+		if (transient(e)) throw e;
 		throw new InvalidVideo();
 	}
 	const video = description.streams.find((s) => s.codec_type === 'video');

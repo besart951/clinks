@@ -74,86 +74,94 @@ async function cleanExpired(db: Db, store: MediaStore, area: Area, now: Date) {
 export async function runMediaJobs(db: Db, store: MediaStore, encode = encodeVideo) {
 	const areas = await sql<Area>`select * from media_upload_due_scopes()`.execute(db);
 	for (const area of areas.rows) {
-		await cleanExpired(db, store, area, new Date());
-		const claimed = await claim(db, area, new Date());
-		if (!claimed) continue;
-		const { row, oldLease } = claimed,
-			lease = row.leaseId!;
-		const prefix = rendition(row, lease);
-		const folder = await mkdtemp(join(tmpdir(), 'clinks-rendition-'));
+		// One workspace's failure (storage outage, a row it cannot clean) must not hold up the ones after it.
 		try {
-			if (oldLease) await store.removeRendition(rendition(row, oldLease));
-			await store.toFile(sourceKey(row), join(folder, 'original'));
-			const duration = await encode(folder, row.mime);
-			for (const file of await readdir(folder)) {
-				if (file === 'original') continue;
-				await store.fromFile(
-					prefix + file,
-					join(folder, file),
-					file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : file.endsWith('.ts') ? 'video/mp2t' : 'image/jpeg',
-				);
-			}
-			await scoped(db, row.tenantId, async (tx) => {
-				const current = await tx
-					.selectFrom('auth.mediaUploads')
-					.select(['leaseId', 'status'])
-					.where('id', '=', row.id)
-					.forUpdate()
-					.executeTakeFirstOrThrow();
-				if (current.status !== 'processing' || current.leaseId !== lease) throw Error('Stale media lease');
-				await tx
-					.insertInto('mediaVersions')
-					.values({
-						id: row.id,
-						tenantId: row.tenantId,
-						scope: row.scope,
-						assetId: row.assetId,
-						title: row.title,
-						language: row.language,
-						durationSeconds: duration,
-					})
-					.execute();
-				await tx
-					.insertInto('auth.mediaSources')
-					.values({ id: row.id, tenantId: row.tenantId, scope: row.scope, provider: 'ch-s3-hls', providerRef: prefix })
-					.execute();
-				await tx
-					.updateTable('auth.mediaUploads')
-					.set({ status: 'ready', leaseId: null, leaseUntil: null, failure: null, updatedAt: new Date() })
-					.where('id', '=', row.id)
-					.execute();
-				await audit(tx, { action: 'media.upload.ready', tenantId: row.tenantId, actorId: null, target: row.id }, null);
-			});
+			await runArea(db, store, area, encode);
 		} catch (error) {
-			// Only remove an attempt when the DB confirms its publication did not commit.
-			const failed = await scoped(db, row.tenantId, async (tx) =>
-				tx
-					.updateTable('auth.mediaUploads')
-					.set({
-						status: 'failed',
-						failure: error instanceof InvalidVideo ? 'invalid' : 'processing',
-						leaseUntil: null,
-						updatedAt: new Date(),
-					})
-					.where('id', '=', row.id)
-					.where('leaseId', '=', lease)
-					.where('status', '=', 'processing')
-					.returning('id')
-					.executeTakeFirst(),
-			);
-			const committed =
-				!failed &&
-				(await scoped(db, row.tenantId, (tx) =>
-					tx
-						.selectFrom('auth.mediaSources')
-						.select('id')
-						.where('id', '=', row.id)
-						.where('providerRef', '=', prefix)
-						.executeTakeFirst(),
-				));
-			if (!committed) await store.removeRendition(prefix);
-		} finally {
-			await rm(folder, { recursive: true, force: true });
+			console.error(JSON.stringify({ event: 'media.worker.area_failed', type: (error as Error)?.name ?? 'Error' }));
 		}
+	}
+}
+async function runArea(db: Db, store: MediaStore, area: Area, encode: typeof encodeVideo) {
+	await cleanExpired(db, store, area, new Date());
+	const claimed = await claim(db, area, new Date());
+	if (!claimed) return;
+	const { row, oldLease } = claimed,
+		lease = row.leaseId!;
+	const prefix = rendition(row, lease);
+	const folder = await mkdtemp(join(tmpdir(), 'clinks-rendition-'));
+	try {
+		if (oldLease) await store.removeRendition(rendition(row, oldLease));
+		await store.toFile(sourceKey(row), join(folder, 'original'));
+		const duration = await encode(folder, row.mime);
+		for (const file of await readdir(folder)) {
+			if (file === 'original') continue;
+			await store.fromFile(
+				prefix + file,
+				join(folder, file),
+				file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : file.endsWith('.ts') ? 'video/mp2t' : 'image/jpeg',
+			);
+		}
+		await scoped(db, row.tenantId, async (tx) => {
+			const current = await tx
+				.selectFrom('auth.mediaUploads')
+				.select(['leaseId', 'status'])
+				.where('id', '=', row.id)
+				.forUpdate()
+				.executeTakeFirstOrThrow();
+			if (current.status !== 'processing' || current.leaseId !== lease) throw Error('Stale media lease');
+			await tx
+				.insertInto('mediaVersions')
+				.values({
+					id: row.id,
+					tenantId: row.tenantId,
+					scope: row.scope,
+					assetId: row.assetId,
+					title: row.title,
+					language: row.language,
+					durationSeconds: duration,
+				})
+				.execute();
+			await tx
+				.insertInto('auth.mediaSources')
+				.values({ id: row.id, tenantId: row.tenantId, scope: row.scope, provider: 'ch-s3-hls', providerRef: prefix })
+				.execute();
+			await tx
+				.updateTable('auth.mediaUploads')
+				.set({ status: 'ready', leaseId: null, leaseUntil: null, failure: null, updatedAt: new Date() })
+				.where('id', '=', row.id)
+				.execute();
+			await audit(tx, { action: 'media.upload.ready', tenantId: row.tenantId, actorId: null, target: row.id }, null);
+		});
+	} catch (error) {
+		// Only remove an attempt when the DB confirms its publication did not commit.
+		const failed = await scoped(db, row.tenantId, async (tx) =>
+			tx
+				.updateTable('auth.mediaUploads')
+				.set({
+					status: 'failed',
+					failure: error instanceof InvalidVideo ? 'invalid' : 'processing',
+					leaseUntil: null,
+					updatedAt: new Date(),
+				})
+				.where('id', '=', row.id)
+				.where('leaseId', '=', lease)
+				.where('status', '=', 'processing')
+				.returning('id')
+				.executeTakeFirst(),
+		);
+		const committed =
+			!failed &&
+			(await scoped(db, row.tenantId, (tx) =>
+				tx
+					.selectFrom('auth.mediaSources')
+					.select('id')
+					.where('id', '=', row.id)
+					.where('providerRef', '=', prefix)
+					.executeTakeFirst(),
+			));
+		if (!committed) await store.removeRendition(prefix);
+	} finally {
+		await rm(folder, { recursive: true, force: true });
 	}
 }

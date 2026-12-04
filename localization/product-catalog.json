@@ -5142,6 +5142,10 @@
         "de-CH": "Inhalt",
         "en-US": "Content"
       },
+      "ui.ws.campaign.tabs": {
+        "de-CH": "Bereiche der Kampagne",
+        "en-US": "Campaign sections"
+      },
       "ui.ws.campaign.tab_recipients": {
         "de-CH": "Empfänger",
         "en-US": "Recipients"
