@@ -43,6 +43,12 @@ test('publishes immutable videos and reorders a playlist using a keyboard and to
 	await page.getByRole('button', { name: 'Playlist erstellen' }).click();
 	await title.fill('Übungsfolge');
 	await pick('Kategorien', 'Bewegungsprogramm 08');
+	await expect(page.getByRole('button', { name: /Bewegungsprogramm 08.* entfernen/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Körperregion ergänzen' }).click();
+	await page.getByLabel('Körperregion', { exact: true }).fill('Schulter');
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('button', { name: 'Körperregion ändern: Schulter' })).toBeVisible();
+	await page.getByRole('button', { name: 'Videofassung hinzufügen' }).click();
 	await pick('Videofassung hinzufügen', longTitle);
 	await pick('Videofassung hinzufügen', 'Zweite Anleitung');
 	const list = page.locator('form ol').first(),
@@ -72,7 +78,7 @@ test('publishes immutable videos and reorders a playlist using a keyboard and to
 	await save();
 	await publish();
 	await page.reload();
-	await pick('Entwurf bearbeiten', 'Übungsfolge');
+	await page.getByRole('button', { name: /Übungsfolge/ }).click();
 	await expect(rows.first()).toContainText(longTitle);
 	await expect(rows.first().getByLabel('Pause danach (Sekunden)')).toHaveValue('15');
 	await page.getByRole('button', { name: 'Fachlich sperren' }).click();
