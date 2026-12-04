@@ -2336,13 +2336,15 @@ test('plans a visit with one click per choice: service, activity, duration, addr
 	// The client brings the care address along as the location.
 	await dialog.locator('#a-contact').click();
 	await page.getByRole('option').nth(1).click();
-	await expect(dialog.getByLabel('Ort', { exact: true })).not.toHaveValue('');
-	await expect(dialog.getByText('Von Klient übernommen')).toBeVisible();
+	const location = dialog.getByRole('button', { name: /^Ort ändern: / });
+	await expect(location).toContainText('Klientenadresse');
 
 	// The service is one click; its usual activities fill the field.
 	const service = dialog.getByRole('group', { name: 'Leistung' });
 	await service.getByText('Grundpflege', { exact: true }).click();
 	await expect(service.getByRole('radio', { name: 'Grundpflege' })).toBeChecked();
+	// The usual activities appear once the field is in use.
+	await dialog.getByLabel('Tätigkeit', { exact: true }).focus();
 	await dialog.getByRole('button', { name: 'Morgenpflege übernehmen' }).click();
 	await dialog.getByRole('button', { name: 'Mobilisation übernehmen' }).click();
 	await expect(dialog.getByLabel('Tätigkeit', { exact: true })).toHaveValue('Morgenpflege, Mobilisation');
