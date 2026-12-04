@@ -26,6 +26,15 @@ describe('RateLimiter', () => {
 		assert.equal(limiter.attempt('victim', 2, 100), true);
 		assert.equal(limiter.attempt('victim', 2, 100), false);
 	});
+	it('isolates overflow between endpoints and keeps a shared counter when exact space becomes available', () => {
+		const limiter = new RateLimiter(() => 0, 1);
+		limiter.attempt('held', 1, 100);
+		assert.equal(limiter.attempt('login:alice', 1, 100), true);
+		for (let i = 0; i < 6000; i++) limiter.attempt('login:' + i, 1, 100);
+		assert.equal(limiter.attempt('booking:alice', 1, 100), true);
+		limiter.reset('held');
+		assert.equal(limiter.attempt('login:alice', 1, 100), false);
+	});
 	it('allows the limit per window, then resets', () => {
 		let now = 0;
 		const limiter = new RateLimiter(() => now);
