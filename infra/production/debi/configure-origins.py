@@ -26,7 +26,8 @@ service = Path("powersync.yaml").read_bytes().replace(b"sslmode: verify-full", b
 rules = Path("../powersync/sync-config.yaml").read_bytes()
 # The installed cutover receiver substitutes this one historical ruleset on debi.
 override = Path("/srv/clinks/admin/platform-directory/directory.yaml")
-if hashlib.sha256(rules).hexdigest() == "93e8da69cd3c102c1d7031dbcdd2a2b601e57858ffccfadebd8dfb6dfeeaa4d8" and override.is_file():
+legacy_rules_digest = "93e8da69cd3c102c1d7031dbcdd2a2b601e57858ffccfadebd8dfb6dfeeaa4d8"
+if hashlib.sha256(rules).hexdigest() == legacy_rules_digest and override.is_file():
     rules = override.read_bytes()
 version = hashlib.sha256(service + b"\0" + rules).hexdigest()
 store = Path("/srv/clinks/config/powersync")

@@ -56,6 +56,9 @@ docker image inspect "clinks-workspace:$RELEASE" "clinks-edge:$RELEASE" >/dev/nu
 cd "$source_dir/infra/production"
 . debi/hosts.sh
 python3 debi/configure-origins.py
+sed 's/sslmode: verify-full/sslmode: disable/g' powersync.yaml > /srv/clinks/config/powersync.yaml
+chmod 644 /srv/clinks/config/powersync.yaml
+chmod 644 ../powersync/sync-config.yaml
 compose=(docker compose -p clinks-live -f compose.yml -f debi/vps.yml)
 if [[ -s "$CONFIG_DIR/media-worker.env" ]]; then
     docker image inspect "clinks-media-worker:$RELEASE" >/dev/null
