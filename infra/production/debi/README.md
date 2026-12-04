@@ -1,6 +1,17 @@
 # Deployment auf debi
 
-Bei einem Push auf `main` laufen die vier Quality-Jobs auf dem Runner `clinks-zep`. Auf zep startet der Benutzerdienst `clinks-ci.service` für jeden Job eine neue KVM-VM. Pull Requests verwenden GitHub-gehostete Runner. Für neue Runner-Registrierungen benötigt der Benutzerdienst die GitHub-Anmeldung auf zep.
+Auf `zep` starten die systemd-Benutzerdienste `clinks-ci@1.service` und `clinks-ci@2.service` isolierte KVM-Gäste. Jeder Gast registriert sich für genau einen GitHub-Job und erhält vier virtuelle CPUs und 6 GiB Arbeitsspeicher. Damit können zwei Prüfungen parallel laufen. Der Deploy-Job wartet auf die Quality-Prüfungen. Pull Requests laufen auf GitHub-gehosteten Runnern.
+
+Beide Slots sind mit `systemctl --user enable --now clinks-ci@{1,2}.service` aktiviert. Linger für den Benutzer `besi` hält sie auch nach Abmeldung und Neustart verfügbar. Zur Kontrolle auf zep:
+
+```sh
+systemctl --user is-enabled clinks-ci@{1,2}.service
+systemctl --user is-active clinks-ci@{1,2}.service
+loginctl show-user besi -p Linger
+gh api repos/besart951/clinks/actions/runners --jq '.runners[] | [.name,.status,.busy] | @tsv'
+```
+
+Der Nachweis für Parallelbetrieb sind überlappende Jobzeiten mit zwei verschiedenen Runnernamen. Der Speicherbedarf beider Gäste und der übrigen Dienste lässt sich mit `free -h` und `vmstat` beobachten. Für einen Rückgang auf einen Slot nach dem Ende laufender Jobs den zweiten Dienst mit `systemctl --user disable --now clinks-ci@2.service` deaktivieren.
 
 Die Basisdomain für das Web-Build, die Dienste und Caddy steht in `infra/production/debi/hosts.sh`. Nach einer Änderung DNS und externe Freigaben (etwa S3-CORS) anpassen und neu deployen.
 
@@ -35,3 +46,7 @@ Der SSH-Schlüssel darf über `gate.sh` nur Provider-Konfiguration und Releases 
 ## Plattformzugriff und Teamverzeichnis
 
 Eine reguläre Mitgliedschaft erscheint im Team des Mandanten. Bei einer betrieblich eingerichteten Mitgliedschaft für die Plattformverwaltung wird `memberships.platform_access` auf `true` gesetzt. Das eigene Team des Administrators verwendet eine reguläre Mitgliedschaft. Die API prüft die Lesbarkeit in PostgreSQL; PowerSync filtert sowohl die Teamzeilen als auch die zugehörigen Benutzerprofile. Die Berechtigungsprüfung beim Zugriff und das Auditprotokoll verwenden weiterhin die tatsächliche Benutzer-ID.
+
+## PowerSync bei einem Release
+
+Der Receiver berechnet aus der wirksamen Dienstkonfiguration und den Synchronisationsregeln eine gemeinsame Version. Zwei Releases mit identischen Dateien verwenden dieselben schreibgeschützten Bind-Mounts. Bei einer neuen Version wählt Compose den neuen Snapshot. Der abschliessende Healthcheck gilt für beide Fälle. Beim ersten Wechsel vom bisherigen Layout wird der PowerSync-Container einmal ersetzt.
