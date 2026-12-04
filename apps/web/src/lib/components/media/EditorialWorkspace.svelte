@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import ListVideo from '@lucide/svelte/icons/list-video';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Upload from '@lucide/svelte/icons/upload';
 	import Video from '@lucide/svelte/icons/video';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -31,6 +32,8 @@
 	let record = $state<EditorialRecord | null>(null);
 	let selectedRequest = 0;
 	let filter = $state('');
+	/** Filled in by the open form: whether it holds unsaved changes. */
+	let status = $state<{ dirty: () => boolean }>({ dirty: () => false });
 	const shown = $derived(
 		(index?.records ?? []).filter((r) => r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())),
 	);
@@ -86,7 +89,24 @@
 </script>
 
 <div class="mx-auto grid w-full min-w-0 max-w-6xl gap-4">
-	<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.editorial.heading.' + scope)}</h1>
+	<div class="flex min-w-0 flex-wrap items-center gap-3">
+		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.editorial.heading.' + scope)}</h1>
+		{#if selection}
+			{@const dirty = status.dirty()}
+			<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
+				<span class="size-1.5 rounded-full {dirty ? 'bg-amber-500' : 'bg-emerald-600'}" aria-hidden="true"></span>
+				{workspace.t(dirty ? 'ui.ws.editorial.status_dirty' : 'ui.ws.editorial.status_saved')}
+			</span>
+		{/if}
+		{#if canEdit && workspace.remote}<Button
+				variant="outline"
+				size="sm"
+				class="ms-auto"
+				onclick={() => document.getElementById('editorial-upload-file')?.click()}
+			>
+				<Upload />{workspace.t('ui.ws.editorial.new_video')}
+			</Button>{/if}
+	</div>
 	{#if error}<div role="alert" class="flex flex-wrap items-center gap-2 text-sm">
 			{error}
 			<Button variant="outline" size="sm" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
@@ -103,6 +123,8 @@
 								{scope}
 								client={workspace.remote}
 								t={(k) => workspace.t(k)}
+								locale={workspace.i18n.locale}
+								inputId="editorial-upload-file"
 								onready={async (id) => {
 									await load();
 									selectSource(id);
@@ -193,6 +215,7 @@
 						{record}
 						{index}
 						{notice}
+						bind:status
 						{done}
 					/>{/key}
 			{:else}<EmptyState

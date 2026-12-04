@@ -77,7 +77,8 @@ test('publishes immutable videos and reorders a playlist using a keyboard and to
 		await page.screenshot({ path: test.info().outputPath('playlist-' + width + '.png') });
 	}
 	await page.setViewportSize({ width: 390, height: 844 });
-	// Drag the first row's grip below the second row.
+	// Drag the first row's grip below the second row (centred, clear of the sticky footer).
+	await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: 'center' }));
 	const from = (await grip(0).boundingBox())!,
 		target = (await rows.nth(1).boundingBox())!;
 	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);

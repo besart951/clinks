@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import type { Component } from 'svelte';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 
@@ -11,6 +12,7 @@
 		onchange,
 		disabled = false,
 		id,
+		icon: Icon,
 	}: {
 		label: string;
 		value: string;
@@ -18,6 +20,7 @@
 		onchange: (value: string) => void;
 		disabled?: boolean;
 		id?: string;
+		icon?: Component<{ class?: string }>;
 	} = $props();
 	const current = $derived(options.find((option) => option.value === value)?.label ?? value);
 </script>
@@ -32,7 +35,7 @@
 				class="rounded-full"
 				aria-label="{label}: {current}"
 			>
-				{current}<ChevronDown class="text-muted-foreground" />
+				{#if Icon}<Icon class="text-muted-foreground" />{/if}{current}<ChevronDown class="text-muted-foreground" />
 			</Button>{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="w-48">

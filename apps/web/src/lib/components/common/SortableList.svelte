@@ -13,12 +13,15 @@
 		label,
 		row,
 		class: className = '',
+		itemClass = '',
 	}: {
 		items: T[];
 		/** Names the row in the grip's label and in announcements. */
 		label: (item: T, index: number) => string;
 		row: Snippet<[T, number]>;
 		class?: string;
+		/** Classes for each row, for example a frame per row instead of dividers on the list. */
+		itemClass?: string;
 	} = $props();
 	const workspace = useWorkspace();
 	let list = $state<HTMLOListElement>();
@@ -155,7 +158,8 @@
 	{#each items as item, i (item)}
 		{@const lifted = drag?.from === i}
 		<li
-			class="reveal-scope relative min-w-0 bg-card has-[[data-grip]:focus-visible]:ring-ring/50 has-[[data-grip]:focus-visible]:z-10 has-[[data-grip]:focus-visible]:ring-[3px] {lifted ||
+			class="reveal-scope group/row relative min-w-0 {itemClass ||
+				'bg-card'} has-[[data-grip]:focus-visible]:ring-ring/50 has-[[data-grip]:focus-visible]:z-10 has-[[data-grip]:focus-visible]:ring-[3px] {lifted ||
 			grabbed?.at === i
 				? 'z-20 shadow-lg'
 				: ''} {lifted ? 'scale-[1.01]' : ''}"
@@ -165,7 +169,7 @@
 				<button
 					type="button"
 					data-grip
-					class="text-muted-foreground hover:bg-muted focus-visible:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground grid h-9 w-6 cursor-grab touch-none select-none place-items-center rounded-md opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none aria-pressed:opacity-100"
+					class="text-muted-foreground hover:bg-muted focus-visible:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground grid h-9 w-6 cursor-grab touch-none select-none place-items-center rounded-md opacity-40 group-hover/row:opacity-100 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none aria-pressed:opacity-100"
 					aria-label={workspace.t('ui.sortable.handle', { item: label(item, i) })}
 					aria-pressed={grabbed?.at === i}
 					onpointerdown={(e) => down(e, i)}

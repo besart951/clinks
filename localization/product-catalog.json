@@ -11194,6 +11194,14 @@
         "de-CH": "Videodatei auswählen",
         "en-US": "Select a video file"
       },
+      "ui.media.upload.clear": {
+        "de-CH": "Datei entfernen",
+        "en-US": "Remove file"
+      },
+      "ui.media.upload.formats": {
+        "de-CH": "MP4, MOV oder WebM – oder hierher ziehen",
+        "en-US": "MP4, MOV or WebM – or drop it here"
+      },
       "ui.media.upload.title": {
         "de-CH": "Videotitel",
         "en-US": "Video title"
@@ -11253,10 +11261,6 @@
       "ui.media.upload.status.expired": {
         "de-CH": "Upload abgelaufen",
         "en-US": "Upload expired"
-      },
-      "ui.media.upload.new": {
-        "de-CH": "Anderes Video hochladen",
-        "en-US": "Upload a different video"
       },
       "error.media.days": {
         "de-CH": "Die Standarddauer muss zwischen Mindest- und Höchstdauer liegen.",
@@ -11501,6 +11505,94 @@
       "ui.ws.editorial.unsaved": {
         "de-CH": "Ungespeicherte Änderungen",
         "en-US": "Unsaved changes"
+      },
+      "ui.ws.editorial.ready": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.ws.editorial.status_dirty": {
+        "de-CH": "Entwurf bearbeitet",
+        "en-US": "Draft edited"
+      },
+      "ui.ws.editorial.status_saved": {
+        "de-CH": "Alle Änderungen gespeichert",
+        "en-US": "All changes saved"
+      },
+      "ui.ws.editorial.new_video": {
+        "de-CH": "Neues Video",
+        "en-US": "New video"
+      },
+      "ui.ws.editorial.entries_one": {
+        "de-CH": "1 Fassung",
+        "en-US": "1 version"
+      },
+      "ui.ws.editorial.entries_many": {
+        "de-CH": "{count} Fassungen",
+        "en-US": "{count} versions"
+      },
+      "ui.ws.editorial.entries_empty": {
+        "de-CH": "Noch keine Videofassung zugewiesen.",
+        "en-US": "No video version added yet."
+      },
+      "ui.ws.editorial.routes_none": {
+        "de-CH": "Kein Zugang",
+        "en-US": "No access"
+      },
+      "ui.ws.editorial.routes_one": {
+        "de-CH": "1 aktiver Zugang",
+        "en-US": "1 active route"
+      },
+      "ui.ws.editorial.routes_many": {
+        "de-CH": "{count} aktive Zugänge",
+        "en-US": "{count} active routes"
+      },
+      "ui.ws.editorial.rule_hidden": {
+        "de-CH": "Nicht im öffentlichen Katalog",
+        "en-US": "Not in the public catalogue"
+      },
+      "ui.ws.editorial.rule_hidden_hint": {
+        "de-CH": "Erscheint nicht in der öffentlichen Suche.",
+        "en-US": "Does not appear in the public search."
+      },
+      "ui.ws.editorial.rule_free": {
+        "de-CH": "Öffentlich · ganz abspielbar",
+        "en-US": "Public · full playback"
+      },
+      "ui.ws.editorial.rule_free_hint": {
+        "de-CH": "Alle können den Inhalt kostenlos und ohne Anmeldung ganz abspielen.",
+        "en-US": "Everyone can play the whole content for free, without signing in."
+      },
+      "ui.ws.editorial.rule_trailer": {
+        "de-CH": "Öffentlich · mit Trailer",
+        "en-US": "Public · with trailer"
+      },
+      "ui.ws.editorial.rule_trailer_hint": {
+        "de-CH": "Im Katalog sichtbar; Gäste sehen den kostenlosen Trailer.",
+        "en-US": "Visible in the catalogue; guests see the free trailer."
+      },
+      "ui.ws.editorial.rule_listed": {
+        "de-CH": "Öffentlich · ohne Trailer",
+        "en-US": "Public · no trailer"
+      },
+      "ui.ws.editorial.rule_listed_hint": {
+        "de-CH": "Im Katalog sichtbar, aber ohne kostenlose Vorschau.",
+        "en-US": "Visible in the catalogue, but without a free preview."
+      },
+      "ui.ws.editorial.rule_personal": {
+        "de-CH": "Persönliche Freigabe",
+        "en-US": "Personal access"
+      },
+      "ui.ws.editorial.rule_personal_hint": {
+        "de-CH": "Kann in Übungsplänen einzelnen Personen freigegeben werden.",
+        "en-US": "Can be shared with individual people in exercise plans."
+      },
+      "ui.ws.editorial.rule_package": {
+        "de-CH": "Pakete und Abos",
+        "en-US": "Packages and subscriptions"
+      },
+      "ui.ws.editorial.rule_package_hint": {
+        "de-CH": "Ganz abspielbar mit passendem Paket oder Abo.",
+        "en-US": "Fully playable with a matching package or subscription."
       },
       "ui.ws.editorial.discard": {
         "de-CH": "Verwerfen",

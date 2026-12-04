@@ -19,21 +19,33 @@
 		videos.find((v) => v.id === entry.mediaVersionId)?.draft.title ?? workspace.t('ui.ws.editorial.unavailable');
 </script>
 
-<section class="grid min-w-0 gap-2" aria-labelledby="{uid}-heading">
-	<h3 id="{uid}-heading" class="text-muted-foreground text-xs font-medium">
-		{workspace.t('ui.ws.editorial.entries')}
-	</h3>
+<section class="grid min-w-0 gap-3" aria-labelledby="{uid}-heading">
+	<div class="flex min-w-0 items-center justify-between gap-2">
+		<h3 id="{uid}-heading" class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+			{workspace.t('ui.ws.editorial.entries')}
+		</h3>
+		<span class="text-muted-foreground text-xs">
+			{entries.length === 1
+				? workspace.t('ui.ws.editorial.entries_one')
+				: workspace.t('ui.ws.editorial.entries_many', { count: entries.length })}
+		</span>
+	</div>
 	{#if entries.length}<SortableList
 			bind:items={entries}
 			label={title}
-			class="divide-y rounded-xl border [&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl"
+			class="gap-1.5"
+			itemClass="bg-background hover:border-foreground/25 rounded-lg border ps-1.5 transition-colors"
 		>
 			{#snippet row(entry, i)}
 				<div
 					class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 pe-2 sm:grid-cols-[minmax(0,1fr)_auto]"
 				>
 					<p class="min-w-0 truncate text-sm font-medium" title={title(entry)}>
-						<span class="text-muted-foreground me-1 tabular-nums">{i + 1}.</span>{title(entry)}
+						<span
+							class="bg-muted text-muted-foreground me-2 inline-grid size-5 place-items-center rounded text-[11px] font-medium tabular-nums"
+						>
+							{i + 1}
+						</span>{title(entry)}
 					</p>
 					<div class="flex min-w-0 flex-wrap items-center gap-2">
 						<label class="sr-only" for="{uid}-pause-{i}">{workspace.t('ui.ws.editorial.pause')}</label>
@@ -76,12 +88,19 @@
 					</div>
 				</div>
 			{/snippet}
-		</SortableList>{/if}
-	{#if adding}<div class="flex min-w-0 items-start gap-1">
+		</SortableList>{:else}<p
+			class="text-muted-foreground rounded-lg border border-dashed px-4 py-4 text-center text-xs"
+		>
+			{workspace.t('ui.ws.editorial.entries_empty')}
+		</p>{/if}
+	{#if adding}<div
+			class="bg-muted/30 flex min-w-0 animate-[rise_var(--dur-2)_var(--ease-out)] items-center gap-2 rounded-xl border p-2"
+		>
 			<div class="min-w-0 flex-1">
 				<SearchPicker
 					value=""
 					{options}
+					size="sm"
 					label={workspace.t('ui.ws.editorial.add_entry')}
 					placeholder={workspace.t('ui.ws.editorial.add_entry')}
 					focusOnMount
@@ -92,7 +111,7 @@
 			</div>
 			<Button
 				type="button"
-				size="icon"
+				size="icon-sm"
 				variant="ghost"
 				aria-label={workspace.t('ui.ws.editorial.add_done')}
 				onclick={() => (adding = false)}
@@ -103,7 +122,7 @@
 			type="button"
 			variant="ghost"
 			size="sm"
-			class="text-muted-foreground justify-self-start"
+			class="text-muted-foreground -ms-2.5 justify-self-start"
 			disabled={!options.length}
 			onclick={() => (adding = true)}
 		>
