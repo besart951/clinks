@@ -1,5 +1,5 @@
 export { renderEditorContractPdf } from './editor.ts';
-export { renderOverlayContractPdf } from './overlay.ts';
+export { renderOverlayContractPdf, sanitizeBasePdf } from './overlay.ts';
 export { appendAuditCertificatePage } from './certificate.ts';
 export { importDocxToTiptap } from './word.ts';
 export { validateUploadedBasePdf } from './pdf-input.ts';

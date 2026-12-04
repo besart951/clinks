@@ -1,5 +1,6 @@
 import { PDFDocument, type PDFPage } from 'pdf-lib';
 
+export const maxBasePdfBytes = 15 * 1024 * 1024;
 const invalid = () => new Error('error.ws.contract_base_pdf_invalid');
 export async function sha256(bytes: Uint8Array) {
 	const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
@@ -17,7 +18,7 @@ export function pageGeometry(page: PDFPage) {
 	return { x, y, w, h, rotation, width: rotation % 180 ? h : w, height: rotation % 180 ? w : h };
 }
 export async function loadBasePdf(bytes: Uint8Array) {
-	if (bytes.length > 15 * 1024 * 1024 || new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') throw invalid();
+	if (bytes.length > maxBasePdfBytes || new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') throw invalid();
 	try {
 		const doc = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
 		if (doc.isEncrypted || doc.getPageCount() < 1 || doc.getPageCount() > 50) throw invalid();

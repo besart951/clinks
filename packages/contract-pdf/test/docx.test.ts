@@ -54,7 +54,7 @@ describe('Word import', () => {
 			word('<w:p/>', { 'word/media/blank.bin': new Uint8Array(800000) }),
 			// A DTD hidden from a UTF-8 reading: UTF-16 with and without a byte order mark, and UTF-32.
 			word('<w:p/>', { 'word/settings.xml': utf16('\ufeff<!DOCTYPE x [<!ENTITY a "b">]><x/>') }),
-			word('<w:p/>', { 'word/settings.xml': utf16('<!DOCTYPE x [<!ENTITY a "b">]><x/>') }),
+			word('<w:p/>', { 'word/settings.XmL': utf16('<!DOCTYPE x [<!ENTITY a "b">]><x/>') }),
 			word('<w:p/>', { 'word/settings.xml': new Uint8Array([0xff, 0xfe, 0, 0, 0x3c, 0, 0, 0]) }),
 		]) {
 			await expect(importDocxToTiptap(bytes)).rejects.toThrow('error.ws.contract_docx_invalid');

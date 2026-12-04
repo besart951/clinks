@@ -93,10 +93,16 @@ afterAll(async () => {
 	store?.client.destroy();
 });
 async function createTemplate(
-	options: { order?: 'parallel' | 'sequential'; otp?: boolean; overlay?: boolean; roles?: (typeof patient)[] } = {},
+	options: {
+		scope?: 'general' | 'physio';
+		order?: 'parallel' | 'sequential';
+		otp?: boolean;
+		overlay?: boolean;
+		roles?: (typeof patient)[];
+	} = {},
 ) {
 	const input = {
-		scope: 'physio',
+		scope: options.scope ?? 'physio',
 		kind: options.overlay ? 'pdf_overlay' : 'editor',
 		title: 'Testvertrag',
 		requestId: uuid(),
@@ -203,6 +209,19 @@ it('unlocks the next sequential role only after the previous signature, and comp
 	});
 	assert.equal(result.body.sealedPdfAvailable, true);
 });
+it('attaches a signed general contract to its party', async () => {
+	const { id } = await createTemplate({ scope: 'general' });
+	const issued = await issue(id, [patient], { linkDocument: true });
+	const signed = await call('POST', signPath(issued.links[0].url) + '/submit', signature('patient'));
+	assert.equal(signed.status, 200, JSON.stringify(signed.body));
+	const document = await api.owner
+		.selectFrom('contracts')
+		.innerJoin('documents', 'documents.id', 'contracts.linkedDocumentId')
+		.select('documents.targets')
+		.where('contracts.id', '=', issued.id)
+		.executeTakeFirstOrThrow();
+	assert.deepEqual(document.targets, [{ kind: 'party', id: party }]);
+});
 it('withholds contract content before OTP, limits guesses and resends, and keeps codes and handoffs out of generic mail', async () => {
 	const { id } = await createTemplate({ otp: true });
 	const issued = await issue(id);
@@ -243,6 +262,19 @@ it('withholds contract content before OTP, limits guesses and resends, and keeps
 		.execute();
 	assert.ok(!JSON.stringify(out).includes(latest));
 	assert.ok(!JSON.stringify(out).includes(path.split('/').at(-1)!));
+	// Exhausting the signer budget still applies after the individual challenge has expired.
+	const challenge = await api.owner
+		.selectFrom('auth.contractOtpChallenges')
+		.innerJoin('contractSigners', 'contractSigners.id', 'auth.contractOtpChallenges.contractSignerId')
+		.selectAll('auth.contractOtpChallenges')
+		.where('contractSigners.contractId', '=', issued.id)
+		.executeTakeFirstOrThrow();
+	await api.owner
+		.updateTable('auth.contractOtpChallenges')
+		.set({ resendCount: 8, lastSentAt: new Date(challenge.lastSentAt.getTime() - 700000) })
+		.where('id', '=', challenge.id)
+		.execute();
+	assert.equal((await call('POST', path + '/otp/request')).status, 429);
 	const reminder = '/contracts/' + issued.id + '/remind';
 	assert.equal((await call('POST', reminder)).status, 204);
 	assert.equal((await call('POST', reminder)).status, 429);
@@ -296,7 +328,7 @@ it('serves the original database-archived PDF to authorized staff through the sh
 	assert.equal(response.headers.get('content-type'), 'application/pdf');
 	assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array(bytes));
 });
-it('pins the uploaded overlay version and checks OTP before serving its original PDF bytes', async () => {
+it('pins the uploaded overlay version and checks OTP before serving its sanitized PDF bytes', async () => {
 	const { id, version } = await createTemplate({ overlay: true, otp: true });
 	const base = await renderEditorContractPdf(
 		{ documentJson, title: 'Overlay', locale: 'de-CH', fields: [] },
@@ -335,7 +367,7 @@ it('pins the uploaded overlay version and checks OTP before serving its original
 	assert.equal((await api.app.request(link + '/base-pdf')).status, 403);
 	assert.equal(
 		hash(new Uint8Array(await (await api.app.request(link + '/base-pdf', { headers })).arrayBuffer())),
-		hash(base),
+		v.basePdfSha256,
 	);
 	const result = await verifiedCall('POST', link + '/submit', proof, signature('patient'));
 	assert.equal(result.body.sealedPdfAvailable, true);
