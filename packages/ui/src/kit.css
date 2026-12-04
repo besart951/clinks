@@ -37,6 +37,29 @@
 	}
 }
 
+/*
+ * A panel of extras (quick picks, durations) that appears when its scope is hovered or holds focus; focusing the
+ * field in the scope reveals it, so Tab reaches its buttons. Touch screens show it always. It stays a moment after
+ * focus or the pointer leaves, so a click that starts the leaving still lands where it was aimed before the layout
+ * below closes up (`allow-discrete`; without it the panel simply closes at once).
+ */
+.reveal-panel {
+	display: none;
+	/* In the shorthand: a separate transition-behavior would be reset by it once minified. */
+	transition: display 0s linear 350ms allow-discrete;
+}
+.reveal-scope:hover .reveal-panel,
+.reveal-scope:focus-within .reveal-panel {
+	display: flex;
+	transition-delay: 0s;
+	animation: rise var(--dur-2) var(--ease-out);
+}
+@media (hover: none) {
+	.reveal-panel {
+		display: flex;
+	}
+}
+
 @keyframes rise {
 	from {
 		opacity: 0;
@@ -64,8 +87,9 @@
 	animation: loading-appear 200ms var(--ease-out) 300ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-	.loading-defer {
-		animation-duration: 1ms;
+	.loading-defer,
+	.reveal-panel {
+		animation-duration: 1ms !important;
 	}
 }
 

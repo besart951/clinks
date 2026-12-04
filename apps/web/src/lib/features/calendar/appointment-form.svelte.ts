@@ -1,5 +1,5 @@
 import { toast } from 'svelte-sonner';
-import { atTime, timeOfDay, toCalendarDate } from '@clinks/domain/dates';
+import { atTime, minutesToTime, timeOfDay, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
 import type { PartyId, UserId } from '@clinks/domain/ids';
 import { conflictsFor, withinArrivalWindow } from '@clinks/domain/scheduling';
 import type {
@@ -11,6 +11,12 @@ import type {
 	SpitexService,
 } from '@clinks/domain/types';
 import type { Workspace } from '../../workspace.svelte.ts';
+import { withSuggestion } from './title-suggestions.ts';
+
+/** The quick durations offered beside the times, in minutes. */
+export const durationPresets = [15, 30, 45, 60, 90] as const;
+/** The latest end a quick duration or a moved start sets, so the appointment stays on its day. */
+const latestEnd = 23 * 60 + 55;
 
 export interface AppointmentFields {
 	title: string;
@@ -70,6 +76,8 @@ export class AppointmentFormModel {
 	original = $state.raw<Appointment | null>(null);
 	busy = $state(false);
 	windowEnabled = $state(false);
+	/** The location was filled in from the client's care address, so a different client replaces it. */
+	locationFromClient = $state(false);
 	#services: Partial<Record<AppointmentKind, AppointmentFields['service']>> = {};
 	fields = $state<{ [field: string]: string }>({});
 	#initial = $state('');
@@ -90,6 +98,7 @@ export class AppointmentFormModel {
 		};
 		this.value = appointment ? fieldsFrom(appointment) : { ...defaults, ...preset };
 		this.windowEnabled = !!(this.value.windowFrom || this.value.windowTo);
+		this.locationFromClient = false;
 		this.#services = {};
 		this.#initial = JSON.stringify(this.value);
 		this.fields = {};
@@ -100,6 +109,54 @@ export class AppointmentFormModel {
 		this.#services[this.value.kind] = this.value.service;
 		this.value.kind = kind;
 		this.value.service = this.#services[kind] ?? null;
+	}
+
+	/** Minutes from start to end; 0 while the end is not after the start. */
+	get duration(): number {
+		const { startTime, endTime } = this.value;
+		if (!startTime || !endTime) return 0;
+		return Math.max(0, timeToMinutes(endTime) - timeToMinutes(startTime));
+	}
+
+	/** A new start keeps the duration: the end moves along. */
+	setStart(time: string) {
+		const duration = this.duration;
+		this.value.startTime = time;
+		if (time && duration > 0) this.value.endTime = minutesToTime(Math.min(timeToMinutes(time) + duration, latestEnd));
+	}
+
+	setDuration(minutes: number) {
+		const start = timeToMinutes(this.value.startTime || '00:00');
+		this.value.endTime = minutesToTime(Math.min(start + minutes, latestEnd));
+	}
+
+	/**
+	 * Chooses the contact. For a visit the client's care address becomes the location, unless someone typed one; a
+	 * location taken from the previous client follows the new one.
+	 */
+	chooseParty(partyId: PartyId | null, careAddress: string) {
+		this.value.partyId = partyId;
+		if (this.value.kind !== 'spitex') return;
+		if (this.value.location && !this.locationFromClient) return;
+		this.value.location = careAddress;
+		this.locationFromClient = !!careAddress;
+	}
+
+	setLocation(location: string) {
+		this.value.location = location;
+		this.locationFromClient = false;
+	}
+
+	addSuggestion(text: string) {
+		this.value.title = withSuggestion(this.value.title, text);
+	}
+
+	assignToMe() {
+		this.value.assigneeId = this.#workspace.session.user?.id ?? null;
+	}
+
+	get assignedToMe(): boolean {
+		return !!this.value.assigneeId && this.value.assigneeId === this.#workspace.session.user?.id;
 	}
 
 	get dropsService() {

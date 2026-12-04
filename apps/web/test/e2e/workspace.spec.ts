@@ -2302,15 +2302,15 @@ test('guides optional visit details and keeps the mobile save action visible', a
 	await expect(dialog.locator('#a-window-to')).toBeFocused();
 	await expect(dialog.getByText('Späteste Ankunft eingeben.')).toBeVisible();
 	await dialog.locator('#a-window-to').fill('08:30');
-	await dialog.locator('#a-kind').click();
-	await page.getByRole('option', { name: 'Besprechung' }).click();
+	const kind = dialog.getByRole('group', { name: 'Art' });
+	await kind.getByText('Besprechung', { exact: true }).click();
 	await expect(dialog.locator('#a-window-from')).toHaveCount(0);
 	await save.click();
 	const confirmation = page.getByRole('dialog', { name: 'Terminart ändern?' });
 	await expect(confirmation).toContainText('Ankunftsfenster');
 	await confirmation.getByRole('button', { name: 'Abbrechen' }).click();
-	await dialog.locator('#a-kind').click();
-	await page.getByRole('option', { name: 'Einsatz', exact: true }).click();
+	await kind.getByText('Einsatz', { exact: true }).click();
+	await expect(kind.getByRole('radio', { name: 'Einsatz' })).toBeChecked();
 	await expect(dialog.locator('#a-window-from')).toHaveValue('07:30');
 	await expect(dialog.locator('#a-notes')).toHaveValue('Treffpunkt am Empfang');
 	for (const width of [390, 320]) {
@@ -2318,6 +2318,52 @@ test('guides optional visit details and keeps the mobile save action visible', a
 		await expect(save).toBeInViewport({ ratio: 1 });
 	}
 	await save.click();
+	await expect(dialog).toBeHidden();
+});
+
+test('plans a visit with one click per choice: service, activity, duration, address and assignment', async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+	await page.getByRole('button', { name: 'Neuer Einsatz', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Neuer Termin' });
+	await expect(dialog.getByRole('group', { name: 'Art' }).getByRole('radio', { name: 'Einsatz' })).toBeChecked();
+	await expect(dialog.locator('#a-status')).toContainText('Geplant');
+
+	// The client brings the care address along as the location.
+	await dialog.locator('#a-contact').click();
+	await page.getByRole('option').nth(1).click();
+	const location = dialog.getByRole('button', { name: /^Ort ändern: / });
+	await expect(location).toContainText('Klientenadresse');
+
+	// The service is one click; its usual activities fill the field.
+	const service = dialog.getByRole('group', { name: 'Leistung' });
+	await service.getByText('Grundpflege', { exact: true }).click();
+	await expect(service.getByRole('radio', { name: 'Grundpflege' })).toBeChecked();
+	// The usual activities appear once the field is in use.
+	await dialog.getByLabel('Tätigkeit', { exact: true }).focus();
+	await dialog.getByRole('button', { name: 'Morgenpflege übernehmen' }).click();
+	await dialog.getByRole('button', { name: 'Mobilisation übernehmen' }).click();
+	await expect(dialog.getByLabel('Tätigkeit', { exact: true })).toHaveValue('Morgenpflege, Mobilisation');
+
+	// A quick duration sets the end; a new start keeps the duration.
+	await dialog.locator('#a-start').fill('08:30');
+	await dialog.getByRole('group', { name: 'Dauer' }).getByRole('radio', { name: '45 Min.' }).click();
+	await expect(dialog.locator('#a-end')).toHaveValue('09:15');
+	await dialog.locator('#a-start').fill('10:00');
+	await dialog.locator('#a-start').blur();
+	await expect(dialog.locator('#a-end')).toHaveValue('10:45');
+	await expect(dialog.getByRole('group', { name: 'Dauer' }).getByRole('radio', { name: '45 Min.' })).toBeChecked();
+
+	await dialog.locator('#a-assignee').click();
+	await page.getByRole('option').first().click();
+	await dialog.getByRole('button', { name: 'Mir zuweisen' }).click();
+	await expect(dialog.locator('#a-assignee')).toContainText('Besi Morina');
+	await expect(dialog.getByRole('button', { name: 'Mir zuweisen' })).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
 	await expect(dialog).toBeHidden();
 });
 
