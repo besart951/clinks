@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import type { FolderId } from '../src/ids.ts';
-import { canMoveFolder, descendantsOf, folderPath } from '../src/folders.ts';
+import { canMoveFolder, folderUsage, descendantsOf, folderPath } from '../src/folders.ts';
 
 const id = (value: string) => value as FolderId;
 const folders = [
@@ -30,5 +30,27 @@ describe('folders', () => {
 			['a', 'b', 'c'],
 		);
 		assert.deepEqual(folderPath(folders, null), []);
+	});
+});
+
+describe('folderUsage', () => {
+	const usage = folderUsage(folders, [
+		{ folderId: id('a'), size: 10 },
+		{ folderId: id('c'), size: 5 },
+		{ folderId: id('d'), size: 7 },
+		{ folderId: null, size: 3 },
+		{ folderId: id('gone'), size: 1 },
+	]);
+
+	it('counts a folder with everything below it', () => {
+		assert.deepEqual(usage.byFolder.get(id('a')), { files: 2, bytes: 15 });
+		assert.deepEqual(usage.byFolder.get(id('b')), { files: 1, bytes: 5 });
+		assert.deepEqual(usage.byFolder.get(id('c')), { files: 1, bytes: 5 });
+		assert.deepEqual(usage.byFolder.get(id('d')), { files: 1, bytes: 7 });
+	});
+
+	it('keeps files without an existing folder as loose and adds everything up', () => {
+		assert.deepEqual(usage.loose, { files: 2, bytes: 4 });
+		assert.deepEqual(usage.total, { files: 5, bytes: 26 });
 	});
 });

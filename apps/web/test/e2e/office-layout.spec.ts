@@ -233,3 +233,32 @@ test('edits who signs what in the template studio with one click per field', asy
 	await validity.getByText('Andere').click();
 	await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveValue('336');
 });
+
+test('shows what each folder occupies and narrows the files by shortcut and type', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/documents');
+	const tree = page.getByRole('navigation', { name: 'Ordner', exact: true });
+	// Each folder carries its files and size, subfolders included; the whole store stands at the root.
+	await expect(tree.getByRole('listitem').filter({ hasText: 'Verträge' })).toContainText('1 · 77 B');
+	await expect(tree.getByRole('listitem').first()).toContainText('3 · 178 B');
+	await expect(tree.getByRole('button', { name: 'Verträge', exact: true })).toBeVisible();
+
+	const storage = page.getByRole('region', { name: 'Speicher' }).first();
+	await expect(storage).toContainText('178 B belegt');
+	const shares = storage.getByRole('list', { name: 'Belegung nach Ordner' }).getByRole('listitem');
+	await expect(shares).toHaveText([/Verträge\s*77 B/, /Formulare\s*51 B/, /Ohne Ordner\s*50 B/]);
+	await storage.getByRole('button', { name: /Formulare/ }).click();
+	await expect(tree.getByRole('button', { name: 'Formulare', exact: true })).toHaveAttribute('aria-current', 'true');
+
+	// A view across folders: every file attached to a contact, wherever it lies.
+	await page.getByRole('button', { name: /^Mit Kontakten verknüpft/ }).click();
+	const files = page.getByRole('list', { name: 'Dateien' }).getByRole('listitem');
+	await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
+	await expect(page.getByRole('navigation', { name: 'Pfad' })).toContainText('Mit Kontakten verknüpft');
+	const types = page.getByRole('group', { name: 'Dateityp' });
+	await types.getByRole('button', { name: 'PDF' }).click();
+	await expect(types.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(0);
+	await types.getByRole('button', { name: 'Andere' }).click();
+	await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
+});

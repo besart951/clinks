@@ -12,6 +12,7 @@
 	import type { Folder as FolderRecord } from '@clinks/domain/types';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
+	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	let {
 		model,
 		rename,
@@ -40,12 +41,14 @@
 	}
 </script>
 
-{#if !model.search && model.children.length > 0}
+{#if model.tiles.length > 0}
 	<!-- As many tiles per row as fit their own minimum width, whatever stands beside the list. -->
-	<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-3">
-		{#each model.children as folder (folder.id)}
+	<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3">
+		{#each model.tiles as folder (folder.id)}
+			{@const usage = model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 }}
 			<li
-				class="hover:bg-muted/60 flex items-center gap-3 rounded-xl border p-3 {overTile === folder.id
+				class="bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border p-3 transition-colors {overTile ===
+				folder.id
 					? 'bg-primary/10 ring-primary/40 ring-1'
 					: ''}"
 				draggable={canWrite}
@@ -54,13 +57,20 @@
 				ondragleave={() => (overTile = null)}
 				ondrop={(event) => dropOnTile(event, folder)}
 			>
-				<Folder class="size-5 text-amber-500" />
+				<span
+					class="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-500"
+				>
+					<Folder class="size-5" aria-hidden="true" />
+				</span>
 				<button class="min-w-0 flex-1 text-left" onclick={() => model.open(folder.id)}>
 					<span class="block truncate text-sm font-medium">{folder.name}</span>
-					<span class="text-muted-foreground text-xs">
-						{model.count(folder.id) === 1
-							? workspace.t('ui.ws.documents.file_count_one')
-							: workspace.t('ui.ws.documents.file_count', { count: model.count(folder.id) })}
+					<span class="text-muted-foreground block truncate text-xs tabular-nums">
+						{[
+							usage.files === 1
+								? workspace.t('ui.ws.documents.file_count_one')
+								: workspace.t('ui.ws.documents.file_count', { count: usage.files }),
+							...(usage.bytes > 0 ? [formatBytes(usage.bytes, (value) => workspace.i18n.number(value))] : []),
+						].join(' · ')}
 					</span>
 				</button>
 				{#if canWrite}

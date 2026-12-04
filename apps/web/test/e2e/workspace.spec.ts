@@ -2086,9 +2086,9 @@ test('shows files as tiles, sorts them, previews the marked one and pins folders
 	// Pinning a folder puts it at the top of the sidebar.
 	await page.getByRole('button', { name: 'Aktionen für «Formulare»' }).last().click();
 	await page.getByRole('menuitem', { name: 'Anheften' }).click();
-	await expect(page.getByRole('navigation', { name: 'Angeheftet' })).toContainText('Formulare');
+	await expect(page.getByRole('navigation', { name: 'Schnellzugriff' })).toContainText('Formulare');
 	// Dropping a file on a step of the path moves it there.
-	await page.getByRole('navigation', { name: 'Angeheftet' }).getByRole('button', { name: 'Formulare' }).click();
+	await page.getByRole('navigation', { name: 'Schnellzugriff' }).getByRole('button', { name: 'Formulare' }).click();
 	await files
 		.first()
 		.dragTo(page.getByRole('navigation', { name: 'Ordnerpfad' }).getByRole('button', { name: 'Alle Dateien' }));
@@ -2098,7 +2098,7 @@ test('shows files as tiles, sorts them, previews the marked one and pins folders
 	await page.getByRole('searchbox', { name: 'Dateien suchen' }).fill('.');
 	await page.getByRole('button', { name: 'Sortieren nach Grösse' }).click();
 	await expect(page.getByRole('button', { name: 'Sortieren nach Grösse' })).toHaveAttribute('aria-pressed', 'true');
-	// A marked file shows beside the list; opening it adds it to «Zuletzt geöffnet».
+	// A marked file shows beside the list; opening it counts it under «Zuletzt geöffnet».
 	await files.first().getByRole('button').first().click();
 	const name = (await files.first().getByRole('button').first().innerText()).split('\n')[0].trim();
 	await expect(page.getByRole('complementary', { name: `Details zu ${name}` })).toBeVisible();
@@ -2106,7 +2106,9 @@ test('shows files as tiles, sorts them, previews the marked one and pins folders
 	await expect(page.getByRole('dialog', { name })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name })).toBeHidden();
-	await expect(page.getByRole('navigation', { name: 'Zuletzt geöffnet' })).toContainText(name);
+	await expect(
+		page.getByRole('navigation', { name: 'Schnellzugriff' }).getByRole('button', { name: /^Zuletzt geöffnet\s*1$/ }),
+	).toBeVisible();
 	// Several files download as one ZIP.
 	await page.keyboard.press('ControlOrMeta+a');
 	const download = page.waitForEvent('download');
