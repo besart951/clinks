@@ -114,6 +114,26 @@
         "de-CH": "Speichern",
         "en-US": "Save"
       },
+      "ui.sortable.handle": {
+        "de-CH": "{item} verschieben",
+        "en-US": "Move {item}"
+      },
+      "ui.sortable.grabbed": {
+        "de-CH": "{item} aufgenommen. Mit den Pfeiltasten verschieben, Leertaste legt ab, Esc bricht ab.",
+        "en-US": "{item} picked up. Move with the arrow keys, Space drops, Esc cancels."
+      },
+      "ui.sortable.moved": {
+        "de-CH": "{item}: Position {position} von {count}.",
+        "en-US": "{item}: position {position} of {count}."
+      },
+      "ui.sortable.dropped": {
+        "de-CH": "{item} abgelegt auf Position {position} von {count}.",
+        "en-US": "{item} dropped at position {position} of {count}."
+      },
+      "ui.sortable.cancelled": {
+        "de-CH": "Verschieben abgebrochen.",
+        "en-US": "Move cancelled."
+      },
       "ui.sign_in": {
         "de-CH": "Anmelden",
         "en-US": "Sign in"
@@ -11174,6 +11194,14 @@
         "de-CH": "Videodatei auswählen",
         "en-US": "Select a video file"
       },
+      "ui.media.upload.clear": {
+        "de-CH": "Datei entfernen",
+        "en-US": "Remove file"
+      },
+      "ui.media.upload.formats": {
+        "de-CH": "MP4, MOV oder WebM – oder hierher ziehen",
+        "en-US": "MP4, MOV or WebM – or drop it here"
+      },
       "ui.media.upload.title": {
         "de-CH": "Videotitel",
         "en-US": "Video title"
@@ -11233,10 +11261,6 @@
       "ui.media.upload.status.expired": {
         "de-CH": "Upload abgelaufen",
         "en-US": "Upload expired"
-      },
-      "ui.media.upload.new": {
-        "de-CH": "Anderes Video hochladen",
-        "en-US": "Upload a different video"
       },
       "error.media.days": {
         "de-CH": "Die Standarddauer muss zwischen Mindest- und Höchstdauer liegen.",
@@ -11406,21 +11430,201 @@
         "de-CH": "Wiederholungen",
         "en-US": "Repetitions"
       },
-      "ui.ws.editorial.up": {
-        "de-CH": "Nach oben",
-        "en-US": "Move up"
+      "ui.ws.editorial.chip_add": {
+        "de-CH": "{label} ergänzen",
+        "en-US": "Add {label}"
       },
-      "ui.ws.editorial.down": {
-        "de-CH": "Nach unten",
-        "en-US": "Move down"
+      "ui.ws.editorial.chip_edit": {
+        "de-CH": "{label} ändern: {value}",
+        "en-US": "Change {label}: {value}"
       },
-      "ui.ws.editorial.remove": {
-        "de-CH": "Entfernen",
-        "en-US": "Remove"
+      "ui.ws.editorial.chip_remove": {
+        "de-CH": "{label} entfernen",
+        "en-US": "Remove {label}"
       },
-      "ui.ws.editorial.moved": {
-        "de-CH": "An Position {position} verschoben.",
-        "en-US": "Moved to position {position}."
+      "ui.ws.editorial.apply": {
+        "de-CH": "Übernehmen",
+        "en-US": "Apply"
+      },
+      "ui.ws.editorial.properties": {
+        "de-CH": "Eigenschaften",
+        "en-US": "Properties"
+      },
+      "ui.ws.editorial.title_placeholder": {
+        "de-CH": "Titel der Übung",
+        "en-US": "Exercise title"
+      },
+      "ui.ws.editorial.instructions_placeholder": {
+        "de-CH": "Kurzanleitung – was ist bei der Übung zu beachten?",
+        "en-US": "Short instructions – what matters in this exercise?"
+      },
+      "ui.ws.editorial.pause_short": {
+        "de-CH": "Pause",
+        "en-US": "Pause"
+      },
+      "ui.ws.editorial.add_done": {
+        "de-CH": "Hinzufügen beenden",
+        "en-US": "Done adding"
+      },
+      "ui.ws.editorial.published_state": {
+        "de-CH": "Veröffentlicht",
+        "en-US": "Published"
+      },
+      "ui.ws.editorial.draft_state": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
+      "ui.ws.editorial.summary_hidden": {
+        "de-CH": "Nicht im Katalog",
+        "en-US": "Not in catalogue"
+      },
+      "ui.ws.editorial.summary_free": {
+        "de-CH": "Im Katalog · frei",
+        "en-US": "In catalogue · free"
+      },
+      "ui.ws.editorial.summary_listed": {
+        "de-CH": "Im Katalog · Trailer",
+        "en-US": "In catalogue · trailer"
+      },
+      "ui.ws.editorial.public_listing_hint": {
+        "de-CH": "Gäste finden den Inhalt in der öffentlichen Bibliothek.",
+        "en-US": "Guests find the content in the public library."
+      },
+      "ui.ws.editorial.free_playback_hint": {
+        "de-CH": "Alle sehen das ganze Video ohne Freigabe. Sonst nur ein Trailer.",
+        "en-US": "Everyone watches the full video without access. Otherwise only a trailer."
+      },
+      "ui.ws.editorial.personal_eligible_hint": {
+        "de-CH": "Kann einzelnen Personen in einem Übungsplan freigegeben werden.",
+        "en-US": "Can be shared with individual people in an exercise plan."
+      },
+      "ui.ws.editorial.package_eligible_hint": {
+        "de-CH": "Ist in passenden Paketen und Abos enthalten.",
+        "en-US": "Included in matching packages and subscriptions."
+      },
+      "ui.ws.editorial.unsaved": {
+        "de-CH": "Ungespeicherte Änderungen",
+        "en-US": "Unsaved changes"
+      },
+      "ui.ws.editorial.ready": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.ws.editorial.status_dirty": {
+        "de-CH": "Entwurf bearbeitet",
+        "en-US": "Draft edited"
+      },
+      "ui.ws.editorial.status_saved": {
+        "de-CH": "Alle Änderungen gespeichert",
+        "en-US": "All changes saved"
+      },
+      "ui.ws.editorial.new_video": {
+        "de-CH": "Neues Video",
+        "en-US": "New video"
+      },
+      "ui.ws.editorial.entries_one": {
+        "de-CH": "1 Fassung",
+        "en-US": "1 version"
+      },
+      "ui.ws.editorial.entries_many": {
+        "de-CH": "{count} Fassungen",
+        "en-US": "{count} versions"
+      },
+      "ui.ws.editorial.entries_empty": {
+        "de-CH": "Noch keine Videofassung zugewiesen.",
+        "en-US": "No video version added yet."
+      },
+      "ui.ws.editorial.routes_none": {
+        "de-CH": "Kein Zugang",
+        "en-US": "No access"
+      },
+      "ui.ws.editorial.routes_one": {
+        "de-CH": "1 aktiver Zugang",
+        "en-US": "1 active route"
+      },
+      "ui.ws.editorial.routes_many": {
+        "de-CH": "{count} aktive Zugänge",
+        "en-US": "{count} active routes"
+      },
+      "ui.ws.editorial.rule_hidden": {
+        "de-CH": "Nicht im öffentlichen Katalog",
+        "en-US": "Not in the public catalogue"
+      },
+      "ui.ws.editorial.rule_hidden_hint": {
+        "de-CH": "Erscheint nicht in der öffentlichen Suche.",
+        "en-US": "Does not appear in the public search."
+      },
+      "ui.ws.editorial.rule_free": {
+        "de-CH": "Öffentlich · ganz abspielbar",
+        "en-US": "Public · full playback"
+      },
+      "ui.ws.editorial.rule_free_hint": {
+        "de-CH": "Alle können den Inhalt kostenlos und ohne Anmeldung ganz abspielen.",
+        "en-US": "Everyone can play the whole content for free, without signing in."
+      },
+      "ui.ws.editorial.rule_trailer": {
+        "de-CH": "Öffentlich · mit Trailer",
+        "en-US": "Public · with trailer"
+      },
+      "ui.ws.editorial.rule_trailer_hint": {
+        "de-CH": "Im Katalog sichtbar; Gäste sehen den kostenlosen Trailer.",
+        "en-US": "Visible in the catalogue; guests see the free trailer."
+      },
+      "ui.ws.editorial.rule_listed": {
+        "de-CH": "Öffentlich · ohne Trailer",
+        "en-US": "Public · no trailer"
+      },
+      "ui.ws.editorial.rule_listed_hint": {
+        "de-CH": "Im Katalog sichtbar, aber ohne kostenlose Vorschau.",
+        "en-US": "Visible in the catalogue, but without a free preview."
+      },
+      "ui.ws.editorial.rule_personal": {
+        "de-CH": "Persönliche Freigabe",
+        "en-US": "Personal access"
+      },
+      "ui.ws.editorial.rule_personal_hint": {
+        "de-CH": "Kann in Übungsplänen einzelnen Personen freigegeben werden.",
+        "en-US": "Can be shared with individual people in exercise plans."
+      },
+      "ui.ws.editorial.rule_package": {
+        "de-CH": "Pakete und Abos",
+        "en-US": "Packages and subscriptions"
+      },
+      "ui.ws.editorial.rule_package_hint": {
+        "de-CH": "Ganz abspielbar mit passendem Paket oder Abo.",
+        "en-US": "Fully playable with a matching package or subscription."
+      },
+      "ui.ws.editorial.discard": {
+        "de-CH": "Verwerfen",
+        "en-US": "Discard"
+      },
+      "ui.ws.editorial.library": {
+        "de-CH": "Inhalte",
+        "en-US": "Contents"
+      },
+      "ui.ws.editorial.library_empty": {
+        "de-CH": "Noch keine Inhalte. Wähle ein verarbeitetes Video oder erstelle eine Playlist.",
+        "en-US": "No contents yet. Choose a processed video or create a playlist."
+      },
+      "ui.ws.editorial.filter": {
+        "de-CH": "Inhalte filtern",
+        "en-US": "Filter contents"
+      },
+      "ui.ws.editorial.list_blocked": {
+        "de-CH": "gesperrt",
+        "en-US": "blocked"
+      },
+      "ui.ws.editorial.list_published": {
+        "de-CH": "veröffentlicht",
+        "en-US": "published"
+      },
+      "ui.ws.editorial.list_draft": {
+        "de-CH": "Entwurf",
+        "en-US": "draft"
+      },
+      "ui.ws.editorial.remove_entry": {
+        "de-CH": "{title} entfernen",
+        "en-US": "Remove {title}"
       },
       "ui.ws.editorial.add_entry": {
         "de-CH": "Videofassung hinzufügen",
@@ -11459,8 +11663,8 @@
         "en-US": "Full playback restricted"
       },
       "ui.ws.editorial.add_category": {
-        "de-CH": "Kategorie wählen",
-        "en-US": "Select category"
+        "de-CH": "+ Kategorie",
+        "en-US": "+ Category"
       },
       "ui.ws.editorial.access": {
         "de-CH": "Veröffentlichung und Zugriff",
