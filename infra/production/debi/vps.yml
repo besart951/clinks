@@ -6,7 +6,8 @@ services:
   powersync:
     networks: [default, database]
     volumes:
-      - /srv/clinks/config/powersync.yaml:/config/service.yaml:ro
+      - /srv/clinks/config/powersync/${CLINKS_POWERSYNC_VERSION:?run configure-origins.py}/service.yaml:/config/service.yaml:ro
+      - /srv/clinks/config/powersync/${CLINKS_POWERSYNC_VERSION:?run configure-origins.py}/sync-config.yaml:/config/sync-config.yaml:ro
   caddy:
     environment:
       APEX_HOST: ${APEX_HOST:?apex host required}
