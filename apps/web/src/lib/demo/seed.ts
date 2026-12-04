@@ -2,7 +2,7 @@ import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import { searchableText } from '@clinks/domain/search-text';
 import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import { streetLine } from '@clinks/domain/address';
-import { addDays, atTime, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
+import { addDays, atTime, isoWeekday, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import {
 	newId,
 	type ContactPointId,
@@ -1147,6 +1147,87 @@ function seedSpitex(context: SeedContext, tenantId: TenantId, staff: User[], cli
 	}
 }
 
+/**
+ * Working time of the last two weeks for everyone: a morning, a break and an afternoon per weekday. The signed-in
+ * person's Thursday break is too short, and today runs since lunch; colleagues have handed in last week.
+ */
+function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: User[]) {
+	const monday = startOfWeek(context.today);
+	const lastMonday = addDays(monday, -7);
+	const block = (
+		userId: User['id'],
+		date: string,
+		from: string,
+		to: string | null,
+		kind: 'work' | 'break',
+		note = '',
+	) =>
+		add(context, 'workBlocks', {
+			tenantId,
+			userId,
+			date,
+			startsAt: atTime(date, from),
+			endsAt: to === null ? null : atTime(date, to),
+			kind,
+			note,
+		});
+	const tours = ['Tour Nord', 'Tour Süd', 'Tour Zentrum', 'Pflegedokumentation'];
+	staff.forEach((person, index) => {
+		for (let offset = 0; offset < 12; offset++) {
+			const date = addDays(lastMonday, offset);
+			const weekday = offset % 7;
+			if (weekday > 4 || date >= context.today) continue;
+			if (index === 3 && date >= monday) {
+				add(context, 'workDays', {
+					tenantId,
+					userId: person.id,
+					date,
+					kind: 'sick',
+					half: false,
+					note: '',
+					extras: [],
+				});
+				continue;
+			}
+			const start = 7 * 60 + 15 + between(context, 0, 45);
+			const lunch = 12 * 60 + between(context, 0, 15);
+			const pause = index === 0 && date === addDays(monday, 3) ? 20 : 30 + between(context, 0, 15);
+			const end = lunch + pause + 3 * 60 + 50 + between(context, 0, 25);
+			const time = (minutes: number) =>
+				`${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+			const tour = tours[(index + offset) % tours.length];
+			block(person.id, date, time(start), time(lunch), 'work', tour);
+			block(person.id, date, time(lunch), time(lunch + pause), 'break');
+			block(person.id, date, time(lunch + pause), time(end), 'work', tour);
+		}
+		if (index > 0)
+			add(context, 'workWeeks', {
+				tenantId,
+				userId: person.id,
+				weekStart: lastMonday,
+				status: index % 3 === 0 ? 'approved' : 'submitted',
+				decidedBy: index % 3 === 0 ? staff[0].id : null,
+				decidedAt: index % 3 === 0 ? atTime(monday, '08:00') : null,
+			});
+	});
+	// Today: a morning and a break; still running during the working day, clocked out in the evening.
+	if (isoWeekday(context.today) <= 5 && context.now.getHours() >= 13) {
+		const me = staff[0].id;
+		block(me, context.today, '07:42', '12:05', 'work', 'Tour Süd');
+		block(me, context.today, '12:05', '12:50', 'break');
+		block(me, context.today, '12:50', context.now.getHours() < 18 ? null : '16:58', 'work', 'Tour Süd');
+	}
+	add(context, 'workDays', {
+		tenantId,
+		userId: staff[0].id,
+		date: addDays(monday, 2) < context.today ? addDays(monday, 2) : lastMonday,
+		kind: 'work',
+		half: false,
+		note: '',
+		extras: [{ id: 'parking', kind: 'expense', label: 'Parkgebühren Zentrum', amount: 650 }],
+	});
+}
+
 function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, parties: Party[]) {
 	const folder = (name: string, parentId: FolderId | null = null) =>
 		add(context, 'folders', { tenantId, name, parentId }).id;
@@ -1390,6 +1471,13 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 		// Released after the plan was made, so no seeded visit counts as changed since.
 		release.createdAt = release.updatedAt = now.toISOString();
 	}
+	// Last as well, so the plans above keep their random values.
+	seedWorkTime(
+		context,
+		physioId,
+		physioStaff.map((member) => member.user),
+	);
+	seedWorkTime(context, spitexId, [besi, ...spitexWorkers]);
 
 	add(context, 'sessions', {
 		userId: besi.id,

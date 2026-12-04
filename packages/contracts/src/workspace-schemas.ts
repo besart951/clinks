@@ -3,6 +3,7 @@ import { labelColors } from '@clinks/domain/contact-labels';
 import { partyLinkKinds } from '@clinks/domain/party-links';
 import { clientStatuses } from '@clinks/domain/client-status';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
+import { workBlockKinds, workDayKinds, workExtraKinds, workWeekStatuses } from '@clinks/domain/work-time';
 import { z } from 'zod';
 import {
 	campaignStatuses,
@@ -164,6 +165,43 @@ export const workspaceSchemas = {
 		date,
 		minutes: z.int().positive(),
 		description: text,
+	}),
+	work_time_blocks: z
+		.object({
+			userId: id,
+			date,
+			startsAt: timestamp,
+			endsAt: timestamp.nullable(),
+			kind: z.enum(workBlockKinds),
+			note: text.max(200),
+		})
+		.refine((b) => b.endsAt === null || Date.parse(b.endsAt) >= Date.parse(b.startsAt), {
+			error: 'error.validation',
+			path: ['endsAt'],
+		}),
+	work_time_days: z.object({
+		userId: id,
+		date,
+		kind: z.enum(workDayKinds),
+		half: z.boolean(),
+		note: text.max(500),
+		extras: z
+			.array(
+				z.object({
+					id: z.string().max(64),
+					kind: z.enum(workExtraKinds),
+					label: text.trim().min(1).max(120),
+					amount: z.int().min(0).max(10_000_000),
+				}),
+			)
+			.max(30),
+	}),
+	work_time_weeks: z.object({
+		userId: id,
+		weekStart: date,
+		status: z.enum(workWeekStatuses),
+		decidedBy: id.nullable(),
+		decidedAt: timestamp.nullable(),
 	}),
 	spitex_visit_needs: z
 		.object({

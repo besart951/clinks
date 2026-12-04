@@ -18,7 +18,7 @@ it('adds the role templates of booked products, hides them without the product a
 	const byTemplate = (key: string) => team.roles.find((role: { template: string | null }) => role.template === key);
 	const care = byTemplate('spitex.care');
 	assert.equal(care.name, 'Spitex-Pflege');
-	assert.deepEqual(care.permissions, ['spitex.own.read']);
+	assert.deepEqual(care.permissions, ['spitex.own.read', 'time.track']);
 	assert.ok(byTemplate('physio.therapy'));
 
 	// Changed, then back to the template; name and id stay.
@@ -35,7 +35,7 @@ it('adds the role templates of booked products, hides them without the product a
 	assert.equal((await call('POST', `/tenant/roles/${care.id}/reset`)).status, 204);
 	const reset = (await call('GET', '/tenant/team')).body.roles.find((role: { id: string }) => role.id === care.id);
 	assert.equal(reset.name, 'Pflege');
-	assert.deepEqual(reset.permissions, ['spitex.own.read']);
+	assert.deepEqual(reset.permissions, ['spitex.own.read', 'time.track']);
 
 	// Without Physio its templates cannot be given to anyone.
 	await api.owner

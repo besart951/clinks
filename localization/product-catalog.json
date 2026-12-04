@@ -214,6 +214,10 @@
         "de-CH": "Der Eintrag wurde nicht gefunden.",
         "en-US": "The record was not found."
       },
+      "error.ws.time.week_locked": {
+        "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen oder zurückgeben lassen.",
+        "en-US": "This week is handed in. Withdraw it or have it handed back to change it."
+      },
       "error.ws.required": {
         "de-CH": "Dieses Feld ist erforderlich.",
         "en-US": "This field is required."
@@ -365,6 +369,382 @@
       "ui.ws.module.planner": {
         "de-CH": "Aufgaben",
         "en-US": "Tasks"
+      },
+      "ui.ws.time.title": {
+        "de-CH": "Zeiterfassung",
+        "en-US": "Time tracking"
+      },
+      "ui.ws.time.view": {
+        "de-CH": "Ansicht",
+        "en-US": "View"
+      },
+      "ui.ws.time.tab_mine": {
+        "de-CH": "Meine Zeit",
+        "en-US": "My time"
+      },
+      "ui.ws.time.tab_team": {
+        "de-CH": "Team",
+        "en-US": "Team"
+      },
+      "ui.ws.time.tab_team_open": {
+        "de-CH": "Team · {count} offen",
+        "en-US": "Team · {count} open"
+      },
+      "ui.ws.time.status_work": {
+        "de-CH": "Eingestempelt seit {time}",
+        "en-US": "Clocked in since {time}"
+      },
+      "ui.ws.time.status_break": {
+        "de-CH": "In Pause seit {time}",
+        "en-US": "On a break since {time}"
+      },
+      "ui.ws.time.status_off": {
+        "de-CH": "Ausgestempelt",
+        "en-US": "Clocked out"
+      },
+      "ui.ws.time.today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.ws.time.no_target": {
+        "de-CH": "Heute ist kein Soll geplant.",
+        "en-US": "No planned time today."
+      },
+      "ui.ws.time.target_left": {
+        "de-CH": "Soll {target} · noch {left}",
+        "en-US": "Planned {target} · {left} to go"
+      },
+      "ui.ws.time.target_reached": {
+        "de-CH": "Soll {target} · erreicht,",
+        "en-US": "Planned {target} · reached,"
+      },
+      "ui.ws.time.progress_label": {
+        "de-CH": "Anteil des Tagessolls",
+        "en-US": "Share of today's planned time"
+      },
+      "ui.ws.time.clock_in": {
+        "de-CH": "Einstempeln",
+        "en-US": "Clock in"
+      },
+      "ui.ws.time.clock_out": {
+        "de-CH": "Ausstempeln",
+        "en-US": "Clock out"
+      },
+      "ui.ws.time.break": {
+        "de-CH": "Pause",
+        "en-US": "Break"
+      },
+      "ui.ws.time.resume": {
+        "de-CH": "Weiterarbeiten",
+        "en-US": "Resume work"
+      },
+      "ui.ws.time.week": {
+        "de-CH": "KW {number}",
+        "en-US": "Week {number}"
+      },
+      "ui.ws.time.week_prev": {
+        "de-CH": "Vorherige Woche",
+        "en-US": "Previous week"
+      },
+      "ui.ws.time.week_next": {
+        "de-CH": "Nächste Woche",
+        "en-US": "Next week"
+      },
+      "ui.ws.time.week_balance": {
+        "de-CH": "Saldo Woche",
+        "en-US": "Week balance"
+      },
+      "ui.ws.time.submit_week": {
+        "de-CH": "Woche einreichen",
+        "en-US": "Hand in week"
+      },
+      "ui.ws.time.withdraw_week": {
+        "de-CH": "Zurückziehen",
+        "en-US": "Withdraw"
+      },
+      "ui.ws.time.week_submitted": {
+        "de-CH": "Eingereicht",
+        "en-US": "Handed in"
+      },
+      "ui.ws.time.week_approved": {
+        "de-CH": "Freigegeben",
+        "en-US": "Approved"
+      },
+      "ui.ws.time.week_open": {
+        "de-CH": "Noch offen",
+        "en-US": "Not handed in"
+      },
+      "ui.ws.time.break_short": {
+        "de-CH": "Pause zu kurz",
+        "en-US": "Break too short"
+      },
+      "ui.ws.time.running": {
+        "de-CH": "läuft",
+        "en-US": "running"
+      },
+      "ui.ws.time.free": {
+        "de-CH": "frei",
+        "en-US": "off"
+      },
+      "ui.ws.time.target": {
+        "de-CH": "Soll",
+        "en-US": "Planned"
+      },
+      "ui.ws.time.actual": {
+        "de-CH": "Ist",
+        "en-US": "Actual"
+      },
+      "ui.ws.time.day_kind": {
+        "de-CH": "Tagesart",
+        "en-US": "Kind of day"
+      },
+      "ui.ws.time.kind.work": {
+        "de-CH": "Arbeitstag",
+        "en-US": "Working day"
+      },
+      "ui.ws.time.kind.vacation": {
+        "de-CH": "Ferien",
+        "en-US": "Holiday"
+      },
+      "ui.ws.time.kind.sick": {
+        "de-CH": "Krank",
+        "en-US": "Sick"
+      },
+      "ui.ws.time.kind.training": {
+        "de-CH": "Weiterbildung",
+        "en-US": "Training"
+      },
+      "ui.ws.time.kind.compensation": {
+        "de-CH": "Kompensation",
+        "en-US": "Time off in lieu"
+      },
+      "ui.ws.time.kind.holiday": {
+        "de-CH": "Feiertag",
+        "en-US": "Public holiday"
+      },
+      "ui.ws.time.kind.off": {
+        "de-CH": "Frei",
+        "en-US": "Day off"
+      },
+      "ui.ws.time.timeline": {
+        "de-CH": "Tagesverlauf",
+        "en-US": "Course of the day"
+      },
+      "ui.ws.time.break_missing": {
+        "de-CH": "Bei über {hours} Std. Arbeit sind mindestens {required} Min. Pause nötig (ArG). Es fehlen {missing} Min.",
+        "en-US": "Over {hours} h of work need at least {required} min of break (Labour Act). {missing} min are missing."
+      },
+      "ui.ws.time.break_fix": {
+        "de-CH": "{missing} Min. Pause ergänzen",
+        "en-US": "Add {missing} min of break"
+      },
+      "ui.ws.time.locked": {
+        "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen.",
+        "en-US": "This week is handed in. Withdraw it to make changes."
+      },
+      "ui.ws.time.half_day": {
+        "de-CH": "Halber Tag",
+        "en-US": "Half day"
+      },
+      "ui.ws.time.half_day_hint": {
+        "de-CH": "Nur am Vormittag oder am Nachmittag abwesend.",
+        "en-US": "Absent only in the morning or the afternoon."
+      },
+      "ui.ws.time.credited": {
+        "de-CH": "{time} werden als {kind} angerechnet.",
+        "en-US": "{time} count as {kind}."
+      },
+      "ui.ws.time.blocks": {
+        "de-CH": "Zeiten",
+        "en-US": "Times"
+      },
+      "ui.ws.time.blocks_one": {
+        "de-CH": "1 Block",
+        "en-US": "1 block"
+      },
+      "ui.ws.time.blocks_many": {
+        "de-CH": "{count} Blöcke",
+        "en-US": "{count} blocks"
+      },
+      "ui.ws.time.blocks_empty": {
+        "de-CH": "Keine Zeitblöcke an diesem Tag.",
+        "en-US": "No time blocks on this day."
+      },
+      "ui.ws.time.block.work": {
+        "de-CH": "Arbeit",
+        "en-US": "Work"
+      },
+      "ui.ws.time.block.break": {
+        "de-CH": "Pause",
+        "en-US": "Break"
+      },
+      "ui.ws.time.edit_block": {
+        "de-CH": "Zeitblock {range} bearbeiten",
+        "en-US": "Edit time block {range}"
+      },
+      "ui.ws.time.remove_block": {
+        "de-CH": "Zeitblock {range} entfernen",
+        "en-US": "Remove time block {range}"
+      },
+      "ui.ws.time.add_block": {
+        "de-CH": "Zeitblock nachtragen",
+        "en-US": "Add time block"
+      },
+      "ui.ws.time.from": {
+        "de-CH": "Von",
+        "en-US": "From"
+      },
+      "ui.ws.time.to": {
+        "de-CH": "Bis",
+        "en-US": "To"
+      },
+      "ui.ws.time.kind_label": {
+        "de-CH": "Art",
+        "en-US": "Kind"
+      },
+      "ui.ws.time.note": {
+        "de-CH": "Einsatz oder Notiz",
+        "en-US": "Assignment or note"
+      },
+      "ui.ws.time.note_placeholder": {
+        "de-CH": "z. B. Tour Süd",
+        "en-US": "e.g. Tour South"
+      },
+      "ui.ws.time.apply": {
+        "de-CH": "Übernehmen",
+        "en-US": "Apply"
+      },
+      "ui.ws.time.add": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.time.extras": {
+        "de-CH": "Spesen, Zuschläge und Notiz",
+        "en-US": "Expenses, surcharges and note"
+      },
+      "ui.ws.time.add_expense": {
+        "de-CH": "Spesen",
+        "en-US": "Expense"
+      },
+      "ui.ws.time.add_surcharge": {
+        "de-CH": "Zuschlag",
+        "en-US": "Surcharge"
+      },
+      "ui.ws.time.add_note": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
+      "ui.ws.time.extra.expense": {
+        "de-CH": "Spesen",
+        "en-US": "Expense"
+      },
+      "ui.ws.time.extra.surcharge": {
+        "de-CH": "Zuschlag",
+        "en-US": "Surcharge"
+      },
+      "ui.ws.time.extra_label": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Description"
+      },
+      "ui.ws.time.expense_placeholder": {
+        "de-CH": "z. B. Parkgebühren",
+        "en-US": "e.g. Parking fee"
+      },
+      "ui.ws.time.surcharge_placeholder": {
+        "de-CH": "z. B. Wochenende",
+        "en-US": "e.g. Weekend"
+      },
+      "ui.ws.time.amount_chf": {
+        "de-CH": "Betrag (CHF)",
+        "en-US": "Amount (CHF)"
+      },
+      "ui.ws.time.amount_percent": {
+        "de-CH": "Zuschlag (%)",
+        "en-US": "Surcharge (%)"
+      },
+      "ui.ws.time.remove_extra": {
+        "de-CH": "{label} entfernen",
+        "en-US": "Remove {label}"
+      },
+      "ui.ws.time.note_label": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
+      "ui.ws.time.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.time.history_one": {
+        "de-CH": "1 Eintrag",
+        "en-US": "1 entry"
+      },
+      "ui.ws.time.history_many": {
+        "de-CH": "{count} Einträge",
+        "en-US": "{count} entries"
+      },
+      "ui.ws.time.history_empty": {
+        "de-CH": "Noch keine Einträge.",
+        "en-US": "No entries yet."
+      },
+      "ui.ws.time.history_work": {
+        "de-CH": "Arbeit begonnen {note}",
+        "en-US": "Work started {note}"
+      },
+      "ui.ws.time.history_break": {
+        "de-CH": "Pause begonnen",
+        "en-US": "Break started"
+      },
+      "ui.ws.time.history_end": {
+        "de-CH": "{kind} beendet",
+        "en-US": "{kind} ended"
+      },
+      "ui.ws.time.history_corrected": {
+        "de-CH": "Zeitblock korrigiert",
+        "en-US": "Time block corrected"
+      },
+      "ui.ws.time.team_title": {
+        "de-CH": "KW {number} · zur Freigabe",
+        "en-US": "Week {number} · for approval"
+      },
+      "ui.ws.time.team_filter": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.time.filter_all": {
+        "de-CH": "Alle ({count})",
+        "en-US": "All ({count})"
+      },
+      "ui.ws.time.filter_submitted": {
+        "de-CH": "Eingereicht ({count})",
+        "en-US": "Handed in ({count})"
+      },
+      "ui.ws.time.filter_hints": {
+        "de-CH": "Hinweise ({count})",
+        "en-US": "Notes ({count})"
+      },
+      "ui.ws.time.approve_all": {
+        "de-CH": "Alle eingereichten freigeben ({count})",
+        "en-US": "Approve all handed in ({count})"
+      },
+      "ui.ws.time.approve": {
+        "de-CH": "{name} freigeben",
+        "en-US": "Approve {name}"
+      },
+      "ui.ws.time.hand_back": {
+        "de-CH": "Zurückgeben",
+        "en-US": "Hand back"
+      },
+      "ui.ws.time.hint_breaks": {
+        "de-CH": "Pause {count}× zu kurz",
+        "en-US": "Break too short {count}×"
+      },
+      "ui.ws.time.hint_absences": {
+        "de-CH": "{count} Tage abwesend",
+        "en-US": "{count} days absent"
+      },
+      "ui.ws.time.team_empty": {
+        "de-CH": "Keine Mitarbeitenden in dieser Woche.",
+        "en-US": "No staff this week."
       },
       "ui.ws.module.physio": {
         "de-CH": "Physio",
@@ -941,6 +1321,22 @@
       "ui.ws.audit.task.restored": {
         "de-CH": "hat Aufgabe «{target}» wiederhergestellt",
         "en-US": "restored task “{target}”"
+      },
+      "ui.ws.audit.work_week.created": {
+        "de-CH": "hat eine Arbeitswoche zur Freigabe eingereicht",
+        "en-US": "handed in a working week for approval"
+      },
+      "ui.ws.audit.work_week.updated": {
+        "de-CH": "hat eine Arbeitswoche freigegeben",
+        "en-US": "approved a working week"
+      },
+      "ui.ws.audit.work_week.deleted": {
+        "de-CH": "hat eine Arbeitswoche zurückgegeben",
+        "en-US": "handed back a working week"
+      },
+      "ui.ws.audit.work_week.restored": {
+        "de-CH": "hat eine Arbeitswoche wiederhergestellt",
+        "en-US": "restored a working week"
       },
       "ui.ws.audit.document.created": {
         "de-CH": "hat Dokument «{target}» erstellt",
@@ -6070,6 +6466,14 @@
         "de-CH": "Woche freigeben und entziehen",
         "en-US": "Release and withdraw a week"
       },
+      "ui.ws.roles.area_time_track": {
+        "de-CH": "Eigene Arbeitszeit",
+        "en-US": "Own working time"
+      },
+      "ui.ws.roles.area_time_approve": {
+        "de-CH": "Arbeitszeit freigeben",
+        "en-US": "Approve working time"
+      },
       "ui.ws.activity.kind_plan": {
         "de-CH": "Wochenplan",
         "en-US": "Weekly plan"
@@ -8409,6 +8813,14 @@
       "ui.ws.roles.area_hint_spitex_release": {
         "de-CH": "Geplante Wochen für die Pflege sichtbar machen und wieder entziehen.",
         "en-US": "Make planned weeks visible to the care staff and withdraw them."
+      },
+      "ui.ws.roles.area_hint_time_track": {
+        "de-CH": "Arbeitszeit stempeln, nachtragen und die Woche einreichen.",
+        "en-US": "Clock in, add time and hand in the week."
+      },
+      "ui.ws.roles.area_hint_time_approve": {
+        "de-CH": "Arbeitszeit des Teams sehen, Wochen freigeben oder zurückgeben.",
+        "en-US": "See the team's working time, approve or hand back weeks."
       },
       "ui.ws.roles.area_hint_team": {
         "de-CH": "Mitarbeitende einladen, deaktivieren und Rollen zuweisen.",

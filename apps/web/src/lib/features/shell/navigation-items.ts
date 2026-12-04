@@ -3,6 +3,7 @@ import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Users from '@lucide/svelte/icons/users';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import SquareKanban from '@lucide/svelte/icons/square-kanban';
+import Clock from '@lucide/svelte/icons/clock';
 import Mail from '@lucide/svelte/icons/mail';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Wallet from '@lucide/svelte/icons/wallet';
@@ -63,6 +64,7 @@ export const navigationGroups: NavigationGroup[] = [
 				shortcut: 't',
 			},
 			{ path: '/mail', label: 'ui.ws.module.mail', icon: Mail, module: 'mail', permission: 'mail.read', shortcut: 'm' },
+			{ path: '/time', label: 'ui.ws.time.title', icon: Clock, permission: 'time.track', shortcut: 'z' },
 			{
 				path: '/contracts',
 				label: 'ui.ws.contract.title',

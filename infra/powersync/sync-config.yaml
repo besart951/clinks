@@ -732,6 +732,55 @@ streams:
           AND 'spitex.read' IN read_permissions
       )
 
+  # Working time: everyone their own rows, approvers the team's.
+  work_time_blocks:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM work_time_blocks WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.track' IN read_permissions
+        )
+      - |
+        SELECT * FROM work_time_blocks WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.approve' IN read_permissions
+        )
+
+  work_time_days:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM work_time_days WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.track' IN read_permissions
+        )
+      - |
+        SELECT * FROM work_time_days WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.approve' IN read_permissions
+        )
+
+  work_time_weeks:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM work_time_weeks WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.track' IN read_permissions
+        )
+      - |
+        SELECT * FROM work_time_weeks WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.approve' IN read_permissions
+        )
+
   notifications:
     auto_subscribe: true
     query: |

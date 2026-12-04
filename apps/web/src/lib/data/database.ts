@@ -1,3 +1,4 @@
+import type { WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
 import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
 import { ApiError } from './api-error.ts';
 import type { DocumentShareView } from '@clinks/contracts/documents';
@@ -142,6 +143,9 @@ export interface Tables {
 	timeEntries: TimeEntry;
 	visitNeeds: VisitNeed;
 	weekReleases: WeekRelease;
+	workBlocks: WorkBlock;
+	workDays: WorkDay;
+	workWeeks: WorkWeek;
 	notifications: AppNotification;
 	audit: AuditEntry & { mergedId?: string };
 	storageSettings: StorageSettings;
@@ -201,6 +205,9 @@ export const tableNames: readonly TableName[] = [
 	'timeEntries',
 	'visitNeeds',
 	'weekReleases',
+	'workBlocks',
+	'workDays',
+	'workWeeks',
 	'notifications',
 	'audit',
 	'storageSettings',

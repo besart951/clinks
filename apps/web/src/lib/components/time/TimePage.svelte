@@ -1,0 +1,85 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { timeOfDay } from '@clinks/domain/dates';
+	import AsyncView from '#lib/components/common/AsyncView.svelte';
+	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import TimeClock from './TimeClock.svelte';
+	import TimeDay from './TimeDay.svelte';
+	import TimeTeam from './TimeTeam.svelte';
+	import TimeWeekList from './TimeWeekList.svelte';
+	import { TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	/** Zeiterfassung: one's own clock, week and day; approvers switch to the team's week. */
+	const workspace = useWorkspace();
+	const model = new TimeTracking(workspace);
+	let tab = $state<'mine' | 'team'>('mine');
+	const pending = $derived(model.team.filter((row) => row.week?.status === 'submitted').length);
+	const status = $derived(
+		model.running
+			? workspace.t(model.clock === 'break' ? 'ui.ws.time.status_break' : 'ui.ws.time.status_work', {
+					time: timeOfDay(model.running.startsAt),
+				})
+			: workspace.t('ui.ws.time.status_off'),
+	);
+
+	onMount(() => {
+		const disconnect = model.resource.connect();
+		const timer = setInterval(() => (model.now = Date.now()), 1000);
+		return () => {
+			disconnect();
+			clearInterval(timer);
+		};
+	});
+</script>
+
+<div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
+	<header class="flex flex-wrap items-center gap-3">
+		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.time.title')}</h1>
+		<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
+			<span
+				class="size-1.5 rounded-full {model.clock === 'work'
+					? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
+					: model.clock === 'break'
+						? 'bg-amber-500'
+						: 'bg-muted-foreground/50'}"
+				aria-hidden="true"
+			></span>
+			{status}
+		</span>
+		{#if model.canApprove}<div class="ms-auto">
+				<ToggleChoice
+					choice={{
+						id: 'time-tab',
+						label: workspace.t('ui.ws.time.view'),
+						look: 'segmented',
+						quiet: true,
+						options: [
+							{ value: 'mine', label: workspace.t('ui.ws.time.tab_mine') },
+							{
+								value: 'team',
+								label: pending
+									? workspace.t('ui.ws.time.tab_team_open', { count: pending })
+									: workspace.t('ui.ws.time.tab_team'),
+							},
+						],
+					}}
+					value={tab}
+					onchange={(value) => (tab = value === 'team' ? 'team' : 'mine')}
+				/>
+			</div>{/if}
+	</header>
+
+	<AsyncView resource={model.resource}>
+		{#if tab === 'team' && model.canApprove}<TimeTeam {model} />
+		{:else}
+			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+				<div class="grid gap-5 lg:sticky lg:top-4">
+					<TimeClock {model} />
+					<div class="border-t pt-4"><TimeWeekList {model} /></div>
+				</div>
+				<div class="min-w-0 lg:border-s lg:ps-8"><TimeDay {model} /></div>
+			</div>
+		{/if}
+	</AsyncView>
+</div>

@@ -9,6 +9,7 @@ import { computePartyDisplayName } from '@clinks/domain/party';
 import { planPartyMerge, reboundEmploymentEntries } from '@clinks/domain/party-merge';
 import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
 import { myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
+import { startOfWeek } from '@clinks/domain/dates';
 import type { LabelGroup, MyVisits, Permission, VisitParty } from '@clinks/domain/types';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
 import { stamp, type TableName, type Tables, type WorkspaceCache } from '../data/database.ts';
@@ -137,6 +138,30 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 		this.newsletterForms = new MockNewsletterForms(db, context);
 		this.newsletterConsents = new MockNewsletterConsents(db, context);
 		this.campaignWorkflow = new MockCampaignWorkflow(db, context);
+		// Working time, as the API's sync guard: own rows only, none in a handed-in week.
+		const weekClosed = (row: { tenantId: string; userId: string; date: string }) =>
+			db
+				.table('workWeeks')
+				.some(
+					(week) =>
+						week.tenantId === row.tenantId && week.userId === row.userId && week.weekStart === startOfWeek(row.date),
+				);
+		const lockedError = () => {
+			const code = 'error.ws.time.week_locked';
+			return new ApiError('conflict', context.localize(code), {}, code);
+		};
+		const workTime = {
+			entry: {
+				allows: (row: { userId: string }) => row.userId === context.actorId(),
+				check: (
+					before: { tenantId: string; userId: string; date: string } | null,
+					after: { tenantId: string; userId: string; date: string },
+				) => {
+					if ((before && weekClosed(before)) || weekClosed(after)) throw lockedError();
+				},
+				keeps: (row: { tenantId: string; userId: string; date: string }) => (weekClosed(row) ? lockedError() : null),
+			},
+		};
 		const partyName = (partyId: string) => db.table('parties').find((row) => row.id === partyId)?.displayName ?? '';
 		const roleCheck = { grants: (permission: Permission) => context.can(permission), booked: context.booked };
 		const seesRole = (row: { role: PartyRole | null }) => row.role === null || canSeePartyRole(row.role, roleCheck);
@@ -360,6 +385,21 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 				after: (before, after) => {
 					if (after && (!before || after.startsOn > before.endsOn)) generateVisits(db, after);
 				},
+			},
+			work_time_blocks: workTime.entry,
+			work_time_days: workTime.entry,
+			work_time_weeks: {
+				label: (row) => row.weekStart,
+				allows: (row) => row.userId === context.actorId() || context.can('time.approve'),
+				check: (before, after) => {
+					const approves = after.status === 'approved';
+					if (approves ? !before || !context.can('time.approve') : before || after.userId !== context.actorId())
+						throw new ApiError('forbidden', context.localize('error.forbidden'));
+				},
+				keeps: (row) =>
+					context.can('time.approve') || (row.userId === context.actorId() && row.status === 'submitted')
+						? null
+						: new ApiError('forbidden', context.localize('error.forbidden')),
 			},
 			spitex_week_releases: {
 				label: (row) => row.weekStart,
