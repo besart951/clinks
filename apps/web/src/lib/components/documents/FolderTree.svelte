@@ -22,7 +22,7 @@
 	import FolderMoveMenu from './FolderMoveMenu.svelte';
 	import FolderDeviceItems from './FolderDeviceItems.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -112,7 +112,7 @@
 	}
 
 	const row =
-		'group/row flex h-8 items-center gap-1 rounded-md pe-1 text-sm transition-colors hover:bg-muted data-[over]:bg-primary/10 data-[over]:ring-1 data-[over]:ring-primary/40';
+		'group/row flex h-8 items-center gap-1 rounded-md pe-2 text-sm transition-colors hover:bg-muted data-[over]:bg-primary/10 data-[over]:ring-1 data-[over]:ring-primary/40';
 	const reveal =
 		'opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100';
 </script>
@@ -139,7 +139,6 @@
 					<Files class="text-muted-foreground size-4 shrink-0" />
 					<span class="truncate">{workspace.t('ui.ws.documents.all_files')}</span>
 				</button>
-				{@render usageOf(model.usage.total)}
 				{#if canWrite}
 					<button
 						type="button"
@@ -150,6 +149,7 @@
 						<FolderPlus class="size-3.5" />
 					</button>
 				{/if}
+				{@render usageOf(model.usage.total)}
 			</div>
 		</li>
 		{@render branch(null, 0)}
@@ -157,13 +157,16 @@
 </nav>
 
 {#snippet usageOf(usage: { files: number; bytes: number })}
+	<!-- Last in the row, so the sizes form one right-aligned column; the actions appear before it. -->
 	{#if usage.files > 0}
-		{@const size = formatBytes(usage.bytes, (value) => workspace.i18n.number(value))}
+		{@const size = formatStorage(usage.bytes, (value) => workspace.i18n.number(value))}
 		<span
-			class="text-muted-foreground shrink-0 ps-1 text-[11px] tabular-nums"
-			title={workspace.t('ui.ws.documents.folder_usage', { count: usage.files, size })}
+			class="text-muted-foreground min-w-14 shrink-0 ps-1 text-right text-[11px] tabular-nums"
+			title="{usage.files === 1
+				? workspace.t('ui.ws.documents.file_count_one')
+				: workspace.t('ui.ws.documents.file_count', { count: usage.files })}, {size}"
 		>
-			{usage.files} · {size}
+			{size}
 		</span>
 	{/if}
 {/snippet}
@@ -253,8 +256,6 @@
 							/>{/if}
 						<span class="truncate">{folder.name}</span>
 					</button>
-					<!-- Beside the button, so the folder keeps its plain name for assistive technology. -->
-					{@render usageOf(model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 })}
 				{/if}
 				{#if canWrite && !(draft?.kind === 'rename' && draft.folder.id === folder.id)}
 					<button
@@ -289,6 +290,10 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{/if}
+				<!-- Beside the button, so the folder keeps its plain name for assistive technology. -->
+				{#if !(draft?.kind === 'rename' && draft.folder.id === folder.id)}{@render usageOf(
+						model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 },
+					)}{/if}
 			</div>
 			{#if open && (children.length > 0 || creatingIn(folder.id))}
 				<ul class="grid gap-0.5">{@render branch(folder.id, depth + 1)}</ul>

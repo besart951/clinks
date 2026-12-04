@@ -239,14 +239,20 @@ test('shows what each folder occupies and narrows the files by shortcut and type
 	await page.goto('/#/documents');
 	const tree = page.getByRole('navigation', { name: 'Ordner', exact: true });
 	// Each folder carries its files and size, subfolders included; the whole store stands at the root.
-	await expect(tree.getByRole('listitem').filter({ hasText: 'Verträge' })).toContainText('1 · 77 B');
-	await expect(tree.getByRole('listitem').first()).toContainText('3 · 178 B');
+	await expect(tree.getByRole('listitem').filter({ hasText: 'Verträge' })).toContainText('0.1 KB');
+	await expect(tree.getByRole('listitem').first()).toContainText('0.2 KB');
 	await expect(tree.getByRole('button', { name: 'Verträge', exact: true })).toBeVisible();
+	// The sizes form one column at the right edge of the tree.
+	const edges = await tree
+		.locator('span[title*="Dateien,"], span[title*="Datei,"]')
+		.evaluateAll((spans) => spans.map((span) => Math.round(span.getBoundingClientRect().right)));
+	expect(edges.length).toBeGreaterThanOrEqual(3);
+	expect(new Set(edges).size).toBe(1);
 
 	const storage = page.getByRole('region', { name: 'Speicher' }).first();
-	await expect(storage).toContainText('178 B belegt');
+	await expect(storage).toContainText('0.2 KB belegt');
 	const shares = storage.getByRole('list', { name: 'Belegung nach Ordner' }).getByRole('listitem');
-	await expect(shares).toHaveText([/Verträge\s*77 B/, /Formulare\s*51 B/, /Ohne Ordner\s*50 B/]);
+	await expect(shares).toHaveText([/Verträge\s*0\.1 KB/, /Formulare\s*0\.1 KB/, /Ohne Ordner\s*0\.1 KB/]);
 	await storage.getByRole('button', { name: /Formulare/ }).click();
 	await expect(tree.getByRole('button', { name: 'Formulare', exact: true })).toHaveAttribute('aria-current', 'true');
 

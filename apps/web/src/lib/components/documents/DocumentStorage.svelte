@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { FolderId } from '@clinks/domain/ids';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -12,7 +12,7 @@
 	let { model }: { model: DocumentsModel } = $props();
 	const workspace = useWorkspace(),
 		uid = $props.id();
-	const size = (bytes: number) => formatBytes(bytes, (value) => workspace.i18n.number(value));
+	const size = (bytes: number) => formatStorage(bytes, (value) => workspace.i18n.number(value));
 	const total = $derived(model.usage.total);
 	type Row = { key: string; name: string; bytes: number; folderId?: FolderId | null };
 	const rows = $derived.by(() => {
