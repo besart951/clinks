@@ -40,6 +40,7 @@ async function access(identity: Identity) {
 			.where('familyId', '=', identity.sid)
 			.where('userId', '=', identity.sub)
 			.where('revokedAt', 'is', null)
+			.where('replacedAt', 'is', null)
 			.where('expiresAt', '>', new Date())
 			.executeTakeFirst();
 		const current = role ? { kind: role.kind, permissions: role.permissions as Permission[] } : null;
@@ -49,8 +50,10 @@ async function access(identity: Identity) {
 	});
 }
 
+const maxRoomBytes = 8 * 1024 * 1024;
 const server = new Server<Identity & { canWrite: () => Promise<boolean> }>({
 	port: env.PORT,
+	websocketOptions: { maxPayload: maxRoomBytes },
 	stopOnSignals: false,
 	async onAuthenticate({ token, documentName, connectionConfig }) {
 		const { payload } = await jwtVerify(token, keys, {
@@ -100,6 +103,7 @@ const server = new Server<Identity & { canWrite: () => Promise<boolean> }>({
 				);
 			},
 			async store({ state, lastContext }) {
+				if (state.byteLength > maxRoomBytes) throw Error('planner room exceeds storage limit');
 				const identity = claims.parse(lastContext);
 				await inScope(db, { tenantId: identity.tenant_id, userId: identity.sub }, async (tx) => {
 					await tx

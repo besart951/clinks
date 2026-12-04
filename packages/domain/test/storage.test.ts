@@ -17,6 +17,8 @@ describe('storage', () => {
 	it('knows where each provider keeps the data', () => {
 		assert.equal(dataLocation('clinks', ''), 'switzerland');
 		assert.equal(dataLocation('infomaniak', 'https://s3.pub2.infomaniak.cloud'), 'switzerland');
+		assert.equal(dataLocation('infomaniak', 'https://s3.gva2.infomaniak.cloud/'), 'switzerland');
+		assert.equal(dataLocation('infomaniak', 'https://other.example'), 'unknown');
 		assert.equal(dataLocation('cloudflare', r2Endpoint(account, 'eu')), 'eu');
 		assert.equal(dataLocation('cloudflare', r2Endpoint(account, 'default')), 'unknown');
 		assert.equal(dataLocation('custom', 'https://s3.example.ch'), 'unknown');
