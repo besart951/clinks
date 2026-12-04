@@ -1182,8 +1182,11 @@ test('edits an existing task in the planner and restores its chosen window place
 	const row = page.getByRole('table').getByRole('button').first();
 	const title = (await row.textContent())!.trim();
 	await row.click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.getByRole('dialog', { name: 'Details' });
 	await expect(dialog.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
+	// The window does not block the page: the list behind it stays usable.
+	await expect(dialog).toHaveAttribute('aria-modal', 'false');
+	await expect(page.locator('[data-slot=dialog-overlay]')).toHaveCount(0);
 	const save = dialog.getByRole('button', { name: 'Speichern' });
 	await expect(save).toBeDisabled();
 	await dialog.getByLabel('Beschreibung').fill('Mehr Platz für die Details.');
@@ -1213,6 +1216,20 @@ test('edits an existing task in the planner and restores its chosen window place
 			return bounds.x + bounds.width;
 		})
 		.toBeCloseTo(viewport.width, 0);
+	// Docked, the width is dragged at the left edge (here with the keyboard) and the list makes room.
+	const edge = page.getByRole('separator', { name: 'Breite des Aufgabenfensters' });
+	const width = async () => (await dialog.boundingBox())!.width;
+	const docked = await width();
+	await edge.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect.poll(width).toBe(docked - 16);
+	// Another task opens in the same window while it stays docked.
+	const other = page.getByRole('table').getByRole('button').nth(1);
+	const otherTitle = (await other.textContent())!.trim();
+	await other.click();
+	await expect(dialog.getByRole('heading', { name: otherTitle, exact: true }).first()).toBeVisible();
+	await row.click();
+	await expect(dialog.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
 	await page.screenshot({ path: testInfo.outputPath('planner-docked-desktop.png') });
 	await page.reload();
 	await row.click();

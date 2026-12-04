@@ -14,19 +14,22 @@
 		portalProps,
 		children,
 		showCloseButton = true,
+		overlay = true,
 		closeLabel = 'Close',
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
 		children: Snippet;
 		showCloseButton?: boolean;
+		/** `false` for a window that leaves the page behind it usable. */
+		overlay?: boolean;
 		/** Accessible name of the close button; pass a translated text. */
 		closeLabel?: string;
 	} = $props();
 </script>
 
 <DialogPortal {...portalProps}>
-	<DialogOverlay />
+	{#if overlay}<DialogOverlay />{/if}
 	<DialogPrimitive.Content
 		bind:ref
 		data-slot="dialog-content"

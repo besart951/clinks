@@ -45,16 +45,20 @@
 		await form.save();
 	}
 
-	export function requestClose() {
-		if (!onClose) return;
-		if (!form.dirty || !canWrite) return onClose();
+	/** Carries `then` out, after asking when changes would be lost. */
+	export function leave(then: () => void) {
+		if (!form.dirty || !canWrite) return then();
 		confirm = {
 			title: workspace.t('ui.ws.unsaved.title'),
 			description: workspace.t('ui.ws.unsaved.text'),
 			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
 			destructive: true,
-			onConfirm: onClose,
+			onConfirm: then,
 		};
+	}
+
+	export function requestClose() {
+		if (onClose) leave(onClose);
 	}
 
 	function askDelete() {
