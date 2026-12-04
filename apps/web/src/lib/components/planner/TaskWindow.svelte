@@ -6,21 +6,52 @@
 	import Float from '@lucide/svelte/icons/panels-top-left';
 	import type { Task } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import TaskDetail from './TaskDetail.svelte';
 
-	let { id, onClose }: { id: Task['id']; onClose: () => void } = $props();
+	/**
+	 * A task beside the board. From tablet width the window does not block the page: the board stays usable and
+	 * another task opens in the same window. Docked, it takes a width the user drags, and tells the page how much
+	 * room to leave (`onreserve`) so nothing lies under it. On a phone it fills the screen and is modal.
+	 */
+	let { id, onClose, onreserve }: { id: Task['id']; onClose: () => void; onreserve?: (width: number) => void } =
+		$props();
 	const workspace = useWorkspace();
 	const preferenceKey = 'planner.taskWindow.' + workspace.session.user?.id;
 	type Position = { x: number; y: number };
-	type Layout = { docked: boolean; position: Position | null };
+	type Layout = { docked: boolean; position: Position | null; width: number };
+	const minWidth = 360;
+	const defaultWidth = 736;
+	const wide = new MediaQuery('(min-width: 48rem)');
+	const panelId = $props.id();
+	/** The board keeps at least this much beside a docked window. */
+	const maxWidth = () => Math.max(minWidth, window.innerWidth - 640);
 	const saved = workspace.platform.preferences.read<Layout | null>(preferenceKey, null);
 	let layout = $state<Layout>({
 		docked: saved?.docked === true,
 		position:
 			saved?.position && Number.isFinite(saved.position.x) && Number.isFinite(saved.position.y) ? saved.position : null,
+		width: Number.isFinite(saved?.width) ? Math.max(minWidth, saved!.width) : defaultWidth,
+	});
+	const dockedWidth = $derived(Math.min(layout.width, maxWidth()));
+
+	function reserve() {
+		onreserve?.(layout.docked && wide.current ? dockedWidth : 0);
+	}
+
+	// The dialog primitive always announces a modal; from tablet width this window is not one.
+	$effect(() => {
+		panel?.setAttribute('aria-modal', wide.current ? 'false' : 'true');
+	});
+
+	onMount(() => {
+		reserve();
+		return () => onreserve?.(0);
 	});
 	let panel = $state<HTMLElement | null>(null);
-	let detail: TaskDetail;
+	let detail = $state<TaskDetail>();
 	let drag: { id: number; offset: Position } | null = null;
 	const opener = typeof document !== 'undefined' ? document.activeElement : null;
 
@@ -31,6 +62,18 @@
 	function toggleDock() {
 		layout.docked = !layout.docked;
 		save();
+		reserve();
+	}
+
+	function resize(width: number) {
+		layout.width = width;
+		reserve();
+	}
+
+	/** Shows another task in this window; asks first when the open one has unsaved changes. */
+	export function leave(then: () => void) {
+		if (detail) detail.leave(then);
+		else then();
 	}
 
 	function move(x: number, y: number) {
@@ -43,9 +86,14 @@
 
 	function start(event: PointerEvent) {
 		if (!event.isPrimary || event.button !== 0 || !panel) return;
+		// Without this the browser may start its own drag (of a selection or a draggable row behind the
+		// window) and cancel the pointer mid-move.
+		event.preventDefault();
+		const grip = event.currentTarget as HTMLElement;
+		grip.focus({ preventScroll: true });
 		const rect = panel.getBoundingClientRect();
 		drag = { id: event.pointerId, offset: { x: event.clientX - rect.left, y: event.clientY - rect.top } };
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		grip.setPointerCapture(event.pointerId);
 	}
 
 	function moving(event: PointerEvent) {
@@ -58,6 +106,7 @@
 		drag = null;
 		if (event.type === 'pointerup' && event.clientX >= window.innerWidth - 24) layout.docked = true;
 		save();
+		reserve();
 	}
 
 	function keyboard(event: KeyboardEvent) {
@@ -91,9 +140,16 @@
 >
 	<Dialog.Content
 		bind:ref={panel}
+		id={panelId}
 		data-task-window={layout.docked ? 'docked' : 'floating'}
-		style={layout.position ? `--task-left:${layout.position.x}px;--task-top:${layout.position.y}px` : undefined}
+		style="--task-dock:{dockedWidth}px;{layout.position
+			? `--task-left:${layout.position.x}px;--task-top:${layout.position.y}px`
+			: ''}"
 		aria-describedby={undefined}
+		overlay={!wide.current}
+		trapFocus={!wide.current}
+		preventScroll={!wide.current}
+		interactOutsideBehavior={wide.current ? 'ignore' : 'close'}
 		onCloseAutoFocus={(event) => {
 			if (opener instanceof HTMLElement && opener.isConnected) {
 				event.preventDefault();
@@ -102,6 +158,19 @@
 		}}
 		closeLabel={workspace.t('ui.ws.close')}
 	>
+		{#if layout.docked && wide.current}
+			<ResizeHandle
+				label={workspace.t('ui.ws.planner.window_resize')}
+				controls={panelId}
+				value={dockedWidth}
+				min={minWidth}
+				max={maxWidth()}
+				reversed
+				class="right-auto left-0 -translate-x-1/2"
+				onresize={resize}
+				oncommit={save}
+			/>
+		{/if}
 		<div class="flex min-w-0 items-center gap-2 border-b py-2 pr-12 pl-3">
 			{#if !layout.docked}
 				<button
@@ -127,7 +196,7 @@
 			</Button>
 		</div>
 		<div class="min-h-0 overflow-auto overscroll-contain px-4 py-3">
-			<TaskDetail bind:this={detail} {id} {onClose} />
+			{#key id}<TaskDetail bind:this={detail} {id} {onClose} />{/key}
 		</div>
 	</Dialog.Content>
 </Dialog.Root>
@@ -143,7 +212,7 @@
 		max-height: none;
 		padding: 0;
 		gap: 0;
-		overflow: hidden;
+		overflow: visible;
 		grid-template-rows: auto minmax(0, 1fr);
 		border-radius: 0;
 	}
@@ -157,10 +226,15 @@
 			left: clamp(0px, var(--task-left, calc((100% - var(--task-width)) / 2)), calc(100% - var(--task-width)));
 			top: clamp(0px, var(--task-top, calc((100dvh - var(--task-height)) / 2)), calc(100dvh - var(--task-height)));
 			border-radius: var(--radius-xl);
+			z-index: 40;
+			box-shadow: var(--shadow-xl);
 		}
 		:global([data-task-window='docked']) {
 			left: auto;
-			width: min(46rem, 84vw);
+			width: var(--task-dock);
+			/* Below the app's modal dialogs, which may open from the window. */
+			z-index: 40;
+			box-shadow: var(--shadow-lg);
 		}
 	}
 </style>

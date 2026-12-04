@@ -1954,6 +1954,10 @@
         "de-CH": "Frei platzieren",
         "en-US": "Float window"
       },
+      "ui.ws.planner.window_resize": {
+        "de-CH": "Breite des Aufgabenfensters",
+        "en-US": "Width of the task window"
+      },
       "ui.ws.planner.details": {
         "de-CH": "Details",
         "en-US": "Details"

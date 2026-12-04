@@ -10,6 +10,7 @@
 		onresize,
 		oncommit,
 		orientation = 'vertical',
+		reversed = false,
 		class: className,
 		style,
 	}: {
@@ -22,6 +23,8 @@
 		oncommit?: (width: number) => void;
 		/** `vertical` (default): a line between columns, dragged sideways for a width. `horizontal`: between rows, for a height. */
 		orientation?: 'vertical' | 'horizontal';
+		/** The handle sits on the leading edge: dragging towards the start makes the panel larger. */
+		reversed?: boolean;
 		class?: string;
 		/** E.g. a height that differs from the parent's. */
 		style?: string;
@@ -30,7 +33,7 @@
 	const across = $derived(orientation === 'horizontal');
 	let drag = $state<{ id: number; x: number; width: number } | null>(null);
 	/** The pointer's position along the resized dimension. */
-	const along = (event: PointerEvent) => (across ? event.clientY : event.clientX);
+	const along = (event: PointerEvent) => (across ? event.clientY : event.clientX) * (reversed ? -1 : 1);
 
 	function clamp(width: number) {
 		return Math.round(Math.max(min, Math.min(max, width)));
@@ -71,10 +74,10 @@
 		let width: number;
 		switch (event.key) {
 			case across ? 'ArrowUp' : 'ArrowLeft':
-				width = value - 16;
+				width = value + (reversed ? 16 : -16);
 				break;
 			case across ? 'ArrowDown' : 'ArrowRight':
-				width = value + 16;
+				width = value + (reversed ? -16 : 16);
 				break;
 			case 'Home':
 				width = min;
