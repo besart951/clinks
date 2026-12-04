@@ -51,6 +51,7 @@ export async function openCheckout(
 					nextCheckAt: services.now(),
 					...ctx,
 					viewerId,
+					offerId: offer.id,
 					offerVersionId: input.versionId,
 					paymentAccount: merchant.paymentAccount,
 					seller: merchant.seller,
@@ -62,14 +63,17 @@ export async function openCheckout(
 				? undefined
 				: await orderQuery(tx, ctx)
 						.where('o.viewerId', '=', viewerId)
-						.where('o.offerVersionId', '=', input.versionId)
+						.where('o.offerId', '=', offer.id)
 						.where('o.status', '=', 'pending')
 						.executeTakeFirst();
 			const candidate = created ?? existing;
 			if (!candidate) throw conflict();
 			// An open order past its payment window blocks a new one until it is closed: check it with the provider first.
-			if (settleStale && existing && +services.now() - +existing.createdAt > checkoutWindowMs)
+			if (existing && +services.now() - +existing.createdAt >= checkoutWindowMs) {
+				if (!settleStale) throw conflict();
 				return { id: candidate.id, stale: true };
+			}
+			if (existing && existing.offerVersionId !== input.versionId) throw conflict();
 			const alias = await tx
 				.insertInto('auth.mediaCheckoutRequests')
 				.values({ ...ctx, requestId: input.requestId, orderId: candidate.id })
@@ -82,21 +86,21 @@ export async function openCheckout(
 	let bound = await bind(true);
 	if (bound.stale) {
 		// Marks it expired once the provider confirms its page closed; a late payment is still settled there.
-		await reconcileMediaOrder(services, ctx, bound.id).catch(() => undefined);
+		await reconcileMediaOrder(services, ctx, bound.id);
 		bound = await bind(false);
 	}
 	const orderId = bound.id;
 	// Commit the binding before contacting the provider. Recover identical requests after a network interruption.
-	return inScope(services.db, binding(ctx), async (tx) => {
+	const order = await inScope(services.db, binding(ctx), async (tx) => {
 		const viewer = await resolveMediaViewer(tx, ctx, token, services.now());
 		const order = await orderQuery(tx, ctx)
 			.where('o.id', '=', orderId)
 			.where('o.viewerId', '=', viewer.viewerId)
-			.forUpdate('o')
 			.executeTakeFirst();
 		if (!order) throw missing();
-		return { orderId, url: await createSession(services, tx, order) };
+		return order;
 	});
+	return { orderId, url: await createSession(services, order) };
 }
 
 export async function listMediaOrders(
@@ -150,21 +154,26 @@ export async function listMediaOrders(
 export async function cancelOrder(services: Services, ctx: ViewerContext, token: string | undefined, id: string) {
 	const gateway = services.mediaPayments;
 	if (!gateway) throw unavailable();
-	await inScope(services.db, binding(ctx), async (tx) => {
+	const order = await inScope(services.db, binding(ctx), async (tx) => {
 		const { viewerId } = await resolveMediaViewer(tx, ctx, token, services.now());
 		const order = await orderQuery(tx, ctx)
 			.where('o.id', '=', id)
 			.where('o.viewerId', '=', viewerId)
-			.forUpdate('o')
 			.executeTakeFirst();
 		if (!order) throw missing();
 		if (['ending', 'ended'].includes(order.status)) return;
 		if (!order.subscriptionRef || !['active', 'past_due'].includes(order.status)) throw conflict();
-		await gateway.cancel(order.paymentAccount, order.subscriptionRef);
+		return { account: order.paymentAccount, subscription: order.subscriptionRef };
+	});
+	if (!order) return;
+	await gateway.cancel(order.account, order.subscription);
+	await inScope(services.db, binding(ctx), async (tx) => {
 		await tx
 			.updateTable('auth.mediaOrders')
-			.set({ status: 'ending', revision: order.revision + 1, nextCheckAt: services.now() })
+			.set({ status: 'ending', revision: sql`revision + 1`, nextCheckAt: services.now() })
 			.where('id', '=', id)
+			.where('subscriptionRef', '=', order.subscription)
+			.where('status', 'in', ['active', 'past_due'])
 			.execute();
 	});
 }

@@ -1,4 +1,4 @@
-import type { Tx } from '@clinks/db/scope';
+import { inScope, type Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import type { Services } from '../context.ts';
 import type { CheckoutTerms } from './payment-gateway.ts';
@@ -49,16 +49,31 @@ export function paymentTerms(services: Services, o: Order): CheckoutTerms {
 }
 /** A pending order takes a payment for this long; its checkout page closes with it. */
 export const checkoutWindowMs = 23 * 3600000;
-export async function createSession(services: Services, tx: Tx, order: Order) {
+export async function createSession(services: Services, order: Order) {
 	if (!services.mediaPayments) throw unavailable();
-	if (order.status !== 'pending' || services.now().getTime() - order.createdAt.getTime() > checkoutWindowMs)
-		return paymentTerms(services, order).returnUrl;
+	const terms = paymentTerms(services, order);
+	if (order.status !== 'pending') return terms.returnUrl;
+	if (+services.now() >= +order.createdAt + checkoutWindowMs) throw conflict();
 	if (order.checkoutUrl && order.sessionRef) return order.checkoutUrl;
-	const session = await services.mediaPayments.create(paymentTerms(services, order));
-	await tx
-		.updateTable('auth.mediaOrders')
-		.set({ sessionRef: session.session, checkoutUrl: session.url, nextCheckAt: services.now() })
-		.where('id', '=', order.id)
-		.execute();
-	return session.url;
+	// Concurrent callers use the same immutable order-based gateway idempotency key.
+	const session = await services.mediaPayments.create(terms);
+	return inScope(services.db, binding(order), async (tx) => {
+		const current = await tx
+			.selectFrom('auth.mediaOrders')
+			.select(['sessionRef', 'checkoutUrl', 'status'])
+			.where('id', '=', order.id)
+			.forUpdate()
+			.executeTakeFirstOrThrow();
+		if (current.status !== 'pending') return terms.returnUrl;
+		if (current.sessionRef) {
+			if (current.sessionRef !== session.session || !current.checkoutUrl) throw conflict();
+			return current.checkoutUrl;
+		}
+		await tx
+			.updateTable('auth.mediaOrders')
+			.set({ sessionRef: session.session, checkoutUrl: session.url, nextCheckAt: services.now() })
+			.where('id', '=', order.id)
+			.execute();
+		return session.url;
+	});
 }

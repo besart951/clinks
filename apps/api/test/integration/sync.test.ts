@@ -271,6 +271,8 @@ describe('module uploads', () => {
 				},
 			},
 		];
+		const clerk = await api.member(owner, 'receipt-clerk@example.test', ['documents.write', 'finance.write']);
+		assert.equal((await clerk.browser.call('POST', '/sync/import', { token: clerk.token, body: { ops } })).status, 403);
 		const migrate = () => owner.browser.call('POST', '/sync/import', { token: owner.token, body: { ops } });
 		assert.equal((await migrate()).status, 200);
 		assert.equal(

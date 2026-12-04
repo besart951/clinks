@@ -5,7 +5,15 @@ import { uuid } from '../../crypto.ts';
 import type { Services } from '../context.ts';
 import { changeMediaGrant } from './grants.ts';
 import type { PaidPeriod } from './payment-gateway.ts';
-import { orderQuery, type Order, paymentTerms, createSession, binding, unavailable } from './order-record.ts';
+import {
+	orderQuery,
+	type Order,
+	paymentTerms,
+	createSession,
+	checkoutWindowMs,
+	binding,
+	unavailable,
+} from './order-record.ts';
 async function settle(tx: Tx, order: Order, period: PaidPeriod, now: Date) {
 	const { tenantId, scope, viewerId } = order;
 	let payment = await tx
@@ -97,15 +105,15 @@ export async function reconcileMediaOrder(services: Services, ctx: ViewerContext
 		const order = await orderQuery(tx, ctx).where('o.id', '=', id).executeTakeFirst();
 		if (!order) return null;
 		if (!order.sessionRef) {
-			const pending = await orderQuery(tx, ctx).where('o.id', '=', id).forUpdate('o').executeTakeFirst();
-			if (!pending || pending.sessionRef) return null;
-			if (+now - +pending.createdAt < 23 * 3600000) await createSession(services, tx, pending);
-			else
-				await tx
-					.updateTable('auth.mediaOrders')
-					.set({ status: 'expired', nextCheckAt: sql`'infinity'::timestamptz` })
-					.where('id', '=', id)
-					.execute();
+			if (order.status !== 'pending') return null;
+			if (+now - +order.createdAt < checkoutWindowMs) return { order, session: null };
+			await tx
+				.updateTable('auth.mediaOrders')
+				.set({ status: 'expired', nextCheckAt: sql`'infinity'::timestamptz` })
+				.where('id', '=', id)
+				.where('status', '=', 'pending')
+				.where('sessionRef', 'is', null)
+				.execute();
 			return null;
 		}
 		let since: Date | undefined;
@@ -121,6 +129,10 @@ export async function reconcileMediaOrder(services: Services, ctx: ViewerContext
 		return { order, session: order.sessionRef, since };
 	});
 	if (!candidate) return;
+	if (!candidate.session) {
+		await createSession(services, candidate.order);
+		return;
+	}
 	// Fetching a paginated provider history must not occupy a database connection. A later
 	// cancellation, signed event or successful reconciliation invalidates this sample.
 	const current = await gateway.read(paymentTerms(services, candidate.order), candidate.session, now, candidate.since);

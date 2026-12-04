@@ -99,16 +99,28 @@ it('separates independent grants, honors exact playlist membership and prevents 
 		source: 'personal',
 		target: { kind: 'video', id: versionId },
 	} as const;
-	const paid = {
+	const playlistGrant = {
 		...base,
 		action: 'issue',
 		grantId: uuid(),
 		operationId: uuid(),
-		source: 'paid',
+		source: 'personal',
 		target: { kind: 'playlist', id: playlistVersionId },
 	} as const;
 	expect((await play(null)).allowed).toBe(false);
-	await Promise.all([change(personal), change(personal), change(paid)]);
+	await expect(change({ ...playlistGrant, source: 'paid' })).rejects.toMatchObject({ status: 409 });
+	await Promise.all([change(personal), change(personal), change(playlistGrant)]);
+	await api.owner
+		.updateTable('mediaLibrarySettings')
+		.set({ personalAssignments: false })
+		.where('tenantId', '=', tenantId)
+		.execute();
+	expect((await play(viewerId, playlistVersionId)).allowed).toBe(false);
+	await api.owner
+		.updateTable('mediaLibrarySettings')
+		.set({ personalAssignments: true })
+		.where('tenantId', '=', tenantId)
+		.execute();
 	expect(await play(viewerId, playlistVersionId)).toEqual({ allowed: true, validUntil: new Date(endsAt) });
 	expect((await play(viewerId, uuid())).allowed).toBe(false);
 	expect((await play(uuid())).allowed).toBe(false);
@@ -123,7 +135,7 @@ it('separates independent grants, honors exact playlist membership and prevents 
 	await system((tx) => sql`UPDATE media_editorial_assets SET blocked=true WHERE id=${assetId}`.execute(tx));
 	expect((await play(viewerId)).allowed).toBe(false);
 	await system((tx) => sql`UPDATE media_editorial_assets SET blocked=false WHERE id=${assetId}`.execute(tx));
-	await change({ action: 'revoke', revision: 1, grantId: paid.grantId, operationId: uuid() });
+	await change({ action: 'revoke', revision: 1, grantId: playlistGrant.grantId, operationId: uuid() });
 	expect((await play(viewerId)).allowed).toBe(true);
 	const extension = {
 		action: 'extend',

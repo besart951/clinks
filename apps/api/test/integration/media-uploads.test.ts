@@ -12,6 +12,7 @@ beforeAll(async () => {
 	vi.spyOn(store, 'begin').mockResolvedValue('upload-A');
 	vi.spyOn(store, 'parts').mockResolvedValue([]);
 	vi.spyOn(store, 'finish').mockResolvedValue();
+	vi.spyOn(store, 'remove').mockResolvedValue();
 	vi.spyOn(store, 'toFile').mockImplementation(async (_, path) => {
 		await writeFile(path, 'synthetic');
 	});
@@ -54,6 +55,15 @@ it('reserves once across both scopes, enforces the quota concurrently, and publi
 	await Promise.all([runMediaJobs(api.db, store, encode), runMediaJobs(api.db, store, encode)]);
 	const ready = await a.browser.call('GET', endpoint, { token: a.token });
 	expect(ready.body.status).toBe('ready');
+	await runMediaJobs(api.db, store, encode);
+	expect(
+		await api.owner
+			.selectFrom('auth.mediaUploads')
+			.select(['originalRemoved', 'status'])
+			.where('id', '=', id)
+			.executeTakeFirst(),
+	).toEqual({ originalRemoved: true, status: 'ready' });
+
 	expect(JSON.stringify(ready.body)).not.toContain('renditions');
 	expect(await api.owner.selectFrom('mediaVersions').select('id').where('id', '=', id).execute()).toEqual([{ id }]);
 	expect(await api.owner.selectFrom('auth.mediaSources').select('provider').where('id', '=', id).execute()).toEqual([
@@ -78,7 +88,7 @@ it('retires an expired unpublished upload after the module was disabled', async 
 		.where('id', '=', id)
 		.execute();
 	const abort = vi.spyOn(store, 'abort').mockResolvedValue();
-	const remove = vi.spyOn(store, 'remove').mockResolvedValue();
+	const remove = vi.spyOn(store, 'remove').mockClear().mockResolvedValue();
 	await runMediaJobs(api.db, store);
 	await runMediaJobs(api.db, store);
 	expect(abort).toHaveBeenCalledOnce();

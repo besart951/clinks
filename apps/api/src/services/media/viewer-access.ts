@@ -121,7 +121,14 @@ export function viewerAccess(services: Services) {
 					throw err;
 				}
 				// Keep the public response identical for rejected addresses and exhausted delivery quotas.
-				if (!services.limiter.attempt('viewer-code-email:' + context.tenantId + ':' + hashSecret(email).toString('hex'), 5, defaultLimitWindow)) return;
+				if (
+					!services.limiter.attempt(
+						'viewer-code-email:' + context.tenantId + ':' + hashSecret(email).toString('hex'),
+						5,
+						defaultLimitWindow,
+					)
+				)
+					return;
 				const code = randomCode(),
 					time = now();
 				await tx.deleteFrom('auth.mediaViewerTickets').where('expiresAt', '<=', time).execute();
