@@ -6,7 +6,7 @@ import type { CheckoutTerms, MediaPaymentGateway, PaidPeriod, PaymentSnapshot } 
 const invalid = () => new ApiError(400, 'error.validation');
 const unavailable = () => new ApiError(502, 'error.billing.unavailable');
 const id = (obj: string | { id: string } | null | undefined) => (typeof obj === 'string' ? obj : obj?.id);
-const reversed = (charge: Stripe.Charge) => charge.refunded || charge.amount_refunded > 0 || charge.disputed;
+const reversed = (charge: Stripe.Charge) => charge.refunded || charge.amount_refunded > 0 || charge.disputed === true;
 const instant = (seconds: number) => new Date(seconds * 1000);
 const signal = z.object({
 	id: z.string(),
