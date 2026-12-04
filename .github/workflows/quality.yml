@@ -21,7 +21,6 @@ jobs:
     outputs:
       run: ${{ steps.plan.outputs.run }}
       grep: ${{ steps.plan.outputs.grep }}
-      shards: ${{ steps.plan.outputs.shards }}
     steps:
       - if: github.event_name == 'pull_request'
         uses: actions/checkout@v6
@@ -32,7 +31,7 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Select suite and parallelism
+      - name: Select browser suite
         id: plan
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -41,7 +40,6 @@ jobs:
         run: |
           run=true
           grep='@smoke'
-          shards='["1/1"]'
           case "$GITHUB_EVENT_NAME" in
             pull_request)
               grep=$(node scripts/ci/select-ui-tests.mjs "$PR_BASE" "$PR_HEAD")
@@ -59,9 +57,8 @@ jobs:
               ;;
           esac
           [[ -n "$grep" && "$grep" != *$'\n'* ]] || { echo 'Expected a single test selection' >&2; exit 1; }
-          if [[ $grep == '.*' ]]; then shards='["1/2","2/2"]'; fi
-          printf 'run=%s\ngrep=%s\nshards=%s\n' "$run" "$grep" "$shards" >> "$GITHUB_OUTPUT"
-          printf 'Browser tests: run=%s, selection=`%s`, shards=`%s`\n' "$run" "$grep" "$shards" >> "$GITHUB_STEP_SUMMARY"
+          printf 'run=%s\ngrep=%s\n' "$run" "$grep" >> "$GITHUB_OUTPUT"
+          printf 'Browser tests: run=%s, selection=`%s`\n' "$run" "$grep" >> "$GITHUB_STEP_SUMMARY"
 
   verify:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
@@ -116,14 +113,10 @@ jobs:
   e2e:
     needs: ui-plan
     if: github.event_name != 'push' && needs.ui-plan.outputs.run == 'true'
-    name: Browser tests (mock ${{ matrix.shard }})
+    name: Browser tests (mock)
     runs-on: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'clinks-zep' || 'ubuntu-latest' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.ui-plan.outputs.shards) }}
     concurrency:
-      group: quality-e2e-${{ matrix.shard }}-${{ github.event_name }}-${{ github.ref }}
+      group: quality-e2e-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
@@ -135,14 +128,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: runner.environment == 'self-hosted'
         run: bash scripts/ci/install-browser.sh
-      - run: pnpm --filter @clinks/web test:e2e --grep "$UI_GREP" --shard "$SHARD"
+      - run: pnpm --filter @clinks/web test:e2e --grep "$UI_GREP"
         env:
           UI_GREP: ${{ needs.ui-plan.outputs.grep }}
-          SHARD: ${{ matrix.shard }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results-${{ strategy.job-index }}
+          name: playwright-results
           path: apps/web/test-results
           retention-days: 7
 
