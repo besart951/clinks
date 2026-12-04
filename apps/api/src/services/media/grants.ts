@@ -36,10 +36,9 @@ async function ensureAssignable(tx: Tx, ctx: MediaContext, input: Issue) {
  JOIN media_offer_items i ON i.offer_version_id=o.offer_version_id WHERE s.id=${input.sourceId} AND s.tenant_id=${tenantId}
  AND s.scope=${scope} AND NOT s.refunded AND o.viewer_id=${input.viewerId} AND ${target}=${input.target.id}
  AND s.starts_at=${input.startsAt} AND s.ends_at=${input.endsAt}`.execute(tx);
-		if (settlement.rows.length) return;
+		if (!settlement.rows.length) throw new ApiError(409, 'error.conflict');
+		return;
 	}
-	const eligible = input.source === 'personal' ? sql.ref('p.personal_eligible') : sql.ref('p.package_eligible');
-	const enabled = input.source === 'personal' ? sql.ref('settings.personal_assignments') : sql.ref('settings.sales');
 	const published =
 		input.target.kind === 'video'
 			? sql`
@@ -49,7 +48,7 @@ async function ensureAssignable(tx: Tx, ctx: MediaContext, input: Issue) {
    FROM media_playlist_versions p JOIN media_playlists a ON (a.tenant_id,a.scope,a.id)=(p.tenant_id,p.scope,p.playlist_id)`;
 	const result = await sql`SELECT 1 ${published} JOIN media_library_settings settings
  ON (settings.tenant_id,settings.scope)=(p.tenant_id,p.scope)
- WHERE (p.tenant_id,p.scope,p.id)=(${tenantId}::uuid,${scope},${input.target.id}::uuid) AND ${enabled} AND ${eligible} AND NOT a.blocked`.execute(
+ WHERE (p.tenant_id,p.scope,p.id)=(${tenantId}::uuid,${scope},${input.target.id}::uuid) AND settings.personal_assignments AND p.personal_eligible AND NOT a.blocked`.execute(
 		tx,
 	);
 	if (!result.rows.length) throw new ApiError(409, 'error.conflict');

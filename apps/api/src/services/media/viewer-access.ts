@@ -4,7 +4,7 @@ import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import { mediaPermission } from '@clinks/domain/media';
 import { uuid, hashSecret, randomToken, randomCode, sameBytes } from '../../crypto.ts';
 import { ApiError, forbidden, unauthorized } from '../../errors.ts';
-import { enforceRateLimit } from '../../rate-limit.ts';
+import { defaultLimitWindow, enforceRateLimit } from '../../rate-limit.ts';
 import type { AccessClaims } from '../../tokens.ts';
 import type { Caller, Services } from '../context.ts';
 import { requirePermission, withPermission } from '../permissions.ts';
@@ -110,12 +110,7 @@ export function viewerAccess(services: Services) {
 			});
 		},
 		async start(context: ViewerContext, email: string, invitation: string | undefined, caller: Caller) {
-			enforceRateLimit(services.limiter, 'viewer-code-ip:' + caller.ip, 24);
-			enforceRateLimit(
-				services.limiter,
-				'viewer-code-email:' + context.tenantId + ':' + hashSecret(email).toString('hex'),
-				5,
-			);
+			if (caller.ip) enforceRateLimit(services.limiter, 'viewer-code-ip:' + caller.ip, 24);
 			const id = uuid();
 			await inScope(services.db, sys(context), async (tx) => {
 				let parent;
@@ -125,6 +120,8 @@ export function viewerAccess(services: Services) {
 					if (err instanceof ApiError) return;
 					throw err;
 				}
+				// Keep the public response identical for rejected addresses and exhausted delivery quotas.
+				if (!services.limiter.attempt('viewer-code-email:' + context.tenantId + ':' + hashSecret(email).toString('hex'), 5, defaultLimitWindow)) return;
 				const code = randomCode(),
 					time = now();
 				await tx.deleteFrom('auth.mediaViewerTickets').where('expiresAt', '<=', time).execute();
@@ -147,7 +144,7 @@ export function viewerAccess(services: Services) {
 			return { id };
 		},
 		async confirm(context: ViewerContext, id: string, code: string, caller: Caller) {
-			enforceRateLimit(services.limiter, 'viewer-check-ip:' + caller.ip, 60);
+			if (caller.ip) enforceRateLimit(services.limiter, 'viewer-check-ip:' + caller.ip, 60);
 			const result = await inScope(services.db, sys(context), async (tx) => {
 				const time = now();
 				const c = await tx

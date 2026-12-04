@@ -7,6 +7,11 @@ import { forbidden } from '../errors.ts';
 const moduleSet = new Set<string>(moduleKeys);
 const coreSet = new Set<string>(coreModules);
 
+export function permissionModule(permission: Permission) {
+	const mod = permission === 'booking.manage' ? 'physio' : permission.split('.')[0];
+	return moduleSet.has(mod) ? mod : null;
+}
+
 type Role = { kind: RoleKind; permissions: Permission[] };
 /** The role of the caller's active membership; the token's role claim may be up to 15 minutes old. */
 export async function activeRole(tx: Tx, tenantId: string, userId: string): Promise<Role | null> {
@@ -23,8 +28,8 @@ export async function activeRole(tx: Tx, tenantId: string, userId: string): Prom
 export async function requirePermission(tx: Tx, tenantId: string, userId: string, permission: Permission) {
 	const role = await activeRole(tx, tenantId, userId);
 	if (!role || !roleGrants(role, permission)) throw forbidden();
-	const mod = permission === 'booking.manage' ? 'physio' : permission.split('.')[0];
-	if (moduleSet.has(mod) && !coreSet.has(mod)) {
+	const mod = permissionModule(permission);
+	if (mod && !coreSet.has(mod)) {
 		const tenant = await tx
 			.selectFrom('tenants')
 			.select('enabledModules')

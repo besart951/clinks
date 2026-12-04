@@ -49,7 +49,7 @@ export async function authorizeMediaPlayback(tx: Tx, request: PlaybackRequest, n
  )
  SELECT a.blocked OR coalesce(requested.blocked,false) AS blocked,
    (a.current_version_id=p.id AND p.public_listing AND p.free_playback AND (${playlistVersionId}::uuid IS NULL OR requested.free)) AS free,
-   p.personal_eligible AS personal,p.package_eligible AS paid,coalesce(s.public_catalog,false) AS catalog,
+   (p.personal_eligible AND coalesce(s.personal_assignments,false)) AS personal,p.package_eligible AS paid,coalesce(s.public_catalog,false) AS catalog,
    w.source,w.starts_at,w.ends_at
  FROM media_version_publications p
  JOIN media_editorial_assets a ON (a.tenant_id,a.scope,a.id)=(p.tenant_id,p.scope,p.asset_id)
