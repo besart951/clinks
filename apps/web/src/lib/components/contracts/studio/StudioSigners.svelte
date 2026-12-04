@@ -2,12 +2,14 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import Check from '@lucide/svelte/icons/check';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import type { ContractFieldType } from '@clinks/domain/contracts';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Switch } from '@clinks/ui/components/ui/switch';
+	import { fieldLabel } from '#lib/features/contracts/access';
 	import { signerToneDots } from '#lib/features/contracts/signer-tones';
 	import type { Studio } from '#lib/features/contracts/studio.svelte';
 
@@ -27,6 +29,18 @@
 	const roles = $derived([...studio.version.signerRoles].sort((a, b) => a.order - b.order));
 	const sequential = $derived(studio.meta.signingOrder === 'sequential');
 
+	/** The fields nearly every signer has: one click puts them in or takes them out. */
+	const quick = ['signature', 'place', 'date'] as const satisfies readonly ContractFieldType[];
+	const isQuick = (kind: ContractFieldType) => quick.some((candidate) => candidate === kind);
+
+	function toggle(kind: ContractFieldType, key: string) {
+		const present = studio.fieldsOf(key).filter((field) => field.type === kind);
+		if (present.length > 0) for (const field of present) remove(field.id);
+		else add(kind, key);
+		// Adding selects the field; who signs what stays in view here.
+		studio.selected = '';
+		studio.tab = 'signers';
+	}
 	function removeSigner(key: string) {
 		for (const field of studio.fieldsOf(key)) remove(field.id);
 		studio.version.signerRoles = studio.version.signerRoles.filter((r) => r.key !== key);
@@ -40,8 +54,8 @@
 </script>
 
 <div class="grid gap-4">
-	<div class="grid gap-1.5" role="group" aria-labelledby="signing-order">
-		<span id="signing-order" class="text-sm font-medium">{workspace.t('ui.ws.contract.order')}</span>
+	<div class="flex flex-wrap items-center justify-between gap-2" role="group" aria-labelledby="signing-order">
+		<span id="signing-order" class="text-sm text-muted-foreground">{workspace.t('ui.ws.contract.order')}</span>
 		<div class="inline-flex w-fit rounded-lg border bg-muted/40 p-0.5">
 			{#each ['parallel', 'sequential'] as const as order (order)}<button
 					type="button"
@@ -54,14 +68,14 @@
 		</div>
 	</div>
 
-	<ol class="grid gap-2">
+	<ol class="grid gap-3">
 		{#each roles as r, index (r.key)}
-			<li class="grid gap-3 rounded-lg border bg-card p-3">
+			<li class="grid gap-2.5 rounded-xl border bg-card p-3.5">
 				<div class="flex items-center gap-2">
 					{#if sequential}<span class="w-4 font-mono text-xs text-muted-foreground tabular-nums">{index + 1}</span>{/if}
 					<span class="size-2.5 shrink-0 rounded-full {signerToneDots[studio.toneOf(r.key)]}" aria-hidden="true"></span>
 					<Input
-						class="h-8 min-w-0 flex-1 border-transparent font-medium shadow-none hover:border-input focus-visible:border-input"
+						class="h-8 min-w-0 flex-1 border-transparent bg-transparent px-1.5 font-semibold shadow-none hover:border-input focus-visible:border-input"
 						aria-label={workspace.t('ui.ws.contract.label')}
 						required
 						bind:value={r.label}
@@ -72,7 +86,7 @@
 							type="button"
 							variant="ghost"
 							size="icon"
-							class="size-8"
+							class="size-8 pointer-coarse:size-11"
 							disabled={index === 0}
 							aria-label={workspace.t('ui.ws.contract.move_up', { name: r.label })}
 							onclick={() => studio.moveSigner(r.key, -1)}
@@ -83,7 +97,7 @@
 							type="button"
 							variant="ghost"
 							size="icon"
-							class="size-8"
+							class="size-8 pointer-coarse:size-11"
 							disabled={index === roles.length - 1}
 							aria-label={workspace.t('ui.ws.contract.move_down', { name: r.label })}
 							onclick={() => studio.moveSigner(r.key, 1)}
@@ -94,41 +108,47 @@
 							type="button"
 							variant="ghost"
 							size="icon"
-							class="size-8"
+							class="size-8 text-muted-foreground hover:text-destructive pointer-coarse:size-11"
 							aria-label={workspace.t('ui.ws.contract.role_delete_named', { name: r.label })}
 							onclick={() => removeSigner(r.key)}
 						>
 							<Trash2 class="size-4" aria-hidden="true" />
 						</Button>{/if}
 				</div>
-				<div class="grid gap-3 text-sm">
-					<div class="grid gap-1.5">
-						<span class="text-muted-foreground">{workspace.t('ui.ws.contract.role_kind')}</span>
-						<Choice
-							label={workspace.t('ui.ws.contract.role_kind')}
-							value={r.kind}
-							options={[
-								{ value: 'external', label: workspace.t('ui.ws.contract.role_kind_external') },
-								{ value: 'practice', label: workspace.t('ui.ws.contract.role_kind_practice') },
-							]}
-							onchange={(value) => (r.kind = value === 'practice' ? 'practice' : 'external')}
-						/>
-					</div>
-					<label class="flex items-center gap-2">
-						<Switch bind:checked={r.required} />{workspace.t('ui.ws.contract.role_required')}
-					</label>
-				</div>
+				<Choice
+					size="sm"
+					label={workspace.t('ui.ws.contract.role_kind')}
+					value={r.kind}
+					options={[
+						{ value: 'external', label: workspace.t('ui.ws.contract.role_kind_external') },
+						{ value: 'practice', label: workspace.t('ui.ws.contract.role_kind_practice') },
+					]}
+					onchange={(value) => (r.kind = value === 'practice' ? 'practice' : 'external')}
+				/>
 				<div class="flex flex-wrap gap-1.5">
-					{#each studio.fieldsOf(r.key) as f (f.id)}<button
+					{#each quick as kind (kind)}
+						{@const on = studio.fieldsOf(r.key).some((f) => f.type === kind)}
+						<button
 							type="button"
-							class="min-h-7 rounded-md bg-muted px-2 text-xs hover:bg-accent pointer-coarse:min-h-10"
+							class="inline-flex min-h-7 items-center gap-1 rounded-md border px-2 text-xs text-muted-foreground hover:bg-accent aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-foreground pointer-coarse:min-h-11"
+							aria-pressed={on}
+							onclick={() => toggle(kind, r.key)}
+						>
+							{#if on}<Check class="size-3" aria-hidden="true" />{:else}<Plus class="size-3" aria-hidden="true" />{/if}
+							{workspace.t(fieldLabel(kind))}
+						</button>
+					{/each}
+					{#each studio.fieldsOf(r.key).filter((f) => !isQuick(f.type)) as f (f.id)}<button
+							type="button"
+							class="min-h-7 rounded-md bg-muted px-2 text-xs hover:bg-accent pointer-coarse:min-h-11"
 							onclick={() => studio.select(f.id)}
 						>
 							{f.label}
-						</button>{:else}<span class="text-xs text-muted-foreground">
-							{workspace.t('ui.ws.contract.no_fields')}
-						</span>{/each}
+						</button>{/each}
 				</div>
+				<label class="flex items-center justify-between gap-3 border-t pt-2.5 text-sm">
+					{workspace.t('ui.ws.contract.role_required')}<Switch bind:checked={r.required} />
+				</label>
 			</li>
 		{/each}
 	</ol>

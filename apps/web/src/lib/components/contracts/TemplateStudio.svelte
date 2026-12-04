@@ -28,6 +28,7 @@
 	import StudioSigners from './studio/StudioSigners.svelte';
 	import StudioFields from './studio/StudioFields.svelte';
 	import StudioSettings from './studio/StudioSettings.svelte';
+	import StudioSignatures from './studio/StudioSignatures.svelte';
 
 	let {
 		scope,
@@ -49,6 +50,8 @@
 	let pdf = $state(false),
 		page = $state(0),
 		confirm = $state<ConfirmRequest | null>(null);
+	/** The bar wraps on narrower screens: what sticks below it starts at its real height. */
+	let bar = $state(56);
 	const tabLabels = {
 		signers: 'ui.ws.contract.tab_signers',
 		fields: 'ui.ws.contract.tab_fields',
@@ -127,64 +130,65 @@
 </script>
 
 <form
-	class="-mx-4 -mt-4 grid min-w-0 sm:-mx-6"
+	class="stuck-page studio -mx-4 -my-5 grid min-w-0 sm:-mx-6 sm:-my-6"
 	aria-labelledby="{uid}-title"
+	style:--studio-bar="{bar}px"
 	onsubmit={(e) => {
 		e.preventDefault();
 		void studio.save();
 	}}
 >
 	<!-- One bar for where you are, what it is, whether it is saved and the one primary action. -->
-	<header
-		class="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-2.5 sm:px-6 lg:sticky lg:top-0"
-	>
-		<Button type="button" variant="ghost" size="sm" class="-ml-2 text-muted-foreground" onclick={leave}>
-			<ArrowLeft class="size-4" aria-hidden="true" />{workspace.t('ui.ws.contract.templates')}
-		</Button>
-		<span class="hidden text-border sm:inline" aria-hidden="true">/</span>
-		<h1 id="{uid}-title" class="sr-only">{studio.meta.title || workspace.t('ui.ws.contract.new_template')}</h1>
-		<input
-			class="h-9 min-w-48 flex-1 rounded-md border border-transparent bg-transparent px-2 text-lg font-semibold hover:border-input focus-visible:border-input sm:w-[22rem] sm:flex-none"
-			aria-label={workspace.t('ui.ws.contract.template_title')}
-			placeholder={workspace.t('ui.ws.contract.template_title_placeholder')}
-			required
-			maxlength={160}
-			bind:value={studio.meta.title}
-			inert={studio.uncertain}
-		/>
-		<button
-			type="button"
-			class="min-h-7 rounded-full border px-2.5 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-10"
-			title={workspace.t('ui.ws.contract.tab_layout')}
-			onclick={() => (studio.tab = 'layout')}
-		>
-			{workspace.t(scopeLabel(studio.meta.scope))} · {workspace.t(`ui.ws.contract.kind_${studio.meta.kind}`)}
-		</button>
-		<span class="flex-1"></span>
-		<span role="status" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-			<span
-				class="size-1.5 rounded-full {studio.dirty ? 'bg-amber-500' : 'bg-green-600 dark:bg-green-400'}"
-				aria-hidden="true"
-			></span>{workspace.t(status)}
-		</span>
-		<div
-			class="inline-flex rounded-lg border bg-muted/40 p-0.5"
-			role="group"
-			aria-label={workspace.t('ui.ws.contract.view')}
-		>
-			{#each ['edit', 'preview'] as const as mode (mode)}<button
-					type="button"
-					class="min-h-8 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:shadow-sm pointer-coarse:min-h-10"
-					aria-pressed={studio.mode === mode}
-					onclick={() => (studio.mode = mode)}
-				>
-					{workspace.t(modes[mode])}
-				</button>{/each}
-		</div>
-		<Button type="submit" disabled={studio.busy || (!studio.dirty && !studio.uncertain)}>
-			{workspace.t(studio.uncertain ? 'ui.try_again' : 'ui.save')}
-		</Button>
-	</header>
+	<div class="stuck-bar z-20 lg:sticky lg:top-0" bind:clientHeight={bar}>
+		<header class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-2 sm:px-6">
+			<Button type="button" variant="ghost" size="sm" class="-ml-2 text-muted-foreground" onclick={leave}>
+				<ArrowLeft class="size-4" aria-hidden="true" />{workspace.t('ui.ws.contract.templates')}
+			</Button>
+			<span class="hidden text-border sm:inline" aria-hidden="true">/</span>
+			<h1 id="{uid}-title" class="sr-only">{studio.meta.title || workspace.t('ui.ws.contract.new_template')}</h1>
+			<input
+				class="h-9 max-w-[22rem] min-w-48 flex-[1_1_12rem] rounded-md border border-transparent bg-transparent px-2 text-lg font-semibold hover:border-input focus-visible:border-input"
+				aria-label={workspace.t('ui.ws.contract.template_title')}
+				placeholder={workspace.t('ui.ws.contract.template_title_placeholder')}
+				required
+				maxlength={160}
+				bind:value={studio.meta.title}
+				inert={studio.uncertain}
+			/>
+			<button
+				type="button"
+				class="min-h-7 rounded-full border px-2.5 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-10"
+				title={workspace.t('ui.ws.contract.tab_layout')}
+				onclick={() => (studio.tab = 'layout')}
+			>
+				{workspace.t(scopeLabel(studio.meta.scope))} · {workspace.t(`ui.ws.contract.kind_${studio.meta.kind}`)}
+			</button>
+			<span class="flex-1"></span>
+			<span role="status" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+				<span
+					class="size-1.5 rounded-full {studio.dirty ? 'bg-amber-500' : 'bg-green-600 dark:bg-green-400'}"
+					aria-hidden="true"
+				></span>{workspace.t(status)}
+			</span>
+			<div
+				class="inline-flex rounded-lg border bg-muted/40 p-0.5"
+				role="group"
+				aria-label={workspace.t('ui.ws.contract.view')}
+			>
+				{#each ['edit', 'preview'] as const as mode (mode)}<button
+						type="button"
+						class="min-h-8 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:shadow-sm pointer-coarse:min-h-10"
+						aria-pressed={studio.mode === mode}
+						onclick={() => (studio.mode = mode)}
+					>
+						{workspace.t(modes[mode])}
+					</button>{/each}
+			</div>
+			<Button type="submit" disabled={studio.busy || (!studio.dirty && !studio.uncertain)}>
+				{workspace.t(studio.uncertain ? 'ui.try_again' : 'ui.save')}
+			</Button>
+		</header>
+	</div>
 
 	{#if studio.error}<p role="alert" class="border-b bg-destructive/10 px-4 py-2 text-sm text-destructive sm:px-6">
 			{studio.error}
@@ -196,8 +200,7 @@
 	<div class="flex min-w-0 flex-wrap" inert={studio.uncertain || studio.busy}>
 		<!-- The document: edited in place, or filled with sample data in the preview. -->
 		<section
-			class="min-w-0 flex-[999_1_36rem] bg-muted/30 px-4 pb-16 sm:px-6"
-			style:--studio-bar="3.75rem"
+			class="min-w-0 flex-[999_1_36rem] bg-sunken px-4 pb-16 sm:px-6 lg:[--toolbar-top:var(--studio-bar)]"
 			aria-label={workspace.t('ui.ws.contract.paper')}
 		>
 			{#if studio.mode === 'preview'}
@@ -286,15 +289,16 @@
 					/>
 				</div>
 			{/if}
+			{#if studio.mode === 'edit' && (studio.meta.kind === 'editor' || studio.file)}<StudioSignatures {studio} />{/if}
 		</section>
 
 		<!-- The inspector: who signs, the fields, and layout and delivery. -->
 		<aside
-			class="min-w-0 flex-[1_1_22rem] border-t bg-background lg:max-w-sm lg:border-t-0 lg:border-l"
+			class="min-w-0 flex-[1_1_22rem] border-t bg-background lg:sticky lg:top-(--studio-bar) lg:max-h-[calc(100dvh-var(--studio-bar))] lg:min-h-[calc(100dvh-var(--studio-bar))] lg:max-w-sm lg:self-start lg:overflow-y-auto lg:border-t-0 lg:border-l"
 			aria-label={workspace.t('ui.ws.contract.inspector')}
 		>
 			<div
-				class="flex gap-1 overflow-x-auto border-b px-3"
+				class="sticky top-0 z-10 flex border-b bg-background px-2"
 				role="tablist"
 				aria-label={workspace.t('ui.ws.contract.inspector')}
 			>
@@ -304,7 +308,7 @@
 						id="{uid}-tab-{tab}"
 						aria-selected={studio.tab === tab}
 						tabindex={studio.tab === tab ? 0 : -1}
-						class="min-h-11 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground aria-selected:text-foreground aria-selected:shadow-[inset_0_-2px_0_var(--foreground)]"
+						class="min-h-11 flex-auto px-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:text-foreground aria-selected:shadow-[inset_0_-2px_0_var(--primary)]"
 						onclick={() => (studio.tab = tab)}
 						onkeydown={(e) => {
 							const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -335,3 +339,12 @@
 	</D.Content>
 </D.Root>
 <ConfirmDialog bind:request={confirm} />
+
+<style>
+	/* The sheet lies on the desk. */
+	.studio :global(.paper-host) {
+		box-shadow:
+			0 1px 2px rgb(0 0 0 / 0.08),
+			0 24px 60px -12px rgb(0 0 0 / 0.35);
+	}
+</style>

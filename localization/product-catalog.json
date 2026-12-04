@@ -10230,6 +10230,26 @@
         "de-CH": "Gültigkeit in Stunden",
         "en-US": "Validity in hours"
       },
+      "ui.ws.contract.expiry_link": {
+        "de-CH": "Gültigkeit des Signaturlinks",
+        "en-US": "Validity of the signing link"
+      },
+      "ui.ws.contract.expiry_days": {
+        "de-CH": "{days} Tage",
+        "en-US": "{days} days"
+      },
+      "ui.ws.contract.expiry_other": {
+        "de-CH": "Andere",
+        "en-US": "Other"
+      },
+      "ui.ws.contract.signatures": {
+        "de-CH": "Unterschriften",
+        "en-US": "Signatures"
+      },
+      "ui.ws.contract.field_optional": {
+        "de-CH": "Optional",
+        "en-US": "Optional"
+      },
       "ui.ws.contract.margin": {
         "de-CH": "Seitenrand in Punkten",
         "en-US": "Page margin in points"

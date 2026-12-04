@@ -196,3 +196,40 @@ test('asks for the IBAN in the invoice editor while the payment part has no acco
 		page.getByRole('region', { name: 'Vorschau der Rechnung' }).getByText('CH93 0076 2011 6238 5295 7'),
 	).toBeVisible();
 });
+
+test('edits who signs what in the template studio with one click per field', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contracts?tab=templates');
+	await page.getByRole('button', { name: 'Branchen-Vorlagen anlegen' }).click();
+	await page.getByText('Auftragsbestätigung', { exact: true }).first().click();
+	const signer = page.getByRole('tabpanel').getByRole('listitem').first();
+	const overview = page.getByRole('region', { name: 'Unterschriften' });
+	// A field is switched on and off where the signer is described; the overview below the sheet follows.
+	const date = signer.getByRole('button', { name: 'Datum' });
+	await expect(date).toHaveAttribute('aria-pressed', 'false');
+	await date.click();
+	await expect(date).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('tab', { name: 'Unterzeichnende' })).toHaveAttribute('aria-selected', 'true');
+	await expect(overview.getByRole('button', { name: /^Datum/ })).toHaveCount(1);
+	await date.click();
+	await expect(overview.getByRole('button', { name: /^Datum/ })).toHaveCount(0);
+
+	// The inspector keeps its own scroll area below the bar while the long sheet scrolls.
+	const inspector = page.getByRole('complementary', { name: 'Einstellungen der Vorlage' });
+	await page.mouse.move(500, 500);
+	await page.mouse.wheel(0, 600);
+	await expect.poll(async () => (await page.getByLabel('Vertragstitel').boundingBox())!.y).toBeLessThan(40);
+	const bar = (await page.locator('.stuck-bar').boundingBox())!;
+	expect(Math.abs((await inspector.boundingBox())!.y - (bar.y + bar.height))).toBeLessThan(2);
+	expect((await page.getByRole('toolbar').first().boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+
+	// The link's validity is one choice of the usual spans; anything else is entered in hours.
+	await page.getByRole('tab', { name: 'Layout & Versand' }).click();
+	const validity = page.getByRole('group', { name: 'Gültigkeit des Signaturlinks' });
+	await expect(validity.getByRole('radio', { name: '7 Tage' })).toBeChecked();
+	await validity.getByText('14 Tage').click();
+	await expect(validity.getByRole('radio', { name: '14 Tage' })).toBeChecked();
+	await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveCount(0);
+	await validity.getByText('Andere').click();
+	await expect(validity.getByLabel('Gültigkeit in Stunden')).toHaveValue('336');
+});
