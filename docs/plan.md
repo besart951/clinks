@@ -245,10 +245,11 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.
 - [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
 - [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
-- [x] - [x] Dokumente: Ordnergrössen im Baum als rechtsbündige Spalte, in KB, MB oder GB. [#301](https://github.com/besart951/clinks/issues/301)
-- [x] - [x] Dokumente: Schnellzugriff, Ordnerbaum mit Anzahl und Grösse je Ordner, Speicherkarte mit Belegung nach Ordner, Typfilter. [#297](https://github.com/besart951/clinks/issues/297)
-- [x] - [x] Vorlageneditor: Unterzeichnende mit Feldern per Klick, Unterschriften-Übersicht unter dem Blatt, Gültigkeit als Auswahl, Inspektor haftet unter der Leiste. [#296](https://github.com/besart951/clinks/issues/296)
-- [x] - [x] Rechnungseditor: Blatt auf abgesenkter Fläche, Inspektor mit eigener Scrollfläche, IBAN direkt hinterlegbar, Positionen kompakt mit Vorschlägen. [#295](https://github.com/besart951/clinks/issues/295)
+- [x] Termin erfassen: Art, Status und Leistung per Klick, Schnellwahl für die Tätigkeit, Dauer-Chips, Einsatzort von der Klientin, Überschneidungen im Kopf und Zusammenfassung im Fuss. [#303](https://github.com/besart951/clinks/issues/303)
+- [x] Dokumente: Ordnergrössen im Baum als rechtsbündige Spalte, in KB, MB oder GB. [#301](https://github.com/besart951/clinks/issues/301)
+- [x] Dokumente: Schnellzugriff, Ordnerbaum mit Anzahl und Grösse je Ordner, Speicherkarte mit Belegung nach Ordner, Typfilter. [#297](https://github.com/besart951/clinks/issues/297)
+- [x] Vorlageneditor: Unterzeichnende mit Feldern per Klick, Unterschriften-Übersicht unter dem Blatt, Gültigkeit als Auswahl, Inspektor haftet unter der Leiste. [#296](https://github.com/besart951/clinks/issues/296)
+- [x] Rechnungseditor: Blatt auf abgesenkter Fläche, Inspektor mit eigener Scrollfläche, IBAN direkt hinterlegbar, Positionen kompakt mit Vorschlägen. [#295](https://github.com/besart951/clinks/issues/295)
 - [x] Planner: Das Aufgabenfenster sperrt die Seite auf dem Desktop nicht mehr; angedockt ist die Breite verstellbar und das Board rückt zur Seite. [#293](https://github.com/besart951/clinks/issues/293)
 - [x] Ein sichtbar gewordenes Skeleton bleibt mindestens 400 ms stehen; Antworten unter 300 ms erscheinen ohne Wartezeit. [#289](https://github.com/besart951/clinks/issues/289)
 - [x] Skeletons erscheinen erst nach 300 ms und blenden dann ein; schnelle Antworten zeigen keine Ladeanzeige. [#287](https://github.com/besart951/clinks/issues/287)

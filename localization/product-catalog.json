@@ -1686,6 +1686,138 @@
         "de-CH": "Zuweisung",
         "en-US": "Assignment"
       },
+      "ui.ws.calendar.assign_me": {
+        "de-CH": "Mir zuweisen",
+        "en-US": "Assign to me"
+      },
+      "ui.ws.calendar.no_conflicts": {
+        "de-CH": "Keine Überschneidungen",
+        "en-US": "No overlaps"
+      },
+      "ui.ws.calendar.conflicts_one": {
+        "de-CH": "1 Überschneidung",
+        "en-US": "1 overlap"
+      },
+      "ui.ws.calendar.conflicts_many": {
+        "de-CH": "{count} Überschneidungen",
+        "en-US": "{count} overlaps"
+      },
+      "ui.ws.calendar.quick_pick": {
+        "de-CH": "Schnellwahl",
+        "en-US": "Quick pick"
+      },
+      "ui.ws.calendar.add_suggestion": {
+        "de-CH": "{text} übernehmen",
+        "en-US": "Use {text}"
+      },
+      "ui.ws.calendar.duration": {
+        "de-CH": "Dauer",
+        "en-US": "Duration"
+      },
+      "ui.ws.calendar.duration_value": {
+        "de-CH": "Dauer: {duration}",
+        "en-US": "Duration: {duration}"
+      },
+      "ui.ws.calendar.minutes_short": {
+        "de-CH": "{minutes} Min.",
+        "en-US": "{minutes} min"
+      },
+      "ui.ws.calendar.hours_short": {
+        "de-CH": "{hours} Std.",
+        "en-US": "{hours} h"
+      },
+      "ui.ws.calendar.address_from_client": {
+        "de-CH": "Von Klient übernommen",
+        "en-US": "Taken from the client"
+      },
+      "ui.ws.calendar.remove_note": {
+        "de-CH": "Notiz entfernen",
+        "en-US": "Remove note"
+      },
+      "ui.ws.calendar.remove_location": {
+        "de-CH": "Ort entfernen",
+        "en-US": "Remove location"
+      },
+      "ui.ws.calendar.summary": {
+        "de-CH": "Zusammenfassung",
+        "en-US": "Summary"
+      },
+      "ui.ws.calendar.suggest.medication": {
+        "de-CH": "Medikamente richten",
+        "en-US": "Prepare medication"
+      },
+      "ui.ws.calendar.suggest.dressing": {
+        "de-CH": "Verbandswechsel",
+        "en-US": "Change dressing"
+      },
+      "ui.ws.calendar.suggest.blood_pressure": {
+        "de-CH": "Blutdruck messen",
+        "en-US": "Measure blood pressure"
+      },
+      "ui.ws.calendar.suggest.morning_care": {
+        "de-CH": "Morgenpflege",
+        "en-US": "Morning care"
+      },
+      "ui.ws.calendar.suggest.compression": {
+        "de-CH": "Kompressionsstrümpfe anziehen",
+        "en-US": "Put on compression stockings"
+      },
+      "ui.ws.calendar.suggest.mobilisation": {
+        "de-CH": "Mobilisation",
+        "en-US": "Mobilisation"
+      },
+      "ui.ws.calendar.suggest.needs_assessment": {
+        "de-CH": "Bedarfsabklärung",
+        "en-US": "Needs assessment"
+      },
+      "ui.ws.calendar.suggest.first_visit": {
+        "de-CH": "Erstgespräch",
+        "en-US": "First conversation"
+      },
+      "ui.ws.calendar.suggest.shopping": {
+        "de-CH": "Wocheneinkauf",
+        "en-US": "Weekly shopping"
+      },
+      "ui.ws.calendar.suggest.cleaning": {
+        "de-CH": "Wohnungsreinigung",
+        "en-US": "Cleaning the flat"
+      },
+      "ui.ws.calendar.suggest.laundry": {
+        "de-CH": "Wäsche",
+        "en-US": "Laundry"
+      },
+      "ui.ws.calendar.suggest.doctor_visit": {
+        "de-CH": "Arztbegleitung",
+        "en-US": "Accompany to the doctor"
+      },
+      "ui.ws.calendar.suggest.walk": {
+        "de-CH": "Spaziergang",
+        "en-US": "Walk"
+      },
+      "ui.ws.calendar.suggest.treatment": {
+        "de-CH": "Behandlung",
+        "en-US": "Treatment"
+      },
+      "ui.ws.calendar.suggest.progress_check": {
+        "de-CH": "Verlaufskontrolle",
+        "en-US": "Progress check"
+      },
+      "ui.ws.calendar.suggest.findings": {
+        "de-CH": "Befundaufnahme",
+        "en-US": "Initial findings"
+      },
+      "ui.ws.calendar.suggest.team_meeting": {
+        "de-CH": "Teamsitzung",
+        "en-US": "Team meeting"
+      },
+      "ui.ws.calendar.suggest.case_review": {
+        "de-CH": "Fallbesprechung",
+        "en-US": "Case review"
+      },
+      "ui.ws.calendar.suggest.roster": {
+        "de-CH": "Dienstplan abstimmen",
+        "en-US": "Agree on the roster"
+      },
       "ui.ws.calendar.add_service": {
         "de-CH": "Leistung ergänzen",
         "en-US": "Add service"
