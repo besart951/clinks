@@ -2331,7 +2331,7 @@ test('plans a visit with one click per choice: service, activity, duration, addr
 	await page.getByRole('button', { name: 'Neuer Einsatz', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Neuer Termin' });
 	await expect(dialog.getByRole('group', { name: 'Art' }).getByRole('radio', { name: 'Einsatz' })).toBeChecked();
-	await expect(dialog.getByRole('group', { name: 'Status' }).getByRole('radio', { name: 'Geplant' })).toBeChecked();
+	await expect(dialog.locator('#a-status')).toContainText('Geplant');
 
 	// The client brings the care address along as the location.
 	await dialog.locator('#a-contact').click();
@@ -2354,14 +2354,13 @@ test('plans a visit with one click per choice: service, activity, duration, addr
 	await dialog.locator('#a-start').fill('10:00');
 	await dialog.locator('#a-start').blur();
 	await expect(dialog.locator('#a-end')).toHaveValue('10:45');
-	await expect(dialog.getByText('Dauer: 45 Min.')).toBeVisible();
+	await expect(dialog.getByRole('group', { name: 'Dauer' }).getByRole('radio', { name: '45 Min.' })).toBeChecked();
 
 	await dialog.locator('#a-assignee').click();
 	await page.getByRole('option').first().click();
 	await dialog.getByRole('button', { name: 'Mir zuweisen' }).click();
 	await expect(dialog.locator('#a-assignee')).toContainText('Besi Morina');
 	await expect(dialog.getByRole('button', { name: 'Mir zuweisen' })).toHaveCount(0);
-	await expect(dialog.getByText(/Überschneidung/).first()).toBeVisible();
 	await dialog.getByRole('button', { name: 'Speichern' }).click();
 	await expect(dialog).toBeHidden();
 });

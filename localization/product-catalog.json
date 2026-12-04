@@ -1690,10 +1690,6 @@
         "de-CH": "Mir zuweisen",
         "en-US": "Assign to me"
       },
-      "ui.ws.calendar.no_conflicts": {
-        "de-CH": "Keine Überschneidungen",
-        "en-US": "No overlaps"
-      },
       "ui.ws.calendar.conflicts_one": {
         "de-CH": "1 Überschneidung",
         "en-US": "1 overlap"
@@ -1714,17 +1710,9 @@
         "de-CH": "Dauer",
         "en-US": "Duration"
       },
-      "ui.ws.calendar.duration_value": {
-        "de-CH": "Dauer: {duration}",
-        "en-US": "Duration: {duration}"
-      },
       "ui.ws.calendar.minutes_short": {
         "de-CH": "{minutes} Min.",
         "en-US": "{minutes} min"
-      },
-      "ui.ws.calendar.hours_short": {
-        "de-CH": "{hours} Std.",
-        "en-US": "{hours} h"
       },
       "ui.ws.calendar.address_from_client": {
         "de-CH": "Von Klient übernommen",
@@ -1814,10 +1802,6 @@
         "de-CH": "Dienstplan abstimmen",
         "en-US": "Agree on the roster"
       },
-      "ui.ws.calendar.add_service": {
-        "de-CH": "Leistung ergänzen",
-        "en-US": "Add service"
-      },
       "ui.ws.calendar.no_service": {
         "de-CH": "Keine Leistung",
         "en-US": "No service"
@@ -1829,14 +1813,6 @@
       "ui.ws.calendar.add_location": {
         "de-CH": "Ort ergänzen",
         "en-US": "Add location"
-      },
-      "ui.ws.calendar.edit_location": {
-        "de-CH": "Ort ändern",
-        "en-US": "Change location"
-      },
-      "ui.ws.calendar.use_address": {
-        "de-CH": "Adresse übernehmen · {address}",
-        "en-US": "Use address · {address}"
       },
       "ui.ws.calendar.arrival_window": {
         "de-CH": "Ankunftsfenster",
@@ -1909,10 +1885,6 @@
       "ui.ws.calendar.service": {
         "de-CH": "Leistung",
         "en-US": "Service"
-      },
-      "ui.ws.calendar.choose_service": {
-        "de-CH": "Leistung wählen",
-        "en-US": "Choose service"
       },
       "ui.ws.calendar.contact": {
         "de-CH": "Kontakt",
@@ -7925,10 +7897,6 @@
       "ui.ws.spitex.duration": {
         "de-CH": "Dauer in Minuten",
         "en-US": "Duration in minutes"
-      },
-      "ui.ws.spitex.activity_hint": {
-        "de-CH": "Welche Tätigkeit ist bei diesem Besuch geplant?",
-        "en-US": "What activity is planned for this visit?"
       },
       "ui.ws.spitex.plan_one": {
         "de-CH": "1 offenen Einsatz anlegen",

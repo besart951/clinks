@@ -1,47 +1,26 @@
 <script lang="ts">
-	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import * as Field from '@clinks/ui/components/ui/field';
-	import { Badge } from '@clinks/ui/components/ui/badge';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { streetLine } from '@clinks/domain/address';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import type { PartyView } from '#lib/data/parties';
 	import { durationPresets, type AppointmentFormModel } from '#lib/features/calendar/appointment-form.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
+	/** When and where: date and times, a quick duration, and the arrival window and location once added. */
 	let {
 		form,
-		contact,
 		canWrite,
 		editLocation = $bindable(),
-	}: { form: AppointmentFormModel; contact: PartyView | null; canWrite: boolean; editLocation: boolean } = $props();
+	}: { form: AppointmentFormModel; canWrite: boolean; editLocation: boolean } = $props();
 	const workspace = useWorkspace();
-	/** Offered for a Spitex visit only: where the client is cared for. */
-	const careAddress = $derived(contact?.care.address ?? null);
-	const suggestedAddress = $derived(
-		careAddress ? [streetLine(careAddress), careAddress.city].filter(Boolean).join(', ') : '',
-	);
-	const duration = $derived(form.duration);
 	const minutes = (value: number) => workspace.t('ui.ws.calendar.minutes_short', { minutes: value });
-	const durationText = $derived(
-		duration >= 60 && duration % 60 === 0
-			? workspace.t('ui.ws.calendar.hours_short', { hours: duration / 60 })
-			: minutes(duration),
-	);
-	const showLocation = $derived(editLocation || !!form.value.location);
 </script>
 
 <Field.Set class="min-w-0 gap-3">
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<Field.Legend class="mb-0">{workspace.t('ui.ws.calendar.time_place')}</Field.Legend>
-		<Badge variant="secondary" class="tabular-nums">
-			{workspace.t('ui.ws.calendar.duration_value', { duration: durationText })}
-		</Badge>
-	</div>
+	<Field.Legend class="sr-only">{workspace.t('ui.ws.calendar.time_place')}</Field.Legend>
 	<!-- On a phone the date takes its own row, so the times have room for «07:30». -->
 	<div class="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem]">
 		<FormField id="a-date" label={workspace.t('ui.ws.calendar.date')} class="col-span-2 sm:col-span-1">
@@ -66,15 +45,15 @@
 				id: 'a-duration',
 				label: workspace.t('ui.ws.calendar.duration'),
 				options: durationPresets.map((value) => ({ value: String(value), label: minutes(value) })),
-				wrap: true,
+				quiet: true,
 			}}
-			value={String(duration)}
+			value={String(form.duration)}
 			onchange={(value) => form.setDuration(Number(value))}
 		/>
 	{/if}
 
 	{#if form.value.kind === 'spitex' && form.windowEnabled}
-		<div class="grid grid-cols-2 gap-3">
+		<div class="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
 			<FormField id="a-window-from" label={workspace.t('ui.ws.spitex.window_from')} error={form.fields.windowFrom}>
 				<Input
 					id="a-window-from"
@@ -95,10 +74,18 @@
 					bind:value={form.value.windowTo}
 				/>
 			</FormField>
+			{#if canWrite}<Button
+					variant="ghost"
+					size="icon"
+					aria-label={workspace.t('ui.ws.calendar.remove_window')}
+					onclick={() => form.removeWindow()}
+				>
+					<X />
+				</Button>{/if}
 		</div>
 	{/if}
 
-	{#if showLocation}
+	{#if editLocation || form.value.location}
 		<FormField
 			id="a-location"
 			label={workspace.t('ui.ws.calendar.location')}
@@ -113,49 +100,18 @@
 					oninput={(event) => form.setLocation(event.currentTarget.value)}
 				/>
 				{#if form.value.location.trim()}<MapLink place={form.value.location} class="size-8" />{/if}
+				{#if canWrite}<Button
+						variant="ghost"
+						size="icon"
+						aria-label={workspace.t('ui.ws.calendar.remove_location')}
+						onclick={() => {
+							form.setLocation('');
+							editLocation = false;
+						}}
+					>
+						<X />
+					</Button>{/if}
 			</div>
 		</FormField>
-	{/if}
-
-	{#if canWrite}
-		<div class="flex flex-wrap gap-2">
-			{#if form.value.kind === 'spitex'}
-				{#if form.windowEnabled}
-					<Button variant="ghost" size="sm" onclick={() => form.removeWindow()}>
-						<X class="size-4" />{workspace.t('ui.ws.calendar.remove_window')}
-					</Button>
-				{:else}
-					<Button variant="outline" size="sm" onclick={() => (form.windowEnabled = true)}>
-						<Plus class="size-4" />{workspace.t('ui.ws.calendar.add_window')}
-					</Button>
-				{/if}
-			{/if}
-			{#if showLocation}
-				<Button
-					variant="ghost"
-					size="sm"
-					onclick={() => {
-						form.setLocation('');
-						editLocation = false;
-					}}
-				>
-					<X class="size-4" />{workspace.t('ui.ws.calendar.remove_location')}
-				</Button>
-			{:else}
-				<Button variant="outline" size="sm" onclick={() => (editLocation = true)}>
-					<Plus class="size-4" />{workspace.t('ui.ws.calendar.add_location')}
-				</Button>
-			{/if}
-			{#if form.value.kind === 'spitex' && suggestedAddress && !form.value.location}
-				<Button
-					class="h-auto max-w-full whitespace-normal break-words"
-					variant="ghost"
-					size="sm"
-					onclick={() => form.chooseParty(form.value.partyId, suggestedAddress)}
-				>
-					{workspace.t('ui.ws.calendar.use_address', { address: suggestedAddress })}
-				</Button>
-			{/if}
-		</div>
 	{/if}
 </Field.Set>

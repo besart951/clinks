@@ -11,7 +11,6 @@
 	import * as Alert from '@clinks/ui/components/ui/alert';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import { appointmentTone } from '#lib/components/common/tones';
 	import { titleSuggestions } from '#lib/features/calendar/title-suggestions';
 	import { streetLine } from '@clinks/domain/address';
 	import { tick } from 'svelte';
@@ -33,7 +32,6 @@
 		physioServices,
 		spitexServices,
 		type Appointment,
-		type AppointmentStatus,
 	} from '@clinks/domain/types';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
@@ -148,13 +146,6 @@
 		};
 	}
 
-	/** The status colour, beside its name, in the choice and the summary. */
-	const statusDots = {
-		planned: 'bg-sky-500',
-		confirmed: 'bg-emerald-600',
-		done: 'bg-muted-foreground',
-		cancelled: 'bg-red-500',
-	} as const satisfies Record<AppointmentStatus, string>;
 	const kindOptions = $derived(
 		appointmentKinds
 			.filter((kind) =>
@@ -167,17 +158,8 @@
 		const address = contacts.find((candidate) => candidate.id === id)?.care.address;
 		return address ? [streetLine(address), address.city].filter(Boolean).join(', ') : '';
 	}
-	/** What will be saved, in one line beside the buttons. */
-	const summary = $derived(
-		[
-			kindOptions.find((option) => option.value === form.value.kind)?.label,
-			contact?.name,
-			form.value.title.trim(),
-			`${workspace.i18n.date(form.startIso)}, ${form.value.startTime}–${form.value.endTime}`,
-		]
-			.filter(Boolean)
-			.join(' · '),
-	);
+	/** A visit's location defaults to where the client is cared for. */
+	const suggestedAddress = $derived(form.value.kind === 'spitex' ? careAddressOf(form.value.partyId) : '');
 	const serviceOptions = $derived(
 		form.value.kind === 'physio'
 			? physioServices.map((service) => ({ value: service, label: workspace.t(`ui.ws.physio.service.${service}`) }))
@@ -197,8 +179,8 @@
 
 {#snippet fields()}
 	<form id="appointment-form" class="px-5 py-5 sm:px-6" onsubmit={submit} novalidate>
-		<fieldset disabled={!canWrite} class="grid gap-6">
-			<div class="grid gap-4">
+		<fieldset disabled={!canWrite} class="grid gap-5">
+			<div class="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
 				<ToggleChoice
 					choice={{
 						id: 'a-kind',
@@ -207,25 +189,21 @@
 						disabled: !!form.original?.reserveState,
 					}}
 					value={form.value.kind}
-					onchange={(kind: string) => form.changeKind(kind as AppointmentFields['kind'])}
+					onchange={(kind) => form.changeKind(kind as AppointmentFields['kind'])}
 				/>
-				<ToggleChoice
-					choice={{
-						id: 'a-status',
-						label: workspace.t('ui.ws.status'),
-						options: appointmentStatuses.map((status) => ({
+				<FormField id="a-status" label={workspace.t('ui.ws.status')}>
+					<Choice
+						id="a-status"
+						bind:value={form.value.status}
+						options={appointmentStatuses.map((status) => ({
 							value: status,
 							label: workspace.t(`ui.ws.appointment.status.${status}`),
-							dot: statusDots[status],
-						})),
-					}}
-					value={form.value.status}
-					onchange={(status: string) => (form.value.status = status as AppointmentFields['status'])}
-				/>
+						}))}
+					/>
+				</FormField>
 			</div>
-			<Field.Separator />
-			<Field.Set class="min-w-0 gap-3">
-				<Field.Legend class="mb-1">
+			<Field.Set class="min-w-0 gap-4">
+				<Field.Legend class="sr-only">
 					{workspace.t(
 						form.value.kind === 'spitex' ? 'ui.ws.calendar.client_activity' : 'ui.ws.calendar.appointment_details',
 					)}
@@ -247,105 +225,119 @@
 							id: 'a-service',
 							label: workspace.t('ui.ws.calendar.service'),
 							options: [...serviceOptions, { value: 'none', label: workspace.t('ui.ws.calendar.no_service') }],
-							wrap: true,
 						}}
 						value={form.value.service ?? 'none'}
-						onchange={(value: string) =>
+						onchange={(value) =>
 							(form.value.service = (value === 'none' ? null : value) as AppointmentFields['service'])}
 					/>
 				{/if}
-				<FormField
-					id="a-title"
-					label={workspace.t(form.value.kind === 'spitex' ? 'ui.ws.spitex.activity' : 'ui.ws.calendar.title')}
-					hint={form.value.kind === 'spitex' ? workspace.t('ui.ws.spitex.activity_hint') : undefined}
-					error={form.fields.title}
-				>
-					<Input
+				<div class="grid gap-1.5">
+					<FormField
 						id="a-title"
-						aria-describedby={form.fields.title
-							? 'a-title-error'
-							: form.value.kind === 'spitex'
-								? 'a-title-hint'
-								: undefined}
-						bind:value={form.value.title}
-						aria-invalid={!!form.fields.title}
-					/>
-				</FormField>
-				{#if canWrite && suggestions.length > 0}
-					<div class="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby="a-suggestions">
-						<span id="a-suggestions" class="text-muted-foreground text-xs">
-							{workspace.t('ui.ws.calendar.quick_pick')}
-						</span>
-						{#each suggestions as text (text)}
-							<Button
-								variant="outline"
-								size="xs"
-								aria-label={workspace.t('ui.ws.calendar.add_suggestion', { text })}
-								onclick={() => form.addSuggestion(text)}
-							>
-								<Plus />{text}
-							</Button>
-						{/each}
-					</div>
-				{/if}
+						label={workspace.t(form.value.kind === 'spitex' ? 'ui.ws.spitex.activity' : 'ui.ws.calendar.title')}
+						error={form.fields.title}
+					>
+						<Input
+							id="a-title"
+							aria-describedby={form.fields.title ? 'a-title-error' : undefined}
+							bind:value={form.value.title}
+							aria-invalid={!!form.fields.title}
+						/>
+					</FormField>
+					{#if canWrite && suggestions.length > 0}
+						<div class="flex flex-wrap gap-1" role="group" aria-label={workspace.t('ui.ws.calendar.quick_pick')}>
+							{#each suggestions as text (text)}
+								<Button
+									variant="ghost"
+									size="xs"
+									class="text-muted-foreground"
+									aria-label={workspace.t('ui.ws.calendar.add_suggestion', { text })}
+									onclick={() => form.addSuggestion(text)}
+								>
+									<Plus />{text}
+								</Button>
+							{/each}
+						</div>
+					{/if}
+				</div>
 				{#if showNotes}
 					<FormField id="a-notes" label={workspace.t('ui.ws.field.notes')}>
-						<Textarea id="a-notes" rows={3} bind:value={form.value.notes} />
+						<div class="flex items-start gap-1">
+							<Textarea id="a-notes" rows={2} bind:value={form.value.notes} />
+							{#if canWrite}<Button
+									variant="ghost"
+									size="icon"
+									aria-label={workspace.t('ui.ws.calendar.remove_note')}
+									onclick={() => {
+										form.value.notes = '';
+										showNotes = false;
+									}}
+								>
+									<X />
+								</Button>{/if}
+						</div>
 					</FormField>
 				{/if}
-				{#if canWrite}
-					<div>
-						{#if showNotes}
-							<Button
-								variant="ghost"
-								size="sm"
-								onclick={() => {
-									form.value.notes = '';
-									showNotes = false;
-								}}
-							>
-								<X class="size-4" />{workspace.t('ui.ws.calendar.remove_note')}
-							</Button>
-						{:else}
-							<Button variant="outline" size="sm" onclick={() => (showNotes = true)}>
-								<Plus class="size-4" />{workspace.t('ui.ws.calendar.add_note')}
-							</Button>
-						{/if}
-					</div>
-				{/if}
 			</Field.Set>
-			<Field.Separator />
-			<AppointmentTimePlaceFields {form} {contact} {canWrite} bind:editLocation />
-			<Field.Separator />
-			<Field.Set class="min-w-0 gap-3">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<Field.Legend class="mb-0">{workspace.t('ui.ws.calendar.assignment')}</Field.Legend>
-					{#if canWrite && !form.assignedToMe && !form.original?.reserveState}<Button
-							variant="link"
+			<AppointmentTimePlaceFields {form} {canWrite} bind:editLocation />
+			{#if canWrite && (!showNotes || !(editLocation || form.value.location) || (form.value.kind === 'spitex' && !form.windowEnabled))}
+				<div class="-ms-2 flex flex-wrap gap-1">
+					{#if !showNotes}<Button
+							variant="ghost"
 							size="sm"
-							class="h-auto px-0"
-							onclick={() => form.assignToMe()}
+							class="text-muted-foreground"
+							aria-label={workspace.t('ui.ws.calendar.add_note')}
+							onclick={() => (showNotes = true)}
 						>
-							{workspace.t('ui.ws.calendar.assign_me')}
+							<Plus />{workspace.t('ui.ws.field.notes')}
+						</Button>{/if}
+					{#if form.value.kind === 'spitex' && !form.windowEnabled}<Button
+							variant="ghost"
+							size="sm"
+							class="text-muted-foreground"
+							aria-label={workspace.t('ui.ws.calendar.add_window')}
+							onclick={() => (form.windowEnabled = true)}
+						>
+							<Plus />{workspace.t('ui.ws.calendar.arrival_window')}
+						</Button>{/if}
+					{#if !(editLocation || form.value.location)}<Button
+							variant="ghost"
+							size="sm"
+							class="text-muted-foreground"
+							aria-label={workspace.t('ui.ws.calendar.add_location')}
+							onclick={() =>
+								suggestedAddress ? form.chooseParty(form.value.partyId, suggestedAddress) : (editLocation = true)}
+						>
+							<Plus />{workspace.t('ui.ws.calendar.location')}
 						</Button>{/if}
 				</div>
+			{/if}
+			<Field.Set class="min-w-0 gap-3">
+				<Field.Legend class="sr-only">{workspace.t('ui.ws.calendar.assignment')}</Field.Legend>
 				<fieldset disabled={!!form.original?.reserveState}>
 					<FormField id="a-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
-						<Choice
-							searchable
-							id="a-assignee"
-							value={form.value.assigneeId ?? ''}
-							options={[
-								{
-									value: '',
-									label: workspace.t(
-										form.value.kind === 'spitex' ? 'ui.ws.calendar.open_assign' : 'ui.ws.calendar.unassigned',
-									),
-								},
-								...people.map((person) => ({ value: person.id, label: person.name })),
-							]}
-							onchange={(value) => (form.value.assigneeId = (value || null) as AppointmentFields['assigneeId'])}
-						/>
+						<div class="flex items-center gap-2">
+							<div class="min-w-0 flex-1">
+								<Choice
+									searchable
+									id="a-assignee"
+									value={form.value.assigneeId ?? ''}
+									options={[
+										{
+											value: '',
+											label: workspace.t(
+												form.value.kind === 'spitex' ? 'ui.ws.calendar.open_assign' : 'ui.ws.calendar.unassigned',
+											),
+										},
+										...people.map((person) => ({ value: person.id, label: person.name })),
+									]}
+									onchange={(value) => (form.value.assigneeId = (value || null) as AppointmentFields['assigneeId'])}
+								/>
+							</div>
+							{#if canWrite && !form.assignedToMe}<Button variant="ghost" size="sm" onclick={() => form.assignToMe()}>
+									{workspace.t('ui.ws.calendar.assign_me')}
+								</Button>{/if}
+						</div>
 					</FormField>
 				</fieldset>
 				{#if mayManageReserve && form.original?.kind === 'spitex'}
@@ -407,15 +399,6 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if !form.original && canWrite}
-		<p class="text-muted-foreground me-auto hidden min-w-0 flex-1 items-center gap-2 text-xs sm:flex">
-			<StatusBadge
-				tone={appointmentTone[form.value.status]}
-				label={workspace.t(`ui.ws.appointment.status.${form.value.status}`)}
-			/>
-			<span class="truncate">{summary}</span>
-		</p>
-	{/if}
 	{#if form.original && canWrite}<Button variant="ghost" class="text-destructive mr-auto" onclick={askDelete}>
 			<Trash2 class="size-4" />{workspace.t('ui.ws.delete')}
 		</Button>{/if}
@@ -440,16 +423,14 @@
 		<Dialog.Header class="px-5 pe-12 sm:px-6">
 			<div class="flex flex-wrap items-center gap-2.5">
 				<Dialog.Title>{@render title()}</Dialog.Title>
-				{#if canWrite}<StatusBadge
-						tone={conflicts.length ? 'warning' : 'success'}
-						label={conflicts.length === 0
-							? workspace.t('ui.ws.calendar.no_conflicts')
-							: conflicts.length === 1
-								? workspace.t('ui.ws.calendar.conflicts_one')
-								: workspace.t('ui.ws.calendar.conflicts_many', { count: conflicts.length })}
+				{#if canWrite && conflicts.length > 0}<StatusBadge
+						tone="warning"
+						label={conflicts.length === 1
+							? workspace.t('ui.ws.calendar.conflicts_one')
+							: workspace.t('ui.ws.calendar.conflicts_many', { count: conflicts.length })}
 					/>{/if}
 			</div>
-			<Dialog.Description>{@render description()}</Dialog.Description>
+			{#if form.original}<Dialog.Description>{@render description()}</Dialog.Description>{/if}
 		</Dialog.Header>
 		<div class="min-h-0 flex-1 overflow-y-auto">{@render fields()}</div>
 		<Dialog.Footer class="mx-0 shrink-0 flex-row flex-wrap items-center pb-[max(1rem,env(safe-area-inset-bottom))]">
