@@ -1738,10 +1738,6 @@
         "de-CH": "Ort entfernen",
         "en-US": "Remove location"
       },
-      "ui.ws.calendar.summary": {
-        "de-CH": "Zusammenfassung",
-        "en-US": "Summary"
-      },
       "ui.ws.calendar.suggest.medication": {
         "de-CH": "Medikamente richten",
         "en-US": "Prepare medication"

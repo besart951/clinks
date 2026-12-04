@@ -2349,7 +2349,7 @@ test('plans a visit with one click per choice: service, activity, duration, addr
 
 	// A quick duration sets the end; a new start keeps the duration.
 	await dialog.locator('#a-start').fill('08:30');
-	await dialog.getByRole('group', { name: 'Dauer' }).getByRole('button', { name: '45 Min.' }).click();
+	await dialog.getByRole('group', { name: 'Dauer' }).getByRole('radio', { name: '45 Min.' }).click();
 	await expect(dialog.locator('#a-end')).toHaveValue('09:15');
 	await dialog.locator('#a-start').fill('10:00');
 	await dialog.locator('#a-start').blur();
