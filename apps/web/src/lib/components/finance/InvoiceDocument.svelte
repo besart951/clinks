@@ -6,7 +6,18 @@
 	import type { Invoice, Tenant } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { invoice, recipient, tenant }: { invoice: Invoice; recipient: Contactable | null; tenant: Tenant } = $props();
+	let {
+		invoice,
+		recipient,
+		tenant,
+		editing = false,
+	}: {
+		invoice: Invoice;
+		recipient: Contactable | null;
+		tenant: Tenant;
+		/** In the editor an empty address block says what belongs there; it is never printed. */
+		editing?: boolean;
+	} = $props();
 	const workspace = useWorkspace();
 	const totals = $derived(invoiceTotals(invoice));
 	/** A4 at 96 dpi. Narrower screens show the whole page scaled down, as it will print. */
@@ -40,6 +51,11 @@
 					{recipient.displayName}{#if address}<br />{streetLine(address)}<br />{address.zip}
 						{address.city}{/if}
 				</address>
+			{:else if editing}
+				<p class="mt-8 self-start rounded-md border border-dashed border-zinc-300 px-3 py-2 text-zinc-500 print:hidden">
+					<span class="block font-medium text-zinc-800">{workspace.t('ui.ws.invoice.recipient_missing')}</span>
+					{workspace.t('ui.ws.invoice.recipient_missing_text')}
+				</p>
 			{/if}
 		</header>
 		<h2 class="mb-1 text-xl font-bold">

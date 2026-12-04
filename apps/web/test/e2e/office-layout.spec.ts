@@ -142,3 +142,57 @@ test('adds optional task fields on demand and resets the menu for the next task'
 	await expect(sheet.getByLabel('Beschreibung')).toHaveCount(0);
 	await expect(sheet.getByRole('button', { name: 'Feld hinzufügen' })).toBeVisible();
 });
+
+test('lays the invoice editor out as a sheet with an inspector that offers what was billed before', async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.goto('/#/finance/invoices/new');
+	const sheet = page.getByRole('region', { name: 'Vorschau der Rechnung' });
+	const inspector = page.getByRole('complementary', { name: 'Angaben zur Rechnung' });
+	// No recipient yet: the sheet says what belongs into the address block.
+	await expect(sheet.getByText('Empfänger wählen')).toBeVisible();
+	const [paper, panel] = [(await sheet.boundingBox())!, (await inspector.boundingBox())!];
+	expect(panel.x).toBeGreaterThanOrEqual(paper.x + paper.width - 1);
+	expect(panel.width).toBe(384);
+
+	await inspector.getByRole('combobox').first().click();
+	await page.getByRole('option').nth(1).click();
+	await expect(sheet.getByText('Empfänger wählen')).toHaveCount(0);
+	await inspector.getByRole('list', { name: 'Vorschläge' }).getByRole('button', { name: 'Domizilbehandlung' }).click();
+	await expect(inspector.getByLabel('Beschreibung').first()).toHaveValue('Tarifposition 7350 · Domizilbehandlung');
+	await expect(sheet.getByRole('cell', { name: 'Tarifposition 7350 · Domizilbehandlung' })).toBeVisible();
+	await inspector.getByRole('button', { name: 'Position 1 entfernen' }).click();
+	await expect(inspector.getByLabel('Beschreibung')).toHaveCount(0);
+
+	// The bar stays while the page scrolls; the inspector keeps its own scroll area below it.
+	await page.mouse.move(500, 500);
+	await page.mouse.wheel(0, 400);
+	await expect.poll(async () => (await page.getByRole('heading', { level: 1 }).boundingBox())!.y).toBeLessThan(60);
+	expect((await inspector.boundingBox())!.y).toBeGreaterThanOrEqual(55);
+});
+
+test('asks for the IBAN in the invoice editor while the payment part has no account', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/settings');
+	await page.getByRole('button', { name: 'CH93 0076 2011 6238 5295 7' }).click();
+	await page.getByRole('textbox', { name: 'IBAN', exact: true }).fill('');
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('IBAN gespeichert', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'CH44 3199 9123 0008 8901 2' }).click();
+	await page.getByRole('textbox', { name: 'QR-IBAN (optional)' }).fill('');
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('QR-IBAN (optional) gespeichert')).toBeVisible();
+	await page.goto('/#/finance/invoices/new');
+	const hint = page.getByRole('region', { name: 'IBAN für den Zahlteil' });
+	await hint.getByLabel('IBAN').fill('CH00 1234');
+	await hint.getByRole('button', { name: 'Speichern' }).click();
+	await expect(hint.getByText('Bitte gib eine gültige Schweizer IBAN ein.', { exact: false })).toBeVisible();
+	await expect(hint.getByLabel('IBAN')).toHaveAttribute('aria-invalid', 'true');
+	await hint.getByLabel('IBAN').fill('CH93 0076 2011 6238 5295 7');
+	await hint.getByRole('button', { name: 'Speichern' }).click();
+	await expect(hint).toHaveCount(0);
+	await expect(
+		page.getByRole('region', { name: 'Vorschau der Rechnung' }).getByText('CH93 0076 2011 6238 5295 7'),
+	).toBeVisible();
+});
