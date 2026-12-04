@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import Stripe from 'stripe';
 import { inScope } from '@clinks/db/scope';
 import type { OfferWrite } from '@clinks/contracts/media-offers';
@@ -99,6 +99,9 @@ beforeAll(async () => {
 			})
 			.execute();
 	}
+});
+afterEach(() => {
+	api.clock.offset = 0;
 });
 afterAll(async () => {
 	await api?.stop();
@@ -219,19 +222,25 @@ it('settles signed account-bound evidence once and keeps personal grants when a 
 		.where('id', '=', tenantId)
 		.executeTakeFirstOrThrow();
 	await api.owner.updateTable('tenants').set({ enabledModules: [] }).where('id', '=', tenantId).execute();
-	await event(account, 'ch_A');
-	await api.processMediaPayments();
-	expect(
-		(
-			await api.owner
-				.selectFrom('auth.mediaGrants')
-				.select('revokedAt')
-				.where('viewerId', '=', viewerId)
-				.where('source', '=', 'paid')
-				.executeTakeFirstOrThrow()
-		).revokedAt,
-	).toBeTruthy();
-	await api.owner.updateTable('tenants').set({ enabledModules }).where('id', '=', tenantId).execute();
+	try {
+		// A signed refund must be picked up on the next poll even when the worker clock lags PostgreSQL.
+		api.clock.offset -= 60_000;
+		expect((await event(account, 'ch_A')).status).toBe(204);
+		await api.processMediaPayments();
+		expect(
+			(
+				await api.owner
+					.selectFrom('auth.mediaGrants')
+					.select('revokedAt')
+					.where('viewerId', '=', viewerId)
+					.where('source', '=', 'paid')
+					.executeTakeFirstOrThrow()
+			).revokedAt,
+		).toBeTruthy();
+	} finally {
+		api.clock.offset += 60_000;
+		await api.owner.updateTable('tenants').set({ enabledModules }).where('id', '=', tenantId).execute();
+	}
 	await event(account, session);
 	await api.processMediaPayments();
 	const grants = await api.owner.selectFrom('auth.mediaGrants').selectAll().where('viewerId', '=', viewerId).execute();

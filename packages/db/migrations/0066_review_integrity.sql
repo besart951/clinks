@@ -79,7 +79,8 @@ CREATE OR REPLACE FUNCTION auth.wake_media_order_checks(account_ref text,event_i
    (SELECT FROM auth.media_settlements s WHERE s.order_id=o.id AND (s.payment_ref=object_ref OR s.charge_ref=object_ref)))
  ), fresh AS (INSERT INTO auth.media_payment_events(payment_account,event_ref)
  SELECT account_ref,event_id WHERE EXISTS(SELECT FROM matched) ON CONFLICT DO NOTHING RETURNING 1)
- UPDATE auth.media_orders o SET next_check_at=now(),revision=revision+1,full_check=true FROM matched
+ -- The signed event is immediately due, including when the worker clock lags the DB.
+ UPDATE auth.media_orders o SET next_check_at='-infinity'::timestamptz,revision=revision+1,full_check=true FROM matched
  WHERE o.id=matched.id AND EXISTS(SELECT FROM fresh)
 $$;
 
