@@ -2574,6 +2574,102 @@
         "de-CH": "Zuletzt geöffnet",
         "en-US": "Recently opened"
       },
+      "ui.ws.documents.quick_access": {
+        "de-CH": "Schnellzugriff",
+        "en-US": "Quick access"
+      },
+      "ui.ws.documents.linked_contacts": {
+        "de-CH": "Mit Kontakten verknüpft",
+        "en-US": "Linked to contacts"
+      },
+      "ui.ws.documents.folder_structure": {
+        "de-CH": "Ordnerstruktur",
+        "en-US": "Folder structure"
+      },
+      "ui.ws.documents.folder_usage": {
+        "de-CH": "{count} Dateien, {size}",
+        "en-US": "{count} files, {size}"
+      },
+      "ui.ws.documents.storage": {
+        "de-CH": "Speicher",
+        "en-US": "Storage"
+      },
+      "ui.ws.documents.storage_used": {
+        "de-CH": "{size} belegt",
+        "en-US": "{size} used"
+      },
+      "ui.ws.documents.storage_share": {
+        "de-CH": "{name}: {size}, {percent} des belegten Speichers",
+        "en-US": "{name}: {size}, {percent} of the storage used"
+      },
+      "ui.ws.documents.storage_by_folder": {
+        "de-CH": "Belegung nach Ordner",
+        "en-US": "Usage by folder"
+      },
+      "ui.ws.documents.storage_loose": {
+        "de-CH": "Ohne Ordner",
+        "en-US": "Not in a folder"
+      },
+      "ui.ws.documents.storage_other": {
+        "de-CH": "Weitere Ordner",
+        "en-US": "Other folders"
+      },
+      "ui.ws.documents.storage_manage": {
+        "de-CH": "Speicherort verwalten",
+        "en-US": "Manage storage location"
+      },
+      "ui.ws.documents.storage_empty": {
+        "de-CH": "Noch nichts abgelegt.",
+        "en-US": "Nothing stored yet."
+      },
+      "ui.ws.documents.type_filter": {
+        "de-CH": "Dateityp",
+        "en-US": "File type"
+      },
+      "ui.ws.documents.type_all": {
+        "de-CH": "Alle Typen",
+        "en-US": "All types"
+      },
+      "ui.ws.documents.type_pdf": {
+        "de-CH": "PDF",
+        "en-US": "PDF"
+      },
+      "ui.ws.documents.type_image": {
+        "de-CH": "Bilder & Scans",
+        "en-US": "Images & scans"
+      },
+      "ui.ws.documents.type_other": {
+        "de-CH": "Andere",
+        "en-US": "Other"
+      },
+      "ui.ws.documents.summary": {
+        "de-CH": "{folders} Ordner · {files}",
+        "en-US": "{folders} folders · {files}"
+      },
+      "ui.ws.documents.folders_heading": {
+        "de-CH": "Ordner",
+        "en-US": "Folders"
+      },
+      "ui.ws.documents.files_heading": {
+        "de-CH": "Dateien",
+        "en-US": "Files"
+      },
+      "ui.ws.documents.items_count": {
+        "de-CH": "{count} Elemente",
+        "en-US": "{count} items"
+      },
+      "ui.ws.documents.items_count_one": {
+        "de-CH": "1 Element",
+        "en-US": "1 item"
+      },
+      "ui.ws.documents.drop_title": {
+        "de-CH": "Dateien hierher ziehen oder auswählen",
+        "en-US": "Drag files here or choose them"
+      },
+      "ui.ws.documents.drop_text": {
+        "de-CH": "Dateien und Ordner lassen sich auf einen Ordner im Baum oder im Raster ziehen, um sie zu verschieben.",
+        "en-US": "Drag files and folders onto a folder in the tree or the grid to move them."
+      },
       "ui.ws.documents.sort_by": {
         "de-CH": "Sortieren nach {column}",
         "en-US": "Sort by {column}"
@@ -2849,10 +2945,6 @@
       "ui.ws.documents.move_to": {
         "de-CH": "Verschieben nach",
         "en-US": "Move to"
-      },
-      "ui.ws.documents.drop_page_hint": {
-        "de-CH": "Tipp: Dateien vom Computer auf diese Seite ziehen. Dateien und Ordner in den Ordnerbaum oder auf einen Ordner ziehen, um sie zu verschieben.",
-        "en-US": "Tip: drop files from your computer on this page. Drag files and folders onto the folder tree or a folder to move them."
       },
       "ui.ws.documents.no_preview": {
         "de-CH": "Für diesen Dateityp gibt es keine Vorschau.",

@@ -5,7 +5,7 @@ import { loadPartyViews, partyTableNames, type PartyView } from '../../data/part
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { uploadDocument } from '../collaboration/attachments.svelte.ts';
-import { canMoveFolder, folderPath } from '@clinks/domain/folders';
+import { canMoveFolder, folderPath, folderUsage } from '@clinks/domain/folders';
 import { SvelteSet } from 'svelte/reactivity';
 import type { DocumentId } from '@clinks/domain/ids';
 import {
@@ -18,6 +18,17 @@ import {
 } from './document-sort.ts';
 import { zipFiles } from '../export/zip.ts';
 import { excerpt } from '@clinks/domain/search-text';
+
+/** A view across all folders: the files opened last on this device, or those attached to a contact. */
+export type DocumentShortcut = 'recent' | 'linked';
+/** Narrows the files shown to one kind. */
+export const documentKinds = ['all', 'pdf', 'image', 'other'] as const;
+export type DocumentKind = (typeof documentKinds)[number];
+
+function kindOf(document: StoredDocument): Exclude<DocumentKind, 'all'> {
+	if (document.mimeType === 'application/pdf') return 'pdf';
+	return document.mimeType.startsWith('image/') ? 'image' : 'other';
+}
 
 /** How the files show: rows with columns, or tiles with a picture. */
 export type DocumentView = 'table' | 'cards';
@@ -34,6 +45,9 @@ export interface DocumentsData {
 export class DocumentsModel {
 	readonly resource: Resource<DocumentsData>;
 	folderId = $state<FolderId | null>(null);
+	/** Set while a view across folders is open instead of a folder. */
+	shortcut = $state<DocumentShortcut | null>(null);
+	kind = $state<DocumentKind>('all');
 	search = $state('');
 	uploading = $state(false);
 	/** Open branches of the folder tree. */
@@ -45,6 +59,8 @@ export class DocumentsModel {
 	/** Folders whose files are kept on this device, with their subfolders. */
 	offline = $state<FolderId[]>([]);
 	recent = $state<DocumentId[]>([]);
+	/** Files and bytes per folder (with its subfolders), outside any folder, and in total. */
+	readonly usage: ReturnType<typeof folderUsage>;
 	#workspace: Workspace;
 	readonly #pictures = new Map<string, Promise<string>>();
 
@@ -66,6 +82,7 @@ export class DocumentsModel {
 			void this.#keepOffline(folders, documents);
 			return { folders, documents, contacts };
 		});
+		this.usage = $derived(folderUsage(this.resource.data?.folders ?? [], this.resource.data?.documents ?? []));
 	}
 
 	get folders(): Folder[] {
@@ -84,8 +101,22 @@ export class DocumentsModel {
 		return this.folders.filter((folder) => folder.parentId === parentId);
 	}
 
+	get linkedFiles(): StoredDocument[] {
+		return (this.resource.data?.documents ?? []).filter((document) =>
+			document.targets.some((target) => target.kind === 'party'),
+		);
+	}
+
+	/** Opens a view across all folders. */
+	show(shortcut: DocumentShortcut) {
+		this.shortcut = shortcut;
+		this.folderId = null;
+		this.search = '';
+	}
+
 	/** Opens a folder and unfolds the tree down to it. */
 	open(folderId: FolderId | null) {
+		this.shortcut = null;
 		this.folderId = folderId;
 		this.search = '';
 		for (const folder of folderPath(this.folders, folderId)) this.expanded.add(folder.id);
@@ -122,14 +153,25 @@ export class DocumentsModel {
 
 	get files(): StoredDocument[] {
 		const query = this.search.trim().toLowerCase();
-		return sortDocuments(
-			(this.resource.data?.documents ?? []).filter((document) =>
-				query
-					? document.name.toLowerCase().includes(query) || !!document.searchText?.toLowerCase().includes(query)
-					: document.folderId === this.folderId,
-			),
-			this.sort,
-		);
+		const all = this.resource.data?.documents ?? [];
+		const found = query
+			? all.filter(
+					(document) =>
+						document.name.toLowerCase().includes(query) || !!document.searchText?.toLowerCase().includes(query),
+				)
+			: this.shortcut === 'linked'
+				? this.linkedFiles
+				: this.shortcut === 'recent'
+					? this.recentFiles
+					: all.filter((document) => document.folderId === this.folderId);
+		const shown = this.kind === 'all' ? found : found.filter((document) => kindOf(document) === this.kind);
+		// Recently opened files keep their order: newest first.
+		return this.shortcut === 'recent' && !query ? shown : sortDocuments(shown, this.sort);
+	}
+
+	/** The folders shown as tiles: those of the open folder, none in a search or a view across folders. */
+	get tiles(): Folder[] {
+		return this.search || this.shortcut ? [] : this.children;
 	}
 
 	/** Where the search found a file by its text (not its name): the words around the match. */
@@ -247,10 +289,6 @@ export class DocumentsModel {
 
 	#keep(key: (typeof tenantScopedKeys)[number], value: unknown) {
 		this.#workspace.platform.preferences.write(this.#tenantKey(key), $state.snapshot(value));
-	}
-
-	count(folderId: FolderId): number {
-		return (this.resource.data?.documents ?? []).filter((document) => document.folderId === folderId).length;
 	}
 
 	async upload(files: FileList | File[] | null) {

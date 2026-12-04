@@ -22,6 +22,7 @@
 	import FolderMoveMenu from './FolderMoveMenu.svelte';
 	import FolderDeviceItems from './FolderDeviceItems.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
+	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -129,13 +130,16 @@
 			>
 				<button
 					type="button"
-					class="flex min-w-0 flex-1 items-center gap-2 px-2 text-left {model.folderId === null ? 'font-medium' : ''}"
-					aria-current={model.folderId === null ? 'true' : undefined}
+					class="flex min-w-0 flex-1 items-center gap-2 px-2 text-left {model.folderId === null && !model.shortcut
+						? 'font-medium'
+						: ''}"
+					aria-current={model.folderId === null && !model.shortcut ? 'true' : undefined}
 					onclick={() => model.open(null)}
 				>
 					<Files class="text-muted-foreground size-4 shrink-0" />
 					<span class="truncate">{workspace.t('ui.ws.documents.all_files')}</span>
 				</button>
+				{@render usageOf(model.usage.total)}
 				{#if canWrite}
 					<button
 						type="button"
@@ -151,6 +155,18 @@
 		{@render branch(null, 0)}
 	</ul>
 </nav>
+
+{#snippet usageOf(usage: { files: number; bytes: number })}
+	{#if usage.files > 0}
+		{@const size = formatBytes(usage.bytes, (value) => workspace.i18n.number(value))}
+		<span
+			class="text-muted-foreground shrink-0 ps-1 text-[11px] tabular-nums"
+			title={workspace.t('ui.ws.documents.folder_usage', { count: usage.files, size })}
+		>
+			{usage.files} · {size}
+		</span>
+	{/if}
+{/snippet}
 
 {#snippet nameField(label: string)}
 	<form
@@ -236,8 +252,9 @@
 								class="size-4 shrink-0 text-amber-500"
 							/>{/if}
 						<span class="truncate">{folder.name}</span>
-						<span class="text-muted-foreground ms-auto text-xs tabular-nums">{model.count(folder.id) || ''}</span>
 					</button>
+					<!-- Beside the button, so the folder keeps its plain name for assistive technology. -->
+					{@render usageOf(model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 })}
 				{/if}
 				{#if canWrite && !(draft?.kind === 'rename' && draft.folder.id === folder.id)}
 					<button
