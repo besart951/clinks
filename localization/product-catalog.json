@@ -726,6 +726,10 @@
         "de-CH": "Alle eingereichten freigeben ({count})",
         "en-US": "Approve all handed in ({count})"
       },
+      "ui.ws.time.approve_short": {
+        "de-CH": "Freigeben",
+        "en-US": "Approve"
+      },
       "ui.ws.time.approve": {
         "de-CH": "{name} freigeben",
         "en-US": "Approve {name}"
