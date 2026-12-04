@@ -28,6 +28,7 @@ const featureNames = {
 	settings: ['settings', 'admin', 'team', 'billing'],
 	shell: ['dashboard', 'help', 'notifications', 'activity'],
 	spitex: ['spitex', 'visits', 'visit-needs'],
+	time: ['time', 'work-time', 'time-tracking'],
 };
 
 // Narrow feature ownership only where the directory has a defined role. A new shared helper,

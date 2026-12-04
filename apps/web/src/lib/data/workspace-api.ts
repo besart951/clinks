@@ -72,6 +72,9 @@ export class WorkspaceApi {
 	readonly timeEntries;
 	readonly visitNeeds;
 	readonly weekReleases;
+	readonly workBlocks;
+	readonly workDays;
+	readonly workWeeks;
 	readonly notifications;
 	readonly audit: Pick<Repository<Tables['audit']>, 'list'>;
 	readonly #comments;
@@ -114,6 +117,11 @@ export class WorkspaceApi {
 		this.timeEntries = repository('time_entries');
 		this.visitNeeds = repository('spitex_visit_needs');
 		this.weekReleases = repository('spitex_week_releases');
+		// Own rows; approvers also see the team's (the sync streams send nothing else).
+		const ownOrTeam = (row: { userId: string }) => row.userId === context.actorId() || context.can('time.approve');
+		this.workBlocks = repository('work_time_blocks', ownOrTeam);
+		this.workDays = repository('work_time_days', ownOrTeam);
+		this.workWeeks = repository('work_time_weeks', ownOrTeam);
 		this.notifications = repository('notifications', (row) => row.userId === context.actorId());
 		this.#comments = {
 			party: repository('contact_comments', (row) => row.target.kind === 'party'),

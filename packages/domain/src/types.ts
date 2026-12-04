@@ -164,6 +164,10 @@ export const permissions = [
 	'spitex.own.read',
 	/** Release a week's plan to the staff, and withdraw it again. */
 	'spitex.release',
+	/** Record one's own working time and hand in the week. */
+	'time.track',
+	/** See the team's working time and approve or hand back weeks. */
+	'time.approve',
 	'team.manage',
 	'roles.manage',
 	'billing.manage',
@@ -597,6 +601,7 @@ export type AuditTargetKind =
 	| 'note'
 	| 'prescription'
 	| 'plan'
+	| 'work_week'
 	| 'session';
 
 export type AuditEntry = TenantOwned<AuditEntryId> & {

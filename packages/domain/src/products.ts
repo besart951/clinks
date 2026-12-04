@@ -29,6 +29,7 @@ const basics: readonly Permission[] = [
 	'calendar.write',
 	'documents.read',
 	'documents.write',
+	'time.track',
 ];
 
 export const products: readonly Product[] = [
@@ -79,7 +80,15 @@ export const products: readonly Product[] = [
 				key: 'spitex.lead',
 				product: 'spitex',
 				name: { 'de-CH': 'Spitex-Leitung', 'en-US': 'Home care lead' },
-				permissions: [...basics, 'planner.read', 'planner.write', 'spitex.read', 'spitex.write', 'spitex.release'],
+				permissions: [
+					...basics,
+					'planner.read',
+					'planner.write',
+					'spitex.read',
+					'spitex.write',
+					'spitex.release',
+					'time.approve',
+				],
 			},
 			{
 				key: 'spitex.planning',
@@ -104,7 +113,7 @@ export const products: readonly Product[] = [
 				key: 'spitex.care',
 				product: 'spitex',
 				name: { 'de-CH': 'Spitex-Pflege', 'en-US': 'Home care staff' },
-				permissions: ['spitex.own.read'],
+				permissions: ['spitex.own.read', 'time.track'],
 			},
 		],
 	},
@@ -126,7 +135,15 @@ export const products: readonly Product[] = [
 				key: 'physio.lead',
 				product: 'physio',
 				name: { 'de-CH': 'Physio-Leitung', 'en-US': 'Practice lead' },
-				permissions: [...basics, 'planner.read', 'planner.write', 'physio.read', 'physio.write', 'booking.manage'],
+				permissions: [
+					...basics,
+					'planner.read',
+					'planner.write',
+					'physio.read',
+					'physio.write',
+					'booking.manage',
+					'time.approve',
+				],
 			},
 			{
 				key: 'physio.therapy',
@@ -158,7 +175,7 @@ export const products: readonly Product[] = [
 		key: 'admin',
 		availability: 'always',
 		modules: [],
-		permissions: ['team.manage', 'roles.manage', 'billing.manage', 'settings.manage', 'audit.read'],
+		permissions: ['team.manage', 'roles.manage', 'billing.manage', 'settings.manage', 'audit.read', 'time.approve'],
 		templates: [],
 	},
 ];

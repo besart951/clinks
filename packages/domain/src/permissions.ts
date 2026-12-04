@@ -4,7 +4,7 @@ import { planIncludes } from './plans.ts';
 export const administratorPermissions: readonly Permission[] = permissions;
 
 export const userPermissions: readonly Permission[] = permissions.filter(
-	(permission) => permission.endsWith('.read') && permission !== 'audit.read',
+	(permission) => (permission.endsWith('.read') && permission !== 'audit.read') || permission === 'time.track',
 );
 
 /** Groups permissions by area for the role matrix. */

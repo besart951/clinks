@@ -1,6 +1,7 @@
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
 import { coreModules } from '@clinks/domain/types';
+import { startOfWeek } from '@clinks/domain/dates';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
@@ -107,6 +108,8 @@ export class SyncService {
 					await labelCatalogWrite(tx, table, op, roleCheck);
 				if (mode === 'upload') await checkPlannable(tx, table, op);
 				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
+				const decides =
+					workTimeTables.has(table) && (await workTimeWrite(tx, table, op, roleCheck, claims.sub)) === 'decide';
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -114,6 +117,12 @@ export class SyncService {
 					op,
 					mode === 'import' ? deferred : null,
 				);
+				if (decides)
+					await tx
+						.updateTable('work_time_weeks')
+						.set({ decidedBy: claims.sub, decidedAt: this.#services.now() })
+						.where('id', '=', op.id)
+						.execute();
 				if (action && syncedTables[table].audit)
 					await audit(
 						tx,
@@ -517,6 +526,53 @@ async function labelCatalogWrite(
  * A link made for a role (the GP of a Spitex client) is changed only by who may set that role; one without a role
  * needs only the contacts' write right, checked with the table. A link that is not visible counts as missing.
  */
+const workTimeTables: ReadonlySet<SyncedTableName> = new Set(['work_time_blocks', 'work_time_days', 'work_time_weeks']);
+
+/**
+ * Working time is personal. Blocks and days: only one's own, and not in a week that is handed in or approved.
+ * Weeks: the owner hands one in (and may withdraw it while it waits); an approver approves or hands it back.
+ * Returns 'decide' when the write approves a week, so the caller records who decided.
+ */
+async function workTimeWrite(
+	tx: Tx,
+	table: SyncedTableName,
+	op: SyncWriteRequest['ops'][number],
+	check: RoleCheck,
+	userId: string,
+): Promise<'decide' | undefined> {
+	const row = await tx.selectFrom(table).selectAll().where('id', '=', op.id).executeTakeFirst();
+	const stored = row ? dbToFields(table, row) : null;
+	const fields = op.op === 'DELETE' ? {} : uploadToFields(table, op.data ?? {}).fields;
+	const merged = { ...stored, ...fields };
+	if (stored && fields.userId !== undefined && fields.userId !== stored.userId) throw forbidden();
+	if (table === 'work_time_weeks') {
+		const approver = check.grants('time.approve');
+		if (op.op === 'DELETE') {
+			if (!stored || approver || (stored.userId === userId && stored.status === 'submitted')) return undefined;
+			throw forbidden();
+		}
+		if (merged.status === 'approved') {
+			if (!approver || !stored) throw forbidden();
+			return 'decide';
+		}
+		// Handing in: one's own week, once. A handed-in week changes only by withdrawing or deciding it.
+		if (merged.userId !== userId || stored) throw forbidden();
+		return undefined;
+	}
+	for (const candidate of [stored, op.op === 'DELETE' ? null : merged]) {
+		if (!candidate) continue;
+		if (candidate.userId !== userId) throw forbidden();
+		const closed = await tx
+			.selectFrom('work_time_weeks')
+			.select('id')
+			.where('userId', '=', userId)
+			.where('weekStart', '=', startOfWeek(String(candidate.date).slice(0, 10)))
+			.executeTakeFirst();
+		if (closed) throw new ApiError(409, 'error.ws.time.week_locked');
+	}
+	return undefined;
+}
+
 async function partyLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
 	const existing = await tx.selectFrom('party_links').select(['role']).where('id', '=', op.id).executeTakeFirst();
 	if (existing?.role && (!isPartyRole(existing.role) || !canSetPartyRole(existing.role, check))) throw forbidden();

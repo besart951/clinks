@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { sql } from 'kysely';
+import { inScope } from '@clinks/db/scope';
+import { workDayKinds, workBlockKinds, workWeekStatuses } from '@clinks/domain/work-time';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { uuid } from '../../src/crypto.ts';
+import { startApi, type Api } from './harness.ts';
+
+let api: Api;
+let admin: Awaited<ReturnType<Api['administrator']>>;
+let staff: { token: string; id: string };
+const sub = (token: string) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub as string;
+
+beforeAll(async () => {
+	api = await startApi();
+	admin = await api.administrator('time-lead@example.ch', 'Spitex Zeit');
+	const member = await api.member(admin, 'time-staff@example.ch', ['time.track']);
+	staff = { token: member.token, id: sub(member.token) };
+});
+afterAll(async () => {
+	await api?.stop();
+});
+
+const write = (ops: unknown[], token: string) => admin.browser.call('POST', '/sync/write', { token, body: { ops } });
+const block = (userId: string, date = '2026-12-03', id = uuid()) => ({
+	op: 'PUT',
+	table: 'work_time_blocks',
+	id,
+	data: {
+		user_id: userId,
+		date,
+		starts_at: date + 'T07:30:00.000Z',
+		ends_at: date + 'T12:00:00.000Z',
+		kind: 'work',
+		note: 'Tour Süd',
+	},
+});
+const week = (userId: string, status = 'submitted', id = uuid()) => ({
+	op: 'PUT',
+	table: 'work_time_weeks',
+	id,
+	data: { user_id: userId, week_start: '2026-11-30', status },
+});
+
+describe('working time', () => {
+	it('records one’s own time only', async () => {
+		assert.equal((await write([block(staff.id)], staff.token)).status, 200);
+		assert.equal((await write([block(sub(admin.token))], staff.token)).status, 403);
+		const day = {
+			op: 'PUT',
+			table: 'work_time_days',
+			id: uuid(),
+			data: { user_id: staff.id, date: '2026-12-04', kind: 'vacation', half: true, note: '', extras: [] },
+		};
+		assert.equal((await write([day], staff.token)).status, 200);
+	});
+
+	it('shows a person their own rows and the approver everyone’s', async () => {
+		const rows = (userId: string) =>
+			inScope(api.db, { tenantId: admin.tenantId, userId }, (tx) =>
+				tx.selectFrom('work_time_blocks').select('userId').execute(),
+			);
+		await write([block(sub(admin.token))], admin.token);
+		assert.deepEqual([...new Set((await rows(staff.id)).map((r) => r.userId))], [staff.id]);
+		assert.equal(new Set((await rows(sub(admin.token))).map((r) => r.userId)).size, 2);
+	});
+
+	it('locks a handed-in week until it is withdrawn, and lets only approvers approve', async () => {
+		const id = uuid();
+		const own = block(staff.id);
+		assert.equal((await write([own], staff.token)).status, 200);
+		assert.equal((await write([week(staff.id, 'submitted', id)], staff.token)).status, 200);
+		const locked = await write([{ ...own, op: 'PATCH', data: { note: 'nachher' } }], staff.token);
+		assert.equal(locked.status, 409);
+		assert.equal(locked.body.error.code, 'error.ws.time.week_locked');
+		assert.equal((await write([block(staff.id, '2026-12-01')], staff.token)).status, 409);
+		// Not one's own approval, and not someone else's hand-in.
+		assert.equal(
+			(await write([{ ...week(staff.id), id, op: 'PATCH', data: { status: 'approved' } }], staff.token)).status,
+			403,
+		);
+		assert.equal((await write([week(staff.id)], admin.token)).status, 403);
+		assert.equal(
+			(await write([{ op: 'PATCH', table: 'work_time_weeks', id, data: { status: 'approved' } }], admin.token)).status,
+			200,
+		);
+		const decided = await api.owner
+			.selectFrom('work_time_weeks')
+			.selectAll()
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow();
+		assert.equal(decided.decidedBy, sub(admin.token));
+		assert.ok(decided.decidedAt);
+		// Approved: the owner can no longer withdraw it; the approver can hand it back.
+		assert.equal((await write([{ op: 'DELETE', table: 'work_time_weeks', id }], staff.token)).status, 403);
+		assert.equal((await write([{ op: 'DELETE', table: 'work_time_weeks', id }], admin.token)).status, 200);
+		assert.equal((await write([{ ...own, op: 'PATCH', data: { note: 'korrigiert' } }], staff.token)).status, 200);
+	});
+
+	it('keeps other workspaces out', async () => {
+		const other = await api.administrator('time-other@example.ch', 'Andere Spitex');
+		const foreign = block(staff.id);
+		assert.equal((await write([foreign], staff.token)).status, 200);
+		assert.equal((await write([{ ...foreign, op: 'PATCH', data: { note: 'fremd' } }], other.token)).status, 403);
+		const seen = await inScope(api.db, { tenantId: other.tenantId, userId: sub(other.token) }, (tx) =>
+			tx.selectFrom('work_time_blocks').select('id').execute(),
+		);
+		assert.equal(seen.length, 0);
+	});
+
+	it('checks the same kinds in the database as in the domain', async () => {
+		for (const [table, values] of [
+			['work_time_blocks', workBlockKinds],
+			['work_time_days', workDayKinds],
+			['work_time_weeks', workWeekStatuses],
+		] as const) {
+			const { rows } = await sql<{ def: string }>`SELECT pg_get_constraintdef(c.oid) AS def FROM pg_constraint c
+				JOIN pg_class t ON t.oid = c.conrelid WHERE t.relname = ${table} AND c.contype = 'c'`.execute(api.owner);
+			const definitions = rows.map((r) => r.def).join(' ');
+			for (const value of values) assert.ok(definitions.includes(`'${value}'`), `${table} lacks ${value}`);
+		}
+	});
+});

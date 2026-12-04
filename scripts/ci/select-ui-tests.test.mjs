@@ -51,6 +51,10 @@ test('backend adapters, route settings and feature test files select their ownin
 		['apps/web/test/e2e/booking-contract.ts', 'contracts'],
 		['apps/web/src/routes/(app)/settings/media/+page.svelte', 'media'],
 		['apps/web/test/e2e/remote-contracts.ts', 'contracts'],
+		['apps/web/src/lib/components/time/TimeDay.svelte', 'time'],
+		['packages/domain/src/work-time.ts', 'time'],
+		['apps/api/test/integration/work-time.test.ts', 'time'],
+		['apps/web/test/e2e/time-tracking.spec.ts', 'time'],
 	])
 		assert.ok(matches([file], tag), file);
 });

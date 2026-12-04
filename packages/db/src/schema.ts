@@ -13,6 +13,7 @@ import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { ClientStatus } from '@clinks/domain/client-status';
 import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
+import type { WorkExtra } from '@clinks/domain/work-time';
 import type { PartyKind } from '@clinks/domain/party';
 import type { AddressContext } from '@clinks/domain/party-addresses';
 import type { ContactPointChannel, ContactPointContext } from '@clinks/domain/party-contact-points';
@@ -881,6 +882,29 @@ export interface Database extends MediaViewerTables {
 		date: string;
 		minutes: number;
 		description: string;
+	};
+	work_time_blocks: SyncedRow & {
+		userId: string;
+		date: string;
+		startsAt: ColumnType<Date, Date | string, Date | string>;
+		endsAt: ColumnType<Date | null, Date | string | null, Date | string | null>;
+		kind: string;
+		note: Defaulted<string>;
+	};
+	work_time_days: SyncedRow & {
+		userId: string;
+		date: string;
+		kind: string;
+		half: Defaulted<boolean>;
+		note: Defaulted<string>;
+		extras: Json<WorkExtra[]>;
+	};
+	work_time_weeks: SyncedRow & {
+		userId: string;
+		weekStart: string;
+		status: string;
+		decidedBy: string | null;
+		decidedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 	};
 	spitex_visit_needs: SyncedRow & {
 		partyId: string;
