@@ -68,3 +68,20 @@
 		animation-duration: 1ms;
 	}
 }
+
+/*
+ * A bar that stays at the top of the page casts a shadow only while it is actually stuck (scroll-state query; where
+ * that is not supported the bar still sticks, without the shadow). Put `stuck-bar` on the sticky element and the
+ * visible bar inside it; `stuck-page` on a wrapper keeps focused fields clear of the bar.
+ */
+.stuck-bar {
+	container: stuck-bar / scroll-state;
+}
+@container stuck-bar scroll-state(stuck: top) {
+	.stuck-bar > * {
+		box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.25);
+	}
+}
+html:has(.stuck-page) {
+	scroll-padding-top: 4rem;
+}

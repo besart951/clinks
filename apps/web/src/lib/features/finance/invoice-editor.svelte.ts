@@ -3,6 +3,7 @@ import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/date
 import { servicePeriod } from '@clinks/domain/invoicing';
 import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
 import { invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
+import { physioServices } from '@clinks/domain/types';
 import type { Appointment, CalendarDate, Invoice, InvoiceLine, PhysioService, VatRate } from '@clinks/domain/types';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
@@ -115,6 +116,32 @@ export class InvoiceEditorModel {
 		return (this.resource.data?.appointments ?? [])
 			.filter((appointment) => appointment.partyId === this.partyId && new Date(appointment.start) < new Date())
 			.sort((left, right) => left.start.localeCompare(right.start));
+	}
+
+	/**
+	 * Items one click away: the physio tariffs where that module is on, then what earlier invoices billed most
+	 * often (without the visit date an appointment appended).
+	 */
+	get suggestions(): { label: string; line: InvoiceLine }[] {
+		const tariffs = this.#workspace.session.hasModule('physio')
+			? physioServices.map((service) => ({
+					label: this.#workspace.t(`ui.ws.physio.service.${service}`),
+					line: this.tariffLine(service),
+				}))
+			: [];
+		const billed = new Map<string, { line: InvoiceLine; count: number }>();
+		for (const invoice of this.resource.data?.invoices ?? [])
+			for (const line of invoice.lines) {
+				const description = line.description.replace(/\s*\([^)]*\d[^)]*\)$/, '').trim();
+				if (!description || tariffs.some((tariff) => tariff.line.description === description)) continue;
+				const entry = billed.get(description);
+				if (entry) entry.count += 1;
+				else billed.set(description, { line: { ...line, description, quantity: 1 }, count: 1 });
+			}
+		const frequent = [...billed.values()]
+			.sort((left, right) => right.count - left.count)
+			.map((entry) => ({ label: entry.line.description, line: entry.line }));
+		return [...tariffs, ...frequent].slice(0, 6);
 	}
 
 	addLine(

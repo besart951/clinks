@@ -5082,6 +5082,46 @@
         "de-CH": "Rechnung bearbeiten",
         "en-US": "Edit invoice"
       },
+      "ui.ws.invoice.recipient_missing": {
+        "de-CH": "Empfänger wählen",
+        "en-US": "Choose a recipient"
+      },
+      "ui.ws.invoice.recipient_missing_text": {
+        "de-CH": "Die Adresse wird automatisch ergänzt.",
+        "en-US": "The address is filled in automatically."
+      },
+      "ui.ws.invoice.account_title": {
+        "de-CH": "IBAN für den Zahlteil",
+        "en-US": "IBAN for the payment part"
+      },
+      "ui.ws.invoice.account_text": {
+        "de-CH": "Hinterlege eine Schweizer IBAN, damit die Rechnung einen QR-Zahlteil erhält.",
+        "en-US": "Add a Swiss IBAN so the invoice gets a QR payment part."
+      },
+      "ui.ws.invoice.account_admin": {
+        "de-CH": "Wer Zugriff auf die Einstellungen hat, kann die IBAN hinterlegen.",
+        "en-US": "Anyone with access to the settings can add the IBAN."
+      },
+      "ui.ws.invoice.suggestions": {
+        "de-CH": "Vorschläge",
+        "en-US": "Suggestions"
+      },
+      "ui.ws.invoice.line_n": {
+        "de-CH": "Position {n}",
+        "en-US": "Item {n}"
+      },
+      "ui.ws.invoice.remove_line": {
+        "de-CH": "Position {n} entfernen",
+        "en-US": "Remove item {n}"
+      },
+      "ui.ws.invoice.preview": {
+        "de-CH": "Vorschau der Rechnung",
+        "en-US": "Invoice preview"
+      },
+      "ui.ws.invoice.inspector": {
+        "de-CH": "Angaben zur Rechnung",
+        "en-US": "Invoice details"
+      },
       "ui.ws.invoice.new_draft": {
         "de-CH": "Neuer Entwurf",
         "en-US": "New draft"

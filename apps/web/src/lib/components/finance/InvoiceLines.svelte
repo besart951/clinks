@@ -1,0 +1,123 @@
+<script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import { lineNet } from '@clinks/domain/money';
+	import { vatRates } from '@clinks/domain/types';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import type { InvoiceEditorModel } from '#lib/features/finance/invoice-editor.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	/** The invoice's items: one compact card each, suggestions as chips, the totals below. */
+	let { model }: { model: InvoiceEditorModel } = $props();
+	const workspace = useWorkspace();
+	const vatOptions = $derived(vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) })));
+</script>
+
+<section class="bg-card grid gap-3 rounded-xl border p-4" aria-labelledby="inv-lines-title">
+	<div class="flex items-baseline justify-between gap-3">
+		<h2 id="inv-lines-title" class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+			{workspace.t('ui.ws.finance.lines')}
+		</h2>
+		<span class="text-primary text-sm font-semibold tabular-nums">{workspace.i18n.money(model.totals.gross)}</span>
+	</div>
+	{#if model.fields.lines}<p class="text-destructive text-xs">{model.fields.lines}</p>{/if}
+
+	{#if model.suggestions.length > 0}
+		<ul class="flex flex-wrap gap-1.5" aria-label={workspace.t('ui.ws.invoice.suggestions')}>
+			{#each model.suggestions as suggestion (suggestion.line.description)}
+				<li class="max-w-full">
+					<button
+						type="button"
+						class="bg-background hover:border-primary inline-flex min-h-7 max-w-full items-center gap-1 rounded-md border px-2 text-xs pointer-coarse:min-h-11"
+						title={suggestion.line.description}
+						onclick={() => model.addLine(suggestion.line)}
+					>
+						<Plus class="size-3 shrink-0" aria-hidden="true" /><span class="truncate">{suggestion.label}</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	<ol class="grid gap-2.5">
+		{#each model.lines as line, index (index)}
+			<li
+				class="bg-sunken @container/line grid gap-2 rounded-lg border p-3"
+				aria-label={workspace.t('ui.ws.invoice.line_n', { n: index + 1 })}
+			>
+				<div class="flex items-center gap-1.5">
+					<Input
+						bind:value={line.description}
+						placeholder={workspace.t('ui.ws.planner.description')}
+						aria-label={workspace.t('ui.ws.planner.description')}
+						aria-invalid={!!model.fields[`lines.${index}.description`]}
+						class="bg-field min-w-0 flex-1"
+					/>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class="text-muted-foreground hover:text-destructive shrink-0 pointer-coarse:size-11"
+						onclick={() => model.removeLine(index)}
+						aria-label={workspace.t('ui.ws.invoice.remove_line', { n: index + 1 })}
+					>
+						<X class="size-4" aria-hidden="true" />
+					</Button>
+				</div>
+				<div class="grid grid-cols-2 gap-2 @min-[16.5rem]/line:grid-cols-[4.5rem_minmax(0,1fr)_6rem]">
+					<label class="grid gap-1">
+						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.invoice.quantity')}</span><Input
+							type="number"
+							step="0.25"
+							min="0"
+							class="bg-field text-right"
+							bind:value={line.quantity}
+						/>
+					</label>
+					<label class="grid gap-1">
+						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.finance.unit_price_chf')}</span><Input
+							inputmode="decimal"
+							class="bg-field text-right"
+							value={(line.unitPrice / 100).toFixed(2)}
+							onchange={(event) => model.setPrice(index, event.currentTarget.value)}
+						/>
+					</label>
+					<label class="grid gap-1">
+						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.invoice.vat')}</span><Choice
+							value={String(line.vatRate)}
+							options={vatOptions}
+							onchange={(value) => model.setVat(index, value)}
+							label={workspace.t('ui.ws.invoice.vat')}
+						/>
+					</label>
+				</div>
+				<p class="text-muted-foreground text-right text-xs tabular-nums">
+					{workspace.t('ui.ws.invoice.amount')}
+					<b class="text-foreground ml-1 font-semibold">{workspace.i18n.money(lineNet(line))}</b>
+				</p>
+			</li>
+		{/each}
+	</ol>
+
+	<Button variant="outline" class="w-full border-dashed" onclick={() => model.addLine()}>
+		<Plus class="size-4" aria-hidden="true" />{workspace.t('ui.ws.finance.add_line')}
+	</Button>
+
+	<dl class="grid gap-1 border-t pt-3 text-sm tabular-nums">
+		<div class="flex justify-between">
+			<dt class="text-muted-foreground">{workspace.t('ui.ws.invoice.net')}</dt>
+			<dd>{workspace.i18n.money(model.totals.net)}</dd>
+		</div>
+		{#each model.totals.shares.filter((share) => share.rate > 0) as share (share.rate)}<div
+				class="text-muted-foreground flex justify-between"
+			>
+				<dt>{workspace.t('ui.ws.invoice.vat')} {workspace.i18n.percent(share.rate)}</dt>
+				<dd>{workspace.i18n.money(share.vat)}</dd>
+			</div>{/each}
+		<div class="flex justify-between font-semibold">
+			<dt>{workspace.t('ui.ws.finance.gross')}</dt>
+			<dd>{workspace.i18n.money(model.totals.gross)}</dd>
+		</div>
+	</dl>
+</section>
