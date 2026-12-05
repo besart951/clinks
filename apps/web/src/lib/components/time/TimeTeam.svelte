@@ -8,6 +8,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import TimeTeamSheet from './TimeTeamSheet.svelte';
 	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { teamFilterLabels, weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -19,7 +20,8 @@
 	const workspace = useWorkspace();
 	const filters = ['all', 'submitted', 'hints'] as const;
 	let filter = $state<(typeof filters)[number]>('all'),
-		busy = $state(false);
+		busy = $state(false),
+		opened = $state<string | null>(null);
 	const rows = $derived(model.team);
 	const hinted = (row: TeamWeek) => row.missingBreaks > 0 || row.absences > 0;
 	const shown = $derived(
@@ -30,6 +32,8 @@
 	/** One grid for the header and every row, so the columns line up. */
 	const columns = 'sm:grid-cols-[minmax(0,1fr)_8rem_7.5rem_9rem]';
 	const pending = $derived(rows.filter((row) => row.week?.status === 'submitted').length);
+
+	const openedRow = $derived(rows.find((row) => row.person.id === opened) ?? null);
 
 	async function act(action: () => Promise<unknown>) {
 		busy = true;
@@ -122,7 +126,14 @@
 						<div class="flex min-w-0 items-center gap-3">
 							<PersonAvatar person={row.person} size="sm" />
 							<div class="min-w-0">
-								<p class="truncate text-sm font-medium">{row.person.name}</p>
+								<button
+									type="button"
+									class="hover:text-primary focus-visible:ring-ring max-w-full truncate rounded-sm text-start text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+									aria-label={workspace.t('ui.ws.time.open_days', { name: row.person.name })}
+									onclick={() => (opened = row.person.id)}
+								>
+									{row.person.name}
+								</button>
 								<p class="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
 									<span class="truncate">{row.person.jobTitle || row.person.email}</span>
 									{#if row.missingBreaks}<StatusBadge
@@ -188,3 +199,12 @@
 		</div>
 	{:else}<EmptyState icon={Users} title={workspace.t('ui.ws.time.team_empty')} />{/if}
 </section>
+
+<TimeTeamSheet
+	bind:open={() => opened !== null, (open) => !open && (opened = null)}
+	{model}
+	row={openedRow}
+	{busy}
+	onapprove={(row) => row.week && act(() => model.approve(row.week!))}
+	onhandback={(row) => row.week && act(() => model.handBack(row.week!))}
+/>

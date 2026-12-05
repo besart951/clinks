@@ -62,6 +62,21 @@ test(
 		await approve.click();
 		await expect(page.getByRole('button', { name: /freigeben$/ })).toHaveCount(pending - 1);
 
+		// A person's days open beside the list, and the week can be approved from there.
+		const next = (await page
+			.getByRole('button', { name: /freigeben$/ })
+			.first()
+			.getAttribute('aria-label'))!;
+		const name = next.replace(/ freigeben$/, '');
+		await page.getByRole('button', { name: `Tage von ${name} anzeigen` }).click();
+		const sheet = page.getByRole('dialog', { name });
+		await expect(sheet.getByRole('heading', { name: 'Tage' })).toBeVisible();
+		expect(await sheet.getByRole('listitem').count()).toBeGreaterThanOrEqual(5);
+		await sheet.getByRole('button', { name: 'Freigeben' }).click();
+		await expect(sheet.getByText('Freigegeben')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('button', { name: /freigeben$/ })).toHaveCount(pending - 2);
+
 		await page.setViewportSize({ width: 390, height: 844 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 		await page.getByRole('radio', { name: 'Meine Zeit' }).click();
