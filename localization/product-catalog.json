@@ -734,6 +734,26 @@
         "de-CH": "{name} freigeben",
         "en-US": "Approve {name}"
       },
+      "ui.ws.time.hand_back": {
+        "de-CH": "Zurückgeben",
+        "en-US": "Hand back"
+      },
+      "ui.ws.time.open_days": {
+        "de-CH": "Tage von {name} anzeigen",
+        "en-US": "Show {name}'s days"
+      },
+      "ui.ws.time.sheet_days": {
+        "de-CH": "Tage",
+        "en-US": "Days"
+      },
+      "ui.ws.time.sheet_break": {
+        "de-CH": "Pause {time}",
+        "en-US": "Break {time}"
+      },
+      "ui.ws.time.sheet_day_empty": {
+        "de-CH": "Nichts erfasst",
+        "en-US": "Nothing recorded"
+      },
       "ui.ws.time.hand_back_name": {
         "de-CH": "{name} zurückgeben",
         "en-US": "Hand back to {name}"
