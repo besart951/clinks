@@ -70,18 +70,19 @@ const reminderOf = (id: string) =>
 
 describe('appointment mail', () => {
 	it('confirms a new appointment with date, time and address only — never what it is for', async () => {
+		// Far ahead, so its reminder never falls due in the other tests' shifted clock.
 		const id = uuid();
 		const before = mailsTo('lea@example.ch').length;
-		await write([{ op: 'PUT', table: 'appointments', id, data: appointment(lea, '2026-12-08T09:30:00.000Z') }]);
+		await write([{ op: 'PUT', table: 'appointments', id, data: appointment(lea, '2036-12-09T09:30:00.000Z') }]);
 		const mail = mailsTo('lea@example.ch').at(-1)!;
 		assert.equal(mailsTo('lea@example.ch').length, before + 1);
-		assert.equal(mail.subject, 'Terminbestätigung: Dienstag, 8. Dezember 2026');
-		assert.match(mail.text, /Dienstag, 8\. Dezember 2026 um 10:30 Uhr\nSeeweg 5, 2502 Biel\/Bienne/);
+		assert.equal(mail.subject, 'Terminbestätigung: Dienstag, 9. Dezember 2036');
+		assert.match(mail.text, /Dienstag, 9\. Dezember 2036 um 10:30 Uhr\nSeeweg 5, 2502 Biel\/Bienne/);
 		assert.match(mail.text, /Bitte Badetuch mitnehmen\./);
 		assert.match(mail.text, /Antworten Sie einfach auf diese Mail/);
 		assert.doesNotMatch(`${mail.subject} ${mail.text} ${mail.html}`, /Physiotherapie|Rücken|Lumbago|general/);
 		const due = (await reminderOf(id))!.dueAt;
-		assert.equal(due.toISOString(), '2026-12-07T09:30:00.000Z');
+		assert.equal(due.toISOString(), '2036-12-08T09:30:00.000Z');
 	});
 
 	it('confirms again when moved, and queues the reminder for the new time', async () => {
