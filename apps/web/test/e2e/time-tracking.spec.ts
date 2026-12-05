@@ -63,6 +63,7 @@ test(
 		await expect(page.getByRole('button', { name: /freigeben$/ })).toHaveCount(pending - 1);
 
 		await page.setViewportSize({ width: 390, height: 844 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 		await page.getByRole('radio', { name: 'Meine Zeit' }).click();
 		// A full day of last week, with notes on its blocks, still fits the phone.
 		await page.getByRole('button', { name: 'Vorherige Woche' }).click();
