@@ -41,6 +41,13 @@
 	}
 </script>
 
+{#snippet status(row: TeamWeek)}
+	<StatusBadge
+		tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
+		label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
+	/>
+{/snippet}
+
 <section class="grid grid-cols-[minmax(0,1fr)] gap-4" aria-labelledby="time-team">
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 		<div class="min-w-0 flex-1 basis-64">
@@ -128,6 +135,8 @@
 										/>{/if}
 								</p>
 							</div>
+							<!-- On phones the status sits top right of the card. -->
+							<div class="ms-auto shrink-0 self-start sm:hidden">{@render status(row)}</div>
 						</div>
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-2 ps-11 sm:contents">
 							<p
@@ -142,12 +151,7 @@
 									{formatMinutes(row.balance, true)}
 								</span>
 							</p>
-							<div class="flex sm:justify-center">
-								<StatusBadge
-									tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
-									label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
-								/>
-							</div>
+							<div class="hidden sm:flex sm:justify-center">{@render status(row)}</div>
 							<div class="ms-auto flex items-center justify-end gap-1 sm:ms-0">
 								{#if row.week?.status === 'submitted'}
 									{@const week = row.week}
