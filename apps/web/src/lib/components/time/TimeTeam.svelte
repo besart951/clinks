@@ -11,6 +11,7 @@
 	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { teamFilterLabels, weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Users from '@lucide/svelte/icons/users';
 
 	/** The team's week for approvers: hours, balance and hints per person; approve one or all handed-in weeks. */
@@ -26,6 +27,8 @@
 			filter === 'submitted' ? row.week?.status === 'submitted' : filter === 'hints' ? hinted(row) : true,
 		),
 	);
+	/** One grid for the header and every row, so the columns line up. */
+	const columns = 'sm:grid-cols-[minmax(0,1fr)_8rem_7.5rem_9rem]';
 	const pending = $derived(rows.filter((row) => row.week?.status === 'submitted').length);
 
 	async function act(action: () => Promise<unknown>) {
@@ -38,7 +41,14 @@
 	}
 </script>
 
-<section class="grid gap-4" aria-labelledby="time-team">
+{#snippet status(row: TeamWeek)}
+	<StatusBadge
+		tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
+		label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
+	/>
+{/snippet}
+
+<section class="grid grid-cols-[minmax(0,1fr)] gap-4" aria-labelledby="time-team">
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 		<div class="min-w-0 flex-1 basis-64">
 			<h2 id="time-team" class="text-xl font-semibold tracking-tight">
@@ -93,59 +103,88 @@
 		onchange={(value) => (filter = filters.find((f) => f === value) ?? 'all')}
 	/>
 	{#if shown.length}
-		<ul class="divide-y border-y">
-			{#each shown as row (row.person.id)}
-				<li class="hover:bg-muted/40 flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-3">
-					<div class="flex min-w-0 flex-1 basis-56 items-center gap-3">
-						<PersonAvatar person={row.person} size="sm" />
-						<div class="min-w-0">
-							<p class="truncate text-sm font-medium">{row.person.name}</p>
-							<p class="text-muted-foreground truncate text-xs">{row.person.jobTitle || row.person.email}</p>
+		<div>
+			<div
+				class="text-muted-foreground hidden border-b px-2 pb-2 text-[11px] font-medium tracking-wider uppercase sm:grid {columns}"
+				aria-hidden="true"
+			>
+				<span>{workspace.t('ui.ws.time.col_person')}</span>
+				<span class="grid grid-cols-[3.5rem_3.5rem] justify-end gap-2 text-end">
+					<span>{workspace.t('ui.ws.time.col_worked')}</span>
+					<span>{workspace.t('ui.ws.time.col_balance')}</span>
+				</span>
+				<span class="text-center">{workspace.t('ui.ws.time.col_status')}</span>
+				<span class="text-end">{workspace.t('ui.ws.time.col_actions')}</span>
+			</div>
+			<ul class="divide-y border-b">
+				{#each shown as row (row.person.id)}
+					<li class="hover:bg-muted/40 flex flex-col gap-2 px-2 py-3 sm:grid sm:items-center sm:gap-4 {columns}">
+						<div class="flex min-w-0 items-center gap-3">
+							<PersonAvatar person={row.person} size="sm" />
+							<div class="min-w-0">
+								<p class="truncate text-sm font-medium">{row.person.name}</p>
+								<p class="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+									<span class="truncate">{row.person.jobTitle || row.person.email}</span>
+									{#if row.missingBreaks}<StatusBadge
+											tone="warning"
+											label={workspace.t('ui.ws.time.hint_breaks', { count: row.missingBreaks })}
+										/>{/if}
+									{#if row.absences}<StatusBadge
+											tone="neutral"
+											label={workspace.t('ui.ws.time.hint_absences', { count: row.absences })}
+										/>{/if}
+								</p>
+							</div>
+							<!-- On phones the status sits top right of the card. -->
+							<div class="ms-auto shrink-0 self-start sm:hidden">{@render status(row)}</div>
 						</div>
-					</div>
-					<div class="flex flex-wrap items-center gap-1.5">
-						{#if row.missingBreaks}<StatusBadge
-								tone="warning"
-								label={workspace.t('ui.ws.time.hint_breaks', { count: row.missingBreaks })}
-							/>{/if}
-						{#if row.absences}<StatusBadge
-								tone="neutral"
-								label={workspace.t('ui.ws.time.hint_absences', { count: row.absences })}
-							/>{/if}
-					</div>
-					<p class="w-32 shrink-0 text-end whitespace-nowrap tabular-nums">
-						<span class="text-sm font-medium">{formatMinutes(row.worked)}</span>
-						<span class="ms-1.5 text-xs {row.balance < 0 ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}">
-							{formatMinutes(row.balance, true)}
-						</span>
-					</p>
-					<div class="ms-auto flex min-w-48 shrink-0 items-center justify-end gap-2">
-						<StatusBadge
-							tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
-							label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
-						/>
-						{#if row.week?.status === 'submitted'}
-							{@const week = row.week}
-							<Button
-								variant="outline"
-								size="sm"
-								aria-label={workspace.t('ui.ws.time.approve', { name: row.person.name })}
-								disabled={busy}
-								onclick={() => act(() => model.approve(week))}
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-2 ps-11 sm:contents">
+							<p
+								class="grid grid-cols-[auto_auto] items-baseline gap-2 tabular-nums sm:grid-cols-[3.5rem_3.5rem] sm:justify-end sm:text-end"
 							>
-								<Check />
-								{workspace.t('ui.ws.time.approve_short')}
-							</Button>
-						{/if}
-						{#if row.week}
-							{@const week = row.week}
-							<Button variant="ghost" size="sm" disabled={busy} onclick={() => act(() => model.handBack(week))}>
-								{workspace.t('ui.ws.time.hand_back')}
-							</Button>
-						{/if}
-					</div>
-				</li>
-			{/each}
-		</ul>
+								<span class="text-sm font-medium">
+									<span class="sr-only">{workspace.t('ui.ws.time.col_worked')}</span>
+									{formatMinutes(row.worked)}
+								</span>
+								<span class="text-xs {row.balance < 0 ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}">
+									<span class="sr-only">{workspace.t('ui.ws.time.col_balance')}</span>
+									{formatMinutes(row.balance, true)}
+								</span>
+							</p>
+							<div class="hidden sm:flex sm:justify-center">{@render status(row)}</div>
+							<div class="ms-auto flex items-center justify-end gap-1 sm:ms-0">
+								{#if row.week?.status === 'submitted'}
+									{@const week = row.week}
+									<Button
+										variant="outline"
+										size="sm"
+										aria-label={workspace.t('ui.ws.time.approve', { name: row.person.name })}
+										disabled={busy}
+										onclick={() => act(() => model.approve(week))}
+									>
+										<Check />
+										{workspace.t('ui.ws.time.approve_short')}
+									</Button>
+								{/if}
+								{#if row.week}
+									{@const week = row.week}
+									{@const label = workspace.t('ui.ws.time.hand_back_name', { name: row.person.name })}
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={label}
+										title={label}
+										disabled={busy}
+										onclick={() => act(() => model.handBack(week))}
+									>
+										<RotateCcw />
+									</Button>
+								{/if}
+							</div>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		</div>
 	{:else}<EmptyState icon={Users} title={workspace.t('ui.ws.time.team_empty')} />{/if}
 </section>

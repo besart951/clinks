@@ -734,9 +734,29 @@
         "de-CH": "{name} freigeben",
         "en-US": "Approve {name}"
       },
-      "ui.ws.time.hand_back": {
-        "de-CH": "Zurückgeben",
-        "en-US": "Hand back"
+      "ui.ws.time.hand_back_name": {
+        "de-CH": "{name} zurückgeben",
+        "en-US": "Hand back to {name}"
+      },
+      "ui.ws.time.col_person": {
+        "de-CH": "Mitarbeitende",
+        "en-US": "Team member"
+      },
+      "ui.ws.time.col_worked": {
+        "de-CH": "Ist",
+        "en-US": "Worked"
+      },
+      "ui.ws.time.col_balance": {
+        "de-CH": "Saldo",
+        "en-US": "Balance"
+      },
+      "ui.ws.time.col_status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.time.col_actions": {
+        "de-CH": "Aktionen",
+        "en-US": "Actions"
       },
       "ui.ws.time.hint_breaks": {
         "de-CH": "Pause {count}× zu kurz",
