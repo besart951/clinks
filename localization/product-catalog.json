@@ -386,6 +386,250 @@
         "de-CH": "Team",
         "en-US": "Team"
       },
+      "ui.ws.time.tab_accounts": {
+        "de-CH": "Konten",
+        "en-US": "Accounts"
+      },
+      "ui.ws.time.acc_balance": {
+        "de-CH": "Saldo Überzeit",
+        "en-US": "Overtime balance"
+      },
+      "ui.ws.time.acc_balance_hint": {
+        "de-CH": "seit Beginn {year}, mit Übertrag",
+        "en-US": "since the start of {year}, with carry-over"
+      },
+      "ui.ws.time.acc_vacation": {
+        "de-CH": "Ferien übrig",
+        "en-US": "Vacation left"
+      },
+      "ui.ws.time.acc_days": {
+        "de-CH": "{days} Tage",
+        "en-US": "{days} days"
+      },
+      "ui.ws.time.acc_vacation_hint": {
+        "de-CH": "von {total} · {planned} geplant",
+        "en-US": "of {total} · {planned} planned"
+      },
+      "ui.ws.time.acc_compensated": {
+        "de-CH": "Kompensiert",
+        "en-US": "Compensated"
+      },
+      "ui.ws.time.acc_target": {
+        "de-CH": "Sollzeit",
+        "en-US": "Target time"
+      },
+      "ui.ws.time.acc_months": {
+        "de-CH": "Saldo pro Monat",
+        "en-US": "Balance per month"
+      },
+      "ui.ws.time.acc_months_hint": {
+        "de-CH": "Überzeit über der Linie, Minderzeit darunter",
+        "en-US": "Overtime above the line, shortfall below"
+      },
+      "ui.ws.time.acc_weeks": {
+        "de-CH": "Letzte Wochen",
+        "en-US": "Recent weeks"
+      },
+      "ui.ws.time.acc_week": {
+        "de-CH": "Woche",
+        "en-US": "Week"
+      },
+      "ui.ws.time.acc_week_target": {
+        "de-CH": "Soll",
+        "en-US": "Target"
+      },
+      "ui.ws.time.acc_vacation_title": {
+        "de-CH": "Ferien",
+        "en-US": "Vacation"
+      },
+      "ui.ws.time.acc_vacation_bar": {
+        "de-CH": "{taken} Tage bezogen, {planned} geplant, {left} übrig",
+        "en-US": "{taken} days taken, {planned} planned, {left} left"
+      },
+      "ui.ws.time.acc_entitlement": {
+        "de-CH": "Anspruch {year}",
+        "en-US": "Entitlement {year}"
+      },
+      "ui.ws.time.acc_carryover": {
+        "de-CH": "Übertrag aus dem Vorjahr",
+        "en-US": "Carried over from last year"
+      },
+      "ui.ws.time.acc_taken": {
+        "de-CH": "Bezogen",
+        "en-US": "Taken"
+      },
+      "ui.ws.time.acc_planned": {
+        "de-CH": "Geplant",
+        "en-US": "Planned"
+      },
+      "ui.ws.time.acc_left": {
+        "de-CH": "Übrig",
+        "en-US": "Left"
+      },
+      "ui.ws.time.acc_holidays": {
+        "de-CH": "Feiertage",
+        "en-US": "Public holidays"
+      },
+      "ui.ws.time.acc_canton": {
+        "de-CH": "Kanton {canton}",
+        "en-US": "Canton {canton}"
+      },
+      "ui.ws.time.acc_holidays_hint": {
+        "de-CH": "Feiertage am Werktag zählen wie bezahlte Absenzen; Arbeit an einem Feiertag ist Überzeit.",
+        "en-US": "Public holidays on weekdays count as paid absence; work on a public holiday is overtime."
+      },
+      "ui.ws.time.acc_no_canton": {
+        "de-CH": "Noch kein Arbeitskanton hinterlegt. Die Leitung legt ihn in deinem Konto fest, dann zählen die Feiertage automatisch.",
+        "en-US": "No work canton set yet. Once a manager sets it in your account, public holidays count automatically."
+      },
+      "ui.ws.time.acc_form_title": {
+        "de-CH": "Konto {year}",
+        "en-US": "Account {year}"
+      },
+      "ui.ws.time.acc_form_summary": {
+        "de-CH": "Saldo {balance} · {days} Ferientage übrig",
+        "en-US": "Balance {balance} · {days} vacation days left"
+      },
+      "ui.ws.time.acc_form_vacation": {
+        "de-CH": "Ferienanspruch (Tage)",
+        "en-US": "Vacation entitlement (days)"
+      },
+      "ui.ws.time.acc_form_carry_days": {
+        "de-CH": "Übertrag Ferien (Tage)",
+        "en-US": "Vacation carry-over (days)"
+      },
+      "ui.ws.time.acc_form_carry_hours": {
+        "de-CH": "Übertrag Saldo (Stunden)",
+        "en-US": "Balance carry-over (hours)"
+      },
+      "ui.ws.time.acc_form_start": {
+        "de-CH": "Saldo zählt ab",
+        "en-US": "Balance counts from"
+      },
+      "ui.ws.time.acc_form_start_hint": {
+        "de-CH": "Leer: ab dem ersten Eintrag im Jahr",
+        "en-US": "Empty: from the first entry of the year"
+      },
+      "ui.ws.time.acc_form_canton": {
+        "de-CH": "Arbeitskanton",
+        "en-US": "Work canton"
+      },
+      "ui.ws.time.acc_form_canton_none": {
+        "de-CH": "Kein Kanton",
+        "en-US": "No canton"
+      },
+      "ui.ws.time.acc_form_save": {
+        "de-CH": "Konto speichern",
+        "en-US": "Save account"
+      },
+      "ui.ws.time.export_open": {
+        "de-CH": "Lohnexport",
+        "en-US": "Payroll export"
+      },
+      "ui.ws.time.export_title": {
+        "de-CH": "Lohnexport",
+        "en-US": "Payroll export"
+      },
+      "ui.ws.time.export_text": {
+        "de-CH": "Freigegebene Wochen eines Monats pro Person, als CSV für das Lohnprogramm.",
+        "en-US": "Approved weeks of a month per person, as CSV for the payroll program."
+      },
+      "ui.ws.time.export_prev": {
+        "de-CH": "Vorheriger Monat",
+        "en-US": "Previous month"
+      },
+      "ui.ws.time.export_next": {
+        "de-CH": "Nächster Monat",
+        "en-US": "Next month"
+      },
+      "ui.ws.time.export_missing": {
+        "de-CH": "Noch nicht freigegeben: {names}. Ihre offenen Wochen fehlen im Export, bis sie freigegeben sind.",
+        "en-US": "Not approved yet: {names}. Their open weeks are left out until they are approved."
+      },
+      "ui.ws.time.export_columns": {
+        "de-CH": "Spalten",
+        "en-US": "Columns"
+      },
+      "ui.ws.time.export_group_hours": {
+        "de-CH": "Stunden und Saldo",
+        "en-US": "Hours and balance"
+      },
+      "ui.ws.time.export_group_absences": {
+        "de-CH": "Krank, Ferien, Weiterbildung",
+        "en-US": "Sick, vacation, training"
+      },
+      "ui.ws.time.export_group_weekend": {
+        "de-CH": "Wochenendarbeit",
+        "en-US": "Weekend work"
+      },
+      "ui.ws.time.export_group_expenses": {
+        "de-CH": "Spesen",
+        "en-US": "Expenses"
+      },
+      "ui.ws.time.export_preview": {
+        "de-CH": "Vorschau · {count} Personen",
+        "en-US": "Preview · {count} people"
+      },
+      "ui.ws.time.export_col_person": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.time.export_col_hours": {
+        "de-CH": "Stunden",
+        "en-US": "Hours"
+      },
+      "ui.ws.time.export_col_balance": {
+        "de-CH": "Saldo",
+        "en-US": "Balance"
+      },
+      "ui.ws.time.export_col_sick": {
+        "de-CH": "Krank (Tage)",
+        "en-US": "Sick (days)"
+      },
+      "ui.ws.time.export_col_vacation": {
+        "de-CH": "Ferien (Tage)",
+        "en-US": "Vacation (days)"
+      },
+      "ui.ws.time.export_col_training": {
+        "de-CH": "Weiterbildung (Tage)",
+        "en-US": "Training (days)"
+      },
+      "ui.ws.time.export_col_weekend": {
+        "de-CH": "Wochenende (Std.)",
+        "en-US": "Weekend (hrs)"
+      },
+      "ui.ws.time.export_col_expenses": {
+        "de-CH": "Spesen (CHF)",
+        "en-US": "Expenses (CHF)"
+      },
+      "ui.ws.time.export_hint": {
+        "de-CH": "In der CSV stehen Stunden als Dezimalzahl, getrennt mit Semikolon. Nur freigegebene Wochen zählen.",
+        "en-US": "The CSV holds hours as decimals, separated by semicolons. Only approved weeks count."
+      },
+      "ui.ws.time.export_download": {
+        "de-CH": "CSV herunterladen",
+        "en-US": "Download CSV"
+      },
+      "ui.ws.time.export_file": {
+        "de-CH": "Lohnexport",
+        "en-US": "payroll"
+      },
+      "ui.ws.audit.work_account.created": {
+        "de-CH": "hat ein Zeitkonto angelegt",
+        "en-US": "created a time account"
+      },
+      "ui.ws.audit.work_account.updated": {
+        "de-CH": "hat ein Zeitkonto geändert",
+        "en-US": "changed a time account"
+      },
+      "ui.ws.audit.work_account.deleted": {
+        "de-CH": "hat ein Zeitkonto gelöscht",
+        "en-US": "deleted a time account"
+      },
+      "ui.ws.audit.work_account.restored": {
+        "de-CH": "hat ein Zeitkonto wiederhergestellt",
+        "en-US": "restored a time account"
+      },
       "ui.ws.time.tab_team_open": {
         "de-CH": "Team · {count} offen",
         "en-US": "Team · {count} open"

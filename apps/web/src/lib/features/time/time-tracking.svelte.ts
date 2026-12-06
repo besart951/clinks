@@ -4,9 +4,11 @@ import type { CalendarDate } from '@clinks/domain/types';
 import {
 	dayBalance,
 	dayTotals,
+	publicHolidays,
 	requiredBreakMinutes,
 	workWeekDates,
 	type DayBalance,
+	type WorkAccount,
 	type WorkBlock,
 	type WorkBlockKind,
 	type WorkDay,
@@ -22,6 +24,7 @@ export type TimeData = {
 	blocks: WorkBlock[];
 	days: WorkDay[];
 	weeks: WorkWeek[];
+	accounts: WorkAccount[];
 	people: Person[];
 	/** Weekly target per person from their employment, where the caller may see it. */
 	targets: Map<UserId, number | null>;
@@ -49,24 +52,27 @@ export class TimeTracking {
 	/** Ticks once a second while the page is open, so running blocks and the clock move. */
 	now = $state(Date.now());
 	#workspace: Workspace;
+	/** Holidays by canton and year; they never change, so they are worked out once. */
+	#holidays = new Map<string, Map<CalendarDate, string>>();
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		const { api, session } = workspace;
 		this.resource = new Resource(
 			workspace.db,
-			['workBlocks', 'workDays', 'workWeeks', 'employeeFacets', 'users', 'memberships'],
+			['workBlocks', 'workDays', 'workWeeks', 'workAccounts', 'employeeFacets', 'users', 'memberships'],
 			async () => {
-				const [blocks, days, weeks, people, facets] = await Promise.all([
+				const [blocks, days, weeks, accounts, people, facets] = await Promise.all([
 					api.workBlocks.list(),
 					api.workDays.list(),
 					api.workWeeks.list(),
+					api.workAccounts.list(),
 					session.can('time.approve') ? api.people() : Promise.resolve([]),
 					api.employeeFacets.list().catch(() => []),
 				]);
 				const targets = new Map<UserId, number | null>();
 				for (const facet of facets) if (facet.userId) targets.set(facet.userId, facet.weeklyTargetMinutes);
-				return { blocks, days, weeks, people, targets };
+				return { blocks, days, weeks, accounts, people, targets };
 			},
 		);
 	}
@@ -102,12 +108,43 @@ export class TimeTracking {
 		return (this.resource.data?.weeks ?? []).find((w) => w.userId === userId && w.weekStart === monday);
 	}
 
-	#target(userId: UserId | undefined) {
+	target(userId: UserId | undefined) {
 		return (userId && this.resource.data?.targets.get(userId)) ?? null;
 	}
 
+	accountOf(userId: UserId | undefined, year: number): WorkAccount | undefined {
+		return (this.resource.data?.accounts ?? []).find((a) => a.userId === userId && a.year === year);
+	}
+
+	/**
+	 * The public holidays of the person's work canton in a year: the canton of that year's account, else of their
+	 * latest account; none while no canton is set.
+	 */
+	holidaysOf(userId: UserId | undefined, year: number): Map<CalendarDate, string> {
+		const latest = (this.resource.data?.accounts ?? [])
+			.filter((a) => a.userId === userId && a.canton)
+			.sort((a, b) => b.year - a.year)[0];
+		const canton = this.accountOf(userId, year)?.canton ?? latest?.canton ?? null;
+		const key = `${canton}:${year}`;
+		let holidays = this.#holidays.get(key);
+		if (!holidays) this.#holidays.set(key, (holidays = publicHolidays(canton, year)));
+		return holidays;
+	}
+
 	balance(date: CalendarDate, userId = this.me): DayBalance {
-		return dayBalance(date, this.dayOf(date, userId), this.blocksOf(date, userId), this.#target(userId), this.#nowIso);
+		const holiday = this.holidaysOf(userId, Number(date.slice(0, 4))).has(date);
+		return dayBalance(
+			date,
+			this.dayOf(date, userId),
+			this.blocksOf(date, userId),
+			this.target(userId),
+			this.#nowIso,
+			holiday,
+		);
+	}
+
+	get nowIso() {
+		return this.#nowIso;
 	}
 
 	get week(): CalendarDate[] {

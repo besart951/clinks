@@ -401,6 +401,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 						? null
 						: new ApiError('forbidden', context.localize('error.forbidden')),
 			},
+			work_time_accounts: { label: (row) => String(row.year) },
 			spitex_week_releases: {
 				label: (row) => row.weekStart,
 				after: (before, after) => plan.releaseChanged(before, after),

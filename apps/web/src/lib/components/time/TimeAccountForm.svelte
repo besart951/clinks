@@ -1,0 +1,83 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { swissCantons } from '@clinks/domain/swiss-holidays';
+	import type { CalendarDate } from '@clinks/domain/types';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import FormField from '#lib/components/common/FormField.svelte';
+	import type { AccountInput } from '#lib/features/time/time-accounts.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	/** A person's account of the year as the approver sets it: vacation, carry-overs, start and work canton. */
+	let { initial, onsave }: { initial: AccountInput; onsave: (input: AccountInput) => Promise<void> } = $props();
+	const workspace = useWorkspace();
+	const uid = $props.id();
+	const start = untrack(() => initial);
+	let vacation = $state(String(start.vacationTenths / 10)),
+		carryDays = $state(String(start.carryoverVacationTenths / 10)),
+		carryHours = $state(String(Math.round((start.carryoverMinutes / 60) * 100) / 100)),
+		startsOn = $state(start.startsOn ?? ''),
+		canton = $state(start.canton ?? ''),
+		error = $state(''),
+		busy = $state(false);
+	const number = (value: string) => Number(value.replace(',', '.'));
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		const values = [number(vacation), number(carryDays), number(carryHours)];
+		if (values.some((value) => !Number.isFinite(value))) return void (error = workspace.t('error.validation'));
+		busy = true;
+		error = '';
+		try {
+			await onsave({
+				vacationTenths: Math.round(values[0] * 10),
+				carryoverVacationTenths: Math.round(values[1] * 10),
+				carryoverMinutes: Math.round(values[2] * 60),
+				startsOn: (startsOn || null) as CalendarDate | null,
+				canton: (swissCantons as readonly string[]).includes(canton) ? (canton as AccountInput['canton']) : null,
+			});
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<form class="grid gap-4" onsubmit={submit}>
+	<div class="grid grid-cols-2 gap-3">
+		<FormField id="{uid}-vac" label={workspace.t('ui.ws.time.acc_form_vacation')}>
+			<Input id="{uid}-vac" inputmode="decimal" bind:value={vacation} />
+		</FormField>
+		<FormField id="{uid}-carry" label={workspace.t('ui.ws.time.acc_form_carry_days')}>
+			<Input id="{uid}-carry" inputmode="decimal" bind:value={carryDays} />
+		</FormField>
+		<FormField id="{uid}-hours" label={workspace.t('ui.ws.time.acc_form_carry_hours')}>
+			<Input id="{uid}-hours" inputmode="decimal" bind:value={carryHours} />
+		</FormField>
+		<FormField
+			id="{uid}-start"
+			label={workspace.t('ui.ws.time.acc_form_start')}
+			hint={workspace.t('ui.ws.time.acc_form_start_hint')}
+		>
+			<Input id="{uid}-start" type="date" bind:value={startsOn} />
+		</FormField>
+	</div>
+	<FormField id="{uid}-canton" label={workspace.t('ui.ws.time.acc_form_canton')}>
+		<Choice
+			id="{uid}-canton"
+			bind:value={canton}
+			searchable
+			placeholder={workspace.t('ui.ws.time.acc_form_canton_none')}
+			options={[
+				{ value: '', label: workspace.t('ui.ws.time.acc_form_canton_none') },
+				...swissCantons.map((code) => ({ value: code, label: code })),
+			]}
+		/>
+	</FormField>
+	{#if error}<p class="text-destructive text-sm" role="alert">{error}</p>{/if}
+	<Button type="submit" variant="outline" class="justify-self-start" disabled={busy}>
+		{workspace.t('ui.ws.time.acc_form_save')}
+	</Button>
+</form>
