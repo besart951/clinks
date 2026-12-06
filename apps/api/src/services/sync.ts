@@ -1,3 +1,7 @@
+import { assertPhysioIssuable } from './physio-billing.ts';
+import { invoiceFromRow } from './invoice-rows.ts';
+import { tariffLineValid } from '@clinks/domain/physio-billing';
+import type { InvoiceLine } from '@clinks/domain/types';
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
 import { coreModules } from '@clinks/domain/types';
@@ -303,6 +307,9 @@ export class SyncService {
 			Object.keys(fields).some((key) => key !== 'read' && fields[key] !== dbToFields(table, existing)[key])
 		)
 			throw forbidden();
+		// Tariff lines are recomputed: a known code, its points and points × value rounded to 5 Rappen.
+		if (table === 'invoices' && Array.isArray(merged.lines) && !(merged.lines as InvoiceLine[]).every(tariffLineValid))
+			throw new ApiError(400, 'error.ws.physio.line_amount', { lines: 'error.ws.physio.line_amount' });
 		return 'apply';
 	}
 
@@ -342,9 +349,12 @@ export class SyncService {
 			if ((error as { code?: string }).code === '23505') throw new ApiError(409, 'error.conflict');
 			throw error;
 		}
-		// Issued now: the PDF/A is archived with the invoice, in the same transaction.
-		if (table === 'invoices' && (stored?.status ?? 'draft') === 'draft' && merged.status !== 'draft')
+		// Issued now: a physio invoice passes its check, then the PDF/A is archived with it, in the same transaction.
+		if (table === 'invoices' && (stored?.status ?? 'draft') === 'draft' && merged.status !== 'draft') {
+			const row = await tx.selectFrom('invoices').selectAll().where('id', '=', op.id).executeTakeFirstOrThrow();
+			await assertPhysioIssuable(tx, scope.tenantId, invoiceFromRow(row));
 			await this.#archive.issue(tx, scope, op.id);
+		}
 		return existing ? 'updated' : 'created';
 	}
 }

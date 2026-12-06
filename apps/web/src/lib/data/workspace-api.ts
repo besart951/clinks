@@ -79,6 +79,7 @@ export class WorkspaceApi {
 	readonly careOrders;
 	readonly visitServices;
 	readonly careMonths;
+	readonly physioTariffSettings;
 	readonly careGoals;
 	readonly medications;
 	readonly vitalLimits;
@@ -140,6 +141,7 @@ export class WorkspaceApi {
 			(row) => context.can('spitex.read') || row.userId === context.actorId(),
 		);
 		this.careMonths = repository('care_months');
+		this.physioTariffSettings = repository('physio_tariff_settings');
 		// The care record: planners all of it, staff that of the clients they visit (sync streams, demo rules).
 		this.careGoals = repository('care_goals');
 		this.medications = repository('medications');

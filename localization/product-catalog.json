@@ -1142,6 +1142,518 @@
         "de-CH": "Auslastung",
         "en-US": "Utilization"
       },
+      "error.ws.physio.line_amount": {
+        "de-CH": "Eine Tarifposition stimmt nicht mit dem Tarif überein: Ziffer, Taxpunkte oder Betrag sind falsch.",
+        "en-US": "A tariff line does not match the tariff: code, points or amount are wrong."
+      },
+      "error.ws.physio.gln_invalid": {
+        "de-CH": "Die GLN hat 13 Ziffern und beginnt mit 76.",
+        "en-US": "A GLN has 13 digits and starts with 76."
+      },
+      "error.ws.physio.issue_blocked": {
+        "de-CH": "Die Prüfung hat Fehler gefunden. Bitte zuerst korrigieren.",
+        "en-US": "The check found errors. Please correct them first."
+      },
+      "error.ws.physio.intermediary_needed": {
+        "de-CH": "Tiers payant braucht einen Vermittler (z. B. MediData). Bis er eingerichtet ist, kann diese Rechnung nicht versendet werden.",
+        "en-US": "Tiers payant needs an intermediary (e.g. MediData). Until one is set up, this invoice cannot be sent."
+      },
+      "ui.ws.reclaim.title": {
+        "de-CH": "Rückforderungsbeleg",
+        "en-US": "Reimbursement claim"
+      },
+      "ui.ws.reclaim.biller": {
+        "de-CH": "Rechnungssteller",
+        "en-US": "Biller"
+      },
+      "ui.ws.reclaim.provider": {
+        "de-CH": "Leistungserbringer",
+        "en-US": "Provider"
+      },
+      "ui.ws.reclaim.patient": {
+        "de-CH": "Patient:in",
+        "en-US": "Patient"
+      },
+      "ui.ws.reclaim.insurer": {
+        "de-CH": "Versicherer",
+        "en-US": "Insurer"
+      },
+      "ui.ws.reclaim.billing_mode": {
+        "de-CH": "Abrechnungsart",
+        "en-US": "Billing mode"
+      },
+      "ui.ws.reclaim.law": {
+        "de-CH": "Gesetz",
+        "en-US": "Law"
+      },
+      "ui.ws.reclaim.reason": {
+        "de-CH": "Behandlungsgrund",
+        "en-US": "Reason"
+      },
+      "ui.ws.reclaim.period": {
+        "de-CH": "Behandlung",
+        "en-US": "Treatment"
+      },
+      "ui.ws.reclaim.canton": {
+        "de-CH": "Kanton",
+        "en-US": "Canton"
+      },
+      "ui.ws.reclaim.referrer": {
+        "de-CH": "Zuweiser:in",
+        "en-US": "Referrer"
+      },
+      "ui.ws.reclaim.diagnosis": {
+        "de-CH": "Diagnose",
+        "en-US": "Diagnosis"
+      },
+      "ui.ws.reclaim.birthdate": {
+        "de-CH": "Geburtsdatum",
+        "en-US": "Date of birth"
+      },
+      "ui.ws.reclaim.ahv": {
+        "de-CH": "AHV-Nr.",
+        "en-US": "AHV no."
+      },
+      "ui.ws.reclaim.insured_id": {
+        "de-CH": "Versicherten-Nr.",
+        "en-US": "Insured no."
+      },
+      "ui.ws.reclaim.date": {
+        "de-CH": "Datum",
+        "en-US": "Date"
+      },
+      "ui.ws.reclaim.tariff": {
+        "de-CH": "Tarif",
+        "en-US": "Tariff"
+      },
+      "ui.ws.reclaim.code": {
+        "de-CH": "Ziffer",
+        "en-US": "Code"
+      },
+      "ui.ws.reclaim.description": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Description"
+      },
+      "ui.ws.reclaim.quantity": {
+        "de-CH": "Anz.",
+        "en-US": "Qty"
+      },
+      "ui.ws.reclaim.points": {
+        "de-CH": "TP",
+        "en-US": "Points"
+      },
+      "ui.ws.reclaim.point_value": {
+        "de-CH": "TPW",
+        "en-US": "Point value"
+      },
+      "ui.ws.reclaim.amount": {
+        "de-CH": "Betrag",
+        "en-US": "Amount"
+      },
+      "ui.ws.reclaim.tiers_garant": {
+        "de-CH": "Tiers garant",
+        "en-US": "Tiers garant"
+      },
+      "ui.ws.reclaim.tiers_payant": {
+        "de-CH": "Tiers payant",
+        "en-US": "Tiers payant"
+      },
+      "ui.ws.reclaim.reason_disease": {
+        "de-CH": "Krankheit",
+        "en-US": "Disease"
+      },
+      "ui.ws.reclaim.reason_accident": {
+        "de-CH": "Unfall",
+        "en-US": "Accident"
+      },
+      "ui.ws.reclaim.reason_maternity": {
+        "de-CH": "Mutterschaft",
+        "en-US": "Maternity"
+      },
+      "ui.ws.reclaim.reason_prevention": {
+        "de-CH": "Prävention",
+        "en-US": "Prevention"
+      },
+      "ui.ws.reclaim.reason_birthdefect": {
+        "de-CH": "Geburtsgebrechen",
+        "en-US": "Birth defect"
+      },
+      "ui.ws.reclaim.reason_unknown": {
+        "de-CH": "Unbekannt",
+        "en-US": "Unknown"
+      },
+      "ui.ws.physio_billing.title": {
+        "de-CH": "Physio-Abrechnung",
+        "en-US": "Physio billing"
+      },
+      "ui.ws.physio_billing.case": {
+        "de-CH": "Fallangaben",
+        "en-US": "Case data"
+      },
+      "ui.ws.physio_billing.payant_hint": {
+        "de-CH": "Tiers payant geht über einen Vermittler an den Versicherer. Die Rechnung kann erstellt und geprüft, aber noch nicht versendet werden.",
+        "en-US": "Tiers payant goes to the insurer through an intermediary. The invoice can be created and checked, but not sent yet."
+      },
+      "ui.ws.physio_billing.prescription": {
+        "de-CH": "Verordnung",
+        "en-US": "Prescription"
+      },
+      "ui.ws.physio_billing.prescription_none": {
+        "de-CH": "Ohne Verordnung",
+        "en-US": "No prescription"
+      },
+      "ui.ws.physio_billing.prescription_option": {
+        "de-CH": "{date} · {doctor} · {sessions} Sitzungen",
+        "en-US": "{date} · {doctor} · {sessions} sessions"
+      },
+      "ui.ws.physio_billing.referrer_gln": {
+        "de-CH": "GLN Zuweiser:in",
+        "en-US": "Referrer GLN"
+      },
+      "ui.ws.physio_billing.sex": {
+        "de-CH": "Geschlecht laut Versicherung",
+        "en-US": "Sex as insured"
+      },
+      "ui.ws.physio_billing.sex_female": {
+        "de-CH": "Weiblich",
+        "en-US": "Female"
+      },
+      "ui.ws.physio_billing.sex_male": {
+        "de-CH": "Männlich",
+        "en-US": "Male"
+      },
+      "ui.ws.physio_billing.points_times": {
+        "de-CH": "{points} TP × {value}",
+        "en-US": "{points} pts × {value}"
+      },
+      "ui.ws.physio_billing.check": {
+        "de-CH": "Prüfung",
+        "en-US": "Check"
+      },
+      "ui.ws.physio_billing.check_ok": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.ws.physio_billing.check_errors": {
+        "de-CH": "{count} Fehler",
+        "en-US": "{count} errors"
+      },
+      "ui.ws.physio_billing.check_passed": {
+        "de-CH": "Alle Pflichtangaben und Tarifregeln erfüllt.",
+        "en-US": "All required data and tariff rules met."
+      },
+      "ui.ws.physio_billing.error": {
+        "de-CH": "Fehler",
+        "en-US": "Error"
+      },
+      "ui.ws.physio_billing.warning": {
+        "de-CH": "Hinweis",
+        "en-US": "Warning"
+      },
+      "ui.ws.physio_billing.fix": {
+        "de-CH": "Korrigieren",
+        "en-US": "Fix"
+      },
+      "ui.ws.physio_billing.check_practice_gln": {
+        "de-CH": "GLN der Praxis fehlt oder ist ungültig",
+        "en-US": "Practice GLN missing or invalid"
+      },
+      "ui.ws.physio_billing.check_practice_zsr": {
+        "de-CH": "ZSR-Nummer der Praxis fehlt oder ist ungültig",
+        "en-US": "Practice ZSR number missing or invalid"
+      },
+      "ui.ws.physio_billing.check_provider_gln": {
+        "de-CH": "GLN der Therapeut:in fehlt (Mitarbeiter-Merkmal)",
+        "en-US": "Therapist GLN missing (employee facet)"
+      },
+      "ui.ws.physio_billing.check_insured_id": {
+        "de-CH": "Versichertennummer fehlt",
+        "en-US": "Insured number missing"
+      },
+      "ui.ws.physio_billing.check_ahv_number": {
+        "de-CH": "AHV-Nummer sieht ungültig aus",
+        "en-US": "AHV number looks invalid"
+      },
+      "ui.ws.physio_billing.check_patient_birthdate": {
+        "de-CH": "Geburtsdatum der Patient:in fehlt",
+        "en-US": "Patient date of birth missing"
+      },
+      "ui.ws.physio_billing.check_patient_sex": {
+        "de-CH": "Geschlecht laut Versicherung fehlt",
+        "en-US": "Sex as insured missing"
+      },
+      "ui.ws.physio_billing.check_prescription_missing": {
+        "de-CH": "Keine Verordnung gewählt",
+        "en-US": "No prescription chosen"
+      },
+      "ui.ws.physio_billing.check_prescription_dates": {
+        "de-CH": "Sitzungen ausserhalb der Gültigkeit der Verordnung",
+        "en-US": "Sessions outside the prescription's validity"
+      },
+      "ui.ws.physio_billing.check_prescription_start": {
+        "de-CH": "Erste Sitzung später als fünf Wochen nach der Verordnung (Art. 5 KLV)",
+        "en-US": "First session more than five weeks after the prescription (Art. 5 KLV)"
+      },
+      "ui.ws.physio_billing.check_sessions_exceeded": {
+        "de-CH": "Mehr Sitzungen als verordnet",
+        "en-US": "More sessions than prescribed"
+      },
+      "ui.ws.physio_billing.check_two_sessions": {
+        "de-CH": "Zwei Sitzungspauschalen am selben Tag: nur mit ausdrücklicher Verordnung",
+        "en-US": "Two session flat rates on one day: only if expressly prescribed"
+      },
+      "ui.ws.physio_billing.check_surcharge_alone": {
+        "de-CH": "Zuschlag ohne passende Sitzungspauschale am selben Tag",
+        "en-US": "Surcharge without a matching session flat rate that day"
+      },
+      "ui.ws.physio_billing.check_first_treatment_twice": {
+        "de-CH": "Zuschlag erste Behandlung mehr als einmal",
+        "en-US": "First-treatment surcharge more than once"
+      },
+      "ui.ws.physio_billing.check_probes_together": {
+        "de-CH": "Vaginal- und Analsonde im selben Jahr",
+        "en-US": "Vaginal and anal probe in the same year"
+      },
+      "ui.ws.physio_billing.check_referrer_gln": {
+        "de-CH": "GLN der Zuweiser:in ist ungültig",
+        "en-US": "Referrer GLN is invalid"
+      },
+      "ui.ws.physio_billing.check_diagnosis": {
+        "de-CH": "Keine Diagnose angegeben",
+        "en-US": "No diagnosis given"
+      },
+      "ui.ws.physio_billing.check_intermediary_needed": {
+        "de-CH": "Tiers payant: Versand erst mit Vermittler",
+        "en-US": "Tiers payant: sending needs an intermediary"
+      },
+      "ui.ws.physio_billing.check_line_amount": {
+        "de-CH": "Tarifposition stimmt nicht mit dem Tarif überein",
+        "en-US": "Tariff line does not match the tariff"
+      },
+      "ui.ws.physio_billing.law_kvg": {
+        "de-CH": "KVG · Krankenversicherung",
+        "en-US": "KVG · health insurance"
+      },
+      "ui.ws.physio_billing.law_uvg": {
+        "de-CH": "UVG · Unfallversicherung",
+        "en-US": "UVG · accident insurance"
+      },
+      "ui.ws.physio_billing.law_ivg": {
+        "de-CH": "IVG · Invalidenversicherung",
+        "en-US": "IVG · disability insurance"
+      },
+      "ui.ws.physio_billing.law_mvg": {
+        "de-CH": "MVG · Militärversicherung",
+        "en-US": "MVG · military insurance"
+      },
+      "ui.ws.physio_billing.law_vvg": {
+        "de-CH": "VVG · Zusatzversicherung",
+        "en-US": "VVG · supplementary insurance"
+      },
+      "ui.ws.physio_billing.sessions": {
+        "de-CH": "Sitzungen der Verordnung",
+        "en-US": "Sessions of the prescription"
+      },
+      "ui.ws.physio_billing.sessions_value": {
+        "de-CH": "{before} von {total}",
+        "en-US": "{before} of {total}"
+      },
+      "ui.ws.physio_billing.steps": {
+        "de-CH": "Versandschritte",
+        "en-US": "Sending steps"
+      },
+      "ui.ws.physio_billing.step_check": {
+        "de-CH": "Prüfung bestanden",
+        "en-US": "Check passed"
+      },
+      "ui.ws.physio_billing.step_issue": {
+        "de-CH": "Rechnung ausgestellt",
+        "en-US": "Invoice issued"
+      },
+      "ui.ws.physio_billing.step_send": {
+        "de-CH": "Rückforderungsbeleg und QR-Rechnung an Patient:in gesendet",
+        "en-US": "Claim and QR bill sent to the patient"
+      },
+      "ui.ws.physio_billing.step_send_payant": {
+        "de-CH": "An Versicherer senden: Vermittler nötig",
+        "en-US": "Send to insurer: intermediary needed"
+      },
+      "ui.ws.physio_billing.step_done": {
+        "de-CH": "erledigt",
+        "en-US": "done"
+      },
+      "ui.ws.physio_billing.step_open": {
+        "de-CH": "offen",
+        "en-US": "open"
+      },
+      "ui.ws.physio_billing.step_blocked": {
+        "de-CH": "gesperrt",
+        "en-US": "blocked"
+      },
+      "ui.ws.physio_billing.download_reclaim": {
+        "de-CH": "Rückforderungsbeleg",
+        "en-US": "Reimbursement claim"
+      },
+      "ui.ws.physio_billing.download_xml": {
+        "de-CH": "XML (generalInvoice 5.0)",
+        "en-US": "XML (generalInvoice 5.0)"
+      },
+      "ui.ws.physio_billing.catalog_info": {
+        "de-CH": "Tarifstruktur 2026 · Kanton {canton} · TPW {value} · GLN {gln}.",
+        "en-US": "Tariff structure 2026 · canton {canton} · point value {value} · GLN {gln}."
+      },
+      "ui.ws.physio_billing.catalog_missing": {
+        "de-CH": "Kein Taxpunktwert für das Rechnungsdatum hinterlegt.",
+        "en-US": "No point value set for the invoice date."
+      },
+      "ui.ws.physio_billing.catalog_link": {
+        "de-CH": "Tarifkatalog",
+        "en-US": "Tariff catalog"
+      },
+      "ui.ws.tariff.general": {
+        "de-CH": "Sitzungspauschale allgemeine Physiotherapie",
+        "en-US": "Session flat rate, general physiotherapy"
+      },
+      "ui.ws.tariff.complex": {
+        "de-CH": "Sitzungspauschale aufwändige Physiotherapie",
+        "en-US": "Session flat rate, complex physiotherapy"
+      },
+      "ui.ws.tariff.hippo": {
+        "de-CH": "Sitzungspauschale Hippotherapie",
+        "en-US": "Session flat rate, hippotherapy"
+      },
+      "ui.ws.tariff.group": {
+        "de-CH": "Pauschale Gruppentherapie",
+        "en-US": "Flat rate, group therapy"
+      },
+      "ui.ws.tariff.mtt": {
+        "de-CH": "Pauschale Medizinische Trainingstherapie",
+        "en-US": "Flat rate, medical training therapy"
+      },
+      "ui.ws.tariff.first": {
+        "de-CH": "Zuschlag erste Behandlung",
+        "en-US": "Surcharge, first treatment"
+      },
+      "ui.ws.tariff.children": {
+        "de-CH": "Zuschlag Kinder mit Behinderung bis 6 Jahre",
+        "en-US": "Surcharge, disabled children up to 6"
+      },
+      "ui.ws.tariff.pool": {
+        "de-CH": "Zuschlag Bewegungsbad",
+        "en-US": "Surcharge, therapy pool"
+      },
+      "ui.ws.tariff.hippo_site": {
+        "de-CH": "Zuschlag Infrastruktur Hippotherapie",
+        "en-US": "Surcharge, hippotherapy infrastructure"
+      },
+      "ui.ws.tariff.travel": {
+        "de-CH": "Weg- und Zeitentschädigung",
+        "en-US": "Travel and time allowance"
+      },
+      "ui.ws.tariff.material": {
+        "de-CH": "Behandlungsmaterial",
+        "en-US": "Treatment material"
+      },
+      "ui.ws.tariff.probe_vaginal": {
+        "de-CH": "Vaginalsonde",
+        "en-US": "Vaginal probe"
+      },
+      "ui.ws.tariff.probe_anal": {
+        "de-CH": "Analsonde",
+        "en-US": "Anal probe"
+      },
+      "ui.ws.tariff_settings.title": {
+        "de-CH": "Tarifkatalog",
+        "en-US": "Tariff catalog"
+      },
+      "ui.ws.tariff_settings.practice": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.tariff_settings.text": {
+        "de-CH": "Für die Abrechnung nach Tarif: Kanton der Praxis, GLN und ZSR, Taxpunktwerte. GLN und ZSR der Therapeut:innen stehen in ihrem Mitarbeiter-Merkmal.",
+        "en-US": "For billing by tariff: canton of the practice, GLN and ZSR, point values. Therapists' GLN and ZSR are in their employee facet."
+      },
+      "ui.ws.tariff_settings.canton": {
+        "de-CH": "Kanton",
+        "en-US": "Canton"
+      },
+      "ui.ws.tariff_settings.gln": {
+        "de-CH": "GLN der Praxis",
+        "en-US": "Practice GLN"
+      },
+      "ui.ws.tariff_settings.zsr": {
+        "de-CH": "ZSR-Nummer",
+        "en-US": "ZSR number"
+      },
+      "ui.ws.tariff_settings.point_values": {
+        "de-CH": "Taxpunktwerte",
+        "en-US": "Point values"
+      },
+      "ui.ws.tariff_settings.point_values_text": {
+        "de-CH": "Pro Kanton in CHF, gültig ab dem angegebenen Tag. Es gilt der jüngste Wert, der am Behandlungstag begonnen hat.",
+        "en-US": "Per canton in CHF, valid from the given day. The latest value started by the treatment day applies."
+      },
+      "ui.ws.tariff_settings.value": {
+        "de-CH": "TPW in CHF",
+        "en-US": "Point value in CHF"
+      },
+      "ui.ws.tariff_settings.valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.tariff_settings.add_value": {
+        "de-CH": "Taxpunktwert hinzufügen",
+        "en-US": "Add point value"
+      },
+      "ui.ws.tariff_settings.remove_value": {
+        "de-CH": "Taxpunktwert entfernen",
+        "en-US": "Remove point value"
+      },
+      "ui.ws.tariff_settings.value_invalid": {
+        "de-CH": "Bitte jeden Taxpunktwert als Betrag ab 0.10 und mit Gültigkeitsdatum angeben.",
+        "en-US": "Please give each point value as an amount from 0.10 with a date."
+      },
+      "ui.ws.tariff_settings.zsr_invalid": {
+        "de-CH": "Die ZSR-Nummer hat einen Buchstaben und sechs Ziffern.",
+        "en-US": "A ZSR number has a letter and six digits."
+      },
+      "ui.ws.tariff_settings.saved": {
+        "de-CH": "Tarifkatalog gespeichert",
+        "en-US": "Tariff catalog saved"
+      },
+      "ui.ws.tariff_settings.catalog": {
+        "de-CH": "Tarifstruktur Physiotherapie 2026",
+        "en-US": "Physiotherapy tariff structure 2026"
+      },
+      "ui.ws.tariff_settings.catalog_text": {
+        "de-CH": "Vom Bundesrat festgelegt (SR 832.102.5, Anhang 2), gültig ab 1. Januar 2026. Taxpunkte pro Position; Zuschläge nur mit ihren Sitzungspauschalen.",
+        "en-US": "Set by the Federal Council (SR 832.102.5, Annex 2), valid from 1 January 2026. Points per position; surcharges only with their session flat rates."
+      },
+      "ui.ws.tariff_settings.at_cost": {
+        "de-CH": "zum Einstandspreis",
+        "en-US": "at cost"
+      },
+      "ui.ws.audit.tariff_settings.created": {
+        "de-CH": "hat den Tarifkatalog angelegt",
+        "en-US": "created the tariff catalog"
+      },
+      "ui.ws.audit.tariff_settings.updated": {
+        "de-CH": "hat den Tarifkatalog geändert",
+        "en-US": "changed the tariff catalog"
+      },
+      "ui.ws.audit.tariff_settings.deleted": {
+        "de-CH": "hat den Tarifkatalog gelöscht",
+        "en-US": "deleted the tariff catalog"
+      },
+      "ui.ws.audit.tariff_settings.restored": {
+        "de-CH": "hat den Tarifkatalog wiederhergestellt",
+        "en-US": "restored the tariff catalog"
+      },
+      "ui.ws.activity.kind_tariff_settings": {
+        "de-CH": "Tarifkatalog",
+        "en-US": "Tariff catalog"
+      },
       "ui.ws.record.tabs": {
         "de-CH": "Ansicht der Akte",
         "en-US": "File view"

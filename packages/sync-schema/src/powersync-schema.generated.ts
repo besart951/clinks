@@ -168,6 +168,8 @@ export const employee_facets = new Table(
 		department: column.text,
 		weekly_target_minutes: column.integer,
 		active: column.integer,
+		gln: column.text,
+		zsr: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );
@@ -300,6 +302,21 @@ export const invoices = new Table(
 		service_to: column.text,
 		document_id: column.text,
 		pdf_sha256: column.text,
+		physio_case: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const physio_tariff_settings = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		canton: column.text,
+		gln: column.text,
+		zsr: column.text,
+		point_values: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );
@@ -975,4 +992,4 @@ export const visit_link_contact_points = new Table({
 	is_primary: column.integer,
 });
 
-export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, work_time_blocks, work_time_days, work_time_weeks, work_time_accounts, care_orders, visit_services, care_months, care_goals, medications, vital_limits, vital_signs, wounds, wound_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });
+export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, physio_tariff_settings, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, work_time_blocks, work_time_days, work_time_weeks, work_time_accounts, care_orders, visit_services, care_months, care_goals, medications, vital_limits, vital_signs, wounds, wound_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });

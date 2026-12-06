@@ -42,6 +42,9 @@ export type EmployeeFacet = TenantOwned<FacetId> & {
 	department: string;
 	weeklyTargetMinutes: number | null;
 	active: boolean;
+	/** GLN and ZSR of a therapist, the provider on tariff invoice lines; missing on facets made before. */
+	gln?: string;
+	zsr?: string;
 };
 
 /** Role-specific attributes for a payer or supplier financial party. */

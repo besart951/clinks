@@ -10,6 +10,8 @@
 	import InvoiceDocument from './InvoiceDocument.svelte';
 	import InvoiceAccountHint from './InvoiceAccountHint.svelte';
 	import InvoiceLines from './InvoiceLines.svelte';
+	import PhysioCaseFields from '#lib/components/physio-billing/PhysioCaseFields.svelte';
+	import PhysioCheckCard from '#lib/components/physio-billing/PhysioCheckCard.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
@@ -32,7 +34,10 @@
 	/** A numbered invoice can be paid once an IBAN or a QR-IBAN is on file. */
 	const payable = $derived(!workspace.session.tenant || paymentDetails(workspace.session.tenant, '1') !== null);
 	const heading = 'text-muted-foreground text-xs font-semibold tracking-wider uppercase';
-	onMount(() => model.resource.connect());
+	onMount(() => {
+		const stops = [model.resource.connect(), model.physio.resource.connect()];
+		return () => stops.forEach((stop) => stop());
+	});
 
 	let editingPeriod = $state(false);
 	let periodStart = $state<HTMLInputElement | null>(null);
@@ -98,7 +103,7 @@
 				<div class="grid xl:grid-cols-[minmax(0,1fr)_24rem]">
 					<!-- First in the document, so a phone starts with the form; from xl it is the right-hand column. -->
 					<aside
-						class="bg-background grid content-start gap-4 border-b p-4 sm:p-5 xl:sticky xl:top-14 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:border-b-0 xl:border-l"
+						class="bg-background grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 border-b p-4 sm:p-5 xl:sticky xl:top-14 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:border-b-0 xl:border-l"
 						aria-label={workspace.t('ui.ws.invoice.inspector')}
 					>
 						{#if !payable}<InvoiceAccountHint />{/if}
@@ -156,6 +161,19 @@
 								</Button>
 							{/if}
 						</section>
+
+						{#if model.physioCase}
+							<PhysioCheckCard
+								check={{
+									issues: model.physioIssues(workspace.t('ui.ws.invoice.draft_number')),
+									patientPath: model.partyId ? href(`/physio/${model.partyId}`) : null,
+								}}
+							/>
+							<PhysioCaseFields
+								bind:physioCase={model.physioCase}
+								prescriptions={model.physio.prescriptionsOf(model.partyId)}
+							/>
+						{/if}
 
 						<InvoiceLines {model} />
 

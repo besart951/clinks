@@ -185,10 +185,12 @@ test(
 		await expect(sheet.getByText('Empfänger wählen')).toHaveCount(0);
 		await inspector
 			.getByRole('list', { name: 'Vorschläge' })
-			.getByRole('button', { name: 'Domizilbehandlung' })
+			.getByRole('button', { name: '7301 Sitzungspauschale allgemeine Physiotherapie' })
 			.click();
-		await expect(inspector.getByLabel('Beschreibung').first()).toHaveValue('Tarifposition 7350 · Domizilbehandlung');
-		await expect(sheet.getByRole('cell', { name: 'Tarifposition 7350 · Domizilbehandlung' })).toBeVisible();
+		await expect(inspector.getByLabel('Beschreibung').first()).toHaveValue(
+			'Sitzungspauschale allgemeine Physiotherapie',
+		);
+		await expect(sheet.getByRole('cell', { name: 'Sitzungspauschale allgemeine Physiotherapie' })).toBeVisible();
 		await inspector.getByRole('button', { name: 'Position 1 entfernen' }).click();
 		await expect(inspector.getByLabel('Beschreibung')).toHaveCount(0);
 

@@ -237,6 +237,8 @@ export const syncedTables = {
 			text('department', 'department'),
 			{ column: 'weekly_target_minutes', field: 'weeklyTargetMinutes', type: 'integer', nullable: true },
 			{ column: 'active', field: 'active', type: 'boolean' },
+			{ column: 'gln', field: 'gln', type: 'text', optional: true },
+			{ column: 'zsr', field: 'zsr', type: 'text', optional: true },
 		],
 	},
 	finance_facets: {
@@ -364,6 +366,18 @@ export const syncedTables = {
 			{ column: 'service_to', field: 'serviceTo', type: 'date', nullable: true },
 			{ column: 'document_id', field: 'documentId', type: 'uuid', nullable: true, serverSet: true },
 			{ column: 'pdf_sha256', field: 'pdfSha256', type: 'text', nullable: true, serverSet: true },
+			{ column: 'physio_case', field: 'physioCase', type: 'json', nullable: true, optional: true },
+		],
+	},
+	physio_tariff_settings: {
+		read: 'finance.read',
+		write: 'settings.manage',
+		audit: 'tariff_settings',
+		columns: [
+			{ column: 'canton', field: 'canton', type: 'text', nullable: true },
+			text('gln', 'gln'),
+			text('zsr', 'zsr'),
+			{ column: 'point_values', field: 'pointValues', type: 'json' },
 		],
 	},
 	expenses: {

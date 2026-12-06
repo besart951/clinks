@@ -3,6 +3,8 @@ import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import { nodeAssets } from '@clinks/invoice-pdf/node-assets';
 import { renderInvoicePdf, type InvoicePdfInput, type PdfReminder } from '@clinks/invoice-pdf/render';
+import { physioReclaim } from '@clinks/invoice-pdf/reclaim';
+import { loadPhysioBilling } from './physio-billing.ts';
 import { emptyAddress } from '@clinks/domain/address';
 import { toContactable } from '@clinks/domain/party-contactable';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
@@ -32,7 +34,7 @@ export class InvoiceArchive {
 		if (!input) return null;
 		if (input.invoice.documentId) return String(input.invoice.documentId);
 		const bytes = await renderInvoicePdf(input.pdf, await nodeAssets());
-		const name = `${input.pdf.t('ui.ws.invoice.invoice')} ${input.invoice.number}.pdf`;
+		const name = `${input.pdf.reclaim?.title ?? input.pdf.t('ui.ws.invoice.invoice')} ${input.invoice.number}.pdf`;
 		const documentId = await this.#store(tx, scope, input.locale, invoiceId, name, bytes);
 		await tx
 			.updateTable('invoices')
@@ -79,6 +81,16 @@ export class InvoiceArchive {
 		const aggregate = await loadPartyAggregate(tx, invoice.partyId);
 		const billing = aggregate ? toContactable(aggregate, 'billing') : null;
 		const locale: 'de-CH' | 'en-US' = tenant.locale === 'en-US' ? 'en-US' : 'de-CH';
+		const t = (key: string, params?: Record<string, string | number>) =>
+			translate(locale, key as ProductTranslationKey, params);
+		// Physio by tariff: the archived and sent PDF is the Rückforderungsbeleg with the same QR part.
+		const physio = await loadPhysioBilling(tx, tenantId, invoice);
+		const date = new Intl.DateTimeFormat(locale, {
+			day: '2-digit',
+			month: '2-digit',
+			year: 'numeric',
+			timeZone: 'UTC',
+		});
 		const pdf: InvoicePdfInput = {
 			tenant,
 			recipient: billing
@@ -90,7 +102,8 @@ export class InvoiceArchive {
 			// `date` columns arrive as text (see @clinks/db client), as the PDF wants them.
 			invoice,
 			locale,
-			t: (key, params) => translate(locale, key as ProductTranslationKey, params),
+			t,
+			reclaim: physio ? physioReclaim(physio, t, (value) => date.format(new Date(`${value}T00:00:00Z`))) : undefined,
 			now: this.#services.now(),
 		};
 		return { invoice, pdf, locale };

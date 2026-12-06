@@ -1,3 +1,4 @@
+import { assertSendable } from './physio-billing.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
@@ -44,11 +45,12 @@ export class InvoiceService {
 		return withPermission(this.#services.db, claims, 'finance.write', async (tx, scope) => {
 			const invoice = await tx
 				.selectFrom('invoices')
-				.select(['status', 'documentId', 'pdfSha256'])
+				.select(['status', 'documentId', 'pdfSha256', 'physioCase'])
 				.where('id', '=', invoiceId)
 				.forUpdate()
 				.executeTakeFirst();
 			if (!invoice) throw new ApiError(404, 'error.ws.not_found');
+			assertSendable(invoice);
 			if (invoice.status === 'draft' || invoice.status === 'cancelled')
 				throw new ApiError(400, 'error.ws.invoice_not_issued');
 			// Issued before the archive existed: archived now, once, before it goes out.

@@ -24,6 +24,7 @@ import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } fro
 import { MockPlanNotices } from './plan-notices.ts';
 import { generateVisits } from './visit-needs.ts';
 import { careRules } from './care-services.ts';
+import { checkPhysioInvoiceWrite } from './physio-billing.ts';
 import { careRecordRules } from './care-record.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';
 import { allowedCaller, mockError, TenantRepository, type RepositoryConfig } from './repository.ts';
@@ -361,6 +362,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 			documents: { label: (row) => row.name },
 			invoices: {
 				label: (row) => row.number,
+				check: (before, after) => checkPhysioInvoiceWrite(db, context, before, after),
 				after: (before, after) => archive.invoiceChanged(before, after),
 			},
 			expenses: { label: (row) => row.description },

@@ -14,6 +14,7 @@ import { isCountryCode } from '@clinks/domain/countries';
 import { addressContexts } from '@clinks/domain/party-addresses';
 import { contactPointChannels, contactPointContexts } from '@clinks/domain/party-contact-points';
 import { billingModes, validFacetIdentifier } from '@clinks/domain/party-facets';
+import { physioLaws, treatmentReasons } from '@clinks/domain/physio-tariff';
 import { parseR2Endpoint, storageProviders } from '@clinks/domain/storage';
 
 const required = z.string().trim().min(1, { error: 'error.ws.required' });
@@ -160,6 +161,11 @@ export const employeeFacetSchema = z
 		department: z.string(),
 		weeklyTargetMinutes: z.int().nonnegative().nullable(),
 		active: z.boolean(),
+		gln: z
+			.string()
+			.regex(/^(\d{13})?$/, { error: 'error.ws.physio.gln_invalid' })
+			.optional(),
+		zsr: z.string().max(20).optional(),
 	})
 	.loose();
 
@@ -247,9 +253,30 @@ export const invoiceSchema = z
 					quantity: z.number().positive({ error: 'error.ws.positive_number' }),
 					unitPrice: z.number().int().nonnegative({ error: 'error.ws.positive_number' }),
 					vatRate,
+					// A tariff line; the server checks code, points and amount against the tariff.
+					tariff: z
+						.string()
+						.regex(/^[0-9A-Z]{3}$/)
+						.optional(),
+					code: z.string().max(30).optional(),
+					points: z.number().nonnegative().optional(),
+					pointValue: z.int().positive().max(100_000).optional(),
+					date: calendarDate.optional(),
+					providerId: uuid.nullish(),
 				}),
 			)
 			.min(1, { error: 'error.ws.invoice_lines_required' }),
+		physioCase: z
+			.object({
+				law: z.enum(physioLaws),
+				reason: z.enum(treatmentReasons),
+				prescriptionId: uuid.nullable(),
+				referrerGln: z.string().regex(/^(\d{13})?$/, { error: 'error.validation' }),
+				diagnosis: z.string().max(350),
+				billingMode: z.enum(billingModes),
+				sex: z.enum(['female', 'male']).nullable(),
+			})
+			.nullish(),
 	})
 	.loose();
 

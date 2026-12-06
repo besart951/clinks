@@ -15,6 +15,7 @@ import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import type { WorkExtra } from '@clinks/domain/work-time';
 import type { CareOrderItem } from '@clinks/domain/care-services';
+import type { PointValue } from '@clinks/domain/physio-tariff';
 import type { VitalLimitSet } from '@clinks/domain/care-record';
 import type { PartyKind } from '@clinks/domain/party';
 import type { AddressContext } from '@clinks/domain/party-addresses';
@@ -808,6 +809,13 @@ export interface Database extends MediaViewerTables {
 		documentId: string | null;
 		pdfSha256: string | null;
 		reminders: Json<domain.Invoice['reminders'], undefined>;
+		physioCase: Json<domain.PhysioCase | null, undefined>;
+	};
+	physio_tariff_settings: SyncedRow & {
+		canton: string | null;
+		gln: Defaulted<string>;
+		zsr: Defaulted<string>;
+		pointValues: Json<PointValue[]>;
 	};
 	expenses: SyncedRow & {
 		date: string;
@@ -1119,6 +1127,8 @@ export interface Database extends MediaViewerTables {
 		department: Defaulted<string>;
 		weeklyTargetMinutes: number | null;
 		active: Defaulted<boolean>;
+		gln: Defaulted<string>;
+		zsr: Defaulted<string>;
 	};
 	finance_facets: SyncedRow & {
 		partyId: string;

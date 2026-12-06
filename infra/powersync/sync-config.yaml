@@ -99,6 +99,15 @@ streams:
           AND 'contacts.read' IN read_permissions
       )
 
+  physio_tariff_settings:
+    auto_subscribe: true
+    query: |
+      SELECT * FROM physio_tariff_settings WHERE tenant_id IN (
+        SELECT tenant_id FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND 'finance.read' IN read_permissions
+      )
+
   finance_facets:
     auto_subscribe: true
     query: |

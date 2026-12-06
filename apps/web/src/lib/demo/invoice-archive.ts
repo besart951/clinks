@@ -7,6 +7,7 @@ import type { PdfReminder } from '@clinks/invoice-pdf/render';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';
 import type { RequestContext } from '../data/repository.ts';
+import { demoPhysioBilling } from './physio-billing.ts';
 
 /**
  * The demo backend's stand-in for the API's invoice archive (apps/api invoice-archive.ts): an issued invoice gets
@@ -51,16 +52,29 @@ export class MockInvoiceArchive {
 		const bundle = bundleFor(locale);
 		const t = (key: string, params?: Record<string, string | number>) => interpolate(bundle.get(key) ?? key, params);
 		// Loaded on first use: the PDF library and fonts stay out of the app's first download.
-		const [{ renderInvoicePdf }, { browserPdfAssets }] = await Promise.all([
+		const [{ renderInvoicePdf }, { physioReclaim }, { browserPdfAssets }] = await Promise.all([
 			import('@clinks/invoice-pdf/render'),
+			import('@clinks/invoice-pdf/reclaim'),
 			import('../data/invoice-pdf-assets.ts'),
 		]);
+		// Physio by tariff: the archived PDF is the Rückforderungsbeleg, as on the server.
+		const physio = demoPhysioBilling(this.#db, invoice);
+		const date = new Intl.DateTimeFormat(locale, {
+			day: '2-digit',
+			month: '2-digit',
+			year: 'numeric',
+			timeZone: 'UTC',
+		});
+		const reclaim = physio
+			? physioReclaim(physio, t, (value) => date.format(new Date(`${value}T00:00:00Z`)))
+			: undefined;
 		const bytes = await renderInvoicePdf(
 			{
 				tenant,
 				recipient: billing ? { name: billing.displayName, address: billing.address ?? emptyAddress() } : null,
 				invoice,
 				reminder: reminder ?? undefined,
+				reclaim,
 				locale,
 				t,
 			},
@@ -71,7 +85,7 @@ export class MockInvoiceArchive {
 		).join('');
 		const name = reminder
 			? `${t('ui.ws.pdf.reminder', { level: reminder.level })} ${invoice.number}.pdf`
-			: `${t('ui.ws.invoice.invoice')} ${invoice.number}.pdf`;
+			: `${reclaim?.title ?? t('ui.ws.invoice.invoice')} ${invoice.number}.pdf`;
 		const folders = this.#db.table('folders');
 		const folderName = locale === 'en-US' ? 'Invoices' : 'Rechnungen';
 		const existing = folders.find(

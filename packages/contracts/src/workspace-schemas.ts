@@ -345,6 +345,14 @@ export const workspaceSchemas = {
 	client_facets: clientFacetSchema,
 	patient_facets: patientFacetSchema,
 	employee_facets: employeeFacetSchema,
+	physio_tariff_settings: z.object({
+		canton: z.enum(swissCantons).nullable(),
+		gln: z.string().regex(/^(\d{13})?$/, { error: 'error.ws.physio.gln_invalid' }),
+		zsr: z.string().max(20),
+		pointValues: z
+			.array(z.object({ canton: z.enum(swissCantons), value: z.int().min(100).max(10_000), validFrom: date }))
+			.max(100),
+	}),
 	finance_facets: financeFacetSchema,
 	referrer_facets: referrerFacetSchema,
 	party_links: z
