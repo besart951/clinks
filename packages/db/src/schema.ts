@@ -906,6 +906,15 @@ export interface Database extends MediaViewerTables {
 		decidedBy: string | null;
 		decidedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 	};
+	work_time_accounts: SyncedRow & {
+		userId: string;
+		year: number;
+		vacationTenths: Defaulted<number>;
+		carryoverVacationTenths: Defaulted<number>;
+		carryoverMinutes: Defaulted<number>;
+		startsOn: string | null;
+		canton: string | null;
+	};
 	spitex_visit_needs: SyncedRow & {
 		partyId: string;
 		title: string;

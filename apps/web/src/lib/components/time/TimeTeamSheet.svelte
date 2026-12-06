@@ -8,6 +8,8 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
+	import TimeAccountForm from './TimeAccountForm.svelte';
 	import { weekStatusTone, workDayKindLabels, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -15,6 +17,7 @@
 	let {
 		open = $bindable(false),
 		model,
+		accounts,
 		row,
 		busy,
 		onapprove,
@@ -22,6 +25,7 @@
 	}: {
 		open?: boolean;
 		model: TimeTracking;
+		accounts: TimeAccounts;
 		row: TeamWeek | null;
 		busy: boolean;
 		onapprove: (row: TeamWeek) => void;
@@ -134,6 +138,23 @@
 							</li>
 						{/each}
 					</ul>
+				</section>
+				<section class="grid gap-3 pb-4" aria-labelledby="time-sheet-account">
+					<h3 id="time-sheet-account" class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+						{workspace.t('ui.ws.time.acc_form_title', { year: accounts.year })}
+					</h3>
+					<p class="text-sm">
+						{workspace.t('ui.ws.time.acc_form_summary', {
+							balance: formatMinutes(accounts.ledgerOf(person.id).balance, true),
+							days: workspace.i18n.number(Math.round(accounts.vacationOf(person.id).left * 10) / 10),
+						})}
+					</p>
+					{#key person.id}
+						<TimeAccountForm
+							initial={accounts.defaults(person.id)}
+							onsave={(input) => accounts.saveAccount(person.id, input)}
+						/>
+					{/key}
 				</section>
 			</div>
 			{#if row.week}

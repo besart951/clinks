@@ -9,19 +9,23 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import TimeTeamSheet from './TimeTeamSheet.svelte';
+	import TimePayroll from './TimePayroll.svelte';
+	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
 	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { teamFilterLabels, weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import FileDown from '@lucide/svelte/icons/file-down';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Users from '@lucide/svelte/icons/users';
 
 	/** The team's week for approvers: hours, balance and hints per person; approve one or all handed-in weeks. */
-	let { model }: { model: TimeTracking } = $props();
+	let { model, accounts }: { model: TimeTracking; accounts: TimeAccounts } = $props();
 	const workspace = useWorkspace();
 	const filters = ['all', 'submitted', 'hints'] as const;
 	let filter = $state<(typeof filters)[number]>('all'),
 		busy = $state(false),
-		opened = $state<string | null>(null);
+		opened = $state<string | null>(null),
+		payrollOpen = $state(false);
 	const rows = $derived(model.team);
 	const hinted = (row: TeamWeek) => row.missingBreaks > 0 || row.absences > 0;
 	const shown = $derived(
@@ -86,6 +90,9 @@
 				<ChevronRight />
 			</Button>
 		</div>
+		<Button variant="outline" onclick={() => (payrollOpen = true)}>
+			<FileDown />{workspace.t('ui.ws.time.export_open')}
+		</Button>
 		<Button disabled={!pending || busy} onclick={() => act(() => model.approveAll())}>
 			{workspace.t('ui.ws.time.approve_all', { count: pending })}
 		</Button>
@@ -203,8 +210,11 @@
 <TimeTeamSheet
 	bind:open={() => opened !== null, (open) => !open && (opened = null)}
 	{model}
+	{accounts}
 	row={openedRow}
 	{busy}
 	onapprove={(row) => row.week && act(() => model.approve(row.week!))}
 	onhandback={(row) => row.week && act(() => model.handBack(row.week!))}
 />
+
+<TimePayroll bind:open={payrollOpen} {accounts} />

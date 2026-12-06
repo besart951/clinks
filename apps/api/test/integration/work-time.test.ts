@@ -120,4 +120,34 @@ describe('working time', () => {
 			for (const value of values) assert.ok(definitions.includes(`'${value}'`), `${table} lacks ${value}`);
 		}
 	});
+	it('lets only approvers set accounts and shows a person their own', async () => {
+		const account = (userId: string, year = 2026) => ({
+			op: 'PUT',
+			table: 'work_time_accounts',
+			id: uuid(),
+			data: {
+				user_id: userId,
+				year,
+				vacation_tenths: 250,
+				carryover_vacation_tenths: 20,
+				carryover_minutes: 90,
+				starts_on: '2026-11-16',
+				canton: 'ZH',
+			},
+		});
+		assert.equal((await write([account(staff.id)], staff.token)).status, 403);
+		assert.equal((await write([account(staff.id)], admin.token)).status, 200);
+		assert.equal((await write([account(sub(admin.token))], admin.token)).status, 200);
+		// One account per person and year.
+		assert.notEqual((await write([account(staff.id)], admin.token)).status, 200);
+		const wrong = account(staff.id, 2027);
+		assert.equal((await write([{ ...wrong, data: { ...wrong.data, canton: 'XX' } }], admin.token)).status, 400);
+		const visible = await inScope(api.db, { tenantId: admin.tenantId, userId: staff.id }, (tx) =>
+			tx.selectFrom('work_time_accounts').select('userId').execute(),
+		);
+		assert.deepEqual(
+			visible.map((r) => r.userId),
+			[staff.id],
+		);
+	});
 });

@@ -40,6 +40,7 @@ export type TimeEntryId = Id<'TimeEntry'>;
 export type WorkBlockId = Id<'WorkBlock'>;
 export type WorkDayId = Id<'WorkDay'>;
 export type WorkWeekId = Id<'WorkWeek'>;
+export type WorkAccountId = Id<'WorkAccount'>;
 export type WeekReleaseId = Id<'WeekRelease'>;
 export type NotificationId = Id<'Notification'>;
 export type AuditEntryId = Id<'AuditEntry'>;

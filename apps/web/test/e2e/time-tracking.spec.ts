@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { signIn } from './helpers.ts';
 
 test.skip(!!process.env.VITE_API_URL, 'Exercises the persistent local demo');
@@ -87,3 +88,47 @@ test(
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 	},
 );
+
+test('shows the year’s accounts and exports a month for payroll', { tag: '@time' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/time');
+	await page.getByRole('radio', { name: 'Konten' }).click();
+	// The demo account: 25 days plus 2 carried over, 5 taken in July, 3 planned between the holidays.
+	await expect(page.getByText('19 Tage').first()).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Feiertage' })).toBeVisible();
+	await expect(page.getByText('Weihnachten')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Letzte Wochen' })).toBeVisible();
+
+	// An approver sets a colleague's account from the team's week.
+	await page.getByRole('radio', { name: /Team/ }).click();
+	await page.getByRole('button', { name: 'Vorherige Woche' }).click();
+	const name = (await page
+		.getByRole('button', { name: /^Tage von / })
+		.nth(1)
+		.textContent())!.trim();
+	await page.getByRole('button', { name: `Tage von ${name} anzeigen` }).click();
+	const sheet = page.getByRole('dialog', { name });
+	await sheet.getByLabel('Ferienanspruch (Tage)').fill('30');
+	await sheet.getByRole('button', { name: 'Konto speichern' }).click();
+	await expect(sheet.getByText(/Saldo .* · \d+(\.\d)? Ferientage übrig/)).toContainText('Ferientage übrig');
+	await expect(sheet.getByLabel('Ferienanspruch (Tage)')).toHaveValue('30');
+	await page.keyboard.press('Escape');
+
+	await page.getByRole('button', { name: 'Lohnexport' }).click();
+	const exportSheet = page.getByRole('dialog', { name: 'Lohnexport' });
+	await expect(exportSheet.getByRole('region', { name: /Vorschau/ })).toBeVisible();
+	await exportSheet.getByRole('checkbox', { name: 'Spesen' }).click();
+	const download = page.waitForEvent('download');
+	await exportSheet.getByRole('button', { name: 'CSV herunterladen' }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toMatch(/^Lohnexport-2026-10\.csv$/);
+	const text = await readFile((await file.path())!, 'utf8');
+	expect(text.split('\r\n')[0]).toBe(
+		'﻿Person;Stunden;Saldo;Krank (Tage);Ferien (Tage);Weiterbildung (Tage);Wochenende (Std.)',
+	);
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.keyboard.press('Escape');
+	await page.getByRole('radio', { name: 'Konten' }).click();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

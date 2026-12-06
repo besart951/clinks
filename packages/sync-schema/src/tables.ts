@@ -552,6 +552,20 @@ export const syncedTables = {
 			{ column: 'decided_at', field: 'decidedAt', type: 'timestamp', nullable: true, serverSet: true },
 		],
 	},
+	work_time_accounts: {
+		read: 'time.track',
+		write: 'time.approve',
+		audit: 'work_account',
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'year', field: 'year', type: 'integer' },
+			{ column: 'vacation_tenths', field: 'vacationTenths', type: 'integer' },
+			{ column: 'carryover_vacation_tenths', field: 'carryoverVacationTenths', type: 'integer' },
+			{ column: 'carryover_minutes', field: 'carryoverMinutes', type: 'integer' },
+			{ column: 'starts_on', field: 'startsOn', type: 'date', nullable: true },
+			{ column: 'canton', field: 'canton', type: 'text', nullable: true },
+		],
+	},
 	spitex_visit_needs: {
 		read: 'spitex.read',
 		write: 'spitex.write',

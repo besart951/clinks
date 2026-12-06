@@ -781,6 +781,22 @@ streams:
             AND 'time.approve' IN read_permissions
         )
 
+  work_time_accounts:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM work_time_accounts WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.track' IN read_permissions
+        )
+      - |
+        SELECT * FROM work_time_accounts WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.approve' IN read_permissions
+        )
+
   notifications:
     auto_subscribe: true
     query: |

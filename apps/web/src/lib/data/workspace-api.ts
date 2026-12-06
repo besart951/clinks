@@ -75,6 +75,7 @@ export class WorkspaceApi {
 	readonly workBlocks;
 	readonly workDays;
 	readonly workWeeks;
+	readonly workAccounts;
 	readonly notifications;
 	readonly audit: Pick<Repository<Tables['audit']>, 'list'>;
 	readonly #comments;
@@ -122,6 +123,7 @@ export class WorkspaceApi {
 		this.workBlocks = repository('work_time_blocks', ownOrTeam);
 		this.workDays = repository('work_time_days', ownOrTeam);
 		this.workWeeks = repository('work_time_weeks', ownOrTeam);
+		this.workAccounts = repository('work_time_accounts', ownOrTeam);
 		this.notifications = repository('notifications', (row) => row.userId === context.actorId());
 		this.#comments = {
 			party: repository('contact_comments', (row) => row.target.kind === 'party'),

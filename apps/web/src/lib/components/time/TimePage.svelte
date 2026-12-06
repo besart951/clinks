@@ -6,14 +6,18 @@
 	import TimeClock from './TimeClock.svelte';
 	import TimeDay from './TimeDay.svelte';
 	import TimeTeam from './TimeTeam.svelte';
+	import TimeAccounts from './TimeAccounts.svelte';
 	import TimeWeekList from './TimeWeekList.svelte';
 	import { TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { TimeAccounts as Accounts } from '#lib/features/time/time-accounts.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Zeiterfassung: one's own clock, week and day; approvers switch to the team's week. */
 	const workspace = useWorkspace();
 	const model = new TimeTracking(workspace);
-	let tab = $state<'mine' | 'team'>('mine');
+	const accounts = new Accounts(model, workspace);
+	const tabs = ['mine', 'accounts', 'team'] as const;
+	let tab = $state<(typeof tabs)[number]>('mine');
 	const pending = $derived(model.team.filter((row) => row.week?.status === 'submitted').length);
 	const status = $derived(
 		model.running
@@ -47,31 +51,37 @@
 			></span>
 			{status}
 		</span>
-		{#if model.canApprove}<div class="ms-auto">
-				<ToggleChoice
-					choice={{
-						id: 'time-tab',
-						label: workspace.t('ui.ws.time.view'),
-						look: 'segmented',
-						quiet: true,
-						options: [
-							{ value: 'mine', label: workspace.t('ui.ws.time.tab_mine') },
-							{
-								value: 'team',
-								label: pending
-									? workspace.t('ui.ws.time.tab_team_open', { count: pending })
-									: workspace.t('ui.ws.time.tab_team'),
-							},
-						],
-					}}
-					value={tab}
-					onchange={(value) => (tab = value === 'team' ? 'team' : 'mine')}
-				/>
-			</div>{/if}
+		<div class="ms-auto">
+			<ToggleChoice
+				choice={{
+					id: 'time-tab',
+					label: workspace.t('ui.ws.time.view'),
+					look: 'segmented',
+					quiet: true,
+					options: [
+						{ value: 'mine', label: workspace.t('ui.ws.time.tab_mine') },
+						{ value: 'accounts', label: workspace.t('ui.ws.time.tab_accounts') },
+						...(model.canApprove
+							? [
+									{
+										value: 'team',
+										label: pending
+											? workspace.t('ui.ws.time.tab_team_open', { count: pending })
+											: workspace.t('ui.ws.time.tab_team'),
+									},
+								]
+							: []),
+					],
+				}}
+				value={tab}
+				onchange={(value) => (tab = tabs.find((t) => t === value) ?? 'mine')}
+			/>
+		</div>
 	</header>
 
 	<AsyncView resource={model.resource}>
-		{#if tab === 'team' && model.canApprove}<TimeTeam {model} />
+		{#if tab === 'team' && model.canApprove}<TimeTeam {model} {accounts} />
+		{:else if tab === 'accounts'}<TimeAccounts {model} {accounts} />
 		{:else}
 			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
 				<div class="grid gap-5 lg:sticky lg:top-4">

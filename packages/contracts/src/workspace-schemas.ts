@@ -1,3 +1,4 @@
+import { swissCantons } from '@clinks/domain/swiss-holidays';
 import { partyRoles } from '@clinks/domain/party-roles';
 import { labelColors } from '@clinks/domain/contact-labels';
 import { partyLinkKinds } from '@clinks/domain/party-links';
@@ -202,6 +203,15 @@ export const workspaceSchemas = {
 		status: z.enum(workWeekStatuses),
 		decidedBy: id.nullable(),
 		decidedAt: timestamp.nullable(),
+	}),
+	work_time_accounts: z.object({
+		userId: id,
+		year: z.int().min(2000).max(2100),
+		vacationTenths: z.int().min(0).max(3650),
+		carryoverVacationTenths: z.int().min(-3650).max(3650),
+		carryoverMinutes: z.int().min(-100_000).max(100_000),
+		startsOn: date.nullable(),
+		canton: z.enum(swissCantons).nullable(),
 	}),
 	spitex_visit_needs: z
 		.object({

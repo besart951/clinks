@@ -1210,6 +1210,41 @@ function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: User[]) {
 				decidedAt: index % 3 === 0 ? atTime(monday, '08:00') : null,
 			});
 	});
+	// Accounts of the year: counting from last week, with what last year left over, holidays of Zurich.
+	const year = Number(context.today.slice(0, 4));
+	staff.forEach((person, index) =>
+		add(context, 'workAccounts', {
+			tenantId,
+			userId: person.id,
+			year,
+			vacationTenths: index === 2 ? 200 : 250,
+			carryoverVacationTenths: [20, 0, 35, 10, 0][index % 5],
+			carryoverMinutes: [750, -90, 320, 1210, 45][index % 5],
+			startsOn: lastMonday,
+			canton: 'ZH',
+		}),
+	);
+	// Vacation already taken in summer and three days planned between the holidays.
+	for (const date of [`${year}-07-13`, `${year}-07-14`, `${year}-07-15`, `${year}-07-16`, `${year}-07-17`])
+		add(context, 'workDays', {
+			tenantId,
+			userId: staff[0].id,
+			date,
+			kind: 'vacation',
+			half: false,
+			note: '',
+			extras: [],
+		});
+	for (const date of [`${year}-12-28`, `${year}-12-29`, `${year}-12-30`].filter((date) => date > context.today))
+		add(context, 'workDays', {
+			tenantId,
+			userId: staff[0].id,
+			date,
+			kind: 'vacation',
+			half: false,
+			note: '',
+			extras: [],
+		});
 	// Today: a morning and a break; still running during the working day, clocked out in the evening.
 	if (isoWeekday(context.today) <= 5 && context.now.getHours() >= 13) {
 		const me = staff[0].id;
