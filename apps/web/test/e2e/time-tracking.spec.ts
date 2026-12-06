@@ -76,6 +76,8 @@ test(
 		await sheet.getByRole('button', { name: 'Freigeben' }).click();
 		await expect(sheet.getByText('Freigegeben')).toBeVisible();
 		await page.keyboard.press('Escape');
+		// Measured only once the sheet has slid out: while closing it still sticks out on the right.
+		await expect(sheet).toBeHidden();
 		await expect(page.getByRole('button', { name: /freigeben$/ })).toHaveCount(pending - 2);
 
 		await page.setViewportSize({ width: 390, height: 844 });
