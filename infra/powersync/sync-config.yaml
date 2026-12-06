@@ -797,6 +797,61 @@ streams:
             AND 'time.approve' IN read_permissions
         )
 
+  # Spitex services: planners see all; staff see the orders of the clients they visit and their own services.
+  care_orders:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM care_orders WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM care_orders WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  visit_services:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM visit_services WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM visit_services WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  care_months:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM care_months WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM care_months WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
   notifications:
     auto_subscribe: true
     query: |

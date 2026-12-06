@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { inScope } from '@clinks/db/scope';
+import { klvCategories } from '@clinks/domain/care-services';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { uuid } from '../../src/crypto.ts';
+import { startApi, type Api } from './harness.ts';
+
+let api: Api;
+let admin: Awaited<ReturnType<Api['administrator']>>;
+let adminId: string;
+let staff: { id: string; token: string };
+let other: { id: string; token: string };
+const client = uuid();
+const ownVisit = uuid();
+const draftVisit = uuid();
+
+beforeAll(async () => {
+	api = await startApi();
+	admin = await api.administrator('care-admin@example.ch', 'Spitex Pflege AG');
+	adminId = (
+		await api.owner
+			.selectFrom('memberships')
+			.select('userId')
+			.where('tenantId', '=', admin.tenantId)
+			.executeTakeFirstOrThrow()
+	).userId;
+	staff = await member('care-staff@example.ch', ['spitex.own.read']);
+	other = await member('care-other@example.ch', ['spitex.own.read']);
+	await api.owner
+		.insertInto('parties')
+		.values({ id: client, tenantId: admin.tenantId, kind: 'person', displayName: 'Hedwig Baumann' })
+		.execute();
+	const visit = (id: string, start: string) => ({
+		op: 'PUT',
+		table: 'appointments',
+		id,
+		data: {
+			title: 'Pflege',
+			kind: 'spitex',
+			status: 'planned',
+			party_id: client,
+			assignee_id: staff.id,
+			starts_at: start,
+			ends_at: new Date(Date.parse(start) + 45 * 60_000).toISOString(),
+			location: '',
+			notes: '',
+		},
+	});
+	const created = await write(admin.token, [
+		visit(ownVisit, '2026-11-10T08:00:00.000Z'),
+		visit(draftVisit, '2026-11-17T08:00:00.000Z'),
+		{ op: 'PUT', table: 'spitex_week_releases', id: uuid(), data: { week_start: '2026-11-09', released_by: adminId } },
+	]);
+	assert.equal(created.status, 200, JSON.stringify(created.body));
+});
+afterAll(async () => {
+	await api?.stop();
+});
+
+function write(token: string, ops: unknown[]) {
+	return api.client().call('POST', '/sync/write', { token, body: { ops } });
+}
+
+async function member(email: string, permissions: string[]) {
+	const { browser, token } = await api.signedUp(email);
+	const roleId = uuid();
+	await api.owner
+		.insertInto('roles')
+		.values({ id: roleId, tenantId: admin.tenantId, kind: 'custom', name: email, permissions })
+		.execute();
+	const user = await api.owner.selectFrom('users').select('id').where('email', '=', email).executeTakeFirstOrThrow();
+	await api.owner
+		.insertInto('memberships')
+		.values({ id: uuid(), tenantId: admin.tenantId, userId: user.id, roleId })
+		.execute();
+	const switched = await browser.call('POST', '/me/tenant', { token, body: { tenantId: admin.tenantId } });
+	assert.equal(switched.status, 200, JSON.stringify(switched.body));
+	return { id: user.id, token: switched.body.accessToken as string };
+}
+
+const service = (appointmentId: string, userId: string, minutes = 20, id = uuid()) => ({
+	op: 'PUT',
+	table: 'visit_services',
+	id,
+	data: {
+		appointment_id: appointmentId,
+		party_id: client,
+		user_id: userId,
+		category: 'b',
+		activity: 'Medikamente',
+		minutes,
+		outside_order: false,
+	},
+});
+const order = (id = uuid()) => ({
+	op: 'PUT',
+	table: 'care_orders',
+	id,
+	data: {
+		party_id: client,
+		doctor: 'Dr. Meier',
+		referrer_party_id: null,
+		diagnoses: 'Herzinsuffizienz',
+		valid_from: '2026-10-01',
+		valid_until: '2027-03-31',
+		assessed_on: null,
+		items: [{ id: 'i1', category: 'b', activity: 'Medikamente', minutesPerMonth: 20 }],
+	},
+});
+
+describe('Spitex services per visit', () => {
+	it('lets staff record services of their own released visit only', async () => {
+		const first = await write(staff.token, [service(ownVisit, staff.id)]);
+		assert.equal(first.status, 200, JSON.stringify(first.body));
+		// Not someone else's name, not a visit that is not released, not as another staff member.
+		assert.equal((await write(staff.token, [service(ownVisit, other.id)])).status, 403);
+		assert.equal((await write(staff.token, [service(draftVisit, staff.id)])).status, 403);
+		assert.equal((await write(other.token, [service(ownVisit, other.id)])).status, 403);
+		// Planners may record for anyone; the client must be the visit's.
+		assert.equal((await write(admin.token, [service(draftVisit, staff.id)])).status, 200);
+		const wrong = service(ownVisit, staff.id);
+		assert.equal((await write(admin.token, [{ ...wrong, data: { ...wrong.data, party_id: uuid() } }])).status, 400);
+	});
+
+	it('lets only planners write orders and shows staff the orders of their clients', async () => {
+		assert.equal((await write(staff.token, [order()])).status, 403);
+		assert.equal((await write(admin.token, [order()])).status, 200);
+		const seen = (userId: string) =>
+			inScope(api.db, { tenantId: admin.tenantId, userId }, (tx) =>
+				tx.selectFrom('care_orders').select('id').execute(),
+			);
+		assert.equal((await seen(staff.id)).length, 1);
+		assert.equal((await seen(other.id)).length, 0);
+		const services = (userId: string) =>
+			inScope(api.db, { tenantId: admin.tenantId, userId }, (tx) =>
+				tx.selectFrom('visit_services').select('userId').execute(),
+			);
+		assert.ok((await services(staff.id)).every((row) => row.userId === staff.id));
+		assert.equal((await services(other.id)).length, 0);
+	});
+
+	it('closes a month only with a reason when over the order, and locks its services', async () => {
+		const month = (reason: string, id = uuid()) => ({
+			op: 'PUT',
+			table: 'care_months',
+			id,
+			data: { party_id: client, month: '2026-11-01', reason },
+		});
+		// 20 + 20 recorded against 20 ordered: more than 5 % over.
+		assert.equal((await write(staff.token, [month('')])).status, 403);
+		const refused = await write(admin.token, [month('')]);
+		assert.equal(refused.status, 422);
+		assert.equal(refused.body.error.code, 'error.ws.care.reason_required');
+		const id = uuid();
+		assert.equal((await write(admin.token, [month('Zweiter Einsatz nach Sturz', id)])).status, 200);
+		const closed = await api.owner
+			.selectFrom('care_months')
+			.select(['releasedBy'])
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow();
+		assert.equal(closed.releasedBy, adminId);
+		const locked = await write(staff.token, [service(ownVisit, staff.id)]);
+		assert.equal(locked.status, 409);
+		assert.equal(locked.body.error.code, 'error.ws.care.month_closed');
+		// Reopening (deleting the close) unlocks it.
+		assert.equal((await write(admin.token, [{ op: 'DELETE', table: 'care_months', id }])).status, 200);
+		assert.equal((await write(staff.token, [service(ownVisit, staff.id)])).status, 200);
+	});
+
+	it('keeps the category CHECK in step with the domain', async () => {
+		const result = await sql<{ def: string }>`
+			SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
+			WHERE conrelid = 'visit_services'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%category%'`.execute(
+			api.owner,
+		);
+		for (const category of klvCategories) assert.match(result.rows[0].def, new RegExp(`'${category}'`));
+	});
+
+	it('refuses another tenant', async () => {
+		const stranger = await api.administrator('care-stranger@example.ch', 'Andere Spitex');
+		assert.notEqual((await write(stranger.token, [service(ownVisit, staff.id)])).status, 200);
+	});
+});

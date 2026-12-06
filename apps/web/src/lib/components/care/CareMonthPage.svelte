@@ -1,0 +1,71 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import { Button } from '@clinks/ui/components/ui/button';
+	import AsyncView from '#lib/components/common/AsyncView.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import { CareMonths, klvCategoryLabels, type ClientMonthRow } from '#lib/features/care/care-services.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+	import CareMonthClose from './CareMonthClose.svelte';
+	import CareMonthTable from './CareMonthTable.svelte';
+
+	/** Spitex › Leistungen: the month's recorded minutes per KLV category and per client, closed client by client. */
+	const workspace = useWorkspace();
+	const model = new CareMonths(workspace);
+	const monthLabel = $derived(workspace.i18n.format(model.month, { month: 'long', year: 'numeric' }));
+	const total = $derived(model.totals.reduce((sum, row) => sum + row.amount, 0));
+	let closing = $state<ClientMonthRow | null>(null);
+	onMount(() => model.resource.connect());
+</script>
+
+<div class="mb-4 flex items-center gap-1">
+	<Button variant="ghost" size="icon" aria-label={workspace.t('ui.ws.care.month_prev')} onclick={() => model.shift(-1)}>
+		<ChevronLeft class="size-4" />
+	</Button>
+	<h2 class="min-w-36 text-center text-base font-semibold capitalize" aria-live="polite">{monthLabel}</h2>
+	<Button variant="ghost" size="icon" aria-label={workspace.t('ui.ws.care.month_next')} onclick={() => model.shift(1)}>
+		<ChevronRight class="size-4" />
+	</Button>
+</div>
+
+<AsyncView resource={model.resource} skeleton="list">
+	{#if model.rows.length === 0}
+		<EmptyState
+			icon={ClipboardList}
+			title={workspace.t('ui.ws.care.empty_title')}
+			description={workspace.t('ui.ws.care.empty_text')}
+		/>
+	{:else}
+		<dl class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+			{#each model.totals as row (row.category)}
+				<div class="bg-card rounded-xl border p-4">
+					<dt class="text-muted-foreground text-xs">{workspace.t(klvCategoryLabels[row.category])}</dt>
+					<dd class="mt-1 text-lg font-semibold tabular-nums">{row.minutes} min</dd>
+					<dd class="text-muted-foreground text-xs tabular-nums">{workspace.i18n.money(row.amount)}</dd>
+				</div>
+			{/each}
+			<div class="bg-card rounded-xl border p-4">
+				<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.care.kpi_amount')}</dt>
+				<dd class="mt-1 text-lg font-semibold tabular-nums">{workspace.i18n.money(total)}</dd>
+			</div>
+			<div class="bg-card rounded-xl border p-4 max-lg:col-span-2">
+				<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.care.kpi_open')}</dt>
+				<dd class="mt-1 text-lg font-semibold tabular-nums">
+					{workspace.t('ui.ws.care.kpi_open_value', { count: model.open, total: model.rows.length })}
+				</dd>
+			</div>
+		</dl>
+		<CareMonthTable
+			rows={model.rows}
+			actions={{
+				canClose: workspace.session.can('spitex.release'),
+				close: (row) => (closing = row),
+				reopen: (row) => model.reopen(row),
+			}}
+		/>
+	{/if}
+</AsyncView>
+
+<CareMonthClose bind:request={closing} month={monthLabel} onclose={(row, reason) => model.close(row, reason)} />

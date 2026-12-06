@@ -33,6 +33,7 @@ import { appointmentChanged, mailedFromFields } from './appointment-mail.ts';
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
+import { careTables, careWrite } from './care-services.ts';
 import { PlanWrites } from './plan-writes.ts';
 import { InvoiceArchive } from './invoice-archive.ts';
 import type { Caller, Services } from './context.ts';
@@ -110,6 +111,16 @@ export class SyncService {
 				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
 				const decides =
 					workTimeTables.has(table) && (await workTimeWrite(tx, table, op, roleCheck, claims.sub)) === 'decide';
+				const closes =
+					careTables.has(table) &&
+					(await careWrite(
+						tx,
+						table,
+						op,
+						roleCheck,
+						{ userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
+						await storedAndMerged(tx, table, op),
+					)) === 'decide';
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -121,6 +132,12 @@ export class SyncService {
 					await tx
 						.updateTable('work_time_weeks')
 						.set({ decidedBy: claims.sub, decidedAt: this.#services.now() })
+						.where('id', '=', op.id)
+						.execute();
+				if (closes)
+					await tx
+						.updateTable('care_months')
+						.set({ releasedBy: claims.sub, releasedAt: this.#services.now() })
 						.where('id', '=', op.id)
 						.execute();
 				if (action && syncedTables[table].audit)
@@ -571,6 +588,14 @@ async function workTimeWrite(
 		if (closed) throw new ApiError(409, 'error.ws.time.week_locked');
 	}
 	return undefined;
+}
+
+/** The row as stored and as it will be after the write, as synced fields. */
+async function storedAndMerged(tx: Tx, table: SyncedTableName, op: SyncWriteRequest['ops'][number]) {
+	const row = await tx.selectFrom(table).selectAll().where('id', '=', op.id).executeTakeFirst();
+	const stored = row ? dbToFields(table, row) : null;
+	const fields = op.op === 'DELETE' ? {} : uploadToFields(table, op.data ?? {}).fields;
+	return { stored, merged: { ...stored, ...fields } };
 }
 
 async function partyLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
