@@ -1,0 +1,9 @@
+codelinks.clinks.ch {
+	import security
+	header {
+		import deny-frame-headers
+		defer
+	}
+	encode zstd gzip
+	reverse_proxy codelinks-public-web:8081
+}
