@@ -1,5 +1,6 @@
 import type { WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
 import type { CareMonth, CareOrder, VisitService } from '@clinks/domain/care-services';
+import type { CareGoal, Medication, VitalLimits, VitalSign, Wound, WoundEntry } from '@clinks/domain/care-record';
 import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
 import { ApiError } from './api-error.ts';
 import type { DocumentShareView } from '@clinks/contracts/documents';
@@ -151,6 +152,12 @@ export interface Tables {
 	careOrders: CareOrder;
 	visitServices: VisitService;
 	careMonths: CareMonth;
+	careGoals: CareGoal;
+	medications: Medication;
+	vitalLimits: VitalLimits;
+	vitalSigns: VitalSign;
+	wounds: Wound;
+	woundEntries: WoundEntry;
 	notifications: AppNotification;
 	audit: AuditEntry & { mergedId?: string };
 	storageSettings: StorageSettings;
@@ -217,6 +224,12 @@ export const tableNames: readonly TableName[] = [
 	'careOrders',
 	'visitServices',
 	'careMonths',
+	'careGoals',
+	'medications',
+	'vitalLimits',
+	'vitalSigns',
+	'wounds',
+	'woundEntries',
 	'notifications',
 	'audit',
 	'storageSettings',

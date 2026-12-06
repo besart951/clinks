@@ -1,0 +1,79 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn, switchAccount } from './helpers';
+
+test.skip(
+	!!process.env.VITE_API_URL,
+	'Uses the populated Spitex demo workspace; the API path is in the integration test.',
+);
+
+const shots = process.env.CARE_SHOTS;
+
+async function shot(page: Page, name: string) {
+	if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+}
+
+async function spitex(page: Page) {
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+}
+
+test('planners keep the medication plan in the client file', { tag: '@spitex' }, async ({ page }) => {
+	await signIn(page);
+	await spitex(page);
+	await page.goto('/#/spitex/clients');
+	await page
+		.getByRole('link', { name: /Anna Gerber/ })
+		.first()
+		.click();
+	await page.getByRole('radio', { name: 'Pflege' }).click();
+	await expect(page.getByRole('heading', { name: 'Medikation' })).toBeVisible();
+	await shot(page, `record-${page.viewportSize()!.width}`);
+
+	await page.getByRole('button', { name: 'Medikament hinzufügen' }).click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByLabel('Medikament', { exact: true }).fill('Amlodipin 5 mg');
+	await sheet.getByLabel('Morgen').fill('1');
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect(sheet).toBeHidden();
+	const plan = page.getByRole('region', { name: 'Medikation' });
+	await expect(plan.getByRole('rowheader', { name: /Amlodipin 5 mg/ })).toBeVisible();
+
+	// Stopped, it moves under «Abgesetzt» and appears in the history.
+	await plan.getByRole('button', { name: 'Amlodipin 5 mg bearbeiten' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Absetzen' }).click();
+	await expect(plan.getByRole('rowheader', { name: /Amlodipin 5 mg/ })).toBeHidden();
+	await expect(page.getByText('Medikament abgesetzt').first()).toBeVisible();
+});
+
+test(
+	'staff record vital signs on a visit, warned over the limit, and the file shows them',
+	{ tag: '@spitex' },
+	async ({ page }) => {
+		await signIn(page, 'daniel.moser@spitex-seeland.ch');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/visits?week=2026-11-16');
+		await page.getByRole('button', { name: 'Vitalwerte erfassen' }).first().click();
+		const sheet = page.getByRole('dialog');
+		const client = ((await sheet.getByRole('heading').first().textContent()) ?? '').split(' · ')[0].trim();
+		await sheet.getByLabel('Systolisch (mmHg)').fill('178');
+		await sheet.getByLabel('Diastolisch (mmHg)').fill('92');
+		await expect(sheet.getByText(/Systolisch 178 mmHg liegt über dem Grenzwert/)).toBeVisible();
+		await shot(page, 'visit-vitals-390');
+		await sheet.getByRole('button', { name: 'Vitalwerte speichern' }).click();
+		await expect(sheet.getByText('Gespeichert.')).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+		await page.keyboard.press('Escape');
+		await page.setViewportSize({ width: 1400, height: 900 });
+		// Back from the phone the navigation stays a rail: open it for the account menu.
+		const expand = page.getByRole('button', { name: 'Navigation ausklappen' });
+		if (await expand.isVisible()) await expand.click();
+		await switchAccount(page, 'besi@stille.ch');
+		await spitex(page);
+		await page.goto('/#/spitex/clients');
+		await page.getByRole('link', { name: client }).first().click();
+		await page.getByRole('radio', { name: 'Pflege' }).click();
+		await expect(page.getByText('Vitalwerte · Daniel Moser').first()).toBeVisible();
+		await expect(page.getByText(/178\/92 mmHg/).first()).toBeVisible();
+	},
+);

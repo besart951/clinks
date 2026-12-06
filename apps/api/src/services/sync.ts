@@ -34,6 +34,7 @@ import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import { careTables, careWrite } from './care-services.ts';
+import { careRecordWrite } from './care-record.ts';
 import { PlanWrites } from './plan-writes.ts';
 import { InvoiceArchive } from './invoice-archive.ts';
 import type { Caller, Services } from './context.ts';
@@ -121,6 +122,15 @@ export class SyncService {
 						{ userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
 						await storedAndMerged(tx, table, op),
 					)) === 'decide';
+				if (table === 'vital_signs' || table === 'wound_entries') {
+					const { stored, merged } = await storedAndMerged(tx, table, op);
+					await careRecordWrite(
+						tx,
+						table,
+						{ check: roleCheck, userId: claims.sub },
+						{ stored, merged: op.op === 'DELETE' ? null : merged },
+					);
+				}
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },

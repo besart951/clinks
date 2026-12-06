@@ -9,6 +9,9 @@
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import VisitNeeds from '#lib/components/spitex/VisitNeeds.svelte';
 	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
+	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
+	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import { routeQuery } from '#lib/navigation';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -56,6 +59,8 @@
 	};
 	const letters = { subjective: 'B', objective: 'V', assessment: 'E', plan: 'M' };
 	let composing = $state(false);
+	// «Pflege» opens from a link with ?tab=care.
+	let tab = $state(routeQuery(page.url).get('tab') === 'care' ? 'care' : 'file');
 
 	onMount(() => {
 		const stops = [model.resource.connect(), links.connect()];
@@ -163,108 +168,127 @@
 				</div>
 			</div>
 
-			<VisitNeeds partyId={client.id} {needs} status={model.resource.value.status} />
+			<ToggleChoice
+				choice={{
+					id: 'client-tab',
+					label: workspace.t('ui.ws.record.tabs'),
+					look: 'segmented',
+					quiet: true,
+					options: [
+						{ value: 'file', label: workspace.t('ui.ws.record.tab_file') },
+						{ value: 'care', label: workspace.t('ui.ws.record.tab_care') },
+					],
+				}}
+				value={tab}
+				onchange={(value) => (tab = value)}
+			/>
 
-			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-				<Accordion>
-					<AccordionSection
-						section={{ id: 'client.notes', title: workspace.t('ui.ws.spitex.care_notes'), count: notes.length }}
-					>
-						{#snippet tools()}
-							{#if canWrite && !composing}<Button variant="ghost" size="sm" onclick={() => (composing = true)}>
-									<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_note')}
-								</Button>{/if}
-						{/snippet}
-						{#if composing}
-							<form class="bg-sunken mb-2 grid gap-2 rounded-lg border p-3" onsubmit={submit}>
-								{#each soapFields as field (field)}
-									<label class="grid gap-1">
-										<span class="text-muted-foreground text-xs font-medium">{labels[field]}</span>
-										<Textarea
-											rows={2}
-											class="bg-field min-h-0"
-											bind:value={model.draft[field]}
-											{@attach (node) => {
-												if (field === 'subjective') node.focus();
-											}}
-										/>
-									</label>
+			{#if tab === 'care'}
+				{#key client.id}<CareRecordPanel client={{ id: client.id, name: client.name }} />{/key}
+			{:else}
+				<VisitNeeds partyId={client.id} {needs} status={model.resource.value.status} />
+
+				<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+					<Accordion>
+						<AccordionSection
+							section={{ id: 'client.notes', title: workspace.t('ui.ws.spitex.care_notes'), count: notes.length }}
+						>
+							{#snippet tools()}
+								{#if canWrite && !composing}<Button variant="ghost" size="sm" onclick={() => (composing = true)}>
+										<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_note')}
+									</Button>{/if}
+							{/snippet}
+							{#if composing}
+								<form class="bg-sunken mb-2 grid gap-2 rounded-lg border p-3" onsubmit={submit}>
+									{#each soapFields as field (field)}
+										<label class="grid gap-1">
+											<span class="text-muted-foreground text-xs font-medium">{labels[field]}</span>
+											<Textarea
+												rows={2}
+												class="bg-field min-h-0"
+												bind:value={model.draft[field]}
+												{@attach (node) => {
+													if (field === 'subjective') node.focus();
+												}}
+											/>
+										</label>
+									{/each}
+									<div class="flex justify-end gap-2">
+										<Button variant="ghost" size="sm" type="button" onclick={() => (composing = false)}>
+											{workspace.t('ui.ws.cancel')}
+										</Button>
+										<Button size="sm" type="submit" disabled={model.busy}>{workspace.t('ui.save')}</Button>
+									</div>
+								</form>
+							{/if}
+							<div class="grid">
+								{#each notes as note, index (note.id)}
+									<SoapNote
+										{note}
+										meta={{ author: people.get(note.authorId)?.name ?? '', labels, open: index === 0, letters }}
+									/>
+								{:else}
+									{#if !composing}<p class="text-muted-foreground px-1 text-sm">
+											{workspace.t('ui.ws.spitex.no_notes')}
+										</p>{/if}
 								{/each}
-								<div class="flex justify-end gap-2">
-									<Button variant="ghost" size="sm" type="button" onclick={() => (composing = false)}>
-										{workspace.t('ui.ws.cancel')}
-									</Button>
-									<Button size="sm" type="submit" disabled={model.busy}>{workspace.t('ui.save')}</Button>
-								</div>
-							</form>
-						{/if}
-						<div class="grid">
-							{#each notes as note, index (note.id)}
-								<SoapNote
-									{note}
-									meta={{ author: people.get(note.authorId)?.name ?? '', labels, open: index === 0, letters }}
-								/>
-							{:else}
-								{#if !composing}<p class="text-muted-foreground px-1 text-sm">
-										{workspace.t('ui.ws.spitex.no_notes')}
-									</p>{/if}
-							{/each}
-						</div>
-					</AccordionSection>
-					<AccordionSection section={{ id: 'client.master', title: workspace.t('ui.ws.contacts.master_data') }}>
-						<AttributeList
-							list={{ fields: patientMasterFields(client, 'client', text), readonly: !canWrite }}
-							onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
-						/>
-					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'client.insurance',
-							title: workspace.t('ui.ws.physio.insurance'),
-							count: links.insurer,
-							defaultOpen: false,
-						}}
-					>
-						<AttributeList
-							list={{ fields: insuranceFields(client, 'client', text), readonly: !canWrite }}
-							onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
-						/>
-					</AccordionSection>
-					<AccordionSection
-						section={{ id: 'client.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
-					>
-						<ContactLinks
-							model={links}
-							readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'client')}
-						/>
-					</AccordionSection>
-					<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
-						<AttachmentPanel target={{ kind: 'party', id: client.id }} />
-					</AccordionSection>
-					<AccordionSection section={{ id: 'client.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
-						{#key client.id}<ContractList
-								filters={{ scope: 'spitex', partyId: client.id }}
-								recipient={{ id: client.id, name: client.name, email: client.care.email }}
-							/>{/key}
-					</AccordionSection>
-				</Accordion>
+							</div>
+						</AccordionSection>
+						<AccordionSection section={{ id: 'client.master', title: workspace.t('ui.ws.contacts.master_data') }}>
+							<AttributeList
+								list={{ fields: patientMasterFields(client, 'client', text), readonly: !canWrite }}
+								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
+							/>
+						</AccordionSection>
+						<AccordionSection
+							section={{
+								id: 'client.insurance',
+								title: workspace.t('ui.ws.physio.insurance'),
+								count: links.insurer,
+								defaultOpen: false,
+							}}
+						>
+							<AttributeList
+								list={{ fields: insuranceFields(client, 'client', text), readonly: !canWrite }}
+								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
+							/>
+						</AccordionSection>
+						<AccordionSection
+							section={{ id: 'client.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
+						>
+							<ContactLinks
+								model={links}
+								readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'client')}
+							/>
+						</AccordionSection>
+						<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
+							<AttachmentPanel target={{ kind: 'party', id: client.id }} />
+						</AccordionSection>
+						<AccordionSection section={{ id: 'client.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
+							{#key client.id}<ContractList
+									filters={{ scope: 'spitex', partyId: client.id }}
+									recipient={{ id: client.id, name: client.name, email: client.care.email }}
+								/>{/key}
+						</AccordionSection>
+					</Accordion>
 
-				<aside class="grid gap-4">
-					{#key client.id}<CareOrderCard partyId={client.id} />{/key}
-					<SideCard card={{ title: workspace.t('ui.ws.spitex.visits'), count: upcoming.length }}>
-						<div class="grid">
-							{#each upcoming.slice(0, 8) as visit (visit.id)}{@render visitRow(visit)}{:else}
-								<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.contacts.no_appointments')}</p>
-							{/each}
-						</div>
-						{#if past.length > 0}
-							<PastToggle label={workspace.t('ui.ws.inline.past', { count: past.length })}>
-								{#each past.slice(0, 20) as visit (visit.id)}{@render visitRow(visit)}{/each}
-							</PastToggle>
-						{/if}
-					</SideCard>
-				</aside>
-			</div>
+					<aside class="grid gap-4">
+						{#key client.id}<CareOrderCard partyId={client.id} />{/key}
+						<SideCard card={{ title: workspace.t('ui.ws.spitex.visits'), count: upcoming.length }}>
+							<div class="grid">
+								{#each upcoming.slice(0, 8) as visit (visit.id)}{@render visitRow(visit)}{:else}
+									<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.contacts.no_appointments')}</p>
+								{/each}
+							</div>
+							{#if past.length > 0}
+								<PastToggle label={workspace.t('ui.ws.inline.past', { count: past.length })}>
+									{#each past.slice(0, 20) as visit (visit.id)}{@render visitRow(visit)}{/each}
+								</PastToggle>
+							{/if}
+						</SideCard>
+					</aside>
+				</div>
+			{/if}
 		{/snippet}
 	</AsyncView>
 </ModuleGate>
