@@ -159,6 +159,8 @@ export class VisitServices {
 		this.error = '';
 		try {
 			await action();
+			// The steppers stay locked until the list shows the write: the next step builds on its minutes and revision.
+			await this.resource.reload(true);
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : String(e);
 		} finally {
