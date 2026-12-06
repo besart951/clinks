@@ -1,4 +1,5 @@
 import { toast } from 'svelte-sonner';
+import { appointmentCharge, physioPrices } from '@clinks/domain/billing-rates';
 import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/dates';
 import { servicePeriod } from '@clinks/domain/invoicing';
 import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
@@ -8,11 +9,6 @@ import type { Appointment, CalendarDate, Invoice, InvoiceLine, PhysioService, Va
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-const physioPrices = { general: 5328, complex: 8436, home: 3774, initial: 5328 } satisfies Record<
-	PhysioService,
-	number
->;
 
 export interface EditorData {
 	contacts: PartyView[];
@@ -300,11 +296,11 @@ export class InvoiceEditorModel {
 			const tariff = this.tariffLine(appointment.service as PhysioService);
 			return { ...tariff, description: `${tariff.description} (${date})` };
 		}
-		const hours = (new Date(appointment.end).getTime() - new Date(appointment.start).getTime()) / 3_600_000;
+		const charge = appointmentCharge(appointment);
 		return {
 			description: `${appointment.title} (${date})`,
-			quantity: Math.round(hours * 100) / 100,
-			unitPrice: appointment.kind === 'spitex' ? 7680 : 12000,
+			quantity: charge.quantity,
+			unitPrice: charge.unitPrice,
 			vatRate: appointment.kind === 'spitex' ? 0 : 810,
 		};
 	}

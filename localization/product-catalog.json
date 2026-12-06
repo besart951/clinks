@@ -630,6 +630,218 @@
         "de-CH": "hat ein Zeitkonto wiederhergestellt",
         "en-US": "restored a time account"
       },
+      "ui.ws.insights.title": {
+        "de-CH": "Auswertungen",
+        "en-US": "Insights"
+      },
+      "ui.ws.insights.period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.insights.period_week": {
+        "de-CH": "Woche",
+        "en-US": "Week"
+      },
+      "ui.ws.insights.period_month": {
+        "de-CH": "Monat",
+        "en-US": "Month"
+      },
+      "ui.ws.insights.period_quarter": {
+        "de-CH": "Quartal",
+        "en-US": "Quarter"
+      },
+      "ui.ws.insights.period_year": {
+        "de-CH": "Jahr",
+        "en-US": "Year"
+      },
+      "ui.ws.insights.period_week_label": {
+        "de-CH": "{from} – {to}",
+        "en-US": "{from} – {to}"
+      },
+      "ui.ws.insights.period_quarter_label": {
+        "de-CH": "Q{quarter} {year}",
+        "en-US": "Q{quarter} {year}"
+      },
+      "ui.ws.insights.prev": {
+        "de-CH": "Vorheriger Zeitraum",
+        "en-US": "Previous period"
+      },
+      "ui.ws.insights.next": {
+        "de-CH": "Nächster Zeitraum",
+        "en-US": "Next period"
+      },
+      "ui.ws.insights.export": {
+        "de-CH": "Export",
+        "en-US": "Export"
+      },
+      "ui.ws.insights.file": {
+        "de-CH": "Auswertungen",
+        "en-US": "insights"
+      },
+      "ui.ws.insights.empty": {
+        "de-CH": "Noch keine Rechnungen",
+        "en-US": "No invoices yet"
+      },
+      "ui.ws.insights.empty_text": {
+        "de-CH": "Sobald Rechnungen ausgestellt sind, zeigt diese Seite Umsatz, offene Beträge und Auslastung.",
+        "en-US": "Once invoices are issued, this page shows revenue, open amounts and utilization."
+      },
+      "ui.ws.insights.kpi_revenue": {
+        "de-CH": "Umsatz verrechnet",
+        "en-US": "Revenue invoiced"
+      },
+      "ui.ws.insights.kpi_change": {
+        "de-CH": "{change} gegenüber dem Zeitraum davor",
+        "en-US": "{change} against the period before"
+      },
+      "ui.ws.insights.kpi_owed": {
+        "de-CH": "Offene Debitoren",
+        "en-US": "Open receivables"
+      },
+      "ui.ws.insights.kpi_owed_hint": {
+        "de-CH": "{count} Rechnungen · {late} über 60 Tage",
+        "en-US": "{count} invoices · {late} over 60 days"
+      },
+      "ui.ws.insights.kpi_utilization": {
+        "de-CH": "Auslastung Team",
+        "en-US": "Team utilization"
+      },
+      "ui.ws.insights.kpi_utilization_hint": {
+        "de-CH": "Behandlungs- und Einsatzzeit an Arbeitszeit",
+        "en-US": "Care time against working time"
+      },
+      "ui.ws.insights.kpi_overdue": {
+        "de-CH": "Überfällige Rechnungen",
+        "en-US": "Overdue invoices"
+      },
+      "ui.ws.insights.kpi_unbilled": {
+        "de-CH": "Noch nicht verrechnet",
+        "en-US": "Not invoiced yet"
+      },
+      "ui.ws.insights.kpi_unbilled_value": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.insights.kpi_unbilled_hint": {
+        "de-CH": "≈ {amount} · ältester vom {date}",
+        "en-US": "≈ {amount} · oldest from {date}"
+      },
+      "ui.ws.insights.revenue_title": {
+        "de-CH": "Umsatz",
+        "en-US": "Revenue"
+      },
+      "ui.ws.insights.revenue_hint": {
+        "de-CH": "Ausgestellte Rechnungen nach Rechnungsdatum, in CHF, Gutschriften abgezogen",
+        "en-US": "Issued invoices by invoice date, in CHF, credit notes subtracted"
+      },
+      "ui.ws.insights.receivables_title": {
+        "de-CH": "Offene Rechnungen nach Alter",
+        "en-US": "Open invoices by age"
+      },
+      "ui.ws.insights.to_finance": {
+        "de-CH": "Zu den Finanzen",
+        "en-US": "To finance"
+      },
+      "ui.ws.insights.bucket_recent": {
+        "de-CH": "bis 30 Tage",
+        "en-US": "up to 30 days"
+      },
+      "ui.ws.insights.bucket_month": {
+        "de-CH": "31–60 Tage",
+        "en-US": "31–60 days"
+      },
+      "ui.ws.insights.bucket_older": {
+        "de-CH": "über 60 Tage",
+        "en-US": "over 60 days"
+      },
+      "ui.ws.insights.invoices_count": {
+        "de-CH": "{count} Rechn.",
+        "en-US": "{count} inv."
+      },
+      "ui.ws.insights.utilization_title": {
+        "de-CH": "Auslastung pro Person",
+        "en-US": "Utilization per person"
+      },
+      "ui.ws.insights.utilization_hint": {
+        "de-CH": "Termine aus dem Kalender an Arbeitszeit aus der Zeiterfassung · unter 75 % orange",
+        "en-US": "Calendar appointments against recorded working time · below 75 % in orange"
+      },
+      "ui.ws.insights.utilization_empty": {
+        "de-CH": "In diesem Zeitraum gibt es weder Termine noch erfasste Arbeitszeit.",
+        "en-US": "No appointments and no recorded working time in this period."
+      },
+      "ui.ws.insights.no_time": {
+        "de-CH": "keine Arbeitszeit erfasst",
+        "en-US": "no working time recorded"
+      },
+      "ui.ws.insights.overdue_title": {
+        "de-CH": "Überfällig",
+        "en-US": "Overdue"
+      },
+      "ui.ws.insights.overdue_empty": {
+        "de-CH": "Keine überfälligen Rechnungen.",
+        "en-US": "No overdue invoices."
+      },
+      "ui.ws.insights.days": {
+        "de-CH": "{count} Tage",
+        "en-US": "{count} days"
+      },
+      "ui.ws.insights.level": {
+        "de-CH": "{level}. Mahnung",
+        "en-US": "Reminder {level}"
+      },
+      "ui.ws.insights.no_reminder": {
+        "de-CH": "noch nicht gemahnt",
+        "en-US": "not reminded yet"
+      },
+      "ui.ws.insights.col_period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.insights.col_amount": {
+        "de-CH": "Betrag (CHF)",
+        "en-US": "Amount (CHF)"
+      },
+      "ui.ws.insights.col_age": {
+        "de-CH": "Alter",
+        "en-US": "Age"
+      },
+      "ui.ws.insights.col_count": {
+        "de-CH": "Anzahl",
+        "en-US": "Count"
+      },
+      "ui.ws.insights.col_invoice": {
+        "de-CH": "Rechnung",
+        "en-US": "Invoice"
+      },
+      "ui.ws.insights.col_party": {
+        "de-CH": "Kontakt",
+        "en-US": "Contact"
+      },
+      "ui.ws.insights.col_days": {
+        "de-CH": "Überfällig seit",
+        "en-US": "Overdue for"
+      },
+      "ui.ws.insights.col_level": {
+        "de-CH": "Stufe",
+        "en-US": "Level"
+      },
+      "ui.ws.insights.col_person": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.insights.col_care": {
+        "de-CH": "Termine (Std.)",
+        "en-US": "Appointments (hrs)"
+      },
+      "ui.ws.insights.col_worked": {
+        "de-CH": "Arbeitszeit (Std.)",
+        "en-US": "Working time (hrs)"
+      },
+      "ui.ws.insights.col_ratio": {
+        "de-CH": "Auslastung",
+        "en-US": "Utilization"
+      },
       "ui.ws.time.tab_team_open": {
         "de-CH": "Team · {count} offen",
         "en-US": "Team · {count} open"
