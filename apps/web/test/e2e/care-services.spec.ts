@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers';
 
+test.skip(
+	!!process.env.VITE_API_URL,
+	'Uses the populated Spitex demo workspace; the API path is in the integration test.',
+);
+
 const shots = process.env.CARE_SHOTS;
 
 async function shot(page: Page, name: string) {
