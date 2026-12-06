@@ -79,6 +79,7 @@ export class WorkspaceApi {
 	readonly careOrders;
 	readonly visitServices;
 	readonly careMonths;
+	readonly physioTariffSettings;
 	readonly notifications;
 	readonly audit: Pick<Repository<Tables['audit']>, 'list'>;
 	readonly #comments;
@@ -134,6 +135,7 @@ export class WorkspaceApi {
 			(row) => context.can('spitex.read') || row.userId === context.actorId(),
 		);
 		this.careMonths = repository('care_months');
+		this.physioTariffSettings = repository('physio_tariff_settings');
 		this.notifications = repository('notifications', (row) => row.userId === context.actorId());
 		this.#comments = {
 			party: repository('contact_comments', (row) => row.target.kind === 'party'),

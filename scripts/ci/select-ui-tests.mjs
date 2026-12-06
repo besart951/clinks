@@ -59,11 +59,13 @@ function modulesForPath(path) {
 	if (path.startsWith('apps/collab/')) return ['collab'];
 	if (path.startsWith('packages/contract-pdf/')) return ['contracts', 'physio'];
 	if (path.startsWith('packages/invoice-pdf/')) return ['finance'];
+	if (path.startsWith('packages/invoice-xml/')) return ['finance', 'physio'];
 	if (path.startsWith('packages/mail-layout/')) return ['mail', 'auth', 'booking'];
 
 	const testFile = /^apps\/web\/test\/e2e\/([^/]+)\.(?:spec\.)?ts$/.exec(path)?.[1];
 	if (testFile) {
 		if (testFile === 'physio-contracts') return ['physio', 'contracts'];
+		if (testFile === 'physio-billing.spec') return ['physio', 'finance'];
 		if (testFile === 'booking-contract') return ['booking', 'contracts'];
 		if (testFile === 'password-visibility' || testFile === 'email-links') return ['auth'];
 		if (testFile === 'remote-booking') return ['booking'];

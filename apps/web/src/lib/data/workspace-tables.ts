@@ -28,6 +28,7 @@ const sharedTableNames = {
 	care_orders: 'careOrders',
 	visit_services: 'visitServices',
 	care_months: 'careMonths',
+	physio_tariff_settings: 'physioTariffSettings',
 	visit_parties: 'parties',
 	visit_party_addresses: 'partyAddresses',
 	visit_party_contact_points: 'partyContactPoints',

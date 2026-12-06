@@ -1238,6 +1238,41 @@ function seedCare(context: SeedContext, tenantId: TenantId, clients: Party[], pl
 	});
 }
 
+/** A Swiss GLN from a running number, with its check digit (EAN-13). */
+function demoGln(number: number): string {
+	const base = `7601000${String(number).padStart(5, '0')}`;
+	const sum = [...base].reduce((total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+	return `${base}${(10 - (sum % 10)) % 10}`;
+}
+
+/**
+ * Billing by tariff for the physio practice: the catalog with the Bernese point value, GLN and ZSR of the practice
+ * and its therapists, and the patients' insured numbers. Last, so the rows above keep their random values.
+ */
+function seedPhysioBilling(context: SeedContext, tenantId: TenantId) {
+	add(context, 'physioTariffSettings', {
+		tenantId,
+		canton: 'BE',
+		gln: demoGln(1),
+		zsr: 'C123456',
+		pointValues: [
+			{ canton: 'BE', value: 1110, validFrom: '2025-01-01' },
+			{ canton: 'BE', value: 1130, validFrom: '2026-01-01' },
+		],
+	});
+	context.snapshot.employeeFacets
+		.filter((facet) => facet.tenantId === tenantId)
+		.forEach((facet, index) => {
+			facet.gln = demoGln(10 + index);
+			facet.zsr = `D${String(100001 + index)}`;
+		});
+	context.snapshot.patientFacets
+		.filter((facet) => facet.tenantId === tenantId)
+		.forEach((facet, index) => {
+			facet.insuranceNumber ||= `80756${String(100000 + index * 37)}`;
+		});
+}
+
 function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: User[]) {
 	const monday = startOfWeek(context.today);
 	const lastMonday = addDays(monday, -7);
@@ -1601,6 +1636,7 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	);
 	seedWorkTime(context, spitexId, [besi, ...spitexWorkers]);
 	seedCare(context, spitexId, clients, besi.id);
+	seedPhysioBilling(context, physioId);
 
 	add(context, 'sessions', {
 		userId: besi.id,

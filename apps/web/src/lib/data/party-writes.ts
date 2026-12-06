@@ -380,6 +380,8 @@ export function writeEmployeeFacet(
 			weeklyTargetMinutes: null,
 			active: true,
 			userId: null,
+			gln: '',
+			zsr: '',
 		},
 		patch,
 	);

@@ -44,6 +44,7 @@ export type WorkAccountId = Id<'WorkAccount'>;
 export type CareOrderId = Id<'CareOrder'>;
 export type VisitServiceId = Id<'VisitService'>;
 export type CareMonthId = Id<'CareMonth'>;
+export type PhysioTariffSettingsId = Id<'PhysioTariffSettings'>;
 export type WeekReleaseId = Id<'WeekRelease'>;
 export type NotificationId = Id<'Notification'>;
 export type AuditEntryId = Id<'AuditEntry'>;

@@ -16,6 +16,8 @@ import {
 	type PDFPage,
 } from 'pdf-lib';
 import QRCode from 'qrcode';
+import { ink, margin, mm, muted, pageHeight, pageWidth, rule, wrap, type Fonts } from './layout.ts';
+import { drawReclaimLines, drawReclaimParties, type PdfReclaim, type ReclaimLabels } from './reclaim.ts';
 import { postalLines } from '@clinks/domain/address';
 import { invoiceTotals, lineNet } from '@clinks/domain/money';
 import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
@@ -66,21 +68,16 @@ export interface InvoicePdfInput {
 	> &
 		Partial<Pick<Invoice, 'reminders'>>;
 	reminder?: PdfReminder;
+	/** Physiotherapy billed by tariff: printed as a Rückforderungsbeleg with the parties and tariff lines. */
+	reclaim?: { data: PdfReclaim; labels: ReclaimLabels; title: string };
 	locale: 'de-CH' | 'en-US';
 	t: Translate;
 	/** Creation time written into the file and its metadata; fixed in tests. */
 	now?: Date;
 }
 
-const mm = 72 / 25.4;
-const pageWidth = 210 * mm;
-const pageHeight = 297 * mm;
-const margin = 20 * mm;
 /** Height of the Swiss QR payment part at the foot of the last page (SIX style guide). */
 const qrPartHeight = 105 * mm;
-const ink = rgb(0.09, 0.09, 0.11);
-const muted = rgb(0.4, 0.4, 0.44);
-const rule = rgb(0.8, 0.8, 0.84);
 
 /** Renders an invoice or a reminder as PDF/A-2b, the QR payment part at the foot of its last page. */
 export async function renderInvoicePdf(input: InvoicePdfInput, assets: PdfAssets): Promise<Uint8Array> {
@@ -95,28 +92,41 @@ export async function renderInvoicePdf(input: InvoicePdfInput, assets: PdfAssets
 	const format = formatters(input.locale);
 	const title = input.reminder
 		? `${label('reminder', { level: input.reminder.level })} · ${input.invoice.number}`
-		: `${label(input.invoice.kind === 'credit_note' ? 'creditNote' : 'invoice')} ${input.invoice.number}`;
+		: input.reclaim
+			? `${input.reclaim.title} ${input.invoice.number}`
+			: `${label(input.invoice.kind === 'credit_note' ? 'creditNote' : 'invoice')} ${input.invoice.number}`;
 
 	const writer = new PageWriter(doc, fonts);
 	await drawHeader(writer, input);
 	writer.text(title, { font: fonts.bold, size: 16 });
 	writer.gap(2 * mm);
-	for (const line of introLines(input, label, format)) writer.text(line, { color: muted, size: 9.5 });
-	writer.gap(6 * mm);
-	if (input.reminder) drawReminder(writer, input, label, format);
-	else drawLines(writer, input, label, format);
+	// The slip keeps to one page with its payment part: the period is in its grid, the total on one line, no
+	// closing line.
+	const intro = introLines(input, label, format);
+	for (const line of input.reclaim ? intro.slice(0, 1) : intro) writer.text(line, { color: muted, size: 9.5 });
+	writer.gap((input.reclaim ? 3 : 6) * mm);
 	const totals = invoiceTotals(input.invoice);
 	const open = Math.max(0, totals.balance) + (input.reminder?.fee ?? 0);
-	if (!input.reminder) drawTotals(writer, totals, label, format);
+	if (input.reminder) drawReminder(writer, input, label, format);
+	else if (input.reclaim) {
+		drawReclaimParties(writer, input.reclaim.data, input.reclaim.labels);
+		drawReclaimLines(writer, input.invoice.lines, input.reclaim.labels, format);
+		writer.text(`${label('total')}  CHF ${format.money(totals.gross)}`, { font: fonts.bold, size: 10, align: 'right' });
+	} else {
+		drawLines(writer, input, label, format);
+		drawTotals(writer, totals, label, format);
+	}
 	if (input.invoice.notes && !input.reminder) writer.paragraph(input.invoice.notes, { size: 9.5 });
-	writer.gap(4 * mm);
-	writer.text(label('thanks'), { color: muted, size: 9.5 });
+	if (!input.reclaim) {
+		writer.gap(4 * mm);
+		writer.text(label('thanks'), { color: muted, size: 9.5 });
+	}
 	if (input.tenant.invoiceSettings.footer) {
 		writer.gap(3 * mm);
 		writer.paragraph(input.tenant.invoiceSettings.footer, { size: 8, color: muted });
 	}
 	if (input.invoice.kind !== 'credit_note') {
-		const qrPage = writer.reserve(qrPartHeight);
+		const qrPage = writer.reserve(qrPartHeight, input.reclaim ? 6 * mm : margin);
 		await drawPaymentPart(qrPage, fonts, input, open > 0 ? open : null, label);
 	}
 	writer.numberPages((page, count) => label('page', { page, count }));
@@ -157,7 +167,6 @@ function introLines(input: InvoicePdfInput, label: Label, format: Formatters): s
 }
 
 type Label = (key: PdfLabel, params?: Record<string, string | number>) => string;
-type Fonts = { regular: PDFFont; bold: PDFFont };
 
 /** Writes top to bottom, wrapping text and starting a new page when the next block does not fit. */
 class PageWriter {
@@ -204,9 +213,9 @@ class PageWriter {
 			this.text(line, { size, color: options.color });
 	}
 
-	/** Room at the foot of the last page, on a new page when the content left none. */
-	reserve(height: number): PDFPage {
-		if (this.y - height < margin) this.newPage();
+	/** Room at the foot of the last page, `gap` below the content, on a new page when the content left none. */
+	reserve(height: number, gap = margin): PDFPage {
+		if (this.y - height < gap) this.newPage();
 		return this.page;
 	}
 
@@ -225,23 +234,6 @@ class PageWriter {
 			});
 		});
 	}
-}
-
-function wrap(value: string, font: PDFFont, size: number, width: number): string[] {
-	const lines: string[] = [];
-	for (const paragraph of value.split(/\r?\n/)) {
-		let line = '';
-		for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-			const next = line ? `${line} ${word}` : word;
-			if (font.widthOfTextAtSize(next, size) <= width || !line) line = next;
-			else {
-				lines.push(line);
-				line = word;
-			}
-		}
-		lines.push(line);
-	}
-	return lines;
 }
 
 async function drawHeader(writer: PageWriter, input: InvoicePdfInput) {

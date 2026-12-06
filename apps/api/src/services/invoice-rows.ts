@@ -42,5 +42,6 @@ export function invoiceFromRow(row: InvoiceRow): Invoice {
 		serviceTo: row.serviceTo,
 		documentId: row.documentId as DocumentId | null,
 		pdfSha256: row.pdfSha256,
+		physioCase: row.physioCase ?? null,
 	};
 }

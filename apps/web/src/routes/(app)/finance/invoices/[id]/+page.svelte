@@ -28,6 +28,7 @@
 	import InvoiceDocument from '#lib/components/finance/InvoiceDocument.svelte';
 	import InvoiceSendDialog from '#lib/components/finance/InvoiceSendDialog.svelte';
 	import InvoiceSendLog from '#lib/components/finance/InvoiceSendLog.svelte';
+	import PhysioBillingPanel from '#lib/components/physio-billing/PhysioBillingPanel.svelte';
 	import { InvoiceSendModel } from '#lib/features/finance/invoice-send.svelte';
 	import { InvoiceDetailModel } from '#lib/features/finance/invoice-detail.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
@@ -127,6 +128,10 @@
 								</Button>{/if}
 						{/if}
 						{#if canWrite && invoice.status !== 'draft' && invoice.status !== 'cancelled'}<Button
+								disabled={invoice.physioCase?.billingMode === 'tiers_payant'}
+								title={invoice.physioCase?.billingMode === 'tiers_payant'
+									? workspace.t('error.ws.physio.intermediary_needed')
+									: undefined}
 								onclick={() => sending.show(contact?.billing ?? null)}
 							>
 								<Send class="size-4" />{workspace.t('ui.ws.invoice.send')}
@@ -183,6 +188,9 @@
 						/>{/if}
 				</div>
 				<div class="space-y-6 print:hidden">
+					{#if invoice.physioCase}
+						<PhysioBillingPanel {invoice} sent={(sending.history.data ?? []).length > 0} />
+					{/if}
 					<Card.Root>
 						<Card.Header><Card.Title>{workspace.t('ui.ws.invoice.overview')}</Card.Title></Card.Header>
 						<Card.Content>

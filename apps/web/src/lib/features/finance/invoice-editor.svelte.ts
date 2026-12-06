@@ -5,7 +5,17 @@ import { servicePeriod } from '@clinks/domain/invoicing';
 import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
 import { invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
 import { physioServices } from '@clinks/domain/types';
-import type { Appointment, CalendarDate, Invoice, InvoiceLine, PhysioService, VatRate } from '@clinks/domain/types';
+import type {
+	Appointment,
+	CalendarDate,
+	Invoice,
+	InvoiceLine,
+	PhysioCase,
+	PhysioService,
+	VatRate,
+} from '@clinks/domain/types';
+import { blocksIssuing } from '@clinks/domain/physio-billing';
+import { PhysioBilling } from './physio-billing.svelte.ts';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -30,6 +40,9 @@ export class InvoiceEditorModel {
 	lines = $state<InvoiceLine[]>([{ description: '', quantity: 1, unitPrice: 0, vatRate: 810 }]);
 	notes = $state('');
 	appointmentIds = $state<AppointmentId[]>([]);
+	/** Physio billed by tariff: the case data; set with the first tariff line. */
+	physioCase = $state<PhysioCase | null>(null);
+	readonly physio: PhysioBilling;
 	busy = $state(false);
 	fields = $state<{ [field: string]: string }>({});
 	#initial = $state('');
@@ -44,6 +57,7 @@ export class InvoiceEditorModel {
 			this.notes,
 			this.serviceFrom,
 			this.serviceTo,
+			this.physioCase,
 		]) !== this.#initial,
 	);
 	totals = $derived(invoiceTotals({ lines: this.lines, payments: [] }));
@@ -54,6 +68,7 @@ export class InvoiceEditorModel {
 		preset: { partyId: PartyId | null; appointmentId: AppointmentId | null },
 	) {
 		this.#workspace = workspace;
+		this.physio = new PhysioBilling(workspace);
 		this.resource = new Resource(workspace.db, partyTableNames, async () => {
 			const [contacts, invoices, appointments, invoice] = await Promise.all([
 				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
@@ -93,7 +108,13 @@ export class InvoiceEditorModel {
 			appointmentIds: this.appointmentIds,
 			serviceFrom: this.serviceFrom,
 			serviceTo: this.serviceTo,
+			physioCase: this.physioCase,
 		} as Invoice;
+	}
+
+	/** The check of a tariff invoice as it is being edited; empty for any other invoice. */
+	physioIssues(draftLabel: string) {
+		return this.physio.issues(this.physio.data(this.preview(draftLabel)));
 	}
 
 	/** A new or legacy draft defaults to its issue date until dates are supplied or a visit is billed. */
@@ -119,12 +140,7 @@ export class InvoiceEditorModel {
 	 * often (without the visit date an appointment appended).
 	 */
 	get suggestions(): { label: string; line: InvoiceLine }[] {
-		const tariffs = this.#workspace.session.hasModule('physio')
-			? physioServices.map((service) => ({
-					label: this.#workspace.t(`ui.ws.physio.service.${service}`),
-					line: this.tariffLine(service),
-				}))
-			: [];
+		const tariffs = this.#workspace.session.hasModule('physio') ? this.#tariffSuggestions() : [];
 		const billed = new Map<string, { line: InvoiceLine; count: number }>();
 		for (const invoice of this.resource.data?.invoices ?? [])
 			for (const line of invoice.lines) {
@@ -144,6 +160,21 @@ export class InvoiceEditorModel {
 		line: InvoiceLine = { description: '', quantity: 1, unitPrice: 0, vatRate: this.lines.at(-1)?.vatRate ?? 810 },
 	) {
 		this.lines = [...this.lines.filter((existing) => existing.description || existing.unitPrice), { ...line }];
+		if (line.code && !this.physioCase && this.partyId) this.physioCase = this.physio.defaultCase(this.partyId);
+	}
+
+	/** By tariff where the practice has a catalog (flat rates and the usual surcharges), else the fixed prices. */
+	#tariffSuggestions(): { label: string; line: InvoiceLine }[] {
+		const me = this.#workspace.session.user?.id ?? null;
+		const coded = (['7301', '7311', '7350', '7354'] as const).flatMap((code) => {
+			const line = this.physio.line(code, this.issueDate, me, this.physioCase?.law);
+			return line ? [{ label: `${code} ${line.description}`, line }] : [];
+		});
+		if (coded.length) return coded;
+		return physioServices.map((service) => ({
+			label: this.#workspace.t(`ui.ws.physio.service.${service}`),
+			line: this.tariffLine(service),
+		}));
 	}
 
 	removeLine(index: number) {
@@ -161,7 +192,7 @@ export class InvoiceEditorModel {
 	addAppointment(appointment: Appointment) {
 		if (this.appointmentIds.includes(appointment.id)) return;
 		this.appointmentIds = [...this.appointmentIds, appointment.id];
-		this.addLine(this.#lineFor(appointment));
+		for (const line of this.#linesFor(appointment)) this.addLine(line);
 		this.#followAppointments();
 	}
 
@@ -191,6 +222,10 @@ export class InvoiceEditorModel {
 			toast.error(this.#workspace.t('ui.ws.invoice.service_invalid'));
 			return null;
 		}
+		if (issue && blocksIssuing(this.physioIssues(''))) {
+			toast.error(this.#workspace.t('error.ws.physio.issue_blocked'));
+			return null;
+		}
 		this.busy = true;
 		const api = this.#workspace.api;
 		const draft = {
@@ -198,6 +233,7 @@ export class InvoiceEditorModel {
 			issueDate: this.issueDate,
 			dueDate: addDays(this.issueDate, this.paymentDays),
 			lines: $state.snapshot(this.lines).filter((line) => line.description || line.unitPrice),
+			physioCase: $state.snapshot(this.physioCase),
 			notes: this.notes,
 			appointmentIds: [...this.appointmentIds],
 			serviceFrom: this.serviceFrom,
@@ -256,13 +292,14 @@ export class InvoiceEditorModel {
 			this.serviceFrom = invoice.serviceFrom ?? invoice.issueDate;
 			this.serviceTo = invoice.serviceTo ?? invoice.issueDate;
 			this.#periodSet = invoice.serviceFrom !== null;
+			this.physioCase = invoice.physioCase ? structuredClone(invoice.physioCase) : null;
 		} else {
 			this.paymentDays = this.#workspace.session.tenant?.invoiceSettings.paymentTermDays ?? 30;
 			const appointment = appointments.find((row) => row.id === preset.appointmentId);
 			this.partyId = appointment?.partyId ?? preset.partyId;
 			if (appointment) {
 				this.appointmentIds = [appointment.id];
-				this.lines = [this.#lineFor(appointment)];
+				this.lines = this.#linesFor(appointment);
 				this.serviceFrom = this.serviceTo = toCalendarDate(appointment.start);
 			}
 		}
@@ -278,6 +315,7 @@ export class InvoiceEditorModel {
 			this.notes,
 			this.serviceFrom,
 			this.serviceTo,
+			this.physioCase,
 		]);
 	}
 
@@ -288,6 +326,17 @@ export class InvoiceEditorModel {
 			quantity: 1,
 			vatRate: 0,
 		};
+	}
+
+	/**
+	 * What an appointment bills: by tariff (flat rate and surcharges, the case set with the first one) where the
+	 * practice has a tariff catalog, else one line at its price.
+	 */
+	#linesFor(appointment: Appointment): InvoiceLine[] {
+		const tariff = this.physio.appointmentLines(appointment, this.physioCase?.law);
+		if (!tariff) return [this.#lineFor(appointment)];
+		if (!this.physioCase && appointment.partyId) this.physioCase = this.physio.defaultCase(appointment.partyId);
+		return tariff;
 	}
 
 	#lineFor(appointment: Appointment): InvoiceLine {
