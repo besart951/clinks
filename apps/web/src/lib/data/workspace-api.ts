@@ -76,6 +76,9 @@ export class WorkspaceApi {
 	readonly workDays;
 	readonly workWeeks;
 	readonly workAccounts;
+	readonly careOrders;
+	readonly visitServices;
+	readonly careMonths;
 	readonly notifications;
 	readonly audit: Pick<Repository<Tables['audit']>, 'list'>;
 	readonly #comments;
@@ -124,6 +127,13 @@ export class WorkspaceApi {
 		this.workDays = repository('work_time_days', ownOrTeam);
 		this.workWeeks = repository('work_time_weeks', ownOrTeam);
 		this.workAccounts = repository('work_time_accounts', ownOrTeam);
+		// Planners see all; staff their own services and (by the sync streams) the orders and closed months of their clients.
+		this.careOrders = repository('care_orders');
+		this.visitServices = repository(
+			'visit_services',
+			(row) => context.can('spitex.read') || row.userId === context.actorId(),
+		);
+		this.careMonths = repository('care_months');
 		this.notifications = repository('notifications', (row) => row.userId === context.actorId());
 		this.#comments = {
 			party: repository('contact_comments', (row) => row.target.kind === 'party'),

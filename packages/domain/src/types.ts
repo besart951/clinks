@@ -603,6 +603,8 @@ export type AuditTargetKind =
 	| 'plan'
 	| 'work_week'
 	| 'work_account'
+	| 'care_order'
+	| 'care_month'
 	| 'session';
 
 export type AuditEntry = TenantOwned<AuditEntryId> & {

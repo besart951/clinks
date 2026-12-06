@@ -13,6 +13,9 @@
 	import { MyVisitsModel } from '#lib/features/spitex/my-visits.svelte';
 	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
 	import Printer from '@lucide/svelte/icons/printer';
+	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+	import VisitServicesSheet from '#lib/components/care/VisitServicesSheet.svelte';
+	import type { Appointment } from '@clinks/domain/types';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { partyVisitLabel } from '@clinks/domain/party';
 	import { formatAddress } from '@clinks/domain/address';
@@ -25,6 +28,15 @@
 	// A notification links to its week.
 	const linked = routeQuery(page.url).get('week');
 	let reporting = $state(false);
+	let recording = $state<{ visit: Appointment; client: string } | null>(null);
+	let recordOpen = $state(false);
+	// Services are recorded once the visit has begun.
+	const recordable = (visit: Appointment) =>
+		visit.status !== 'cancelled' && !!visit.partyId && Date.parse(visit.start) <= Date.now();
+	function record(visit: Appointment, client: string) {
+		recording = { visit, client };
+		recordOpen = true;
+	}
 	const model = new MyVisitsModel(workspace, linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : undefined);
 	const week = $derived(isoWeek(model.week));
 	onMount(() => model.resource.connect());
@@ -147,6 +159,16 @@
 										{#if visit.notes}<p class="bg-muted rounded-md px-2 py-1.5 whitespace-pre-wrap">
 												{visit.notes}
 											</p>{/if}
+										{#if recordable(visit)}
+											<Button
+												variant="outline"
+												size="sm"
+												class="touch-target mt-1"
+												onclick={() => record(visit, partyVisitLabel(visit, client?.displayName))}
+											>
+												<ClipboardCheck class="size-4" />{workspace.t('ui.ws.care.record')}
+											</Button>
+										{/if}
 									</div>
 								</li>
 							{/each}
@@ -159,6 +181,7 @@
 </ModuleGate>
 
 <ReportDialog bind:open={reporting} anchor={model.period.anchor} own />
+<VisitServicesSheet bind:open={recordOpen} target={recording} />
 
 <style>
 	/* A fingertip needs 44px; with a mouse the controls stay compact. */

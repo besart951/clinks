@@ -1,3 +1,4 @@
+import { klvCategories } from '@clinks/domain/care-services';
 import { swissCantons } from '@clinks/domain/swiss-holidays';
 import { partyRoles } from '@clinks/domain/party-roles';
 import { labelColors } from '@clinks/domain/contact-labels';
@@ -212,6 +213,43 @@ export const workspaceSchemas = {
 		carryoverMinutes: z.int().min(-100_000).max(100_000),
 		startsOn: date.nullable(),
 		canton: z.enum(swissCantons).nullable(),
+	}),
+	care_orders: z
+		.object({
+			partyId: id,
+			doctor: text.trim().max(200),
+			referrerPartyId: id.nullable(),
+			diagnoses: text.max(2000),
+			validFrom: date,
+			validUntil: date,
+			assessedOn: date.nullable(),
+			items: z
+				.array(
+					z.object({
+						id: z.string().max(64),
+						category: z.enum(klvCategories),
+						activity: text.trim().min(1).max(200),
+						minutesPerMonth: z.int().min(1).max(20_000),
+					}),
+				)
+				.max(40),
+		})
+		.refine((o) => o.validUntil >= o.validFrom, { error: 'error.validation', path: ['validUntil'] }),
+	visit_services: z.object({
+		appointmentId: id,
+		partyId: id,
+		userId: id,
+		category: z.enum(klvCategories),
+		activity: text.trim().min(1).max(200),
+		minutes: z.int().min(1).max(600),
+		outsideOrder: z.boolean(),
+	}),
+	care_months: z.object({
+		partyId: id,
+		month: date.refine((value) => value.endsWith('-01'), { error: 'error.validation' }),
+		reason: text.max(2000),
+		releasedBy: id.nullable(),
+		releasedAt: timestamp.nullable(),
 	}),
 	spitex_visit_needs: z
 		.object({

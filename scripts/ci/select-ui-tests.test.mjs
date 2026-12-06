@@ -55,6 +55,10 @@ test('backend adapters, route settings and feature test files select their ownin
 		['packages/domain/src/work-time.ts', 'time'],
 		['apps/api/test/integration/work-time.test.ts', 'time'],
 		['apps/web/test/e2e/time-tracking.spec.ts', 'time'],
+		['packages/domain/src/care-services.ts', 'spitex'],
+		['apps/api/src/services/care-services.ts', 'spitex'],
+		['apps/web/src/lib/features/care/care-services.svelte.ts', 'spitex'],
+		['apps/web/test/e2e/care-services.spec.ts', 'spitex'],
 	])
 		assert.ok(matches([file], tag), file);
 });

@@ -27,7 +27,7 @@ const featureNames = {
 	planner: ['planner'],
 	settings: ['settings', 'admin', 'team', 'billing'],
 	shell: ['dashboard', 'help', 'notifications', 'activity'],
-	spitex: ['spitex', 'visits', 'visit-needs'],
+	spitex: ['spitex', 'visits', 'visit-needs', 'care'],
 	time: ['time', 'work-time', 'time-tracking'],
 };
 

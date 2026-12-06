@@ -14,6 +14,7 @@ import type { ClientStatus } from '@clinks/domain/client-status';
 import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import type { WorkExtra } from '@clinks/domain/work-time';
+import type { CareOrderItem } from '@clinks/domain/care-services';
 import type { PartyKind } from '@clinks/domain/party';
 import type { AddressContext } from '@clinks/domain/party-addresses';
 import type { ContactPointChannel, ContactPointContext } from '@clinks/domain/party-contact-points';
@@ -914,6 +915,32 @@ export interface Database extends MediaViewerTables {
 		carryoverMinutes: Defaulted<number>;
 		startsOn: string | null;
 		canton: string | null;
+	};
+	care_orders: SyncedRow & {
+		partyId: string;
+		doctor: Defaulted<string>;
+		referrerPartyId: string | null;
+		diagnoses: Defaulted<string>;
+		validFrom: string;
+		validUntil: string;
+		assessedOn: string | null;
+		items: Json<CareOrderItem[]>;
+	};
+	visit_services: SyncedRow & {
+		appointmentId: string;
+		partyId: string;
+		userId: string;
+		category: string;
+		activity: string;
+		minutes: number;
+		outsideOrder: Defaulted<boolean>;
+	};
+	care_months: SyncedRow & {
+		partyId: string;
+		month: string;
+		reason: Defaulted<string>;
+		releasedBy: string | null;
+		releasedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 	};
 	spitex_visit_needs: SyncedRow & {
 		partyId: string;

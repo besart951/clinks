@@ -23,6 +23,7 @@ import { MockMailSettings } from './mail-settings.ts';
 import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } from './newsletter.ts';
 import { MockPlanNotices } from './plan-notices.ts';
 import { generateVisits } from './visit-needs.ts';
+import { careRules } from './care-services.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';
 import { allowedCaller, mockError, TenantRepository, type RepositoryConfig } from './repository.ts';
 import { appendAudit, type RequestContext } from '../data/repository.ts';
@@ -86,10 +87,12 @@ function mayMoveContracts(scopes: ContractScope[], context: RequestContext) {
 }
 
 /** What the demo enforces for one table, as the server's checks and triggers would. */
-interface DemoRules<Name extends SyncedTableName> {
+export interface DemoRules<Name extends SyncedTableName> {
 	touches?: readonly TableName[];
 	removeTouches?: readonly TableName[];
 	label?: (row: TableRow<Name>) => string;
+	/** What the RLS policy hides beyond the table's read permission. */
+	visible?: (row: TableRow<Name>) => boolean;
 	allows?: (row: TableRow<Name>) => boolean;
 	/** The error a removal is refused with. */
 	keeps?: (row: TableRow<Name>) => ApiError | null;
@@ -402,6 +405,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 						: new ApiError('forbidden', context.localize('error.forbidden')),
 			},
 			work_time_accounts: { label: (row) => String(row.year) },
+			...careRules(db, context),
 			spitex_week_releases: {
 				label: (row) => row.weekStart,
 				after: (before, after) => plan.releaseChanged(before, after),
@@ -420,13 +424,14 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 	): Repository<TableRow<Name>> {
 		const rules = (this.#rules[table] ?? {}) as DemoRules<Name>;
 		const { label, allows, keeps, check, after } = rules;
+		const hidden = rules.visible;
 		const { read, write, audit } = syncedTables[table];
 		const config: RepositoryConfig<TableRow<Name>> = {
 			table: workspaceTable(table),
 			read,
 			write,
 			schema: workspaceSchemas[table],
-			visible,
+			visible: hidden && visible ? (row) => hidden(row) && visible(row) : (hidden ?? visible),
 			allows,
 			keeps,
 			check,

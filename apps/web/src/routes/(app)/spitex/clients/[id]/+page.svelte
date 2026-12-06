@@ -8,6 +8,7 @@
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
 	import { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
 	import VisitNeeds from '#lib/components/spitex/VisitNeeds.svelte';
+	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -249,6 +250,7 @@
 				</Accordion>
 
 				<aside class="grid gap-4">
+					{#key client.id}<CareOrderCard partyId={client.id} />{/key}
 					<SideCard card={{ title: workspace.t('ui.ws.spitex.visits'), count: upcoming.length }}>
 						<div class="grid">
 							{#each upcoming.slice(0, 8) as visit (visit.id)}{@render visitRow(visit)}{:else}

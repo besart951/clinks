@@ -214,6 +214,14 @@
         "de-CH": "Der Eintrag wurde nicht gefunden.",
         "en-US": "The record was not found."
       },
+      "error.ws.care.month_closed": {
+        "de-CH": "Dieser Monat ist für die Abrechnung abgeschlossen. Leistungen lassen sich erst nach dem Wiedereröffnen ändern.",
+        "en-US": "This month is closed for billing. Services change only after it is reopened."
+      },
+      "error.ws.care.reason_required": {
+        "de-CH": "Die Leistungen liegen mehr als 5 % über der Verordnung oder es fehlt eine. Bitte eine Begründung angeben.",
+        "en-US": "The services are more than 5 % over the order, or there is none. Please give a reason."
+      },
       "error.ws.time.week_locked": {
         "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen oder zurückgeben lassen.",
         "en-US": "This week is handed in. Withdraw it or have it handed back to change it."
@@ -629,6 +637,298 @@
       "ui.ws.audit.work_account.restored": {
         "de-CH": "hat ein Zeitkonto wiederhergestellt",
         "en-US": "restored a time account"
+      },
+      "ui.ws.audit.care_order.created": {
+        "de-CH": "hat eine Verordnung erfasst",
+        "en-US": "recorded an order"
+      },
+      "ui.ws.audit.care_order.updated": {
+        "de-CH": "hat eine Verordnung geändert",
+        "en-US": "changed an order"
+      },
+      "ui.ws.audit.care_order.deleted": {
+        "de-CH": "hat eine Verordnung gelöscht",
+        "en-US": "deleted an order"
+      },
+      "ui.ws.audit.care_order.restored": {
+        "de-CH": "hat eine Verordnung wiederhergestellt",
+        "en-US": "restored an order"
+      },
+      "ui.ws.audit.care_month.created": {
+        "de-CH": "hat einen Leistungsmonat abgeschlossen",
+        "en-US": "closed a services month"
+      },
+      "ui.ws.audit.care_month.updated": {
+        "de-CH": "hat einen Leistungsmonat geändert",
+        "en-US": "changed a services month"
+      },
+      "ui.ws.audit.care_month.deleted": {
+        "de-CH": "hat einen Leistungsmonat wiedereröffnet",
+        "en-US": "reopened a services month"
+      },
+      "ui.ws.audit.care_month.restored": {
+        "de-CH": "hat einen Leistungsmonat wiederhergestellt",
+        "en-US": "restored a services month"
+      },
+      "ui.ws.activity.kind_care_order": {
+        "de-CH": "Verordnungen",
+        "en-US": "Orders"
+      },
+      "ui.ws.activity.kind_care_month": {
+        "de-CH": "Leistungsmonate",
+        "en-US": "Services months"
+      },
+      "ui.ws.spitex.services": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.care.category_a": {
+        "de-CH": "a · Abklärung und Beratung",
+        "en-US": "a · Assessment and advice"
+      },
+      "ui.ws.care.category_b": {
+        "de-CH": "b · Untersuchung und Behandlung",
+        "en-US": "b · Examination and treatment"
+      },
+      "ui.ws.care.category_c": {
+        "de-CH": "c · Grundpflege",
+        "en-US": "c · Basic care"
+      },
+      "ui.ws.care.record": {
+        "de-CH": "Leistungen erfassen",
+        "en-US": "Record services"
+      },
+      "ui.ws.care.recorded": {
+        "de-CH": "{minutes} min erfasst",
+        "en-US": "{minutes} min recorded"
+      },
+      "ui.ws.care.sheet_text": {
+        "de-CH": "Abhaken, was gemacht wurde, und die Minuten in 5er-Schritten anpassen.",
+        "en-US": "Tick what was done and adjust the minutes in steps of five."
+      },
+      "ui.ws.care.as_ordered": {
+        "de-CH": "Laut Verordnung",
+        "en-US": "As ordered"
+      },
+      "ui.ws.care.no_order": {
+        "de-CH": "Für diesen Einsatz liegt keine gültige Verordnung vor. Erfasse die Leistungen ausserhalb der Verordnung.",
+        "en-US": "There is no valid order for this visit. Record the services outside the order."
+      },
+      "ui.ws.care.outside": {
+        "de-CH": "Ausserhalb der Verordnung",
+        "en-US": "Outside the order"
+      },
+      "ui.ws.care.outside_add": {
+        "de-CH": "Leistung hinzufügen",
+        "en-US": "Add service"
+      },
+      "ui.ws.care.activity": {
+        "de-CH": "Tätigkeit",
+        "en-US": "Activity"
+      },
+      "ui.ws.care.category": {
+        "de-CH": "Kategorie",
+        "en-US": "Category"
+      },
+      "ui.ws.care.minutes": {
+        "de-CH": "Minuten",
+        "en-US": "Minutes"
+      },
+      "ui.ws.care.minutes_of": {
+        "de-CH": "Minuten für {activity}",
+        "en-US": "Minutes for {activity}"
+      },
+      "ui.ws.care.less": {
+        "de-CH": "5 Minuten weniger",
+        "en-US": "5 minutes less"
+      },
+      "ui.ws.care.more": {
+        "de-CH": "5 Minuten mehr",
+        "en-US": "5 minutes more"
+      },
+      "ui.ws.care.billed": {
+        "de-CH": "Abgerechnet",
+        "en-US": "Billed"
+      },
+      "ui.ws.care.billed_hint": {
+        "de-CH": "In 5-Minuten-Einheiten, mindestens 10 Minuten je Kategorie (KLV Art. 7a).",
+        "en-US": "In units of five minutes, at least ten per category (KLV Art. 7a)."
+      },
+      "ui.ws.care.locked": {
+        "de-CH": "Der Monat ist abgeschlossen. Änderungen sind erst nach der Wiedereröffnung durch die Leitung möglich.",
+        "en-US": "The month is closed. Changes are possible once the lead reopens it."
+      },
+      "ui.ws.care.order_title": {
+        "de-CH": "Ärztliche Verordnung",
+        "en-US": "Physician's order"
+      },
+      "ui.ws.care.order_none": {
+        "de-CH": "Keine Verordnung erfasst.",
+        "en-US": "No order recorded."
+      },
+      "ui.ws.care.order_new": {
+        "de-CH": "Verordnung erfassen",
+        "en-US": "Record order"
+      },
+      "ui.ws.care.order_edit": {
+        "de-CH": "Verordnung bearbeiten",
+        "en-US": "Edit order"
+      },
+      "ui.ws.care.order_doctor": {
+        "de-CH": "Ärztin oder Arzt",
+        "en-US": "Physician"
+      },
+      "ui.ws.care.order_diagnoses": {
+        "de-CH": "Diagnosen",
+        "en-US": "Diagnoses"
+      },
+      "ui.ws.care.order_valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.care.order_valid_until": {
+        "de-CH": "Gültig bis",
+        "en-US": "Valid until"
+      },
+      "ui.ws.care.order_valid": {
+        "de-CH": "{from} – {until}",
+        "en-US": "{from} – {until}"
+      },
+      "ui.ws.care.order_assessed": {
+        "de-CH": "Bedarfsabklärung am",
+        "en-US": "Needs assessed on"
+      },
+      "ui.ws.care.order_items": {
+        "de-CH": "Leistungen pro Monat",
+        "en-US": "Services per month"
+      },
+      "ui.ws.care.order_minutes_month": {
+        "de-CH": "{minutes} min/Monat",
+        "en-US": "{minutes} min/month"
+      },
+      "ui.ws.care.order_expires": {
+        "de-CH": "Läuft am {date} ab",
+        "en-US": "Expires on {date}"
+      },
+      "ui.ws.care.order_expired": {
+        "de-CH": "Abgelaufen",
+        "en-US": "Expired"
+      },
+      "ui.ws.care.order_save": {
+        "de-CH": "Verordnung speichern",
+        "en-US": "Save order"
+      },
+      "ui.ws.care.order_item_remove": {
+        "de-CH": "Leistung entfernen",
+        "en-US": "Remove service"
+      },
+      "ui.ws.care.order_text": {
+        "de-CH": "Was die Ärztin oder der Arzt pro Monat verordnet hat; die Pflege hakt es beim Einsatz ab.",
+        "en-US": "What the physician ordered per month; staff tick it off on the visit."
+      },
+      "ui.ws.care.month_title": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.care.month_text": {
+        "de-CH": "Erfasste Leistungen pro Klientin gegen die Verordnung, pro Monat abgeschlossen.",
+        "en-US": "Recorded services per client against the order, closed per month."
+      },
+      "ui.ws.care.month_prev": {
+        "de-CH": "Vorheriger Monat",
+        "en-US": "Previous month"
+      },
+      "ui.ws.care.month_next": {
+        "de-CH": "Nächster Monat",
+        "en-US": "Next month"
+      },
+      "ui.ws.care.kpi_amount": {
+        "de-CH": "Zulasten Krankenkasse",
+        "en-US": "Charged to health insurance"
+      },
+      "ui.ws.care.kpi_open": {
+        "de-CH": "Noch offen",
+        "en-US": "Still open"
+      },
+      "ui.ws.care.kpi_open_value": {
+        "de-CH": "{count} von {total}",
+        "en-US": "{count} of {total}"
+      },
+      "ui.ws.care.table_caption": {
+        "de-CH": "Leistungen pro Klientin",
+        "en-US": "Services per client"
+      },
+      "ui.ws.care.col_client": {
+        "de-CH": "Klientin",
+        "en-US": "Client"
+      },
+      "ui.ws.care.col_visits": {
+        "de-CH": "Einsätze",
+        "en-US": "Visits"
+      },
+      "ui.ws.care.col_ordered": {
+        "de-CH": "Verordnet",
+        "en-US": "Ordered"
+      },
+      "ui.ws.care.col_recorded": {
+        "de-CH": "Erfasst",
+        "en-US": "Recorded"
+      },
+      "ui.ws.care.col_deviation": {
+        "de-CH": "Abweichung",
+        "en-US": "Deviation"
+      },
+      "ui.ws.care.col_amount": {
+        "de-CH": "Betrag",
+        "en-US": "Amount"
+      },
+      "ui.ws.care.col_status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.care.no_order_short": {
+        "de-CH": "Ohne Verordnung",
+        "en-US": "No order"
+      },
+      "ui.ws.care.status_closed": {
+        "de-CH": "Abgeschlossen",
+        "en-US": "Closed"
+      },
+      "ui.ws.care.needs_reason": {
+        "de-CH": "Begründung nötig",
+        "en-US": "Reason needed"
+      },
+      "ui.ws.care.close": {
+        "de-CH": "Monat abschliessen",
+        "en-US": "Close month"
+      },
+      "ui.ws.care.reopen": {
+        "de-CH": "Wiedereröffnen",
+        "en-US": "Reopen"
+      },
+      "ui.ws.care.reason": {
+        "de-CH": "Begründung der Abweichung",
+        "en-US": "Reason for the deviation"
+      },
+      "ui.ws.care.reason_hint": {
+        "de-CH": "Nötig bei mehr als 5 % über der Verordnung oder ohne Verordnung.",
+        "en-US": "Needed when more than 5 % over the order or without an order."
+      },
+      "ui.ws.care.close_title": {
+        "de-CH": "{client} · {month} abschliessen",
+        "en-US": "Close {client} · {month}"
+      },
+      "ui.ws.care.closed_by": {
+        "de-CH": "Abgeschlossen von {name} am {date}",
+        "en-US": "Closed by {name} on {date}"
+      },
+      "ui.ws.care.empty_title": {
+        "de-CH": "Keine Leistungen in diesem Monat",
+        "en-US": "No services this month"
+      },
+      "ui.ws.care.empty_text": {
+        "de-CH": "Sobald die Pflege bei ihren Einsätzen Leistungen erfasst, erscheinen sie hier.",
+        "en-US": "Once staff record services on their visits, they appear here."
       },
       "ui.ws.time.tab_team_open": {
         "de-CH": "Team · {count} offen",
