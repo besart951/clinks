@@ -20,6 +20,7 @@ const featureNames = {
 	contacts: ['contacts', 'contact', 'party', 'parties', 'employment'],
 	contracts: ['contracts', 'contract', 'sign-complete', 'guest-contracts', 'contract-sign'],
 	documents: ['documents', 'document', 'files', 'folders', 'shares', 'share'],
+	insights: ['insights', 'billing-rates'],
 	finance: ['finance', 'invoice', 'invoices', 'invoicing', 'bank-imports', 'camt', 'qr-bill'],
 	mail: ['mail', 'newsletter', 'campaigns', 'unsubscribe'],
 	media: ['media', 'library', 'personal-programs'],

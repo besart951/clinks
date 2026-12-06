@@ -59,6 +59,9 @@ test('backend adapters, route settings and feature test files select their ownin
 		['apps/api/src/services/care-services.ts', 'spitex'],
 		['apps/web/src/lib/features/care/care-services.svelte.ts', 'spitex'],
 		['apps/web/test/e2e/care-services.spec.ts', 'spitex'],
+		['apps/web/src/lib/components/insights/InsightsPage.svelte', 'insights'],
+		['packages/domain/src/insights.ts', 'insights'],
+		['apps/web/test/e2e/insights.spec.ts', 'insights'],
 	])
 		assert.ok(matches([file], tag), file);
 });
