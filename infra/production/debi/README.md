@@ -50,3 +50,15 @@ Eine reguläre Mitgliedschaft erscheint im Team des Mandanten. Bei einer betrieb
 ## PowerSync bei einem Release
 
 Der Receiver berechnet aus der wirksamen Dienstkonfiguration und den Synchronisationsregeln eine gemeinsame Version. Zwei Releases mit identischen Dateien verwenden dieselben schreibgeschützten Bind-Mounts. Bei einer neuen Version wählt Compose den neuen Snapshot. Der abschliessende Healthcheck gilt für beide Fälle. Beim ersten Wechsel vom bisherigen Layout wird der PowerSync-Container einmal ersetzt.
+
+## Gemeinsamer Einstieg
+
+`clinks.ch` zeigt die statische Landingpage aus dem separaten CodeLinks-Deployment.
+`www.clinks.ch` führt zur CLinks-App. `codelinks.clinks.ch` öffnet das zentrale
+CodeLinks-Portal unter `/app/`. Alle drei A-Einträge zeigen auf debi.
+
+Caddy erreicht über `clinks-ingress` den Dienst `codelinks-public-web`.
+Port 8080 liefert die öffentliche Landingpage, Port 8081 führt zum Portal.
+Die CodeLinks-API und PostgreSQL laufen im eigenen Compose-Netz. Das
+CodeLinks-Repository verwaltet die Dienste und den Landingpage-Build unter
+`infra/debi/`.
