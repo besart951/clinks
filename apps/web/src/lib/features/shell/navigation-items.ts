@@ -4,6 +4,7 @@ import Users from '@lucide/svelte/icons/users';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import SquareKanban from '@lucide/svelte/icons/square-kanban';
 import Clock from '@lucide/svelte/icons/clock';
+import ChartColumn from '@lucide/svelte/icons/chart-column';
 import Mail from '@lucide/svelte/icons/mail';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Wallet from '@lucide/svelte/icons/wallet';
@@ -119,6 +120,14 @@ export const navigationGroups: NavigationGroup[] = [
 				module: 'finance',
 				permission: 'finance.read',
 				shortcut: 'f',
+			},
+			{
+				path: '/insights',
+				label: 'ui.ws.insights.title',
+				icon: ChartColumn,
+				module: 'finance',
+				permission: 'finance.read',
+				shortcut: 'i',
 			},
 			{ path: '/activity', label: 'ui.ws.nav.activity', icon: History, permission: 'audit.read', shortcut: 'a' },
 			{ path: '/settings', label: 'ui.ws.nav.settings', icon: Settings, shortcut: 'e' },
