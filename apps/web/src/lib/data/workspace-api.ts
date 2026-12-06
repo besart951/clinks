@@ -80,6 +80,12 @@ export class WorkspaceApi {
 	readonly visitServices;
 	readonly careMonths;
 	readonly physioTariffSettings;
+	readonly careGoals;
+	readonly medications;
+	readonly vitalLimits;
+	readonly vitalSigns;
+	readonly wounds;
+	readonly woundEntries;
 	readonly notifications;
 	readonly audit: Pick<Repository<Tables['audit']>, 'list'>;
 	readonly #comments;
@@ -136,6 +142,13 @@ export class WorkspaceApi {
 		);
 		this.careMonths = repository('care_months');
 		this.physioTariffSettings = repository('physio_tariff_settings');
+		// The care record: planners all of it, staff that of the clients they visit (sync streams, demo rules).
+		this.careGoals = repository('care_goals');
+		this.medications = repository('medications');
+		this.vitalLimits = repository('vital_limits');
+		this.vitalSigns = repository('vital_signs');
+		this.wounds = repository('wounds');
+		this.woundEntries = repository('wound_entries');
 		this.notifications = repository('notifications', (row) => row.userId === context.actorId());
 		this.#comments = {
 			party: repository('contact_comments', (row) => row.target.kind === 'party'),

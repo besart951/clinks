@@ -1654,6 +1654,490 @@
         "de-CH": "Tarifkatalog",
         "en-US": "Tariff catalog"
       },
+      "ui.ws.record.tabs": {
+        "de-CH": "Ansicht der Akte",
+        "en-US": "File view"
+      },
+      "ui.ws.record.tab_file": {
+        "de-CH": "Akte",
+        "en-US": "File"
+      },
+      "ui.ws.record.tab_care": {
+        "de-CH": "Pflege",
+        "en-US": "Care"
+      },
+      "ui.ws.record.sheet_text": {
+        "de-CH": "Vitalwerte, Medikation und Wunden",
+        "en-US": "Vital signs, medication and wounds"
+      },
+      "ui.ws.record.report": {
+        "de-CH": "Pflegebericht (PDF)",
+        "en-US": "Care report (PDF)"
+      },
+      "ui.ws.record.report_title": {
+        "de-CH": "Pflegebericht",
+        "en-US": "Care report"
+      },
+      "ui.ws.record.report_empty": {
+        "de-CH": "Keine Einträge",
+        "en-US": "No entries"
+      },
+      "ui.ws.record.goals": {
+        "de-CH": "Pflegeplanung",
+        "en-US": "Care plan"
+      },
+      "ui.ws.record.goals_none": {
+        "de-CH": "Noch keine Pflegeziele.",
+        "en-US": "No care goals yet."
+      },
+      "ui.ws.record.goal": {
+        "de-CH": "Ziel",
+        "en-US": "Goal"
+      },
+      "ui.ws.record.goal_new": {
+        "de-CH": "Ziel hinzufügen",
+        "en-US": "Add goal"
+      },
+      "ui.ws.record.goal_edit": {
+        "de-CH": "Ziel bearbeiten",
+        "en-US": "Edit goal"
+      },
+      "ui.ws.record.goal_status": {
+        "de-CH": "Stand",
+        "en-US": "Status"
+      },
+      "ui.ws.record.goal_note": {
+        "de-CH": "Bemerkung zur Evaluation",
+        "en-US": "Evaluation note"
+      },
+      "ui.ws.record.measures": {
+        "de-CH": "Massnahmen",
+        "en-US": "Measures"
+      },
+      "ui.ws.record.goal_on_track": {
+        "de-CH": "Auf Kurs",
+        "en-US": "On track"
+      },
+      "ui.ws.record.goal_attention": {
+        "de-CH": "Braucht Aufmerksamkeit",
+        "en-US": "Needs attention"
+      },
+      "ui.ws.record.goal_reached": {
+        "de-CH": "Erreicht",
+        "en-US": "Reached"
+      },
+      "ui.ws.record.medications": {
+        "de-CH": "Medikation",
+        "en-US": "Medication"
+      },
+      "ui.ws.record.medications_none": {
+        "de-CH": "Keine Medikamente erfasst.",
+        "en-US": "No medication recorded."
+      },
+      "ui.ws.record.medication": {
+        "de-CH": "Medikament",
+        "en-US": "Medication"
+      },
+      "ui.ws.record.medication_new": {
+        "de-CH": "Medikament hinzufügen",
+        "en-US": "Add medication"
+      },
+      "ui.ws.record.medication_edit": {
+        "de-CH": "{name} bearbeiten",
+        "en-US": "Edit {name}"
+      },
+      "ui.ws.record.medication_form": {
+        "de-CH": "Darreichungsform",
+        "en-US": "Form"
+      },
+      "ui.ws.record.medication_stop": {
+        "de-CH": "Absetzen",
+        "en-US": "Stop"
+      },
+      "ui.ws.record.doses": {
+        "de-CH": "Dosierung",
+        "en-US": "Doses"
+      },
+      "ui.ws.record.dose_morning": {
+        "de-CH": "Mo",
+        "en-US": "Mo"
+      },
+      "ui.ws.record.dose_noon": {
+        "de-CH": "Mi",
+        "en-US": "Nn"
+      },
+      "ui.ws.record.dose_evening": {
+        "de-CH": "Ab",
+        "en-US": "Ev"
+      },
+      "ui.ws.record.dose_night": {
+        "de-CH": "Na",
+        "en-US": "Ni"
+      },
+      "ui.ws.record.dose_morning_long": {
+        "de-CH": "Morgen",
+        "en-US": "Morning"
+      },
+      "ui.ws.record.dose_noon_long": {
+        "de-CH": "Mittag",
+        "en-US": "Noon"
+      },
+      "ui.ws.record.dose_evening_long": {
+        "de-CH": "Abend",
+        "en-US": "Evening"
+      },
+      "ui.ws.record.dose_night_long": {
+        "de-CH": "Nacht",
+        "en-US": "Night"
+      },
+      "ui.ws.record.as_needed": {
+        "de-CH": "Reserve",
+        "en-US": "As needed"
+      },
+      "ui.ws.record.as_needed_hint": {
+        "de-CH": "Zum Beispiel «bei Schmerzen, max. 4× täglich»",
+        "en-US": "For example «for pain, max. 4× a day»"
+      },
+      "ui.ws.record.handling": {
+        "de-CH": "Abgabe",
+        "en-US": "Handling"
+      },
+      "ui.ws.record.handling_spitex": {
+        "de-CH": "Spitex richtet",
+        "en-US": "Spitex prepares"
+      },
+      "ui.ws.record.handling_self": {
+        "de-CH": "Selbständig",
+        "en-US": "Self"
+      },
+      "ui.ws.record.handling_reserve": {
+        "de-CH": "Reserve",
+        "en-US": "Reserve"
+      },
+      "ui.ws.record.prescribed_by": {
+        "de-CH": "Verordnet von",
+        "en-US": "Prescribed by"
+      },
+      "ui.ws.record.valid_from": {
+        "de-CH": "Ab",
+        "en-US": "From"
+      },
+      "ui.ws.record.stopped": {
+        "de-CH": "Abgesetzt ({count})",
+        "en-US": "Stopped ({count})"
+      },
+      "ui.ws.record.stopped_on": {
+        "de-CH": "abgesetzt am {date}",
+        "en-US": "stopped on {date}"
+      },
+      "ui.ws.record.vitals": {
+        "de-CH": "Vitalwerte",
+        "en-US": "Vital signs"
+      },
+      "ui.ws.record.vitals_none": {
+        "de-CH": "Noch keine Vitalwerte gemessen.",
+        "en-US": "No vital signs measured yet."
+      },
+      "ui.ws.record.vital_systolic": {
+        "de-CH": "Systolisch",
+        "en-US": "Systolic"
+      },
+      "ui.ws.record.vital_diastolic": {
+        "de-CH": "Diastolisch",
+        "en-US": "Diastolic"
+      },
+      "ui.ws.record.vital_pulse": {
+        "de-CH": "Puls",
+        "en-US": "Pulse"
+      },
+      "ui.ws.record.vital_weight": {
+        "de-CH": "Gewicht",
+        "en-US": "Weight"
+      },
+      "ui.ws.record.vital_temperature": {
+        "de-CH": "Temperatur",
+        "en-US": "Temperature"
+      },
+      "ui.ws.record.vital_glucose": {
+        "de-CH": "Blutzucker",
+        "en-US": "Blood glucose"
+      },
+      "ui.ws.record.vital_note": {
+        "de-CH": "Bemerkung",
+        "en-US": "Note"
+      },
+      "ui.ws.record.vital_record": {
+        "de-CH": "Vitalwerte erfassen",
+        "en-US": "Record vital signs"
+      },
+      "ui.ws.record.vital_save": {
+        "de-CH": "Vitalwerte speichern",
+        "en-US": "Save vital signs"
+      },
+      "ui.ws.record.vital_saved": {
+        "de-CH": "Gespeichert.",
+        "en-US": "Saved."
+      },
+      "ui.ws.record.vital_required": {
+        "de-CH": "Bitte mindestens einen gültigen Wert eingeben.",
+        "en-US": "Please enter at least one valid value."
+      },
+      "ui.ws.record.warn_above": {
+        "de-CH": "{name} {value} liegt über dem Grenzwert {limit}.",
+        "en-US": "{name} {value} is above the limit {limit}."
+      },
+      "ui.ws.record.warn_below": {
+        "de-CH": "{name} {value} liegt unter dem Grenzwert {limit}.",
+        "en-US": "{name} {value} is below the limit {limit}."
+      },
+      "ui.ws.record.out_of_range": {
+        "de-CH": "Ausserhalb",
+        "en-US": "Out of range"
+      },
+      "ui.ws.record.measured_at": {
+        "de-CH": "Gemessen",
+        "en-US": "Measured"
+      },
+      "ui.ws.record.pressure": {
+        "de-CH": "Blutdruck",
+        "en-US": "Blood pressure"
+      },
+      "ui.ws.record.pressure_view": {
+        "de-CH": "Darstellung Blutdruck",
+        "en-US": "Blood pressure view"
+      },
+      "ui.ws.record.pressure_label": {
+        "de-CH": "Verlauf des Blutdrucks, letzte {count} Messungen",
+        "en-US": "Blood pressure trend, last {count} readings"
+      },
+      "ui.ws.record.view_chart": {
+        "de-CH": "Verlauf",
+        "en-US": "Chart"
+      },
+      "ui.ws.record.view_table": {
+        "de-CH": "Tabelle",
+        "en-US": "Table"
+      },
+      "ui.ws.record.limit_line": {
+        "de-CH": "Grenzwert {value}",
+        "en-US": "Limit {value}"
+      },
+      "ui.ws.record.limits": {
+        "de-CH": "Grenzwerte",
+        "en-US": "Limits"
+      },
+      "ui.ws.record.limits_text": {
+        "de-CH": "Leere Felder nehmen den üblichen Wert (grau).",
+        "en-US": "Empty fields take the usual value (grey)."
+      },
+      "ui.ws.record.limit_min": {
+        "de-CH": "Min.",
+        "en-US": "Min."
+      },
+      "ui.ws.record.limit_max": {
+        "de-CH": "Max.",
+        "en-US": "Max."
+      },
+      "ui.ws.record.wounds": {
+        "de-CH": "Wunddokumentation",
+        "en-US": "Wound care"
+      },
+      "ui.ws.record.wounds_none": {
+        "de-CH": "Keine offenen Wunden.",
+        "en-US": "No open wounds."
+      },
+      "ui.ws.record.wound_new": {
+        "de-CH": "Wunde erfassen",
+        "en-US": "Add wound"
+      },
+      "ui.ws.record.wound_location": {
+        "de-CH": "Lage",
+        "en-US": "Location"
+      },
+      "ui.ws.record.wound_kind": {
+        "de-CH": "Art",
+        "en-US": "Kind"
+      },
+      "ui.ws.record.wound_entry": {
+        "de-CH": "Verbandwechsel erfassen",
+        "en-US": "Record dressing"
+      },
+      "ui.ws.record.wound_entry_save": {
+        "de-CH": "Eintrag speichern",
+        "en-US": "Save entry"
+      },
+      "ui.ws.record.wound_length": {
+        "de-CH": "Länge (mm)",
+        "en-US": "Length (mm)"
+      },
+      "ui.ws.record.wound_width": {
+        "de-CH": "Breite (mm)",
+        "en-US": "Width (mm)"
+      },
+      "ui.ws.record.wound_every": {
+        "de-CH": "Wechsel alle (Tage)",
+        "en-US": "Change every (days)"
+      },
+      "ui.ws.record.wound_condition": {
+        "de-CH": "Zustand",
+        "en-US": "Condition"
+      },
+      "ui.ws.record.wound_material": {
+        "de-CH": "Material",
+        "en-US": "Material"
+      },
+      "ui.ws.record.wound_size": {
+        "de-CH": "Grösse",
+        "en-US": "Size"
+      },
+      "ui.ws.record.wound_change": {
+        "de-CH": "Wechsel",
+        "en-US": "Change"
+      },
+      "ui.ws.record.wound_every_days": {
+        "de-CH": "alle {count} Tage",
+        "en-US": "every {count} days"
+      },
+      "ui.ws.record.wound_trend": {
+        "de-CH": "Fläche {change}",
+        "en-US": "Area {change}"
+      },
+      "ui.ws.record.wound_healed": {
+        "de-CH": "Abgeheilt",
+        "en-US": "Healed"
+      },
+      "ui.ws.record.wound_no_entries": {
+        "de-CH": "Noch kein Verbandwechsel erfasst.",
+        "en-US": "No dressing recorded yet."
+      },
+      "ui.ws.record.wound_photo": {
+        "de-CH": "Foto",
+        "en-US": "Photo"
+      },
+      "ui.ws.record.wound_photo_hint": {
+        "de-CH": "Ein Bild aus den Dokumenten der Akte.",
+        "en-US": "A picture from the file's documents."
+      },
+      "ui.ws.record.wound_photo_none": {
+        "de-CH": "Kein Foto",
+        "en-US": "No photo"
+      },
+      "ui.ws.record.wound_photo_alt": {
+        "de-CH": "Foto der Wunde {location}",
+        "en-US": "Photo of the wound {location}"
+      },
+      "ui.ws.record.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.record.history_none": {
+        "de-CH": "Noch keine Einträge.",
+        "en-US": "No entries yet."
+      },
+      "ui.ws.record.history_more": {
+        "de-CH": "Ältere ({count})",
+        "en-US": "Older ({count})"
+      },
+      "ui.ws.record.history_note": {
+        "de-CH": "Pflegebericht",
+        "en-US": "Care note"
+      },
+      "ui.ws.record.history_vital": {
+        "de-CH": "Vitalwerte · {name}",
+        "en-US": "Vital signs · {name}"
+      },
+      "ui.ws.record.history_started": {
+        "de-CH": "Medikament angesetzt",
+        "en-US": "Medication started"
+      },
+      "ui.ws.record.history_stopped": {
+        "de-CH": "Medikament abgesetzt",
+        "en-US": "Medication stopped"
+      },
+      "ui.ws.record.history_wound": {
+        "de-CH": "Verbandwechsel · {location}",
+        "en-US": "Dressing · {location}"
+      },
+      "ui.ws.audit.care_goal.created": {
+        "de-CH": "hat ein Pflegeziel erfasst",
+        "en-US": "added a care goal"
+      },
+      "ui.ws.audit.care_goal.updated": {
+        "de-CH": "hat ein Pflegeziel geändert",
+        "en-US": "changed a care goal"
+      },
+      "ui.ws.audit.care_goal.deleted": {
+        "de-CH": "hat ein Pflegeziel gelöscht",
+        "en-US": "deleted a care goal"
+      },
+      "ui.ws.audit.care_goal.restored": {
+        "de-CH": "hat ein Pflegeziel wiederhergestellt",
+        "en-US": "restored a care goal"
+      },
+      "ui.ws.audit.medication.created": {
+        "de-CH": "hat ein Medikament erfasst",
+        "en-US": "added a medication"
+      },
+      "ui.ws.audit.medication.updated": {
+        "de-CH": "hat ein Medikament geändert",
+        "en-US": "changed a medication"
+      },
+      "ui.ws.audit.medication.deleted": {
+        "de-CH": "hat ein Medikament gelöscht",
+        "en-US": "deleted a medication"
+      },
+      "ui.ws.audit.medication.restored": {
+        "de-CH": "hat ein Medikament wiederhergestellt",
+        "en-US": "restored a medication"
+      },
+      "ui.ws.audit.vital_limits.created": {
+        "de-CH": "hat Grenzwerte erfasst",
+        "en-US": "added limits"
+      },
+      "ui.ws.audit.vital_limits.updated": {
+        "de-CH": "hat Grenzwerte geändert",
+        "en-US": "changed limits"
+      },
+      "ui.ws.audit.vital_limits.deleted": {
+        "de-CH": "hat Grenzwerte gelöscht",
+        "en-US": "deleted limits"
+      },
+      "ui.ws.audit.vital_limits.restored": {
+        "de-CH": "hat Grenzwerte wiederhergestellt",
+        "en-US": "restored limits"
+      },
+      "ui.ws.audit.wound.created": {
+        "de-CH": "hat eine Wunde erfasst",
+        "en-US": "added a wound"
+      },
+      "ui.ws.audit.wound.updated": {
+        "de-CH": "hat eine Wunde geändert",
+        "en-US": "changed a wound"
+      },
+      "ui.ws.audit.wound.deleted": {
+        "de-CH": "hat eine Wunde gelöscht",
+        "en-US": "deleted a wound"
+      },
+      "ui.ws.audit.wound.restored": {
+        "de-CH": "hat eine Wunde wiederhergestellt",
+        "en-US": "restored a wound"
+      },
+      "ui.ws.activity.kind_care_goal": {
+        "de-CH": "Pflegeziele",
+        "en-US": "Care goals"
+      },
+      "ui.ws.activity.kind_medication": {
+        "de-CH": "Medikation",
+        "en-US": "Medication"
+      },
+      "ui.ws.activity.kind_vital_limits": {
+        "de-CH": "Grenzwerte",
+        "en-US": "Vital limits"
+      },
+      "ui.ws.activity.kind_wound": {
+        "de-CH": "Wunden",
+        "en-US": "Wounds"
+      },
       "ui.ws.time.tab_team_open": {
         "de-CH": "Team · {count} offen",
         "en-US": "Team · {count} open"

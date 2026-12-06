@@ -1,4 +1,5 @@
 import { klvCategories } from '@clinks/domain/care-services';
+import { careGoalStatuses, medicationHandlings, vitalFields } from '@clinks/domain/care-record';
 import { swissCantons } from '@clinks/domain/swiss-holidays';
 import { partyRoles } from '@clinks/domain/party-roles';
 import { labelColors } from '@clinks/domain/contact-labels';
@@ -250,6 +251,74 @@ export const workspaceSchemas = {
 		reason: text.max(2000),
 		releasedBy: id.nullable(),
 		releasedAt: timestamp.nullable(),
+	}),
+	care_goals: z.object({
+		partyId: id,
+		title: text.trim().min(1).max(200),
+		measures: text.max(2000),
+		status: z.enum(careGoalStatuses),
+		note: text.max(2000),
+	}),
+	medications: z
+		.object({
+			partyId: id,
+			name: text.trim().min(1).max(200),
+			form: text.max(100),
+			doseMorning: text.max(40),
+			doseNoon: text.max(40),
+			doseEvening: text.max(40),
+			doseNight: text.max(40),
+			asNeeded: text.max(200),
+			handling: z.enum(medicationHandlings),
+			prescribedBy: text.max(200),
+			validFrom: date,
+			stoppedOn: date.nullable(),
+		})
+		.refine((m) => m.stoppedOn === null || m.stoppedOn >= m.validFrom, {
+			error: 'error.validation',
+			path: ['stoppedOn'],
+		}),
+	vital_limits: z.object({
+		partyId: id,
+		limits: z.partialRecord(
+			z.enum(vitalFields),
+			z.object({ min: z.int().nonnegative().optional(), max: z.int().nonnegative().optional() }),
+		),
+	}),
+	vital_signs: z
+		.object({
+			partyId: id,
+			appointmentId: id.nullable(),
+			measuredAt: timestamp,
+			measuredBy: id,
+			systolic: z.int().min(40).max(300).nullable(),
+			diastolic: z.int().min(20).max(200).nullable(),
+			pulse: z.int().min(20).max(250).nullable(),
+			weightGrams: z.int().min(1000).max(400_000).nullable(),
+			temperatureTenths: z.int().min(300).max(450).nullable(),
+			glucoseTenths: z.int().min(5).max(500).nullable(),
+			note: text.max(2000),
+		})
+		.refine((v) => vitalFields.some((field) => v[field] !== null), { error: 'error.validation', path: ['systolic'] }),
+	wounds: z.object({
+		partyId: id,
+		location: text.trim().min(1).max(200),
+		kind: text.max(200),
+		since: date.nullable(),
+		healedOn: date.nullable(),
+	}),
+	wound_entries: z.object({
+		woundId: id,
+		partyId: id,
+		appointmentId: id.nullable(),
+		recordedAt: timestamp,
+		recordedBy: id,
+		lengthMm: z.int().min(0).max(1000).nullable(),
+		widthMm: z.int().min(0).max(1000).nullable(),
+		condition: text.max(2000),
+		material: text.max(500),
+		changeEveryDays: z.int().min(1).max(30).nullable(),
+		photoDocumentId: id.nullable(),
 	}),
 	spitex_visit_needs: z
 		.object({

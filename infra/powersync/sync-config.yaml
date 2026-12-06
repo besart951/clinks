@@ -861,6 +861,120 @@ streams:
             AND 'spitex.own.read' IN read_permissions
         )
 
+  care_goals:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM care_goals WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM care_goals WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  medications:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM medications WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM medications WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  vital_limits:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM vital_limits WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM vital_limits WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  vital_signs:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM vital_signs WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM vital_signs WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  wounds:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM wounds WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM wounds WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
+  wound_entries:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM wound_entries WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM wound_entries WHERE party_id IN (
+          SELECT party_id FROM appointments
+          WHERE kind = 'spitex' AND published AND assignee_id = auth.user_id()
+        ) AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'spitex.own.read' IN read_permissions
+        )
+
   notifications:
     auto_subscribe: true
     query: |

@@ -16,6 +16,7 @@ import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import type { WorkExtra } from '@clinks/domain/work-time';
 import type { CareOrderItem } from '@clinks/domain/care-services';
 import type { PointValue } from '@clinks/domain/physio-tariff';
+import type { VitalLimitSet } from '@clinks/domain/care-record';
 import type { PartyKind } from '@clinks/domain/party';
 import type { AddressContext } from '@clinks/domain/party-addresses';
 import type { ContactPointChannel, ContactPointContext } from '@clinks/domain/party-contact-points';
@@ -949,6 +950,64 @@ export interface Database extends MediaViewerTables {
 		reason: Defaulted<string>;
 		releasedBy: string | null;
 		releasedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+	};
+	care_goals: SyncedRow & {
+		partyId: string;
+		title: string;
+		measures: Defaulted<string>;
+		status: Defaulted<string>;
+		note: Defaulted<string>;
+	};
+	medications: SyncedRow & {
+		partyId: string;
+		name: string;
+		form: Defaulted<string>;
+		doseMorning: Defaulted<string>;
+		doseNoon: Defaulted<string>;
+		doseEvening: Defaulted<string>;
+		doseNight: Defaulted<string>;
+		asNeeded: Defaulted<string>;
+		handling: Defaulted<string>;
+		prescribedBy: Defaulted<string>;
+		validFrom: string;
+		stoppedOn: string | null;
+	};
+	vital_limits: SyncedRow & {
+		partyId: string;
+		limits: Json<VitalLimitSet>;
+	};
+	vital_signs: SyncedRow & {
+		partyId: string;
+		appointmentId: string | null;
+		measuredAt: ColumnType<Date, Date | string, Date | string>;
+		measuredBy: string;
+		systolic: number | null;
+		diastolic: number | null;
+		pulse: number | null;
+		weightGrams: number | null;
+		temperatureTenths: number | null;
+		glucoseTenths: number | null;
+		note: Defaulted<string>;
+	};
+	wounds: SyncedRow & {
+		partyId: string;
+		location: string;
+		kind: Defaulted<string>;
+		since: string | null;
+		healedOn: string | null;
+	};
+	wound_entries: SyncedRow & {
+		woundId: string;
+		partyId: string;
+		appointmentId: string | null;
+		recordedAt: ColumnType<Date, Date | string, Date | string>;
+		recordedBy: string;
+		lengthMm: number | null;
+		widthMm: number | null;
+		condition: Defaulted<string>;
+		material: Defaulted<string>;
+		changeEveryDays: number | null;
+		photoDocumentId: string | null;
 	};
 	spitex_visit_needs: SyncedRow & {
 		partyId: string;

@@ -673,6 +673,112 @@ export const care_months = new Table(
 	{ indexes: { tenant: ['tenant_id'] } },
 );
 
+export const care_goals = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		title: column.text,
+		measures: column.text,
+		status: column.text,
+		note: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const medications = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		name: column.text,
+		form: column.text,
+		dose_morning: column.text,
+		dose_noon: column.text,
+		dose_evening: column.text,
+		dose_night: column.text,
+		as_needed: column.text,
+		handling: column.text,
+		prescribed_by: column.text,
+		valid_from: column.text,
+		stopped_on: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const vital_limits = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		limits: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const vital_signs = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		appointment_id: column.text,
+		measured_at: column.text,
+		measured_by: column.text,
+		systolic: column.integer,
+		diastolic: column.integer,
+		pulse: column.integer,
+		weight_grams: column.integer,
+		temperature_tenths: column.integer,
+		glucose_tenths: column.integer,
+		note: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const wounds = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		party_id: column.text,
+		location: column.text,
+		kind: column.text,
+		since: column.text,
+		healed_on: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
+export const wound_entries = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		wound_id: column.text,
+		party_id: column.text,
+		appointment_id: column.text,
+		recorded_at: column.text,
+		recorded_by: column.text,
+		length_mm: column.integer,
+		width_mm: column.integer,
+		condition: column.text,
+		material: column.text,
+		change_every_days: column.integer,
+		photo_document_id: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
 export const spitex_visit_needs = new Table(
 	{
 		tenant_id: column.text,
@@ -886,4 +992,4 @@ export const visit_link_contact_points = new Table({
 	is_primary: column.integer,
 });
 
-export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, physio_tariff_settings, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, work_time_blocks, work_time_days, work_time_weeks, work_time_accounts, care_orders, visit_services, care_months, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });
+export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, physio_tariff_settings, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, work_time_blocks, work_time_days, work_time_weeks, work_time_accounts, care_orders, visit_services, care_months, care_goals, medications, vital_limits, vital_signs, wounds, wound_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });

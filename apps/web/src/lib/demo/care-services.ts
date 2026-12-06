@@ -12,25 +12,36 @@ import type { DemoRules } from './workspace-tables.ts';
  * The demo's stand-in for the API's care guard (apps/api care-services.ts) and the RLS policies of 0070: staff
  * record services on their own released visits, planners close a month, and a closed month takes no more changes.
  */
-export function careRules(db: WorkspaceCache, context: RequestContext) {
+/** Who may see a client's care data in the demo, as the RLS policies `plans_spitex` and `visits_client` decide. */
+export function careAccess(db: WorkspaceCache, context: RequestContext) {
 	const timeZone = () => db.table('tenants').find((row) => row.id === context.tenantId())?.timeZone ?? 'Europe/Zurich';
-	const plans = () => context.can('spitex.read');
 	const released = (visit: Appointment) =>
 		isReleased(
 			db.table('weekReleases').filter((row) => row.tenantId === visit.tenantId),
 			visitWeek(visit.start, timeZone()),
 		);
-	const visitsClient = (partyId: string) =>
-		db
-			.table('appointments')
-			.some(
-				(row) =>
-					row.tenantId === context.tenantId() &&
-					row.kind === 'spitex' &&
-					row.partyId === partyId &&
-					row.assigneeId === context.actorId() &&
-					released(row),
-			);
+	return {
+		timeZone,
+		released,
+		plans: () => context.can('spitex.read'),
+		visitsClient: (partyId: string) =>
+			db
+				.table('appointments')
+				.some(
+					(row) =>
+						row.tenantId === context.tenantId() &&
+						row.kind === 'spitex' &&
+						row.partyId === partyId &&
+						row.assigneeId === context.actorId() &&
+						released(row),
+				),
+		visit: (appointmentId: string | null) =>
+			db.table('appointments').find((row) => row.id === appointmentId && row.tenantId === context.tenantId()),
+	};
+}
+
+export function careRules(db: WorkspaceCache, context: RequestContext) {
+	const { timeZone, plans, released, visitsClient, visit } = careAccess(db, context);
 	const visitMonth = (visit: Appointment) => startOfMonth(calendarDateIn(visit.start, timeZone()));
 	const closed = (partyId: string, month: CalendarDate) =>
 		db
@@ -41,8 +52,7 @@ export function careRules(db: WorkspaceCache, context: RequestContext) {
 		key: Parameters<RequestContext['localize']>[0],
 		fields = {},
 	) => new ApiError(code, context.localize(key), fields, key);
-	const visitOf = (service: Pick<VisitService, 'appointmentId'>) =>
-		db.table('appointments').find((row) => row.id === service.appointmentId && row.tenantId === context.tenantId());
+	const visitOf = (service: Pick<VisitService, 'appointmentId'>) => visit(service.appointmentId);
 	const lockedBy = (service: VisitService) => {
 		const visit = visitOf(service);
 		return visit && closed(service.partyId, visitMonth(visit)) ? fail('conflict', 'error.ws.care.month_closed') : null;
