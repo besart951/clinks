@@ -26,7 +26,8 @@ export interface Column {
 		| 'documents'
 		| 'invoices'
 		| 'users'
-		| 'contact_label_groups';
+		| 'contact_label_groups'
+		| 'wounds';
 	/** Set by the server only: synced down, but a client's value is ignored on upload. */
 	readonly serverSet?: boolean;
 }
@@ -613,6 +614,94 @@ export const syncedTables = {
 				serverSet: true,
 			},
 			{ column: 'released_at', field: 'releasedAt', type: 'timestamp', nullable: true, serverSet: true },
+		],
+	},
+	care_goals: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'care_goal',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('title', 'title'),
+			text('measures', 'measures'),
+			text('status', 'status'),
+			text('note', 'note'),
+		],
+	},
+	medications: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'medication',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('name', 'name'),
+			text('form', 'form'),
+			text('dose_morning', 'doseMorning'),
+			text('dose_noon', 'doseNoon'),
+			text('dose_evening', 'doseEvening'),
+			text('dose_night', 'doseNight'),
+			text('as_needed', 'asNeeded'),
+			text('handling', 'handling'),
+			text('prescribed_by', 'prescribedBy'),
+			{ column: 'valid_from', field: 'validFrom', type: 'date' },
+			{ column: 'stopped_on', field: 'stoppedOn', type: 'date', nullable: true },
+		],
+	},
+	vital_limits: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'vital_limits',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'limits', field: 'limits', type: 'json' },
+		],
+	},
+	vital_signs: {
+		read: 'spitex.own.read',
+		write: 'spitex.own.read',
+		audit: null,
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'appointment_id', field: 'appointmentId', type: 'uuid', nullable: true, references: 'appointments' },
+			{ column: 'measured_at', field: 'measuredAt', type: 'timestamp' },
+			{ column: 'measured_by', field: 'measuredBy', type: 'uuid', references: 'users' },
+			{ column: 'systolic', field: 'systolic', type: 'integer', nullable: true },
+			{ column: 'diastolic', field: 'diastolic', type: 'integer', nullable: true },
+			{ column: 'pulse', field: 'pulse', type: 'integer', nullable: true },
+			{ column: 'weight_grams', field: 'weightGrams', type: 'integer', nullable: true },
+			{ column: 'temperature_tenths', field: 'temperatureTenths', type: 'integer', nullable: true },
+			{ column: 'glucose_tenths', field: 'glucoseTenths', type: 'integer', nullable: true },
+			text('note', 'note'),
+		],
+	},
+	wounds: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'wound',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('location', 'location'),
+			text('kind', 'kind'),
+			{ column: 'since', field: 'since', type: 'date', nullable: true },
+			{ column: 'healed_on', field: 'healedOn', type: 'date', nullable: true },
+		],
+	},
+	wound_entries: {
+		read: 'spitex.own.read',
+		write: 'spitex.own.read',
+		audit: null,
+		columns: [
+			{ column: 'wound_id', field: 'woundId', type: 'uuid', references: 'wounds' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'appointment_id', field: 'appointmentId', type: 'uuid', nullable: true, references: 'appointments' },
+			{ column: 'recorded_at', field: 'recordedAt', type: 'timestamp' },
+			{ column: 'recorded_by', field: 'recordedBy', type: 'uuid', references: 'users' },
+			{ column: 'length_mm', field: 'lengthMm', type: 'integer', nullable: true },
+			{ column: 'width_mm', field: 'widthMm', type: 'integer', nullable: true },
+			text('condition', 'condition'),
+			text('material', 'material'),
+			{ column: 'change_every_days', field: 'changeEveryDays', type: 'integer', nullable: true },
+			{ column: 'photo_document_id', field: 'photoDocumentId', type: 'uuid', nullable: true, references: 'documents' },
 		],
 	},
 	spitex_visit_needs: {

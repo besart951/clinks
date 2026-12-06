@@ -24,6 +24,7 @@ import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } fro
 import { MockPlanNotices } from './plan-notices.ts';
 import { generateVisits } from './visit-needs.ts';
 import { careRules } from './care-services.ts';
+import { careRecordRules } from './care-record.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';
 import { allowedCaller, mockError, TenantRepository, type RepositoryConfig } from './repository.ts';
 import { appendAudit, type RequestContext } from '../data/repository.ts';
@@ -406,6 +407,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 			},
 			work_time_accounts: { label: (row) => String(row.year) },
 			...careRules(db, context),
+			...careRecordRules(db, context),
 			spitex_week_releases: {
 				label: (row) => row.weekStart,
 				after: (before, after) => plan.releaseChanged(before, after),

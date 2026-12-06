@@ -775,6 +775,12 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		'care_orders',
 		'visit_services',
 		'care_months',
+		'care_goals',
+		'medications',
+		'vital_limits',
+		'vital_signs',
+		'wounds',
+		'wound_entries',
 	] as const;
 
 	await inScope(app, { tenantId: tenantA, userId: alice }, async (tx) => {

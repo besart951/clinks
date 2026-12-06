@@ -605,6 +605,10 @@ export type AuditTargetKind =
 	| 'work_account'
 	| 'care_order'
 	| 'care_month'
+	| 'care_goal'
+	| 'medication'
+	| 'vital_limits'
+	| 'wound'
 	| 'session';
 
 export type AuditEntry = TenantOwned<AuditEntryId> & {
