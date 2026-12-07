@@ -477,8 +477,12 @@ test(
 		await expect(page.getByRole('menuitem', { name: 'Duplizieren' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await page.goto('/#/mail/templates');
+		// Wait for the list: a hash change while the previous page still loads can be undone by it.
+		await expect(page.getByRole('button', { name: /^Aktionen für / }).first()).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Neue Vorlage' })).toBeVisible();
 		await expect(page.locator('main').getByRole('button', { name: 'Löschen', exact: true })).toHaveCount(0);
 		await page.goto('/#/settings/billing');
+		await expect(page.getByRole('heading', { name: 'Abo & Rechnungen', level: 1 })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Abo kündigen' })).toBeVisible();
 	},
 );
@@ -504,4 +508,32 @@ test('shows a searchable choice like a plain one', { tag: '@finance' }, async ({
 	await page.keyboard.press('Escape');
 	await page.goto('/#/finance/invoices/new');
 	expect(await look(page.getByRole('combobox', { name: 'Empfänger' }))).toBe(plainLook);
+});
+
+test('guides phone numbers and amounts while typing', { tag: ['@contacts', '@finance'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page.locator('tbody tr').first().getByRole('link').first().click();
+	const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });
+	await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+	const point = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+	await point.getByRole('combobox', { name: 'Kanal' }).click();
+	await page.getByRole('option', { name: 'Telefon', exact: true }).click();
+	const number = point.getByRole('textbox', { name: 'Telefon' });
+	await number.fill('079 123 45 67');
+	await number.blur();
+	await expect(number).toHaveValue('+41 79 123 45 67');
+	// A foreign number chooses its own country.
+	await number.fill('0049 30 1234567');
+	await number.blur();
+	await expect(number).toHaveValue('+49 301234567');
+	await expect(point.getByRole('combobox', { name: 'Ländervorwahl' })).toHaveText('+49');
+	await page.keyboard.press('Escape');
+
+	await page.goto('/#/finance/expenses');
+	await page.getByRole('button', { name: 'Neue Ausgabe' }).click();
+	const amount = page.getByRole('dialog').getByLabel('Betrag inkl. MWST (CHF)');
+	await amount.fill('1234,5');
+	await amount.blur();
+	await expect(amount).toHaveValue('1’234.50');
 });

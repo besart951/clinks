@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -189,12 +190,7 @@
 					<Input id="e-date" type="date" bind:value={model.value.date} />
 				</FormField>
 				<FormField id="e-amount" label={workspace.t('ui.ws.expense.amount_gross')} error={model.fields.amount}>
-					<Input
-						id="e-amount"
-						inputmode="decimal"
-						bind:value={model.amountInput}
-						aria-invalid={!!model.fields.amount}
-					/>
+					<MoneyInput id="e-amount" bind:value={model.amount} aria-invalid={!!model.fields.amount} />
 				</FormField>
 			</div>
 			<FormField id="e-description" label={workspace.t('ui.ws.planner.description')} error={model.fields.description}>
