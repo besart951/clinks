@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlnInput from '#lib/components/common/GlnInput.svelte';
 	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash from '@lucide/svelte/icons/trash-2';
@@ -70,10 +71,17 @@
 			<Choice id="{uid}-canton" bind:value={canton} searchable options={[{ value: '', label: '–' }, ...cantons]} />
 		</FormField>
 		<FormField id="{uid}-gln" label={workspace.t('ui.ws.tariff_settings.gln')} error={errors.gln}>
-			<Input id="{uid}-gln" inputmode="numeric" bind:value={gln} aria-invalid={errors.gln ? true : undefined} />
+			<GlnInput id="{uid}-gln" bind:value={gln} aria-invalid={errors.gln ? true : undefined} />
 		</FormField>
 		<FormField id="{uid}-zsr" label={workspace.t('ui.ws.tariff_settings.zsr')} error={errors.zsr}>
-			<Input id="{uid}-zsr" bind:value={zsr} aria-invalid={errors.zsr ? true : undefined} />
+			<Input
+				id="{uid}-zsr"
+				bind:value={zsr}
+				autocapitalize="characters"
+				spellcheck={false}
+				placeholder="C123456"
+				aria-invalid={errors.zsr ? true : undefined}
+			/>
 		</FormField>
 	</fieldset>
 	<fieldset class="@container grid gap-2" disabled={form.readonly}>

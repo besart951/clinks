@@ -3434,6 +3434,10 @@
         "de-CH": "Telefon",
         "en-US": "Phone"
       },
+      "ui.ws.field.phone_country": {
+        "de-CH": "Ländervorwahl",
+        "en-US": "Country code"
+      },
       "ui.ws.field.street": {
         "de-CH": "Strasse",
         "en-US": "Street"
