@@ -345,6 +345,8 @@ test(
 			const box = (await tip.boundingBox())!;
 			expect(box.x).toBeGreaterThanOrEqual(0);
 			expect(box.x + box.width).toBeLessThanOrEqual(width);
+			// The click also counts as hover interest; let its delay run out so it cannot reopen the hint later.
+			await page.waitForTimeout(500);
 			await page.keyboard.press('Escape');
 			await expect(tip).toBeHidden();
 			await expect(info).toHaveAttribute('aria-expanded', 'false');
