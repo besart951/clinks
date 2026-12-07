@@ -14873,6 +14873,10 @@
       "ui.ws.report.show_values": {
         "de-CH": "Werte als Tabelle",
         "en-US": "Values as a table"
+      },
+      "ui.ws.actions_for": {
+        "de-CH": "Aktionen für «{name}»",
+        "en-US": "Actions for “{name}”"
       }
     }
   }

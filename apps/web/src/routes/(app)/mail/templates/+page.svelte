@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '#lib/components/common/RowActions.svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -85,9 +86,12 @@
 						{#if canWrite}
 							<div class="col-span-2 flex flex-wrap gap-1 sm:col-span-1">
 								<Button variant="ghost" size="sm" onclick={() => edit(template)}>{workspace.t('ui.ws.edit')}</Button>
-								<Button variant="ghost" size="sm" class="text-destructive" onclick={() => remove(template)}>
-									{workspace.t('ui.ws.delete')}
-								</Button>
+								<RowActions
+									label={workspace.t('ui.ws.actions_for', { name: template.name })}
+									actions={[
+										{ label: workspace.t('ui.ws.delete'), destructive: true, onselect: () => remove(template) },
+									]}
+								/>
 							</div>
 						{/if}
 					</li>

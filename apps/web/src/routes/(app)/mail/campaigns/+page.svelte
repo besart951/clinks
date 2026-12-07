@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '#lib/components/common/RowActions.svelte';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
@@ -104,18 +105,27 @@
 								</p>
 							{/if}
 							{#if canWrite}
-								<div class="flex gap-1">
-									<Button variant="ghost" size="sm" onclick={() => model.duplicate(campaign)}>
-										<Copy class="size-3.5" />{workspace.t('ui.ws.campaign.duplicate')}
-									</Button>
-									{#if campaign.status !== 'sent'}<Button
-											variant="ghost"
-											size="sm"
-											class="text-destructive"
-											onclick={() => model.remove(campaign)}
-										>
-											<Trash2 class="size-3.5" />{workspace.t('ui.ws.delete')}
-										</Button>{/if}
+								<div class="flex justify-end">
+									<RowActions
+										label={workspace.t('ui.ws.actions_for', { name: campaign.name })}
+										actions={[
+											{
+												label: workspace.t('ui.ws.campaign.duplicate'),
+												icon: Copy,
+												onselect: () => model.duplicate(campaign),
+											},
+											...(campaign.status !== 'sent'
+												? [
+														{
+															label: workspace.t('ui.ws.delete'),
+															icon: Trash2,
+															destructive: true,
+															onselect: () => model.remove(campaign),
+														},
+													]
+												: []),
+										]}
+									/>
 								</div>
 							{/if}
 						</Card.Content>
