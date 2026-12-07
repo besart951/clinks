@@ -27,6 +27,8 @@ export interface InlinePart {
 	inputmode?: 'numeric' | 'text';
 	/** Values this part can take given the other parts, e.g. the places of the typed postal code. */
 	suggest?: (draft: Record<string, string>) => InlineSuggestions | null;
+	/** While what `suggest` draws on is still loading: the promise of it; `null` once it is there. */
+	loading?: () => Promise<unknown> | null;
 }
 
 /** Choices offered for one part of a group, under a name such as «Orte zu 3900». */
