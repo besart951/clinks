@@ -2696,3 +2696,31 @@ test(
 		await employmentEntryFlow(page, info);
 	},
 );
+
+test.describe('öffentlicher Einstieg', () => {
+	test.use({ serviceWorkers: 'block' });
+
+	test(
+		'the bare www address opens product selection and the workspace link opens sign-in',
+		{ tag: ['@auth', '@shell'] },
+		async ({ page, baseURL }) => {
+			// Exercise the production hostname with the locally built app and mock backend.
+			await page.route('https://www.clinks.ch/**', async (route) => {
+				const url = new URL(route.request().url());
+				await route.fulfill({ response: await route.fetch({ url: new URL(url.pathname + url.search, baseURL).href }) });
+			});
+			await page.route('https://clinks.ch/', (route) =>
+				route.fulfill({
+					contentType: 'text/html; charset=utf-8',
+					body: '<a href="https://www.clinks.ch/#/">CLinks öffnen</a>',
+				}),
+			);
+			await page.goto('https://www.clinks.ch/');
+			await expect(page).toHaveURL('https://clinks.ch/');
+			await page.getByRole('link', { name: 'CLinks öffnen' }).click();
+			await expect(page).toHaveURL('https://www.clinks.ch/#/login');
+			await page.reload();
+			await expect(page.getByLabel('E-Mail-Adresse', { exact: true })).toBeVisible();
+		},
+	);
+});

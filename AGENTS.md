@@ -201,3 +201,4 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).
 
 - [x] Gäste unterschreiben Verträge im Browser oder am Empfang über ihren eigenen Link mit geführten Pflichtfeldern, optionalem E-Mail-Code und PDF-Nachweis. [#207](https://github.com/besart951/clinks/issues/207)
+- [x] Gemeinsame Produktauswahl beim direkten Aufruf von www.clinks.ch. [#395](https://github.com/besart951/clinks/issues/395)

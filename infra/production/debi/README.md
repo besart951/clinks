@@ -54,7 +54,8 @@ Der Receiver berechnet aus der wirksamen Dienstkonfiguration und den Synchronisa
 ## Gemeinsamer Einstieg
 
 `clinks.ch` zeigt die statische Landingpage aus dem separaten CodeLinks-Deployment.
-`www.clinks.ch` führt zur CLinks-App. `codelinks.clinks.ch` öffnet das zentrale
+Ein direkter Browseraufruf von `www.clinks.ch/` führt ebenfalls zur Landingpage.
+«CLinks öffnen» startet die CLinks-App unter `https://www.clinks.ch/#/`. `codelinks.clinks.ch` öffnet das zentrale
 CodeLinks-Portal unter `/app/`. Alle drei A-Einträge zeigen auf debi.
 
 Caddy erreicht über `clinks-ingress` den Dienst `codelinks-public-web`.
