@@ -16,7 +16,7 @@
 	autocomplete="off"
 	spellcheck={false}
 	maxlength={13}
-	placeholder="76…"
+	pattern={'\\d{13}'}
 	bind:value
 	{@attach formatted(formatGln)}
 />

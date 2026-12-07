@@ -47,12 +47,16 @@
 	<p class="text-muted-foreground text-xs leading-relaxed">{workspace.t('ui.ws.invoice.account_text')}</p>
 	{#if workspace.session.can('settings.manage')}
 		<form class="grid gap-2" novalidate onsubmit={save}>
-			<FormField id="inv-iban" label={workspace.t('ui.ws.settings.iban')} {error}>
+			<FormField
+				id="inv-iban"
+				label={workspace.t('ui.ws.settings.iban')}
+				format={workspace.t('ui.ws.format.iban')}
+				{error}
+			>
 				<div class="flex gap-2">
 					<IbanInput
 						id="inv-iban"
 						class="bg-field min-w-0 flex-1 font-mono text-[13px]"
-						placeholder="CH93 0076 2011 6238 5295 7"
 						aria-invalid={!!error}
 						aria-describedby={error ? 'inv-iban-error' : undefined}
 						bind:value={iban}

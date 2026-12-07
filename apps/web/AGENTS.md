@@ -61,6 +61,10 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   toggletip («i» button), not as permanent text under every field. Information shown on hover also opens on tap or
   focus; hover may never be the only way to reach a control or a value.
 - Read-only values are text, not disabled inputs; a field the role may not change shows no edit affordance.
+- Validation shows after interaction: put the control in a `FormField` with the native constraint (`required`,
+  `type="email"`, `pattern`, `min`); `FormField` reveals the browser's check only on `:user-invalid`, keeps
+  `aria-invalid` in step and announces the error once. A field with a fixed format names it in `format` (above the
+  control). Formatted values use the inputs in `components/common` (`AhvInput`, `PhoneInput`, `MoneyInput`, …).
 - Lists and calendar blocks name the person before the service or the code. Empty optional sections stay collapsed
   behind «Feld hinzufügen».
 - Prefer the shared building blocks (`SettingsCard`, `FormField`, `OptionCards`, `Choice`, the kit components) to
