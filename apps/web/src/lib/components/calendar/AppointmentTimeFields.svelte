@@ -7,19 +7,26 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import AppointmentRow from './AppointmentRow.svelte';
 
-	/** Date and times in one row; the quick durations appear while the row is hovered or holds focus. */
+	/** Date and times in one row, with the quick durations always below them. */
 	let { form, canWrite }: { form: AppointmentFormModel; canWrite: boolean } = $props();
 	const workspace = useWorkspace();
+	const presets: readonly number[] = durationPresets;
 	const minutes = (value: number) => workspace.t('ui.ws.calendar.minutes_short', { minutes: value });
 </script>
 
 <AppointmentRow icon={Clock}>
-	<div class="reveal-scope grid gap-1.5" role="group" aria-labelledby="a-when-label">
+	<div class="grid gap-1.5" role="group" aria-labelledby="a-when-label">
 		<div class="flex items-center justify-between gap-2">
 			<span id="a-when-label" class="text-muted-foreground text-xs font-medium">
 				{workspace.t('ui.ws.calendar.date_time')}
 			</span>
-			{#if form.duration > 0}<Badge variant="secondary" class="tabular-nums">{minutes(form.duration)}</Badge>{/if}
+			<!-- A duration the quick picks below already show is not repeated here. -->
+			{#if form.duration > 0 && !(canWrite && presets.includes(form.duration))}<Badge
+					variant="secondary"
+					class="tabular-nums"
+				>
+					{minutes(form.duration)}
+				</Badge>{/if}
 		</div>
 		<div
 			class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_minmax(0,1fr)]"
@@ -56,7 +63,7 @@
 				{form.fields.end}
 			</p>{/if}
 		{#if canWrite}
-			<div class="reveal-panel pt-1">
+			<div class="pt-0.5">
 				<ToggleChoice
 					choice={{
 						id: 'a-duration',

@@ -45,7 +45,7 @@
 				</Badge>
 			</span>
 			{#if canWrite}<span
-					class="text-muted-foreground flex shrink-0 items-center gap-1 text-xs opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+					class="text-muted-foreground group-hover:text-foreground flex shrink-0 items-center gap-1 text-xs"
 					aria-hidden="true"
 				>
 					<Pencil class="size-3" />{workspace.t('ui.ws.calendar.change')}

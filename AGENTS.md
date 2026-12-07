@@ -148,6 +148,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] E-Mail-Einstellungen · Überblick als Kacheln, Sprungmarken zu den Abschnitten, Ablage-Adresse mit Ausgehend/Eingehend, Absender je Art in eigener Spalte, Terminmails mit Live-Vorschau aus derselben Vorlage wie der Versand, leerer Zustand für Newsletter-Formulare.
 - [x] Online-Buchung · Wochenplan mit Tageszeilen (Schalter, Stunden, Zeitblöcke, Zeitachse), Stunden pro Woche, verfügbaren Tagen, Vorlagen und Übertragen auf Mo–Fr oder alle Tage.
 - [x] Blau als Aktionsfarbe: Knöpfe, Schalter, Auswahl und Fokusring in hellem und dunklem Theme statt Graphit.
+- [x] Termin-Dialog ruhig: Schnellwahl, Dauer-Chips, «Mir zuweisen» und «Ändern» stehen immer da statt beim Überfahren aufzuklappen; Tätigkeit mit sichtbarem Label.
 - [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
 - [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
 - [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.
