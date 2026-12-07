@@ -20,6 +20,8 @@ Ohne `--list` startet der Browserlauf. Für einen einzelnen Bereich genügt beis
 
 Änderungen am Übersetzungskatalog und seinen generierten Schlüsseln behalten die Auswahl der übrigen Dateien bei. Bei reinen Textänderungen laufen die Smoke-Tests.
 
+Die Layoutprüfung `layout-guard.spec.ts` öffnet alle Seiten und Hauptdialoge mit den Demo-Rollen bei 390 px und 1440 px und schlägt fehl, wenn die Seite seitlich scrollt oder etwas abgeschnitten ist. Ihre Fälle tragen `@layout` und das Modul-Tag und laufen deshalb bei Änderungen am jeweiligen Modul mit; einzeln mit `--grep @layout`. Eine neue Seite erhält dort einen Schritt (siehe `docs/design-system/responsive-review.md`).
+
 In der Schweiz entspricht der Nachtlauf 02:17 Uhr im Winter und 03:17 Uhr im Sommer.
 
 Die vollständigen lokalen Befehle bleiben `pnpm test:e2e` und, mit laufendem Testbackend, `pnpm --filter @clinks/web test:e2e:remote`.

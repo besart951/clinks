@@ -19,7 +19,8 @@
 
 {#if !can}<Forbidden />{:else}
 	<h1 class="mb-4 text-3xl font-semibold">{workspace.t('ui.ws.tariff_settings.title')}</h1>
-	<div class="grid gap-6">
+	<!-- One shrinkable column: the catalogue's wide table scrolls in its own region instead of widening the page. -->
+	<div class="grid grid-cols-1 gap-6">
 		<SettingsCard
 			card={{
 				title: workspace.t('ui.ws.tariff_settings.practice'),
