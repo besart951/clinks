@@ -6,8 +6,7 @@ test(
 	{ tag: '@media' },
 	async ({ page }) => {
 		await signIn(page);
-		await page.goto('/#/physio');
-		await page.getByRole('link', { name: 'Videoredaktion' }).click();
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page
 			.getByRole('option', { name: /Beweglichkeit/ })
@@ -19,8 +18,7 @@ test(
 		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
 		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
 		await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();
-		await page.goto('/#/physio');
-		await page.getByRole('link', { name: 'Videoangebote' }).click();
+		await page.getByRole('link', { name: 'Angebote', exact: true }).click();
 		await page.getByRole('button', { name: 'Angebot erstellen' }).click();
 		await page.getByLabel('Angebotsname').fill('Trainingspass');
 		await page.getByLabel('Preis (CHF)').fill('29.90');

@@ -16,8 +16,7 @@ test(
 		}
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
-		await page.goto('/#/physio');
-		await page.getByRole('link', { name: 'Videoredaktion' }).click();
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
 		const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
 		async function pick(name: string, label: string) {
 			await picker(name).click();
@@ -82,5 +81,24 @@ test(
 		await expect(page.getByText('Aktive Pläne', { exact: false })).toBeVisible();
 		await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
 		await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
+	},
+);
+
+test(
+	'finds media in the navigation instead of the patient list and the plan',
+	{ tag: ['@media', '@physio', '@spitex'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/physio');
+		const header = page.locator('main header').first();
+		await expect(header.getByRole('link', { name: /Videoredaktion|Videoangebote|Inhalte/ })).toHaveCount(0);
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
+		await expect(page).toHaveURL(/#\/media\/physio$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Medien' })).toBeVisible();
+		await page.getByRole('link', { name: 'Angebote', exact: true }).click();
+		await expect(page).toHaveURL(/#\/media\/physio\/offers$/);
+		await page.getByRole('link', { name: 'Inhalte', exact: true }).click();
+		await expect(page).toHaveURL(/#\/media\/physio$/);
+		await expect(page.getByText('Wähle ein Video oder eine Playlist', { exact: false })).toBeVisible();
 	},
 );

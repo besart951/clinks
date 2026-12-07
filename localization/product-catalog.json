@@ -13842,17 +13842,9 @@
         "de-CH": "Alle Fassungen sperren",
         "en-US": "Block all versions"
       },
-      "ui.ws.editorial.heading.physio": {
-        "de-CH": "Übungsredaktion",
-        "en-US": "Exercise editor"
-      },
-      "ui.ws.editorial.heading.spitex": {
-        "de-CH": "Schulungsredaktion",
-        "en-US": "Training editor"
-      },
       "ui.ws.editorial.contents": {
-        "de-CH": "Videoredaktion",
-        "en-US": "Video editor"
+        "de-CH": "Videos und Playlists",
+        "en-US": "Videos and playlists"
       },
       "ui.ws.editorial.choose": {
         "de-CH": "Entwurf bearbeiten",
@@ -13891,12 +13883,16 @@
         "en-US": "Nothing selected"
       },
       "ui.ws.editorial.none_selected_hint": {
-        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
-        "en-US": "Choose a video or playlist under video editing, upload a video or create a playlist."
+        "de-CH": "Wähle ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist, upload a video or create a playlist."
+      },
+      "ui.ws.editorial.none_selected_edit": {
+        "de-CH": "Wähle ein Video oder eine Playlist oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist, or create a playlist."
       },
       "ui.ws.editorial.none_selected_read": {
-        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist.",
-        "en-US": "Choose a video or playlist under video editing."
+        "de-CH": "Wähle ein Video oder eine Playlist.",
+        "en-US": "Choose a video or playlist."
       },
       "error.media_viewer.address": {
         "de-CH": "Die Kontaktadresse muss eindeutig dieser Person zugeordnet sein. Bitte die Praxis um Klärung.",
@@ -13979,8 +13975,8 @@
         "en-US": "Nothing to sell yet"
       },
       "ui.ws.offers.to_editorial": {
-        "de-CH": "Zur Redaktion",
-        "en-US": "Open the editorial view"
+        "de-CH": "Zu den Inhalten",
+        "en-US": "Open the contents"
       },
       "ui.ws.media_orders.title": {
         "de-CH": "Meine Videozugänge und Belege",
@@ -14785,6 +14781,34 @@
       "ui.ws.help.about": {
         "de-CH": "Mehr zu «{topic}»",
         "en-US": "More about “{topic}”"
+      },
+      "ui.ws.nav.media": {
+        "de-CH": "Medien",
+        "en-US": "Media"
+      },
+      "ui.ws.media.nav.contents": {
+        "de-CH": "Inhalte",
+        "en-US": "Contents"
+      },
+      "ui.ws.media.nav.physio_contents": {
+        "de-CH": "Physio · Inhalte",
+        "en-US": "Physio · contents"
+      },
+      "ui.ws.media.nav.spitex_contents": {
+        "de-CH": "Spitex · Inhalte",
+        "en-US": "Spitex · contents"
+      },
+      "ui.ws.media.nav.offers": {
+        "de-CH": "Angebote",
+        "en-US": "Offers"
+      },
+      "ui.ws.media.nav.physio_offers": {
+        "de-CH": "Physio · Angebote",
+        "en-US": "Physio · offers"
+      },
+      "ui.ws.media.nav.spitex_offers": {
+        "de-CH": "Spitex · Angebote",
+        "en-US": "Spitex · offers"
       }
     }
   }
