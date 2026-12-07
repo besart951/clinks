@@ -617,3 +617,40 @@ test(
 		await expect(company.getByRole('button', { name: /3011 Bern/ })).toBeVisible();
 	},
 );
+
+for (const width of [1440, 390]) {
+	test(
+		`flags a field only after it was filled in, says how to fix it and announces it at ${width}px`,
+		{ tag: ['@contacts', '@shell'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.goto('/#/contacts');
+			await page.locator('tbody tr').first().getByRole('link').first().click();
+			await page.setViewportSize({ width, height: 844 });
+			const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });
+			await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+			const point = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+			await point.getByRole('combobox', { name: 'Kanal' }).click();
+			await page.getByRole('option', { name: 'E-Mail', exact: true }).click();
+			const value = point.getByRole('textbox', { name: 'E-Mail' });
+			// Opened: the required field is empty, but not an error yet.
+			await expect(value).toHaveAttribute('aria-invalid', 'false');
+			await expect(point.getByText('Pflichtfeld – bitte ausfüllen.')).toHaveCount(0);
+			await value.fill('dora@');
+			await expect(value).toHaveAttribute('aria-invalid', 'false');
+			await value.blur();
+			await expect(value).toHaveAttribute('aria-invalid', 'true');
+			const error = point.getByText('Keine gültige E-Mail-Adresse. Format: name@beispiel.ch');
+			await expect(error).toBeVisible();
+			await expect(value).toHaveAccessibleDescription(/Keine gültige E-Mail-Adresse/);
+			await expect(page.locator('.sr-only[aria-live="polite"]')).toHaveText(
+				'E-Mail: Keine gültige E-Mail-Adresse. Format: name@beispiel.ch',
+			);
+			// Fixed: the error goes while typing.
+			await value.fill('dora@example.ch');
+			await expect(error).toHaveCount(0);
+			await expect(value).toHaveAttribute('aria-invalid', 'false');
+			await expect(value).not.toHaveAccessibleDescription(/Keine gültige/);
+		},
+	);
+}

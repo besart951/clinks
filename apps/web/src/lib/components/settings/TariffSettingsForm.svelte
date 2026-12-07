@@ -70,16 +70,27 @@
 		<FormField id="{uid}-canton" label={workspace.t('ui.ws.tariff_settings.canton')}>
 			<Choice id="{uid}-canton" bind:value={canton} searchable options={[{ value: '', label: '–' }, ...cantons]} />
 		</FormField>
-		<FormField id="{uid}-gln" label={workspace.t('ui.ws.tariff_settings.gln')} error={errors.gln}>
+		<FormField
+			id="{uid}-gln"
+			label={workspace.t('ui.ws.tariff_settings.gln')}
+			format={workspace.t('ui.ws.format.gln')}
+			error={errors.gln}
+		>
 			<GlnInput id="{uid}-gln" bind:value={gln} aria-invalid={errors.gln ? true : undefined} />
 		</FormField>
-		<FormField id="{uid}-zsr" label={workspace.t('ui.ws.tariff_settings.zsr')} error={errors.zsr}>
+		<FormField
+			id="{uid}-zsr"
+			label={workspace.t('ui.ws.tariff_settings.zsr')}
+			format={workspace.t('ui.ws.format.zsr')}
+			error={errors.zsr}
+		>
 			<Input
 				id="{uid}-zsr"
 				bind:value={zsr}
 				autocapitalize="characters"
 				spellcheck={false}
-				placeholder="C123456"
+				maxlength={7}
+				pattern={'[A-Za-z]\\d{6}'}
 				aria-invalid={errors.zsr ? true : undefined}
 			/>
 		</FormField>

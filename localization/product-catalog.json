@@ -7466,6 +7466,58 @@
         "de-CH": "Der Ort wird aus der PLZ vorgeschlagen. Postfach- und Firmen-PLZ wie 3001 sind nicht verzeichnet.",
         "en-US": "The place is suggested from the postcode. P.O. box and company postcodes such as 3001 are not listed."
       },
+      "ui.ws.validation.required": {
+        "de-CH": "Pflichtfeld – bitte ausfüllen.",
+        "en-US": "Required – please fill this in."
+      },
+      "ui.ws.validation.email": {
+        "de-CH": "Keine gültige E-Mail-Adresse. Format: name@beispiel.ch",
+        "en-US": "Not a valid e-mail address. Format: name@example.com"
+      },
+      "ui.ws.validation.url": {
+        "de-CH": "Keine gültige Webadresse. Format: https://beispiel.ch",
+        "en-US": "Not a valid web address. Format: https://example.com"
+      },
+      "ui.ws.validation.pattern": {
+        "de-CH": "Das Format stimmt nicht.",
+        "en-US": "The format does not match."
+      },
+      "ui.ws.validation.pattern_format": {
+        "de-CH": "Das Format stimmt nicht. {format}",
+        "en-US": "The format does not match. {format}"
+      },
+      "ui.ws.validation.too_short": {
+        "de-CH": "Zu kurz: mindestens {min} Zeichen.",
+        "en-US": "Too short: at least {min} characters."
+      },
+      "ui.ws.validation.range": {
+        "de-CH": "Bitte einen Wert von {min} bis {max} eingeben.",
+        "en-US": "Please enter a value from {min} to {max}."
+      },
+      "ui.ws.validation.min": {
+        "de-CH": "Bitte mindestens {min} eingeben.",
+        "en-US": "Please enter at least {min}."
+      },
+      "ui.ws.validation.max": {
+        "de-CH": "Bitte höchstens {max} eingeben.",
+        "en-US": "Please enter at most {max}."
+      },
+      "ui.ws.validation.number": {
+        "de-CH": "Bitte eine gültige Zahl eingeben.",
+        "en-US": "Please enter a valid number."
+      },
+      "ui.ws.format.gln": {
+        "de-CH": "Format: 13 Ziffern, z. B. 7601000000000",
+        "en-US": "Format: 13 digits, e.g. 7601000000000"
+      },
+      "ui.ws.format.zsr": {
+        "de-CH": "Format: Buchstabe und 6 Ziffern, z. B. C123456",
+        "en-US": "Format: a letter and 6 digits, e.g. C123456"
+      },
+      "ui.ws.format.iban": {
+        "de-CH": "Format: CH93 0076 2011 6238 5295 7",
+        "en-US": "Format: CH93 0076 2011 6238 5295 7"
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"

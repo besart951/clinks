@@ -17,6 +17,7 @@
 	spellcheck={false}
 	maxlength={16}
 	placeholder="756.0000.0000.00"
+	pattern={'756\\.\\d{4}\\.\\d{4}\\.\\d{2}'}
 	bind:value
 	{@attach formatted(formatAhv)}
 />
