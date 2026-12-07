@@ -477,8 +477,12 @@ test(
 		await expect(page.getByRole('menuitem', { name: 'Duplizieren' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await page.goto('/#/mail/templates');
+		// Wait for the list: a hash change while the previous page still loads can be undone by it.
+		await expect(page.getByRole('button', { name: /^Aktionen für / }).first()).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Neue Vorlage' })).toBeVisible();
 		await expect(page.locator('main').getByRole('button', { name: 'Löschen', exact: true })).toHaveCount(0);
 		await page.goto('/#/settings/billing');
+		await expect(page.getByRole('heading', { name: 'Abo & Rechnungen', level: 1 })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Abo kündigen' })).toBeVisible();
 	},
 );
