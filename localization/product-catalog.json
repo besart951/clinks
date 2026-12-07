@@ -5190,6 +5190,10 @@
         "de-CH": "Hochladen",
         "en-US": "Upload"
       },
+      "ui.ws.documents.add": {
+        "de-CH": "Dokument hinzufügen",
+        "en-US": "Add document"
+      },
       "ui.ws.documents.path": {
         "de-CH": "Ordnerpfad",
         "en-US": "Folder path"

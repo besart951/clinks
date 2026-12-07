@@ -120,3 +120,15 @@ test(
 		await expect(page.getByRole('table', { name: /Monat/ }).getByRole('row').nth(1)).toBeVisible();
 	},
 );
+
+test('keeps an empty documents section closed and opens it with its «+»', { tag: '@physio' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/physio');
+	await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
+	const heading = page.getByRole('button', { name: 'Dokumente', exact: true });
+	await expect(heading).toHaveAttribute('aria-expanded', 'false');
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Dokument hinzufügen' }).click();
+	await chooser;
+	await expect(heading).toHaveAttribute('aria-expanded', 'true');
+});

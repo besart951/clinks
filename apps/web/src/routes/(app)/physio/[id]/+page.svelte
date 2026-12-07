@@ -34,6 +34,7 @@
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
+	import { AttachmentsModel } from '#lib/features/collaboration/attachments.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import {
 		PatientRecordModel,
@@ -57,6 +58,8 @@
 	const id = page.params.id as PartyId;
 	const model = new PatientRecordModel(workspace, id);
 	const links = new ContactLinksModel(workspace, id, () => ['patient']);
+	const attachments = new AttachmentsModel(workspace, { kind: 'party', id });
+	let attachmentPanel = $state<AttachmentPanel>();
 	const people = new PeopleDirectory(workspace);
 	const prescriptionForm = new PrescriptionForm(workspace);
 	const noteForm = new NoteForm(workspace);
@@ -257,8 +260,22 @@
 								recipient={{ id: patient.id, name: patient.name, email: patient.contactable.email }}
 							/>{/key}
 					</AccordionSection>
-					<AccordionSection section={{ id: 'patient.documents', title: workspace.t('ui.ws.module.documents') }}>
-						<AttachmentPanel target={{ kind: 'party', id: patient.id }} />
+					<AccordionSection
+						section={{
+							id: 'patient.documents',
+							title: workspace.t('ui.ws.module.documents'),
+							count: attachments.resource.data?.length || undefined,
+							empty: attachments.resource.data?.length === 0,
+							add: workspace.session.can('documents.write')
+								? { label: workspace.t('ui.ws.documents.add'), onadd: () => attachmentPanel?.pick() }
+								: undefined,
+						}}
+					>
+						<AttachmentPanel
+							bind:this={attachmentPanel}
+							target={{ kind: 'party', id: patient.id }}
+							model={attachments}
+						/>
 					</AccordionSection>
 					<AccordionSection
 						section={{ id: 'patient.notes', title: workspace.t('ui.ws.physio.progress_notes'), count: notes.length }}

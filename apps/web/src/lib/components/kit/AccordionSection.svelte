@@ -6,24 +6,42 @@
 		/** Muted summary after the title: a count, the insurance model … */
 		count?: string | number;
 		defaultOpen?: boolean;
+		/**
+		 * Nothing to show yet: the section starts closed, whatever was remembered, and opens with its «+» (EntrySection).
+		 * Leave unset while the entries load.
+		 */
+		empty?: boolean;
+		/** A «+» in the heading, always visible: opens the section and starts a new entry. */
+		add?: { label: string; onadd: () => void };
 	}
 </script>
 
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Plus from '@lucide/svelte/icons/plus';
+	import { tick } from 'svelte';
 	import { rememberSection, sectionOpen } from './section-memory';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { section, tools, children }: { section: SectionSpec; tools?: Snippet; children: Snippet } = $props();
 
 	const preferences = useWorkspace().platform.preferences;
-	let open = $state(untrack(() => sectionOpen(preferences, section.id, section.defaultOpen ?? true)));
+	const remembered = untrack(() => sectionOpen(preferences, section.id, section.defaultOpen ?? true));
+	// A click wins; until then an empty section stays closed and a filled one follows what was remembered.
+	let chosen = $state<boolean | null>(null);
+	const open = $derived(chosen ?? (section.empty ? false : remembered));
 	const contentId = $derived(`section-${section.id}`);
 
 	function toggle() {
-		open = !open;
-		rememberSection(preferences, section.id, open);
+		chosen = !open;
+		if (!section.empty) rememberSection(preferences, section.id, chosen);
+	}
+
+	async function add() {
+		chosen = true;
+		await tick();
+		section.add?.onadd();
 	}
 </script>
 
@@ -49,6 +67,16 @@
 				</span>{/if}
 		</button>
 		{#if tools}<span class="reveal ms-auto flex max-w-full flex-wrap items-center gap-1">{@render tools()}</span>{/if}
+		{#if section.add}<button
+				type="button"
+				class="text-muted-foreground hover:bg-accent hover:text-foreground touch-target grid size-8 shrink-0 place-items-center rounded-md {tools
+					? ''
+					: 'ms-auto'}"
+				aria-label={section.add.label}
+				onclick={add}
+			>
+				<Plus class="size-4" />
+			</button>{/if}
 	</div>
 	<div
 		id={contentId}
