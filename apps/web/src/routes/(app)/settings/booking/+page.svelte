@@ -34,7 +34,8 @@
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.booking.title')} · CLinks</title></svelte:head>
-{#if !can}<Forbidden />{:else}<h1 class="mb-4 text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
+{#if !can}<Forbidden />{:else}<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
+	<p class="text-muted-foreground mt-1 mb-4 text-sm">{workspace.t('ui.ws.booking.page_text')}</p>
 	<nav class="mb-4 flex flex-wrap gap-1" aria-label={workspace.t('ui.ws.booking.title')}>
 		{#each tabs as key (key)}<Button
 				variant={key === tab ? 'secondary' : 'ghost'}
@@ -54,12 +55,12 @@
 			{workspace.t('ui.ws.booking.retry')}
 		</Button>{:else if model.loading}<p role="status">
 			{workspace.t('ui.ws.booking.loading')}
-		</p>{:else if tab === 'options'}{#if model.settings}<BookingOptions {model} />{/if}{:else}<SettingsCard
+		</p>{:else if tab === 'options'}{#if model.settings}<BookingOptions
+				{model}
+			/>{/if}{:else if tab === 'week'}<BookingWeek {model} />{:else}<SettingsCard
 			card={{ title: workspace.t(tabLabels[tab]) }}
 		>
-			{#if tab === 'types'}<BookingTypes {model} />{:else if tab === 'week'}<BookingWeek
+			{#if tab === 'types'}<BookingTypes {model} />{:else if tab === 'overrides'}<BookingOverrides
 					{model}
-				/>{:else if tab === 'overrides'}<BookingOverrides {model} />{:else if tab === 'inbox'}<BookingInbox
-					{model}
-				/>{/if}
+				/>{:else if tab === 'inbox'}<BookingInbox {model} />{/if}
 		</SettingsCard>{/if}{/if}
