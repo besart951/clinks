@@ -111,12 +111,12 @@ export function contactFields(
 	const contactable = projection(view, purpose);
 	return [
 		...identityFields(view, text),
-		{ key: 'phone', label: text.t('ui.ws.field.phone'), value: contactable.phone ?? '', kind: 'tel' },
+		{ key: 'phone', label: text.t('ui.ws.field.phone'), value: contactable.phone ?? '', kind: 'phone' },
 		{
 			key: 'mobile',
 			label: text.t('ui.ws.field.mobile'),
 			value: contactable.mobile ?? '',
-			kind: 'tel',
+			kind: 'phone',
 			removable: true,
 		},
 		{

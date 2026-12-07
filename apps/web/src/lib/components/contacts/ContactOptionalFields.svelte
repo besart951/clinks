@@ -5,6 +5,7 @@
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import PhoneInput from '#lib/components/common/PhoneInput.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { groupsFor } from '#lib/features/contacts/contact-labels';
@@ -85,17 +86,22 @@
 {#each channels as { key: channel, label, type } (channel)}
 	{#if shown(channel)}
 		<FormField id={'c-' + channel} label={workspace.t(label)} error={form.fields[channel]}>
-			<Input
-				id={'c-' + channel}
-				{type}
-				autocomplete="off"
-				autocapitalize="none"
-				autocorrect="off"
-				spellcheck={false}
-				bind:value={form.value[channel]}
-				aria-invalid={!!form.fields[channel]}
-				aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
-			/>
+			{#if type === 'tel'}<PhoneInput
+					id={'c-' + channel}
+					bind:value={form.value[channel]}
+					aria-invalid={!!form.fields[channel]}
+					aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
+				/>{:else}<Input
+					id={'c-' + channel}
+					{type}
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck={false}
+					bind:value={form.value[channel]}
+					aria-invalid={!!form.fields[channel]}
+					aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
+				/>{/if}
 		</FormField>
 	{/if}
 {/each}

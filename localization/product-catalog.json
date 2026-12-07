@@ -7435,8 +7435,20 @@
         "en-US": "AHV no."
       },
       "ui.ws.field.ahv_invalid": {
-        "de-CH": "Format 756.XXXX.XXXX.XX",
-        "en-US": "Format 756.XXXX.XXXX.XX"
+        "de-CH": "Keine gültige AHV-Nr.: 13 Ziffern ab 756, die letzte ist die Prüfziffer.",
+        "en-US": "Not a valid AHV number: 13 digits starting with 756, the last one is the check digit."
+      },
+      "ui.ws.field.phone_invalid": {
+        "de-CH": "Keine gültige Telefonnummer. Ausländische Nummern mit + und Ländervorwahl eingeben.",
+        "en-US": "Not a valid phone number. Enter foreign numbers with + and the country code."
+      },
+      "ui.ws.field.money_invalid": {
+        "de-CH": "Bitte einen Betrag wie 1’234.50 eingeben.",
+        "en-US": "Please enter an amount such as 1’234.50."
+      },
+      "ui.ws.field.percent_invalid": {
+        "de-CH": "Bitte einen Prozentsatz wie 8.1 eingeben.",
+        "en-US": "Please enter a percentage such as 8.1."
       },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
