@@ -1,6 +1,7 @@
 import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
 import { formatChf, parseChf } from '@clinks/domain/formats';
+import { addressField, readAddress } from '../contacts/contact-fields.ts';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
@@ -54,10 +55,11 @@ export class CompanySettingsModel {
 				value: tenant.name,
 				validate: (value) => (value ? null : t('ui.ws.inline.required')),
 			},
-			{ key: 'street', label: t('ui.ws.settings.street'), value: tenant.address.street },
-			{ key: 'houseNumber', label: t('ui.ws.field.house_number'), value: tenant.address.houseNumber ?? '' },
-			{ key: 'zip', label: t('ui.ws.field.zip'), value: tenant.address.zip },
-			{ key: 'city', label: t('ui.ws.field.city'), value: tenant.address.city },
+			// One row that edits in four inputs, like a contact's address; the postal code suggests the place.
+			addressField(tenant.address, {
+				t: (key, params) => this.#workspace.t(key, params),
+				date: (value) => this.#workspace.i18n.date(value),
+			}),
 			{ key: 'vatNumber', label: t('ui.ws.settings.vat_number'), value: tenant.vatNumber, mono: true },
 			{
 				key: 'iban',
@@ -197,9 +199,9 @@ export class CompanySettingsModel {
 			const invoiceSettings = invoiceSettingsWith(previous, field.key, value);
 			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, this.#savedName(field));
 		}
-		const address = ['street', 'houseNumber', 'zip', 'city'].includes(field.key);
+		const address = field.key === 'address';
 		const patch: Partial<Tenant> = address
-			? { address: { ...tenant.address, [field.key]: value } }
+			? { address: { ...tenant.address, ...readAddress(value) } }
 			: { [field.key]: value };
 		const previous: Partial<Tenant> = address
 			? { address: tenant.address }

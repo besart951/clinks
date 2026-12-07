@@ -66,11 +66,15 @@ for (const [width, height] of [
 		await test.info().attach('review-' + width, { path, contentType: 'image/png' });
 		await warning.getByRole('button', { name: 'Trotz Terminen speichern' }).click();
 		await expect(warning).toBeHidden();
+		// On a phone the saved-toasts cover the controls below and pause while the pointer rests on them.
+		const toastsGone = async () => {
+			await page.mouse.move(0, 0);
+			await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+		};
+		await toastsGone();
 		await page.getByText('Kantonsfeiertage', { exact: true }).click();
 		await btn('Feiertage anzeigen').click();
-		// On a phone the saved-toasts cover this button and pause while the pointer rests on them.
-		await page.mouse.move(0, 0);
-		await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+		await toastsGone();
 		await btn('Kantonsfeiertage importieren').click();
 		await expect(page.getByText(/Neujahr/).first()).toBeVisible();
 		await page.getByRole('tab', { name: /Freigabe-Inbox/ }).click();

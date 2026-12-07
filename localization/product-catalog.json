@@ -7450,6 +7450,22 @@
         "de-CH": "Bitte einen Prozentsatz wie 8.1 eingeben.",
         "en-US": "Please enter a percentage such as 8.1."
       },
+      "ui.ws.address.places_for": {
+        "de-CH": "Orte zu {zip}",
+        "en-US": "Places for {zip}"
+      },
+      "ui.ws.address.zip_unknown": {
+        "de-CH": "Zu PLZ {zip} ist kein Ort verzeichnet. Bitte prüfen.",
+        "en-US": "No place is listed for postcode {zip}. Please check."
+      },
+      "ui.ws.address.source_about": {
+        "de-CH": "Mehr zu den Ortsvorschlägen",
+        "en-US": "About the place suggestions"
+      },
+      "ui.ws.address.source_text": {
+        "de-CH": "Der Ort wird aus der PLZ vorgeschlagen. Postfach- und Firmen-PLZ wie 3001 sind nicht verzeichnet.",
+        "en-US": "The place is suggested from the postcode. P.O. box and company postcodes such as 3001 are not listed."
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"
@@ -7621,10 +7637,6 @@
       "ui.ws.settings.regional_text": {
         "de-CH": "Standardsprache für neue Mitglieder und Zeitzone für Termine.",
         "en-US": "Default language for new members and time zone for appointments."
-      },
-      "ui.ws.settings.street": {
-        "de-CH": "Strasse",
-        "en-US": "Street"
       },
       "ui.ws.settings.tenant_name": {
         "de-CH": "Firmenname",
