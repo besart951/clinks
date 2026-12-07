@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
 	import { clientStatuses, isClientStatus } from '@clinks/domain/client-status';
@@ -88,8 +89,9 @@
 				{workspace.i18n.format(new Date(visit.start), { weekday: 'short', day: 'numeric', month: 'short' })}
 			</b>
 			<span class="text-muted-foreground truncate">
-				{workspace.i18n.time(visit.start)} · {visit.title}
-				{visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : ''}
+				{[workspace.i18n.time(visit.start), serviceLabel(workspace, visit), visit.title]
+					.filter((part, index, all) => part && all.indexOf(part) === index)
+					.join(' · ')}
 			</span>
 		</span>
 		{#if assignee}<span title={assignee.name}><Initials name={assignee.name} size="sm" /></span>{:else}<span

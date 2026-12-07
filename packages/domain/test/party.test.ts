@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { newId, type PartyId, type TenantId } from '../src/ids.ts';
-import { computePartyDisplayName, isPartyKind, partyVisitLabel, type PartyIdentity } from '../src/party.ts';
+import {
+	appointmentHeading,
+	computePartyDisplayName,
+	isPartyKind,
+	partyVisitLabel,
+	type PartyIdentity,
+} from '../src/party.ts';
 import {
 	activeEmployments,
 	enforceSinglePrimaryEmployment,
@@ -80,6 +86,34 @@ describe('party identity, roles, facets, employments and links', () => {
 		assert.equal(isPartyKind('company'), false);
 		assert.equal(partyVisitLabel({ kind: 'spitex', title: 'Grundpflege' }, 'Anna Meier'), 'Anna Meier · Grundpflege');
 		assert.equal(partyVisitLabel({ kind: 'spitex', title: 'Anna Meier' }, 'Anna Meier'), 'Anna Meier');
+		assert.equal(
+			partyVisitLabel({ kind: 'physio', title: 'Physiotherapie' }, 'Anna Meier'),
+			'Anna Meier · Physiotherapie',
+		);
+		assert.equal(partyVisitLabel({ kind: 'meeting', title: 'Teamsitzung' }, null), 'Teamsitzung');
+	});
+
+	it('lists treatments and visits by the person and meetings by their title', () => {
+		assert.deepEqual(appointmentHeading({ kind: 'spitex', title: 'Morgentoilette' }, 'Anna Meier', 'Grundpflege'), {
+			name: 'Anna Meier',
+			detail: 'Grundpflege · Morgentoilette',
+		});
+		assert.deepEqual(appointmentHeading({ kind: 'physio', title: 'Anna Meier' }, ' Anna Meier ', 'Erstbehandlung'), {
+			name: 'Anna Meier',
+			detail: 'Erstbehandlung',
+		});
+		assert.deepEqual(appointmentHeading({ kind: 'spitex', title: 'Grundpflege' }, 'Anna Meier', 'Grundpflege'), {
+			name: 'Anna Meier',
+			detail: 'Grundpflege',
+		});
+		assert.deepEqual(appointmentHeading({ kind: 'spitex', title: 'Einkaufen' }, null, 'Hauswirtschaft'), {
+			name: 'Einkaufen',
+			detail: 'Hauswirtschaft',
+		});
+		assert.deepEqual(appointmentHeading({ kind: 'meeting', title: 'Standortgespräch' }, 'Anna Meier'), {
+			name: 'Standortgespräch',
+			detail: 'Anna Meier',
+		});
 	});
 
 	it('gates every role including employee and checks all five facets by module and rights', () => {

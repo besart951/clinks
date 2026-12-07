@@ -31,8 +31,9 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import type { AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
-	import { partyVisitLabel, type Party } from '@clinks/domain/party';
+	import type { Party } from '@clinks/domain/party';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
+	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import { dayLoad, dayTargetMinutes, workHours, visitCount } from '#lib/features/spitex/load';
 	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
@@ -112,8 +113,8 @@
 
 	const handlers: GridHandlers = {
 		label: (visit) =>
-			visit.assigneeId === null ? openVisitName(visit) : partyVisitLabel(visit, clientOf(visit)?.name),
-		detail: (visit) => (visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : null),
+			visit.assigneeId === null ? openVisitName(visit) : headingOf(workspace, visit, clientOf(visit)?.name).name,
+		detail: (visit) => headingOf(workspace, visit, clientOf(visit)?.name).detail,
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
 		drop: (appointment, _date, minutes, assigneeId) => {
