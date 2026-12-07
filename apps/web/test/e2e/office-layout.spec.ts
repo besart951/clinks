@@ -378,3 +378,26 @@ test('suggests each tariff position once on a new invoice', { tag: ['@finance', 
 	expect(new Set(labels).size).toBe(labels.length);
 	expect(labels.filter((label) => label.startsWith('Tarifposition'))).toEqual([]);
 });
+
+for (const width of [1440, 390]) {
+	test(`filters the contacts behind one «Filter» button at ${width}px`, { tag: '@contacts' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/contacts');
+		const rows = page.locator('tbody tr');
+		await expect(rows.first()).toBeVisible();
+		const all = await rows.count();
+		// Only the search and the button are in the bar; the filters open together.
+		await expect(page.getByRole('combobox', { name: 'Art' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		const panel =
+			width < 640 ? page.getByRole('dialog', { name: 'Filter' }) : page.locator('[data-slot="popover-content"]');
+		await panel.getByRole('combobox', { name: 'Art' }).click();
+		await page.getByRole('option', { name: 'Firma' }).click();
+		await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+		await expect.poll(() => rows.count()).toBeLessThan(all);
+		await panel.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+		await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
+		await expect.poll(() => rows.count()).toBe(all);
+	});
+}

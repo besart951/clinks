@@ -1510,6 +1510,7 @@ test(
 		await expect(page).toHaveURL(/#\/dashboard$/);
 		await expect(page.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Stille Spitex Seeland');
 		await page.goto('/#/contacts');
+		await page.getByRole('button', { name: /^Filter/ }).click();
 		await page.getByRole('combobox', { name: 'Rollen' }).click();
 		await expect(page.getByRole('option', { name: 'Klient:in' })).toBeVisible();
 		await expect(page.getByRole('option', { name: 'Patient:in' })).toHaveCount(0);
@@ -1563,7 +1564,7 @@ test(
 
 		// The list filters by label.
 		await page.goto('/#/contacts');
-		await page.getByRole('button', { name: 'Merkmale' }).click();
+		await page.getByRole('button', { name: /^Filter/ }).click();
 		await page.getByRole('checkbox', { name: 'Ins' }).click();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('link').filter({ hasText: 'Lena Merkmal' })).toHaveCount(1);
