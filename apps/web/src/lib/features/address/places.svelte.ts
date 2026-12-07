@@ -31,6 +31,11 @@ class SwissPlaces {
 		return this.#directory.places[code] ?? [];
 	}
 
+	/** The loading directory, or `null` once it is there. */
+	pending(): Promise<void> | null {
+		return this.#directory ? null : this.load();
+	}
+
 	/** A domestic four-digit code the directory does not list (only once it is loaded). */
 	unknown(zip: string, country?: string): boolean {
 		return this.of(zip, country)?.length === 0;

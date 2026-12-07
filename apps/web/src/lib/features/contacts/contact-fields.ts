@@ -38,6 +38,7 @@ export function addressField(address: Address, text: FieldText): InlineFieldSpec
 					? { label: text.t('ui.ws.address.places_for', { zip: (draft.zip ?? '').trim() }), options }
 					: null;
 			},
+			loading: () => swissPlaces.pending(),
 		},
 	];
 	return {

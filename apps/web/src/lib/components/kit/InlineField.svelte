@@ -71,6 +71,9 @@
 			if (suggestions) anchors[part.key] = next;
 			const suggested = suggestedValue(suggestions?.options, current, previous);
 			if (suggested !== null) next[part.key] = filledIn[part.key] = suggested;
+			// Typed before the directory was there: suggest once it arrives, from what the part holds by then.
+			const pending = suggestions ? null : part.loading?.();
+			if (pending) void pending.then(() => editor.editing && setPart(key, readGroup(editor.draft)[key] ?? ''));
 		}
 		editor.draft = JSON.stringify(next);
 	}
