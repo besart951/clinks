@@ -213,7 +213,13 @@
 <svelte:head><title>{workspace.t('ui.ws.module.calendar')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="calendar.read">
-	<PageHeader title={workspace.t('ui.ws.module.calendar')} description={workspace.t('ui.ws.calendar.page_text')}>
+	<PageHeader
+		title={workspace.t('ui.ws.module.calendar')}
+		description={workspace.t('ui.ws.calendar.page_text')}
+		help={canWrite
+			? workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')
+			: undefined}
+	>
 		{#snippet actions()}
 			{#if session.hasModule('physio') && (canWrite || session.can('booking.manage'))}
 				<Button variant="outline" class="min-h-11 whitespace-normal" href={href('/settings/booking?section=inbox')}>
@@ -342,9 +348,6 @@
 					</div>
 				</dl>
 			{/if}
-			{#if canWrite}<p class="text-muted-foreground mt-2 hidden text-xs md:block">
-					{workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')}
-				</p>{/if}
 		{/if}
 	</AsyncView>
 	<AppointmentSheet

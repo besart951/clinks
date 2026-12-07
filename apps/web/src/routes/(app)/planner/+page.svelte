@@ -79,7 +79,11 @@
 <!-- A docked task window takes the right edge; the board moves aside instead of lying under it. -->
 <div bind:this={board} style:padding-inline-end="{aside}px">
 	<ModuleGate module="planner" permission="planner.read">
-		<PageHeader title={workspace.t('ui.ws.module.planner')} description={workspace.t('ui.ws.planner.page_text')}>
+		<PageHeader
+			title={workspace.t('ui.ws.module.planner')}
+			description={workspace.t('ui.ws.planner.page_text')}
+			help={canWrite ? workspace.t('ui.ws.planner.keyboard_hint') : undefined}
+		>
 			{#snippet actions()}
 				{#if canWrite}<Button onclick={() => sheet.show()} aria-keyshortcuts="N">
 						<Plus class="size-4" />{workspace.t('ui.ws.command.new_task')}

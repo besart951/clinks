@@ -9046,6 +9046,10 @@
         "de-CH": "camt.054 oder camt.053 aus dem E-Banking. Gutschriften mit QR- oder Creditor-Referenz werden direkt der Rechnung gutgeschrieben; die Datei wird archiviert. Dieselbe Datei zweimal bucht nichts doppelt.",
         "en-US": "camt.054 or camt.053 from e-banking. Credits with a QR or Creditor Reference are booked on their invoice right away; the file is archived. Importing the same file twice books nothing twice."
       },
+      "ui.ws.payments.import_short": {
+        "de-CH": "Kontoauszug aus dem E-Banking hochladen: Zahlungen mit Referenz werden der Rechnung zugeordnet.",
+        "en-US": "Upload the statement from e-banking: payments with a reference are matched to their invoice."
+      },
       "ui.ws.payments.choose_file": {
         "de-CH": "Datei wählen",
         "en-US": "Choose file"
@@ -14777,6 +14781,10 @@
       "ui.ws.booking.week.copy_all": {
         "de-CH": "Auf alle Tage übertragen",
         "en-US": "Copy to every day"
+      },
+      "ui.ws.help.about": {
+        "de-CH": "Mehr zu «{topic}»",
+        "en-US": "More about “{topic}”"
       }
     }
   }
