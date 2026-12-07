@@ -34,6 +34,14 @@ for (const [width, height] of [
 		await end.fill('20:00');
 		await btn('Speichern').click();
 		await expect(monday.getByLabel('Bis', { exact: true })).toHaveCount(before + 1);
+		await expect(page.getByText(/Std\. \/ Woche$/)).toBeVisible();
+		const saturday = page.getByRole('group', { name: 'Samstag', exact: true });
+		await saturday.getByRole('switch', { name: 'Samstag verfügbar' }).click();
+		await expect(saturday.getByLabel('Von', { exact: true })).toHaveValue('08:00');
+		await monday.getByRole('button', { name: 'Montag übertragen' }).click();
+		await page.getByRole('menuitem', { name: 'Auf alle Tage übertragen' }).click();
+		await expect(saturday.getByLabel('Bis', { exact: true })).toHaveCount(before + 1);
+		await expect(page.getByText('7 / 7 Tage')).toBeVisible();
 		await btn('Buchungstypen').click();
 		await btn('Buchungstyp erstellen').click();
 		const dialog = page.getByRole('dialog');

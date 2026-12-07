@@ -14721,6 +14721,70 @@
       "ui.ws.newsletter_forms.empty_text": {
         "de-CH": "Erstelle ein DSG-konformes Double-Opt-in-Formular oder importiere bestehende Einwilligungen per CSV.",
         "en-US": "Create a double opt-in form that meets data protection law, or import existing consents by CSV."
+      },
+      "ui.ws.booking.page_text": {
+        "de-CH": "Verfügbarkeiten, Buchungstypen und Freigaben für deine Online-Terminbuchung verwalten.",
+        "en-US": "Manage availability, booking types and approvals for your online booking."
+      },
+      "ui.ws.booking.week.title": {
+        "de-CH": "Wochentag & Zeitblöcke",
+        "en-US": "Weekdays & time blocks"
+      },
+      "ui.ws.booking.week.axis": {
+        "de-CH": "Zeitachse: {from} – {to}",
+        "en-US": "Timeline: {from} – {to}"
+      },
+      "ui.ws.booking.week.hours": {
+        "de-CH": "{hours} Std.",
+        "en-US": "{hours} h"
+      },
+      "ui.ws.booking.week.per_week": {
+        "de-CH": "{hours} Std. / Woche",
+        "en-US": "{hours} h / week"
+      },
+      "ui.ws.booking.week.days": {
+        "de-CH": "{count} / 7 Tage",
+        "en-US": "{count} / 7 days"
+      },
+      "ui.ws.booking.week.unavailable": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Not available"
+      },
+      "ui.ws.booking.week.available": {
+        "de-CH": "{day} verfügbar",
+        "en-US": "{day} available"
+      },
+      "ui.ws.booking.week.template": {
+        "de-CH": "Vorlage anwenden",
+        "en-US": "Apply template"
+      },
+      "ui.ws.booking.week.template_split": {
+        "de-CH": "Mo–Fr, 08–12 und 13–17 Uhr",
+        "en-US": "Mon–Fri, 8–12 and 1–5 pm"
+      },
+      "ui.ws.booking.week.template_full": {
+        "de-CH": "Mo–Fr, 08–17 Uhr",
+        "en-US": "Mon–Fri, 8 am–5 pm"
+      },
+      "ui.ws.booking.week.template_clear": {
+        "de-CH": "Alle Tage leeren",
+        "en-US": "Clear all days"
+      },
+      "ui.ws.booking.week.block": {
+        "de-CH": "Block",
+        "en-US": "Block"
+      },
+      "ui.ws.booking.week.copy": {
+        "de-CH": "Übertragen",
+        "en-US": "Copy"
+      },
+      "ui.ws.booking.week.copy_day": {
+        "de-CH": "{day} übertragen",
+        "en-US": "Copy {day}"
+      },
+      "ui.ws.booking.week.copy_all": {
+        "de-CH": "Auf alle Tage übertragen",
+        "en-US": "Copy to every day"
       }
     }
   }
