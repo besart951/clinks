@@ -42,6 +42,15 @@ Labels:
    - Ein neuer Befund wird ein neues Issue in derselben Phase.
    - Eine Massnahme, die überflüssig geworden ist, wird mit Begründung als «not planned» geschlossen.
 
+## Sammelbranch
+
+Für eine Reihe zusammengehöriger Issues kann Besi einen Sammelbranch vorgeben, damit main nur einmal deployt wird. Für das UX/UI-Audit (#339) ist das `ux/audit`.
+
+- Jedes Issue bekommt trotzdem einen eigenen Branch von `ux/audit`, einen eigenen PR mit Basis `ux/audit` und eine grüne CI. Gemergt wird per Squash.
+- Ein PR in einen Sammelbranch schliesst sein Issue nicht. Das Issue erhält einen Kommentar mit dem PR und das Label `umgesetzt`.
+- Ob ein Blocker erledigt ist, gilt dabei für den Stand im Sammelbranch.
+- Zum Schluss geht ein Sammel-PR von `ux/audit` nach `main`. Er führt alle Issues mit `Closes #…` auf, läuft durch die volle CI und wird mit einem Merge-Commit gemergt. So bleibt pro Issue ein Commit in der Historie.
+
 ## Entscheide
 
 Ein Entscheid-Issue stellt die Frage, nennt die Optionen und blockiert die betroffenen Massnahmen. Besi antwortet als Kommentar. Danach wird das Issue geschlossen, und die blockierten Issues werden frei. Die Antwort wird, wenn nötig, in die Massnahme übernommen.
