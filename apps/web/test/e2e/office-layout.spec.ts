@@ -486,3 +486,26 @@ test(
 		await expect(page.getByRole('region', { name: 'Abo kündigen' })).toBeVisible();
 	},
 );
+
+test('shows a searchable choice like a plain one', { tag: '@finance' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance/invoices/new');
+	const recipient = page.getByRole('combobox', { name: 'Empfänger' });
+	await expect(recipient).toBeVisible();
+	const look = (locator: typeof recipient) =>
+		locator.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return [style.borderTopLeftRadius, style.height, style.fontWeight, style.backgroundColor].join(' ');
+		});
+	await page.goto('/#/finance/expenses');
+	await page
+		.getByRole('button', { name: /Ausgabe erfassen|Neue Ausgabe/ })
+		.first()
+		.click();
+	const plain = page.getByRole('dialog').getByRole('combobox').first();
+	await expect(plain).toBeVisible();
+	const plainLook = await look(plain);
+	await page.keyboard.press('Escape');
+	await page.goto('/#/finance/invoices/new');
+	expect(await look(page.getByRole('combobox', { name: 'Empfänger' }))).toBe(plainLook);
+});
