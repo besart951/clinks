@@ -24,12 +24,10 @@ class SwissPlaces {
 
 	/** The places for a domestic four-digit postal code: `null` while there is nothing to look up (yet). */
 	of(zip: string, country?: string): readonly string[] | null {
+		// Asking starts the loading, so the directory is there by the time the code is complete.
+		if (!this.#directory) void this.load();
 		const code = zip.trim();
-		if (!isDomesticAddress(country) || !/^\d{4}$/u.test(code)) return null;
-		if (!this.#directory) {
-			void this.load();
-			return null;
-		}
+		if (!this.#directory || !isDomesticAddress(country) || !/^\d{4}$/u.test(code)) return null;
 		return this.#directory.places[code] ?? [];
 	}
 

@@ -107,6 +107,8 @@
 		filledIn = {};
 		anchors = {};
 		editor.start(field.value);
+		// Asking for the suggestions once loads what they come from (the postal-code directory) before typing.
+		for (const part of field.parts ?? []) part.suggest?.(groupDraft);
 	}
 
 	function focusInput(node: HTMLElement) {
