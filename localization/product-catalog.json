@@ -7518,6 +7518,22 @@
         "de-CH": "Format: CH93 0076 2011 6238 5295 7",
         "en-US": "Format: CH93 0076 2011 6238 5295 7"
       },
+      "ui.ws.readonly.why": {
+        "de-CH": "Warum «{value}» nicht änderbar ist",
+        "en-US": "Why «{value}» cannot be changed"
+      },
+      "ui.ws.readonly.right": {
+        "de-CH": "Festgelegt von der Praxisleitung. Ändern kann es, wer das Recht dazu hat.",
+        "en-US": "Set by the practice management. It can be changed by someone with the right to do so."
+      },
+      "ui.ws.readonly.self": {
+        "de-CH": "Die eigene Rolle und Sollzeit legt eine andere Person mit Verwaltungsrecht fest.",
+        "en-US": "Your own role and target time are set by another person with management rights."
+      },
+      "ui.ws.readonly.last_admin": {
+        "de-CH": "Der letzte Administrator behält seine Rolle, sonst könnte niemand mehr den Arbeitsbereich verwalten.",
+        "en-US": "The last administrator keeps their role, otherwise no one could manage the workspace any more."
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"

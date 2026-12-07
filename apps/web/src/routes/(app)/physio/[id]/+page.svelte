@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldMode } from '@clinks/domain/field-mode';
 	import RecipientPlans from '#lib/components/media/RecipientPlans.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
@@ -64,7 +65,9 @@
 	const prescriptionForm = new PrescriptionForm(workspace);
 	const noteForm = new NoteForm(workspace);
 	const seriesForm = new SeriesForm(workspace);
-	const canWrite = $derived(session.can('physio.write'));
+	// One mode for the file's values; the API checks the right again on every write.
+	const mode = $derived(fieldMode(session, 'physio.write'));
+	const canWrite = $derived(mode === 'edit');
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	let composing = $state(false);
 	const soapLabels = {
@@ -163,7 +166,7 @@
 				<Accordion>
 					<AccordionSection section={{ id: 'patient.master', title: workspace.t('ui.ws.contacts.master_data') }}>
 						<AttributeList
-							list={{ fields: patientMasterFields(patient, 'patient', text), readonly: !canWrite }}
+							list={{ fields: patientMasterFields(patient, 'patient', text), mode }}
 							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
 						/>
 					</AccordionSection>
@@ -176,7 +179,7 @@
 						}}
 					>
 						<AttributeList
-							list={{ fields: insuranceFields(patient, 'patient', text), readonly: !canWrite }}
+							list={{ fields: insuranceFields(patient, 'patient', text), mode }}
 							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
 						/>
 					</AccordionSection>

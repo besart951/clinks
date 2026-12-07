@@ -13,6 +13,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
+	import ReadonlyValue from '#lib/components/common/ReadonlyValue.svelte';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
@@ -129,16 +130,17 @@
 									/>
 								</Table.Cell>
 								<Table.Cell>
-									<Choice
-										class="w-32 sm:w-40"
-										size="sm"
-										value={member.role.id}
-										label={workspace.t('ui.role')}
-										options={model
-											.assignableRoles(member.role.id)
-											.map((role) => ({ value: role.id, label: role.name }))}
-										onchange={(value) => model.changeRole(member.membership.id, value as RoleId)}
-									/>
+									{@const roleAccess = model.roleAccess(member)}
+									{#if roleAccess.mode === 'edit'}<Choice
+											class="w-32 sm:w-40"
+											size="sm"
+											value={member.role.id}
+											label={workspace.t('ui.role')}
+											options={model
+												.assignableRoles(member.role.id)
+												.map((role) => ({ value: role.id, label: role.name }))}
+											onchange={(value) => model.changeRole(member.membership.id, value as RoleId)}
+										/>{:else}<ReadonlyValue value={member.role.name} reason={roleAccess.reason} />{/if}
 								</Table.Cell>
 								<Table.Cell class="hidden text-sm lg:table-cell">
 									{#if member.access}<MemberAccess access={member.access} />{/if}

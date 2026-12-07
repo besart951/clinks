@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldMode } from '@clinks/domain/field-mode';
 	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
@@ -49,7 +50,9 @@
 	const model = new ClientFileModel(workspace, page.params.id as PartyId);
 	const links = new ContactLinksModel(workspace, page.params.id as PartyId, () => ['client']);
 	const people = new PeopleDirectory(workspace);
-	const canWrite = $derived(workspace.session.can('spitex.write'));
+	// One mode for the file's values; the API checks the right again on every write.
+	const mode = $derived(fieldMode(workspace.session, 'spitex.write'));
+	const canWrite = $derived(mode === 'edit');
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	const labels = {
 		subjective: workspace.t('ui.ws.spitex.wellbeing'),
@@ -237,7 +240,7 @@
 						</AccordionSection>
 						<AccordionSection section={{ id: 'client.master', title: workspace.t('ui.ws.contacts.master_data') }}>
 							<AttributeList
-								list={{ fields: patientMasterFields(client, 'client', text), readonly: !canWrite }}
+								list={{ fields: patientMasterFields(client, 'client', text), mode }}
 								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
 							/>
 						</AccordionSection>
@@ -250,7 +253,7 @@
 							}}
 						>
 							<AttributeList
-								list={{ fields: insuranceFields(client, 'client', text), readonly: !canWrite }}
+								list={{ fields: insuranceFields(client, 'client', text), mode }}
 								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
 							/>
 						</AccordionSection>

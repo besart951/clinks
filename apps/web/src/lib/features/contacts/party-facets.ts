@@ -9,7 +9,7 @@ import type { PartyRole, RoleCheck } from '@clinks/domain/party-roles';
 import type { UserId } from '@clinks/domain/ids';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { employeeFacetSchema, financeFacetSchema, referrerFacetSchema } from '@clinks/contracts/schemas';
-import type { InlineFieldKind, InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
+import type { FieldMode, InlineFieldKind, InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
 import type { PartyView } from '../../data/parties.ts';
 import { writeEmployeeFacet, writeFinanceFacet, writeReferrerFacet } from '../../data/party-writes.ts';
 import type { WorkspaceApi } from '../../data/workspace-api.ts';
@@ -138,7 +138,8 @@ export function contactFacetSections(
 						},
 					};
 				});
-			return { facet, title: t(sections[facet]), readonly: !writable, fields: fieldSpecs };
+			const mode: FieldMode = writable ? 'edit' : 'readonly';
+			return { facet, title: t(sections[facet]), mode, fields: fieldSpecs };
 		});
 }
 
