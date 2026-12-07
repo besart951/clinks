@@ -1,3 +1,4 @@
+import { invoiceSuggestions, type LineSuggestion } from './invoice-suggestions.ts';
 import { toast } from 'svelte-sonner';
 import { appointmentCharge, physioPrices } from '@clinks/domain/billing-rates';
 import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/dates';
@@ -135,25 +136,10 @@ export class InvoiceEditorModel {
 			.sort((left, right) => left.start.localeCompare(right.start));
 	}
 
-	/**
-	 * Items one click away: the physio tariffs where that module is on, then what earlier invoices billed most
-	 * often (without the visit date an appointment appended).
-	 */
-	get suggestions(): { label: string; line: InvoiceLine }[] {
+	/** Items one click away: the physio tariffs where that module is on, then what earlier invoices billed often. */
+	get suggestions(): LineSuggestion[] {
 		const tariffs = this.#workspace.session.hasModule('physio') ? this.#tariffSuggestions() : [];
-		const billed = new Map<string, { line: InvoiceLine; count: number }>();
-		for (const invoice of this.resource.data?.invoices ?? [])
-			for (const line of invoice.lines) {
-				const description = line.description.replace(/\s*\([^)]*\d[^)]*\)$/, '').trim();
-				if (!description || tariffs.some((tariff) => tariff.line.description === description)) continue;
-				const entry = billed.get(description);
-				if (entry) entry.count += 1;
-				else billed.set(description, { line: { ...line, description, quantity: 1 }, count: 1 });
-			}
-		const frequent = [...billed.values()]
-			.sort((left, right) => right.count - left.count)
-			.map((entry) => ({ label: entry.line.description, line: entry.line }));
-		return [...tariffs, ...frequent].slice(0, 6);
+		return invoiceSuggestions(tariffs, this.resource.data?.invoices ?? []);
 	}
 
 	addLine(
@@ -164,7 +150,7 @@ export class InvoiceEditorModel {
 	}
 
 	/** By tariff where the practice has a catalog (flat rates and the usual surcharges), else the fixed prices. */
-	#tariffSuggestions(): { label: string; line: InvoiceLine }[] {
+	#tariffSuggestions(): LineSuggestion[] {
 		const me = this.#workspace.session.user?.id ?? null;
 		const coded = (['7301', '7311', '7350', '7354'] as const).flatMap((code) => {
 			const line = this.physio.line(code, this.issueDate, me, this.physioCase?.law);
