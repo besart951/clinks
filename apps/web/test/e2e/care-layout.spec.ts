@@ -77,3 +77,19 @@ test(
 		await expect(card).not.toContainText('Giuseppe Brunner ·');
 	},
 );
+
+test('keeps the patients’ warnings in view as cards on a phone', { tag: '@physio' }, async ({ page }) => {
+	await signIn(page);
+	for (const width of [1440, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto('/#/physio');
+		const table = page.getByRole('region', { name: 'Patient:innen' });
+		const warning = table.locator('td[data-kind="warning"]').filter({ hasText: /\S/ }).first();
+		await expect(warning).toBeVisible();
+		const row = warning.locator('xpath=ancestor::tr[1]');
+		const box = (await row.boundingBox())!;
+		expect(box.x + box.width).toBeLessThanOrEqual(width);
+		// The column headings give way to labels inside the card.
+		await expect(table.locator('thead')).toBeVisible({ visible: width > 640 });
+	}
+});

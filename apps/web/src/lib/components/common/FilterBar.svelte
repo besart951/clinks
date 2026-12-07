@@ -78,11 +78,12 @@
 				<Sheet.Trigger>
 					{#snippet child({ props })}{@render trigger(props)}{/snippet}
 				</Sheet.Trigger>
-				<Sheet.Content side="bottom" class="max-h-[85dvh] overflow-y-auto rounded-t-xl">
+				<!-- The filters scroll; «Fertig» stays in reach below them. -->
+				<Sheet.Content side="bottom" class="max-h-[85dvh] rounded-t-xl">
 					<Sheet.Header>
 						<Sheet.Title>{workspace.t('ui.ws.filter.title')}</Sheet.Title>
 					</Sheet.Header>
-					<div class="px-4 pb-4">{@render panel()}</div>
+					<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{@render panel()}</div>
 					<Sheet.Footer class="pb-[max(1rem,env(safe-area-inset-bottom))]">
 						<Button onclick={() => (open = false)}>{workspace.t('ui.ws.filter.done')}</Button>
 					</Sheet.Footer>
