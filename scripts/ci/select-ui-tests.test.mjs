@@ -85,3 +85,17 @@ test('editing a mixed feature spec exercises that file in addition to affected m
 	assert.ok(pattern.test('chromium remote.spec.ts successful sign in @smoke'));
 	assert.ok(!pattern.test('chromium other.spec.ts edit something @finance'));
 });
+
+test('editing the layout guard or its probe runs the guard for every module', () => {
+	for (const file of ['apps/web/test/e2e/layout-guard.spec.ts', 'apps/web/test/e2e/layout-probe.ts']) {
+		const pattern = new RegExp(selectUiTests([file]));
+		assert.ok(pattern.test('chromium layout-guard.spec.ts spitex (care) fits at 390px @layout @spitex'));
+		assert.ok(pattern.test('chromium remote.spec.ts successful sign in @smoke'));
+		assert.ok(!pattern.test('chromium care-layout.spec.ts something @spitex'));
+	}
+});
+
+test('a settings change runs the layout guard cases for settings', () => {
+	const pattern = new RegExp(selectUiTests(['apps/web/src/routes/(app)/settings/tariffs/+page.svelte']));
+	assert.ok(pattern.test('chromium layout-guard.spec.ts settings (admin) fits at 390px @layout @settings'));
+});

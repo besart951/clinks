@@ -76,11 +76,12 @@
 			<Input id="{uid}-zsr" bind:value={zsr} aria-invalid={errors.zsr ? true : undefined} />
 		</FormField>
 	</fieldset>
-	<fieldset class="grid gap-2" disabled={form.readonly}>
+	<fieldset class="@container grid gap-2" disabled={form.readonly}>
 		<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.tariff_settings.point_values')}</legend>
 		<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.tariff_settings.point_values_text')}</p>
 		{#each values as entry, index (entry.key)}
-			<div class="grid grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+			<!-- Two by two on a phone, one row once the card is wide enough: a date input does not shrink below its content. -->
+			<div class="grid grid-cols-2 items-end gap-2 @lg:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
 				<FormField id="{uid}-c{index}" label={workspace.t('ui.ws.tariff_settings.canton')}>
 					<Choice id="{uid}-c{index}" bind:value={entry.canton} searchable options={cantons} />
 				</FormField>
@@ -88,12 +89,13 @@
 					<Input id="{uid}-v{index}" inputmode="decimal" bind:value={entry.value} />
 				</FormField>
 				<FormField id="{uid}-f{index}" label={workspace.t('ui.ws.tariff_settings.valid_from')}>
-					<Input id="{uid}-f{index}" type="date" bind:value={entry.validFrom} />
+					<Input id="{uid}-f{index}" type="date" class="min-w-0" bind:value={entry.validFrom} />
 				</FormField>
 				<Button
 					type="button"
 					variant="ghost"
 					size="icon"
+					class="justify-self-end @lg:justify-self-auto"
 					aria-label={workspace.t('ui.ws.tariff_settings.remove_value')}
 					onclick={() => values.splice(index, 1)}
 				>

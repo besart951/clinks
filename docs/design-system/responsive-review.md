@@ -1,5 +1,27 @@
 # Responsive UI review
 
+## Automatic layout guard
+
+`apps/web/test/e2e/layout-guard.spec.ts` signs in with the demo roles (admin, Spitex office, care staff), opens every page, a record of each list and the main «Neu» dialogs at 390 × 844 and 1440 × 900, and fails when:
+
+- the page is wider than the viewport, or
+- an element reaches past the viewport or is cut off by an ancestor with `overflow: hidden`.
+
+Content inside a region that scrolls on its own, text that ends in an ellipsis, moved (`transform`) and fixed elements are not counted. Each case carries `@layout` and its module's tag, so a pull request runs the guard for the modules it touches and the nightly run checks all of them. A new page or main dialog gets a step in the guard. When the guard fails, make the wide element fit — shrinkable grid tracks, wrapping rows, a scrolling region for a table — and never hide the overflow on `html`, `body` or a parent.
+
+## UX rules from the audit
+
+- Badges mark deviations only. A normal state, an active record or a fact is plain text.
+- One primary action per view. Secondary actions go in the ⋯ menu.
+- Help text sits behind a toggletip, not permanently under the field. Whatever appears on hover is also reachable by tap and keyboard.
+- Read-only values are text. A field the role cannot change has no input and no edit icon.
+- Lists, calendar and visit blocks show the person's name first, then the service or code.
+- On a phone a table becomes card rows, or scrolls in its own labelled region (`role="region"`, `tabindex="0"`).
+- Empty optional sections stay collapsed until «Feld hinzufügen» opens them.
+- Use the shared building blocks before a custom layout.
+
+## Manual review
+
 Open the changed flow from the same entry point a user takes. A profile page can fit on a phone while its open mail chooser extends off screen.
 
 - Test a populated workspace with realistic long names, email addresses and translated option labels. Exercise overlays, expanded menus, sheets and validation states touched by the change.

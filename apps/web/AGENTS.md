@@ -57,6 +57,19 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   until it has its text, colour and tone. Values from a select or URL are checked with the domain's `isTheType`.
 - Badges mark deviations only (design system, Badge): an active client, a normal state or a fact gets no badge;
   facts such as «Mehrere Werte» are caption text. `ClientStatusBadge` renders nothing for `active`.
+- One primary action per view (blue button); further actions go in the ⋯ menu. Help and explanations sit behind a
+  toggletip («i» button), not as permanent text under every field. Information shown on hover also opens on tap or
+  focus; hover may never be the only way to reach a control or a value.
+- Read-only values are text, not disabled inputs; a field the role may not change shows no edit affordance.
+- Lists and calendar blocks name the person before the service or the code. Empty optional sections stay collapsed
+  behind «Feld hinzufügen».
+- Prefer the shared building blocks (`SettingsCard`, `FormField`, `OptionCards`, `Choice`, the kit components) to
+  a custom layout. A grid that holds a wide table or board uses shrinkable tracks (`grid-cols-1`,
+  `minmax(0,1fr)`), so the wide part scrolls in its own region instead of widening the page; component rows adapt
+  with container queries (`@container`, `@lg:`).
+- Layout guard: `test/e2e/layout-guard.spec.ts` opens every page and the main dialogs at 390 px and 1440 px and
+  fails when the page scrolls sideways or something is cut off (`layout-probe.ts`). A new page, route or main
+  dialog gets a step there, with its module's area. Checklist for reviewers: `docs/design-system/responsive-review.md`.
 
 ## Contacts: parties, roles, labels, relationships
 

@@ -101,9 +101,15 @@ export function selectUiTests(paths) {
 	for (const path of paths) {
 		// Mixed specs contain several modules. Editing one includes every case in that file;
 		// shared fixtures and the remote registration entry point can affect other files.
-		const mixedSpec = /^apps\/web\/test\/e2e\/(care-layout|office-layout|mobile|workspace)\.spec\.ts$/.exec(path);
+		const mixedSpec =
+			/^apps\/web\/test\/e2e\/(care-layout|office-layout|mobile|workspace|layout-guard)\.spec\.ts$/.exec(path);
 		if (mixedSpec) {
 			specs.add(mixedSpec[1] + '\\.spec\\.ts');
+			continue;
+		}
+		// The layout probe is only used by the layout guard, which visits every module.
+		if (path === 'apps/web/test/e2e/layout-probe.ts') {
+			specs.add('layout-guard\\.spec\\.ts');
 			continue;
 		}
 		const modules = modulesForPath(path);
