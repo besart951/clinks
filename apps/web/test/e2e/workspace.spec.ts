@@ -1871,7 +1871,7 @@ test(
 		// On a phone the bar at the bottom offers only what the role may open.
 		await page.setViewportSize({ width: 390, height: 800 });
 		const bar = page.getByRole('navigation', { name: 'Schnellnavigation' });
-		await expect(bar.getByRole('link')).toHaveText(['Start', 'Meine Einsätze']);
+		await expect(bar.getByRole('link')).toHaveText(['Start', 'Meine Einsätze', 'Meldungen']);
 	},
 );
 

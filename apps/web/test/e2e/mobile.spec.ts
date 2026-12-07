@@ -608,3 +608,27 @@ test(
 		await employmentEntryFlow(page, info);
 	},
 );
+
+test(
+	'leads every role out of «Kein Zugriff» and into the settings it may open',
+	{ tag: ['@settings', '@shell'] },
+	async ({ page }) => {
+		await signIn(page, 'sandra.roth@stille.ch');
+		await page.goto('/#/settings');
+		await expect(page).toHaveURL(/#\/settings\/profile$/);
+		await page.goto('/#/settings/team');
+		await expect(page.getByText('Kein Zugriff', { exact: false }).first()).toBeVisible();
+		await page.getByRole('link', { name: 'Zur Startseite' }).click();
+		await expect(page).toHaveURL(/#\/dashboard$/);
+	},
+);
+
+test('shows notifications with their count in the phone tab bar', { tag: '@shell' }, async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	const tabs = page.getByRole('navigation', { name: 'Schnellnavigation' });
+	const alerts = tabs.getByRole('link', { name: /Benachrichtigungen, \d+ ungelesen/ });
+	await expect(alerts).toBeVisible();
+	await alerts.click();
+	await expect(page).toHaveURL(/#\/notifications$/);
+});
