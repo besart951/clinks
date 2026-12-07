@@ -116,7 +116,7 @@
 								{workspace.i18n.money(expense.amount)}
 								<span class="mt-1 block sm:hidden">
 									<StatusBadge
-										tone={expense.status === 'booked' ? 'success' : 'warning'}
+										tone={expense.status === 'booked' ? null : 'warning'}
 										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 									/>
 								</span>
@@ -126,7 +126,7 @@
 							</Table.Cell>
 							<Table.Cell class="hidden sm:table-cell">
 								<StatusBadge
-									tone={expense.status === 'booked' ? 'success' : 'warning'}
+									tone={expense.status === 'booked' ? null : 'warning'}
 									label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 								/>
 							</Table.Cell>

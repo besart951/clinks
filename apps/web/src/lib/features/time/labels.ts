@@ -43,7 +43,8 @@ export const timeDots = {
 	none: 'bg-transparent',
 } as const;
 
-export const weekStatusTone = { submitted: 'info', approved: 'success' } as const satisfies Record<
+/** A submitted week waits for approval and is marked; an approved one is plain text (`null`). */
+export const weekStatusTone = { submitted: 'info', approved: null } as const satisfies Record<
 	'submitted' | 'approved',
-	Tone
+	Tone | null
 >;

@@ -96,7 +96,7 @@
 						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.time.col_status')}</dt>
 						<dd class="mt-0.5">
 							<StatusBadge
-								tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
+								tone={row.week ? weekStatusTone[row.week.status] : null}
 								label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
 							/>
 						</dd>

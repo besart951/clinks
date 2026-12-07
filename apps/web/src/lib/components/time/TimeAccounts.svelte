@@ -128,7 +128,7 @@
 								<td class="py-2.5 pe-3 text-end font-medium tabular-nums">{formatMinutes(week.balance, true)}</td>
 								<td class="py-2.5">
 									<StatusBadge
-										tone={state ? weekStatusTone[state.status] : 'neutral'}
+										tone={state ? weekStatusTone[state.status] : null}
 										label={workspace.t(state ? workWeekStatusLabels[state.status] : 'ui.ws.time.week_open')}
 									/>
 								</td>

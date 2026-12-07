@@ -24,7 +24,7 @@
 			? workspace.t(model.clock === 'break' ? 'ui.ws.time.status_break' : 'ui.ws.time.status_work', {
 					time: timeOfDay(model.running.startsAt),
 				})
-			: workspace.t('ui.ws.time.status_off'),
+			: null,
 	);
 
 	onMount(() => {
@@ -40,17 +40,18 @@
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
 		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.time.title')}</h1>
-		<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
-			<span
-				class="size-1.5 rounded-full {model.clock === 'work'
-					? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
-					: model.clock === 'break'
-						? 'bg-amber-500'
-						: 'bg-muted-foreground/50'}"
-				aria-hidden="true"
-			></span>
-			{status}
-		</span>
+		<!-- Only a running clock or a break is shown; being clocked out is the normal state. -->
+		{#if status}
+			<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
+				<span
+					class="size-1.5 rounded-full {model.clock === 'work'
+						? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
+						: 'bg-amber-500'}"
+					aria-hidden="true"
+				></span>
+				{status}
+			</span>
+		{/if}
 		<div class="ms-auto">
 			<ToggleChoice
 				choice={{

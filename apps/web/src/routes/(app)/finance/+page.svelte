@@ -44,7 +44,7 @@
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{@const summary = model.summary}
-		<div class="mb-4 grid gap-4 sm:grid-cols-3">
+		<div class="mb-4 grid gap-4 {summary.drafts > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}">
 			<Card.Root>
 				<Card.Content>
 					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.open_receivables')}</p>
@@ -59,12 +59,14 @@
 					</p>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root>
-				<Card.Content>
-					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.drafts')}</p>
-					<p class="text-2xl font-semibold">{summary.drafts}</p>
-				</Card.Content>
-			</Card.Root>
+			{#if summary.drafts > 0}
+				<Card.Root>
+					<Card.Content>
+						<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.drafts')}</p>
+						<p class="text-2xl font-semibold">{summary.drafts}</p>
+					</Card.Content>
+				</Card.Root>
+			{/if}
 		</div>
 		{#if summary.reminders > 0 && model.status !== reminderDueFilter}
 			<div
