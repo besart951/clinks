@@ -1,184 +1,180 @@
 <script lang="ts">
-	import type { BookingSettingsInput } from '@clinks/contracts/booking-admin';
-	import { bookingCantons, bookingSlug } from '@clinks/contracts/booking-admin';
+	import { page } from '$app/state';
+	import { bookingSlug } from '@clinks/contracts/booking-admin';
+	import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import Eye from '@lucide/svelte/icons/eye';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
+	import { editableSettings } from '#lib/features/booking/settings-form';
 	import BookingLinks from './BookingLinks.svelte';
-	import BookingGroup from './BookingGroup.svelte';
+	import BookingRules from './BookingRules.svelte';
+	import BookingStatus from './BookingStatus.svelte';
+	import NotifyEmails from './NotifyEmails.svelte';
+
+	/** The practice's booking settings: rules and texts on the left, status, link and QR code beside them. */
 	let { model }: { model: BookingPractice } = $props();
 	const workspace = $derived(model.workspace);
 	const uid = $props.id();
-	function initial(): BookingSettingsInput {
-		const { publicToken, ...editable } = model.settings!;
-		void publicToken;
-		return editable;
+	// The form starts from what is saved and keeps its own edits until they are saved.
+	function saved() {
+		return editableSettings(model.settings!);
 	}
-	let form = $state(initial());
-	let slug = $state(form.slug ?? '');
-	let emails = $state(form.notifyEmails.join(', '));
+	let form = $state(saved());
+	let slug = $state(saved().slug ?? '');
 	const slugError = $derived(slug !== '' && !bookingSlug.safeParse(slug).success);
-	const numbers = [
-		['minNoticeMinutes', 0, 43200],
-		['maxHorizonDays', 1, 365],
-		['cancellationCutoffHours', 0, 168],
-		['maxOpenBookingsPerEmail', 1, 30],
+	const live = $derived(
+		webLink(page.url.href, publicRoutes.booking(model.settings!.slug || model.settings!.publicToken)),
+	);
+	const textMax = 3000;
+	const texts = [
+		['introText', 'ui.ws.booking.intro_text'],
+		['cancellationPolicyText', 'ui.ws.booking.cancellation_policy_text'],
 	] as const;
-	const none = { value: '', label: '—' };
-
-	function label(field: (typeof numbers)[number][0]) {
-		return workspace.t('ui.ws.booking.' + field.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()));
-	}
 
 	function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (slugError) return;
-		void model.act(() =>
-			model.repo.saveSettings({
-				...$state.snapshot(form),
-				slug: slug || null,
-				notifyEmails: emails
-					.split(',')
-					.map((s) => s.trim())
-					.filter(Boolean),
-			}),
-		);
+		void model.act(() => model.repo.saveSettings({ ...$state.snapshot(form), slug: slug || null }));
 	}
 </script>
 
-{#snippet toggle(id: string, text: string, hint: string | null, checked: boolean, set: (on: boolean) => void)}
-	<label for={id} class="flex min-h-11 items-start gap-3 text-sm">
-		<Switch {id} {checked} onCheckedChange={set} class="mt-0.5" />
-		<span>
-			{text}
-			{#if hint}<span class="text-muted-foreground block text-xs">{hint}</span>{/if}
-		</span>
-	</label>
-{/snippet}
+<form class="@container min-w-0" aria-labelledby="{uid}-title" onsubmit={save}>
+	<h2 id="{uid}-title" class="sr-only">{workspace.t('ui.ws.booking.tab.options')}</h2>
+	<div class="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem]">
+		<!-- First in reading order, so the phone shows status and link on top; beside the rules on wide screens. -->
+		<aside class="grid min-w-0 gap-4 @4xl:sticky @4xl:top-4 @4xl:col-start-2 @4xl:row-start-1">
+			<BookingStatus {model} bind:form bind:slug />
+			<BookingLinks settings={model.settings!} />
+		</aside>
 
-<form class="grid min-w-0 gap-6" onsubmit={save}>
-	<BookingGroup title={workspace.t('ui.ws.booking.group.status')}>
-		{@render toggle(
-			`${uid}-enabled`,
-			workspace.t('ui.ws.booking.enabled'),
-			workspace.t(form.enabled ? 'ui.ws.booking.active' : 'ui.ws.booking.paused'),
-			form.enabled,
-			(on) => (form.enabled = on),
-		)}
-		<FormField
-			id="{uid}-slug"
-			label={workspace.t('ui.ws.booking.slug')}
-			hint={workspace.t('ui.ws.booking.slug_hint')}
-			error={slugError ? workspace.t('ui.ws.booking.slug_hint') : undefined}
-		>
-			<Input
-				id="{uid}-slug"
-				bind:value={slug}
-				maxlength={48}
-				aria-invalid={slugError}
-				aria-describedby={slugError ? `${uid}-slug-error` : `${uid}-slug-hint`}
-			/>
-		</FormField>
-	</BookingGroup>
+		<div class="@container grid min-w-0 gap-4 @4xl:col-start-1 @4xl:row-start-1">
+			<BookingRules bind:form />
 
-	<BookingGroup title={workspace.t('ui.ws.booking.group.flow')}>
-		<FormField id="{uid}-approval" label={workspace.t('ui.ws.booking.approval_mode')} class="sm:max-w-sm">
-			<Choice
-				id="{uid}-approval"
-				value={form.approvalMode}
-				options={[
-					{ value: 'instant', label: workspace.t('ui.ws.booking.instant') },
-					{ value: 'manual', label: workspace.t('ui.ws.booking.manual') },
-				]}
-				onchange={(value) => (form.approvalMode = value === 'manual' ? 'manual' : 'instant')}
-			/>
-		</FormField>
-		<div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			<FormField id="{uid}-step" label={workspace.t('ui.ws.booking.slot_step_minutes')}>
-				<Choice
-					id="{uid}-step"
-					value={String(form.slotStepMinutes)}
-					options={[5, 10, 15, 20, 30, 60].map((minutes) => ({ value: String(minutes), label: String(minutes) }))}
-					onchange={(value) => (form.slotStepMinutes = Number(value) as typeof form.slotStepMinutes)}
-				/>
-			</FormField>
-			{#each numbers as [field, min, max] (field)}
-				<FormField id="{uid}-{field}" label={label(field)}>
-					<Input id="{uid}-{field}" type="number" inputmode="numeric" required {min} {max} bind:value={form[field]} />
-				</FormField>
-			{/each}
+			<SettingsCard
+				card={{
+					title: workspace.t('ui.ws.booking.group.guests'),
+					description: workspace.t('ui.ws.booking.group.guests_hint'),
+				}}
+			>
+				<div class="grid gap-4">
+					<label for="{uid}-birthday" class="flex min-h-11 items-center gap-3 rounded-lg border p-3 text-sm">
+						<span class="min-w-0 flex-1">
+							<span class="block font-medium">{workspace.t('ui.ws.booking.require_birthday')}</span>
+							<span id="{uid}-birthday-hint" class="text-muted-foreground block text-xs">
+								{workspace.t('ui.ws.booking.birthday_hint')}
+							</span>
+						</span>
+						<Switch
+							id="{uid}-birthday"
+							checked={form.requireBirthday}
+							aria-describedby="{uid}-birthday-hint"
+							onCheckedChange={(on) => (form.requireBirthday = on)}
+						/>
+					</label>
+					<div class="grid gap-3 @lg:grid-cols-2">
+						<FormField id="{uid}-template" label={workspace.t('ui.ws.booking.template')}>
+							<Choice
+								id="{uid}-template"
+								value={form.defaultContractTemplateId ?? ''}
+								options={[
+									{ value: '', label: workspace.t('ui.ws.booking.template_none') },
+									...model.templates.map((template) => ({ value: template.id, label: template.title })),
+								]}
+								onchange={(value) => (form.defaultContractTemplateId = value || null)}
+							/>
+						</FormField>
+						<FormField id="{uid}-privacy" label={workspace.t('ui.ws.booking.privacy_policy_url')}>
+							<Input
+								id="{uid}-privacy"
+								type="url"
+								inputmode="url"
+								placeholder="https://"
+								bind:value={form.privacyPolicyUrl}
+							/>
+						</FormField>
+					</div>
+				</div>
+			</SettingsCard>
+
+			<SettingsCard
+				card={{
+					title: workspace.t('ui.ws.booking.public_texts'),
+					description: workspace.t('ui.ws.booking.group.texts_hint'),
+				}}
+			>
+				{#snippet actions()}
+					<Button
+						variant="outline"
+						size="sm"
+						class="pointer-coarse:min-h-11"
+						href={live}
+						target="_blank"
+						rel="noopener"
+					>
+						<Eye aria-hidden="true" />{workspace.t('ui.ws.booking.preview_texts')}
+					</Button>
+				{/snippet}
+				<div class="grid gap-4">
+					{#each texts as [field, label] (field)}
+						<div class="grid gap-1.5">
+							<div class="flex items-baseline justify-between gap-3">
+								<label for="{uid}-{field}" class="text-sm leading-none font-medium">{workspace.t(label)}</label>
+								<span id="{uid}-{field}-count" class="text-muted-foreground text-xs tabular-nums">
+									{workspace.t('ui.ws.booking.characters', { count: form[field].length, max: textMax })}
+								</span>
+							</div>
+							<Textarea
+								id="{uid}-{field}"
+								rows={3}
+								maxlength={textMax}
+								aria-describedby="{uid}-{field}-count"
+								bind:value={form[field]}
+							/>
+						</div>
+					{/each}
+				</div>
+			</SettingsCard>
+
+			<SettingsCard
+				card={{
+					title: workspace.t('ui.ws.booking.group.contact'),
+					description: workspace.t('ui.ws.booking.group.contact_hint'),
+				}}
+			>
+				<div class="grid gap-3 @lg:grid-cols-2">
+					<FormField
+						id="{uid}-phone"
+						label={workspace.t('ui.ws.booking.public_phone')}
+						hint={workspace.t('ui.ws.booking.phone_hint')}
+					>
+						<Input
+							id="{uid}-phone"
+							type="tel"
+							autocomplete="tel"
+							maxlength={50}
+							aria-describedby="{uid}-phone-hint"
+							bind:value={form.publicPhone}
+						/>
+					</FormField>
+					<FormField
+						id="{uid}-emails"
+						label={workspace.t('ui.ws.booking.notify_emails')}
+						hint={workspace.t('ui.ws.booking.emails_hint')}
+					>
+						<NotifyEmails id="{uid}-emails" bind:emails={form.notifyEmails} />
+					</FormField>
+				</div>
+			</SettingsCard>
+
+			<Button type="submit" class="min-h-11 justify-self-start" disabled={model.busy || slugError}>
+				{workspace.t('ui.ws.booking.save')}
+			</Button>
 		</div>
-	</BookingGroup>
-
-	<BookingGroup title={workspace.t('ui.ws.booking.group.holidays')}>
-		<FormField id="{uid}-canton" label={workspace.t('ui.ws.booking.canton')} class="sm:max-w-48">
-			<Choice
-				id="{uid}-canton"
-				value={form.canton ?? ''}
-				options={[none, ...bookingCantons.map((code) => ({ value: code, label: code }))]}
-				onchange={(value) => (form.canton = bookingCantons.find((code) => code === value) ?? null)}
-			/>
-		</FormField>
-		{@render toggle(
-			`${uid}-holidays`,
-			workspace.t('ui.ws.booking.auto_block'),
-			null,
-			form.autoBlockCantonHolidays,
-			(on) => (form.autoBlockCantonHolidays = on),
-		)}
-	</BookingGroup>
-
-	<BookingGroup title={workspace.t('ui.ws.booking.group.guests')}>
-		{@render toggle(
-			`${uid}-birthday`,
-			workspace.t('ui.ws.booking.require_birthday'),
-			null,
-			form.requireBirthday,
-			(on) => (form.requireBirthday = on),
-		)}
-		<FormField id="{uid}-template" label={workspace.t('ui.ws.booking.template')} class="sm:max-w-md">
-			<Choice
-				id="{uid}-template"
-				value={form.defaultContractTemplateId ?? ''}
-				options={[none, ...model.templates.map((template) => ({ value: template.id, label: template.title }))]}
-				onchange={(value) => (form.defaultContractTemplateId = value || null)}
-			/>
-		</FormField>
-	</BookingGroup>
-
-	<BookingGroup title={workspace.t('ui.ws.booking.group.contact')}>
-		<div class="grid gap-3 sm:grid-cols-2">
-			<FormField id="{uid}-phone" label={workspace.t('ui.ws.booking.public_phone')}>
-				<Input id="{uid}-phone" type="tel" maxlength={50} bind:value={form.publicPhone} />
-			</FormField>
-			<FormField id="{uid}-emails" label={workspace.t('ui.ws.booking.notify_emails')}>
-				<Input id="{uid}-emails" type="email" multiple bind:value={emails} />
-			</FormField>
-		</div>
-	</BookingGroup>
-
-	<details class="group">
-		<summary class="cursor-pointer py-3 text-sm font-medium">
-			{workspace.t('ui.ws.booking.public_texts')}
-		</summary>
-		<div class="grid gap-3 pt-2">
-			<FormField id="{uid}-intro" label={workspace.t('ui.ws.booking.intro_text')}>
-				<Textarea id="{uid}-intro" rows={3} maxlength={3000} bind:value={form.introText} />
-			</FormField>
-			<FormField id="{uid}-policy" label={workspace.t('ui.ws.booking.cancellation_policy_text')}>
-				<Textarea id="{uid}-policy" rows={3} maxlength={3000} bind:value={form.cancellationPolicyText} />
-			</FormField>
-			<FormField id="{uid}-privacy" label={workspace.t('ui.ws.booking.privacy_policy_url')}>
-				<Input id="{uid}-privacy" type="url" bind:value={form.privacyPolicyUrl} />
-			</FormField>
-		</div>
-	</details>
-	<Button type="submit" class="justify-self-start" disabled={model.busy || slugError}>
-		{workspace.t('ui.ws.booking.save')}
-	</Button>
+	</div>
 </form>
-{#if model.settings}<BookingLinks settings={model.settings} slugPreview={slugError ? null : slug} />{/if}

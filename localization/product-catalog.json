@@ -11399,24 +11399,24 @@
         "en-US": "Approve requests first"
       },
       "ui.ws.booking.slot_step_minutes": {
-        "de-CH": "Zeitraster in Minuten",
-        "en-US": "Time increment in minutes"
+        "de-CH": "Zeitraster",
+        "en-US": "Time grid"
       },
       "ui.ws.booking.min_notice_minutes": {
-        "de-CH": "Mindestvorlauf in Minuten",
-        "en-US": "Minimum notice in minutes"
+        "de-CH": "Mindestvorlauf",
+        "en-US": "Minimum notice"
       },
       "ui.ws.booking.max_horizon_days": {
-        "de-CH": "Buchungshorizont in Tagen",
-        "en-US": "Booking window in days"
+        "de-CH": "Buchungshorizont",
+        "en-US": "Booking horizon"
       },
       "ui.ws.booking.cancellation_cutoff_hours": {
-        "de-CH": "Stornofrist in Stunden",
-        "en-US": "Cancellation cutoff in hours"
+        "de-CH": "Stornofrist",
+        "en-US": "Cancellation deadline"
       },
       "ui.ws.booking.max_open_bookings_per_email": {
-        "de-CH": "Maximal offene Buchungen pro E-Mail",
-        "en-US": "Maximum open bookings per email"
+        "de-CH": "Max. offene Buchungen pro E-Mail",
+        "en-US": "Max. open bookings per email"
       },
       "ui.ws.booking.canton": {
         "de-CH": "Praxiskanton",
@@ -11435,8 +11435,8 @@
         "en-US": "Default treatment agreement"
       },
       "ui.ws.booking.notify_emails": {
-        "de-CH": "Benachrichtigungsadressen, mit Komma getrennt",
-        "en-US": "Notification emails, separated by commas"
+        "de-CH": "Benachrichtigungsadressen",
+        "en-US": "Notification addresses"
       },
       "ui.ws.booking.public_texts": {
         "de-CH": "Texte für Patient:innen",
@@ -11463,8 +11463,8 @@
         "en-US": "Changes saved"
       },
       "ui.ws.booking.links": {
-        "de-CH": "Buchungslink und QR-Code",
-        "en-US": "Booking link and QR code"
+        "de-CH": "QR-Code & Website",
+        "en-US": "QR code & website"
       },
       "ui.ws.booking.copy": {
         "de-CH": "Kopieren",
@@ -11487,8 +11487,8 @@
         "en-US": "QR code for online booking"
       },
       "ui.ws.booking.print_qr": {
-        "de-CH": "QR-Code drucken",
-        "en-US": "Print QR code"
+        "de-CH": "Drucken",
+        "en-US": "Print"
       },
       "ui.ws.booking.embed": {
         "de-CH": "Auf Website einbetten",
@@ -13167,24 +13167,140 @@
         "en-US": "Cancel appointment"
       },
       "ui.ws.booking.group.status": {
-        "de-CH": "Status und Link",
-        "en-US": "Status and link"
+        "de-CH": "Status & Buchungslink",
+        "en-US": "Status & booking link"
       },
       "ui.ws.booking.group.flow": {
-        "de-CH": "Buchungsablauf",
-        "en-US": "Booking rules"
+        "de-CH": "Buchungsregeln & Zeiten",
+        "en-US": "Booking rules & times"
       },
       "ui.ws.booking.group.holidays": {
         "de-CH": "Feiertage",
         "en-US": "Public holidays"
       },
       "ui.ws.booking.group.guests": {
-        "de-CH": "Angaben der Patient:innen",
-        "en-US": "Patient details"
+        "de-CH": "Patientenangaben & Rechtliches",
+        "en-US": "Patient details & legal"
       },
       "ui.ws.booking.group.contact": {
-        "de-CH": "Kontakt und Benachrichtigungen",
-        "en-US": "Contact and notifications"
+        "de-CH": "Kontakt & Benachrichtigungen",
+        "en-US": "Contact & notifications"
+      },
+      "ui.ws.booking.group.flow_hint": {
+        "de-CH": "Lege fest, wie weit im Voraus und in welchem Zeitraster Termine buchbar sind.",
+        "en-US": "Set how far ahead and on which time grid appointments can be booked."
+      },
+      "ui.ws.booking.group.guests_hint": {
+        "de-CH": "Pflichtfelder und rechtliche Dokumente, die während der Buchung abgefragt werden.",
+        "en-US": "Required fields and legal documents asked for during booking."
+      },
+      "ui.ws.booking.group.texts_hint": {
+        "de-CH": "Persönliche Hinweise, die direkt im Buchungsformular angezeigt werden.",
+        "en-US": "Personal notes shown directly in the booking form."
+      },
+      "ui.ws.booking.group.contact_hint": {
+        "de-CH": "Kontaktangaben für Rückfragen sowie E-Mail-Adressen für Buchungsbenachrichtigungen.",
+        "en-US": "Contact details for questions and email addresses for booking notifications."
+      },
+      "ui.ws.booking.unit.minutes": {
+        "de-CH": "Minuten",
+        "en-US": "minutes"
+      },
+      "ui.ws.booking.unit.hours": {
+        "de-CH": "Stunden",
+        "en-US": "hours"
+      },
+      "ui.ws.booking.unit.days": {
+        "de-CH": "Tage",
+        "en-US": "days"
+      },
+      "ui.ws.booking.unit.bookings": {
+        "de-CH": "Termine",
+        "en-US": "bookings"
+      },
+      "ui.ws.booking.notice_unit": {
+        "de-CH": "Einheit des Mindestvorlaufs",
+        "en-US": "Unit of minimum notice"
+      },
+      "ui.ws.booking.rule_summary": {
+        "de-CH": "Patient:innen können Termine ab {notice} vorher bis {horizon} Tage im Voraus im {step}-Minuten-Raster {mode} buchen. Stornierungen sind bis {cutoff} Stunden vor dem Termin möglich.",
+        "en-US": "Patients can book from {notice} ahead up to {horizon} days in advance on a {step}-minute grid, {mode}. Cancellations are possible up to {cutoff} hours before the appointment."
+      },
+      "ui.ws.booking.mode.instant": {
+        "de-CH": "sofort verbindlich",
+        "en-US": "confirmed instantly"
+      },
+      "ui.ws.booking.mode.manual": {
+        "de-CH": "als Anfrage",
+        "en-US": "as a request"
+      },
+      "ui.ws.booking.canton_choose": {
+        "de-CH": "Kanton wählen",
+        "en-US": "Choose canton"
+      },
+      "ui.ws.booking.template_none": {
+        "de-CH": "Kein Vertrag",
+        "en-US": "No contract"
+      },
+      "ui.ws.booking.holidays_need_canton": {
+        "de-CH": "Wähle zuerst den Praxiskanton.",
+        "en-US": "Choose the practice canton first."
+      },
+      "ui.ws.booking.birthday_hint": {
+        "de-CH": "Hilft bei der eindeutigen Zuordnung bestehender Patientendossiers.",
+        "en-US": "Helps match existing patient records reliably."
+      },
+      "ui.ws.booking.enabled_hint": {
+        "de-CH": "Änderung wird sofort übernommen.",
+        "en-US": "Takes effect immediately."
+      },
+      "ui.ws.booking.slug_valid": {
+        "de-CH": "Gültiger Kurzname.",
+        "en-US": "Valid short name."
+      },
+      "ui.ws.booking.copy_link": {
+        "de-CH": "Link kopieren",
+        "en-US": "Copy link"
+      },
+      "ui.ws.booking.open_preview": {
+        "de-CH": "Vorschau öffnen",
+        "en-US": "Open preview"
+      },
+      "ui.ws.booking.preview_texts": {
+        "de-CH": "Vorschau ansehen",
+        "en-US": "See preview"
+      },
+      "ui.ws.booking.qr_title": {
+        "de-CH": "Für Empfang & Visitenkarten",
+        "en-US": "For reception & business cards"
+      },
+      "ui.ws.booking.qr_hint": {
+        "de-CH": "Patient:innen scannen den Code direkt mit dem Smartphone.",
+        "en-US": "Patients scan the code directly with their phone."
+      },
+      "ui.ws.booking.phone_hint": {
+        "de-CH": "Wird Patient:innen bei Fragen oder kurzfristigen Absagen angezeigt.",
+        "en-US": "Shown to patients for questions or short-notice cancellations."
+      },
+      "ui.ws.booking.emails_hint": {
+        "de-CH": "Mit Enter oder Komma bestätigen.",
+        "en-US": "Confirm with Enter or a comma."
+      },
+      "ui.ws.booking.email_placeholder": {
+        "de-CH": "E-Mail eingeben …",
+        "en-US": "Enter email …"
+      },
+      "ui.ws.booking.remove_email": {
+        "de-CH": "{email} entfernen",
+        "en-US": "Remove {email}"
+      },
+      "ui.ws.booking.email_invalid": {
+        "de-CH": "Keine gültige E-Mail-Adresse.",
+        "en-US": "Not a valid email address."
+      },
+      "ui.ws.booking.characters": {
+        "de-CH": "{count} von {max} Zeichen",
+        "en-US": "{count} of {max} characters"
       },
       "ui.ws.contract.my_employment": {
         "de-CH": "Meine Arbeitsverträge",

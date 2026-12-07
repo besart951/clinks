@@ -14,7 +14,13 @@ for (const [width, height] of [
 		await expect(page.getByLabel('Öffentlicher Kurzname')).toBeVisible();
 		await page.getByLabel('Öffentlicher Kurzname').fill('praxis-test');
 		await btn('Speichern').click();
-		await expect(page.getByRole('link', { name: /book\/praxis-test$/ })).toBeVisible();
+		await expect(page.getByText('Gültiger Kurzname.')).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Vorschau öffnen' })).toHaveAttribute('href', /book\/praxis-test$/);
+		await expect(page.getByText(/Patient:innen können Termine ab/)).toBeVisible();
+		const emails = page.getByLabel('Benachrichtigungsadressen');
+		await emails.fill('empfang@praxis-test.ch');
+		await emails.press('Enter');
+		await expect(page.getByRole('button', { name: 'empfang@praxis-test.ch entfernen' })).toBeVisible();
 		await btn('Wochenplan').click();
 		const monday = page.getByRole('group', { name: 'Montag', exact: true });
 		const before = await monday.getByLabel('Bis', { exact: true }).count();
