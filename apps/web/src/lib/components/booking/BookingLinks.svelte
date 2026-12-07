@@ -3,6 +3,10 @@
 	import { bookingWidgetUrl, widgetSnippet } from '#lib/features/booking/embed';
 	import QRCode from 'qrcode';
 	import { Button } from '@clinks/ui/components/ui/button';
+	import * as Dialog from '@clinks/ui/components/ui/dialog';
+	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import Code from '@lucide/svelte/icons/code';
+	import Printer from '@lucide/svelte/icons/printer';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
@@ -10,15 +14,16 @@
 	import type { BookingSettingsView } from '@clinks/contracts/booking-admin';
 	import QrCode from '#lib/components/common/QrCode.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	let { settings, slugPreview }: { settings: BookingSettingsView; slugPreview: string | null } = $props();
+	/** The booking link to hand out: as a QR code for print and as a widget for the practice's website. */
+	let { settings }: { settings: BookingSettingsView } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	const link = (key: string) => webLink(page.url.href, publicRoutes.booking(key));
 	const live = $derived(link(settings.slug || settings.publicToken));
-	const fallback = $derived(link(settings.publicToken));
 	const widget = $derived(bookingWidgetUrl(page.url.href, settings.slug || settings.publicToken));
 	const snippet = $derived(widgetSnippet(widget, workspace.t('ui.ws.booking.title')));
 	let showPreview = $state(false);
+	let embedding = $state(false);
 	const files = workspace.platform.files;
 	const formats = ['svg', 'png'] as const;
 	async function save(format: 'svg' | 'png') {
@@ -40,58 +45,63 @@
 	}
 </script>
 
-<section class="mt-6 grid min-w-0 gap-3 border-t pt-6">
-	<h3 class="text-[15px] font-semibold">{workspace.t('ui.ws.booking.links')}</h3>
-	{#if slugPreview && slugPreview !== settings.slug}<p class="text-muted-foreground text-sm break-all">
-			{workspace.t('ui.ws.booking.link_preview')} · {link(slugPreview)}
-		</p>{/if}
-	<div class="flex flex-wrap items-center gap-2">
-		<a class="min-h-11 content-center text-sm break-all underline" href={live}>{live}</a><Button
-			variant="outline"
-			class="min-h-11"
-			onclick={() => copy(live)}
-		>
-			{workspace.t('ui.ws.booking.copy')}
+<SettingsCard card={{ title: workspace.t('ui.ws.booking.links') }}>
+	<div class="grid gap-4">
+		<div class="flex items-start gap-4">
+			<div class="booking-print shrink-0 rounded-lg border p-1">
+				<QrCode value={live} label={workspace.t('ui.ws.booking.qr')} /><span class="hidden print:block">{live}</span>
+			</div>
+			<div class="grid min-w-0 gap-2">
+				<p class="text-sm font-medium">{workspace.t('ui.ws.booking.qr_title')}</p>
+				<p class="text-muted-foreground text-xs leading-relaxed">{workspace.t('ui.ws.booking.qr_hint')}</p>
+				<div class="flex flex-wrap gap-1.5">
+					{#each formats as format (format)}<Button
+							variant="outline"
+							size="sm"
+							class="pointer-coarse:min-h-11"
+							onclick={() => save(format)}
+						>
+							{format.toUpperCase()}
+						</Button>{/each}<Button
+						variant="outline"
+						size="sm"
+						class="pointer-coarse:min-h-11"
+						onclick={() => files.print()}
+					>
+						<Printer aria-hidden="true" />{workspace.t('ui.ws.booking.print_qr')}
+					</Button>
+				</div>
+			</div>
+		</div>
+		<Button variant="outline" class="min-h-11" onclick={() => (embedding = true)}>
+			<Code aria-hidden="true" />{workspace.t('ui.ws.booking.embed')}
 		</Button>
 	</div>
-	<details class="grid gap-2">
-		<summary class="cursor-pointer py-3 text-sm font-medium">
-			{workspace.t('ui.ws.booking.fallback')}
-		</summary>
-		<p class="text-sm break-all">{fallback}</p>
-		<Button variant="outline" class="min-h-11" onclick={() => copy(fallback)}>
-			{workspace.t('ui.ws.booking.copy')}
-		</Button>
-	</details>
-	<div class="booking-print">
-		<QrCode value={live} label={workspace.t('ui.ws.booking.qr')} /><span class="hidden print:block">{live}</span>
-	</div>
-	<div class="flex flex-wrap gap-2">
-		{#each formats as format (format)}<Button variant="outline" class="min-h-11" onclick={() => save(format)}>
-				{format.toUpperCase()}
-			</Button>{/each}<Button variant="outline" class="min-h-11" onclick={() => files.print()}>
-			{workspace.t('ui.ws.booking.print_qr')}
-		</Button>
-	</div>
-	<details class="grid gap-2">
-		<summary class="cursor-pointer py-3 text-sm font-medium">
-			{workspace.t('ui.ws.booking.embed')}
-		</summary>
-		<FormField id="{uid}-embed" label={workspace.t('ui.ws.booking.embed_code')}>
-			<Textarea id="{uid}-embed" readonly rows={4} value={snippet} class="font-mono text-xs" />
-		</FormField><Button variant="outline" class="min-h-11" onclick={() => copy(snippet)}>
-			{workspace.t('ui.ws.booking.copy')}
-		</Button>
-		<label for="{uid}-preview" class="flex min-h-11 items-center gap-3 text-sm">
-			<Switch id="{uid}-preview" bind:checked={showPreview} />{workspace.t('ui.ws.booking.preview_widget')}
-		</label>
-		{#if showPreview}<iframe
-				title={workspace.t('ui.ws.booking.title')}
-				src={widget.href}
-				class="h-[42rem] w-full rounded-md border"
-			></iframe>{/if}
-	</details>
-</section>
+</SettingsCard>
+
+<Dialog.Root bind:open={embedding}>
+	<Dialog.Content class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" closeLabel={workspace.t('ui.ws.close')}>
+		<Dialog.Header>
+			<Dialog.Title>{workspace.t('ui.ws.booking.embed')}</Dialog.Title>
+		</Dialog.Header>
+		<div class="grid min-w-0 gap-3">
+			<FormField id="{uid}-embed" label={workspace.t('ui.ws.booking.embed_code')}>
+				<Textarea id="{uid}-embed" readonly rows={4} value={snippet} class="font-mono text-xs" />
+			</FormField>
+			<Button variant="outline" class="min-h-11 justify-self-start" onclick={() => copy(snippet)}>
+				{workspace.t('ui.ws.booking.copy')}
+			</Button>
+			<label for="{uid}-preview" class="flex min-h-11 items-center gap-3 text-sm">
+				<Switch id="{uid}-preview" bind:checked={showPreview} />{workspace.t('ui.ws.booking.preview_widget')}
+			</label>
+			{#if showPreview}<iframe
+					title={workspace.t('ui.ws.booking.title')}
+					src={widget.href}
+					class="h-[42rem] w-full rounded-md border"
+				></iframe>{/if}
+		</div>
+	</Dialog.Content>
+</Dialog.Root>
 
 <style>
 	@media print {

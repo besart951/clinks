@@ -19,6 +19,13 @@
 	);
 	const initial = routeQuery(page.url).get('section');
 	const all = ['options', 'types', 'week', 'overrides', 'inbox'] as const;
+	const tabLabels = {
+		options: 'ui.ws.booking.tab.options',
+		types: 'ui.ws.booking.tab.types',
+		week: 'ui.ws.booking.tab.week',
+		overrides: 'ui.ws.booking.tab.overrides',
+		inbox: 'ui.ws.booking.tab.inbox',
+	} as const satisfies Record<(typeof all)[number], string>;
 	const tabs = $derived(model.manage ? all : all.filter((t) => t === 'week' || t === 'overrides'));
 	let tab = $state<(typeof all)[number]>(model.manage ? (initial === 'inbox' ? 'inbox' : 'options') : 'week');
 	onMount(() => {
@@ -35,20 +42,24 @@
 				aria-current={key === tab ? 'page' : undefined}
 				onclick={() => (tab = key)}
 			>
-				{workspace.t('ui.ws.booking.tab.' + key)}{key === 'inbox' && model.inbox.length
-					? ' (' + model.inbox.length + ')'
-					: ''}
+				{workspace.t(tabLabels[key])}{#if key === 'inbox' && model.inbox.length}<span
+						class="bg-primary/10 text-primary rounded-full px-1.5 text-xs font-semibold tabular-nums"
+					>
+						{model.inbox.length}
+					</span>{/if}
 			</Button>{/each}
 	</nav>
 	{#if model.error}<p role="alert">{model.error}</p>
 		<Button class="min-h-11" onclick={() => model.load()}>
 			{workspace.t('ui.ws.booking.retry')}
-		</Button>{:else if model.loading}<p role="status">{workspace.t('ui.ws.booking.loading')}</p>{:else}<SettingsCard
-			card={{ title: workspace.t('ui.ws.booking.tab.' + tab) }}
+		</Button>{:else if model.loading}<p role="status">
+			{workspace.t('ui.ws.booking.loading')}
+		</p>{:else if tab === 'options'}{#if model.settings}<BookingOptions {model} />{/if}{:else}<SettingsCard
+			card={{ title: workspace.t(tabLabels[tab]) }}
 		>
-			{#if tab === 'options' && model.settings}<BookingOptions {model} />{:else if tab === 'types'}<BookingTypes
+			{#if tab === 'types'}<BookingTypes {model} />{:else if tab === 'week'}<BookingWeek
 					{model}
-				/>{:else if tab === 'week'}<BookingWeek {model} />{:else if tab === 'overrides'}<BookingOverrides
+				/>{:else if tab === 'overrides'}<BookingOverrides {model} />{:else if tab === 'inbox'}<BookingInbox
 					{model}
-				/>{:else if tab === 'inbox'}<BookingInbox {model} />{/if}
+				/>{/if}
 		</SettingsCard>{/if}{/if}
