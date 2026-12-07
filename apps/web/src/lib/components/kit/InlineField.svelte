@@ -12,7 +12,9 @@
 		InlineEditor,
 		maskValue,
 		readGroup,
+		suggestedValue,
 		type InlineFieldSpec,
+		type InlinePart,
 		type InlineSave,
 	} from '@clinks/ui/kit/inline-edit';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -51,8 +53,30 @@
 	const groupDraft = $derived(kind === 'group' ? readGroup(editor.draft) : {});
 	const partId = $props.id();
 
+	// Per suggested part: what its suggestion filled in, and the last draft that had suggestions (a complete postal
+	// code). A city that was filled in, or that belongs to the last complete code, follows a new code; a typed one stays.
+	let filledIn: Record<string, string> = {};
+	let anchors: Record<string, Record<string, string>> = {};
+
 	function setPart(key: string, value: string) {
-		editor.draft = JSON.stringify({ ...groupDraft, [key]: value });
+		const next = { ...groupDraft, [key]: value };
+		for (const part of field.parts ?? []) {
+			if (part.key === key || !part.suggest) continue;
+			const current = (next[part.key] ?? '').trim();
+			const before = (anchors[part.key] ??= groupDraft);
+			const previous = filledIn[part.key] ?? (part.suggest(before)?.options.includes(current) ? current : null);
+			const suggestions = part.suggest(next);
+			if (suggestions) anchors[part.key] = next;
+			const suggested = suggestedValue(suggestions?.options, current, previous);
+			if (suggested !== null) next[part.key] = filledIn[part.key] = suggested;
+		}
+		editor.draft = JSON.stringify(next);
+	}
+
+	/** Choices for a part, while its value is not one of them (several places, or the directory came late). */
+	function choicesFor(part: InlinePart) {
+		const suggestions = part.suggest?.(groupDraft);
+		return suggestions && !suggestions.options.includes((groupDraft[part.key] ?? '').trim()) ? suggestions : null;
 	}
 
 	/** Moving between the inputs of a group keeps editing; leaving the group saves. */
@@ -79,7 +103,10 @@
 	});
 
 	function begin() {
-		if (!field.readonly) editor.start(field.value);
+		if (field.readonly) return;
+		filledIn = {};
+		anchors = {};
+		editor.start(field.value);
 	}
 
 	function focusInput(node: HTMLElement) {
@@ -129,6 +156,25 @@
 								}}
 							/>
 						</div>
+					{/each}
+					{#each field.parts ?? [] as part (part.key)}
+						{@const choices = choicesFor(part)}
+						{#if choices}
+							<div class="flex w-full flex-wrap items-center gap-1" role="group" aria-label={choices.label}>
+								<span class="text-muted-foreground text-[11px]">{choices.label}</span>
+								{#each choices.options as option (option)}
+									<!-- No focus on press: leaving the inputs would save the group before the choice lands. -->
+									<button
+										type="button"
+										class="hover:bg-accent h-6 rounded-md border px-1.5 text-xs"
+										onmousedown={(event) => event.preventDefault()}
+										onclick={() => setPart(part.key, option)}
+									>
+										{option}
+									</button>
+								{/each}
+							</div>
+						{/if}
 					{/each}
 				</div>
 			{:else if kind === 'textarea'}

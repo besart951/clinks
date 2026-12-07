@@ -25,6 +25,30 @@ export interface InlinePart {
 	narrow?: boolean;
 	autocomplete?: AutoFill;
 	inputmode?: 'numeric' | 'text';
+	/** Values this part can take given the other parts, e.g. the places of the typed postal code. */
+	suggest?: (draft: Record<string, string>) => InlineSuggestions | null;
+}
+
+/** Choices offered for one part of a group, under a name such as «Orte zu 3900». */
+export interface InlineSuggestions {
+	label: string;
+	options: readonly string[];
+}
+
+/**
+ * What a suggested part becomes after the parts it depends on changed: the only suggestion, or empty when it still
+ * holds an earlier suggestion that the new choices exclude (the person then chooses). `null` leaves it alone, also
+ * when the person typed it or nothing is known about the new value.
+ */
+export function suggestedValue(
+	options: readonly string[] | null | undefined,
+	current: string,
+	previous: string | null,
+): string | null {
+	const value = current.trim();
+	if (!options?.length || (value !== '' && value !== previous)) return null;
+	if (options.length === 1) return options[0];
+	return value !== '' && !options.includes(value) ? '' : null;
 }
 
 /** A `group` field's value: its parts as one JSON object, so it edits and saves as one unit. */

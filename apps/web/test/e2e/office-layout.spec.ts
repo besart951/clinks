@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers.ts';
+import { addContactField, signIn } from './helpers.ts';
 import { failOnCspViolations } from './csp-guard.ts';
 
 test.skip(!!process.env.VITE_API_URL, 'Uses the populated office demo.');
@@ -568,3 +568,52 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`suggests the place from the postal code and points out an unknown one at ${width}px`,
+		{ tag: '@contacts' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/contacts?new=1');
+			await addContactField(page, 'Adresse');
+			const zip = page.getByRole('textbox', { name: 'PLZ' });
+			const city = page.getByRole('textbox', { name: 'Ort' });
+			await expect(zip).toHaveAttribute('inputmode', 'numeric');
+			await zip.fill('2502');
+			await expect(city).toHaveValue('Biel/Bienne');
+			// Several places: the suggested one gives way and the person chooses.
+			await zip.fill('3900');
+			await expect(city).toHaveValue('');
+			const places = page.getByRole('group', { name: 'Orte zu 3900' });
+			await places.getByRole('button', { name: 'Brig', exact: true }).click();
+			await expect(city).toHaveValue('Brig');
+			await expect(places).toHaveCount(0);
+			// An unknown code is pointed out once the field is left, not while typing.
+			await zip.fill('9999');
+			await expect(page.getByText('Zu PLZ 9999 ist kein Ort verzeichnet. Bitte prüfen.')).toHaveCount(0);
+			await zip.blur();
+			await expect(page.getByText('Zu PLZ 9999 ist kein Ort verzeichnet. Bitte prüfen.')).toBeVisible();
+			await expect(zip).toHaveAccessibleDescription(/kein Ort verzeichnet/);
+		},
+	);
+}
+
+test(
+	'edits the company address as one group whose postal code suggests the place',
+	{ tag: '@settings' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings');
+		const company = page.getByRole('region', { name: 'Firmendaten' });
+		await company.getByRole('button', { name: /2502 Biel\/Bienne/ }).click();
+		const group = company.getByRole('group', { name: 'Adresse' });
+		await group.getByRole('textbox', { name: 'PLZ' }).fill('3011');
+		// The place the old code had filled in is not kept: Biel/Bienne becomes Bern.
+		await expect(group.getByRole('textbox', { name: 'Ort' })).toHaveValue('Bern');
+		await group.getByRole('textbox', { name: 'PLZ' }).press('Enter');
+		await expect(page.getByText('Adresse gespeichert')).toBeVisible();
+		await expect(company.getByRole('button', { name: /3011 Bern/ })).toBeVisible();
+	},
+);

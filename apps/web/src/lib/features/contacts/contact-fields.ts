@@ -1,5 +1,6 @@
 import { groupValue, readGroup, type InlineFieldSpec, type InlinePart } from '@clinks/ui/kit/inline-edit';
 import { emptyAddress, formatAddress, isDomesticAddress, splitStreet, validPostcode } from '@clinks/domain/address';
+import { swissPlaces } from '../address/places.svelte.ts';
 import { ageOn, today } from '@clinks/domain/dates';
 import { contactableSources, type Contactable, type ContactablePurpose } from '@clinks/domain/party-contactable';
 import { contactLanguages, isContactLanguage, type Address, type CalendarDate } from '@clinks/domain/types';
@@ -25,7 +26,19 @@ export function addressField(address: Address, text: FieldText): InlineFieldSpec
 			autocomplete: 'off',
 			inputmode: isDomesticAddress(address.country) ? 'numeric' : 'text',
 		},
-		{ key: 'city', label: text.t('ui.ws.field.city'), value: address.city, autocomplete: 'off' },
+		{
+			key: 'city',
+			label: text.t('ui.ws.field.city'),
+			value: address.city,
+			autocomplete: 'off',
+			// The postal code fills in its place, or offers its places to choose (`AddressFields` does the same).
+			suggest: (draft) => {
+				const options = swissPlaces.of(draft.zip ?? '', address.country);
+				return options?.length
+					? { label: text.t('ui.ws.address.places_for', { zip: (draft.zip ?? '').trim() }), options }
+					: null;
+			},
+		},
 	];
 	return {
 		key: 'address',
