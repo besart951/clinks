@@ -7,6 +7,8 @@ for (const [width, height] of [
 	[1440, 900],
 ]) {
 	test('practice configures booking at ' + width + 'px', { tag: ['@booking', '@settings'] }, async ({ page }) => {
+		// Walks through all five tabs of the booking settings in one go.
+		test.slow();
 		await page.setViewportSize({ width, height });
 		await signIn(page);
 		await page.goto('/#/settings/booking');

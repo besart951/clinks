@@ -15,8 +15,9 @@
 	--card-foreground: #09090b;
 	--popover: #fff;
 	--popover-foreground: #09090b;
-	--primary: #18181b;
-	--primary-foreground: #fafafa;
+	/* The action colour: buttons, switches, checkboxes, selected states and the focus ring (design system blue). */
+	--primary: #114cbf;
+	--primary-foreground: #fff;
 	--secondary: #ebebee;
 	--secondary-foreground: #18181b;
 	--muted: #ebebee;
@@ -30,7 +31,7 @@
 	--border: #dcdce1;
 	--input: #c4c4cc;
 	--field: #fff;
-	--ring: #3f3f46;
+	--ring: #114cbf;
 	--sidebar: #fff;
 	--sidebar-foreground: #18181b;
 	--sidebar-accent: #ebebee;
@@ -55,8 +56,8 @@
 	--card-foreground: #fafafa;
 	--popover: #1e1e22;
 	--popover-foreground: #fafafa;
-	--primary: #fafafa;
-	--primary-foreground: #18181b;
+	--primary: #87b1fd;
+	--primary-foreground: #11161d;
 	--secondary: #2a2a2f;
 	--secondary-foreground: #fafafa;
 	--muted: #2a2a2f;
@@ -70,7 +71,7 @@
 	--border: #323238;
 	--input: #4a4a52;
 	--field: #121214;
-	--ring: #d4d4d8;
+	--ring: #87b1fd;
 	--sidebar: #09090b;
 	--sidebar-foreground: #fafafa;
 	--sidebar-accent: #2a2a2f;
