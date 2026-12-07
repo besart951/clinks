@@ -330,6 +330,10 @@
         "de-CH": "Deine Rolle erlaubt diesen Bereich nicht. Frage eine Administratorin oder einen Administrator.",
         "en-US": "Your role does not allow this area. Ask an administrator."
       },
+      "ui.ws.state.forbidden_back": {
+        "de-CH": "Zur Startseite",
+        "en-US": "Go to the start page"
+      },
       "ui.ws.cancel": {
         "de-CH": "Abbrechen",
         "en-US": "Cancel"
@@ -2785,6 +2789,10 @@
       "ui.ws.shell.more": {
         "de-CH": "Mehr",
         "en-US": "More"
+      },
+      "ui.ws.shell.notifications_short": {
+        "de-CH": "Meldungen",
+        "en-US": "Alerts"
       },
       "ui.ws.settings.profile": {
         "de-CH": "Profil",

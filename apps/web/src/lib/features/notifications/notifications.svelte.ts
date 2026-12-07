@@ -9,12 +9,13 @@ export class NotificationsModel {
 	/** Unread notifications already announced; null until the first load, which announces nothing. */
 	#announced: Set<string> | null = null;
 
-	constructor(workspace: Workspace) {
+	/** `announce: false` for a second view of the same list (the phone's tab bar), so nothing is announced twice. */
+	constructor(workspace: Workspace, { announce = true }: { announce?: boolean } = {}) {
 		this.#workspace = workspace;
 		this.resource = new Resource(workspace.db, ['notifications'], async () => {
 			const userId = workspace.session.user?.id;
 			const rows = await workspace.api.notifications.list((row) => row.userId === userId);
-			this.#announce(rows);
+			if (announce) this.#announce(rows);
 			return rows.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 		});
 	}

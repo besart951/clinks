@@ -7,10 +7,16 @@
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import { CompanySettingsModel } from '#lib/features/settings/settings.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import { navigate } from '#lib/navigation';
+	import { onMount } from 'svelte';
 
 	const workspace = useWorkspace();
 	const session = workspace.session;
 	const model = new CompanySettingsModel(workspace);
+	// The company is for administrators; everyone else starts in the settings with their own profile.
+	onMount(() => {
+		if (!session.can('settings.manage')) void navigate('/settings/profile', { replace: true });
+	});
 	let logoInput: HTMLInputElement;
 </script>
 
