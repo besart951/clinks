@@ -1,6 +1,7 @@
 import type { Db } from '@clinks/db/client';
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import {
+	appointmentMailText,
 	appointmentWhen,
 	defaultAppointmentMail,
 	mailable,
@@ -298,31 +299,20 @@ async function appointmentMail(
 		.where('id', '=', tenantId)
 		.executeTakeFirstOrThrow();
 	const locale = pickLocale(party.language || tenant.locale);
-	const when = appointmentWhen(appointment, tenant.timeZone || 'Europe/Zurich', locale);
 	const address = tenant.address as Address;
-	const params = {
+	const { subject, text } = appointmentMailText((key, params) => translate(locale, key, params), kind, {
 		name: party.displayName,
 		tenant: tenant.name,
-		date: when.date,
-		when: when.window
-			? translate(locale, 'mail.appointment.when_window', { date: when.date, ...when.window })
-			: translate(locale, 'mail.appointment.when_time', { date: when.date, time: when.time! }),
+		when: appointmentWhen(appointment, tenant.timeZone || 'Europe/Zurich', locale),
 		address: [`${address.street} ${address.houseNumber}`.trim(), `${address.zip} ${address.city}`.trim()]
 			.filter(Boolean)
 			.join(', '),
-	};
-	const own = (tenant.appointmentMail as Partial<AppointmentMailSettings> | null)?.text?.trim();
-	const text = [
-		translate(locale, `mail.appointment.${kind}_body`, params),
-		own,
-		translate(locale, 'mail.appointment.cancel'),
-	]
-		.filter(Boolean)
-		.join('\n\n');
+		text: (tenant.appointmentMail as Partial<AppointmentMailSettings> | null)?.text,
+	});
 	return {
 		kind: 'appointment' as const,
 		to: party.email ?? '',
-		subject: translate(locale, `mail.appointment.${kind}_subject`, params),
+		subject,
 		content: { blocks: blocksFromText(text) },
 		sender: await defaultSender(tx, 'business'),
 		partyId: appointment.partyId,

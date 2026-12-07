@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { appointmentWhen, defaultAppointmentMail, mailable, reminderDue } from '../src/appointment-mail.ts';
+import {
+	appointmentMailText,
+	appointmentWhen,
+	defaultAppointmentMail,
+	mailable,
+	reminderDue,
+} from '../src/appointment-mail.ts';
 
 const on = { ...defaultAppointmentMail, confirmation: true, reminder: true };
 const lea = { email: 'lea@example.ch', archived: false, reminders: true };
@@ -42,5 +48,43 @@ describe('appointment mail', () => {
 		);
 		assert.deepEqual(visit.window, { from: '08:00', to: '10:00' });
 		assert.equal(visit.time, null);
+	});
+});
+
+describe('appointmentMailText', () => {
+	const catalog: Record<string, string> = {
+		'mail.appointment.reminder_subject': 'Erinnerung: {date}',
+		'mail.appointment.reminder_body': 'Guten Tag {name}, {tenant}: {when}, {address}',
+		'mail.appointment.when_time': '{date} um {time} Uhr',
+		'mail.appointment.when_window': '{date} zwischen {from} und {to}',
+		'mail.appointment.cancel': 'Absagen per Antwort.',
+	};
+	const translate = (key: string, params: Record<string, string>) =>
+		(catalog[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? '');
+
+	it('writes the greeting, the own lines and how to cancel, in that order', () => {
+		const mail = appointmentMailText(translate, 'reminder', {
+			name: 'Erika',
+			tenant: 'Praxis',
+			when: { date: 'Do, 10.12.', time: '14:30', window: null },
+			address: 'Bahnhofstrasse 1, 9000 St. Gallen',
+			text: '  Parkplatz im Hof.  ',
+		});
+		assert.equal(mail.subject, 'Erinnerung: Do, 10.12.');
+		assert.equal(
+			mail.text,
+			'Guten Tag Erika, Praxis: Do, 10.12. um 14:30 Uhr, Bahnhofstrasse 1, 9000 St. Gallen\n\nParkplatz im Hof.\n\nAbsagen per Antwort.',
+		);
+	});
+
+	it('names the arrival window for a visit and leaves out empty own lines', () => {
+		const mail = appointmentMailText(translate, 'reminder', {
+			name: 'Erika',
+			tenant: 'Spitex',
+			when: { date: 'Fr', time: null, window: { from: '08:00', to: '10:00' } },
+			address: '',
+			text: ' ',
+		});
+		assert.equal(mail.text, 'Guten Tag Erika, Spitex: Fr zwischen 08:00 und 10:00, \n\nAbsagen per Antwort.');
 	});
 });
