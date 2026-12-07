@@ -54,3 +54,26 @@ test('names the phone report actions and separates the team period controls', { 
 	await picker.click();
 	await expect(page.getByRole('dialog', { name: 'Datum wählen' })).toBeVisible();
 });
+
+test('lists treatments by the patient and visits by the client', { tag: ['@calendar', '@shell'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/calendar?date=2026-11-23');
+	// A block starts with the time and the patient; the service and activity follow, never the other way round.
+	const block = page.locator('main button[aria-label^="08:"]').first();
+	await expect(block).toHaveAttribute('aria-label', /^\d\d:\d\d–\d\d:\d\d [A-ZÄÖÜ][^,]+ [^,]+, /);
+	await expect(block).not.toContainText('Physiotherapie');
+});
+
+test(
+	'shows care staff the client of each visit on the start page and in their visits',
+	{ tag: ['@spitex', '@shell'] },
+	async ({ page }) => {
+		await signIn(page, 'daniel.moser@spitex-seeland.ch');
+		await expect(page.locator('main').getByText('Giuseppe Brunner').first()).toBeVisible();
+		await expect(page.getByText('Spitex-Einsatz')).toHaveCount(0);
+		await page.goto('/#/visits');
+		const card = page.locator('main li').filter({ hasText: 'Giuseppe Brunner' }).first();
+		await expect(card).toContainText('Abklärung');
+		await expect(card).not.toContainText('Giuseppe Brunner ·');
+	},
+);

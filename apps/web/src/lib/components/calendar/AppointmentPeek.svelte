@@ -4,28 +4,20 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import type { GridHandlers } from './TimeGrid.svelte';
+	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 
 	let { appointment, color, handlers }: { appointment: Appointment; color: string; handlers: GridHandlers } = $props();
 	const workspace = useWorkspace();
 	const minutes = $derived(
 		Math.round((new Date(appointment.end).getTime() - new Date(appointment.start).getTime()) / 60000),
 	);
-	const service = $derived(serviceLabel(appointment));
+	const service = $derived(serviceLabel(workspace, appointment));
 	/** «Behandlung», or «Behandlung · Erledigt» once it is no longer just planned. */
 	function kindLabel(appointment: Appointment) {
 		const kind = workspace.t(`ui.ws.calendar.kind_${appointment.kind}`);
 		return appointment.status === 'planned'
 			? kind
 			: `${kind} · ${workspace.t(`ui.ws.appointment.status.${appointment.status}`)}`;
-	}
-
-	function serviceLabel(appointment: Appointment) {
-		if (!appointment.service) return null;
-		return workspace.t(
-			appointment.kind === 'physio'
-				? (`ui.ws.physio.service.${appointment.service}` as const)
-				: (`ui.ws.spitex.service.${appointment.service}` as const),
-		);
 	}
 </script>
 

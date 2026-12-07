@@ -796,6 +796,25 @@ const spitexDurations: { [service in SpitexService]: number } = {
 	support: 60,
 };
 
+/** What a demo visit or treatment is about, as the activity suggestions of the appointment sheet name it. */
+const demoActivities: Record<SpitexService | PhysioService, readonly string[]> = {
+	treatment_care: ['Medikamente richten', 'Verbandswechsel', 'Blutdruck messen'],
+	basic_care: ['Morgenpflege', 'Kompressionsstrümpfe anziehen', 'Mobilisation'],
+	assessment: ['Bedarfsabklärung', 'Erstgespräch'],
+	housekeeping: ['Wocheneinkauf', 'Wohnungsreinigung', 'Wäsche'],
+	support: ['Arztbegleitung', 'Spaziergang'],
+	general: ['Behandlung', 'Verlaufskontrolle'],
+	complex: ['Behandlung', 'Verlaufskontrolle'],
+	home: ['Behandlung', 'Verlaufskontrolle'],
+	initial: ['Befundaufnahme'],
+};
+
+// Chosen by position, not at random, so the rest of the demo data stays the same.
+function demoActivity(service: SpitexService | PhysioService, index: number): string {
+	const activities = demoActivities[service];
+	return activities[index % activities.length]!;
+}
+
 function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Industry, staff: User[], clients: Party[]) {
 	const workers = staff.slice(1);
 	for (let offset = -14; offset <= 21; offset++) {
@@ -819,7 +838,7 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 				const open = industry === 'spitex' && offset >= 0 && context.random() < 0.08;
 				appointment(context, {
 					tenantId,
-					title: industry === 'physio' ? 'Physiotherapie' : 'Spitex-Einsatz',
+					title: demoActivity(service, index),
 					kind: industry === 'physio' ? 'physio' : 'spitex',
 					status: past
 						? context.random() < 0.05

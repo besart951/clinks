@@ -561,7 +561,9 @@
 								: `color-mix(in oklab, ${color} 12%, var(--background))`}
 							aria-label="{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(
 								appointment.end,
-							)} {handlers.label?.(appointment) ?? appointment.title}{mark ? ` (${mark})` : ''}"
+							)} {handlers.label?.(appointment) ?? appointment.title}{handlers.detail?.(appointment)
+								? `, ${handlers.detail(appointment)}`
+								: ''}{mark ? ` (${mark})` : ''}"
 						>
 							{#if mark}<span
 									class="absolute end-1 top-1 size-1.5 rounded-full bg-amber-500"

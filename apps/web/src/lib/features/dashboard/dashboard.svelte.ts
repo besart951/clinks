@@ -94,6 +94,8 @@ export interface DashboardData {
 	activity: AuditEntry[];
 	hints: DashboardHint[];
 	contacts: Map<PartyId, PartyView>;
+	/** Who each appointment of today is for, also for staff who only see their own visit plan. */
+	names: Map<PartyId, string>;
 	setup: SetupStep[];
 }
 
@@ -156,6 +158,8 @@ export class DashboardModel {
 		const canOpenCalendar = agendaPath === '/calendar';
 		const canOpenSpitex = can('spitex', 'spitex.read');
 		const canOpenPhysio = can('physio', 'physio.read');
+		// Staff without the calendar still see their own released visits of today, with their clients' names.
+		const planLoad = optional(agendaPath === '/visits', () => api.myVisits(), null);
 		const [appointments, tasks, mails, invoices, activity, contacts, members, attention] = await Promise.all([
 			canOpenCalendar
 				? optional(
@@ -166,8 +170,7 @@ export class DashboardModel {
 							),
 						[],
 					)
-				: // Staff without the calendar still see their own released visits of today.
-					optional(agendaPath === '/visits', async () => (await api.myVisits()).visits, []),
+				: planLoad.then((plan) => plan?.visits ?? []),
 			optional(can('planner', 'planner.read'), () => api.tasks.list(), []),
 			optional(can('mail', 'mail.read'), () => api.mails.list((row) => row.folder === 'inbox'), []),
 			optional(can('finance', 'finance.read'), () => api.invoices.list(), []),
@@ -186,6 +189,11 @@ export class DashboardModel {
 			),
 		]);
 		const contactMap = new Map(contacts.map((contact) => [contact.id, contact]));
+		const plan = await planLoad;
+		const names = new Map<PartyId, string>([
+			...(plan?.clients ?? []).map((client) => [client.id, client.displayName] as const),
+			...contacts.map((contact) => [contact.id, contact.name] as const),
+		]);
 		const appointmentsToday = appointments
 			.filter((row) => new Date(row.start).toDateString() === new Date().toDateString() && row.status !== 'cancelled')
 			.filter((row) => row.assigneeId === me || session.can('calendar.write'))
@@ -237,6 +245,7 @@ export class DashboardModel {
 				now: new Date(),
 			}),
 			contacts: contactMap,
+			names,
 			setup,
 		};
 	}

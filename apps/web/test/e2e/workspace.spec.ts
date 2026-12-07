@@ -144,13 +144,15 @@ test(
 		const appointment = page.locator('[data-grid-column] button').first();
 		const before = (await appointment.getAttribute('aria-label'))!;
 		const title = before.replace(/^\S+\s/, '');
+		// The block reads «08:00–08:30 Leon Brunner, Allgemeine Physiotherapie · Behandlung»; toasts name the patient.
+		const who = title.split(', ')[0]!;
 		const box = (await appointment.boundingBox())!;
 		await appointment.hover();
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2);
 		await page.mouse.down();
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height + 80, { steps: 6 });
 		await page.mouse.up();
-		await expect(page.getByText(`Zeit von «${title}» geändert`)).toBeVisible();
+		await expect(page.getByText(`Zeit von «${who}`)).toBeVisible();
 		const resized = page.getByRole('button', { name: title }).first();
 		await expect(resized).not.toHaveAttribute('aria-label', before);
 		const afterDrag = (await resized.getAttribute('aria-label'))!;
@@ -1134,7 +1136,9 @@ test('moves Spitex visits by drag and drop along the rows and in columns', { tag
 	const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
 	const title = (await editor.locator('#a-contact').innerText()).trim();
 	const activity = await editor.getByLabel('Tätigkeit', { exact: true }).inputValue();
-	expect(activity).toBe('Spitex-Einsatz');
+	// The demo visits carry an activity from the sheet's suggestions; the plan lists them by the client.
+	expect(activity).not.toBe('');
+	expect(activity).not.toBe(title);
 	await editor.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(editor).toBeHidden();
 	const waiting = open.getByRole('button', { name: new RegExp(title) });
@@ -1362,7 +1366,8 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 		.getByRole('grid', { name: /Offene Einsätze/ })
 		.getByRole('button')
 		.first();
-	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '');
+	// «08:00–08:30 Laura Egli, Grundpflege · Morgenpflege»: the client's name comes first.
+	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '').split(', ')[0]!;
 	const band = page.locator('[data-arrival-window]');
 	await expect(band).toHaveCount(0);
 	// Pointing at an open visit in the list or in the plan marks its window in every row of that day.
@@ -1382,7 +1387,7 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	const late = (Math.min(row.x + row.width, page.viewportSize()!.width) - 30 - row.x) / row.width;
 	await dragOnto(page, visit, daniel, { x: late, y: 0.5 });
 	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${to} ${title}`);
-	await expect(page.getByText('«Spitex-Einsatz» zugewiesen', { exact: false }).first()).toBeVisible();
+	await expect(page.getByText(`«${title} · `, { exact: false }).first()).toBeVisible();
 });
 
 test('hides staff in the Spitex plan and opens a staff member’s page', { tag: '@spitex' }, async ({ page }) => {
@@ -2470,8 +2475,10 @@ test(
 		const clientName = (await page.title()).split(' · ')[0];
 		await page.goto('/#/spitex?date=2026-11-23');
 		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
-		await expect(open.getByRole('button', { name: new RegExp(clientName) }).first()).toBeVisible();
-		await expect(open).not.toContainText('Einkauf begleiten');
+		// The open visit is listed by the client first; the activity follows as detail.
+		await expect(
+			open.getByRole('button', { name: new RegExp(`^\\d\\d:\\d\\d–\\d\\d:\\d\\d ${clientName}, Einkauf begleiten`) }),
+		).toBeVisible();
 	},
 );
 test(

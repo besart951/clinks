@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import { onMount } from 'svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -142,7 +143,9 @@
 						icon: Clock,
 						label: workspace.t('ui.ws.dashboard.up_next'),
 						value: next ? workspace.i18n.time(next.start) : '–',
-						sub: next ? next.title : workspace.t('ui.ws.dashboard.day_done'),
+						sub: next
+							? headingOf(workspace, next, next.partyId ? data.names.get(next.partyId) : null).name
+							: workspace.t('ui.ws.dashboard.day_done'),
 					}}
 				/>
 			{/if}
@@ -223,7 +226,11 @@
 					{:else}
 						<ol class="grid">
 							{#each data.appointmentsToday as appointment, index (appointment.id)}
-								{@const contact = appointment.partyId ? data.contacts.get(appointment.partyId) : undefined}
+								{@const heading = headingOf(
+									workspace,
+									appointment,
+									appointment.partyId ? data.names.get(appointment.partyId) : null,
+								)}
 								{@const past = appointment.end < now}
 								{#if appointment.start > now && (index === 0 || data.appointmentsToday[index - 1].start <= now)}
 									<li
@@ -253,12 +260,12 @@
 										</span>
 										<span class="h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}></span>
 										<span class="grid min-w-0 text-sm leading-tight">
-											<span class="truncate">{contact ? contact.name : appointment.title}</span>
+											<span class="truncate">{heading.name}</span>
 											<span class="text-muted-foreground flex items-center gap-1.5 truncate text-[13px]">
 												<span class="size-1.5 shrink-0 rounded-full" style:background={statusColor[appointment.status]}
-												></span>{contact
-													? appointment.title
-													: appointment.location || workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
+												></span>{heading.detail ||
+													appointment.location ||
+													workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
 											</span>
 										</span>
 										<span class="text-muted-foreground text-xs">

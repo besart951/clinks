@@ -22,7 +22,7 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import { CalendarModel, type CalendarView } from '#lib/features/calendar/calendar.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { partyVisitLabel } from '@clinks/domain/party';
+	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import { atTime, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
 	import { appointmentKinds, type Appointment } from '@clinks/domain/types';
 	import type { PartyId } from '@clinks/domain/ids';
@@ -84,9 +84,12 @@
 		});
 	}
 
+	const nameOf = (visit: Appointment) =>
+		visit.partyId ? model.resource.data?.contacts.get(visit.partyId)?.name : null;
+
 	const handlers: GridHandlers = {
-		label: (visit) =>
-			partyVisitLabel(visit, visit.partyId ? model.resource.data?.contacts.get(visit.partyId)?.name : null),
+		label: (visit) => headingOf(workspace, visit, nameOf(visit)).name,
+		detail: (visit) => headingOf(workspace, visit, nameOf(visit)).detail,
 		open: (appointment) => sheet.show(appointment),
 		create: (date, minutes, assigneeId) => create(date, minutes, assigneeId),
 		drop: (appointment, date, minutes, assigneeId) =>

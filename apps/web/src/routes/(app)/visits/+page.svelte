@@ -19,6 +19,7 @@
 	import type { Appointment } from '@clinks/domain/types';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { partyVisitLabel } from '@clinks/domain/party';
+	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import { formatAddress } from '@clinks/domain/address';
 	import { isoWeek, minutesBetween, today } from '@clinks/domain/dates';
 	import { page } from '$app/state';
@@ -86,6 +87,7 @@
 						<ul class="space-y-2">
 							{#each day.visits as visit (visit.id)}
 								{@const client = model.client(visit)}
+								{@const heading = headingOf(workspace, visit, client?.displayName)}
 								{@const address = client ? formatAddress(client.address) : visit.location}
 								{@const change = model.change(visit)}
 								{@const cancelled = visit.status === 'cancelled'}
@@ -105,7 +107,7 @@
 									</div>
 									<div class="min-w-0 space-y-1 text-sm">
 										<p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-											<span class={cancelled ? 'line-through' : ''}>{partyVisitLabel(visit, client?.displayName)}</span>
+											<span class={cancelled ? 'line-through' : ''}>{heading.name}</span>
 											{#if cancelled}
 												<span class="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
 													{workspace.t('ui.ws.visits.cancelled')}
@@ -119,12 +121,15 @@
 											{/if}
 										</p>
 										<p class="text-muted-foreground">
-											{#if visit.service}{workspace.t(`ui.ws.spitex.service.${visit.service}`)}{/if}
-											{#if visit.arrivalWindow}
-												· {workspace.t('ui.ws.spitex.window', {
-													window: `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}`,
-												})}
-											{/if}
+											{[
+												heading.detail,
+												visit.arrivalWindow &&
+													workspace.t('ui.ws.spitex.window', {
+														window: `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}`,
+													}),
+											]
+												.filter(Boolean)
+												.join(' · ')}
 										</p>
 										{#if address}
 											<p class="flex items-center gap-1">

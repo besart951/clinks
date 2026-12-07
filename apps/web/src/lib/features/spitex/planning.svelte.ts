@@ -1,3 +1,4 @@
+import { partyVisitLabel } from '@clinks/domain/party';
 import { isOffered } from '@clinks/domain/client-status';
 import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
 import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
@@ -182,10 +183,15 @@ export class PlanningModel {
 						: outside
 							? 'ui.ws.spitex.assigned_outside'
 							: 'ui.ws.spitex.assigned',
-				successParams: { title: visit.title },
+				successParams: { title: this.label(visit) },
 			},
 		);
 		if (saved === null) void this.resource.reload(true);
+	}
+
+	/** «Anna Meier · Morgenpflege»: how toasts name a visit. */
+	label(visit: Appointment): string {
+		return partyVisitLabel(visit, visit.partyId ? this.resource.data?.parties.get(visit.partyId)?.name : null);
 	}
 
 	/** New start and end after resizing on the grid; shown at once, saved in the background. */
@@ -195,7 +201,7 @@ export class PlanningModel {
 			...data,
 			visits: data.visits.map((row) => (row.id === visit.id ? { ...row, ...times } : row)),
 		}));
-		if ((await saveTimes(this.#workspace, visit, times)) === null) void this.resource.reload(true);
+		if ((await saveTimes(this.#workspace, visit, times, this.label(visit))) === null) void this.resource.reload(true);
 	}
 
 	async autoAssign(staff: readonly Person[]) {
