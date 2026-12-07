@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DangerZone from '#lib/components/common/DangerZone.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Check from '@lucide/svelte/icons/check';
@@ -193,13 +194,16 @@
 						</ul>
 					</Card.Content>
 				</Card.Root>
-				<div class="flex justify-end">
-					{#if tenant.cancelledAt}<Button onclick={() => model.resume()}>
-							{workspace.t('ui.ws.billing.resume')}
-						</Button>{:else}<Button variant="ghost" class="text-destructive" onclick={askCancel}>
-							{workspace.t('ui.ws.billing.cancel')}
-						</Button>{/if}
-				</div>
+				{#if tenant.cancelledAt}<div class="flex justify-end">
+						<Button onclick={() => model.resume()}>{workspace.t('ui.ws.billing.resume')}</Button>
+					</div>{:else}<DangerZone
+						zone={{
+							title: workspace.t('ui.ws.billing.cancel'),
+							description: workspace.t('ui.ws.billing.cancel_text'),
+							action: workspace.t('ui.ws.billing.cancel'),
+						}}
+						onaction={askCancel}
+					/>{/if}
 			</div>
 		</div>
 	{/if}
