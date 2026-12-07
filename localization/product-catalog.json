@@ -3910,10 +3910,6 @@
         "de-CH": "Status: {status}",
         "en-US": "Status: {status}"
       },
-      "ui.ws.calendar.suggestions_hint": {
-        "de-CH": "Vorschläge",
-        "en-US": "Suggestions"
-      },
       "ui.ws.calendar.assign_me": {
         "de-CH": "Mir zuweisen",
         "en-US": "Assign to me"

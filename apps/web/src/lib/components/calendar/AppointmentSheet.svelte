@@ -220,53 +220,34 @@
 					/>
 				{/if}
 				<div class="grid gap-1.5">
-					<label
-						for="a-title"
-						class={serviceOptions.length > 0 ? 'sr-only' : 'text-muted-foreground text-xs font-medium'}
-					>
+					<label for="a-title" class="text-muted-foreground text-xs font-medium">
 						{workspace.t(form.value.kind === 'spitex' ? 'ui.ws.spitex.activity' : 'ui.ws.calendar.title')}
 					</label>
-					<div
-						class="reveal-scope bg-muted/30 focus-within:border-ring focus-within:ring-ring/50 focus-within:bg-background rounded-xl border p-1 transition-colors focus-within:ring-[3px] aria-invalid:border-destructive"
-						aria-invalid={!!form.fields.title || undefined}
-					>
-						<div class="flex items-center gap-2">
-							<Input
-								id="a-title"
-								class="border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
-								aria-describedby={form.fields.title ? 'a-title-error' : undefined}
-								aria-invalid={!!form.fields.title}
-								bind:value={form.value.title}
-							/>
-							{#if canWrite && suggestions.length > 0}<span
-									class="text-muted-foreground hidden shrink-0 pe-2 text-[11px] sm:inline [@media(hover:none)]:hidden"
-									aria-hidden="true"
-								>
-									{workspace.t('ui.ws.calendar.suggestions_hint')} ▾
-								</span>{/if}
-						</div>
-						{#if canWrite && suggestions.length > 0}
-							<div
-								class="reveal-panel mt-1 flex-wrap gap-1.5 border-t px-2 pt-2 pb-1"
-								role="group"
-								aria-label={workspace.t('ui.ws.calendar.quick_pick')}
-							>
-								{#each suggestions as text (text)}
-									<Button
-										variant="outline"
-										size="xs"
-										aria-label={workspace.t('ui.ws.calendar.add_suggestion', { text })}
-										onclick={() => form.addSuggestion(text)}
-									>
-										<Plus />{text}
-									</Button>
-								{/each}
-							</div>
-						{/if}
-					</div>
+					<Input
+						id="a-title"
+						aria-describedby={form.fields.title ? 'a-title-error' : undefined}
+						aria-invalid={!!form.fields.title}
+						bind:value={form.value.title}
+					/>
 					{#if form.fields.title}<p id="a-title-error" class="text-destructive text-xs" aria-live="polite">
 							{form.fields.title}
 						</p>{/if}
+					{#if canWrite && suggestions.length > 0}
+						<!-- Always shown: quick picks that appear on hover push the fields below around. -->
+						<div class="flex flex-wrap gap-1.5" role="group" aria-label={workspace.t('ui.ws.calendar.quick_pick')}>
+							{#each suggestions as text (text)}
+								<Button
+									variant="outline"
+									size="xs"
+									class="text-muted-foreground hover:text-foreground pointer-coarse:min-h-9"
+									aria-label={workspace.t('ui.ws.calendar.add_suggestion', { text })}
+									onclick={() => form.addSuggestion(text)}
+								>
+									<Plus />{text}
+								</Button>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			</AppointmentRow>
 			<AppointmentTimeFields {form} {canWrite} />
@@ -275,7 +256,7 @@
 			<div class="border-t pt-4">
 				<AppointmentRow icon={Users}>
 					<fieldset disabled={!!form.original?.reserveState}>
-						<div class="reveal-scope grid gap-1.5">
+						<div class="grid gap-1.5">
 							<div class="flex min-h-6 items-center justify-between gap-2">
 								<label for="a-assignee" class="text-muted-foreground text-xs font-medium">
 									{workspace.t('ui.ws.calendar.assignee')}
@@ -283,7 +264,7 @@
 								{#if canWrite && !form.assignedToMe}<Button
 										variant="ghost"
 										size="xs"
-										class="reveal text-muted-foreground"
+										class="text-muted-foreground"
 										onclick={() => form.assignToMe()}
 									>
 										<UserCheck />{workspace.t('ui.ws.calendar.assign_me')}
