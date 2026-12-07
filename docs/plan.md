@@ -300,3 +300,4 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Vertragsstudio mit Word-Import, PDF-Formularen, wiederverwendbaren Unterschriften und bereichsgeschützten Vertragsakten. [#206](https://github.com/besart951/clinks/issues/206)
 
 - [x] Gäste unterschreiben Verträge im Browser oder am Empfang über ihren eigenen Link mit geführten Pflichtfeldern, optionalem E-Mail-Code und PDF-Nachweis. [#207](https://github.com/besart951/clinks/issues/207)
+- [x] Gemeinsame Produktauswahl beim direkten Aufruf von www.clinks.ch. [#395](https://github.com/besart951/clinks/issues/395)
