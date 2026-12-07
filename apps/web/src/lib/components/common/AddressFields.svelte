@@ -55,6 +55,12 @@
 	function zipInput() {
 		left = false;
 		onedit?.('zip');
+		suggest();
+		// Typed before the directory was there: suggest once it arrives.
+		void swissPlaces.pending()?.then(suggest);
+	}
+
+	function suggest() {
 		const places = swissPlaces.of(address.zip, address.country);
 		const current = address.city.trim();
 		const previous = filled ?? (swissPlaces.of(lastCode, address.country)?.includes(current) ? current : null);
