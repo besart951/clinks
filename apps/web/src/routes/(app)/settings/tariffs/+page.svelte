@@ -29,10 +29,7 @@
 		>
 			<AsyncView resource={model.resource} skeleton="list">
 				{#snippet children(settings)}
-					<TariffSettingsForm
-						initial={settings}
-						form={{ readonly: !model.canEdit, onsave: (input) => model.save(input) }}
-					/>
+					<TariffSettingsForm initial={settings} form={{ mode: model.mode, onsave: (input) => model.save(input) }} />
 				{/snippet}
 			</AsyncView>
 		</SettingsCard>

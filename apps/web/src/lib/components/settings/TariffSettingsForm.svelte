@@ -11,6 +11,8 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import type { TariffSettingsInput } from '#lib/features/settings/tariff-settings.svelte';
+	import type { FieldMode } from '@clinks/domain/field-mode';
+	import TariffSettingsView from './TariffSettingsView.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The practice's canton, GLN and ZSR, and the point values per canton with the day each applies from. */
@@ -19,7 +21,7 @@
 		form,
 	}: {
 		initial: PhysioTariffSettings | null;
-		form: { readonly: boolean; onsave: (input: TariffSettingsInput) => Promise<unknown> };
+		form: { mode: FieldMode; onsave: (input: TariffSettingsInput) => Promise<unknown> };
 	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
@@ -64,70 +66,68 @@
 	}
 </script>
 
-<form class="grid gap-5" onsubmit={submit}>
-	<fieldset class="grid gap-3 sm:grid-cols-3" disabled={form.readonly}>
-		<legend class="sr-only">{workspace.t('ui.ws.tariff_settings.practice')}</legend>
-		<FormField id="{uid}-canton" label={workspace.t('ui.ws.tariff_settings.canton')}>
-			<Choice id="{uid}-canton" bind:value={canton} searchable options={[{ value: '', label: '–' }, ...cantons]} />
-		</FormField>
-		<FormField
-			id="{uid}-gln"
-			label={workspace.t('ui.ws.tariff_settings.gln')}
-			format={workspace.t('ui.ws.format.gln')}
-			error={errors.gln}
-		>
-			<GlnInput id="{uid}-gln" bind:value={gln} aria-invalid={errors.gln ? true : undefined} />
-		</FormField>
-		<FormField
-			id="{uid}-zsr"
-			label={workspace.t('ui.ws.tariff_settings.zsr')}
-			format={workspace.t('ui.ws.format.zsr')}
-			error={errors.zsr}
-		>
-			<Input
+{#if form.mode !== 'edit'}<TariffSettingsView settings={initial} />{:else}<form class="grid gap-5" onsubmit={submit}>
+		<fieldset class="grid gap-3 sm:grid-cols-3">
+			<legend class="sr-only">{workspace.t('ui.ws.tariff_settings.practice')}</legend>
+			<FormField id="{uid}-canton" label={workspace.t('ui.ws.tariff_settings.canton')}>
+				<Choice id="{uid}-canton" bind:value={canton} searchable options={[{ value: '', label: '–' }, ...cantons]} />
+			</FormField>
+			<FormField
+				id="{uid}-gln"
+				label={workspace.t('ui.ws.tariff_settings.gln')}
+				format={workspace.t('ui.ws.format.gln')}
+				error={errors.gln}
+			>
+				<GlnInput id="{uid}-gln" bind:value={gln} aria-invalid={errors.gln ? true : undefined} />
+			</FormField>
+			<FormField
 				id="{uid}-zsr"
-				bind:value={zsr}
-				autocapitalize="characters"
-				spellcheck={false}
-				maxlength={7}
-				pattern={'[A-Za-z]\\d{6}'}
-				aria-invalid={errors.zsr ? true : undefined}
-			/>
-		</FormField>
-	</fieldset>
-	<fieldset class="@container grid gap-2" disabled={form.readonly}>
-		<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.tariff_settings.point_values')}</legend>
-		<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.tariff_settings.point_values_text')}</p>
-		{#each values as entry, index (entry.key)}
-			<!-- Two by two on a phone, one row once the card is wide enough: a date input does not shrink below its content. -->
-			<div class="grid grid-cols-2 items-end gap-2 @lg:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
-				<FormField id="{uid}-c{index}" label={workspace.t('ui.ws.tariff_settings.canton')}>
-					<Choice id="{uid}-c{index}" bind:value={entry.canton} searchable options={cantons} />
-				</FormField>
-				<FormField id="{uid}-v{index}" label={workspace.t('ui.ws.tariff_settings.value')}>
-					<Input id="{uid}-v{index}" inputmode="decimal" bind:value={entry.value} />
-				</FormField>
-				<FormField id="{uid}-f{index}" label={workspace.t('ui.ws.tariff_settings.valid_from')}>
-					<Input id="{uid}-f{index}" type="date" class="min-w-0" bind:value={entry.validFrom} />
-				</FormField>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					class="justify-self-end @lg:justify-self-auto"
-					aria-label={workspace.t('ui.ws.tariff_settings.remove_value')}
-					onclick={() => values.splice(index, 1)}
-				>
-					<Trash class="size-4" />
-				</Button>
-			</div>
-		{/each}
-		{#if errors.values}<p class="text-destructive text-xs" role="alert">{errors.values}</p>{/if}
-		<Button type="button" variant="outline" size="sm" class="justify-self-start" onclick={add}>
-			<Plus class="size-4" />{workspace.t('ui.ws.tariff_settings.add_value')}
-		</Button>
-	</fieldset>
-	{#if !form.readonly}
+				label={workspace.t('ui.ws.tariff_settings.zsr')}
+				format={workspace.t('ui.ws.format.zsr')}
+				error={errors.zsr}
+			>
+				<Input
+					id="{uid}-zsr"
+					bind:value={zsr}
+					autocapitalize="characters"
+					spellcheck={false}
+					maxlength={7}
+					pattern={'[A-Za-z]\\d{6}'}
+					aria-invalid={errors.zsr ? true : undefined}
+				/>
+			</FormField>
+		</fieldset>
+		<fieldset class="@container grid gap-2">
+			<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.tariff_settings.point_values')}</legend>
+			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.tariff_settings.point_values_text')}</p>
+			{#each values as entry, index (entry.key)}
+				<!-- Two by two on a phone, one row once the card is wide enough: a date input does not shrink below its content. -->
+				<div class="grid grid-cols-2 items-end gap-2 @lg:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+					<FormField id="{uid}-c{index}" label={workspace.t('ui.ws.tariff_settings.canton')}>
+						<Choice id="{uid}-c{index}" bind:value={entry.canton} searchable options={cantons} />
+					</FormField>
+					<FormField id="{uid}-v{index}" label={workspace.t('ui.ws.tariff_settings.value')}>
+						<Input id="{uid}-v{index}" inputmode="decimal" bind:value={entry.value} />
+					</FormField>
+					<FormField id="{uid}-f{index}" label={workspace.t('ui.ws.tariff_settings.valid_from')}>
+						<Input id="{uid}-f{index}" type="date" class="min-w-0" bind:value={entry.validFrom} />
+					</FormField>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						class="justify-self-end @lg:justify-self-auto"
+						aria-label={workspace.t('ui.ws.tariff_settings.remove_value')}
+						onclick={() => values.splice(index, 1)}
+					>
+						<Trash class="size-4" />
+					</Button>
+				</div>
+			{/each}
+			{#if errors.values}<p class="text-destructive text-xs" role="alert">{errors.values}</p>{/if}
+			<Button type="button" variant="outline" size="sm" class="justify-self-start" onclick={add}>
+				<Plus class="size-4" />{workspace.t('ui.ws.tariff_settings.add_value')}
+			</Button>
+		</fieldset>
 		<Button type="submit" class="justify-self-start" disabled={busy}>{workspace.t('ui.save')}</Button>
-	{/if}
-</form>
+	</form>{/if}
