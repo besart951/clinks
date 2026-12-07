@@ -209,9 +209,8 @@
 		</section>
 	{/each}
 </div>
-{#if canWrite}<p id="board-hint" class="text-muted-foreground hidden text-xs md:block">
-		{workspace.t('ui.ws.planner.keyboard_hint')}
-	</p>{/if}
+<!-- Read with each card; sighted users find the same help behind the «i» next to the page title. -->
+{#if canWrite}<p id="board-hint" class="sr-only">{workspace.t('ui.ws.planner.keyboard_hint')}</p>{/if}
 <p role="status" class="sr-only">{announcement}</p>
 
 <style>

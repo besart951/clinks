@@ -91,7 +91,10 @@
 					<SettingsCard
 						card={{
 							title: workspace.t('ui.ws.settings.reminders'),
-							description: workspace.t('ui.ws.settings.reminders_text'),
+							help: {
+								label: workspace.t('ui.ws.help.about', { topic: workspace.t('ui.ws.settings.reminders') }),
+								text: workspace.t('ui.ws.settings.reminders_text'),
+							},
 						}}
 					>
 						<div class="grid gap-3">

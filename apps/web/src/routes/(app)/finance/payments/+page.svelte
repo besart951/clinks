@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import { onMount } from 'svelte';
 	import Upload from '@lucide/svelte/icons/upload';
 	import Landmark from '@lucide/svelte/icons/landmark';
@@ -46,8 +47,13 @@
 					{#if canWrite}
 						<Card.Root>
 							<Card.Header>
-								<Card.Title><h2>{workspace.t('ui.ws.payments.import')}</h2></Card.Title>
-								<Card.Description>{workspace.t('ui.ws.payments.import_text')}</Card.Description>
+								<Card.Title class="flex items-center gap-1">
+									<h2>{workspace.t('ui.ws.payments.import')}</h2>
+									<Toggletip label={workspace.t('ui.ws.help.about', { topic: workspace.t('ui.ws.payments.import') })}>
+										{workspace.t('ui.ws.payments.import_text')}
+									</Toggletip>
+								</Card.Title>
+								<Card.Description>{workspace.t('ui.ws.payments.import_short')}</Card.Description>
 							</Card.Header>
 							<Card.Content class="space-y-3">
 								<input
