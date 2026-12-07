@@ -9443,8 +9443,8 @@
         "en-US": "Create filing address"
       },
       "ui.ws.mail_settings.filing_rotate": {
-        "de-CH": "Neue Adresse (alte gilt nicht mehr)",
-        "en-US": "New address (the old one stops working)"
+        "de-CH": "Neue Adresse generieren (alte gilt nicht mehr)",
+        "en-US": "Generate a new address (the old one stops working)"
       },
       "ui.ws.mail_settings.filing_rotated": {
         "de-CH": "Neue Ablage-Adresse erstellt",
@@ -14601,6 +14601,126 @@
       "ui.ws.contract.group_lists": {
         "de-CH": "Listen",
         "en-US": "Lists"
+      },
+      "ui.ws.mail_settings.nav": {
+        "de-CH": "Abschnitte",
+        "en-US": "Sections"
+      },
+      "ui.ws.mail_settings.nav_domains": {
+        "de-CH": "Domains",
+        "en-US": "Domains"
+      },
+      "ui.ws.mail_settings.nav_filing": {
+        "de-CH": "Ablage",
+        "en-US": "Filing"
+      },
+      "ui.ws.mail_settings.nav_senders": {
+        "de-CH": "Absender",
+        "en-US": "Senders"
+      },
+      "ui.ws.mail_settings.nav_appointments": {
+        "de-CH": "Termine",
+        "en-US": "Appointments"
+      },
+      "ui.ws.mail_settings.nav_newsletter": {
+        "de-CH": "Newsletter",
+        "en-US": "Newsletter"
+      },
+      "ui.ws.mail_settings.overview": {
+        "de-CH": "Überblick",
+        "en-US": "Overview"
+      },
+      "ui.ws.mail_settings.overview_delivery": {
+        "de-CH": "Versand-Status",
+        "en-US": "Delivery"
+      },
+      "ui.ws.mail_settings.overview_own_domain": {
+        "de-CH": "Eigene Domain",
+        "en-US": "Own domain"
+      },
+      "ui.ws.mail_settings.overview_senders": {
+        "de-CH": "Absender",
+        "en-US": "Senders"
+      },
+      "ui.ws.mail_settings.overview_senders_count": {
+        "de-CH": "{count} eingerichtet",
+        "en-US": "{count} set up"
+      },
+      "ui.ws.mail_settings.overview_appointments": {
+        "de-CH": "Terminmails",
+        "en-US": "Appointment mails"
+      },
+      "ui.ws.mail_settings.overview_confirmation": {
+        "de-CH": "Bestätigung",
+        "en-US": "Confirmation"
+      },
+      "ui.ws.mail_settings.overview_reminder": {
+        "de-CH": "Erinnerung",
+        "en-US": "Reminder"
+      },
+      "ui.ws.mail_settings.overview_spitex": {
+        "de-CH": "Spitex",
+        "en-US": "Spitex"
+      },
+      "ui.ws.mail_settings.overview_off": {
+        "de-CH": "Aus",
+        "en-US": "Off"
+      },
+      "ui.ws.mail_settings.overview_newsletter": {
+        "de-CH": "Newsletter",
+        "en-US": "Newsletter"
+      },
+      "ui.ws.mail_settings.overview_forms_none": {
+        "de-CH": "Kein Formular",
+        "en-US": "No form"
+      },
+      "ui.ws.mail_settings.overview_forms_count": {
+        "de-CH": "Formulare: {count}",
+        "en-US": "Forms: {count}"
+      },
+      "ui.ws.mail_settings.copy_short": {
+        "de-CH": "Kopieren",
+        "en-US": "Copy"
+      },
+      "ui.ws.mail_settings.filing_bcc_title": {
+        "de-CH": "Ausgehend / BCC",
+        "en-US": "Outgoing / BCC"
+      },
+      "ui.ws.mail_settings.filing_forward_title": {
+        "de-CH": "Eingehend / Weiterleitung",
+        "en-US": "Incoming / forwarding"
+      },
+      "ui.ws.mail_settings.senders_empty": {
+        "de-CH": "Noch kein Absender eingerichtet.",
+        "en-US": "No sender set up yet."
+      },
+      "ui.ws.mail_settings.remove_sender": {
+        "de-CH": "{address} entfernen",
+        "en-US": "Remove {address}"
+      },
+      "ui.ws.appointment_mail.hours_short": {
+        "de-CH": "Std.",
+        "en-US": "h"
+      },
+      "ui.ws.appointment_mail.preview": {
+        "de-CH": "E-Mail-Vorschau",
+        "en-US": "E-mail preview"
+      },
+      "ui.ws.appointment_mail.preview_live": {
+        "de-CH": "Live",
+        "en-US": "Live"
+      },
+      "ui.ws.appointment_mail.preview_from": {
+        "de-CH": "Von",
+        "en-US": "From"
+      },
+      "ui.ws.appointment_mail.sample_name": {
+        "de-CH": "Erika Muster",
+        "en-US": "Erika Muster"
+      },
+      "ui.ws.newsletter_forms.empty_text": {
+        "de-CH": "Erstelle ein DSG-konformes Double-Opt-in-Formular oder importiere bestehende Einwilligungen per CSV.",
+        "en-US": "Create a double opt-in form that meets data protection law, or import existing consents by CSV."
       }
     }
   }

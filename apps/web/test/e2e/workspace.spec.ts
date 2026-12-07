@@ -370,8 +370,10 @@ test(
 		await dialog.getByLabel('Anzeigename').fill('Praxis Sonne Buchhaltung');
 		await dialog.getByRole('button', { name: 'Speichern' }).click();
 		await expect(dialog).toBeHidden();
-		const row = page.getByRole('row').filter({ hasText: 'rechnung@praxis-sonne.ch' });
-		await expect(row).toContainText('Aktiv');
+		const sender = page.getByRole('listitem').filter({ hasText: 'rechnung@praxis-sonne.ch' });
+		await expect(sender).toContainText('Aktiv');
+		await expect(page.getByRole('term').filter({ hasText: 'Versand-Status' })).toBeVisible();
+		await expect(page.getByText('Eigene Domain')).toBeVisible();
 		await page.getByRole('button', { name: 'Ablage-Adresse erstellen' }).click();
 		await expect(page.getByText(/^ablage-[a-z0-9]{10}@in\.clinks\.ch$/)).toBeVisible();
 
