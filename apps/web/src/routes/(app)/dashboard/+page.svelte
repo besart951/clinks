@@ -20,7 +20,8 @@
 	import { Progress } from '@clinks/ui/components/ui/progress';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ActivityFeed, { type Actor } from '#lib/components/common/ActivityFeed.svelte';
-	import KpiCard from '#lib/components/kit/KpiCard.svelte';
+	import StatGroup from '#lib/components/common/StatGroup.svelte';
+	import StatTile from '#lib/components/common/StatTile.svelte';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import { minutesBetween } from '@clinks/domain/dates';
@@ -125,11 +126,11 @@
 			</Card.Root>
 		{/if}
 
-		<div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+		<StatGroup label={workspace.t('ui.ws.dashboard.key_figures')}>
 			{#if agendaPath}
-				<KpiCard
-					path={agendaPath}
-					kpi={{
+				<StatTile
+					href={agendaPath}
+					stat={{
 						icon: CalendarDays,
 						label: workspace.t('ui.ws.dashboard.appointments_today'),
 						value: String(data.appointmentsToday.filter((row) => row.end < now).length),
@@ -137,9 +138,9 @@
 						sub: workspace.t('ui.ws.dashboard.done_so_far'),
 					}}
 				/>
-				<KpiCard
-					path={agendaPath}
-					kpi={{
+				<StatTile
+					href={agendaPath}
+					stat={{
 						icon: Clock,
 						label: workspace.t('ui.ws.dashboard.up_next'),
 						value: next ? workspace.i18n.time(next.start) : '–',
@@ -150,9 +151,9 @@
 				/>
 			{/if}
 			{#if session.hasModule('planner') && session.can('planner.read')}
-				<KpiCard
-					path="/planner"
-					kpi={{
+				<StatTile
+					href="/planner"
+					stat={{
 						icon: SquareKanban,
 						label: workspace.t('ui.ws.dashboard.open_tasks'),
 						value: String(data.openTaskCount),
@@ -160,9 +161,9 @@
 					}}
 				/>
 			{:else if session.hasModule('mail') && session.can('mail.read')}
-				<KpiCard
-					path="/mail"
-					kpi={{
+				<StatTile
+					href="/mail"
+					stat={{
 						icon: Mail,
 						label: workspace.t('ui.ws.dashboard.unread_mails'),
 						value: String(data.unreadMails),
@@ -171,9 +172,9 @@
 				/>
 			{/if}
 			{#if session.hasModule('finance') && session.can('finance.read')}
-				<KpiCard
-					path="/finance"
-					kpi={{
+				<StatTile
+					href="/finance"
+					stat={{
 						icon: Wallet,
 						label: workspace.t('ui.ws.dashboard.open_invoices'),
 						value: workspace.i18n.money(data.openInvoices.total),
@@ -185,7 +186,7 @@
 					}}
 				/>
 			{/if}
-		</div>
+		</StatGroup>
 
 		{#snippet hintRow(hint: (typeof data.hints)[number])}
 			{@const Icon = hintIcons[hint.kind]}

@@ -345,6 +345,8 @@ test(
 			const box = (await tip.boundingBox())!;
 			expect(box.x).toBeGreaterThanOrEqual(0);
 			expect(box.x + box.width).toBeLessThanOrEqual(width);
+			// The click also counts as hover interest; let its delay run out so it cannot reopen the hint later.
+			await page.waitForTimeout(500);
 			await page.keyboard.press('Escape');
 			await expect(tip).toBeHidden();
 			await expect(info).toHaveAttribute('aria-expanded', 'false');
@@ -401,3 +403,36 @@ for (const width of [1440, 390]) {
 		await expect.poll(() => rows.count()).toBe(all);
 	});
 }
+
+test(
+	'shows key figures in one compact style, two per row on a phone',
+	{ tag: ['@shell', '@finance', '@insights'] },
+	async ({ page }) => {
+		await signIn(page);
+		for (const [path, name] of [
+			['/dashboard', 'Kennzahlen heute'],
+			['/finance', 'Kennzahlen Rechnungen'],
+			['/insights', 'Kennzahlen'],
+		] as const) {
+			for (const width of [1440, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				await page.goto('/#' + path);
+				const figures = page.getByRole('list', { name, exact: true }).or(page.locator(`dl[aria-label="${name}"]`));
+				const tiles = figures.locator(':scope > div');
+				const perRowAt = width === 390 ? 2 : 4;
+				await expect(tiles.first()).toBeVisible();
+				// Polled: the page may still settle after the navigation.
+				await expect
+					.poll(() =>
+						tiles
+							.evaluateAll((all, max) => {
+								const tops = all.map((tile) => Math.round(tile.getBoundingClientRect().top));
+								return tops.filter((top) => top === tops[0]).length === Math.min(tops.length, max);
+							}, perRowAt)
+							.catch(() => false),
+					)
+					.toBe(true);
+			}
+		}
+	},
+);

@@ -1,0 +1,35 @@
+<!--
+	Key figures side by side: two per row in a narrow space, up to four (or `max`) once there is room. The group is a
+	description list, so each figure's label and value stay paired for assistive technology.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let { label, max = 4, children }: { label: string; max?: 3 | 4 | 5; children: Snippet } = $props();
+</script>
+
+<div class="stat-group mb-4" data-max={max}>
+	<dl class="grid grid-cols-2 gap-3" aria-label={label}>
+		{@render children()}
+	</dl>
+</div>
+
+<style>
+	.stat-group {
+		container-type: inline-size;
+	}
+	@container (width >= 40rem) {
+		[data-max='3'] dl {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		[data-max='4'] dl,
+		[data-max='5'] dl {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	@container (width >= 56rem) {
+		[data-max='5'] dl {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+	}
+</style>
