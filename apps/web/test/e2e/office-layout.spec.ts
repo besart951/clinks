@@ -365,3 +365,16 @@ test(
 		}
 	},
 );
+
+test('suggests each tariff position once on a new invoice', { tag: ['@finance', '@physio'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance/invoices/new');
+	const suggestions = page.getByRole('list', { name: 'Vorschläge' }).getByRole('button');
+	await expect(suggestions.first()).toBeVisible();
+	const labels = await suggestions.allInnerTexts();
+	// The tariff offers the positions; earlier «Tarifposition 7301 · …» lines would repeat them.
+	const codes = labels.flatMap((label) => /\b\d{4}\b/.exec(label) ?? []);
+	expect(new Set(codes).size).toBe(codes.length);
+	expect(new Set(labels).size).toBe(labels.length);
+	expect(labels.filter((label) => label.startsWith('Tarifposition'))).toEqual([]);
+});
