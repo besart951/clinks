@@ -1,3 +1,4 @@
+import { isValidAhv } from './formats.ts';
 import { addDays } from './dates.ts';
 import type { UserId } from './ids.ts';
 import {
@@ -93,8 +94,6 @@ export function tariffLineValid(line: InvoiceLine): boolean {
 	return line.unitPrice >= 0 && line.unitPrice % 5 === 0;
 }
 
-const ahv = /^756\.?\d{4}\.?\d{4}\.?\d{2}$/;
-
 /** Checks an invoice for physiotherapy before it is sent: required data, the prescription and the tariff rules. */
 export function checkPhysioInvoice(input: PhysioCheckInput): PhysioIssue[] {
 	const issues: PhysioIssue[] = [];
@@ -113,7 +112,7 @@ export function checkPhysioInvoice(input: PhysioCheckInput): PhysioIssue[] {
 	});
 
 	if (!patient.insuranceNumber.trim()) add({ check: 'insured_id', severity: 'error', field: 'patient' });
-	if (patient.ahvNumber.trim() && !ahv.test(patient.ahvNumber.trim()))
+	if (patient.ahvNumber.trim() && !isValidAhv(patient.ahvNumber))
 		add({ check: 'ahv_number', severity: 'warning', field: 'patient' });
 	if (!patient.birthday) add({ check: 'patient_birthdate', severity: 'error', field: 'patient' });
 	if (!physioCase.sex) add({ check: 'patient_sex', severity: 'error', field: 'case' });
