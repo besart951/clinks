@@ -436,3 +436,31 @@ test(
 		}
 	},
 );
+
+test(
+	'keeps section links and tabs on one row that scrolls on a phone',
+	{ tag: ['@finance', '@settings'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await signIn(page);
+		await page.goto('/#/finance/reports');
+		const sections = page.getByRole('navigation', { name: 'Finanzen' });
+		const current = sections.getByRole('link', { name: 'Auswertung' });
+		await expect(current).toHaveAttribute('aria-current', 'page');
+		// One row: every link on the same line, the current one scrolled into view.
+		const tops = await sections
+			.getByRole('link')
+			.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top));
+		expect(new Set(tops.map(Math.round)).size).toBe(1);
+		const navBox = (await sections.boundingBox())!;
+		const linkBox = (await current.boundingBox())!;
+		expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(navBox.x + navBox.width + 1);
+		await page.goto('/#/settings/booking');
+		const tabs = page.getByRole('tablist', { name: 'Online-Buchung' });
+		await expect(tabs.getByRole('tab', { selected: true })).toHaveText('Buchungseinstellungen');
+		await tabs.getByRole('tab', { selected: true }).focus();
+		await page.keyboard.press('End');
+		await expect(tabs.getByRole('tab', { selected: true })).toContainText('Freigabe-Inbox');
+		await expect(page.getByRole('tabpanel', { name: /Freigabe-Inbox/ })).toBeVisible();
+	},
+);
