@@ -57,7 +57,9 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 
 ## Workflow
 
-1. One branch and one PR per phase item or task; branch from `main`.
+1. Work starts from a GitHub issue: the open issue in the lowest milestone without open blockers, unless the owner
+   says otherwise. One branch and one PR per issue, from `main`; the PR says `Closes #<issue>`. See
+   [Issues](docs/ops/issues.md).
 2. Implement with tests (unit in `test/`, integration for API/DB, e2e for user paths).
 3. Run `pnpm verify` plus the suites your change touches; fix formatting with `pnpm format`.
 4. Self-review the diff for smells (dead code, long methods, duplicated branches, primitive IDs where a domain type
@@ -150,6 +152,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Blau als Aktionsfarbe: Knöpfe, Schalter, Auswahl und Fokusring in hellem und dunklem Theme statt Graphit.
 - [x] Termin-Dialog ruhig: Schnellwahl, Dauer-Chips, «Mir zuweisen» und «Ändern» stehen immer da statt beim Überfahren aufzuklappen; Tätigkeit mit sichtbarem Label.
 - [x] Absicherung UI: automatische Layout-Prüfung aller Seiten und Hauptdialoge bei 390 und 1440 px (kein Überlauf, nichts abgeschnitten) und UX-Regeln im Designsystem; Tarifkatalog mobil ohne Überlauf.
+- [x] Issue-Prozess: Vorhaben, Phasen, Massnahmen und Entscheide als GitHub-Issues mit Meilensteinen und Abhängigkeiten; UX/UI-Audit als Vorhaben #339 erfasst. [Ablauf](docs/ops/issues.md)
 - [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
 - [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
 - [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.
