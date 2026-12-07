@@ -1,4 +1,6 @@
 <script lang="ts">
+	import StatGroup from '#lib/components/common/StatGroup.svelte';
+	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -13,6 +15,9 @@
 
 	/** Spitex › Leistungen: the month's recorded minutes per KLV category and per client, closed client by client. */
 	const workspace = useWorkspace();
+	/** «24.4» hours from minutes: easier to read than «1465 min». */
+	const hours = (minutes: number) =>
+		new Intl.NumberFormat(workspace.i18n.locale, { maximumFractionDigits: 1 }).format(minutes / 60);
 	const model = new CareMonths(workspace);
 	const monthLabel = $derived(workspace.i18n.format(model.month, { month: 'long', year: 'numeric' }));
 	const total = $derived(model.totals.reduce((sum, row) => sum + row.amount, 0));
@@ -38,25 +43,25 @@
 			description={workspace.t('ui.ws.care.empty_text')}
 		/>
 	{:else}
-		<dl class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+		<StatGroup label={workspace.t('ui.ws.care.key_figures')} max={5}>
 			{#each model.totals as row (row.category)}
-				<div class="bg-card rounded-xl border p-4">
-					<dt class="text-muted-foreground text-xs">{workspace.t(klvCategoryLabels[row.category])}</dt>
-					<dd class="mt-1 text-lg font-semibold tabular-nums">{row.minutes} min</dd>
-					<dd class="text-muted-foreground text-xs tabular-nums">{workspace.i18n.money(row.amount)}</dd>
-				</div>
+				<StatTile
+					stat={{
+						label: workspace.t(klvCategoryLabels[row.category]),
+						value: workspace.t('ui.ws.care.hours', { hours: hours(row.minutes) }),
+						sub: `${row.minutes} min · ${workspace.i18n.money(row.amount)}`,
+					}}
+				/>
 			{/each}
-			<div class="bg-card rounded-xl border p-4">
-				<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.care.kpi_amount')}</dt>
-				<dd class="mt-1 text-lg font-semibold tabular-nums">{workspace.i18n.money(total)}</dd>
-			</div>
-			<div class="bg-card rounded-xl border p-4 max-lg:col-span-2">
-				<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.care.kpi_open')}</dt>
-				<dd class="mt-1 text-lg font-semibold tabular-nums">
-					{workspace.t('ui.ws.care.kpi_open_value', { count: model.open, total: model.rows.length })}
-				</dd>
-			</div>
-		</dl>
+			<StatTile stat={{ label: workspace.t('ui.ws.care.kpi_amount'), value: workspace.i18n.money(total) }} />
+			<StatTile
+				stat={{
+					label: workspace.t('ui.ws.care.kpi_open'),
+					value: workspace.t('ui.ws.care.kpi_open_value', { count: model.open, total: model.rows.length }),
+					tone: model.open > 0 ? 'warning' : 'default',
+				}}
+			/>
+		</StatGroup>
 		<CareMonthTable
 			rows={model.rows}
 			actions={{

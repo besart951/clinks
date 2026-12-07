@@ -1,0 +1,50 @@
+<!--
+	One key figure: what it counts, the value, and a line of context. One look for the start page, finance, insights
+	and services. With `href` the whole tile leads to the list behind the figure.
+-->
+<script lang="ts" module>
+	import type { Component } from 'svelte';
+
+	export interface Stat {
+		label: string;
+		value: string;
+		/** A small denominator after the value, e.g. «/7». */
+		of?: string;
+		sub?: string;
+		/** `danger` and `warning` mark a figure that needs attention (overdue, open). */
+		tone?: 'default' | 'warning' | 'danger';
+		icon?: Component<{ class?: string }>;
+	}
+</script>
+
+<script lang="ts">
+	import { href as link } from '#lib/navigation';
+
+	let { stat, href }: { stat: Stat; href?: string } = $props();
+	const tone = $derived(stat.tone ?? 'default');
+	const toneClass = $derived(
+		tone === 'danger'
+			? 'text-destructive'
+			: tone === 'warning'
+				? 'text-amber-700 dark:text-amber-400'
+				: 'text-muted-foreground',
+	);
+</script>
+
+<div
+	class="bg-card relative grid min-w-0 content-start gap-0.5 rounded-xl border p-3 shadow-[var(--shadow-sm)] {href
+		? 'hover:shadow-[var(--shadow-md)] has-[a:focus-visible]:ring-ring/50 transition-shadow has-[a:focus-visible]:ring-3'
+		: ''}"
+>
+	<dt class="flex min-w-0 items-center gap-1.5 text-xs {toneClass}">
+		{#if stat.icon}<stat.icon class="size-3.5 shrink-0" />{/if}<span class="truncate">{stat.label}</span>
+	</dt>
+	<dd class="truncate text-xl leading-7 font-semibold tracking-tight tabular-nums">
+		{#if href}<a href={link(href)} class="outline-none after:absolute after:inset-0 after:rounded-xl">
+				{stat.value}
+			</a>{:else}{stat.value}{/if}{#if stat.of}<span class="text-muted-foreground text-sm font-normal">
+				{stat.of}
+			</span>{/if}
+	</dd>
+	{#if stat.sub}<dd class="truncate text-xs {toneClass}">{stat.sub}</dd>{/if}
+</div>

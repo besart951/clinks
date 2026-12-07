@@ -14837,6 +14837,26 @@
       "ui.ws.filter.done": {
         "de-CH": "Fertig",
         "en-US": "Done"
+      },
+      "ui.ws.dashboard.key_figures": {
+        "de-CH": "Kennzahlen heute",
+        "en-US": "Key figures today"
+      },
+      "ui.ws.finance.key_figures": {
+        "de-CH": "Kennzahlen Rechnungen",
+        "en-US": "Invoice figures"
+      },
+      "ui.ws.insights.key_figures": {
+        "de-CH": "Kennzahlen",
+        "en-US": "Key figures"
+      },
+      "ui.ws.care.key_figures": {
+        "de-CH": "Leistungen des Monats",
+        "en-US": "Services this month"
+      },
+      "ui.ws.care.hours": {
+        "de-CH": "{hours} Std.",
+        "en-US": "{hours} h"
       }
     }
   }

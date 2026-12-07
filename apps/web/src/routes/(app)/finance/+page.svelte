@@ -1,9 +1,10 @@
 <script lang="ts">
+	import StatGroup from '#lib/components/common/StatGroup.svelte';
+	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
-	import * as Card from '@clinks/ui/components/ui/card';
 	import * as Table from '@clinks/ui/components/ui/table';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -44,30 +45,21 @@
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{@const summary = model.summary}
-		<div class="mb-4 grid gap-4 {summary.drafts > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}">
-			<Card.Root>
-				<Card.Content>
-					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.open_receivables')}</p>
-					<p class="text-2xl font-semibold tabular-nums">{workspace.i18n.money(summary.open)}</p>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root>
-				<Card.Content>
-					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.overdue')}</p>
-					<p class="text-destructive text-2xl font-semibold tabular-nums">
-						{workspace.i18n.money(summary.overdue)}
-					</p>
-				</Card.Content>
-			</Card.Root>
+		<StatGroup label={workspace.t('ui.ws.finance.key_figures')} max={3}>
+			<StatTile
+				stat={{ label: workspace.t('ui.ws.finance.open_receivables'), value: workspace.i18n.money(summary.open) }}
+			/>
+			<StatTile
+				stat={{
+					label: workspace.t('ui.ws.finance.overdue'),
+					value: workspace.i18n.money(summary.overdue),
+					tone: summary.overdue > 0 ? 'danger' : 'default',
+				}}
+			/>
 			{#if summary.drafts > 0}
-				<Card.Root>
-					<Card.Content>
-						<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.drafts')}</p>
-						<p class="text-2xl font-semibold">{summary.drafts}</p>
-					</Card.Content>
-				</Card.Root>
+				<StatTile stat={{ label: workspace.t('ui.ws.finance.drafts'), value: String(summary.drafts) }} />
 			{/if}
-		</div>
+		</StatGroup>
 		{#if summary.reminders > 0 && model.status !== reminderDueFilter}
 			<div
 				class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"

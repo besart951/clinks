@@ -1,4 +1,6 @@
 <script lang="ts">
+	import StatGroup from '#lib/components/common/StatGroup.svelte';
+	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -85,67 +87,62 @@
 					description={workspace.t('ui.ws.insights.empty_text')}
 				/>
 			{:else}
-				<dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-b pb-6 md:grid-cols-4">
-					<div>
-						<dt class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-							{workspace.t('ui.ws.insights.kpi_revenue')}
-						</dt>
-						<dd class="mt-1 text-2xl font-semibold tabular-nums">{workspace.i18n.money(revenue.current)}</dd>
-						{#if revenue.change !== null}<dd
-								class="text-xs {revenue.change < 0
-									? 'text-amber-700 dark:text-amber-400'
-									: 'text-emerald-700 dark:text-emerald-400'}"
-							>
-								{workspace.t('ui.ws.insights.kpi_change', {
-									change: (revenue.change > 0 ? '+' : '') + percent(revenue.change),
-								})}
-							</dd>{/if}
-					</div>
-					<div>
-						<dt class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-							{workspace.t('ui.ws.insights.kpi_owed')}
-						</dt>
-						<dd class="mt-1 text-2xl font-semibold tabular-nums">{workspace.i18n.money(owed)}</dd>
-						<dd class="text-muted-foreground text-xs">
-							{workspace.t('ui.ws.insights.kpi_owed_hint', {
+				<StatGroup label={workspace.t('ui.ws.insights.key_figures')}>
+					<StatTile
+						stat={{
+							label: workspace.t('ui.ws.insights.kpi_revenue'),
+							value: workspace.i18n.money(revenue.current),
+							sub:
+								revenue.change === null
+									? undefined
+									: workspace.t('ui.ws.insights.kpi_change', {
+											change: (revenue.change > 0 ? '+' : '') + percent(revenue.change),
+										}),
+							tone: revenue.change !== null && revenue.change < 0 ? 'warning' : 'default',
+						}}
+					/>
+					<StatTile
+						stat={{
+							label: workspace.t('ui.ws.insights.kpi_owed'),
+							value: workspace.i18n.money(owed),
+							sub: workspace.t('ui.ws.insights.kpi_owed_hint', {
 								count: receivables.reduce((sum, b) => sum + b.count, 0),
 								late: receivables[2].count,
-							})}
-						</dd>
-					</div>
+							}),
+						}}
+					/>
 					{#if model.showsTeam}
-						<div>
-							<dt class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-								{workspace.t('ui.ws.insights.kpi_utilization')}
-							</dt>
-							<dd class="mt-1 text-2xl font-semibold tabular-nums">{average === null ? '–' : percent(average)}</dd>
-							<dd class="text-muted-foreground text-xs">{workspace.t('ui.ws.insights.kpi_utilization_hint')}</dd>
-						</div>
+						<StatTile
+							stat={{
+								label: workspace.t('ui.ws.insights.kpi_utilization'),
+								value: average === null ? '–' : percent(average),
+								sub: workspace.t('ui.ws.insights.kpi_utilization_hint'),
+							}}
+						/>
 					{:else}
-						<div>
-							<dt class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-								{workspace.t('ui.ws.insights.kpi_overdue')}
-							</dt>
-							<dd class="mt-1 text-2xl font-semibold tabular-nums">{model.overdue.length}</dd>
-						</div>
+						<StatTile
+							stat={{
+								label: workspace.t('ui.ws.insights.kpi_overdue'),
+								value: String(model.overdue.length),
+								tone: model.overdue.length > 0 ? 'danger' : 'default',
+							}}
+						/>
 					{/if}
-					<div>
-						<dt class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-							{workspace.t('ui.ws.insights.kpi_unbilled')}
-						</dt>
-						<dd class="mt-1 text-2xl font-semibold tabular-nums">
-							{workspace.t('ui.ws.insights.kpi_unbilled_value', { count: unbilled.count })}
-						</dd>
-						{#if unbilled.count}<dd class="text-muted-foreground text-xs">
-								{workspace.t('ui.ws.insights.kpi_unbilled_hint', {
-									amount: workspace.i18n.money(unbilled.estimate),
-									date: unbilled.oldest
-										? workspace.i18n.format(unbilled.oldest, { day: 'numeric', month: 'long' })
-										: '',
-								})}
-							</dd>{/if}
-					</div>
-				</dl>
+					<StatTile
+						stat={{
+							label: workspace.t('ui.ws.insights.kpi_unbilled'),
+							value: workspace.t('ui.ws.insights.kpi_unbilled_value', { count: unbilled.count }),
+							sub: unbilled.count
+								? workspace.t('ui.ws.insights.kpi_unbilled_hint', {
+										amount: workspace.i18n.money(unbilled.estimate),
+										date: unbilled.oldest
+											? workspace.i18n.format(unbilled.oldest, { day: 'numeric', month: 'long' })
+											: '',
+									})
+								: undefined,
+						}}
+					/>
+				</StatGroup>
 
 				<div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 					<section class="grid min-w-0 gap-4" aria-labelledby="insights-revenue">
