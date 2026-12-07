@@ -1,9 +1,10 @@
 <script lang="ts" module>
-	import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
+	import type { FieldMode, InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 
 	export interface AttributeListSpec {
 		fields: InlineFieldSpec[];
-		readonly?: boolean;
+		/** For the whole list, e.g. `fieldMode(session, 'contacts.write')`; a field's own mode can only narrow it. */
+		mode?: FieldMode;
 	}
 
 	/** More things «Feld hinzufügen» offers after the list's own fields, such as hidden sections of the page. */
@@ -29,15 +30,25 @@
 
 	/** Optional fields the user just added; they stay visible (even empty) until removed. */
 	let added = $state<string[]>([]);
+	const listMode = $derived(list.mode ?? 'edit');
+	/** The narrower of the list's and the field's mode. */
+	function modeOf(field: InlineFieldSpec): FieldMode {
+		const modes: FieldMode[] = [listMode, field.mode ?? 'edit'];
+		return modes.includes('hidden') ? 'hidden' : modes.includes('readonly') ? 'readonly' : 'edit';
+	}
+	const shown = $derived(listMode === 'hidden' ? [] : list.fields.filter((field) => modeOf(field) !== 'hidden'));
 	const visible = $derived(
-		list.fields.filter((field) => !field.removable || field.value !== '' || added.includes(field.key)),
+		shown.filter((field) => !field.removable || field.value !== '' || added.includes(field.key)),
 	);
 	const addable = $derived(
-		list.readonly
+		listMode !== 'edit'
 			? []
 			: [
-					...list.fields
-						.filter((field) => field.removable && field.value === '' && !added.includes(field.key))
+					...shown
+						.filter(
+							(field) =>
+								modeOf(field) === 'edit' && field.removable && field.value === '' && !added.includes(field.key),
+						)
 						.map(({ key, label }) => ({ key, label })),
 					...(more?.options ?? []).map(({ key, label }) => ({ key: morePrefix + key, label })),
 				],
@@ -58,7 +69,7 @@
 <div class="@container grid">
 	{#each visible as field (field.key)}
 		<InlineField
-			field={list.readonly ? { ...field, readonly: true } : field}
+			field={{ ...field, mode: modeOf(field) }}
 			onsave={(value) => onsave(field, value)}
 			onremove={() => remove(field)}
 			autostart={added.includes(field.key) && field.value === ''}

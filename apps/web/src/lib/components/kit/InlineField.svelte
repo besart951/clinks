@@ -41,7 +41,8 @@
 		(value) => (value === '' ? value : (rules?.normalize?.(value) ?? value)),
 	);
 	let revealed = $state(false);
-	const searchable = $derived(field.searchable && !field.readonly);
+	const readonly = $derived(field.mode === 'readonly');
+	const searchable = $derived(field.searchable && !readonly);
 	const masked = $derived(kind === 'masked' || !!rules?.masked);
 	const mono = $derived(field.mono || masked || !!rules?.mono);
 	const shown = $derived.by(() => {
@@ -106,7 +107,7 @@
 	});
 
 	function begin() {
-		if (field.readonly) return;
+		if (readonly) return;
 		filledIn = {};
 		anchors = {};
 		editor.start(field.value);
@@ -245,7 +246,7 @@
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
 
-				{#if kind === 'select' && !field.readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
+				{#if kind === 'select' && !readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
 			{:else}
 				<!-- An empty field may say what applies instead, e.g. «Standardtext». -->
 				<span class="text-muted-foreground">{field.display || workspace.t('ui.ws.inline.empty')}</span>
@@ -261,7 +262,7 @@
 					focusOnMount={autostart}
 					onchange={(value) => onsave(value)}
 				/>
-			{:else if field.readonly}
+			{:else if readonly}
 				<span class="flex min-w-0 items-center gap-1.5 px-1.5 py-1">{@render value()}</span>
 			{:else}
 				<button
@@ -287,7 +288,7 @@
 				</button>
 			{/if}
 		</div>
-		{#if onremove && field.removable && !field.readonly}
+		{#if onremove && field.removable && !readonly}
 			<button
 				type="button"
 				class="reveal text-muted-foreground hover:text-foreground grid size-6 place-items-center rounded"

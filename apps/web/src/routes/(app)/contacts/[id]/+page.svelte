@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldMode } from '@clinks/domain/field-mode';
 	import ContactContracts from '#lib/components/contracts/ContactContracts.svelte';
 
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
@@ -70,7 +71,9 @@
 	const model = new ContactDetailModel(workspace, id);
 	const links = new ContactLinksModel(workspace, id, () => model.resource.data?.roles ?? []);
 	const people = new PeopleDirectory(workspace);
-	const canWrite = $derived(session.can('contacts.write'));
+	// One mode for the page's values; the API checks the right again on every write.
+	const mode = $derived(fieldMode(session, 'contacts.write'));
+	const canWrite = $derived(mode === 'edit');
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	let confirm = $state<ConfirmRequest | null>(null);
 	const uid = $props.id();
@@ -272,7 +275,7 @@
 						<AttributeList
 							list={{
 								fields: [...identityFields(contact, text), languageField(contact, text)],
-								readonly: !canWrite,
+								mode,
 							}}
 							more={{ id: addSectionId, options: addable, onadd: revealSection }}
 							onsave={(field, value) => model.saveField(contact, field.key, value, field.label)}

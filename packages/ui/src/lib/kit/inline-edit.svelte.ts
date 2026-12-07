@@ -1,3 +1,6 @@
+/** How a value appears: editable, as plain text (no edit affordance), or not at all (`fieldMode` decides). */
+export type FieldMode = 'edit' | 'readonly' | 'hidden';
+
 export type InlineFieldKind =
 	| 'text'
 	| 'email'
@@ -93,7 +96,8 @@ export interface InlineFieldSpec {
 	/** The inputs of a `group` field; its `value` is `groupValue(parts)` and `display` the formatted whole. */
 	parts?: InlinePart[];
 	mono?: boolean;
-	readonly?: boolean;
+	/** `edit` by default; `readonly` shows the value as text, `hidden` leaves the row out. */
+	mode?: FieldMode;
 	/** Optional fields can be removed again and are offered under "Feld hinzufügen". */
 	removable?: boolean;
 	validate?: (value: string) => string | null;

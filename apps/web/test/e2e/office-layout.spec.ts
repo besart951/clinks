@@ -654,3 +654,32 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`shows values as text where the role may not change them and keeps one's own role at ${width}px`,
+		{ tag: ['@contacts', '@settings', '@auth'] },
+		async ({ page, browser }) => {
+			await page.setViewportSize({ width, height: 844 });
+			// Accounting may read contacts, not change them: no edit affordance at all.
+			await signIn(page, 'jonas.keller@stille.ch');
+			await page.goto('/#/contacts');
+			await page.locator('tbody tr').first().getByRole('link').first().click();
+			const master = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+			await expect(master.getByText('Vorname')).toBeVisible();
+			await expect(master.getByTitle('Klicken zum Bearbeiten')).toHaveCount(0);
+			await expect(master.getByRole('button', { name: 'Feld hinzufügen' })).toHaveCount(0);
+			// An administrator changes others' roles, not their own (a second browser: the phone has no account menu).
+			const admin = await browser.newPage({ viewport: { width, height: 844 } });
+			await signIn(admin);
+			await admin.goto('/#/settings/team');
+			const own = admin.getByRole('row').filter({ hasText: 'Besi Morina' });
+			await expect(own.getByRole('combobox', { name: 'Rolle' })).toHaveCount(0);
+			await own.getByRole('button', { name: 'Warum «Administrator» nicht änderbar ist' }).click();
+			await expect(admin.getByText('Die eigene Rolle und Sollzeit legt eine andere Person')).toBeVisible();
+			const other = admin.getByRole('row').filter({ hasText: 'Sandra Roth' });
+			await expect(other.getByRole('combobox', { name: 'Rolle' })).toBeVisible();
+			await admin.close();
+		},
+	);
+}
