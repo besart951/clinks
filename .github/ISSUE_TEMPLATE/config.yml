@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Issue-Prozess
+    url: https://github.com/besart951/clinks/blob/main/docs/ops/issues.md
+    about: Aufbau (Vorhaben, Phase, Massnahme, Entscheid) und Ablauf bis zum Merge

@@ -1,0 +1,37 @@
+name: Massnahme
+description: Ein Ergebnis, das ein einzelner PR liefern kann
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: Hänge die Massnahme danach als Sub-Issue an ihre Phase und gib ihr deren Meilenstein. Blocker unter «Relationships» eintragen.
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Ziel
+      description: Was ist danach für wen besser? Ein bis zwei Sätze.
+    validations:
+      required: true
+  - type: textarea
+    id: befund
+    attributes:
+      label: Befund
+      description: Was heute passiert, mit Seite, Rolle und Breite (390 oder 1440 px).
+    validations:
+      required: true
+  - type: textarea
+    id: umsetzung
+    attributes:
+      label: Umsetzung
+      description: Stichworte zum Weg; Bausteine, die genutzt oder gebaut werden.
+  - type: textarea
+    id: akzeptanz
+    attributes:
+      label: Akzeptanzkriterien
+      value: |
+        - [ ] …
+        - [ ] Alle neuen Texte als Katalog-Schlüssel (de-CH und en-US, ohne ß)
+        - [ ] e2e bei 390 und 1440 px; neue Seiten oder Hauptdialoge in `layout-guard.spec.ts`
+        - [ ] PR mit «Modern Web Guidance» und `Closes #<dieses Issue>`
+    validations:
+      required: true
