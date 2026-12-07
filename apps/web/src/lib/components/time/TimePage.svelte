@@ -10,12 +10,14 @@
 	import TimeWeekList from './TimeWeekList.svelte';
 	import { TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { TimeAccounts as Accounts } from '#lib/features/time/time-accounts.svelte';
+	import { TargetTimes } from '#lib/features/time/target-times.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Zeiterfassung: one's own clock, week and day; approvers switch to the team's week. */
 	const workspace = useWorkspace();
 	const model = new TimeTracking(workspace);
 	const accounts = new Accounts(model, workspace);
+	const targets = new TargetTimes(workspace);
 	const tabs = ['mine', 'accounts', 'team'] as const;
 	let tab = $state<(typeof tabs)[number]>('mine');
 	const pending = $derived(model.team.filter((row) => row.week?.status === 'submitted').length);
@@ -29,9 +31,11 @@
 
 	onMount(() => {
 		const disconnect = model.resource.connect();
+		const disconnectTargets = targets.resource.connect();
 		const timer = setInterval(() => (model.now = Date.now()), 1000);
 		return () => {
 			disconnect();
+			disconnectTargets();
 			clearInterval(timer);
 		};
 	});
@@ -81,8 +85,8 @@
 	</header>
 
 	<AsyncView resource={model.resource}>
-		{#if tab === 'team' && model.canApprove}<TimeTeam {model} {accounts} />
-		{:else if tab === 'accounts'}<TimeAccounts {model} {accounts} />
+		{#if tab === 'team' && model.canApprove}<TimeTeam {model} {accounts} {targets} />
+		{:else if tab === 'accounts'}<TimeAccounts {model} {accounts} {targets} />
 		{:else}
 			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
 				<div class="grid gap-5 lg:sticky lg:top-4">

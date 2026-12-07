@@ -10,6 +10,7 @@ import {
 	workDayKinds,
 	workWeekDates,
 } from '../src/work-time.ts';
+import { weeklyMinutesOf, workloadPercent } from '../src/work-time.ts';
 import { userPermissions } from '../src/permissions.ts';
 
 const at = (time: string) => `2026-12-03T${time}:00.000Z`;
@@ -84,5 +85,15 @@ describe('working time', () => {
 	it('lets every member record time but only approvers approve', () => {
 		expect(userPermissions).toContain('time.track');
 		expect(userPermissions).not.toContain('time.approve');
+	});
+});
+
+describe('workload', () => {
+	it('converts between percent of a full-time week and weekly minutes', () => {
+		expect(workloadPercent(2520)).toBe(100);
+		expect(workloadPercent(2016)).toBe(80);
+		expect(weeklyMinutesOf(80)).toBe(2016);
+		expect(weeklyMinutesOf(50)).toBe(1260);
+		expect(workloadPercent(weeklyMinutesOf(60))).toBe(60);
 	});
 });
