@@ -8,6 +8,9 @@ import type {
 import type { ClientStatus } from '@clinks/domain/client-status';
 import type { Tone } from './StatusBadge.svelte';
 
+/** `null`: a normal state, shown as plain text; only deviations get a badge. */
+type Mark = Tone | null;
+
 export const clientStatusTone: { [status in ClientStatus]: Tone } = {
 	inquiry: 'info',
 	active: 'success',
@@ -16,14 +19,14 @@ export const clientStatusTone: { [status in ClientStatus]: Tone } = {
 	ended: 'neutral',
 };
 
-export const invoiceTone: { [status in InvoiceStatus]: Tone } = {
-	draft: 'neutral',
-	open: 'info',
+export const invoiceTone: { [status in InvoiceStatus]: Mark } = {
+	draft: null,
+	open: null,
 	partially_paid: 'accent',
-	paid: 'success',
+	paid: null,
 	overdue: 'danger',
 	reminded: 'warning',
-	cancelled: 'neutral',
+	cancelled: null,
 };
 
 export const appointmentTone: { [status in AppointmentStatus]: Tone } = {
@@ -48,9 +51,9 @@ export const campaignTone: { [status in CampaignStatus]: Tone } = {
 	sent: 'success',
 };
 
-export const newsletterTone: { [status in NewsletterStatus]: Tone } = {
-	none: 'neutral',
+export const newsletterTone: { [status in NewsletterStatus]: Mark } = {
+	none: null,
 	pending: 'warning',
-	subscribed: 'success',
-	unsubscribed: 'neutral',
+	subscribed: null,
+	unsubscribed: null,
 };

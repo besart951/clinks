@@ -12,8 +12,9 @@ test(
 		// `signIn` fixes the clock: Monday, 23 November 2026, 10:00.
 		await signIn(page);
 		await page.goto('/#/time');
-		const status = page.getByText(/Eingestempelt seit|In Pause seit|Ausgestempelt/).first();
-		await expect(status).toHaveText('Ausgestempelt');
+		// Clocked out is the normal state: only a running clock or a break shows a status.
+		const status = page.getByText(/Eingestempelt seit|In Pause seit/).first();
+		await expect(status).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Einstempeln' }).click();
 		await expect(status).toHaveText('Eingestempelt seit 10:00');
@@ -22,7 +23,7 @@ test(
 		await expect(status).toHaveText('In Pause seit 10:30');
 		await page.getByRole('button', { name: 'Weiterarbeiten' }).click();
 		await page.getByRole('button', { name: 'Ausstempeln' }).click();
-		await expect(status).toHaveText('Ausgestempelt');
+		await expect(status).toHaveCount(0);
 		const times = page
 			.getByRole('region', { name: 'Zeiten' })
 			.or(page.locator('section[aria-labelledby="time-blocks"]'));

@@ -144,10 +144,10 @@
 									{#if member.access}<MemberAccess access={member.access} />{/if}
 								</Table.Cell>
 								<Table.Cell class="hidden sm:table-cell">
-									<StatusBadge
-										tone={member.membership.status === 'active' ? 'success' : 'neutral'}
-										label={workspace.t(`ui.ws.team.status_${member.membership.status}`)}
-									/>
+									{#if member.membership.status !== 'active'}<StatusBadge
+											tone="warning"
+											label={workspace.t(`ui.ws.team.status_${member.membership.status}`)}
+										/>{/if}
 								</Table.Cell>
 								<Table.Cell>
 									<DropdownMenu.Root>

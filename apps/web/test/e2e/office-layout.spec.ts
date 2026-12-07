@@ -310,3 +310,19 @@ test(
 		await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
 	},
 );
+
+test('marks only deviations with a badge', { tag: ['@finance', '@settings', '@time'] }, async ({ page }) => {
+	await signIn(page);
+	const pill = (text: string) => page.locator('main span.rounded-full', { hasText: new RegExp(`^${text}$`) });
+	await page.goto('/#/finance');
+	await expect(page.getByRole('cell', { name: 'Bezahlt', exact: true }).first()).toBeVisible();
+	await expect(pill('Bezahlt')).toHaveCount(0);
+	await expect(pill('Überfällig').filter({ visible: true }).first()).toBeVisible();
+	await page.goto('/#/finance/expenses');
+	await expect(page.getByRole('cell', { name: 'Verbucht', exact: true }).first()).toBeVisible();
+	await expect(pill('Verbucht')).toHaveCount(0);
+	await page.goto('/#/settings/team');
+	await expect(pill('Aktiv')).toHaveCount(0);
+	await page.goto('/#/time');
+	await expect(page.getByText('Ausgestempelt')).toHaveCount(0);
+});

@@ -2150,10 +2150,6 @@
         "de-CH": "In Pause seit {time}",
         "en-US": "On a break since {time}"
       },
-      "ui.ws.time.status_off": {
-        "de-CH": "Ausgestempelt",
-        "en-US": "Clocked out"
-      },
       "ui.ws.time.today": {
         "de-CH": "Heute",
         "en-US": "Today"

@@ -51,7 +51,7 @@
 
 {#snippet status(row: TeamWeek)}
 	<StatusBadge
-		tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
+		tone={row.week ? weekStatusTone[row.week.status] : null}
 		label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
 	/>
 {/snippet}

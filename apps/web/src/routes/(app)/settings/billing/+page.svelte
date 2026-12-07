@@ -185,7 +185,7 @@
 									<span class="flex-1">{invoice.number}</span><span class="text-muted-foreground">
 										{workspace.i18n.date(invoice.date)}
 									</span><span class="tabular-nums">{workspace.i18n.money(invoice.amount)}</span><StatusBadge
-										tone={invoice.status === 'paid' ? 'success' : 'info'}
+										tone={invoice.status === 'paid' ? null : 'info'}
 										label={workspace.t(`ui.ws.invoice.status.${invoice.status}`)}
 									/>
 								</li>
