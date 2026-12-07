@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-services.svelte';
 	import { klvCategories, type KlvCategory } from '@clinks/domain/care-services';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
@@ -42,7 +44,17 @@
 			<tr>
 				<th scope="col" class="px-4 py-2.5 font-medium">{workspace.t('ui.ws.care.col_client')}</th>
 				<th scope="col" class="px-3 py-2.5 text-right font-medium">{workspace.t('ui.ws.care.col_visits')}</th>
-				<th scope="col" class="px-3 py-2.5 text-right font-medium">{workspace.t('ui.ws.care.col_ordered')}</th>
+				<th scope="col" class="px-3 py-2.5 text-right font-medium">
+					<span class="inline-flex items-center gap-0.5">
+						{workspace.t('ui.ws.care.col_ordered')}
+						<Toggletip label={workspace.t('ui.ws.care.codes_help')}>
+							<dl class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-left">
+								{#each klvCategories as key (key)}<dt class="font-medium">{key}</dt>
+									<dd>{workspace.t(klvCategoryLabels[key])}</dd>{/each}
+							</dl>
+						</Toggletip>
+					</span>
+				</th>
 				<th scope="col" class="px-3 py-2.5 text-right font-medium">{workspace.t('ui.ws.care.col_recorded')}</th>
 				<th scope="col" class="px-3 py-2.5 text-right font-medium">{workspace.t('ui.ws.care.col_deviation')}</th>
 				<th scope="col" class="px-3 py-2.5 text-right font-medium">{workspace.t('ui.ws.care.col_amount')}</th>

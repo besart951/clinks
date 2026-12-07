@@ -33,7 +33,6 @@
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import SoapNote, { soapFields } from '#lib/components/kit/SoapNote.svelte';
-	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { ClientFileModel } from '#lib/features/spitex/clients.svelte';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
@@ -94,7 +93,7 @@
 					.join(' · ')}
 			</span>
 		</span>
-		{#if assignee}<span title={assignee.name}><Initials name={assignee.name} size="sm" /></span>{:else}<span
+		{#if assignee}<span class="text-muted-foreground max-w-28 truncate text-xs">{assignee.name}</span>{:else}<span
 				class="rounded-full border border-dashed border-[var(--warning)] px-2 text-[11px] text-[var(--warning)]"
 			>
 				{workspace.t('ui.ws.calendar.open')}

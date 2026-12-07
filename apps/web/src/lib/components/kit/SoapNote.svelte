@@ -45,10 +45,12 @@
 	>
 		<span class="text-muted-foreground text-[13px] tabular-nums">{workspace.i18n.date(note.date)}</span>
 		<span class="truncate {open ? 'font-medium' : ''}">{summary || '—'}</span>
-		<span title={meta.author}><Initials name={meta.author} size="sm" /></span>
+		<!-- The name is read out here and shown in full once the note is open. -->
+		<span aria-hidden="true"><Initials name={meta.author} size="sm" /></span><span class="sr-only">{meta.author}</span>
 	</button>
 	{#if open}
 		<div class="grid gap-0.5 pb-3 pl-1">
+			<p class="text-muted-foreground pb-1 text-xs">{meta.author}</p>
 			{#each rows as row (row.field)}
 				<div class="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2">
 					<span

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import { clientStatuses } from '@clinks/domain/client-status';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ClientStatusBadge from '#lib/components/spitex/ClientStatusBadge.svelte';
@@ -144,11 +145,14 @@
 												onclick={(event) => event.stopPropagation()}
 											>
 												{row.client.name}
-											</a>{#if row.client.party.notes}<span
-													class="text-muted-foreground block max-w-64 truncate text-xs"
+											</a>{#if row.client.party.notes}<Toggletip
+													label={workspace.t('ui.ws.clients.note_of', { name: row.client.name })}
 												>
-													{row.client.party.notes}
-												</span>{/if}
+													{#snippet trigger()}<span class="text-muted-foreground block max-w-64 truncate text-xs">
+															{row.client.party.notes}
+														</span>{/snippet}
+													<p class="whitespace-pre-wrap">{row.client.party.notes}</p>
+												</Toggletip>{/if}
 										</span>
 									</span>
 								</Table.Cell>
