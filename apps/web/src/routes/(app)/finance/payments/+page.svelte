@@ -8,6 +8,7 @@
 	import * as Table from '@clinks/ui/components/ui/table';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -38,7 +39,9 @@
 <svelte:head><title>{workspace.t('ui.ws.payments.title')} · CLinks</title></svelte:head>
 
 <ModuleGate module="finance" permission="finance.read">
-	<PageHeader title={workspace.t('ui.ws.module.finance')} />
+	<PageHeader title={workspace.t('ui.ws.module.finance')}>
+		{#snippet actions()}{#if !canWrite}<AccessLabel access="view" />{/if}{/snippet}
+	</PageHeader>
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{#snippet children({ imports, entries, invoices })}

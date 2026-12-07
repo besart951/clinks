@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -35,7 +36,10 @@
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.booking.title')} · CLinks</title></svelte:head>
-{#if !can}<Forbidden />{:else}<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
+{#if !can}<Forbidden />{:else}<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
+		{#if !model.manage}<AccessLabel access="own" />{/if}
+	</div>
 	<p class="text-muted-foreground mt-1 mb-4 text-sm">{workspace.t('ui.ws.booking.page_text')}</p>
 	<UnderlineTabs
 		bind:value={tab}

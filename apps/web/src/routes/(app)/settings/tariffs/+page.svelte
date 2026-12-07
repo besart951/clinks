@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import { onMount } from 'svelte';
 	import { physioCodes, physioTariff, codePoints } from '@clinks/domain/physio-tariff';
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
@@ -18,7 +19,10 @@
 <svelte:head><title>{workspace.t('ui.ws.tariff_settings.title')} · CLinks</title></svelte:head>
 
 {#if !can}<Forbidden />{:else}
-	<h1 class="mb-4 text-3xl font-semibold">{workspace.t('ui.ws.tariff_settings.title')}</h1>
+	<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.tariff_settings.title')}</h1>
+		{#if model.mode !== 'edit'}<AccessLabel access="view" />{/if}
+	</div>
 	<!-- One shrinkable column: the catalogue's wide table scrolls in its own region instead of widening the page. -->
 	<div class="grid grid-cols-1 gap-6">
 		<SettingsCard
