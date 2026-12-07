@@ -1,3 +1,8 @@
+<!--
+	The pages of a module (Finanzen, Spitex, Mail, Medien) as one row of links. Page navigation, so links with
+	`aria-current`, not ARIA tabs. The row never wraps: it scrolls sideways with faded edges, and the current page
+	scrolls into view.
+-->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { href, routePath } from '#lib/navigation';
@@ -7,18 +12,34 @@
 		$props();
 	const workspace = useWorkspace();
 	const current = $derived(routePath(page.url));
+	let row = $state<HTMLElement>();
+
+	function isActive(link: (typeof links)[number]) {
+		return (
+			(link.exact ? current === link.path : current === link.path || current.startsWith(`${link.path}/`)) ||
+			(link.match !== undefined && current.startsWith(link.match))
+		);
+	}
+
+	// DOM work only: bring the current page's link into view inside the row, not the page.
+	$effect(() => {
+		void current;
+		row?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	});
 </script>
 
-<nav class="bg-muted mb-4 inline-flex max-w-full overflow-x-auto rounded-lg p-0.5 text-sm" aria-label={label}>
+<nav
+	bind:this={row}
+	class="scroll-fade-inline bg-muted mb-4 max-w-full gap-0.5 rounded-lg p-0.5 text-sm"
+	aria-label={label}
+>
 	{#each links as link (link.path)}
-		{@const active =
-			(link.exact ? current === link.path : current === link.path || current.startsWith(`${link.path}/`)) ||
-			(link.match !== undefined && current.startsWith(link.match))}
+		{@const active = isActive(link)}
 		<a
 			href={href(link.path)}
-			class="shrink-0 rounded-md px-3 py-1 {active
-				? 'bg-background font-medium shadow-sm'
-				: 'text-muted-foreground hover:text-foreground'}"
+			class="rounded-md border px-3 py-1 {active
+				? 'bg-background border-border font-medium shadow-sm'
+				: 'text-muted-foreground hover:text-foreground border-transparent'}"
 			aria-current={active ? 'page' : undefined}
 		>
 			{workspace.t(link.label)}

@@ -23,7 +23,7 @@ for (const [width, height] of [
 		await emails.fill('empfang@praxis-test.ch');
 		await emails.press('Enter');
 		await expect(page.getByRole('button', { name: 'empfang@praxis-test.ch entfernen' })).toBeVisible();
-		await btn('Wochenplan').click();
+		await page.getByRole('tab', { name: 'Wochenplan' }).click();
 		const monday = page.getByRole('group', { name: 'Montag', exact: true });
 		const before = await monday.getByLabel('Bis', { exact: true }).count();
 		await monday.getByRole('button', { name: 'Block hinzufügen' }).click();
@@ -44,13 +44,13 @@ for (const [width, height] of [
 		await page.getByRole('menuitem', { name: 'Auf alle Tage übertragen' }).click();
 		await expect(saturday.getByLabel('Bis', { exact: true })).toHaveCount(before + 1);
 		await expect(page.getByText('7 / 7 Tage')).toBeVisible();
-		await btn('Buchungstypen').click();
+		await page.getByRole('tab', { name: 'Buchungstypen' }).click();
 		await btn('Buchungstyp erstellen').click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByLabel('Bezeichnung').fill('Sportphysio Zürich');
 		await dialog.getByRole('button', { name: 'Speichern' }).click();
 		await expect(page.getByText('Sportphysio Zürich', { exact: true })).toBeVisible();
-		await btn('Ferien und Ausnahmen').click();
+		await page.getByRole('tab', { name: 'Ferien und Ausnahmen' }).click();
 		await btn('Ferien oder Ausnahme erfassen').click();
 		await page.getByLabel('Startdatum').fill('2026-11-23');
 		await page.getByLabel('Enddatum').fill('2026-11-27');
@@ -73,7 +73,7 @@ for (const [width, height] of [
 		await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
 		await btn('Kantonsfeiertage importieren').click();
 		await expect(page.getByText(/Neujahr/).first()).toBeVisible();
-		await page.getByRole('button', { name: /Freigabe-Inbox/ }).click();
+		await page.getByRole('tab', { name: /Freigabe-Inbox/ }).click();
 		await expect(btn('Bestätigen')).toBeVisible();
 		await btn('Bestätigen').click();
 		await expect(page.getByText('Keine offenen Buchungsanfragen.')).toBeVisible();

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import UnderlineTabs from '@clinks/ui/kit/UnderlineTabs.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { BookingPractice } from '#lib/features/booking/practice.svelte';
 	import { routeQuery } from '#lib/navigation';
@@ -36,31 +37,28 @@
 <svelte:head><title>{workspace.t('ui.ws.booking.title')} · CLinks</title></svelte:head>
 {#if !can}<Forbidden />{:else}<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
 	<p class="text-muted-foreground mt-1 mb-4 text-sm">{workspace.t('ui.ws.booking.page_text')}</p>
-	<nav class="mb-4 flex flex-wrap gap-1" aria-label={workspace.t('ui.ws.booking.title')}>
-		{#each tabs as key (key)}<Button
-				variant={key === tab ? 'secondary' : 'ghost'}
-				class="min-h-11"
-				aria-current={key === tab ? 'page' : undefined}
-				onclick={() => (tab = key)}
-			>
-				{workspace.t(tabLabels[key])}{#if key === 'inbox' && model.inbox.length}<span
-						class="bg-primary/10 text-primary rounded-full px-1.5 text-xs font-semibold tabular-nums"
-					>
-						{model.inbox.length}
-					</span>{/if}
-			</Button>{/each}
-	</nav>
-	{#if model.error}<p role="alert">{model.error}</p>
-		<Button class="min-h-11" onclick={() => model.load()}>
-			{workspace.t('ui.ws.booking.retry')}
-		</Button>{:else if model.loading}<p role="status">
-			{workspace.t('ui.ws.booking.loading')}
-		</p>{:else if tab === 'options'}{#if model.settings}<BookingOptions
-				{model}
-			/>{/if}{:else if tab === 'week'}<BookingWeek {model} />{:else}<SettingsCard
-			card={{ title: workspace.t(tabLabels[tab]) }}
-		>
-			{#if tab === 'types'}<BookingTypes {model} />{:else if tab === 'overrides'}<BookingOverrides
+	<UnderlineTabs
+		bind:value={tab}
+		label={workspace.t('ui.ws.booking.title')}
+		tabs={tabs.map((key) => ({
+			value: key,
+			label: workspace.t(tabLabels[key]),
+			count: key === 'inbox' && model.inbox.length ? model.inbox.length : undefined,
+		}))}
+	/>
+	<div role="tabpanel" aria-label={workspace.t(tabLabels[tab])}>
+		{#if model.error}<p role="alert">{model.error}</p>
+			<Button class="min-h-11" onclick={() => model.load()}>
+				{workspace.t('ui.ws.booking.retry')}
+			</Button>{:else if model.loading}<p role="status">
+				{workspace.t('ui.ws.booking.loading')}
+			</p>{:else if tab === 'options'}{#if model.settings}<BookingOptions
 					{model}
-				/>{:else if tab === 'inbox'}<BookingInbox {model} />{/if}
-		</SettingsCard>{/if}{/if}
+				/>{/if}{:else if tab === 'week'}<BookingWeek {model} />{:else}<SettingsCard
+				card={{ title: workspace.t(tabLabels[tab]) }}
+			>
+				{#if tab === 'types'}<BookingTypes {model} />{:else if tab === 'overrides'}<BookingOverrides
+						{model}
+					/>{:else if tab === 'inbox'}<BookingInbox {model} />{/if}
+			</SettingsCard>{/if}
+	</div>{/if}

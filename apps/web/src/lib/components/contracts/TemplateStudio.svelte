@@ -308,7 +308,7 @@
 						id="{uid}-tab-{tab}"
 						aria-selected={studio.tab === tab}
 						tabindex={studio.tab === tab ? 0 : -1}
-						class="min-h-11 flex-auto px-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:text-foreground aria-selected:shadow-[inset_0_-2px_0_var(--primary)]"
+						class="-mb-px min-h-11 flex-auto border-b-2 border-transparent px-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:text-foreground"
 						onclick={() => (studio.tab = tab)}
 						onkeydown={(e) => {
 							const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
