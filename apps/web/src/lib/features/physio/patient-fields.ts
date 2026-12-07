@@ -11,11 +11,6 @@ export type CareFacet = 'patient' | 'client';
 
 type InsurancePatch = Partial<Pick<PatientFacet, 'ahvNumber' | 'insuranceNumber' | 'billingMode'>>;
 
-/** AHV numbers: 756.XXXX.XXXX.XX */
-export function validAhv(value: string): boolean {
-	return value === '' || /^756\.\d{4}\.\d{4}\.\d{2}$/.test(value);
-}
-
 /** A client's file shows and edits where the staff go and whom they call; a patient's the general entries. */
 function purposeOf(facet: CareFacet): ContactablePurpose {
 	return facet === 'client' ? 'care' : 'general';
@@ -29,9 +24,9 @@ export function patientMasterFields(view: PartyView, facet: CareFacet, text: Fie
 		key: 'ahvNumber',
 		label: text.t('ui.ws.field.ahv'),
 		value: view.aggregate.facets[facet]?.ahvNumber ?? '',
-		kind: 'masked',
+		// Grouped while typing and checked with its check digit, like `AhvInput`; shown masked.
+		kind: 'ahv',
 		removable: true,
-		validate: (value) => (validAhv(value) ? null : text.t('ui.ws.field.ahv_invalid')),
 	};
 	return [...base.slice(0, birthIndex + 1), ahv, ...base.slice(birthIndex + 1)];
 }

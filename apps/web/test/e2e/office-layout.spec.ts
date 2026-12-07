@@ -537,3 +537,34 @@ test('guides phone numbers and amounts while typing', { tag: ['@contacts', '@fin
 	await amount.blur();
 	await expect(amount).toHaveValue('1’234.50');
 });
+
+for (const width of [1440, 390]) {
+	test(
+		`enters an AHV number inline with the grouping and check digit of the form at ${width}px`,
+		{ tag: ['@physio', '@contacts'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.goto('/#/physio');
+			await page.getByRole('table').getByRole('link').first().click();
+			await expect(page).toHaveURL(/#\/physio\/[0-9a-f-]+$/);
+			await page.setViewportSize({ width, height: 844 });
+			const fields = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+			await fields.getByRole('button', { name: 'Feld hinzufügen' }).click();
+			await page.getByRole('menuitem', { name: 'AHV-Nr.' }).click();
+			const input = fields.getByRole('textbox', { name: 'AHV-Nr.' });
+			await expect(input).toHaveAttribute('inputmode', 'numeric');
+			// Grouped while typing, like `AhvInput`; a wrong check digit is caught before saving.
+			await input.pressSequentially('7561234567890');
+			await expect(input).toHaveValue('756.1234.5678.90');
+			await input.press('Enter');
+			await expect(fields.getByRole('alert')).toContainText('Prüfziffer');
+			await input.press('Backspace');
+			await input.pressSequentially('7');
+			await expect(input).toHaveValue('756.1234.5678.97');
+			await input.press('Enter');
+			await expect(input).toHaveCount(0);
+			await fields.getByRole('button', { name: 'Anzeigen' }).click();
+			await expect(fields.getByRole('button', { name: '756.1234.5678.97' })).toBeVisible();
+		},
+	);
+}

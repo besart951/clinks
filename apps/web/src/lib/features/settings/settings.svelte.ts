@@ -1,5 +1,6 @@
 import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
+import { formatChf, parseChf } from '@clinks/domain/formats';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
@@ -62,7 +63,7 @@ export class CompanySettingsModel {
 				key: 'iban',
 				label: t('ui.ws.settings.iban'),
 				value: tenant.iban,
-				mono: true,
+				kind: 'iban',
 				validate: (value) =>
 					value === '' || (isValidSwissIban(value) && !isQrIban(value)) ? null : t('ui.ws.settings.iban_invalid'),
 			},
@@ -70,7 +71,7 @@ export class CompanySettingsModel {
 				key: 'qrIban',
 				label: t('ui.ws.settings.qr_iban'),
 				value: tenant.qrIban,
-				mono: true,
+				kind: 'iban',
 				validate: (value) => (value === '' || isQrIban(value) ? null : t('ui.ws.settings.qr_iban_invalid')),
 			},
 		];
@@ -129,10 +130,13 @@ export class CompanySettingsModel {
 				{
 					key: `reminder.${index}.fee`,
 					label: t('ui.ws.settings.reminder_fee'),
-					value: (step.fee / 100).toFixed(2),
+					value: formatChf(step.fee),
+					kind: 'money',
 					display: step.fee > 0 ? this.#workspace.i18n.money(step.fee) : t('ui.ws.settings.reminder_no_fee'),
-					validate: (value) =>
-						/^\d{1,3}([.,]\d{1,2})?$/.test(value.trim()) ? null : t('ui.ws.settings.reminder_fee_invalid'),
+					validate: (value) => {
+						const fee = parseChf(value);
+						return fee !== null && fee >= 0 && fee < 100_000 ? null : t('ui.ws.settings.reminder_fee_invalid');
+					},
 				},
 				{
 					key: `reminder.${index}.text`,
@@ -515,7 +519,7 @@ function invoiceSettingsWith(previous: InvoiceSettings, key: string, value: stri
 		const reminders = previous.reminders.map((step, at) => {
 			if (at !== index) return step;
 			if (second === 'days') return { ...step, days: Number(value) };
-			if (second === 'fee') return { ...step, fee: Math.round(Number(value.trim().replace(',', '.')) * 100) };
+			if (second === 'fee') return { ...step, fee: parseChf(value) ?? step.fee };
 			return { ...step, text: value.trim() };
 		});
 		return { ...previous, reminders };

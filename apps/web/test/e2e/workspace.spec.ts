@@ -720,10 +720,10 @@ test(
 		await expect(page.getByRole('main').getByRole('link', { name: /Doppelt/ })).toHaveCount(1);
 		await page.getByRole('main').getByRole('link', { name: 'Dorli Doppelt' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Dorli Doppelt' })).toBeVisible();
-		// The e-mail both had is there once; the phone numbers of both stay with the contact.
+		// The e-mail both had is there once; the phone numbers of both stay with the contact, stored with +41.
 		await expect(page.getByRole('main').getByText('dora.doppelt@example.ch')).toHaveCount(1);
-		await expect(page.getByRole('main').getByText('032 111 11 11')).toBeVisible();
-		await expect(page.getByRole('main').getByText('079 222 22 22')).toBeVisible();
+		await expect(page.getByRole('main').getByText('+41 32 111 11 11')).toBeVisible();
+		await expect(page.getByRole('main').getByText('+41 79 222 22 22')).toBeVisible();
 	},
 );
 
@@ -1437,7 +1437,7 @@ test(
 		await fields.getByRole('button', { name: 'Feld hinzufügen' }).click();
 		await page.getByRole('menuitem', { name: 'AHV-Nr.' }).click();
 		const input = fields.getByRole('textbox', { name: 'AHV-Nr.' });
-		const number = '756.1234.5678.90';
+		const number = '756.1234.5678.97';
 		await input.fill(number);
 		await input.press('Enter');
 		await fields.getByRole('button', { name: 'Anzeigen' }).press('Space');

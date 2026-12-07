@@ -9,7 +9,7 @@ import type { PartyRole, RoleCheck } from '@clinks/domain/party-roles';
 import type { UserId } from '@clinks/domain/ids';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { employeeFacetSchema, financeFacetSchema, referrerFacetSchema } from '@clinks/contracts/schemas';
-import type { InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
+import type { InlineFieldKind, InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
 import type { PartyView } from '../../data/parties.ts';
 import { writeEmployeeFacet, writeFinanceFacet, writeReferrerFacet } from '../../data/party-writes.ts';
 import type { WorkspaceApi } from '../../data/workspace-api.ts';
@@ -63,6 +63,14 @@ const rolesFor = { employee: ['employee'], finance: ['payer', 'supplier'], refer
 	Facet,
 	PartyRole[]
 >;
+/** Identifiers that edit like their form inputs: grouped while typing, stored in their canonical form. */
+const formattedKinds: Partial<Record<Field, InlineFieldKind>> = {
+	iban: 'iban',
+	gln: 'gln',
+	glnNumber: 'gln',
+	zsr: 'zsr',
+	zsrNumber: 'zsr',
+};
 type Translate = (key: string) => string;
 type Member = { id: UserId; name: string; email: string };
 const accountName = (member: Member) => member.name || member.email;
@@ -114,7 +122,7 @@ export function contactFacetSections(
 						key,
 						label: t(labels[key]),
 						value: value == null ? '' : String(value),
-						kind: options ? 'select' : 'text',
+						kind: options ? 'select' : (formattedKinds[key] ?? 'text'),
 						searchable: key === 'userId',
 						options,
 						removable: key !== 'active',

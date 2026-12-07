@@ -1,4 +1,20 @@
-export type InlineFieldKind = 'text' | 'email' | 'tel' | 'date' | 'number' | 'textarea' | 'select' | 'masked' | 'group';
+export type InlineFieldKind =
+	| 'text'
+	| 'email'
+	| 'date'
+	| 'number'
+	| 'textarea'
+	| 'select'
+	| 'masked'
+	| 'group'
+	// Formatted values, edited with the same rules as the matching form inputs (`AhvInput`, `PhoneInput` …).
+	| 'ahv'
+	| 'phone'
+	| 'money'
+	| 'percent'
+	| 'iban'
+	| 'gln'
+	| 'zsr';
 
 /** One input of a `group` field, e.g. the house number of an address. */
 export interface InlinePart {
@@ -68,10 +84,17 @@ export class InlineEditor {
 	#initial = '';
 	#save: InlineSave;
 	#validate: ((value: string) => string | null) | undefined;
+	#normalize: (value: string) => string;
 
-	constructor(save: InlineSave, validate?: (value: string) => string | null) {
+	/** `normalize` brings the draft into its stored form before it is compared and validated, e.g. «079…» → «+41 79…». */
+	constructor(
+		save: InlineSave,
+		validate?: (value: string) => string | null,
+		normalize: (value: string) => string = (value) => value,
+	) {
 		this.#save = save;
 		this.#validate = validate;
+		this.#normalize = normalize;
 	}
 
 	get dirty() {
@@ -95,7 +118,8 @@ export class InlineEditor {
 	/** Saves the draft; stays in edit mode when validation or the save fails. */
 	async commit(): Promise<boolean> {
 		if (!this.editing || this.saving) return false;
-		const value = this.draft.trim();
+		const value = this.#normalize(this.draft.trim());
+		this.draft = value;
 		if (value === this.#initial.trim()) {
 			this.editing = false;
 			return true;

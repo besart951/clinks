@@ -16,6 +16,8 @@
 		type InlineSave,
 	} from '@clinks/ui/kit/inline-edit';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import { formatted } from '#lib/platform/formatted';
+	import { inlineKind } from './inline-kinds.ts';
 
 	let {
 		field,
@@ -25,17 +27,25 @@
 	}: { field: InlineFieldSpec; onsave: InlineSave; onremove?: () => void; autostart?: boolean } = $props();
 
 	const workspace = useWorkspace();
+	const kind = $derived(field.kind ?? 'text');
+	// AHV, phone, CHF, %, IBAN, GLN and ZSR edit like their form inputs: same keyboard, grouping and checks.
+	const rules = $derived(inlineKind(kind));
 	const editor = new InlineEditor(
 		(value) => onsave(value),
-		(value) => field.validate?.(value) ?? null,
+		(value) => {
+			const problem = value === '' ? null : (rules?.problem?.(value) ?? null);
+			return problem ? workspace.t(problem) : (field.validate?.(value) ?? null);
+		},
+		(value) => (value === '' ? value : (rules?.normalize?.(value) ?? value)),
 	);
 	let revealed = $state(false);
 	const searchable = $derived(field.searchable && !field.readonly);
-	const kind = $derived(field.kind ?? 'text');
+	const masked = $derived(kind === 'masked' || !!rules?.masked);
+	const mono = $derived(field.mono || masked || !!rules?.mono);
 	const shown = $derived.by(() => {
-		if (kind === 'masked' && !revealed) return maskValue(field.value);
+		if (masked && !revealed) return maskValue(field.value);
 		if (kind === 'select') return field.options?.find((option) => option.value === field.value)?.label ?? field.value;
-		return field.display ?? field.value;
+		return field.display ?? (field.value && rules?.display ? rules.display(field.value) : field.value);
 	});
 	const filled = $derived(kind === 'group' ? shown !== '' : field.value !== '');
 	const groupDraft = $derived(kind === 'group' ? readGroup(editor.draft) : {});
@@ -51,7 +61,18 @@
 		if (!group.contains(event.relatedTarget as Node | null)) void blurCommit();
 	}
 
-	const inputType = $derived(kind === 'masked' ? 'text' : kind === 'textarea' || kind === 'select' ? 'text' : kind);
+	const inputType = $derived(
+		rules
+			? (rules.input.type ?? 'text')
+			: kind === 'masked' || kind === 'textarea' || kind === 'select'
+				? 'text'
+				: kind,
+	);
+	const inputExtras = $derived.by(() => {
+		if (!rules) return {};
+		const { type: _type, ...extras } = rules.input;
+		return { ...extras, autocomplete: 'off' as const, spellcheck: false };
+	});
 
 	untrack(() => {
 		if (autostart && !field.searchable) editor.start(field.value);
@@ -138,20 +159,25 @@
 						</option>{/each}
 				</select>
 			{:else}
-				<input
-					class="bg-field ring-ring h-7 w-full rounded-md px-1.5 text-sm ring-1 outline-none focus-visible:outline-none {field.mono ||
-					kind === 'masked'
-						? 'font-mono'
-						: ''}"
-					type={inputType}
-					id={partId}
-					aria-describedby={editor.error ? partId + '-error' : undefined}
-					aria-invalid={editor.error ? 'true' : undefined}
-					bind:value={editor.draft}
-					onkeydown={(event) => editor.keydown(event)}
-					onblur={blurCommit}
-					{@attach focusInput}
-				/>
+				<div class="flex items-center gap-1.5">
+					{#if rules?.prefix}<span class="text-muted-foreground text-xs">{rules.prefix}</span>{/if}
+					<input
+						class="bg-field ring-ring h-7 w-full min-w-0 rounded-md px-1.5 text-sm ring-1 outline-none focus-visible:outline-none {mono
+							? 'font-mono'
+							: ''} {rules?.prefix || rules?.suffix ? 'text-right tabular-nums' : ''}"
+						{...inputExtras}
+						type={inputType}
+						id={partId}
+						aria-describedby={editor.error ? partId + '-error' : undefined}
+						aria-invalid={editor.error ? 'true' : undefined}
+						bind:value={editor.draft}
+						onkeydown={(event) => editor.keydown(event)}
+						onblur={blurCommit}
+						{@attach focusInput}
+						{@attach rules?.typing && formatted(rules.typing)}
+					/>
+					{#if rules?.suffix}<span class="text-muted-foreground text-xs">{rules.suffix}</span>{/if}
+				</div>
 			{/if}
 			{#if editor.error}<p class="text-destructive mt-1 text-xs" id={partId + '-error'} role="alert">
 					{editor.error}
@@ -163,11 +189,7 @@
 	{:else}
 		{#snippet value()}
 			{#if filled}
-				<span
-					class="min-w-0 {field.mono || kind === 'masked' ? 'font-mono text-[13px]' : ''} {kind === 'textarea'
-						? 'whitespace-pre-wrap'
-						: ''}"
-				>
+				<span class="min-w-0 {mono ? 'font-mono text-[13px]' : ''} {kind === 'textarea' ? 'whitespace-pre-wrap' : ''}">
 					{shown}
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
@@ -194,7 +216,7 @@
 				<button
 					type="button"
 					class="hover:bg-field flex min-w-0 cursor-text items-center gap-1.5 rounded-md px-1.5 py-1 text-start hover:shadow-[0_0_0_1px_var(--input)] {kind ===
-						'select' || kind === 'masked'
+						'select' || masked
 						? ''
 						: 'flex-1'}"
 					title={workspace.t('ui.ws.inline.edit_hint')}
@@ -203,7 +225,7 @@
 					{@render value()}
 				</button>
 			{/if}
-			{#if filled && kind === 'masked'}
+			{#if filled && masked}
 				<button
 					type="button"
 					class="text-muted-foreground hover:text-foreground grid size-6 place-items-center rounded"

@@ -3,7 +3,7 @@ import { describe, it } from 'vitest';
 
 import { InlineEditor, maskValue } from '@clinks/ui/kit/inline-edit';
 import { addressField, readAddress } from '../src/lib/features/contacts/contact-fields.ts';
-import { validAhv } from '../src/lib/features/physio/patient-fields.ts';
+import { inlineKinds } from '../src/lib/components/kit/inline-kinds.ts';
 import { badgeCounts } from '../src/lib/features/shell/nav-badges.svelte.ts';
 import { visitWeekdays } from '../src/lib/features/spitex/clients.svelte.ts';
 import { ageOn } from '@clinks/domain/dates';
@@ -20,6 +20,34 @@ describe('inline editor', () => {
 		assert.equal(await editor.commit(), true);
 		assert.deepEqual(saved, ['Biel']);
 		assert.equal(editor.editing, false);
+	});
+
+	it('saves the normalised value and treats an unchanged normalised value as unchanged', async () => {
+		const saved: string[] = [];
+		const phone = inlineKinds.phone.normalize;
+		const editor = new InlineEditor((value) => saved.push(value), undefined, phone);
+		editor.start('+41 79 123 45 67');
+		editor.draft = '079 123 45 67';
+		assert.equal(await editor.commit(), true);
+		assert.deepEqual(saved, []);
+		editor.start('');
+		editor.draft = '0041 31 123 45 67';
+		await editor.commit();
+		assert.deepEqual(saved, ['+41 31 123 45 67']);
+	});
+
+	it('normalises and checks the formatted kinds like their form inputs', () => {
+		assert.equal(inlineKinds.ahv.normalize('7561234567897'), '756.1234.5678.97');
+		assert.equal(inlineKinds.ahv.problem('756.1234.5678.97'), null);
+		assert.equal(inlineKinds.ahv.problem('756.1234.5678.90'), 'ui.ws.field.ahv_invalid');
+		assert.equal(inlineKinds.phone.problem('12'), 'ui.ws.field.phone_invalid');
+		assert.equal(inlineKinds.money.normalize("1'234,5"), '1’234.50');
+		assert.equal(inlineKinds.money.normalize('zehn'), 'zehn');
+		assert.equal(inlineKinds.money.problem('zehn'), 'ui.ws.field.money_invalid');
+		assert.equal(inlineKinds.percent.normalize('7,70 %'), '7.7');
+		assert.equal(inlineKinds.iban.normalize('ch93 0076 2011 6238 5295 7'), 'CH9300762011623852957');
+		assert.equal(inlineKinds.iban.display('CH9300762011623852957'), 'CH93 0076 2011 6238 5295 7');
+		assert.equal(inlineKinds.zsr.normalize('c 123.456'), 'C123456');
 	});
 
 	it('does not save an unchanged value', async () => {
@@ -102,9 +130,7 @@ describe('contact fields', () => {
 		assert.equal(readAddress(JSON.stringify({ street: 'Weg 2', zip: '', city: '' })).houseNumber, '2');
 	});
 
-	it('validates AHV numbers and computes ages', () => {
-		assert.equal(validAhv('756.1234.5678.97'), true);
-		assert.equal(validAhv('756.1234'), false);
+	it('computes ages', () => {
 		assert.equal(ageOn('1968-03-14', '2026-03-13'), 57);
 		assert.equal(ageOn('1968-03-14', '2026-03-14'), 58);
 	});
