@@ -14,6 +14,10 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ReadonlyValue from '#lib/components/common/ReadonlyValue.svelte';
+	import InlineCell from '#lib/components/kit/InlineCell.svelte';
+	import TargetTimeValue from '#lib/components/time/TargetTimeValue.svelte';
+	import { TargetTimes } from '#lib/features/time/target-times.svelte';
+	import { fieldMode } from '@clinks/domain/field-mode';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
@@ -31,16 +35,22 @@
 
 	const workspace = useWorkspace();
 	const model = new TeamModel(workspace);
+	const targets = new TargetTimes(workspace);
+	// The page is for whoever manages the team; the API checks the right again on every change.
+	const jobTitleMode = $derived(fieldMode(workspace.session, 'team.manage'));
+	const fullName = (member: Member) => `${member.user.firstName} ${member.user.lastName}`.trim();
 	let inviteOpen = $state(false);
 	let leaving = $state<Member | null>(null);
 	let confirm = $state<ConfirmRequest | null>(null);
 	onMount(() => {
 		const stop = model.resource.connect();
 		const stopContext = model.context.connect();
+		const stopTargets = targets.resource.connect();
 		const stopShortcut = workspace.registerNewAction(() => (inviteOpen = true));
 		return () => {
 			stop();
 			stopContext();
+			stopTargets();
 			stopShortcut();
 		};
 	});
@@ -89,6 +99,8 @@
 							<Table.Head>{workspace.t('ui.ws.contacts.name')}</Table.Head><Table.Head class="hidden md:table-cell">
 								{workspace.t('ui.ws.team.job_title')}
 							</Table.Head><Table.Head>{workspace.t('ui.role')}</Table.Head><Table.Head class="hidden lg:table-cell">
+								{workspace.t('ui.ws.target.column')}
+							</Table.Head><Table.Head class="hidden xl:table-cell">
 								{workspace.t('ui.ws.team.last_sign_in')}
 							</Table.Head><Table.Head class="hidden sm:table-cell">
 								{workspace.t('ui.ws.status')}
@@ -111,10 +123,16 @@
 										/>
 										<div class="min-w-0">
 											<p class="truncate font-medium">
-												{member.user.firstName}
-												{member.user.lastName}{#if isMe}
+												<a class="hover:underline" href={href(`/team/${member.user.id}`)}>
+													{member.user.firstName}
+													{member.user.lastName}
+												</a>{#if isMe}
 													<span class="text-muted-foreground text-xs">({workspace.t('ui.ws.team.you')})</span>{/if}
 											</p>
+											<!-- On a phone the function stands under the name, where its column is folded away. -->
+											{#if member.membership.jobTitle}<p class="text-muted-foreground truncate text-xs md:hidden">
+													{member.membership.jobTitle}
+												</p>{/if}
 											<p class="text-muted-foreground max-w-[9rem] truncate text-xs sm:max-w-none">
 												{member.user.email}
 											</p>
@@ -122,11 +140,14 @@
 									</div>
 								</Table.Cell>
 								<Table.Cell class="hidden md:table-cell">
-									<Input
-										class="h-7 w-44"
-										value={member.membership.jobTitle}
-										onchange={(event) => model.setJobTitle(member.membership.id, event.currentTarget.value)}
-										aria-label={workspace.t('ui.ws.team.job_title')}
+									<InlineCell
+										cell={{
+											value: member.membership.jobTitle,
+											label: workspace.t('ui.ws.team.job_title_of', { name: fullName(member) }),
+											mode: jobTitleMode,
+											maxlength: 120,
+										}}
+										onsave={(value) => model.setJobTitle(member.membership.id, value)}
 									/>
 								</Table.Cell>
 								<Table.Cell>
@@ -142,7 +163,15 @@
 											onchange={(value) => model.changeRole(member.membership.id, value as RoleId)}
 										/>{:else}<ReadonlyValue value={member.role.name} reason={roleAccess.reason} />{/if}
 								</Table.Cell>
-								<Table.Cell class="hidden text-sm lg:table-cell">
+								<Table.Cell class="hidden text-xs lg:table-cell">
+									{@const target = targets.of({ id: member.user.id, name: fullName(member) })}
+									<TargetTimeValue
+										{target}
+										access={targets.access(target, 'all')}
+										onsave={(minutes) => targets.save(target, minutes)}
+									/>
+								</Table.Cell>
+								<Table.Cell class="hidden text-sm xl:table-cell">
 									{#if member.access}<MemberAccess access={member.access} />{/if}
 								</Table.Cell>
 								<Table.Cell class="hidden sm:table-cell">
@@ -165,13 +194,14 @@
 										</DropdownMenu.Trigger>
 										<DropdownMenu.Content align="end">
 											{#if member.membership.status === 'active'}
-												<DropdownMenu.Item disabled={isMe} onclick={() => askSignOut(member)}>
-													{workspace.t('ui.ws.team.sign_out')}
-												</DropdownMenu.Item>
-												<DropdownMenu.Separator />
-												<DropdownMenu.Item variant="destructive" onclick={() => (leaving = member)}>
-													{workspace.t('ui.ws.team.deactivate')}
-												</DropdownMenu.Item>
+												<!-- One's own row: no signing out or deactivating oneself from here. -->
+												{#if !isMe}<DropdownMenu.Item onclick={() => askSignOut(member)}>
+														{workspace.t('ui.ws.team.sign_out')}
+													</DropdownMenu.Item>
+													<DropdownMenu.Separator />
+													<DropdownMenu.Item variant="destructive" onclick={() => (leaving = member)}>
+														{workspace.t('ui.ws.team.deactivate')}
+													</DropdownMenu.Item>{/if}
 											{:else}
 												<DropdownMenu.Item onclick={() => model.reactivate(member.membership.id)}>
 													{workspace.t('ui.ws.team.reactivate')}

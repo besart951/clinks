@@ -7574,6 +7574,14 @@
         "de-CH": "Bitte Wochenstunden wie 33:36 oder 33.6 eingeben.",
         "en-US": "Please enter hours per week such as 33:36 or 33.6."
       },
+      "ui.ws.inline.edit_value": {
+        "de-CH": "{field} ändern: {value}",
+        "en-US": "Change {field}: {value}"
+      },
+      "ui.ws.team.job_title_of": {
+        "de-CH": "Funktion von {name}",
+        "en-US": "Function of {name}"
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"

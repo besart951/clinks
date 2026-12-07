@@ -676,7 +676,10 @@ for (const width of [1440, 390]) {
 			const own = admin.getByRole('row').filter({ hasText: 'Besi Morina' });
 			await expect(own.getByRole('combobox', { name: 'Rolle' })).toHaveCount(0);
 			await own.getByRole('button', { name: 'Warum «Administrator» nicht änderbar ist' }).click();
-			await expect(admin.getByText('Die eigene Rolle und Sollzeit legt eine andere Person')).toBeVisible();
+			// The workload beside it is locked for the same reason; only the opened tip is visible.
+			await expect(
+				admin.getByText('Die eigene Rolle und Sollzeit legt eine andere Person').locator('visible=true'),
+			).toBeVisible();
 			const other = admin.getByRole('row').filter({ hasText: 'Sandra Roth' });
 			await expect(other.getByRole('combobox', { name: 'Rolle' })).toBeVisible();
 			await admin.close();
@@ -740,6 +743,43 @@ for (const width of [1440, 390]) {
 			await expect(staff.getByText('100 % · 42:00 h')).toBeVisible();
 			await expect(staff.getByRole('button', { name: /^Pensum von/ })).toHaveCount(0);
 			await staff.close();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`edits the team in place: function on click, workload beside it, own row protected at ${width}px`,
+		{ tag: ['@settings', '@time'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/team');
+			const sandra = page.getByRole('row').filter({ hasText: 'Sandra Roth' });
+			if (width >= 768) {
+				// No permanent inputs: the function is text until it is clicked.
+				await expect(sandra.getByRole('textbox')).toHaveCount(0);
+				await sandra.getByRole('button', { name: 'Funktion von Sandra Roth ändern: Physiotherapeutin' }).click();
+				const input = sandra.getByRole('textbox', { name: 'Funktion von Sandra Roth' });
+				await input.fill('Leitende Physiotherapeutin');
+				await input.press('Enter');
+				await expect(
+					sandra.getByRole('button', { name: 'Funktion von Sandra Roth ändern: Leitende Physiotherapeutin' }),
+				).toBeVisible();
+			} else {
+				// On a phone the function is the subtitle under the name.
+				await expect(sandra.getByText('Physiotherapeutin', { exact: true }).first()).toBeVisible();
+			}
+			if (width >= 1024)
+				await expect(sandra.getByRole('button', { name: /^Pensum von Sandra Roth ändern/ })).toBeVisible();
+			// One's own row: role as text, no signing out or deactivating oneself.
+			const own = page.getByRole('row').filter({ hasText: 'Besi Morina' });
+			await own.getByRole('button', { name: 'Weitere Aktionen' }).click();
+			await expect(page.getByRole('menuitem', { name: 'Deaktivieren' })).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			// The name leads to the person's page.
+			await sandra.getByRole('link', { name: 'Sandra Roth' }).click();
+			await expect(page).toHaveURL(/#\/team\/[0-9a-f-]+/);
 		},
 	);
 }
