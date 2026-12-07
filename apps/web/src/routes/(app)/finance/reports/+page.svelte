@@ -107,23 +107,31 @@
 								</text>
 							{/each}
 						</svg>
-						<table class="sr-only">
-							<caption>{workspace.t('ui.ws.report.monthly')}</caption>
-							<thead>
-								<tr>
-									<th>{workspace.t('ui.ws.calendar.view_month')}</th><th>
-										{workspace.t('ui.ws.report.payments_received')}
-									</th><th>{workspace.t('ui.ws.finance.expenses')}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each report.months as month (month.month)}<tr>
-										<td>{month.month}</td><td>{workspace.i18n.money(month.revenue)}</td><td>
-											{workspace.i18n.money(month.expenses)}
-										</td>
-									</tr>{/each}
-							</tbody>
-						</table>
+						<!-- The values behind the bars, for everyone: no hovering needed. -->
+						<details class="mt-3">
+							<summary class="text-muted-foreground cursor-pointer text-sm">
+								{workspace.t('ui.ws.report.show_values')}
+							</summary>
+							<table class="mt-2 w-full text-sm tabular-nums">
+								<caption class="sr-only">{workspace.t('ui.ws.report.monthly')}</caption>
+								<thead class="text-muted-foreground text-xs">
+									<tr>
+										<th scope="col" class="py-1 text-left font-medium">{workspace.t('ui.ws.calendar.view_month')}</th>
+										<th scope="col" class="py-1 text-right font-medium">
+											{workspace.t('ui.ws.report.payments_received')}
+										</th>
+										<th scope="col" class="py-1 text-right font-medium">{workspace.t('ui.ws.finance.expenses')}</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y">
+									{#each report.months as month (month.month)}<tr>
+											<th scope="row" class="py-1 text-left font-normal">{monthLabel(month.month)}</th>
+											<td class="py-1 text-right">{workspace.i18n.money(month.revenue)}</td>
+											<td class="py-1 text-right">{workspace.i18n.money(month.expenses)}</td>
+										</tr>{/each}
+								</tbody>
+							</table>
+						</details>
 					</Card.Content>
 				</Card.Root>
 				<Card.Root>

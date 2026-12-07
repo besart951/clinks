@@ -93,3 +93,30 @@ test('keeps the patients’ warnings in view as cards on a phone', { tag: '@phys
 		await expect(table.locator('thead')).toBeVisible({ visible: width > 640 });
 	}
 });
+
+test(
+	'opens shortened notes and the code legend by tap and keyboard',
+	{ tag: ['@spitex', '@finance'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex/clients');
+		const note = page.getByRole('button', { name: /^Notiz zu / }).first();
+		await note.click();
+		await expect(page.getByRole('tooltip')).toBeVisible();
+		// The tap shows the note and does not open the client.
+		await expect(page).toHaveURL(/#\/spitex\/clients$/);
+		await page.keyboard.press('Escape');
+		await page.goto('/#/spitex/services');
+		await page.getByRole('button', { name: 'Was bedeuten a, b und c?' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('tooltip')).toContainText('Grundpflege');
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Physio' }).click();
+		await page.goto('/#/finance/reports');
+		await page.getByText('Werte als Tabelle').click();
+		await expect(page.getByRole('table', { name: /Monat/ }).getByRole('row').nth(1)).toBeVisible();
+	},
+);

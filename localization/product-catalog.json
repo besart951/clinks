@@ -14857,6 +14857,18 @@
       "ui.ws.care.hours": {
         "de-CH": "{hours} Std.",
         "en-US": "{hours} h"
+      },
+      "ui.ws.clients.note_of": {
+        "de-CH": "Notiz zu {name}",
+        "en-US": "Note on {name}"
+      },
+      "ui.ws.care.codes_help": {
+        "de-CH": "Was bedeuten a, b und c?",
+        "en-US": "What do a, b and c mean?"
+      },
+      "ui.ws.report.show_values": {
+        "de-CH": "Werte als Tabelle",
+        "en-US": "Values as a table"
       }
     }
   }
