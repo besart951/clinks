@@ -8,7 +8,7 @@
 	const scope = $derived(page.params.scope);
 </script>
 
-<svelte:head><title>{workspace.t('ui.ws.editorial.contents')} · CLinks</title></svelte:head>
+<svelte:head><title>{workspace.t('ui.ws.nav.media')} · CLinks</title></svelte:head>
 {#if isMediaScope(scope) && workspace.session.hasModule(scope) && (workspace.session.can(mediaPermission(scope, 'edit')) || workspace.session.can(mediaPermission(scope, 'publish')))}
 	{#key [workspace.session.tenantId, workspace.session.user?.id, scope].join('/')}<EditorialWorkspace {scope} />{/key}
 {:else}<Forbidden />{/if}

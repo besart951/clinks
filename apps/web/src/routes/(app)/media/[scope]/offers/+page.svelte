@@ -8,7 +8,9 @@
 		scope = $derived(page.params.scope);
 </script>
 
-<svelte:head><title>{workspace.t('ui.ws.offers.title')} · CLinks</title></svelte:head>
+<svelte:head>
+	<title>{workspace.t('ui.ws.media.nav.offers')} · {workspace.t('ui.ws.nav.media')} · CLinks</title>
+</svelte:head>
 {#if isMediaScope(scope) && workspace.session.hasModule(scope) && workspace.session.can(mediaPermission(scope, 'sell'))}
 	{#key [workspace.session.tenantId, workspace.session.user?.id, scope].join('/')}<OfferManager {scope} />{/key}
 {:else}<Forbidden />{/if}

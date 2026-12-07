@@ -1102,8 +1102,7 @@ test(
 		const email = 'media-playlist-' + newId<string>() + '@example.ch';
 		const token = await physiotherapyTenant(email, 'Videoredaktion');
 		await signInOnDevice(page, email);
-		await page.goto('/#/physio');
-		await page.getByRole('link', { name: 'Videoredaktion' }).click();
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
 		await page.getByLabel('Titel', { exact: true }).fill('Synthetische Testfolge');
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();

@@ -14,6 +14,7 @@
 	} from '@clinks/contracts/media-editorial';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import MediaUpload from './MediaUpload.svelte';
+	import MediaHeader from './MediaHeader.svelte';
 	import EditorialForm from './EditorialForm.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	let { scope }: { scope: MediaScope } = $props();
@@ -77,8 +78,8 @@
 	});
 </script>
 
-<div class="mx-auto grid w-full min-w-0 max-w-5xl gap-4">
-	<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.editorial.heading.' + scope)}</h1>
+<MediaHeader />
+<div class="grid w-full min-w-0 gap-4">
 	{#if error}<div role="alert">
 			{error}
 			<Button variant="outline" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
@@ -146,7 +147,11 @@
 					icon={Clapperboard}
 					title={workspace.t('ui.ws.editorial.none_selected')}
 					description={workspace.t(
-						canEdit ? 'ui.ws.editorial.none_selected_hint' : 'ui.ws.editorial.none_selected_read',
+						!canEdit
+							? 'ui.ws.editorial.none_selected_read'
+							: workspace.remote
+								? 'ui.ws.editorial.none_selected_hint'
+								: 'ui.ws.editorial.none_selected_edit',
 					)}
 				/>{/if}
 		</div>{:else if busy}<p role="status">{workspace.t('ui.loading')}</p>{/if}
