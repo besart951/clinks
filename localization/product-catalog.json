@@ -14817,6 +14817,26 @@
       "ui.ws.media.nav.spitex_offers": {
         "de-CH": "Spitex · Angebote",
         "en-US": "Spitex · offers"
+      },
+      "ui.ws.filter.title": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.filter.button": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.filter.button_active": {
+        "de-CH": "Filter, {count} aktiv",
+        "en-US": "Filter, {count} active"
+      },
+      "ui.ws.filter.reset": {
+        "de-CH": "Filter zurücksetzen",
+        "en-US": "Reset filters"
+      },
+      "ui.ws.filter.done": {
+        "de-CH": "Fertig",
+        "en-US": "Done"
       }
     }
   }

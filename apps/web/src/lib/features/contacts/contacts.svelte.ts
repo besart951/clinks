@@ -51,6 +51,18 @@ export class ContactsModel {
 		this.role = isPartyRole(value) && this.roleOptions.includes(value) ? value : '';
 	}
 
+	/** How many filters differ from showing everyone: the number on the «Filter» button. */
+	get activeFilters(): number {
+		return [this.kind !== 'all', this.role !== '', this.labels.length > 0, this.showArchived].filter(Boolean).length;
+	}
+
+	resetFilters() {
+		this.kind = 'all';
+		this.role = '';
+		this.labels = [];
+		this.showArchived = false;
+	}
+
 	/** Starts both loads; returns the stop for both. */
 	connect() {
 		const stops = [this.resource.connect(), this.catalog.connect()];

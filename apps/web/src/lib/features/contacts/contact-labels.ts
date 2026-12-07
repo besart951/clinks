@@ -60,6 +60,11 @@ export async function loadLabelCatalog(workspace: Workspace): Promise<LabelCatal
 }
 
 /** Finds an option by name (any case) among the groups for all contacts, e.g. for a CSV column. */
+/** Whether there is anything to filter by: an active option in an active group. */
+export function hasLabels(catalog: LabelCatalog): boolean {
+	return catalog.groups.some((group) => !group.archived && group.options.some((option) => !option.archived));
+}
+
 export function labelNamed(catalog: LabelCatalog | null, name: string): LabelId | undefined {
 	const wanted = name.trim().toLocaleLowerCase('de');
 	return catalog?.groups
