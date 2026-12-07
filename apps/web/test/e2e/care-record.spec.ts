@@ -64,9 +64,12 @@ test(
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
 		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
 		await page.setViewportSize({ width: 1400, height: 900 });
-		// Back from the phone the navigation stays a rail: open it for the account menu.
+		// Back from the phone the navigation stays a rail: open it for the account menu. Wait for the desktop
+		// layout first, or the check runs before the rail is there.
 		const expand = page.getByRole('button', { name: 'Navigation ausklappen' });
+		await expect(expand.or(page.getByRole('button', { name: 'Kontomenü' }))).toBeVisible();
 		if (await expand.isVisible()) await expand.click();
 		await switchAccount(page, 'besi@stille.ch');
 		await spitex(page);
