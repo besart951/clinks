@@ -8150,6 +8150,18 @@
         "de-CH": "CLinks-Speicher",
         "en-US": "CLinks storage"
       },
+      "ui.ws.storage.provider_clinks_recommended": {
+        "de-CH": "CLinks-Speicher (empfohlen)",
+        "en-US": "CLinks storage (recommended)"
+      },
+      "ui.ws.storage.own_storage": {
+        "de-CH": "Eigenen Speicher verbinden",
+        "en-US": "Connect your own storage"
+      },
+      "ui.ws.storage.own_storage_legend": {
+        "de-CH": "Eigener Speicher",
+        "en-US": "Your own storage"
+      },
       "ui.ws.storage.provider_clinks_text": {
         "de-CH": "Von CLinks betrieben, in der Schweiz, versioniert und verschlüsselt. Keine Einrichtung nötig.",
         "en-US": "Run by CLinks in Switzerland, versioned and encrypted. No setup needed."
