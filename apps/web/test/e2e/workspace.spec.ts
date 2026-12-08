@@ -1538,7 +1538,10 @@ test(
 		await expect(page.getByRole('region', { name: 'KLV-Leistungsgruppen' })).toBeVisible();
 		await region.getByRole('textbox', { name: 'Neuer Wert in «Region»' }).fill('Ins');
 		await region.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-		await expect(region.getByRole('textbox', { name: 'Name des Werts' }).last()).toHaveValue('Ins');
+		// Values read as text and edit in place; the grip orders them.
+		await expect(region.getByRole('listitem').last()).toContainText('Ins');
+		await expect(region.getByRole('textbox', { name: 'Name des Werts' })).toHaveCount(0);
+		await expect(region.getByRole('button', { name: '«Ins» verschieben' })).toBeVisible();
 
 		// A new client: the client groups only show once the role is switched on; nothing is typed.
 		await page.goto('/#/contacts');

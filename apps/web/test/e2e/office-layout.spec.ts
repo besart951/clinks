@@ -1102,3 +1102,42 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the label catalog free of form fields until something is changed at ${width}px`,
+		{ tag: ['@settings', '@contacts'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/labels');
+			const main = page.getByRole('main');
+			const group = main.getByRole('region').first();
+			await expect(group).toBeVisible();
+			// Titles and values are text; no permanent «Neue Gruppe» form.
+			await expect(main.getByRole('textbox', { name: 'Name der Gruppe' })).toHaveCount(0);
+			await expect(main.getByRole('textbox', { name: 'Name des Werts' })).toHaveCount(0);
+			// A value moves with the arrow keys on its grip, and the grip keeps the focus.
+			const values = group.getByRole('list').first().getByRole('listitem');
+			const first = ((await values.first().innerText()).trim().split('\n').at(-1) ?? '').trim();
+			const grip = group.getByRole('button', { name: `«${first}» verschieben` });
+			await grip.focus();
+			await page.keyboard.press('ArrowDown');
+			await expect(values.nth(1)).toContainText(first);
+			await expect(group.getByRole('button', { name: `«${first}» verschieben` })).toBeFocused();
+			await expect(group.getByRole('status')).toHaveText(`«${first}» an Position 2`);
+			// A group's name edits in place; a new group opens in a dialog.
+			const title = group.getByRole('heading', { level: 3 }).getByRole('button');
+			await title.click();
+			await expect(group.getByRole('textbox', { name: 'Name der Gruppe' })).toBeFocused();
+			await page.keyboard.press('Escape');
+			await main.getByRole('button', { name: 'Neue Gruppe' }).click();
+			const dialog = page.getByRole('dialog', { name: 'Neue Gruppe' });
+			await dialog.getByLabel('Name der Gruppe').fill('Sprache');
+			await dialog.getByRole('button', { name: 'Gruppe anlegen' }).click();
+			await expect(dialog).toBeHidden();
+			await expect(main.getByRole('region', { name: 'Sprache' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}

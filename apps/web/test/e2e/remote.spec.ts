@@ -804,7 +804,7 @@ test(
 		);
 		await tags.getByRole('textbox', { name: 'Neuer Wert in «Etiketten»' }).fill('Newsletter');
 		await tags.getByRole('button', { name: 'Hinzufügen' }).click();
-		await expect(tags.getByRole('textbox', { name: 'Name des Werts' })).toHaveValue('Newsletter');
+		await expect(tags.getByRole('listitem').filter({ hasText: 'Newsletter' })).toHaveCount(1);
 		await uploaded;
 		await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
 			await page.goto('about:blank');
