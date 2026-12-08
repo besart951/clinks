@@ -96,6 +96,7 @@ test(
 		const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
 
 		await page.goto('/#/settings/billing');
+		await page.getByRole('button', { name: 'Abo wechseln' }).first().click();
 		const yearly = page.getByRole('tab', { name: /Jährlich/ });
 		await yearly.click();
 		await expect(yearly).toHaveAttribute('aria-selected', 'true');
