@@ -1168,3 +1168,25 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`recommends the CLinks storage and keeps own buckets behind a disclosure at ${width}px`,
+		{ tag: ['@settings', '@documents'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/storage');
+			await expect(page.getByRole('radio', { name: /^CLinks-Speicher \(empfohlen\)/ })).toBeChecked();
+			const own = page
+				.locator('details')
+				.filter({ has: page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }) });
+			await expect(own).not.toHaveAttribute('open');
+			await own.locator('summary').click();
+			expect(await own.getByRole('radio').count()).toBeGreaterThanOrEqual(3);
+			await own.getByRole('radio').first().check();
+			await expect(page.getByRole('textbox', { name: 'Bucket' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}

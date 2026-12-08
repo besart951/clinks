@@ -103,6 +103,7 @@ test(
 		await expect.poll(pageWidth).toBe(320);
 
 		await page.goto('/#/settings/storage');
+		await page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }).click();
 		await page.getByRole('radio', { name: /Infomaniak/ }).check();
 		await expect(page.getByRole('radio', { name: /Infomaniak/ })).toBeChecked();
 		await expect.poll(pageWidth).toBe(320);

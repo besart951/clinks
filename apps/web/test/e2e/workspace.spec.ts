@@ -949,8 +949,12 @@ test('connects an own Infomaniak bucket per tenant', { tag: ['@documents', '@set
 	await signIn(page);
 	await page.goto('/#/settings/storage');
 	await expect(page.getByRole('heading', { level: 1, name: 'Dokumentenspeicher' })).toBeVisible();
-	await expect(page.getByRole('radio', { name: 'CLinks-Speicher' })).toBeChecked();
+	// The CLinks storage is the recommended default; an own bucket opens on request.
+	await expect(page.getByRole('radio', { name: /^CLinks-Speicher \(empfohlen\)/ })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Infomaniak Object Storage' })).toBeHidden();
+	await page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }).click();
 	await page.getByRole('radio', { name: 'Infomaniak Object Storage' }).check();
+	await expect(page.getByRole('radio', { name: /^CLinks-Speicher/ })).not.toBeChecked();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('textbox', { name: 'Bucket' })).toBeFocused();
 	await waitForToastGone(page, 'Bitte überprüfe die eingegebenen Daten.');
