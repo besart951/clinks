@@ -23,11 +23,27 @@ export class TariffSettings {
 		return fieldMode(this.#workspace.session, 'settings.manage');
 	}
 
-	save(input: TariffSettingsInput) {
+	/**
+	 * Saves one change: a practice value or one point value. The confirmation names it, and «Rückgängig» puts the
+	 * previous details back.
+	 */
+	save(change: Partial<TariffSettingsInput>, label: string) {
 		const current = this.resource.data;
 		const api = this.#workspace.api.physioTariffSettings;
+		const before: TariffSettingsInput = {
+			canton: current?.canton ?? null,
+			gln: current?.gln ?? '',
+			zsr: current?.zsr ?? '',
+			pointValues: current?.pointValues ?? [],
+		};
+		const input = { ...before, ...change };
 		return this.#workspace.run(() => (current ? api.update(current.id, current.revision, input) : api.create(input)), {
-			success: 'ui.ws.tariff_settings.saved',
+			success: 'ui.ws.inline.saved',
+			successParams: { field: label },
+			undo: async () => {
+				const latest = this.resource.data;
+				if (latest) await api.update(latest.id, latest.revision, before);
+			},
 		});
 	}
 }

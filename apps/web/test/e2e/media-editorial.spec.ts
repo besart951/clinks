@@ -13,9 +13,10 @@ test(
 			await page
 				.getByLabel('Kategoriename')
 				.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
+			// Each category saves with its own button.
+			await page.getByRole('button', { name: 'Kategorie speichern' }).click();
 		}
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		await expect(page.getByText('Bewegungsprogramm 23 mit Hilfsmitteln für zu Hause gespeichert')).toBeVisible();
 		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
 		const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
 		async function pick(name: string, label: string) {

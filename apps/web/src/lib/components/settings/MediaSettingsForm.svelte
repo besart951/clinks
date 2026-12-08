@@ -1,21 +1,29 @@
 <script lang="ts">
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
 	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import { librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
+	import FormField from '#lib/components/common/FormField.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MediaCategories from './MediaCategories.svelte';
+
+	/**
+	 * A library's settings, saved change by change: the name on Enter or blur, each switch as it changes, a category with
+	 * its button. Only the duration limits, which must stay in order, are saved together with «Dauer speichern».
+	 */
 	let { scope }: { scope: MediaScope } = $props();
 	const workspace = useWorkspace();
-	let draft = $state<LibrarySettings | null>(null);
-	let hasCatalog = $state(false);
-	let busy = $state(false),
+	const uid = $props.id();
+	let settings = $state<LibrarySettings | null>(null);
+	let loading = $state(false),
 		error = $state(''),
-		saved = $state(false);
+		durationError = $state('');
+	let duration = $state({ minDays: 0, defaultDays: 0, maxDays: 0 });
 	const flags = [
 		['internalLibrary', 'internal_library'],
 		['publicCatalog', 'public_catalog'],
@@ -27,42 +35,74 @@
 		['defaultDays', 'default_days'],
 		['maxDays', 'max_days'],
 	] as const;
+
+	/** What the server holds; `settings` shows it with the changes still on their way. */
+	let confirmed: LibrarySettings | null = null;
+	/** Changes are saved one after the other, each on the revision the one before left. */
+	let queue: Promise<unknown> = Promise.resolve();
+
+	function take(next: LibrarySettings) {
+		confirmed = next;
+		settings = next;
+		duration = { minDays: next.minDays, defaultDays: next.defaultDays, maxDays: next.maxDays };
+	}
+
 	async function load() {
-		busy = true;
+		loading = true;
 		error = '';
-		saved = false;
 		try {
-			draft = await workspace.mediaSettings.get(scope);
-			hasCatalog = draft.publicCatalog;
+			take(await workspace.mediaSettings.get(scope));
 		} catch (e) {
 			error = workspace.message(e);
 		} finally {
-			busy = false;
+			loading = false;
 		}
 	}
-	async function save(event: SubmitEvent) {
-		event.preventDefault();
-		if (!draft || busy) return;
-		error = '';
-		saved = false;
-		const parsed = librarySettings.safeParse($state.snapshot(draft));
+
+	const pick = (from: LibrarySettings, keys: string[]) =>
+		Object.fromEntries(keys.map((key) => [key, from[key as keyof LibrarySettings]])) as Partial<LibrarySettings>;
+
+	/** Saves one change: shown at once, put back if the server refuses it; «Rückgängig» restores what it replaced. */
+	function commit(change: Partial<LibrarySettings>, label: string): Promise<boolean> {
+		if (!settings) return Promise.resolve(false);
+		const parsed = librarySettings.safeParse({ ...$state.snapshot(settings), ...change });
 		if (!parsed.success) {
-			error = workspace.t(
-				parsed.error.issues[0]?.message === 'error.media.days' ? 'error.media.days' : 'error.validation',
-			);
-			return;
+			if (parsed.error.issues[0]?.message === 'error.media.days') durationError = workspace.t('error.media.days');
+			else toast.error(workspace.t('error.validation'));
+			return Promise.resolve(false);
 		}
-		busy = true;
-		try {
-			draft = await workspace.mediaSettings.save(scope, parsed.data);
-			hasCatalog = draft.publicCatalog;
-			saved = true;
-		} catch (e) {
-			error = workspace.message(e);
-		} finally {
-			busy = false;
-		}
+		settings = { ...settings, ...change };
+		const run = queue.then(() => persist(change, label));
+		queue = run.catch(() => undefined);
+		return run;
 	}
+
+	async function persist(change: Partial<LibrarySettings>, label: string): Promise<boolean> {
+		const keys = Object.keys(change);
+		const before = pick(confirmed!, keys);
+		const saved = await workspace.run(() => workspace.mediaSettings.save(scope, { ...confirmed!, ...change }), {
+			success: 'ui.ws.inline.saved',
+			successParams: { field: label },
+			undo: async () => {
+				const restored = await workspace.mediaSettings.save(scope, { ...confirmed!, ...before });
+				confirmed = restored;
+				settings = { ...settings!, ...before, revision: restored.revision };
+				duration = { minDays: settings.minDays, defaultDays: settings.defaultDays, maxDays: settings.maxDays };
+			},
+		});
+		if (saved) {
+			confirmed = saved;
+			settings = { ...settings!, revision: saved.revision };
+		} else settings = { ...settings!, ...before };
+		return saved !== null;
+	}
+
+	function saveDuration(event: SubmitEvent) {
+		event.preventDefault();
+		durationError = '';
+		void commit({ ...duration }, workspace.t('ui.ws.media.duration'));
+	}
+
 	onMount(() => {
 		void load();
 	});
@@ -70,32 +110,39 @@
 
 {#if error}<div class="mb-3" role="alert">
 		<p>{error}</p>
-		<Button variant="outline" disabled={busy} onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
+		<Button variant="outline" disabled={loading} onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 	</div>{/if}
-{#if draft}
-	<form onsubmit={save} oninput={() => (saved = false)} class="space-y-4">
-		<fieldset disabled={busy} class="grid min-w-0 max-w-3xl gap-4">
-			<SettingsCard card={{ title: workspace.t('ui.ws.module.' + scope) }}>
-				<div class="grid gap-4">
-					<label class="grid gap-1 text-sm">
-						{workspace.t('ui.ws.media.display_name')}<Input
-							maxlength={100}
-							bind:value={draft.displayName}
-							placeholder={workspace.t('ui.ws.media.library.' + scope)}
-						/>
-					</label>
-					<div class="grid divide-y rounded-lg border">
-						{#each flags as [flag, label] (flag)}<label class="flex min-h-14 items-start gap-3 px-3 py-2.5 text-sm">
-								<Switch bind:checked={draft[flag]} class="mt-0.5" />
-								<span class="min-w-0">
-									{workspace.t('ui.ws.media.' + label)}
-									<span class="text-muted-foreground block text-xs leading-relaxed">
-										{workspace.t('ui.ws.media.' + label + '_hint')}
-									</span>
+{#if settings}
+	<div class="grid min-w-0 max-w-3xl gap-4">
+		<SettingsCard card={{ title: workspace.t('ui.ws.module.' + scope) }}>
+			<div class="grid gap-4">
+				<FormField id="{uid}-name" label={workspace.t('ui.ws.media.display_name')}>
+					<Input
+						id="{uid}-name"
+						maxlength={100}
+						value={settings.displayName}
+						placeholder={workspace.t('ui.ws.media.library.' + scope)}
+						onchange={(event) =>
+							commit({ displayName: event.currentTarget.value }, workspace.t('ui.ws.media.display_name'))}
+					/>
+				</FormField>
+				<div class="grid divide-y rounded-lg border">
+					{#each flags as [flag, label] (flag)}<label class="flex min-h-14 items-start gap-3 px-3 py-2.5 text-sm">
+							<Switch
+								checked={settings[flag]}
+								onCheckedChange={(on) => commit({ [flag]: on }, workspace.t('ui.ws.media.' + label))}
+								class="mt-0.5"
+							/>
+							<span class="min-w-0">
+								{workspace.t('ui.ws.media.' + label)}
+								<span class="text-muted-foreground block text-xs leading-relaxed">
+									{workspace.t('ui.ws.media.' + label + '_hint')}
 								</span>
-							</label>{/each}
-					</div>
-					{#if draft.personalAssignments}<fieldset class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+							</span>
+						</label>{/each}
+				</div>
+				{#if settings.personalAssignments}<form class="grid min-w-0 gap-2" onsubmit={saveDuration} novalidate>
+						<fieldset class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
 							<legend class="mb-2 text-sm font-medium">{workspace.t('ui.ws.media.duration')}</legend>
 							{#each days as [key, label] (key)}<label class="grid min-w-0 gap-1 text-sm">
 									{workspace.t('ui.ws.media.' + label)}<Input
@@ -103,29 +150,34 @@
 										min={1}
 										max={3650}
 										required
-										bind:value={draft[key]}
+										bind:value={duration[key]}
+										aria-invalid={durationError ? true : undefined}
 									/>
 								</label>{/each}
-						</fieldset>{/if}
-				</div>
-			</SettingsCard>
-			<SettingsCard
-				card={{ title: workspace.t('ui.ws.media.categories'), description: workspace.t('ui.ws.media.categories_hint') }}
+						</fieldset>
+						{#if durationError}<p class="text-destructive text-xs" role="alert">{durationError}</p>{/if}
+						<Button type="submit" variant="outline" size="sm" class="justify-self-end">
+							{workspace.t('ui.ws.media.duration_save')}
+						</Button>
+					</form>{/if}
+			</div>
+		</SettingsCard>
+		<SettingsCard
+			card={{ title: workspace.t('ui.ws.media.categories'), description: workspace.t('ui.ws.media.categories_hint') }}
+		>
+			<MediaCategories
+				categories={settings.categories}
+				onchange={(categories, label) => commit({ categories }, label)}
+			/>
+		</SettingsCard>
+		{#if settings.publicCatalog && workspace.session.tenantId}<Button
+				variant="outline"
+				class="justify-self-start"
+				href={routeHash(publicRoutes.mediaCatalog(workspace.session.tenantId, scope))}
+				target="_blank"
+				rel="noopener noreferrer"
 			>
-				<MediaCategories bind:categories={draft.categories} />
-			</SettingsCard>
-		</fieldset>
-		<div class="flex flex-wrap items-center gap-3">
-			{#if hasCatalog && workspace.session.tenantId}<Button
-					variant="outline"
-					href={routeHash(publicRoutes.mediaCatalog(workspace.session.tenantId, scope))}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{workspace.t('ui.ws.videos.open_catalog')}
-				</Button>{/if}
-			<Button type="submit" disabled={busy}>{workspace.t('ui.save')}</Button>
-			{#if saved}<span role="status" class="text-sm">{workspace.t('ui.ws.media.saved')}</span>{/if}
-		</div>
-	</form>
-{:else if busy}<p role="status">{workspace.t('ui.ws.booking.loading')}</p>{/if}
+				{workspace.t('ui.ws.videos.open_catalog')}
+			</Button>{/if}
+	</div>
+{:else if loading}<p role="status">{workspace.t('ui.ws.booking.loading')}</p>{/if}

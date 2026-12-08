@@ -309,29 +309,76 @@ export class ProfileModel {
 		this.preferences = { ...user.notificationPreferences };
 	}
 
+	/** The personal details as in-place rows: each saves on its own, with undo. The e-mail is the sign-in with the API. */
+	personalFields(): InlineFieldSpec[] {
+		const t = (key: string) => this.#workspace.t(key);
+		const required = (value: string) => (value.trim() ? null : t('ui.ws.inline.required'));
+		return [
+			{ key: 'firstName', label: t('ui.ws.field.first_name'), value: this.firstName, validate: required },
+			{ key: 'lastName', label: t('ui.ws.field.last_name'), value: this.lastName },
+			{
+				key: 'email',
+				label: t('ui.email'),
+				value: this.email,
+				kind: 'email',
+				mode: this.#workspace.remote ? 'readonly' : 'edit',
+				validate: required,
+			},
+			{ key: 'mailSignature', label: t('ui.ws.settings.mail_signature'), value: this.mailSignature, kind: 'textarea' },
+		];
+	}
+
+	saveField(field: InlineFieldSpec, value: string) {
+		const key = field.key as 'firstName' | 'lastName' | 'email' | 'mailSignature';
+		const previous = this[key];
+		this[key] = value;
+		return this.#persist(field.label, () => (this[key] = previous));
+	}
+
+	/** A switch or the digest: saved as soon as it changes. */
+	setPreferences(patch: Partial<NotificationPreferences>) {
+		const previous = { ...this.preferences };
+		this.preferences = { ...this.preferences, ...patch };
+		return this.#persist(this.#workspace.t('ui.ws.settings.notifications'), () => (this.preferences = previous));
+	}
+
 	async setAvatar(file: File | undefined) {
 		if (!file) return;
 		if (file.size > maxUploadBytes) {
 			toast.error(this.#workspace.t('error.ws.file_too_large'));
 			return;
 		}
+		const previous = this.avatarDataUrl;
 		this.avatarDataUrl = await this.#workspace.platform.files.readAsDataUrl(file);
+		await this.#persist(this.#workspace.t('ui.ws.settings.photo'), () => (this.avatarDataUrl = previous));
 	}
 
-	async save() {
-		const saved = await this.#saving.attempt(
-			() =>
-				this.#workspace.account.updateProfile({
-					firstName: this.firstName,
-					lastName: this.lastName,
-					email: this.email,
-					avatarDataUrl: this.avatarDataUrl,
-					mailSignature: this.mailSignature,
-					notificationPreferences: $state.snapshot(this.preferences),
-				}),
-			'ui.ws.settings.saved',
-		);
-		if (saved) await this.#workspace.session.refresh();
+	#profile() {
+		return {
+			firstName: this.firstName,
+			lastName: this.lastName,
+			email: this.email,
+			avatarDataUrl: this.avatarDataUrl,
+			mailSignature: this.mailSignature,
+			notificationPreferences: $state.snapshot(this.preferences),
+		};
+	}
+
+	/** Saves the profile after one change; a failure puts the value back, «Rückgängig» restores and saves it again. */
+	async #persist(label: string, restore: () => void) {
+		const { account, session } = this.#workspace;
+		const saved = await this.#workspace.run(() => account.updateProfile(this.#profile()), {
+			success: 'ui.ws.inline.saved',
+			successParams: { field: label },
+			undo: async () => {
+				restore();
+				await account.updateProfile(this.#profile());
+				await session.refresh();
+			},
+		});
+		if (saved === null) restore();
+		else await session.refresh();
+		return saved;
 	}
 
 	async changePassword() {

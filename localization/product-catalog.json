@@ -1618,6 +1618,22 @@
         "de-CH": "Taxpunktwert entfernen",
         "en-US": "Remove point value"
       },
+      "ui.ws.tariff_settings.point_value_label": {
+        "de-CH": "Taxpunktwert {canton}",
+        "en-US": "Point value {canton}"
+      },
+      "ui.ws.tariff_settings.save_value": {
+        "de-CH": "Taxpunktwert speichern",
+        "en-US": "Save point value"
+      },
+      "ui.ws.tariff_settings.edit_value": {
+        "de-CH": "Taxpunktwert bearbeiten",
+        "en-US": "Edit point value"
+      },
+      "ui.ws.tariff_settings.actions_for": {
+        "de-CH": "Aktionen für Taxpunktwert {canton}",
+        "en-US": "Actions for point value {canton}"
+      },
       "ui.ws.tariff_settings.value_invalid": {
         "de-CH": "Bitte jeden Taxpunktwert als Betrag ab 0.10 und mit Gültigkeitsdatum angeben.",
         "en-US": "Please give each point value as an amount from 0.10 with a date."
@@ -1625,10 +1641,6 @@
       "ui.ws.tariff_settings.zsr_invalid": {
         "de-CH": "Die ZSR-Nummer hat einen Buchstaben und sechs Ziffern.",
         "en-US": "A ZSR number has a letter and six digits."
-      },
-      "ui.ws.tariff_settings.saved": {
-        "de-CH": "Tarifkatalog gespeichert",
-        "en-US": "Tariff catalog saved"
       },
       "ui.ws.tariff_settings.catalog": {
         "de-CH": "Tarifstruktur Physiotherapie 2026",
@@ -6429,10 +6441,6 @@
       "ui.ws.spitex.minutes": {
         "de-CH": "Minuten",
         "en-US": "Minutes"
-      },
-      "ui.ws.settings.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
       },
       "ui.ws.settings.password_changed": {
         "de-CH": "Passwort geändert",
@@ -14018,9 +14026,13 @@
         "de-CH": "Kategorie hinzufügen",
         "en-US": "Add category"
       },
-      "ui.ws.media.category_new": {
-        "de-CH": "Neue Kategorie",
-        "en-US": "New category"
+      "ui.ws.media.category_save": {
+        "de-CH": "Kategorie speichern",
+        "en-US": "Save category"
+      },
+      "ui.ws.media.duration_save": {
+        "de-CH": "Dauer speichern",
+        "en-US": "Save duration"
       },
       "ui.ws.media.category_name": {
         "de-CH": "Kategoriename",
@@ -14045,10 +14057,6 @@
       "ui.ws.media.reload": {
         "de-CH": "Aktuellen Stand laden",
         "en-US": "Reload current settings"
-      },
-      "ui.ws.media.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
       },
       "ui.ws.editorial.title": {
         "de-CH": "Titel",

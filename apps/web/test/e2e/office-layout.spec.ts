@@ -1040,3 +1040,30 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(`saves the profile value by value, with undo, at ${width}px`, { tag: ['@settings'] }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/settings/profile');
+		const personal = page.getByRole('main');
+		// No card-wide «Speichern»: a single value saves on Enter or blur, a switch as it changes.
+		await expect(personal.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+		await personal.getByText('Vorname', { exact: true }).locator('xpath=..').getByRole('button').first().click();
+		const first = personal.getByRole('textbox', { name: 'Vorname' });
+		await first.fill('Besart');
+		await first.press('Enter');
+		await expect(page.getByText('Vorname gespeichert')).toBeVisible();
+		await page.getByRole('button', { name: 'Rückgängig' }).click();
+		await expect(personal.getByRole('button', { name: 'Besi', exact: true })).toBeVisible();
+		const mail = personal.getByRole('switch', { name: 'Per E-Mail' });
+		const was = await mail.getAttribute('aria-checked');
+		await mail.click();
+		await expect(page.getByText('Benachrichtigungen gespeichert')).toBeVisible();
+		await page.reload();
+		await expect(personal.getByRole('switch', { name: 'Per E-Mail' })).not.toHaveAttribute('aria-checked', was!);
+		// The password is a group: two fields, one button.
+		await expect(personal.getByRole('button', { name: 'Passwort ändern' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	});
+}
