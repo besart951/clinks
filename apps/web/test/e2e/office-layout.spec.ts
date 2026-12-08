@@ -454,7 +454,7 @@ test(
 		await signIn(page);
 		await page.goto('/#/finance/reports');
 		const sections = page.getByRole('navigation', { name: 'Finanzen' });
-		const current = sections.getByRole('link', { name: 'Auswertung' });
+		const current = sections.getByRole('link', { name: 'Buchhaltung' });
 		await expect(current).toHaveAttribute('aria-current', 'page');
 		// One row: every link on the same line, the current one scrolled into view.
 		const tops = await sections
@@ -1210,6 +1210,41 @@ for (const width of [1440, 390]) {
 			await expect(page.getByRole('tooltip')).toBeVisible();
 			await page.keyboard.press('Escape');
 			await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`separates bookkeeping from insights and shows each month's values on demand at ${width}px`,
+		{ tag: ['@finance', '@insights'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/finance/reports');
+			const main = page.getByRole('main');
+			// Bookkeeping only: the receivables by age live in «Auswertungen», reached from here.
+			await expect(main.getByText(/nach Alter/)).toHaveCount(0);
+			const months = main.getByRole('region', { name: 'Letzte 12 Monate' });
+			const month = months.getByRole('button', { name: /: Zahlungseingänge .*, Ausgaben / }).last();
+			await month.scrollIntoViewIfNeeded();
+			await month.click();
+			await expect(page.getByRole('tooltip').filter({ visible: true })).toContainText('Zahlungseingänge');
+			await page.keyboard.press('Escape');
+			// Month names stay readable on a phone.
+			const size = await months
+				.locator('li > span')
+				.first()
+				.evaluate((label) => parseFloat(getComputedStyle(label).fontSize));
+			expect(size).toBeGreaterThanOrEqual(12);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await main.getByRole('link', { name: 'Auswertungen' }).click();
+			await expect(page.getByRole('heading', { level: 1, name: 'Auswertungen' })).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Finanzen › Buchhaltung' })).toBeVisible();
+			// A wide table scrolls in its own region on a phone instead of cutting columns off.
+			const overdue = page.getByRole('region', { name: 'Überfällig' });
+			await expect(overdue).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		},
 	);

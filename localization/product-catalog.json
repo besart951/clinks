@@ -938,6 +938,14 @@
         "de-CH": "Auswertungen",
         "en-US": "Insights"
       },
+      "ui.ws.insights.scope": {
+        "de-CH": "Betrieb: Umsatz, offene Rechnungen, Auslastung und Überfälliges. Zahlungseingänge, Ausgaben und MWST stehen in",
+        "en-US": "Operations: revenue, open invoices, utilization and what is overdue. Payments received, expenses and VAT are in"
+      },
+      "ui.ws.insights.to_bookkeeping": {
+        "de-CH": "Finanzen › Buchhaltung",
+        "en-US": "Finance › Bookkeeping"
+      },
       "ui.ws.insights.period": {
         "de-CH": "Zeitraum",
         "en-US": "Period"
@@ -5383,8 +5391,8 @@
         "en-US": "Expenses"
       },
       "ui.ws.finance.reports": {
-        "de-CH": "Auswertung",
-        "en-US": "Reports"
+        "de-CH": "Buchhaltung",
+        "en-US": "Bookkeeping"
       },
       "ui.ws.invoice.qr_bill": {
         "de-CH": "QR-Rechnung",
@@ -5742,17 +5750,21 @@
         "de-CH": "Letzte 12 Monate",
         "en-US": "Last 12 months"
       },
+      "ui.ws.report.month_values": {
+        "de-CH": "{month}: Zahlungseingänge {revenue}, Ausgaben {expenses}",
+        "en-US": "{month}: payments received {revenue}, expenses {expenses}"
+      },
+      "ui.ws.report.scope": {
+        "de-CH": "Buchhaltung: Zahlungseingänge, Ausgaben und MWST. Umsatz, offene Rechnungen und Auslastung zeigen die",
+        "en-US": "Bookkeeping: payments received, expenses and VAT. Revenue, open invoices and utilization are in"
+      },
+      "ui.ws.report.to_insights": {
+        "de-CH": "Auswertungen",
+        "en-US": "Insights"
+      },
       "ui.ws.report.payments_received": {
         "de-CH": "Zahlungseingänge",
         "en-US": "Payments received"
-      },
-      "ui.ws.report.aging": {
-        "de-CH": "Offene Forderungen nach Alter",
-        "en-US": "Receivables by age"
-      },
-      "ui.ws.report.aging_current": {
-        "de-CH": "Noch nicht fällig",
-        "en-US": "Not yet due"
       },
       "ui.ws.report.vat": {
         "de-CH": "MWST {quarter}",
@@ -5777,18 +5789,6 @@
       "ui.ws.report.categories": {
         "de-CH": "Ausgaben nach Kategorie (dieses Jahr)",
         "en-US": "Expenses by category (this year)"
-      },
-      "ui.ws.report.aging_month": {
-        "de-CH": "1–30 Tage überfällig",
-        "en-US": "1–30 days overdue"
-      },
-      "ui.ws.report.aging_two_months": {
-        "de-CH": "31–60 Tage überfällig",
-        "en-US": "31–60 days overdue"
-      },
-      "ui.ws.report.aging_older": {
-        "de-CH": "Über 60 Tage überfällig",
-        "en-US": "More than 60 days overdue"
       },
       "ui.ws.physio.note_deleted": {
         "de-CH": "Verlaufsnotiz gelöscht",
