@@ -14042,6 +14042,10 @@
         "de-CH": "Videothek",
         "en-US": "Video library"
       },
+      "ui.ws.media.settings_text": {
+        "de-CH": "Was die Videothek je Fachbereich zeigt, wer sie sieht und wie lange persönliche Freigaben gelten. Jede Änderung gilt sofort.",
+        "en-US": "What the library shows per area, who sees it and how long personal access lasts. Every change applies at once."
+      },
       "ui.ws.media.area": {
         "de-CH": "Fachbereich",
         "en-US": "Practice area"

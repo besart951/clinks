@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Switch } from '@clinks/ui/components/ui/switch';
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { onMount, untrack } from 'svelte';
 	import * as D from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -71,9 +71,7 @@
 					</Button>{/if}
 			{:else if m.step === 2 && m.template}
 				{#if m.template.kind === 'editor' && m.document}
-					<label class="flex min-h-11 items-center gap-2">
-						<Switch bind:checked={adjust} />{workspace.t('ui.ws.contract.text_adjust')}
-					</label>
+					<SwitchRow label={workspace.t('ui.ws.contract.text_adjust')} bind:checked={adjust} />
 					{#if adjust}<RichDocument
 							document={m.document}
 							onchange={(d) => (m.document = d)}
@@ -99,15 +97,14 @@
 							/>
 						</label>
 					</fieldset>{/each}
-				{#if m.role}<label class="flex min-h-11 items-center gap-2">
-						<Switch bind:checked={m.practice} />{workspace.t('ui.ws.contract.practice_now')}
-					</label>
+				{#if m.role}<SwitchRow label={workspace.t('ui.ws.contract.practice_now')} bind:checked={m.practice} />
 					{#if m.practice}<label>
 							{workspace.t('ui.ws.contract.place')}<Input class="min-h-11" required bind:value={m.place} />
 						</label>
-						{#if m.saved}<label class="flex min-h-11 items-center gap-2">
-								<Switch bind:checked={m.useSaved} />{workspace.t('ui.ws.contract.saved_signature')}
-							</label>{/if}
+						{#if m.saved}<SwitchRow
+								label={workspace.t('ui.ws.contract.saved_signature')}
+								bind:checked={m.useSaved}
+							/>{/if}
 						{#each m.template.version?.fields.filter((f) => f.roleKey === m.role?.key && (!m.useSaved || f.type !== 'signature')) ?? [] as f (f.id)}<FieldInput
 								field={f}
 								value={m.practiceValues[f.id]}

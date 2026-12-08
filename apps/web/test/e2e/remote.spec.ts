@@ -1084,7 +1084,7 @@ test(
 		const token = await physiotherapyTenant(email, 'Medienpraxis');
 		await signInOnDevice(page, email);
 		await page.goto('/#/settings/media');
-		await page.getByLabel('Öffentlicher Katalog').check();
+		await page.getByRole('switch', { name: 'Öffentlicher Katalog' }).check();
 		await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
 		await page.getByLabel('Name der Bibliothek').press('Enter');
 		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();

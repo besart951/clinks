@@ -15,8 +15,8 @@ test(
 		await name.fill('Bewegung zu Hause');
 		await name.press('Enter');
 		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();
-		await page.getByLabel('Öffentlicher Katalog').check();
-		await page.getByLabel('Persönliche Zuweisungen').check();
+		await page.getByRole('switch', { name: 'Öffentlicher Katalog' }).check();
+		await page.getByRole('switch', { name: 'Persönliche Zuweisungen' }).check();
 		await expect(page.getByText('Persönliche Zuweisungen gespeichert')).toBeVisible();
 		// The duration limits belong together: one button for the three.
 		await page.getByLabel('Standard', { exact: true }).fill('45');
@@ -50,8 +50,8 @@ test(
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/settings/media');
 		await expect(name).toHaveValue('');
-		await expect(page.getByLabel('Öffentlicher Katalog')).not.toBeChecked();
-		await page.getByLabel('Interne Bibliothek').check();
+		await expect(page.getByRole('switch', { name: 'Öffentlicher Katalog' })).not.toBeChecked();
+		await page.getByRole('switch', { name: 'Interne Bibliothek' }).check();
 		await expect(page.getByText('Interne Bibliothek gespeichert')).toBeVisible();
 	},
 );
