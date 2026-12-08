@@ -4,11 +4,13 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
-	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import SearchInput from '#lib/components/common/SearchInput.svelte';
+	import FilterBar from '#lib/components/common/FilterBar.svelte';
+	import FilterField from '#lib/components/common/FilterField.svelte';
+	import Choice from '#lib/components/common/Choice.svelte';
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
@@ -53,13 +55,21 @@
 {#snippet nextCell(row: PatientRow)}{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}{/snippet}
 {#snippet prescriptionCell(row: PatientRow)}
 	{#if row.progress}
-		<span class="inline-flex items-center gap-2">
-			<ProgressRing value={row.progress.used} max={row.progress.prescription.sessionsPrescribed} size={30} /><span
-				class="text-muted-foreground text-xs tabular-nums"
-			>
-				{row.progress.used}/{row.progress.prescription.sessionsPrescribed}
-			</span>
-		</span>
+		{@const progress = row.progress}
+		<!-- The ring alone says little: its toggletip names the sessions and how long the prescription runs. -->
+		<Toggletip label={workspace.t('ui.ws.physio.prescription_of', { name: row.patient.name })}>
+			{#snippet trigger()}<span class="inline-flex items-center gap-2">
+					<ProgressRing value={progress.used} max={progress.prescription.sessionsPrescribed} size={30} /><span
+						class="text-muted-foreground text-xs tabular-nums"
+					>
+						{progress.used}/{progress.prescription.sessionsPrescribed}
+					</span>
+				</span>{/snippet}
+			{workspace.t('ui.ws.record.sessions_used', {
+				used: progress.used,
+				total: progress.prescription.sessionsPrescribed,
+			})} · {workspace.t('ui.ws.record.valid_until', { date: workspace.i18n.date(progress.prescription.validUntil) })}
+		</Toggletip>
 	{:else}—{/if}
 {/snippet}
 {#snippet alertCell(row: PatientRow)}
@@ -80,16 +90,41 @@
 				</Button>{/if}
 		{/snippet}
 	</PageHeader>
-	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<SearchInput bind:value={model.search} label={workspace.t('ui.ws.physio.search')} class="w-full sm:w-72" />
-		<Tabs.Root bind:value={model.filter}>
-			<Tabs.List>
-				<Tabs.Trigger value="all">{workspace.t('ui.ws.contacts.kind_all')}</Tabs.Trigger>
-				<Tabs.Trigger value="alerts">{workspace.t('ui.ws.physio.with_alerts')}</Tabs.Trigger>
-				<Tabs.Trigger value="week">{workspace.t('ui.ws.physio.this_week')}</Tabs.Trigger>
-			</Tabs.List>
-		</Tabs.Root>
-	</div>
+	<!-- What needs doing first: a click shows exactly these patients. -->
+	{@const alerts = (model.resource.data ?? []).filter((row) => row.alert && row.next).length}
+	{#if alerts > 0 && model.filter !== 'alerts'}<button
+			type="button"
+			class="mb-3 flex w-full items-center gap-2 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-start text-sm"
+			onclick={() => (model.filter = 'alerts')}
+		>
+			<TriangleAlert class="size-4 shrink-0 text-[var(--warning)]" />{workspace.t('ui.ws.physio.alerts_hint', {
+				count: alerts,
+			})}
+			<span class="ms-auto shrink-0 text-xs font-medium underline">{workspace.t('ui.ws.physio.show_alerts')}</span>
+		</button>{/if}
+	<FilterBar
+		bind:search={model.search}
+		searchLabel={workspace.t('ui.ws.physio.search')}
+		active={model.filter === 'all' ? 0 : 1}
+		onreset={() => (model.filter = 'all')}
+	>
+		{#snippet filters()}
+			<FilterField label={workspace.t('ui.ws.physio.show')}>
+				<Choice
+					value={model.filter}
+					label={workspace.t('ui.ws.physio.show')}
+					options={[
+						{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
+						{ value: 'alerts', label: workspace.t('ui.ws.physio.with_alerts') },
+						{ value: 'week', label: workspace.t('ui.ws.physio.this_week') },
+					]}
+					onchange={(value) => {
+						if (value === 'all' || value === 'alerts' || value === 'week') model.filter = value;
+					}}
+				/>
+			</FilterField>
+		{/snippet}
+	</FilterBar>
 	<AsyncView resource={model.resource} isEmpty={() => model.rows.length === 0}>
 		{#snippet empty()}<EmptyState icon={HeartPulse} title={workspace.t('ui.ws.physio.no_patients')} />{/snippet}
 		<ResponsiveTable
@@ -111,10 +146,6 @@
 				},
 			]}
 		/>
-		{@const alerts = (model.resource.data ?? []).filter((row) => row.alert && row.next).length}
-		{#if alerts > 0}<p class="mt-3 flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
-				<TriangleAlert class="size-4" />{workspace.t('ui.ws.physio.alerts_hint', { count: alerts })}
-			</p>{/if}
 	</AsyncView>
 </ModuleGate>
 
