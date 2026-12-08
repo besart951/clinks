@@ -129,9 +129,12 @@ test(
 		await expect(page).toHaveURL(/#\/spitex\/clients$/);
 		await page.keyboard.press('Escape');
 		await page.goto('/#/spitex/services');
-		await page.getByRole('button', { name: 'Was bedeuten a, b und c?' }).focus();
+		await page
+			.getByRole('button', { name: /^Verordnet nach Kategorie: / })
+			.first()
+			.focus();
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('tooltip')).toContainText('Grundpflege');
+		await expect(page.getByRole('tooltip')).toContainText(/Std\./);
 		await page.keyboard.press('Escape');
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Physio' }).click();

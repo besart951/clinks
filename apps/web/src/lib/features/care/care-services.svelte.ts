@@ -26,6 +26,11 @@ export const klvCategoryLabels = {
 	c: 'ui.ws.care.category_c',
 } as const satisfies Record<KlvCategory, string>;
 
+/** «24.4» hours from minutes: easier to read than «1465 min». */
+export function careHours(locale: string, minutes: number): string {
+	return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(minutes / 60);
+}
+
 /** Minutes are recorded in steps of five, as they are billed. */
 export const minuteStep = 5;
 
@@ -230,6 +235,11 @@ export class CareMonths {
 			releasedBy: null,
 			releasedAt: null,
 		});
+	}
+
+	/** Several clients in one step; one reason serves those that deviate from their order. */
+	async closeAll(rows: ClientMonthRow[], reason: string) {
+		for (const row of rows) await this.close(row, row.needsReason ? reason : '');
 	}
 
 	reopen(row: ClientMonthRow) {
