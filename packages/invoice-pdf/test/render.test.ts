@@ -151,6 +151,21 @@ describe('invoice PDF', () => {
 		assert.equal((await inspect(bytes)).title, 'reminder 1 · 2026-0042');
 	});
 
+	it('states the default interest rate of the workspace on a reminder, the statutory 5 % when none is set', async () => {
+		const said: Record<string, string | number>[] = [];
+		const listen = (key: string, params: Record<string, string | number> = {}) => {
+			if (key === 'ui.ws.pdf.reminder_interest') said.push(params);
+			return t(key, params);
+		};
+		const reminder = { level: 1, date: '2026-12-30', fee: 0, dueDate: '2027-01-09', text: '', interest: true };
+		await renderInvoicePdf(input({ t: listen, reminder: { ...reminder, interestRate: 800 } }), await nodeAssets());
+		await renderInvoicePdf(input({ t: listen, reminder }), await nodeAssets());
+		assert.deepEqual(
+			said.map((params) => params.rate),
+			['8 %', '5 %'],
+		);
+	});
+
 	it('skips QR slip for credit notes, handles invalid logo base64, and attaches transparency Group for PNG', async () => {
 		const base = input();
 		const creditBytes = await renderInvoicePdf(

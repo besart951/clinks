@@ -8,10 +8,11 @@
 	import { onMount } from 'svelte';
 	import Monitor from '@lucide/svelte/icons/monitor';
 	import Upload from '@lucide/svelte/icons/upload';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Label } from '@clinks/ui/components/ui/label';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -19,6 +20,8 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import { ProfileModel } from '#lib/features/settings/settings.svelte';
+	import AttributeList from '#lib/components/kit/AttributeList.svelte';
+	import type { NotificationPreferences } from '@clinks/domain/types';
 	import type { ThemeMode } from '#lib/state/theme.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -33,7 +36,7 @@
 			pushBlocked = true;
 			return;
 		}
-		model.preferences.push = on;
+		void model.setPreferences({ push: on });
 	}
 	const user = $derived(workspace.session.user);
 	let enabling = $state(false);
@@ -43,14 +46,10 @@
 		return model.sessions.connect();
 	});
 
-	function save(event: SubmitEvent) {
+	let passwordOpen = $state(false);
+	async function changePassword(event: SubmitEvent) {
 		event.preventDefault();
-		void model.save();
-	}
-
-	function changePassword(event: SubmitEvent) {
-		event.preventDefault();
-		void model.changePassword();
+		if (await model.changePassword()) passwordOpen = false;
 	}
 
 	async function confirmTwoFactor(event: SubmitEvent) {
@@ -70,100 +69,82 @@
 
 <PageHeader title={workspace.t('ui.ws.settings.profile')} description={workspace.t('ui.ws.settings.profile_text')} />
 <div class="space-y-6">
-	{#key [workspace.session.tenantId, workspace.session.user?.id].join('/')}
-		<ProfileSignature />
-		<Card.Root>
-			<Card.Header><Card.Title>{workspace.t('ui.ws.contract.my_employment')}</Card.Title></Card.Header><Card.Content>
-				<ContractList filters={{ scope: 'hr', mine: true }} />
-			</Card.Content>
-		</Card.Root>
-	{/key}
+	<!-- Each value saves on its own (Enter, blur or the switch), with «Rückgängig» in the confirmation. -->
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.personal')}</Card.Title></Card.Header>
-		<Card.Content>
-			<form class="grid gap-4 sm:grid-cols-2" onsubmit={save} novalidate>
-				<div class="flex items-center gap-4 sm:col-span-2">
-					<PersonAvatar
-						person={{
-							name: `${model.firstName} ${model.lastName}`,
-							avatarColor: user?.avatarColor ?? '#71717a',
-							avatarDataUrl: model.avatarDataUrl,
-						}}
-						size="lg"
-					/>
-					<!-- The native file field reads «Choose File · No file chosen» in the browser's language; a button instead. -->
-					<input
-						bind:this={avatarInput}
-						id="avatar"
-						type="file"
-						accept="image/*"
-						hidden
-						onchange={(event) => model.setAvatar(event.currentTarget.files?.[0])}
-					/>
-					<Button type="button" variant="outline" size="sm" onclick={() => avatarInput.click()}>
-						<Upload class="size-4" />{workspace.t('ui.ws.settings.change_photo')}
-					</Button>
-				</div>
-				<FormField id="pf-first" label={workspace.t('ui.ws.field.first_name')} error={model.fields.firstName}>
-					<Input id="pf-first" bind:value={model.firstName} />
-				</FormField>
-				<FormField id="pf-last" label={workspace.t('ui.ws.field.last_name')}>
-					<Input id="pf-last" bind:value={model.lastName} />
-				</FormField>
-				<FormField id="pf-email" label={workspace.t('ui.email')} error={model.fields.email} class="sm:col-span-2">
-					<Input id="pf-email" readonly={Boolean(workspace.remote)} type="email" bind:value={model.email} />
-				</FormField>
-				<FormField
-					id="pf-signature"
-					label={workspace.t('ui.ws.settings.mail_signature')}
-					hint={workspace.t('ui.ws.settings.mail_signature_hint')}
-					class="sm:col-span-2"
-				>
-					<Textarea id="pf-signature" rows={3} maxlength={1000} bind:value={model.mailSignature} />
-				</FormField>
-				<fieldset class="space-y-3 sm:col-span-2">
-					<legend class="mb-2 text-sm font-medium">{workspace.t('ui.ws.settings.notifications')}</legend>
-					<div class="flex items-center justify-between gap-4">
-						<Label for="n-app">{workspace.t('ui.ws.settings.notify_in_app')}</Label><Switch
-							id="n-app"
-							bind:checked={model.preferences.inApp}
-						/>
-					</div>
-					<div class="flex items-center justify-between gap-4">
-						<Label for="n-mail">{workspace.t('ui.ws.settings.notify_email')}</Label><Switch
-							id="n-mail"
-							bind:checked={model.preferences.email}
-						/>
-					</div>
-					<div class="flex items-center justify-between gap-4">
-						<Label for="n-push">{workspace.t('ui.ws.settings.notify_push')}</Label><Switch
-							id="n-push"
-							checked={model.preferences.push}
-							onCheckedChange={(on) => turnPush(on)}
-						/>
-					</div>
-					{#if pushBlocked}<p class="text-destructive text-xs" role="status">
-							{workspace.t('ui.ws.settings.push_blocked')}
-						</p>{/if}
-					<div class="flex items-center justify-between gap-4">
-						<Label for="n-digest">{workspace.t('ui.ws.settings.digest')}</Label><Choice
-							id="n-digest"
-							class="w-40"
-							bind:value={model.preferences.digest}
-							options={(['never', 'daily', 'weekly'] as const).map((digest) => ({
-								value: digest,
-								label: workspace.t(`ui.ws.settings.digest_${digest}`),
-							}))}
-						/>
-					</div>
-				</fieldset>
-				{#if model.preferences.push && workspace.session.hasModule('mail') && workspace.session.can('mail.read')}
-					<MailAlertsCard />
-				{/if}
-				<div class="flex justify-end sm:col-span-2">
-					<Button type="submit" disabled={model.busy}>{workspace.t('ui.save')}</Button>
-				</div>
-			</form>
+		<Card.Content class="grid gap-4">
+			<div class="flex items-center gap-4">
+				<PersonAvatar
+					person={{
+						name: `${model.firstName} ${model.lastName}`,
+						avatarColor: user?.avatarColor ?? '#71717a',
+						avatarDataUrl: model.avatarDataUrl,
+					}}
+					size="lg"
+				/>
+				<!-- The native file field reads «Choose File · No file chosen» in the browser's language; a button instead. -->
+				<input
+					bind:this={avatarInput}
+					id="avatar"
+					type="file"
+					accept="image/*"
+					hidden
+					onchange={(event) => model.setAvatar(event.currentTarget.files?.[0])}
+				/>
+				<Button type="button" variant="outline" size="sm" onclick={() => avatarInput.click()}>
+					<Upload class="size-4" />{workspace.t('ui.ws.settings.change_photo')}
+				</Button>
+			</div>
+			<AttributeList
+				list={{ fields: model.personalFields() }}
+				onsave={(field, value) => model.saveField(field, value)}
+			/>
+			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.settings.mail_signature_hint')}</p>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.notifications')}</Card.Title></Card.Header>
+		<Card.Content class="grid gap-3">
+			<div class="flex items-center justify-between gap-4">
+				<Label for="n-app">{workspace.t('ui.ws.settings.notify_in_app')}</Label><Switch
+					id="n-app"
+					checked={model.preferences.inApp}
+					onCheckedChange={(inApp) => model.setPreferences({ inApp })}
+				/>
+			</div>
+			<div class="flex items-center justify-between gap-4">
+				<Label for="n-mail">{workspace.t('ui.ws.settings.notify_email')}</Label><Switch
+					id="n-mail"
+					checked={model.preferences.email}
+					onCheckedChange={(email) => model.setPreferences({ email })}
+				/>
+			</div>
+			<div class="flex items-center justify-between gap-4">
+				<Label for="n-push">{workspace.t('ui.ws.settings.notify_push')}</Label><Switch
+					id="n-push"
+					checked={model.preferences.push}
+					onCheckedChange={(on) => turnPush(on)}
+				/>
+			</div>
+			{#if pushBlocked}<p class="text-destructive text-xs" role="status">
+					{workspace.t('ui.ws.settings.push_blocked')}
+				</p>{/if}
+			<div class="flex items-center justify-between gap-4">
+				<Label for="n-digest">{workspace.t('ui.ws.settings.digest')}</Label><Choice
+					id="n-digest"
+					class="w-40"
+					value={model.preferences.digest}
+					options={(['never', 'daily', 'weekly'] as const).map((digest) => ({
+						value: digest,
+						label: workspace.t(`ui.ws.settings.digest_${digest}`),
+					}))}
+					onchange={(digest) => model.setPreferences({ digest: digest as NotificationPreferences['digest'] })}
+				/>
+			</div>
+			{#if model.preferences.push && workspace.session.hasModule('mail') && workspace.session.can('mail.read')}
+				<MailAlertsCard />
+			{/if}
 		</Card.Content>
 	</Card.Root>
 
@@ -200,26 +181,51 @@
 		</Card.Content>
 	</Card.Root>
 
+	<!-- Kept for documents to sign; one's employment contracts only when there are any. -->
+	{#key [workspace.session.tenantId, workspace.session.user?.id].join('/')}
+		<ProfileSignature />
+		<div class="employment">
+			<Card.Root>
+				<Card.Header><Card.Title>{workspace.t('ui.ws.contract.my_employment')}</Card.Title></Card.Header><Card.Content>
+					<ContractList filters={{ scope: 'hr', mine: true }} />
+				</Card.Content>
+			</Card.Root>
+		</div>
+	{/key}
+
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.security')}</Card.Title></Card.Header>
 		<Card.Content class="space-y-6">
-			<!-- Each field carries its «show» switch below, so the button gets its own row instead of hanging beside them. -->
-			<form class="grid gap-4 sm:grid-cols-2" onsubmit={changePassword} novalidate>
-				<FormField id="pw-current" label={workspace.t('ui.ws.settings.current_password')} error={model.fields.current}>
-					<PasswordInput id="pw-current" autocomplete="current-password" bind:value={model.currentPassword} />
-				</FormField>
-				<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} error={model.fields.next}>
-					<PasswordInput id="pw-new" autocomplete="new-password" bind:value={model.newPassword} />
-				</FormField>
-				<Button
-					type="submit"
-					variant="outline"
-					class="sm:col-span-2 sm:justify-self-end"
-					disabled={!model.currentPassword || !model.newPassword}
+			<!-- The password opens on demand; two fields and one button, saved together. -->
+			<details class="group" bind:open={passwordOpen}>
+				<summary
+					class="hover:bg-accent focus-visible:ring-ring flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 rounded-md border px-3 text-sm font-medium outline-none focus-visible:ring-2 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
 				>
-					{workspace.t('ui.ws.settings.change_password')}
-				</Button>
-			</form>
+					<KeyRound class="size-4" aria-hidden="true" />{workspace.t('ui.ws.settings.change_password')}
+					<ChevronDown class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+				</summary>
+				<!-- Each field carries its «show» switch below, so the button gets its own row instead of hanging beside them. -->
+				<form class="mt-4 grid gap-4 sm:grid-cols-2" onsubmit={changePassword} novalidate>
+					<FormField
+						id="pw-current"
+						label={workspace.t('ui.ws.settings.current_password')}
+						error={model.fields.current}
+					>
+						<PasswordInput id="pw-current" autocomplete="current-password" bind:value={model.currentPassword} />
+					</FormField>
+					<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} error={model.fields.next}>
+						<PasswordInput id="pw-new" autocomplete="new-password" bind:value={model.newPassword} />
+					</FormField>
+					<Button
+						type="submit"
+						variant="outline"
+						class="sm:col-span-2 sm:justify-self-end"
+						disabled={!model.currentPassword || !model.newPassword}
+					>
+						{workspace.t('ui.ws.settings.save_password')}
+					</Button>
+				</form>
+			</details>
 			<div class="space-y-3 border-t pt-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<div>
@@ -314,3 +320,10 @@
 		</Card.Content>
 	</Card.Root>
 </div>
+
+<style>
+	/* No employment contract yet: the section stays out (`data-contracts-empty`, see ContractList). */
+	.employment:has(:global([data-contracts-empty])) {
+		display: none;
+	}
+</style>

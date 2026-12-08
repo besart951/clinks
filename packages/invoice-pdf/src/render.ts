@@ -44,8 +44,10 @@ export interface PdfReminder {
 	fee: Rappen;
 	dueDate: string;
 	text: string;
-	/** Default interest of 5 % a year from the reminder's date (Art. 104 OR), when the workspace charges it. */
+	/** Default interest a year from the reminder's date (Art. 104 OR), when the workspace charges it. */
 	interest?: boolean;
+	/** Its rate in hundredths of a percent; the statutory 5 % when missing. */
+	interestRate?: number;
 }
 
 export interface InvoicePdfInput {
@@ -419,7 +421,13 @@ function drawReminder(writer: PageWriter, input: InvoicePdfInput, label: Label, 
 	writer.paragraph(label('reminderDue', { due: format.date(reminder.dueDate) }), { size: 10 });
 	if (reminder.interest) {
 		writer.gap(2 * mm);
-		writer.paragraph(label('reminderInterest', { date: format.date(reminder.date) }), { size: 9.5 });
+		writer.paragraph(
+			label('reminderInterest', {
+				date: format.date(reminder.date),
+				rate: format.percent(reminder.interestRate ?? 500),
+			}),
+			{ size: 9.5 },
+		);
 	}
 }
 

@@ -1040,3 +1040,65 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(`saves the profile value by value, with undo, at ${width}px`, { tag: ['@settings'] }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/settings/profile');
+		const personal = page.getByRole('main');
+		// No card-wide «Speichern»: a single value saves on Enter or blur, a switch as it changes.
+		await expect(personal.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+		await personal.getByText('Vorname', { exact: true }).locator('xpath=..').getByRole('button').first().click();
+		const first = personal.getByRole('textbox', { name: 'Vorname' });
+		await first.fill('Besart');
+		await first.press('Enter');
+		await expect(page.getByText('Vorname gespeichert')).toBeVisible();
+		await page.getByRole('button', { name: 'Rückgängig' }).click();
+		await expect(personal.getByRole('button', { name: 'Besi', exact: true })).toBeVisible();
+		const mail = personal.getByRole('switch', { name: 'Per E-Mail' });
+		const was = await mail.getAttribute('aria-checked');
+		await mail.click();
+		await expect(page.getByText('Benachrichtigungen gespeichert')).toBeVisible();
+		await page.reload();
+		await expect(personal.getByRole('switch', { name: 'Per E-Mail' })).not.toHaveAttribute('aria-checked', was!);
+		// The details come first; no empty section above them.
+		const titles = await personal.locator('[data-slot="card-title"]').allTextContents();
+		expect(titles[0]).toBe('Persönliche Angaben');
+		expect(titles.indexOf('Benachrichtigungen')).toBe(1);
+		expect(titles.indexOf('Meine Unterschrift')).toBeGreaterThan(1);
+		await expect(personal.getByText('Meine Arbeitsverträge')).toBeHidden();
+		// The password opens on demand: a group of two fields with one button.
+		await expect(personal.getByLabel('Aktuelles Passwort')).toBeHidden();
+		await personal.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await expect(personal.getByLabel('Aktuelles Passwort')).toBeVisible();
+		await expect(personal.getByRole('button', { name: 'Neues Passwort speichern' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	});
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the reminders as one line until «Anpassen» at ${width}px`,
+		{ tag: ['@settings', '@finance'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings');
+			const reminders = page.getByRole('region', { name: 'Mahnwesen' });
+			await expect(reminders.getByRole('textbox')).toHaveCount(0);
+			await reminders.getByRole('button', { name: 'Anpassen' }).click();
+			// The fee is an amount in francs, the interest a percentage: the inputs for those formats.
+			const fee = reminders.getByRole('group', { name: '2. Mahnung' }).getByRole('textbox', { name: 'Gebühr' });
+			await fee.fill('12,5');
+			await fee.blur();
+			await expect(fee).toHaveValue('12.50');
+			await reminders.getByRole('switch', { name: 'Verzugszins verrechnen' }).click();
+			await expect(reminders.getByRole('textbox', { name: 'Zinssatz pro Jahr' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await reminders.getByRole('button', { name: 'Abbrechen' }).click();
+			await expect(reminders.getByRole('textbox')).toHaveCount(0);
+			await expect(reminders).toContainText('ohne Gebühr');
+		},
+	);
+}

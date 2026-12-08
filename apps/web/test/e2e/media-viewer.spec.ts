@@ -10,8 +10,7 @@ test(
 		await page.goto('/#/settings/media');
 		await page.getByLabel('Öffentlicher Katalog').check();
 		await page.getByLabel('Neue Verkäufe erlauben').check();
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		await expect(page.getByText('Neue Verkäufe erlauben gespeichert')).toBeVisible();
 		const tenant = await page.evaluate(() => JSON.parse(localStorage.getItem('clinks.workspace.session')!).tenantId);
 		await page.goto('/#/media/viewer/' + tenant + '/physio');
 		for (const [width, height] of [

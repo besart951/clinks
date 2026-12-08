@@ -1,8 +1,7 @@
 import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
-import { formatChf, parseChf } from '@clinks/domain/formats';
 import { addressField, readAddress } from '../contacts/contact-fields.ts';
-import type { InvoiceSettings } from '@clinks/domain/invoicing';
+import { statutoryInterestRate, type InvoiceSettings } from '@clinks/domain/invoicing';
 import { toast } from 'svelte-sonner';
 import type { SessionId } from '@clinks/domain/ids';
 import type { BrowserSession, ModuleKey, NotificationPreferences, PlanCode, Tenant } from '@clinks/domain/types';
@@ -113,59 +112,43 @@ export class CompanySettingsModel {
 		];
 	}
 
-	/** The three reminder levels, each with the days it gives to pay, its fee and an own text. */
-	reminderLevels(tenant: Tenant): { level: number; title: string; fields: InlineFieldSpec[] }[] {
+	/** «3 Stufen · je 10 Tage · ohne Gebühr · ohne Verzugszins»: the reminders at a glance, before «Anpassen». */
+	reminderSummary(settings: InvoiceSettings): string {
 		const t = (key: string, params?: { [name: string]: string | number }) => this.#workspace.t(key, params);
-		return tenant.invoiceSettings.reminders.map((step, index) => ({
-			level: index + 1,
-			title: t('ui.ws.settings.reminder_level', { level: index + 1 }),
-			fields: [
-				{
-					key: `reminder.${index}.days`,
-					label: t('ui.ws.settings.reminder_days'),
-					value: String(step.days),
-					validate: (value) =>
-						/^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 90
-							? null
-							: t('ui.ws.settings.reminder_days_invalid'),
-				},
-				{
-					key: `reminder.${index}.fee`,
-					label: t('ui.ws.settings.reminder_fee'),
-					value: formatChf(step.fee),
-					kind: 'money',
-					display: step.fee > 0 ? this.#workspace.i18n.money(step.fee) : t('ui.ws.settings.reminder_no_fee'),
-					validate: (value) => {
-						const fee = parseChf(value);
-						return fee !== null && fee >= 0 && fee < 100_000 ? null : t('ui.ws.settings.reminder_fee_invalid');
-					},
-				},
-				{
-					key: `reminder.${index}.text`,
-					label: t('ui.ws.settings.reminder_text'),
-					value: step.text,
-					kind: 'textarea',
-					display: step.text || t('ui.ws.settings.reminder_default_text'),
-				},
-			],
-		}));
+		const { reminders } = settings;
+		const same = <T>(values: T[]) => values.every((value) => value === values[0]);
+		const days = reminders.map((step) => step.days);
+		const fees = reminders.map((step) => step.fee);
+		const money = (fee: number) => this.#workspace.i18n.money(fee);
+		return [
+			reminders.length === 1
+				? t('ui.ws.settings.reminder_levels_one')
+				: t('ui.ws.settings.reminder_levels', { count: reminders.length }),
+			same(days)
+				? t('ui.ws.settings.reminder_days_same', { days: days[0] ?? 0 })
+				: t('ui.ws.settings.reminder_days_each', { days: days.join(' · ') }),
+			fees.every((fee) => fee === 0)
+				? t('ui.ws.settings.reminder_fee_none')
+				: same(fees)
+					? t('ui.ws.settings.reminder_fee_same', { fee: money(fees[0]) })
+					: t('ui.ws.settings.reminder_fee_each', { fees: fees.map(money).join(' · ') }),
+			settings.defaultInterest
+				? t('ui.ws.settings.reminder_interest_on', {
+						rate: `${this.#workspace.i18n.percent(settings.interestRate ?? statutoryInterestRate)}`,
+					})
+				: t('ui.ws.settings.reminder_interest_off'),
+		].join(' · ');
 	}
 
-	/** Default interest on reminders: on or off for the whole workspace. */
-	interestFields(tenant: Tenant): InlineFieldSpec[] {
-		const t = (key: string) => this.#workspace.t(key);
-		return [
-			{
-				key: 'invoice.defaultInterest',
-				label: t('ui.ws.settings.default_interest'),
-				value: tenant.invoiceSettings.defaultInterest ? 'on' : 'off',
-				kind: 'select',
-				options: [
-					{ value: 'off', label: t('ui.ws.settings.default_interest_off') },
-					{ value: 'on', label: t('ui.ws.settings.default_interest_on') },
-				],
-			},
-		];
+	/** The reminder levels and the interest belong together: saved as one group, with undo. */
+	saveReminders(change: Pick<InvoiceSettings, 'reminders' | 'defaultInterest' | 'interestRate'>) {
+		const tenant = this.#workspace.session.tenant!;
+		const previous = $state.snapshot(tenant.invoiceSettings) as Tenant['invoiceSettings'];
+		return this.#apply(
+			{ invoiceSettings: { ...previous, ...change } },
+			{ invoiceSettings: previous },
+			this.#workspace.t('ui.ws.settings.reminders'),
+		);
 	}
 
 	regionalFields(tenant: Tenant): InlineFieldSpec[] {
@@ -193,11 +176,11 @@ export class CompanySettingsModel {
 
 	saveField(field: InlineFieldSpec, value: string) {
 		const tenant = this.#workspace.session.tenant!;
-		if (field.key.startsWith('invoice.') || field.key.startsWith('reminder.')) {
+		if (field.key.startsWith('invoice.')) {
 			// A plain copy: the session's tenant is reactive state, which storage cannot clone.
 			const previous = $state.snapshot(tenant.invoiceSettings) as Tenant['invoiceSettings'];
 			const invoiceSettings = invoiceSettingsWith(previous, field.key, value);
-			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, this.#savedName(field));
+			return this.#apply({ invoiceSettings }, { invoiceSettings: previous }, field.label);
 		}
 		const address = field.key === 'address';
 		const patch: Partial<Tenant> = address
@@ -207,13 +190,6 @@ export class CompanySettingsModel {
 			? { address: tenant.address }
 			: { [field.key]: tenant[field.key as keyof Tenant] };
 		return this.#apply(patch, previous, field.label);
-	}
-
-	/** What the confirmation names: a reminder field with its level, since all three levels share their labels. */
-	#savedName(field: InlineFieldSpec): string {
-		const [scope, index] = field.key.split('.');
-		if (scope !== 'reminder') return field.label;
-		return `${this.#workspace.t('ui.ws.settings.reminder_level', { level: Number(index) + 1 })}: ${field.label}`;
 	}
 
 	setBrandColor(color: string) {
@@ -309,29 +285,76 @@ export class ProfileModel {
 		this.preferences = { ...user.notificationPreferences };
 	}
 
+	/** The personal details as in-place rows: each saves on its own, with undo. The e-mail is the sign-in with the API. */
+	personalFields(): InlineFieldSpec[] {
+		const t = (key: string) => this.#workspace.t(key);
+		const required = (value: string) => (value.trim() ? null : t('ui.ws.inline.required'));
+		return [
+			{ key: 'firstName', label: t('ui.ws.field.first_name'), value: this.firstName, validate: required },
+			{ key: 'lastName', label: t('ui.ws.field.last_name'), value: this.lastName },
+			{
+				key: 'email',
+				label: t('ui.email'),
+				value: this.email,
+				kind: 'email',
+				mode: this.#workspace.remote ? 'readonly' : 'edit',
+				validate: required,
+			},
+			{ key: 'mailSignature', label: t('ui.ws.settings.mail_signature'), value: this.mailSignature, kind: 'textarea' },
+		];
+	}
+
+	saveField(field: InlineFieldSpec, value: string) {
+		const key = field.key as 'firstName' | 'lastName' | 'email' | 'mailSignature';
+		const previous = this[key];
+		this[key] = value;
+		return this.#persist(field.label, () => (this[key] = previous));
+	}
+
+	/** A switch or the digest: saved as soon as it changes. */
+	setPreferences(patch: Partial<NotificationPreferences>) {
+		const previous = { ...this.preferences };
+		this.preferences = { ...this.preferences, ...patch };
+		return this.#persist(this.#workspace.t('ui.ws.settings.notifications'), () => (this.preferences = previous));
+	}
+
 	async setAvatar(file: File | undefined) {
 		if (!file) return;
 		if (file.size > maxUploadBytes) {
 			toast.error(this.#workspace.t('error.ws.file_too_large'));
 			return;
 		}
+		const previous = this.avatarDataUrl;
 		this.avatarDataUrl = await this.#workspace.platform.files.readAsDataUrl(file);
+		await this.#persist(this.#workspace.t('ui.ws.settings.photo'), () => (this.avatarDataUrl = previous));
 	}
 
-	async save() {
-		const saved = await this.#saving.attempt(
-			() =>
-				this.#workspace.account.updateProfile({
-					firstName: this.firstName,
-					lastName: this.lastName,
-					email: this.email,
-					avatarDataUrl: this.avatarDataUrl,
-					mailSignature: this.mailSignature,
-					notificationPreferences: $state.snapshot(this.preferences),
-				}),
-			'ui.ws.settings.saved',
-		);
-		if (saved) await this.#workspace.session.refresh();
+	#profile() {
+		return {
+			firstName: this.firstName,
+			lastName: this.lastName,
+			email: this.email,
+			avatarDataUrl: this.avatarDataUrl,
+			mailSignature: this.mailSignature,
+			notificationPreferences: $state.snapshot(this.preferences),
+		};
+	}
+
+	/** Saves the profile after one change; a failure puts the value back, «Rückgängig» restores and saves it again. */
+	async #persist(label: string, restore: () => void) {
+		const { account, session } = this.#workspace;
+		const saved = await this.#workspace.run(() => account.updateProfile(this.#profile()), {
+			success: 'ui.ws.inline.saved',
+			successParams: { field: label },
+			undo: async () => {
+				restore();
+				await account.updateProfile(this.#profile());
+				await session.refresh();
+			},
+		});
+		if (saved === null) restore();
+		else await session.refresh();
+		return saved;
 	}
 
 	async changePassword() {
@@ -343,6 +366,7 @@ export class ProfileModel {
 			this.currentPassword = '';
 			this.newPassword = '';
 		}
+		return ok !== null;
 	}
 
 	async startTwoFactor() {
@@ -515,18 +539,7 @@ export class PrivacyModel {
 
 /** The invoice settings with one field changed: `invoice.<setting>` or `reminder.<level index>.<days|fee|text>`. */
 function invoiceSettingsWith(previous: InvoiceSettings, key: string, value: string): InvoiceSettings {
-	const [scope, first, second] = key.split('.');
-	if (scope === 'reminder') {
-		const index = Number(first);
-		const reminders = previous.reminders.map((step, at) => {
-			if (at !== index) return step;
-			if (second === 'days') return { ...step, days: Number(value) };
-			if (second === 'fee') return { ...step, fee: parseChf(value) ?? step.fee };
-			return { ...step, text: value.trim() };
-		});
-		return { ...previous, reminders };
-	}
+	const first = key.split('.')[1];
 	if (first === 'paymentTermDays') return { ...previous, paymentTermDays: Number(value) };
-	if (first === 'defaultInterest') return { ...previous, defaultInterest: value === 'on' };
 	return { ...previous, [first]: value };
 }

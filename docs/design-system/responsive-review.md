@@ -19,6 +19,11 @@ Content inside a region that scrolls on its own, text that ends in an ellipsis, 
 - On a phone a table becomes card rows, or scrolls in its own labelled region (`role="region"`, `tabindex="0"`).
 - Empty optional sections stay collapsed until «Feld hinzufügen» opens them.
 - Use the shared building blocks before a custom layout.
+- One saving model. A single value saves on its own: an in-place field (`AttributeList`, `InlineField`) on Enter or
+  blur, a switch or a choice as soon as it changes, each with a short confirmation (toast with «Rückgängig» where it
+  can be undone). Only a group whose values make sense together gets a button: a password change, a reminder level, a
+  point value with its canton and date, the duration limits of a library. No page-wide or card-wide «Speichern» for
+  values that stand on their own.
 
 ## Manual review
 

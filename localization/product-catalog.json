@@ -1618,6 +1618,22 @@
         "de-CH": "Taxpunktwert entfernen",
         "en-US": "Remove point value"
       },
+      "ui.ws.tariff_settings.point_value_label": {
+        "de-CH": "Taxpunktwert {canton}",
+        "en-US": "Point value {canton}"
+      },
+      "ui.ws.tariff_settings.save_value": {
+        "de-CH": "Taxpunktwert speichern",
+        "en-US": "Save point value"
+      },
+      "ui.ws.tariff_settings.edit_value": {
+        "de-CH": "Taxpunktwert bearbeiten",
+        "en-US": "Edit point value"
+      },
+      "ui.ws.tariff_settings.actions_for": {
+        "de-CH": "Aktionen für Taxpunktwert {canton}",
+        "en-US": "Actions for point value {canton}"
+      },
       "ui.ws.tariff_settings.value_invalid": {
         "de-CH": "Bitte jeden Taxpunktwert als Betrag ab 0.10 und mit Gültigkeitsdatum angeben.",
         "en-US": "Please give each point value as an amount from 0.10 with a date."
@@ -1625,10 +1641,6 @@
       "ui.ws.tariff_settings.zsr_invalid": {
         "de-CH": "Die ZSR-Nummer hat einen Buchstaben und sechs Ziffern.",
         "en-US": "A ZSR number has a letter and six digits."
-      },
-      "ui.ws.tariff_settings.saved": {
-        "de-CH": "Tarifkatalog gespeichert",
-        "en-US": "Tariff catalog saved"
       },
       "ui.ws.tariff_settings.catalog": {
         "de-CH": "Tarifstruktur Physiotherapie 2026",
@@ -6430,10 +6442,6 @@
         "de-CH": "Minuten",
         "en-US": "Minutes"
       },
-      "ui.ws.settings.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
-      },
       "ui.ws.settings.password_changed": {
         "de-CH": "Passwort geändert",
         "en-US": "Password changed"
@@ -6637,6 +6645,10 @@
       "ui.ws.settings.change_password": {
         "de-CH": "Passwort ändern",
         "en-US": "Change password"
+      },
+      "ui.ws.settings.save_password": {
+        "de-CH": "Neues Passwort speichern",
+        "en-US": "Save new password"
       },
       "ui.ws.settings.two_factor": {
         "de-CH": "Zwei-Faktor-Anmeldung",
@@ -9239,8 +9251,8 @@
         "en-US": "Fees of earlier reminders"
       },
       "ui.ws.pdf.reminder_interest": {
-        "de-CH": "Ab {date} berechnen wir Verzugszins von 5 % pro Jahr (Art. 104 OR).",
-        "en-US": "From {date} we charge default interest of 5 % a year (Art. 104 Swiss Code of Obligations)."
+        "de-CH": "Ab {date} berechnen wir Verzugszins von {rate} pro Jahr (Art. 104 OR).",
+        "en-US": "From {date} we charge default interest of {rate} a year (Art. 104 Swiss Code of Obligations)."
       },
       "error.ws.reminder_none": {
         "de-CH": "Für diese Rechnung ist keine weitere Mahnung möglich.",
@@ -9331,16 +9343,64 @@
         "en-US": "Please enter 1 to 90 days."
       },
       "ui.ws.settings.reminder_fee": {
-        "de-CH": "Gebühr in CHF",
-        "en-US": "Fee in CHF"
-      },
-      "ui.ws.settings.reminder_no_fee": {
-        "de-CH": "Keine Gebühr",
-        "en-US": "No fee"
+        "de-CH": "Gebühr",
+        "en-US": "Fee"
       },
       "ui.ws.settings.reminder_fee_invalid": {
-        "de-CH": "Bitte einen Betrag wie 20.00 eingeben.",
-        "en-US": "Please enter an amount such as 20.00."
+        "de-CH": "Bitte eine Gebühr bis CHF 100.00 eingeben, z. B. 20.00.",
+        "en-US": "Please enter a fee up to CHF 100.00, such as 20.00."
+      },
+      "ui.ws.settings.reminder_levels_one": {
+        "de-CH": "1 Stufe",
+        "en-US": "1 level"
+      },
+      "ui.ws.settings.reminder_levels": {
+        "de-CH": "{count} Stufen",
+        "en-US": "{count} levels"
+      },
+      "ui.ws.settings.reminder_days_same": {
+        "de-CH": "je {days} Tage",
+        "en-US": "{days} days each"
+      },
+      "ui.ws.settings.reminder_days_each": {
+        "de-CH": "{days} Tage",
+        "en-US": "{days} days"
+      },
+      "ui.ws.settings.reminder_fee_none": {
+        "de-CH": "ohne Gebühr",
+        "en-US": "no fee"
+      },
+      "ui.ws.settings.reminder_fee_same": {
+        "de-CH": "je {fee} Gebühr",
+        "en-US": "{fee} fee each"
+      },
+      "ui.ws.settings.reminder_fee_each": {
+        "de-CH": "Gebühren {fees}",
+        "en-US": "fees {fees}"
+      },
+      "ui.ws.settings.reminder_interest_on": {
+        "de-CH": "Verzugszins {rate}",
+        "en-US": "default interest {rate}"
+      },
+      "ui.ws.settings.reminder_interest_off": {
+        "de-CH": "ohne Verzugszins",
+        "en-US": "no default interest"
+      },
+      "ui.ws.settings.reminders_adjust": {
+        "de-CH": "Anpassen",
+        "en-US": "Adjust"
+      },
+      "ui.ws.settings.reminders_save": {
+        "de-CH": "Mahnwesen speichern",
+        "en-US": "Save reminders"
+      },
+      "ui.ws.settings.interest_rate": {
+        "de-CH": "Zinssatz pro Jahr",
+        "en-US": "Rate per year"
+      },
+      "ui.ws.settings.interest_rate_invalid": {
+        "de-CH": "Bitte einen Zinssatz über 0 und bis 20 % eingeben.",
+        "en-US": "Please enter a rate above 0 and up to 20 %."
       },
       "ui.ws.settings.reminder_text": {
         "de-CH": "Text",
@@ -9351,20 +9411,12 @@
         "en-US": "Default text"
       },
       "ui.ws.settings.default_interest": {
-        "de-CH": "Verzugszins 5 %",
-        "en-US": "Default interest 5 %"
+        "de-CH": "Verzugszins verrechnen",
+        "en-US": "Charge default interest"
       },
       "ui.ws.settings.reminder_level": {
         "de-CH": "{level}. Mahnung",
         "en-US": "Reminder {level}"
-      },
-      "ui.ws.settings.default_interest_off": {
-        "de-CH": "Nicht verrechnen",
-        "en-US": "Do not charge"
-      },
-      "ui.ws.settings.default_interest_on": {
-        "de-CH": "Auf Mahnungen ausweisen",
-        "en-US": "State on reminders"
       },
       "error.ws.bank_file_invalid": {
         "de-CH": "Die Datei ist keine camt.053- oder camt.054-Datei aus dem E-Banking.",
@@ -14018,9 +14070,13 @@
         "de-CH": "Kategorie hinzufügen",
         "en-US": "Add category"
       },
-      "ui.ws.media.category_new": {
-        "de-CH": "Neue Kategorie",
-        "en-US": "New category"
+      "ui.ws.media.category_save": {
+        "de-CH": "Kategorie speichern",
+        "en-US": "Save category"
+      },
+      "ui.ws.media.duration_save": {
+        "de-CH": "Dauer speichern",
+        "en-US": "Save duration"
       },
       "ui.ws.media.category_name": {
         "de-CH": "Kategoriename",
@@ -14045,10 +14101,6 @@
       "ui.ws.media.reload": {
         "de-CH": "Aktuellen Stand laden",
         "en-US": "Reload current settings"
-      },
-      "ui.ws.media.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
       },
       "ui.ws.editorial.title": {
         "de-CH": "Titel",

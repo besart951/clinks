@@ -108,6 +108,8 @@ export const invoiceSettings = z.strictObject({
 		)
 		.max(3),
 	defaultInterest: z.boolean(),
+	/** Hundredths of a percent (500 = 5 %); up to 20 %. */
+	interestRate: z.number().int().min(0).max(2000).optional(),
 	replyTo: z.union([z.literal(''), z.email().max(254)]).optional(),
 });
 export const companyUpdate = z

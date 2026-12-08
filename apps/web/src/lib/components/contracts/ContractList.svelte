@@ -109,7 +109,10 @@
 							{workspace.t('ui.ws.contract.empty')}
 						</li>{/if}{/each}
 			</ul>
-			{#if rows.length === 0 && !recipient}
+			{#if rows.length === 0 && filters.mine}
+				<!-- One's own contracts on the profile: none, nothing to show; the profile hides the section. -->
+				<div data-contracts-empty></div>
+			{:else if rows.length === 0 && !recipient}
 				<!-- A contract is issued in a person's file: the empty overview says so and leads there. Without any
 				     contract yet, the overview hides its filters (`data-contracts-empty`, see the contracts page). -->
 				<div data-contracts-empty={!filters.q && !filters.status && !filters.scope ? '' : undefined}></div>

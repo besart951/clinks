@@ -1086,8 +1086,8 @@ test(
 		await page.goto('/#/settings/media');
 		await page.getByLabel('Öffentlicher Katalog').check();
 		await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		await page.getByLabel('Name der Bibliothek').press('Enter');
+		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();
 		const result = await api<{ displayName: string; publicCatalog: boolean }>('GET', '/media/physio/settings', {
 			token,
 		});

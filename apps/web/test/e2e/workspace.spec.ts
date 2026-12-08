@@ -269,14 +269,16 @@ test(
 test('sends a due reminder with its fee from the list of invoices to remind', { tag: '@finance' }, async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/settings');
+	// The reminders read as one line; «Anpassen» opens the levels and the interest as one group.
 	const reminders = page.getByRole('region', { name: 'Mahnwesen' });
-	await reminders
-		.getByRole('button', { name: /^Keine Gebühr/ })
-		.first()
-		.click();
-	await reminders.getByRole('group', { name: '1. Mahnung' }).getByRole('textbox', { name: 'Gebühr in CHF' }).fill('20');
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('1. Mahnung: Gebühr in CHF gespeichert')).toBeVisible();
+	await expect(reminders).toContainText('3 Stufen · je 10 Tage · ohne Gebühr · ohne Verzugszins');
+	await reminders.getByRole('button', { name: 'Anpassen' }).click();
+	await reminders.getByRole('group', { name: '1. Mahnung' }).getByRole('textbox', { name: 'Gebühr' }).fill('20');
+	await reminders.getByRole('switch', { name: 'Verzugszins verrechnen' }).click();
+	await expect(reminders.getByRole('textbox', { name: 'Zinssatz pro Jahr' })).toHaveValue('5');
+	await reminders.getByRole('button', { name: 'Mahnwesen speichern' }).click();
+	await expect(page.getByText('Mahnwesen gespeichert')).toBeVisible();
+	await expect(reminders).toContainText('Gebühren CHF 20.00 · CHF 0.00 · CHF 0.00 · Verzugszins 5 %');
 
 	await page.goto('/#/finance');
 	await expect(page.getByText(/zur Mahnung fällig\./)).toBeVisible();
