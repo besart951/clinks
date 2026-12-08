@@ -95,6 +95,8 @@ export class InvoiceDetailModel {
 
 /** The list filter that shows the invoices whose next reminder is due. */
 export const reminderDueFilter = 'reminder_due';
+/** A filter value beside the statuses: overdue or already reminded, what the start page counts as overdue. */
+export const lateFilter = 'late';
 
 /** One row of the invoice list: the invoice with its contact, the status as of today and its totals. */
 export interface InvoiceListRow {
@@ -147,7 +149,10 @@ export class InvoiceListModel {
 			}))
 			.filter(
 				(row) =>
-					(!this.status || row.status === this.status || (this.status === reminderDueFilter && row.reminderDue)) &&
+					(!this.status ||
+						row.status === this.status ||
+						(this.status === reminderDueFilter && row.reminderDue) ||
+						(this.status === lateFilter && (row.status === 'overdue' || row.status === 'reminded'))) &&
 					(!query || `${row.invoice.number} ${this.#names(row.contact)}`.toLowerCase().includes(query)),
 			)
 			.sort((left, right) => right.invoice.number.localeCompare(left.invoice.number));

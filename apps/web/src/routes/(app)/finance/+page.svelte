@@ -17,6 +17,7 @@
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import {
 		InvoiceListModel,
+		lateFilter,
 		reminderDueFilter,
 		type InvoiceListRow,
 	} from '#lib/features/finance/invoice-detail.svelte';
@@ -24,11 +25,14 @@
 	import FilterField from '#lib/components/common/FilterField.svelte';
 	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
 	import { invoiceStatuses } from '@clinks/domain/types';
-	import { href, navigate } from '#lib/navigation';
+	import { href, navigate, routeQuery } from '#lib/navigation';
+	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
 	const model = new InvoiceListModel(workspace);
+	// A link such as the start page's «Überfällige Rechnungen» opens the list filtered (`?status=late`).
+	model.status = routeQuery(page.url).get('status') ?? '';
 	const canWrite = $derived(workspace.session.can('finance.write'));
 	onMount(() => {
 		const stop = model.resource.connect();
@@ -127,6 +131,7 @@
 						options={[
 							{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
 							{ value: reminderDueFilter, label: workspace.t('ui.ws.finance.reminder_due') },
+							{ value: lateFilter, label: workspace.t('ui.ws.finance.late') },
 							...invoiceStatuses.map((status) => ({
 								value: status,
 								label: workspace.t(`ui.ws.invoice.status.${status}`),

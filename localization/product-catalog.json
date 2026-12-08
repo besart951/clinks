@@ -3350,10 +3350,6 @@
         "de-CH": "Meine Aufgaben",
         "en-US": "My tasks"
       },
-      "ui.ws.dashboard.no_tasks": {
-        "de-CH": "Keine offenen Aufgaben.",
-        "en-US": "No open tasks."
-      },
       "ui.ws.dashboard.recent_activity": {
         "de-CH": "Letzte Aktivität",
         "en-US": "Recent activity"
@@ -3365,6 +3361,10 @@
       "ui.ws.setup.progress": {
         "de-CH": "{done} von {total} Schritten erledigt",
         "en-US": "{done} of {total} steps done"
+      },
+      "ui.ws.setup.done_steps": {
+        "de-CH": "Erledigt: {count}",
+        "en-US": "Done: {count}"
       },
       "ui.ws.setup.logo": {
         "de-CH": "Logo hochladen",
@@ -7426,13 +7426,21 @@
         "de-CH": "Hinweise",
         "en-US": "Notices"
       },
-      "ui.ws.dashboard.more_hints": {
-        "de-CH": "{count} weitere",
-        "en-US": "{count} more"
+      "ui.ws.dashboard.group_invoice": {
+        "de-CH": "Überfällige Rechnungen: {count}",
+        "en-US": "Overdue invoices: {count}"
       },
-      "ui.ws.dashboard.no_hints": {
-        "de-CH": "Alles im grünen Bereich.",
-        "en-US": "All clear."
+      "ui.ws.dashboard.group_task": {
+        "de-CH": "Überfällige Aufgaben: {count}",
+        "en-US": "Overdue tasks: {count}"
+      },
+      "ui.ws.dashboard.group_visit": {
+        "de-CH": "Einsätze ohne Zuteilung: {count}",
+        "en-US": "Unassigned visits: {count}"
+      },
+      "ui.ws.dashboard.group_billing": {
+        "de-CH": "Patient:innen mit nicht verrechneten Terminen: {count}",
+        "en-US": "Patients with unbilled appointments: {count}"
       },
       "ui.ws.dashboard.now": {
         "de-CH": "Jetzt",
@@ -9201,6 +9209,10 @@
       "ui.ws.finance.reminder_due": {
         "de-CH": "Zur Mahnung fällig",
         "en-US": "Due for a reminder"
+      },
+      "ui.ws.finance.late": {
+        "de-CH": "Überfällig oder gemahnt",
+        "en-US": "Overdue or reminded"
       },
       "ui.ws.audit.invoice.sent": {
         "de-CH": "hat Rechnung «{target}» per E-Mail gesendet",
