@@ -3,7 +3,7 @@ import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import type { InvoiceSendInput } from '@clinks/contracts/finance';
-import { nextReminder, type InvoiceSettings } from '@clinks/domain/invoicing';
+import { nextReminder, statutoryInterestRate, type InvoiceSettings } from '@clinks/domain/invoicing';
 import type { InvoiceReminder, InvoiceSend } from '@clinks/domain/types';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
@@ -107,6 +107,7 @@ export class InvoiceService {
 				dueDate: next.dueDate,
 				text: next.step.text,
 				interest: settings.defaultInterest,
+				interestRate: settings.interestRate ?? statutoryInterestRate,
 			});
 			if (!archived) throw new ApiError(400, 'error.ws.invoice_not_issued');
 			const reminder: InvoiceReminder = {

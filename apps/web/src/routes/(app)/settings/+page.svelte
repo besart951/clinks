@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ReminderSettings from '#lib/components/settings/ReminderSettings.svelte';
 	import Upload from '@lucide/svelte/icons/upload';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -103,23 +104,7 @@
 							},
 						}}
 					>
-						<div class="grid gap-3">
-							{#each model.reminderLevels(tenant) as step (step.level)}
-								<div role="group" aria-labelledby="reminder-level-{step.level}">
-									<h3 id="reminder-level-{step.level}" class="px-1 pb-0.5 text-[13px] font-medium">{step.title}</h3>
-									<AttributeList
-										list={{ fields: step.fields }}
-										onsave={(field, value) => model.saveField(field, value)}
-									/>
-								</div>
-							{/each}
-							<div class="border-t pt-2">
-								<AttributeList
-									list={{ fields: model.interestFields(tenant) }}
-									onsave={(field, value) => model.saveField(field, value)}
-								/>
-							</div>
-						</div>
+						<ReminderSettings settings={tenant.invoiceSettings} {model} />
 					</SettingsCard>
 				{/if}
 				<SettingsCard

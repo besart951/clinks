@@ -1,7 +1,13 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { InvoiceLinkDetails, InvoiceLinkFile, InvoiceSendInput } from '@clinks/contracts/finance';
 import { newId, type InvoiceId, type InvoiceSendId, type MailId } from '@clinks/domain/ids';
-import { linkAttempts, linkLifetimeDays, nextReminder, samePostcode } from '@clinks/domain/invoicing';
+import {
+	linkAttempts,
+	linkLifetimeDays,
+	nextReminder,
+	samePostcode,
+	statutoryInterestRate,
+} from '@clinks/domain/invoicing';
 import { toContactable } from '@clinks/domain/party-contactable';
 import { today } from '@clinks/domain/dates';
 import type { Invoice, InvoiceReminder, InvoiceSend, MailMessage } from '@clinks/domain/types';
@@ -48,6 +54,7 @@ export class MockInvoiceSends {
 			...reminder,
 			text: next.step.text,
 			interest: tenant.invoiceSettings.defaultInterest,
+			interestRate: tenant.invoiceSettings.interestRate ?? statutoryInterestRate,
 		});
 		if (!archived) throw mockError(this.#context, 'validation', 'error.ws.invoice_not_issued');
 		return this.#db.request(() => {

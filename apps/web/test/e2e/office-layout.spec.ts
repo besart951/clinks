@@ -1067,3 +1067,29 @@ for (const width of [1440, 390]) {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 	});
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the reminders as one line until «Anpassen» at ${width}px`,
+		{ tag: ['@settings', '@finance'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings');
+			const reminders = page.getByRole('region', { name: 'Mahnwesen' });
+			await expect(reminders.getByRole('textbox')).toHaveCount(0);
+			await reminders.getByRole('button', { name: 'Anpassen' }).click();
+			// The fee is an amount in francs, the interest a percentage: the inputs for those formats.
+			const fee = reminders.getByRole('group', { name: '2. Mahnung' }).getByRole('textbox', { name: 'Gebühr' });
+			await fee.fill('12,5');
+			await fee.blur();
+			await expect(fee).toHaveValue('12.50');
+			await reminders.getByRole('switch', { name: 'Verzugszins verrechnen' }).click();
+			await expect(reminders.getByRole('textbox', { name: 'Zinssatz pro Jahr' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await reminders.getByRole('button', { name: 'Abbrechen' }).click();
+			await expect(reminders.getByRole('textbox')).toHaveCount(0);
+			await expect(reminders).toContainText('ohne Gebühr');
+		},
+	);
+}
