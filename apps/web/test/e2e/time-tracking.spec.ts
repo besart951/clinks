@@ -34,12 +34,15 @@ test(
 		await page.getByLabel('Von').fill('13:00');
 		await page.getByLabel('Bis').fill('15:15');
 		await page.getByLabel('Einsatz oder Notiz').fill('Tour Nord');
-		await page.getByRole('button', { name: 'Hinzufügen' }).click();
+		await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 		await expect(times.getByText('13:00 – 15:15')).toBeVisible();
-		await page.getByRole('button', { name: 'Spesen' }).click();
+		// Expenses, surcharges and a note share one «Hinzufügen ▾»; the chosen form takes the focus.
+		await page.getByRole('button', { name: 'Hinzufügen: Spesen, Zuschlag oder Notiz' }).click();
+		await page.getByRole('menuitem', { name: 'Spesen' }).click();
+		await expect(page.getByRole('form', { name: 'Spesen' }).getByLabel('Bezeichnung')).toBeFocused();
 		await page.getByLabel('Bezeichnung').fill('Parkhaus');
 		await page.getByLabel('Betrag (CHF)').fill('7.50');
-		await page.getByRole('button', { name: 'Hinzufügen' }).click();
+		await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 		await expect(page.getByRole('list', { name: 'Spesen, Zuschläge und Notiz' })).toContainText('Parkhaus');
 
 		// Handing in closes the week until it is withdrawn.
@@ -137,4 +140,22 @@ test('shows the year’s accounts and exports a month for payroll', { tag: '@tim
 	await page.keyboard.press('Escape');
 	await page.getByRole('radio', { name: 'Konten' }).click();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('opens a tapped day in a sheet on a phone', { tag: '@time' }, async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	await page.goto('/#/time');
+	// The week stays on screen; the day's detail is not appended below it.
+	const week = page.getByRole('region', { name: /^KW \d+/ });
+	await expect(week).toBeVisible();
+	await expect(page.getByRole('combobox', { name: 'Tagesart' })).toHaveCount(0);
+	await week.getByRole('button', { name: /^Di/ }).click();
+	const sheet = page.getByRole('dialog', { name: /^Dienstag/ });
+	await expect(sheet.getByRole('combobox', { name: 'Tagesart' })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Zeitblock nachtragen' })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	await expect(week.getByRole('button', { name: /^Di/ })).toBeFocused();
 });

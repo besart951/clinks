@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { timeOfDay } from '@clinks/domain/dates';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
@@ -19,7 +21,9 @@
 	const accounts = new Accounts(model, workspace);
 	const targets = new TargetTimes(workspace);
 	const tabs = ['mine', 'accounts', 'team'] as const;
-	let tab = $state<(typeof tabs)[number]>('mine');
+	let tab = $state<(typeof tabs)[number]>('mine'),
+		dayOpen = $state(false);
+	const wide = new MediaQuery('min-width: 64rem');
 	const pending = $derived(model.team.filter((row) => row.week?.status === 'submitted').length);
 	const status = $derived(
 		model.running
@@ -91,9 +95,20 @@
 			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
 				<div class="grid gap-5 lg:sticky lg:top-4">
 					<TimeClock {model} />
-					<div class="border-t pt-4"><TimeWeekList {model} /></div>
+					<div class="border-t pt-4"><TimeWeekList {model} onpick={() => (dayOpen = !wide.current)} /></div>
 				</div>
-				<div class="min-w-0 lg:border-s lg:ps-8"><TimeDay {model} /></div>
+				<!-- Beside the week on a wide screen; on a phone a tapped day opens in a sheet instead of far below. -->
+				{#if wide.current}<div class="min-w-0 border-s ps-8"><TimeDay {model} /></div>
+				{:else}<Sheet.Root bind:open={dayOpen}>
+						<!-- Named by the day's own heading, so the date is not announced twice. -->
+						<Sheet.Content
+							side="bottom"
+							class="max-h-[92dvh] overflow-y-auto px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+							aria-labelledby="time-day-sheet-title"
+						>
+							<TimeDay {model} titleId="time-day-sheet-title" />
+						</Sheet.Content>
+					</Sheet.Root>{/if}
 			</div>
 		{/if}
 	</AsyncView>

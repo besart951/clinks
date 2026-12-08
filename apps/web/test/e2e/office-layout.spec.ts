@@ -296,8 +296,11 @@ test(
 		expect(edges.length).toBeGreaterThanOrEqual(3);
 		expect(new Set(edges).size).toBe(1);
 
+		// Documents have no quota: the card shows the total and keeps the breakdown behind a disclosure.
 		const storage = page.getByRole('region', { name: 'Speicher' }).first();
 		await expect(storage).toContainText('0.2 KB belegt');
+		await expect(storage.getByRole('list', { name: 'Belegung nach Ordner' })).toBeHidden();
+		await storage.locator('summary').click();
 		const shares = storage.getByRole('list', { name: 'Belegung nach Ordner' }).getByRole('listitem');
 		await expect(shares).toHaveText([/Verträge\s*0\.1 KB/, /Formulare\s*0\.1 KB/, /Ohne Ordner\s*0\.1 KB/]);
 		await storage.getByRole('button', { name: /Formulare/ }).click();
@@ -975,6 +978,65 @@ for (const width of [1440, 390]) {
 			await page.keyboard.press('Escape');
 			await page.goto('/#/mail/templates');
 			await expect(main.getByRole('link', { name: 'Einstellungen › E-Mail' })).toBeVisible();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the rarer pages calm: contracts, documents, activity and notifications at ${width}px`,
+		{ tag: ['@contracts', '@documents', '@shell'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			const main = page.getByRole('main');
+
+			// No contract yet: no filters, but the way to the person's file where a contract is issued.
+			await page.goto('/#/contracts');
+			await expect(main.getByText('Keine Verträge gefunden.')).toBeVisible();
+			await expect(main.getByRole('searchbox', { name: 'Verträge suchen' })).toBeHidden();
+			await main.getByRole('link', { name: 'Vertrag erstellen' }).click();
+			await expect(page).toHaveURL(/#\/contacts/);
+
+			// Documents: on a phone «Hochladen» stands alone, the rest behind «⋯»; the storage is a quiet line.
+			await page.goto('/#/documents');
+			const upload = main.getByRole('button', { name: 'Hochladen', exact: true });
+			await expect(upload).toBeVisible();
+			// The header's button (the folder tree has an icon button of the same name).
+			const folder = main.getByRole('button', { name: 'Neuer Ordner', exact: true }).first();
+			if (width < 640) {
+				await expect(folder).toBeHidden();
+				await main.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+				await expect(page.getByRole('menuitem', { name: 'Neuer Ordner' })).toBeVisible();
+				await expect(page.getByRole('menuitem', { name: 'Scannen' })).toBeVisible();
+				await page.keyboard.press('Escape');
+			} else await expect(folder).toBeVisible();
+			const storage = main.getByRole('region', { name: 'Speicher' }).filter({ visible: true });
+			await expect(storage).toContainText('belegt');
+			await expect(storage.getByRole('list', { name: 'Belegung nach Ordner' })).toBeHidden();
+
+			// Activity: the usual periods are one tap; dates only for a period of one's own.
+			await page.goto('/#/activity');
+			await main.getByRole('button', { name: 'Filter' }).click();
+			const period = page.getByRole('group', { name: 'Zeitraum' });
+			await expect(period.getByRole('radio', { name: 'Alle' })).toHaveAttribute('aria-checked', 'true');
+			await expect(page.getByRole('textbox', { name: 'Von' })).toHaveCount(0);
+			await period.getByRole('radio', { name: 'Eigener Zeitraum' }).click();
+			await expect(page.getByRole('textbox', { name: 'Von' })).toBeVisible();
+			await period.getByRole('radio', { name: '30 Tage' }).click();
+			await expect(page.getByRole('textbox', { name: 'Von' })).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await expect(main.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+			// The whole entry opens its object, not only the small «Öffnen».
+			const entry = main.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Öffnen' }) });
+			await entry.first().click();
+			await expect(page).not.toHaveURL(/#\/activity/);
+
+			// Notifications: an icon per kind, «Ungelesen» spelled out for screen readers.
+			await page.goto('/#/notifications');
+			const items = main.getByRole('list').getByRole('button');
+			await expect(items.first()).toBeVisible();
+			expect(await items.first().locator('svg').count()).toBeGreaterThan(0);
 		},
 	);
 }

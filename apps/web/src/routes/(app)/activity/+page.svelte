@@ -10,13 +10,22 @@
 	import FilterField from '#lib/components/common/FilterField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
-	import { ActivityModel } from '#lib/features/activity/activity.svelte';
+	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import { ActivityModel, activityPeriods, type ActivityPeriod } from '#lib/features/activity/activity.svelte';
+	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import type { AuditTargetKind } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
 	const model = new ActivityModel(workspace);
+	const periodLabels = {
+		all: 'ui.ws.activity.period_all',
+		today: 'ui.ws.activity.period_today',
+		week: 'ui.ws.activity.period_week',
+		month: 'ui.ws.activity.period_month',
+		custom: 'ui.ws.activity.period_custom',
+	} satisfies Record<ActivityPeriod, ProductTranslationKey>;
 	const people = new PeopleDirectory(workspace);
 	onMount(() => {
 		return model.resource.connect();
@@ -30,12 +39,11 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.activity.search')}
-		active={[model.actor, model.kind, model.from, model.to].filter(Boolean).length}
+		active={[model.actor, model.kind, model.period !== 'all'].filter(Boolean).length}
 		onreset={() => {
 			model.actor = '';
 			model.kind = '';
-			model.from = '';
-			model.to = '';
+			model.choosePeriod('all');
 		}}
 	>
 		{#snippet filters()}
@@ -61,14 +69,27 @@
 					onchange={(value) => (model.kind = value as AuditTargetKind | '')}
 				/>
 			</FilterField>
-			<div class="grid grid-cols-2 gap-2">
-				<FilterField label={workspace.t('ui.from')}>
-					<Input type="date" class="min-w-0" bind:value={model.from} aria-label={workspace.t('ui.from')} />
-				</FilterField>
-				<FilterField label={workspace.t('ui.to')}>
-					<Input type="date" class="min-w-0" bind:value={model.to} aria-label={workspace.t('ui.to')} />
-				</FilterField>
-			</div>
+			<ToggleChoice
+				choice={{
+					id: 'activity-period',
+					label: workspace.t('ui.ws.activity.period'),
+					look: 'pills',
+					options: activityPeriods.map((period) => ({
+						value: period,
+						label: workspace.t(periodLabels[period]),
+					})),
+				}}
+				value={model.period}
+				onchange={(period) => model.choosePeriod(period as ActivityPeriod)}
+			/>
+			{#if model.period === 'custom'}<div class="grid grid-cols-2 gap-2">
+					<FilterField label={workspace.t('ui.from')}>
+						<Input type="date" class="min-w-0" bind:value={model.from} aria-label={workspace.t('ui.from')} />
+					</FilterField>
+					<FilterField label={workspace.t('ui.to')}>
+						<Input type="date" class="min-w-0" bind:value={model.to} aria-label={workspace.t('ui.to')} />
+					</FilterField>
+				</div>{/if}
 		{/snippet}
 	</FilterBar>
 	<AsyncView resource={model.resource}>

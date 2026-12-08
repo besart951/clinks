@@ -1,5 +1,11 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Receipt from '@lucide/svelte/icons/receipt';
+	import Percent from '@lucide/svelte/icons/percent';
+	import StickyNote from '@lucide/svelte/icons/sticky-note';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import X from '@lucide/svelte/icons/x';
 	import type { Rappen } from '@clinks/domain/types';
 	import type { WorkExtraKind } from '@clinks/domain/work-time';
@@ -10,7 +16,7 @@
 	import { workExtraKindLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	/** Expenses, surcharges and a note for the chosen day: each opens its own small form from the strip. */
+	/** Expenses, surcharges and a note for the chosen day: «Hinzufügen ▾» opens the small form for each. */
 	let { model, locked }: { model: TimeTracking; locked: boolean } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
@@ -20,16 +26,22 @@
 		note = $state('');
 	const day = $derived(model.dayOf(model.selected));
 	const strip = [
-		{ id: 'expense', label: 'ui.ws.time.add_expense' },
-		{ id: 'surcharge', label: 'ui.ws.time.add_surcharge' },
-		{ id: 'note', label: 'ui.ws.time.add_note' },
+		{ id: 'expense', label: 'ui.ws.time.add_expense', icon: Receipt },
+		{ id: 'surcharge', label: 'ui.ws.time.add_surcharge', icon: Percent },
+		{ id: 'note', label: 'ui.ws.time.add_note', icon: StickyNote },
 	] as const;
 
-	function toggle(kind: WorkExtraKind | 'note') {
-		open = open === kind ? null : kind;
+	function start(kind: WorkExtraKind | 'note') {
+		open = kind;
 		label = '';
 		amount = null;
 		note = day?.note ?? '';
+	}
+	// The menu would hand focus back to its button; the form's first field takes it instead.
+	function focusForm(event: Event) {
+		if (!open) return;
+		event.preventDefault();
+		void tick().then(() => document.getElementById(`${uid}-${open === 'note' ? 'note' : 'label'}`)?.focus());
 	}
 	const shown = (kind: WorkExtraKind, value: number) =>
 		kind === 'expense' ? workspace.i18n.money(value as Rappen) : `+${value} %`;
@@ -72,20 +84,34 @@
 		</ul>
 	{/if}
 	{#if !locked}
-		<div class="flex flex-wrap gap-1.5">
-			{#each strip as item (item.id)}
-				<Button
-					variant={open === item.id ? 'default' : 'outline'}
-					size="xs"
-					aria-expanded={open === item.id}
-					onclick={() => toggle(item.id)}
-				>
-					<Plus />{workspace.t(item.label)}
-				</Button>
-			{/each}
-		</div>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="outline"
+						size="sm"
+						class="justify-self-start"
+						aria-label={workspace.t('ui.ws.time.add_extra_label')}
+					>
+						<Plus />{workspace.t('ui.ws.time.add_extra')}<ChevronDown class="text-muted-foreground" />
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="start" onCloseAutoFocus={focusForm}>
+				{#each strip as item (item.id)}
+					<DropdownMenu.Item onclick={() => start(item.id)}>
+						<item.icon class="size-4" />{workspace.t(item.label)}
+					</DropdownMenu.Item>
+				{/each}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
 		{#if open}
-			<form class="bg-muted/40 grid gap-2 rounded-lg border p-3" onsubmit={submit}>
+			<form
+				class="bg-muted/40 grid gap-2 rounded-lg border p-3"
+				aria-label={workspace.t(strip.find((item) => item.id === open)?.label ?? 'ui.ws.time.add_extra')}
+				onsubmit={submit}
+			>
 				{#if open === 'note'}
 					<label class="grid gap-1 text-xs font-medium" for="{uid}-note">
 						{workspace.t('ui.ws.time.note_label')}

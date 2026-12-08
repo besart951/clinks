@@ -52,7 +52,7 @@
 					{workspace.t('ui.ws.contract.new_template')}
 				</Button>{/if}{/snippet}
 	</PageHeader>
-	{#if areas.length}<div class="grid min-w-0 gap-4">
+	{#if areas.length}<div class="contracts-page grid min-w-0 gap-4">
 			<nav class="flex gap-1 border-b" aria-label={workspace.t('ui.ws.contract.title')}>
 				{#each ['contracts', 'templates'] as tab (tab)}{@const current = (tab === 'templates') === templates}<a
 						href={href('/contracts?tab=' + tab)}
@@ -68,7 +68,7 @@
 						{workspace.t('ui.ws.contract.' + tab)}
 					</a>{/each}
 			</nav>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="contract-filters flex flex-wrap items-center gap-2">
 				<label class="w-full sm:w-72">
 					<span class="sr-only">
 						{workspace.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}
@@ -126,3 +126,10 @@
 		</div>
 	{:else}<p>{workspace.t('error.forbidden')}</p>{/if}
 {/if}
+
+<style>
+	/* No contracts yet: nothing to search or filter, so the filters wait until there is something. */
+	.contracts-page:has(:global([data-contracts-empty])) .contract-filters {
+		display: none;
+	}
+</style>
