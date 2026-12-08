@@ -21,6 +21,13 @@ describe('appointmentPress', () => {
 		expect(appointmentPress(click(1, 'touch'), false)).toBe('mark');
 		expect(appointmentPress(click(1, 'touch'), true)).toBe('open');
 	});
+
+	it('shows the summary on a tap where the grid can peek, and still opens on Enter or a double click', () => {
+		expect(appointmentPress(click(1, 'touch'), false, true)).toBe('peek');
+		expect(appointmentPress(click(1, 'touch'), true, true)).toBe('peek');
+		expect(appointmentPress(click(1), false, true)).toBe('mark');
+		expect(appointmentPress(click(0), false, true)).toBe('open');
+	});
 });
 
 describe('slotPress', () => {

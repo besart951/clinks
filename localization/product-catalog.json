@@ -8414,6 +8414,10 @@
         "de-CH": "Notiz",
         "en-US": "Note"
       },
+      "ui.ws.calendar.peek.open": {
+        "de-CH": "Öffnen",
+        "en-US": "Open"
+      },
       "ui.ws.calendar.peek.open_hint": {
         "de-CH": "Doppelklick öffnet den Termin.",
         "en-US": "Double-click to open the appointment."
@@ -10533,6 +10537,22 @@
       "ui.ws.calendar.zoom_reset": {
         "de-CH": "Zoom {zoom}: auf den ganzen Tag zurücksetzen",
         "en-US": "Zoom {zoom}: reset to the whole day"
+      },
+      "ui.ws.calendar.zoom_in_short": {
+        "de-CH": "Vergrössern",
+        "en-US": "Zoom in"
+      },
+      "ui.ws.calendar.zoom_out_short": {
+        "de-CH": "Verkleinern",
+        "en-US": "Zoom out"
+      },
+      "ui.ws.calendar.zoom_fit": {
+        "de-CH": "Ganzer Tag",
+        "en-US": "Whole day"
+      },
+      "ui.ws.calendar.more_options": {
+        "de-CH": "Weitere Optionen",
+        "en-US": "More options"
       },
       "ui.ws.spitex.week_load_button": {
         "de-CH": "Wochenauslastung",

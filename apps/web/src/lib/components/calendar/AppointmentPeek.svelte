@@ -6,7 +6,21 @@
 	import type { GridHandlers } from './TimeGrid.svelte';
 	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 
-	let { appointment, color, handlers }: { appointment: Appointment; color: string; handlers: GridHandlers } = $props();
+	let {
+		appointment,
+		color,
+		handlers,
+		titleId,
+		hint = true,
+	}: {
+		appointment: Appointment;
+		color: string;
+		handlers: GridHandlers;
+		/** The title's id, for a sheet named by it. */
+		titleId?: string;
+		/** «Doppelklick öffnet den Termin.»: not in the touch sheet, which has its own button. */
+		hint?: boolean;
+	} = $props();
 	const workspace = useWorkspace();
 	const minutes = $derived(
 		Math.round((new Date(appointment.end).getTime() - new Date(appointment.start).getTime()) / 60000),
@@ -24,7 +38,7 @@
 <div class="flex items-start gap-2">
 	<span class="mt-1.5 size-2.5 shrink-0 rounded-full" style:background-color={color}></span>
 	<div class="min-w-0">
-		<p class="leading-snug font-medium {appointment.status === 'cancelled' ? 'line-through' : ''}">
+		<p id={titleId} class="leading-snug font-medium {appointment.status === 'cancelled' ? 'line-through' : ''}">
 			{handlers.label?.(appointment) ?? appointment.title}
 		</p>
 		<p class="text-muted-foreground text-xs tabular-nums">
@@ -64,4 +78,6 @@
 		<span class="size-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>{handlers.mark(appointment)}
 	</p>
 {/if}
-<p class="text-muted-foreground mt-3 border-t pt-2 text-xs">{workspace.t('ui.ws.calendar.peek.open_hint')}</p>
+{#if hint}<p class="text-muted-foreground mt-3 border-t pt-2 text-xs">
+		{workspace.t('ui.ws.calendar.peek.open_hint')}
+	</p>{/if}
