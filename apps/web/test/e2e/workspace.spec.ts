@@ -1846,7 +1846,16 @@ test(
 		await expect(page.getByRole('heading', { level: 1, name: 'Meine Einsätze' })).toBeVisible();
 		const visits = page.getByRole('listitem').filter({ hasText: /\d+ min/ });
 		await expect(visits.first()).toBeVisible();
-		await expect(visits.first().getByRole('link', { name: /in Google Maps öffnen/ })).toBeVisible();
+		// The address opens the route; whom to call waits behind «Kontakte ▾».
+		await expect(visits.first().getByRole('link', { name: /^Route zu .+ in Google Maps/ })).toHaveAttribute(
+			'href',
+			/google\.com\/maps\/dir\/\?api=1&destination=/,
+		);
+		await expect(visits.first().getByText('Hausärzt:in:')).toBeHidden();
+		await visits
+			.first()
+			.getByRole('button', { name: /^Kontakte/ })
+			.click();
 		await expect(visits.first().getByRole('link', { name: /^\+41/ })).toHaveAttribute('href', /^tel:/);
 		// Whom to call for the client: the GP (and for some the emergency contact), nothing else of their links.
 		await expect(visits.first().getByText('Hausärzt:in:')).toBeVisible();

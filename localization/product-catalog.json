@@ -8550,6 +8550,10 @@
         "de-CH": "«{place}» in Google Maps öffnen (neuer Tab)",
         "en-US": "Open “{place}” in Google Maps (new tab)"
       },
+      "ui.ws.maps.navigate": {
+        "de-CH": "Route zu «{place}» in Google Maps (neuer Tab)",
+        "en-US": "Directions to “{place}” in Google Maps (new tab)"
+      },
       "ui.ws.spitex.week_load_title": {
         "de-CH": "Auslastung der Woche",
         "en-US": "Workload this week"
@@ -8657,6 +8661,26 @@
       "ui.ws.visits.text": {
         "de-CH": "Dein Plan, sobald die Woche freigegeben ist.",
         "en-US": "Your plan, once the week is released."
+      },
+      "ui.ws.visits.services_short": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.visits.vitals_short": {
+        "de-CH": "Vitalwerte",
+        "en-US": "Vital signs"
+      },
+      "ui.ws.visits.contacts": {
+        "de-CH": "Kontakte",
+        "en-US": "Contacts"
+      },
+      "ui.ws.visits.contacts_notes": {
+        "de-CH": "Kontakte und Notiz",
+        "en-US": "Contacts and note"
+      },
+      "ui.ws.visits.note": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
       },
       "ui.ws.visits.pending_title": {
         "de-CH": "Der Plan für KW {week} ist noch in Arbeit",
