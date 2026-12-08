@@ -2,11 +2,13 @@
  * What a click in a calendar grid does, the same in every calendar view. A click marks an appointment and a
  * double click opens it, so pointing at one never covers the plan with a panel. A key press (Enter or Space)
  * opens it, since a keyboard has no double click. A finger cannot double tap reliably, so on a touch screen
- * the first tap marks and a tap on the marked appointment opens it.
+ * the first tap marks and a tap on the marked appointment opens it; a grid that can show its summary in a sheet
+ * (`peeks`) shows that instead, as a finger cannot hover for the card.
  */
-export function appointmentPress(event: MouseEvent, marked: boolean): 'mark' | 'open' {
+export function appointmentPress(event: MouseEvent, marked: boolean, peeks = false): 'mark' | 'open' | 'peek' {
 	if (event.detail === 0 || event.detail >= 2) return 'open';
-	return isTouch(event) && marked ? 'open' : 'mark';
+	if (!isTouch(event)) return 'mark';
+	return peeks ? 'peek' : marked ? 'open' : 'mark';
 }
 
 /**

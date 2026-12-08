@@ -345,20 +345,79 @@ test('gives fingers big enough targets on a touch screen', { tag: '@shell' }, as
 	await context.close();
 });
 
-test('marks an appointment with a tap and opens it with a second tap', { tag: '@calendar' }, async ({ browser }) => {
+test('shows an appointment in a sheet on a tap and opens it from there', { tag: '@calendar' }, async ({ browser }) => {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const page = await context.newPage();
 	await signIn(page);
 	await page.goto('/#/calendar?view=day');
 	const appointment = page.getByRole('grid').first().getByRole('button').first();
-	const sheet = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	const name = (await appointment.locator('strong, .font-medium').first().textContent())?.trim() ?? '';
+	const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	// A finger cannot hover: the tap shows the summary the mouse gets on hover, in a sheet named by the appointment.
 	await appointment.tap();
 	await expect(appointment).toHaveAttribute('aria-current', 'true');
-	await expect(sheet).toBeHidden();
+	const peek = page.getByRole('dialog', { name });
+	await expect(peek.getByText('Zuständig')).toBeVisible();
+	await expect(editor).toBeHidden();
+	// Closing it hands focus back without opening the hover card or widening the page.
+	await page.keyboard.press('Escape');
+	await expect(peek).toHaveCount(0);
+	await page.waitForTimeout(800);
+	await expect(page.getByRole('tooltip').filter({ visible: true })).toHaveCount(0);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 	await appointment.tap();
-	await expect(sheet.getByLabel('Titel')).toBeVisible();
+	await peek.getByRole('button', { name: 'Öffnen' }).tap();
+	await expect(editor.getByLabel('Titel')).toBeVisible();
 	await context.close();
 });
+
+test(
+	'gives the calendar the screen on a phone: one row of controls, zoom by pinch or «⋯»',
+	{ tag: '@calendar' },
+	async ({ browser }) => {
+		const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		const page = await context.newPage();
+		await signIn(page);
+		for (const view of ['day', 'week']) {
+			await page.goto(`/#/calendar?view=${view}`);
+			const grid = page.locator('[data-zoom]');
+			await expect(grid).toBeVisible();
+			// The grid starts in the upper half of the screen.
+			expect((await grid.boundingBox())!.y).toBeLessThan(422);
+		}
+		await expect(page.getByText('Termine, Einsätze und wer wann eingeteilt ist.')).toHaveCount(0);
+		const grid = page.locator('[data-zoom]');
+		await expect(grid).toHaveAttribute('data-zoom', '1');
+		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
+		await expect(page.getByRole('menuitem', { name: /^Online-Buchung/ })).toBeVisible();
+		await page.getByRole('menuitem', { name: 'Vergrössern' }).tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1.25');
+		await page.getByRole('menuitem', { name: 'Ganzer Tag' }).tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1');
+		await expect(page.getByRole('menu')).toHaveCount(0);
+		// Two fingers spread apart stretch the time axis.
+		const box = (await grid.boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + 200;
+		const cdp = await context.newCDPSession(page);
+		const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', spread: number) =>
+			cdp.send('Input.dispatchTouchEvent', {
+				type,
+				touchPoints:
+					type === 'touchEnd'
+						? []
+						: [
+								{ x, y: y - spread, id: 1 },
+								{ x, y: y + spread, id: 2 },
+							],
+			});
+		await touch('touchStart', 40);
+		for (const spread of [50, 60, 70, 80]) await touch('touchMove', spread);
+		await touch('touchEnd', 0);
+		await expect.poll(async () => Number(await grid.getAttribute('data-zoom'))).toBeGreaterThan(1.5);
+		await context.close();
+	},
+);
 
 test(
 	'edits contact points and addresses on a phone: forms and row menu stay inside the screen',
@@ -528,23 +587,26 @@ test(
 test.describe('calendar zoom on a touch screen', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-	test('zooms the time axis by tapping plus and minus', { tag: '@calendar' }, async ({ page }) => {
+	test('zooms the time axis from «⋯» with finger-sized items', { tag: '@calendar' }, async ({ page }) => {
 		await signIn(page);
 		await page.goto('/#/calendar?view=day');
 		const grid = page.locator('[data-zoom]');
-		const plus = page.getByRole('button', { name: /Zeitachse vergrössern/ });
-		const minus = page.getByRole('button', { name: /Zeitachse verkleinern/ });
-		await expect(minus).toBeDisabled();
-		for (const button of [plus, minus]) {
-			await expect(button).toBeInViewport();
-			const box = (await button.boundingBox())!;
-			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+		// The zoom has no row of its own on a phone: it waits in «⋯», which stays open while zooming.
+		await expect(page.getByRole('button', { name: /Zeitachse vergrössern/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
+		const plus = page.getByRole('menuitem', { name: 'Vergrössern' });
+		const minus = page.getByRole('menuitem', { name: 'Verkleinern' });
+		await expect(minus).toHaveAttribute('aria-disabled', 'true');
+		for (const item of [plus, minus]) {
+			await expect(item).toBeInViewport();
+			// Measured once the menu has finished growing in.
+			await expect.poll(async () => (await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		}
 		await plus.tap();
 		await expect(grid).toHaveAttribute('data-zoom', '1.25');
 		await minus.tap();
 		await expect(grid).toHaveAttribute('data-zoom', '1');
-		await expect(minus).toBeDisabled();
+		await expect(minus).toHaveAttribute('aria-disabled', 'true');
 	});
 });
 

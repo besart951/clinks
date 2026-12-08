@@ -47,6 +47,12 @@ export class TimeZoom {
 		this.#set(axis, next < 1.03 ? 1 : Math.round(next * 100) / 100);
 	}
 
+	/** A two-finger pinch: the zoom at its start, stretched by how far the fingers moved apart. */
+	pinch(axis: TimeAxis, base: number, ratio: number) {
+		const next = clamp(base * ratio);
+		this.#set(axis, next < 1.03 ? 1 : Math.round(next * 100) / 100);
+	}
+
 	/** Back to the whole day in the window. */
 	reset(axis: TimeAxis) {
 		this.#set(axis, 1);

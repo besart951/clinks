@@ -16,6 +16,9 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
+	import ZoomControl from '#lib/components/calendar/ZoomControl.svelte';
+	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
 	import MonthGrid from '#lib/components/calendar/MonthGrid.svelte';
@@ -26,7 +29,8 @@
 	import { atTime, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
 	import { appointmentKinds, type Appointment } from '@clinks/domain/types';
 	import type { PartyId } from '@clinks/domain/ids';
-	import { href, routeQuery, setQuery } from '#lib/navigation';
+	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
+	import Inbox from '@lucide/svelte/icons/inbox';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
@@ -39,6 +43,10 @@
 	});
 	const period = model.period;
 	const axis = new AxisSetting(page.url);
+	/** One zoom for the grid and its controls: beside the views on a wide screen, in «⋯» on a phone. */
+	const zoom = new TimeZoom(workspace.platform.preferences);
+	let grid = $state<TimeGrid>();
+	const wide = new MediaQuery('min-width: 48rem');
 	const people = new PeopleDirectory(workspace);
 	const hours = new CalendarBookingHours(workspace);
 	const canWrite = $derived(session.can('calendar.write'));
@@ -161,6 +169,8 @@
 		{ value: 'resources', label: 'ui.ws.calendar.view_resources', icon: UsersIcon },
 	] as const;
 
+	const bookingInbox = $derived(session.hasModule('physio') && (canWrite || session.can('booking.manage')));
+
 	/** Filters that hide something, for the badge on the button. */
 	const filterCount = $derived(model.hiddenPeople.length + model.hiddenKinds.length + (model.showOpen ? 0 : 1));
 
@@ -173,8 +183,10 @@
 {#snippet filterMenu()}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
-			{#snippet child({ props })}<Button {...props} variant="outline" size="sm">
-					<Filter class="size-4" />{workspace.t('ui.filter')}{#if filterCount > 0}<span
+			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" class="max-md:size-11 max-md:px-0">
+					<Filter class="size-4" /><span class="max-md:sr-only">
+						{workspace.t('ui.filter')}
+					</span>{#if filterCount > 0}<span
 							class="bg-primary text-primary-foreground grid min-w-5 place-items-center rounded-full px-1 text-[11px] tabular-nums"
 						>
 							{filterCount}<span class="sr-only">{workspace.t('ui.ws.calendar.filters_active')}</span>
@@ -210,34 +222,32 @@
 	</DropdownMenu.Root>
 {/snippet}
 
+{#snippet headerActions()}
+	{#if bookingInbox}
+		<Button variant="outline" class="min-h-11 whitespace-normal" href={href('/settings/booking?section=inbox')}>
+			{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
+		</Button>
+	{/if}
+	{#if canWrite}<Button onclick={() => create(model.anchor, 9 * 60, session.user?.id)} aria-keyshortcuts="N">
+			<Plus class="size-4" />{workspace.t('ui.ws.command.new_appointment')}
+		</Button>{/if}
+{/snippet}
+
 <svelte:head><title>{workspace.t('ui.ws.module.calendar')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="calendar.read">
+	<!-- On a phone the screen belongs to the calendar: no description, the booking inbox in «⋯». -->
 	<PageHeader
 		title={workspace.t('ui.ws.module.calendar')}
-		description={workspace.t('ui.ws.calendar.page_text')}
+		description={wide.current ? workspace.t('ui.ws.calendar.page_text') : undefined}
+		actions={wide.current ? headerActions : undefined}
 		help={canWrite
 			? workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')
 			: undefined}
-	>
-		{#snippet actions()}
-			{#if session.hasModule('physio') && (canWrite || session.can('booking.manage'))}
-				<Button variant="outline" class="min-h-11 whitespace-normal" href={href('/settings/booking?section=inbox')}>
-					{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
-				</Button>
-			{/if}
-			{#if canWrite}<Button
-					class="hidden md:inline-flex"
-					onclick={() => create(model.anchor, 9 * 60, session.user?.id)}
-					aria-keyshortcuts="N"
-				>
-					<Plus class="size-4" />{workspace.t('ui.ws.command.new_appointment')}
-				</Button>{/if}
-		{/snippet}
-	</PageHeader>
+	/>
 
 	<!-- Phones: views across the width; the toolbar's period below, then the week to pick a day from. -->
-	<div class="mb-3 space-y-3 md:hidden">
+	<div class="mb-2 md:hidden">
 		<div
 			class="bg-muted grid grid-cols-4 gap-1 rounded-xl p-1"
 			role="group"
@@ -246,7 +256,7 @@
 			{#each views as view (view.value)}
 				<button
 					type="button"
-					class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium transition-colors {model.view ===
+					class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors pointer-coarse:min-h-11 {model.view ===
 					view.value
 						? 'bg-background text-foreground shadow-sm'
 						: 'text-muted-foreground hover:text-foreground'}"
@@ -259,9 +269,21 @@
 		</div>
 	</div>
 
-	<CalendarToolbar {period} axis={model.view === 'month' ? undefined : axis}>
+	<CalendarToolbar
+		{period}
+		axis={model.view === 'month' ? undefined : axis}
+		zoom={model.view === 'month'
+			? undefined
+			: { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) }}
+	>
+		{#snippet menu()}{#if bookingInbox}<DropdownMenu.Item onclick={() => navigate('/settings/booking?section=inbox')}>
+					<Inbox class="size-4" />{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
+				</DropdownMenu.Item>{/if}{/snippet}
 		{#snippet actions()}
 			{@render filterMenu()}
+			{#if model.view !== 'month'}<div class="hidden md:flex">
+					<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
+				</div>{/if}
 			<Tabs.Root value={model.view} onValueChange={changeView} class="hidden md:flex">
 				<Tabs.List>
 					<Tabs.Trigger value="day">{workspace.t('ui.ws.calendar.view_day')}</Tabs.Trigger>
@@ -322,7 +344,15 @@
 				}}
 			/>
 		{:else}
-			<TimeGrid {columns} {handlers} axis={axis.value} bind:selectedId editable={canWrite} />
+			<TimeGrid
+				bind:this={grid}
+				{columns}
+				{handlers}
+				view={{ zoom }}
+				axis={axis.value}
+				bind:selectedId
+				editable={canWrite}
+			/>
 			{#if model.view === 'day' || model.view === 'resources'}
 				{@const summary = model.daySummary(model.anchor)}
 				<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
