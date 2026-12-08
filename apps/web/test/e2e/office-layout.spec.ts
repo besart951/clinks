@@ -926,3 +926,26 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`bundles the start page's hints by kind and leads to the filtered list at ${width}px`,
+		{
+			tag: ['@shell', '@finance'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/dashboard');
+			const overdue = page.getByRole('link', { name: /^Überfällige Rechnungen: \d+/ });
+			// One line for all of them, not one per invoice.
+			await expect(overdue).toHaveCount(1);
+			await overdue.click();
+			await expect(page).toHaveURL(/#\/finance\?status=late/);
+			await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+			await expect(page.getByRole('region', { name: 'Rechnungen' }).getByText('Bezahlt', { exact: true })).toHaveCount(
+				0,
+			);
+		},
+	);
+}

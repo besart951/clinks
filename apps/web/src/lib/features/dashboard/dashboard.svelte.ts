@@ -85,6 +85,34 @@ export function dashboardHints(sources: HintSources): DashboardHint[] {
 	return [...overdue, ...lateTasks, ...openVisits, ...billing];
 }
 
+/** The hints of one kind as one line: «Überfällige Rechnungen: 7», leading to the list filtered to them. */
+export interface HintGroup {
+	kind: DashboardHint['kind'];
+	count: number;
+	/** The names in it, the first few. */
+	names: string[];
+	path: string;
+}
+
+const groupPaths = {
+	invoice: '/finance?status=late',
+	task: '/planner',
+	visit: '/spitex',
+	billing: '/physio',
+} as const satisfies Record<DashboardHint['kind'], string>;
+
+/** One line per kind of hint, in the order of urgency; a single hint keeps its own target. */
+export function groupHints(hints: readonly DashboardHint[]): HintGroup[] {
+	const groups = new Map<DashboardHint['kind'], DashboardHint[]>();
+	for (const hint of hints) groups.set(hint.kind, [...(groups.get(hint.kind) ?? []), hint]);
+	return [...groups].map(([kind, members]) => ({
+		kind,
+		count: members.length,
+		names: [...new Set(members.map((hint) => hint.title).filter(Boolean))].slice(0, 3),
+		path: members.length === 1 ? members[0].path : groupPaths[kind],
+	}));
+}
+
 export interface DashboardData {
 	appointmentsToday: Appointment[];
 	myTasks: Task[];

@@ -23,9 +23,9 @@
 	import StatGroup from '#lib/components/common/StatGroup.svelte';
 	import StatTile from '#lib/components/common/StatTile.svelte';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
-	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import { minutesBetween } from '@clinks/domain/dates';
-	import { DashboardModel } from '#lib/features/dashboard/dashboard.svelte';
+	import { DashboardModel, groupHints, type DashboardHint } from '#lib/features/dashboard/dashboard.svelte';
+	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import { today } from '@clinks/domain/dates';
 	import { href } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
@@ -39,6 +39,12 @@
 	let actors = $state(new Map<string, Actor>());
 
 	const hintIcons = { invoice: ReceiptText, task: Flag, visit: House, billing: Banknote };
+	const hintGroupLabels = {
+		invoice: 'ui.ws.dashboard.group_invoice',
+		task: 'ui.ws.dashboard.group_task',
+		visit: 'ui.ws.dashboard.group_visit',
+		billing: 'ui.ws.dashboard.group_billing',
+	} satisfies Record<DashboardHint['kind'], ProductTranslationKey>;
 	const hintTone = {
 		invoice: 'text-destructive',
 		task: 'text-[var(--warning)]',
@@ -107,21 +113,35 @@
 				</Card.Header>
 				<Card.Content class="space-y-4">
 					<Progress value={(doneSteps / data.setup.length) * 100} aria-label={workspace.t('ui.ws.setup.title')} />
+					<!-- What is left to do; the steps already done fold away. -->
 					<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{#each data.setup as step (step.key)}
+						{#each data.setup.filter((step) => !step.done) as step (step.key)}
 							<li>
 								<a
 									href={href(step.path)}
-									class="hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-sm {step.done
-										? 'text-muted-foreground line-through'
-										: ''}"
+									class="hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
 								>
-									{#if step.done}<CircleCheck class="size-4 text-emerald-600" />{:else}<Circle class="size-4" />{/if}
-									{workspace.t(`ui.ws.setup.${step.key}`)}
+									<Circle class="size-4" />{workspace.t(`ui.ws.setup.${step.key}`)}
 								</a>
 							</li>
 						{/each}
 					</ul>
+					{#if doneSteps > 0}
+						<details class="text-sm">
+							<summary class="text-muted-foreground cursor-pointer text-xs">
+								{workspace.t('ui.ws.setup.done_steps', { count: doneSteps })}
+							</summary>
+							<ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+								{#each data.setup.filter((step) => step.done) as step (step.key)}
+									<li class="text-muted-foreground flex items-center gap-2 px-3 py-1 text-xs">
+										<CircleCheck class="size-3.5 text-emerald-600" aria-hidden="true" />{workspace.t(
+											`ui.ws.setup.${step.key}`,
+										)}
+									</li>
+								{/each}
+							</ul>
+						</details>
+					{/if}
 				</Card.Content>
 			</Card.Root>
 		{/if}
@@ -188,24 +208,6 @@
 			{/if}
 		</StatGroup>
 
-		{#snippet hintRow(hint: (typeof data.hints)[number])}
-			{@const Icon = hintIcons[hint.kind]}
-			<a
-				class="hover:bg-accent grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 rounded-md px-1 py-2"
-				href={href(hint.path)}
-			>
-				<Icon class="mt-0.5 size-4 {hintTone[hint.kind]}" />
-				<span class="grid min-w-0 text-[13px] leading-snug">
-					<b class="truncate font-semibold">{hint.title}</b>
-					<span class="text-muted-foreground">
-						{workspace.t(hint.key, {
-							...hint.params,
-							...(hint.kind === 'visit' ? { date: workspace.i18n.dateTime(String(hint.params.date)) } : {}),
-						})}
-					</span>
-				</span>
-			</a>
-		{/snippet}
 		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
 			{#if agendaPath}
 				<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
@@ -288,21 +290,28 @@
 				</section>
 			{/if}
 
-			<SideCard card={{ title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
-				{#if data.hints.length === 0}
-					<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.dashboard.no_hints')}</p>
-				{/if}
-				<div class="grid">
-					{#each data.hints.slice(0, 6) as hint (hint.id)}{@render hintRow(hint)}{/each}
-				</div>
-				{#if data.hints.length > 6}
-					<PastToggle label={workspace.t('ui.ws.dashboard.more_hints', { count: data.hints.length - 6 })}>
-						{#each data.hints.slice(6) as hint (hint.id)}{@render hintRow(hint)}{/each}
-					</PastToggle>
-				{/if}
-			</SideCard>
+			<!-- One line per kind («Überfällige Rechnungen: 7»), each leading to the list filtered to them; none, no card. -->
+			{#if data.hints.length > 0}
+				<SideCard card={{ title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
+					<div class="grid">
+						{#each groupHints(data.hints) as group (group.kind)}
+							{@const Icon = hintIcons[group.kind]}
+							<a
+								class="hover:bg-accent grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 rounded-md px-1 py-2"
+								href={href(group.path)}
+							>
+								<Icon class="mt-0.5 size-4 {hintTone[group.kind]}" />
+								<span class="grid min-w-0 text-[13px] leading-snug">
+									<b class="font-semibold">{workspace.t(hintGroupLabels[group.kind], { count: group.count })}</b>
+									<span class="text-muted-foreground truncate">{group.names.join(', ')}</span>
+								</span>
+							</a>
+						{/each}
+					</div>
+				</SideCard>
+			{/if}
 
-			{#if session.hasModule('planner') && session.can('planner.read')}
+			{#if session.hasModule('planner') && session.can('planner.read') && data.myTasks.length > 0}
 				<SideCard
 					card={{
 						title: workspace.t('ui.ws.dashboard.my_tasks'),
@@ -311,9 +320,6 @@
 					}}
 					onadd={session.can('planner.write') ? () => quick.task() : undefined}
 				>
-					{#if data.myTasks.length === 0}
-						<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.dashboard.no_tasks')}</p>
-					{/if}
 					<div class="grid">
 						{#each data.myTasks as task (task.id)}
 							<a

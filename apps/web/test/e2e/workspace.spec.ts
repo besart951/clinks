@@ -2411,7 +2411,7 @@ test('keeps the shortcuts dialog reachable on a landscape phone', { tag: '@shell
 });
 
 test(
-	'shows every open dashboard visit when eight appointments share a planning link',
+	'bundles eight open visits into one dashboard line that leads to the plan',
 	{ tag: ['@shell', '@spitex'] },
 	async ({ page }) => {
 		await signIn(page);
@@ -2440,11 +2440,12 @@ test(
 			localStorage.setItem(key, JSON.stringify(snapshot));
 		});
 		await page.reload();
-		const visits = page.getByRole('link', { name: /Testbesuch/ });
-		await expect(visits).toHaveCount(6);
-		await page.getByText('2 weitere', { exact: true }).click();
-		await expect(visits).toHaveCount(8);
-		expect(new Set(await visits.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).size).toBe(1);
+		// One line for all eight, naming the first ones, instead of a row per visit.
+		const visits = page.getByRole('link', { name: /^Einsätze ohne Zuteilung: 8/ });
+		await expect(visits).toHaveCount(1);
+		await expect(visits).toContainText('Testbesuch 1');
+		await visits.click();
+		await expect(page).toHaveURL(/#\/spitex/);
 	},
 );
 test(
