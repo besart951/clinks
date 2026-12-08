@@ -8,13 +8,15 @@ test(
 	async ({ page }) => {
 		await signIn(page);
 		await page.goto('/#/settings/media');
+		// By keyboard: the confirmations stack up in the corner where the buttons are.
 		for (let i = 0; i < 24; i++) {
-			await page.getByRole('button', { name: 'Kategorie hinzufügen' }).click();
-			await page
-				.getByLabel('Kategoriename')
-				.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
-			// Each category saves with its own button.
-			await page.getByRole('button', { name: 'Kategorie speichern' }).click();
+			await page.getByRole('button', { name: 'Kategorie hinzufügen' }).focus();
+			await page.keyboard.press('Enter');
+			const name = page.getByLabel('Kategoriename');
+			await name.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
+			// Each category saves on its own (Enter submits its form).
+			await name.press('Enter');
+			await expect(name).toHaveCount(0);
 		}
 		await expect(page.getByText('Bewegungsprogramm 23 mit Hilfsmitteln für zu Hause gespeichert')).toBeVisible();
 		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();

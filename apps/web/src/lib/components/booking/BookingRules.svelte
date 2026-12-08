@@ -1,8 +1,8 @@
 <script lang="ts">
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import type { BookingSettingsInput } from '@clinks/contracts/booking-admin';
 	import { bookingCantons } from '@clinks/contracts/booking-admin';
 	import * as InputGroup from '@clinks/ui/components/ui/input-group';
-	import { Switch } from '@clinks/ui/components/ui/switch';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -174,16 +174,13 @@
 					/>
 				</FormField>
 				<div class="grid gap-1">
-					<label for="{uid}-holidays" class="flex min-h-11 items-center gap-3 text-sm">
-						<Switch
-							id="{uid}-holidays"
-							checked={form.autoBlockCantonHolidays}
-							disabled={!form.canton}
-							aria-describedby={form.canton ? undefined : `${uid}-holidays-hint`}
-							onCheckedChange={(on) => (form.autoBlockCantonHolidays = on)}
-						/>
-						{workspace.t('ui.ws.booking.auto_block')}
-					</label>
+					<SwitchRow
+						label={workspace.t('ui.ws.booking.auto_block')}
+						checked={form.autoBlockCantonHolidays}
+						disabled={!form.canton}
+						aria-describedby={form.canton ? undefined : `${uid}-holidays-hint`}
+						onCheckedChange={(on) => (form.autoBlockCantonHolidays = on)}
+					/>
 					{#if !form.canton}<p id="{uid}-holidays-hint" class="text-xs text-amber-700 dark:text-amber-400">
 							{workspace.t('ui.ws.booking.holidays_need_canton')}
 						</p>{/if}

@@ -1,8 +1,8 @@
 <script lang="ts">
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { Switch } from '@clinks/ui/components/ui/switch';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import {
@@ -131,9 +131,7 @@
 				</FormField>
 			</div>
 			{#if form.kind !== 'custom_hours'}
-				<label for="{uid}-partial" class="flex min-h-11 items-center gap-3 text-sm">
-					<Switch id="{uid}-partial" bind:checked={times.partial} />{workspace.t('ui.ws.booking.partial')}
-				</label>
+				<SwitchRow label={workspace.t('ui.ws.booking.partial')} bind:checked={times.partial} />
 			{/if}
 			{#if times.partial || form.kind === 'custom_hours'}
 				<div class="grid grid-cols-2 items-end gap-3 sm:max-w-sm">

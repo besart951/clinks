@@ -1190,3 +1190,27 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`puts every switch to the right of its text and saves the library at once at ${width}px`,
+		{ tag: ['@settings', '@media'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/media');
+			await expect(page.getByRole('heading', { level: 1, name: 'Videothek' })).toBeVisible();
+			await expect(page.getByText('Jede Änderung gilt sofort.', { exact: false })).toBeVisible();
+			const sales = page.getByRole('switch', { name: 'Neue Verkäufe erlauben' });
+			const text = page.locator('label', { hasText: /^Neue Verkäufe erlauben$/ });
+			const [switchBox, textBox] = await Promise.all([sales.boundingBox(), text.boundingBox()]);
+			expect(switchBox!.x).toBeGreaterThan(textBox!.x + textBox!.width);
+			// The explanation sits behind the «i», not under every switch.
+			await page.getByRole('button', { name: 'Mehr zu «Neue Verkäufe erlauben»' }).click();
+			await expect(page.getByRole('tooltip')).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}

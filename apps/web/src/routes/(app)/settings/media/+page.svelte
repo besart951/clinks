@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
@@ -13,7 +14,7 @@
 
 <svelte:head><title>{workspace.t('ui.ws.media.settings')} · CLinks</title></svelte:head>
 {#if scope}
-	<h1 class="mb-4 text-3xl font-semibold">{workspace.t('ui.ws.media.settings')}</h1>
+	<PageHeader title={workspace.t('ui.ws.media.settings')} description={workspace.t('ui.ws.media.settings_text')} />
 	{#if scopes.length > 1}<nav class="mb-4 flex flex-wrap gap-1" aria-label={workspace.t('ui.ws.media.area')}>
 			{#each scopes as area (area)}<Button
 					variant={scope === area ? 'secondary' : 'ghost'}

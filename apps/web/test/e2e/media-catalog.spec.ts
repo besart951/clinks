@@ -7,7 +7,7 @@ test(
 	async ({ page, browser }) => {
 		await signIn(page);
 		await page.goto('/#/settings/media');
-		await page.getByLabel('Öffentlicher Katalog').check();
+		await page.getByRole('switch', { name: 'Öffentlicher Katalog' }).check();
 		await page.getByLabel('Name der Bibliothek').fill('Übungen daheim');
 		await page.getByLabel('Name der Bibliothek').press('Enter');
 		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();

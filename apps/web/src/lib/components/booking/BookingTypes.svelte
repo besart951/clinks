@@ -1,9 +1,9 @@
 <script lang="ts">
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
@@ -145,14 +145,12 @@
 						/>
 					</FormField>
 				</div>
-				<label for="{uid}-online" class="flex min-h-11 items-center gap-3 text-sm">
-					<Switch id="{uid}-online" bind:checked={draft.onlineBookable} />{workspace.t('ui.ws.booking.online_bookable')}
-				</label>
-				<label for="{uid}-series" class="flex min-h-11 items-center gap-3 text-sm">
-					<Switch id="{uid}-series" checked={draft.allowSeries} onCheckedChange={setSeries} />{workspace.t(
-						'ui.ws.booking.allow_series',
-					)}
-				</label>
+				<SwitchRow label={workspace.t('ui.ws.booking.online_bookable')} bind:checked={draft.onlineBookable} />
+				<SwitchRow
+					label={workspace.t('ui.ws.booking.allow_series')}
+					checked={draft.allowSeries}
+					onCheckedChange={setSeries}
+				/>
 				{#if draft.allowSeries}
 					<FormField id="{uid}-series-count" label={workspace.t('ui.ws.booking.max_series_count')} class="sm:max-w-48">
 						<Input

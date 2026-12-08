@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { page } from '$app/state';
 	import { bookingWidgetUrl, widgetSnippet } from '#lib/features/booking/embed';
 	import QRCode from 'qrcode';
@@ -7,7 +8,6 @@
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import Code from '@lucide/svelte/icons/code';
 	import Printer from '@lucide/svelte/icons/printer';
-	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { publicRoutes, webLink } from '@clinks/contracts/public-links';
@@ -91,9 +91,7 @@
 			<Button variant="outline" class="min-h-11 justify-self-start" onclick={() => copy(snippet)}>
 				{workspace.t('ui.ws.booking.copy')}
 			</Button>
-			<label for="{uid}-preview" class="flex min-h-11 items-center gap-3 text-sm">
-				<Switch id="{uid}-preview" bind:checked={showPreview} />{workspace.t('ui.ws.booking.preview_widget')}
-			</label>
+			<SwitchRow label={workspace.t('ui.ws.booking.preview_widget')} bind:checked={showPreview} />
 			{#if showPreview}<iframe
 					title={workspace.t('ui.ws.booking.title')}
 					src={widget.href}

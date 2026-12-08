@@ -1,10 +1,10 @@
 <script lang="ts">
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { Switch } from '@clinks/ui/components/ui/switch';
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import { librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
@@ -120,7 +120,7 @@
 		<Button variant="outline" disabled={loading} onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 	</div>{/if}
 {#if settings}
-	<div class="grid min-w-0 max-w-3xl gap-4">
+	<div class="grid min-w-0 items-start gap-4 xl:grid-cols-2">
 		<SettingsCard card={{ title: workspace.t('ui.ws.module.' + scope) }}>
 			<div class="grid gap-4">
 				<FormField id="{uid}-name" label={workspace.t('ui.ws.media.display_name')}>
@@ -133,19 +133,14 @@
 					/>
 				</FormField>
 				<div class="grid divide-y rounded-lg border">
-					{#each flags as [flag, label] (flag)}<label class="flex min-h-14 items-start gap-3 px-3 py-2.5 text-sm">
-							<Switch
+					{#each flags as [flag, label] (flag)}<div class="px-3 py-1">
+							<SwitchRow
+								label={workspace.t('ui.ws.media.' + label)}
+								help={workspace.t('ui.ws.media.' + label + '_hint')}
 								checked={settings[flag]}
 								onCheckedChange={(on) => commit({ [flag]: on }, workspace.t('ui.ws.media.' + label))}
-								class="mt-0.5"
 							/>
-							<span class="min-w-0">
-								{workspace.t('ui.ws.media.' + label)}
-								<span class="text-muted-foreground block text-xs leading-relaxed">
-									{workspace.t('ui.ws.media.' + label + '_hint')}
-								</span>
-							</span>
-						</label>{/each}
+						</div>{/each}
 				</div>
 				{#if settings.personalAssignments}<form class="grid min-w-0 gap-2" onsubmit={saveDuration} novalidate>
 						<fieldset class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
