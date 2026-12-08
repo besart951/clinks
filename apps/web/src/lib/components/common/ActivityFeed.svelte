@@ -22,7 +22,12 @@
 	{#each entries as entry (entry.id)}
 		{@const actor = actors.get(entry.actorId) ?? unknown}
 		{@const path = auditPath(entry)}
-		<li class="flex gap-3 text-sm">
+		<!-- An entry with something to open is one link-sized target: the «Öffnen» link stretches over the row. -->
+		<li
+			class="relative -mx-2 flex gap-3 rounded-lg px-2 py-1 text-sm {path
+				? 'hover:bg-muted/50 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-2'
+				: ''}"
+		>
 			<PersonAvatar person={actor} size="sm" />
 			<div class="min-w-0 flex-1">
 				<p>
@@ -33,7 +38,10 @@
 					<time datetime={entry.createdAt} title={workspace.i18n.dateTime(entry.createdAt)}>
 						{workspace.i18n.relative(entry.createdAt)}
 					</time>
-					{#if path}· <a class="hover:text-foreground underline-offset-2 hover:underline" href={href(path)}>
+					{#if path}· <a
+							class="hover:text-foreground underline-offset-2 outline-none after:absolute after:inset-0 after:rounded-lg hover:underline"
+							href={href(path)}
+						>
 							{workspace.t('ui.ws.activity.open')}
 						</a>{/if}
 				</p>

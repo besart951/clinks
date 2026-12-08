@@ -2378,6 +2378,14 @@
         "de-CH": "Spesen, Zuschläge und Notiz",
         "en-US": "Expenses, surcharges and note"
       },
+      "ui.ws.time.add_extra": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.time.add_extra_label": {
+        "de-CH": "Hinzufügen: Spesen, Zuschlag oder Notiz",
+        "en-US": "Add: expense, surcharge or note"
+      },
       "ui.ws.time.add_expense": {
         "de-CH": "Spesen",
         "en-US": "Expense"
@@ -3285,6 +3293,30 @@
       "ui.ws.activity.open": {
         "de-CH": "Öffnen",
         "en-US": "Open"
+      },
+      "ui.ws.activity.period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.activity.period_all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.activity.period_today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.ws.activity.period_week": {
+        "de-CH": "7 Tage",
+        "en-US": "7 days"
+      },
+      "ui.ws.activity.period_month": {
+        "de-CH": "30 Tage",
+        "en-US": "30 days"
+      },
+      "ui.ws.activity.period_custom": {
+        "de-CH": "Eigener Zeitraum",
+        "en-US": "Custom"
       },
       "ui.ws.dashboard.good_morning": {
         "de-CH": "Guten Morgen, {name}",
@@ -5013,6 +5045,10 @@
       "ui.ws.documents.drop_title": {
         "de-CH": "Dateien hierher ziehen oder auswählen",
         "en-US": "Drag files here or choose them"
+      },
+      "ui.ws.documents.choose_files": {
+        "de-CH": "Dateien auswählen",
+        "en-US": "Choose files"
       },
       "ui.ws.documents.drop_text": {
         "de-CH": "Dateien und Ordner lassen sich auf einen Ordner im Baum oder im Raster ziehen, um sie zu verschieben.",
@@ -12793,6 +12829,10 @@
       "ui.ws.contract.area_empty": {
         "de-CH": "Keine Verträge gefunden.",
         "en-US": "No contracts found."
+      },
+      "ui.ws.contract.empty_text": {
+        "de-CH": "Ein Vertrag entsteht in der Akte der Person: Kontakt öffnen und dort «Vertrag erstellen».",
+        "en-US": "A contract is issued in the person's file: open the contact and choose “Create contract” there."
       },
       "ui.ws.contract.templates_empty": {
         "de-CH": "Noch keine Vorlagen vorhanden.",
