@@ -1,4 +1,6 @@
 <script lang="ts">
+	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
+	import type { Rappen } from '@clinks/domain/types';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -86,7 +88,8 @@
 						<X class="size-4" aria-hidden="true" />
 					</Button>
 				</div>
-				<div class="grid grid-cols-2 gap-2 @min-[16.5rem]/line:grid-cols-[4.5rem_minmax(0,1fr)_6rem]">
+				<!-- Narrow: quantity and VAT side by side, the price below across the line, where «1’234.90» fits. -->
+				<div class="grid grid-flow-dense grid-cols-2 gap-2 @min-[16.5rem]/line:grid-cols-[4.5rem_minmax(0,1fr)_6rem]">
 					<label class="grid gap-1">
 						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.invoice.quantity')}</span><Input
 							type="number"
@@ -96,13 +99,13 @@
 							bind:value={line.quantity}
 						/>
 					</label>
-					<label class="grid gap-1">
-						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.finance.unit_price_chf')}</span><Input
-							inputmode="decimal"
-							class="bg-field text-right"
+					<label class="col-span-2 grid gap-1 @min-[16.5rem]/line:col-span-1">
+						<span class="text-muted-foreground text-[11px]">
+							{workspace.t('ui.ws.finance.unit_price_chf')}
+						</span><MoneyInput
+							class="bg-field"
 							readonly={!!line.code}
-							value={(line.unitPrice / 100).toFixed(2)}
-							onchange={(event) => model.setPrice(index, event.currentTarget.value)}
+							bind:value={() => line.unitPrice as Rappen, (next) => (line.unitPrice = next ?? 0)}
 						/>
 					</label>
 					<label class="grid gap-1">

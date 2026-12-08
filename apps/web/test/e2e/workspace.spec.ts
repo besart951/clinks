@@ -737,7 +737,7 @@ test('sets the QR-IBAN and the payment term for invoices', { tag: ['@settings', 
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('Zahlungsfrist in Tagen gespeichert')).toBeVisible();
 	await page.goto('/#/finance/invoices/new');
-	await expect(page.getByLabel('Zahlungsfrist (Tage)')).toHaveValue('20');
+	await expect(page.getByLabel('Zahlungsfrist', { exact: true })).toHaveValue('20');
 });
 
 test('hides areas the role does not allow', { tag: ['@auth', '@shell'] }, async ({ page }) => {
