@@ -11214,14 +11214,6 @@
         "de-CH": "Wiederherstellen",
         "en-US": "Restore"
       },
-      "ui.ws.labels.archive_named": {
-        "de-CH": "«{name}» archivieren",
-        "en-US": "Archive “{name}”"
-      },
-      "ui.ws.labels.restore_named": {
-        "de-CH": "«{name}» wiederherstellen",
-        "en-US": "Restore “{name}”"
-      },
       "ui.ws.labels.move_up": {
         "de-CH": "Nach oben",
         "en-US": "Move up"
@@ -11230,17 +11222,33 @@
         "de-CH": "Nach unten",
         "en-US": "Move down"
       },
-      "ui.ws.labels.move_up_named": {
-        "de-CH": "«{name}» nach oben",
-        "en-US": "Move “{name}” up"
-      },
-      "ui.ws.labels.move_down_named": {
-        "de-CH": "«{name}» nach unten",
-        "en-US": "Move “{name}” down"
-      },
       "ui.ws.labels.option_name": {
         "de-CH": "Name des Werts",
         "en-US": "Option name"
+      },
+      "ui.ws.labels.reorder": {
+        "de-CH": "«{name}» verschieben",
+        "en-US": "Move “{name}”"
+      },
+      "ui.ws.labels.reorder_hint": {
+        "de-CH": "Ziehen oder mit den Pfeiltasten nach oben und unten verschieben.",
+        "en-US": "Drag, or move up and down with the arrow keys."
+      },
+      "ui.ws.labels.moved_to": {
+        "de-CH": "«{name}» an Position {position}",
+        "en-US": "“{name}” at position {position}"
+      },
+      "ui.ws.labels.options_of": {
+        "de-CH": "Werte von {group}",
+        "en-US": "Values of {group}"
+      },
+      "ui.ws.labels.group_actions": {
+        "de-CH": "Aktionen für Gruppe {name}",
+        "en-US": "Actions for group {name}"
+      },
+      "ui.ws.labels.option_actions": {
+        "de-CH": "Aktionen für «{name}»",
+        "en-US": "Actions for “{name}”"
       },
       "ui.ws.labels.no_options": {
         "de-CH": "Noch keine Werte.",

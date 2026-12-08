@@ -103,16 +103,24 @@ export class LabelSettingsModel {
 	}
 
 	/** Moves a group or an option one place up or down by renumbering its list. */
-	async move<Row extends { id: LabelGroupId | LabelId; revision: number; position: number }>(
+	move<Row extends { id: LabelGroupId | LabelId; revision: number; position: number }>(
 		rows: readonly Row[],
 		row: Row,
 		step: -1 | 1,
 	) {
+		return this.moveTo(rows, row, rows.indexOf(row) + step);
+	}
+
+	/** Puts a group or an option at `target` (dragged there) and renumbers the rows that moved. */
+	async moveTo<Row extends { id: LabelGroupId | LabelId; revision: number; position: number }>(
+		rows: readonly Row[],
+		row: Row,
+		target: number,
+	) {
 		const index = rows.indexOf(row);
-		const target = index + step;
-		if (index < 0 || target < 0 || target >= rows.length) return;
-		const order = [...rows];
-		[order[index], order[target]] = [order[target], order[index]];
+		if (index < 0 || target < 0 || target >= rows.length || target === index) return;
+		const order = rows.filter((other) => other !== row);
+		order.splice(target, 0, row);
 		const { api } = this.#workspace;
 		await this.#workspace.run(async () => {
 			for (const [position, item] of order.entries()) {
