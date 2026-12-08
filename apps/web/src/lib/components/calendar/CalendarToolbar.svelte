@@ -35,6 +35,7 @@
 		actions,
 		zoom,
 		menu,
+		more = 'phone',
 	}: {
 		period: CalendarPeriod;
 		axis?: AxisSetting;
@@ -46,7 +47,10 @@
 		zoom?: { value: number; onstep: (direction: 1 | -1 | 0) => void };
 		/** Further items for «⋯» on phones (`DropdownMenu.Item`s), e.g. what the page header holds on wide screens. */
 		menu?: Snippet;
+		/** `always`: wide screens get «⋯» too, in place of the weekday menu, for a page with many tools. */
+		more?: 'phone' | 'always';
 	} = $props();
+	const hasMore = $derived(!!menu || !!zoom || period.weekdaysHideable);
 	const workspace = useWorkspace();
 	const format = (day: string, options: Intl.DateTimeFormatOptions) => workspace.i18n.format(day, options);
 
@@ -128,6 +132,56 @@
 	{/if}
 {/snippet}
 
+{#snippet moreMenu(size: string)}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}<Button
+					{...props}
+					variant="ghost"
+					size="icon"
+					class="{size} shrink-0"
+					aria-label={workspace.t('ui.ws.calendar.more_options')}
+				>
+					<Ellipsis class="size-5" />
+				</Button>{/snippet}
+		</DropdownMenu.Trigger>
+		<!-- Finger-sized items on phones. -->
+		<DropdownMenu.Content
+			align="end"
+			class="w-60 max-md:**:data-[slot=dropdown-menu-checkbox-item]:min-h-11 max-md:**:data-[slot=dropdown-menu-item]:min-h-11"
+		>
+			{@render menu?.()}
+			{#if zoom}
+				{#if menu}<DropdownMenu.Separator />{/if}
+				<DropdownMenu.Label>{workspace.t('ui.ws.calendar.zoom')}</DropdownMenu.Label>
+				<DropdownMenu.Item disabled={zoom.value >= maxZoom} closeOnSelect={false} onclick={() => zoom.onstep(1)}>
+					<ZoomIn class="size-4" />{workspace.t('ui.ws.calendar.zoom_in_short')}
+				</DropdownMenu.Item>
+				<DropdownMenu.Item disabled={zoom.value <= 1} closeOnSelect={false} onclick={() => zoom.onstep(-1)}>
+					<ZoomOut class="size-4" />{workspace.t('ui.ws.calendar.zoom_out_short')}
+				</DropdownMenu.Item>
+				<DropdownMenu.Item onclick={() => zoom.onstep(0)}>
+					<Maximize class="size-4" />{workspace.t('ui.ws.calendar.zoom_fit')}
+				</DropdownMenu.Item>
+			{/if}
+			{#if period.weekdaysHideable}
+				{#if menu || zoom}<DropdownMenu.Separator />{/if}
+				<DropdownMenu.Label>{workspace.t('ui.ws.calendar.weekdays')}</DropdownMenu.Label>
+				{#each weekdays as day (day.weekday)}
+					<DropdownMenu.CheckboxItem
+						checked={!period.hiddenWeekdays.includes(day.weekday)}
+						disabled={!period.hiddenWeekdays.includes(day.weekday) && period.hiddenWeekdays.length >= 6}
+						onCheckedChange={() => period.toggleWeekday(day.weekday)}
+						closeOnSelect={false}
+					>
+						{day.name}
+					</DropdownMenu.CheckboxItem>
+				{/each}
+			{/if}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
 <!-- Phones: one row, the period to tap in the middle; hidden days and a status below only when there are any. -->
 <div class="mb-3 space-y-2 md:hidden print:hidden">
 	<div class="flex items-center gap-1">
@@ -154,55 +208,7 @@
 			</Button>
 		{/if}
 		{@render actions?.()}
-		{#if menu || zoom || period.weekdaysHideable}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}<Button
-							{...props}
-							variant="ghost"
-							size="icon"
-							class="size-11 shrink-0"
-							aria-label={workspace.t('ui.ws.calendar.more_options')}
-						>
-							<Ellipsis class="size-5" />
-						</Button>{/snippet}
-				</DropdownMenu.Trigger>
-				<!-- Finger-sized items: the menu is for phones. -->
-				<DropdownMenu.Content
-					align="end"
-					class="w-60 **:data-[slot=dropdown-menu-checkbox-item]:min-h-11 **:data-[slot=dropdown-menu-item]:min-h-11"
-				>
-					{@render menu?.()}
-					{#if zoom}
-						{#if menu}<DropdownMenu.Separator />{/if}
-						<DropdownMenu.Label>{workspace.t('ui.ws.calendar.zoom')}</DropdownMenu.Label>
-						<DropdownMenu.Item disabled={zoom.value >= maxZoom} closeOnSelect={false} onclick={() => zoom.onstep(1)}>
-							<ZoomIn class="size-4" />{workspace.t('ui.ws.calendar.zoom_in_short')}
-						</DropdownMenu.Item>
-						<DropdownMenu.Item disabled={zoom.value <= 1} closeOnSelect={false} onclick={() => zoom.onstep(-1)}>
-							<ZoomOut class="size-4" />{workspace.t('ui.ws.calendar.zoom_out_short')}
-						</DropdownMenu.Item>
-						<DropdownMenu.Item onclick={() => zoom.onstep(0)}>
-							<Maximize class="size-4" />{workspace.t('ui.ws.calendar.zoom_fit')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if period.weekdaysHideable}
-						{#if menu || zoom}<DropdownMenu.Separator />{/if}
-						<DropdownMenu.Label>{workspace.t('ui.ws.calendar.weekdays')}</DropdownMenu.Label>
-						{#each weekdays as day (day.weekday)}
-							<DropdownMenu.CheckboxItem
-								checked={!period.hiddenWeekdays.includes(day.weekday)}
-								disabled={!period.hiddenWeekdays.includes(day.weekday) && period.hiddenWeekdays.length >= 6}
-								onCheckedChange={() => period.toggleWeekday(day.weekday)}
-								closeOnSelect={false}
-							>
-								{day.name}
-							</DropdownMenu.CheckboxItem>
-						{/each}
-					{/if}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		{/if}
+		{#if hasMore}{@render moreMenu('size-11')}{/if}
 	</div>
 	{#if status || period.hiddenWeekdays.length > 0}
 		<div class="flex flex-wrap items-center gap-2">
@@ -247,7 +253,8 @@
 	{@render status?.()}
 	<div class="flex-1"></div>
 	{@render showHidden()}
-	{@render weekdayMenu()}
+	{#if more === 'phone'}{@render weekdayMenu()}{/if}
 	{@render actions?.()}
 	{#if axis}<AxisToggle axis={axis.value} onchange={(next) => axis.set(next)} />{/if}
+	{#if more === 'always' && hasMore}{@render moreMenu('size-8')}{/if}
 </div>
