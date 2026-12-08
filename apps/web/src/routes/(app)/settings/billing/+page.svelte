@@ -2,10 +2,8 @@
 	import DangerZone from '#lib/components/common/DangerZone.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import Check from '@lucide/svelte/icons/check';
 	import CreditCard from '@lucide/svelte/icons/credit-card';
 	import * as Card from '@clinks/ui/components/ui/card';
-	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -16,7 +14,8 @@
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import { BillingModel } from '#lib/features/settings/settings.svelte';
-	import { planIncludes, plans, priceFor } from '@clinks/domain/plans';
+	import { planFor, planIncludes, plans, priceFor } from '@clinks/domain/plans';
+	import PlanComparison from '#lib/components/settings/PlanComparison.svelte';
 	import { coreModules, moduleKeys, type ModuleKey } from '@clinks/domain/types';
 	import { routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -26,6 +25,9 @@
 	const tenant = $derived(workspace.session.tenant!);
 	const highlight = routeQuery(page.url).get('module') as ModuleKey | null;
 	let cardOpen = $state(false);
+	/** Someone sent here to book a module sees the plans at once. */
+	let comparing = $state(highlight !== null);
+	const currentPlan = $derived(planFor(tenant.plan));
 	let confirm = $state<ConfirmRequest | null>(null);
 	let memberCount = $state(1);
 	onMount(() => {
@@ -55,70 +57,43 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.billing')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="billing.manage">
-	<PageHeader
-		title={workspace.t('ui.ws.settings.billing')}
-		description={workspace.t('ui.ws.billing.text', { seats: memberCount })}
-	/>
+	<PageHeader title={workspace.t('ui.ws.settings.billing')} />
 	{#if highlight}<p class="mb-4 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm">
 			{workspace.t('ui.ws.billing.highlight', { module: workspace.t(`ui.ws.module.${highlight}`) })}
 		</p>{/if}
 
-	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-		<h2 class="font-semibold">{workspace.t('ui.ws.billing.plans')}</h2>
-		<Tabs.Root class="max-w-full" bind:value={model.cycle}>
-			<Tabs.List class="max-w-full group-data-horizontal/tabs:h-auto">
-				<Tabs.Trigger value="monthly">{workspace.t('ui.ws.billing.monthly')}</Tabs.Trigger><Tabs.Trigger
-					value="yearly"
-					class="whitespace-normal sm:whitespace-nowrap"
+	<!-- The current plan first, compact; the comparison opens on request (or when someone came to book a module). -->
+	<Card.Root class="mb-6">
+		<Card.Header>
+			<Card.Title>{workspace.t('ui.ws.billing.your_plan')}</Card.Title>
+			<Card.Description>
+				{workspace.t('ui.ws.billing.your_plan_text', {
+					plan: workspace.t(`ui.ws.billing.plan_${currentPlan.code}`),
+					price: workspace.i18n.money(priceFor(currentPlan, memberCount, tenant.billingCycle)),
+					cycle: workspace.t(tenant.billingCycle === 'yearly' ? 'ui.ws.billing.per_year' : 'ui.ws.billing.per_month'),
+				})}
+			</Card.Description>
+			<Card.Action>
+				<Button
+					variant="outline"
+					aria-expanded={comparing}
+					aria-controls="plan-comparison"
+					onclick={() => (comparing = !comparing)}
 				>
-					{workspace.t('ui.ws.billing.yearly')}
-				</Tabs.Trigger>
-			</Tabs.List>
-		</Tabs.Root>
-	</div>
-	<div class="mb-8 grid gap-4 lg:grid-cols-3">
-		{#each plans as plan (plan.code)}
-			{@const current = tenant.plan === plan.code}
-			<Card.Root class="flex flex-col {current ? 'border-foreground ring-foreground ring-1' : ''}">
-				<Card.Header>
-					<Card.Title>{workspace.t(`ui.ws.billing.plan_${plan.code}`)}</Card.Title>
-					<Card.Description>{workspace.t(`ui.ws.billing.plan_${plan.code}_text`)}</Card.Description>
-					{#if current}<Card.Action>
-							<StatusBadge tone="success" label={workspace.t('ui.ws.billing.current')} />
-						</Card.Action>{/if}
-				</Card.Header>
-				<!-- The cards share a row: the button sits at the bottom, level with its neighbours. -->
-				<Card.Content class="flex flex-1 flex-col gap-4">
-					<p>
-						<span class="text-2xl font-semibold">{workspace.i18n.money(priceFor(plan, memberCount, model.cycle))}</span>
-						<span class="text-muted-foreground text-sm">
-							{workspace.t(model.cycle === 'yearly' ? 'ui.ws.billing.per_year' : 'ui.ws.billing.per_month')}
-						</span>
-					</p>
-					<p class="text-muted-foreground text-xs">
-						{workspace.t('ui.ws.billing.price_detail', {
-							price: workspace.i18n.money(plan.monthlyPricePerSeat),
-							seats: plan.includedSeats,
-						})}
-					</p>
-					<ul class="space-y-1 text-sm">
-						{#each plan.modules as module (module)}<li
-								class="flex items-center gap-2 {module === highlight ? 'font-semibold' : ''}"
-							>
-								<Check class="size-4 text-emerald-600" />{workspace.t(`ui.ws.module.${module}`)}
-							</li>{/each}
-					</ul>
-					{#if model.hostedBilling || !current || tenant.billingCycle !== model.cycle}<Button
-							class="mt-auto w-full"
-							variant={current ? 'outline' : 'default'}
-							disabled={model.busy}
-							onclick={() => model.choosePlan(plan.code)}
-						>
-							{current ? workspace.t('ui.ws.billing.switch_cycle') : workspace.t('ui.ws.billing.choose')}
-						</Button>{/if}
-				</Card.Content>
-			</Card.Root>
-		{/each}
+					{workspace.t(comparing ? 'ui.ws.billing.hide_plans' : 'ui.ws.billing.change_plan')}
+				</Button>
+			</Card.Action>
+		</Card.Header>
+		<Card.Content class="grid gap-1 text-sm">
+			<p>{currentPlan.modules.map((module) => workspace.t(`ui.ws.module.${module}`)).join(' · ')}</p>
+			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.billing.text', { seats: memberCount })}</p>
+			{#if tenant.cancelledAt}<p class="font-medium text-amber-800 dark:text-amber-300">
+					{workspace.t('ui.ws.billing.cancelled_state')}
+				</p>{/if}
+		</Card.Content>
+	</Card.Root>
+	<div id="plan-comparison" class="mb-8" hidden={!comparing}>
+		<PlanComparison {model} seats={memberCount} {highlight} />
 	</div>
 
 	{#if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
@@ -135,18 +110,25 @@
 					<ul class="space-y-2">
 						{#each moduleKeys.filter((module) => !coreModules.includes(module)) as module (module)}
 							{@const included = planIncludes(tenant.plan, module)}
+							{@const lowest = plans.find((plan) => plan.modules.includes(module))}
 							<li
 								class="flex items-center justify-between gap-3 text-sm {module === highlight
 									? 'bg-sky-500/10 -mx-2 rounded-md px-2 py-1'
 									: ''}"
 							>
 								<label for="mod-{module}" class="flex-1">
-									{workspace.t(`ui.ws.module.${module}`)}{#if !included}<span
-											class="text-muted-foreground block text-xs"
-										>
-											{workspace.t('ui.ws.billing.not_in_plan')}
-										</span>{/if}
+									{workspace.t(`ui.ws.module.${module}`)}
+									<span class="text-muted-foreground block text-xs">
+										{#if !included}{workspace.t('ui.ws.billing.module_in_plan', {
+												plan: workspace.t(`ui.ws.billing.plan_${lowest?.code ?? 'business'}`),
+											})}{:else if !tenant.enabledModules.includes(module)}{workspace.t(
+												'ui.ws.billing.module_off',
+											)}{/if}
+									</span>
 								</label>
+								{#if !included}<Button variant="ghost" size="sm" onclick={() => (comparing = true)}>
+										{workspace.t('ui.ws.billing.change_plan')}
+									</Button>{/if}
 								<Switch
 									id="mod-{module}"
 									checked={tenant.enabledModules.includes(module) && included}

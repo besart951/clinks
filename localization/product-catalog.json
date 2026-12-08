@@ -6866,6 +6866,46 @@
         "de-CH": "Abos",
         "en-US": "Plans"
       },
+      "ui.ws.billing.your_plan": {
+        "de-CH": "Dein Abo",
+        "en-US": "Your plan"
+      },
+      "ui.ws.billing.your_plan_text": {
+        "de-CH": "{plan} · {price} {cycle}",
+        "en-US": "{plan} · {price} {cycle}"
+      },
+      "ui.ws.billing.change_plan": {
+        "de-CH": "Abo wechseln",
+        "en-US": "Change plan"
+      },
+      "ui.ws.billing.hide_plans": {
+        "de-CH": "Vergleich schliessen",
+        "en-US": "Close comparison"
+      },
+      "ui.ws.billing.current_plan": {
+        "de-CH": "Dein aktuelles Abo",
+        "en-US": "Your current plan"
+      },
+      "ui.ws.billing.upgrade": {
+        "de-CH": "Zu {plan} wechseln",
+        "en-US": "Upgrade to {plan}"
+      },
+      "ui.ws.billing.downgrade": {
+        "de-CH": "Auf {plan} zurückstufen",
+        "en-US": "Downgrade to {plan}"
+      },
+      "ui.ws.billing.module_in_plan": {
+        "de-CH": "Nicht im aktuellen Abo, enthalten in {plan}.",
+        "en-US": "Not in your plan; included in {plan}."
+      },
+      "ui.ws.billing.module_off": {
+        "de-CH": "Ausgeschaltet: nicht im Menü, die Daten bleiben erhalten.",
+        "en-US": "Switched off: not in the menu, the data stays."
+      },
+      "ui.ws.billing.cancelled_state": {
+        "de-CH": "Gekündigt: Der Arbeitsbereich bleibt bis zum Ende der Periode nutzbar.",
+        "en-US": "Cancelled: the workspace stays usable until the end of the period."
+      },
       "ui.ws.billing.monthly": {
         "de-CH": "Monatlich",
         "en-US": "Monthly"
@@ -6898,10 +6938,6 @@
         "de-CH": "Alles inklusive Physio- und Spitex-Modul.",
         "en-US": "Everything including the physio and home care modules."
       },
-      "ui.ws.billing.current": {
-        "de-CH": "Aktuell",
-        "en-US": "Current"
-      },
       "ui.ws.billing.per_year": {
         "de-CH": "pro Jahr",
         "en-US": "per year"
@@ -6918,10 +6954,6 @@
         "de-CH": "Zahlungsrhythmus wechseln",
         "en-US": "Switch billing cycle"
       },
-      "ui.ws.billing.choose": {
-        "de-CH": "Wählen",
-        "en-US": "Choose"
-      },
       "ui.ws.billing.modules": {
         "de-CH": "Module",
         "en-US": "Modules"
@@ -6929,10 +6961,6 @@
       "ui.ws.billing.modules_text": {
         "de-CH": "Schalte gebuchte Module ein oder aus. Kontakte, Kalender und Dokumente sind immer dabei.",
         "en-US": "Turn booked modules on or off. Contacts, calendar and documents are always included."
-      },
-      "ui.ws.billing.not_in_plan": {
-        "de-CH": "Nicht im aktuellen Abo",
-        "en-US": "Not in the current plan"
       },
       "ui.ws.billing.payment_method": {
         "de-CH": "Zahlungsmethode",

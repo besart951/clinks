@@ -1141,3 +1141,30 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`shows the current plan first and compares plans on request at ${width}px`,
+		{ tag: ['@settings'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/billing');
+			const plan = page.getByRole('main').locator('[data-slot="card"]').filter({ hasText: 'Dein Abo' });
+			await expect(plan).toBeInViewport({ ratio: 1 });
+			// The comparison waits for «Abo wechseln»; a lower plan is never the blue button.
+			await expect(page.getByRole('tab', { name: /Jährlich/ })).toBeHidden();
+			const change = plan.locator('button[aria-controls="plan-comparison"]');
+			await expect(change).toHaveText('Abo wechseln');
+			await change.click();
+			await expect(change).toHaveAttribute('aria-expanded', 'true');
+			await expect(change).toHaveText('Vergleich schliessen');
+			await expect(page.getByText('Dein aktuelles Abo')).toBeVisible();
+			for (const downgrade of await page.getByRole('button', { name: /zurückstufen$/ }).all())
+				await expect(downgrade).not.toHaveClass(/bg-primary/);
+			// A module that is switched off says what that means.
+			await expect(page.getByText('Ausgeschaltet: nicht im Menü, die Daten bleiben erhalten.').first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
