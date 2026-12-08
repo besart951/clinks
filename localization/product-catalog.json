@@ -7598,6 +7598,58 @@
         "de-CH": "Hier pflegst du deine eigenen Arbeitszeiten und Abwesenheiten. Die Einstellungen der Praxis ändert, wer die Online-Buchung verwaltet.",
         "en-US": "Here you keep your own working hours and absences. The practice's settings are changed by whoever manages online booking."
       },
+      "ui.ws.record.summary": {
+        "de-CH": "Auf einen Blick",
+        "en-US": "At a glance"
+      },
+      "ui.ws.record.next_appointment": {
+        "de-CH": "Nächster Termin",
+        "en-US": "Next appointment"
+      },
+      "ui.ws.record.none_planned": {
+        "de-CH": "Keiner geplant",
+        "en-US": "None planned"
+      },
+      "ui.ws.record.more_planned": {
+        "de-CH": "{count} weitere geplant",
+        "en-US": "{count} more planned"
+      },
+      "ui.ws.record.sessions_used": {
+        "de-CH": "{used} von {total} Sitzungen",
+        "en-US": "{used} of {total} sessions"
+      },
+      "ui.ws.record.valid_until": {
+        "de-CH": "gültig bis {date}",
+        "en-US": "valid until {date}"
+      },
+      "ui.ws.record.unbilled": {
+        "de-CH": "Nicht verrechnet",
+        "en-US": "Not billed"
+      },
+      "ui.ws.record.appointments_count": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.record.next_visit": {
+        "de-CH": "Nächster Einsatz",
+        "en-US": "Next visit"
+      },
+      "ui.ws.record.open_needs": {
+        "de-CH": "Offener Bedarf",
+        "en-US": "Open needs"
+      },
+      "ui.ws.record.unassigned": {
+        "de-CH": "Ohne Zuteilung",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.record.visits_count": {
+        "de-CH": "{count} Einsätze",
+        "en-US": "{count} visits"
+      },
+      "ui.ws.record.needs_count": {
+        "de-CH": "{count} laufend",
+        "en-US": "{count} running"
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"

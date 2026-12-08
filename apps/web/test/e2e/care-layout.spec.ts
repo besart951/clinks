@@ -14,7 +14,13 @@ test('keeps native date and time fields legible in the narrow Physio forms', { t
 		['Serie planen', ['Erster Tag', 'Uhrzeit']],
 		['Neue Verordnung', ['Ausgestellt am', 'Gültig bis']],
 	] as const) {
-		await page.getByRole('button', { name: action, exact: true }).click();
+		// The file shows one primary action; the others are in its ⋯ menu.
+		const direct = page.getByRole('main').getByRole('button', { name: action, exact: true }).first();
+		if (await direct.isVisible()) await direct.click();
+		else {
+			await page.getByRole('button', { name: 'Aktionen für «Giuseppe Hofer»' }).click();
+			await page.getByRole('menuitem', { name: action, exact: true }).click();
+		}
 		const dialog = page.getByRole('dialog', { name: action });
 		await expect(dialog).toBeVisible();
 		const first = (await dialog.getByLabel(fields[0]).boundingBox())!;

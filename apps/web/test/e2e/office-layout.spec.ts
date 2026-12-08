@@ -808,3 +808,29 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`opens a file with what it needs first: appointment, prescription, one primary action at ${width}px`,
+		{
+			tag: ['@physio', '@spitex', '@contacts'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/physio');
+			await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
+			const summary = page.getByRole('region', { name: 'Auf einen Blick' });
+			await expect(summary.getByText('Nächster Termin')).toBeVisible();
+			await expect(summary.getByText('Verordnungen')).toBeVisible();
+			// Reachable without scrolling to the end of the file on a phone.
+			const box = (await summary.boundingBox())!;
+			expect(box.y).toBeLessThan(844);
+			// One blue action in the header, the rest behind ⋯.
+			const header = page.locator('main header').first();
+			await expect(header.locator('[data-slot="button"].bg-primary')).toHaveCount(1);
+			await page.getByRole('button', { name: 'Aktionen für «Giuseppe Hofer»' }).click();
+			await expect(page.getByRole('menuitem', { name: 'Kontakt', exact: true })).toBeVisible();
+		},
+	);
+}
