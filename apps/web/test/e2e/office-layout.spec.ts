@@ -683,3 +683,30 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`marks editable values with a pen and shows the rest as plain text at ${width}px`,
+		{ tag: ['@physio', '@settings', '@auth'] },
+		async ({ page, browser }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/physio');
+			await page.getByRole('table').getByRole('link').first().click();
+			await expect(page).toHaveURL(/#\/physio\/[0-9a-f-]+$/);
+			const master = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+			const editable = master.getByTitle('Klicken zum Bearbeiten').first();
+			await expect(editable.locator('svg.lucide-pencil')).toHaveCount(1);
+			// Accounting may read the tariff details, not change them: text, no greyed-out form.
+			const reader = await browser.newPage({ viewport: { width, height: 844 } });
+			await signIn(reader, 'jonas.keller@stille.ch');
+			await reader.goto('/#/settings/tariffs');
+			const practice = reader.getByRole('region', { name: 'Praxis', exact: true });
+			await expect(practice.getByText('GLN der Praxis', { exact: true })).toBeVisible();
+			await expect(practice.getByRole('textbox')).toHaveCount(0);
+			await expect(reader.locator('fieldset[disabled]')).toHaveCount(0);
+			await expect(practice.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+			await reader.close();
+		},
+	);
+}

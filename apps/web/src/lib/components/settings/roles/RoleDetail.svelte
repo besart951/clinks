@@ -8,6 +8,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import RoleRights from './RoleRights.svelte';
 	import RoleMembers from './RoleMembers.svelte';
@@ -66,10 +67,10 @@
 					</FormField>
 				{:else}
 					<h2 class="flex items-center gap-2 text-lg font-semibold">
-						{shown.name}{#if shown.kind !== 'custom'}<Lock
-								class="text-muted-foreground size-4"
-								aria-hidden="true"
-							/>{/if}
+						{shown.name}{#if shown.kind !== 'custom'}<Toggletip label={workspace.t('ui.ws.roles.protected')}>
+								{#snippet trigger()}<Lock class="text-muted-foreground size-4" aria-hidden="true" />{/snippet}
+								{workspace.t('ui.ws.roles.read_only')}
+							</Toggletip>{/if}
 					</h2>
 				{/if}
 			</div>
@@ -118,9 +119,6 @@
 				})}
 			</p>{/if}
 	</header>
-	{#if shown && !model.editable(shown)}
-		<p class="text-muted-foreground bg-muted/50 rounded-md px-3 py-2 text-xs">{workspace.t('ui.ws.roles.read_only')}</p>
-	{/if}
 
 	<Tabs.Root bind:value={model.tab}>
 		<Tabs.List>

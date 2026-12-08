@@ -1,3 +1,4 @@
+import { fieldMode } from '@clinks/domain/field-mode';
 import type { PointValue, PhysioTariffSettings } from '@clinks/domain/physio-tariff';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -17,8 +18,9 @@ export class TariffSettings {
 		});
 	}
 
-	get canEdit() {
-		return this.#workspace.session.can('settings.manage');
+	/** The practice's tariff details edit with `settings.manage` and show as text without it. */
+	get mode() {
+		return fieldMode(this.#workspace.session, 'settings.manage');
 	}
 
 	save(input: TariffSettingsInput) {

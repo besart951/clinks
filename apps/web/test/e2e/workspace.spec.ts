@@ -1962,12 +1962,13 @@ test(
 
 		// A protected role is shown, not changed; a copy of it becomes a role of the workspace's own.
 		await list.getByRole('button', { name: /Administrator/ }).click();
+		// Its rights are text, not switches that do nothing; the lock says why.
+		await expect(page.getByRole('radiogroup', { name: 'Kontakte' })).toHaveCount(0);
+		await page.locator('#role-form h2').getByRole('button', { name: 'Geschützte Rolle' }).click();
 		await expect(
 			page.getByText('Geschützte Rolle: Die Rechte lassen sich ansehen, nicht ändern.', { exact: false }),
 		).toBeVisible();
-		await expect(
-			page.getByRole('radiogroup', { name: 'Kontakte' }).getByRole('radio', { name: 'Bearbeiten' }),
-		).toBeDisabled();
+		await page.keyboard.press('Escape');
 		await page.getByRole('button', { name: 'Duplizieren' }).click();
 		await expect(page.getByLabel('Name der Rolle')).toHaveValue('Administrator (Kopie)');
 		await page

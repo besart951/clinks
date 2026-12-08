@@ -11,13 +11,11 @@
 		area,
 		level,
 		label,
-		disabled,
 		onchange,
 	}: {
 		area: RightArea;
 		level: RightLevel;
 		label: string;
-		disabled: boolean;
 		onchange: (level: RightLevel) => void;
 	} = $props();
 	const workspace = useWorkspace();
@@ -37,7 +35,6 @@
 		</span>
 		<Switch
 			checked={on}
-			{disabled}
 			aria-label={label}
 			onCheckedChange={(next) => onchange(next ? (area.write ? 'write' : 'read') : 'none')}
 		/>
@@ -46,7 +43,7 @@
 	<div role="radiogroup" aria-label={label} class="bg-muted/60 flex shrink-0 rounded-md border p-0.5 text-xs">
 		{#each levels as option (option.value)}
 			<label
-				class="has-focus-visible:ring-ring flex min-h-7 cursor-pointer items-center rounded px-2.5 has-checked:shadow-xs has-focus-visible:ring-2 has-disabled:cursor-default pointer-coarse:min-h-10 {level ===
+				class="has-focus-visible:ring-ring flex min-h-7 cursor-pointer items-center rounded px-2.5 has-checked:shadow-xs has-focus-visible:ring-2 pointer-coarse:min-h-10 {level ===
 				option.value
 					? option.value === 'write'
 						? 'bg-emerald-500/15 font-medium text-emerald-800 dark:text-emerald-200'
@@ -61,7 +58,6 @@
 					{name}
 					value={option.value}
 					checked={level === option.value}
-					{disabled}
 					aria-label={'aria' in option ? workspace.t(option.aria) : undefined}
 					onchange={() => onchange(option.value)}
 				/>

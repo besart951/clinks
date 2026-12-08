@@ -6,6 +6,7 @@
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import X from '@lucide/svelte/icons/x';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import {
@@ -275,6 +276,11 @@
 					onclick={begin}
 				>
 					{@render value()}
+					<!-- The value looks like text: the pen shows it can be changed, on hover or focus, and always on touch. -->
+					{#if kind !== 'select'}<Pencil
+							class="text-muted-foreground ms-auto size-3.5 shrink-0 opacity-0 transition-opacity group-focus-within/attr:opacity-100 group-hover/attr:opacity-100 pointer-coarse:opacity-100"
+							aria-hidden="true"
+						/>{/if}
 				</button>
 			{/if}
 			{#if filled && masked}

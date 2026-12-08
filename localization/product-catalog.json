@@ -1606,6 +1606,10 @@
         "de-CH": "Gültig ab",
         "en-US": "Valid from"
       },
+      "ui.ws.tariff_settings.valid_from_date": {
+        "de-CH": "ab {date}",
+        "en-US": "from {date}"
+      },
       "ui.ws.tariff_settings.add_value": {
         "de-CH": "Taxpunktwert hinzufügen",
         "en-US": "Add point value"
