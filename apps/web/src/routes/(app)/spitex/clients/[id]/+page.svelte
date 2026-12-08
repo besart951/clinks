@@ -13,7 +13,9 @@
 	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
 	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { routeQuery } from '#lib/navigation';
+	import { navigate, routeQuery } from '#lib/navigation';
+	import RowActions from '#lib/components/common/RowActions.svelte';
+	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -114,6 +116,9 @@
 			{@const birthday = identity.kind === 'person' ? identity.person.birthday : null}
 			{@const place = client.care.address ? formatAddress(client.care.address) : ''}
 			{@const phone = bestPhone(client.care)}
+			{@const next = upcoming[0]}
+			{@const unassigned = upcoming.filter((visit) => visit.assigneeId === null).length}
+			{@const running = needs.filter((need) => need.endsOn >= today()).length}
 			<DetailHeader
 				header={{
 					title: client.name,
@@ -144,11 +149,45 @@
 							<Phone class="size-4" />
 						</Button>{/if}
 					{#if place}<MapLink {place} class="size-8" />{/if}
-					<Button variant="outline" size="sm" href={href(`/contacts/${client.id}`)}>
-						<UserRound class="size-4" />{workspace.t('ui.ws.physio.contact_card')}
-					</Button>
+					<RowActions
+						label={workspace.t('ui.ws.actions_for', { name: client.name })}
+						actions={[
+							{
+								label: workspace.t('ui.ws.physio.contact_card'),
+								icon: UserRound,
+								onselect: () => navigate(`/contacts/${client.id}`),
+							},
+						]}
+					/>
 				{/snippet}
 			</DetailHeader>
+			<RecordSummary
+				label={workspace.t('ui.ws.record.summary')}
+				items={[
+					next
+						? {
+								label: workspace.t('ui.ws.record.next_visit'),
+								value: workspace.i18n.dateTime(next.start),
+								detail: next.assigneeId
+									? (people.get(next.assigneeId)?.name ?? '')
+									: workspace.t('ui.ws.calendar.open'),
+							}
+						: { label: workspace.t('ui.ws.record.next_visit'), value: workspace.t('ui.ws.record.none_planned') },
+					...(unassigned > 0
+						? [
+								{
+									label: workspace.t('ui.ws.record.unassigned'),
+									value: workspace.t('ui.ws.record.visits_count', { count: unassigned }),
+									tone: 'warning' as const,
+								},
+							]
+						: []),
+					{
+						label: workspace.t('ui.ws.record.open_needs'),
+						value: workspace.t('ui.ws.record.needs_count', { count: running }),
+					},
+				]}
+			/>
 
 			<div
 				class="mb-6 flex items-start gap-2 rounded-lg border px-3 py-1.5 {client.party.notes
