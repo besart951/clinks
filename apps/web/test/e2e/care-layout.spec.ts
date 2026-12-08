@@ -98,6 +98,39 @@ test(
 	},
 );
 
+for (const width of [390, 1440]) {
+	test(
+		`shows the own visits at a glance at ${width}px: three on a phone's first screen, two side by side on a desktop`,
+		{ tag: ['@spitex'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page, 'daniel.moser@spitex-seeland.ch');
+			await page.goto('/#/visits?week=2026-11-16');
+			const visits = page.locator('main li').filter({ hasText: /\d+ min/ });
+			await expect(visits.nth(2)).toBeVisible();
+			if (width < 768) {
+				// The third visit ends above the bottom bar of the first screen.
+				const bar = (await page.getByRole('navigation', { name: 'Schnellnavigation' }).boundingBox())!;
+				const third = (await visits.nth(2).boundingBox())!;
+				expect(third.y + third.height).toBeLessThanOrEqual(bar.y);
+			} else {
+				const [first, second] = await Promise.all([visits.nth(0).boundingBox(), visits.nth(1).boundingBox()]);
+				expect(Math.abs(first!.y - second!.y)).toBeLessThan(2);
+			}
+			// Time, client, service, address and the two records; the contacts open on demand.
+			const card = visits.first();
+			await expect(card.getByRole('button', { name: 'Leistungen erfassen' })).toBeVisible();
+			await expect(card.getByRole('button', { name: 'Vitalwerte erfassen' })).toBeVisible();
+			const toggle = card.getByRole('button', { name: /^Kontakte/ });
+			await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+			await expect(card.getByRole('link', { name: /anrufen/ }).first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
 test('keeps the patients’ warnings in view as cards on a phone', { tag: '@physio' }, async ({ page }) => {
 	await signIn(page);
 	for (const width of [1440, 390]) {
