@@ -40,23 +40,37 @@ test('names the phone report actions and separates the team period controls', { 
 	await page.setViewportSize({ width: 320, height: 710 });
 	for (const route of ['/visits', '/spitex']) {
 		await page.goto('/#' + route);
-		await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
+		// The planning keeps it in «⋯» with its other tools; the own visits show it as a button.
+		if (route === '/spitex') {
+			await page.getByRole('button', { name: 'Weitere Optionen' }).click();
+			await page.getByRole('menuitem', { name: 'Drucken / Exportieren' }).click();
+		} else await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Drucken / Exportieren' });
 		await expect(dialog).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
 	}
 
-	await page.getByRole('link', { name: 'Fatma Yilmaz' }).first().click();
+	// On a phone the plan lists each person; their sheet leads on to their page.
+	await page
+		.getByRole('button', { name: /^Fatma Yilmaz/ })
+		.first()
+		.click();
+	await page
+		.getByRole('dialog', { name: 'Fatma Yilmaz' })
+		.getByRole('link', { name: 'Details zu Fatma Yilmaz' })
+		.click();
 	await expect(page.getByRole('heading', { name: 'Fatma Yilmaz' })).toBeVisible();
 	const previous = page.getByRole('button', { name: 'Zurück', exact: true });
 	const picker = page.getByRole('button', { name: /Datum wählen/ });
 	const next = page.getByRole('button', { name: 'Weiter', exact: true });
-	const left = (await previous.boundingBox())!;
-	const middle = (await picker.boundingBox())!;
-	const right = (await next.boundingBox())!;
-	expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
-	expect(middle.x + middle.width).toBeLessThanOrEqual(right.x);
+	// Measured once the page has settled: the period controls sit side by side, in order.
+	await expect
+		.poll(async () => {
+			const [left, middle, right] = await Promise.all([previous, picker, next].map((control) => control.boundingBox()));
+			return !!left && !!middle && !!right && left.x + left.width <= middle.x && middle.x + middle.width <= right.x;
+		})
+		.toBe(true);
 	await picker.click();
 	await expect(page.getByRole('dialog', { name: 'Datum wählen' })).toBeVisible();
 });

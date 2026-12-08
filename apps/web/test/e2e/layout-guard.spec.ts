@@ -48,6 +48,22 @@ const tappedAppointment: Step = {
 	},
 };
 
+/** The planning's «⋯»; on a phone also a person's day and week, opened from the list. */
+const planningTools: Step = {
+	name: '/spitex › ⋯ and a person',
+	async open(tab) {
+		await goto(tab, '/spitex');
+		await tab.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+		await expect(tab.getByRole('menu')).toBeVisible();
+		await tab.keyboard.press('Escape');
+		const person = tab.getByRole('main').getByRole('button', { name: /^Daniel Moser/ });
+		if (await person.isVisible()) {
+			await person.click();
+			await expect(tab.getByRole('dialog', { name: 'Daniel Moser' })).toBeVisible();
+		}
+	},
+};
+
 const areas: Area[] = [
 	{ tag: 'shell', account: 'admin', steps: ['/dashboard', '/activity', '/notifications', '/help'].map(page) },
 	{
@@ -104,6 +120,7 @@ const areas: Area[] = [
 		account: 'spitex',
 		steps: [
 			page('/spitex'),
+			planningTools,
 			page('/spitex/clients'),
 			record('/spitex/clients', '/spitex/clients/'),
 			page('/spitex/services'),

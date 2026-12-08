@@ -593,7 +593,8 @@ test(
 		await page.goto('/#/spitex');
 		const strip = page.getByRole('group', { name: 'Woche' }).first();
 		await expect(strip.getByRole('button')).toHaveCount(7);
-		await page.getByRole('button', { name: 'Wochentage anzeigen' }).click();
+		// The planning keeps its tools in one line: the weekdays wait in «⋯».
+		await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Sonntag' }).click();
 		await page.keyboard.press('Escape');
 		await expect(strip.getByRole('button')).toHaveCount(6);
@@ -1048,7 +1049,9 @@ test(
 		await expect(days.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
 
 		// The week's load opens beside the plan, with a total per person.
-		await page.getByRole('button', { name: 'Wochenauslastung' }).click();
+		const more = page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true });
+		await more.click();
+		await page.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
 		const load = page.getByRole('dialog', { name: /Auslastung der Woche · KW \d+/ });
 		await expect(load.getByRole('columnheader', { name: 'Total' })).toBeVisible();
 		// The week's total, then the workload beside it.
@@ -1056,13 +1059,14 @@ test(
 		await page.keyboard.press('Escape');
 		await expect(load).toBeHidden();
 
-		// The zoom sits in the toolbar: + stretches the day, the percentage goes back to the whole day.
+		// The zoom waits in «⋯»: «Vergrössern» stretches the day, «Ganzer Tag» goes back to it.
 		const track = rows.nth(1);
 		const width = async () => (await track.boundingBox())!.width;
 		const fitted = await width();
-		await page.getByRole('button', { name: 'Zeitachse vergrössern (Ctrl + Mausrad)' }).click();
+		await more.click();
+		await page.getByRole('menuitem', { name: 'Vergrössern' }).click();
 		await expect.poll(width).toBeGreaterThan(fitted * 1.2);
-		await page.getByRole('button', { name: /^Zoom 125 %/ }).click();
+		await page.getByRole('menuitem', { name: 'Ganzer Tag' }).click();
 		await expect.poll(width).toBeCloseTo(fitted, 0);
 
 		// The main navigation still gives the plan its room back.
@@ -1781,7 +1785,9 @@ test('jumps to a day, week or month from the small calendar', { tag: '@calendar'
 	await page.goto('/#/spitex');
 	// Each person shows the day's load; the week's load is a click away.
 	await expect(page.getByText(/^\d+:\d{2} \/ 8:00 h$/).first()).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Wochenauslastung' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+	await expect(page.getByRole('menuitem', { name: 'Wochenauslastung' })).toBeVisible();
+	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Datum wählen' }).click();
 	await picker.getByRole('button', { name: 'Montag, 30. November 2026' }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Montag, 30. November 2026' })).toBeVisible();
@@ -2480,6 +2486,8 @@ test(
 		await section.getByRole('button', { name: 'Nächsten Zeitraum planen' }).click();
 		await expect(section.getByLabel('Planen ab')).toHaveValue('2026-11-30');
 		const clientName = (await page.title()).split(' · ')[0];
+		// The plan as a time grid: a phone lists the visits per person instead.
+		await page.setViewportSize({ width: 1440, height: 844 });
 		await page.goto('/#/spitex?date=2026-11-23');
 		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
 		// The open visit is listed by the client first; the activity follows as detail.
@@ -2612,7 +2620,8 @@ test(
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/spitex');
-		await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
+		await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+		await page.getByRole('menuitem', { name: 'Drucken / Exportieren' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Drucken / Exportieren' });
 		await dialog.getByRole('radio', { name: /^Team-Raster/ }).click();
 		await expect(dialog.getByRole('radio', { name: /^Team-Raster/ })).toHaveAttribute('aria-checked', 'true');

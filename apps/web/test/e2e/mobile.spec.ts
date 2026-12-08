@@ -626,7 +626,7 @@ test.describe('touch planning', () => {
 		await expect(show).toHaveCSS('opacity', '1');
 		await show.tap();
 		await expect(hide).toHaveAttribute('aria-expanded', 'true');
-		await expect(page.getByRole('grid', { name: /Offene Einsätze/ })).toBeVisible();
+		await expect(page.getByText('Offene Einsätze', { exact: true }).first()).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 		await page.setViewportSize({ width: 320, height: 800 });
 		await hide.tap();
@@ -643,12 +643,47 @@ test.describe('touch planning', () => {
 		const days = page.getByRole('group', { name: 'Woche' }).first();
 		await days.getByRole('button').nth(2).tap();
 		await expect(days.getByRole('button').nth(2)).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.getByRole('grid', { name: /Offene Einsätze/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Automatisch zuweisen' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 		await page.setViewportSize({ width: 320, height: 800 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	});
+
+	test(
+		"lists each person's visits on a phone, with nothing cut off, and opens a person in a sheet",
+		{ tag: '@spitex' },
+		async ({ page }) => {
+			await signIn(page);
+			await page.getByRole('button', { name: 'Mehr' }).click();
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page.goto('/#/spitex');
+			// No time grid with blocks too small to read: one card per person with the day's visits as a list.
+			await expect(page.getByRole('grid')).toHaveCount(0);
+			const person = page.getByRole('region', { name: 'Daniel Moser' });
+			await expect(person.getByRole('listitem').first()).toBeVisible();
+			const cut = await person.evaluate(
+				(card) =>
+					[...card.querySelectorAll('li button span')].filter((span) => span.scrollWidth > span.clientWidth + 1).length,
+			);
+			expect(cut).toBe(0);
+			// Tools in one row: the period, who is shown and «⋯» with printing and the week's load.
+			await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
+			await expect(page.getByRole('menuitem', { name: 'Drucken / Exportieren' })).toBeVisible();
+			await expect(page.getByRole('menuitem', { name: 'Wochenauslastung' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			// The person opens with their day and week; a visit opens itself.
+			await person.getByRole('button', { name: /Daniel Moser/ }).tap();
+			const sheet = page.getByRole('dialog', { name: 'Daniel Moser' });
+			await expect(sheet.getByText(/Tag: \d+:\d{2}[\s\S]+Woche: \d+:\d{2}/)).toBeVisible();
+			await expect(sheet.getByRole('link', { name: 'Details zu Daniel Moser' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(sheet).toHaveCount(0);
+			await person.getByRole('listitem').first().getByRole('button').tap();
+			await expect(page.getByRole('dialog', { name: 'Termin bearbeiten' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+		},
+	);
 });
 
 test(
