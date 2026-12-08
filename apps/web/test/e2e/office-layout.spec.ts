@@ -883,3 +883,46 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps «Rechnung stellen» in reach and the sheet a full-screen preview on a phone at ${width}px`,
+		{
+			tag: ['@finance'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/finance/invoices/new');
+			const term = page.getByRole('textbox', { name: 'Zahlungsfrist', exact: true });
+			await expect(term).toHaveValue('30');
+			await expect(page.getByText('Tage', { exact: true })).toBeVisible();
+			const issue = page.getByRole('button', { name: 'Rechnung stellen' });
+			await expect(issue).toHaveCount(1);
+			if (width < 768) {
+				// At the bottom of the screen, without scrolling.
+				const box = (await issue.boundingBox())!;
+				expect(box.y + box.height).toBeLessThanOrEqual(844);
+				// Not hidden behind the bottom navigation.
+				const onTop = await issue.evaluate((button) => {
+					const rect = button.getBoundingClientRect();
+					// Its bar, not the navigation: a disabled button lets the point through to the bar behind it.
+					return button.parentElement!.contains(
+						document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+					);
+				});
+				expect(onTop).toBe(true);
+				await page.getByRole('button', { name: 'Vorschau der Rechnung', exact: true }).click();
+				const preview = page.getByRole('dialog', { name: 'Vorschau' });
+				await expect(preview).toBeVisible();
+				// Full screen, the sheet scaled to the width.
+				expect((await preview.boundingBox())!.height).toBeGreaterThan(800);
+				const sheet = (await preview.locator('.invoice-sheet').boundingBox())!;
+				expect(sheet.width).toBeLessThanOrEqual(width);
+				expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+			} else {
+				await expect(page.getByRole('region', { name: 'Vorschau' })).toBeVisible();
+			}
+		},
+	);
+}

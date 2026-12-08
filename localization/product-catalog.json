@@ -5446,6 +5446,10 @@
         "de-CH": "Als Entwurf speichern",
         "en-US": "Save as draft"
       },
+      "ui.ws.invoice.save_draft_short": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
       "ui.ws.invoice.issue": {
         "de-CH": "Rechnung stellen",
         "en-US": "Issue invoice"
@@ -5454,9 +5458,13 @@
         "de-CH": "Empfänger",
         "en-US": "Recipient"
       },
-      "ui.ws.finance.payment_days": {
-        "de-CH": "Zahlungsfrist (Tage)",
-        "en-US": "Payment terms (days)"
+      "ui.ws.finance.payment_term": {
+        "de-CH": "Zahlungsfrist",
+        "en-US": "Payment term"
+      },
+      "ui.ws.unit.days": {
+        "de-CH": "Tage",
+        "en-US": "days"
       },
       "ui.ws.finance.lines": {
         "de-CH": "Positionen",
