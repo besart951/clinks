@@ -15194,9 +15194,57 @@
         "de-CH": "Notiz zu {name}",
         "en-US": "Note on {name}"
       },
-      "ui.ws.care.codes_help": {
-        "de-CH": "Was bedeuten a, b und c?",
-        "en-US": "What do a, b and c mean?"
+      "ui.ws.care.select": {
+        "de-CH": "{client} auswählen",
+        "en-US": "Select {client}"
+      },
+      "ui.ws.care.select_open": {
+        "de-CH": "Alle offenen auswählen ({count})",
+        "en-US": "Select all open ({count})"
+      },
+      "ui.ws.care.close_selected": {
+        "de-CH": "Ausgewählte abschliessen",
+        "en-US": "Close selected"
+      },
+      "ui.ws.care.close_selected_count": {
+        "de-CH": "Ausgewählte abschliessen ({count})",
+        "en-US": "Close selected ({count})"
+      },
+      "ui.ws.care.col_select": {
+        "de-CH": "Auswahl",
+        "en-US": "Selection"
+      },
+      "ui.ws.care.status_open": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.ws.care.actions_for": {
+        "de-CH": "Aktionen für {client}",
+        "en-US": "Actions for {client}"
+      },
+      "ui.ws.care.split_ordered": {
+        "de-CH": "Verordnet nach Kategorie: {client}",
+        "en-US": "Ordered by category: {client}"
+      },
+      "ui.ws.care.split_recorded": {
+        "de-CH": "Erfasst nach Kategorie: {client}",
+        "en-US": "Recorded by category: {client}"
+      },
+      "ui.ws.care.card_line": {
+        "de-CH": "Verordnet {ordered} · Erfasst {recorded}",
+        "en-US": "Ordered {ordered} · Recorded {recorded}"
+      },
+      "ui.ws.care.close_many_title": {
+        "de-CH": "{month} für {count} Klient:innen abschliessen",
+        "en-US": "Close {month} for {count} clients"
+      },
+      "ui.ws.care.close_many_text": {
+        "de-CH": "Alle ausgewählten Monate liegen im Rahmen der Verordnung.",
+        "en-US": "All selected months stay within their orders."
+      },
+      "ui.ws.care.reason_some": {
+        "de-CH": "{count} davon liegen mehr als 5 % über der Verordnung oder haben keine: Die Begründung gilt für sie.",
+        "en-US": "{count} of them are more than 5 % over their order or have none: the reason applies to them."
       },
       "ui.ws.report.show_values": {
         "de-CH": "Werte als Tabelle",

@@ -8,20 +8,23 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import { CareMonths, klvCategoryLabels, type ClientMonthRow } from '#lib/features/care/care-services.svelte';
+	import {
+		CareMonths,
+		careHours,
+		klvCategoryLabels,
+		type ClientMonthRow,
+	} from '#lib/features/care/care-services.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import CareMonthClose from './CareMonthClose.svelte';
 	import CareMonthTable from './CareMonthTable.svelte';
 
 	/** Spitex › Leistungen: the month's recorded minutes per KLV category and per client, closed client by client. */
 	const workspace = useWorkspace();
-	/** «24.4» hours from minutes: easier to read than «1465 min». */
-	const hours = (minutes: number) =>
-		new Intl.NumberFormat(workspace.i18n.locale, { maximumFractionDigits: 1 }).format(minutes / 60);
+	const hours = (minutes: number) => careHours(workspace.i18n.locale, minutes);
 	const model = new CareMonths(workspace);
 	const monthLabel = $derived(workspace.i18n.format(model.month, { month: 'long', year: 'numeric' }));
 	const total = $derived(model.totals.reduce((sum, row) => sum + row.amount, 0));
-	let closing = $state<ClientMonthRow | null>(null);
+	let closing = $state<ClientMonthRow[] | null>(null);
 	onMount(() => model.resource.connect());
 </script>
 
@@ -49,7 +52,7 @@
 					stat={{
 						label: workspace.t(klvCategoryLabels[row.category]),
 						value: workspace.t('ui.ws.care.hours', { hours: hours(row.minutes) }),
-						sub: `${row.minutes} min · ${workspace.i18n.money(row.amount)}`,
+						sub: workspace.i18n.money(row.amount),
 					}}
 				/>
 			{/each}
@@ -66,11 +69,11 @@
 			rows={model.rows}
 			actions={{
 				canClose: workspace.session.can('spitex.release'),
-				close: (row) => (closing = row),
+				close: (rows) => (closing = rows),
 				reopen: (row) => model.reopen(row),
 			}}
 		/>
 	{/if}
 </AsyncView>
 
-<CareMonthClose bind:request={closing} month={monthLabel} onclose={(row, reason) => model.close(row, reason)} />
+<CareMonthClose bind:request={closing} month={monthLabel} onclose={(rows, reason) => model.closeAll(rows, reason)} />

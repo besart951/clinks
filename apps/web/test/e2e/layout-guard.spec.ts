@@ -64,6 +64,17 @@ const planningTools: Step = {
 	},
 };
 
+/** Every open month picked at once, and the dialog that closes them. */
+const closeMonths: Step = {
+	name: '/spitex/services › close the open months',
+	async open(tab) {
+		await goto(tab, '/spitex/services');
+		await tab.getByRole('checkbox', { name: /^Alle offenen auswählen/ }).click();
+		await tab.getByRole('button', { name: /^Ausgewählte abschliessen \(\d+\)$/ }).click();
+		await expect(tab.getByRole('dialog').first()).toBeVisible();
+	},
+};
+
 const areas: Area[] = [
 	{ tag: 'shell', account: 'admin', steps: ['/dashboard', '/activity', '/notifications', '/help'].map(page) },
 	{
@@ -124,6 +135,7 @@ const areas: Area[] = [
 			page('/spitex/clients'),
 			record('/spitex/clients', '/spitex/clients/'),
 			page('/spitex/services'),
+			closeMonths,
 			page('/spitex/time'),
 		],
 	},
