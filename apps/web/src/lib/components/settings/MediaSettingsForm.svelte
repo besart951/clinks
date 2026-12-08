@@ -23,7 +23,9 @@
 	let loading = $state(false),
 		error = $state(''),
 		durationError = $state('');
-	let duration = $state({ minDays: 0, defaultDays: 0, maxDays: 0 });
+	let duration = $state({ minDays: 0, defaultDays: 0, maxDays: 0 }),
+		/** The name as typed: a save finishing meanwhile must not overwrite it. */
+		name = $state('');
 	const flags = [
 		['internalLibrary', 'internal_library'],
 		['publicCatalog', 'public_catalog'],
@@ -44,6 +46,7 @@
 	function take(next: LibrarySettings) {
 		confirmed = next;
 		settings = next;
+		name = next.displayName;
 		duration = { minDays: next.minDays, defaultDays: next.defaultDays, maxDays: next.maxDays };
 	}
 
@@ -88,12 +91,16 @@
 				confirmed = restored;
 				settings = { ...settings!, ...before, revision: restored.revision };
 				duration = { minDays: settings.minDays, defaultDays: settings.defaultDays, maxDays: settings.maxDays };
+				name = settings.displayName;
 			},
 		});
 		if (saved) {
 			confirmed = saved;
 			settings = { ...settings!, revision: saved.revision };
-		} else settings = { ...settings!, ...before };
+		} else {
+			settings = { ...settings!, ...before };
+			if ('displayName' in change) name = settings.displayName;
+		}
 		return saved !== null;
 	}
 
@@ -120,10 +127,9 @@
 					<Input
 						id="{uid}-name"
 						maxlength={100}
-						value={settings.displayName}
+						bind:value={name}
 						placeholder={workspace.t('ui.ws.media.library.' + scope)}
-						onchange={(event) =>
-							commit({ displayName: event.currentTarget.value }, workspace.t('ui.ws.media.display_name'))}
+						onchange={() => commit({ displayName: name }, workspace.t('ui.ws.media.display_name'))}
 					/>
 				</FormField>
 				<div class="grid divide-y rounded-lg border">
