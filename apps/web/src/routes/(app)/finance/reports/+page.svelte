@@ -1,4 +1,6 @@
 <script lang="ts">
+	import MonthlyChart from '#lib/components/finance/MonthlyChart.svelte';
+	import { href } from '#lib/navigation';
 	import { onMount } from 'svelte';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -12,7 +14,6 @@
 	const workspace = useWorkspace();
 	const model = new ReportsModel(workspace);
 	onMount(() => model.resource.connect());
-	const chartHeight = 180;
 
 	function monthLabel(month: string) {
 		return workspace.i18n.format(`${month}-01`, { month: 'short' });
@@ -26,9 +27,15 @@
 		{#snippet actions()}{#if !workspace.session.can('finance.write')}<AccessLabel access="view" />{/if}{/snippet}
 	</PageHeader>
 	<FinanceNav />
+	<!-- Bookkeeping here; how the practice runs (revenue invoiced, open invoices, utilization) is in «Auswertungen». -->
+	<p class="text-muted-foreground mb-4 text-sm">
+		{workspace.t('ui.ws.report.scope')}
+		<a class="text-foreground underline underline-offset-4" href={href('/insights')}>
+			{workspace.t('ui.ws.report.to_insights')}
+		</a>
+	</p>
 	<AsyncView resource={model.resource} skeleton="cards">
 		{#snippet children(report)}
-			{@const max = Math.max(...report.months.flatMap((month) => [month.revenue, month.expenses]), 1)}
 			<div class="mb-6 grid gap-4 sm:grid-cols-3">
 				<Card.Root>
 					<Card.Content>
@@ -68,48 +75,7 @@
 						</Card.Description>
 					</Card.Header>
 					<Card.Content>
-						<svg
-							viewBox="0 0 720 {chartHeight + 24}"
-							class="w-full"
-							role="img"
-							aria-label={workspace.t('ui.ws.report.monthly')}
-						>
-							{#each [0.25, 0.5, 0.75, 1] as step (step)}
-								<line
-									x1="0"
-									x2="720"
-									y1={chartHeight - step * chartHeight}
-									y2={chartHeight - step * chartHeight}
-									stroke="var(--border)"
-								/>
-							{/each}
-							{#each report.months as month, index (month.month)}
-								{@const x = index * 60 + 10}
-								<rect
-									{x}
-									y={chartHeight - (month.revenue / max) * chartHeight}
-									width="18"
-									height={(month.revenue / max) * chartHeight}
-									rx="2"
-									class="fill-teal-600"
-								>
-									<title>{monthLabel(month.month)}: {workspace.i18n.money(month.revenue)}</title>
-								</rect>
-								<rect
-									x={x + 21}
-									y={chartHeight - (month.expenses / max) * chartHeight}
-									width="18"
-									height={(month.expenses / max) * chartHeight}
-									rx="2"
-									class="fill-zinc-400"
-								>
-									<title>{monthLabel(month.month)}: {workspace.i18n.money(month.expenses)}</title>
-								</rect>
-								<text x={x + 20} y={chartHeight + 16} text-anchor="middle" class="fill-muted-foreground text-[11px]">
-									{monthLabel(month.month)}
-								</text>
-							{/each}
-						</svg>
+						<MonthlyChart months={report.months} label={workspace.t('ui.ws.report.monthly')} />
 						<!-- The values behind the bars, for everyone: no hovering needed. -->
 						<details class="mt-3">
 							<summary class="text-muted-foreground cursor-pointer text-sm">
@@ -135,24 +101,6 @@
 								</tbody>
 							</table>
 						</details>
-					</Card.Content>
-				</Card.Root>
-				<Card.Root>
-					<Card.Header><Card.Title>{workspace.t('ui.ws.report.aging')}</Card.Title></Card.Header>
-					<Card.Content>
-						<dl class="space-y-2 text-sm">
-							{#each report.aging as bucket (bucket.bucket)}
-								<div class="flex justify-between gap-2">
-									<dt>
-										{workspace.t(`ui.ws.report.aging_${bucket.bucket}`)}
-										<span class="text-muted-foreground">({bucket.count})</span>
-									</dt>
-									<dd class="tabular-nums {bucket.bucket !== 'current' && bucket.amount > 0 ? 'text-destructive' : ''}">
-										{workspace.i18n.money(bucket.amount)}
-									</dd>
-								</div>
-							{/each}
-						</dl>
 					</Card.Content>
 				</Card.Root>
 				<Card.Root>

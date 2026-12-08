@@ -40,7 +40,16 @@
 
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
-		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.insights.title')}</h1>
+		<div class="grid gap-1">
+			<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.insights.title')}</h1>
+			<!-- How the practice runs; the bookkeeping (payments, expenses, VAT) is in Finanzen › Buchhaltung. -->
+			<p class="text-muted-foreground text-sm">
+				{workspace.t('ui.ws.insights.scope')}
+				<a class="text-foreground underline underline-offset-4" href={href('/finance/reports')}>
+					{workspace.t('ui.ws.insights.to_bookkeeping')}
+				</a>
+			</p>
+		</div>
 		<div class="ms-auto flex flex-wrap items-center gap-2">
 			<ToggleChoice
 				choice={{

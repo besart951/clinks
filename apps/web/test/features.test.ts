@@ -56,10 +56,6 @@ describe('finance report', () => {
 			[{ date: '2026-10-10', amount: 10810, vatRate: 810, category: 'material' }] as never,
 			'2026-11-21',
 		);
-		assert.deepEqual(
-			report.aging.map((bucket) => bucket.count),
-			[1, 1, 0, 0],
-		);
 		assert.equal(report.quarter.output[0].vat, 810);
 		assert.equal(report.quarter.input, 810);
 		assert.equal(report.quarter.payable, 0);
