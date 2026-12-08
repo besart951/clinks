@@ -7650,6 +7650,18 @@
         "de-CH": "{count} laufend",
         "en-US": "{count} running"
       },
+      "ui.ws.physio.show_alerts": {
+        "de-CH": "Anzeigen",
+        "en-US": "Show"
+      },
+      "ui.ws.physio.show": {
+        "de-CH": "Anzeigen",
+        "en-US": "Show"
+      },
+      "ui.ws.physio.prescription_of": {
+        "de-CH": "Verordnung von {name}",
+        "en-US": "Prescription of {name}"
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"

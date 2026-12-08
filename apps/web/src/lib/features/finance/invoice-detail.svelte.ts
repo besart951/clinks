@@ -96,6 +96,15 @@ export class InvoiceDetailModel {
 /** The list filter that shows the invoices whose next reminder is due. */
 export const reminderDueFilter = 'reminder_due';
 
+/** One row of the invoice list: the invoice with its contact, the status as of today and its totals. */
+export interface InvoiceListRow {
+	invoice: Invoice;
+	contact: PartyView | null;
+	status: ReturnType<typeof effectiveStatus>;
+	totals: ReturnType<typeof invoiceTotals>;
+	reminderDue: boolean;
+}
+
 export class InvoiceListModel {
 	readonly resource: Resource<{ invoices: Invoice[]; contacts: Map<PartyId, PartyView> }>;
 	status = $state<string>('');
@@ -123,7 +132,7 @@ export class InvoiceListModel {
 		return [contact.name, ...employers].join(' ');
 	}
 
-	get rows() {
+	get rows(): InvoiceListRow[] {
 		const data = this.resource.data;
 		if (!data) return [];
 		const query = this.search.trim().toLowerCase();

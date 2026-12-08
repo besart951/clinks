@@ -834,3 +834,52 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps warnings in view in the lists and filters them from the hint at ${width}px`,
+		{
+			tag: ['@physio', '@finance', '@spitex'],
+		},
+		async ({ page, browser }) => {
+			await signIn(page);
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto('/#/physio');
+			// The hint stands above the list; a click shows exactly these patients.
+			const hint = page.getByRole('button', { name: /brauchen eine neue Verordnung/ });
+			await expect(hint).toBeVisible();
+			await hint.click();
+			await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+			const patients = page.getByRole('region', { name: 'Patient:innen' });
+			await expect(
+				patients.getByText(/Verordnung (abgelaufen|läuft bald ab)|Keine aktive Verordnung|Fast alle Sitzungen/).first(),
+			).toBeVisible();
+			// Invoices keep their status, also as cards on a phone.
+			await page.goto('/#/finance');
+			const invoices = page.getByRole('region', { name: 'Rechnungen' });
+			await expect(
+				invoices
+					.getByText(/Offen|Bezahlt|Überfällig|Entwurf/)
+					.locator('visible=true')
+					.first(),
+			).toBeVisible();
+			// Clients: the search and the filters in one bar, the next visit in every row or card.
+			// A second browser: after a phone width the sidebar with the workspace switch is folded.
+			const spitex = await browser.newPage();
+			await signIn(spitex);
+			await spitex.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await spitex.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await spitex.setViewportSize({ width, height: 844 });
+			await spitex.goto('/#/spitex/clients');
+			await expect(spitex.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
+			await expect(
+				spitex
+					.getByRole('region', { name: 'Klient:innen' })
+					.getByText(/\d{2}\.\d{2}\.\d{4}/)
+					.locator('visible=true')
+					.first(),
+			).toBeVisible();
+			await spitex.close();
+		},
+	);
+}

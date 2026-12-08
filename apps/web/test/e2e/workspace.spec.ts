@@ -1661,13 +1661,16 @@ test(
 		const rows = page.getByRole('main').getByRole('row');
 		await expect(rows.nth(1)).toBeVisible();
 		const shown = await rows.count();
-		// The demo has one ended client: shown only when asked for.
-		await page.getByRole('combobox', { name: 'Status' }).click();
+		// The demo has one ended client: shown only when asked for (status behind «Filter»).
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		const filters = page.locator('[data-slot="popover-content"]');
+		await filters.getByRole('combobox', { name: 'Status' }).click();
 		await page.getByRole('option', { name: 'Beendet', exact: true }).click();
 		await expect(rows).toHaveCount(2);
-		await page.getByRole('combobox', { name: 'Status' }).click();
+		await filters.getByRole('combobox', { name: 'Status' }).click();
 		await page.getByRole('option', { name: 'Alle ausser beendet' }).click();
 		await expect(rows).toHaveCount(shown);
+		await page.keyboard.press('Escape');
 
 		// Pausing a client on their page: no new visit can be planned for them.
 		// Active clients carry no badge: the first one without any.
