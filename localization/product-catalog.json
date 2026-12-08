@@ -7538,6 +7538,42 @@
         "de-CH": "Der letzte Administrator behält seine Rolle, sonst könnte niemand mehr den Arbeitsbereich verwalten.",
         "en-US": "The last administrator keeps their role, otherwise no one could manage the workspace any more."
       },
+      "ui.ws.target.column": {
+        "de-CH": "Pensum",
+        "en-US": "Workload"
+      },
+      "ui.ws.target.value": {
+        "de-CH": "{percent} % · {hours} h",
+        "en-US": "{percent} % · {hours} h"
+      },
+      "ui.ws.target.edit": {
+        "de-CH": "Pensum von {name} ändern: {value}",
+        "en-US": "Change the workload of {name}: {value}"
+      },
+      "ui.ws.target.title": {
+        "de-CH": "Pensum von {name}",
+        "en-US": "Workload of {name}"
+      },
+      "ui.ws.target.saved_label": {
+        "de-CH": "Pensum von {name}",
+        "en-US": "Workload of {name}"
+      },
+      "ui.ws.target.percent": {
+        "de-CH": "Pensum (%)",
+        "en-US": "Workload (%)"
+      },
+      "ui.ws.target.hours": {
+        "de-CH": "Wochenstunden",
+        "en-US": "Hours per week"
+      },
+      "ui.ws.target.full_time": {
+        "de-CH": "100 % entsprechen 42 Stunden pro Woche.",
+        "en-US": "100 % is 42 hours per week."
+      },
+      "ui.ws.target.invalid": {
+        "de-CH": "Bitte Wochenstunden wie 33:36 oder 33.6 eingeben.",
+        "en-US": "Please enter hours per week such as 33:36 or 33.6."
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"

@@ -1051,7 +1051,8 @@ test(
 		await page.getByRole('button', { name: 'Wochenauslastung' }).click();
 		const load = page.getByRole('dialog', { name: /Auslastung der Woche · KW \d+/ });
 		await expect(load.getByRole('columnheader', { name: 'Total' })).toBeVisible();
-		await expect(load.getByRole('row', { name: /Fatma Yilmaz/ })).toContainText(/\d+:\d{2}$/);
+		// The week's total, then the workload beside it.
+		await expect(load.getByRole('row', { name: /Fatma Yilmaz/ })).toContainText(/\d+:\d{2}\s*\d+ % · \d+:\d{2} h/);
 		await page.keyboard.press('Escape');
 		await expect(load).toBeHidden();
 

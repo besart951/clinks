@@ -710,3 +710,36 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`lets the team's manager change a workload in place and shows one's own as text at ${width}px`,
+		{ tag: ['@time', '@auth'] },
+		async ({ page, browser }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/time');
+			await page.getByRole('radio', { name: /^Team/ }).click();
+			await page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 100 % · 42:00 h' }).click();
+			const percent = page.getByRole('textbox', { name: 'Pensum (%)' });
+			await percent.fill('80');
+			// The hours follow the percent.
+			await expect(page.getByRole('textbox', { name: 'Wochenstunden' })).toHaveValue('33:36');
+			await page.getByRole('button', { name: 'Speichern' }).click();
+			await expect(page.getByText('Pensum von Sandra Roth gespeichert')).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 80 % · 33:36 h' })).toBeVisible();
+			// One's own workload is set by someone else: text with the reason, for the manager too.
+			await page.getByRole('radio', { name: 'Konten' }).click();
+			await expect(page.getByRole('button', { name: /^Pensum von Besi Morina ändern/ })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Warum «100 % · 42:00 h» nicht änderbar ist' })).toBeVisible();
+			// Staff see their own as text and have no team view.
+			const staff = await browser.newPage({ viewport: { width, height: 844 } });
+			await signIn(staff, 'sandra.roth@stille.ch');
+			await staff.goto('/#/time');
+			await staff.getByRole('radio', { name: 'Konten' }).click();
+			await expect(staff.getByText('100 % · 42:00 h')).toBeVisible();
+			await expect(staff.getByRole('button', { name: /^Pensum von/ })).toHaveCount(0);
+			await staff.close();
+		},
+	);
+}
