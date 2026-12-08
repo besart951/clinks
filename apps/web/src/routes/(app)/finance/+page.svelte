@@ -8,6 +8,7 @@
 	import * as Table from '@clinks/ui/components/ui/table';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -40,7 +41,7 @@
 	<PageHeader title={workspace.t('ui.ws.module.finance')}>
 		{#snippet actions()}{#if canWrite}<Button href={href('/finance/invoices/new')} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.command.new_invoice')}
-				</Button>{/if}{/snippet}
+				</Button>{:else}<AccessLabel access="view" />{/if}{/snippet}
 	</PageHeader>
 	<FinanceNav />
 	<AsyncView resource={model.resource}>

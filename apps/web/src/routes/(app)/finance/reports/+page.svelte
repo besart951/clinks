@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
@@ -21,7 +22,9 @@
 <svelte:head><title>{workspace.t('ui.ws.finance.reports')} · CLinks</title></svelte:head>
 
 <ModuleGate module="finance" permission="finance.read">
-	<PageHeader title={workspace.t('ui.ws.module.finance')} />
+	<PageHeader title={workspace.t('ui.ws.module.finance')}>
+		{#snippet actions()}{#if !workspace.session.can('finance.write')}<AccessLabel access="view" />{/if}{/snippet}
+	</PageHeader>
 	<FinanceNav />
 	<AsyncView resource={model.resource} skeleton="cards">
 		{#snippet children(report)}

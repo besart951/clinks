@@ -11,6 +11,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -58,7 +59,7 @@
 	<PageHeader title={workspace.t('ui.ws.module.finance')}>
 		{#snippet actions()}{#if canWrite}<Button onclick={() => edit(null)} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.expense.new')}
-				</Button>{/if}{/snippet}
+				</Button>{:else}<AccessLabel access="view" />{/if}{/snippet}
 	</PageHeader>
 	<FinanceNav />
 	<div class="mb-4 flex flex-wrap items-center gap-2">

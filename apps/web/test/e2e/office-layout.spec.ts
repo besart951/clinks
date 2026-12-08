@@ -783,3 +783,28 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`says «Nur Ansicht» where the role only reads, instead of greyed-out actions at ${width}px`,
+		{
+			tag: ['@finance', '@booking', '@auth'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page, 'sandra.roth@stille.ch');
+			await page.goto('/#/finance');
+			const label = page.getByRole('button', { name: 'Nur Ansicht' });
+			await expect(label).toBeVisible();
+			await expect(page.getByRole('link', { name: /Neue Rechnung/ })).toHaveCount(0);
+			await label.click();
+			await expect(page.getByText(/Du kannst hier alles ansehen/)).toBeVisible();
+			await page.keyboard.press('Escape');
+			await page.goto('/#/finance/payments');
+			await expect(page.getByRole('button', { name: 'Nur Ansicht' })).toBeVisible();
+			// Online booking: a therapist keeps their own hours, the practice's settings are someone else's.
+			await page.goto('/#/settings/booking');
+			await expect(page.getByRole('button', { name: 'Eigene Zeiten' })).toBeVisible();
+		},
+	);
+}

@@ -7582,6 +7582,22 @@
         "de-CH": "Funktion von {name}",
         "en-US": "Function of {name}"
       },
+      "ui.ws.access.view_only": {
+        "de-CH": "Nur Ansicht",
+        "en-US": "View only"
+      },
+      "ui.ws.access.view_only_text": {
+        "de-CH": "Du kannst hier alles ansehen. Ändern kann, wer das Recht dazu hat; die Rechte vergibt die Leitung unter Einstellungen › Rollen & Rechte.",
+        "en-US": "You can view everything here. Changes are made by people with the right to do so; the practice management grants rights under Settings › Roles & rights."
+      },
+      "ui.ws.access.own_only": {
+        "de-CH": "Eigene Zeiten",
+        "en-US": "Your own hours"
+      },
+      "ui.ws.access.own_only_text": {
+        "de-CH": "Hier pflegst du deine eigenen Arbeitszeiten und Abwesenheiten. Die Einstellungen der Praxis ändert, wer die Online-Buchung verwaltet.",
+        "en-US": "Here you keep your own working hours and absences. The practice's settings are changed by whoever manages online booking."
+      },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"
