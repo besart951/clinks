@@ -42,12 +42,18 @@ test('keeps template actions clear of long names on phones', { tag: '@contracts'
 	const row = page.getByRole('listitem').filter({ hasText: 'Terminbestätigung' });
 	const title = row.getByText('Terminbestätigung', { exact: true });
 	await expect(title).toBeVisible();
-	const edit = row.getByRole('button', { name: 'Bearbeiten' });
+	// The ⋯ stays beside the name, never on top of it; the row itself opens the template.
 	const rect = await title.boundingBox();
-	const action = await edit.boundingBox();
-	expect(action!.y).toBeGreaterThanOrEqual(rect!.y + rect!.height);
-	await edit.click();
-	await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue('Terminbestätigung');
+	const action = await row.getByRole('button', { name: /^Aktionen für/ }).boundingBox();
+	expect(action!.x).toBeGreaterThanOrEqual(rect!.x + rect!.width);
+	await title.click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByLabel('Name')).toHaveValue('Terminbestätigung');
+	// Placeholders are chips that insert at the cursor.
+	const body = dialog.getByRole('textbox', { name: 'Nachricht' });
+	await body.fill('Hallo ');
+	await dialog.getByRole('button', { name: 'Vorname' }).click();
+	await expect(body).toHaveValue('Hallo {vorname}');
 });
 
 test(
@@ -946,6 +952,29 @@ for (const width of [1440, 390]) {
 			await expect(page.getByRole('region', { name: 'Rechnungen' }).getByText('Bezahlt', { exact: true })).toHaveCount(
 				0,
 			);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`names whom a campaign goes to and when, with its actions behind ⋯ at ${width}px`,
+		{ tag: ['@mail'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/mail/campaigns');
+			const main = page.getByRole('main');
+			await expect(main.getByText(/^Zielgruppe: |^.+ · \d{2}\.\d{2}\.\d{4}/).first()).toBeVisible();
+			await expect(main.getByRole('button', { name: 'Duplizieren' })).toHaveCount(0);
+			await main
+				.getByRole('button', { name: /^Aktionen für / })
+				.first()
+				.click();
+			await expect(page.getByRole('menuitem', { name: 'Duplizieren' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await page.goto('/#/mail/templates');
+			await expect(main.getByRole('link', { name: 'Einstellungen › E-Mail' })).toBeVisible();
 		},
 	);
 }

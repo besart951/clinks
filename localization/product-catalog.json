@@ -4698,17 +4698,13 @@
         "de-CH": "Empfänger",
         "en-US": "Recipients"
       },
-      "ui.ws.campaign.sent_at": {
-        "de-CH": "Versendet am {date}",
-        "en-US": "Sent on {date}"
-      },
-      "ui.ws.campaign.scheduled_for": {
-        "de-CH": "Versand am {date}",
-        "en-US": "Sending on {date}"
-      },
       "ui.ws.campaign.audience_label": {
         "de-CH": "Zielgruppe: {tag}",
         "en-US": "Audience: {tag}"
+      },
+      "ui.ws.campaign.subtitle": {
+        "de-CH": "{audience} · {date}",
+        "en-US": "{audience} · {date}"
       },
       "ui.ws.campaign.duplicate": {
         "de-CH": "Duplizieren",
@@ -4854,9 +4850,37 @@
         "de-CH": "Noch keine Vorlagen.",
         "en-US": "No templates yet."
       },
-      "ui.ws.mail.template_hint": {
-        "de-CH": "Platzhalter: {placeholders}",
-        "en-US": "Placeholders: {placeholders}"
+      "ui.ws.mail.template_text": {
+        "de-CH": "Platzhalter werden pro Empfänger aus dem Kontakt ersetzt.",
+        "en-US": "Placeholders are filled per recipient from the contact."
+      },
+      "ui.ws.mail.templates_appointments": {
+        "de-CH": "Terminbestätigungen und Erinnerungen stellst du unter",
+        "en-US": "Appointment confirmations and reminders are set under"
+      },
+      "ui.ws.mail.templates_appointments_link": {
+        "de-CH": "Einstellungen › E-Mail",
+        "en-US": "Settings › E-mail"
+      },
+      "ui.ws.placeholder.insert": {
+        "de-CH": "Platzhalter einfügen",
+        "en-US": "Insert placeholder"
+      },
+      "ui.ws.placeholder.vorname": {
+        "de-CH": "Vorname",
+        "en-US": "First name"
+      },
+      "ui.ws.placeholder.nachname": {
+        "de-CH": "Nachname",
+        "en-US": "Last name"
+      },
+      "ui.ws.placeholder.firma": {
+        "de-CH": "Firma",
+        "en-US": "Company"
+      },
+      "ui.ws.placeholder.anrede": {
+        "de-CH": "Anrede",
+        "en-US": "Salutation"
       },
       "ui.ws.documents.folder_created": {
         "de-CH": "Ordner erstellt",

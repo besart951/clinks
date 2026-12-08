@@ -66,47 +66,26 @@
 							<Card.Title>
 								<a class="hover:underline" href={href(`/mail/campaigns/${campaign.id}`)}>{campaign.name}</a>
 							</Card.Title>
+							<!-- Whom it goes to and when, not the subject again: it usually repeats the name. -->
 							<Card.Description class="truncate">
-								{campaign.subject || workspace.t('ui.ws.mail.no_subject')}
+								{campaign.status === 'sent' && campaign.sentAt
+									? workspace.t('ui.ws.campaign.subtitle', {
+											audience: model.audienceOf(campaign),
+											date: workspace.i18n.date(campaign.sentAt),
+										})
+									: campaign.status === 'scheduled' && campaign.scheduledAt
+										? workspace.t('ui.ws.campaign.subtitle', {
+												audience: model.audienceOf(campaign),
+												date: workspace.i18n.dateTime(campaign.scheduledAt),
+											})
+										: workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
 							</Card.Description>
-							<Card.Action>
+							<Card.Action class="flex items-center gap-1">
 								<StatusBadge
 									tone={campaignTone[campaign.status]}
 									label={workspace.t(`ui.ws.campaign.status.${campaign.status}`)}
 								/>
-							</Card.Action>
-						</Card.Header>
-						<Card.Content class="space-y-3 text-sm">
-							{#if campaign.status === 'sent'}
-								<dl class="grid grid-cols-3 gap-2 text-center">
-									<div>
-										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.recipients')}</dt>
-										<dd class="font-semibold">{workspace.i18n.number(campaign.stats.recipients)}</dd>
-									</div>
-									<div>
-										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.stat_bounced')}</dt>
-										<dd class="font-semibold">{rate(campaign.stats.bounced, campaign.stats.recipients)}</dd>
-									</div>
-									<div>
-										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.stat_unsubscribes')}</dt>
-										<dd class="font-semibold">{rate(campaign.stats.unsubscribes, campaign.stats.recipients)}</dd>
-									</div>
-								</dl>
-								<p class="text-muted-foreground text-xs">
-									{workspace.t('ui.ws.campaign.sent_at', { date: workspace.i18n.dateTime(campaign.sentAt!) })}
-								</p>
-							{:else if campaign.status === 'scheduled' && campaign.scheduledAt}
-								<p class="text-muted-foreground">
-									{workspace.t('ui.ws.campaign.scheduled_for', { date: workspace.i18n.dateTime(campaign.scheduledAt) })}
-								</p>
-							{:else}
-								<p class="text-muted-foreground">
-									{workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
-								</p>
-							{/if}
-							{#if canWrite}
-								<div class="flex justify-end">
-									<RowActions
+								{#if canWrite}<RowActions
 										label={workspace.t('ui.ws.actions_for', { name: campaign.name })}
 										actions={[
 											{
@@ -125,8 +104,27 @@
 													]
 												: []),
 										]}
-									/>
-								</div>
+									/>{/if}
+							</Card.Action>
+						</Card.Header>
+						<Card.Content class="space-y-3 text-sm">
+							{#if campaign.status === 'sent'}
+								<dl class="grid grid-cols-3 gap-2 text-center">
+									<div>
+										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.recipients')}</dt>
+										<dd class="font-semibold">{workspace.i18n.number(campaign.stats.recipients)}</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.stat_bounced')}</dt>
+										<dd class="font-semibold">{rate(campaign.stats.bounced, campaign.stats.recipients)}</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.stat_unsubscribes')}</dt>
+										<dd class="font-semibold">{rate(campaign.stats.unsubscribes, campaign.stats.recipients)}</dd>
+									</div>
+								</dl>
+							{:else}
+								<p class="text-muted-foreground truncate">{campaign.subject || workspace.t('ui.ws.mail.no_subject')}</p>
 							{/if}
 						</Card.Content>
 					</Card.Root>
