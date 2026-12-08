@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { fieldMode } from '@clinks/domain/field-mode';
+	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
 	import { clientStatuses, isClientStatus } from '@clinks/domain/client-status';
@@ -11,7 +13,9 @@
 	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
 	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { routeQuery } from '#lib/navigation';
+	import { navigate, routeQuery } from '#lib/navigation';
+	import RowActions from '#lib/components/common/RowActions.svelte';
+	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -32,7 +36,6 @@
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import SoapNote, { soapFields } from '#lib/components/kit/SoapNote.svelte';
-	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { ClientFileModel } from '#lib/features/spitex/clients.svelte';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
@@ -49,7 +52,9 @@
 	const model = new ClientFileModel(workspace, page.params.id as PartyId);
 	const links = new ContactLinksModel(workspace, page.params.id as PartyId, () => ['client']);
 	const people = new PeopleDirectory(workspace);
-	const canWrite = $derived(workspace.session.can('spitex.write'));
+	// One mode for the file's values; the API checks the right again on every write.
+	const mode = $derived(fieldMode(workspace.session, 'spitex.write'));
+	const canWrite = $derived(mode === 'edit');
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	const labels = {
 		subjective: workspace.t('ui.ws.spitex.wellbeing'),
@@ -88,11 +93,12 @@
 				{workspace.i18n.format(new Date(visit.start), { weekday: 'short', day: 'numeric', month: 'short' })}
 			</b>
 			<span class="text-muted-foreground truncate">
-				{workspace.i18n.time(visit.start)} · {visit.title}
-				{visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : ''}
+				{[workspace.i18n.time(visit.start), serviceLabel(workspace, visit), visit.title]
+					.filter((part, index, all) => part && all.indexOf(part) === index)
+					.join(' · ')}
 			</span>
 		</span>
-		{#if assignee}<span title={assignee.name}><Initials name={assignee.name} size="sm" /></span>{:else}<span
+		{#if assignee}<span class="text-muted-foreground max-w-28 truncate text-xs">{assignee.name}</span>{:else}<span
 				class="rounded-full border border-dashed border-[var(--warning)] px-2 text-[11px] text-[var(--warning)]"
 			>
 				{workspace.t('ui.ws.calendar.open')}
@@ -110,6 +116,9 @@
 			{@const birthday = identity.kind === 'person' ? identity.person.birthday : null}
 			{@const place = client.care.address ? formatAddress(client.care.address) : ''}
 			{@const phone = bestPhone(client.care)}
+			{@const next = upcoming[0]}
+			{@const unassigned = upcoming.filter((visit) => visit.assigneeId === null).length}
+			{@const running = needs.filter((need) => need.endsOn >= today()).length}
 			<DetailHeader
 				header={{
 					title: client.name,
@@ -140,11 +149,45 @@
 							<Phone class="size-4" />
 						</Button>{/if}
 					{#if place}<MapLink {place} class="size-8" />{/if}
-					<Button variant="outline" size="sm" href={href(`/contacts/${client.id}`)}>
-						<UserRound class="size-4" />{workspace.t('ui.ws.physio.contact_card')}
-					</Button>
+					<RowActions
+						label={workspace.t('ui.ws.actions_for', { name: client.name })}
+						actions={[
+							{
+								label: workspace.t('ui.ws.physio.contact_card'),
+								icon: UserRound,
+								onselect: () => navigate(`/contacts/${client.id}`),
+							},
+						]}
+					/>
 				{/snippet}
 			</DetailHeader>
+			<RecordSummary
+				label={workspace.t('ui.ws.record.summary')}
+				items={[
+					next
+						? {
+								label: workspace.t('ui.ws.record.next_visit'),
+								value: workspace.i18n.dateTime(next.start),
+								detail: next.assigneeId
+									? (people.get(next.assigneeId)?.name ?? '')
+									: workspace.t('ui.ws.calendar.open'),
+							}
+						: { label: workspace.t('ui.ws.record.next_visit'), value: workspace.t('ui.ws.record.none_planned') },
+					...(unassigned > 0
+						? [
+								{
+									label: workspace.t('ui.ws.record.unassigned'),
+									value: workspace.t('ui.ws.record.visits_count', { count: unassigned }),
+									tone: 'warning' as const,
+								},
+							]
+						: []),
+					{
+						label: workspace.t('ui.ws.record.open_needs'),
+						value: workspace.t('ui.ws.record.needs_count', { count: running }),
+					},
+				]}
+			/>
 
 			<div
 				class="mb-6 flex items-start gap-2 rounded-lg border px-3 py-1.5 {client.party.notes
@@ -236,7 +279,7 @@
 						</AccordionSection>
 						<AccordionSection section={{ id: 'client.master', title: workspace.t('ui.ws.contacts.master_data') }}>
 							<AttributeList
-								list={{ fields: patientMasterFields(client, 'client', text), readonly: !canWrite }}
+								list={{ fields: patientMasterFields(client, 'client', text), mode }}
 								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
 							/>
 						</AccordionSection>
@@ -249,7 +292,7 @@
 							}}
 						>
 							<AttributeList
-								list={{ fields: insuranceFields(client, 'client', text), readonly: !canWrite }}
+								list={{ fields: insuranceFields(client, 'client', text), mode }}
 								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
 							/>
 						</AccordionSection>

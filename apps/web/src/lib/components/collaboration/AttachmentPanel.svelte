@@ -8,10 +8,17 @@
 	import type { AttachmentTarget } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { target }: { target: AttachmentTarget } = $props();
+	/** `model`: the page's own, when it needs the count (e.g. to keep an empty section closed). */
+	let { target, model: shared }: { target: AttachmentTarget; model?: AttachmentsModel } = $props();
 	const workspace = useWorkspace();
 	// svelte-ignore state_referenced_locally
-	const model = new AttachmentsModel(workspace, target);
+	const model = shared ?? new AttachmentsModel(workspace, target);
+	let picker = $state<HTMLInputElement>();
+
+	/** Opens the file picker: the «+» of a section adds documents this way. */
+	export function pick() {
+		picker?.click();
+	}
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	let dragging = $state(false);
 	const documents = $derived(model.resource.data ?? []);
@@ -69,7 +76,13 @@
 		>
 			<Paperclip class="size-4" />
 			{model.uploading ? workspace.t('ui.loading') : workspace.t('ui.ws.documents.drop_hint')}
-			<input type="file" multiple class="sr-only" onchange={(event) => model.upload(event.currentTarget.files)} />
+			<input
+				bind:this={picker}
+				type="file"
+				multiple
+				class="sr-only"
+				onchange={(event) => model.upload(event.currentTarget.files)}
+			/>
 		</label>
 	{/if}
 </section>

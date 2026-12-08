@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DangerZone from '#lib/components/common/DangerZone.svelte';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import Download from '@lucide/svelte/icons/download';
 	import * as Card from '@clinks/ui/components/ui/card';
@@ -46,18 +47,14 @@
 		</Card.Root>
 	{/if}
 	{#if model.canDelete}
-		<Card.Root class="border-destructive/40">
-			<Card.Header>
-				<Card.Title class="text-destructive">{workspace.t('ui.ws.privacy.delete')}</Card.Title><Card.Description>
-					{workspace.t('ui.ws.privacy.delete_text')}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<Button variant="destructive" onclick={() => (deleteOpen = true)}>
-					{workspace.t('ui.ws.privacy.delete_button')}
-				</Button>
-			</Card.Content>
-		</Card.Root>
+		<DangerZone
+			zone={{
+				title: workspace.t('ui.ws.privacy.delete'),
+				description: workspace.t('ui.ws.privacy.delete_text'),
+				action: workspace.t('ui.ws.privacy.delete_button'),
+			}}
+			onaction={() => (deleteOpen = true)}
+		/>
 	{:else}
 		<Card.Root>
 			<Card.Header>

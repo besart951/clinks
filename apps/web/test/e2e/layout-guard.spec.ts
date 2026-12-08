@@ -31,6 +31,50 @@ const dialog = (path: string, button: string): Step => ({
 	},
 });
 
+/** A finger's tap on the first appointment of the day: its summary opens in a sheet. */
+const tappedAppointment: Step = {
+	name: '/calendar?view=day › tapped appointment',
+	async open(tab) {
+		await goto(tab, '/calendar?view=day');
+		await tab
+			.getByRole('grid')
+			.first()
+			.getByRole('button')
+			.first()
+			.evaluate((button) =>
+				button.dispatchEvent(new PointerEvent('click', { bubbles: true, detail: 1, pointerType: 'touch' })),
+			);
+		await expect(tab.getByRole('dialog').first()).toBeVisible();
+	},
+};
+
+/** The planning's «⋯»; on a phone also a person's day and week, opened from the list. */
+const planningTools: Step = {
+	name: '/spitex › ⋯ and a person',
+	async open(tab) {
+		await goto(tab, '/spitex');
+		await tab.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+		await expect(tab.getByRole('menu')).toBeVisible();
+		await tab.keyboard.press('Escape');
+		const person = tab.getByRole('main').getByRole('button', { name: /^Daniel Moser/ });
+		if (await person.isVisible()) {
+			await person.click();
+			await expect(tab.getByRole('dialog', { name: 'Daniel Moser' })).toBeVisible();
+		}
+	},
+};
+
+/** Every open month picked at once, and the dialog that closes them. */
+const closeMonths: Step = {
+	name: '/spitex/services › close the open months',
+	async open(tab) {
+		await goto(tab, '/spitex/services');
+		await tab.getByRole('checkbox', { name: /^Alle offenen auswählen/ }).click();
+		await tab.getByRole('button', { name: /^Ausgewählte abschliessen \(\d+\)$/ }).click();
+		await expect(tab.getByRole('dialog').first()).toBeVisible();
+	},
+};
+
 const areas: Area[] = [
 	{ tag: 'shell', account: 'admin', steps: ['/dashboard', '/activity', '/notifications', '/help'].map(page) },
 	{
@@ -38,7 +82,11 @@ const areas: Area[] = [
 		account: 'admin',
 		steps: [page('/contacts'), dialog('/contacts', 'Neuer Kontakt'), record('/contacts', '/contacts/')],
 	},
-	{ tag: 'calendar', account: 'admin', steps: [page('/calendar'), dialog('/calendar', 'Neuer Termin')] },
+	{
+		tag: 'calendar',
+		account: 'admin',
+		steps: [page('/calendar'), dialog('/calendar', 'Neuer Termin'), tappedAppointment],
+	},
 	{ tag: 'planner', account: 'admin', steps: [page('/planner')] },
 	{ tag: 'mail', account: 'admin', steps: ['/mail', '/mail/campaigns', '/mail/templates'].map(page) },
 	{ tag: 'documents', account: 'admin', steps: [page('/documents')] },
@@ -83,9 +131,11 @@ const areas: Area[] = [
 		account: 'spitex',
 		steps: [
 			page('/spitex'),
+			planningTools,
 			page('/spitex/clients'),
 			record('/spitex/clients', '/spitex/clients/'),
 			page('/spitex/services'),
+			closeMonths,
 			page('/spitex/time'),
 		],
 	},

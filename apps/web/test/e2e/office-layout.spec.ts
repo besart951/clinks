@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers.ts';
+import { addContactField, signIn } from './helpers.ts';
 import { failOnCspViolations } from './csp-guard.ts';
 
 test.skip(!!process.env.VITE_API_URL, 'Uses the populated office demo.');
@@ -42,12 +42,18 @@ test('keeps template actions clear of long names on phones', { tag: '@contracts'
 	const row = page.getByRole('listitem').filter({ hasText: 'Terminbestätigung' });
 	const title = row.getByText('Terminbestätigung', { exact: true });
 	await expect(title).toBeVisible();
-	const edit = row.getByRole('button', { name: 'Bearbeiten' });
+	// The ⋯ stays beside the name, never on top of it; the row itself opens the template.
 	const rect = await title.boundingBox();
-	const action = await edit.boundingBox();
-	expect(action!.y).toBeGreaterThanOrEqual(rect!.y + rect!.height);
-	await edit.click();
-	await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue('Terminbestätigung');
+	const action = await row.getByRole('button', { name: /^Aktionen für/ }).boundingBox();
+	expect(action!.x).toBeGreaterThanOrEqual(rect!.x + rect!.width);
+	await title.click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByLabel('Name')).toHaveValue('Terminbestätigung');
+	// Placeholders are chips that insert at the cursor.
+	const body = dialog.getByRole('textbox', { name: 'Nachricht' });
+	await body.fill('Hallo ');
+	await dialog.getByRole('button', { name: 'Vorname' }).click();
+	await expect(body).toHaveValue('Hallo {vorname}');
 });
 
 test(
@@ -290,8 +296,11 @@ test(
 		expect(edges.length).toBeGreaterThanOrEqual(3);
 		expect(new Set(edges).size).toBe(1);
 
+		// Documents have no quota: the card shows the total and keeps the breakdown behind a disclosure.
 		const storage = page.getByRole('region', { name: 'Speicher' }).first();
 		await expect(storage).toContainText('0.2 KB belegt');
+		await expect(storage.getByRole('list', { name: 'Belegung nach Ordner' })).toBeHidden();
+		await storage.locator('summary').click();
 		const shares = storage.getByRole('list', { name: 'Belegung nach Ordner' }).getByRole('listitem');
 		await expect(shares).toHaveText([/Verträge\s*0\.1 KB/, /Formulare\s*0\.1 KB/, /Ohne Ordner\s*0\.1 KB/]);
 		await storage.getByRole('button', { name: /Formulare/ }).click();
@@ -310,3 +319,933 @@ test(
 		await expect(files.filter({ hasText: 'Kostengutsprache.txt' })).toHaveCount(1);
 	},
 );
+
+test('marks only deviations with a badge', { tag: ['@finance', '@settings', '@time'] }, async ({ page }) => {
+	await signIn(page);
+	const pill = (text: string) => page.locator('main span.rounded-full', { hasText: new RegExp(`^${text}$`) });
+	await page.goto('/#/finance');
+	await expect(page.getByRole('cell', { name: 'Bezahlt', exact: true }).first()).toBeVisible();
+	await expect(pill('Bezahlt')).toHaveCount(0);
+	await expect(pill('Überfällig').filter({ visible: true }).first()).toBeVisible();
+	await page.goto('/#/finance/expenses');
+	await expect(page.getByRole('cell', { name: 'Verbucht', exact: true }).first()).toBeVisible();
+	await expect(pill('Verbucht')).toHaveCount(0);
+	await page.goto('/#/settings/team');
+	await expect(pill('Aktiv')).toHaveCount(0);
+	await page.goto('/#/time');
+	await expect(page.getByText('Ausgestempelt')).toHaveCount(0);
+});
+
+test(
+	'keeps help behind an «i» that opens on click, tap and keyboard',
+	{ tag: ['@settings', '@finance', '@planner', '@calendar'] },
+	async ({ page }) => {
+		await signIn(page);
+		for (const width of [1440, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto('/#/settings/roles');
+			await expect(page.getByText('Administrator und Benutzer sind geschützt.', { exact: false })).toBeHidden();
+			const info = page.getByRole('button', { name: 'Mehr zu «Rollen & Rechte»' });
+			await expect(info).toHaveAttribute('aria-expanded', 'false');
+			await info.click();
+			const tip = page.getByRole('tooltip');
+			await expect(tip).toContainText('Administrator und Benutzer sind geschützt.');
+			await expect(info).toHaveAttribute('aria-expanded', 'true');
+			const box = (await tip.boundingBox())!;
+			expect(box.x).toBeGreaterThanOrEqual(0);
+			expect(box.x + box.width).toBeLessThanOrEqual(width);
+			// The click also counts as hover interest; let its delay run out so it cannot reopen the hint later.
+			await page.waitForTimeout(500);
+			await page.keyboard.press('Escape');
+			await expect(tip).toBeHidden();
+			await expect(info).toHaveAttribute('aria-expanded', 'false');
+		}
+		await page.setViewportSize({ width: 1440, height: 900 });
+		for (const [path, name, text] of [
+			['/calendar', 'Mehr zu «Kalender»', 'Doppelklicke in eine freie Zeit'],
+			['/planner', 'Mehr zu «Aufgaben»', 'Alt + Pfeiltasten'],
+			['/finance/payments', 'Mehr zu «Bankdatei importieren»', 'Creditor-Referenz'],
+			['/settings', 'Mehr zu «Mahnwesen»', 'Drei Stufen'],
+		] as const) {
+			await page.goto('/#' + path);
+			await expect(page.getByText(text, { exact: false })).toBeHidden();
+			await page.getByRole('button', { name }).focus();
+			await page.keyboard.press('Enter');
+			await expect(page.getByRole('tooltip').filter({ hasText: text })).toBeVisible();
+			await page.keyboard.press('Escape');
+		}
+	},
+);
+
+test('suggests each tariff position once on a new invoice', { tag: ['@finance', '@physio'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance/invoices/new');
+	const suggestions = page.getByRole('list', { name: 'Vorschläge' }).getByRole('button');
+	await expect(suggestions.first()).toBeVisible();
+	const labels = await suggestions.allInnerTexts();
+	// The tariff offers the positions; earlier «Tarifposition 7301 · …» lines would repeat them.
+	const codes = labels.flatMap((label) => /\b\d{4}\b/.exec(label) ?? []);
+	expect(new Set(codes).size).toBe(codes.length);
+	expect(new Set(labels).size).toBe(labels.length);
+	expect(labels.filter((label) => label.startsWith('Tarifposition'))).toEqual([]);
+});
+
+for (const width of [1440, 390]) {
+	test(`filters the contacts behind one «Filter» button at ${width}px`, { tag: '@contacts' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/contacts');
+		const rows = page.locator('tbody tr');
+		await expect(rows.first()).toBeVisible();
+		const all = await rows.count();
+		// Only the search and the button are in the bar; the filters open together.
+		await expect(page.getByRole('combobox', { name: 'Art' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		const panel =
+			width < 640 ? page.getByRole('dialog', { name: 'Filter' }) : page.locator('[data-slot="popover-content"]');
+		await panel.getByRole('combobox', { name: 'Art' }).click();
+		await page.getByRole('option', { name: 'Firma' }).click();
+		await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+		await expect.poll(() => rows.count()).toBeLessThan(all);
+		await panel.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+		await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
+		await expect.poll(() => rows.count()).toBe(all);
+	});
+}
+
+test(
+	'shows key figures in one compact style, two per row on a phone',
+	{ tag: ['@shell', '@finance', '@insights'] },
+	async ({ page }) => {
+		await signIn(page);
+		for (const [path, name] of [
+			['/dashboard', 'Kennzahlen heute'],
+			['/finance', 'Kennzahlen Rechnungen'],
+			['/insights', 'Kennzahlen'],
+		] as const) {
+			for (const width of [1440, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				await page.goto('/#' + path);
+				const figures = page.getByRole('list', { name, exact: true }).or(page.locator(`dl[aria-label="${name}"]`));
+				const tiles = figures.locator(':scope > div');
+				const perRowAt = width === 390 ? 2 : 4;
+				await expect(tiles.first()).toBeVisible();
+				// Polled: the page may still settle after the navigation.
+				await expect
+					.poll(() =>
+						tiles
+							.evaluateAll((all, max) => {
+								const tops = all.map((tile) => Math.round(tile.getBoundingClientRect().top));
+								return tops.filter((top) => top === tops[0]).length === Math.min(tops.length, max);
+							}, perRowAt)
+							.catch(() => false),
+					)
+					.toBe(true);
+			}
+		}
+	},
+);
+
+test(
+	'keeps section links and tabs on one row that scrolls on a phone',
+	{ tag: ['@finance', '@settings'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await signIn(page);
+		await page.goto('/#/finance/reports');
+		const sections = page.getByRole('navigation', { name: 'Finanzen' });
+		const current = sections.getByRole('link', { name: 'Buchhaltung' });
+		await expect(current).toHaveAttribute('aria-current', 'page');
+		// One row: every link on the same line, the current one scrolled into view.
+		const tops = await sections
+			.getByRole('link')
+			.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top));
+		expect(new Set(tops.map(Math.round)).size).toBe(1);
+		const navBox = (await sections.boundingBox())!;
+		const linkBox = (await current.boundingBox())!;
+		expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(navBox.x + navBox.width + 1);
+		await page.goto('/#/settings/booking');
+		const tabs = page.getByRole('tablist', { name: 'Online-Buchung' });
+		await expect(tabs.getByRole('tab', { selected: true })).toHaveText('Buchungseinstellungen');
+		await tabs.getByRole('tab', { selected: true }).focus();
+		await page.keyboard.press('End');
+		await expect(tabs.getByRole('tab', { selected: true })).toContainText('Freigabe-Inbox');
+		await expect(page.getByRole('tabpanel', { name: /Freigabe-Inbox/ })).toBeVisible();
+	},
+);
+
+test(
+	'keeps deleting out of the way: behind ⋯ in lists, in a danger zone for the account',
+	{ tag: ['@mail', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/mail/campaigns');
+		await expect(page.locator('main').getByRole('button', { name: 'Löschen', exact: true })).toHaveCount(0);
+		const actions = page.getByRole('button', { name: /^Aktionen für / }).first();
+		await actions.click();
+		await expect(page.getByRole('menuitem', { name: 'Duplizieren' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.goto('/#/mail/templates');
+		// Wait for the list: a hash change while the previous page still loads can be undone by it.
+		await expect(page.getByRole('button', { name: /^Aktionen für / }).first()).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Neue Vorlage' })).toBeVisible();
+		await expect(page.locator('main').getByRole('button', { name: 'Löschen', exact: true })).toHaveCount(0);
+		await page.goto('/#/settings/billing');
+		await expect(page.getByRole('heading', { name: 'Abo & Rechnungen', level: 1 })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Abo kündigen' })).toBeVisible();
+	},
+);
+
+test('shows a searchable choice like a plain one', { tag: '@finance' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance/invoices/new');
+	const recipient = page.getByRole('combobox', { name: 'Empfänger' });
+	await expect(recipient).toBeVisible();
+	const look = (locator: typeof recipient) =>
+		locator.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return [style.borderTopLeftRadius, style.height, style.fontWeight, style.backgroundColor].join(' ');
+		});
+	await page.goto('/#/finance/expenses');
+	await page
+		.getByRole('button', { name: /Ausgabe erfassen|Neue Ausgabe/ })
+		.first()
+		.click();
+	const plain = page.getByRole('dialog').getByRole('combobox').first();
+	await expect(plain).toBeVisible();
+	const plainLook = await look(plain);
+	await page.keyboard.press('Escape');
+	await page.goto('/#/finance/invoices/new');
+	expect(await look(page.getByRole('combobox', { name: 'Empfänger' }))).toBe(plainLook);
+});
+
+test('guides phone numbers and amounts while typing', { tag: ['@contacts', '@finance'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page.locator('tbody tr').first().getByRole('link').first().click();
+	const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });
+	await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+	const point = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+	await point.getByRole('combobox', { name: 'Kanal' }).click();
+	await page.getByRole('option', { name: 'Telefon', exact: true }).click();
+	const number = point.getByRole('textbox', { name: 'Telefon' });
+	await number.fill('079 123 45 67');
+	await number.blur();
+	await expect(number).toHaveValue('+41 79 123 45 67');
+	// A foreign number chooses its own country.
+	await number.fill('0049 30 1234567');
+	await number.blur();
+	await expect(number).toHaveValue('+49 301234567');
+	await expect(point.getByRole('combobox', { name: 'Ländervorwahl' })).toHaveText('+49');
+	await page.keyboard.press('Escape');
+
+	await page.goto('/#/finance/expenses');
+	await page.getByRole('button', { name: 'Neue Ausgabe' }).click();
+	const amount = page.getByRole('dialog').getByLabel('Betrag inkl. MWST (CHF)');
+	await amount.fill('1234,5');
+	await amount.blur();
+	await expect(amount).toHaveValue('1’234.50');
+});
+
+for (const width of [1440, 390]) {
+	test(
+		`enters an AHV number inline with the grouping and check digit of the form at ${width}px`,
+		{ tag: ['@physio', '@contacts'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.goto('/#/physio');
+			await page.getByRole('table').getByRole('link').first().click();
+			await expect(page).toHaveURL(/#\/physio\/[0-9a-f-]+$/);
+			await page.setViewportSize({ width, height: 844 });
+			const fields = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+			await fields.getByRole('button', { name: 'Feld hinzufügen' }).click();
+			await page.getByRole('menuitem', { name: 'AHV-Nr.' }).click();
+			const input = fields.getByRole('textbox', { name: 'AHV-Nr.' });
+			await expect(input).toHaveAttribute('inputmode', 'numeric');
+			// Grouped while typing, like `AhvInput`; a wrong check digit is caught before saving.
+			await input.pressSequentially('7561234567890');
+			await expect(input).toHaveValue('756.1234.5678.90');
+			await input.press('Enter');
+			await expect(fields.getByRole('alert')).toContainText('Prüfziffer');
+			await input.press('Backspace');
+			await input.pressSequentially('7');
+			await expect(input).toHaveValue('756.1234.5678.97');
+			await input.press('Enter');
+			await expect(input).toHaveCount(0);
+			await fields.getByRole('button', { name: 'Anzeigen' }).click();
+			await expect(fields.getByRole('button', { name: '756.1234.5678.97' })).toBeVisible();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`suggests the place from the postal code and points out an unknown one at ${width}px`,
+		{ tag: '@contacts' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/contacts?new=1');
+			await addContactField(page, 'Adresse');
+			const zip = page.getByRole('textbox', { name: 'PLZ' });
+			const city = page.getByRole('textbox', { name: 'Ort' });
+			await expect(zip).toHaveAttribute('inputmode', 'numeric');
+			await zip.fill('2502');
+			await expect(city).toHaveValue('Biel/Bienne');
+			// Several places: the suggested one gives way and the person chooses.
+			await zip.fill('3900');
+			await expect(city).toHaveValue('');
+			const places = page.getByRole('group', { name: 'Orte zu 3900' });
+			await places.getByRole('button', { name: 'Brig', exact: true }).click();
+			await expect(city).toHaveValue('Brig');
+			await expect(places).toHaveCount(0);
+			// An unknown code is pointed out once the field is left, not while typing.
+			await zip.fill('9999');
+			await expect(page.getByText('Zu PLZ 9999 ist kein Ort verzeichnet. Bitte prüfen.')).toHaveCount(0);
+			await zip.blur();
+			await expect(page.getByText('Zu PLZ 9999 ist kein Ort verzeichnet. Bitte prüfen.')).toBeVisible();
+			await expect(zip).toHaveAccessibleDescription(/kein Ort verzeichnet/);
+		},
+	);
+}
+
+test(
+	'edits the company address as one group whose postal code suggests the place',
+	{ tag: '@settings' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings');
+		const company = page.getByRole('region', { name: 'Firmendaten' });
+		await company.getByRole('button', { name: /2502 Biel\/Bienne/ }).click();
+		const group = company.getByRole('group', { name: 'Adresse' });
+		await group.getByRole('textbox', { name: 'PLZ' }).fill('3011');
+		// The place the old code had filled in is not kept: Biel/Bienne becomes Bern.
+		await expect(group.getByRole('textbox', { name: 'Ort' })).toHaveValue('Bern');
+		await group.getByRole('textbox', { name: 'PLZ' }).press('Enter');
+		await expect(page.getByText('Adresse gespeichert')).toBeVisible();
+		await expect(company.getByRole('button', { name: /3011 Bern/ })).toBeVisible();
+	},
+);
+
+for (const width of [1440, 390]) {
+	test(
+		`flags a field only after it was filled in, says how to fix it and announces it at ${width}px`,
+		{ tag: ['@contacts', '@shell'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.goto('/#/contacts');
+			await page.locator('tbody tr').first().getByRole('link').first().click();
+			await page.setViewportSize({ width, height: 844 });
+			const points = page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) });
+			await points.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).click();
+			const point = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+			await point.getByRole('combobox', { name: 'Kanal' }).click();
+			await page.getByRole('option', { name: 'E-Mail', exact: true }).click();
+			const value = point.getByRole('textbox', { name: 'E-Mail' });
+			// Opened: the required field is empty, but not an error yet.
+			await expect(value).toHaveAttribute('aria-invalid', 'false');
+			await expect(point.getByText('Pflichtfeld – bitte ausfüllen.')).toHaveCount(0);
+			await value.fill('dora@');
+			await expect(value).toHaveAttribute('aria-invalid', 'false');
+			await value.blur();
+			await expect(value).toHaveAttribute('aria-invalid', 'true');
+			const error = point.getByText('Keine gültige E-Mail-Adresse. Format: name@beispiel.ch');
+			await expect(error).toBeVisible();
+			await expect(value).toHaveAccessibleDescription(/Keine gültige E-Mail-Adresse/);
+			await expect(page.locator('.sr-only[aria-live="polite"]')).toHaveText(
+				'E-Mail: Keine gültige E-Mail-Adresse. Format: name@beispiel.ch',
+			);
+			// Fixed: the error goes while typing.
+			await value.fill('dora@example.ch');
+			await expect(error).toHaveCount(0);
+			await expect(value).toHaveAttribute('aria-invalid', 'false');
+			await expect(value).not.toHaveAccessibleDescription(/Keine gültige/);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`shows values as text where the role may not change them and keeps one's own role at ${width}px`,
+		{ tag: ['@contacts', '@settings', '@auth'] },
+		async ({ page, browser }) => {
+			await page.setViewportSize({ width, height: 844 });
+			// Accounting may read contacts, not change them: no edit affordance at all.
+			await signIn(page, 'jonas.keller@stille.ch');
+			await page.goto('/#/contacts');
+			await page.locator('tbody tr').first().getByRole('link').first().click();
+			const master = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+			await expect(master.getByText('Vorname')).toBeVisible();
+			await expect(master.getByTitle('Klicken zum Bearbeiten')).toHaveCount(0);
+			await expect(master.getByRole('button', { name: 'Feld hinzufügen' })).toHaveCount(0);
+			// An administrator changes others' roles, not their own (a second browser: the phone has no account menu).
+			const admin = await browser.newPage({ viewport: { width, height: 844 } });
+			await signIn(admin);
+			await admin.goto('/#/settings/team');
+			const own = admin.getByRole('row').filter({ hasText: 'Besi Morina' });
+			await expect(own.getByRole('combobox', { name: 'Rolle' })).toHaveCount(0);
+			await own.getByRole('button', { name: 'Warum «Administrator» nicht änderbar ist' }).click();
+			// The workload beside it is locked for the same reason; only the opened tip is visible.
+			await expect(
+				admin.getByText('Die eigene Rolle und Sollzeit legt eine andere Person').locator('visible=true'),
+			).toBeVisible();
+			const other = admin.getByRole('row').filter({ hasText: 'Sandra Roth' });
+			await expect(other.getByRole('combobox', { name: 'Rolle' })).toBeVisible();
+			await admin.close();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`marks editable values with a pen and shows the rest as plain text at ${width}px`,
+		{ tag: ['@physio', '@settings', '@auth'] },
+		async ({ page, browser }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/physio');
+			await page.getByRole('table').getByRole('link').first().click();
+			await expect(page).toHaveURL(/#\/physio\/[0-9a-f-]+$/);
+			const master = page.locator('section').filter({ has: page.getByRole('button', { name: 'Stammdaten' }) });
+			const editable = master.getByTitle('Klicken zum Bearbeiten').first();
+			await expect(editable.locator('svg.lucide-pencil')).toHaveCount(1);
+			// Accounting may read the tariff details, not change them: text, no greyed-out form.
+			const reader = await browser.newPage({ viewport: { width, height: 844 } });
+			await signIn(reader, 'jonas.keller@stille.ch');
+			await reader.goto('/#/settings/tariffs');
+			const practice = reader.getByRole('region', { name: 'Praxis', exact: true });
+			await expect(practice.getByText('GLN der Praxis', { exact: true })).toBeVisible();
+			await expect(practice.getByRole('textbox')).toHaveCount(0);
+			await expect(reader.locator('fieldset[disabled]')).toHaveCount(0);
+			await expect(practice.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+			await reader.close();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`lets the team's manager change a workload in place and shows one's own as text at ${width}px`,
+		{ tag: ['@time', '@auth'] },
+		async ({ page, browser }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/time');
+			await page.getByRole('radio', { name: /^Team/ }).click();
+			await page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 100 % · 42:00 h' }).click();
+			const percent = page.getByRole('textbox', { name: 'Pensum (%)' });
+			await percent.fill('80');
+			// The hours follow the percent.
+			await expect(page.getByRole('textbox', { name: 'Wochenstunden' })).toHaveValue('33:36');
+			await page.getByRole('button', { name: 'Speichern' }).click();
+			await expect(page.getByText('Pensum von Sandra Roth gespeichert')).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 80 % · 33:36 h' })).toBeVisible();
+			// One's own workload is set by someone else: text with the reason, for the manager too.
+			await page.getByRole('radio', { name: 'Konten' }).click();
+			await expect(page.getByRole('button', { name: /^Pensum von Besi Morina ändern/ })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Warum «100 % · 42:00 h» nicht änderbar ist' })).toBeVisible();
+			// Staff see their own as text and have no team view.
+			const staff = await browser.newPage({ viewport: { width, height: 844 } });
+			await signIn(staff, 'sandra.roth@stille.ch');
+			await staff.goto('/#/time');
+			await staff.getByRole('radio', { name: 'Konten' }).click();
+			await expect(staff.getByText('100 % · 42:00 h')).toBeVisible();
+			await expect(staff.getByRole('button', { name: /^Pensum von/ })).toHaveCount(0);
+			await staff.close();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`edits the team in place: function on click, workload beside it, own row protected at ${width}px`,
+		{ tag: ['@settings', '@time'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/team');
+			const sandra = page.getByRole('row').filter({ hasText: 'Sandra Roth' });
+			if (width >= 768) {
+				// No permanent inputs: the function is text until it is clicked.
+				await expect(sandra.getByRole('textbox')).toHaveCount(0);
+				await sandra.getByRole('button', { name: 'Funktion von Sandra Roth ändern: Physiotherapeutin' }).click();
+				const input = sandra.getByRole('textbox', { name: 'Funktion von Sandra Roth' });
+				await input.fill('Leitende Physiotherapeutin');
+				await input.press('Enter');
+				await expect(
+					sandra.getByRole('button', { name: 'Funktion von Sandra Roth ändern: Leitende Physiotherapeutin' }),
+				).toBeVisible();
+			} else {
+				// On a phone the function is the subtitle under the name.
+				await expect(sandra.getByText('Physiotherapeutin', { exact: true }).first()).toBeVisible();
+			}
+			if (width >= 1024)
+				await expect(sandra.getByRole('button', { name: /^Pensum von Sandra Roth ändern/ })).toBeVisible();
+			// One's own row: role as text, no signing out or deactivating oneself.
+			const own = page.getByRole('row').filter({ hasText: 'Besi Morina' });
+			await own.getByRole('button', { name: 'Weitere Aktionen' }).click();
+			await expect(page.getByRole('menuitem', { name: 'Deaktivieren' })).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			// The name leads to the person's page.
+			await sandra.getByRole('link', { name: 'Sandra Roth' }).click();
+			await expect(page).toHaveURL(/#\/team\/[0-9a-f-]+/);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`says «Nur Ansicht» where the role only reads, instead of greyed-out actions at ${width}px`,
+		{
+			tag: ['@finance', '@booking', '@auth'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page, 'sandra.roth@stille.ch');
+			await page.goto('/#/finance');
+			const label = page.getByRole('button', { name: 'Nur Ansicht' });
+			await expect(label).toBeVisible();
+			await expect(page.getByRole('link', { name: /Neue Rechnung/ })).toHaveCount(0);
+			await label.click();
+			await expect(page.getByText(/Du kannst hier alles ansehen/)).toBeVisible();
+			await page.keyboard.press('Escape');
+			await page.goto('/#/finance/payments');
+			await expect(page.getByRole('button', { name: 'Nur Ansicht' })).toBeVisible();
+			// Online booking: a therapist keeps their own hours, the practice's settings are someone else's.
+			await page.goto('/#/settings/booking');
+			await expect(page.getByRole('button', { name: 'Eigene Zeiten' })).toBeVisible();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`opens a file with what it needs first: appointment, prescription, one primary action at ${width}px`,
+		{
+			tag: ['@physio', '@spitex', '@contacts'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/physio');
+			await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
+			const summary = page.getByRole('region', { name: 'Auf einen Blick' });
+			await expect(summary.getByText('Nächster Termin')).toBeVisible();
+			await expect(summary.getByText('Verordnungen')).toBeVisible();
+			// Reachable without scrolling to the end of the file on a phone.
+			const box = (await summary.boundingBox())!;
+			expect(box.y).toBeLessThan(844);
+			// One blue action in the header, the rest behind ⋯.
+			const header = page.locator('main header').first();
+			await expect(header.locator('[data-slot="button"].bg-primary')).toHaveCount(1);
+			await page.getByRole('button', { name: 'Aktionen für «Giuseppe Hofer»' }).click();
+			await expect(page.getByRole('menuitem', { name: 'Kontakt', exact: true })).toBeVisible();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps warnings in view in the lists and filters them from the hint at ${width}px`,
+		{
+			tag: ['@physio', '@finance', '@spitex'],
+		},
+		async ({ page, browser }) => {
+			await signIn(page);
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto('/#/physio');
+			// The hint stands above the list; a click shows exactly these patients.
+			const hint = page.getByRole('button', { name: /brauchen eine neue Verordnung/ });
+			await expect(hint).toBeVisible();
+			await hint.click();
+			await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+			const patients = page.getByRole('region', { name: 'Patient:innen' });
+			await expect(
+				patients.getByText(/Verordnung (abgelaufen|läuft bald ab)|Keine aktive Verordnung|Fast alle Sitzungen/).first(),
+			).toBeVisible();
+			// Invoices keep their status, also as cards on a phone.
+			await page.goto('/#/finance');
+			const invoices = page.getByRole('region', { name: 'Rechnungen' });
+			await expect(
+				invoices
+					.getByText(/Offen|Bezahlt|Überfällig|Entwurf/)
+					.locator('visible=true')
+					.first(),
+			).toBeVisible();
+			// Clients: the search and the filters in one bar, the next visit in every row or card.
+			// A second browser: after a phone width the sidebar with the workspace switch is folded.
+			const spitex = await browser.newPage();
+			await signIn(spitex);
+			await spitex.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await spitex.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await spitex.setViewportSize({ width, height: 844 });
+			await spitex.goto('/#/spitex/clients');
+			await expect(spitex.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
+			await expect(
+				spitex
+					.getByRole('region', { name: 'Klient:innen' })
+					.getByText(/\d{2}\.\d{2}\.\d{4}/)
+					.locator('visible=true')
+					.first(),
+			).toBeVisible();
+			await spitex.close();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps «Rechnung stellen» in reach and the sheet a full-screen preview on a phone at ${width}px`,
+		{
+			tag: ['@finance'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/finance/invoices/new');
+			const term = page.getByRole('textbox', { name: 'Zahlungsfrist', exact: true });
+			await expect(term).toHaveValue('30');
+			await expect(page.getByText('Tage', { exact: true })).toBeVisible();
+			const issue = page.getByRole('button', { name: 'Rechnung stellen' });
+			await expect(issue).toHaveCount(1);
+			if (width < 768) {
+				// At the bottom of the screen, without scrolling.
+				const box = (await issue.boundingBox())!;
+				expect(box.y + box.height).toBeLessThanOrEqual(844);
+				// Not hidden behind the bottom navigation.
+				const onTop = await issue.evaluate((button) => {
+					const rect = button.getBoundingClientRect();
+					// Its bar, not the navigation: a disabled button lets the point through to the bar behind it.
+					return button.parentElement!.contains(
+						document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+					);
+				});
+				expect(onTop).toBe(true);
+				await page.getByRole('button', { name: 'Vorschau der Rechnung', exact: true }).click();
+				const preview = page.getByRole('dialog', { name: 'Vorschau' });
+				await expect(preview).toBeVisible();
+				// Full screen, the sheet scaled to the width.
+				expect((await preview.boundingBox())!.height).toBeGreaterThan(800);
+				const sheet = (await preview.locator('.invoice-sheet').boundingBox())!;
+				expect(sheet.width).toBeLessThanOrEqual(width);
+				expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+			} else {
+				await expect(page.getByRole('region', { name: 'Vorschau' })).toBeVisible();
+			}
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`bundles the start page's hints by kind and leads to the filtered list at ${width}px`,
+		{
+			tag: ['@shell', '@finance'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/dashboard');
+			const overdue = page.getByRole('link', { name: /^Überfällige Rechnungen: \d+/ });
+			// One line for all of them, not one per invoice.
+			await expect(overdue).toHaveCount(1);
+			await overdue.click();
+			await expect(page).toHaveURL(/#\/finance\?status=late/);
+			await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+			await expect(page.getByRole('region', { name: 'Rechnungen' }).getByText('Bezahlt', { exact: true })).toHaveCount(
+				0,
+			);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`names whom a campaign goes to and when, with its actions behind ⋯ at ${width}px`,
+		{ tag: ['@mail'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/mail/campaigns');
+			const main = page.getByRole('main');
+			await expect(main.getByText(/^Zielgruppe: |^.+ · \d{2}\.\d{2}\.\d{4}/).first()).toBeVisible();
+			await expect(main.getByRole('button', { name: 'Duplizieren' })).toHaveCount(0);
+			await main
+				.getByRole('button', { name: /^Aktionen für / })
+				.first()
+				.click();
+			await expect(page.getByRole('menuitem', { name: 'Duplizieren' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await page.goto('/#/mail/templates');
+			await expect(main.getByRole('link', { name: 'Einstellungen › E-Mail' })).toBeVisible();
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the rarer pages calm: contracts, documents, activity and notifications at ${width}px`,
+		{ tag: ['@contracts', '@documents', '@shell'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			const main = page.getByRole('main');
+
+			// No contract yet: no filters, but the way to the person's file where a contract is issued.
+			await page.goto('/#/contracts');
+			await expect(main.getByText('Keine Verträge gefunden.')).toBeVisible();
+			await expect(main.getByRole('searchbox', { name: 'Verträge suchen' })).toBeHidden();
+			await main.getByRole('link', { name: 'Vertrag erstellen' }).click();
+			await expect(page).toHaveURL(/#\/contacts/);
+
+			// Documents: on a phone «Hochladen» stands alone, the rest behind «⋯»; the storage is a quiet line.
+			await page.goto('/#/documents');
+			const upload = main.getByRole('button', { name: 'Hochladen', exact: true });
+			await expect(upload).toBeVisible();
+			// The header's button (the folder tree has an icon button of the same name).
+			const folder = main.getByRole('button', { name: 'Neuer Ordner', exact: true }).first();
+			if (width < 640) {
+				await expect(folder).toBeHidden();
+				await main.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+				await expect(page.getByRole('menuitem', { name: 'Neuer Ordner' })).toBeVisible();
+				await expect(page.getByRole('menuitem', { name: 'Scannen' })).toBeVisible();
+				await page.keyboard.press('Escape');
+			} else await expect(folder).toBeVisible();
+			const storage = main.getByRole('region', { name: 'Speicher' }).filter({ visible: true });
+			await expect(storage).toContainText('belegt');
+			await expect(storage.getByRole('list', { name: 'Belegung nach Ordner' })).toBeHidden();
+
+			// Activity: the usual periods are one tap; dates only for a period of one's own.
+			await page.goto('/#/activity');
+			await main.getByRole('button', { name: 'Filter' }).click();
+			const period = page.getByRole('group', { name: 'Zeitraum' });
+			await expect(period.getByRole('radio', { name: 'Alle' })).toHaveAttribute('aria-checked', 'true');
+			await expect(page.getByRole('textbox', { name: 'Von' })).toHaveCount(0);
+			await period.getByRole('radio', { name: 'Eigener Zeitraum' }).click();
+			await expect(page.getByRole('textbox', { name: 'Von' })).toBeVisible();
+			await period.getByRole('radio', { name: '30 Tage' }).click();
+			await expect(page.getByRole('textbox', { name: 'Von' })).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await expect(main.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
+			// The whole entry opens its object, not only the small «Öffnen».
+			const entry = main.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Öffnen' }) });
+			await entry.first().click();
+			await expect(page).not.toHaveURL(/#\/activity/);
+
+			// Notifications: an icon per kind, «Ungelesen» spelled out for screen readers.
+			await page.goto('/#/notifications');
+			const items = main.getByRole('list').getByRole('button');
+			await expect(items.first()).toBeVisible();
+			expect(await items.first().locator('svg').count()).toBeGreaterThan(0);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(`saves the profile value by value, with undo, at ${width}px`, { tag: ['@settings'] }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/settings/profile');
+		const personal = page.getByRole('main');
+		// No card-wide «Speichern»: a single value saves on Enter or blur, a switch as it changes.
+		await expect(personal.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+		await personal.getByText('Vorname', { exact: true }).locator('xpath=..').getByRole('button').first().click();
+		const first = personal.getByRole('textbox', { name: 'Vorname' });
+		await first.fill('Besart');
+		await first.press('Enter');
+		await expect(page.getByText('Vorname gespeichert')).toBeVisible();
+		await page.getByRole('button', { name: 'Rückgängig' }).click();
+		await expect(personal.getByRole('button', { name: 'Besi', exact: true })).toBeVisible();
+		const mail = personal.getByRole('switch', { name: 'Per E-Mail' });
+		const was = await mail.getAttribute('aria-checked');
+		await mail.click();
+		await expect(page.getByText('Benachrichtigungen gespeichert')).toBeVisible();
+		await page.reload();
+		await expect(personal.getByRole('switch', { name: 'Per E-Mail' })).not.toHaveAttribute('aria-checked', was!);
+		// The details come first; no empty section above them.
+		const titles = await personal.locator('[data-slot="card-title"]').allTextContents();
+		expect(titles[0]).toBe('Persönliche Angaben');
+		expect(titles.indexOf('Benachrichtigungen')).toBe(1);
+		expect(titles.indexOf('Meine Unterschrift')).toBeGreaterThan(1);
+		await expect(personal.getByText('Meine Arbeitsverträge')).toBeHidden();
+		// The password opens on demand: a group of two fields with one button.
+		await expect(personal.getByLabel('Aktuelles Passwort')).toBeHidden();
+		await personal.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await expect(personal.getByLabel('Aktuelles Passwort')).toBeVisible();
+		await expect(personal.getByRole('button', { name: 'Neues Passwort speichern' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	});
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the reminders as one line until «Anpassen» at ${width}px`,
+		{ tag: ['@settings', '@finance'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings');
+			const reminders = page.getByRole('region', { name: 'Mahnwesen' });
+			await expect(reminders.getByRole('textbox')).toHaveCount(0);
+			await reminders.getByRole('button', { name: 'Anpassen' }).click();
+			// The fee is an amount in francs, the interest a percentage: the inputs for those formats.
+			const fee = reminders.getByRole('group', { name: '2. Mahnung' }).getByRole('textbox', { name: 'Gebühr' });
+			await fee.fill('12,5');
+			await fee.blur();
+			await expect(fee).toHaveValue('12.50');
+			await reminders.getByRole('switch', { name: 'Verzugszins verrechnen' }).click();
+			await expect(reminders.getByRole('textbox', { name: 'Zinssatz pro Jahr' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await reminders.getByRole('button', { name: 'Abbrechen' }).click();
+			await expect(reminders.getByRole('textbox')).toHaveCount(0);
+			await expect(reminders).toContainText('ohne Gebühr');
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the label catalog free of form fields until something is changed at ${width}px`,
+		{ tag: ['@settings', '@contacts'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/labels');
+			const main = page.getByRole('main');
+			const group = main.getByRole('region').first();
+			await expect(group).toBeVisible();
+			// Titles and values are text; no permanent «Neue Gruppe» form.
+			await expect(main.getByRole('textbox', { name: 'Name der Gruppe' })).toHaveCount(0);
+			await expect(main.getByRole('textbox', { name: 'Name des Werts' })).toHaveCount(0);
+			// A value moves with the arrow keys on its grip, and the grip keeps the focus.
+			const values = group.getByRole('list').first().getByRole('listitem');
+			const first = ((await values.first().innerText()).trim().split('\n').at(-1) ?? '').trim();
+			const grip = group.getByRole('button', { name: `«${first}» verschieben` });
+			await grip.focus();
+			await page.keyboard.press('ArrowDown');
+			await expect(values.nth(1)).toContainText(first);
+			await expect(group.getByRole('button', { name: `«${first}» verschieben` })).toBeFocused();
+			await expect(group.getByRole('status')).toHaveText(`«${first}» an Position 2`);
+			// A group's name edits in place; a new group opens in a dialog.
+			const title = group.getByRole('heading', { level: 3 }).getByRole('button');
+			await title.click();
+			await expect(group.getByRole('textbox', { name: 'Name der Gruppe' })).toBeFocused();
+			await page.keyboard.press('Escape');
+			await main.getByRole('button', { name: 'Neue Gruppe' }).click();
+			const dialog = page.getByRole('dialog', { name: 'Neue Gruppe' });
+			await dialog.getByLabel('Name der Gruppe').fill('Sprache');
+			await dialog.getByRole('button', { name: 'Gruppe anlegen' }).click();
+			await expect(dialog).toBeHidden();
+			await expect(main.getByRole('region', { name: 'Sprache' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`shows the current plan first and compares plans on request at ${width}px`,
+		{ tag: ['@settings'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/billing');
+			const plan = page.getByRole('main').locator('[data-slot="card"]').filter({ hasText: 'Dein Abo' });
+			await expect(plan).toBeInViewport({ ratio: 1 });
+			// The comparison waits for «Abo wechseln»; a lower plan is never the blue button.
+			await expect(page.getByRole('tab', { name: /Jährlich/ })).toBeHidden();
+			const change = plan.locator('button[aria-controls="plan-comparison"]');
+			await expect(change).toHaveText('Abo wechseln');
+			await change.click();
+			await expect(change).toHaveAttribute('aria-expanded', 'true');
+			await expect(change).toHaveText('Vergleich schliessen');
+			await expect(page.getByText('Dein aktuelles Abo')).toBeVisible();
+			for (const downgrade of await page.getByRole('button', { name: /zurückstufen$/ }).all())
+				await expect(downgrade).not.toHaveClass(/bg-primary/);
+			// A module that is switched off says what that means.
+			await expect(page.getByText('Ausgeschaltet: nicht im Menü, die Daten bleiben erhalten.').first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`recommends the CLinks storage and keeps own buckets behind a disclosure at ${width}px`,
+		{ tag: ['@settings', '@documents'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/storage');
+			await expect(page.getByRole('radio', { name: /^CLinks-Speicher \(empfohlen\)/ })).toBeChecked();
+			const own = page
+				.locator('details')
+				.filter({ has: page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }) });
+			await expect(own).not.toHaveAttribute('open');
+			await own.locator('summary').click();
+			expect(await own.getByRole('radio').count()).toBeGreaterThanOrEqual(3);
+			await own.getByRole('radio').first().check();
+			await expect(page.getByRole('textbox', { name: 'Bucket' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`puts every switch to the right of its text and saves the library at once at ${width}px`,
+		{ tag: ['@settings', '@media'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/settings/media');
+			await expect(page.getByRole('heading', { level: 1, name: 'Videothek' })).toBeVisible();
+			await expect(page.getByText('Jede Änderung gilt sofort.', { exact: false })).toBeVisible();
+			const sales = page.getByRole('switch', { name: 'Neue Verkäufe erlauben' });
+			const text = page.locator('label', { hasText: /^Neue Verkäufe erlauben$/ });
+			const [switchBox, textBox] = await Promise.all([sales.boundingBox(), text.boundingBox()]);
+			expect(switchBox!.x).toBeGreaterThan(textBox!.x + textBox!.width);
+			// The explanation sits behind the «i», not under every switch.
+			await page.getByRole('button', { name: 'Mehr zu «Neue Verkäufe erlauben»' }).click();
+			await expect(page.getByRole('tooltip')).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`separates bookkeeping from insights and shows each month's values on demand at ${width}px`,
+		{ tag: ['@finance', '@insights'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/finance/reports');
+			const main = page.getByRole('main');
+			// Bookkeeping only: the receivables by age live in «Auswertungen», reached from here.
+			await expect(main.getByText(/nach Alter/)).toHaveCount(0);
+			const months = main.getByRole('region', { name: 'Letzte 12 Monate' });
+			const month = months.getByRole('button', { name: /: Zahlungseingänge .*, Ausgaben / }).last();
+			await month.scrollIntoViewIfNeeded();
+			await month.click();
+			await expect(page.getByRole('tooltip').filter({ visible: true })).toContainText('Zahlungseingänge');
+			await page.keyboard.press('Escape');
+			// Month names stay readable on a phone.
+			const size = await months
+				.locator('li > span')
+				.first()
+				.evaluate((label) => parseFloat(getComputedStyle(label).fontSize));
+			expect(size).toBeGreaterThanOrEqual(12);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await main.getByRole('link', { name: 'Auswertungen' }).click();
+			await expect(page.getByRole('heading', { level: 1, name: 'Auswertungen' })).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Finanzen › Buchhaltung' })).toBeVisible();
+			// A wide table scrolls in its own region on a phone instead of cutting columns off.
+			const overdue = page.getByRole('region', { name: 'Überfällig' });
+			await expect(overdue).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}

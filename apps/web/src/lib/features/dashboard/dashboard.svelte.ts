@@ -85,6 +85,34 @@ export function dashboardHints(sources: HintSources): DashboardHint[] {
 	return [...overdue, ...lateTasks, ...openVisits, ...billing];
 }
 
+/** The hints of one kind as one line: «Überfällige Rechnungen: 7», leading to the list filtered to them. */
+export interface HintGroup {
+	kind: DashboardHint['kind'];
+	count: number;
+	/** The names in it, the first few. */
+	names: string[];
+	path: string;
+}
+
+const groupPaths = {
+	invoice: '/finance?status=late',
+	task: '/planner',
+	visit: '/spitex',
+	billing: '/physio',
+} as const satisfies Record<DashboardHint['kind'], string>;
+
+/** One line per kind of hint, in the order of urgency; a single hint keeps its own target. */
+export function groupHints(hints: readonly DashboardHint[]): HintGroup[] {
+	const groups = new Map<DashboardHint['kind'], DashboardHint[]>();
+	for (const hint of hints) groups.set(hint.kind, [...(groups.get(hint.kind) ?? []), hint]);
+	return [...groups].map(([kind, members]) => ({
+		kind,
+		count: members.length,
+		names: [...new Set(members.map((hint) => hint.title).filter(Boolean))].slice(0, 3),
+		path: members.length === 1 ? members[0].path : groupPaths[kind],
+	}));
+}
+
 export interface DashboardData {
 	appointmentsToday: Appointment[];
 	myTasks: Task[];
@@ -94,6 +122,8 @@ export interface DashboardData {
 	activity: AuditEntry[];
 	hints: DashboardHint[];
 	contacts: Map<PartyId, PartyView>;
+	/** Who each appointment of today is for, also for staff who only see their own visit plan. */
+	names: Map<PartyId, string>;
 	setup: SetupStep[];
 }
 
@@ -156,6 +186,8 @@ export class DashboardModel {
 		const canOpenCalendar = agendaPath === '/calendar';
 		const canOpenSpitex = can('spitex', 'spitex.read');
 		const canOpenPhysio = can('physio', 'physio.read');
+		// Staff without the calendar still see their own released visits of today, with their clients' names.
+		const planLoad = optional(agendaPath === '/visits', () => api.myVisits(), null);
 		const [appointments, tasks, mails, invoices, activity, contacts, members, attention] = await Promise.all([
 			canOpenCalendar
 				? optional(
@@ -166,8 +198,7 @@ export class DashboardModel {
 							),
 						[],
 					)
-				: // Staff without the calendar still see their own released visits of today.
-					optional(agendaPath === '/visits', async () => (await api.myVisits()).visits, []),
+				: planLoad.then((plan) => plan?.visits ?? []),
 			optional(can('planner', 'planner.read'), () => api.tasks.list(), []),
 			optional(can('mail', 'mail.read'), () => api.mails.list((row) => row.folder === 'inbox'), []),
 			optional(can('finance', 'finance.read'), () => api.invoices.list(), []),
@@ -186,6 +217,11 @@ export class DashboardModel {
 			),
 		]);
 		const contactMap = new Map(contacts.map((contact) => [contact.id, contact]));
+		const plan = await planLoad;
+		const names = new Map<PartyId, string>([
+			...(plan?.clients ?? []).map((client) => [client.id, client.displayName] as const),
+			...contacts.map((contact) => [contact.id, contact.name] as const),
+		]);
 		const appointmentsToday = appointments
 			.filter((row) => new Date(row.start).toDateString() === new Date().toDateString() && row.status !== 'cancelled')
 			.filter((row) => row.assigneeId === me || session.can('calendar.write'))
@@ -237,6 +273,7 @@ export class DashboardModel {
 				now: new Date(),
 			}),
 			contacts: contactMap,
+			names,
 			setup,
 		};
 	}

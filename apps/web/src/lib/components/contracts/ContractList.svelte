@@ -9,6 +9,8 @@
 	import { canAccessContracts, statusLabel, scopeLabel } from '#lib/features/contracts/access';
 	import { Resource } from '#lib/state/resource.svelte';
 	import AsyncView from '../common/AsyncView.svelte';
+	import EmptyState from '../common/EmptyState.svelte';
+	import FileSignature from '@lucide/svelte/icons/file-signature';
 	import ContractPdfPreview from './ContractPdfPreview.svelte';
 	import RecordDetails from './RecordDetails.svelte';
 	import IssueWizard from './IssueWizard.svelte';
@@ -103,10 +105,25 @@
 						{#if expanded === row.id}<AsyncView resource={detail}>
 								{#snippet children(record)}{#key record.id}<RecordDetails {record} {reload} />{/key}{/snippet}
 							</AsyncView>{/if}
-					</li>{:else}<li class="py-2 text-sm text-muted-foreground">
-						{workspace.t(recipient ? 'ui.ws.contract.empty' : 'ui.ws.contract.area_empty')}
-					</li>{/each}
+					</li>{:else}{#if recipient}<li class="py-2 text-sm text-muted-foreground">
+							{workspace.t('ui.ws.contract.empty')}
+						</li>{/if}{/each}
 			</ul>
+			{#if rows.length === 0 && filters.mine}
+				<!-- One's own contracts on the profile: none, nothing to show; the profile hides the section. -->
+				<div data-contracts-empty></div>
+			{:else if rows.length === 0 && !recipient}
+				<!-- A contract is issued in a person's file: the empty overview says so and leads there. Without any
+				     contract yet, the overview hides its filters (`data-contracts-empty`, see the contracts page). -->
+				<div data-contracts-empty={!filters.q && !filters.status && !filters.scope ? '' : undefined}></div>
+				<EmptyState
+					icon={FileSignature}
+					title={workspace.t('ui.ws.contract.area_empty')}
+					description={workspace.t('ui.ws.contract.empty_text')}
+				>
+					{#snippet action()}<Button href={href('/contacts')}>{workspace.t('ui.ws.contract.new')}</Button>{/snippet}
+				</EmptyState>
+			{/if}
 		{/snippet}
 	</AsyncView>
 	{#if creating && filters.scope && recipient}<IssueWizard

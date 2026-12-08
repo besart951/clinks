@@ -8,9 +8,8 @@ test(
 	async ({ page, context }) => {
 		await signIn(page);
 		await page.goto('/#/settings/media');
-		await page.getByLabel('Persönliche Zuweisungen').check();
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		await page.getByRole('switch', { name: 'Persönliche Zuweisungen' }).check();
+		await expect(page.getByText('Persönliche Zuweisungen gespeichert')).toBeVisible();
 		await page.goto('/#/media/physio');
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option').first().click();
@@ -111,11 +110,10 @@ test(
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/settings/media');
-		await page.getByLabel('Persönliche Zuweisungen').check();
-		await page.getByLabel('Interne Bibliothek').check();
-		await expect(page.getByLabel('Neue Verkäufe erlauben')).not.toBeChecked();
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		await page.getByRole('switch', { name: 'Persönliche Zuweisungen' }).check();
+		await page.getByRole('switch', { name: 'Interne Bibliothek' }).check();
+		await expect(page.getByRole('switch', { name: 'Neue Verkäufe erlauben' })).not.toBeChecked();
+		await expect(page.getByText('Interne Bibliothek gespeichert')).toBeVisible();
 		await page.goto('/#/media/spitex');
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option').first().click();

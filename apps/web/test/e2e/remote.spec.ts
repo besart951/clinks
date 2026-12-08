@@ -804,7 +804,7 @@ test(
 		);
 		await tags.getByRole('textbox', { name: 'Neuer Wert in «Etiketten»' }).fill('Newsletter');
 		await tags.getByRole('button', { name: 'Hinzufügen' }).click();
-		await expect(tags.getByRole('textbox', { name: 'Name des Werts' })).toHaveValue('Newsletter');
+		await expect(tags.getByRole('listitem').filter({ hasText: 'Newsletter' })).toHaveCount(1);
 		await uploaded;
 		await test.step('A cold link opens mail settings only after its workspace is selected', async () => {
 			await page.goto('about:blank');
@@ -1084,10 +1084,10 @@ test(
 		const token = await physiotherapyTenant(email, 'Medienpraxis');
 		await signInOnDevice(page, email);
 		await page.goto('/#/settings/media');
-		await page.getByLabel('Öffentlicher Katalog').check();
+		await page.getByRole('switch', { name: 'Öffentlicher Katalog' }).check();
 		await page.getByLabel('Name der Bibliothek').fill('Physio Zuhause');
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
+		await page.getByLabel('Name der Bibliothek').press('Enter');
+		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();
 		const result = await api<{ displayName: string; publicCatalog: boolean }>('GET', '/media/physio/settings', {
 			token,
 		});
@@ -1102,8 +1102,7 @@ test(
 		const email = 'media-playlist-' + newId<string>() + '@example.ch';
 		const token = await physiotherapyTenant(email, 'Videoredaktion');
 		await signInOnDevice(page, email);
-		await page.goto('/#/physio');
-		await page.getByRole('link', { name: 'Videoredaktion' }).click();
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
 		await page.getByLabel('Titel', { exact: true }).fill('Synthetische Testfolge');
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();

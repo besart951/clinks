@@ -10,6 +10,8 @@
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import TimeTeamSheet from './TimeTeamSheet.svelte';
 	import TimePayroll from './TimePayroll.svelte';
+	import TargetTimeValue from './TargetTimeValue.svelte';
+	import type { TargetTimes } from '#lib/features/time/target-times.svelte';
 	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
 	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { teamFilterLabels, weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
@@ -19,7 +21,7 @@
 	import Users from '@lucide/svelte/icons/users';
 
 	/** The team's week for approvers: hours, balance and hints per person; approve one or all handed-in weeks. */
-	let { model, accounts }: { model: TimeTracking; accounts: TimeAccounts } = $props();
+	let { model, accounts, targets }: { model: TimeTracking; accounts: TimeAccounts; targets: TargetTimes } = $props();
 	const workspace = useWorkspace();
 	const filters = ['all', 'submitted', 'hints'] as const;
 	let filter = $state<(typeof filters)[number]>('all'),
@@ -51,7 +53,7 @@
 
 {#snippet status(row: TeamWeek)}
 	<StatusBadge
-		tone={row.week ? weekStatusTone[row.week.status] : 'neutral'}
+		tone={row.week ? weekStatusTone[row.week.status] : null}
 		label={workspace.t(row.week ? workWeekStatusLabels[row.week.status] : 'ui.ws.time.week_open')}
 	/>
 {/snippet}
@@ -129,6 +131,7 @@
 			</div>
 			<ul class="divide-y border-b">
 				{#each shown as row (row.person.id)}
+					{@const target = targets.of(row.person)}
 					<li class="hover:bg-muted/40 flex flex-col gap-2 px-2 py-3 sm:grid sm:items-center sm:gap-4 {columns}">
 						<div class="flex min-w-0 items-center gap-3">
 							<PersonAvatar person={row.person} size="sm" />
@@ -143,6 +146,11 @@
 								</button>
 								<p class="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
 									<span class="truncate">{row.person.jobTitle || row.person.email}</span>
+									<TargetTimeValue
+										{target}
+										access={targets.access(target, 'all')}
+										onsave={(minutes) => targets.save(target, minutes)}
+									/>
 									{#if row.missingBreaks}<StatusBadge
 											tone="warning"
 											label={workspace.t('ui.ws.time.hint_breaks', { count: row.missingBreaks })}

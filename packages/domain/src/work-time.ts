@@ -73,6 +73,16 @@ export const isWorkDayKind = (value: string): value is WorkDayKind =>
 /** A full-time week in Switzerland when the employment does not say otherwise: 42 hours. */
 export const defaultWeeklyTargetMinutes = 42 * 60;
 
+/** The workload in percent of a full-time week (rounded), e.g. 80 for 33 h 36 min. */
+export function workloadPercent(weeklyMinutes: number): number {
+	return Math.round((weeklyMinutes / defaultWeeklyTargetMinutes) * 100);
+}
+
+/** The weekly minutes of a workload in percent of a full-time week, e.g. 2016 for 80 %. */
+export function weeklyMinutesOf(percent: number): number {
+	return Math.round((defaultWeeklyTargetMinutes * percent) / 100);
+}
+
 /** Minutes a block lasts; a running block lasts until `now`. */
 export function blockMinutes(block: Pick<WorkBlock, 'startsAt' | 'endsAt'>, now: Timestamp): number {
 	return Math.max(0, Math.floor(minutesBetween(block.startsAt, block.endsAt ?? now)));

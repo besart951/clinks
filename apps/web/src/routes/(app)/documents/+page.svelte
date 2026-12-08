@@ -12,6 +12,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import RowActions from '#lib/components/common/RowActions.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
@@ -170,12 +171,22 @@
 	<PageHeader title={workspace.t('ui.ws.module.documents')} description={workspace.t('ui.ws.documents.description')}>
 		{#snippet actions()}
 			{#if canWrite}
-				<Button variant="outline" onclick={newFolder}>
+				<!-- On a phone «Hochladen» stands alone; a new folder and the scan wait behind «⋯». -->
+				<Button class="max-sm:hidden" variant="outline" onclick={newFolder}>
 					<FolderPlus class="size-4" />{workspace.t('ui.ws.documents.new_folder')}
 				</Button>
-				<Button variant="outline" onclick={() => (scanning = true)}>
+				<Button class="max-sm:hidden" variant="outline" onclick={() => (scanning = true)}>
 					<ScanLine class="size-4" />{workspace.t('ui.ws.documents.scan')}
 				</Button>
+				<div class="sm:hidden">
+					<RowActions
+						label={workspace.t('ui.ws.more_actions')}
+						actions={[
+							{ label: workspace.t('ui.ws.documents.new_folder'), icon: FolderPlus, onselect: newFolder },
+							{ label: workspace.t('ui.ws.documents.scan'), icon: ScanLine, onselect: () => (scanning = true) },
+						]}
+					/>
+				</div>
 				<Button onclick={() => fileInput?.click()} disabled={model.uploading}>
 					<Upload class="size-4" />{workspace.t('ui.ws.documents.upload')}
 				</Button>
@@ -332,9 +343,17 @@
 							>
 								<CloudUpload class="size-4" aria-hidden="true" />
 							</span>
+							<!-- Dragging is a mouse gesture: on touch the zone only offers to choose files. -->
 							<span class="min-w-0 flex-1 basis-48">
-								<span class="block text-sm font-medium">{workspace.t('ui.ws.documents.drop_title')}</span>
-								<span class="text-muted-foreground block text-xs">{workspace.t('ui.ws.documents.drop_text')}</span>
+								<span class="block text-sm font-medium pointer-coarse:hidden">
+									{workspace.t('ui.ws.documents.drop_title')}
+								</span>
+								<span class="hidden text-sm font-medium pointer-coarse:block">
+									{workspace.t('ui.ws.documents.choose_files')}
+								</span>
+								<span class="text-muted-foreground block text-xs pointer-coarse:hidden">
+									{workspace.t('ui.ws.documents.drop_text')}
+								</span>
 							</span>
 						</button>
 					{/if}

@@ -330,6 +330,10 @@
         "de-CH": "Deine Rolle erlaubt diesen Bereich nicht. Frage eine Administratorin oder einen Administrator.",
         "en-US": "Your role does not allow this area. Ask an administrator."
       },
+      "ui.ws.state.forbidden_back": {
+        "de-CH": "Zur Startseite",
+        "en-US": "Go to the start page"
+      },
       "ui.ws.cancel": {
         "de-CH": "Abbrechen",
         "en-US": "Cancel"
@@ -933,6 +937,14 @@
       "ui.ws.insights.title": {
         "de-CH": "Auswertungen",
         "en-US": "Insights"
+      },
+      "ui.ws.insights.scope": {
+        "de-CH": "Betrieb: Umsatz, offene Rechnungen, Auslastung und Überfälliges. Zahlungseingänge, Ausgaben und MWST stehen in",
+        "en-US": "Operations: revenue, open invoices, utilization and what is overdue. Payments received, expenses and VAT are in"
+      },
+      "ui.ws.insights.to_bookkeeping": {
+        "de-CH": "Finanzen › Buchhaltung",
+        "en-US": "Finance › Bookkeeping"
       },
       "ui.ws.insights.period": {
         "de-CH": "Zeitraum",
@@ -1602,6 +1614,10 @@
         "de-CH": "Gültig ab",
         "en-US": "Valid from"
       },
+      "ui.ws.tariff_settings.valid_from_date": {
+        "de-CH": "ab {date}",
+        "en-US": "from {date}"
+      },
       "ui.ws.tariff_settings.add_value": {
         "de-CH": "Taxpunktwert hinzufügen",
         "en-US": "Add point value"
@@ -1610,6 +1626,22 @@
         "de-CH": "Taxpunktwert entfernen",
         "en-US": "Remove point value"
       },
+      "ui.ws.tariff_settings.point_value_label": {
+        "de-CH": "Taxpunktwert {canton}",
+        "en-US": "Point value {canton}"
+      },
+      "ui.ws.tariff_settings.save_value": {
+        "de-CH": "Taxpunktwert speichern",
+        "en-US": "Save point value"
+      },
+      "ui.ws.tariff_settings.edit_value": {
+        "de-CH": "Taxpunktwert bearbeiten",
+        "en-US": "Edit point value"
+      },
+      "ui.ws.tariff_settings.actions_for": {
+        "de-CH": "Aktionen für Taxpunktwert {canton}",
+        "en-US": "Actions for point value {canton}"
+      },
       "ui.ws.tariff_settings.value_invalid": {
         "de-CH": "Bitte jeden Taxpunktwert als Betrag ab 0.10 und mit Gültigkeitsdatum angeben.",
         "en-US": "Please give each point value as an amount from 0.10 with a date."
@@ -1617,10 +1649,6 @@
       "ui.ws.tariff_settings.zsr_invalid": {
         "de-CH": "Die ZSR-Nummer hat einen Buchstaben und sechs Ziffern.",
         "en-US": "A ZSR number has a letter and six digits."
-      },
-      "ui.ws.tariff_settings.saved": {
-        "de-CH": "Tarifkatalog gespeichert",
-        "en-US": "Tariff catalog saved"
       },
       "ui.ws.tariff_settings.catalog": {
         "de-CH": "Tarifstruktur Physiotherapie 2026",
@@ -2150,10 +2178,6 @@
         "de-CH": "In Pause seit {time}",
         "en-US": "On a break since {time}"
       },
-      "ui.ws.time.status_off": {
-        "de-CH": "Ausgestempelt",
-        "en-US": "Clocked out"
-      },
       "ui.ws.time.today": {
         "de-CH": "Heute",
         "en-US": "Today"
@@ -2373,6 +2397,14 @@
       "ui.ws.time.extras": {
         "de-CH": "Spesen, Zuschläge und Notiz",
         "en-US": "Expenses, surcharges and note"
+      },
+      "ui.ws.time.add_extra": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.time.add_extra_label": {
+        "de-CH": "Hinzufügen: Spesen, Zuschlag oder Notiz",
+        "en-US": "Add: expense, surcharge or note"
       },
       "ui.ws.time.add_expense": {
         "de-CH": "Spesen",
@@ -2789,6 +2821,10 @@
       "ui.ws.shell.more": {
         "de-CH": "Mehr",
         "en-US": "More"
+      },
+      "ui.ws.shell.notifications_short": {
+        "de-CH": "Meldungen",
+        "en-US": "Alerts"
       },
       "ui.ws.settings.profile": {
         "de-CH": "Profil",
@@ -3278,6 +3314,30 @@
         "de-CH": "Öffnen",
         "en-US": "Open"
       },
+      "ui.ws.activity.period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.activity.period_all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.activity.period_today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.ws.activity.period_week": {
+        "de-CH": "7 Tage",
+        "en-US": "7 days"
+      },
+      "ui.ws.activity.period_month": {
+        "de-CH": "30 Tage",
+        "en-US": "30 days"
+      },
+      "ui.ws.activity.period_custom": {
+        "de-CH": "Eigener Zeitraum",
+        "en-US": "Custom"
+      },
       "ui.ws.dashboard.good_morning": {
         "de-CH": "Guten Morgen, {name}",
         "en-US": "Good morning, {name}"
@@ -3342,10 +3402,6 @@
         "de-CH": "Meine Aufgaben",
         "en-US": "My tasks"
       },
-      "ui.ws.dashboard.no_tasks": {
-        "de-CH": "Keine offenen Aufgaben.",
-        "en-US": "No open tasks."
-      },
       "ui.ws.dashboard.recent_activity": {
         "de-CH": "Letzte Aktivität",
         "en-US": "Recent activity"
@@ -3357,6 +3413,10 @@
       "ui.ws.setup.progress": {
         "de-CH": "{done} von {total} Schritten erledigt",
         "en-US": "{done} of {total} steps done"
+      },
+      "ui.ws.setup.done_steps": {
+        "de-CH": "Erledigt: {count}",
+        "en-US": "Done: {count}"
       },
       "ui.ws.setup.logo": {
         "de-CH": "Logo hochladen",
@@ -3429,6 +3489,10 @@
       "ui.ws.field.phone": {
         "de-CH": "Telefon",
         "en-US": "Phone"
+      },
+      "ui.ws.field.phone_country": {
+        "de-CH": "Ländervorwahl",
+        "en-US": "Country code"
       },
       "ui.ws.field.street": {
         "de-CH": "Strasse",
@@ -4686,17 +4750,13 @@
         "de-CH": "Empfänger",
         "en-US": "Recipients"
       },
-      "ui.ws.campaign.sent_at": {
-        "de-CH": "Versendet am {date}",
-        "en-US": "Sent on {date}"
-      },
-      "ui.ws.campaign.scheduled_for": {
-        "de-CH": "Versand am {date}",
-        "en-US": "Sending on {date}"
-      },
       "ui.ws.campaign.audience_label": {
         "de-CH": "Zielgruppe: {tag}",
         "en-US": "Audience: {tag}"
+      },
+      "ui.ws.campaign.subtitle": {
+        "de-CH": "{audience} · {date}",
+        "en-US": "{audience} · {date}"
       },
       "ui.ws.campaign.duplicate": {
         "de-CH": "Duplizieren",
@@ -4842,9 +4902,37 @@
         "de-CH": "Noch keine Vorlagen.",
         "en-US": "No templates yet."
       },
-      "ui.ws.mail.template_hint": {
-        "de-CH": "Platzhalter: {placeholders}",
-        "en-US": "Placeholders: {placeholders}"
+      "ui.ws.mail.template_text": {
+        "de-CH": "Platzhalter werden pro Empfänger aus dem Kontakt ersetzt.",
+        "en-US": "Placeholders are filled per recipient from the contact."
+      },
+      "ui.ws.mail.templates_appointments": {
+        "de-CH": "Terminbestätigungen und Erinnerungen stellst du unter",
+        "en-US": "Appointment confirmations and reminders are set under"
+      },
+      "ui.ws.mail.templates_appointments_link": {
+        "de-CH": "Einstellungen › E-Mail",
+        "en-US": "Settings › E-mail"
+      },
+      "ui.ws.placeholder.insert": {
+        "de-CH": "Platzhalter einfügen",
+        "en-US": "Insert placeholder"
+      },
+      "ui.ws.placeholder.vorname": {
+        "de-CH": "Vorname",
+        "en-US": "First name"
+      },
+      "ui.ws.placeholder.nachname": {
+        "de-CH": "Nachname",
+        "en-US": "Last name"
+      },
+      "ui.ws.placeholder.firma": {
+        "de-CH": "Firma",
+        "en-US": "Company"
+      },
+      "ui.ws.placeholder.anrede": {
+        "de-CH": "Anrede",
+        "en-US": "Salutation"
       },
       "ui.ws.documents.folder_created": {
         "de-CH": "Ordner erstellt",
@@ -4977,6 +5065,10 @@
       "ui.ws.documents.drop_title": {
         "de-CH": "Dateien hierher ziehen oder auswählen",
         "en-US": "Drag files here or choose them"
+      },
+      "ui.ws.documents.choose_files": {
+        "de-CH": "Dateien auswählen",
+        "en-US": "Choose files"
       },
       "ui.ws.documents.drop_text": {
         "de-CH": "Dateien und Ordner lassen sich auf einen Ordner im Baum oder im Raster ziehen, um sie zu verschieben.",
@@ -5186,6 +5278,10 @@
         "de-CH": "Hochladen",
         "en-US": "Upload"
       },
+      "ui.ws.documents.add": {
+        "de-CH": "Dokument hinzufügen",
+        "en-US": "Add document"
+      },
       "ui.ws.documents.path": {
         "de-CH": "Ordnerpfad",
         "en-US": "Folder path"
@@ -5295,8 +5391,8 @@
         "en-US": "Expenses"
       },
       "ui.ws.finance.reports": {
-        "de-CH": "Auswertung",
-        "en-US": "Reports"
+        "de-CH": "Buchhaltung",
+        "en-US": "Bookkeeping"
       },
       "ui.ws.invoice.qr_bill": {
         "de-CH": "QR-Rechnung",
@@ -5430,6 +5526,10 @@
         "de-CH": "Als Entwurf speichern",
         "en-US": "Save as draft"
       },
+      "ui.ws.invoice.save_draft_short": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
       "ui.ws.invoice.issue": {
         "de-CH": "Rechnung stellen",
         "en-US": "Issue invoice"
@@ -5438,9 +5538,13 @@
         "de-CH": "Empfänger",
         "en-US": "Recipient"
       },
-      "ui.ws.finance.payment_days": {
-        "de-CH": "Zahlungsfrist (Tage)",
-        "en-US": "Payment terms (days)"
+      "ui.ws.finance.payment_term": {
+        "de-CH": "Zahlungsfrist",
+        "en-US": "Payment term"
+      },
+      "ui.ws.unit.days": {
+        "de-CH": "Tage",
+        "en-US": "days"
       },
       "ui.ws.finance.lines": {
         "de-CH": "Positionen",
@@ -5646,17 +5750,21 @@
         "de-CH": "Letzte 12 Monate",
         "en-US": "Last 12 months"
       },
+      "ui.ws.report.month_values": {
+        "de-CH": "{month}: Zahlungseingänge {revenue}, Ausgaben {expenses}",
+        "en-US": "{month}: payments received {revenue}, expenses {expenses}"
+      },
+      "ui.ws.report.scope": {
+        "de-CH": "Buchhaltung: Zahlungseingänge, Ausgaben und MWST. Umsatz, offene Rechnungen und Auslastung zeigen die",
+        "en-US": "Bookkeeping: payments received, expenses and VAT. Revenue, open invoices and utilization are in"
+      },
+      "ui.ws.report.to_insights": {
+        "de-CH": "Auswertungen",
+        "en-US": "Insights"
+      },
       "ui.ws.report.payments_received": {
         "de-CH": "Zahlungseingänge",
         "en-US": "Payments received"
-      },
-      "ui.ws.report.aging": {
-        "de-CH": "Offene Forderungen nach Alter",
-        "en-US": "Receivables by age"
-      },
-      "ui.ws.report.aging_current": {
-        "de-CH": "Noch nicht fällig",
-        "en-US": "Not yet due"
       },
       "ui.ws.report.vat": {
         "de-CH": "MWST {quarter}",
@@ -5681,18 +5789,6 @@
       "ui.ws.report.categories": {
         "de-CH": "Ausgaben nach Kategorie (dieses Jahr)",
         "en-US": "Expenses by category (this year)"
-      },
-      "ui.ws.report.aging_month": {
-        "de-CH": "1–30 Tage überfällig",
-        "en-US": "1–30 days overdue"
-      },
-      "ui.ws.report.aging_two_months": {
-        "de-CH": "31–60 Tage überfällig",
-        "en-US": "31–60 days overdue"
-      },
-      "ui.ws.report.aging_older": {
-        "de-CH": "Über 60 Tage überfällig",
-        "en-US": "More than 60 days overdue"
       },
       "ui.ws.physio.note_deleted": {
         "de-CH": "Verlaufsnotiz gelöscht",
@@ -6346,10 +6442,6 @@
         "de-CH": "Minuten",
         "en-US": "Minutes"
       },
-      "ui.ws.settings.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
-      },
       "ui.ws.settings.password_changed": {
         "de-CH": "Passwort geändert",
         "en-US": "Password changed"
@@ -6553,6 +6645,10 @@
       "ui.ws.settings.change_password": {
         "de-CH": "Passwort ändern",
         "en-US": "Change password"
+      },
+      "ui.ws.settings.save_password": {
+        "de-CH": "Neues Passwort speichern",
+        "en-US": "Save new password"
       },
       "ui.ws.settings.two_factor": {
         "de-CH": "Zwei-Faktor-Anmeldung",
@@ -6770,6 +6866,46 @@
         "de-CH": "Abos",
         "en-US": "Plans"
       },
+      "ui.ws.billing.your_plan": {
+        "de-CH": "Dein Abo",
+        "en-US": "Your plan"
+      },
+      "ui.ws.billing.your_plan_text": {
+        "de-CH": "{plan} · {price} {cycle}",
+        "en-US": "{plan} · {price} {cycle}"
+      },
+      "ui.ws.billing.change_plan": {
+        "de-CH": "Abo wechseln",
+        "en-US": "Change plan"
+      },
+      "ui.ws.billing.hide_plans": {
+        "de-CH": "Vergleich schliessen",
+        "en-US": "Close comparison"
+      },
+      "ui.ws.billing.current_plan": {
+        "de-CH": "Dein aktuelles Abo",
+        "en-US": "Your current plan"
+      },
+      "ui.ws.billing.upgrade": {
+        "de-CH": "Zu {plan} wechseln",
+        "en-US": "Upgrade to {plan}"
+      },
+      "ui.ws.billing.downgrade": {
+        "de-CH": "Auf {plan} zurückstufen",
+        "en-US": "Downgrade to {plan}"
+      },
+      "ui.ws.billing.module_in_plan": {
+        "de-CH": "Nicht im aktuellen Abo, enthalten in {plan}.",
+        "en-US": "Not in your plan; included in {plan}."
+      },
+      "ui.ws.billing.module_off": {
+        "de-CH": "Ausgeschaltet: nicht im Menü, die Daten bleiben erhalten.",
+        "en-US": "Switched off: not in the menu, the data stays."
+      },
+      "ui.ws.billing.cancelled_state": {
+        "de-CH": "Gekündigt: Der Arbeitsbereich bleibt bis zum Ende der Periode nutzbar.",
+        "en-US": "Cancelled: the workspace stays usable until the end of the period."
+      },
       "ui.ws.billing.monthly": {
         "de-CH": "Monatlich",
         "en-US": "Monthly"
@@ -6802,10 +6938,6 @@
         "de-CH": "Alles inklusive Physio- und Spitex-Modul.",
         "en-US": "Everything including the physio and home care modules."
       },
-      "ui.ws.billing.current": {
-        "de-CH": "Aktuell",
-        "en-US": "Current"
-      },
       "ui.ws.billing.per_year": {
         "de-CH": "pro Jahr",
         "en-US": "per year"
@@ -6822,10 +6954,6 @@
         "de-CH": "Zahlungsrhythmus wechseln",
         "en-US": "Switch billing cycle"
       },
-      "ui.ws.billing.choose": {
-        "de-CH": "Wählen",
-        "en-US": "Choose"
-      },
       "ui.ws.billing.modules": {
         "de-CH": "Module",
         "en-US": "Modules"
@@ -6833,10 +6961,6 @@
       "ui.ws.billing.modules_text": {
         "de-CH": "Schalte gebuchte Module ein oder aus. Kontakte, Kalender und Dokumente sind immer dabei.",
         "en-US": "Turn booked modules on or off. Contacts, calendar and documents are always included."
-      },
-      "ui.ws.billing.not_in_plan": {
-        "de-CH": "Nicht im aktuellen Abo",
-        "en-US": "Not in the current plan"
       },
       "ui.ws.billing.payment_method": {
         "de-CH": "Zahlungsmethode",
@@ -7402,13 +7526,21 @@
         "de-CH": "Hinweise",
         "en-US": "Notices"
       },
-      "ui.ws.dashboard.more_hints": {
-        "de-CH": "{count} weitere",
-        "en-US": "{count} more"
+      "ui.ws.dashboard.group_invoice": {
+        "de-CH": "Überfällige Rechnungen: {count}",
+        "en-US": "Overdue invoices: {count}"
       },
-      "ui.ws.dashboard.no_hints": {
-        "de-CH": "Alles im grünen Bereich.",
-        "en-US": "All clear."
+      "ui.ws.dashboard.group_task": {
+        "de-CH": "Überfällige Aufgaben: {count}",
+        "en-US": "Overdue tasks: {count}"
+      },
+      "ui.ws.dashboard.group_visit": {
+        "de-CH": "Einsätze ohne Zuteilung: {count}",
+        "en-US": "Unassigned visits: {count}"
+      },
+      "ui.ws.dashboard.group_billing": {
+        "de-CH": "Patient:innen mit nicht verrechneten Terminen: {count}",
+        "en-US": "Patients with unbilled appointments: {count}"
       },
       "ui.ws.dashboard.now": {
         "de-CH": "Jetzt",
@@ -7423,8 +7555,228 @@
         "en-US": "AHV no."
       },
       "ui.ws.field.ahv_invalid": {
-        "de-CH": "Format 756.XXXX.XXXX.XX",
-        "en-US": "Format 756.XXXX.XXXX.XX"
+        "de-CH": "Keine gültige AHV-Nr.: 13 Ziffern ab 756, die letzte ist die Prüfziffer.",
+        "en-US": "Not a valid AHV number: 13 digits starting with 756, the last one is the check digit."
+      },
+      "ui.ws.field.phone_invalid": {
+        "de-CH": "Keine gültige Telefonnummer. Ausländische Nummern mit + und Ländervorwahl eingeben.",
+        "en-US": "Not a valid phone number. Enter foreign numbers with + and the country code."
+      },
+      "ui.ws.field.money_invalid": {
+        "de-CH": "Bitte einen Betrag wie 1’234.50 eingeben.",
+        "en-US": "Please enter an amount such as 1’234.50."
+      },
+      "ui.ws.field.percent_invalid": {
+        "de-CH": "Bitte einen Prozentsatz wie 8.1 eingeben.",
+        "en-US": "Please enter a percentage such as 8.1."
+      },
+      "ui.ws.address.places_for": {
+        "de-CH": "Orte zu {zip}",
+        "en-US": "Places for {zip}"
+      },
+      "ui.ws.address.zip_unknown": {
+        "de-CH": "Zu PLZ {zip} ist kein Ort verzeichnet. Bitte prüfen.",
+        "en-US": "No place is listed for postcode {zip}. Please check."
+      },
+      "ui.ws.address.source_about": {
+        "de-CH": "Mehr zu den Ortsvorschlägen",
+        "en-US": "About the place suggestions"
+      },
+      "ui.ws.address.source_text": {
+        "de-CH": "Der Ort wird aus der PLZ vorgeschlagen. Postfach- und Firmen-PLZ wie 3001 sind nicht verzeichnet.",
+        "en-US": "The place is suggested from the postcode. P.O. box and company postcodes such as 3001 are not listed."
+      },
+      "ui.ws.validation.required": {
+        "de-CH": "Pflichtfeld – bitte ausfüllen.",
+        "en-US": "Required – please fill this in."
+      },
+      "ui.ws.validation.email": {
+        "de-CH": "Keine gültige E-Mail-Adresse. Format: name@beispiel.ch",
+        "en-US": "Not a valid e-mail address. Format: name@example.com"
+      },
+      "ui.ws.validation.url": {
+        "de-CH": "Keine gültige Webadresse. Format: https://beispiel.ch",
+        "en-US": "Not a valid web address. Format: https://example.com"
+      },
+      "ui.ws.validation.pattern": {
+        "de-CH": "Das Format stimmt nicht.",
+        "en-US": "The format does not match."
+      },
+      "ui.ws.validation.pattern_format": {
+        "de-CH": "Das Format stimmt nicht. {format}",
+        "en-US": "The format does not match. {format}"
+      },
+      "ui.ws.validation.too_short": {
+        "de-CH": "Zu kurz: mindestens {min} Zeichen.",
+        "en-US": "Too short: at least {min} characters."
+      },
+      "ui.ws.validation.range": {
+        "de-CH": "Bitte einen Wert von {min} bis {max} eingeben.",
+        "en-US": "Please enter a value from {min} to {max}."
+      },
+      "ui.ws.validation.min": {
+        "de-CH": "Bitte mindestens {min} eingeben.",
+        "en-US": "Please enter at least {min}."
+      },
+      "ui.ws.validation.max": {
+        "de-CH": "Bitte höchstens {max} eingeben.",
+        "en-US": "Please enter at most {max}."
+      },
+      "ui.ws.validation.number": {
+        "de-CH": "Bitte eine gültige Zahl eingeben.",
+        "en-US": "Please enter a valid number."
+      },
+      "ui.ws.format.gln": {
+        "de-CH": "Format: 13 Ziffern, z. B. 7601000000000",
+        "en-US": "Format: 13 digits, e.g. 7601000000000"
+      },
+      "ui.ws.format.zsr": {
+        "de-CH": "Format: Buchstabe und 6 Ziffern, z. B. C123456",
+        "en-US": "Format: a letter and 6 digits, e.g. C123456"
+      },
+      "ui.ws.format.iban": {
+        "de-CH": "Format: CH93 0076 2011 6238 5295 7",
+        "en-US": "Format: CH93 0076 2011 6238 5295 7"
+      },
+      "ui.ws.readonly.why": {
+        "de-CH": "Warum «{value}» nicht änderbar ist",
+        "en-US": "Why «{value}» cannot be changed"
+      },
+      "ui.ws.readonly.right": {
+        "de-CH": "Festgelegt von der Praxisleitung. Ändern kann es, wer das Recht dazu hat.",
+        "en-US": "Set by the practice management. It can be changed by someone with the right to do so."
+      },
+      "ui.ws.readonly.self": {
+        "de-CH": "Die eigene Rolle und Sollzeit legt eine andere Person mit Verwaltungsrecht fest.",
+        "en-US": "Your own role and target time are set by another person with management rights."
+      },
+      "ui.ws.readonly.last_admin": {
+        "de-CH": "Der letzte Administrator behält seine Rolle, sonst könnte niemand mehr den Arbeitsbereich verwalten.",
+        "en-US": "The last administrator keeps their role, otherwise no one could manage the workspace any more."
+      },
+      "ui.ws.target.column": {
+        "de-CH": "Pensum",
+        "en-US": "Workload"
+      },
+      "ui.ws.target.value": {
+        "de-CH": "{percent} % · {hours} h",
+        "en-US": "{percent} % · {hours} h"
+      },
+      "ui.ws.target.edit": {
+        "de-CH": "Pensum von {name} ändern: {value}",
+        "en-US": "Change the workload of {name}: {value}"
+      },
+      "ui.ws.target.title": {
+        "de-CH": "Pensum von {name}",
+        "en-US": "Workload of {name}"
+      },
+      "ui.ws.target.saved_label": {
+        "de-CH": "Pensum von {name}",
+        "en-US": "Workload of {name}"
+      },
+      "ui.ws.target.percent": {
+        "de-CH": "Pensum (%)",
+        "en-US": "Workload (%)"
+      },
+      "ui.ws.target.hours": {
+        "de-CH": "Wochenstunden",
+        "en-US": "Hours per week"
+      },
+      "ui.ws.target.full_time": {
+        "de-CH": "100 % entsprechen 42 Stunden pro Woche.",
+        "en-US": "100 % is 42 hours per week."
+      },
+      "ui.ws.target.invalid": {
+        "de-CH": "Bitte Wochenstunden wie 33:36 oder 33.6 eingeben.",
+        "en-US": "Please enter hours per week such as 33:36 or 33.6."
+      },
+      "ui.ws.inline.edit_value": {
+        "de-CH": "{field} ändern: {value}",
+        "en-US": "Change {field}: {value}"
+      },
+      "ui.ws.team.job_title_of": {
+        "de-CH": "Funktion von {name}",
+        "en-US": "Function of {name}"
+      },
+      "ui.ws.access.view_only": {
+        "de-CH": "Nur Ansicht",
+        "en-US": "View only"
+      },
+      "ui.ws.access.view_only_text": {
+        "de-CH": "Du kannst hier alles ansehen. Ändern kann, wer das Recht dazu hat; die Rechte vergibt die Leitung unter Einstellungen › Rollen & Rechte.",
+        "en-US": "You can view everything here. Changes are made by people with the right to do so; the practice management grants rights under Settings › Roles & rights."
+      },
+      "ui.ws.access.own_only": {
+        "de-CH": "Eigene Zeiten",
+        "en-US": "Your own hours"
+      },
+      "ui.ws.access.own_only_text": {
+        "de-CH": "Hier pflegst du deine eigenen Arbeitszeiten und Abwesenheiten. Die Einstellungen der Praxis ändert, wer die Online-Buchung verwaltet.",
+        "en-US": "Here you keep your own working hours and absences. The practice's settings are changed by whoever manages online booking."
+      },
+      "ui.ws.record.summary": {
+        "de-CH": "Auf einen Blick",
+        "en-US": "At a glance"
+      },
+      "ui.ws.record.next_appointment": {
+        "de-CH": "Nächster Termin",
+        "en-US": "Next appointment"
+      },
+      "ui.ws.record.none_planned": {
+        "de-CH": "Keiner geplant",
+        "en-US": "None planned"
+      },
+      "ui.ws.record.more_planned": {
+        "de-CH": "{count} weitere geplant",
+        "en-US": "{count} more planned"
+      },
+      "ui.ws.record.sessions_used": {
+        "de-CH": "{used} von {total} Sitzungen",
+        "en-US": "{used} of {total} sessions"
+      },
+      "ui.ws.record.valid_until": {
+        "de-CH": "gültig bis {date}",
+        "en-US": "valid until {date}"
+      },
+      "ui.ws.record.unbilled": {
+        "de-CH": "Nicht verrechnet",
+        "en-US": "Not billed"
+      },
+      "ui.ws.record.appointments_count": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.record.next_visit": {
+        "de-CH": "Nächster Einsatz",
+        "en-US": "Next visit"
+      },
+      "ui.ws.record.open_needs": {
+        "de-CH": "Offener Bedarf",
+        "en-US": "Open needs"
+      },
+      "ui.ws.record.unassigned": {
+        "de-CH": "Ohne Zuteilung",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.record.visits_count": {
+        "de-CH": "{count} Einsätze",
+        "en-US": "{count} visits"
+      },
+      "ui.ws.record.needs_count": {
+        "de-CH": "{count} laufend",
+        "en-US": "{count} running"
+      },
+      "ui.ws.physio.show_alerts": {
+        "de-CH": "Anzeigen",
+        "en-US": "Show"
+      },
+      "ui.ws.physio.show": {
+        "de-CH": "Anzeigen",
+        "en-US": "Show"
+      },
+      "ui.ws.physio.prescription_of": {
+        "de-CH": "Verordnung von {name}",
+        "en-US": "Prescription of {name}"
       },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
@@ -7597,10 +7949,6 @@
       "ui.ws.settings.regional_text": {
         "de-CH": "Standardsprache für neue Mitglieder und Zeitzone für Termine.",
         "en-US": "Default language for new members and time zone for appointments."
-      },
-      "ui.ws.settings.street": {
-        "de-CH": "Strasse",
-        "en-US": "Street"
       },
       "ui.ws.settings.tenant_name": {
         "de-CH": "Firmenname",
@@ -7801,6 +8149,18 @@
       "ui.ws.storage.provider_clinks": {
         "de-CH": "CLinks-Speicher",
         "en-US": "CLinks storage"
+      },
+      "ui.ws.storage.provider_clinks_recommended": {
+        "de-CH": "CLinks-Speicher (empfohlen)",
+        "en-US": "CLinks storage (recommended)"
+      },
+      "ui.ws.storage.own_storage": {
+        "de-CH": "Eigenen Speicher verbinden",
+        "en-US": "Connect your own storage"
+      },
+      "ui.ws.storage.own_storage_legend": {
+        "de-CH": "Eigener Speicher",
+        "en-US": "Your own storage"
       },
       "ui.ws.storage.provider_clinks_text": {
         "de-CH": "Von CLinks betrieben, in der Schweiz, versioniert und verschlüsselt. Keine Einrichtung nötig.",
@@ -8106,6 +8466,10 @@
         "de-CH": "Notiz",
         "en-US": "Note"
       },
+      "ui.ws.calendar.peek.open": {
+        "de-CH": "Öffnen",
+        "en-US": "Open"
+      },
       "ui.ws.calendar.peek.open_hint": {
         "de-CH": "Doppelklick öffnet den Termin.",
         "en-US": "Double-click to open the appointment."
@@ -8238,6 +8602,10 @@
         "de-CH": "«{place}» in Google Maps öffnen (neuer Tab)",
         "en-US": "Open “{place}” in Google Maps (new tab)"
       },
+      "ui.ws.maps.navigate": {
+        "de-CH": "Route zu «{place}» in Google Maps (neuer Tab)",
+        "en-US": "Directions to “{place}” in Google Maps (new tab)"
+      },
       "ui.ws.spitex.week_load_title": {
         "de-CH": "Auslastung der Woche",
         "en-US": "Workload this week"
@@ -8345,6 +8713,26 @@
       "ui.ws.visits.text": {
         "de-CH": "Dein Plan, sobald die Woche freigegeben ist.",
         "en-US": "Your plan, once the week is released."
+      },
+      "ui.ws.visits.services_short": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.visits.vitals_short": {
+        "de-CH": "Vitalwerte",
+        "en-US": "Vital signs"
+      },
+      "ui.ws.visits.contacts": {
+        "de-CH": "Kontakte",
+        "en-US": "Contacts"
+      },
+      "ui.ws.visits.contacts_notes": {
+        "de-CH": "Kontakte und Notiz",
+        "en-US": "Contacts and note"
+      },
+      "ui.ws.visits.note": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
       },
       "ui.ws.visits.pending_title": {
         "de-CH": "Der Plan für KW {week} ist noch in Arbeit",
@@ -8903,8 +9291,8 @@
         "en-US": "Fees of earlier reminders"
       },
       "ui.ws.pdf.reminder_interest": {
-        "de-CH": "Ab {date} berechnen wir Verzugszins von 5 % pro Jahr (Art. 104 OR).",
-        "en-US": "From {date} we charge default interest of 5 % a year (Art. 104 Swiss Code of Obligations)."
+        "de-CH": "Ab {date} berechnen wir Verzugszins von {rate} pro Jahr (Art. 104 OR).",
+        "en-US": "From {date} we charge default interest of {rate} a year (Art. 104 Swiss Code of Obligations)."
       },
       "error.ws.reminder_none": {
         "de-CH": "Für diese Rechnung ist keine weitere Mahnung möglich.",
@@ -8962,6 +9350,10 @@
         "de-CH": "Zur Mahnung fällig",
         "en-US": "Due for a reminder"
       },
+      "ui.ws.finance.late": {
+        "de-CH": "Überfällig oder gemahnt",
+        "en-US": "Overdue or reminded"
+      },
       "ui.ws.audit.invoice.sent": {
         "de-CH": "hat Rechnung «{target}» per E-Mail gesendet",
         "en-US": "sent invoice “{target}” by e-mail"
@@ -8991,16 +9383,64 @@
         "en-US": "Please enter 1 to 90 days."
       },
       "ui.ws.settings.reminder_fee": {
-        "de-CH": "Gebühr in CHF",
-        "en-US": "Fee in CHF"
-      },
-      "ui.ws.settings.reminder_no_fee": {
-        "de-CH": "Keine Gebühr",
-        "en-US": "No fee"
+        "de-CH": "Gebühr",
+        "en-US": "Fee"
       },
       "ui.ws.settings.reminder_fee_invalid": {
-        "de-CH": "Bitte einen Betrag wie 20.00 eingeben.",
-        "en-US": "Please enter an amount such as 20.00."
+        "de-CH": "Bitte eine Gebühr bis CHF 100.00 eingeben, z. B. 20.00.",
+        "en-US": "Please enter a fee up to CHF 100.00, such as 20.00."
+      },
+      "ui.ws.settings.reminder_levels_one": {
+        "de-CH": "1 Stufe",
+        "en-US": "1 level"
+      },
+      "ui.ws.settings.reminder_levels": {
+        "de-CH": "{count} Stufen",
+        "en-US": "{count} levels"
+      },
+      "ui.ws.settings.reminder_days_same": {
+        "de-CH": "je {days} Tage",
+        "en-US": "{days} days each"
+      },
+      "ui.ws.settings.reminder_days_each": {
+        "de-CH": "{days} Tage",
+        "en-US": "{days} days"
+      },
+      "ui.ws.settings.reminder_fee_none": {
+        "de-CH": "ohne Gebühr",
+        "en-US": "no fee"
+      },
+      "ui.ws.settings.reminder_fee_same": {
+        "de-CH": "je {fee} Gebühr",
+        "en-US": "{fee} fee each"
+      },
+      "ui.ws.settings.reminder_fee_each": {
+        "de-CH": "Gebühren {fees}",
+        "en-US": "fees {fees}"
+      },
+      "ui.ws.settings.reminder_interest_on": {
+        "de-CH": "Verzugszins {rate}",
+        "en-US": "default interest {rate}"
+      },
+      "ui.ws.settings.reminder_interest_off": {
+        "de-CH": "ohne Verzugszins",
+        "en-US": "no default interest"
+      },
+      "ui.ws.settings.reminders_adjust": {
+        "de-CH": "Anpassen",
+        "en-US": "Adjust"
+      },
+      "ui.ws.settings.reminders_save": {
+        "de-CH": "Mahnwesen speichern",
+        "en-US": "Save reminders"
+      },
+      "ui.ws.settings.interest_rate": {
+        "de-CH": "Zinssatz pro Jahr",
+        "en-US": "Rate per year"
+      },
+      "ui.ws.settings.interest_rate_invalid": {
+        "de-CH": "Bitte einen Zinssatz über 0 und bis 20 % eingeben.",
+        "en-US": "Please enter a rate above 0 and up to 20 %."
       },
       "ui.ws.settings.reminder_text": {
         "de-CH": "Text",
@@ -9011,20 +9451,12 @@
         "en-US": "Default text"
       },
       "ui.ws.settings.default_interest": {
-        "de-CH": "Verzugszins 5 %",
-        "en-US": "Default interest 5 %"
+        "de-CH": "Verzugszins verrechnen",
+        "en-US": "Charge default interest"
       },
       "ui.ws.settings.reminder_level": {
         "de-CH": "{level}. Mahnung",
         "en-US": "Reminder {level}"
-      },
-      "ui.ws.settings.default_interest_off": {
-        "de-CH": "Nicht verrechnen",
-        "en-US": "Do not charge"
-      },
-      "ui.ws.settings.default_interest_on": {
-        "de-CH": "Auf Mahnungen ausweisen",
-        "en-US": "State on reminders"
       },
       "error.ws.bank_file_invalid": {
         "de-CH": "Die Datei ist keine camt.053- oder camt.054-Datei aus dem E-Banking.",
@@ -9049,6 +9481,10 @@
       "ui.ws.payments.import_text": {
         "de-CH": "camt.054 oder camt.053 aus dem E-Banking. Gutschriften mit QR- oder Creditor-Referenz werden direkt der Rechnung gutgeschrieben; die Datei wird archiviert. Dieselbe Datei zweimal bucht nichts doppelt.",
         "en-US": "camt.054 or camt.053 from e-banking. Credits with a QR or Creditor Reference are booked on their invoice right away; the file is archived. Importing the same file twice books nothing twice."
+      },
+      "ui.ws.payments.import_short": {
+        "de-CH": "Kontoauszug aus dem E-Banking hochladen: Zahlungen mit Referenz werden der Rechnung zugeordnet.",
+        "en-US": "Upload the statement from e-banking: payments with a reference are matched to their invoice."
       },
       "ui.ws.payments.choose_file": {
         "de-CH": "Datei wählen",
@@ -10218,6 +10654,22 @@
         "de-CH": "Zoom {zoom}: auf den ganzen Tag zurücksetzen",
         "en-US": "Zoom {zoom}: reset to the whole day"
       },
+      "ui.ws.calendar.zoom_in_short": {
+        "de-CH": "Vergrössern",
+        "en-US": "Zoom in"
+      },
+      "ui.ws.calendar.zoom_out_short": {
+        "de-CH": "Verkleinern",
+        "en-US": "Zoom out"
+      },
+      "ui.ws.calendar.zoom_fit": {
+        "de-CH": "Ganzer Tag",
+        "en-US": "Whole day"
+      },
+      "ui.ws.calendar.more_options": {
+        "de-CH": "Weitere Optionen",
+        "en-US": "More options"
+      },
       "ui.ws.spitex.week_load_button": {
         "de-CH": "Wochenauslastung",
         "en-US": "Week load"
@@ -10802,14 +11254,6 @@
         "de-CH": "Wiederherstellen",
         "en-US": "Restore"
       },
-      "ui.ws.labels.archive_named": {
-        "de-CH": "«{name}» archivieren",
-        "en-US": "Archive “{name}”"
-      },
-      "ui.ws.labels.restore_named": {
-        "de-CH": "«{name}» wiederherstellen",
-        "en-US": "Restore “{name}”"
-      },
       "ui.ws.labels.move_up": {
         "de-CH": "Nach oben",
         "en-US": "Move up"
@@ -10818,17 +11262,33 @@
         "de-CH": "Nach unten",
         "en-US": "Move down"
       },
-      "ui.ws.labels.move_up_named": {
-        "de-CH": "«{name}» nach oben",
-        "en-US": "Move “{name}” up"
-      },
-      "ui.ws.labels.move_down_named": {
-        "de-CH": "«{name}» nach unten",
-        "en-US": "Move “{name}” down"
-      },
       "ui.ws.labels.option_name": {
         "de-CH": "Name des Werts",
         "en-US": "Option name"
+      },
+      "ui.ws.labels.reorder": {
+        "de-CH": "«{name}» verschieben",
+        "en-US": "Move “{name}”"
+      },
+      "ui.ws.labels.reorder_hint": {
+        "de-CH": "Ziehen oder mit den Pfeiltasten nach oben und unten verschieben.",
+        "en-US": "Drag, or move up and down with the arrow keys."
+      },
+      "ui.ws.labels.moved_to": {
+        "de-CH": "«{name}» an Position {position}",
+        "en-US": "“{name}” at position {position}"
+      },
+      "ui.ws.labels.options_of": {
+        "de-CH": "Werte von {group}",
+        "en-US": "Values of {group}"
+      },
+      "ui.ws.labels.group_actions": {
+        "de-CH": "Aktionen für Gruppe {name}",
+        "en-US": "Actions for group {name}"
+      },
+      "ui.ws.labels.option_actions": {
+        "de-CH": "Aktionen für «{name}»",
+        "en-US": "Actions for “{name}”"
       },
       "ui.ws.labels.no_options": {
         "de-CH": "Noch keine Werte.",
@@ -12514,6 +12974,10 @@
         "de-CH": "Keine Verträge gefunden.",
         "en-US": "No contracts found."
       },
+      "ui.ws.contract.empty_text": {
+        "de-CH": "Ein Vertrag entsteht in der Akte der Person: Kontakt öffnen und dort «Vertrag erstellen».",
+        "en-US": "A contract is issued in the person's file: open the contact and choose “Create contract” there."
+      },
       "ui.ws.contract.templates_empty": {
         "de-CH": "Noch keine Vorlagen vorhanden.",
         "en-US": "No templates yet."
@@ -13578,6 +14042,10 @@
         "de-CH": "Videothek",
         "en-US": "Video library"
       },
+      "ui.ws.media.settings_text": {
+        "de-CH": "Was die Videothek je Fachbereich zeigt, wer sie sieht und wie lange persönliche Freigaben gelten. Jede Änderung gilt sofort.",
+        "en-US": "What the library shows per area, who sees it and how long personal access lasts. Every change applies at once."
+      },
       "ui.ws.media.area": {
         "de-CH": "Fachbereich",
         "en-US": "Practice area"
@@ -13654,9 +14122,13 @@
         "de-CH": "Kategorie hinzufügen",
         "en-US": "Add category"
       },
-      "ui.ws.media.category_new": {
-        "de-CH": "Neue Kategorie",
-        "en-US": "New category"
+      "ui.ws.media.category_save": {
+        "de-CH": "Kategorie speichern",
+        "en-US": "Save category"
+      },
+      "ui.ws.media.duration_save": {
+        "de-CH": "Dauer speichern",
+        "en-US": "Save duration"
       },
       "ui.ws.media.category_name": {
         "de-CH": "Kategoriename",
@@ -13681,10 +14153,6 @@
       "ui.ws.media.reload": {
         "de-CH": "Aktuellen Stand laden",
         "en-US": "Reload current settings"
-      },
-      "ui.ws.media.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
       },
       "ui.ws.editorial.title": {
         "de-CH": "Titel",
@@ -13842,17 +14310,9 @@
         "de-CH": "Alle Fassungen sperren",
         "en-US": "Block all versions"
       },
-      "ui.ws.editorial.heading.physio": {
-        "de-CH": "Übungsredaktion",
-        "en-US": "Exercise editor"
-      },
-      "ui.ws.editorial.heading.spitex": {
-        "de-CH": "Schulungsredaktion",
-        "en-US": "Training editor"
-      },
       "ui.ws.editorial.contents": {
-        "de-CH": "Videoredaktion",
-        "en-US": "Video editor"
+        "de-CH": "Videos und Playlists",
+        "en-US": "Videos and playlists"
       },
       "ui.ws.editorial.choose": {
         "de-CH": "Entwurf bearbeiten",
@@ -13891,12 +14351,16 @@
         "en-US": "Nothing selected"
       },
       "ui.ws.editorial.none_selected_hint": {
-        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
-        "en-US": "Choose a video or playlist under video editing, upload a video or create a playlist."
+        "de-CH": "Wähle ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist, upload a video or create a playlist."
+      },
+      "ui.ws.editorial.none_selected_edit": {
+        "de-CH": "Wähle ein Video oder eine Playlist oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist, or create a playlist."
       },
       "ui.ws.editorial.none_selected_read": {
-        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist.",
-        "en-US": "Choose a video or playlist under video editing."
+        "de-CH": "Wähle ein Video oder eine Playlist.",
+        "en-US": "Choose a video or playlist."
       },
       "error.media_viewer.address": {
         "de-CH": "Die Kontaktadresse muss eindeutig dieser Person zugeordnet sein. Bitte die Praxis um Klärung.",
@@ -13979,8 +14443,8 @@
         "en-US": "Nothing to sell yet"
       },
       "ui.ws.offers.to_editorial": {
-        "de-CH": "Zur Redaktion",
-        "en-US": "Open the editorial view"
+        "de-CH": "Zu den Inhalten",
+        "en-US": "Open the contents"
       },
       "ui.ws.media_orders.title": {
         "de-CH": "Meine Videozugänge und Belege",
@@ -14781,6 +15245,142 @@
       "ui.ws.booking.week.copy_all": {
         "de-CH": "Auf alle Tage übertragen",
         "en-US": "Copy to every day"
+      },
+      "ui.ws.help.about": {
+        "de-CH": "Mehr zu «{topic}»",
+        "en-US": "More about “{topic}”"
+      },
+      "ui.ws.nav.media": {
+        "de-CH": "Medien",
+        "en-US": "Media"
+      },
+      "ui.ws.media.nav.contents": {
+        "de-CH": "Inhalte",
+        "en-US": "Contents"
+      },
+      "ui.ws.media.nav.physio_contents": {
+        "de-CH": "Physio · Inhalte",
+        "en-US": "Physio · contents"
+      },
+      "ui.ws.media.nav.spitex_contents": {
+        "de-CH": "Spitex · Inhalte",
+        "en-US": "Spitex · contents"
+      },
+      "ui.ws.media.nav.offers": {
+        "de-CH": "Angebote",
+        "en-US": "Offers"
+      },
+      "ui.ws.media.nav.physio_offers": {
+        "de-CH": "Physio · Angebote",
+        "en-US": "Physio · offers"
+      },
+      "ui.ws.media.nav.spitex_offers": {
+        "de-CH": "Spitex · Angebote",
+        "en-US": "Spitex · offers"
+      },
+      "ui.ws.filter.title": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.filter.button": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.filter.button_active": {
+        "de-CH": "Filter, {count} aktiv",
+        "en-US": "Filter, {count} active"
+      },
+      "ui.ws.filter.reset": {
+        "de-CH": "Filter zurücksetzen",
+        "en-US": "Reset filters"
+      },
+      "ui.ws.filter.done": {
+        "de-CH": "Fertig",
+        "en-US": "Done"
+      },
+      "ui.ws.dashboard.key_figures": {
+        "de-CH": "Kennzahlen heute",
+        "en-US": "Key figures today"
+      },
+      "ui.ws.finance.key_figures": {
+        "de-CH": "Kennzahlen Rechnungen",
+        "en-US": "Invoice figures"
+      },
+      "ui.ws.insights.key_figures": {
+        "de-CH": "Kennzahlen",
+        "en-US": "Key figures"
+      },
+      "ui.ws.care.key_figures": {
+        "de-CH": "Leistungen des Monats",
+        "en-US": "Services this month"
+      },
+      "ui.ws.care.hours": {
+        "de-CH": "{hours} Std.",
+        "en-US": "{hours} h"
+      },
+      "ui.ws.clients.note_of": {
+        "de-CH": "Notiz zu {name}",
+        "en-US": "Note on {name}"
+      },
+      "ui.ws.care.select": {
+        "de-CH": "{client} auswählen",
+        "en-US": "Select {client}"
+      },
+      "ui.ws.care.select_open": {
+        "de-CH": "Alle offenen auswählen ({count})",
+        "en-US": "Select all open ({count})"
+      },
+      "ui.ws.care.close_selected": {
+        "de-CH": "Ausgewählte abschliessen",
+        "en-US": "Close selected"
+      },
+      "ui.ws.care.close_selected_count": {
+        "de-CH": "Ausgewählte abschliessen ({count})",
+        "en-US": "Close selected ({count})"
+      },
+      "ui.ws.care.col_select": {
+        "de-CH": "Auswahl",
+        "en-US": "Selection"
+      },
+      "ui.ws.care.status_open": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.ws.care.actions_for": {
+        "de-CH": "Aktionen für {client}",
+        "en-US": "Actions for {client}"
+      },
+      "ui.ws.care.split_ordered": {
+        "de-CH": "Verordnet nach Kategorie: {client}",
+        "en-US": "Ordered by category: {client}"
+      },
+      "ui.ws.care.split_recorded": {
+        "de-CH": "Erfasst nach Kategorie: {client}",
+        "en-US": "Recorded by category: {client}"
+      },
+      "ui.ws.care.card_line": {
+        "de-CH": "Verordnet {ordered} · Erfasst {recorded}",
+        "en-US": "Ordered {ordered} · Recorded {recorded}"
+      },
+      "ui.ws.care.close_many_title": {
+        "de-CH": "{month} für {count} Klient:innen abschliessen",
+        "en-US": "Close {month} for {count} clients"
+      },
+      "ui.ws.care.close_many_text": {
+        "de-CH": "Alle ausgewählten Monate liegen im Rahmen der Verordnung.",
+        "en-US": "All selected months stay within their orders."
+      },
+      "ui.ws.care.reason_some": {
+        "de-CH": "{count} davon liegen mehr als 5 % über der Verordnung oder haben keine: Die Begründung gilt für sie.",
+        "en-US": "{count} of them are more than 5 % over their order or have none: the reason applies to them."
+      },
+      "ui.ws.report.show_values": {
+        "de-CH": "Werte als Tabelle",
+        "en-US": "Values as a table"
+      },
+      "ui.ws.actions_for": {
+        "de-CH": "Aktionen für «{name}»",
+        "en-US": "Actions for “{name}”"
       }
     }
   }

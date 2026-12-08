@@ -8,10 +8,17 @@
 
 <script lang="ts">
 	/**
-	 * Tabs as an underlined row (ARIA tabs pattern): one tab stop, the arrow keys, Home and End move between tabs and
-	 * select them. `label` names the row for screen readers.
+	 * Tabs as an underlined row (ARIA tabs pattern) for switching content within a page; page navigation uses
+	 * `SectionNav`. One tab stop, the arrow keys, Home and End move between tabs and select them. The row never wraps:
+	 * it scrolls with faded edges. `label` names the row for screen readers.
 	 */
 	let { tabs, value = $bindable(), label }: { tabs: UnderlineTab[]; value: string; label: string } = $props();
+	let row = $state<HTMLElement>();
+	// DOM work only: a selected tab beyond the edge of a narrow row scrolls into view.
+	$effect(() => {
+		void value;
+		row?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	});
 	// The tab that takes focus: the selected one, else the first, so the row never drops out of the tab order.
 	const focusable = $derived(tabs.some((tab) => tab.value === value) ? value : tabs[0]?.value);
 
@@ -35,7 +42,7 @@
 	}
 </script>
 
-<div class="mb-4 flex gap-1 overflow-x-auto border-b" role="tablist" aria-label={label}>
+<div bind:this={row} class="scroll-fade-inline mb-4 gap-1 border-b" role="tablist" aria-label={label}>
 	{#each tabs as tab, index (tab.value)}
 		<button
 			type="button"

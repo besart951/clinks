@@ -23,7 +23,8 @@
 	import WeekLoadSheet from '#lib/components/spitex/WeekLoadSheet.svelte';
 	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
-	import ZoomControl from '#lib/components/calendar/ZoomControl.svelte';
+	import PlanList from '#lib/components/spitex/PlanList.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
 	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
 	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
@@ -31,8 +32,9 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import type { AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
-	import { partyVisitLabel, type Party } from '@clinks/domain/party';
+	import type { Party } from '@clinks/domain/party';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
+	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import { dayLoad, dayTargetMinutes, workHours, visitCount } from '#lib/features/spitex/load';
 	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
@@ -64,6 +66,8 @@
 	/** Staff shown as rows; the menu «Mitarbeitende» hides the others. */
 	const shown = $derived(staff.filter((person) => !model.hiddenPeople.includes(person.id)));
 	const horizontal = $derived(axis.value === 'horizontal');
+	/** A phone lists each person's visits instead of squeezing them into a time grid. */
+	const wide = new MediaQuery('min-width: 48rem');
 
 	function personHref(id: UserId) {
 		return href(`/team/${id}?from=${encodeURIComponent('/spitex')}`);
@@ -112,8 +116,8 @@
 
 	const handlers: GridHandlers = {
 		label: (visit) =>
-			visit.assigneeId === null ? openVisitName(visit) : partyVisitLabel(visit, clientOf(visit)?.name),
-		detail: (visit) => (visit.service ? workspace.t(`ui.ws.spitex.service.${visit.service}`) : null),
+			visit.assigneeId === null ? openVisitName(visit) : headingOf(workspace, visit, clientOf(visit)?.name).name,
+		detail: (visit) => headingOf(workspace, visit, clientOf(visit)?.name).detail,
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
 		drop: (appointment, _date, minutes, assigneeId) => {
@@ -248,7 +252,7 @@
 {#snippet staffMenu()}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
-			{#snippet child({ props })}<Button {...props} variant="outline" size="sm">
+			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" class="max-md:h-11">
 					<Users class="size-4" /><span class="max-2xl:sr-only">{workspace.t('ui.ws.spitex.staff')}</span>
 					<span class="text-muted-foreground tabular-nums">
 						{workspace.t('ui.ws.spitex.staff_shown', { shown: shown.length, total: staff.length })}
@@ -414,25 +418,7 @@
 		<h1 class="text-xl font-semibold tracking-tight">{workspace.t('ui.ws.module.spitex')}</h1>
 		<SpitexNav />
 		<div class="ms-auto flex flex-wrap items-center gap-2">
-			{#if workspace.session.can('spitex.media.edit') || workspace.session.can('spitex.media.publish')}<Button
-					variant="outline"
-					href={href('/media/spitex')}
-				>
-					{workspace.t('ui.ws.editorial.contents')}
-				</Button>{/if}
 			<WeekRelease {model} {people} />
-			{#if workspace.session.can('spitex.media.sell')}<Button variant="outline" href={href('/media/spitex/offers')}>
-					{workspace.t('ui.ws.offers.title')}
-				</Button>{/if}
-			<Button
-				variant="outline"
-				size="sm"
-				aria-label={workspace.t('ui.ws.spitex.print_plan')}
-				title={workspace.t('ui.ws.spitex.print_plan')}
-				onclick={() => (reporting = true)}
-			>
-				<Printer class="size-4" /><span class="max-xl:hidden">{workspace.t('ui.ws.spitex.print_plan')}</span>
-			</Button>
 			{#if canWrite}
 				<Button size="sm" class="hidden md:inline-flex" onclick={() => createVisit()} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_visit')}
@@ -441,20 +427,23 @@
 		</div>
 	</header>
 
-	<CalendarToolbar period={model.period} {axis} compactDayTitle status={days}>
-		{#snippet actions()}
-			{@render staffMenu()}
-			<Button
-				variant="outline"
-				size="sm"
-				title={workspace.t('ui.ws.spitex.week_load_button')}
-				onclick={() => (weekLoad = true)}
-			>
-				<ChartColumn class="size-4" /><span class="max-2xl:sr-only">
-					{workspace.t('ui.ws.spitex.week_load_button')}
-				</span>
-			</Button>
-			<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
+	<!-- One line of tools: the period, the view, who is shown and «⋯» with printing, the week's load and the zoom. -->
+	<CalendarToolbar
+		period={model.period}
+		{axis}
+		compactDayTitle
+		status={days}
+		more="always"
+		zoom={wide.current ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined}
+	>
+		{#snippet actions()}{@render staffMenu()}{/snippet}
+		{#snippet menu()}
+			<DropdownMenu.Item onclick={() => (reporting = true)}>
+				<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onclick={() => (weekLoad = true)}>
+				<ChartColumn class="size-4" />{workspace.t('ui.ws.spitex.week_load_button')}
+			</DropdownMenu.Item>
 		{/snippet}
 	</CalendarToolbar>
 
@@ -567,33 +556,45 @@
 				</Card.Root>
 			{/snippet}
 			{#snippet calendar()}
-				<div id="spitex-plan">
-					<Tooltip.Provider delayDuration={200}>
-						<TimeGrid
-							bind:this={grid}
-							{columns}
-							{handlers}
-							axis={axis.value}
-							bind:selectedId
-							bind:dragging
-							focus={pointedVisit}
-							editable={canWrite}
-							view={{
-								zoom,
-								corner,
-								head: rowHead,
-								labelWidth: layout.labelWidth,
-								labelResize: {
-									label: workspace.t('ui.ws.spitex.resize_staff'),
-									min: labelLimits.min,
-									max: labelLimits.max,
-									onresize: (width) => layout.resizeLabel(width),
-									oncommit: () => layout.save(),
-								},
-							}}
-						/>
-					</Tooltip.Provider>
-				</div>
+				{#if !wide.current}
+					{#if canWrite && model.open.length > 0}<Button
+							variant="outline"
+							class="mb-3 min-h-11 w-full"
+							disabled={model.assignableOpen.length === 0}
+							onclick={() => model.autoAssign(shown)}
+						>
+							<Wand />{workspace.t('ui.ws.spitex.auto_assign')}
+						</Button>{/if}
+					<PlanList {model} people={shown} {handlers} {personHref} />
+				{:else}
+					<div id="spitex-plan">
+						<Tooltip.Provider delayDuration={200}>
+							<TimeGrid
+								bind:this={grid}
+								{columns}
+								{handlers}
+								axis={axis.value}
+								bind:selectedId
+								bind:dragging
+								focus={pointedVisit}
+								editable={canWrite}
+								view={{
+									zoom,
+									corner,
+									head: rowHead,
+									labelWidth: layout.labelWidth,
+									labelResize: {
+										label: workspace.t('ui.ws.spitex.resize_staff'),
+										min: labelLimits.min,
+										max: labelLimits.max,
+										onresize: (width) => layout.resizeLabel(width),
+										oncommit: () => layout.save(),
+									},
+								}}
+							/>
+						</Tooltip.Provider>
+					</div>
+				{/if}
 			{/snippet}
 		</VisitBoard>
 	</AsyncView>

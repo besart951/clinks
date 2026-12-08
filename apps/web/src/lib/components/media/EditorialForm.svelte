@@ -1,9 +1,9 @@
 <script lang="ts">
+	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { href } from '#lib/navigation';
 	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { mediaProfiles, mediaPermission, type MediaScope } from '@clinks/domain/media';
 	import {
@@ -144,9 +144,9 @@
 		<fieldset class="grid min-w-0 gap-2">
 			<legend class="mb-1 font-medium">{workspace.t('ui.ws.editorial.access')}</legend>
 			<div class="grid divide-y rounded-lg border">
-				{#each flags as flag (flag)}<label class="flex min-h-11 items-center gap-3 px-3 py-2 text-sm">
-						<Switch bind:checked={draft[flag]} />{workspace.t(fieldLabel(flag))}
-					</label>{/each}
+				{#each flags as flag (flag)}<div class="px-3 py-1">
+						<SwitchRow label={workspace.t(fieldLabel(flag))} bind:checked={draft[flag]} />
+					</div>{/each}
 			</div>
 			<SearchPicker
 				label={workspace.t('ui.ws.editorial.trailer')}

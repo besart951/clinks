@@ -6,26 +6,28 @@
 	import type { ClientMonthRow } from '#lib/features/care/care-services.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	/** Closing a client's month; a deviation needs its reason first. */
+	/** Closing the months of one or several clients; those that deviate from their order need a reason first. */
 	let {
 		request = $bindable(null),
 		month,
 		onclose,
 	}: {
-		request: ClientMonthRow | null;
+		request: ClientMonthRow[] | null;
 		month: string;
-		onclose: (row: ClientMonthRow, reason: string) => Promise<unknown>;
+		onclose: (rows: ClientMonthRow[], reason: string) => Promise<unknown>;
 	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	let reason = $state(''),
 		error = $state(''),
 		busy = $state(false);
+	const many = $derived((request?.length ?? 0) > 1);
+	const deviating = $derived(request?.filter((row) => row.needsReason).length ?? 0);
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!request) return;
-		if (request.needsReason && !reason.trim()) return void (error = workspace.t('error.ws.care.reason_required'));
+		if (!request?.length) return;
+		if (deviating > 0 && !reason.trim()) return void (error = workspace.t('error.ws.care.reason_required'));
 		busy = true;
 		error = '';
 		try {
@@ -42,26 +44,52 @@
 
 <Dialog.Root open={request !== null} onOpenChange={(open) => !open && (request = null)}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">
-		{#if request}
+		{#if request?.length}
 			<form class="grid gap-4" onsubmit={submit}>
 				<Dialog.Header>
-					<Dialog.Title>{workspace.t('ui.ws.care.close_title', { client: request.name, month })}</Dialog.Title>
-					<Dialog.Description>{workspace.t('ui.ws.care.reason_hint')}</Dialog.Description>
+					<Dialog.Title>
+						{many
+							? workspace.t('ui.ws.care.close_many_title', { count: request.length, month })
+							: workspace.t('ui.ws.care.close_title', { client: request[0].name, month })}
+					</Dialog.Title>
+					<Dialog.Description>
+						{many
+							? deviating > 0
+								? workspace.t('ui.ws.care.reason_some', { count: deviating })
+								: workspace.t('ui.ws.care.close_many_text')
+							: workspace.t('ui.ws.care.reason_hint')}
+					</Dialog.Description>
 				</Dialog.Header>
-				<FormField id="{uid}-reason" label={workspace.t('ui.ws.care.reason')} error={error || undefined}>
-					<Textarea
-						id="{uid}-reason"
-						rows={3}
-						bind:value={reason}
-						aria-required={request.needsReason}
-						aria-invalid={error ? true : undefined}
-					/>
-				</FormField>
+				{#if many}
+					<ul class="bg-muted/40 max-h-40 overflow-y-auto rounded-lg border px-3 py-2 text-sm">
+						{#each request as row (row.partyId)}<li class="flex items-center justify-between gap-2 py-0.5">
+								<span class="min-w-0 truncate">{row.name}</span>
+								{#if row.needsReason}<span class="shrink-0 text-xs font-medium text-amber-800 dark:text-amber-300">
+										{workspace.t('ui.ws.care.needs_reason')}
+									</span>{/if}
+							</li>{/each}
+					</ul>
+				{/if}
+				{#if !many || deviating > 0}
+					<FormField id="{uid}-reason" label={workspace.t('ui.ws.care.reason')} error={error || undefined}>
+						<Textarea
+							id="{uid}-reason"
+							rows={3}
+							bind:value={reason}
+							aria-required={deviating > 0}
+							aria-invalid={error ? true : undefined}
+						/>
+					</FormField>
+				{/if}
 				<Dialog.Footer>
 					<Button type="button" variant="outline" onclick={() => (request = null)}>
 						{workspace.t('ui.ws.cancel')}
 					</Button>
-					<Button type="submit" disabled={busy}>{workspace.t('ui.ws.care.close')}</Button>
+					<Button type="submit" disabled={busy}>
+						{many
+							? workspace.t('ui.ws.care.close_selected_count', { count: request.length })
+							: workspace.t('ui.ws.care.close')}
+					</Button>
 				</Dialog.Footer>
 			</form>
 		{/if}

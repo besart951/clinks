@@ -1,6 +1,6 @@
 <script lang="ts">
+	import IbanInput from '#lib/components/common/IbanInput.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Input } from '@clinks/ui/components/ui/input';
 	import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -47,15 +47,16 @@
 	<p class="text-muted-foreground text-xs leading-relaxed">{workspace.t('ui.ws.invoice.account_text')}</p>
 	{#if workspace.session.can('settings.manage')}
 		<form class="grid gap-2" novalidate onsubmit={save}>
-			<FormField id="inv-iban" label={workspace.t('ui.ws.settings.iban')} {error}>
+			<FormField
+				id="inv-iban"
+				label={workspace.t('ui.ws.settings.iban')}
+				format={workspace.t('ui.ws.format.iban')}
+				{error}
+			>
 				<div class="flex gap-2">
-					<Input
+					<IbanInput
 						id="inv-iban"
 						class="bg-field min-w-0 flex-1 font-mono text-[13px]"
-						placeholder="CH93 0076 2011 6238 5295 7"
-						autocomplete="off"
-						autocapitalize="characters"
-						spellcheck={false}
 						aria-invalid={!!error}
 						aria-describedby={error ? 'inv-iban-error' : undefined}
 						bind:value={iban}

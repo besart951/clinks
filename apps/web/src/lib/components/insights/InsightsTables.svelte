@@ -16,7 +16,8 @@
 </script>
 
 {#if model.showsTeam}
-	<section class="grid min-w-0 gap-3">
+	<!-- On a phone a table keeps its columns and scrolls in its region; the fading edge says there is more. -->
+	<section class="@container grid min-w-0 gap-3">
 		<div class="flex flex-wrap items-baseline gap-x-3">
 			<h2 id="insights-team" class="text-base font-semibold">{workspace.t('ui.ws.insights.utilization_title')}</h2>
 			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.insights.utilization_hint')}</p>
@@ -24,8 +25,13 @@
 		{#if team.length}
 			<!-- Focusable so keyboard users can scroll a wide table. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="insights-team">
-				<table class="w-full text-sm">
+			<div
+				class="overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] @2xl:[mask-image:none]"
+				tabindex="0"
+				role="region"
+				aria-labelledby="insights-team"
+			>
+				<table class="w-full min-w-[34rem] text-sm">
 					<thead>
 						<tr class="text-muted-foreground border-b text-[11px] tracking-wider uppercase">
 							<th class="py-2 pe-3 text-start font-medium">{workspace.t('ui.ws.insights.col_person')}</th>
@@ -71,13 +77,18 @@
 	</section>
 {/if}
 
-<section class="grid min-w-0 gap-3">
+<section class="@container grid min-w-0 gap-3">
 	<h2 id="insights-overdue" class="text-base font-semibold">{workspace.t('ui.ws.insights.overdue_title')}</h2>
 	{#if late.length}
 		<!-- Focusable so keyboard users can scroll a wide table. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="insights-overdue">
-			<table class="w-full text-sm">
+		<div
+			class="overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] @2xl:[mask-image:none]"
+			tabindex="0"
+			role="region"
+			aria-labelledby="insights-overdue"
+		>
+			<table class="w-full min-w-[34rem] text-sm">
 				<thead>
 					<tr class="text-muted-foreground border-b text-[11px] tracking-wider uppercase">
 						<th class="py-2 pe-3 text-start font-medium">{workspace.t('ui.ws.insights.col_invoice')}</th>

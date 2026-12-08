@@ -1,3 +1,4 @@
+import { partyVisitLabel } from '@clinks/domain/party';
 import { saveTimes, type AppointmentTimes } from './retime.ts';
 import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
 import { CalendarPeriod } from './calendar-period.svelte.ts';
@@ -124,6 +125,12 @@ export class CalendarModel {
 			: [...this.hiddenKinds, kind];
 	}
 
+	/** «Anna Meier · Behandlung»: how toasts name an appointment. */
+	label(appointment: Appointment): string {
+		const party = appointment.partyId ? this.resource.data?.contacts.get(appointment.partyId) : null;
+		return partyVisitLabel(appointment, party?.name);
+	}
+
 	find(id: AppointmentId | string | null): Appointment | null {
 		return this.resource.data?.appointments.find((row) => row.id === id) ?? null;
 	}
@@ -141,7 +148,7 @@ export class CalendarModel {
 			() => this.#workspace.api.appointments.update(appointment.id, appointment.revision, patch),
 			{
 				success: 'ui.ws.calendar.moved',
-				successParams: { title: appointment.title },
+				successParams: { title: this.label(appointment) },
 				undo: async () => {
 					const current = await this.#workspace.api.appointments.get(appointment.id);
 					return this.#workspace.api.appointments.update(current.id, current.revision, {
@@ -162,6 +169,7 @@ export class CalendarModel {
 			...data,
 			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...times } : row)),
 		}));
-		if ((await saveTimes(this.#workspace, appointment, times)) === null) void this.resource.reload(true);
+		if ((await saveTimes(this.#workspace, appointment, times, this.label(appointment))) === null)
+			void this.resource.reload(true);
 	}
 }

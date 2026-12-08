@@ -45,6 +45,18 @@ describe('calendar zoom', () => {
 		assert.equal(new TimeZoom(preferences).of('vertical'), 1);
 	});
 
+	it('follows a pinch from where it started, within the fitted day and the maximum', () => {
+		const zoom = new TimeZoom(memory());
+		zoom.pinch('vertical', 1, 2);
+		assert.equal(zoom.of('vertical'), 2);
+		zoom.pinch('vertical', 2, 1.5);
+		assert.equal(zoom.of('vertical'), 3);
+		zoom.pinch('vertical', 3, 0.1);
+		assert.equal(zoom.of('vertical'), 1);
+		zoom.pinch('vertical', 4, 10);
+		assert.equal(zoom.of('vertical'), maxZoom);
+	});
+
 	it('ignores stored values that are out of range or not numbers', () => {
 		const zoom = new TimeZoom(memory({ 'calendar.zoom': { vertical: 99, horizontal: 'x' } }));
 		assert.equal(zoom.of('vertical'), maxZoom);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PhoneInput from '#lib/components/common/PhoneInput.svelte';
 	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import {
@@ -105,20 +106,29 @@
 			</FormField>
 			<FormField id="{uid}-value" label={workspace.t(channelLabels[editor.draft.channel])} {error}>
 				<!-- Someone else's address or number: the browser must not offer the user's own. -->
-				<Input
-					id="{uid}-value"
-					type={channelInputTypes[editor.draft.channel]}
-					bind:value={editor.draft.value}
-					maxlength={320}
-					required
-					autocomplete="off"
-					autocapitalize="none"
-					autocorrect="off"
-					spellcheck={false}
-					aria-invalid={!!error}
-					aria-describedby={error ? `${uid}-value-error` : undefined}
-					oninput={() => editor.clear('value')}
-				/>
+				{#if channelInputTypes[editor.draft.channel] === 'tel'}<PhoneInput
+						id="{uid}-value"
+						bind:value={editor.draft.value}
+						maxlength={40}
+						required
+						autocomplete="off"
+						aria-invalid={!!error}
+						aria-describedby={error ? `${uid}-value-error` : undefined}
+						oninput={() => editor.clear('value')}
+					/>{:else}<Input
+						id="{uid}-value"
+						type={channelInputTypes[editor.draft.channel]}
+						bind:value={editor.draft.value}
+						maxlength={320}
+						required
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck={false}
+						aria-invalid={!!error}
+						aria-describedby={error ? `${uid}-value-error` : undefined}
+						oninput={() => editor.clear('value')}
+					/>{/if}
 			</FormField>
 		</div>
 		<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} kind="point" />

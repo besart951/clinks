@@ -144,13 +144,15 @@ test(
 		const appointment = page.locator('[data-grid-column] button').first();
 		const before = (await appointment.getAttribute('aria-label'))!;
 		const title = before.replace(/^\S+\s/, '');
+		// The block reads «08:00–08:30 Leon Brunner, Allgemeine Physiotherapie · Behandlung»; toasts name the patient.
+		const who = title.split(', ')[0]!;
 		const box = (await appointment.boundingBox())!;
 		await appointment.hover();
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2);
 		await page.mouse.down();
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height + 80, { steps: 6 });
 		await page.mouse.up();
-		await expect(page.getByText(`Zeit von «${title}» geändert`)).toBeVisible();
+		await expect(page.getByText(`Zeit von «${who}`)).toBeVisible();
 		const resized = page.getByRole('button', { name: title }).first();
 		await expect(resized).not.toHaveAttribute('aria-label', before);
 		const afterDrag = (await resized.getAttribute('aria-label'))!;
@@ -267,14 +269,16 @@ test(
 test('sends a due reminder with its fee from the list of invoices to remind', { tag: '@finance' }, async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/settings');
+	// The reminders read as one line; «Anpassen» opens the levels and the interest as one group.
 	const reminders = page.getByRole('region', { name: 'Mahnwesen' });
-	await reminders
-		.getByRole('button', { name: /^Keine Gebühr/ })
-		.first()
-		.click();
-	await reminders.getByRole('group', { name: '1. Mahnung' }).getByRole('textbox', { name: 'Gebühr in CHF' }).fill('20');
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('1. Mahnung: Gebühr in CHF gespeichert')).toBeVisible();
+	await expect(reminders).toContainText('3 Stufen · je 10 Tage · ohne Gebühr · ohne Verzugszins');
+	await reminders.getByRole('button', { name: 'Anpassen' }).click();
+	await reminders.getByRole('group', { name: '1. Mahnung' }).getByRole('textbox', { name: 'Gebühr' }).fill('20');
+	await reminders.getByRole('switch', { name: 'Verzugszins verrechnen' }).click();
+	await expect(reminders.getByRole('textbox', { name: 'Zinssatz pro Jahr' })).toHaveValue('5');
+	await reminders.getByRole('button', { name: 'Mahnwesen speichern' }).click();
+	await expect(page.getByText('Mahnwesen gespeichert')).toBeVisible();
+	await expect(reminders).toContainText('Gebühren CHF 20.00 · CHF 0.00 · CHF 0.00 · Verzugszins 5 %');
 
 	await page.goto('/#/finance');
 	await expect(page.getByText(/zur Mahnung fällig\./)).toBeVisible();
@@ -591,7 +595,8 @@ test(
 		await page.goto('/#/spitex');
 		const strip = page.getByRole('group', { name: 'Woche' }).first();
 		await expect(strip.getByRole('button')).toHaveCount(7);
-		await page.getByRole('button', { name: 'Wochentage anzeigen' }).click();
+		// The planning keeps its tools in one line: the weekdays wait in «⋯».
+		await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Sonntag' }).click();
 		await page.keyboard.press('Escape');
 		await expect(strip.getByRole('button')).toHaveCount(6);
@@ -718,10 +723,10 @@ test(
 		await expect(page.getByRole('main').getByRole('link', { name: /Doppelt/ })).toHaveCount(1);
 		await page.getByRole('main').getByRole('link', { name: 'Dorli Doppelt' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Dorli Doppelt' })).toBeVisible();
-		// The e-mail both had is there once; the phone numbers of both stay with the contact.
+		// The e-mail both had is there once; the phone numbers of both stay with the contact, stored with +41.
 		await expect(page.getByRole('main').getByText('dora.doppelt@example.ch')).toHaveCount(1);
-		await expect(page.getByRole('main').getByText('032 111 11 11')).toBeVisible();
-		await expect(page.getByRole('main').getByText('079 222 22 22')).toBeVisible();
+		await expect(page.getByRole('main').getByText('+41 32 111 11 11')).toBeVisible();
+		await expect(page.getByRole('main').getByText('+41 79 222 22 22')).toBeVisible();
 	},
 );
 
@@ -735,7 +740,7 @@ test('sets the QR-IBAN and the payment term for invoices', { tag: ['@settings', 
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('Zahlungsfrist in Tagen gespeichert')).toBeVisible();
 	await page.goto('/#/finance/invoices/new');
-	await expect(page.getByLabel('Zahlungsfrist (Tage)')).toHaveValue('20');
+	await expect(page.getByLabel('Zahlungsfrist', { exact: true })).toHaveValue('20');
 });
 
 test('hides areas the role does not allow', { tag: ['@auth', '@shell'] }, async ({ page }) => {
@@ -944,8 +949,12 @@ test('connects an own Infomaniak bucket per tenant', { tag: ['@documents', '@set
 	await signIn(page);
 	await page.goto('/#/settings/storage');
 	await expect(page.getByRole('heading', { level: 1, name: 'Dokumentenspeicher' })).toBeVisible();
-	await expect(page.getByRole('radio', { name: 'CLinks-Speicher' })).toBeChecked();
+	// The CLinks storage is the recommended default; an own bucket opens on request.
+	await expect(page.getByRole('radio', { name: /^CLinks-Speicher \(empfohlen\)/ })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Infomaniak Object Storage' })).toBeHidden();
+	await page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }).click();
 	await page.getByRole('radio', { name: 'Infomaniak Object Storage' }).check();
+	await expect(page.getByRole('radio', { name: /^CLinks-Speicher/ })).not.toBeChecked();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('textbox', { name: 'Bucket' })).toBeFocused();
 	await waitForToastGone(page, 'Bitte überprüfe die eingegebenen Daten.');
@@ -1046,20 +1055,24 @@ test(
 		await expect(days.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
 
 		// The week's load opens beside the plan, with a total per person.
-		await page.getByRole('button', { name: 'Wochenauslastung' }).click();
+		const more = page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true });
+		await more.click();
+		await page.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
 		const load = page.getByRole('dialog', { name: /Auslastung der Woche · KW \d+/ });
 		await expect(load.getByRole('columnheader', { name: 'Total' })).toBeVisible();
-		await expect(load.getByRole('row', { name: /Fatma Yilmaz/ })).toContainText(/\d+:\d{2}$/);
+		// The week's total, then the workload beside it.
+		await expect(load.getByRole('row', { name: /Fatma Yilmaz/ })).toContainText(/\d+:\d{2}\s*\d+ % · \d+:\d{2} h/);
 		await page.keyboard.press('Escape');
 		await expect(load).toBeHidden();
 
-		// The zoom sits in the toolbar: + stretches the day, the percentage goes back to the whole day.
+		// The zoom waits in «⋯»: «Vergrössern» stretches the day, «Ganzer Tag» goes back to it.
 		const track = rows.nth(1);
 		const width = async () => (await track.boundingBox())!.width;
 		const fitted = await width();
-		await page.getByRole('button', { name: 'Zeitachse vergrössern (Ctrl + Mausrad)' }).click();
+		await more.click();
+		await page.getByRole('menuitem', { name: 'Vergrössern' }).click();
 		await expect.poll(width).toBeGreaterThan(fitted * 1.2);
-		await page.getByRole('button', { name: /^Zoom 125 %/ }).click();
+		await page.getByRole('menuitem', { name: 'Ganzer Tag' }).click();
 		await expect.poll(width).toBeCloseTo(fitted, 0);
 
 		// The main navigation still gives the plan its room back.
@@ -1134,7 +1147,9 @@ test('moves Spitex visits by drag and drop along the rows and in columns', { tag
 	const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
 	const title = (await editor.locator('#a-contact').innerText()).trim();
 	const activity = await editor.getByLabel('Tätigkeit', { exact: true }).inputValue();
-	expect(activity).toBe('Spitex-Einsatz');
+	// The demo visits carry an activity from the sheet's suggestions; the plan lists them by the client.
+	expect(activity).not.toBe('');
+	expect(activity).not.toBe(title);
 	await editor.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(editor).toBeHidden();
 	const waiting = open.getByRole('button', { name: new RegExp(title) });
@@ -1362,7 +1377,8 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 		.getByRole('grid', { name: /Offene Einsätze/ })
 		.getByRole('button')
 		.first();
-	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '');
+	// «08:00–08:30 Laura Egli, Grundpflege · Morgenpflege»: the client's name comes first.
+	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '').split(', ')[0]!;
 	const band = page.locator('[data-arrival-window]');
 	await expect(band).toHaveCount(0);
 	// Pointing at an open visit in the list or in the plan marks its window in every row of that day.
@@ -1382,7 +1398,7 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	const late = (Math.min(row.x + row.width, page.viewportSize()!.width) - 30 - row.x) / row.width;
 	await dragOnto(page, visit, daniel, { x: late, y: 0.5 });
 	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${to} ${title}`);
-	await expect(page.getByText('«Spitex-Einsatz» zugewiesen', { exact: false }).first()).toBeVisible();
+	await expect(page.getByText(`«${title} · `, { exact: false }).first()).toBeVisible();
 });
 
 test('hides staff in the Spitex plan and opens a staff member’s page', { tag: '@spitex' }, async ({ page }) => {
@@ -1432,7 +1448,7 @@ test(
 		await fields.getByRole('button', { name: 'Feld hinzufügen' }).click();
 		await page.getByRole('menuitem', { name: 'AHV-Nr.' }).click();
 		const input = fields.getByRole('textbox', { name: 'AHV-Nr.' });
-		const number = '756.1234.5678.90';
+		const number = '756.1234.5678.97';
 		await input.fill(number);
 		await input.press('Enter');
 		await fields.getByRole('button', { name: 'Anzeigen' }).press('Space');
@@ -1505,6 +1521,7 @@ test(
 		await expect(page).toHaveURL(/#\/dashboard$/);
 		await expect(page.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Stille Spitex Seeland');
 		await page.goto('/#/contacts');
+		await page.getByRole('button', { name: /^Filter/ }).click();
 		await page.getByRole('combobox', { name: 'Rollen' }).click();
 		await expect(page.getByRole('option', { name: 'Klient:in' })).toBeVisible();
 		await expect(page.getByRole('option', { name: 'Patient:in' })).toHaveCount(0);
@@ -1525,7 +1542,10 @@ test(
 		await expect(page.getByRole('region', { name: 'KLV-Leistungsgruppen' })).toBeVisible();
 		await region.getByRole('textbox', { name: 'Neuer Wert in «Region»' }).fill('Ins');
 		await region.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-		await expect(region.getByRole('textbox', { name: 'Name des Werts' }).last()).toHaveValue('Ins');
+		// Values read as text and edit in place; the grip orders them.
+		await expect(region.getByRole('listitem').last()).toContainText('Ins');
+		await expect(region.getByRole('textbox', { name: 'Name des Werts' })).toHaveCount(0);
+		await expect(region.getByRole('button', { name: '«Ins» verschieben' })).toBeVisible();
 
 		// A new client: the client groups only show once the role is switched on; nothing is typed.
 		await page.goto('/#/contacts');
@@ -1558,7 +1578,7 @@ test(
 
 		// The list filters by label.
 		await page.goto('/#/contacts');
-		await page.getByRole('button', { name: 'Merkmale' }).click();
+		await page.getByRole('button', { name: /^Filter/ }).click();
 		await page.getByRole('checkbox', { name: 'Ins' }).click();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('link').filter({ hasText: 'Lena Merkmal' })).toHaveCount(1);
@@ -1654,13 +1674,16 @@ test(
 		const rows = page.getByRole('main').getByRole('row');
 		await expect(rows.nth(1)).toBeVisible();
 		const shown = await rows.count();
-		// The demo has one ended client: shown only when asked for.
-		await page.getByRole('combobox', { name: 'Status' }).click();
+		// The demo has one ended client: shown only when asked for (status behind «Filter»).
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		const filters = page.locator('[data-slot="popover-content"]');
+		await filters.getByRole('combobox', { name: 'Status' }).click();
 		await page.getByRole('option', { name: 'Beendet', exact: true }).click();
 		await expect(rows).toHaveCount(2);
-		await page.getByRole('combobox', { name: 'Status' }).click();
+		await filters.getByRole('combobox', { name: 'Status' }).click();
 		await page.getByRole('option', { name: 'Alle ausser beendet' }).click();
 		await expect(rows).toHaveCount(shown);
+		await page.keyboard.press('Escape');
 
 		// Pausing a client on their page: no new visit can be planned for them.
 		// Active clients carry no badge: the first one without any.
@@ -1771,7 +1794,9 @@ test('jumps to a day, week or month from the small calendar', { tag: '@calendar'
 	await page.goto('/#/spitex');
 	// Each person shows the day's load; the week's load is a click away.
 	await expect(page.getByText(/^\d+:\d{2} \/ 8:00 h$/).first()).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Wochenauslastung' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+	await expect(page.getByRole('menuitem', { name: 'Wochenauslastung' })).toBeVisible();
+	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Datum wählen' }).click();
 	await picker.getByRole('button', { name: 'Montag, 30. November 2026' }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Montag, 30. November 2026' })).toBeVisible();
@@ -1830,7 +1855,16 @@ test(
 		await expect(page.getByRole('heading', { level: 1, name: 'Meine Einsätze' })).toBeVisible();
 		const visits = page.getByRole('listitem').filter({ hasText: /\d+ min/ });
 		await expect(visits.first()).toBeVisible();
-		await expect(visits.first().getByRole('link', { name: /in Google Maps öffnen/ })).toBeVisible();
+		// The address opens the route; whom to call waits behind «Kontakte ▾».
+		await expect(visits.first().getByRole('link', { name: /^Route zu .+ in Google Maps/ })).toHaveAttribute(
+			'href',
+			/google\.com\/maps\/dir\/\?api=1&destination=/,
+		);
+		await expect(visits.first().getByText('Hausärzt:in:')).toBeHidden();
+		await visits
+			.first()
+			.getByRole('button', { name: /^Kontakte/ })
+			.click();
 		await expect(visits.first().getByRole('link', { name: /^\+41/ })).toHaveAttribute('href', /^tel:/);
 		// Whom to call for the client: the GP (and for some the emergency contact), nothing else of their links.
 		await expect(visits.first().getByText('Hausärzt:in:')).toBeVisible();
@@ -1866,7 +1900,7 @@ test(
 		// On a phone the bar at the bottom offers only what the role may open.
 		await page.setViewportSize({ width: 390, height: 800 });
 		const bar = page.getByRole('navigation', { name: 'Schnellnavigation' });
-		await expect(bar.getByRole('link')).toHaveText(['Start', 'Meine Einsätze']);
+		await expect(bar.getByRole('link')).toHaveText(['Start', 'Meine Einsätze', 'Meldungen']);
 	},
 );
 
@@ -1956,12 +1990,13 @@ test(
 
 		// A protected role is shown, not changed; a copy of it becomes a role of the workspace's own.
 		await list.getByRole('button', { name: /Administrator/ }).click();
+		// Its rights are text, not switches that do nothing; the lock says why.
+		await expect(page.getByRole('radiogroup', { name: 'Kontakte' })).toHaveCount(0);
+		await page.locator('#role-form h2').getByRole('button', { name: 'Geschützte Rolle' }).click();
 		await expect(
 			page.getByText('Geschützte Rolle: Die Rechte lassen sich ansehen, nicht ändern.', { exact: false }),
 		).toBeVisible();
-		await expect(
-			page.getByRole('radiogroup', { name: 'Kontakte' }).getByRole('radio', { name: 'Bearbeiten' }),
-		).toBeDisabled();
+		await page.keyboard.press('Escape');
 		await page.getByRole('button', { name: 'Duplizieren' }).click();
 		await expect(page.getByLabel('Name der Rolle')).toHaveValue('Administrator (Kopie)');
 		await page
@@ -2400,7 +2435,7 @@ test('keeps the shortcuts dialog reachable on a landscape phone', { tag: '@shell
 });
 
 test(
-	'shows every open dashboard visit when eight appointments share a planning link',
+	'bundles eight open visits into one dashboard line that leads to the plan',
 	{ tag: ['@shell', '@spitex'] },
 	async ({ page }) => {
 		await signIn(page);
@@ -2429,11 +2464,12 @@ test(
 			localStorage.setItem(key, JSON.stringify(snapshot));
 		});
 		await page.reload();
-		const visits = page.getByRole('link', { name: /Testbesuch/ });
-		await expect(visits).toHaveCount(6);
-		await page.getByText('2 weitere', { exact: true }).click();
-		await expect(visits).toHaveCount(8);
-		expect(new Set(await visits.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).size).toBe(1);
+		// One line for all eight, naming the first ones, instead of a row per visit.
+		const visits = page.getByRole('link', { name: /^Einsätze ohne Zuteilung: 8/ });
+		await expect(visits).toHaveCount(1);
+		await expect(visits).toContainText('Testbesuch 1');
+		await visits.click();
+		await expect(page).toHaveURL(/#\/spitex/);
 	},
 );
 test(
@@ -2468,10 +2504,14 @@ test(
 		await section.getByRole('button', { name: 'Nächsten Zeitraum planen' }).click();
 		await expect(section.getByLabel('Planen ab')).toHaveValue('2026-11-30');
 		const clientName = (await page.title()).split(' · ')[0];
+		// The plan as a time grid: a phone lists the visits per person instead.
+		await page.setViewportSize({ width: 1440, height: 844 });
 		await page.goto('/#/spitex?date=2026-11-23');
 		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
-		await expect(open.getByRole('button', { name: new RegExp(clientName) }).first()).toBeVisible();
-		await expect(open).not.toContainText('Einkauf begleiten');
+		// The open visit is listed by the client first; the activity follows as detail.
+		await expect(
+			open.getByRole('button', { name: new RegExp(`^\\d\\d:\\d\\d–\\d\\d:\\d\\d ${clientName}, Einkauf begleiten`) }),
+		).toBeVisible();
 	},
 );
 test(
@@ -2598,7 +2638,8 @@ test(
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/spitex');
-		await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
+		await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+		await page.getByRole('menuitem', { name: 'Drucken / Exportieren' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Drucken / Exportieren' });
 		await dialog.getByRole('radio', { name: /^Team-Raster/ }).click();
 		await expect(dialog.getByRole('radio', { name: /^Team-Raster/ })).toHaveAttribute('aria-checked', 'true');

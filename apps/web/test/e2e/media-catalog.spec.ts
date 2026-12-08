@@ -7,9 +7,10 @@ test(
 	async ({ page, browser }) => {
 		await signIn(page);
 		await page.goto('/#/settings/media');
-		await page.getByLabel('Öffentlicher Katalog').check();
+		await page.getByRole('switch', { name: 'Öffentlicher Katalog' }).check();
 		await page.getByLabel('Name der Bibliothek').fill('Übungen daheim');
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await page.getByLabel('Name der Bibliothek').press('Enter');
+		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();
 		const catalogUrl = await page.getByRole('link', { name: 'Öffentliche Videothek öffnen' }).getAttribute('href');
 		expect(catalogUrl).toBeTruthy();
 		await page.goto('/#/media/physio');

@@ -1,14 +1,20 @@
 <script lang="ts">
 	import { addDays, isoWeek } from '@clinks/domain/dates';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
+	import TargetTimeValue from './TargetTimeValue.svelte';
+	import type { TargetTimes } from '#lib/features/time/target-times.svelte';
 	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
 	import { weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Konten: the year's balance by month and week, vacation left and the coming public holidays. */
-	let { model, accounts }: { model: TimeTracking; accounts: TimeAccounts } = $props();
 	const workspace = useWorkspace();
+	let { model, accounts, targets }: { model: TimeTracking; accounts: TimeAccounts; targets: TargetTimes } = $props();
+	const me = $derived(workspace.session.user);
+	const myTarget = $derived(
+		me ? targets.of({ id: me.id, name: `${me.firstName} ${me.lastName}`.trim() || me.email }) : null,
+	);
 	const ledger = $derived(accounts.ledgerOf());
 	const vacation = $derived(accounts.vacationOf());
 	const holidays = $derived(accounts.upcomingHolidays());
@@ -64,6 +70,14 @@
 			</dt>
 			<dd class="mt-1 text-2xl font-semibold tabular-nums">{formatMinutes(accounts.monthTarget)}</dd>
 			<dd class="text-muted-foreground text-xs">{monthName(thisMonth)} {accounts.year}</dd>
+			{#if myTarget}<dd class="text-muted-foreground mt-1 text-xs">
+					<!-- One's own workload: set by someone who manages the team, so text with the reason. -->
+					<TargetTimeValue
+						target={myTarget}
+						access={targets.access(myTarget)}
+						onsave={(minutes) => targets.save(myTarget, minutes)}
+					/>
+				</dd>{/if}
 		</div>
 	</dl>
 
@@ -128,7 +142,7 @@
 								<td class="py-2.5 pe-3 text-end font-medium tabular-nums">{formatMinutes(week.balance, true)}</td>
 								<td class="py-2.5">
 									<StatusBadge
-										tone={state ? weekStatusTone[state.status] : 'neutral'}
+										tone={state ? weekStatusTone[state.status] : null}
 										label={workspace.t(state ? workWeekStatusLabels[state.status] : 'ui.ws.time.week_open')}
 									/>
 								</td>

@@ -10,7 +10,10 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The selected week: one row per day with its time and state, the week's balance and the hand-in. */
-	let { model }: { model: TimeTracking } = $props();
+	let {
+		model,
+		onpick,
+	}: { model: TimeTracking; /** A day was tapped (the page opens it on a phone). */ onpick?: () => void } = $props();
 	const workspace = useWorkspace();
 	let busy = $state(false);
 	const week = $derived(model.weekOf(model.selected));
@@ -98,7 +101,10 @@
 					type="button"
 					class="hover:bg-muted/60 aria-[current=date]:bg-muted grid min-h-11 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto_0.5rem] items-center gap-2.5 rounded-lg px-2 text-start"
 					aria-current={model.selected === date ? 'date' : undefined}
-					onclick={() => (model.selected = date)}
+					onclick={() => {
+						model.selected = date;
+						onpick?.();
+					}}
 				>
 					<span class="leading-tight">
 						<span class="block text-sm font-medium">{workspace.i18n.format(date, { weekday: 'short' })}</span>

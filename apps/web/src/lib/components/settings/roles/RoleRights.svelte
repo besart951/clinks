@@ -5,6 +5,7 @@
 	import { Label } from '@clinks/ui/components/ui/label';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import RightControl from './RightControl.svelte';
+	import RightLevel from '../RightLevel.svelte';
 	import type { GroupLevel, RightArea, RolesModel } from '#lib/features/settings/roles.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -91,13 +92,13 @@
 							<p class="text-sm font-medium">{label(area)}</p>
 							<p class="text-muted-foreground text-xs">{workspace.t(`ui.ws.roles.area_hint_${area.area}`)}</p>
 						</div>
-						<RightControl
-							{area}
-							level={model.level(role, area)}
-							label={label(area)}
-							disabled={!editable}
-							onchange={(level) => model.setLevel(role, area, level)}
-						/>
+						<!-- A protected role shows its reach as text, not as switches that do nothing. -->
+						{#if editable || !role}<RightControl
+								{area}
+								level={model.level(role, area)}
+								label={label(area)}
+								onchange={(level) => model.setLevel(role, area, level)}
+							/>{:else}<RightLevel {role} {area} />{/if}
 					</li>
 				{/each}
 			</ul>

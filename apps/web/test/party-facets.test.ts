@@ -7,10 +7,10 @@ const t = (key: string) => key;
 describe('contact role sections', () => {
 	it('gates each section by role, module, read and write rights', () => {
 		const sections = contactFacetSections(['employee', 'supplier', 'referrer'], {}, read, [], t);
-		expect(sections.map((s) => [s.facet, s.readonly])).toEqual([
-			['employee', true],
-			['finance', true],
-			['referrer', true],
+		expect(sections.map((s) => [s.facet, s.mode])).toEqual([
+			['employee', 'readonly'],
+			['finance', 'readonly'],
+			['referrer', 'readonly'],
 		]);
 		expect(sections[0].fields.map((f) => f.key)).not.toContain('userId');
 		expect(contactFacetSections(['payer'], {}, { ...read, booked: () => false }, [], t)).toEqual([]);
@@ -19,7 +19,7 @@ describe('contact role sections', () => {
 	});
 	it('uses optional validated fields and exhaustive billing choices', () => {
 		const [section] = contactFacetSections(['payer'], {}, { ...read, grants: () => true }, [], t);
-		expect(section.readonly).toBe(false);
+		expect(section.mode).toBe('edit');
 		expect(section.fields.every((x) => x.removable && x.value === '')).toBe(true);
 		expect(section.fields.find((x) => x.key === 'iban')?.validate?.('CH00')).toBe('error.ws.facet.iban');
 		expect(section.fields.find((x) => x.key === 'billingMode')?.options?.map((o) => o.value)).toEqual([

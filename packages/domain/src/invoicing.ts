@@ -19,11 +19,16 @@ export interface InvoiceSettings {
 	/** `auto`: a secure link when Physio or Spitex is booked (health data), else the PDF attached. */
 	delivery: 'auto' | 'attachment' | 'link';
 	reminders: ReminderStep[];
-	/** Default interest of 5 % a year after a reminder (Art. 104 OR); off unless the workspace switches it on. */
+	/** Default interest a year after a reminder (Art. 104 OR); off unless the workspace switches it on. */
 	defaultInterest: boolean;
+	/** Its rate in hundredths of a percent (500 = 5 %); missing on workspaces set up before it: the statutory 5 %. */
+	interestRate?: number;
 	/** Where replies to sent invoices go; '' = the person who sends. Missing on workspaces set up before it. */
 	replyTo?: string;
 }
+
+/** The statutory default interest (Art. 104 OR): 5 % a year, in hundredths of a percent. */
+export const statutoryInterestRate = 500;
 
 export const defaultInvoiceSettings: InvoiceSettings = {
 	paymentTermDays: 30,
@@ -35,6 +40,7 @@ export const defaultInvoiceSettings: InvoiceSettings = {
 		{ days: 10, fee: 0, text: '' },
 	],
 	defaultInterest: false,
+	interestRate: statutoryInterestRate,
 	replyTo: '',
 };
 

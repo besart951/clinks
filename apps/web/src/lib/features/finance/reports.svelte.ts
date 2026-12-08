@@ -1,5 +1,5 @@
-import { addMonths, daysBetween, startOfMonth, today } from '@clinks/domain/dates';
-import { effectiveStatus, invoiceTotals, vatFromGross } from '@clinks/domain/money';
+import { addMonths, startOfMonth, today } from '@clinks/domain/dates';
+import { invoiceTotals, vatFromGross } from '@clinks/domain/money';
 import type { Expense, ExpenseCategory, Invoice, Rappen, VatRate } from '@clinks/domain/types';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -14,7 +14,6 @@ export interface FinanceReport {
 	months: MonthFigures[];
 	yearRevenue: Rappen;
 	yearExpenses: Rappen;
-	aging: { bucket: 'current' | 'month' | 'two_months' | 'older'; amount: Rappen; count: number }[];
 	quarter: { label: string; output: { rate: VatRate; vat: Rappen }[]; input: Rappen; payable: Rappen };
 	categories: { category: ExpenseCategory; amount: Rappen }[];
 }
@@ -38,20 +37,6 @@ export function buildReport(invoices: Invoice[], expenses: Expense[], on: string
 		if (month) month.expenses += expense.amount;
 	}
 	const year = on.slice(0, 4);
-	const aging: FinanceReport['aging'] = [
-		{ bucket: 'current', amount: 0, count: 0 },
-		{ bucket: 'month', amount: 0, count: 0 },
-		{ bucket: 'two_months', amount: 0, count: 0 },
-		{ bucket: 'older', amount: 0, count: 0 },
-	];
-	for (const invoice of invoices) {
-		const status = effectiveStatus(invoice, on);
-		if (!['open', 'partially_paid', 'overdue', 'reminded'].includes(status)) continue;
-		const late = daysBetween(invoice.dueDate, on);
-		const bucket = aging[late <= 0 ? 0 : late <= 30 ? 1 : late <= 60 ? 2 : 3];
-		bucket.amount += invoiceTotals(invoice).balance;
-		bucket.count += 1;
-	}
 	const quarterStartMonth = Math.floor((Number(on.slice(5, 7)) - 1) / 3) * 3 + 1;
 	const quarterStart = `${year}-${String(quarterStartMonth).padStart(2, '0')}-01`;
 	const quarterEnd = addMonths(quarterStart, 3);
@@ -76,7 +61,6 @@ export function buildReport(invoices: Invoice[], expenses: Expense[], on: string
 		yearExpenses: months
 			.filter((entry) => entry.month.startsWith(year))
 			.reduce((sum, entry) => sum + entry.expenses, 0),
-		aging,
 		quarter: {
 			label: `Q${(quarterStartMonth + 2) / 3} ${year}`,
 			output: [...output.entries()].map(([rate, vat]) => ({ rate, vat })),

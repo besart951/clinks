@@ -14,6 +14,8 @@ pnpm-lock.yaml
 skills-lock.json
 packages/contracts/openapi.json
 packages/sync-schema/src/powersync-schema.generated.ts
+# Generated from the swisstopo directory by scripts/data/swiss-places.mjs
+apps/web/src/lib/features/address/swiss-places.json
 
 # Vendored design artifacts (copied from the design tools, not edited here)
 docs/reference

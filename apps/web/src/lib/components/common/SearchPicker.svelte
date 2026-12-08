@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Check from '@lucide/svelte/icons/check';
 	import * as Popover from '@clinks/ui/components/ui/popover';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import * as Command from '@clinks/ui/components/ui/command';
-	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { createOptionSearch, type SearchOption } from './option-search';
 	let {
@@ -95,20 +94,24 @@
 <Root bind:open onOpenChange={handleOpen}>
 	<Trigger>
 		{#snippet child({ props })}
-			<Button
+			<!-- The same field as a plain choice (select trigger): one look whether or not the list can be searched. -->
+			<button
 				{...props}
-				bind:ref={trigger}
+				bind:this={trigger}
+				type="button"
 				{id}
-				variant="outline"
-				{size}
-				class={'min-w-0 justify-between font-normal ' + className}
+				data-size={size}
+				class={'border-input dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 flex min-w-0 items-center justify-between gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 ' +
+					className}
 				aria-label={label ?? (id ? undefined : placeholder || display || prompt)}
 				aria-invalid={invalid || undefined}
 				role="combobox"
 				aria-expanded={open}
 			>
-				<span class="truncate">{display ?? selected}</span><ChevronsUpDown class="size-4 shrink-0 opacity-50" />
-			</Button>
+				<span class="truncate {value || display ? '' : 'text-muted-foreground'}">
+					{display ?? selected}
+				</span><ChevronDown class="text-muted-foreground pointer-events-none size-4 shrink-0" />
+			</button>
 		{/snippet}
 	</Trigger>
 	{#if phone.current}

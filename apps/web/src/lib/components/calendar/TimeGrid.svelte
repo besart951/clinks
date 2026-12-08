@@ -65,6 +65,8 @@
 	import { TimeZoom, maxZoom } from '#lib/features/calendar/zoom.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
+	import * as Sheet from '@clinks/ui/components/ui/sheet';
+	import { Button } from '@clinks/ui/components/ui/button';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -217,9 +219,14 @@
 	}
 	/** The appointment whose info card is open; none while dragging or resizing. */
 	let peek = $state<string | null>(null);
+	/** A finger cannot hover: a tap shows the same summary in a sheet, with a button to open the appointment. */
+	let touchPeek = $state.raw<Appointment | null>(null);
+
+	/** The last press came from a finger: the hover card stays shut (focus returning from the sheet would open it). */
+	let touched = false;
 
 	function setPeek(id: string, open: boolean) {
-		if (open && (dragging || resizing)) return;
+		if (open && (dragging || resizing || touched)) return;
 		if (open) peek = id;
 		else if (peek === id) peek = null;
 	}
@@ -357,9 +364,58 @@
 	function onAppointmentClick(event: MouseEvent, appointment: Appointment) {
 		peek = null;
 		if (swallowClick) return;
-		if (appointmentPress(event, selectedId === appointment.id) === 'open') handlers.open(appointment);
+		const action = appointmentPress(event, selectedId === appointment.id, true);
+		if (action === 'open') handlers.open(appointment);
 		else selectedId = appointment.id;
+		if (action === 'peek') touchPeek = appointment;
 	}
+
+	function openPeeked() {
+		const appointment = touchPeek;
+		touchPeek = null;
+		if (appointment) handlers.open(appointment);
+	}
+
+	/**
+	 * Two fingers spread or pinch the time axis, as Ctrl + wheel does with a mouse; the time between them stays put. The
+	 * frame leaves only panning to the browser (`touch-action`), so the page itself does not zoom.
+	 */
+	$effect(() => {
+		let pinch: { distance: number; base: number } | null = null;
+		const spread = (touches: TouchList) =>
+			Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+		const middle = (touches: TouchList) =>
+			horizontal ? (touches[0].clientX + touches[1].clientX) / 2 : (touches[0].clientY + touches[1].clientY) / 2;
+		function onStart(event: TouchEvent) {
+			if (event.touches.length === 2) pinch = { distance: spread(event.touches), base: zoom.of(axis) };
+		}
+		function onMove(event: TouchEvent) {
+			if (!pinch || event.touches.length !== 2 || pinch.distance === 0) return;
+			event.preventDefault();
+			const { base, distance } = pinch;
+			const ratio = spread(event.touches) / distance;
+			void zoomAround(middle(event.touches), () => zoom.pinch(axis, base, ratio));
+		}
+		function onEnd(event: TouchEvent) {
+			if (event.touches.length < 2) pinch = null;
+		}
+		const onPointer = (event: PointerEvent) => (touched = event.pointerType === 'touch');
+		const onKey = () => (touched = false);
+		frame.addEventListener('pointerdown', onPointer, { capture: true });
+		frame.addEventListener('keydown', onKey, { capture: true });
+		frame.addEventListener('touchstart', onStart, { passive: true });
+		frame.addEventListener('touchmove', onMove, { passive: false });
+		frame.addEventListener('touchend', onEnd);
+		frame.addEventListener('touchcancel', onEnd);
+		return () => {
+			frame.removeEventListener('pointerdown', onPointer, { capture: true });
+			frame.removeEventListener('keydown', onKey, { capture: true });
+			frame.removeEventListener('touchstart', onStart);
+			frame.removeEventListener('touchmove', onMove);
+			frame.removeEventListener('touchend', onEnd);
+			frame.removeEventListener('touchcancel', onEnd);
+		};
+	});
 
 	function onDragOver(event: DragEvent, column: GridColumn) {
 		if (!dragging) return;
@@ -561,7 +617,9 @@
 								: `color-mix(in oklab, ${color} 12%, var(--background))`}
 							aria-label="{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(
 								appointment.end,
-							)} {handlers.label?.(appointment) ?? appointment.title}{mark ? ` (${mark})` : ''}"
+							)} {handlers.label?.(appointment) ?? appointment.title}{handlers.detail?.(appointment)
+								? `, ${handlers.detail(appointment)}`
+								: ''}{mark ? ` (${mark})` : ''}"
 						>
 							{#if mark}<span
 									class="absolute end-1 top-1 size-1.5 rounded-full bg-amber-500"
@@ -646,6 +704,7 @@
 	data-zoom={zoom.of(axis)}
 	class="rounded-xl border {zoomed && !horizontal ? 'overflow-auto overscroll-contain' : 'overflow-x-auto'}"
 	style:max-height={zoomed && !horizontal ? `${Math.max(320, available)}px` : undefined}
+	style:touch-action="pan-x pan-y"
 >
 	{#if horizontal}
 		<div
@@ -730,6 +789,32 @@
 		</div>
 	{/if}
 </div>
+
+<Sheet.Root
+	open={touchPeek !== null}
+	onOpenChange={(open) => {
+		if (!open) touchPeek = null;
+	}}
+>
+	<Sheet.Content
+		side="bottom"
+		class="max-h-[85dvh] overflow-y-auto px-4 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+		aria-labelledby="{gridId}-peek-title"
+	>
+		{#if touchPeek}
+			<div class="text-sm">
+				<AppointmentPeek
+					appointment={touchPeek}
+					color={handlers.color(touchPeek)}
+					{handlers}
+					titleId="{gridId}-peek-title"
+					hint={false}
+				/>
+			</div>
+			<Button class="mt-4 min-h-11 w-full" onclick={openPeeked}>{workspace.t('ui.ws.calendar.peek.open')}</Button>
+		{/if}
+	</Sheet.Content>
+</Sheet.Root>
 
 <style>
 	/* The arrival window: hatched, so it reads as a band to aim for and not as an appointment. */

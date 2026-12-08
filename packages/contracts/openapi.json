@@ -6915,6 +6915,11 @@
 															"defaultInterest": {
 																"type": "boolean"
 															},
+															"interestRate": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 2000
+															},
 															"replyTo": {
 																"anyOf": [
 																	{
@@ -10399,6 +10404,11 @@
 											},
 											"defaultInterest": {
 												"type": "boolean"
+											},
+											"interestRate": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2000
 											},
 											"replyTo": {
 												"anyOf": [

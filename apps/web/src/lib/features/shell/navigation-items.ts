@@ -16,7 +16,9 @@ import Settings from '@lucide/svelte/icons/settings';
 import type { ModuleKey, Permission } from '@clinks/domain/types';
 
 import FileSignature from '@lucide/svelte/icons/file-signature';
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import { contractAreas } from '../contracts/access';
+import { mediaAreas } from '../media/access';
 export interface NavigationItem {
 	path: string;
 	label: string;
@@ -24,6 +26,8 @@ export interface NavigationItem {
 	module?: ModuleKey;
 	permission?: Permission;
 	contracts?: boolean;
+	/** Shown when the person may edit, publish or sell the media of an area. */
+	media?: boolean;
 	shortcut?: string;
 }
 
@@ -108,6 +112,7 @@ export const navigationGroups: NavigationGroup[] = [
 				module: 'spitex',
 				permission: 'spitex.own.read',
 			},
+			{ path: '/media', label: 'ui.ws.nav.media', icon: Clapperboard, media: true },
 		],
 	},
 	{
@@ -139,11 +144,12 @@ export const allNavigationItems = navigationGroups.flatMap((group) => group.item
 
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(
-	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts'>,
+	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media'>,
 	session: { can(permission: Permission): boolean; hasModule(module: ModuleKey): boolean },
 ): boolean {
 	return (
 		(!item.contracts || contractAreas(session).length > 0) &&
+		(!item.media || mediaAreas(session).length > 0) &&
 		(!item.module || session.hasModule(item.module)) &&
 		(!item.permission || session.can(item.permission))
 	);

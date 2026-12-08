@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ReminderSettings from '#lib/components/settings/ReminderSettings.svelte';
 	import Upload from '@lucide/svelte/icons/upload';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -7,10 +8,16 @@
 	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
 	import { CompanySettingsModel } from '#lib/features/settings/settings.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import { navigate } from '#lib/navigation';
+	import { onMount } from 'svelte';
 
 	const workspace = useWorkspace();
 	const session = workspace.session;
 	const model = new CompanySettingsModel(workspace);
+	// The company is for administrators; everyone else starts in the settings with their own profile.
+	onMount(() => {
+		if (!session.can('settings.manage')) void navigate('/settings/profile', { replace: true });
+	});
 	let logoInput: HTMLInputElement;
 </script>
 
@@ -91,26 +98,13 @@
 					<SettingsCard
 						card={{
 							title: workspace.t('ui.ws.settings.reminders'),
-							description: workspace.t('ui.ws.settings.reminders_text'),
+							help: {
+								label: workspace.t('ui.ws.help.about', { topic: workspace.t('ui.ws.settings.reminders') }),
+								text: workspace.t('ui.ws.settings.reminders_text'),
+							},
 						}}
 					>
-						<div class="grid gap-3">
-							{#each model.reminderLevels(tenant) as step (step.level)}
-								<div role="group" aria-labelledby="reminder-level-{step.level}">
-									<h3 id="reminder-level-{step.level}" class="px-1 pb-0.5 text-[13px] font-medium">{step.title}</h3>
-									<AttributeList
-										list={{ fields: step.fields }}
-										onsave={(field, value) => model.saveField(field, value)}
-									/>
-								</div>
-							{/each}
-							<div class="border-t pt-2">
-								<AttributeList
-									list={{ fields: model.interestFields(tenant) }}
-									onsave={(field, value) => model.saveField(field, value)}
-								/>
-							</div>
-						</div>
+						<ReminderSettings settings={tenant.invoiceSettings} {model} />
 					</SettingsCard>
 				{/if}
 				<SettingsCard

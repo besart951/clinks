@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import RowActions from '#lib/components/common/RowActions.svelte';
+	import { onMount, tick } from 'svelte';
+	import PlaceholderChips from '#lib/components/mail/PlaceholderChips.svelte';
+	import { href } from '#lib/navigation';
 	import { toast } from 'svelte-sonner';
 	import Plus from '@lucide/svelte/icons/plus';
 	import FileText from '@lucide/svelte/icons/file-text';
@@ -13,7 +16,6 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import MailNav from '#lib/components/mail/MailNav.svelte';
-	import { placeholders } from '@clinks/domain/placeholders';
 	import { Resource } from '#lib/state/resource.svelte';
 	import type { MailTemplate } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -52,6 +54,22 @@
 		}
 	}
 
+	// Where a chip inserts its placeholder: the subject or the message, whichever had the focus last.
+	let target = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
+
+	async function insert(token: string) {
+		const field = target ?? (document.getElementById('tp-body') as HTMLTextAreaElement | null);
+		if (!field) return;
+		const start = field.selectionStart ?? field.value.length;
+		const end = field.selectionEnd ?? start;
+		const next = field.value.slice(0, start) + token + field.value.slice(end);
+		if (field.id === 'tp-subject') value.subject = next;
+		else value.body = next;
+		await tick();
+		field.focus();
+		field.setSelectionRange(start + token.length, start + token.length);
+	}
+
 	async function remove(template: MailTemplate) {
 		await workspace.run(() => api.remove(template.id), {
 			success: 'ui.ws.mail.template_deleted',
@@ -72,22 +90,37 @@
 	<AsyncView {resource} isEmpty={(rows) => rows.length === 0}>
 		{#snippet empty()}<EmptyState icon={FileText} title={workspace.t('ui.ws.mail.no_templates')} />{/snippet}
 		{#snippet children(templates)}
+			<!-- Appointment mails have their own place: say so once, with the way there. -->
+			<p class="text-muted-foreground mb-3 text-sm">
+				{workspace.t('ui.ws.mail.templates_appointments')}
+				<a class="text-foreground underline underline-offset-2" href={href('/settings/mail')}>
+					{workspace.t('ui.ws.mail.templates_appointments_link')}
+				</a>
+			</p>
 			<ul class="divide-y rounded-xl border">
 				{#each templates as template (template.id)}
-					<li
-						class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]"
-					>
-						<FileText class="text-muted-foreground size-4" />
-						<div class="min-w-0">
-							<p class="font-medium wrap-anywhere">{template.name}</p>
-							<p class="text-muted-foreground truncate">{template.subject}</p>
-						</div>
+					<li class="hover:bg-accent/50 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1 text-sm">
+						<!-- The whole row opens the template. -->
+						<button
+							type="button"
+							class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-md px-2 py-2 text-start disabled:cursor-default"
+							disabled={!canWrite}
+							onclick={() => edit(template)}
+						>
+							<FileText class="text-muted-foreground size-4" />
+							<span class="grid min-w-0">
+								<span class="font-medium wrap-anywhere">{template.name}</span>
+								<span class="text-muted-foreground truncate">{template.subject}</span>
+							</span>
+						</button>
 						{#if canWrite}
-							<div class="col-span-2 flex flex-wrap gap-1 sm:col-span-1">
-								<Button variant="ghost" size="sm" onclick={() => edit(template)}>{workspace.t('ui.ws.edit')}</Button>
-								<Button variant="ghost" size="sm" class="text-destructive" onclick={() => remove(template)}>
-									{workspace.t('ui.ws.delete')}
-								</Button>
+							<div class="flex">
+								<RowActions
+									label={workspace.t('ui.ws.actions_for', { name: template.name })}
+									actions={[
+										{ label: workspace.t('ui.ws.delete'), destructive: true, onselect: () => remove(template) },
+									]}
+								/>
 							</div>
 						{/if}
 					</li>
@@ -103,22 +136,24 @@
 			<Dialog.Title>
 				{editing ? workspace.t('ui.ws.mail.edit_template') : workspace.t('ui.ws.mail.new_template')}
 			</Dialog.Title>
-			<Dialog.Description>
-				{workspace.t('ui.ws.mail.template_hint', {
-					placeholders: placeholders.map((placeholder) => `{${placeholder}}`).join(' '),
-				})}
-			</Dialog.Description>
+			<Dialog.Description>{workspace.t('ui.ws.mail.template_text')}</Dialog.Description>
 		</Dialog.Header>
 		<form id="template-form" class="space-y-3" onsubmit={save} novalidate>
 			<FormField id="tp-name" label={workspace.t('ui.ws.contacts.name')} error={fields.name}>
 				<Input id="tp-name" bind:value={value.name} aria-invalid={!!fields.name} />
 			</FormField>
 			<FormField id="tp-subject" label={workspace.t('ui.ws.mail.subject')} error={fields.subject}>
-				<Input id="tp-subject" bind:value={value.subject} aria-invalid={!!fields.subject} />
+				<Input
+					id="tp-subject"
+					bind:value={value.subject}
+					aria-invalid={!!fields.subject}
+					onfocus={(event) => (target = event.currentTarget)}
+				/>
 			</FormField>
 			<FormField id="tp-body" label={workspace.t('ui.ws.mail.message')}>
-				<Textarea id="tp-body" rows={8} bind:value={value.body} />
+				<Textarea id="tp-body" rows={8} bind:value={value.body} onfocus={(event) => (target = event.currentTarget)} />
 			</FormField>
+			<PlaceholderChips oninsert={insert} />
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{workspace.t('ui.ws.cancel')}</Button>
