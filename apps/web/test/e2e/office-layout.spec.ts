@@ -1062,8 +1062,17 @@ for (const width of [1440, 390]) {
 		await expect(page.getByText('Benachrichtigungen gespeichert')).toBeVisible();
 		await page.reload();
 		await expect(personal.getByRole('switch', { name: 'Per E-Mail' })).not.toHaveAttribute('aria-checked', was!);
-		// The password is a group: two fields, one button.
-		await expect(personal.getByRole('button', { name: 'Passwort ändern' })).toBeVisible();
+		// The details come first; no empty section above them.
+		const titles = await personal.locator('[data-slot="card-title"]').allTextContents();
+		expect(titles[0]).toBe('Persönliche Angaben');
+		expect(titles.indexOf('Benachrichtigungen')).toBe(1);
+		expect(titles.indexOf('Meine Unterschrift')).toBeGreaterThan(1);
+		await expect(personal.getByText('Meine Arbeitsverträge')).toBeHidden();
+		// The password opens on demand: a group of two fields with one button.
+		await expect(personal.getByLabel('Aktuelles Passwort')).toBeHidden();
+		await personal.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await expect(personal.getByLabel('Aktuelles Passwort')).toBeVisible();
+		await expect(personal.getByRole('button', { name: 'Neues Passwort speichern' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 	});
 }

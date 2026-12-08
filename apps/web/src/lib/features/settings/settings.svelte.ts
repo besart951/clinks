@@ -366,6 +366,7 @@ export class ProfileModel {
 			this.currentPassword = '';
 			this.newPassword = '';
 		}
+		return ok !== null;
 	}
 
 	async startTwoFactor() {

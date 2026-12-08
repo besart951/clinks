@@ -8,6 +8,8 @@
 	import { onMount } from 'svelte';
 	import Monitor from '@lucide/svelte/icons/monitor';
 	import Upload from '@lucide/svelte/icons/upload';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -44,9 +46,10 @@
 		return model.sessions.connect();
 	});
 
-	function changePassword(event: SubmitEvent) {
+	let passwordOpen = $state(false);
+	async function changePassword(event: SubmitEvent) {
 		event.preventDefault();
-		void model.changePassword();
+		if (await model.changePassword()) passwordOpen = false;
 	}
 
 	async function confirmTwoFactor(event: SubmitEvent) {
@@ -66,14 +69,6 @@
 
 <PageHeader title={workspace.t('ui.ws.settings.profile')} description={workspace.t('ui.ws.settings.profile_text')} />
 <div class="space-y-6">
-	{#key [workspace.session.tenantId, workspace.session.user?.id].join('/')}
-		<ProfileSignature />
-		<Card.Root>
-			<Card.Header><Card.Title>{workspace.t('ui.ws.contract.my_employment')}</Card.Title></Card.Header><Card.Content>
-				<ContractList filters={{ scope: 'hr', mine: true }} />
-			</Card.Content>
-		</Card.Root>
-	{/key}
 	<!-- Each value saves on its own (Enter, blur or the switch), with «Rückgängig» in the confirmation. -->
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.personal')}</Card.Title></Card.Header>
@@ -186,26 +181,51 @@
 		</Card.Content>
 	</Card.Root>
 
+	<!-- Kept for documents to sign; one's employment contracts only when there are any. -->
+	{#key [workspace.session.tenantId, workspace.session.user?.id].join('/')}
+		<ProfileSignature />
+		<div class="employment">
+			<Card.Root>
+				<Card.Header><Card.Title>{workspace.t('ui.ws.contract.my_employment')}</Card.Title></Card.Header><Card.Content>
+					<ContractList filters={{ scope: 'hr', mine: true }} />
+				</Card.Content>
+			</Card.Root>
+		</div>
+	{/key}
+
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.security')}</Card.Title></Card.Header>
 		<Card.Content class="space-y-6">
-			<!-- Each field carries its «show» switch below, so the button gets its own row instead of hanging beside them. -->
-			<form class="grid gap-4 sm:grid-cols-2" onsubmit={changePassword} novalidate>
-				<FormField id="pw-current" label={workspace.t('ui.ws.settings.current_password')} error={model.fields.current}>
-					<PasswordInput id="pw-current" autocomplete="current-password" bind:value={model.currentPassword} />
-				</FormField>
-				<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} error={model.fields.next}>
-					<PasswordInput id="pw-new" autocomplete="new-password" bind:value={model.newPassword} />
-				</FormField>
-				<Button
-					type="submit"
-					variant="outline"
-					class="sm:col-span-2 sm:justify-self-end"
-					disabled={!model.currentPassword || !model.newPassword}
+			<!-- The password opens on demand; two fields and one button, saved together. -->
+			<details class="group" bind:open={passwordOpen}>
+				<summary
+					class="hover:bg-accent focus-visible:ring-ring flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 rounded-md border px-3 text-sm font-medium outline-none focus-visible:ring-2 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
 				>
-					{workspace.t('ui.ws.settings.change_password')}
-				</Button>
-			</form>
+					<KeyRound class="size-4" aria-hidden="true" />{workspace.t('ui.ws.settings.change_password')}
+					<ChevronDown class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+				</summary>
+				<!-- Each field carries its «show» switch below, so the button gets its own row instead of hanging beside them. -->
+				<form class="mt-4 grid gap-4 sm:grid-cols-2" onsubmit={changePassword} novalidate>
+					<FormField
+						id="pw-current"
+						label={workspace.t('ui.ws.settings.current_password')}
+						error={model.fields.current}
+					>
+						<PasswordInput id="pw-current" autocomplete="current-password" bind:value={model.currentPassword} />
+					</FormField>
+					<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} error={model.fields.next}>
+						<PasswordInput id="pw-new" autocomplete="new-password" bind:value={model.newPassword} />
+					</FormField>
+					<Button
+						type="submit"
+						variant="outline"
+						class="sm:col-span-2 sm:justify-self-end"
+						disabled={!model.currentPassword || !model.newPassword}
+					>
+						{workspace.t('ui.ws.settings.save_password')}
+					</Button>
+				</form>
+			</details>
 			<div class="space-y-3 border-t pt-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<div>
@@ -300,3 +320,10 @@
 		</Card.Content>
 	</Card.Root>
 </div>
+
+<style>
+	/* No employment contract yet: the section stays out (`data-contracts-empty`, see ContractList). */
+	.employment:has(:global([data-contracts-empty])) {
+		display: none;
+	}
+</style>

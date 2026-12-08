@@ -6646,6 +6646,10 @@
         "de-CH": "Passwort ändern",
         "en-US": "Change password"
       },
+      "ui.ws.settings.save_password": {
+        "de-CH": "Neues Passwort speichern",
+        "en-US": "Save new password"
+      },
       "ui.ws.settings.two_factor": {
         "de-CH": "Zwei-Faktor-Anmeldung",
         "en-US": "Two-factor sign-in"
