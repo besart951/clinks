@@ -21,6 +21,8 @@
 	import TaskLayer from '#lib/components/planner/TaskLayer.svelte';
 	import { PlannerModel } from '#lib/features/planner/planner.svelte';
 	import ListTodo from '@lucide/svelte/icons/list-todo';
+	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { innerWidth } from 'svelte/reactivity/window';
 	import AgendaList from '#lib/components/calendar/AgendaList.svelte';
 	import Printer from '@lucide/svelte/icons/printer';
@@ -254,6 +256,9 @@
 		return axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint';
 	});
 
+	/** Anything for the «⋯» beside the primary action. */
+	const hasMore = $derived(bookingInbox || (canWriteTasks && !taskBoard) || (canWrite && taskBoard) || ownList);
+
 	function openTask(task: Task) {
 		taskLayer?.open(task);
 	}
@@ -345,15 +350,43 @@
 	<UnitSwitch units={model.units} value={period.unit} onchange={(unit) => model.setUnit(unit)} />
 {/snippet}
 
+<!-- Beside the one primary action: the other things to start from here, on a phone in the toolbar's «⋯». -->
+{#snippet moreItems()}
+	{#if bookingInbox}<DropdownMenu.Item onclick={() => navigate('/settings/booking?section=inbox')}>
+			<Inbox class="size-4" />{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
+		</DropdownMenu.Item>{/if}
+	{#if canWriteTasks && !taskBoard}<DropdownMenu.Item onclick={() => taskLayer?.create()}>
+			<ListTodo class="size-4" />{workspace.t('ui.ws.command.new_task')}
+		</DropdownMenu.Item>{/if}
+	{#if canWrite && taskBoard}<DropdownMenu.Item onclick={() => create(model.anchor, 9 * 60, session.user?.id)}>
+			<CalendarPlus class="size-4" />{workspace.t('ui.ws.command.new_appointment')}
+		</DropdownMenu.Item>{/if}
+	{#if ownList}<DropdownMenu.Item onclick={() => own?.print()}>
+			<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}
+		</DropdownMenu.Item>{/if}
+{/snippet}
+
 {#snippet headerActions()}
-	{#if bookingInbox}
-		<Button variant="outline" class="min-h-11 whitespace-normal" href={href('/settings/booking?section=inbox')}>
-			{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
-		</Button>
-	{/if}
 	{#if canCreate}<Button onclick={newItem} aria-keyshortcuts="N">
 			<Plus class="size-4" />{workspace.t(newLabel)}
 		</Button>{/if}
+	{#if hasMore}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}<Button {...props} variant="outline" size="icon" class="relative">
+						<Ellipsis class="size-4" /><span class="sr-only">{workspace.t('ui.ws.more_actions')}</span>
+						{#if bookingInbox && hours.count}<span
+								class="bg-primary text-primary-foreground absolute -end-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full px-1 text-[11px] tabular-nums"
+							>
+								<span aria-hidden="true">{hours.count}</span><span class="sr-only">
+									{workspace.t('ui.ws.booking.title')} ({hours.count})
+								</span>
+							</span>{/if}
+					</Button>{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="w-60">{@render moreItems()}</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{/if}
 {/snippet}
 
 <svelte:head><title>{workspace.t('ui.ws.module.calendar')} · CLinks</title></svelte:head>
@@ -389,18 +422,8 @@
 					{period}
 					axis={timed ? axis : undefined}
 					zoom={timed ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined}
+					menu={hasMore ? moreItems : undefined}
 				>
-					{#snippet menu()}{#if bookingInbox}<DropdownMenu.Item
-								onclick={() => navigate('/settings/booking?section=inbox')}
-							>
-								<Inbox class="size-4" />{workspace.t('ui.ws.booking.title')}{hours.count
-									? ' (' + hours.count + ')'
-									: ''}
-							</DropdownMenu.Item>{/if}{#if canWriteTasks}<DropdownMenu.Item onclick={() => taskLayer?.create()}>
-								<ListTodo class="size-4" />{workspace.t('ui.ws.command.new_task')}
-							</DropdownMenu.Item>{/if}{#if ownList}<DropdownMenu.Item onclick={() => own?.print()}>
-								<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}
-							</DropdownMenu.Item>{/if}{/snippet}
 					{#snippet actions()}
 						{#if timed}<div class="hidden md:flex">
 								<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />

@@ -17,7 +17,8 @@ import FileSignature from '@lucide/svelte/icons/file-signature';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import { contractAreas } from '../contracts/access';
 import { mediaAreas } from '../media/access';
-import { calendarAccess } from '../calendar/calendar-views';
+import SquareKanban from '@lucide/svelte/icons/square-kanban';
+import { calendarAccess, taskBoardPath } from '../calendar/calendar-views';
 export interface NavigationItem {
 	path: string;
 	/** The section the item stands for, when it opens on one of its pages (Spitex › Klient:innen). */
@@ -129,7 +130,22 @@ export const navigationGroups: NavigationGroup[] = [
 	},
 ];
 
-export const allNavigationItems = navigationGroups.flatMap((group) => group.items);
+/**
+ * Destinations that are a view of another entry rather than an entry of their own: they have no place in the
+ * navigation, but the search and the `g` shortcuts reach them (`g t`: the tasks' board in the calendar).
+ */
+export const viewDestinations: NavigationItem[] = [
+	{
+		path: taskBoardPath,
+		label: 'ui.ws.module.planner',
+		icon: SquareKanban,
+		module: 'planner',
+		permission: 'planner.read',
+		shortcut: 't',
+	},
+];
+
+export const allNavigationItems = [...navigationGroups.flatMap((group) => group.items), ...viewDestinations];
 
 /** Whether the page at `path` belongs to the item: its own page, a page below it, or its section. */
 export function isNavigationActive(item: Pick<NavigationItem, 'path' | 'section'>, path: string): boolean {

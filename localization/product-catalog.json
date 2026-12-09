@@ -7198,6 +7198,14 @@
         "de-CH": "Unter Einstellungen → Abo & Rechnungen das passende Abo wählen und die Module einschalten.",
         "en-US": "Under Settings → Subscription & billing choose the right plan and turn the modules on."
       },
+      "ui.ws.help.q_calendar": {
+        "de-CH": "Wo finde ich Aufgaben, die Einsatzplanung und meine Einsätze?",
+        "en-US": "Where are tasks, visit planning and my visits?"
+      },
+      "ui.ws.help.a_calendar": {
+        "de-CH": "Alles mit einem Datum liegt im Kalender. Oben wechseln Kalender, Team, Liste und Board wie Tabs. «Team» ist in Spitex der Tourenplan, «Liste» mit «Nur meine» zeigt die eigenen Einsätze, «Board» ordnet Termine oder Aufgaben nach Status. Alte Links führen automatisch dorthin; g k öffnet den Kalender, g t das Aufgaben-Board.",
+        "en-US": "Everything with a date is in the calendar. At the top, calendar, team, list and board switch like tabs. In Spitex, “Team” is the tour plan; “List” with “Mine only” shows your own visits; “Board” sorts appointments or tasks by status. Old links lead there automatically; g k opens the calendar, g t the task board."
+      },
       "ui.ws.help.q_qr": {
         "de-CH": "Warum fehlt der QR-Zahlteil?",
         "en-US": "Why is the QR payment part missing?"
@@ -7241,6 +7249,10 @@
       "ui.ws.help.version": {
         "de-CH": "Version {version}",
         "en-US": "Version {version}"
+      },
+      "ui.ws.help.release_five_a": {
+        "de-CH": "Ein Kalender für Termine, Einsätze und Aufgaben: Ansichten als Tabs, Zeitraum als eigener Schalter, Filter als Chips",
+        "en-US": "One calendar for appointments, visits and tasks: views as tabs, the period as its own switch, filters as chips"
       },
       "ui.ws.help.release_four_a": {
         "de-CH": "Neue App-Hülle mit Suche, Benachrichtigungen und Tastenkürzeln",

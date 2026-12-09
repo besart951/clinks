@@ -1584,3 +1584,38 @@ test(
 		await expect(open.getByRole('button', { name: new RegExp(name) }).first()).toContainText('niemand zugewiesen');
 	},
 );
+
+test(
+	"reaches the calendar's views by shortcut and search, with the other actions in «⋯»",
+	{
+		tag: ['@calendar', '@planner', '@shell'],
+	},
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		// One entry in the navigation; the tasks' board is a view of it, reached by `g t` and by search.
+		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect(navigation.getByRole('link', { name: /^Kalender/ })).toBeVisible();
+		await expect(navigation.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
+		await page.keyboard.press('g');
+		await page.keyboard.press('t');
+		await expect(page).toHaveURL(/#\/calendar\?view=board&types=tasks/);
+		await page.keyboard.press('g');
+		await page.keyboard.press('k');
+		await expect(page).toHaveURL(/#\/calendar$/);
+		await page.keyboard.press('ControlOrMeta+k');
+		const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
+		await palette.getByRole('combobox').fill('Aufgaben');
+		await palette.getByRole('option', { name: 'Aufgaben', exact: true }).click();
+		await expect(page).toHaveURL(/view=board&types=tasks/);
+		// One primary action; the online bookings and the other kind of «Neu» sit in «⋯» beside it.
+		await page.goto('/#/calendar?view=calendar&unit=week');
+		const header = page.getByRole('main');
+		await expect(header.getByRole('button', { name: 'Neuer Termin' })).toBeVisible();
+		await expect(header.getByRole('link', { name: /^Online-Buchung/ })).toHaveCount(0);
+		await header.getByRole('button', { name: /Weitere Aktionen/ }).click();
+		await expect(page.getByRole('menuitem', { name: /^Online-Buchung/ })).toBeVisible();
+		await page.getByRole('menuitem', { name: 'Neue Aufgabe' }).click();
+		await expect(page.getByRole('dialog', { name: 'Neue Aufgabe' })).toBeVisible();
+	},
+);
