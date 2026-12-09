@@ -13,6 +13,9 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import TaskMainFields from '#lib/components/planner/TaskMainFields.svelte';
 	import TaskMetaFields from '#lib/components/planner/TaskMetaFields.svelte';
+	import TaskValues from '#lib/components/planner/TaskValues.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
+	import { fieldMode } from '@clinks/domain/field-mode';
 	import { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { loadPartyViews, partyTableNames } from '#lib/data/parties';
@@ -25,7 +28,8 @@
 	let { id, onClose }: { id: Task['id']; onClose?: () => void } = $props();
 	const people = new PeopleDirectory(workspace);
 	const form = new TaskFormModel(workspace);
-	const canWrite = $derived(workspace.session.can('planner.write'));
+	/** Who may only read the task sees it as text, not as a locked form. */
+	const canWrite = $derived(fieldMode(workspace.session, 'planner.write') === 'edit');
 	let confirm = $state<ConfirmRequest | null>(null);
 	const resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
 		const [task, contacts] = await Promise.all([
@@ -105,22 +109,30 @@
 							<Button type="submit" form="task-main" disabled={form.busy || !form.dirty}>
 								{workspace.t('ui.save')}
 							</Button>
+						{:else}
+							<AccessLabel access="view" />
 						{/if}
 					{/snippet}
 				</DetailHeader>
 
 				<div class="grid items-start gap-6 @[58rem]/task:grid-cols-[minmax(0,1fr)_340px]">
 					<div class="grid min-w-0 gap-6">
-						<form
-							id="task-main"
-							class="bg-card grid gap-4 rounded-xl border p-5 shadow-[var(--shadow-sm)]"
-							onsubmit={submit}
-							novalidate
-						>
-							<fieldset disabled={!canWrite} class="grid gap-4">
-								<TaskMainFields {form} rows={8} />
-							</fieldset>
-						</form>
+						{#if canWrite}
+							<form
+								id="task-main"
+								class="bg-card grid gap-4 rounded-xl border p-5 shadow-[var(--shadow-sm)]"
+								onsubmit={submit}
+								novalidate
+							>
+								<fieldset disabled={form.busy} class="grid gap-4">
+									<TaskMainFields {form} rows={8} />
+								</fieldset>
+							</form>
+						{:else}
+							<section class="bg-card grid gap-4 rounded-xl border p-5 shadow-[var(--shadow-sm)]">
+								<TaskValues {task} part="main" />
+							</section>
+						{/if}
 						<section class="bg-card grid gap-3 rounded-xl border p-5 shadow-[var(--shadow-sm)]">
 							<h2 class="text-sm font-semibold">{workspace.t('ui.ws.comments.title')}</h2>
 							{#key task.id}<CommentThread
@@ -138,12 +150,16 @@
 					</div>
 					<aside class="grid gap-4 @[58rem]/task:sticky @[58rem]/task:top-4">
 						<SideCard card={{ title: workspace.t('ui.ws.planner.details') }}>
-							<!-- Its own form, so Enter in these fields saves too; the header button submits the main one. -->
-							<form class="grid gap-4" onsubmit={submit} novalidate>
-								<fieldset disabled={!canWrite} class="grid gap-4">
-									<TaskMetaFields {form} {people} contacts={resource.data?.contacts ?? []} narrow />
-								</fieldset>
-							</form>
+							{#if canWrite}
+								<!-- Its own form, so Enter in these fields saves too; the header button submits the main one. -->
+								<form class="grid gap-4" onsubmit={submit} novalidate>
+									<fieldset disabled={form.busy} class="grid gap-4">
+										<TaskMetaFields {form} {people} contacts={resource.data?.contacts ?? []} narrow />
+									</fieldset>
+								</form>
+							{:else}
+								<TaskValues {task} part="meta" {people} contacts={resource.data?.contacts ?? []} />
+							{/if}
 						</SideCard>
 						<SideCard card={{ title: workspace.t('ui.ws.documents.attachments') }}>
 							<AttachmentPanel target={{ kind: 'task', id: task.id }} />
