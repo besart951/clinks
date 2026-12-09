@@ -240,15 +240,20 @@ export class CalendarModel {
 
 	/**
 	 * A card dropped in another column of the board: the new status or assignment shows at once and is saved in the
-	 * background, with «Rückgängig». The API refuses what may not change (a billed appointment).
+	 * background, with «Rückgängig». It is saved on the latest revision, so a second move right after the first does
+	 * not conflict with it. The API refuses what may not change (a billed appointment).
 	 */
 	async change(appointment: Appointment, change: BoardChange, column: string) {
 		this.resource.patch((data) => ({
 			...data,
 			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...change } : row)),
 		}));
+		const api = this.#workspace.api.appointments;
 		const saved = await this.#workspace.run(
-			() => this.#workspace.api.appointments.update(appointment.id, appointment.revision, change),
+			async () => {
+				const current = await api.get(appointment.id);
+				return api.update(current.id, current.revision, change);
+			},
 			{
 				success: 'ui.ws.calendar.moved_to',
 				successParams: { title: this.label(appointment), column },
