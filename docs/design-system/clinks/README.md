@@ -34,8 +34,18 @@ CLinks is a minimal, shadcn-style system built on Stille: a neutral palette, Gei
 ## Typography
 
 - One family: **Geist** (`sans`), plus **Geist Mono** (`mono`).
-- Page title `page-title` (30/36, once per page; 24px on phones), sections `section-title`, dialogs `dialog-title`, body and tables `body`, labels and buttons `label`, meta `caption` in `muted-foreground`.
+- Page title `page-title` (18/32 semibold, once per page, in the one-line head; a person's or record's detail page 20/32), sections `section-title`, dialogs `dialog-title`, body and tables `body`, labels and buttons `label`, meta `caption` in `muted-foreground`.
 - Three weights only: 400, 500, 600. Emphasis comes from `foreground` against `muted-foreground`, never bold or italic.
+
+## Shell and page head
+
+The workspace follows one calm, dense picture (Vorhaben #457, Gemini design):
+
+- **Sidebar** on `sunken`: entries 13px, group labels 11px in capitals with letter spacing. The current page is a raised pill (`card`, border, `shadow-sm`), semibold, its icon in `primary`: never colour alone. Badges are tinted (the count in its tone on a light wash of it). At the foot: the trial as a quiet note, Einstellungen, «Dunkel» and the language chip («DE-CH») side by side, the person with their role.
+- **Head in one line:** the title, its «i» (description and help behind it, not as permanent text), a context switch beside the title (the calendar's Physio | Spitex), and on the right the actions: a view switch, the one primary action, «⋯».
+- **Segmented switches** for views of the same data (tabs) and for one setting out of a few (`Segments`): grey track, the choice raised with a border; forced colours get an underline or outline.
+- **Chips** that carry a colour are tinted with a filled dot when pressed and plain with a hollow ring when not; neutral chips carry a tick.
+- **Calendar blocks** carry the assignee's colour, start and initials in its ink, then the name and the service; open ones are orange, dashed and say «Offen». Density «Kompakt · Standard · Komfort» instead of a zoom slider.
 
 ## Space, radius, layout
 

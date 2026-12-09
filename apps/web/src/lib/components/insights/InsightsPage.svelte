@@ -41,7 +41,7 @@
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
 		<div class="grid gap-1">
-			<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.insights.title')}</h1>
+			<h1 class="text-lg leading-8 font-semibold tracking-tight">{workspace.t('ui.ws.insights.title')}</h1>
 			<!-- How the practice runs; the bookkeeping (payments, expenses, VAT) is in Finanzen › Buchhaltung. -->
 			<p class="text-muted-foreground text-sm">
 				{workspace.t('ui.ws.insights.scope')}

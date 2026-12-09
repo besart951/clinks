@@ -117,7 +117,7 @@
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger class="{chip} {hiddenCount > 0 ? 'border-foreground text-foreground' : ''}">
 				{workspace.t('ui.ws.calendar.people')}{#if hiddenCount > 0}<span
-						class="bg-primary text-primary-foreground grid min-w-5 place-items-center rounded-full px-1 text-[11px] tabular-nums"
+						class="bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold grid min-w-5 place-items-center rounded-full px-1 text-[11px] tabular-nums"
 					>
 						{hiddenCount}<span class="sr-only">{workspace.t('ui.ws.calendar.people_hidden')}</span>
 					</span>{/if}<ChevronDown class="size-3.5" />
