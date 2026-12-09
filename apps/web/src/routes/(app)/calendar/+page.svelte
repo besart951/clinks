@@ -396,22 +396,25 @@
 {:else}
 	<!-- A docked task window takes the right edge; the calendar moves aside instead of lying under it. -->
 	<div bind:this={frame} style:padding-inline-end="{aside}px">
-		<!-- On a phone the screen belongs to the calendar: no description, the booking inbox in «⋯». -->
-		<PageHeader
-			title={workspace.t('ui.ws.module.calendar')}
-			description={wide.current
-				? workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text')
-				: undefined}
-			actions={wide.current ? headerActions : undefined}
-			help={help ? workspace.t(help) : undefined}
-		/>
-
 		<!-- The views as tabs; inside each, the period, the filters and, on a phone, the week to pick a day from. -->
 		<CalendarViewTabs
 			displays={access.displays}
 			value={model.display}
 			onchange={(display) => model.setDisplay(display)}
 		>
+			{#snippet header(views)}
+				<!-- One line on a wide screen: title, views, «Neu» and «⋯»; on a phone the views span the width below. -->
+				<PageHeader
+					title={workspace.t('ui.ws.module.calendar')}
+					description={workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text')}
+					help={help ? workspace.t(help) : undefined}
+				>
+					{#snippet actions()}
+						{#if wide.current}{@render views?.()}{@render headerActions()}{/if}
+					{/snippet}
+				</PageHeader>
+				{#if !wide.current && views}<div class="mb-3">{@render views()}</div>{/if}
+			{/snippet}
 			{#if touring}
 				<TourPlan bind:this={plan} anchor={model.anchor} ondate={(date) => period.setAnchor(date)} />
 			{:else if taskBoard && tasks}

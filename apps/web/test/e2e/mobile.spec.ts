@@ -399,7 +399,8 @@ test(
 			// The grid starts in the upper half of the screen.
 			expect((await grid.boundingBox())!.y).toBeLessThan(422);
 		}
-		await expect(page.getByText('Termine, Einsätze und wer wann eingeteilt ist.')).toHaveCount(0);
+		// The description waits behind the «i», as on every page.
+		await expect(page.getByText('Termine, Einsätze und wer wann eingeteilt ist.')).toBeHidden();
 		const grid = page.locator('[data-zoom]');
 		await expect(grid).toHaveAttribute('data-zoom', '1');
 		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
