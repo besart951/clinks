@@ -167,11 +167,11 @@ test(
 		await page.setViewportSize({ width: 390, height: 844 });
 		await signIn(page, 'daniel.moser@spitex-seeland.ch');
 		const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
-		await expect(shortcuts.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(shortcuts.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(shortcuts.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
 		await shortcuts.getByRole('button', { name: 'Mehr' }).click();
 		const menu = page.getByRole('navigation', { name: 'Hauptnavigation' });
-		await expect(menu.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(menu.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(menu.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
 	},
 );
@@ -180,9 +180,13 @@ test('finds the way around the calendar on a phone', { tag: '@calendar' }, async
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/calendar');
-	// Day view by default, the date in the middle, the week to pick a day from.
-	const views = page.getByRole('group', { name: 'Ansicht' });
-	await expect(views.getByRole('button', { name: 'Tag' })).toHaveAttribute('aria-pressed', 'true');
+	// The calendar view, a day by default, the date in the middle, the week to pick a day from.
+	await expect(page.getByRole('tablist', { name: 'Ansicht' }).getByRole('tab', { name: 'Kalender' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	);
+	const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+	await expect(units.getByRole('button', { name: 'Tag' })).toHaveAttribute('aria-pressed', 'true');
 	const week = page.getByRole('group', { name: 'Woche' });
 	await expect(week.getByRole('button')).toHaveCount(7);
 	const tomorrow = week.locator('[aria-pressed="true"] + button');
@@ -196,8 +200,8 @@ test('finds the way around the calendar on a phone', { tag: '@calendar' }, async
 	await page.getByRole('button', { name: 'Neuer Termin' }).click();
 	await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await views.getByRole('button', { name: 'Woche' }).click();
-	await expect(page).toHaveURL(/view=week/);
+	await units.getByRole('button', { name: 'Woche' }).click();
+	await expect(page).toHaveURL(/unit=week/);
 	await expect(week).toHaveCount(0);
 });
 
@@ -289,7 +293,8 @@ test('fits every page into a phone screen, with touch-sized targets', { tag: '@s
 		'/calendar',
 		'/calendar?view=week',
 		'/calendar?view=month',
-		'/planner',
+		'/calendar?view=board&types=tasks',
+		'/calendar?view=list&unit=month',
 		'/mail',
 		'/mail/campaigns',
 		'/mail/templates',
@@ -321,7 +326,14 @@ test('fits every page into a phone screen, with touch-sized targets', { tag: '@s
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	const client = await firstRecord('/spitex/clients', /\/spitex\/clients\/[0-9a-f-]{36}/);
-	for (const path of ['/spitex', '/spitex/clients', '/spitex/clients?view=cards', '/spitex/time', '/visits', client!])
+	for (const path of [
+		'/spitex',
+		'/spitex/clients',
+		'/spitex/clients?view=cards',
+		'/spitex/time',
+		'/calendar?view=list&mine=1',
+		client!,
+	])
 		await check(path);
 	expect(tooWide).toEqual([]);
 	await context.close();
@@ -502,9 +514,14 @@ test('shows one board column at a time on a phone', { tag: '@planner' }, async (
 	await columns.getByRole('button', { name: /^In Arbeit/ }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'In Arbeit' })).toBeInViewport();
 	await expect(columns.getByRole('button', { name: /^In Arbeit/ })).toHaveAttribute('aria-pressed', 'true');
-	// The calendar is a list by day: seven narrow columns would not fit the titles.
-	await page.getByRole('tab', { name: 'Kalender' }).click();
-	await expect(page.locator('section[aria-labelledby^="due-"]').first()).toBeVisible();
+	// By the due date, the tasks are a list by day: seven narrow columns would not fit the titles.
+	await page.getByRole('tab', { name: 'Liste' }).click();
+	await page
+		.getByRole('group', { name: 'Zeitraum' })
+		.filter({ visible: true })
+		.getByRole('button', { name: 'Monat' })
+		.click();
+	await expect(page.getByRole('tabpanel').getByRole('button').filter({ hasText: 'Aufgabe' }).first()).toBeVisible();
 });
 
 test('swipes a mail to archive it and picks several with a long press', { tag: '@mail' }, async ({ browser }) => {

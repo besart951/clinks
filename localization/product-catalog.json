@@ -78,10 +78,6 @@
         "de-CH": "E-Mail-Adresse",
         "en-US": "Email address"
       },
-      "ui.filter": {
-        "de-CH": "Filtern",
-        "en-US": "Filter"
-      },
       "ui.from": {
         "de-CH": "Von",
         "en-US": "From"
@@ -3910,6 +3906,22 @@
         "de-CH": "«{title}» verschoben",
         "en-US": "“{title}” moved"
       },
+      "ui.ws.calendar.moved_to": {
+        "de-CH": "«{title}» nach «{column}»",
+        "en-US": "“{title}” moved to “{column}”"
+      },
+      "ui.ws.calendar.moved_announce": {
+        "de-CH": "«{title}» in {column}",
+        "en-US": "“{title}” in {column}"
+      },
+      "ui.ws.calendar.board_hint": {
+        "de-CH": "Termine in eine andere Spalte ziehen, um den Status zu setzen. Mit der Tastatur: Alt + Pfeiltaste links oder rechts.",
+        "en-US": "Drag appointments to another column to set their status. With the keyboard: Alt + left or right arrow."
+      },
+      "ui.ws.calendar.show_cancelled": {
+        "de-CH": "Abgesagte",
+        "en-US": "Cancelled"
+      },
       "ui.ws.calendar.saved": {
         "de-CH": "Termin gespeichert",
         "en-US": "Appointment saved"
@@ -4418,10 +4430,6 @@
         "de-CH": "Karten ziehen (auf Touch-Geräten kurz gedrückt halten) oder mit Alt + Pfeiltasten verschieben.",
         "en-US": "Drag cards (on touch devices, press and hold first) or move them with Alt + arrow keys."
       },
-      "ui.ws.planner.page_text": {
-        "de-CH": "Aufgaben fürs ganze Team, mit Zuständigen, Fälligkeiten und Checklisten.",
-        "en-US": "Tasks for the whole team, with assignees, due dates and checklists."
-      },
       "ui.ws.planner.search": {
         "de-CH": "Aufgaben durchsuchen",
         "en-US": "Search tasks"
@@ -4433,22 +4441,6 @@
       "ui.ws.planner.all_labels": {
         "de-CH": "Alle Labels",
         "en-US": "All labels"
-      },
-      "ui.ws.planner.only_mine": {
-        "de-CH": "Nur meine",
-        "en-US": "Only mine"
-      },
-      "ui.ws.planner.view_board": {
-        "de-CH": "Board",
-        "en-US": "Board"
-      },
-      "ui.ws.planner.view_list": {
-        "de-CH": "Liste",
-        "en-US": "List"
-      },
-      "ui.ws.planner.view_calendar": {
-        "de-CH": "Kalender",
-        "en-US": "Calendar"
       },
       "ui.ws.planner.mark_done": {
         "de-CH": "«{title}» als erledigt markieren",
@@ -7206,6 +7198,14 @@
         "de-CH": "Unter Einstellungen → Abo & Rechnungen das passende Abo wählen und die Module einschalten.",
         "en-US": "Under Settings → Subscription & billing choose the right plan and turn the modules on."
       },
+      "ui.ws.help.q_calendar": {
+        "de-CH": "Wo finde ich Aufgaben, die Einsatzplanung und meine Einsätze?",
+        "en-US": "Where are tasks, visit planning and my visits?"
+      },
+      "ui.ws.help.a_calendar": {
+        "de-CH": "Alles mit einem Datum liegt im Kalender. Oben wechseln Kalender, Team, Liste und Board wie Tabs. «Team» ist in Spitex der Tourenplan, «Liste» mit «Nur meine» zeigt die eigenen Einsätze, «Board» ordnet Termine oder Aufgaben nach Status. Alte Links führen automatisch dorthin; g k öffnet den Kalender, g t das Aufgaben-Board.",
+        "en-US": "Everything with a date is in the calendar. At the top, calendar, team, list and board switch like tabs. In Spitex, “Team” is the tour plan; “List” with “Mine only” shows your own visits; “Board” sorts appointments or tasks by status. Old links lead there automatically; g k opens the calendar, g t the task board."
+      },
       "ui.ws.help.q_qr": {
         "de-CH": "Warum fehlt der QR-Zahlteil?",
         "en-US": "Why is the QR payment part missing?"
@@ -7249,6 +7249,10 @@
       "ui.ws.help.version": {
         "de-CH": "Version {version}",
         "en-US": "Version {version}"
+      },
+      "ui.ws.help.release_five_a": {
+        "de-CH": "Ein Kalender für Termine, Einsätze und Aufgaben: Ansichten als Tabs, Zeitraum als eigener Schalter, Filter als Chips",
+        "en-US": "One calendar for appointments, visits and tasks: views as tabs, the period as its own switch, filters as chips"
       },
       "ui.ws.help.release_four_a": {
         "de-CH": "Neue App-Hülle mit Suche, Benachrichtigungen und Tastenkürzeln",
@@ -8842,9 +8846,65 @@
         "de-CH": "Ansicht",
         "en-US": "View"
       },
-      "ui.ws.calendar.filters_active": {
-        "de-CH": "aktive Filter",
-        "en-US": "active filters"
+      "ui.ws.calendar.view_calendar": {
+        "de-CH": "Kalender",
+        "en-US": "Calendar"
+      },
+      "ui.ws.calendar.view_list": {
+        "de-CH": "Liste",
+        "en-US": "List"
+      },
+      "ui.ws.calendar.view_board": {
+        "de-CH": "Board",
+        "en-US": "Board"
+      },
+      "ui.ws.calendar.type_appointments": {
+        "de-CH": "Termine",
+        "en-US": "Appointments"
+      },
+      "ui.ws.calendar.type_tasks": {
+        "de-CH": "Aufgaben",
+        "en-US": "Tasks"
+      },
+      "ui.ws.calendar.task": {
+        "de-CH": "Aufgabe",
+        "en-US": "Task"
+      },
+      "ui.ws.calendar.task_count_one": {
+        "de-CH": "1 Aufgabe",
+        "en-US": "1 task"
+      },
+      "ui.ws.calendar.task_count": {
+        "de-CH": "{count} Aufgaben",
+        "en-US": "{count} tasks"
+      },
+      "ui.ws.calendar.tasks_more": {
+        "de-CH": "+{count} Aufgaben",
+        "en-US": "+{count} more tasks"
+      },
+      "ui.ws.calendar.list_empty": {
+        "de-CH": "Keine Termine in diesem Zeitraum",
+        "en-US": "No appointments in this period"
+      },
+      "ui.ws.calendar.appointment_count_one": {
+        "de-CH": "1 Termin",
+        "en-US": "1 appointment"
+      },
+      "ui.ws.calendar.appointment_count": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.calendar.unit_label": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.calendar.only_mine": {
+        "de-CH": "Nur meine",
+        "en-US": "Mine only"
+      },
+      "ui.ws.calendar.people_hidden": {
+        "de-CH": "ausgeblendet",
+        "en-US": "hidden"
       },
       "ui.ws.calendar.summary_count": {
         "de-CH": "Termine",
@@ -8877,10 +8937,6 @@
       "ui.ws.planner.columns": {
         "de-CH": "Spalten",
         "en-US": "Columns"
-      },
-      "ui.ws.planner.none_due": {
-        "de-CH": "In diesem Monat ist nichts fällig.",
-        "en-US": "Nothing is due this month."
       },
       "ui.ws.team.last_sign_in": {
         "de-CH": "Letzte Anmeldung",

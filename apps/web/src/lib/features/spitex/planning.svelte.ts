@@ -32,7 +32,8 @@ export class PlanningModel {
 	hiddenPeople = $state<UserId[]>([]);
 	#workspace: Workspace;
 
-	constructor(workspace: Workspace, anchor?: CalendarDate) {
+	/** `ondate` hears each day the plan moves to, so a page around it can keep the same day. */
+	constructor(workspace: Workspace, anchor?: CalendarDate, ondate?: (date: CalendarDate) => void) {
 		this.#workspace = workspace;
 		this.period = new CalendarPeriod({
 			units: ['day'],
@@ -40,6 +41,7 @@ export class PlanningModel {
 			anchor,
 			weekdays: { key: 'spitex', preferences: workspace.platform.preferences },
 			onchange: () => {
+				ondate?.(this.date);
 				if (this.resource.data?.weekStart !== startOfWeek(this.date) || this.resource.status === 'loading')
 					void this.resource.reload();
 			},

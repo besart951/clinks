@@ -15,7 +15,12 @@
 	import NotificationBell from './NotificationBell.svelte';
 	import SyncStatus from './SyncStatus.svelte';
 	import UserMenu from './UserMenu.svelte';
-	import { canNavigate, navigationGroups, type NavigationItem } from '#lib/features/shell/navigation-items';
+	import {
+		canNavigate,
+		isNavigationActive,
+		navigationGroups,
+		type NavigationItem,
+	} from '#lib/features/shell/navigation-items';
 	import { NavBadges } from '#lib/features/shell/nav-badges.svelte';
 	import LocalePicker from './LocalePicker.svelte';
 	import { href, routePath } from '#lib/navigation';
@@ -53,8 +58,7 @@
 	const settingsActive = $derived(routePath(page.url).startsWith('/settings'));
 
 	function active(item: NavigationItem) {
-		const path = routePath(page.url);
-		return path === item.path || path.startsWith(`${item.path}/`);
+		return isNavigationActive(item, routePath(page.url));
 	}
 
 	function closeOnMobile() {

@@ -363,7 +363,7 @@ test(
 		await page.setViewportSize({ width: 1440, height: 900 });
 		for (const [path, name, text] of [
 			['/calendar', 'Mehr zu «Kalender»', 'Doppelklicke in eine freie Zeit'],
-			['/planner', 'Mehr zu «Aufgaben»', 'Alt + Pfeiltasten'],
+			['/calendar?view=board&types=tasks', 'Mehr zu «Kalender»', 'Alt + Pfeiltasten'],
 			['/finance/payments', 'Mehr zu «Bankdatei importieren»', 'Creditor-Referenz'],
 			['/settings', 'Mehr zu «Mahnwesen»', 'Drei Stufen'],
 		] as const) {
@@ -1273,8 +1273,13 @@ for (const width of [1440, 390]) {
 			await page.setViewportSize({ width, height: 844 });
 			const sideways = () => page.evaluate(() => document.documentElement.scrollWidth);
 
-			await page.goto('/#/planner?view=list');
-			await page.getByRole('table').getByRole('button').first().click();
+			await page.goto('/#/calendar?view=board&types=tasks');
+			await page
+				.getByRole('region', { name: 'Zu erledigen' })
+				.getByRole('listitem')
+				.first()
+				.getByRole('button')
+				.click();
 			await expect(page.getByRole('term').filter({ hasText: /^Priorität$/ })).toBeVisible();
 			await expect(page.getByText('Bitte bis zum Fälligkeitsdatum erledigen', { exact: false })).toBeVisible();
 			await expect(page.getByText('Unterlagen zusammenstellen')).toBeVisible();
@@ -1330,3 +1335,287 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`switches the calendar's views like tabs and keeps the choice at ${width}px`,
+		{ tag: '@calendar' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/calendar');
+			const views = page.getByRole('tablist', { name: 'Ansicht' });
+			const calendar = views.getByRole('tab', { name: 'Kalender' });
+			await expect(calendar).toHaveAttribute('aria-selected', 'true');
+			// Arrow keys move between the tabs; Enter shows the view and puts it in the address.
+			await calendar.focus();
+			await page.keyboard.press('ArrowRight');
+			await expect(views.getByRole('tab', { name: 'Team' })).toBeFocused();
+			await expect(calendar).toHaveAttribute('aria-selected', 'true');
+			await page.keyboard.press('Enter');
+			await expect(views.getByRole('tab', { name: 'Team' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page).toHaveURL(/view=team/);
+			await expect(page.getByRole('tabpanel').getByText('Offen', { exact: true }).first()).toBeVisible();
+			// The period is its own switch; the team view has only the day.
+			await expect(page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true })).toHaveCount(0);
+			await calendar.click();
+			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+			await units.getByRole('button', { name: 'Monat' }).click();
+			await expect(page).toHaveURL(/view=calendar&unit=month/);
+			// Filters are chips: one's own appointments, the kinds of the workspace's modules.
+			const filters = page.getByRole('group', { name: 'Filter' });
+			await filters.getByRole('button', { name: 'Nur meine' }).click();
+			await expect(page).toHaveURL(/mine=1/);
+			await expect(filters.getByRole('button', { name: 'Einsatz' })).toHaveCount(0);
+			await filters.getByRole('button', { name: 'Behandlung' }).click();
+			await expect(page).toHaveURL(/hide=physio/);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			// Back later without an address, the calendar opens as it was left.
+			await page.goto('/#/dashboard');
+			await page.goto('/#/calendar');
+			await expect(
+				page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true }).getByRole('button', { name: 'Monat' }),
+			).toHaveAttribute('aria-pressed', 'true');
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`plans Spitex visits in the calendar's team view at ${width}px`,
+		{ tag: ['@spitex', '@calendar'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await signIn(page);
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page.setViewportSize({ width, height: 900 });
+			// An old link to the planning lands in the team view, on its day.
+			await page.goto('/#/spitex?date=2026-11-24');
+			await expect(page).toHaveURL(/#\/calendar\?.*view=team/);
+			await expect(page.getByRole('tab', { name: 'Team' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page.getByText('Offene Einsätze').first()).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Neuer Einsatz' }).filter({ visible: true }).first()).toBeVisible();
+			// The day of the plan carries over to the calendar view.
+			await page.getByRole('tab', { name: 'Kalender' }).click();
+			await expect(page).toHaveURL(/view=calendar/);
+			// Spitex keeps its records: clients, services, time; the planning is no section of its own any more.
+			await page.goto('/#/spitex/clients');
+			const sections = page.getByRole('navigation', { name: 'Spitex', exact: true });
+			await expect(sections.getByRole('link', { name: 'Klient:innen' })).toHaveAttribute('aria-current', 'page');
+			await expect(sections.getByRole('link', { name: 'Planung' })).toHaveCount(0);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`lists the period's appointments day by day in the calendar's list view at ${width}px`,
+		{ tag: '@calendar' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=list&unit=week');
+			await expect(page.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			// The list reads by the day, the week or the month; no time grid, no zoom.
+			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+			await expect(units.getByRole('button', { name: 'Woche' })).toHaveAttribute('aria-pressed', 'true');
+			await expect(page.getByRole('grid')).toHaveCount(0);
+			// Each day with its count, each appointment a row naming the person first; a row opens the appointment.
+			const panel = page.getByRole('tabpanel');
+			await expect(panel.getByRole('heading', { level: 3 }).first()).toContainText(/\d+ Termine?$/);
+			const row = panel.getByRole('listitem').getByRole('button').first();
+			await expect(row).toContainText(/\d{2}:\d{2}/);
+			await row.click();
+			await expect(page.getByRole('dialog')).toBeVisible();
+			await page.keyboard.press('Escape');
+			await units.getByRole('button', { name: 'Monat' }).click();
+			await expect(page).toHaveURL(/view=list&unit=month/);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+
+	test(
+		`shows care staff their own visits in the calendar's grid and list at ${width}px`,
+		{ tag: ['@spitex', '@calendar'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page, 'daniel.moser@spitex-seeland.ch');
+			// Without the team calendar: the list first, the grid beside it, always only the own visits.
+			await page.goto('/#/calendar?date=2026-11-16');
+			const views = page.getByRole('tablist', { name: 'Ansicht' });
+			await expect(views.getByRole('tab')).toHaveText(['Kalender', 'Liste']);
+			await expect(views.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page.getByRole('group', { name: 'Filter' })).toHaveCount(0);
+			await views.getByRole('tab', { name: 'Kalender' }).click();
+			await expect(page).toHaveURL(/view=calendar/);
+			// The grid by the day or the week; the month stays with the list.
+			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+			await expect(units.getByRole('button')).toHaveText(['Tag', 'Woche']);
+			await units.getByRole('button', { name: 'Woche' }).click();
+			const visit = page.getByRole('grid').first().getByRole('button').first();
+			await expect(visit).toBeVisible();
+			// Read-only: no new visit, and a visit opens its day in the list with what to record.
+			await expect(page.getByRole('button', { name: /Neuer (Termin|Einsatz)/ })).toHaveCount(0);
+			await visit.dblclick();
+			await expect(views.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page).toHaveURL(/view=list&unit=day/);
+			await expect(page.getByRole('button', { name: 'Leistungen erfassen' }).first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`shows tasks by their due date in the calendar and on its board at ${width}px`,
+		{
+			tag: ['@planner', '@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			// Tasks have no time: in the month and the grid they are chips of their day, in the list rows of it.
+			await page.goto('/#/calendar?view=calendar&unit=month');
+			const chips = page.getByRole('tabpanel').getByRole('button', { name: /^Aufgabe:/ });
+			await expect(chips.first()).toBeVisible();
+			const filters = page.getByRole('group', { name: 'Filter' });
+			await filters.getByRole('button', { name: 'Aufgaben' }).click();
+			await expect(page).toHaveURL(/types=appointments/);
+			await expect(chips).toHaveCount(0);
+			await filters.getByRole('button', { name: 'Aufgaben' }).click();
+			await expect(chips.first()).toBeVisible();
+			// A chip opens the task in its window; the calendar stays usable behind it.
+			await chips.first().click();
+			const window = page.getByRole('dialog', { name: 'Details' });
+			await expect(window).toBeVisible();
+			await window.getByRole('button', { name: 'Schliessen' }).first().click();
+			await expect(window).toHaveCount(0);
+			// The planner's address is the calendar's board of tasks, with its columns and «Neue Aufgabe».
+			await page.goto('/#/planner');
+			await expect(page).toHaveURL(/view=board/);
+			await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page.getByRole('region', { name: 'Zu erledigen' })).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Neue Aufgabe' }).filter({ visible: true }).first()).toBeVisible();
+			await expect(page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true })).toHaveCount(0);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`sorts the period's appointments by status on the calendar's board at ${width}px`,
+		{
+			tag: ['@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=board&unit=week');
+			const filters = page.getByRole('group', { name: 'Filter' });
+			// One type at a time: the appointments by their status, the tasks by theirs.
+			await expect(filters.getByRole('button', { name: 'Termine' })).toHaveAttribute('aria-pressed', 'true');
+			await expect(filters.getByRole('button', { name: 'Aufgaben' })).toHaveAttribute('aria-pressed', 'false');
+			const planned = page.getByRole('region', { name: 'Geplant' });
+			const confirmed = page.getByRole('region', { name: 'Bestätigt' });
+			await expect(page.getByRole('region', { name: 'Erledigt' })).toBeAttached();
+			await expect(page.getByRole('region', { name: 'Abgesagt' })).toHaveCount(0);
+			const card = planned.getByRole('listitem').first().getByRole('button');
+			await expect(card).toContainText(/\d{2}:\d{2}/);
+			const name = (await card.locator('.line-clamp-2').innerText()).trim();
+			if (width > 768) {
+				// Dragged into the next column, the appointment is confirmed, with «Rückgängig».
+				const from = (await card.boundingBox())!;
+				const to = (await confirmed.getByRole('list').boundingBox())!;
+				await page.mouse.move(from.x + 20, from.y + 20);
+				await page.mouse.down();
+				await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+				await page.mouse.move(to.x + to.width / 2, to.y + 10, { steps: 12 });
+				await page.mouse.up();
+			} else {
+				// On a phone the keyboard alternative does the same.
+				await card.focus();
+				await page.keyboard.press('Alt+ArrowRight');
+			}
+			await expect(page.getByText(/nach «Bestätigt»/)).toBeVisible();
+			await expect(confirmed.getByRole('button', { name: new RegExp(name) }).first()).toBeVisible();
+			await page.getByRole('button', { name: 'Rückgängig' }).click();
+			await expect(planned.getByRole('button', { name: new RegExp(name) }).first()).toBeVisible();
+			// Cancelled appointments only on request; a card opens the appointment.
+			await filters.getByRole('button', { name: 'Abgesagte' }).click();
+			await expect(page.getByRole('region', { name: 'Abgesagt' })).toBeAttached();
+			await planned.getByRole('listitem').first().getByRole('button').click();
+			await expect(page.getByRole('dialog', { name: 'Termin bearbeiten' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			// The other type: the tasks' columns.
+			await filters.getByRole('button', { name: 'Aufgaben' }).click();
+			await expect(page).toHaveURL(/types=tasks/);
+			await expect(page.getByRole('region', { name: 'Zu erledigen' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+test(
+	"takes an open Spitex visit from the calendar's board and gives it back",
+	{ tag: ['@spitex', '@calendar'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/calendar?view=board&unit=week');
+		const open = page.getByRole('region', { name: 'Offen' });
+		const card = open.getByRole('listitem').first().getByRole('button');
+		await expect(card).toContainText('niemand zugewiesen');
+		const name = (await card.locator('.line-clamp-2').innerText()).trim();
+		// Out of «Offen» into the plan: whoever moves it takes the visit.
+		await card.focus();
+		await page.keyboard.press('Alt+ArrowRight');
+		const planned = page.getByRole('region', { name: 'Geplant' });
+		const taken = planned.getByRole('button', { name: new RegExp(name) }).first();
+		await expect(taken).toContainText('Besi Morina');
+		await expect(page.getByText(/nach «Geplant»/)).toBeVisible();
+		// Back into «Offen»: the assignment goes.
+		await taken.focus();
+		await page.keyboard.press('Alt+ArrowLeft');
+		await expect(open.getByRole('button', { name: new RegExp(name) }).first()).toContainText('niemand zugewiesen');
+	},
+);
+
+test(
+	"reaches the calendar's views by shortcut and search, with the other actions in «⋯»",
+	{
+		tag: ['@calendar', '@planner', '@shell'],
+	},
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		// One entry in the navigation; the tasks' board is a view of it, reached by `g t` and by search.
+		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect(navigation.getByRole('link', { name: /^Kalender/ })).toBeVisible();
+		await expect(navigation.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
+		await page.keyboard.press('g');
+		await page.keyboard.press('t');
+		await expect(page).toHaveURL(/#\/calendar\?view=board&types=tasks/);
+		await page.keyboard.press('g');
+		await page.keyboard.press('k');
+		await expect(page).toHaveURL(/#\/calendar$/);
+		await page.keyboard.press('ControlOrMeta+k');
+		const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
+		await palette.getByRole('combobox').fill('Aufgaben');
+		await palette.getByRole('option', { name: 'Aufgaben', exact: true }).click();
+		await expect(page).toHaveURL(/view=board&types=tasks/);
+		// One primary action; the online bookings and the other kind of «Neu» sit in «⋯» beside it.
+		await page.goto('/#/calendar?view=calendar&unit=week');
+		const header = page.getByRole('main');
+		await expect(header.getByRole('button', { name: 'Neuer Termin' })).toBeVisible();
+		await expect(header.getByRole('link', { name: /^Online-Buchung/ })).toHaveCount(0);
+		await header.getByRole('button', { name: /Weitere Aktionen/ }).click();
+		await expect(page.getByRole('menuitem', { name: /^Online-Buchung/ })).toBeVisible();
+		await page.getByRole('menuitem', { name: 'Neue Aufgabe' }).click();
+		await expect(page.getByRole('dialog', { name: 'Neue Aufgabe' })).toBeVisible();
+	},
+);

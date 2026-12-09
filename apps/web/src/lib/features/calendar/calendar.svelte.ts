@@ -1,5 +1,6 @@
 import { partyVisitLabel } from '@clinks/domain/party';
 import { saveTimes, type AppointmentTimes } from './retime.ts';
+import type { BoardChange } from './appointment-board.ts';
 import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
 import { CalendarPeriod } from './calendar-period.svelte.ts';
 import type { AppointmentId, PartyId, UserId } from '@clinks/domain/ids';
@@ -7,8 +8,14 @@ import type { Appointment, AppointmentKind, CalendarDate } from '@clinks/domain/
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-export type CalendarView = 'day' | 'week' | 'month' | 'resources';
+import {
+	unitFor,
+	unitsOf,
+	type CalendarDisplay,
+	type CalendarState,
+	type CalendarType,
+	type CalendarUnit,
+} from './calendar-views.ts';
 
 export const dayStartMinutes = 7 * 60;
 export const dayEndMinutes = 20 * 60;
@@ -18,35 +25,55 @@ export interface CalendarData {
 	contacts: Map<PartyId, PartyView>;
 }
 
-/** Calendar state: which range is shown (through the shared period), whose appointments, and moving them around. */
+/**
+ * Calendar state: which view and range are shown (the view here, the range through the shared period), whose
+ * appointments, and moving them around. Every change of view, unit or filter is reported, for the address.
+ */
 export class CalendarModel {
 	readonly resource: Resource<CalendarData>;
 	readonly period: CalendarPeriod;
+	display = $state<CalendarDisplay>('calendar');
 	hiddenPeople = $state<UserId[]>([]);
 	hiddenKinds = $state<AppointmentKind[]>([]);
+	/** Appointments, tasks or both. */
+	types = $state<CalendarType[]>([]);
+	/** Only the appointments of the person signed in. */
+	onlyMine = $state(false);
 	showOpen = $state(true);
-	/** The team view: one day, a column per person. */
-	#team = $state(false);
+	/** The board's «Abgesagt» column. */
+	showCancelled = $state(false);
 	/** The days loaded: the whole week in day and team view, so another day of it needs nothing new. */
 	#loaded: readonly [CalendarDate, CalendarDate] | null = null;
-	readonly #onview: ((view: CalendarView) => void) | undefined;
+	readonly #onchange: ((state: CalendarState) => void) | undefined;
+	/** Only one's own visits: no month grid. */
+	readonly #ownOnly: boolean;
 	#workspace: Workspace;
 
 	constructor(
 		workspace: Workspace,
-		start: { view?: CalendarView; anchor?: CalendarDate; onview?: (view: CalendarView) => void } = {},
+		start: {
+			state: CalendarState;
+			anchor?: CalendarDate;
+			ownOnly?: boolean;
+			onchange?: (state: CalendarState) => void;
+		},
 	) {
 		this.#workspace = workspace;
-		this.#onview = start.onview;
-		this.#team = start.view === 'resources';
+		this.#onchange = start.onchange;
+		this.#ownOnly = start.ownOnly ?? false;
+		this.display = start.state.display;
+		this.onlyMine = start.state.mine;
+		this.hiddenKinds = [...start.state.hiddenKinds];
+		this.types = [...start.state.types];
 		this.period = new CalendarPeriod({
 			units: ['day', 'week', 'month'],
-			unit: start.view === 'resources' ? 'day' : (start.view ?? 'week'),
+			unit: start.state.unit,
 			anchor: start.anchor,
 			weekdays: { key: 'calendar', preferences: workspace.platform.preferences },
 			onunit: (unit) => {
-				if (unit !== 'day') this.#team = false;
-				this.#onview?.(this.view);
+				// A unit the view lacks (a month picked in the team view) shows the grid, or the list of one's own visits.
+				if (!this.units.includes(unit)) this.display = this.#ownOnly ? 'list' : 'calendar';
+				this.#report();
 			},
 			onchange: () => {
 				const [from, to] = this.loadedRange;
@@ -65,16 +92,35 @@ export class CalendarModel {
 		});
 	}
 
-	get view(): CalendarView {
-		return this.#team && this.period.unit === 'day' ? 'resources' : this.period.unit;
+	get state(): CalendarState {
+		return {
+			display: this.display,
+			unit: this.period.unit,
+			mine: this.onlyMine,
+			hiddenKinds: this.hiddenKinds,
+			types: this.types,
+		};
 	}
 
-	setView(view: CalendarView) {
-		const unit = view === 'resources' ? 'day' : view;
-		this.#team = view === 'resources';
-		// A new unit reports itself through the period; day ↔ team view keeps the unit.
-		if (unit === this.period.unit) this.#onview?.(this.view);
+	#report() {
+		this.#onchange?.(this.state);
+	}
+
+	/** Another view; the unit follows when the view does not offer the current one. A new unit reports itself. */
+	setDisplay(display: CalendarDisplay) {
+		this.display = display;
+		const unit = unitFor(display, this.period.unit, this.#ownOnly);
+		if (unit === this.period.unit) this.#report();
 		else this.period.setUnit(unit);
+	}
+
+	setUnit(unit: CalendarUnit) {
+		this.period.setUnit(unitFor(this.display, unit, this.#ownOnly));
+	}
+
+	/** The units the current view offers. */
+	get units(): readonly CalendarUnit[] {
+		return unitsOf(this.display, this.#ownOnly);
 	}
 
 	get anchor(): CalendarDate {
@@ -98,10 +144,16 @@ export class CalendarModel {
 	}
 
 	get visible(): Appointment[] {
+		if (!this.shows('appointments')) return [];
+		const me = this.#workspace.session.user?.id;
 		return (this.resource.data?.appointments ?? []).filter(
 			(row) =>
 				!this.hiddenKinds.includes(row.kind) &&
-				(row.assigneeId === null ? this.showOpen : !this.hiddenPeople.includes(row.assigneeId)),
+				(this.onlyMine
+					? row.assigneeId === me
+					: row.assigneeId === null
+						? this.showOpen
+						: !this.hiddenPeople.includes(row.assigneeId)),
 		);
 	}
 
@@ -123,6 +175,30 @@ export class CalendarModel {
 		this.hiddenKinds = this.hiddenKinds.includes(kind)
 			? this.hiddenKinds.filter((candidate) => candidate !== kind)
 			: [...this.hiddenKinds, kind];
+		this.#report();
+	}
+
+	toggleMine() {
+		this.onlyMine = !this.onlyMine;
+		this.#report();
+	}
+
+	shows(type: CalendarType): boolean {
+		return this.types.includes(type);
+	}
+
+	/** Shows or hides a type; one always stays. */
+	toggleType(type: CalendarType) {
+		const types = this.shows(type) ? this.types.filter((candidate) => candidate !== type) : [...this.types, type];
+		if (types.length === 0) return;
+		this.types = types;
+		this.#report();
+	}
+
+	/** Only this type: the board's single choice. */
+	showOnly(type: CalendarType) {
+		this.types = [type];
+		this.#report();
 	}
 
 	/** «Anna Meier · Behandlung»: how toasts name an appointment. */
@@ -154,6 +230,37 @@ export class CalendarModel {
 					return this.#workspace.api.appointments.update(current.id, current.revision, {
 						start: appointment.start,
 						end: appointment.end,
+						assigneeId: appointment.assigneeId,
+					});
+				},
+			},
+		);
+		if (saved === null) void this.resource.reload(true);
+	}
+
+	/**
+	 * A card dropped in another column of the board: the new status or assignment shows at once and is saved in the
+	 * background, with «Rückgängig». It is saved on the latest revision, so a second move right after the first does
+	 * not conflict with it. The API refuses what may not change (a billed appointment).
+	 */
+	async change(appointment: Appointment, change: BoardChange, column: string) {
+		this.resource.patch((data) => ({
+			...data,
+			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...change } : row)),
+		}));
+		const api = this.#workspace.api.appointments;
+		const saved = await this.#workspace.run(
+			async () => {
+				const current = await api.get(appointment.id);
+				return api.update(current.id, current.revision, change);
+			},
+			{
+				success: 'ui.ws.calendar.moved_to',
+				successParams: { title: this.label(appointment), column },
+				undo: async () => {
+					const current = await this.#workspace.api.appointments.get(appointment.id);
+					return this.#workspace.api.appointments.update(current.id, current.revision, {
+						status: appointment.status,
 						assigneeId: appointment.assigneeId,
 					});
 				},

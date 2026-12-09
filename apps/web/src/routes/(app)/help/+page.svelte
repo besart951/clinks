@@ -10,8 +10,9 @@
 
 	const workspace = useWorkspace();
 	const tab = $derived(routeQuery(page.url).get('tab') ?? 'help');
-	const questions = ['invite', 'modules', 'qr', 'offline', 'export', 'roles'];
+	const questions = ['invite', 'modules', 'calendar', 'qr', 'offline', 'export', 'roles'];
 	const releases = [
+		{ version: '0.5', date: '2026-12-09', items: ['ui.ws.help.release_five_a'] },
 		{ version: '0.4', date: '2026-11-21', items: ['ui.ws.help.release_four_a', 'ui.ws.help.release_four_b'] },
 		{ version: '0.3', date: '2026-11-14', items: ['ui.ws.help.release_three_a', 'ui.ws.help.release_three_b'] },
 		{ version: '0.2', date: '2026-11-03', items: ['ui.ws.help.release_two_a'] },

@@ -85,9 +85,17 @@ const areas: Area[] = [
 	{
 		tag: 'calendar',
 		account: 'admin',
-		steps: [page('/calendar'), dialog('/calendar', 'Neuer Termin'), tappedAppointment],
+		steps: [
+			page('/calendar'),
+			page('/calendar?view=team'),
+			page('/calendar?view=calendar&unit=month'),
+			page('/calendar?view=list&unit=week'),
+			page('/calendar?view=board&unit=week'),
+			dialog('/calendar', 'Neuer Termin'),
+			tappedAppointment,
+		],
 	},
-	{ tag: 'planner', account: 'admin', steps: [page('/planner')] },
+	{ tag: 'planner', account: 'admin', steps: [page('/calendar?view=board&types=tasks')] },
 	{ tag: 'mail', account: 'admin', steps: ['/mail', '/mail/campaigns', '/mail/templates'].map(page) },
 	{ tag: 'documents', account: 'admin', steps: [page('/documents')] },
 	{ tag: 'contracts', account: 'admin', steps: [page('/contracts')] },
@@ -139,7 +147,11 @@ const areas: Area[] = [
 			page('/spitex/time'),
 		],
 	},
-	{ tag: 'spitex', account: 'care', steps: [page('/visits'), page('/dashboard')] },
+	{
+		tag: 'spitex',
+		account: 'care',
+		steps: [page('/calendar?view=list&mine=1'), page('/calendar?view=calendar&unit=week'), page('/dashboard')],
+	},
 ];
 
 async function goto(tab: Page, path: string) {

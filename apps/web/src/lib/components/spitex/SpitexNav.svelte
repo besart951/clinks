@@ -8,7 +8,6 @@
 <SectionNav
 	label={workspace.t('ui.ws.module.spitex')}
 	links={[
-		{ path: '/spitex', label: 'ui.ws.spitex.planning', exact: true },
 		{ path: '/spitex/clients', label: 'ui.ws.spitex.clients' },
 		{ path: '/spitex/services', label: 'ui.ws.spitex.services' },
 		{ path: '/spitex/time', label: 'ui.ws.spitex.time_tracking' },
