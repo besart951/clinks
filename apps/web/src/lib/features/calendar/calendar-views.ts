@@ -68,7 +68,8 @@ export function calendarAccess(session: CalendarSession): CalendarAccess {
 	const ownVisits = session.hasModule('spitex') && session.can('spitex.own.read');
 	const tasks = session.hasModule('planner') && session.can('planner.read');
 	const types = calendarTypes.filter((type) => (type === 'tasks' ? tasks : calendar || ownVisits));
-	const boards = types.filter((type) => type === 'tasks');
+	// The appointments' board needs the whole calendar; one's own visits are a list.
+	const boards = types.filter((type) => type === 'tasks' || calendar);
 	const displays: CalendarDisplay[] =
 		types.length === 0 ? [] : calendar ? ['calendar', 'team', 'list'] : ['calendar', 'list'];
 	return {

@@ -1490,7 +1490,7 @@ for (const width of [1440, 390]) {
 			await chips.first().click();
 			const window = page.getByRole('dialog', { name: 'Details' });
 			await expect(window).toBeVisible();
-			await page.keyboard.press('Escape');
+			await window.getByRole('button', { name: 'Schliessen' }).first().click();
 			await expect(window).toHaveCount(0);
 			// The planner's address is the calendar's board of tasks, with its columns and «Neue Aufgabe».
 			await page.goto('/#/planner');
@@ -1503,3 +1503,84 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`sorts the period's appointments by status on the calendar's board at ${width}px`,
+		{
+			tag: ['@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=board&unit=week');
+			const filters = page.getByRole('group', { name: 'Filter' });
+			// One type at a time: the appointments by their status, the tasks by theirs.
+			await expect(filters.getByRole('button', { name: 'Termine' })).toHaveAttribute('aria-pressed', 'true');
+			await expect(filters.getByRole('button', { name: 'Aufgaben' })).toHaveAttribute('aria-pressed', 'false');
+			const planned = page.getByRole('region', { name: 'Geplant' });
+			const confirmed = page.getByRole('region', { name: 'Bestätigt' });
+			await expect(page.getByRole('region', { name: 'Erledigt' })).toBeAttached();
+			await expect(page.getByRole('region', { name: 'Abgesagt' })).toHaveCount(0);
+			const card = planned.getByRole('listitem').first().getByRole('button');
+			await expect(card).toContainText(/\d{2}:\d{2}/);
+			const name = (await card.locator('.line-clamp-2').innerText()).trim();
+			if (width > 768) {
+				// Dragged into the next column, the appointment is confirmed, with «Rückgängig».
+				const from = (await card.boundingBox())!;
+				const to = (await confirmed.getByRole('list').boundingBox())!;
+				await page.mouse.move(from.x + 20, from.y + 20);
+				await page.mouse.down();
+				await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+				await page.mouse.move(to.x + to.width / 2, to.y + 10, { steps: 12 });
+				await page.mouse.up();
+			} else {
+				// On a phone the keyboard alternative does the same.
+				await card.focus();
+				await page.keyboard.press('Alt+ArrowRight');
+			}
+			await expect(page.getByText(/nach «Bestätigt»/)).toBeVisible();
+			await expect(confirmed.getByRole('button', { name: new RegExp(name) }).first()).toBeVisible();
+			await page.getByRole('button', { name: 'Rückgängig' }).click();
+			await expect(planned.getByRole('button', { name: new RegExp(name) }).first()).toBeVisible();
+			// Cancelled appointments only on request; a card opens the appointment.
+			await filters.getByRole('button', { name: 'Abgesagte' }).click();
+			await expect(page.getByRole('region', { name: 'Abgesagt' })).toBeAttached();
+			await planned.getByRole('listitem').first().getByRole('button').click();
+			await expect(page.getByRole('dialog', { name: 'Termin bearbeiten' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			// The other type: the tasks' columns.
+			await filters.getByRole('button', { name: 'Aufgaben' }).click();
+			await expect(page).toHaveURL(/types=tasks/);
+			await expect(page.getByRole('region', { name: 'Zu erledigen' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+test(
+	"takes an open Spitex visit from the calendar's board and gives it back",
+	{ tag: ['@spitex', '@calendar'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/calendar?view=board&unit=week');
+		const open = page.getByRole('region', { name: 'Offen' });
+		const card = open.getByRole('listitem').first().getByRole('button');
+		await expect(card).toContainText('niemand zugewiesen');
+		const name = (await card.locator('.line-clamp-2').innerText()).trim();
+		// Out of «Offen» into the plan: whoever moves it takes the visit.
+		await card.focus();
+		await page.keyboard.press('Alt+ArrowRight');
+		const planned = page.getByRole('region', { name: 'Geplant' });
+		const taken = planned.getByRole('button', { name: new RegExp(name) }).first();
+		await expect(taken).toContainText('Besi Morina');
+		await expect(page.getByText(/nach «Geplant»/)).toBeVisible();
+		// Back into «Offen»: the assignment goes.
+		await taken.focus();
+		await page.keyboard.press('Alt+ArrowLeft');
+		await expect(open.getByRole('button', { name: new RegExp(name) }).first()).toContainText('niemand zugewiesen');
+	},
+);

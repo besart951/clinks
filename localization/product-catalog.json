@@ -3906,6 +3906,22 @@
         "de-CH": "«{title}» verschoben",
         "en-US": "“{title}” moved"
       },
+      "ui.ws.calendar.moved_to": {
+        "de-CH": "«{title}» nach «{column}»",
+        "en-US": "“{title}” moved to “{column}”"
+      },
+      "ui.ws.calendar.moved_announce": {
+        "de-CH": "«{title}» in {column}",
+        "en-US": "“{title}” in {column}"
+      },
+      "ui.ws.calendar.board_hint": {
+        "de-CH": "Termine in eine andere Spalte ziehen, um den Status zu setzen. Mit der Tastatur: Alt + Pfeiltaste links oder rechts.",
+        "en-US": "Drag appointments to another column to set their status. With the keyboard: Alt + left or right arrow."
+      },
+      "ui.ws.calendar.show_cancelled": {
+        "de-CH": "Abgesagte",
+        "en-US": "Cancelled"
+      },
       "ui.ws.calendar.saved": {
         "de-CH": "Termin gespeichert",
         "en-US": "Appointment saved"

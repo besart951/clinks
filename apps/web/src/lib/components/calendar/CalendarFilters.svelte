@@ -2,7 +2,8 @@
 	What the calendar shows, as visible chips rather than a menu: appointments and tasks, only one's own, the kinds of
 	the workspace's modules, and who else (a menu, as the team can be long). A pressed chip carries a tick, so its state
 	does not rest on colour. The row scrolls sideways on a phone; `lead` comes first (the period on a phone). The
-	board sorts one type by status, so it has no type chips here; kinds and people only filter appointments.
+	board sorts one type by status, so there the type chips pick one; kinds, people and «Abgesagte» only concern
+	appointments.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -10,7 +11,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import type { CalendarModel } from '#lib/features/calendar/calendar.svelte';
-	import type { CalendarAccess, CalendarType } from '#lib/features/calendar/calendar-views';
+	import { boardType, type CalendarAccess, type CalendarType } from '#lib/features/calendar/calendar-views';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -22,7 +23,7 @@
 	}: {
 		model: CalendarModel;
 		people: PeopleDirectory;
-		access: Pick<CalendarAccess, 'kinds' | 'types'>;
+		access: Pick<CalendarAccess, 'kinds' | 'types' | 'boards'>;
 		lead?: Snippet;
 	} = $props();
 	const workspace = useWorkspace();
@@ -31,7 +32,11 @@
 		tasks: 'ui.ws.calendar.type_tasks',
 	} as const satisfies Record<CalendarType, string>;
 	const board = $derived(model.display === 'board');
-	const appointments = $derived(!board && model.shows('appointments'));
+	/** On the board one type at a time; elsewhere any of them. */
+	const types = $derived(board ? access.boards : access.types);
+	const boarded = $derived(board ? boardType(model.state, access.boards) : null);
+	const shows = (type: CalendarType) => (boarded ? boarded === type : model.shows(type));
+	const appointments = $derived(shows('appointments'));
 	const hiddenCount = $derived(model.hiddenPeople.length + (model.showOpen ? 0 : 1));
 	const chip =
 		'flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background text-muted-foreground hover:text-foreground aria-pressed:hover:text-background';
@@ -43,10 +48,15 @@
 	aria-label={workspace.t('ui.ws.filter.title')}
 >
 	{@render lead?.()}
-	{#if !board && access.types.length > 1}
-		{#each access.types as type (type)}
-			{@const shown = model.shows(type)}
-			<button type="button" class={chip} aria-pressed={shown} onclick={() => model.toggleType(type)}>
+	{#if types.length > 1}
+		{#each types as type (type)}
+			{@const shown = shows(type)}
+			<button
+				type="button"
+				class={chip}
+				aria-pressed={shown}
+				onclick={() => (board ? model.showOnly(type) : model.toggleType(type))}
+			>
 				{#if shown}<Check class="size-3.5" />{/if}{workspace.t(typeLabels[type])}
 			</button>
 		{/each}
@@ -62,6 +72,16 @@
 				{#if shown}<Check class="size-3.5" />{/if}{workspace.t(`ui.ws.calendar.kind_${kind}`)}
 			</button>
 		{/each}
+	{/if}
+	{#if appointments && board}
+		<button
+			type="button"
+			class={chip}
+			aria-pressed={model.showCancelled}
+			onclick={() => (model.showCancelled = !model.showCancelled)}
+		>
+			{#if model.showCancelled}<Check class="size-3.5" />{/if}{workspace.t('ui.ws.calendar.show_cancelled')}
+		</button>
 	{/if}
 	{#if appointments && !model.onlyMine && people.people.length > 0}
 		<DropdownMenu.Root>

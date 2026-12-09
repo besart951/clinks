@@ -1,5 +1,6 @@
 import { partyVisitLabel } from '@clinks/domain/party';
 import { saveTimes, type AppointmentTimes } from './retime.ts';
+import type { BoardChange } from './appointment-board.ts';
 import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
 import { CalendarPeriod } from './calendar-period.svelte.ts';
 import type { AppointmentId, PartyId, UserId } from '@clinks/domain/ids';
@@ -39,6 +40,8 @@ export class CalendarModel {
 	/** Only the appointments of the person signed in. */
 	onlyMine = $state(false);
 	showOpen = $state(true);
+	/** The board's «Abgesagt» column. */
+	showCancelled = $state(false);
 	/** The days loaded: the whole week in day and team view, so another day of it needs nothing new. */
 	#loaded: readonly [CalendarDate, CalendarDate] | null = null;
 	readonly #onchange: ((state: CalendarState) => void) | undefined;
@@ -227,6 +230,37 @@ export class CalendarModel {
 					return this.#workspace.api.appointments.update(current.id, current.revision, {
 						start: appointment.start,
 						end: appointment.end,
+						assigneeId: appointment.assigneeId,
+					});
+				},
+			},
+		);
+		if (saved === null) void this.resource.reload(true);
+	}
+
+	/**
+	 * A card dropped in another column of the board: the new status or assignment shows at once and is saved in the
+	 * background, with «Rückgängig». It is saved on the latest revision, so a second move right after the first does
+	 * not conflict with it. The API refuses what may not change (a billed appointment).
+	 */
+	async change(appointment: Appointment, change: BoardChange, column: string) {
+		this.resource.patch((data) => ({
+			...data,
+			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...change } : row)),
+		}));
+		const api = this.#workspace.api.appointments;
+		const saved = await this.#workspace.run(
+			async () => {
+				const current = await api.get(appointment.id);
+				return api.update(current.id, current.revision, change);
+			},
+			{
+				success: 'ui.ws.calendar.moved_to',
+				successParams: { title: this.label(appointment), column },
+				undo: async () => {
+					const current = await this.#workspace.api.appointments.get(appointment.id);
+					return this.#workspace.api.appointments.update(current.id, current.revision, {
+						status: appointment.status,
 						assigneeId: appointment.assigneeId,
 					});
 				},
