@@ -178,6 +178,20 @@ export class CalendarModel {
 		this.#report();
 	}
 
+	/** Only one field's appointments (the field switch in a workspace with both), or both again with `null`. */
+	showField(field: 'physio' | 'spitex' | null) {
+		const others = this.hiddenKinds.filter((kind) => kind !== 'physio' && kind !== 'spitex');
+		this.hiddenKinds = field === null ? others : [...others, field === 'physio' ? 'spitex' : 'physio'];
+		this.#report();
+	}
+
+	/** The field shown alone, when the other one is hidden. */
+	get soloField(): 'physio' | 'spitex' | null {
+		const physio = this.hiddenKinds.includes('physio');
+		const spitex = this.hiddenKinds.includes('spitex');
+		return physio === spitex ? null : physio ? 'spitex' : 'physio';
+	}
+
 	toggleMine() {
 		this.onlyMine = !this.onlyMine;
 		this.#report();

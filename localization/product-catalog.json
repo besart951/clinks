@@ -8926,6 +8926,10 @@
         "de-CH": "Dichte",
         "en-US": "Density"
       },
+      "ui.ws.calendar.field": {
+        "de-CH": "Fachbereich",
+        "en-US": "Field"
+      },
       "ui.ws.calendar.density_compact": {
         "de-CH": "Kompakt",
         "en-US": "Compact"

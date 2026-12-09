@@ -1741,3 +1741,35 @@ test(
 		await expect(page.getByRole('grid').getByRole('button').filter({ hasText: 'Offen' }).first()).toBeVisible();
 	},
 );
+
+for (const width of [1440, 390]) {
+	test(
+		`switches the field beside the calendar's title and keeps the view at ${width}px`,
+		{
+			tag: ['@calendar', '@spitex', '@shell'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=list&unit=week&date=2026-11-23');
+			const field = page.getByRole('group', { name: 'Fachbereich' });
+			await expect(field.getByRole('button', { name: 'Physio' })).toHaveAttribute('aria-pressed', 'true');
+			// The other field is the person's other workspace: the switch goes there and stays in the same view.
+			await field.getByRole('button', { name: 'Spitex' }).click();
+			await expect(page.getByText('Du arbeitest jetzt in Stille Spitex Seeland.')).toBeVisible();
+			await expect(
+				page.getByRole('group', { name: 'Fachbereich' }).getByRole('button', { name: 'Spitex' }),
+			).toHaveAttribute('aria-pressed', 'true');
+			await expect(page).toHaveURL(/view=list&unit=week/);
+			await expect(page.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+test('shows no field switch to someone who works in one field', { tag: ['@calendar', '@spitex'] }, async ({ page }) => {
+	await signIn(page, 'daniel.moser@spitex-seeland.ch');
+	await page.goto('/#/calendar');
+	await expect(page.getByRole('heading', { level: 1, name: 'Kalender' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Fachbereich' })).toHaveCount(0);
+});

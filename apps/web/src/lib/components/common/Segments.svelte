@@ -1,6 +1,7 @@
 <!--
 	A small segmented row of buttons for one setting out of a few (Tag · Woche · Monat, Kompakt · Standard · Komfort):
-	the chosen one is raised and pressed (`aria-pressed`), outlined in forced colours. Nothing renders for fewer than two.
+	the chosen one is raised and pressed (`aria-pressed`), outlined in forced colours; `null` presses none. Nothing renders
+	for fewer than two.
 -->
 <script lang="ts" generics="T extends string">
 	let {
@@ -8,8 +9,12 @@
 		options,
 		value,
 		onchange,
-	}: { label: string; options: readonly { value: T; label: string }[]; value: T; onchange: (value: T) => void } =
-		$props();
+	}: {
+		label: string;
+		options: readonly { value: T; label: string }[];
+		value: T | null;
+		onchange: (value: T) => void;
+	} = $props();
 </script>
 
 {#if options.length > 1}

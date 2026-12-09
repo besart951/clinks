@@ -29,6 +29,7 @@
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import Segments from '#lib/components/common/Segments.svelte';
 	import AxisToggle from '#lib/components/calendar/AxisToggle.svelte';
+	import FieldSwitch from '#lib/components/calendar/FieldSwitch.svelte';
 	import { CalendarDensity, TimeZoom, densities } from '#lib/features/calendar/zoom.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -450,6 +451,7 @@
 					description={workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text')}
 					help={help ? workspace.t(help) : undefined}
 				>
+					{#snippet context()}<FieldSwitch {model} />{/snippet}
 					{#snippet actions()}
 						{#if wide.current}{@render views?.()}{@render headerActions()}{/if}
 					{/snippet}
