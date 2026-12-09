@@ -8,7 +8,7 @@
 	import AppointmentRow from './AppointmentRow.svelte';
 
 	/** Date and times in one row, with the quick durations always below them. */
-	let { form, canWrite }: { form: AppointmentFormModel; canWrite: boolean } = $props();
+	let { form }: { form: AppointmentFormModel } = $props();
 	const workspace = useWorkspace();
 	const presets: readonly number[] = durationPresets;
 	const minutes = (value: number) => workspace.t('ui.ws.calendar.minutes_short', { minutes: value });
@@ -21,10 +21,7 @@
 				{workspace.t('ui.ws.calendar.date_time')}
 			</span>
 			<!-- A duration the quick picks below already show is not repeated here. -->
-			{#if form.duration > 0 && !(canWrite && presets.includes(form.duration))}<Badge
-					variant="secondary"
-					class="tabular-nums"
-				>
+			{#if form.duration > 0 && !presets.includes(form.duration)}<Badge variant="secondary" class="tabular-nums">
 					{minutes(form.duration)}
 				</Badge>{/if}
 		</div>
@@ -62,19 +59,17 @@
 		{#if form.fields.end}<p id="a-end-error" class="text-destructive text-xs" aria-live="polite">
 				{form.fields.end}
 			</p>{/if}
-		{#if canWrite}
-			<div class="pt-0.5">
-				<ToggleChoice
-					choice={{
-						id: 'a-duration',
-						label: workspace.t('ui.ws.calendar.duration'),
-						options: durationPresets.map((value) => ({ value: String(value), label: minutes(value) })),
-						quiet: true,
-					}}
-					value={String(form.duration)}
-					onchange={(value) => form.setDuration(Number(value))}
-				/>
-			</div>
-		{/if}
+		<div class="pt-0.5">
+			<ToggleChoice
+				choice={{
+					id: 'a-duration',
+					label: workspace.t('ui.ws.calendar.duration'),
+					options: durationPresets.map((value) => ({ value: String(value), label: minutes(value) })),
+					quiet: true,
+				}}
+				value={String(form.duration)}
+				onchange={(value) => form.setDuration(Number(value))}
+			/>
+		</div>
 	</div>
 </AppointmentRow>

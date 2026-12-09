@@ -3914,6 +3914,10 @@
         "de-CH": "Termin bearbeiten",
         "en-US": "Edit appointment"
       },
+      "ui.ws.calendar.view_title": {
+        "de-CH": "Termin",
+        "en-US": "Appointment"
+      },
       "ui.ws.calendar.form_text": {
         "de-CH": "Konflikte mit anderen Terminen werden sofort angezeigt.",
         "en-US": "Conflicts with other appointments are shown right away."
@@ -4365,6 +4369,18 @@
       "ui.ws.planner.checklist": {
         "de-CH": "Checkliste",
         "en-US": "Checklist"
+      },
+      "ui.ws.planner.item_done": {
+        "de-CH": "erledigt",
+        "en-US": "done"
+      },
+      "ui.ws.planner.item_open": {
+        "de-CH": "offen",
+        "en-US": "open"
+      },
+      "ui.ws.planner.no_description": {
+        "de-CH": "Keine Beschreibung und keine Checkliste.",
+        "en-US": "No description and no checklist."
       },
       "ui.ws.planner.add_item": {
         "de-CH": "Punkt hinzufügen und Enter drücken",
@@ -14281,6 +14297,22 @@
       "ui.ws.editorial.trailer": {
         "de-CH": "Kostenlosen Trailer wählen",
         "en-US": "Choose a free trailer"
+      },
+      "ui.ws.editorial.trailer_label": {
+        "de-CH": "Kostenloser Trailer",
+        "en-US": "Free trailer"
+      },
+      "ui.ws.editorial.no_access": {
+        "de-CH": "Noch für niemanden freigegeben",
+        "en-US": "Not yet available to anyone"
+      },
+      "ui.ws.editorial.show_captions": {
+        "de-CH": "Untertitel anzeigen",
+        "en-US": "Show captions"
+      },
+      "ui.ws.editorial.entry_line": {
+        "de-CH": "{title} · {repetitions}× · {pause} s Pause",
+        "en-US": "{title} · {repetitions}× · {pause} s pause"
       },
       "ui.ws.editorial.remove_trailer": {
         "de-CH": "Trailer entfernen",
