@@ -1,5 +1,5 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-import type { Tx } from '@clinks/db/scope';
+import { setScope, type Tx } from '@clinks/db/scope';
 import type { SignInResponse } from '@clinks/contracts/auth';
 import { encodeBase32UpperCaseNoPadding } from '@oslojs/encoding';
 import { createTOTPKeyURI, verifyHOTP } from '@oslojs/otp';
@@ -100,7 +100,7 @@ export class AuthService {
 			if (!credentials) throw invalidCredentials();
 			const user = await tx
 				.selectFrom('users')
-				.select('emailVerifiedAt')
+				.select(['emailVerifiedAt', 'globalRole'])
 				.where('id', '=', account.id)
 				.executeTakeFirstOrThrow();
 			if (!user.emailVerifiedAt)
@@ -108,7 +108,10 @@ export class AuthService {
 					status: 'verify_email' as const,
 					challenge: await issueCode(tx, { purpose: 'verify_email', userId: account.id, now: now() }),
 				};
-			if (credentials.totpEnabledAt) {
+			if (
+				credentials.totpEnabledAt &&
+				(user.globalRole !== null || !(await this.#regularLoginMfaPaused(tx, account.id)))
+			) {
 				const challenge = await issueCode(tx, { purpose: 'two_factor', userId: account.id, now: now() });
 				return { status: 'two_factor' as const, challengeId: challenge.id };
 			}
@@ -119,6 +122,20 @@ export class AuthService {
 			status: 'verify_email',
 			verificationId: await this.#sendVerification(account.email, caller.locale, outcome.challenge),
 		};
+	}
+
+	// Platform memberships are visible under the signed-in user's own RLS scope.
+	async #regularLoginMfaPaused(tx: Tx, userId: string): Promise<boolean> {
+		if (!this.#services.config.AUTH_REGULAR_LOGIN_MFA_PAUSED) return false;
+		await setScope(tx, { tenantId: null, userId });
+		const platformMembership = await tx
+			.selectFrom('memberships')
+			.select('id')
+			.where('userId', '=', userId)
+			.where('platformAccess', '=', true)
+			.where('status', '=', 'active')
+			.executeTakeFirst();
+		return !platformMembership;
 	}
 
 	async confirmTwoFactor(input: { challengeId: string; code: string }, caller: Caller): Promise<OpenedSession> {
