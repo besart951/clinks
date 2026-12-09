@@ -99,7 +99,7 @@
 					<Search class="size-4" />
 				</Button>
 			</header>
-			<main class="w-full min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
+			<main class="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-5">
 				{#key `${session.tenantId}:${JSON.stringify(page.params)}`}
 					{@render children()}
 				{/key}

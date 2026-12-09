@@ -1200,7 +1200,10 @@ for (const width of [1440, 390]) {
 			await signIn(page);
 			await page.goto('/#/settings/media');
 			await expect(page.getByRole('heading', { level: 1, name: 'Videothek' })).toBeVisible();
+			// What the page is for and that every change applies at once: behind the «i» next to the title.
+			await page.getByRole('button', { name: 'Mehr zu «Videothek»' }).click();
 			await expect(page.getByText('Jede Änderung gilt sofort.', { exact: false })).toBeVisible();
+			await page.keyboard.press('Escape');
 			const sales = page.getByRole('switch', { name: 'Neue Verkäufe erlauben' });
 			const text = page.locator('label', { hasText: /^Neue Verkäufe erlauben$/ });
 			const [switchBox, textBox] = await Promise.all([sales.boundingBox(), text.boundingBox()]);
@@ -1643,6 +1646,42 @@ for (const width of [1440, 390]) {
 			await expect(sidebar.getByRole('button', { name: 'Dunkel' })).toBeVisible();
 			await expect(sidebar.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' })).toContainText('DE-CH');
 			await expect(sidebar.getByRole('button', { name: 'Kontomenü' })).toContainText('Administrator');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps each page's head on one line, its description behind the «i» at ${width}px`,
+		{
+			tag: ['@shell', '@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			await page.goto('/#/contacts');
+			const title = page.getByRole('heading', { level: 1, name: 'Kontakte' });
+			const primary = page.getByRole('button', { name: 'Neuer Kontakt' }).filter({ visible: true }).first();
+			await expect(title).toBeVisible();
+			// What the page is for opens on demand; the head stays one calm line with the primary action.
+			const description = page.getByText('Eine Kundenbasis für alle Module', { exact: false });
+			await expect(description).toBeHidden();
+			await page.getByRole('button', { name: 'Mehr zu «Kontakte»' }).click();
+			await expect(description).toBeVisible();
+			await page.keyboard.press('Escape');
+			if (width > 768) {
+				const [titleBox, primaryBox] = await Promise.all([title.boundingBox(), primary.boundingBox()]);
+				expect(Math.abs(titleBox!.y + titleBox!.height / 2 - (primaryBox!.y + primaryBox!.height / 2))).toBeLessThan(8);
+			}
+			// The calendar's views are a segmented switch: in the head beside «Neuer Termin», across the width on a phone.
+			await page.goto('/#/calendar?view=calendar&unit=week');
+			const views = page.getByRole('tablist', { name: 'Ansicht' });
+			await expect(views.getByRole('tab', { name: 'Kalender' })).toHaveAttribute('aria-selected', 'true');
+			const viewsBox = (await views.boundingBox())!;
+			const heading = (await page.getByRole('heading', { level: 1, name: 'Kalender' }).boundingBox())!;
+			if (width > 768) expect(Math.abs(viewsBox.y - heading.y)).toBeLessThan(12);
+			else expect(viewsBox.width).toBeGreaterThan(width - 48);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		},
 	);
