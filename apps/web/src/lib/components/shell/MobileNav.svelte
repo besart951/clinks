@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { NotificationsModel } from '#lib/features/notifications/notifications.svelte';
 	import { getSidebarContext } from '@clinks/ui/components/ui/sidebar';
-	import { allNavigationItems, canNavigate } from '#lib/features/shell/navigation-items';
+	import { allNavigationItems, canNavigate, isNavigationActive } from '#lib/features/shell/navigation-items';
 	import { href, routePath } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -17,7 +17,16 @@
 	const notifications = new NotificationsModel(workspace, { announce: false });
 	onMount(() => notifications.resource.connect());
 	/** The places most used on a phone, in this order; a role only gets the ones it may open. */
-	const preferred = ['/calendar', '/contacts', '/planner', '/visits', '/spitex', '/physio', '/mail', '/documents'];
+	const preferred = [
+		'/calendar',
+		'/contacts',
+		'/planner',
+		'/visits',
+		'/spitex/clients',
+		'/physio',
+		'/mail',
+		'/documents',
+	];
 	const items = $derived([
 		{ path: '/dashboard', label: 'ui.ws.nav.dashboard', icon: LayoutDashboard },
 		...preferred
@@ -35,7 +44,7 @@
 		<a
 			href={href(item.path)}
 			class="text-muted-foreground aria-[current=page]:text-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
-			aria-current={routePath(page.url).startsWith(item.path) ? 'page' : undefined}
+			aria-current={isNavigationActive(item, routePath(page.url)) ? 'page' : undefined}
 		>
 			<item.icon class="size-5" />
 			{workspace.t(item.label)}

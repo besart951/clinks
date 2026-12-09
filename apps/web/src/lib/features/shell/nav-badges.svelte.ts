@@ -41,7 +41,8 @@ export function badgeCounts(sources: BadgeSources, userId: UserId | null, now: D
 		'/mail': { count: unread, tone: 'info' },
 		'/finance': { count: overdue, tone: 'attention' },
 		'/physio': { count: unbilled, tone: 'attention' },
-		'/spitex': { count: openVisits, tone: 'attention' },
+		// Open visits wait in the calendar's team view, where they are assigned.
+		'/calendar': { count: openVisits, tone: 'attention' },
 	};
 	return Object.fromEntries(Object.entries(badges).filter(([, badge]) => badge.count > 0));
 }

@@ -1028,17 +1028,11 @@ test(
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/spitex');
 
-		// Title, sections, release state and the new visit share one line.
-		const header = [
-			page.getByRole('heading', { level: 1, name: 'Spitex' }),
-			page.getByRole('navigation', { name: 'Spitex', exact: true }),
-			page.getByRole('button', { name: /^KW \d+ · (Freigegeben|Entwurf)$/ }),
-			page.getByRole('button', { name: 'Neuer Einsatz' }),
-		];
-		const centers = await Promise.all(
-			header.map(async (part) => ((box) => box!.y + box!.height / 2)(await part.boundingBox())),
-		);
-		expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(6);
+		// The plan is the calendar's team view, with the week's release and the new visit at hand.
+		await expect(page).toHaveURL(/#\/calendar\?view=team/);
+		await expect(page.getByRole('tab', { name: 'Team' })).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('button', { name: /^KW \d+ · (Freigegeben|Entwurf)$/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Neuer Einsatz' })).toBeVisible();
 
 		// Time runs left to right by default; the open visits are the first row, with the automatic assignment.
 		const rows = page.getByRole('grid');
@@ -1417,7 +1411,7 @@ test('hides staff in the Spitex plan and opens a staff member’s page', { tag: 
 	await expect(page.getByRole('heading', { level: 1, name: 'Fatma Yilmaz' })).toBeVisible();
 	await expect(page.getByText('Auslastung')).toBeVisible();
 	await page.getByRole('link', { name: 'Zurück' }).click();
-	await expect(page).toHaveURL(/#\/spitex$/);
+	await expect(page).toHaveURL(/#\/calendar\?view=team$/);
 });
 
 test('switches the Spitex client list between table and cards', { tag: '@spitex' }, async ({ page }) => {
@@ -2469,7 +2463,7 @@ test(
 		await expect(visits).toHaveCount(1);
 		await expect(visits).toContainText('Testbesuch 1');
 		await visits.click();
-		await expect(page).toHaveURL(/#\/spitex/);
+		await expect(page).toHaveURL(/#\/calendar\?view=team/);
 	},
 );
 test(
