@@ -1251,15 +1251,15 @@ test(
 		expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
 		// The day headers stay in view while the stretched day scrolls.
 		await page.mouse.wheel(0, 400);
-		await expect(page.getByRole('button', { name: 'Zeitachse verkleinern (Ctrl + Mausrad)' })).toBeInViewport();
-		// The zoom stays after a reload; the buttons do the same by keyboard.
+		await expect(page.locator('[data-grid-head]').first()).toBeInViewport();
+		// The zoom stays after a reload; the density sets fixed levels again: «Standard» the whole day, «Komfort» more.
 		await page.reload();
 		await expect.poll(height).toBeGreaterThan(fitted * 1.8);
-		const shrink = page.getByRole('button', { name: 'Zeitachse verkleinern (Ctrl + Mausrad)' });
-		while (await shrink.isEnabled()) await shrink.click();
+		const density = page.getByRole('group', { name: 'Dichte' });
+		await density.getByRole('button', { name: 'Standard' }).click();
 		await expect.poll(height).toBeCloseTo(fitted, 0);
-		await page.getByRole('button', { name: 'Zeitachse vergrössern (Ctrl + Mausrad)' }).click();
-		await expect.poll(height).toBeCloseTo(fitted * 1.25, 0);
+		await density.getByRole('button', { name: 'Komfort' }).click();
+		await expect.poll(height).toBeCloseTo(fitted * 1.75, 0);
 	},
 );
 

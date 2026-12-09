@@ -47,7 +47,7 @@
 
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
-		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.time.title')}</h1>
+		<h1 class="text-lg leading-8 font-semibold tracking-tight">{workspace.t('ui.ws.time.title')}</h1>
 		<!-- Only a running clock or a break is shown; being clocked out is the normal state. -->
 		{#if status}
 			<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">

@@ -2870,14 +2870,6 @@
         "de-CH": "Keine Verbindung. Änderungen können gerade nicht gespeichert werden.",
         "en-US": "No connection. Changes cannot be saved right now."
       },
-      "ui.ws.banner.trial": {
-        "de-CH": "Deine Testphase endet in {days} Tagen.",
-        "en-US": "Your trial ends in {days} days."
-      },
-      "ui.ws.banner.choose_plan": {
-        "de-CH": "Abo wählen",
-        "en-US": "Choose a plan"
-      },
       "ui.ws.banner.hide": {
         "de-CH": "Ausblenden",
         "en-US": "Hide"
@@ -8010,6 +8002,38 @@
         "de-CH": "Dunkles Theme",
         "en-US": "Dark theme"
       },
+      "ui.ws.shell.dark_short": {
+        "de-CH": "Dunkel",
+        "en-US": "Dark"
+      },
+      "ui.ws.shell.light_short": {
+        "de-CH": "Hell",
+        "en-US": "Light"
+      },
+      "ui.ws.shell.trial_days": {
+        "de-CH": "Testphase: {days} Tage",
+        "en-US": "Trial: {days} days"
+      },
+      "ui.ws.shell.trial_day_one": {
+        "de-CH": "Testphase: 1 Tag",
+        "en-US": "Trial: 1 day"
+      },
+      "ui.ws.shell.trial_plan": {
+        "de-CH": "Abo wählen",
+        "en-US": "Choose plan"
+      },
+      "ui.ws.shell.kind_physio": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.shell.kind_spitex": {
+        "de-CH": "Spitex",
+        "en-US": "Home care"
+      },
+      "ui.ws.shell.kind_services": {
+        "de-CH": "Betrieb",
+        "en-US": "Business"
+      },
       "ui.ws.shell.demo_note": {
         "de-CH": "Demo mit erfundenen Daten – Änderungen bleiben nur in diesem Browser.",
         "en-US": "Demo with made-up data – changes stay in this browser only."
@@ -8897,6 +8921,34 @@
       "ui.ws.calendar.unit_label": {
         "de-CH": "Zeitraum",
         "en-US": "Period"
+      },
+      "ui.ws.calendar.density": {
+        "de-CH": "Dichte",
+        "en-US": "Density"
+      },
+      "ui.ws.calendar.field": {
+        "de-CH": "Fachbereich",
+        "en-US": "Field"
+      },
+      "ui.ws.calendar.density_compact": {
+        "de-CH": "Kompakt",
+        "en-US": "Compact"
+      },
+      "ui.ws.calendar.density_standard": {
+        "de-CH": "Standard",
+        "en-US": "Standard"
+      },
+      "ui.ws.calendar.density_comfort": {
+        "de-CH": "Komfort",
+        "en-US": "Comfortable"
+      },
+      "ui.ws.calendar.tasks_row": {
+        "de-CH": "Aufg.",
+        "en-US": "Tasks"
+      },
+      "ui.ws.calendar.open_short": {
+        "de-CH": "Offen",
+        "en-US": "Open"
       },
       "ui.ws.calendar.only_mine": {
         "de-CH": "Nur meine",
@@ -10749,10 +10801,6 @@
       "ui.ws.calendar.zoom": {
         "de-CH": "Zoom der Zeitachse",
         "en-US": "Time axis zoom"
-      },
-      "ui.ws.calendar.zoom_reset": {
-        "de-CH": "Zoom {zoom}: auf den ganzen Tag zurücksetzen",
-        "en-US": "Zoom {zoom}: reset to the whole day"
       },
       "ui.ws.calendar.zoom_in_short": {
         "de-CH": "Vergrössern",

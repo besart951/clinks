@@ -21,6 +21,8 @@
 		href?: string;
 		/** A button shown on hover that hides this column, e.g. a weekday. */
 		hide?: { label: string; run: () => void };
+		/** A day's head as in the design: the weekday small above its number (today in a circle); `label` is read out. */
+		day?: { weekday: string; number: number };
 	}
 
 	export interface GridHandlers {
@@ -35,6 +37,8 @@
 		color(appointment: Appointment): string;
 		/** Name of the person the appointment is assigned to, for the info card on hover. */
 		assignee(appointment: Appointment): string | null;
+		/** The assignee's initials (or «Offen») at the block's top right, beside its start. */
+		short?(appointment: Appointment): string | null;
 		/** A short note that marks an appointment, e.g. «changed since the release»; shown as a dot and read out. */
 		mark?(appointment: Appointment): string | null;
 	}
@@ -43,10 +47,12 @@
 
 	/** How a page dresses the grid; everything optional. */
 	export interface GridView {
-		/** A zoom the page shares with its own controls (`ZoomControl`); the grid then shows none of its own. */
+		/** A zoom the page shares with its own controls (the density, «⋯»); the grid then shows none of its own. */
 		zoom?: SharedZoom;
-		/** Fills the top-left cell of the horizontal layout, e.g. the day and its planned hours. */
+		/** Fills the top-left cell, e.g. the week or the day and its planned hours; gets the label width. */
 		corner?: Snippet<[number]>;
+		/** How much a block shows: one line (`compact`), or start, name and detail (`standard`, `comfort`). */
+		density?: 'compact' | 'standard' | 'comfort';
 		/** Replaces the row label (horizontal) or column head (vertical); gets the label width it has (horizontal). */
 		head?: Snippet<[GridColumn, number]>;
 		/** What a column holds without a time (tasks due that day), under its label. */
@@ -119,6 +125,7 @@
 	const minPixelsPerMinute = $derived(horizontal ? 1.2 : width > 0 && width < 640 ? 1.5 : 0.9);
 	const ownZoom = new TimeZoom(workspace.platform.preferences);
 	const zoom = $derived(view.zoom ?? ownZoom);
+	const density = $derived(view.density ?? 'standard');
 	const zoomed = $derived(zoom.of(axis) > 1);
 	/** Fits the day into the window, then stretched by the zoom (Ctrl + wheel or the buttons above the grid). */
 	const pixelsPerMinute = $derived(
@@ -468,7 +475,25 @@
 			<EyeOff class="size-3.5" />
 		</button>
 	{/if}
-	{#if column.href}
+	{#if column.day}
+		<p class="grid justify-items-center gap-0.5 leading-none">
+			<span
+				class="text-[11px] font-medium {column.highlight ? 'text-primary' : 'text-muted-foreground'}"
+				aria-hidden="true"
+			>
+				{column.day.weekday}
+			</span>
+			<span
+				class="grid size-7 place-items-center rounded-full text-[15px] font-semibold tabular-nums {column.highlight
+					? 'bg-primary text-primary-foreground'
+					: 'text-foreground'}"
+				aria-hidden="true"
+			>
+				{column.day.number}
+			</span>
+			<span class="sr-only">{column.label}</span>
+		</p>
+	{:else if column.href}
 		<a class="block truncate hover:underline" href={column.href}>{column.label}</a>
 	{:else}
 		<p class="truncate">{column.label}</p>
@@ -513,7 +538,7 @@
 		{/each}
 		{#if (column.highlight || column.now) && nowShown}
 			<div
-				class="pointer-events-none absolute z-[5] bg-red-500 {horizontal ? 'inset-y-0 w-px' : 'inset-x-0 h-px'}"
+				class="bg-primary pointer-events-none absolute z-[5] {horizontal ? 'inset-y-0 w-px' : 'inset-x-0 h-px'}"
 				style:top={horizontal ? undefined : `${(nowMinutes - dayStartMinutes) * pixelsPerMinute}px`}
 				style:left={horizontal ? `${(nowMinutes - dayStartMinutes) * pixelsPerMinute}px` : undefined}
 			></div>
@@ -566,6 +591,9 @@
 			{@const color = handlers.color(appointment)}
 			{@const live = resizing?.id === appointment.id ? resizing : null}
 			{@const mark = handlers.mark?.(appointment) ?? null}
+			{@const short = handlers.short?.(appointment) ?? null}
+			<!-- The block's own ink: its colour darkened (lightened in dark mode) towards the text, so it stays legible. -->
+			{@const ink = `color-mix(in oklab, ${color} 72%, var(--foreground))`}
 			{@const box = place(
 				live ? live.start - dayStartMinutes : item.top,
 				live ? live.end - live.start : item.height,
@@ -602,9 +630,11 @@
 							aria-keyshortcuts={editable
 								? `Alt+${earlierKey} Alt+${laterKey} Alt+Shift+${earlierKey} Alt+Shift+${laterKey}`
 								: undefined}
-							class="group/appointment absolute z-[3] overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {appointment.assigneeId ===
-							null
-								? 'border border-dashed'
+							class="group/appointment absolute z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {density ===
+							'comfort'
+								? 'px-2 py-1 text-xs'
+								: 'px-1.5 py-0.5 text-[11px]'} {appointment.assigneeId === null
+								? 'border border-l-[3px] border-dashed'
 								: 'border-l-[3px]'} {appointment.status === 'cancelled'
 								? 'line-through opacity-50'
 								: ''} {dragging?.id === appointment.id ? 'opacity-40' : ''} {live
@@ -615,9 +645,7 @@
 							style:width={box.width}
 							style:height={box.height}
 							style:border-color={color}
-							style:background-color={appointment.assigneeId === null
-								? 'var(--background)'
-								: `color-mix(in oklab, ${color} 12%, var(--background))`}
+							style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
 							aria-label="{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(
 								appointment.end,
 							)} {handlers.label?.(appointment) ?? appointment.title}{handlers.detail?.(appointment)
@@ -629,13 +657,33 @@
 									title={mark}
 									aria-hidden="true"
 								></span>{/if}
-							<!-- The start and the title (and a quiet detail where the page gives one); the rest is in the info card. -->
-							<span class="block truncate {mark ? 'pe-2.5' : ''}">
-								<span class="text-muted-foreground tabular-nums">{workspace.i18n.time(appointment.start)}</span>
-								<span class="font-medium">{handlers.label?.(appointment) ?? appointment.title}</span>
-							</span>
-							{#if !live && handlers.detail?.(appointment)}
-								<span class="text-muted-foreground block truncate">{handlers.detail(appointment)}</span>
+							<!--
+								The start in the block's ink with the assignee's initials (or «Offen») beside it, then the name and a
+								quiet detail; compact keeps it to one line. The rest is in the info card.
+							-->
+							{#if density === 'compact'}
+								<span class="flex min-w-0 items-baseline gap-1 {mark ? 'pe-2.5' : ''}">
+									<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
+										{workspace.i18n.time(appointment.start)}
+									</span>
+									<span class="min-w-0 truncate font-medium">{handlers.label?.(appointment) ?? appointment.title}</span>
+									{#if short}<span class="ms-auto shrink-0 text-[10px] font-semibold" style:color={ink}>
+											{short}
+										</span>{/if}
+								</span>
+							{:else}
+								<span class="flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}">
+									<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
+										{workspace.i18n.time(appointment.start)}
+									</span>
+									{#if short}<span class="truncate text-[10px] font-semibold tracking-wide" style:color={ink}>
+											{short}
+										</span>{/if}
+								</span>
+								<span class="block truncate font-semibold">{handlers.label?.(appointment) ?? appointment.title}</span>
+								{#if !live && handlers.detail?.(appointment)}
+									<span class="text-muted-foreground block truncate">{handlers.detail(appointment)}</span>
+								{/if}
 							{/if}
 							{#if live}
 								<span class="block truncate font-medium tabular-nums">{label(live.start)}–{label(live.end)}</span>
@@ -736,7 +784,7 @@
 			<div data-grid-head class="relative {view.corner ? 'h-9' : 'h-7'}">
 				{#if nowShown && columns.some((column) => column.highlight || column.now)}
 					<span
-						class="pointer-events-none absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-red-500"
+						class="bg-primary pointer-events-none absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full"
 						style:left="{(nowMinutes - dayStartMinutes) * pixelsPerMinute}px"
 						aria-hidden="true"
 					></span>
@@ -765,11 +813,12 @@
 		</div>
 	{:else}
 		<div class="grid min-w-0" style:grid-template-columns="3.5rem repeat({columns.length}, minmax(7rem, 1fr))">
-			<div class="bg-background sticky top-0 z-10 flex items-center border-b"></div>
+			<div class="bg-background sticky top-0 z-10 flex items-stretch border-b">{@render view.corner?.(56)}</div>
 			{#each columns as column (column.key)}
 				<div
 					data-grid-head
-					class="group/head bg-background sticky top-0 z-10 border-b border-l px-2 py-2 text-center text-sm {column.highlight
+					class="group/head bg-background sticky top-0 z-10 border-b border-l px-2 py-2 text-center text-sm {column.highlight &&
+					!column.day
 						? 'text-primary font-semibold'
 						: ''}"
 				>
@@ -782,7 +831,7 @@
 						class="text-muted-foreground absolute right-2 -translate-y-1/2 text-[11px] tabular-nums"
 						style:top="{(hour * 60 - dayStartMinutes) * pixelsPerMinute}px"
 					>
-						{hour > dayStartMinutes / 60 ? `${hour}:00` : ''}
+						{hour > dayStartMinutes / 60 ? `${String(hour).padStart(2, '0')}:00` : ''}
 					</span>
 				{/each}
 			</div>

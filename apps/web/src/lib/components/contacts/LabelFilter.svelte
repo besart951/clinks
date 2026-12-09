@@ -21,7 +21,7 @@
 				<Button {...props} variant="outline" class="gap-1.5">
 					<Tags class="size-4" />{workspace.t('ui.ws.labels.title')}
 					{#if value.length > 0}<span
-							class="bg-primary text-primary-foreground rounded-full px-1.5 text-xs tabular-nums"
+							class="bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold rounded-full px-1.5 text-xs tabular-nums"
 						>
 							{value.length}
 						</span>{/if}

@@ -4,11 +4,22 @@
 	import Check from '@lucide/svelte/icons/check';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { navigate } from '#lib/navigation';
-	import type { Tenant } from '@clinks/domain/types';
+	import type { Industry, Tenant } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
 	const session = workspace.session;
+	const kinds = {
+		physio: 'ui.ws.shell.kind_physio',
+		spitex: 'ui.ws.shell.kind_spitex',
+		services: 'ui.ws.shell.kind_services',
+	} as const satisfies Record<Industry, string>;
+	/** «Praxis · Zürich»: what the workspace is and where, under its name. */
+	const place = $derived(
+		session.tenant
+			? [workspace.t(kinds[session.tenant.industry]), session.tenant.address.city].filter(Boolean).join(' · ')
+			: '',
+	);
 
 	async function choose(tenant: Tenant) {
 		if (tenant.id === session.tenantId) return;
@@ -29,21 +40,24 @@
 			<button
 				{...props}
 				type="button"
-				class="hover:bg-sidebar-accent flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left"
+				class="hover:bg-sidebar-accent flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 text-left"
 				aria-label={workspace.t('ui.workspace')}
 			>
 				{#if session.tenant?.logoDataUrl}
-					<img src={session.tenant.logoDataUrl} alt="" class="size-5 shrink-0 rounded-md object-cover" />
+					<img src={session.tenant.logoDataUrl} alt="" class="size-8 shrink-0 rounded-lg object-cover" />
 				{:else}
 					<span
-						class="grid size-5 shrink-0 place-items-center rounded-md"
+						class="grid size-8 shrink-0 place-items-center rounded-lg shadow-xs"
 						style:background-color={session.tenant?.brandColor ?? '#18181b'}
 						aria-hidden="true"
 					>
-						<span class="size-1.5 rounded-full bg-white"></span>
+						<span class="size-2 rounded-full bg-white"></span>
 					</span>
 				{/if}
-				<span class="flex-1 truncate text-[15px] font-semibold">{session.tenant?.name}</span>
+				<span class="grid min-w-0 flex-1 leading-tight">
+					<span class="truncate text-[13px] font-semibold">{session.tenant?.name}</span>
+					{#if place}<span class="text-muted-foreground truncate text-[11px]">{place}</span>{/if}
+				</span>
 				<ChevronsUpDown class="text-muted-foreground size-3.5 shrink-0" />
 			</button>
 		{/snippet}

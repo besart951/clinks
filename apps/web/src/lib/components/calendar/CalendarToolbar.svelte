@@ -9,7 +9,7 @@
 	import ZoomIn from '@lucide/svelte/icons/zoom-in';
 	import ZoomOut from '@lucide/svelte/icons/zoom-out';
 	import Maximize from '@lucide/svelte/icons/maximize-2';
-	import { maxZoom } from '#lib/features/calendar/zoom.svelte';
+	import { densities, maxZoom, type Density } from '#lib/features/calendar/zoom.svelte';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { addDays, isoWeek, startOfWeek, today } from '@clinks/domain/dates';
@@ -34,6 +34,7 @@
 		status,
 		actions,
 		zoom,
+		density,
 		menu,
 		more = 'phone',
 	}: {
@@ -45,12 +46,19 @@
 		actions?: Snippet;
 		/** The time grid's zoom, for «⋯» on phones (wide screens show the page's own control). */
 		zoom?: { value: number; onstep: (direction: 1 | -1 | 0) => void };
+		/** The grid's density instead of the zoom steps, for «⋯» on phones (wide screens show it beside the period). */
+		density?: { value: Density; onchange: (density: Density) => void };
 		/** Further items for «⋯» on phones (`DropdownMenu.Item`s), e.g. what the page header holds on wide screens. */
 		menu?: Snippet;
 		/** `always`: wide screens get «⋯» too, in place of the weekday menu, for a page with many tools. */
 		more?: 'phone' | 'always';
 	} = $props();
-	const hasMore = $derived(!!menu || !!zoom || period.weekdaysHideable);
+	const hasMore = $derived(!!menu || !!zoom || !!density || period.weekdaysHideable);
+	const densityLabels = {
+		compact: 'ui.ws.calendar.density_compact',
+		standard: 'ui.ws.calendar.density_standard',
+		comfort: 'ui.ws.calendar.density_comfort',
+	} as const satisfies Record<Density, string>;
 	const workspace = useWorkspace();
 	const format = (day: string, options: Intl.DateTimeFormatOptions) => workspace.i18n.format(day, options);
 
@@ -148,10 +156,20 @@
 		<!-- Finger-sized items on phones. -->
 		<DropdownMenu.Content
 			align="end"
-			class="w-60 max-md:**:data-[slot=dropdown-menu-checkbox-item]:min-h-11 max-md:**:data-[slot=dropdown-menu-item]:min-h-11"
+			class="w-60 max-md:**:data-[slot=dropdown-menu-checkbox-item]:min-h-11 max-md:**:data-[slot=dropdown-menu-item]:min-h-11 max-md:**:data-[slot=dropdown-menu-radio-item]:min-h-11"
 		>
 			{@render menu?.()}
-			{#if zoom}
+			{#if density}
+				{#if menu}<DropdownMenu.Separator />{/if}
+				<DropdownMenu.Label>{workspace.t('ui.ws.calendar.density')}</DropdownMenu.Label>
+				<DropdownMenu.RadioGroup value={density.value} onValueChange={(next) => density.onchange(next as Density)}>
+					{#each densities as option (option)}
+						<DropdownMenu.RadioItem value={option} closeOnSelect={false}>
+							{workspace.t(densityLabels[option])}
+						</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+			{:else if zoom}
 				{#if menu}<DropdownMenu.Separator />{/if}
 				<DropdownMenu.Label>{workspace.t('ui.ws.calendar.zoom')}</DropdownMenu.Label>
 				<DropdownMenu.Item disabled={zoom.value >= maxZoom} closeOnSelect={false} onclick={() => zoom.onstep(1)}>
@@ -165,7 +183,7 @@
 				</DropdownMenu.Item>
 			{/if}
 			{#if period.weekdaysHideable}
-				{#if menu || zoom}<DropdownMenu.Separator />{/if}
+				{#if menu || zoom || density}<DropdownMenu.Separator />{/if}
 				<DropdownMenu.Label>{workspace.t('ui.ws.calendar.weekdays')}</DropdownMenu.Label>
 				{#each weekdays as day (day.weekday)}
 					<DropdownMenu.CheckboxItem
@@ -218,18 +236,28 @@
 	{/if}
 </div>
 
-<div class="mb-4 hidden flex-wrap items-center gap-2 md:flex print:hidden">
-	<Button variant="outline" size="sm" onclick={() => period.go(0)}>{workspace.t('ui.ws.calendar.today')}</Button>
-	<div class="flex">
+<!-- Wide screens, as in the design: «Heute», the arrows as one group and the period; filters on the right. -->
+<div class="mb-2 hidden flex-wrap items-center gap-2 md:flex print:hidden">
+	<Button variant="outline" size="sm" class="h-7 px-2.5 text-xs" onclick={() => period.go(0)}>
+		{workspace.t('ui.ws.calendar.today')}
+	</Button>
+	<div class="bg-card flex rounded-md border">
 		<Button
 			variant="ghost"
 			size="icon-sm"
+			class="size-7 rounded-e-none"
 			onclick={() => period.go(-1)}
 			aria-label={workspace.t('ui.ws.calendar.previous')}
 		>
 			<ChevronLeft class="size-4" />
 		</Button>
-		<Button variant="ghost" size="icon-sm" onclick={() => period.go(1)} aria-label={workspace.t('ui.ws.calendar.next')}>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			class="size-7 rounded-s-none border-s"
+			onclick={() => period.go(1)}
+			aria-label={workspace.t('ui.ws.calendar.next')}
+		>
 			<ChevronRight class="size-4" />
 		</Button>
 	</div>
@@ -239,7 +267,7 @@
 		initial={period.unit}
 		onpick={(unit, date) => period.pick(unit, date)}
 	/>
-	<h2 class="min-w-0 text-base font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
+	<h2 class="min-w-0 text-sm font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
 		{#if compactDayTitle && period.unit === 'day'}
 			<!-- The week and month; the day itself is picked beside it (the screen reader hears the whole date). -->
 			{workspace.t('ui.ws.spitex.release.week', { week: isoWeek(period.anchor) })} · {format(period.anchor, {

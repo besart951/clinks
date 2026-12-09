@@ -1200,7 +1200,10 @@ for (const width of [1440, 390]) {
 			await signIn(page);
 			await page.goto('/#/settings/media');
 			await expect(page.getByRole('heading', { level: 1, name: 'Videothek' })).toBeVisible();
+			// What the page is for and that every change applies at once: behind the «i» next to the title.
+			await page.getByRole('button', { name: 'Mehr zu «Videothek»' }).click();
 			await expect(page.getByText('Jede Änderung gilt sofort.', { exact: false })).toBeVisible();
+			await page.keyboard.press('Escape');
 			const sales = page.getByRole('switch', { name: 'Neue Verkäufe erlauben' });
 			const text = page.locator('label', { hasText: /^Neue Verkäufe erlauben$/ });
 			const [switchBox, textBox] = await Promise.all([sales.boundingBox(), text.boundingBox()]);
@@ -1619,3 +1622,154 @@ test(
 		await expect(page.getByRole('dialog', { name: 'Neue Aufgabe' })).toBeVisible();
 	},
 );
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps the sidebar quiet: the trial, theme, language and person at its foot at ${width}px`,
+		{
+			tag: ['@shell'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			// The trial is a note in the sidebar, no longer a band across every page.
+			await expect(page.getByText(/Deine Testphase endet/)).toHaveCount(0);
+			// On a phone the sidebar is the drawer behind «Mehr».
+			if (width < 768) await page.getByRole('button', { name: 'Mehr', exact: true }).click();
+			const sidebar =
+				width < 768 ? page.getByRole('dialog', { name: 'Hauptnavigation' }) : page.getByRole('complementary');
+			await expect(sidebar.getByText('Testphase: 9 Tage')).toBeVisible();
+			await expect(sidebar.getByRole('link', { name: 'Abo wählen' })).toHaveAttribute('href', /settings\/billing/);
+			// The workspace names what it is and where; the current page is marked for assistive technology too.
+			await expect(sidebar.getByRole('button', { name: 'Arbeitsbereich' })).toContainText('Praxis');
+			await expect(sidebar.getByRole('link', { name: 'Start' })).toHaveAttribute('aria-current', 'page');
+			await expect(sidebar.getByRole('button', { name: 'Dunkel' })).toBeVisible();
+			await expect(sidebar.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' })).toContainText('DE-CH');
+			await expect(sidebar.getByRole('button', { name: 'Kontomenü' })).toContainText('Administrator');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`keeps each page's head on one line, its description behind the «i» at ${width}px`,
+		{
+			tag: ['@shell', '@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			await page.goto('/#/contacts');
+			const title = page.getByRole('heading', { level: 1, name: 'Kontakte' });
+			const primary = page.getByRole('button', { name: 'Neuer Kontakt' }).filter({ visible: true }).first();
+			await expect(title).toBeVisible();
+			// What the page is for opens on demand; the head stays one calm line with the primary action.
+			const description = page.getByText('Eine Kundenbasis für alle Module', { exact: false });
+			await expect(description).toBeHidden();
+			await page.getByRole('button', { name: 'Mehr zu «Kontakte»' }).click();
+			await expect(description).toBeVisible();
+			await page.keyboard.press('Escape');
+			if (width > 768) {
+				const [titleBox, primaryBox] = await Promise.all([title.boundingBox(), primary.boundingBox()]);
+				expect(Math.abs(titleBox!.y + titleBox!.height / 2 - (primaryBox!.y + primaryBox!.height / 2))).toBeLessThan(8);
+			}
+			// The calendar's views are a segmented switch: in the head beside «Neuer Termin», across the width on a phone.
+			await page.goto('/#/calendar?view=calendar&unit=week');
+			const views = page.getByRole('tablist', { name: 'Ansicht' });
+			await expect(views.getByRole('tab', { name: 'Kalender' })).toHaveAttribute('aria-selected', 'true');
+			const viewsBox = (await views.boundingBox())!;
+			const heading = (await page.getByRole('heading', { level: 1, name: 'Kalender' }).boundingBox())!;
+			if (width > 768) expect(Math.abs(viewsBox.y - heading.y)).toBeLessThan(12);
+			else expect(viewsBox.width).toBeGreaterThan(width - 48);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`dresses the calendar's week like the design: week corner, today's circle, initials and tinted chips at ${width}px`,
+		{
+			tag: ['@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=calendar&unit=week&date=2026-11-23');
+			const grid = page.locator('[data-zoom]');
+			await expect(grid.getByText('KW 48', { exact: true })).toBeVisible();
+			await expect(grid.getByText('Aufg.', { exact: true })).toBeVisible();
+			// Each block names its person by initials beside the start; the colour never stands alone.
+			const block = page.getByRole('grid').first().getByRole('button').first();
+			await expect(block).toContainText(/\d{2}:\d{2}\s*[A-ZÄÖÜ]{2}\b/);
+			// Coloured chips are tinted with a dot when pressed; pressing again leaves a hollow ring.
+			const filters = page.getByRole('group', { name: 'Filter' }).filter({ visible: true });
+			const meetings = filters.getByRole('button', { name: 'Besprechung' });
+			await expect(meetings).toHaveAttribute('aria-pressed', 'true');
+			await meetings.click();
+			await expect(meetings).toHaveAttribute('aria-pressed', 'false');
+			await expect(page).toHaveURL(/hide=meeting/);
+			await meetings.click();
+			if (width > 768) {
+				// Beside the period: the density, which sets the zoom it stands for.
+				const density = page.getByRole('group', { name: 'Dichte' });
+				await expect(density.getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
+				await density.getByRole('button', { name: 'Komfort' }).click();
+				await expect(grid).toHaveAttribute('data-zoom', '1.75');
+				await density.getByRole('button', { name: 'Kompakt' }).click();
+				await expect(grid).toHaveAttribute('data-zoom', '1');
+				await page.reload();
+				await expect(
+					page.getByRole('group', { name: 'Dichte' }).getByRole('button', { name: 'Kompakt' }),
+				).toHaveAttribute('aria-pressed', 'true');
+			}
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+test(
+	'marks open Spitex visits in the calendar orange with «Offen»',
+	{ tag: ['@calendar', '@spitex'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/calendar?view=calendar&unit=week&date=2026-11-23');
+		await expect(page.getByRole('grid').getByRole('button').filter({ hasText: 'Offen' }).first()).toBeVisible();
+	},
+);
+
+for (const width of [1440, 390]) {
+	test(
+		`switches the field beside the calendar's title and keeps the view at ${width}px`,
+		{
+			tag: ['@calendar', '@spitex', '@shell'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=list&unit=week&date=2026-11-23');
+			const field = page.getByRole('group', { name: 'Fachbereich' });
+			await expect(field.getByRole('button', { name: 'Physio' })).toHaveAttribute('aria-pressed', 'true');
+			// The other field is the person's other workspace: the switch goes there and stays in the same view.
+			await field.getByRole('button', { name: 'Spitex' }).click();
+			await expect(page.getByText('Du arbeitest jetzt in Stille Spitex Seeland.')).toBeVisible();
+			await expect(
+				page.getByRole('group', { name: 'Fachbereich' }).getByRole('button', { name: 'Spitex' }),
+			).toHaveAttribute('aria-pressed', 'true');
+			await expect(page).toHaveURL(/view=list&unit=week/);
+			await expect(page.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+test('shows no field switch to someone who works in one field', { tag: ['@calendar', '@spitex'] }, async ({ page }) => {
+	await signIn(page, 'daniel.moser@spitex-seeland.ch');
+	await page.goto('/#/calendar');
+	await expect(page.getByRole('heading', { level: 1, name: 'Kalender' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Fachbereich' })).toHaveCount(0);
+});

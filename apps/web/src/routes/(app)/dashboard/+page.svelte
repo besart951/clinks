@@ -73,12 +73,13 @@
 
 <svelte:head><title>{workspace.t('ui.ws.nav.dashboard')} · CLinks</title></svelte:head>
 
-<header class="mb-6 flex flex-wrap items-end gap-4">
+<!-- The start page's head follows every page's: one calm line, the date quietly below the greeting. -->
+<header class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
 	<div class="flex-1">
-		<h1 class="text-[30px] leading-9 font-semibold tracking-tight">
+		<h1 class="text-xl leading-8 font-semibold tracking-tight">
 			{workspace.t(model.greeting(), { name: session.user?.firstName ?? '' })}
 		</h1>
-		<p class="text-muted-foreground mt-1 text-sm">
+		<p class="text-muted-foreground text-[13px]">
 			{workspace.i18n.format(today(), { weekday: 'long', day: 'numeric', month: 'long' })}
 		</p>
 	</div>

@@ -32,7 +32,8 @@
 	--input: #c4c4cc;
 	--field: #fff;
 	--ring: #114cbf;
-	--sidebar: #fff;
+	/* The sidebar sits on the sunken surface; the current page is a raised pill in --background. */
+	--sidebar: #f6f6f8;
 	--sidebar-foreground: #18181b;
 	--sidebar-accent: #ebebee;
 	--sidebar-accent-foreground: #09090b;
@@ -72,9 +73,9 @@
 	--input: #4a4a52;
 	--field: #121214;
 	--ring: #87b1fd;
-	--sidebar: #09090b;
+	--sidebar: #0e0e10;
 	--sidebar-foreground: #fafafa;
-	--sidebar-accent: #2a2a2f;
+	--sidebar-accent: #232327;
 	--sidebar-accent-foreground: #fafafa;
 	--sidebar-border: #323238;
 	--label-gray: #a1a1aa;

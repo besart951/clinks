@@ -22,7 +22,7 @@
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
-		class="hover:bg-sidebar-accent flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-sm"
+		class="hover:bg-sidebar-accent flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 text-left"
 		aria-label={workspace.t('ui.ws.shell.account_menu')}
 	>
 		{#if session.user}
@@ -32,10 +32,11 @@
 					avatarColor: session.user.avatarColor,
 					avatarDataUrl: session.user.avatarDataUrl,
 				}}
-				size="xs"
+				size="sm"
 			/>
-			<span class="min-w-0 flex-1 truncate">
-				{session.displayName}<span class="text-muted-foreground"> · {session.role?.name}</span>
+			<span class="grid min-w-0 flex-1 leading-tight">
+				<span class="truncate text-[13px] font-medium">{session.displayName}</span>
+				{#if session.role}<span class="text-muted-foreground truncate text-[11px]">{session.role.name}</span>{/if}
 			</span>
 		{/if}
 	</DropdownMenu.Trigger>

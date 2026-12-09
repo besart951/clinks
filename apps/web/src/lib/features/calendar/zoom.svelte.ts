@@ -19,6 +19,35 @@ export function zoomAfterWheel(zoom: number, deltaY: number, deltaMode = 0): num
 	return next < 1.03 ? 1 : Math.round(next * 100) / 100;
 }
 
+/**
+ * How much the calendar's grid shows, as in the design: «Kompakt» keeps each block to one line, «Standard» (the
+ * whole day in the window, as before) shows start, name and detail, «Komfort» stretches the time axis for roomier
+ * blocks. Ctrl + wheel and pinching still zoom finely in between.
+ */
+export const densities = ['compact', 'standard', 'comfort'] as const;
+export type Density = (typeof densities)[number];
+const densityZoom = { compact: 1, standard: 1, comfort: 1.75 } as const satisfies Record<Density, number>;
+export const isDensity = (value: unknown): value is Density => densities.includes(value as Density);
+
+/** The chosen density, remembered on this device; choosing one also sets the zoom it stands for. */
+export class CalendarDensity {
+	value = $state<Density>('standard');
+	readonly #preferences: Preferences;
+	readonly #key = 'calendar.density';
+
+	constructor(preferences: Preferences) {
+		this.#preferences = preferences;
+		const stored = preferences.read<unknown>(this.#key, 'standard');
+		if (isDensity(stored)) this.value = stored;
+	}
+
+	set(density: Density, zoom: TimeZoom) {
+		this.value = density;
+		this.#preferences.write(this.#key, density);
+		for (const axis of ['vertical', 'horizontal'] as const) zoom.set(axis, densityZoom[density]);
+	}
+}
+
 /** How far the time axis of a time grid is stretched, per axis and remembered on this device. */
 export class TimeZoom {
 	#values = $state<Record<TimeAxis, number>>({ vertical: 1, horizontal: 1 });
@@ -56,6 +85,11 @@ export class TimeZoom {
 	/** Back to the whole day in the window. */
 	reset(axis: TimeAxis) {
 		this.#set(axis, 1);
+	}
+
+	/** A fixed level, such as a density's. */
+	set(axis: TimeAxis, zoom: number) {
+		this.#set(axis, clamp(zoom));
 	}
 
 	#set(axis: TimeAxis, zoom: number) {

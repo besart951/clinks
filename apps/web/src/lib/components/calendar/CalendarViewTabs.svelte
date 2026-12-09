@@ -1,8 +1,9 @@
 <!--
 	The calendar's views as tabs: the same appointments in another layout, so the panel below stays on this page.
 	Selection by activation (Enter, Space, a click), because a new view changes the address and loads its layout;
-	arrow keys only move focus. The selected tab is underlined, not only coloured. With a single view there is no
-	tab row, just the content. Across the width on a phone, at their own width on a wide screen.
+	arrow keys only move focus. A segmented switch as in the design: the selected segment is raised with a border, and
+	underlined in forced colours. The page places the switch through `header` (in its header on a wide screen,
+	across the width on a phone); with a single view there is no switch, just the content.
 -->
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
@@ -18,11 +19,14 @@
 		displays,
 		value,
 		onchange,
+		header,
 		children,
 	}: {
 		displays: readonly CalendarDisplay[];
 		value: CalendarDisplay;
 		onchange: (display: CalendarDisplay) => void;
+		/** Renders the page's head with the switch where it belongs. */
+		header: Snippet<[Snippet | undefined]>;
 		children: Snippet;
 	} = $props();
 	const workspace = useWorkspace();
@@ -34,27 +38,31 @@
 	} satisfies Record<CalendarDisplay, { label: string; icon: Component<{ class?: string }> }>;
 </script>
 
+{#snippet list()}
+	<Tabs.List
+		class="flex w-full justify-start overflow-x-auto group-data-horizontal/tabs:h-auto md:w-fit print:hidden"
+		aria-label={workspace.t('ui.ws.calendar.views')}
+	>
+		{#each displays as display (display)}
+			{@const view = views[display]}
+			<Tabs.Trigger
+				value={display}
+				class="min-h-10 flex-none gap-1.5 px-2.5 text-[13px] max-md:flex-1 md:min-h-7 [&_svg]:opacity-70"
+			>
+				<view.icon class="size-3.5" />{workspace.t(view.label)}
+			</Tabs.Trigger>
+		{/each}
+	</Tabs.List>
+{/snippet}
+
 {#if displays.length > 1}
 	<Tabs.Root {value} onValueChange={(next) => onchange(next as CalendarDisplay)} activationMode="manual">
-		<Tabs.List
-			variant="line"
-			class="mb-3 flex w-full justify-start group-data-horizontal/tabs:h-auto gap-0 overflow-x-auto border-b md:w-fit md:border-b-0 print:hidden"
-			aria-label={workspace.t('ui.ws.calendar.views')}
-		>
-			{#each displays as display (display)}
-				{@const view = views[display]}
-				<Tabs.Trigger
-					value={display}
-					class="min-h-11 flex-none gap-1.5 px-3 group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:h-0 after:border-b-2 after:border-current after:bg-transparent max-md:flex-1 md:min-h-9"
-				>
-					<view.icon class="size-4" />{workspace.t(view.label)}
-				</Tabs.Trigger>
-			{/each}
-		</Tabs.List>
+		{@render header(list)}
 		<Tabs.Content {value} class="min-w-0 outline-none">
 			{@render children()}
 		</Tabs.Content>
 	</Tabs.Root>
 {:else}
+	{@render header(undefined)}
 	{@render children()}
 {/if}
