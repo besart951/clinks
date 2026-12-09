@@ -79,14 +79,35 @@ if [[ ! -s "$CONFIG_DIR/media-worker.env" ]]; then
     # Removing the optional configuration also stops an earlier worker with its old credentials.
     docker ps -q --filter label=com.docker.compose.project=clinks-live --filter label=com.docker.compose.service=media-worker | xargs -r docker stop > /dev/null
 fi
+public_home_hash() {
+    local body
+    body=$(curl -fsS --max-time 15 "$1") || return
+    [[ $body == *'<link rel="canonical" href="https://clinks.ch/"'* ]] || return 1
+    printf '%s' "$body" | sha256sum | cut -d' ' -f1
+}
+
+workspace_path=/
+if [[ -f debi/web-routes/00-public-landing.caddy ]]; then
+    workspace_path=/workspace
+fi
+
+entry_points_match() {
+    local apex www workspace
+    workspace=$(curl -fsS --max-time 15 "https://$WEB_HOST$workspace_path" | sha256sum | cut -d' ' -f1) || return
+    [[ $workspace == "$expected" ]] || return 1
+    if [[ $workspace_path == /workspace ]]; then
+        apex=$(public_home_hash "https://$APEX_HOST/") && www=$(public_home_hash "https://$WEB_HOST/") &&
+            [[ $apex == "$www" ]]
+    fi
+}
+
 expected=$(docker exec clinks-live-caddy-1 sha256sum /srv/index.html | cut -d' ' -f1)
 for attempt in {1..10}; do
-    if actual=$(curl -fsS --max-time 15 "https://$WEB_HOST/" | sha256sum | cut -d' ' -f1) && [[ $actual == "$expected" ]]; then
+    if entry_points_match; then
         break
     fi
-    actual=''
-    sleep 1
+    [[ $attempt != 10 ]] || { echo 'Public landing or Workspace differs from release'; exit 1; }
+    sleep 2
 done
-[[ $actual == "$expected" ]] || { echo 'Public home page differs from release'; exit 1; }
 curl -fsS "https://$WEB_HOST/besmir/login" | grep -F 'Login | PlanerLink' >/dev/null
 ln -sfn "$source_dir" /srv/clinks/current

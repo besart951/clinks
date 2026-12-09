@@ -54,12 +54,18 @@ Der Receiver berechnet aus der wirksamen Dienstkonfiguration und den Synchronisa
 ## Gemeinsamer Einstieg
 
 `clinks.ch` zeigt die statische Landingpage aus dem separaten CodeLinks-Deployment.
-Ein direkter Browseraufruf von `www.clinks.ch/` führt ebenfalls zur Landingpage.
-«CLinks öffnen» startet die CLinks-App unter `https://www.clinks.ch/#/`. `codelinks.clinks.ch` öffnet das zentrale
-CodeLinks-Portal unter `/app/`. Alle drei A-Einträge zeigen auf debi.
+`www.clinks.ch` liefert dieselben öffentlichen Seiten direkt aus. `clinks.ch`
+ist die kanonische öffentliche Adresse. «CLinks öffnen» startet die CLinks-App
+unter `https://www.clinks.ch/workspace#/`. Frühere `/#/…`-Links und ältere
+installierte Apps werden auf der Startseite von `www` zum Workspace
+weitergeleitet. `codelinks.clinks.ch` öffnet das zentrale CodeLinks-Portal
+unter `/app/`. Alle drei A-Einträge zeigen auf debi.
 
 Caddy erreicht über `clinks-ingress` den Dienst `codelinks-public-web`.
 Port 8080 liefert die öffentliche Landingpage, Port 8081 führt zum Portal.
+Vor der Caddy-Umstellung zuerst den CodeLinks-Landingpage-Build mit
+`/_landing/` ausliefern. Der Receiver vergleicht danach die öffentlichen
+Startseiten und prüft die Workspace-Oberfläche unter `/workspace` separat.
 Die CodeLinks-API und PostgreSQL laufen im eigenen Compose-Netz. Das
 CodeLinks-Repository verwaltet die Dienste und den Landingpage-Build unter
 `infra/debi/`.

@@ -4,9 +4,11 @@ import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
 
 const cacheName = 'clinks-shell-' + version;
-const shell = new URL('index.html', self.registration.scope).href;
+const root = new URL(self.registration.scope);
+const shell = new URL('index.html', root);
+const workspace = new URL('workspace', root);
 const urls = new Set([
-	shell,
+	shell.href,
 	...[...immutable, ...assets].map((file) => new URL(file.path, self.registration.scope).href),
 ]);
 self.addEventListener('install', (event) => {
@@ -53,7 +55,7 @@ async function receiveShare(request: Request) {
 			}),
 		);
 	}
-	return Response.redirect(webLink(self.registration.scope, publicRoutes.sharedDocuments()), 303);
+	return Response.redirect(webLink(workspace.href, publicRoutes.sharedDocuments()), 303);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -66,19 +68,19 @@ self.addEventListener('fetch', (event) => {
 		return;
 	}
 	if (request.method !== 'GET') return;
-	const root = new URL(self.registration.scope);
 	const url = new URL(request.url);
 	const isShell =
-		request.mode === 'navigate' && url.origin === root.origin && (url.pathname === root.pathname || url.href === shell);
+		request.mode === 'navigate' &&
+		url.origin === root.origin &&
+		(url.pathname === root.pathname || url.pathname === shell.pathname || url.pathname === workspace.pathname);
 	if (!isShell && !urls.has(url.href)) return;
 	if (isShell) {
 		event.respondWith(
 			caches.open(cacheName).then(async (cache) => {
 				try {
-					const response = await fetch(request);
-					if (response.ok) await cache.put(shell, response.clone());
-					return response;
+					return await fetch(request);
 				} catch {
+					// Always fall back to the shell installed with this worker's assets.
 					return (await cache.match(shell)) ?? Response.error();
 				}
 			}),
