@@ -8,7 +8,8 @@
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { module, permission, children }: { module?: ModuleKey; permission?: Permission; children: Snippet } = $props();
+	/** Without children it only says why a page is closed, for an address that leads on elsewhere. */
+	let { module, permission, children }: { module?: ModuleKey; permission?: Permission; children?: Snippet } = $props();
 	const workspace = useWorkspace();
 	const session = workspace.session;
 </script>
@@ -30,5 +31,5 @@
 {:else if permission && !session.can(permission)}
 	<Forbidden />
 {:else}
-	{@render children()}
+	{@render children?.()}
 {/if}

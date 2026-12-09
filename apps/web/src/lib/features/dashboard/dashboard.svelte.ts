@@ -5,6 +5,10 @@ import { loadPartyViews, partyTableNames, type PartyView } from '../../data/part
 import type { Appointment, AuditEntry, Invoice, Rappen, Task } from '@clinks/domain/types';
 import { teamOnly } from '../contacts/contact-roles.ts';
 import { canNavigate } from '../shell/navigation-items.ts';
+import { calendarAccess } from '../calendar/calendar-views.ts';
+
+/** The calendar's list of one's own released visits (formerly «Meine Einsätze»). */
+export const ownVisitsPath = '/calendar?view=list&mine=1';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -154,12 +158,11 @@ export class DashboardModel {
 		);
 	}
 
-	/** Staff with only their own visit plan open it directly from the agenda. */
+	/** Staff with only their own visit plan open it directly from the agenda: the calendar's list of their visits. */
 	get agendaPath() {
-		const { session } = this.#workspace;
-		if (canNavigate({ module: 'calendar', permission: 'calendar.read' }, session)) return '/calendar';
-		if (canNavigate({ module: 'spitex', permission: 'spitex.own.read' }, session)) return '/visits';
-		return null;
+		const access = calendarAccess(this.#workspace.session);
+		if (access.ownOnly) return ownVisitsPath;
+		return access.displays.length > 0 ? '/calendar' : null;
 	}
 
 	greeting(now: Date = new Date()): string {
@@ -187,7 +190,7 @@ export class DashboardModel {
 		const canOpenSpitex = can('spitex', 'spitex.read');
 		const canOpenPhysio = can('physio', 'physio.read');
 		// Staff without the calendar still see their own released visits of today, with their clients' names.
-		const planLoad = optional(agendaPath === '/visits', () => api.myVisits(), null);
+		const planLoad = optional(agendaPath === ownVisitsPath, () => api.myVisits(), null);
 		const [appointments, tasks, mails, invoices, activity, contacts, members, attention] = await Promise.all([
 			canOpenCalendar
 				? optional(

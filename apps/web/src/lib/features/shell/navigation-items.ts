@@ -10,7 +10,6 @@ import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Wallet from '@lucide/svelte/icons/wallet';
 import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 import House from '@lucide/svelte/icons/house';
-import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 import History from '@lucide/svelte/icons/history';
 import Settings from '@lucide/svelte/icons/settings';
 import type { ModuleKey, Permission } from '@clinks/domain/types';
@@ -19,6 +18,7 @@ import FileSignature from '@lucide/svelte/icons/file-signature';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import { contractAreas } from '../contracts/access';
 import { mediaAreas } from '../media/access';
+import { calendarAccess } from '../calendar/calendar-views';
 export interface NavigationItem {
 	path: string;
 	/** The section the item stands for, when it opens on one of its pages (Spitex › Klient:innen). */
@@ -30,6 +30,8 @@ export interface NavigationItem {
 	contracts?: boolean;
 	/** Shown when the person may edit, publish or sell the media of an area. */
 	media?: boolean;
+	/** Shown when the person gets a view of the calendar: the whole calendar or their own visits. */
+	calendar?: boolean;
 	shortcut?: string;
 }
 
@@ -59,7 +61,7 @@ export const navigationGroups: NavigationGroup[] = [
 				label: 'ui.ws.module.calendar',
 				icon: CalendarDays,
 				module: 'calendar',
-				permission: 'calendar.read',
+				calendar: true,
 				shortcut: 'k',
 			},
 			{
@@ -108,13 +110,6 @@ export const navigationGroups: NavigationGroup[] = [
 				permission: 'spitex.read',
 				shortcut: 's',
 			},
-			{
-				path: '/visits',
-				label: 'ui.ws.visits.title',
-				icon: ClipboardList,
-				module: 'spitex',
-				permission: 'spitex.own.read',
-			},
 			{ path: '/media', label: 'ui.ws.nav.media', icon: Clapperboard, media: true },
 		],
 	},
@@ -153,12 +148,13 @@ export function isNavigationActive(item: Pick<NavigationItem, 'path' | 'section'
 
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(
-	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media'>,
+	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media' | 'calendar'>,
 	session: { can(permission: Permission): boolean; hasModule(module: ModuleKey): boolean },
 ): boolean {
 	return (
 		(!item.contracts || contractAreas(session).length > 0) &&
 		(!item.media || mediaAreas(session).length > 0) &&
+		(!item.calendar || calendarAccess(session).displays.length > 0) &&
 		(!item.module || session.hasModule(item.module)) &&
 		(!item.permission || session.can(item.permission))
 	);

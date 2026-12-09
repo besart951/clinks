@@ -3,44 +3,52 @@ import { isReleased } from '@clinks/domain/spitex-release';
 import type { Appointment, CalendarDate, CareContact, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/types';
 import { partyTableNames } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
+import type { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
-/** A staff member's own plan, read-only: one released week at a time. */
+/**
+ * A staff member's own plan, read-only: the released weeks of the calendar's period (a day, a week or a month). All
+ * released weeks are loaded at once; a week the planning has not released yet shows nothing.
+ */
 export class MyVisitsModel {
 	readonly resource: Resource<MyVisits>;
-	/** One week at a time; all released weeks are loaded at once. */
 	readonly period: CalendarPeriod;
 
-	constructor(workspace: Workspace, anchor?: CalendarDate) {
-		this.period = new CalendarPeriod({
-			units: ['week'],
-			anchor,
-			weekdays: { key: 'visits', preferences: workspace.platform.preferences },
-		});
+	constructor(workspace: Workspace, period: CalendarPeriod) {
+		this.period = period;
 		this.resource = new Resource(workspace.db, ['appointments', ...partyTableNames, 'partyLinks', 'weekReleases'], () =>
 			workspace.api.myVisits(),
 		);
 	}
 
-	/** The Monday of the week on show. */
+	/** The Monday of the week on show (the first one, in a month). */
 	get week(): CalendarDate {
 		return startOfWeek(this.period.anchor);
 	}
 
-	get release(): WeekRelease | null {
-		return this.resource.data?.releases.find((release) => release.weekStart === this.week) ?? null;
+	#releaseOf(week: CalendarDate): WeekRelease | null {
+		return this.resource.data?.releases.find((release) => release.weekStart === week) ?? null;
 	}
 
+	#isReleased(date: CalendarDate): boolean {
+		return isReleased(this.resource.data?.releases ?? [], startOfWeek(date));
+	}
+
+	/** Whether any week of the period is released. */
 	get released(): boolean {
-		return isReleased(this.resource.data?.releases ?? [], this.week);
+		return this.period.shownDays.some((date) => this.#isReleased(date));
 	}
 
-	/** The days of the week that have visits, each with its visits in order. */
+	/** The visits of a day, in order; none before its week is released. */
+	on(date: CalendarDate): Appointment[] {
+		if (!this.#isReleased(date)) return [];
+		return (this.resource.data?.visits ?? []).filter((visit) => toCalendarDate(visit.start) === date);
+	}
+
+	/** The days of the released weeks that have visits, each with its visits in order. */
 	get days(): { date: CalendarDate; visits: Appointment[] }[] {
-		const visits = this.resource.data?.visits ?? [];
 		return this.period.shownDays
-			.map((date) => ({ date, visits: visits.filter((visit) => toCalendarDate(visit.start) === date) }))
+			.map((date) => ({ date, visits: this.on(date) }))
 			.filter((day) => day.visits.length > 0);
 	}
 
@@ -55,7 +63,7 @@ export class MyVisitsModel {
 
 	/** Planned («new») or changed after the week was released: the plan the person saw is out of date. */
 	change(visit: Appointment): 'new' | 'changed' | null {
-		const releasedAt = this.release?.createdAt;
+		const releasedAt = this.#releaseOf(startOfWeek(toCalendarDate(visit.start)))?.createdAt;
 		if (!releasedAt || visit.updatedAt <= releasedAt) return null;
 		return visit.createdAt > releasedAt ? 'new' : 'changed';
 	}

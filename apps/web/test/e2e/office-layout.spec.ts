@@ -1403,3 +1403,61 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`lists the period's appointments day by day in the calendar's list view at ${width}px`,
+		{ tag: '@calendar' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=list&unit=week');
+			await expect(page.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			// The list reads by the day, the week or the month; no time grid, no zoom.
+			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+			await expect(units.getByRole('button', { name: 'Woche' })).toHaveAttribute('aria-pressed', 'true');
+			await expect(page.getByRole('grid')).toHaveCount(0);
+			// Each day with its count, each appointment a row naming the person first; a row opens the appointment.
+			const panel = page.getByRole('tabpanel');
+			await expect(panel.getByRole('heading', { level: 3 }).first()).toContainText(/\d+ Termine?$/);
+			const row = panel.getByRole('listitem').getByRole('button').first();
+			await expect(row).toContainText(/\d{2}:\d{2}/);
+			await row.click();
+			await expect(page.getByRole('dialog')).toBeVisible();
+			await page.keyboard.press('Escape');
+			await units.getByRole('button', { name: 'Monat' }).click();
+			await expect(page).toHaveURL(/view=list&unit=month/);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+
+	test(
+		`shows care staff their own visits in the calendar's grid and list at ${width}px`,
+		{ tag: ['@spitex', '@calendar'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page, 'daniel.moser@spitex-seeland.ch');
+			// Without the team calendar: the list first, the grid beside it, always only the own visits.
+			await page.goto('/#/calendar?date=2026-11-16');
+			const views = page.getByRole('tablist', { name: 'Ansicht' });
+			await expect(views.getByRole('tab')).toHaveText(['Kalender', 'Liste']);
+			await expect(views.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page.getByRole('group', { name: 'Filter' })).toHaveCount(0);
+			await views.getByRole('tab', { name: 'Kalender' }).click();
+			await expect(page).toHaveURL(/view=calendar/);
+			// The grid by the day or the week; the month stays with the list.
+			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+			await expect(units.getByRole('button')).toHaveText(['Tag', 'Woche']);
+			await units.getByRole('button', { name: 'Woche' }).click();
+			const visit = page.getByRole('grid').first().getByRole('button').first();
+			await expect(visit).toBeVisible();
+			// Read-only: no new visit, and a visit opens its day in the list with what to record.
+			await expect(page.getByRole('button', { name: /Neuer (Termin|Einsatz)/ })).toHaveCount(0);
+			await visit.dblclick();
+			await expect(views.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page).toHaveURL(/view=list&unit=day/);
+			await expect(page.getByRole('button', { name: 'Leistungen erfassen' }).first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}

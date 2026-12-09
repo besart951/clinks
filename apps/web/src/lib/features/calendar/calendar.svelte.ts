@@ -33,14 +33,22 @@ export class CalendarModel {
 	/** The days loaded: the whole week in day and team view, so another day of it needs nothing new. */
 	#loaded: readonly [CalendarDate, CalendarDate] | null = null;
 	readonly #onchange: ((state: CalendarState) => void) | undefined;
+	/** Only one's own visits: no month grid. */
+	readonly #ownOnly: boolean;
 	#workspace: Workspace;
 
 	constructor(
 		workspace: Workspace,
-		start: { state: CalendarState; anchor?: CalendarDate; onchange?: (state: CalendarState) => void },
+		start: {
+			state: CalendarState;
+			anchor?: CalendarDate;
+			ownOnly?: boolean;
+			onchange?: (state: CalendarState) => void;
+		},
 	) {
 		this.#workspace = workspace;
 		this.#onchange = start.onchange;
+		this.#ownOnly = start.ownOnly ?? false;
 		this.display = start.state.display;
 		this.onlyMine = start.state.mine;
 		this.hiddenKinds = [...start.state.hiddenKinds];
@@ -50,8 +58,8 @@ export class CalendarModel {
 			anchor: start.anchor,
 			weekdays: { key: 'calendar', preferences: workspace.platform.preferences },
 			onunit: (unit) => {
-				// A unit the view lacks (a month picked in the team view) shows the grid.
-				if (!unitsOf(this.display).includes(unit)) this.display = 'calendar';
+				// A unit the view lacks (a month picked in the team view) shows the grid, or the list of one's own visits.
+				if (!this.units.includes(unit)) this.display = this.#ownOnly ? 'list' : 'calendar';
 				this.#report();
 			},
 			onchange: () => {
@@ -87,13 +95,18 @@ export class CalendarModel {
 	/** Another view; the unit follows when the view does not offer the current one. A new unit reports itself. */
 	setDisplay(display: CalendarDisplay) {
 		this.display = display;
-		const unit = unitFor(display, this.period.unit);
+		const unit = unitFor(display, this.period.unit, this.#ownOnly);
 		if (unit === this.period.unit) this.#report();
 		else this.period.setUnit(unit);
 	}
 
 	setUnit(unit: CalendarUnit) {
-		this.period.setUnit(unitFor(this.display, unit));
+		this.period.setUnit(unitFor(this.display, unit, this.#ownOnly));
+	}
+
+	/** The units the current view offers. */
+	get units(): readonly CalendarUnit[] {
+		return unitsOf(this.display, this.#ownOnly);
 	}
 
 	get anchor(): CalendarDate {

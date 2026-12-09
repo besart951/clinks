@@ -1837,16 +1837,21 @@ test(
 	{ tag: ['@spitex', '@auth'] },
 	async ({ page }) => {
 		await signIn(page, 'daniel.moser@spitex-seeland.ch');
-		// No plan, no clients, no calendar: only the own visits.
+		// No plan, no clients, no team calendar: the calendar holds only the own visits.
 		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-		await expect(navigation.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(navigation.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(navigation.getByRole('link', { name: 'Spitex' })).toHaveCount(0);
 		await expect(navigation.getByRole('link', { name: 'Kontakte' })).toHaveCount(0);
-		await page.goto('/#/spitex');
+		await page.goto('/#/spitex/clients');
 		await expect(page.getByText('Kein Zugriff')).toBeVisible();
 
+		// The old address still leads there: the list of the own visits.
 		await page.goto('/#/visits');
-		await expect(page.getByRole('heading', { level: 1, name: 'Meine Einsätze' })).toBeVisible();
+		await expect(page).toHaveURL(/view=list/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Kalender' })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('tab', { name: 'Team' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Nur meine' })).toHaveCount(0);
 		const visits = page.getByRole('listitem').filter({ hasText: /\d+ min/ });
 		await expect(visits.first()).toBeVisible();
 		// The address opens the route; whom to call waits behind «Kontakte ▾».
@@ -1887,14 +1892,14 @@ test(
 		await switchAccount(page, 'daniel.moser@spitex-seeland.ch');
 		await page.getByRole('button', { name: /Benachrichtigungen/ }).click();
 		await page.getByRole('button', { name: /Dein Einsatzplan für KW \d+ ist da\./ }).click();
-		await expect(page).toHaveURL(/#\/visits\?week=\d{4}-\d{2}-\d{2}/);
+		await expect(page).toHaveURL(/#\/calendar\?.*date=\d{4}-\d{2}-\d{2}/);
 		await expect(visits.first()).toBeVisible();
 		await expect(page.getByRole('button', { name: /freigeben|Zuweisen|Neuer Einsatz/ })).toHaveCount(0);
 
 		// On a phone the bar at the bottom offers only what the role may open.
 		await page.setViewportSize({ width: 390, height: 800 });
 		const bar = page.getByRole('navigation', { name: 'Schnellnavigation' });
-		await expect(bar.getByRole('link')).toHaveText(['Start', 'Meine Einsätze', 'Meldungen']);
+		await expect(bar.getByRole('link')).toHaveText(['Start', 'Kalender', 'Meldungen']);
 	},
 );
 
@@ -2010,7 +2015,7 @@ test(
 		await signIn(page);
 		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
 		await expect(navigation.getByRole('link', { name: /^Physio\b/ })).toBeVisible();
-		await expect(navigation.locator('a').filter({ hasText: /Spitex|Meine Einsätze/ })).toHaveCount(0);
+		await expect(navigation.locator('a').filter({ hasText: /Spitex/ })).toHaveCount(0);
 
 		// An owner following an old bookmark can still manage the subscription.
 		await page.goto('/#/spitex');
@@ -2021,7 +2026,7 @@ test(
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await expect(navigation.getByRole('link', { name: /^Spitex/ })).toBeVisible();
-		await expect(navigation.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(navigation.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(navigation.locator('a').filter({ hasText: 'Physio' })).toHaveCount(0);
 	},
 );
@@ -2032,7 +2037,7 @@ test(
 	async ({ page }) => {
 		await signIn(page, 'daniel.moser@spitex-seeland.ch');
 		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-		await expect(navigation.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(navigation.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		for (const name of ['Kontakte', 'Finanzen', 'Physio'])
 			await expect(navigation.locator('a').filter({ hasText: name })).toHaveCount(0);
 
@@ -2040,10 +2045,10 @@ test(
 		const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
 		const search = palette.getByRole('combobox');
 		const unavailable = ['Finanzen', 'Physio', 'Neue Rechnung', 'Neuer Kontakt'];
-		await expect(palette.getByRole('option', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(palette.getByRole('option', { name: 'Kalender' })).toBeVisible();
 		for (const name of unavailable) await expect(palette.getByRole('option', { name, exact: true })).toHaveCount(0);
-		await search.fill('Meine Einsätze');
-		await expect(palette.getByRole('option', { name: /Meine Einsätze/ })).toBeVisible();
+		await search.fill('Kalender');
+		await expect(palette.getByRole('option', { name: /Kalender/ }).first()).toBeVisible();
 		for (const name of unavailable) {
 			await search.fill(name);
 			await expect(palette.getByRole('option').filter({ hasText: name })).toHaveCount(0);
@@ -2051,8 +2056,8 @@ test(
 		await search.press('Escape');
 		await expect(palette).toBeHidden();
 
-		await navigation.getByRole('link', { name: 'Meine Einsätze' }).click();
-		await expect(page).toHaveURL(/#\/visits$/);
+		await navigation.getByRole('link', { name: 'Kalender' }).click();
+		await expect(page).toHaveURL(/#\/calendar/);
 		await page.keyboard.press('g');
 		await page.keyboard.press('f');
 		await page.keyboard.press('?');
@@ -2060,7 +2065,7 @@ test(
 		await expect(shortcuts.getByText('Start', { exact: true })).toBeVisible();
 		await expect(shortcuts.getByText('Finanzen', { exact: true })).toHaveCount(0);
 		await expect(shortcuts.getByText('Physio', { exact: true })).toHaveCount(0);
-		await expect(page).toHaveURL(/#\/visits$/);
+		await expect(page).toHaveURL(/#\/calendar/);
 		await page.keyboard.press('Escape');
 		await expect(shortcuts).toBeHidden();
 		await page.keyboard.press('g');
