@@ -30,7 +30,7 @@
 
 <nav
 	bind:this={row}
-	class="scroll-fade-inline bg-muted mb-4 max-w-full gap-0.5 rounded-lg p-0.5 text-sm"
+	class="scroll-fade-inline bg-muted mb-4 w-fit max-w-full gap-0.5 rounded-lg p-0.5 text-[13px]"
 	aria-label={label}
 >
 	{#each links as link (link.path)}

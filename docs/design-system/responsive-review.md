@@ -24,6 +24,10 @@ Content inside a region that scrolls on its own, text that ends in an ellipsis, 
   can be undone). Only a group whose values make sense together gets a button: a password change, a reminder level, a
   point value with its canton and date, the duration limits of a library. No page-wide or card-wide «Speichern» for
   values that stand on their own.
+- The head of a page is one line: title, «i» (description and help), a context switch, then the actions on the
+  right. Views of the same data are a segmented switch in that head; on a phone it spans the width below.
+- Coloured chips are tinted with a filled dot when pressed and show a hollow ring when not; counts and badges are
+  tinted, never white on a solid colour.
 - Views of the same data are tabs on the page (the calendar's Kalender · Team); other content is a section link
   (`SectionNav`) or its own navigation entry. A view that changes the address is selected by activation, not on
   focus. The period (Tag · Woche · Monat) is a second switch beside the views, not more tabs. Filters stay visible as

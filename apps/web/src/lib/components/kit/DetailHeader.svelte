@@ -36,7 +36,7 @@
 		</span>
 	{/if}
 	<div class="grid min-w-56 flex-1 gap-1.5">
-		<h1 class="text-[30px] leading-9 font-semibold tracking-tight">{header.title}</h1>
+		<h1 class="text-xl leading-8 font-semibold tracking-tight">{header.title}</h1>
 		{#if (header.meta?.length ?? 0) + (header.badges?.length ?? 0) > 0}
 			<div class="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]">
 				{#each header.meta ?? [] as fact (fact)}<span>{fact}</span>{/each}

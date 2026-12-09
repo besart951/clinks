@@ -68,6 +68,10 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   `type="email"`, `pattern`, `min`); `FormField` reveals the browser's check only on `:user-invalid`, keeps
   `aria-invalid` in step and announces the error once. A field with a fixed format names it in `format` (above the
   control). Formatted values use the inputs in `components/common` (`AhvInput`, `PhoneInput`, `MoneyInput`, …).
+- One calm, dense picture ([design system › Shell and page head](../../docs/design-system/clinks/README.md)): the
+  sidebar on `sunken` with the current page as a raised pill; `PageHeader` is one line (title 18px, description and
+  help behind the «i», `context` beside the title, actions right); one setting out of a few is `Segments`; coloured
+  chips are tinted with a dot; counts and badges are tinted.
 - Views of the same data are tabs on the page (`CalendarViewTabs`, selection by activation when the view changes the
   address); other content is a section link or a navigation entry. Filters are visible chips, not a hidden mode.
   The calendar's view, period and filters live in the address (`features/calendar/calendar-views.ts`).

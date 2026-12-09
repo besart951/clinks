@@ -29,7 +29,7 @@
 </script>
 
 <div>
-	<h1 class="text-2xl font-semibold tracking-tight">{workspace.t('ui.tenants')}</h1>
+	<h1 class="text-lg leading-8 font-semibold tracking-tight">{workspace.t('ui.tenants')}</h1>
 	<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.admin.text')}</p>
 </div>
 <SearchInput bind:value={model.search} label={workspace.t('ui.ws.admin.search')} class="w-full sm:w-72" />
