@@ -18,9 +18,9 @@ const read = (address: string, remembered: { display?: string; unit?: string } |
 describe('calendar views', () => {
 	it('offers the views and the kinds of the modules a workspace has', () => {
 		expect(calendarAccess(session(['calendar.read'], ['calendar', 'physio']))).toEqual({
-			displays: ['calendar', 'team', 'list'],
+			displays: ['calendar', 'team', 'list', 'board'],
 			types: ['appointments'],
-			boards: [],
+			boards: ['appointments'],
 			kinds: ['meeting', 'physio', 'other'],
 			ownVisits: false,
 			ownOnly: false,
@@ -29,13 +29,14 @@ describe('calendar views', () => {
 		expect(calendarAccess(session(['calendar.read', 'planner.read'], ['calendar', 'planner']))).toMatchObject({
 			displays: ['calendar', 'team', 'list', 'board'],
 			types: ['appointments', 'tasks'],
-			boards: ['tasks'],
+			boards: ['appointments', 'tasks'],
 		});
 		expect(calendarAccess(session(['planner.read'], ['calendar']))).toMatchObject({ displays: [], types: [] });
 		expect(calendarAccess(session([], ['calendar', 'physio'])).displays).toEqual([]);
 		// Care staff without the calendar get their own released visits: the list first, the grid by day or week.
 		expect(calendarAccess(session(['spitex.own.read'], ['calendar', 'spitex']))).toMatchObject({
 			displays: ['calendar', 'list'],
+			boards: [],
 			ownOnly: true,
 		});
 		const care = (address: string) =>

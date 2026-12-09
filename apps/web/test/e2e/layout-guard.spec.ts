@@ -90,6 +90,7 @@ const areas: Area[] = [
 			page('/calendar?view=team'),
 			page('/calendar?view=calendar&unit=month'),
 			page('/calendar?view=list&unit=week'),
+			page('/calendar?view=board&unit=week'),
 			dialog('/calendar', 'Neuer Termin'),
 			tappedAppointment,
 		],

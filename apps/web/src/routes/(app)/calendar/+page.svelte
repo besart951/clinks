@@ -16,6 +16,7 @@
 	import OwnVisits from '#lib/components/spitex/OwnVisits.svelte';
 	import OwnVisitGrid from '#lib/components/spitex/OwnVisitGrid.svelte';
 	import TaskChips from '#lib/components/calendar/TaskChips.svelte';
+	import AppointmentBoard from '#lib/components/calendar/AppointmentBoard.svelte';
 	import TaskBoard from '#lib/components/planner/TaskBoard.svelte';
 	import TaskLayer from '#lib/components/planner/TaskLayer.svelte';
 	import { PlannerModel } from '#lib/features/planner/planner.svelte';
@@ -245,6 +246,14 @@
 		else create(model.anchor, 9 * 60, session.user?.id);
 	}
 
+	/** How the view on show is worked, behind the «i»: only for those who may change something there. */
+	const help = $derived.by(() => {
+		if (taskBoard) return canWriteTasks ? 'ui.ws.planner.keyboard_hint' : null;
+		if (!canWrite) return null;
+		if (model.display === 'board') return 'ui.ws.calendar.board_hint';
+		return axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint';
+	});
+
 	function openTask(task: Task) {
 		taskLayer?.open(task);
 	}
@@ -275,7 +284,9 @@
 {#snippet monthTasks(date: CalendarDate)}{@render dayTasks(date, 2)}{/snippet}
 
 {#snippet views()}
-	{#if listing}
+	{#if model.display === 'board'}
+		<AppointmentBoard {model} {handlers} open={access.kinds.includes('spitex')} />
+	{:else if listing}
 		<AgendaList days={agenda} {handlers} ontask={openTask} />
 	{:else if month}
 		<MonthGrid
@@ -359,13 +370,7 @@
 				? workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text')
 				: undefined}
 			actions={wide.current ? headerActions : undefined}
-			help={taskBoard
-				? canWriteTasks
-					? workspace.t('ui.ws.planner.keyboard_hint')
-					: undefined
-				: canWrite
-					? workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')
-					: undefined}
+			help={help ? workspace.t(help) : undefined}
 		/>
 
 		<!-- The views as tabs; inside each, the period, the filters and, on a phone, the week to pick a day from. -->

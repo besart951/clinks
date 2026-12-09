@@ -1,22 +1,21 @@
 import { tick } from 'svelte';
-import type { TaskId } from '@clinks/domain/ids';
-import type { Task, TaskStatus } from '@clinks/domain/types';
 
-export interface DropTarget {
-	status: TaskStatus;
+/** A board's column (a status) and the position in it. */
+export interface DropTarget<Column extends string = string> {
+	status: Column;
 	index: number;
 }
 
-/** What the board needs from its page: permissions, tasks and the actual move. */
-export interface BoardDragHost {
+/** What the board needs from its page: permissions, its items and the actual move. */
+export interface BoardDragHost<Item, Column extends string> {
 	canWrite(): boolean;
-	find(id: string): Task | null;
-	/** Moves the task; must apply the new position synchronously before its first `await`. */
-	move(task: Task, target: DropTarget): Promise<void>;
+	find(id: string): Item | null;
+	/** Moves the item; must apply the new position synchronously before its first `await`. */
+	move(item: Item, target: DropTarget<Column>): Promise<void> | void;
 }
 
-interface Session {
-	id: TaskId;
+interface Session<Column extends string> {
+	id: string;
 	pointerId: number;
 	touch: boolean;
 	armed: boolean;
@@ -27,7 +26,7 @@ interface Session {
 	origin: DOMRect;
 	grab: { x: number; y: number };
 	item: HTMLElement;
-	from: TaskStatus;
+	from: Column;
 	timer?: ReturnType<typeof setTimeout>;
 	frame?: number;
 }
@@ -75,22 +74,23 @@ export function land(card: Element | null) {
 }
 
 /**
- * Pointer drag & drop for the task board. The real card is lifted (no clone): it leaves the flow as a fixed
- * element that follows one pointer, a dashed slot marks where it will land, and the other cards glide aside.
- * Mouse drags start after 5px, touch drags after a 280ms hold so a swipe still scrolls.
+ * Pointer drag & drop for a board of columns by status (tasks, appointments). The real card is lifted (no clone): it
+ * leaves the flow as a fixed element that follows one pointer, a dashed slot marks where it will land, and the other
+ * cards glide aside. Mouse drags start after 5px, touch drags after a 280ms hold so a swipe still scrolls. Cards carry
+ * `data-card` (the item's id), columns `data-column` (the status) and their lists `data-list`.
  */
-export class BoardDrag {
-	liftedId = $state<TaskId | null>(null);
+export class BoardDrag<Item, Column extends string> {
+	liftedId = $state<string | null>(null);
 	/** Where the lifted card would land, with the height its slot needs. */
-	target = $state<(DropTarget & { height: number }) | null>(null);
+	target = $state<(DropTarget<Column> & { height: number }) | null>(null);
 	/** The column whose counter just changed, for a short bump. */
-	bumped = $state<TaskStatus | null>(null);
-	#host: BoardDragHost;
+	bumped = $state<Column | null>(null);
+	#host: BoardDragHost<Item, Column>;
 	#board: HTMLElement | null = null;
-	#session: Session | null = null;
+	#session: Session<Column> | null = null;
 	#swallowClick = false;
 
-	constructor(host: BoardDragHost) {
+	constructor(host: BoardDragHost<Item, Column>) {
 		this.#host = host;
 	}
 
@@ -116,7 +116,7 @@ export class BoardDrag {
 		};
 	}
 
-	bump(status: TaskStatus) {
+	bump(status: Column) {
 		this.bumped = status;
 		setTimeout(() => {
 			if (this.bumped === status) this.bumped = null;
@@ -129,9 +129,9 @@ export class BoardDrag {
 		const item = element.closest<HTMLElement>('[data-card]');
 		if (!item || element.closest('[data-no-drag]')) return;
 		const column = item.closest<HTMLElement>('[data-column]');
-		const id = item.dataset.card as TaskId;
+		const id = item.dataset.card ?? '';
 		const touch = event.pointerType !== 'mouse';
-		const session: Session = {
+		const session: Session<Column> = {
 			id,
 			pointerId: event.pointerId,
 			touch,
@@ -142,7 +142,7 @@ export class BoardDrag {
 			origin: item.getBoundingClientRect(),
 			grab: { x: 0, y: 0 },
 			item,
-			from: column?.dataset.column as TaskStatus,
+			from: column?.dataset.column as Column,
 		};
 		if (touch)
 			session.timer = setTimeout(() => {
@@ -172,7 +172,7 @@ export class BoardDrag {
 		this.#retarget(session);
 	}
 
-	async #lift(session: Session) {
+	async #lift(session: Session<Column>) {
 		const board = this.#board;
 		if (!board) return;
 		session.started = true;
@@ -201,20 +201,20 @@ export class BoardDrag {
 		this.#scrollLoop(session);
 	}
 
-	#follow(session: Session) {
+	#follow(session: Session<Column>) {
 		const dx = session.pointer.x - session.grab.x - session.origin.left;
 		const dy = session.pointer.y - session.grab.y - session.origin.top;
 		session.item.style.translate = `${dx}px ${dy}px`;
 	}
 
 	/** Finds the column under the pointer and the slot by layout midpoints, which ignore running animations. */
-	#retarget(session: Session) {
+	#retarget(session: Session<Column>) {
 		const board = this.#board;
 		if (!board || !this.target) return;
 		const under = document.elementFromPoint(session.pointer.x, session.pointer.y);
 		const column = under?.closest<HTMLElement>('[data-column]');
 		if (!column || !board.contains(column)) return;
-		const status = column.dataset.column as TaskStatus;
+		const status = column.dataset.column as Column;
 		const list = column.querySelector<HTMLElement>('[data-list]');
 		if (!list) return;
 		const y = session.pointer.y - list.getBoundingClientRect().top - list.clientTop + list.scrollTop;
@@ -231,7 +231,7 @@ export class BoardDrag {
 	}
 
 	/** Scrolls the board sideways and the page up or down while the pointer is near an edge. */
-	#scrollLoop(session: Session) {
+	#scrollLoop(session: Session<Column>) {
 		const board = this.#board;
 		if (!board) return;
 		let last = performance.now();
@@ -311,8 +311,8 @@ export class BoardDrag {
 		setTimeout(() => (this.#swallowClick = false), 0);
 		const released = session.item.getBoundingClientRect();
 		const target = this.target;
-		const task = this.#host.find(session.id);
-		const moves = commit && target !== null && task !== null;
+		const item = this.#host.find(session.id);
+		const moves = commit && target !== null && item !== null;
 		await flip(
 			board,
 			() => {
@@ -320,7 +320,7 @@ export class BoardDrag {
 				for (const property of ['left', 'top', 'width', 'translate']) session.item.style.removeProperty(property);
 				this.liftedId = null;
 				this.target = null;
-				if (moves) void this.#host.move(task, target);
+				if (moves) void this.#host.move(item, target);
 			},
 			session.id,
 		);
