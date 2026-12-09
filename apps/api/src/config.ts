@@ -25,6 +25,7 @@ const environment = z.object({
 	ALLOWED_ORIGINS: originList,
 	/** Issuer of access tokens; PowerSync and Hocuspocus check it. */
 	TOKEN_ISSUER: z.string().default('http://localhost:8787'),
+	AUTH_REGULAR_LOGIN_MFA_PAUSED: boolean.default(false),
 	TOKEN_AUDIENCE: z.string().default('clinks'),
 	/** Private Ed25519 JWK (JSON). Without it a key is generated at start-up, outside production only. */
 	SIGNING_KEY: z.string().optional(),

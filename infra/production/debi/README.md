@@ -63,3 +63,13 @@ Port 8080 liefert die öffentliche Landingpage, Port 8081 führt zum Portal.
 Die CodeLinks-API und PostgreSQL laufen im eigenen Compose-Netz. Das
 CodeLinks-Repository verwaltet die Dienste und den Landingpage-Build unter
 `infra/debi/`.
+
+## Reguläre Zwei-Faktor-Anmeldung pausieren
+
+Die API liest `AUTH_REGULAR_LOGIN_MFA_PAUSED` aus der Betreiberkonfiguration (`/srv/clinks/config/api.base`)
+beim Start. Standard ist `false`. Mit `true` können reguläre Benutzer nach
+geprüftem Passwort eine Sitzung eröffnen. Konten mit Plattformzugang behalten
+die Anmeldeprüfung. Einmalcodes für E-Mail-Verifikation und die Bestätigung
+beim Entfernen eines Authenticators gelten weiterhin. Für die Wiederaufnahme
+den Wert auf `false` setzen und die API neu erstellen. Bereits ausgestellte
+Sitzungen behalten ihre normale Laufzeit.
