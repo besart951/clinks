@@ -3,6 +3,7 @@
 	rather than more tabs. Only the units the view offers; none when it offers one.
 -->
 <script lang="ts">
+	import Segments from '#lib/components/common/Segments.svelte';
 	import type { CalendarUnit } from '#lib/features/calendar/calendar-views';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -19,21 +20,9 @@
 	} satisfies Record<CalendarUnit, string>;
 </script>
 
-{#if units.length > 1}
-	<div
-		class="bg-muted inline-flex shrink-0 rounded-lg p-0.5"
-		role="group"
-		aria-label={workspace.t('ui.ws.calendar.unit_label')}
-	>
-		{#each units as unit (unit)}
-			<button
-				type="button"
-				class="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground min-h-8 rounded-md px-2.5 text-xs font-medium transition-colors aria-pressed:shadow-xs pointer-coarse:min-h-9 forced-colors:aria-pressed:outline-2"
-				aria-pressed={value === unit}
-				onclick={() => onchange(unit)}
-			>
-				{workspace.t(labels[unit])}
-			</button>
-		{/each}
-	</div>
-{/if}
+<Segments
+	label={workspace.t('ui.ws.calendar.unit_label')}
+	options={units.map((unit) => ({ value: unit, label: workspace.t(labels[unit]) }))}
+	{value}
+	{onchange}
+/>

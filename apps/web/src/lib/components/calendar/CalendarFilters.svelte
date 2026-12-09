@@ -1,7 +1,8 @@
 <!--
 	What the calendar shows, as visible chips rather than a menu: appointments and tasks, only one's own, the kinds of
-	the workspace's modules, and who else (a menu, as the team can be long). A pressed chip carries a tick, so its state
-	does not rest on colour. The row scrolls sideways on a phone; `lead` comes first (the period on a phone). The
+	the workspace's modules, and who else (a menu, as the team can be long). As in the design, a coloured chip is tinted
+	with a filled dot when pressed and plain with a hollow ring when not, so its state does not rest on colour; a
+	neutral chip carries a tick. The row scrolls sideways on a phone; `lead` comes first (the period on a phone). The
 	board sorts one type by status, so there the type chips pick one; kinds, people and «Abgesagte» only concern
 	appointments.
 -->
@@ -13,6 +14,7 @@
 	import type { CalendarModel } from '#lib/features/calendar/calendar.svelte';
 	import { boardType, type CalendarAccess, type CalendarType } from '#lib/features/calendar/calendar-views';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
+	import type { AppointmentKind } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
@@ -39,44 +41,72 @@
 	const appointments = $derived(shows('appointments'));
 	const hiddenCount = $derived(model.hiddenPeople.length + (model.showOpen ? 0 : 1));
 	const chip =
-		'flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background text-muted-foreground hover:text-foreground aria-pressed:hover:text-background';
+		'bg-card text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors pointer-coarse:min-h-9';
+	/** The colour a chip carries; the same as the kind's dot elsewhere (lists, start page). */
+	const typeColors = {
+		appointments: 'var(--primary)',
+		tasks: 'var(--label-yellow)',
+	} as const satisfies Record<CalendarType, string>;
+	const kindColors = {
+		physio: 'var(--label-blue)',
+		spitex: 'var(--label-green)',
+		meeting: 'var(--label-purple)',
+		other: 'var(--label-gray)',
+	} as const satisfies Record<AppointmentKind, string>;
 </script>
 
+<!-- A coloured chip: tinted with a filled dot when pressed, plain with a hollow ring when not. -->
+{#snippet tinted(label: string, color: string, pressed: boolean, onclick: () => void)}
+	<button
+		type="button"
+		class="{chip} aria-pressed:border-[color-mix(in_oklab,var(--chip)_40%,var(--card))] aria-pressed:bg-[color-mix(in_oklab,var(--chip)_12%,var(--card))]"
+		style:--chip={color}
+		aria-pressed={pressed}
+		{onclick}
+	>
+		<span
+			class="size-2 shrink-0 rounded-full border-[1.5px] border-[var(--chip)] {pressed ? 'bg-[var(--chip)]' : ''}"
+			aria-hidden="true"
+		></span>{label}
+	</button>
+{/snippet}
+
 <div
-	class="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] print:hidden"
+	class="flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] print:hidden"
 	role="group"
 	aria-label={workspace.t('ui.ws.filter.title')}
 >
 	{@render lead?.()}
 	{#if types.length > 1}
 		{#each types as type (type)}
-			{@const shown = shows(type)}
-			<button
-				type="button"
-				class={chip}
-				aria-pressed={shown}
-				onclick={() => (board ? model.showOnly(type) : model.toggleType(type))}
-			>
-				{#if shown}<Check class="size-3.5" />{/if}{workspace.t(typeLabels[type])}
-			</button>
+			{@render tinted(workspace.t(typeLabels[type]), typeColors[type], shows(type), () =>
+				board ? model.showOnly(type) : model.toggleType(type),
+			)}
 		{/each}
 		<span class="bg-border mx-1 h-5 w-px shrink-0" aria-hidden="true"></span>
 	{/if}
-	<button type="button" class={chip} aria-pressed={model.onlyMine} onclick={() => model.toggleMine()}>
+	<button
+		type="button"
+		class="{chip} aria-pressed:border-foreground/40 aria-pressed:bg-muted"
+		aria-pressed={model.onlyMine}
+		onclick={() => model.toggleMine()}
+	>
 		{#if model.onlyMine}<Check class="size-3.5" />{/if}{workspace.t('ui.ws.calendar.only_mine')}
 	</button>
 	{#if appointments && access.kinds.length > 1}
 		{#each access.kinds as kind (kind)}
-			{@const shown = !model.hiddenKinds.includes(kind)}
-			<button type="button" class={chip} aria-pressed={shown} onclick={() => model.toggleKind(kind)}>
-				{#if shown}<Check class="size-3.5" />{/if}{workspace.t(`ui.ws.calendar.kind_${kind}`)}
-			</button>
+			{@render tinted(
+				workspace.t(`ui.ws.calendar.kind_${kind}`),
+				kindColors[kind],
+				!model.hiddenKinds.includes(kind),
+				() => model.toggleKind(kind),
+			)}
 		{/each}
 	{/if}
 	{#if appointments && board}
 		<button
 			type="button"
-			class={chip}
+			class="{chip} aria-pressed:border-foreground/40 aria-pressed:bg-muted"
 			aria-pressed={model.showCancelled}
 			onclick={() => (model.showCancelled = !model.showCancelled)}
 		>
