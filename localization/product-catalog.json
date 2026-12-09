@@ -8922,6 +8922,30 @@
         "de-CH": "Zeitraum",
         "en-US": "Period"
       },
+      "ui.ws.calendar.density": {
+        "de-CH": "Dichte",
+        "en-US": "Density"
+      },
+      "ui.ws.calendar.density_compact": {
+        "de-CH": "Kompakt",
+        "en-US": "Compact"
+      },
+      "ui.ws.calendar.density_standard": {
+        "de-CH": "Standard",
+        "en-US": "Standard"
+      },
+      "ui.ws.calendar.density_comfort": {
+        "de-CH": "Komfort",
+        "en-US": "Comfortable"
+      },
+      "ui.ws.calendar.tasks_row": {
+        "de-CH": "Aufg.",
+        "en-US": "Tasks"
+      },
+      "ui.ws.calendar.open_short": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
       "ui.ws.calendar.only_mine": {
         "de-CH": "Nur meine",
         "en-US": "Mine only"
@@ -10773,10 +10797,6 @@
       "ui.ws.calendar.zoom": {
         "de-CH": "Zoom der Zeitachse",
         "en-US": "Time axis zoom"
-      },
-      "ui.ws.calendar.zoom_reset": {
-        "de-CH": "Zoom {zoom}: auf den ganzen Tag zurücksetzen",
-        "en-US": "Zoom {zoom}: reset to the whole day"
       },
       "ui.ws.calendar.zoom_in_short": {
         "de-CH": "Vergrössern",

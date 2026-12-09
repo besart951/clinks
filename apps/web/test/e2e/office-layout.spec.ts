@@ -1686,3 +1686,58 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`dresses the calendar's week like the design: week corner, today's circle, initials and tinted chips at ${width}px`,
+		{
+			tag: ['@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=calendar&unit=week&date=2026-11-23');
+			const grid = page.locator('[data-zoom]');
+			await expect(grid.getByText('KW 48', { exact: true })).toBeVisible();
+			await expect(grid.getByText('Aufg.', { exact: true })).toBeVisible();
+			// Each block names its person by initials beside the start; the colour never stands alone.
+			const block = page.getByRole('grid').first().getByRole('button').first();
+			await expect(block).toContainText(/\d{2}:\d{2}\s*[A-ZÄÖÜ]{2}\b/);
+			// Coloured chips are tinted with a dot when pressed; pressing again leaves a hollow ring.
+			const filters = page.getByRole('group', { name: 'Filter' }).filter({ visible: true });
+			const meetings = filters.getByRole('button', { name: 'Besprechung' });
+			await expect(meetings).toHaveAttribute('aria-pressed', 'true');
+			await meetings.click();
+			await expect(meetings).toHaveAttribute('aria-pressed', 'false');
+			await expect(page).toHaveURL(/hide=meeting/);
+			await meetings.click();
+			if (width > 768) {
+				// Beside the period: the density, which sets the zoom it stands for.
+				const density = page.getByRole('group', { name: 'Dichte' });
+				await expect(density.getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
+				await density.getByRole('button', { name: 'Komfort' }).click();
+				await expect(grid).toHaveAttribute('data-zoom', '1.75');
+				await density.getByRole('button', { name: 'Kompakt' }).click();
+				await expect(grid).toHaveAttribute('data-zoom', '1');
+				await page.reload();
+				await expect(
+					page.getByRole('group', { name: 'Dichte' }).getByRole('button', { name: 'Kompakt' }),
+				).toHaveAttribute('aria-pressed', 'true');
+			}
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+test(
+	'marks open Spitex visits in the calendar orange with «Offen»',
+	{ tag: ['@calendar', '@spitex'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/calendar?view=calendar&unit=week&date=2026-11-23');
+		await expect(page.getByRole('grid').getByRole('button').filter({ hasText: 'Offen' }).first()).toBeVisible();
+	},
+);

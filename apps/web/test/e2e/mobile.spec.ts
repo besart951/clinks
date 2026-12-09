@@ -365,7 +365,8 @@ test('shows an appointment in a sheet on a tap and opens it from there', { tag: 
 	await signIn(page);
 	await page.goto('/#/calendar?view=day');
 	const appointment = page.getByRole('grid').first().getByRole('button').first();
-	const name = (await appointment.locator('strong, .font-medium').first().textContent())?.trim() ?? '';
+	// The block's second line names the person.
+	const name = (await appointment.locator('span.block.font-semibold').first().textContent())?.trim() ?? '';
 	const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
 	// A finger cannot hover: the tap shows the summary the mouse gets on hover, in a sheet named by the appointment.
 	await appointment.tap();
@@ -386,7 +387,7 @@ test('shows an appointment in a sheet on a tap and opens it from there', { tag: 
 });
 
 test(
-	'gives the calendar the screen on a phone: one row of controls, zoom by pinch or «⋯»',
+	'gives the calendar the screen on a phone: one row of controls, zoom by pinch or density in «⋯»',
 	{ tag: '@calendar' },
 	async ({ browser }) => {
 		const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -405,10 +406,12 @@ test(
 		await expect(grid).toHaveAttribute('data-zoom', '1');
 		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
 		await expect(page.getByRole('menuitem', { name: /^Online-Buchung/ })).toBeVisible();
-		await page.getByRole('menuitem', { name: 'Vergrössern' }).tap();
-		await expect(grid).toHaveAttribute('data-zoom', '1.25');
-		await page.getByRole('menuitem', { name: 'Ganzer Tag' }).tap();
+		// The density stands for the zoom: «Komfort» stretches the day, «Standard» fits it into the window again.
+		await page.getByRole('menuitemradio', { name: 'Komfort' }).tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1.75');
+		await page.getByRole('menuitemradio', { name: 'Standard' }).tap();
 		await expect(grid).toHaveAttribute('data-zoom', '1');
+		await page.keyboard.press('Escape');
 		await expect(page.getByRole('menu')).toHaveCount(0);
 		// Two fingers spread apart stretch the time axis.
 		const box = (await grid.boundingBox())!;
@@ -607,26 +610,26 @@ test(
 test.describe('calendar zoom on a touch screen', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-	test('zooms the time axis from «⋯» with finger-sized items', { tag: '@calendar' }, async ({ page }) => {
+	test('sets the density from «⋯» with finger-sized items', { tag: '@calendar' }, async ({ page }) => {
 		await signIn(page);
 		await page.goto('/#/calendar?view=day');
 		const grid = page.locator('[data-zoom]');
-		// The zoom has no row of its own on a phone: it waits in «⋯», which stays open while zooming.
-		await expect(page.getByRole('button', { name: /Zeitachse vergrössern/ })).toHaveCount(0);
+		// The density has no row of its own on a phone: it waits in «⋯», which stays open while choosing.
+		await expect(page.getByRole('group', { name: 'Dichte' })).toBeHidden();
 		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
-		const plus = page.getByRole('menuitem', { name: 'Vergrössern' });
-		const minus = page.getByRole('menuitem', { name: 'Verkleinern' });
-		await expect(minus).toHaveAttribute('aria-disabled', 'true');
-		for (const item of [plus, minus]) {
+		const comfort = page.getByRole('menuitemradio', { name: 'Komfort' });
+		const standard = page.getByRole('menuitemradio', { name: 'Standard' });
+		await expect(standard).toHaveAttribute('aria-checked', 'true');
+		for (const item of [comfort, standard]) {
 			await expect(item).toBeInViewport();
 			// Measured once the menu has finished growing in.
 			await expect.poll(async () => (await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		}
-		await plus.tap();
-		await expect(grid).toHaveAttribute('data-zoom', '1.25');
-		await minus.tap();
+		await comfort.tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1.75');
+		await expect(comfort).toHaveAttribute('aria-checked', 'true');
+		await standard.tap();
 		await expect(grid).toHaveAttribute('data-zoom', '1');
-		await expect(minus).toHaveAttribute('aria-disabled', 'true');
 	});
 });
 

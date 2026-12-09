@@ -27,8 +27,10 @@
 	import AgendaList from '#lib/components/calendar/AgendaList.svelte';
 	import Printer from '@lucide/svelte/icons/printer';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
-	import ZoomControl from '#lib/components/calendar/ZoomControl.svelte';
-	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
+	import Segments from '#lib/components/common/Segments.svelte';
+	import AxisToggle from '#lib/components/calendar/AxisToggle.svelte';
+	import { CalendarDensity, TimeZoom, densities } from '#lib/features/calendar/zoom.svelte';
+	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { MediaQuery } from 'svelte/reactivity';
 	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
@@ -44,7 +46,7 @@
 	} from '#lib/features/calendar/calendar-views';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
-	import { atTime, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
+	import { atTime, isoWeek, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
 	import type { Appointment, CalendarDate, Task } from '@clinks/domain/types';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
@@ -74,8 +76,12 @@
 	});
 	const period = model.period;
 	const axis = new AxisSetting(page.url);
-	/** One zoom for the grid and its controls: beside the views on a wide screen, in «⋯» on a phone. */
+	/** One zoom for the grid; set through the density (beside the period, or in «⋯» on a phone) or Ctrl + wheel. */
 	const zoom = new TimeZoom(workspace.platform.preferences);
+	const density = new CalendarDensity(workspace.platform.preferences);
+	const densityOptions = $derived(
+		densities.map((value) => ({ value, label: workspace.t(`ui.ws.calendar.density_${value}`) })),
+	);
 	/** The grid on show, the calendar's or one's own visits', for the zoom buttons. */
 	let grid = $state<TimeGrid | OwnVisitGrid>();
 	const wide = new MediaQuery('min-width: 48rem');
@@ -161,8 +167,17 @@
 				assigneeId === undefined ? appointment.assigneeId : assigneeId,
 			),
 		resize: (appointment, times) => model.retime(appointment, times),
-		color: (appointment) => people.get(appointment.assigneeId)?.avatarColor ?? '#a1a1aa',
+		// The person's colour, as in the design; open appointments are orange and say «Offen».
+		color: (appointment) =>
+			appointment.assigneeId === null
+				? 'var(--label-orange)'
+				: (people.get(appointment.assigneeId)?.avatarColor ?? 'var(--label-gray)'),
 		assignee: (appointment) => people.get(appointment.assigneeId)?.name ?? null,
+		short: (appointment) => {
+			if (appointment.assigneeId === null) return workspace.t('ui.ws.calendar.open_short');
+			const name = people.get(appointment.assigneeId)?.name;
+			return name ? personBadge(name).initials : null;
+		},
 	};
 
 	const columns = $derived.by((): GridColumn[] => {
@@ -205,6 +220,10 @@
 						}
 					: undefined,
 			sublabel: period.unit === 'day' ? workspace.i18n.format(day, { month: 'long', year: 'numeric' }) : undefined,
+			day:
+				period.unit === 'week'
+					? { weekday: workspace.i18n.format(day, { weekday: 'short' }).replace('.', ''), number: Number(day.slice(8)) }
+					: undefined,
 			date: day,
 			appointments: model.on(day),
 			bands: hours.bands(day),
@@ -313,7 +332,12 @@
 			bind:this={grid}
 			{columns}
 			{handlers}
-			view={{ zoom, allDay: dueTasks ? columnTasks : undefined }}
+			view={{
+				zoom,
+				density: density.value,
+				corner: team ? undefined : weekCorner,
+				allDay: dueTasks ? columnTasks : undefined,
+			}}
 			axis={axis.value}
 			bind:selectedId
 			editable={canWrite}
@@ -344,6 +368,23 @@
 			</dl>
 		{/if}
 	{/if}
+{/snippet}
+
+<!-- The week in the grid's corner, and the row label of the tasks due each day below it. -->
+{#snippet weekCorner()}
+	<div class="text-muted-foreground flex w-full flex-col justify-between px-1.5 py-2 text-[11px] font-medium">
+		<span class="tabular-nums">{workspace.t('ui.ws.spitex.release.week', { week: isoWeek(model.anchor) })}</span>
+		{#if dueTasks}<span>{workspace.t('ui.ws.calendar.tasks_row')}</span>{/if}
+	</div>
+{/snippet}
+
+{#snippet densitySwitch()}
+	<Segments
+		label={workspace.t('ui.ws.calendar.density')}
+		options={densityOptions}
+		value={density.value}
+		onchange={(next) => density.set(next, zoom)}
+	/>
 {/snippet}
 
 {#snippet units()}
@@ -418,28 +459,37 @@
 			{#if touring}
 				<TourPlan bind:this={plan} anchor={model.anchor} ondate={(date) => period.setAnchor(date)} />
 			{:else if taskBoard && tasks}
-				<CalendarFilters {model} {people} {access} />
+				<div class="mb-3"><CalendarFilters {model} {people} {access} /></div>
 				<TaskBoard model={tasks} {people} onopen={openTask} />
 			{:else}
 				<CalendarToolbar
 					{period}
-					axis={timed ? axis : undefined}
-					zoom={timed ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined}
+					density={timed ? { value: density.value, onchange: (next) => density.set(next, zoom) } : undefined}
 					menu={hasMore ? moreItems : undefined}
 				>
 					{#snippet actions()}
-						{#if timed}<div class="hidden md:flex">
-								<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
+						<!-- As in the design: the filters at the right of the period on a wide screen. -->
+						{#if !access.ownOnly}<div class="hidden min-w-0 md:block">
+								<CalendarFilters {model} {people} {access} />
 							</div>{/if}
-						<div class="hidden md:flex">{@render units()}</div>
 					{/snippet}
 				</CalendarToolbar>
+				<!-- Below the period on a wide screen: how dense the grid is and which period it shows. -->
+				<div class="mb-3 hidden items-center gap-2 md:flex print:hidden">
+					{#if timed}{@render densitySwitch()}{/if}
+					{@render units()}
+					{#if timed}<div class="ms-auto">
+							<AxisToggle axis={axis.value} onchange={(next) => axis.set(next)} />
+						</div>{/if}
+				</div>
 				{#if access.ownOnly}
 					<div class="mb-3 flex md:hidden">{@render units()}</div>
 				{:else}
-					<CalendarFilters {model} {people} {access}>
-						{#snippet lead()}<div class="flex md:hidden">{@render units()}</div>{/snippet}
-					</CalendarFilters>
+					<div class="mb-3 md:hidden">
+						<CalendarFilters {model} {people} {access}>
+							{#snippet lead()}{@render units()}{/snippet}
+						</CalendarFilters>
+					</div>
 				{/if}
 				{#if timed && period.unit === 'day'}
 					<div class="mb-3 md:hidden">
