@@ -2870,14 +2870,6 @@
         "de-CH": "Keine Verbindung. Änderungen können gerade nicht gespeichert werden.",
         "en-US": "No connection. Changes cannot be saved right now."
       },
-      "ui.ws.banner.trial": {
-        "de-CH": "Deine Testphase endet in {days} Tagen.",
-        "en-US": "Your trial ends in {days} days."
-      },
-      "ui.ws.banner.choose_plan": {
-        "de-CH": "Abo wählen",
-        "en-US": "Choose a plan"
-      },
       "ui.ws.banner.hide": {
         "de-CH": "Ausblenden",
         "en-US": "Hide"
@@ -8009,6 +8001,38 @@
       "ui.ws.shell.dark_theme": {
         "de-CH": "Dunkles Theme",
         "en-US": "Dark theme"
+      },
+      "ui.ws.shell.dark_short": {
+        "de-CH": "Dunkel",
+        "en-US": "Dark"
+      },
+      "ui.ws.shell.light_short": {
+        "de-CH": "Hell",
+        "en-US": "Light"
+      },
+      "ui.ws.shell.trial_days": {
+        "de-CH": "Testphase: {days} Tage",
+        "en-US": "Trial: {days} days"
+      },
+      "ui.ws.shell.trial_day_one": {
+        "de-CH": "Testphase: 1 Tag",
+        "en-US": "Trial: 1 day"
+      },
+      "ui.ws.shell.trial_plan": {
+        "de-CH": "Abo wählen",
+        "en-US": "Choose plan"
+      },
+      "ui.ws.shell.kind_physio": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.shell.kind_spitex": {
+        "de-CH": "Spitex",
+        "en-US": "Home care"
+      },
+      "ui.ws.shell.kind_services": {
+        "de-CH": "Betrieb",
+        "en-US": "Business"
       },
       "ui.ws.shell.demo_note": {
         "de-CH": "Demo mit erfundenen Daten – Änderungen bleiben nur in diesem Browser.",
