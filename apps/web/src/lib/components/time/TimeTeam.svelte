@@ -131,7 +131,7 @@
 			</div>
 			<ul class="divide-y border-b">
 				{#each shown as row (row.person.id)}
-					{@const target = targets.of(row.person)}
+					{@const target = targets.of(row.person, model.week[0])}
 					<li class="hover:bg-muted/40 flex flex-col gap-2 px-2 py-3 sm:grid sm:items-center sm:gap-4 {columns}">
 						<div class="flex min-w-0 items-center gap-3">
 							<PersonAvatar person={row.person} size="sm" />
@@ -149,7 +149,7 @@
 									<TargetTimeValue
 										{target}
 										access={targets.access(target, 'all')}
-										onsave={(minutes) => targets.save(target, minutes)}
+										onsave={(minutes, from) => targets.save(target, minutes, from)}
 									/>
 									{#if row.missingBreaks}<StatusBadge
 											tone="warning"

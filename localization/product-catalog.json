@@ -642,6 +642,22 @@
         "de-CH": "hat ein Zeitkonto wiederhergestellt",
         "en-US": "restored a time account"
       },
+      "ui.ws.audit.target_time.created": {
+        "de-CH": "hat eine Sollzeit erfasst",
+        "en-US": "set a target time"
+      },
+      "ui.ws.audit.target_time.updated": {
+        "de-CH": "hat eine Sollzeit geändert",
+        "en-US": "changed a target time"
+      },
+      "ui.ws.audit.target_time.deleted": {
+        "de-CH": "hat eine Sollzeit gelöscht",
+        "en-US": "deleted a target time"
+      },
+      "ui.ws.audit.target_time.restored": {
+        "de-CH": "hat eine Sollzeit wiederhergestellt",
+        "en-US": "restored a target time"
+      },
       "ui.ws.audit.care_order.created": {
         "de-CH": "hat eine Verordnung erfasst",
         "en-US": "recorded an order"
@@ -7702,6 +7718,18 @@
         "de-CH": "100 % entsprechen 42 Stunden pro Woche.",
         "en-US": "100 % is 42 hours per week."
       },
+      "ui.ws.target.valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.target.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.target.from_date": {
+        "de-CH": "ab {date}",
+        "en-US": "from {date}"
+      },
       "ui.ws.target.invalid": {
         "de-CH": "Bitte Wochenstunden wie 33:36 oder 33.6 eingeben.",
         "en-US": "Please enter hours per week such as 33:36 or 33.6."
@@ -11761,10 +11789,6 @@
       "ui.ws.facet.department": {
         "de-CH": "Abteilung",
         "en-US": "Department"
-      },
-      "ui.ws.facet.weekly_target_minutes": {
-        "de-CH": "Sollzeit pro Woche (Minuten)",
-        "en-US": "Weekly target (minutes)"
       },
       "ui.ws.facet.active": {
         "de-CH": "Beschäftigungsstatus",

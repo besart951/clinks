@@ -56,7 +56,7 @@ export class TimeAccounts {
 			blocks: (data?.blocks ?? []).filter((b) => b.userId === userId),
 			days: (data?.days ?? []).filter((d) => d.userId === userId),
 			holidays: this.#model.holidaysOf(userId, this.year),
-			weeklyTargetMinutes: this.#model.target(userId),
+			targets: this.#model.targetsOf(userId),
 			carryoverMinutes: account?.carryoverMinutes ?? 0,
 			startsOn: account?.startsOn ?? null,
 		});
@@ -70,7 +70,7 @@ export class TimeAccounts {
 	get monthTarget() {
 		const month = Number(this.#model.today.slice(5, 7));
 		const me = this.#model.me;
-		return monthTargetMinutes(this.year, month, this.#model.holidaysOf(me, this.year), this.#model.target(me));
+		return monthTargetMinutes(this.year, month, this.#model.holidaysOf(me, this.year), this.#model.targetsOf(me));
 	}
 
 	get canton(): SwissCanton | null {
@@ -137,7 +137,7 @@ export class TimeAccounts {
 			days: data?.days ?? [],
 			weeks: data?.weeks ?? [],
 			holidaysOf: (userId) => this.#model.holidaysOf(userId, year),
-			targetOf: (userId) => this.#model.target(userId),
+			targetsOf: (userId) => this.#model.targetsOf(userId),
 			startOf: (userId) => this.#startOf(userId, year),
 		});
 		const byId = new Map(people.map((p) => [p.id, p]));

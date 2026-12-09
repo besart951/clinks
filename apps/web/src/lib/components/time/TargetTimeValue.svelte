@@ -1,7 +1,8 @@
 <!--
-	A person's workload, «80 % · 33:36 h». With the right to change it, a pen opens an editor (a popover, a bottom
-	sheet on a phone) for the percent or the weekly hours, which follow each other. Without, it is text, with a lock
-	that says why; hidden, it is not there at all.
+	A person's workload on a day, «80 % · 33:36 h». With the right to change it, a pen opens an editor (a popover, a
+	bottom sheet on a phone) for the percent or the weekly hours, which follow each other, and the day the new value
+	applies from; the days before keep the old one, and the earlier values are listed below. Without the right it is
+	text, with a lock that says why; hidden, it is not there at all.
 -->
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
@@ -11,6 +12,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import type { FieldAccess } from '@clinks/domain/field-mode';
+	import type { CalendarDate } from '@clinks/domain/types';
 	import { weeklyMinutesOf, workloadPercent } from '@clinks/domain/work-time';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ReadonlyValue from '#lib/components/common/ReadonlyValue.svelte';
@@ -22,27 +24,31 @@
 		target,
 		access,
 		onsave,
-	}: { target: TargetTime; access: FieldAccess; onsave: (minutes: number) => Promise<unknown> } = $props();
+	}: {
+		target: TargetTime;
+		access: FieldAccess;
+		onsave: (minutes: number, validFrom: CalendarDate) => Promise<unknown>;
+	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	const wide = new MediaQuery('min-width: 640px');
 	let open = $state(false);
 	let percent = $state('');
 	let hours = $state('');
+	let validFrom = $state<CalendarDate>('');
 	let problem = $state('');
 	let busy = $state(false);
 
-	const shown = $derived(
-		workspace.t('ui.ws.target.value', {
-			percent: workloadPercent(target.minutes),
-			hours: formatMinutes(target.minutes),
-		}),
-	);
+	const valueOf = (minutes: number) =>
+		workspace.t('ui.ws.target.value', { percent: workloadPercent(minutes), hours: formatMinutes(minutes) });
+	const shown = $derived(valueOf(target.minutes));
 
 	function start(next: boolean) {
 		if (next) {
 			percent = String(workloadPercent(target.minutes));
 			hours = formatMinutes(target.minutes);
+			// From the day the value is shown for: this week in the team view, today elsewhere.
+			validFrom = target.on;
 			problem = '';
 		}
 		open = next;
@@ -73,8 +79,9 @@
 			problem = workspace.t('ui.ws.target.invalid');
 			return;
 		}
+		if (!validFrom) return;
 		busy = true;
-		const saved = await onsave(minutes);
+		const saved = await onsave(minutes, validFrom);
 		busy = false;
 		if (saved !== null) open = false;
 	}
@@ -125,6 +132,26 @@
 			</FormField>
 		</div>
 		<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.target.full_time')}</p>
+		<FormField id="{uid}-from" label={workspace.t('ui.ws.target.valid_from')}>
+			<Input id="{uid}-from" type="date" required bind:value={validFrom} />
+		</FormField>
+		{#if target.history.length > 0}
+			<section class="grid gap-1" aria-labelledby="{uid}-history">
+				<h3 id="{uid}-history" class="text-muted-foreground text-xs font-medium">
+					{workspace.t('ui.ws.target.history')}
+				</h3>
+				<ul class="grid gap-0.5 text-xs tabular-nums">
+					{#each target.history.slice(0, 4) as entry (entry.id)}
+						<li class="flex justify-between gap-3">
+							<span class="text-muted-foreground">
+								{workspace.t('ui.ws.target.from_date', { date: workspace.i18n.date(entry.validFrom) })}
+							</span>
+							<span>{valueOf(entry.weeklyTargetMinutes)}</span>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 		<div class="flex justify-end gap-2">
 			<Button type="button" variant="ghost" size="sm" onclick={() => (open = false)}>
 				{workspace.t('ui.ws.cancel')}

@@ -41,6 +41,7 @@ export type WorkBlockId = Id<'WorkBlock'>;
 export type WorkDayId = Id<'WorkDay'>;
 export type WorkWeekId = Id<'WorkWeek'>;
 export type WorkAccountId = Id<'WorkAccount'>;
+export type TargetTimeId = Id<'TargetTime'>;
 export type CareOrderId = Id<'CareOrder'>;
 export type VisitServiceId = Id<'VisitService'>;
 export type CareMonthId = Id<'CareMonth'>;

@@ -206,6 +206,11 @@ export const workspaceSchemas = {
 		decidedBy: id.nullable(),
 		decidedAt: timestamp.nullable(),
 	}),
+	employee_target_times: z.object({
+		userId: id,
+		validFrom: date,
+		weeklyTargetMinutes: z.int().min(1).max(3600),
+	}),
 	work_time_accounts: z.object({
 		userId: id,
 		year: z.int().min(2000).max(2100),

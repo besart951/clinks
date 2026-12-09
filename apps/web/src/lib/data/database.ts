@@ -1,4 +1,4 @@
-import type { WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
+import type { TargetTimeEntry, WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
 import type { CareMonth, CareOrder, VisitService } from '@clinks/domain/care-services';
 import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
 import type { CareGoal, Medication, VitalLimits, VitalSign, Wound, WoundEntry } from '@clinks/domain/care-record';
@@ -150,6 +150,7 @@ export interface Tables {
 	workDays: WorkDay;
 	workWeeks: WorkWeek;
 	workAccounts: WorkAccount;
+	targetTimes: TargetTimeEntry;
 	careOrders: CareOrder;
 	visitServices: VisitService;
 	careMonths: CareMonth;
@@ -223,6 +224,7 @@ export const tableNames: readonly TableName[] = [
 	'workDays',
 	'workWeeks',
 	'workAccounts',
+	'targetTimes',
 	'careOrders',
 	'visitServices',
 	'careMonths',
