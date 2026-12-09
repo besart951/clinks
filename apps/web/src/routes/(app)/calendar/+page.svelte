@@ -3,12 +3,6 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Filter from '@lucide/svelte/icons/filter';
-	import CalendarDays from '@lucide/svelte/icons/calendar-days';
-	import CalendarRange from '@lucide/svelte/icons/calendar-range';
-	import Columns3 from '@lucide/svelte/icons/columns-3';
-	import UsersIcon from '@lucide/svelte/icons/users';
-	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -16,6 +10,9 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
+	import CalendarViewTabs from '#lib/components/calendar/CalendarViewTabs.svelte';
+	import CalendarFilters from '#lib/components/calendar/CalendarFilters.svelte';
+	import UnitSwitch from '#lib/components/calendar/UnitSwitch.svelte';
 	import ZoomControl from '#lib/components/calendar/ZoomControl.svelte';
 	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -23,11 +20,18 @@
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
 	import MonthGrid from '#lib/components/calendar/MonthGrid.svelte';
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
-	import { CalendarModel, type CalendarView } from '#lib/features/calendar/calendar.svelte';
+	import { CalendarModel } from '#lib/features/calendar/calendar.svelte';
+	import {
+		calendarAccess,
+		calendarQuery,
+		readCalendarState,
+		rememberedViewKey,
+		unitsOf,
+	} from '#lib/features/calendar/calendar-views';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import { atTime, isoWeekday, minutesToTime, startOfWeek, today, weekDays } from '@clinks/domain/dates';
-	import { appointmentKinds, type Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/types';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
 	import Inbox from '@lucide/svelte/icons/inbox';
@@ -36,10 +40,19 @@
 	const workspace = useWorkspace();
 	const session = workspace.session;
 	const query = routeQuery(page.url);
+	const preferences = workspace.platform.preferences;
+	const access = calendarAccess(session);
 	const model = new CalendarModel(workspace, {
 		anchor: query.get('date') ?? undefined,
-		view: (query.get('view') as CalendarView | null) ?? (window.innerWidth < 768 ? 'day' : undefined),
-		onview: (view) => void setQuery(page.url, { view }),
+		state: readCalendarState(query, {
+			displays: access.displays,
+			remembered: preferences.read<{ display?: string; unit?: string } | null>(rememberedViewKey, null),
+			phone: window.innerWidth < 768,
+		}),
+		onchange: (state) => {
+			preferences.write(rememberedViewKey, { display: state.display, unit: state.unit });
+			void setQuery(page.url, calendarQuery(state));
+		},
 	});
 	const period = model.period;
 	const axis = new AxisSetting(page.url);
@@ -112,13 +125,13 @@
 	};
 
 	const columns = $derived.by((): GridColumn[] => {
-		if (model.view === 'resources') {
+		if (team) {
 			const staff = people.people.filter((person) => !model.hiddenPeople.includes(person.id));
 			return [
 				...staff.map((person) => ({
 					key: person.id,
 					label: person.name,
-					href: href(`/team/${person.id}?from=${encodeURIComponent('/calendar?view=resources')}`),
+					href: href(`/team/${person.id}?from=${encodeURIComponent('/calendar?view=team')}`),
 					sublabel: person.jobTitle,
 					date: model.anchor,
 					assigneeId: person.id,
@@ -142,7 +155,7 @@
 			key: day,
 			label: workspace.i18n.format(day, { weekday: 'short', day: 'numeric' }),
 			hide:
-				model.view === 'week' && period.shownDays.length > 1
+				period.unit === 'week' && period.shownDays.length > 1
 					? {
 							label: workspace.t('ui.ws.calendar.hide_day', {
 								day: workspace.i18n.format(day, { weekday: 'short' }),
@@ -150,7 +163,7 @@
 							run: () => period.hideWeekday(isoWeekday(day)),
 						}
 					: undefined,
-			sublabel: model.view === 'day' ? workspace.i18n.format(day, { month: 'long', year: 'numeric' }) : undefined,
+			sublabel: period.unit === 'day' ? workspace.i18n.format(day, { month: 'long', year: 'numeric' }) : undefined,
 			date: day,
 			appointments: model.on(day),
 			bands: hours.bands(day),
@@ -158,68 +171,19 @@
 		}));
 	});
 
-	function changeView(view: string) {
-		model.setView(view as CalendarView);
-	}
-
-	const views = [
-		{ value: 'day', label: 'ui.ws.calendar.view_day', icon: CalendarDays },
-		{ value: 'week', label: 'ui.ws.calendar.view_week', icon: Columns3 },
-		{ value: 'month', label: 'ui.ws.calendar.view_month', icon: CalendarRange },
-		{ value: 'resources', label: 'ui.ws.calendar.view_resources', icon: UsersIcon },
-	] as const;
-
 	const bookingInbox = $derived(session.hasModule('physio') && (canWrite || session.can('booking.manage')));
-
-	/** Filters that hide something, for the badge on the button. */
-	const filterCount = $derived(model.hiddenPeople.length + model.hiddenKinds.length + (model.showOpen ? 0 : 1));
+	const team = $derived(model.display === 'team');
+	/** The month as a grid of days; every other unit is a time grid. */
+	const month = $derived(!team && period.unit === 'month');
 
 	function openDay(date: string) {
 		period.setAnchor(date);
-		changeView('day');
+		model.setUnit('day');
 	}
 </script>
 
-{#snippet filterMenu()}
-	<DropdownMenu.Root>
-		<DropdownMenu.Trigger>
-			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" class="max-md:size-11 max-md:px-0">
-					<Filter class="size-4" /><span class="max-md:sr-only">
-						{workspace.t('ui.filter')}
-					</span>{#if filterCount > 0}<span
-							class="bg-primary text-primary-foreground grid min-w-5 place-items-center rounded-full px-1 text-[11px] tabular-nums"
-						>
-							{filterCount}<span class="sr-only">{workspace.t('ui.ws.calendar.filters_active')}</span>
-						</span>{/if}
-				</Button>{/snippet}
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="end" class="w-60">
-			<DropdownMenu.Label>{workspace.t('ui.ws.calendar.people')}</DropdownMenu.Label>
-			{#each people.people as person (person.id)}
-				<DropdownMenu.CheckboxItem
-					checked={!model.hiddenPeople.includes(person.id)}
-					onCheckedChange={() => model.togglePerson(person.id)}
-					closeOnSelect={false}
-				>
-					<span class="size-2.5 rounded-full" style:background-color={person.avatarColor}></span>{person.name}
-				</DropdownMenu.CheckboxItem>
-			{/each}
-			<DropdownMenu.CheckboxItem bind:checked={model.showOpen} closeOnSelect={false}>
-				{workspace.t('ui.ws.calendar.open')}
-			</DropdownMenu.CheckboxItem>
-			<DropdownMenu.Separator />
-			<DropdownMenu.Label>{workspace.t('ui.ws.calendar.kind')}</DropdownMenu.Label>
-			{#each appointmentKinds as kind (kind)}
-				<DropdownMenu.CheckboxItem
-					checked={!model.hiddenKinds.includes(kind)}
-					onCheckedChange={() => model.toggleKind(kind)}
-					closeOnSelect={false}
-				>
-					{workspace.t(`ui.ws.calendar.kind_${kind}`)}
-				</DropdownMenu.CheckboxItem>
-			{/each}
-		</DropdownMenu.Content>
-	</DropdownMenu.Root>
+{#snippet units()}
+	<UnitSwitch units={unitsOf(model.display)} value={period.unit} onchange={(unit) => model.setUnit(unit)} />
 {/snippet}
 
 {#snippet headerActions()}
@@ -246,140 +210,115 @@
 			: undefined}
 	/>
 
-	<!-- Phones: views across the width; the toolbar's period below, then the week to pick a day from. -->
-	<div class="mb-2 md:hidden">
-		<div
-			class="bg-muted grid grid-cols-4 gap-1 rounded-xl p-1"
-			role="group"
-			aria-label={workspace.t('ui.ws.calendar.views')}
+	<!-- The views as tabs; inside each, the period, the filters and, on a phone, the week to pick a day from. -->
+	<CalendarViewTabs displays={access.displays} value={model.display} onchange={(display) => model.setDisplay(display)}>
+		<CalendarToolbar
+			{period}
+			axis={month ? undefined : axis}
+			zoom={month ? undefined : { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) }}
 		>
-			{#each views as view (view.value)}
-				<button
-					type="button"
-					class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors pointer-coarse:min-h-11 {model.view ===
-					view.value
-						? 'bg-background text-foreground shadow-sm'
-						: 'text-muted-foreground hover:text-foreground'}"
-					aria-pressed={model.view === view.value}
-					onclick={() => changeView(view.value)}
+			{#snippet menu()}{#if bookingInbox}<DropdownMenu.Item onclick={() => navigate('/settings/booking?section=inbox')}>
+						<Inbox class="size-4" />{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
+					</DropdownMenu.Item>{/if}{/snippet}
+			{#snippet actions()}
+				{#if !month}<div class="hidden md:flex">
+						<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
+					</div>{/if}
+				<div class="hidden md:flex">{@render units()}</div>
+			{/snippet}
+		</CalendarToolbar>
+		<CalendarFilters {model} {people} kinds={access.kinds}>
+			{#snippet lead()}<div class="flex md:hidden">{@render units()}</div>{/snippet}
+		</CalendarFilters>
+		{#if period.unit === 'day'}
+			<div class="mb-3 md:hidden">
+				<div
+					class="grid auto-cols-fr grid-flow-col gap-1"
+					role="group"
+					aria-label={workspace.t('ui.ws.calendar.view_week')}
 				>
-					<view.icon class="size-4" />{workspace.t(view.label)}
-				</button>
-			{/each}
-		</div>
-	</div>
-
-	<CalendarToolbar
-		{period}
-		axis={model.view === 'month' ? undefined : axis}
-		zoom={model.view === 'month'
-			? undefined
-			: { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) }}
-	>
-		{#snippet menu()}{#if bookingInbox}<DropdownMenu.Item onclick={() => navigate('/settings/booking?section=inbox')}>
-					<Inbox class="size-4" />{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
-				</DropdownMenu.Item>{/if}{/snippet}
-		{#snippet actions()}
-			{@render filterMenu()}
-			{#if model.view !== 'month'}<div class="hidden md:flex">
-					<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
-				</div>{/if}
-			<Tabs.Root value={model.view} onValueChange={changeView} class="hidden md:flex">
-				<Tabs.List>
-					<Tabs.Trigger value="day">{workspace.t('ui.ws.calendar.view_day')}</Tabs.Trigger>
-					<Tabs.Trigger value="week">{workspace.t('ui.ws.calendar.view_week')}</Tabs.Trigger>
-					<Tabs.Trigger value="month">{workspace.t('ui.ws.calendar.view_month')}</Tabs.Trigger>
-					<Tabs.Trigger value="resources">{workspace.t('ui.ws.calendar.view_resources')}</Tabs.Trigger>
-				</Tabs.List>
-			</Tabs.Root>
-		{/snippet}
-	</CalendarToolbar>
-	{#if model.view === 'day' || model.view === 'resources'}
-		<div class="mb-3 md:hidden">
-			<div
-				class="grid auto-cols-fr grid-flow-col gap-1"
-				role="group"
-				aria-label={workspace.t('ui.ws.calendar.view_week')}
-			>
-				{#each period.withoutHidden(weekDays(startOfWeek(model.anchor), 7)) as day (day)}
-					{@const selected = day === model.anchor}
-					{@const busy = model.on(day).length > 0}
-					<button
-						type="button"
-						class="flex min-h-14 flex-col items-center justify-center rounded-xl border text-xs transition-colors {selected
-							? 'border-primary bg-primary text-primary-foreground'
-							: day === today()
-								? 'border-primary/50 text-primary'
-								: 'hover:bg-accent'} {isoWeekday(day) >= 6 && !selected ? 'text-muted-foreground' : ''}"
-						aria-pressed={selected}
-						aria-current={day === today() ? 'date' : undefined}
-						aria-label={workspace.i18n.format(day, { weekday: 'long', day: 'numeric', month: 'long' })}
-						onclick={() => period.setAnchor(day)}
-					>
-						<span>{workspace.i18n.format(day, { weekday: 'short' })}</span>
-						<span class="text-sm font-semibold tabular-nums">{Number(day.slice(8))}</span>
-						<span
-							class="size-1 rounded-full {busy ? (selected ? 'bg-primary-foreground' : 'bg-primary') : ''}"
-							aria-hidden="true"
-						></span>
-					</button>
-				{/each}
-			</div>
-		</div>
-	{/if}
-
-	<AsyncView resource={model.resource} skeleton="detail">
-		{#if model.view === 'month'}
-			<MonthGrid
-				bind:selectedId
-				days={period.shownDays}
-				month={model.anchor.slice(0, 7)}
-				handlers={{
-					appointmentsOn: (date) => model.on(date),
-					color: handlers.color,
-					label: handlers.label,
-					open: handlers.open,
-					day: openDay,
-					hideWeekday: (weekday) => period.hideWeekday(weekday),
-				}}
-			/>
-		{:else}
-			<TimeGrid
-				bind:this={grid}
-				{columns}
-				{handlers}
-				view={{ zoom }}
-				axis={axis.value}
-				bind:selectedId
-				editable={canWrite}
-			/>
-			{#if model.view === 'day' || model.view === 'resources'}
-				{@const summary = model.daySummary(model.anchor)}
-				<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
-					<div class="px-2">
-						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
-						<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
-					</div>
-					<div class="px-2">
-						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
-						<dd class="text-lg font-semibold tabular-nums">
-							{workspace.t('ui.ws.calendar.hours', {
-								hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, { maximumFractionDigits: 1 }),
-							})}
-						</dd>
-					</div>
-					<div class="px-2">
-						<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
-						<dd
-							class="text-lg font-semibold tabular-nums {summary.open > 0 ? 'text-amber-700 dark:text-amber-400' : ''}"
+					{#each period.withoutHidden(weekDays(startOfWeek(model.anchor), 7)) as day (day)}
+						{@const selected = day === model.anchor}
+						{@const busy = model.on(day).length > 0}
+						<button
+							type="button"
+							class="flex min-h-14 flex-col items-center justify-center rounded-xl border text-xs transition-colors {selected
+								? 'border-primary bg-primary text-primary-foreground'
+								: day === today()
+									? 'border-primary/50 text-primary'
+									: 'hover:bg-accent'} {isoWeekday(day) >= 6 && !selected ? 'text-muted-foreground' : ''}"
+							aria-pressed={selected}
+							aria-current={day === today() ? 'date' : undefined}
+							aria-label={workspace.i18n.format(day, { weekday: 'long', day: 'numeric', month: 'long' })}
+							onclick={() => period.setAnchor(day)}
 						>
-							{summary.open}
-						</dd>
-					</div>
-				</dl>
-			{/if}
+							<span>{workspace.i18n.format(day, { weekday: 'short' })}</span>
+							<span class="text-sm font-semibold tabular-nums">{Number(day.slice(8))}</span>
+							<span
+								class="size-1 rounded-full {busy ? (selected ? 'bg-primary-foreground' : 'bg-primary') : ''}"
+								aria-hidden="true"
+							></span>
+						</button>
+					{/each}
+				</div>
+			</div>
 		{/if}
-	</AsyncView>
+
+		<AsyncView resource={model.resource} skeleton="detail">
+			{#if month}
+				<MonthGrid
+					bind:selectedId
+					days={period.shownDays}
+					month={model.anchor.slice(0, 7)}
+					handlers={{
+						appointmentsOn: (date) => model.on(date),
+						color: handlers.color,
+						label: handlers.label,
+						open: handlers.open,
+						day: openDay,
+						hideWeekday: (weekday) => period.hideWeekday(weekday),
+					}}
+				/>
+			{:else}
+				<TimeGrid
+					bind:this={grid}
+					{columns}
+					{handlers}
+					view={{ zoom }}
+					axis={axis.value}
+					bind:selectedId
+					editable={canWrite}
+				/>
+				{#if period.unit === 'day'}
+					{@const summary = model.daySummary(model.anchor)}
+					<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
+						<div class="px-2">
+							<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
+							<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
+						</div>
+						<div class="px-2">
+							<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
+							<dd class="text-lg font-semibold tabular-nums">
+								{workspace.t('ui.ws.calendar.hours', {
+									hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, { maximumFractionDigits: 1 }),
+								})}
+							</dd>
+						</div>
+						<div class="px-2">
+							<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
+							<dd
+								class="text-lg font-semibold tabular-nums {summary.open > 0
+									? 'text-amber-700 dark:text-amber-400'
+									: ''}"
+							>
+								{summary.open}
+							</dd>
+						</div>
+					</dl>
+				{/if}
+			{/if}
+		</AsyncView>
+	</CalendarViewTabs>
 	<AppointmentSheet
 		bind:this={sheet}
 		bind:selectedId

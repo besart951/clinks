@@ -68,6 +68,9 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   `type="email"`, `pattern`, `min`); `FormField` reveals the browser's check only on `:user-invalid`, keeps
   `aria-invalid` in step and announces the error once. A field with a fixed format names it in `format` (above the
   control). Formatted values use the inputs in `components/common` (`AhvInput`, `PhoneInput`, `MoneyInput`, …).
+- Views of the same data are tabs on the page (`CalendarViewTabs`, selection by activation when the view changes the
+  address); other content is a section link or a navigation entry. Filters are visible chips, not a hidden mode.
+  The calendar's view, period and filters live in the address (`features/calendar/calendar-views.ts`).
 - Lists and calendar blocks name the person before the service or the code. Empty optional sections stay collapsed
   behind «Feld hinzufügen».
 - Prefer the shared building blocks (`SettingsCard`, `FormField`, `OptionCards`, `Choice`, the kit components) to

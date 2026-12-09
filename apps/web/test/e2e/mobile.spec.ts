@@ -180,9 +180,13 @@ test('finds the way around the calendar on a phone', { tag: '@calendar' }, async
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/calendar');
-	// Day view by default, the date in the middle, the week to pick a day from.
-	const views = page.getByRole('group', { name: 'Ansicht' });
-	await expect(views.getByRole('button', { name: 'Tag' })).toHaveAttribute('aria-pressed', 'true');
+	// The calendar view, a day by default, the date in the middle, the week to pick a day from.
+	await expect(page.getByRole('tablist', { name: 'Ansicht' }).getByRole('tab', { name: 'Kalender' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	);
+	const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+	await expect(units.getByRole('button', { name: 'Tag' })).toHaveAttribute('aria-pressed', 'true');
 	const week = page.getByRole('group', { name: 'Woche' });
 	await expect(week.getByRole('button')).toHaveCount(7);
 	const tomorrow = week.locator('[aria-pressed="true"] + button');
@@ -196,8 +200,8 @@ test('finds the way around the calendar on a phone', { tag: '@calendar' }, async
 	await page.getByRole('button', { name: 'Neuer Termin' }).click();
 	await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await views.getByRole('button', { name: 'Woche' }).click();
-	await expect(page).toHaveURL(/view=week/);
+	await units.getByRole('button', { name: 'Woche' }).click();
+	await expect(page).toHaveURL(/unit=week/);
 	await expect(week).toHaveCount(0);
 });
 

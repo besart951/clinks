@@ -1777,7 +1777,7 @@ test('jumps to a day, week or month from the small calendar', { tag: '@calendar'
 	await picker.getByRole('button', { name: 'Februar 2027' }).click();
 	await expect(picker).toBeHidden();
 	await expect(page.getByRole('heading', { level: 2, name: 'Februar 2027' })).toBeVisible();
-	await expect(page).toHaveURL(/view=month/);
+	await expect(page).toHaveURL(/unit=month/);
 
 	// A week opens the week view; arrow keys move between the weeks.
 	await page.getByRole('button', { name: 'Datum wählen' }).click();

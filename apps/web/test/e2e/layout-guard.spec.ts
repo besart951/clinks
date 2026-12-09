@@ -85,7 +85,13 @@ const areas: Area[] = [
 	{
 		tag: 'calendar',
 		account: 'admin',
-		steps: [page('/calendar'), dialog('/calendar', 'Neuer Termin'), tappedAppointment],
+		steps: [
+			page('/calendar'),
+			page('/calendar?view=team'),
+			page('/calendar?view=calendar&unit=month'),
+			dialog('/calendar', 'Neuer Termin'),
+			tappedAppointment,
+		],
 	},
 	{ tag: 'planner', account: 'admin', steps: [page('/planner')] },
 	{ tag: 'mail', account: 'admin', steps: ['/mail', '/mail/campaigns', '/mail/templates'].map(page) },
