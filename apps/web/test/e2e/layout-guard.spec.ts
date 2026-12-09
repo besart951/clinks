@@ -94,7 +94,7 @@ const areas: Area[] = [
 			tappedAppointment,
 		],
 	},
-	{ tag: 'planner', account: 'admin', steps: [page('/planner')] },
+	{ tag: 'planner', account: 'admin', steps: [page('/calendar?view=board&types=tasks')] },
 	{ tag: 'mail', account: 'admin', steps: ['/mail', '/mail/campaigns', '/mail/templates'].map(page) },
 	{ tag: 'documents', account: 'admin', steps: [page('/documents')] },
 	{ tag: 'contracts', account: 'admin', steps: [page('/contracts')] },

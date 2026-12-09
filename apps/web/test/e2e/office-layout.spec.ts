@@ -363,7 +363,7 @@ test(
 		await page.setViewportSize({ width: 1440, height: 900 });
 		for (const [path, name, text] of [
 			['/calendar', 'Mehr zu «Kalender»', 'Doppelklicke in eine freie Zeit'],
-			['/planner', 'Mehr zu «Aufgaben»', 'Alt + Pfeiltasten'],
+			['/calendar?view=board&types=tasks', 'Mehr zu «Kalender»', 'Alt + Pfeiltasten'],
 			['/finance/payments', 'Mehr zu «Bankdatei importieren»', 'Creditor-Referenz'],
 			['/settings', 'Mehr zu «Mahnwesen»', 'Drei Stufen'],
 		] as const) {
@@ -1273,8 +1273,13 @@ for (const width of [1440, 390]) {
 			await page.setViewportSize({ width, height: 844 });
 			const sideways = () => page.evaluate(() => document.documentElement.scrollWidth);
 
-			await page.goto('/#/planner?view=list');
-			await page.getByRole('table').getByRole('button').first().click();
+			await page.goto('/#/calendar?view=board&types=tasks');
+			await page
+				.getByRole('region', { name: 'Zu erledigen' })
+				.getByRole('listitem')
+				.first()
+				.getByRole('button')
+				.click();
 			await expect(page.getByRole('term').filter({ hasText: /^Priorität$/ })).toBeVisible();
 			await expect(page.getByText('Bitte bis zum Fälligkeitsdatum erledigen', { exact: false })).toBeVisible();
 			await expect(page.getByText('Unterlagen zusammenstellen')).toBeVisible();
@@ -1457,6 +1462,43 @@ for (const width of [1440, 390]) {
 			await expect(views.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true');
 			await expect(page).toHaveURL(/view=list&unit=day/);
 			await expect(page.getByRole('button', { name: 'Leistungen erfassen' }).first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`shows tasks by their due date in the calendar and on its board at ${width}px`,
+		{
+			tag: ['@planner', '@calendar'],
+		},
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			// Tasks have no time: in the month and the grid they are chips of their day, in the list rows of it.
+			await page.goto('/#/calendar?view=calendar&unit=month');
+			const chips = page.getByRole('tabpanel').getByRole('button', { name: /^Aufgabe:/ });
+			await expect(chips.first()).toBeVisible();
+			const filters = page.getByRole('group', { name: 'Filter' });
+			await filters.getByRole('button', { name: 'Aufgaben' }).click();
+			await expect(page).toHaveURL(/types=appointments/);
+			await expect(chips).toHaveCount(0);
+			await filters.getByRole('button', { name: 'Aufgaben' }).click();
+			await expect(chips.first()).toBeVisible();
+			// A chip opens the task in its window; the calendar stays usable behind it.
+			await chips.first().click();
+			const window = page.getByRole('dialog', { name: 'Details' });
+			await expect(window).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(window).toHaveCount(0);
+			// The planner's address is the calendar's board of tasks, with its columns and «Neue Aufgabe».
+			await page.goto('/#/planner');
+			await expect(page).toHaveURL(/view=board/);
+			await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page.getByRole('region', { name: 'Zu erledigen' })).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Neue Aufgabe' }).filter({ visible: true }).first()).toBeVisible();
+			await expect(page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true })).toHaveCount(0);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		},
 	);

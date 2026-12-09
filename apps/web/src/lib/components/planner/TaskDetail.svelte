@@ -22,6 +22,7 @@
 	import { Resource } from '#lib/state/resource.svelte';
 	import type { Task } from '@clinks/domain/types';
 	import { navigate } from '#lib/navigation';
+	import { taskBoardPath } from '#lib/features/calendar/calendar-views';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
@@ -77,7 +78,7 @@
 			onConfirm: async () => {
 				if (!(await form.remove())) return;
 				if (onClose) onClose();
-				else await navigate('/planner');
+				else await navigate(taskBoardPath);
 			},
 		};
 	}
@@ -93,7 +94,7 @@
 				<DetailHeader
 					header={{
 						title: task.title,
-						back: onClose ? undefined : { label: workspace.t('ui.ws.module.planner'), path: '/planner' },
+						back: onClose ? undefined : { label: workspace.t('ui.ws.module.planner'), path: taskBoardPath },
 						meta: [workspace.t('ui.ws.planner.updated', { time: workspace.i18n.relative(task.updatedAt) })],
 						badges: [
 							workspace.t(`ui.ws.task.status.${task.status}`),

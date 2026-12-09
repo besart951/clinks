@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ModuleKey, Permission } from '@clinks/domain/types';
 import {
+	boardType,
 	calendarAccess,
 	calendarQuery,
 	readCalendarState,
@@ -18,10 +19,19 @@ describe('calendar views', () => {
 	it('offers the views and the kinds of the modules a workspace has', () => {
 		expect(calendarAccess(session(['calendar.read'], ['calendar', 'physio']))).toEqual({
 			displays: ['calendar', 'team', 'list'],
+			types: ['appointments'],
+			boards: [],
 			kinds: ['meeting', 'physio', 'other'],
 			ownVisits: false,
 			ownOnly: false,
 		});
+		// The planner adds the tasks and their board.
+		expect(calendarAccess(session(['calendar.read', 'planner.read'], ['calendar', 'planner']))).toMatchObject({
+			displays: ['calendar', 'team', 'list', 'board'],
+			types: ['appointments', 'tasks'],
+			boards: ['tasks'],
+		});
+		expect(calendarAccess(session(['planner.read'], ['calendar']))).toMatchObject({ displays: [], types: [] });
 		expect(calendarAccess(session([], ['calendar', 'physio'])).displays).toEqual([]);
 		// Care staff without the calendar get their own released visits: the list first, the grid by day or week.
 		expect(calendarAccess(session(['spitex.own.read'], ['calendar', 'spitex']))).toMatchObject({
@@ -62,7 +72,30 @@ describe('calendar views', () => {
 	it('writes only what differs from showing everything', () => {
 		const state = read('view=calendar&unit=day&mine=1&hide=physio,nonsense');
 		expect(state).toMatchObject({ mine: true, hiddenKinds: ['physio'] });
-		expect(calendarQuery(state)).toEqual({ view: 'calendar', unit: 'day', mine: '1', hide: 'physio' });
-		expect(calendarQuery(read('view=team'))).toEqual({ view: 'team', unit: 'day', mine: null, hide: null });
+		expect(calendarQuery(state)).toEqual({ view: 'calendar', unit: 'day', mine: '1', hide: 'physio', types: null });
+		expect(calendarQuery(read('view=team'))).toEqual({
+			view: 'team',
+			unit: 'day',
+			mine: null,
+			hide: null,
+			types: null,
+		});
+	});
+
+	it('shows appointments and tasks unless the address narrows them, and boards one type', () => {
+		const types = ['appointments', 'tasks'] as const;
+		const options = { displays: ['calendar', 'list', 'board'] as const, types, phone: false };
+		const all = readCalendarState(new URLSearchParams('view=list'), options);
+		expect(all.types).toEqual(['appointments', 'tasks']);
+		expect(calendarQuery(all, types).types).toBeNull();
+		const board = readCalendarState(new URLSearchParams('view=board&types=tasks,nonsense'), options);
+		expect(board).toMatchObject({ display: 'board', types: ['tasks'] });
+		expect(calendarQuery(board, types).types).toBe('tasks');
+		// Someone without the planner never gets tasks from the address.
+		const calendar = readCalendarState(new URLSearchParams('types=tasks'), { ...options, types: ['appointments'] });
+		expect(calendar.types).toEqual(['appointments']);
+		expect(boardType(board, ['tasks'])).toBe('tasks');
+		expect(boardType(all, ['tasks'])).toBe('tasks');
+		expect(boardType(all, ['appointments', 'tasks'])).toBe('appointments');
 	});
 });

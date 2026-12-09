@@ -7,7 +7,14 @@ import type { Appointment, AppointmentKind, CalendarDate } from '@clinks/domain/
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { unitFor, unitsOf, type CalendarDisplay, type CalendarState, type CalendarUnit } from './calendar-views.ts';
+import {
+	unitFor,
+	unitsOf,
+	type CalendarDisplay,
+	type CalendarState,
+	type CalendarType,
+	type CalendarUnit,
+} from './calendar-views.ts';
 
 export const dayStartMinutes = 7 * 60;
 export const dayEndMinutes = 20 * 60;
@@ -27,6 +34,8 @@ export class CalendarModel {
 	display = $state<CalendarDisplay>('calendar');
 	hiddenPeople = $state<UserId[]>([]);
 	hiddenKinds = $state<AppointmentKind[]>([]);
+	/** Appointments, tasks or both. */
+	types = $state<CalendarType[]>([]);
 	/** Only the appointments of the person signed in. */
 	onlyMine = $state(false);
 	showOpen = $state(true);
@@ -52,6 +61,7 @@ export class CalendarModel {
 		this.display = start.state.display;
 		this.onlyMine = start.state.mine;
 		this.hiddenKinds = [...start.state.hiddenKinds];
+		this.types = [...start.state.types];
 		this.period = new CalendarPeriod({
 			units: ['day', 'week', 'month'],
 			unit: start.state.unit,
@@ -85,6 +95,7 @@ export class CalendarModel {
 			unit: this.period.unit,
 			mine: this.onlyMine,
 			hiddenKinds: this.hiddenKinds,
+			types: this.types,
 		};
 	}
 
@@ -130,6 +141,7 @@ export class CalendarModel {
 	}
 
 	get visible(): Appointment[] {
+		if (!this.shows('appointments')) return [];
 		const me = this.#workspace.session.user?.id;
 		return (this.resource.data?.appointments ?? []).filter(
 			(row) =>
@@ -165,6 +177,24 @@ export class CalendarModel {
 
 	toggleMine() {
 		this.onlyMine = !this.onlyMine;
+		this.#report();
+	}
+
+	shows(type: CalendarType): boolean {
+		return this.types.includes(type);
+	}
+
+	/** Shows or hides a type; one always stays. */
+	toggleType(type: CalendarType) {
+		const types = this.shows(type) ? this.types.filter((candidate) => candidate !== type) : [...this.types, type];
+		if (types.length === 0) return;
+		this.types = types;
+		this.#report();
+	}
+
+	/** Only this type: the board's single choice. */
+	showOnly(type: CalendarType) {
+		this.types = [type];
 		this.#report();
 	}
 

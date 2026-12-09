@@ -293,7 +293,8 @@ test('fits every page into a phone screen, with touch-sized targets', { tag: '@s
 		'/calendar',
 		'/calendar?view=week',
 		'/calendar?view=month',
-		'/planner',
+		'/calendar?view=board&types=tasks',
+		'/calendar?view=list&unit=month',
 		'/mail',
 		'/mail/campaigns',
 		'/mail/templates',
@@ -513,9 +514,14 @@ test('shows one board column at a time on a phone', { tag: '@planner' }, async (
 	await columns.getByRole('button', { name: /^In Arbeit/ }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'In Arbeit' })).toBeInViewport();
 	await expect(columns.getByRole('button', { name: /^In Arbeit/ })).toHaveAttribute('aria-pressed', 'true');
-	// The calendar is a list by day: seven narrow columns would not fit the titles.
-	await page.getByRole('tab', { name: 'Kalender' }).click();
-	await expect(page.locator('section[aria-labelledby^="due-"]').first()).toBeVisible();
+	// By the due date, the tasks are a list by day: seven narrow columns would not fit the titles.
+	await page.getByRole('tab', { name: 'Liste' }).click();
+	await page
+		.getByRole('group', { name: 'Zeitraum' })
+		.filter({ visible: true })
+		.getByRole('button', { name: 'Monat' })
+		.click();
+	await expect(page.getByRole('tabpanel').getByRole('button').filter({ hasText: 'Aufgabe' }).first()).toBeVisible();
 });
 
 test('swipes a mail to archive it and picks several with a long press', { tag: '@mail' }, async ({ browser }) => {

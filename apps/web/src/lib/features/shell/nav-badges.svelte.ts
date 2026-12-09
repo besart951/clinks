@@ -37,12 +37,11 @@ export function badgeCounts(sources: BadgeSources, userId: UserId | null, now: D
 	).length;
 	const unread = sources.mails.filter((mail) => mail.folder === 'inbox' && !mail.read).length;
 	const badges: { [path: string]: NavBadge } = {
-		'/planner': { count: lateTasks || mine.length, tone: lateTasks ? 'attention' : 'info' },
 		'/mail': { count: unread, tone: 'info' },
 		'/finance': { count: overdue, tone: 'attention' },
 		'/physio': { count: unbilled, tone: 'attention' },
-		// Open visits wait in the calendar's team view, where they are assigned.
-		'/calendar': { count: openVisits, tone: 'attention' },
+		// Open visits wait in the calendar's team view, where they are assigned; one's late tasks are due there too.
+		'/calendar': { count: openVisits + lateTasks, tone: 'attention' },
 	};
 	return Object.fromEntries(Object.entries(badges).filter(([, badge]) => badge.count > 0));
 }

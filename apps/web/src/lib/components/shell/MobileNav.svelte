@@ -17,7 +17,7 @@
 	const notifications = new NotificationsModel(workspace, { announce: false });
 	onMount(() => notifications.resource.connect());
 	/** The places most used on a phone, in this order; a role only gets the ones it may open. */
-	const preferred = ['/calendar', '/contacts', '/planner', '/spitex/clients', '/physio', '/mail', '/documents'];
+	const preferred = ['/calendar', '/contacts', '/spitex/clients', '/physio', '/mail', '/documents'];
 	const items = $derived([
 		{ path: '/dashboard', label: 'ui.ws.nav.dashboard', icon: LayoutDashboard },
 		...preferred

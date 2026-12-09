@@ -4414,10 +4414,6 @@
         "de-CH": "Karten ziehen (auf Touch-Geräten kurz gedrückt halten) oder mit Alt + Pfeiltasten verschieben.",
         "en-US": "Drag cards (on touch devices, press and hold first) or move them with Alt + arrow keys."
       },
-      "ui.ws.planner.page_text": {
-        "de-CH": "Aufgaben fürs ganze Team, mit Zuständigen, Fälligkeiten und Checklisten.",
-        "en-US": "Tasks for the whole team, with assignees, due dates and checklists."
-      },
       "ui.ws.planner.search": {
         "de-CH": "Aufgaben durchsuchen",
         "en-US": "Search tasks"
@@ -4429,22 +4425,6 @@
       "ui.ws.planner.all_labels": {
         "de-CH": "Alle Labels",
         "en-US": "All labels"
-      },
-      "ui.ws.planner.only_mine": {
-        "de-CH": "Nur meine",
-        "en-US": "Only mine"
-      },
-      "ui.ws.planner.view_board": {
-        "de-CH": "Board",
-        "en-US": "Board"
-      },
-      "ui.ws.planner.view_list": {
-        "de-CH": "Liste",
-        "en-US": "List"
-      },
-      "ui.ws.planner.view_calendar": {
-        "de-CH": "Kalender",
-        "en-US": "Calendar"
       },
       "ui.ws.planner.mark_done": {
         "de-CH": "«{title}» als erledigt markieren",
@@ -8846,6 +8826,34 @@
         "de-CH": "Liste",
         "en-US": "List"
       },
+      "ui.ws.calendar.view_board": {
+        "de-CH": "Board",
+        "en-US": "Board"
+      },
+      "ui.ws.calendar.type_appointments": {
+        "de-CH": "Termine",
+        "en-US": "Appointments"
+      },
+      "ui.ws.calendar.type_tasks": {
+        "de-CH": "Aufgaben",
+        "en-US": "Tasks"
+      },
+      "ui.ws.calendar.task": {
+        "de-CH": "Aufgabe",
+        "en-US": "Task"
+      },
+      "ui.ws.calendar.task_count_one": {
+        "de-CH": "1 Aufgabe",
+        "en-US": "1 task"
+      },
+      "ui.ws.calendar.task_count": {
+        "de-CH": "{count} Aufgaben",
+        "en-US": "{count} tasks"
+      },
+      "ui.ws.calendar.tasks_more": {
+        "de-CH": "+{count} Aufgaben",
+        "en-US": "+{count} more tasks"
+      },
       "ui.ws.calendar.list_empty": {
         "de-CH": "Keine Termine in diesem Zeitraum",
         "en-US": "No appointments in this period"
@@ -8901,10 +8909,6 @@
       "ui.ws.planner.columns": {
         "de-CH": "Spalten",
         "en-US": "Columns"
-      },
-      "ui.ws.planner.none_due": {
-        "de-CH": "In diesem Monat ist nichts fällig.",
-        "en-US": "Nothing is due this month."
       },
       "ui.ws.team.last_sign_in": {
         "de-CH": "Letzte Anmeldung",

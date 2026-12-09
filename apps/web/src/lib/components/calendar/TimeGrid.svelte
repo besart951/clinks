@@ -49,6 +49,8 @@
 		corner?: Snippet<[number]>;
 		/** Replaces the row label (horizontal) or column head (vertical); gets the label width it has (horizontal). */
 		head?: Snippet<[GridColumn, number]>;
+		/** What a column holds without a time (tasks due that day), under its label. */
+		allDay?: Snippet<[GridColumn]>;
 		/** Width of the row labels in the horizontal layout, in pixels. */
 		labelWidth?: number;
 		/** Makes the row labels' width draggable (horizontal layout); the page keeps the width. */
@@ -450,6 +452,7 @@
 
 {#snippet columnLabel(column: GridColumn)}
 	{#if view.head}{@render view.head(column, labelWidth)}{:else}{@render defaultLabel(column)}{/if}
+	{#if view.allDay}<div class="mt-1">{@render view.allDay(column)}</div>{/if}
 {/snippet}
 
 {#snippet defaultLabel(column: GridColumn)}
