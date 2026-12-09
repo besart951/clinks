@@ -19,7 +19,7 @@ eigenen Einsätze sehen sollen, bekommen deshalb eine eigene Rolle mit nur `spit
 ## Ablauf
 
 1. Planen wie bisher. Die Woche steht auf «Entwurf».
-2. «Woche freigeben»: Jede Person sieht unter «Meine Einsätze» ihre Einsätze dieser Woche, mit Name, Adresse und
+2. «Woche freigeben»: Jede Person sieht im Kalender (Liste mit «Nur meine») ihre Einsätze dieser Woche, mit Name, Adresse und
    Telefon der Klient:in, Leistung, Ankunftsfenster und Notiz zum Einsatz. Sie bekommt eine Benachrichtigung
    und, wenn sie E-Mails eingeschaltet hat, eine Mail. In der Mail steht nur die Woche und ein Link.
 3. Änderungen nach der Freigabe gelten sofort. Betroffene werden benachrichtigt (bei einer Umteilung beide), der
@@ -39,7 +39,7 @@ Offene Einsätze (noch niemandem zugewiesen) sieht auch nach der Freigabe nur di
 
 ## Springer-Reserve
 
-In der Spitex-Einsatzplanung öffnet die Leitung einen Einsatz und verwaltet die Springer-Reihenfolge. Der erste verfügbare Eintrag ist an der Reihe. Die Leitung kann eine Absage festhalten und zur nächsten Person wechseln. Erst die bestätigte Übernahme weist den Einsatz dieser Person zu. In «Meine Einsätze» erscheint die Zuweisung bei freigegebener Woche. Die Reihenfolge ist nur für die Einsatzplanung sichtbar.
+In der Spitex-Einsatzplanung öffnet die Leitung einen Einsatz und verwaltet die Springer-Reihenfolge. Der erste verfügbare Eintrag ist an der Reihe. Die Leitung kann eine Absage festhalten und zur nächsten Person wechseln. Erst die bestätigte Übernahme weist den Einsatz dieser Person zu. In den eigenen Einsätzen im Kalender erscheint die Zuweisung bei freigegebener Woche. Die Reihenfolge ist nur für die Einsatzplanung sichtbar.
 
 ## Beim Einspielen
 

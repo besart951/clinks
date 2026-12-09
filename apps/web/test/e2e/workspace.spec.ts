@@ -614,7 +614,7 @@ test(
 			.first()
 			.click();
 		await expect(page.getByRole('heading', { name: /^KW \d+ · / })).toBeVisible();
-		await page.getByRole('button', { name: 'Weiter' }).click();
+		await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 		await page.getByRole('button', { name: 'Heute', exact: true }).click();
 		await expect(page.getByRole('heading', { name: /^KW \d+ · / })).toBeVisible();
 	},
@@ -1870,7 +1870,7 @@ test(
 		await expect(visits.first().getByRole('link', { name: /^Dr\. med\. .+ anrufen/ })).toHaveAttribute('href', /^tel:/);
 		await expect(page.getByText('Krankenkasse:')).toHaveCount(0);
 		// Next week is a draft: nothing of it shows.
-		await page.getByRole('button', { name: 'Weiter' }).click();
+		await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 		await expect(page.getByText(/Der Plan für KW \d+ ist noch in Arbeit/)).toBeVisible();
 		await expect(visits).toHaveCount(0);
 
