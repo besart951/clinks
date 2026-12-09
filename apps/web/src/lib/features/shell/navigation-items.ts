@@ -21,6 +21,8 @@ import { contractAreas } from '../contracts/access';
 import { mediaAreas } from '../media/access';
 export interface NavigationItem {
 	path: string;
+	/** The section the item stands for, when it opens on one of its pages (Spitex › Klient:innen). */
+	section?: string;
 	label: string;
 	icon: Component<{ class?: string }>;
 	module?: ModuleKey;
@@ -98,7 +100,8 @@ export const navigationGroups: NavigationGroup[] = [
 				shortcut: 'p',
 			},
 			{
-				path: '/spitex',
+				path: '/spitex/clients',
+				section: '/spitex',
 				label: 'ui.ws.module.spitex',
 				icon: House,
 				module: 'spitex',
@@ -141,6 +144,12 @@ export const navigationGroups: NavigationGroup[] = [
 ];
 
 export const allNavigationItems = navigationGroups.flatMap((group) => group.items);
+
+/** Whether the page at `path` belongs to the item: its own page, a page below it, or its section. */
+export function isNavigationActive(item: Pick<NavigationItem, 'path' | 'section'>, path: string): boolean {
+	const root = item.section ?? item.path;
+	return path === item.path || path === root || path.startsWith(`${root}/`) || path.startsWith(`${item.path}/`);
+}
 
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(

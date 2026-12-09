@@ -1374,3 +1374,32 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`plans Spitex visits in the calendar's team view at ${width}px`,
+		{ tag: ['@spitex', '@calendar'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await signIn(page);
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page.setViewportSize({ width, height: 900 });
+			// An old link to the planning lands in the team view, on its day.
+			await page.goto('/#/spitex?date=2026-11-24');
+			await expect(page).toHaveURL(/#\/calendar\?.*view=team/);
+			await expect(page.getByRole('tab', { name: 'Team' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page.getByText('Offene Einsätze').first()).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Neuer Einsatz' }).filter({ visible: true }).first()).toBeVisible();
+			// The day of the plan carries over to the calendar view.
+			await page.getByRole('tab', { name: 'Kalender' }).click();
+			await expect(page).toHaveURL(/view=calendar/);
+			// Spitex keeps its records: clients, services, time; the planning is no section of its own any more.
+			await page.goto('/#/spitex/clients');
+			const sections = page.getByRole('navigation', { name: 'Spitex', exact: true });
+			await expect(sections.getByRole('link', { name: 'Klient:innen' })).toHaveAttribute('aria-current', 'page');
+			await expect(sections.getByRole('link', { name: 'Planung' })).toHaveCount(0);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}

@@ -164,7 +164,7 @@ describe('sidebar badges', () => {
 		assert.deepEqual(badges['/planner'], { count: 1, tone: 'attention' });
 		assert.deepEqual(badges['/mail'], { count: 1, tone: 'info' });
 		assert.deepEqual(badges['/physio'], { count: 1, tone: 'attention' });
-		assert.deepEqual(badges['/spitex'], { count: 1, tone: 'attention' });
+		assert.deepEqual(badges['/calendar'], { count: 1, tone: 'attention' });
 		assert.equal(badges['/finance'], undefined);
 	});
 

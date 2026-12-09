@@ -97,7 +97,7 @@ export interface HintGroup {
 const groupPaths = {
 	invoice: '/finance?status=late',
 	task: '/planner',
-	visit: '/spitex',
+	visit: '/calendar?view=team',
 	billing: '/physio',
 } as const satisfies Record<DashboardHint['kind'], string>;
 
