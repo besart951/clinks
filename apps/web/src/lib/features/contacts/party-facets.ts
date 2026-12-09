@@ -29,7 +29,8 @@ const codecs = { ...schemas.employee.shape, ...schemas.finance.shape, ...schemas
 type Facet = keyof typeof schemas;
 type FieldKey<F extends Facet> = Exclude<keyof (typeof schemas)[F]['shape'], 'partyId'>;
 const fields = {
-	employee: ['employeeNumber', 'jobTitle', 'department', 'weeklyTargetMinutes', 'active', 'userId', 'gln', 'zsr'],
+	// The target time is not here: it changes from a date on, in the team and time pages (`TargetTimeValue`).
+	employee: ['employeeNumber', 'jobTitle', 'department', 'active', 'userId', 'gln', 'zsr'],
 	finance: ['debtorNumber', 'creditorNumber', 'iban', 'paymentTermDays', 'vatNumber', 'billingMode'],
 	referrer: ['glnNumber', 'zsrNumber', 'specialty', 'institution'],
 } as const satisfies { [F in Facet]: readonly FieldKey<F>[] };
@@ -38,7 +39,6 @@ const labels = {
 	employeeNumber: 'ui.ws.facet.employee_number',
 	jobTitle: 'ui.ws.team.job_title',
 	department: 'ui.ws.facet.department',
-	weeklyTargetMinutes: 'ui.ws.facet.weekly_target_minutes',
 	active: 'ui.ws.facet.active',
 	userId: 'ui.ws.facet.user_id',
 	gln: 'ui.ws.facet.gln_number',
@@ -92,8 +92,7 @@ function choices(key: Field, members: readonly Member[], t: Translate): InlineOp
 
 function inputValue(key: Field, draft: string) {
 	const value = draft.trim();
-	if (key === 'weeklyTargetMinutes' || key === 'paymentTermDays')
-		return value === '' ? null : /^\d+$/u.test(value) ? Number(value) : NaN;
+	if (key === 'paymentTermDays') return value === '' ? null : /^\d+$/u.test(value) ? Number(value) : NaN;
 	if (key === 'active') return value === 'true' ? true : value === 'false' ? false : undefined;
 	if (key === 'userId' || key === 'billingMode') return value || null;
 	return value;

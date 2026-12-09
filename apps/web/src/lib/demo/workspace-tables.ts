@@ -408,6 +408,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 						: new ApiError('forbidden', context.localize('error.forbidden')),
 			},
 			work_time_accounts: { label: (row) => String(row.year) },
+			employee_target_times: { label: (row) => row.validFrom },
 			...careRules(db, context),
 			...careRecordRules(db, context),
 			spitex_week_releases: {

@@ -916,6 +916,11 @@ export interface Database extends MediaViewerTables {
 		decidedBy: string | null;
 		decidedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 	};
+	employee_target_times: SyncedRow & {
+		userId: string;
+		validFrom: string;
+		weeklyTargetMinutes: number;
+	};
 	work_time_accounts: SyncedRow & {
 		userId: string;
 		year: number;

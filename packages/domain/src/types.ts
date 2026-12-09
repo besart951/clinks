@@ -627,6 +627,7 @@ export type AuditTargetKind =
 	| 'plan'
 	| 'work_week'
 	| 'work_account'
+	| 'target_time'
 	| 'care_order'
 	| 'care_month'
 	| 'tariff_settings'

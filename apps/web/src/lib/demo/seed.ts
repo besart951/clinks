@@ -1796,7 +1796,23 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	// Campaigns go to who carries «Newsletter».
 	for (const campaign of context.snapshot.campaigns)
 		campaign.audienceLabels = [ensureTagLabel(context, campaign.tenantId, 'Newsletter')];
+	seedTargetTimes(context);
 	return context.snapshot;
+}
+
+/**
+ * Each employee's target since the start of the year; a change gets its own entry from its date. Seeded last, so
+ * the rest of the demo stays the same.
+ */
+function seedTargetTimes(context: SeedContext) {
+	for (const facet of [...context.snapshot.employeeFacets])
+		if (facet.userId && facet.weeklyTargetMinutes)
+			add(context, 'targetTimes', {
+				tenantId: facet.tenantId,
+				userId: facet.userId,
+				validFrom: `${context.today.slice(0, 4)}-01-01`,
+				weeklyTargetMinutes: facet.weeklyTargetMinutes,
+			});
 }
 
 /** The role templates of a seeded workspace's products, by template key. */

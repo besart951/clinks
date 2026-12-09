@@ -642,6 +642,22 @@
         "de-CH": "hat ein Zeitkonto wiederhergestellt",
         "en-US": "restored a time account"
       },
+      "ui.ws.audit.target_time.created": {
+        "de-CH": "hat eine Sollzeit erfasst",
+        "en-US": "set a target time"
+      },
+      "ui.ws.audit.target_time.updated": {
+        "de-CH": "hat eine Sollzeit geändert",
+        "en-US": "changed a target time"
+      },
+      "ui.ws.audit.target_time.deleted": {
+        "de-CH": "hat eine Sollzeit gelöscht",
+        "en-US": "deleted a target time"
+      },
+      "ui.ws.audit.target_time.restored": {
+        "de-CH": "hat eine Sollzeit wiederhergestellt",
+        "en-US": "restored a target time"
+      },
       "ui.ws.audit.care_order.created": {
         "de-CH": "hat eine Verordnung erfasst",
         "en-US": "recorded an order"
@@ -3914,6 +3930,10 @@
         "de-CH": "Termin bearbeiten",
         "en-US": "Edit appointment"
       },
+      "ui.ws.calendar.view_title": {
+        "de-CH": "Termin",
+        "en-US": "Appointment"
+      },
       "ui.ws.calendar.form_text": {
         "de-CH": "Konflikte mit anderen Terminen werden sofort angezeigt.",
         "en-US": "Conflicts with other appointments are shown right away."
@@ -4365,6 +4385,18 @@
       "ui.ws.planner.checklist": {
         "de-CH": "Checkliste",
         "en-US": "Checklist"
+      },
+      "ui.ws.planner.item_done": {
+        "de-CH": "erledigt",
+        "en-US": "done"
+      },
+      "ui.ws.planner.item_open": {
+        "de-CH": "offen",
+        "en-US": "open"
+      },
+      "ui.ws.planner.no_description": {
+        "de-CH": "Keine Beschreibung und keine Checkliste.",
+        "en-US": "No description and no checklist."
       },
       "ui.ws.planner.add_item": {
         "de-CH": "Punkt hinzufügen und Enter drücken",
@@ -7685,6 +7717,18 @@
       "ui.ws.target.full_time": {
         "de-CH": "100 % entsprechen 42 Stunden pro Woche.",
         "en-US": "100 % is 42 hours per week."
+      },
+      "ui.ws.target.valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.target.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.target.from_date": {
+        "de-CH": "ab {date}",
+        "en-US": "from {date}"
       },
       "ui.ws.target.invalid": {
         "de-CH": "Bitte Wochenstunden wie 33:36 oder 33.6 eingeben.",
@@ -11746,10 +11790,6 @@
         "de-CH": "Abteilung",
         "en-US": "Department"
       },
-      "ui.ws.facet.weekly_target_minutes": {
-        "de-CH": "Sollzeit pro Woche (Minuten)",
-        "en-US": "Weekly target (minutes)"
-      },
       "ui.ws.facet.active": {
         "de-CH": "Beschäftigungsstatus",
         "en-US": "Employment status"
@@ -14281,6 +14321,22 @@
       "ui.ws.editorial.trailer": {
         "de-CH": "Kostenlosen Trailer wählen",
         "en-US": "Choose a free trailer"
+      },
+      "ui.ws.editorial.trailer_label": {
+        "de-CH": "Kostenloser Trailer",
+        "en-US": "Free trailer"
+      },
+      "ui.ws.editorial.no_access": {
+        "de-CH": "Noch für niemanden freigegeben",
+        "en-US": "Not yet available to anyone"
+      },
+      "ui.ws.editorial.show_captions": {
+        "de-CH": "Untertitel anzeigen",
+        "en-US": "Show captions"
+      },
+      "ui.ws.editorial.entry_line": {
+        "de-CH": "{title} · {repetitions}× · {pause} s Pause",
+        "en-US": "{title} · {repetitions}× · {pause} s pause"
       },
       "ui.ws.editorial.remove_trailer": {
         "de-CH": "Trailer entfernen",

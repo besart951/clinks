@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addContactField, signIn } from './helpers.ts';
+import { addContactField, signIn, switchAccount } from './helpers.ts';
 import { failOnCspViolations } from './csp-guard.ts';
 
 test.skip(!!process.env.VITE_API_URL, 'Uses the populated office demo.');
@@ -1245,6 +1245,87 @@ for (const width of [1440, 390]) {
 			// A wide table scrolls in its own region on a phone instead of cutting columns off.
 			const overdue = page.getByRole('region', { name: 'Überfällig' });
 			await expect(overdue).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`shows tasks and appointments as text to someone who may only read them at ${width}px`,
+		{ tag: ['@planner', '@calendar', '@auth'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 844 });
+			await signIn(page);
+			// The reception reads the planner anyway; for this test it also only reads the calendar.
+			await page.goto('/#/settings/roles');
+			await page
+				.getByRole('navigation', { name: 'Rollen & Rechte' })
+				.getByRole('button', { name: /^Empfang \d/ })
+				.click();
+			await page.getByRole('radiogroup', { name: 'Kalender' }).getByText('Sehen').click();
+			await page
+				.getByRole('region', { name: 'Ungespeicherte Änderungen' })
+				.getByRole('button', { name: 'Speichern' })
+				.click();
+			await expect(page.getByText('Rolle gespeichert')).toBeVisible();
+			await switchAccount(page, 'nicole.weber@stille.ch');
+			await page.setViewportSize({ width, height: 844 });
+			const sideways = () => page.evaluate(() => document.documentElement.scrollWidth);
+
+			await page.goto('/#/planner?view=list');
+			await page.getByRole('table').getByRole('button').first().click();
+			await expect(page.getByRole('term').filter({ hasText: /^Priorität$/ })).toBeVisible();
+			await expect(page.getByText('Bitte bis zum Fälligkeitsdatum erledigen', { exact: false })).toBeVisible();
+			await expect(page.getByText('Unterlagen zusammenstellen')).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Nur Ansicht' })).toBeVisible();
+			// No locked form: no title field, nothing greyed out, no save button.
+			await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveCount(0);
+			await expect(page.locator('fieldset[disabled]')).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+			expect(await sideways()).toBeLessThanOrEqual(width);
+
+			await page.goto('/#/calendar?view=day');
+			await page.getByRole('grid').first().getByRole('button').first().dblclick();
+			const dialog = page.getByRole('dialog', { name: 'Termin', exact: true });
+			await expect(dialog.getByRole('term').filter({ hasText: /^Datum & Zeit$/ })).toBeVisible();
+			await expect(dialog.getByRole('button', { name: 'Nur Ansicht' })).toBeVisible();
+			await expect(dialog.getByRole('textbox')).toHaveCount(0);
+			await expect(dialog.locator('fieldset[disabled]')).toHaveCount(0);
+			await expect(dialog.getByRole('button', { name: 'Schliessen' }).last()).toBeVisible();
+			await expect(dialog).toBeInViewport({ ratio: 1 });
+			expect(await sideways()).toBeLessThanOrEqual(width);
+		},
+	);
+}
+
+for (const width of [1440, 390]) {
+	test(
+		`changes a workload from a date on and keeps the earlier one in the history at ${width}px`,
+		{ tag: ['@time', '@auth'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/time');
+			await page.getByRole('radio', { name: /^Team/ }).click();
+			const now = new Date();
+			const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+			const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
+			await page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 100 % · 42:00 h' }).click();
+			await page.getByRole('textbox', { name: 'Pensum (%)' }).fill('80');
+			await page.getByLabel('Gültig ab').fill(iso);
+			await page.getByRole('button', { name: 'Speichern' }).click();
+			await expect(page.getByText('Pensum von Sandra Roth gespeichert')).toBeVisible();
+			// This week still counts full time; the new workload waits for its day.
+			const edit = page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 100 % · 42:00 h' });
+			await expect(edit).toBeVisible();
+			await edit.click();
+			const history = page.getByRole('region', { name: 'Verlauf' });
+			const day = `${String(next.getDate()).padStart(2, '0')}.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
+			await expect(history.getByRole('listitem').first()).toContainText(`ab ${day}`);
+			await expect(history.getByRole('listitem').first()).toContainText('80 % · 33:36 h');
+			await expect(history.getByRole('listitem').last()).toContainText(`ab 01.01.${now.getFullYear()}`);
+			await expect(history.getByRole('listitem').last()).toContainText('100 % · 42:00 h');
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		},
 	);

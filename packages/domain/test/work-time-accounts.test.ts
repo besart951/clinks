@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	weeklyTargetOn,
 	dayBalance,
 	monthPayroll,
 	monthTargetMinutes,
@@ -38,8 +39,31 @@ describe('time accounts', () => {
 
 	it('leaves the month target without the weekday holidays', () => {
 		// December 2026: 23 weekdays, Christmas on a Friday; Stephanstag is a Saturday.
-		expect(monthTargetMinutes(2026, 12, zh, null)).toBe(22 * 504);
-		expect(monthTargetMinutes(2026, 12, new Map(), null)).toBe(23 * 504);
+		expect(monthTargetMinutes(2026, 12, zh, [])).toBe(22 * 504);
+		expect(monthTargetMinutes(2026, 12, new Map(), [])).toBe(23 * 504);
+	});
+
+	it('counts a new workload from its date: full time to the 15th, 80 % after', () => {
+		const targets = [
+			{ validFrom: '2026-01-01', weeklyTargetMinutes: 2520 },
+			{ validFrom: '2026-12-16', weeklyTargetMinutes: 2016 },
+		] as const;
+		// December 2026 without holidays: 11 weekdays up to Tuesday the 15th, 12 from Wednesday the 16th.
+		expect(monthTargetMinutes(2026, 12, new Map(), targets)).toBe(11 * 504 + 12 * 403);
+		// November knows nothing of the change.
+		expect(monthTargetMinutes(2026, 11, new Map(), targets)).toBe(21 * 504);
+	});
+
+	it('reads the target in force on a day', () => {
+		const targets = [
+			{ validFrom: '2026-12-16', weeklyTargetMinutes: 2016 },
+			{ validFrom: '2026-03-01', weeklyTargetMinutes: 2268 },
+		];
+		expect(weeklyTargetOn(targets, '2026-12-15')).toBe(2268);
+		expect(weeklyTargetOn(targets, '2026-12-16')).toBe(2016);
+		// Before the first entry: the first one; nothing set: full time.
+		expect(weeklyTargetOn(targets, '2026-01-05')).toBe(2268);
+		expect(weeklyTargetOn([], '2026-01-05')).toBe(2520);
 	});
 
 	it('adds up the year from the carry-over to today', () => {
@@ -50,7 +74,7 @@ describe('time accounts', () => {
 			blocks: [work('2026-01-05', '07:00', '16:24'), work('2026-01-06', '07:00', '15:00')],
 			days: [day('2026-01-02', 'compensation')],
 			holidays: zh,
-			weeklyTargetMinutes: null,
+			targets: [],
 			carryoverMinutes: 600,
 			startsOn: null,
 		});
@@ -69,7 +93,7 @@ describe('time accounts', () => {
 			blocks: [work('2026-03-03', '07:00', '15:24')],
 			days: [],
 			holidays: new Map(),
-			weeklyTargetMinutes: null,
+			targets: [],
 			carryoverMinutes: 0,
 		};
 		// From 3.3. only: one full day; today (4.3.) has nothing yet and does not count.
@@ -123,7 +147,7 @@ describe('payroll month', () => {
 			],
 			weeks: [{ userId: a, weekStart: '2026-11-02', status: 'approved' }],
 			holidaysOf: () => new Map(),
-			targetOf: () => null,
+			targetsOf: () => [],
 		});
 		const result = monthPayroll(input());
 		const row = result.rows[0];

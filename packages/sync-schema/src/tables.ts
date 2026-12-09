@@ -235,6 +235,7 @@ export const syncedTables = {
 			text('employee_number', 'employeeNumber'),
 			text('job_title', 'jobTitle'),
 			text('department', 'department'),
+			// Superseded by `employee_target_times` (a target per date); kept for clients that still send it.
 			{ column: 'weekly_target_minutes', field: 'weeklyTargetMinutes', type: 'integer', nullable: true },
 			{ column: 'active', field: 'active', type: 'boolean' },
 			{ column: 'gln', field: 'gln', type: 'text', optional: true },
@@ -565,6 +566,16 @@ export const syncedTables = {
 			text('status', 'status'),
 			{ column: 'decided_by', field: 'decidedBy', type: 'uuid', nullable: true, references: 'users', serverSet: true },
 			{ column: 'decided_at', field: 'decidedAt', type: 'timestamp', nullable: true, serverSet: true },
+		],
+	},
+	employee_target_times: {
+		read: 'time.track',
+		write: 'team.manage',
+		audit: 'target_time',
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'valid_from', field: 'validFrom', type: 'date' },
+			{ column: 'weekly_target_minutes', field: 'weeklyTargetMinutes', type: 'integer' },
 		],
 	},
 	work_time_accounts: {

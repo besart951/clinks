@@ -11,7 +11,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** What most appointments do without: notes and, for a visit, an arrival window. Each opens in its own box. */
-	let { form, canWrite }: { form: AppointmentFormModel; canWrite: boolean } = $props();
+	let { form }: { form: AppointmentFormModel } = $props();
 	const workspace = useWorkspace();
 	// svelte-ignore state_referenced_locally
 	let showNotes = $state(!!form.value.notes);
@@ -21,7 +21,7 @@
 </script>
 
 <div class="grid gap-2.5 ps-8">
-	{#if canWrite && (!showNotes || (offersWindow && !form.windowEnabled))}
+	{#if !showNotes || (offersWindow && !form.windowEnabled)}
 		<div class="-ms-2.5 flex flex-wrap gap-1">
 			{#if !showNotes}<Button
 					variant="ghost"
@@ -50,17 +50,17 @@
 				<label for="a-notes" class={head}>
 					<StickyNote class="size-3.5" aria-hidden="true" />{workspace.t('ui.ws.field.notes')}
 				</label>
-				{#if canWrite}<Button
-						variant="ghost"
-						size="icon-xs"
-						aria-label={workspace.t('ui.ws.calendar.remove_note')}
-						onclick={() => {
-							form.value.notes = '';
-							showNotes = false;
-						}}
-					>
-						<X />
-					</Button>{/if}
+				<Button
+					variant="ghost"
+					size="icon-xs"
+					aria-label={workspace.t('ui.ws.calendar.remove_note')}
+					onclick={() => {
+						form.value.notes = '';
+						showNotes = false;
+					}}
+				>
+					<X />
+				</Button>
 			</div>
 			<Textarea id="a-notes" rows={2} class="bg-background" bind:value={form.value.notes} />
 		</div>
@@ -72,14 +72,14 @@
 				<span class={head}>
 					<Hourglass class="size-3.5" aria-hidden="true" />{workspace.t('ui.ws.calendar.arrival_window')}
 				</span>
-				{#if canWrite}<Button
-						variant="ghost"
-						size="icon-xs"
-						aria-label={workspace.t('ui.ws.calendar.remove_window')}
-						onclick={() => form.removeWindow()}
-					>
-						<X />
-					</Button>{/if}
+				<Button
+					variant="ghost"
+					size="icon-xs"
+					aria-label={workspace.t('ui.ws.calendar.remove_window')}
+					onclick={() => form.removeWindow()}
+				>
+					<X />
+				</Button>
 			</div>
 			<div class="grid grid-cols-2 gap-3">
 				<FormField id="a-window-from" label={workspace.t('ui.ws.spitex.window_from')} error={form.fields.windowFrom}>

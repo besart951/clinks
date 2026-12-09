@@ -168,7 +168,7 @@
 									<TargetTimeValue
 										{target}
 										access={targets.access(target, 'all')}
-										onsave={(minutes) => targets.save(target, minutes)}
+										onsave={(minutes, from) => targets.save(target, minutes, from)}
 									/>
 								</Table.Cell>
 								<Table.Cell class="hidden text-sm xl:table-cell">

@@ -7,7 +7,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The status as a small pill in the dialog's head: it is changed seldom, so it stays out of the form. */
-	let { form, disabled }: { form: AppointmentFormModel; disabled: boolean } = $props();
+	let { form }: { form: AppointmentFormModel } = $props();
 	const workspace = useWorkspace();
 	const dots = {
 		planned: 'bg-sky-500',
@@ -19,7 +19,7 @@
 </script>
 
 <DropdownMenu.Root>
-	<DropdownMenu.Trigger {disabled}>
+	<DropdownMenu.Trigger>
 		{#snippet child({ props })}<Button
 				{...props}
 				id="a-status"
