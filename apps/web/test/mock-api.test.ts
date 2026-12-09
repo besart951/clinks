@@ -269,12 +269,12 @@ describe('parties', () => {
 			await api.partyRoles.create({ partyId: person.id, role, status: null });
 		await Promise.all([
 			saveContactFacet(api, person, 'employee', 'jobTitle', 'Therapeut'),
-			saveContactFacet(api, person, 'employee', 'weeklyTargetMinutes', '2400'),
+			saveContactFacet(api, person, 'employee', 'department', 'Therapie'),
 			saveContactFacet(api, person, 'finance', 'paymentTermDays', '30'),
 			saveContactFacet(api, person, 'referrer', 'institution', 'Praxis'),
 		]);
 		expect(db.table('employeeFacets').filter((r) => r.partyId === person.id)).toMatchObject([
-			{ jobTitle: 'Therapeut', weeklyTargetMinutes: 2400 },
+			{ jobTitle: 'Therapeut', department: 'Therapie' },
 		]);
 		expect(db.table('financeFacets').filter((r) => r.partyId === person.id)).toMatchObject([{ paymentTermDays: 30 }]);
 		expect(db.table('referrerFacets').filter((r) => r.partyId === person.id)).toMatchObject([

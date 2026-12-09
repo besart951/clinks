@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sql } from 'kysely';
 import { inScope } from '@clinks/db/scope';
-import { workDayKinds, workBlockKinds, workWeekStatuses } from '@clinks/domain/work-time';
+import { monthTargetMinutes, workDayKinds, workBlockKinds, workWeekStatuses } from '@clinks/domain/work-time';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
 import { startApi, type Api } from './harness.ts';
@@ -149,5 +149,40 @@ describe('working time', () => {
 			visible.map((r) => r.userId),
 			[staff.id],
 		);
+	});
+
+	it('keeps target times with the day they apply from and counts a change from the middle of the month', async () => {
+		const target = (validFrom: string, minutes: number, id = uuid()) => ({
+			op: 'PUT',
+			table: 'employee_target_times',
+			id,
+			data: { user_id: staff.id, valid_from: validFrom, weekly_target_minutes: minutes },
+		});
+		// Only who manages the team sets target times, also not one's own.
+		assert.equal((await write([target('2026-01-01', 2520)], staff.token)).status, 403);
+		const change = target('2026-12-16', 2016);
+		assert.equal((await write([target('2026-01-01', 2520), change], admin.token)).status, 200);
+		// One entry per person and day, and never zero hours.
+		assert.notEqual((await write([target('2026-12-16', 1680)], admin.token)).status, 200);
+		assert.equal((await write([target('2026-12-20', 0)], admin.token)).status, 400);
+		// The person reads their own entries; December counts full time to the 15th and 80 % from the 16th.
+		const own = await inScope(api.db, { tenantId: admin.tenantId, userId: staff.id }, (tx) =>
+			tx.selectFrom('employee_target_times').select(['validFrom', 'weeklyTargetMinutes']).execute(),
+		);
+		assert.equal(own.length, 2);
+		assert.equal(monthTargetMinutes(2026, 12, new Map(), own), 11 * 504 + 12 * 403);
+		// Another workspace neither sees nor changes them.
+		const other = await api.administrator('target-other@example.ch', 'Andere Praxis');
+		await write([{ ...change, op: 'PATCH', data: { weekly_target_minutes: 60 } }], other.token);
+		// Someone who is not in that workspace gets no target time there.
+		assert.equal((await write([target('2026-12-20', 2000)], other.token)).status, 400);
+		const kept = await inScope(api.db, { tenantId: admin.tenantId, userId: staff.id }, (tx) =>
+			tx.selectFrom('employee_target_times').select('weeklyTargetMinutes').where('id', '=', change.id).execute(),
+		);
+		assert.deepEqual(kept, [{ weeklyTargetMinutes: 2016 }]);
+		const seen = await inScope(api.db, { tenantId: other.tenantId, userId: sub(other.token) }, (tx) =>
+			tx.selectFrom('employee_target_times').select('id').execute(),
+		);
+		assert.equal(seen.length, 0);
 	});
 });

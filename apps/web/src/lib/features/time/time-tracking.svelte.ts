@@ -6,8 +6,11 @@ import {
 	dayTotals,
 	publicHolidays,
 	requiredBreakMinutes,
+	weeklyTargetOn,
 	workWeekDates,
 	type DayBalance,
+	type TargetSchedule,
+	type TargetTimeEntry,
 	type WorkAccount,
 	type WorkBlock,
 	type WorkBlockKind,
@@ -26,8 +29,8 @@ export type TimeData = {
 	weeks: WorkWeek[];
 	accounts: WorkAccount[];
 	people: Person[];
-	/** Weekly target per person from their employment, where the caller may see it. */
-	targets: Map<UserId, number | null>;
+	/** Target times per person, where the caller may see them. */
+	targets: Map<UserId, TargetTimeEntry[]>;
 };
 
 /** One person's week as the approver sees it. */
@@ -60,18 +63,18 @@ export class TimeTracking {
 		const { api, session } = workspace;
 		this.resource = new Resource(
 			workspace.db,
-			['workBlocks', 'workDays', 'workWeeks', 'workAccounts', 'employeeFacets', 'users', 'memberships'],
+			['workBlocks', 'workDays', 'workWeeks', 'workAccounts', 'targetTimes', 'users', 'memberships'],
 			async () => {
-				const [blocks, days, weeks, accounts, people, facets] = await Promise.all([
+				const [blocks, days, weeks, accounts, people, entries] = await Promise.all([
 					api.workBlocks.list(),
 					api.workDays.list(),
 					api.workWeeks.list(),
 					api.workAccounts.list(),
 					session.can('time.approve') ? api.people() : Promise.resolve([]),
-					api.employeeFacets.list().catch(() => []),
+					api.targetTimes.list().catch(() => []),
 				]);
-				const targets = new Map<UserId, number | null>();
-				for (const facet of facets) if (facet.userId) targets.set(facet.userId, facet.weeklyTargetMinutes);
+				const targets = new Map<UserId, TargetTimeEntry[]>();
+				for (const entry of entries) targets.set(entry.userId, [...(targets.get(entry.userId) ?? []), entry]);
 				return { blocks, days, weeks, accounts, people, targets };
 			},
 		);
@@ -108,8 +111,9 @@ export class TimeTracking {
 		return (this.resource.data?.weeks ?? []).find((w) => w.userId === userId && w.weekStart === monday);
 	}
 
-	target(userId: UserId | undefined) {
-		return (userId && this.resource.data?.targets.get(userId)) ?? null;
+	/** A person's target times; the day's own is read with `weeklyTargetOn`. */
+	targetsOf(userId: UserId | undefined): TargetSchedule {
+		return (userId && this.resource.data?.targets.get(userId)) || [];
 	}
 
 	accountOf(userId: UserId | undefined, year: number): WorkAccount | undefined {
@@ -137,7 +141,7 @@ export class TimeTracking {
 			date,
 			this.dayOf(date, userId),
 			this.blocksOf(date, userId),
-			this.target(userId),
+			weeklyTargetOn(this.targetsOf(userId), date),
 			this.#nowIso,
 			holiday,
 		);

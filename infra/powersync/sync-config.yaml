@@ -790,6 +790,34 @@ streams:
             AND 'time.approve' IN read_permissions
         )
 
+  employee_target_times:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM employee_target_times WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.track' IN read_permissions
+        )
+      - |
+        SELECT * FROM employee_target_times WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'contacts.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM employee_target_times WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.approve' IN read_permissions
+        )
+      - |
+        SELECT * FROM employee_target_times WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'team.manage' IN read_permissions
+        )
+
   work_time_accounts:
     auto_subscribe: true
     queries:

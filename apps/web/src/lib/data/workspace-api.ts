@@ -76,6 +76,7 @@ export class WorkspaceApi {
 	readonly workDays;
 	readonly workWeeks;
 	readonly workAccounts;
+	readonly targetTimes;
 	readonly careOrders;
 	readonly visitServices;
 	readonly careMonths;
@@ -134,6 +135,15 @@ export class WorkspaceApi {
 		this.workDays = repository('work_time_days', ownOrTeam);
 		this.workWeeks = repository('work_time_weeks', ownOrTeam);
 		this.workAccounts = repository('work_time_accounts', ownOrTeam);
+		// One's own target time, and everyone's for who reads the contacts, approves time or manages the team.
+		this.targetTimes = repository(
+			'employee_target_times',
+			(row) =>
+				row.userId === context.actorId() ||
+				context.can('contacts.read') ||
+				context.can('time.approve') ||
+				context.can('team.manage'),
+		);
 		// Planners see all; staff their own services and (by the sync streams) the orders and closed months of their clients.
 		this.careOrders = repository('care_orders');
 		this.visitServices = repository(

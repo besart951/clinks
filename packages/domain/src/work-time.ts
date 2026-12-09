@@ -1,5 +1,5 @@
 import type { CalendarDate, TenantOwned, Timestamp } from './types.ts';
-import type { UserId, WorkAccountId, WorkBlockId, WorkDayId, WorkWeekId } from './ids.ts';
+import type { TargetTimeId, UserId, WorkAccountId, WorkBlockId, WorkDayId, WorkWeekId } from './ids.ts';
 import { addDays, isoWeekday, minutesBetween, startOfWeek } from './dates.ts';
 import { swissPublicHolidays, type SwissCanton } from './swiss-holidays.ts';
 import { unreachable } from './unreachable.ts';
@@ -65,6 +65,19 @@ export type WorkAccount = TenantOwned<WorkAccountId> & {
 /** What an account says when none was set: 25 days, nothing carried over, no canton. */
 export const defaultVacationTenths = 250;
 
+/**
+ * A person's weekly target time (Sollzeit) from a day on: a new workload applies from its date, the days before keep
+ * the one in force then. One entry per person and date.
+ */
+export type TargetTimeEntry = TenantOwned<TargetTimeId> & {
+	userId: UserId;
+	validFrom: CalendarDate;
+	weeklyTargetMinutes: number;
+};
+
+/** A person's target times, in any order; what the planning and the accounts read for a day. */
+export type TargetSchedule = readonly Pick<TargetTimeEntry, 'validFrom' | 'weeklyTargetMinutes'>[];
+
 export const isWorkBlockKind = (value: string): value is WorkBlockKind =>
 	(workBlockKinds as readonly string[]).includes(value);
 export const isWorkDayKind = (value: string): value is WorkDayKind =>
@@ -112,6 +125,20 @@ export function requiredBreakMinutes(workMinutes: number): number {
 	if (workMinutes > 7 * 60) return 30;
 	if (workMinutes > 5.5 * 60) return 15;
 	return 0;
+}
+
+/**
+ * The weekly target in force on a date: the latest entry from that date on. Before the first entry the first one
+ * applies (nothing older is known); without any entry, full time.
+ */
+export function weeklyTargetOn(schedule: TargetSchedule, date: CalendarDate): number {
+	let current: TargetSchedule[number] | undefined;
+	let first: TargetSchedule[number] | undefined;
+	for (const entry of schedule) {
+		if (!first || entry.validFrom < first.validFrom) first = entry;
+		if (entry.validFrom <= date && (!current || entry.validFrom > current.validFrom)) current = entry;
+	}
+	return (current ?? first)?.weeklyTargetMinutes ?? defaultWeeklyTargetMinutes;
 }
 
 /** The planned time of a day: the weekly target spread over Monday to Friday. */
@@ -201,7 +228,7 @@ export function yearLedger(input: {
 	blocks: readonly Pick<WorkBlock, 'date' | 'startsAt' | 'endsAt' | 'kind'>[];
 	days: readonly Pick<WorkDay, 'date' | 'kind' | 'half'>[];
 	holidays: ReadonlyMap<CalendarDate, string>;
-	weeklyTargetMinutes: number | null;
+	targets: TargetSchedule;
 	carryoverMinutes: number;
 	startsOn: CalendarDate | null;
 }): YearLedger {
@@ -225,7 +252,7 @@ export function yearLedger(input: {
 			date,
 			day,
 			blocksByDate.get(date) ?? [],
-			input.weeklyTargetMinutes,
+			weeklyTargetOn(input.targets, date),
 			input.now,
 			input.holidays.has(date),
 		);
@@ -273,17 +300,20 @@ export function vacationAccount(
 	};
 }
 
-/** The planned minutes of a month: weekdays without public holidays, spread from the weekly target. */
+/**
+ * The planned minutes of a month: weekdays without public holidays, each with the weekly target in force that day,
+ * so a new workload from the middle of the month counts from its date.
+ */
 export function monthTargetMinutes(
 	year: number,
 	month: number,
 	holidays: ReadonlyMap<CalendarDate, string>,
-	weeklyTargetMinutes: number | null,
+	targets: TargetSchedule,
 ): number {
 	let total = 0;
 	const first = `${year}-${String(month).padStart(2, '0')}-01` as CalendarDate;
 	for (let date = first; date.slice(5, 7) === first.slice(5, 7); date = addDays(date, 1))
-		if (!holidays.has(date)) total += dailyTargetMinutes(date, weeklyTargetMinutes);
+		if (!holidays.has(date)) total += dailyTargetMinutes(date, weeklyTargetOn(targets, date));
 	return total;
 }
 
@@ -315,7 +345,7 @@ export function monthPayroll(input: {
 	days: readonly Pick<WorkDay, 'userId' | 'date' | 'kind' | 'half' | 'extras'>[];
 	weeks: readonly Pick<WorkWeek, 'userId' | 'weekStart' | 'status'>[];
 	holidaysOf: (userId: UserId) => ReadonlyMap<CalendarDate, string>;
-	targetOf: (userId: UserId) => number | null;
+	targetsOf: (userId: UserId) => TargetSchedule;
 	/** The first day a person's time counts; earlier days are no gap. */
 	startOf?: (userId: UserId) => CalendarDate | null;
 }): { rows: PayrollRow[]; missing: UserId[] } {
@@ -336,6 +366,7 @@ export function monthPayroll(input: {
 		};
 		let gap = false;
 		const holidays = input.holidaysOf(userId);
+		const targets = input.targetsOf(userId);
 		const start = input.startOf?.(userId) ?? null;
 		for (let date = `${prefix}01` as CalendarDate; date.startsWith(prefix); date = addDays(date, 1)) {
 			if (!approved.has(`${userId}:${startOfWeek(date)}`)) {
@@ -344,7 +375,7 @@ export function monthPayroll(input: {
 			}
 			const day = input.days.find((d) => d.userId === userId && d.date === date);
 			const blocks = input.blocks.filter((b) => b.userId === userId && b.date === date);
-			const result = dayBalance(date, day, blocks, input.targetOf(userId), input.now, holidays.has(date));
+			const result = dayBalance(date, day, blocks, weeklyTargetOn(targets, date), input.now, holidays.has(date));
 			row.minutes += result.worked + result.credited;
 			row.balance += result.balance;
 			if (isoWeekday(date) > 5) row.weekendMinutes += result.worked;

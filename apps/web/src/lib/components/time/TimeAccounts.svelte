@@ -75,7 +75,7 @@
 					<TargetTimeValue
 						target={myTarget}
 						access={targets.access(myTarget)}
-						onsave={(minutes) => targets.save(myTarget, minutes)}
+						onsave={(minutes, from) => targets.save(myTarget, minutes, from)}
 					/>
 				</dd>{/if}
 		</div>

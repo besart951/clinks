@@ -49,7 +49,7 @@
 				</thead>
 				<tbody>
 					{#each people as person (person.id)}
-						{@const target = targets.of(person)}
+						{@const target = targets.of(person, model.week[0])}
 						<tr class="border-b last:border-0">
 							<th scope="row" class="py-2 pe-2 text-left font-normal">
 								<span class="flex items-center gap-2">
@@ -75,7 +75,7 @@
 								<TargetTimeValue
 									{target}
 									access={targets.access(target, 'all')}
-									onsave={(minutes) => targets.save(target, minutes)}
+									onsave={(minutes, from) => targets.save(target, minutes, from)}
 								/>
 							</td>
 						</tr>
