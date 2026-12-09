@@ -9,10 +9,11 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**
-	 * The language as a menu with flag and name, so more languages fit later. `full` fills its place (sidebar,
-	 * profile); `compact` is a small button (sign-in pages); `flag` shows only the flag (collapsed sidebar).
+	 * The language as a menu with flag and name, so more languages fit later. `full` fills its place (profile);
+	 * `compact` is a small button (sign-in pages); `code` is a chip with flag and code (sidebar, «DE-CH»); `flag`
+	 * shows only the flag (collapsed sidebar).
 	 */
-	let { look = 'compact', id }: { look?: 'full' | 'compact' | 'flag'; id?: string } = $props();
+	let { look = 'compact', id }: { look?: 'full' | 'compact' | 'code' | 'flag'; id?: string } = $props();
 	const workspace = useWorkspace();
 	const current = $derived(localeNames[workspace.i18n.locale]);
 </script>
@@ -23,19 +24,21 @@
 			<Button
 				{...props}
 				{id}
-				variant={look === 'full' ? 'outline' : 'ghost'}
-				size={look === 'flag' ? 'icon-sm' : 'sm'}
-				class={look === 'full' ? 'w-full justify-start' : ''}
+				variant={look === 'full' || look === 'code' ? 'outline' : 'ghost'}
+				size={look === 'flag' ? 'icon-sm' : look === 'code' ? 'xs' : 'sm'}
+				class={look === 'full' ? 'w-full justify-start' : look === 'code' ? 'bg-card shrink-0 font-normal' : ''}
 				aria-label={`${workspace.t('ui.languages')}: ${workspace.t(current.name)}`}
 				title={look === 'flag' ? workspace.t(current.name) : undefined}
 			>
 				<Flag country={current.country} />
-				{#if look !== 'flag'}<span class="truncate">{workspace.t(current.name)}</span>{/if}
+				{#if look === 'code'}<span class="text-[11px] tabular-nums">
+						{workspace.i18n.locale.toUpperCase()}
+					</span>{:else if look !== 'flag'}<span class="truncate">{workspace.t(current.name)}</span>{/if}
 				{#if look === 'full'}<ChevronsUpDown class="text-muted-foreground ms-auto size-3.5" />{/if}
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align={look === 'compact' ? 'end' : 'start'} class="min-w-48">
+	<DropdownMenu.Content align={look === 'compact' || look === 'code' ? 'end' : 'start'} class="min-w-48">
 		<DropdownMenu.Label class="text-muted-foreground text-xs font-normal">
 			{workspace.t('ui.languages')}
 		</DropdownMenu.Label>
