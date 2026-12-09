@@ -24,6 +24,10 @@ Content inside a region that scrolls on its own, text that ends in an ellipsis, 
   can be undone). Only a group whose values make sense together gets a button: a password change, a reminder level, a
   point value with its canton and date, the duration limits of a library. No page-wide or card-wide «Speichern» for
   values that stand on their own.
+- Views of the same data are tabs on the page (the calendar's Kalender · Team); other content is a section link
+  (`SectionNav`) or its own navigation entry. A view that changes the address is selected by activation, not on
+  focus. The period (Tag · Woche · Monat) is a second switch beside the views, not more tabs. Filters stay visible as
+  chips; a workspace's industry is not a mode to switch, it comes from the workspace.
 
 ## Manual review
 

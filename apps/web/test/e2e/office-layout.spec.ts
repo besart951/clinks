@@ -1330,3 +1330,47 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const width of [1440, 390]) {
+	test(
+		`switches the calendar's views like tabs and keeps the choice at ${width}px`,
+		{ tag: '@calendar' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await signIn(page);
+			await page.goto('/#/calendar');
+			const views = page.getByRole('tablist', { name: 'Ansicht' });
+			const calendar = views.getByRole('tab', { name: 'Kalender' });
+			await expect(calendar).toHaveAttribute('aria-selected', 'true');
+			// Arrow keys move between the tabs; Enter shows the view and puts it in the address.
+			await calendar.focus();
+			await page.keyboard.press('ArrowRight');
+			await expect(views.getByRole('tab', { name: 'Team' })).toBeFocused();
+			await expect(calendar).toHaveAttribute('aria-selected', 'true');
+			await page.keyboard.press('Enter');
+			await expect(views.getByRole('tab', { name: 'Team' })).toHaveAttribute('aria-selected', 'true');
+			await expect(page).toHaveURL(/view=team/);
+			await expect(page.getByRole('tabpanel').getByText('Offen', { exact: true }).first()).toBeVisible();
+			// The period is its own switch; the team view has only the day.
+			await expect(page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true })).toHaveCount(0);
+			await calendar.click();
+			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+			await units.getByRole('button', { name: 'Monat' }).click();
+			await expect(page).toHaveURL(/view=calendar&unit=month/);
+			// Filters are chips: one's own appointments, the kinds of the workspace's modules.
+			const filters = page.getByRole('group', { name: 'Filter' });
+			await filters.getByRole('button', { name: 'Nur meine' }).click();
+			await expect(page).toHaveURL(/mine=1/);
+			await expect(filters.getByRole('button', { name: 'Einsatz' })).toHaveCount(0);
+			await filters.getByRole('button', { name: 'Behandlung' }).click();
+			await expect(page).toHaveURL(/hide=physio/);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			// Back later without an address, the calendar opens as it was left.
+			await page.goto('/#/dashboard');
+			await page.goto('/#/calendar');
+			await expect(
+				page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true }).getByRole('button', { name: 'Monat' }),
+			).toHaveAttribute('aria-pressed', 'true');
+		},
+	);
+}

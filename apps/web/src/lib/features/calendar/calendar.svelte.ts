@@ -7,8 +7,7 @@ import type { Appointment, AppointmentKind, CalendarDate } from '@clinks/domain/
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-export type CalendarView = 'day' | 'week' | 'month' | 'resources';
+import { unitFor, unitsOf, type CalendarDisplay, type CalendarState, type CalendarUnit } from './calendar-views.ts';
 
 export const dayStartMinutes = 7 * 60;
 export const dayEndMinutes = 20 * 60;
@@ -18,35 +17,42 @@ export interface CalendarData {
 	contacts: Map<PartyId, PartyView>;
 }
 
-/** Calendar state: which range is shown (through the shared period), whose appointments, and moving them around. */
+/**
+ * Calendar state: which view and range are shown (the view here, the range through the shared period), whose
+ * appointments, and moving them around. Every change of view, unit or filter is reported, for the address.
+ */
 export class CalendarModel {
 	readonly resource: Resource<CalendarData>;
 	readonly period: CalendarPeriod;
+	display = $state<CalendarDisplay>('calendar');
 	hiddenPeople = $state<UserId[]>([]);
 	hiddenKinds = $state<AppointmentKind[]>([]);
+	/** Only the appointments of the person signed in. */
+	onlyMine = $state(false);
 	showOpen = $state(true);
-	/** The team view: one day, a column per person. */
-	#team = $state(false);
 	/** The days loaded: the whole week in day and team view, so another day of it needs nothing new. */
 	#loaded: readonly [CalendarDate, CalendarDate] | null = null;
-	readonly #onview: ((view: CalendarView) => void) | undefined;
+	readonly #onchange: ((state: CalendarState) => void) | undefined;
 	#workspace: Workspace;
 
 	constructor(
 		workspace: Workspace,
-		start: { view?: CalendarView; anchor?: CalendarDate; onview?: (view: CalendarView) => void } = {},
+		start: { state: CalendarState; anchor?: CalendarDate; onchange?: (state: CalendarState) => void },
 	) {
 		this.#workspace = workspace;
-		this.#onview = start.onview;
-		this.#team = start.view === 'resources';
+		this.#onchange = start.onchange;
+		this.display = start.state.display;
+		this.onlyMine = start.state.mine;
+		this.hiddenKinds = [...start.state.hiddenKinds];
 		this.period = new CalendarPeriod({
 			units: ['day', 'week', 'month'],
-			unit: start.view === 'resources' ? 'day' : (start.view ?? 'week'),
+			unit: start.state.unit,
 			anchor: start.anchor,
 			weekdays: { key: 'calendar', preferences: workspace.platform.preferences },
 			onunit: (unit) => {
-				if (unit !== 'day') this.#team = false;
-				this.#onview?.(this.view);
+				// A unit the view lacks (a month picked in the team view) shows the grid.
+				if (!unitsOf(this.display).includes(unit)) this.display = 'calendar';
+				this.#report();
 			},
 			onchange: () => {
 				const [from, to] = this.loadedRange;
@@ -65,16 +71,29 @@ export class CalendarModel {
 		});
 	}
 
-	get view(): CalendarView {
-		return this.#team && this.period.unit === 'day' ? 'resources' : this.period.unit;
+	get state(): CalendarState {
+		return {
+			display: this.display,
+			unit: this.period.unit,
+			mine: this.onlyMine,
+			hiddenKinds: this.hiddenKinds,
+		};
 	}
 
-	setView(view: CalendarView) {
-		const unit = view === 'resources' ? 'day' : view;
-		this.#team = view === 'resources';
-		// A new unit reports itself through the period; day ↔ team view keeps the unit.
-		if (unit === this.period.unit) this.#onview?.(this.view);
+	#report() {
+		this.#onchange?.(this.state);
+	}
+
+	/** Another view; the unit follows when the view does not offer the current one. A new unit reports itself. */
+	setDisplay(display: CalendarDisplay) {
+		this.display = display;
+		const unit = unitFor(display, this.period.unit);
+		if (unit === this.period.unit) this.#report();
 		else this.period.setUnit(unit);
+	}
+
+	setUnit(unit: CalendarUnit) {
+		this.period.setUnit(unitFor(this.display, unit));
 	}
 
 	get anchor(): CalendarDate {
@@ -98,10 +117,15 @@ export class CalendarModel {
 	}
 
 	get visible(): Appointment[] {
+		const me = this.#workspace.session.user?.id;
 		return (this.resource.data?.appointments ?? []).filter(
 			(row) =>
 				!this.hiddenKinds.includes(row.kind) &&
-				(row.assigneeId === null ? this.showOpen : !this.hiddenPeople.includes(row.assigneeId)),
+				(this.onlyMine
+					? row.assigneeId === me
+					: row.assigneeId === null
+						? this.showOpen
+						: !this.hiddenPeople.includes(row.assigneeId)),
 		);
 	}
 
@@ -123,6 +147,12 @@ export class CalendarModel {
 		this.hiddenKinds = this.hiddenKinds.includes(kind)
 			? this.hiddenKinds.filter((candidate) => candidate !== kind)
 			: [...this.hiddenKinds, kind];
+		this.#report();
+	}
+
+	toggleMine() {
+		this.onlyMine = !this.onlyMine;
+		this.#report();
 	}
 
 	/** «Anna Meier · Behandlung»: how toasts name an appointment. */
