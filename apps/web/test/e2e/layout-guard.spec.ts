@@ -89,6 +89,7 @@ const areas: Area[] = [
 			page('/calendar'),
 			page('/calendar?view=team'),
 			page('/calendar?view=calendar&unit=month'),
+			page('/calendar?view=list&unit=week'),
 			dialog('/calendar', 'Neuer Termin'),
 			tappedAppointment,
 		],
@@ -145,7 +146,11 @@ const areas: Area[] = [
 			page('/spitex/time'),
 		],
 	},
-	{ tag: 'spitex', account: 'care', steps: [page('/visits'), page('/dashboard')] },
+	{
+		tag: 'spitex',
+		account: 'care',
+		steps: [page('/calendar?view=list&mine=1'), page('/calendar?view=calendar&unit=week'), page('/dashboard')],
+	},
 ];
 
 async function goto(tab: Page, path: string) {

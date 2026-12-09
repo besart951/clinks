@@ -8,6 +8,7 @@
 	import type { Component, Snippet } from 'svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import ListIcon from '@lucide/svelte/icons/list';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import type { CalendarDisplay } from '#lib/features/calendar/calendar-views';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -27,6 +28,7 @@
 	const views = {
 		calendar: { label: 'ui.ws.calendar.view_calendar', icon: CalendarDays },
 		team: { label: 'ui.ws.calendar.view_resources', icon: UsersIcon },
+		list: { label: 'ui.ws.calendar.view_list', icon: ListIcon },
 	} satisfies Record<CalendarDisplay, { label: string; icon: Component<{ class?: string }> }>;
 </script>
 

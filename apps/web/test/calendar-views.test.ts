@@ -1,21 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import type { ModuleKey, Permission } from '@clinks/domain/types';
-import { calendarAccess, calendarQuery, readCalendarState } from '../src/lib/features/calendar/calendar-views.ts';
+import {
+	calendarAccess,
+	calendarQuery,
+	readCalendarState,
+	unitsOf,
+} from '../src/lib/features/calendar/calendar-views.ts';
 
 const session = (permissions: Permission[], modules: ModuleKey[]) => ({
 	can: (permission: Permission) => permissions.includes(permission),
 	hasModule: (module: ModuleKey) => modules.includes(module),
 });
 const read = (address: string, remembered: { display?: string; unit?: string } | null = null, phone = false) =>
-	readCalendarState(new URLSearchParams(address), { displays: ['calendar', 'team'], remembered, phone });
+	readCalendarState(new URLSearchParams(address), { displays: ['calendar', 'team', 'list'], remembered, phone });
 
 describe('calendar views', () => {
 	it('offers the views and the kinds of the modules a workspace has', () => {
 		expect(calendarAccess(session(['calendar.read'], ['calendar', 'physio']))).toEqual({
-			displays: ['calendar', 'team'],
+			displays: ['calendar', 'team', 'list'],
 			kinds: ['meeting', 'physio', 'other'],
+			ownVisits: false,
+			ownOnly: false,
 		});
-		expect(calendarAccess(session([], ['calendar', 'spitex'])).displays).toEqual([]);
+		expect(calendarAccess(session([], ['calendar', 'physio'])).displays).toEqual([]);
+		// Care staff without the calendar get their own released visits: the list first, the grid by day or week.
+		expect(calendarAccess(session(['spitex.own.read'], ['calendar', 'spitex']))).toMatchObject({
+			displays: ['calendar', 'list'],
+			ownOnly: true,
+		});
+		const care = (address: string) =>
+			readCalendarState(new URLSearchParams(address), {
+				displays: ['calendar', 'list'],
+				phone: true,
+				ownOnly: true,
+			});
+		expect(care('')).toMatchObject({ display: 'list', unit: 'week', mine: true });
+		expect(care('view=calendar&unit=month')).toMatchObject({ display: 'calendar', unit: 'day' });
+		expect(unitsOf('calendar', true)).toEqual(['day', 'week']);
+		expect(unitsOf('list', true)).toEqual(['day', 'week', 'month']);
 	});
 
 	it('reads the view from the address, then from the last use, then the default for the screen', () => {
@@ -27,6 +49,7 @@ describe('calendar views', () => {
 		// An address that asks for a view ignores the last use; a unit the view lacks falls back to its own.
 		expect(read('view=calendar', { display: 'team', unit: 'month' })).toMatchObject({ unit: 'week' });
 		expect(read('view=team&unit=month')).toMatchObject({ display: 'team', unit: 'day' });
+		expect(read('view=list', null, true)).toMatchObject({ display: 'list', unit: 'week' });
 		expect(read('view=board')).toMatchObject({ display: 'calendar' });
 	});
 

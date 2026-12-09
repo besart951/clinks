@@ -8842,6 +8842,22 @@
         "de-CH": "Kalender",
         "en-US": "Calendar"
       },
+      "ui.ws.calendar.view_list": {
+        "de-CH": "Liste",
+        "en-US": "List"
+      },
+      "ui.ws.calendar.list_empty": {
+        "de-CH": "Keine Termine in diesem Zeitraum",
+        "en-US": "No appointments in this period"
+      },
+      "ui.ws.calendar.appointment_count_one": {
+        "de-CH": "1 Termin",
+        "en-US": "1 appointment"
+      },
+      "ui.ws.calendar.appointment_count": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
       "ui.ws.calendar.unit_label": {
         "de-CH": "Zeitraum",
         "en-US": "Period"

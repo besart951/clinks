@@ -6,7 +6,7 @@ import { appointmentKinds, type AppointmentKind, type ModuleKey, type Permission
  * offers is fixed here. Who may see which view follows the role; the URL keeps the choice, and the last one a person
  * used is remembered on the device.
  */
-export const calendarDisplays = ['calendar', 'team'] as const;
+export const calendarDisplays = ['calendar', 'team', 'list'] as const;
 export type CalendarDisplay = (typeof calendarDisplays)[number];
 
 export const calendarUnits = ['day', 'week', 'month'] as const;
@@ -15,6 +15,7 @@ export type CalendarUnit = (typeof calendarUnits)[number];
 export const displayUnits = {
 	calendar: ['day', 'week', 'month'],
 	team: ['day'],
+	list: ['day', 'week', 'month'],
 } as const satisfies Record<CalendarDisplay, readonly CalendarUnit[]>;
 
 export interface CalendarState {
@@ -31,15 +32,32 @@ export interface CalendarSession {
 	hasModule(module: ModuleKey): boolean;
 }
 
-/** The views and appointment kinds a person gets: kinds only of the modules the workspace has. */
-export function calendarAccess(session: CalendarSession): {
+export interface CalendarAccess {
 	displays: CalendarDisplay[];
+	/** Only the kinds of the modules the workspace has. */
 	kinds: AppointmentKind[];
-} {
+	/** Their own Spitex visits as released to them: the list with «Nur meine». */
+	ownVisits: boolean;
+	/**
+	 * Nothing but their own visits (care staff without the calendar): the list to start with and the grid by the
+	 * day or week, always «Nur meine».
+	 */
+	ownOnly: boolean;
+}
+
+/** The views a person gets: the whole calendar with `calendar.read`, otherwise their own released visits. */
+export function calendarAccess(session: CalendarSession): CalendarAccess {
 	const kinds = appointmentKinds.filter((kind) =>
 		kind === 'physio' || kind === 'spitex' ? session.hasModule(kind) : true,
 	);
-	return { displays: session.can('calendar.read') ? ['calendar', 'team'] : [], kinds };
+	const calendar = session.can('calendar.read');
+	const ownVisits = session.hasModule('spitex') && session.can('spitex.own.read');
+	return {
+		displays: calendar ? ['calendar', 'team', 'list'] : ownVisits ? ['calendar', 'list'] : [],
+		kinds,
+		ownVisits,
+		ownOnly: !calendar && ownVisits,
+	};
 }
 
 /** Where the last view a person used is kept on the device. */
@@ -50,9 +68,14 @@ const isDisplay = (value: string | null): value is CalendarDisplay =>
 const isUnit = (value: string | null): value is CalendarUnit => calendarUnits.includes(value as CalendarUnit);
 const isKind = (value: string): value is AppointmentKind => appointmentKinds.includes(value as AppointmentKind);
 
+/** The units a display offers, for the period switch. One's own visits are released by the week: no month grid. */
+export function unitsOf(display: CalendarDisplay, ownOnly = false): readonly CalendarUnit[] {
+	return ownOnly && display === 'calendar' ? ['day', 'week'] : displayUnits[display];
+}
+
 /** A unit the display offers: the one asked for, else the display's first. */
-export function unitFor(display: CalendarDisplay, unit: CalendarUnit | null): CalendarUnit {
-	const units: readonly CalendarUnit[] = displayUnits[display];
+export function unitFor(display: CalendarDisplay, unit: CalendarUnit | null, ownOnly = false): CalendarUnit {
+	const units = unitsOf(display, ownOnly);
 	return unit && units.includes(unit) ? unit : units[0];
 }
 
@@ -67,6 +90,8 @@ export function readCalendarState(
 		displays: readonly CalendarDisplay[];
 		remembered?: { display?: string; unit?: string } | null;
 		phone: boolean;
+		/** Only one's own visits: «Nur meine» is always on. */
+		ownOnly?: boolean;
 	},
 ): CalendarState {
 	const view = query.get('view');
@@ -78,16 +103,19 @@ export function readCalendarState(
 	const remembered = { display: options.remembered?.display ?? null, unit: options.remembered?.unit ?? null };
 	const allowed = (display: string | null): display is CalendarDisplay =>
 		isDisplay(display) && options.displays.includes(display);
-	const display =
-		[legacy?.display ?? null, view, remembered.display].find(allowed) ?? options.displays[0] ?? 'calendar';
+	// Care staff start with the list of their visits.
+	const start = options.ownOnly && options.displays.includes('list') ? 'list' : options.displays[0];
+	const display = [legacy?.display ?? null, view, remembered.display].find(allowed) ?? start ?? 'calendar';
 	const asked = legacy?.unit ?? query.get('unit');
 	// What the person used last counts only for an address that asks for nothing.
 	const fallback = view || query.get('unit') ? null : remembered.unit;
-	const unit = unitFor(display, isUnit(asked) ? asked : isUnit(fallback) ? fallback : options.phone ? 'day' : 'week');
+	// A list reads best by the week; a grid on a phone by the day.
+	const standard = display === 'calendar' && options.phone ? 'day' : 'week';
+	const unit = unitFor(display, isUnit(asked) ? asked : isUnit(fallback) ? fallback : standard, options.ownOnly);
 	return {
 		display,
 		unit,
-		mine: query.get('mine') === '1',
+		mine: options.ownOnly || query.get('mine') === '1',
 		hiddenKinds: (query.get('hide') ?? '').split(',').filter(isKind),
 	};
 }
@@ -100,9 +128,4 @@ export function calendarQuery(state: CalendarState): Record<string, string | nul
 		mine: state.mine ? '1' : null,
 		hide: state.hiddenKinds.length > 0 ? state.hiddenKinds.join(',') : null,
 	};
-}
-
-/** The units the display offers, for the period switch. */
-export function unitsOf(display: CalendarDisplay): readonly CalendarUnit[] {
-	return displayUnits[display];
 }

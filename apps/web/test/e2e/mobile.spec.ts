@@ -167,11 +167,11 @@ test(
 		await page.setViewportSize({ width: 390, height: 844 });
 		await signIn(page, 'daniel.moser@spitex-seeland.ch');
 		const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
-		await expect(shortcuts.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(shortcuts.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(shortcuts.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
 		await shortcuts.getByRole('button', { name: 'Mehr' }).click();
 		const menu = page.getByRole('navigation', { name: 'Hauptnavigation' });
-		await expect(menu.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
+		await expect(menu.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(menu.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
 	},
 );
@@ -325,7 +325,14 @@ test('fits every page into a phone screen, with touch-sized targets', { tag: '@s
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	const client = await firstRecord('/spitex/clients', /\/spitex\/clients\/[0-9a-f-]{36}/);
-	for (const path of ['/spitex', '/spitex/clients', '/spitex/clients?view=cards', '/spitex/time', '/visits', client!])
+	for (const path of [
+		'/spitex',
+		'/spitex/clients',
+		'/spitex/clients?view=cards',
+		'/spitex/time',
+		'/calendar?view=list&mine=1',
+		client!,
+	])
 		await check(path);
 	expect(tooWide).toEqual([]);
 	await context.close();

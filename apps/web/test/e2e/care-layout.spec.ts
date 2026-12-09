@@ -38,13 +38,11 @@ test('names the phone report actions and separates the team period controls', { 
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.setViewportSize({ width: 320, height: 710 });
-	for (const route of ['/visits', '/spitex']) {
+	for (const route of ['/calendar?view=list&mine=1', '/calendar?view=team']) {
 		await page.goto('/#' + route);
-		// The planning keeps it in «⋯» with its other tools; the own visits show it as a button.
-		if (route === '/spitex') {
-			await page.getByRole('button', { name: 'Weitere Optionen' }).click();
-			await page.getByRole('menuitem', { name: 'Drucken / Exportieren' }).click();
-		} else await page.getByRole('button', { name: 'Drucken / Exportieren' }).click();
+		// The own visits and the tour plan keep it in «⋯» with their other tools.
+		await page.getByRole('button', { name: 'Weitere Optionen' }).click();
+		await page.getByRole('menuitem', { name: 'Drucken / Exportieren' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Drucken / Exportieren' });
 		await expect(dialog).toBeVisible();
 		await page.keyboard.press('Escape');
@@ -105,7 +103,7 @@ for (const width of [390, 1440]) {
 		async ({ page }) => {
 			await page.setViewportSize({ width, height: 844 });
 			await signIn(page, 'daniel.moser@spitex-seeland.ch');
-			await page.goto('/#/visits?week=2026-11-16');
+			await page.goto('/#/calendar?view=list&mine=1&date=2026-11-16');
 			const visits = page.locator('main li').filter({ hasText: /\d+ min/ });
 			await expect(visits.nth(2)).toBeVisible();
 			if (width < 768) {

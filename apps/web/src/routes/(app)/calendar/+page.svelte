@@ -7,13 +7,17 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
 	import CalendarViewTabs from '#lib/components/calendar/CalendarViewTabs.svelte';
 	import CalendarFilters from '#lib/components/calendar/CalendarFilters.svelte';
 	import UnitSwitch from '#lib/components/calendar/UnitSwitch.svelte';
 	import TourPlan from '#lib/components/spitex/TourPlan.svelte';
+	import OwnVisits from '#lib/components/spitex/OwnVisits.svelte';
+	import OwnVisitGrid from '#lib/components/spitex/OwnVisitGrid.svelte';
+	import AgendaList from '#lib/components/calendar/AgendaList.svelte';
+	import Printer from '@lucide/svelte/icons/printer';
+	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import ZoomControl from '#lib/components/calendar/ZoomControl.svelte';
 	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -27,7 +31,6 @@
 		calendarQuery,
 		readCalendarState,
 		rememberedViewKey,
-		unitsOf,
 	} from '#lib/features/calendar/calendar-views';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
@@ -45,10 +48,12 @@
 	const access = calendarAccess(session);
 	const model = new CalendarModel(workspace, {
 		anchor: query.get('date') ?? undefined,
+		ownOnly: access.ownOnly,
 		state: readCalendarState(query, {
 			displays: access.displays,
 			remembered: preferences.read<{ display?: string; unit?: string } | null>(rememberedViewKey, null),
 			phone: window.innerWidth < 768,
+			ownOnly: access.ownOnly,
 		}),
 		onchange: (state) => {
 			preferences.write(rememberedViewKey, { display: state.display, unit: state.unit });
@@ -59,12 +64,13 @@
 	const axis = new AxisSetting(page.url);
 	/** One zoom for the grid and its controls: beside the views on a wide screen, in «⋯» on a phone. */
 	const zoom = new TimeZoom(workspace.platform.preferences);
-	let grid = $state<TimeGrid>();
+	/** The grid on show, the calendar's or one's own visits', for the zoom buttons. */
+	let grid = $state<TimeGrid | OwnVisitGrid>();
 	const wide = new MediaQuery('min-width: 48rem');
 	const people = new PeopleDirectory(workspace);
 	const hours = new CalendarBookingHours(workspace);
 	const canWrite = $derived(session.can('calendar.write'));
-	let sheet: AppointmentSheet;
+	let sheet = $state<AppointmentSheet>();
 	/** In a Spitex workspace the team view is the tour plan, with its own day, tools and dialogs. */
 	const spitexPlan = session.hasModule('spitex') && session.can('spitex.read');
 	let plan = $state<TourPlan>();
@@ -72,7 +78,8 @@
 	let selectedId = $state<string | null>(null);
 
 	onMount(() => {
-		const stop = model.resource.connect();
+		// Without the calendar only one's own released visits load, in their own view.
+		const stop = session.can('calendar.read') ? model.resource.connect() : () => {};
 		void workspace.run(() => hours.load());
 		const stopShortcut = workspace.registerNewAction(newItem);
 		void openFromQuery();
@@ -90,7 +97,7 @@
 			const appointment =
 				model.find(appointmentId) ??
 				(await workspace.api.appointments.get(appointmentId as Appointment['id']).catch(() => null));
-			if (appointment) sheet.show(appointment);
+			if (appointment) sheet?.show(appointment);
 		}
 	}
 
@@ -100,7 +107,7 @@
 		assigneeId: Appointment['assigneeId'] | undefined,
 		partyId: PartyId | null = null,
 	) {
-		sheet.show(null, {
+		sheet?.show(null, {
 			date,
 			startTime: minutesToTime(minutes),
 			endTime: minutesToTime(Math.min(minutes + 30, 23 * 60)),
@@ -115,7 +122,7 @@
 	const handlers: GridHandlers = {
 		label: (visit) => headingOf(workspace, visit, nameOf(visit)).name,
 		detail: (visit) => headingOf(workspace, visit, nameOf(visit)).detail,
-		open: (appointment) => sheet.show(appointment),
+		open: (appointment) => sheet?.show(appointment),
 		create: (date, minutes, assigneeId) => create(date, minutes, assigneeId),
 		drop: (appointment, date, minutes, assigneeId) =>
 			model.move(
@@ -178,6 +185,19 @@
 	const bookingInbox = $derived(session.hasModule('physio') && (canWrite || session.can('booking.manage')));
 	const team = $derived(model.display === 'team');
 	const touring = $derived(team && spitexPlan);
+	const listing = $derived(model.display === 'list');
+	/** One's own Spitex visits as released to them («Meine Einsätze»). */
+	const ownList = $derived(listing && model.onlyMine && access.ownVisits);
+	/** Care staff without the calendar: their own released visits in the grid. */
+	const ownGrid = $derived(access.ownOnly && model.display === 'calendar');
+	let own = $state<OwnVisits>();
+	/** The period's appointments day by day, for the list. */
+	const agenda = $derived(
+		period.shownDays.map((date) => ({
+			date,
+			appointments: model.on(date).toSorted((left, right) => left.start.localeCompare(right.start)),
+		})),
+	);
 	/** A visit also needs the right to plan Spitex. */
 	const canCreate = $derived(canWrite && (!touring || session.can('spitex.write')));
 
@@ -187,17 +207,26 @@
 		if (touring) plan?.createVisit();
 		else create(model.anchor, 9 * 60, session.user?.id);
 	}
-	/** The month as a grid of days; every other unit is a time grid. */
-	const month = $derived(!team && period.unit === 'month');
+	/** The month as a grid of days. */
+	const month = $derived(model.display === 'calendar' && period.unit === 'month');
+	/** A time grid: a day or a week of the calendar, or the team's day. */
+	const timed = $derived(!month && !listing);
 
 	function openDay(date: string) {
 		period.setAnchor(date);
 		model.setUnit('day');
 	}
+
+	/** One's own visit opens its day in the list, with the address, the route and what to record. */
+	function openInList(date: string) {
+		period.setAnchor(date);
+		model.setDisplay('list');
+		model.setUnit('day');
+	}
 </script>
 
 {#snippet units()}
-	<UnitSwitch units={unitsOf(model.display)} value={period.unit} onchange={(unit) => model.setUnit(unit)} />
+	<UnitSwitch units={model.units} value={period.unit} onchange={(unit) => model.setUnit(unit)} />
 {/snippet}
 
 {#snippet headerActions()}
@@ -213,11 +242,15 @@
 
 <svelte:head><title>{workspace.t('ui.ws.module.calendar')} · CLinks</title></svelte:head>
 
-<ModuleGate permission="calendar.read">
+{#if access.displays.length === 0}
+	<Forbidden />
+{:else}
 	<!-- On a phone the screen belongs to the calendar: no description, the booking inbox in «⋯». -->
 	<PageHeader
 		title={workspace.t('ui.ws.module.calendar')}
-		description={wide.current ? workspace.t('ui.ws.calendar.page_text') : undefined}
+		description={wide.current
+			? workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text')
+			: undefined}
 		actions={wide.current ? headerActions : undefined}
 		help={canWrite
 			? workspace.t(axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint')
@@ -231,25 +264,31 @@
 		{:else}
 			<CalendarToolbar
 				{period}
-				axis={month ? undefined : axis}
-				zoom={month ? undefined : { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) }}
+				axis={timed ? axis : undefined}
+				zoom={timed ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined}
 			>
 				{#snippet menu()}{#if bookingInbox}<DropdownMenu.Item
 							onclick={() => navigate('/settings/booking?section=inbox')}
 						>
 							<Inbox class="size-4" />{workspace.t('ui.ws.booking.title')}{hours.count ? ' (' + hours.count + ')' : ''}
+						</DropdownMenu.Item>{/if}{#if ownList}<DropdownMenu.Item onclick={() => own?.print()}>
+							<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}
 						</DropdownMenu.Item>{/if}{/snippet}
 				{#snippet actions()}
-					{#if !month}<div class="hidden md:flex">
+					{#if timed}<div class="hidden md:flex">
 							<ZoomControl value={zoom.of(axis.value)} onstep={(direction) => grid?.stepZoom(direction)} />
 						</div>{/if}
 					<div class="hidden md:flex">{@render units()}</div>
 				{/snippet}
 			</CalendarToolbar>
-			<CalendarFilters {model} {people} kinds={access.kinds}>
-				{#snippet lead()}<div class="flex md:hidden">{@render units()}</div>{/snippet}
-			</CalendarFilters>
-			{#if period.unit === 'day'}
+			{#if access.ownOnly}
+				<div class="mb-3 flex md:hidden">{@render units()}</div>
+			{:else}
+				<CalendarFilters {model} {people} kinds={access.kinds}>
+					{#snippet lead()}<div class="flex md:hidden">{@render units()}</div>{/snippet}
+				</CalendarFilters>
+			{/if}
+			{#if timed && period.unit === 'day'}
 				<div class="mb-3 md:hidden">
 					<div
 						class="grid auto-cols-fr grid-flow-col gap-1"
@@ -283,60 +322,66 @@
 				</div>
 			{/if}
 
-			<AsyncView resource={model.resource} skeleton="detail">
-				{#if month}
-					<MonthGrid
-						bind:selectedId
-						days={period.shownDays}
-						month={model.anchor.slice(0, 7)}
-						handlers={{
-							appointmentsOn: (date) => model.on(date),
-							color: handlers.color,
-							label: handlers.label,
-							open: handlers.open,
-							day: openDay,
-							hideWeekday: (weekday) => period.hideWeekday(weekday),
-						}}
-					/>
-				{:else}
-					<TimeGrid
-						bind:this={grid}
-						{columns}
-						{handlers}
-						view={{ zoom }}
-						axis={axis.value}
-						bind:selectedId
-						editable={canWrite}
-					/>
-					{#if period.unit === 'day'}
-						{@const summary = model.daySummary(model.anchor)}
-						<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
-							<div class="px-2">
-								<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
-								<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
-							</div>
-							<div class="px-2">
-								<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
-								<dd class="text-lg font-semibold tabular-nums">
-									{workspace.t('ui.ws.calendar.hours', {
-										hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, { maximumFractionDigits: 1 }),
-									})}
-								</dd>
-							</div>
-							<div class="px-2">
-								<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
-								<dd
-									class="text-lg font-semibold tabular-nums {summary.open > 0
-										? 'text-amber-700 dark:text-amber-400'
-										: ''}"
-								>
-									{summary.open}
-								</dd>
-							</div>
-						</dl>
+			{#if ownList}
+				<OwnVisits bind:this={own} {period} />
+			{:else if ownGrid}
+				<OwnVisitGrid bind:this={grid} {period} {zoom} axis={axis.value} onopen={openInList} />
+			{:else}<AsyncView resource={model.resource} skeleton="detail">
+					{#if listing}
+						<AgendaList days={agenda} {handlers} />
+					{:else if month}
+						<MonthGrid
+							bind:selectedId
+							days={period.shownDays}
+							month={model.anchor.slice(0, 7)}
+							handlers={{
+								appointmentsOn: (date) => model.on(date),
+								color: handlers.color,
+								label: handlers.label,
+								open: handlers.open,
+								day: openDay,
+								hideWeekday: (weekday) => period.hideWeekday(weekday),
+							}}
+						/>
+					{:else}
+						<TimeGrid
+							bind:this={grid}
+							{columns}
+							{handlers}
+							view={{ zoom }}
+							axis={axis.value}
+							bind:selectedId
+							editable={canWrite}
+						/>
+						{#if period.unit === 'day'}
+							{@const summary = model.daySummary(model.anchor)}
+							<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
+								<div class="px-2">
+									<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
+									<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
+								</div>
+								<div class="px-2">
+									<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
+									<dd class="text-lg font-semibold tabular-nums">
+										{workspace.t('ui.ws.calendar.hours', {
+											hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, { maximumFractionDigits: 1 }),
+										})}
+									</dd>
+								</div>
+								<div class="px-2">
+									<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
+									<dd
+										class="text-lg font-semibold tabular-nums {summary.open > 0
+											? 'text-amber-700 dark:text-amber-400'
+											: ''}"
+									>
+										{summary.open}
+									</dd>
+								</div>
+							</dl>
+						{/if}
 					{/if}
-				{/if}
-			</AsyncView>
+				</AsyncView>{/if}
 		{/if}
 	</CalendarViewTabs>
 	<AppointmentSheet
@@ -352,4 +397,4 @@
 			onclick={newItem}
 		/>
 	{/if}
-</ModuleGate>
+{/if}
