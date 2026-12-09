@@ -1,11 +1,9 @@
 import type { TaskId } from '@clinks/domain/ids';
 import { orderAt, orderGap, spacedOrders } from '@clinks/domain/ordering';
-import { taskStatuses, type Task, type TaskPriority, type TaskStatus } from '@clinks/domain/types';
+import { taskStatuses, type CalendarDate, type Task, type TaskPriority, type TaskStatus } from '@clinks/domain/types';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-
-export type PlannerView = 'board' | 'list' | 'calendar';
 
 interface TaskPlacement {
 	id: TaskId;
@@ -18,18 +16,21 @@ export interface PlannerData {
 	contacts: PartyView[];
 }
 
-/** The task board: filters, columns and drag & drop between and within columns. */
+/**
+ * The tasks in the calendar: the board's filters, columns and drag & drop between and within columns, and the tasks
+ * due on a day for the grid and the list. «Nur meine» is the calendar's.
+ */
 export class PlannerModel {
 	readonly resource: Resource<PlannerData>;
-	view = $state<PlannerView>('board');
 	search = $state('');
-	onlyMine = $state(false);
 	priority = $state<TaskPriority | ''>('');
 	label = $state('');
+	readonly #mine: () => boolean;
 	#workspace: Workspace;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: Workspace, mine: () => boolean = () => false) {
 		this.#workspace = workspace;
+		this.#mine = mine;
 		this.resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
 			const [tasks, contacts] = await Promise.all([
 				workspace.api.tasks.list(),
@@ -37,6 +38,10 @@ export class PlannerModel {
 			]);
 			return { tasks, contacts };
 		});
+	}
+
+	get onlyMine(): boolean {
+		return this.#mine();
 	}
 
 	get labels(): string[] {
@@ -53,6 +58,13 @@ export class PlannerModel {
 				(!this.label || task.labels.includes(this.label)) &&
 				(!query || `${task.title} ${task.description}`.toLowerCase().includes(query)),
 		);
+	}
+
+	/** The tasks due on a day, open ones first. */
+	due(date: CalendarDate): Task[] {
+		return this.filtered
+			.filter((task) => task.dueDate === date)
+			.sort((left, right) => Number(left.status === 'done') - Number(right.status === 'done'));
 	}
 
 	column(status: TaskStatus): Task[] {

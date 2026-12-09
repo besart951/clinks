@@ -2,7 +2,6 @@ import type { Component } from 'svelte';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Users from '@lucide/svelte/icons/users';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
-import SquareKanban from '@lucide/svelte/icons/square-kanban';
 import Clock from '@lucide/svelte/icons/clock';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import Mail from '@lucide/svelte/icons/mail';
@@ -63,14 +62,6 @@ export const navigationGroups: NavigationGroup[] = [
 				module: 'calendar',
 				calendar: true,
 				shortcut: 'k',
-			},
-			{
-				path: '/planner',
-				label: 'ui.ws.module.planner',
-				icon: SquareKanban,
-				module: 'planner',
-				permission: 'planner.read',
-				shortcut: 't',
 			},
 			{ path: '/mail', label: 'ui.ws.module.mail', icon: Mail, module: 'mail', permission: 'mail.read', shortcut: 'm' },
 			{ path: '/time', label: 'ui.ws.time.title', icon: Clock, permission: 'time.track', shortcut: 'z' },

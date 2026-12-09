@@ -1,12 +1,12 @@
 import { appointmentKinds, type AppointmentKind, type ModuleKey, type Permission } from '@clinks/domain/types';
 
 /**
- * The calendar's views of the same appointments, switched like tabs: the grid, one row or column per person, an
- * agenda and a board by status. The period (day, week, month) is a second axis in the toolbar; which units a view
- * offers is fixed here. Who may see which view follows the role; the URL keeps the choice, and the last one a person
- * used is remembered on the device.
+ * The calendar's views of the same appointments and tasks, switched like tabs: the grid, one row or column per
+ * person, an agenda and a board by status. The period (day, week, month) is a second axis in the toolbar; which units
+ * a view offers is fixed here. Who may see which view follows the role; the URL keeps the choice, and the last one a
+ * person used is remembered on the device.
  */
-export const calendarDisplays = ['calendar', 'team', 'list'] as const;
+export const calendarDisplays = ['calendar', 'team', 'list', 'board'] as const;
 export type CalendarDisplay = (typeof calendarDisplays)[number];
 
 export const calendarUnits = ['day', 'week', 'month'] as const;
@@ -16,7 +16,12 @@ export const displayUnits = {
 	calendar: ['day', 'week', 'month'],
 	team: ['day'],
 	list: ['day', 'week', 'month'],
+	board: ['day', 'week'],
 } as const satisfies Record<CalendarDisplay, readonly CalendarUnit[]>;
+
+/** What the calendar holds: appointments (and visits) with a time, tasks by their due date. */
+export const calendarTypes = ['appointments', 'tasks'] as const;
+export type CalendarType = (typeof calendarTypes)[number];
 
 export interface CalendarState {
 	display: CalendarDisplay;
@@ -25,6 +30,8 @@ export interface CalendarState {
 	mine: boolean;
 	/** Kinds left out; empty shows every kind. */
 	hiddenKinds: AppointmentKind[];
+	/** What is shown, out of what the person may see; the board shows one of them. */
+	types: CalendarType[];
 }
 
 export interface CalendarSession {
@@ -34,6 +41,10 @@ export interface CalendarSession {
 
 export interface CalendarAccess {
 	displays: CalendarDisplay[];
+	/** Appointments with the calendar or one's own visits; tasks with the planner. */
+	types: CalendarType[];
+	/** The types with a board of their own statuses. */
+	boards: CalendarType[];
 	/** Only the kinds of the modules the workspace has. */
 	kinds: AppointmentKind[];
 	/** Their own Spitex visits as released to them: the list with «Nur meine». */
@@ -45,20 +56,33 @@ export interface CalendarAccess {
 	ownOnly: boolean;
 }
 
-/** The views a person gets: the whole calendar with `calendar.read`, otherwise their own released visits. */
+/**
+ * The views a person gets: the whole calendar with `calendar.read`, otherwise their own released visits; the tasks'
+ * board with the planner.
+ */
 export function calendarAccess(session: CalendarSession): CalendarAccess {
 	const kinds = appointmentKinds.filter((kind) =>
 		kind === 'physio' || kind === 'spitex' ? session.hasModule(kind) : true,
 	);
 	const calendar = session.can('calendar.read');
 	const ownVisits = session.hasModule('spitex') && session.can('spitex.own.read');
+	const tasks = session.hasModule('planner') && session.can('planner.read');
+	const types = calendarTypes.filter((type) => (type === 'tasks' ? tasks : calendar || ownVisits));
+	const boards = types.filter((type) => type === 'tasks');
+	const displays: CalendarDisplay[] =
+		types.length === 0 ? [] : calendar ? ['calendar', 'team', 'list'] : ['calendar', 'list'];
 	return {
-		displays: calendar ? ['calendar', 'team', 'list'] : ownVisits ? ['calendar', 'list'] : [],
+		displays: boards.length > 0 ? [...displays, 'board'] : displays,
+		types,
+		boards,
 		kinds,
 		ownVisits,
 		ownOnly: !calendar && ownVisits,
 	};
 }
+
+/** The tasks' board (formerly the planner). */
+export const taskBoardPath = '/calendar?view=board&types=tasks';
 
 /** Where the last view a person used is kept on the device. */
 export const rememberedViewKey = 'clinks.calendar.view';
@@ -67,6 +91,7 @@ const isDisplay = (value: string | null): value is CalendarDisplay =>
 	calendarDisplays.includes(value as CalendarDisplay);
 const isUnit = (value: string | null): value is CalendarUnit => calendarUnits.includes(value as CalendarUnit);
 const isKind = (value: string): value is AppointmentKind => appointmentKinds.includes(value as AppointmentKind);
+const isType = (value: string): value is CalendarType => calendarTypes.includes(value as CalendarType);
 
 /** The units a display offers, for the period switch. One's own visits are released by the week: no month grid. */
 export function unitsOf(display: CalendarDisplay, ownOnly = false): readonly CalendarUnit[] {
@@ -88,6 +113,8 @@ export function readCalendarState(
 	query: URLSearchParams,
 	options: {
 		displays: readonly CalendarDisplay[];
+		/** The types the person may see; all of them unless the address narrows them. */
+		types?: readonly CalendarType[];
 		remembered?: { display?: string; unit?: string } | null;
 		phone: boolean;
 		/** Only one's own visits: «Nur meine» is always on. */
@@ -112,20 +139,37 @@ export function readCalendarState(
 	// A list reads best by the week; a grid on a phone by the day.
 	const standard = display === 'calendar' && options.phone ? 'day' : 'week';
 	const unit = unitFor(display, isUnit(asked) ? asked : isUnit(fallback) ? fallback : standard, options.ownOnly);
+	const allowedTypes = options.types ?? calendarTypes;
+	const types = (query.get('types') ?? '')
+		.split(',')
+		.filter(isType)
+		.filter((type) => allowedTypes.includes(type));
 	return {
 		display,
 		unit,
 		mine: options.ownOnly || query.get('mine') === '1',
 		hiddenKinds: (query.get('hide') ?? '').split(',').filter(isKind),
+		types: types.length > 0 ? types : [...allowedTypes],
 	};
 }
 
-/** The address parameters for a state; defaults are left out. */
-export function calendarQuery(state: CalendarState): Record<string, string | null> {
+/** The address parameters for a state; defaults (everything the person may see) are left out. */
+export function calendarQuery(
+	state: CalendarState,
+	types: readonly CalendarType[] = calendarTypes,
+): Record<string, string | null> {
 	return {
 		view: state.display,
 		unit: state.unit,
 		mine: state.mine ? '1' : null,
 		hide: state.hiddenKinds.length > 0 ? state.hiddenKinds.join(',') : null,
+		types: types.every((type) => state.types.includes(type)) ? null : state.types.join(','),
 	};
+}
+
+/** The board sorts one type by its own statuses: the one shown alone, else appointments where they have a board. */
+export function boardType(state: Pick<CalendarState, 'types'>, boards: readonly CalendarType[]): CalendarType {
+	const [only] = state.types;
+	if (state.types.length === 1 && boards.includes(only)) return only;
+	return boards.includes('appointments') ? 'appointments' : boards[0];
 }

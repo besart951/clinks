@@ -161,10 +161,10 @@ describe('sidebar badges', () => {
 			me,
 			now,
 		);
-		assert.deepEqual(badges['/planner'], { count: 1, tone: 'attention' });
 		assert.deepEqual(badges['/mail'], { count: 1, tone: 'info' });
 		assert.deepEqual(badges['/physio'], { count: 1, tone: 'attention' });
-		assert.deepEqual(badges['/calendar'], { count: 1, tone: 'attention' });
+		// The open visit and the late task both wait in the calendar.
+		assert.deepEqual(badges['/calendar'], { count: 2, tone: 'attention' });
 		assert.equal(badges['/finance'], undefined);
 	});
 

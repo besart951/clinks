@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
+	import { taskBoardPath } from '#lib/features/calendar/calendar-views';
 	import { onMount } from 'svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -172,7 +173,7 @@
 			{/if}
 			{#if session.hasModule('planner') && session.can('planner.read')}
 				<StatTile
-					href="/planner"
+					href={taskBoardPath}
 					stat={{
 						icon: SquareKanban,
 						label: workspace.t('ui.ws.dashboard.open_tasks'),

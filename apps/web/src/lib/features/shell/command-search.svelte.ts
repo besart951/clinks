@@ -2,6 +2,7 @@ import { loadPartyViews } from '../../data/parties.ts';
 import { addDays, today } from '@clinks/domain/dates';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { allNavigationItems, canNavigate } from './navigation-items.ts';
+import { taskBoardPath } from '../calendar/calendar-views.ts';
 
 export interface CommandEntry {
 	id: string;
@@ -38,7 +39,7 @@ export class CommandSearch {
 					'calendar.write',
 					'appointment',
 				],
-				['new-task', 'ui.ws.command.new_task', '/planner?new=1', 'planner', 'planner.write', 'task'],
+				['new-task', 'ui.ws.command.new_task', `${taskBoardPath}&new=1`, 'planner', 'planner.write', 'task'],
 				['new-mail', 'ui.ws.command.new_mail', '/mail?compose=1', 'mail', 'mail.write', 'mail'],
 				['new-invoice', 'ui.ws.command.new_invoice', '/finance/invoices/new', 'finance', 'finance.write', undefined],
 			] as const

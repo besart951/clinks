@@ -1,7 +1,10 @@
 <script lang="ts" module>
+	import type { Snippet } from 'svelte';
 	import type { Appointment, CalendarDate } from '@clinks/domain/types';
 
 	export interface MonthHandlers {
+		/** What a day holds without a time (tasks due that day), above its appointments. */
+		allDay?: Snippet<[CalendarDate]>;
 		appointmentsOn(date: CalendarDate): Appointment[];
 		label?(appointment: Appointment): string;
 		color(appointment: Appointment): string;
@@ -86,6 +89,7 @@
 				>
 					{Number(day.slice(8))}
 				</button>
+				{#if handlers.allDay}<div class="mb-1">{@render handlers.allDay(day)}</div>{/if}
 				<ul class="space-y-0.5">
 					{#each items.slice(0, 3) as appointment (appointment.id)}
 						<li>

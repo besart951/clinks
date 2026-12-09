@@ -42,7 +42,7 @@ test('shows field errors from the shared validation', { tag: '@contacts' }, asyn
 
 test('adds a task to the board', { tag: '@planner' }, async ({ page }) => {
 	await signIn(page);
-	await page.goto('/#/planner');
+	await page.goto('/#/calendar?view=board&types=tasks');
 	await page.getByRole('button', { name: 'Aufgabe in «Zu erledigen» hinzufügen' }).click();
 	// The field takes the focus: typing right away works.
 	await expect(page.getByLabel('Titel eingeben und Enter drücken')).toBeFocused();
@@ -1269,9 +1269,9 @@ test(
 	async ({ page }, testInfo) => {
 		await signIn(page);
 		const deepLink = await page.locator('a[href*="/planner/"]').first().getAttribute('href');
-		await page.goto('/#/planner?view=list');
-		const row = page.getByRole('table').getByRole('button').first();
-		const title = (await row.textContent())!.trim();
+		await page.goto('/#/calendar?view=board&types=tasks');
+		const row = page.getByRole('region', { name: 'Zu erledigen' }).getByRole('listitem').first().getByRole('button');
+		const title = (await row.locator('.line-clamp-2').innerText()).trim();
 		await row.click();
 		const dialog = page.getByRole('dialog', { name: 'Details' });
 		await expect(dialog.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
@@ -1319,8 +1319,8 @@ test(
 		await page.setViewportSize(viewport);
 		await expect.poll(width).toBe(docked - 16);
 		// Another task opens in the same window while it stays docked.
-		const other = page.getByRole('table').getByRole('button').nth(1);
-		const otherTitle = (await other.textContent())!.trim();
+		const other = page.getByRole('region', { name: 'Zu erledigen' }).getByRole('listitem').nth(1).getByRole('button');
+		const otherTitle = (await other.locator('.line-clamp-2').innerText()).trim();
 		await other.click();
 		await expect(dialog.getByRole('heading', { name: otherTitle, exact: true }).first()).toBeVisible();
 		await row.click();
@@ -1342,7 +1342,7 @@ test(
 		await expect.poll(async () => (await dialog.boundingBox())!.width).toBeLessThanOrEqual(390);
 		await expect(
 			page
-				.getByRole('table', { includeHidden: true })
+				.getByRole('region', { name: 'Zu erledigen', includeHidden: true })
 				.first()
 				.locator('xpath=ancestor::div[contains(@style, "padding-inline-end")][1]'),
 		).toHaveCSS('padding-inline-end', '0px');

@@ -5,7 +5,7 @@ import { loadPartyViews, partyTableNames, type PartyView } from '../../data/part
 import type { Appointment, AuditEntry, Invoice, Rappen, Task } from '@clinks/domain/types';
 import { teamOnly } from '../contacts/contact-roles.ts';
 import { canNavigate } from '../shell/navigation-items.ts';
-import { calendarAccess } from '../calendar/calendar-views.ts';
+import { calendarAccess, taskBoardPath } from '../calendar/calendar-views.ts';
 
 /** The calendar's list of one's own released visits (formerly «Meine Einsätze»). */
 export const ownVisitsPath = '/calendar?view=list&mine=1';
@@ -100,7 +100,7 @@ export interface HintGroup {
 
 const groupPaths = {
 	invoice: '/finance?status=late',
-	task: '/planner',
+	task: taskBoardPath,
 	visit: '/calendar?view=team',
 	billing: '/physio',
 } as const satisfies Record<DashboardHint['kind'], string>;
