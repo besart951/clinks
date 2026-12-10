@@ -4,27 +4,26 @@
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 
-	/** A choice that is changed seldom, as a small pill that opens a menu (language, status). */
+	/**
+	 * A choice that is changed seldom, as a small pill that opens a menu (language, status). Bind `value`; in a
+	 * disabled fieldset the pill is disabled too.
+	 */
 	let {
 		label,
-		value,
+		value = $bindable(),
 		options,
-		onchange,
-		disabled = false,
 		icon: Icon,
 	}: {
 		label: string;
 		value: string;
 		options: { value: string; label: string }[];
-		onchange: (value: string) => void;
-		disabled?: boolean;
 		icon?: Component<{ class?: string }>;
 	} = $props();
 	const current = $derived(options.find((option) => option.value === value)?.label ?? value);
 </script>
 
 <DropdownMenu.Root>
-	<DropdownMenu.Trigger {disabled}>
+	<DropdownMenu.Trigger>
 		{#snippet child({ props })}<Button
 				{...props}
 				variant="secondary"
@@ -37,7 +36,7 @@
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="w-48">
 		<DropdownMenu.Label class="text-muted-foreground text-xs">{label}</DropdownMenu.Label>
-		<DropdownMenu.RadioGroup bind:value={() => value, (next) => next && next !== value && onchange(next)}>
+		<DropdownMenu.RadioGroup bind:value={() => value, (next) => next && (value = next)}>
 			{#each options as option (option.value)}
 				<DropdownMenu.RadioItem value={option.value} closeOnSelect>{option.label}</DropdownMenu.RadioItem>
 			{/each}

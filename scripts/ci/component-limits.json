@@ -12,9 +12,6 @@
   "apps/web/src/lib/components/calendar/PeriodNav.svelte": {
     "props": 6
   },
-  "apps/web/src/lib/components/common/Chip.svelte": {
-    "props": 5
-  },
   "apps/web/src/lib/components/common/ChipChoice.svelte": {
     "props": 6
   },
@@ -22,9 +19,6 @@
     "props": 11
   },
   "apps/web/src/lib/components/common/ContactPicker.svelte": {
-    "props": 7
-  },
-  "apps/web/src/lib/components/common/DropZone.svelte": {
     "props": 7
   },
   "apps/web/src/lib/components/common/FileButton.svelte": {
@@ -36,20 +30,11 @@
   "apps/web/src/lib/components/common/FormField.svelte": {
     "props": 6
   },
-  "apps/web/src/lib/components/common/InlineTitle.svelte": {
-    "props": 6
-  },
-  "apps/web/src/lib/components/common/PillSelect.svelte": {
-    "props": 6
-  },
   "apps/web/src/lib/components/common/ResponsiveTable.svelte": {
     "props": 5
   },
   "apps/web/src/lib/components/common/SearchPicker.svelte": {
     "props": 14
-  },
-  "apps/web/src/lib/components/common/SortableList.svelte": {
-    "props": 5
   },
   "apps/web/src/lib/components/contacts/ContactEntryDetails.svelte": {
     "props": 6
@@ -90,14 +75,8 @@
   "apps/web/src/lib/components/media/AssignmentForm.svelte": {
     "props": 7
   },
-  "apps/web/src/lib/components/media/EditorialForm.svelte": {
-    "props": 8
-  },
   "apps/web/src/lib/components/media/MediaPlayer.svelte": {
     "props": 7
-  },
-  "apps/web/src/lib/components/media/MediaUpload.svelte": {
-    "props": 6
   },
   "apps/web/src/lib/components/media/OfferForm.svelte": {
     "props": 5

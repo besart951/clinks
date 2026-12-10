@@ -111,9 +111,6 @@
 						<h2 id="editorial-contents" class="text-sm font-semibold">{workspace.t('ui.ws.editorial.contents')}</h2>
 						{#if workspace.remote}<MediaUpload
 								{scope}
-								client={workspace.remote}
-								t={(k) => workspace.t(k)}
-								locale={workspace.i18n.locale}
 								inputId="editorial-upload-file"
 								onready={async (id) => {
 									await load();
@@ -196,11 +193,7 @@
 			</div>
 			{#if selection}
 				{#key selection.key}<EditorialForm
-						{scope}
-						kind={selection.kind}
-						id={selection.id}
-						initial={selection.draft}
-						{record}
+						entry={{ scope, kind: selection.kind, id: selection.id, initial: selection.draft, record }}
 						{index}
 						{notice}
 						{done}

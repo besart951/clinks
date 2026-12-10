@@ -1,29 +1,27 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import UploadCloud from '@lucide/svelte/icons/cloud-upload';
 
 	/**
 	 * A quiet dashed area for picking one file, by click, keyboard or drop. The real file field lies over the whole
-	 * area (invisible), so it is the focusable control and screen readers announce it by `label`.
+	 * area (invisible), so it is the focusable control and screen readers announce it by `label`; its `id`, `accept` and
+	 * `disabled` pass through.
 	 */
 	let {
-		id,
 		label,
 		hint,
-		accept,
-		disabled = false,
 		icon: Icon = UploadCloud,
 		onpick,
+		...field
 	}: {
-		id?: string;
 		label: string;
 		hint?: string;
-		accept?: string;
-		disabled?: boolean;
 		icon?: Component<{ class?: string }>;
 		onpick: (file: File) => void;
-	} = $props();
+	} & Pick<HTMLInputAttributes, 'id' | 'accept' | 'disabled'> = $props();
 	const uid = $props.id();
+	const id = $derived(field.id ?? uid);
 	let over = $state(false);
 </script>
 
@@ -42,7 +40,7 @@
 		e.preventDefault();
 		over = false;
 		const file = e.dataTransfer?.files[0];
-		if (file && !disabled) onpick(file);
+		if (file && !field.disabled) onpick(file);
 	}}
 >
 	<span
@@ -51,13 +49,12 @@
 	>
 		<Icon class="size-4" />
 	</span>
-	<label for={id ?? uid} class="text-xs font-medium">{label}</label>
+	<label for={id} class="text-xs font-medium">{label}</label>
 	{#if hint}<span class="text-muted-foreground text-[11px]">{hint}</span>{/if}
 	<input
-		id={id ?? uid}
+		{...field}
+		{id}
 		type="file"
-		{accept}
-		{disabled}
 		class="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
 		onchange={(e) => {
 			const file = e.currentTarget.files?.[0];

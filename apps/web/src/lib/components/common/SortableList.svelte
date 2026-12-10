@@ -12,15 +12,13 @@
 		items = $bindable(),
 		label,
 		row,
-		class: className = '',
 		itemClass = '',
 	}: {
 		items: T[];
 		/** Names the row in the grip's label and in announcements. */
 		label: (item: T, index: number) => string;
 		row: Snippet<[T, number]>;
-		class?: string;
-		/** Classes for each row, for example a frame per row instead of dividers on the list. */
+		/** Classes for each row, for example a frame per row instead of dividers; framed rows sit a little apart. */
 		itemClass?: string;
 	} = $props();
 	const workspace = useWorkspace();
@@ -151,7 +149,7 @@
 
 <ol
 	bind:this={list}
-	class="sortable relative grid min-w-0 {className}"
+	class="sortable relative grid min-w-0 {itemClass ? 'gap-1.5' : ''}"
 	data-drop={marker !== null ? '' : undefined}
 	style:--drop-y={marker !== null ? marker + 'px' : undefined}
 >

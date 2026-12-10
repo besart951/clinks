@@ -17,12 +17,10 @@
 		items,
 		onchange,
 		maxlength = 240,
-		disabled = false,
 	}: {
 		items: Property[];
 		onchange: (key: string, value: string | undefined) => void;
 		maxlength?: number;
-		disabled?: boolean;
 	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
@@ -56,18 +54,20 @@
 <div class="flex min-w-0 flex-wrap items-center gap-1.5">
 	{#each items as item (item.key)}
 		{#if editing?.key === item.key}{:else if item.value}<Chip
-				{disabled}
-				openLabel={workspace.t('ui.ws.editorial.chip_edit', { label: item.label, value: item.value })}
-				removeLabel={workspace.t('ui.ws.editorial.chip_remove', { label: item.label })}
-				onopen={() => open(item)}
-				onremove={() => onchange(item.key, undefined)}
+				open={{
+					label: workspace.t('ui.ws.editorial.chip_edit', { label: item.label, value: item.value }),
+					run: () => open(item),
+				}}
+				remove={{
+					label: workspace.t('ui.ws.editorial.chip_remove', { label: item.label }),
+					run: () => onchange(item.key, undefined),
+				}}
 			>
 				<span class="text-muted-foreground">{item.label}</span> · {item.value}
 			</Chip>{:else}<button
 				type="button"
 				class="text-muted-foreground hover:text-foreground hover:border-foreground/40 inline-flex min-h-7 items-center gap-1 rounded-full border border-dashed px-2.5 text-xs"
 				aria-label={workspace.t('ui.ws.editorial.chip_add', { label: item.label })}
-				{disabled}
 				onclick={() => open(item)}
 			>
 				<Plus class="size-3" aria-hidden="true" />{item.label}
