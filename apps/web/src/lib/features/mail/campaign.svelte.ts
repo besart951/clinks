@@ -4,7 +4,7 @@ import { partyRoleAccess } from '@clinks/domain/party-roles';
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import { loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
 import type { AudienceView } from '@clinks/contracts/newsletter';
-import type { Campaign, CampaignStats } from '@clinks/domain/types';
+import type { Campaign, CampaignStats } from '@clinks/domain/mail';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

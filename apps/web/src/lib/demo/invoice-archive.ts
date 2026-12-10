@@ -2,7 +2,8 @@ import { bundleFor, interpolate, type Locale } from '@clinks/i18n-types/catalog'
 import { emptyAddress } from '@clinks/domain/address';
 import { newId, type DocumentId, type FolderId } from '@clinks/domain/ids';
 import { toContactable } from '@clinks/domain/party-contactable';
-import type { Folder, Invoice, StoredDocument } from '@clinks/domain/types';
+import type { Folder, StoredDocument } from '@clinks/domain/documents';
+import type { Invoice } from '@clinks/domain/invoices';
 import type { PdfReminder } from '@clinks/invoice-pdf/render';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';

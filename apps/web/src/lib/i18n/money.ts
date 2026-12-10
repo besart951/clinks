@@ -1,4 +1,4 @@
-import type { Rappen } from '@clinks/domain/types';
+import type { Rappen } from '@clinks/domain/records';
 
 /**
  * A CHF amount as text. `Intl` writes a negative amount in de-CH as «CHF-244.54», which reads like a typo, so the

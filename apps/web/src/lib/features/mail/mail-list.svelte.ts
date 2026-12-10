@@ -11,7 +11,7 @@ import Star from '@lucide/svelte/icons/star';
 import StarOff from '@lucide/svelte/icons/star-off';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { MailId } from '@clinks/domain/ids';
-import type { MailMessage } from '@clinks/domain/types';
+import type { MailMessage } from '@clinks/domain/mail';
 import { waiting } from '@clinks/domain/mail-threads';
 import { snoozeChoices } from '@clinks/domain/snooze';
 import { ListModel, type ListAction } from '../list/list-model.svelte.ts';

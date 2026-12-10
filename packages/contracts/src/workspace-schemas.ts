@@ -8,14 +8,10 @@ import { clientStatuses } from '@clinks/domain/client-status';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
 import { workBlockKinds, workDayKinds, workExtraKinds, workWeekStatuses } from '@clinks/domain/work-time';
 import { z } from 'zod';
-import {
-	campaignStatuses,
-	expenseCategories,
-	invoiceStatuses,
-	mailFolders,
-	physioTariffs,
-	taskStatuses,
-} from '@clinks/domain/types';
+import { expenseCategories, invoiceStatuses } from '@clinks/domain/invoices';
+import { campaignStatuses, mailFolders } from '@clinks/domain/mail';
+import { physioTariffs } from '@clinks/domain/physio';
+import { taskStatuses } from '@clinks/domain/tasks';
 import {
 	appointmentSchema,
 	campaignSchema,

@@ -1,7 +1,7 @@
 import type { Selectable } from 'kysely';
 import type { Database } from '@clinks/db/schema';
 import type { AppointmentId, DocumentId, InvoiceId, PartyId, TenantId } from '@clinks/domain/ids';
-import { invoiceStatuses, type Invoice, type InvoiceStatus } from '@clinks/domain/types';
+import { invoiceStatuses, type Invoice, type InvoiceStatus } from '@clinks/domain/invoices';
 
 export type InvoiceRow = Selectable<Database['invoices']>;
 

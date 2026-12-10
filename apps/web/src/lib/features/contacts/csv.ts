@@ -1,7 +1,7 @@
 import { splitStreet } from '@clinks/domain/address';
 import { uniteLabels } from '@clinks/domain/contact-labels';
 import type { LabelId } from '@clinks/domain/ids';
-import type { LabelGroup } from '@clinks/domain/types';
+import type { LabelGroup } from '@clinks/domain/contact-labels';
 import type { PartyView } from '../../data/parties.ts';
 import { emptyPartyForm, type PartyFormValue } from '../../data/party-writes.ts';
 

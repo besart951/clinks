@@ -10,7 +10,9 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import type { GridHandlers } from '#lib/features/calendar/grid-types';
 	import { minutesBetween, today } from '@clinks/domain/dates';
-	import type { Appointment, CalendarDate, Task } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
+	import type { CalendarDate } from '@clinks/domain/records';
+	import type { Task } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {

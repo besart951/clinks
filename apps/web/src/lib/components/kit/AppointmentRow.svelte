@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { minutesBetween } from '@clinks/domain/dates';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

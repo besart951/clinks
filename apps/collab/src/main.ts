@@ -1,7 +1,7 @@
 import { createDb } from '@clinks/db/client';
 import { inScope } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
-import type { Permission } from '@clinks/domain/types';
+import type { Permission } from '@clinks/domain/modules';
 import type { Doc } from 'yjs';
 import { maxRoomBytes, RoomSize } from './room-size.ts';
 import { Database } from '@hocuspocus/extension-database';

@@ -3,7 +3,7 @@ import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { activeRole } from './permissions.ts';
 import type { CreateTenantRequest, InvitationDetails, MeResponse } from '@clinks/contracts/auth';
 import { administratorPermissions, roleGrants, userPermissions } from '@clinks/domain/permissions';
-import type { Industry, ModuleKey, Permission } from '@clinks/domain/types';
+import type { Industry, ModuleKey, Permission } from '@clinks/domain/modules';
 import { labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import type { InvitationRow, RoleRow, TenantRow, UserRow } from '@clinks/db/schema';
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';

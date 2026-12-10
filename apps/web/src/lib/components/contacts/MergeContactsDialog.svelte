@@ -5,7 +5,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { contactLanguages } from '@clinks/domain/types';
+	import { contactLanguages } from '@clinks/domain/contacts';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import type { PartyFormValue } from '#lib/data/party-writes';

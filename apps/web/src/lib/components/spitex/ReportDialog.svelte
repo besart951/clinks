@@ -11,7 +11,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { reportSpans, reportTemplates } from '@clinks/domain/spitex-report';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import { SpitexReportModel } from '#lib/features/spitex/report.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';

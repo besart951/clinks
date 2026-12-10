@@ -7,7 +7,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import { CommentThreadModel } from '#lib/features/collaboration/comments.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { CommentTarget } from '@clinks/domain/types';
+	import type { CommentTarget } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {

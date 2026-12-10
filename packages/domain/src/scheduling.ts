@@ -1,5 +1,6 @@
 import { addDays, atTime, isoWeekday, minutesOfDay, minutesToTime, timeToMinutes } from './dates.ts';
-import type { Appointment, ArrivalWindow, CalendarDate } from './types.ts';
+import type { Appointment, ArrivalWindow } from './appointments.ts';
+import type { CalendarDate } from './records.ts';
 import type { AppointmentId, UserId } from './ids.ts';
 
 type Slot = Pick<Appointment, 'id' | 'start' | 'end' | 'assigneeId' | 'status'>;

@@ -2,7 +2,8 @@ import type { BankEntryView, BankImportInput, BankImportView } from '@clinks/con
 import { CamtError, matchCredit, parseCamt, suggestInvoices } from '@clinks/domain/camt';
 import { newId, type DocumentId, type FolderId, type InvoiceId } from '@clinks/domain/ids';
 import { invoiceTotals } from '@clinks/domain/money';
-import type { Folder, Invoice, StoredDocument } from '@clinks/domain/types';
+import type { Folder, StoredDocument } from '@clinks/domain/documents';
+import type { Invoice } from '@clinks/domain/invoices';
 import { stamp, type MockBankEntry, type MockBankImport, type WorkspaceCache } from '../data/database.ts';
 import { type RequestContext } from '../data/repository.ts';
 import { allowedCaller, mockError } from './repository.ts';

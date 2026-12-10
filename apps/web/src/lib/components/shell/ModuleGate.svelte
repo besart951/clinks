@@ -4,7 +4,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
-	import type { ModuleKey, Permission } from '@clinks/domain/types';
+	import type { ModuleKey, Permission } from '@clinks/domain/modules';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

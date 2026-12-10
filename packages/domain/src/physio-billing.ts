@@ -14,7 +14,10 @@ import {
 	type PhysioCode,
 	type PhysioPosition,
 } from './physio-tariff.ts';
-import type { Address, CalendarDate, Invoice, InvoiceLine, PhysioCase, Prescription } from './types.ts';
+import type { Invoice, InvoiceLine, PhysioCase } from './invoices.ts';
+import type { Prescription } from './physio.ts';
+import type { CalendarDate } from './records.ts';
+import type { Address } from './address.ts';
 
 /**
  * What the check before sending finds. An error blocks the invoice from being issued; a warning is shown and

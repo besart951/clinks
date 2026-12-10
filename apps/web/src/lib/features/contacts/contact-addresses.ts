@@ -1,7 +1,7 @@
 import { partyAddressSchema } from '@clinks/contracts/schemas';
 import type { PartyAddressId } from '@clinks/domain/ids';
 import { addressContexts, type AddressContext, type PartyAddress } from '@clinks/domain/party-addresses';
-import type { Address } from '@clinks/domain/types';
+import type { Address } from '@clinks/domain/address';
 import type { PartyView } from '../../data/parties.ts';
 import { cleanAddress, defaultContext, hasAddress } from '../../data/party-writes.ts';
 import { validationError } from '../../data/repository.ts';

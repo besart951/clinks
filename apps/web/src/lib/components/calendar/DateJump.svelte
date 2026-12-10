@@ -10,7 +10,7 @@
 	import * as Popover from '@clinks/ui/components/ui/popover';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { addMonths, isoWeek, monthGrid, startOfMonth, startOfWeek, today } from '@clinks/domain/dates';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**

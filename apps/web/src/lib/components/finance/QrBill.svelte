@@ -3,7 +3,8 @@
 	import QRCode from 'qrcode';
 	import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
 	import type { Contactable } from '@clinks/domain/party-contactable';
-	import type { Rappen, Tenant } from '@clinks/domain/types';
+	import type { Rappen } from '@clinks/domain/records';
+	import type { Tenant } from '@clinks/domain/tenancy';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {

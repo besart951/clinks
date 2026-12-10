@@ -1,4 +1,4 @@
-import type { AuditEntry, AuditTargetKind } from '@clinks/domain/types';
+import type { AuditEntry, AuditTargetKind } from '@clinks/domain/activity';
 import { addDays, toCalendarDate, today } from '@clinks/domain/dates';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

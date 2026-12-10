@@ -1,6 +1,6 @@
 import type { Draft, Patch, Repository, VersionedRecord } from '@clinks/contracts/repository';
 import { newId, type TenantId } from '@clinks/domain/ids';
-import type { Permission } from '@clinks/domain/types';
+import type { Permission } from '@clinks/domain/modules';
 import { recordToRow, rowToRecord, type SqliteRow } from '@clinks/sync-schema/mapping';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
 import type { ZodType } from 'zod';

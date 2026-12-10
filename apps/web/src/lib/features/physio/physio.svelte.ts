@@ -1,7 +1,10 @@
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import type { PartyId } from '@clinks/domain/ids';
 import { insurerPartyOf } from '@clinks/domain/party-links';
-import type { Appointment, CalendarDate, ClinicalNote, Invoice, Prescription } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { ClinicalNote, Prescription } from '@clinks/domain/physio';
+import type { CalendarDate } from '@clinks/domain/records';
 import { byPartyName, loadPartyView, loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

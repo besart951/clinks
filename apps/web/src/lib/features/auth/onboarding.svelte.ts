@@ -1,4 +1,4 @@
-import { coreModules, moduleKeys, type Industry, type ModuleKey } from '@clinks/domain/types';
+import { coreModules, moduleKeys, type Industry, type ModuleKey } from '@clinks/domain/modules';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { loadStarterRows } from '../../data/starter-data.ts';
 

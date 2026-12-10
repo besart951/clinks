@@ -1,7 +1,7 @@
 import type { PartyRole } from '@clinks/domain/party-roles';
 import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { LabelId } from '@clinks/domain/ids';
-import type { ContactLabel, LabelGroup } from '@clinks/domain/types';
+import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** Classes of a label chip per colour; a new colour does not compile until it has its classes. */

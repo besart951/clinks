@@ -4,7 +4,7 @@
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import type { PartyId } from '@clinks/domain/ids';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Links a file to a contact, so it also shows in that contact's documents. */

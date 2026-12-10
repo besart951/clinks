@@ -1,6 +1,6 @@
 import type { PartyId, PartyLinkId } from './ids.ts';
 import type { PartyRole } from './party-roles.ts';
-import type { TenantOwned } from './types.ts';
+import type { TenantOwned } from './records.ts';
 
 /**
  * Directed relationship between two parties (`linkedPartyId` is the `kind` of `partyId`).

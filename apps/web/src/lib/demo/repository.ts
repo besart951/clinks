@@ -1,6 +1,7 @@
 import { newId, type TenantId } from '@clinks/domain/ids';
 import type { ZodType } from 'zod';
-import type { AuditTargetKind, Permission } from '@clinks/domain/types';
+import type { AuditTargetKind } from '@clinks/domain/activity';
+import type { Permission } from '@clinks/domain/modules';
 import type { Draft, Patch, Repository } from '@clinks/contracts/repository';
 import { stamp, type WorkspaceCache, type TableName } from '../data/database.ts';
 import { ApiError } from '../data/api-error.ts';

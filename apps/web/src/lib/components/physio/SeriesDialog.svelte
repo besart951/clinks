@@ -1,6 +1,6 @@
 <!-- A series of appointments for the patient: from a first date, on chosen weekdays, with a preview of the dates. -->
 <script lang="ts">
-	import { physioServices } from '@clinks/domain/types';
+	import { physioServices } from '@clinks/domain/appointments';
 	import type { PartyId } from '@clinks/domain/ids';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';

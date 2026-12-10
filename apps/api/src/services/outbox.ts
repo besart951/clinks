@@ -1,6 +1,6 @@
 import type { MediaScope } from '@clinks/domain/media';
 import type { MailKind, OutboxAttachment } from '@clinks/db/schema';
-import type { MailDelivery } from '@clinks/domain/types';
+import type { MailDelivery } from '@clinks/domain/invoices';
 import type { Tx } from '@clinks/db/scope';
 import { renderMail, type MailContent, type MailExtras } from '@clinks/mail-layout/layout';
 import { refreshCampaignStats } from './campaign-stats.ts';

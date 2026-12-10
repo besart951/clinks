@@ -5,7 +5,7 @@ import { primaryContactPoint, type ContactPointContext, type PartyContactPoint }
 import type { PartyEmployment } from './party-employments.ts';
 import type { PartyFacets } from './party-facets.ts';
 import type { PartyRoleEntry } from './party-roles.ts';
-import type { Address } from './types.ts';
+import type { Address } from './address.ts';
 
 /** Channel/address resolution purpose for projecting a full `PartyAggregate` onto a `Contactable` port. */
 export type ContactablePurpose = 'general' | 'billing' | 'care';

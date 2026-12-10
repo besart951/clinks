@@ -1,6 +1,6 @@
 import type { Tx } from '@clinks/db/scope';
 import { roleAvailable, templateFor, templatesFor } from '@clinks/domain/products';
-import type { ModuleKey, PlanCode } from '@clinks/domain/types';
+import type { ModuleKey, PlanCode } from '@clinks/domain/modules';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 

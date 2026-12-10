@@ -8,7 +8,14 @@ import type {
 	AvailabilityRule,
 	AvailabilityOverride,
 } from '@clinks/domain/booking';
-import type * as domain from '@clinks/domain/types';
+import type { AppNotification } from '@clinks/domain/activity';
+import type { ArrivalWindow } from '@clinks/domain/appointments';
+import type { VisitNeed } from '@clinks/domain/care';
+import type { ContactLanguage, NewsletterStatus } from '@clinks/domain/contacts';
+import type { StoredDocument } from '@clinks/domain/documents';
+import type { Invoice, PhysioCase } from '@clinks/domain/invoices';
+import type { Campaign, MailMessage } from '@clinks/domain/mail';
+import type { Comment, Task } from '@clinks/domain/tasks';
 import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { ClientStatus } from '@clinks/domain/client-status';
 import type { LabelColor } from '@clinks/domain/contact-labels';
@@ -23,7 +30,7 @@ import type { ContactPointChannel, ContactPointContext } from '@clinks/domain/pa
 import type { BillingMode } from '@clinks/domain/party-facets';
 import type { PartyLinkKind } from '@clinks/domain/party-links';
 import type { PartyRole } from '@clinks/domain/party-roles';
-import type { MailDelivery } from '@clinks/domain/types';
+import type { MailDelivery } from '@clinks/domain/invoices';
 import type { ColumnType, Generated, Insertable, Selectable, Updateable } from 'kysely';
 
 /** Set by the database on insert, so optional when writing. */
@@ -243,10 +250,10 @@ type JsonInput<T> = T extends readonly unknown[] ? string : string | T;
 type Json<T, Optional = never> = ColumnType<T, JsonInput<T> | Optional, JsonInput<T>>;
 
 type SyncedComment = SyncedRow & {
-	target: Json<domain.Comment['target']>;
+	target: Json<Comment['target']>;
 	authorId: string;
 	body: string;
-	mentions: Json<domain.Comment['mentions']>;
+	mentions: Json<Comment['mentions']>;
 };
 
 type SyncedNote = SyncedRow & {
@@ -787,7 +794,7 @@ export interface Database extends MediaViewerTables {
 		mimeType: string;
 		size: number;
 		dataUrl: string;
-		targets: Json<domain.StoredDocument['targets']>;
+		targets: Json<StoredDocument['targets']>;
 		uploadedBy: string;
 		locked: Defaulted<boolean>;
 		searchText: string | null;
@@ -799,17 +806,17 @@ export interface Database extends MediaViewerTables {
 		issueDate: string;
 		dueDate: string;
 		status: string;
-		lines: Json<domain.Invoice['lines']>;
-		payments: Json<domain.Invoice['payments']>;
+		lines: Json<Invoice['lines']>;
+		payments: Json<Invoice['payments']>;
 		reminderLevel: Defaulted<number>;
 		notes: string;
-		appointmentIds: Json<domain.Invoice['appointmentIds']>;
+		appointmentIds: Json<Invoice['appointmentIds']>;
 		serviceFrom: string | null;
 		serviceTo: string | null;
 		documentId: string | null;
 		pdfSha256: string | null;
-		reminders: Json<domain.Invoice['reminders'], undefined>;
-		physioCase: Json<domain.PhysioCase | null, undefined>;
+		reminders: Json<Invoice['reminders'], undefined>;
+		physioCase: Json<PhysioCase | null, undefined>;
 	};
 	physio_tariff_settings: SyncedRow & {
 		canton: string | null;
@@ -832,12 +839,12 @@ export interface Database extends MediaViewerTables {
 		description: string;
 		status: string;
 		priority: string;
-		assigneeIds: Json<domain.Task['assigneeIds']>;
+		assigneeIds: Json<Task['assigneeIds']>;
 		dueDate: string | null;
-		labels: Json<domain.Task['labels']>;
+		labels: Json<Task['labels']>;
 		sortOrder: number;
 		partyId: string | null;
-		checklist: Json<domain.Task['checklist']>;
+		checklist: Json<Task['checklist']>;
 	};
 	contact_comments: SyncedComment;
 	task_comments: SyncedComment;
@@ -846,7 +853,7 @@ export interface Database extends MediaViewerTables {
 		folder: string;
 		sender: string;
 		fromName: string;
-		recipients: Json<domain.MailMessage['to']>;
+		recipients: Json<MailMessage['to']>;
 		subject: string;
 		body: string;
 		sentAt: ColumnType<Date, Date | string, Date | string>;
@@ -867,12 +874,12 @@ export interface Database extends MediaViewerTables {
 		subject: string;
 		previewText: string;
 		body: string;
-		audienceLabels: Json<domain.Campaign['audienceLabels'], undefined>;
+		audienceLabels: Json<Campaign['audienceLabels'], undefined>;
 		status: Defaulted<string>;
 		scheduledAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 		sentAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 		approvedBy: string | null;
-		stats: Json<domain.Campaign['stats'], undefined>;
+		stats: Json<Campaign['stats'], undefined>;
 		submittedBy: string | null;
 	};
 	prescriptions: SyncedRow & {
@@ -1020,10 +1027,10 @@ export interface Database extends MediaViewerTables {
 		notes: Defaulted<string>;
 		startsOn: string;
 		endsOn: string;
-		weekdays: Json<domain.VisitNeed['weekdays']>;
+		weekdays: Json<VisitNeed['weekdays']>;
 		startTime: string;
 		durationMinutes: number;
-		arrivalWindow: Json<domain.ArrivalWindow | null>;
+		arrivalWindow: Json<ArrivalWindow | null>;
 	};
 	contact_label_groups: SyncedRow & {
 		name: string;
@@ -1043,10 +1050,10 @@ export interface Database extends MediaViewerTables {
 	parties: SyncedRow & {
 		kind: PartyKind;
 		displayName: Defaulted<string>;
-		language: domain.ContactLanguage | null;
+		language: ContactLanguage | null;
 		notes: Defaulted<string>;
 		labels: Json<string[], undefined>;
-		newsletter: Defaulted<domain.NewsletterStatus>;
+		newsletter: Defaulted<NewsletterStatus>;
 		newsletterEmail: string | null;
 		newsletterConsentAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 		reminders: Defaulted<boolean>;
@@ -1166,7 +1173,7 @@ export interface Database extends MediaViewerTables {
 	notifications: SyncedRow & {
 		userId: string;
 		kind: string;
-		message: Json<domain.AppNotification['message']>;
+		message: Json<AppNotification['message']>;
 		href: string;
 		isRead: boolean;
 	};
@@ -1195,7 +1202,7 @@ export interface Database extends MediaViewerTables {
 		notes: Defaulted<string>;
 		seriesId: string | null;
 		service: string | null;
-		arrivalWindow: Json<domain.ArrivalWindow | null>;
+		arrivalWindow: Json<ArrivalWindow | null>;
 		billedInvoiceId: string | null;
 		published: Defaulted<boolean>;
 		remindedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;

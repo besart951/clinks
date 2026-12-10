@@ -4,7 +4,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { today } from '@clinks/domain/dates';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { task, people }: { task: Task; people: PeopleDirectory } = $props();

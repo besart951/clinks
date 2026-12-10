@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceLine } from '@clinks/domain/types';
+import type { Invoice, InvoiceLine } from '@clinks/domain/invoices';
 
 export interface LineSuggestion {
 	label: string;

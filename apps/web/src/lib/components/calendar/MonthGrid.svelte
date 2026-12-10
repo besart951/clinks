@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { Appointment, CalendarDate } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
+	import type { CalendarDate } from '@clinks/domain/records';
 
 	export interface MonthHandlers {
 		/** What a day holds without a time (tasks due that day), above its appointments. */

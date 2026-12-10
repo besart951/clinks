@@ -1,4 +1,4 @@
-import type { CalendarDate, Timestamp } from './types.ts';
+import type { CalendarDate, Timestamp } from './records.ts';
 
 const minute = 60_000;
 const day = 24 * 60 * minute;

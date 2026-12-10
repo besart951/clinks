@@ -2,7 +2,8 @@ import { monthSummary, needsReason, type CareMonth, type VisitService } from '@c
 import { startOfMonth } from '@clinks/domain/dates';
 import type { AppointmentId } from '@clinks/domain/ids';
 import { calendarDateIn, isReleased, visitWeek } from '@clinks/domain/spitex-release';
-import type { Appointment, CalendarDate } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
 import { ApiError } from '../data/api-error.ts';
 import type { WorkspaceCache } from '../data/database.ts';
 import type { RequestContext } from '../data/repository.ts';

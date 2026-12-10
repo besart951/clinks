@@ -1,4 +1,4 @@
-import type { StoredDocument } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
 
 export type DocumentSortKey = 'name' | 'size' | 'createdAt';
 export interface DocumentSort {

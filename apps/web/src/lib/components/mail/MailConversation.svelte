@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MailMessage } from '@clinks/domain/types';
+	import type { MailMessage } from '@clinks/domain/mail';
 	import type { PartyView } from '#lib/data/parties';
 	import SenderCard from './SenderCard.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';

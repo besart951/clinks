@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { CamtError, matchCredit, parseCamt, suggestInvoices, type BankCredit } from '@clinks/domain/camt';
 import { invoiceTotals } from '@clinks/domain/money';
 import { toContactable } from '@clinks/domain/party-contactable';
-import type { Invoice, Payment } from '@clinks/domain/types';
+import type { Invoice, Payment } from '@clinks/domain/invoices';
 import { createHash } from 'node:crypto';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';

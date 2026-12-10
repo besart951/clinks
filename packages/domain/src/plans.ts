@@ -1,4 +1,5 @@
-import type { ModuleKey, PlanCode, Rappen } from './types.ts';
+import type { ModuleKey, PlanCode } from './modules.ts';
+import type { Rappen } from './records.ts';
 
 export interface Plan {
 	code: PlanCode;

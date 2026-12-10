@@ -6,7 +6,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import * as InputGroup from '@clinks/ui/components/ui/input-group';
 	import { formatChf, parseChf } from '@clinks/domain/formats';
-	import type { Rappen } from '@clinks/domain/types';
+	import type { Rappen } from '@clinks/domain/records';
 
 	let {
 		value = $bindable(null),

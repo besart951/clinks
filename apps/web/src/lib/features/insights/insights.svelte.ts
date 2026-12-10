@@ -14,7 +14,9 @@ import {
 	type PeriodRange,
 	type ReceivableBucket,
 } from '@clinks/domain/insights';
-import type { Appointment, CalendarDate, Invoice } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { CalendarDate } from '@clinks/domain/records';
 import { unreachable } from '@clinks/domain/unreachable';
 import { blockMinutes, type WorkBlock } from '@clinks/domain/work-time';
 import type { Person } from '../../data/workspace-api.ts';

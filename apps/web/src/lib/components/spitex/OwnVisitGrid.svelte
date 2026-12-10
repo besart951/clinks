@@ -15,7 +15,8 @@
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import type { CalendarPeriod } from '#lib/features/calendar/calendar-period.svelte';
 	import type { TimeZoom } from '#lib/features/calendar/zoom.svelte';
-	import type { Appointment, CalendarDate } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { isoWeek, toCalendarDate, today } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

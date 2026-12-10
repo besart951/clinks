@@ -1,5 +1,5 @@
 import { addDays, isoWeekday } from './dates.ts';
-import type { VisitNeed } from './types.ts';
+import type { VisitNeed } from './care.ts';
 
 /** A planning period covers at most 93 calendar days, including both endpoints. */
 export function visitNeedDays(need: Pick<VisitNeed, 'startsOn' | 'endsOn' | 'weekdays'>): string[] {

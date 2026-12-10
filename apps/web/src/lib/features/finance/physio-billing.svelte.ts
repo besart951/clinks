@@ -18,7 +18,9 @@ import {
 	type TreatmentReason,
 	codePoints,
 } from '@clinks/domain/physio-tariff';
-import type { Appointment, Invoice, InvoiceLine, PhysioCase, PhysioService, Prescription } from '@clinks/domain/types';
+import type { Appointment, PhysioService } from '@clinks/domain/appointments';
+import type { Invoice, InvoiceLine, PhysioCase } from '@clinks/domain/invoices';
+import type { Prescription } from '@clinks/domain/physio';
 import { physioBillingFrom } from '../../data/physio-billing.ts';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import type { Person } from '../../data/workspace-api.ts';

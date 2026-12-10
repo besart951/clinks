@@ -21,7 +21,7 @@
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import { ExpensesModel } from '#lib/features/finance/expenses.svelte';
 	import { vatFromGross } from '@clinks/domain/money';
-	import { expenseCategories, vatRates, type Expense } from '@clinks/domain/types';
+	import { expenseCategories, vatRates, type Expense } from '@clinks/domain/invoices';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();

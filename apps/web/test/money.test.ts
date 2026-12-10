@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import type { Rappen } from '@clinks/domain/types';
+import type { Rappen } from '@clinks/domain/records';
 import { formatMoney } from '../src/lib/i18n/money.ts';
 
 const chf = (locale: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CHF' });

@@ -10,7 +10,7 @@ import type {
 	WoundEntryId,
 	WoundId,
 } from './ids.ts';
-import type { CalendarDate, TenantOwned, Timestamp } from './types.ts';
+import type { CalendarDate, TenantOwned, Timestamp } from './records.ts';
 
 /** How a care goal stands at the last evaluation. */
 export const careGoalStatuses = ['on_track', 'attention', 'reached'] as const;

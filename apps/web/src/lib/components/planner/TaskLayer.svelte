@@ -8,7 +8,7 @@
 	import TaskWindow from './TaskWindow.svelte';
 	import type { PlannerModel } from '#lib/features/planner/planner.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import type { Draft } from '@clinks/contracts/repository';
 
 	let {

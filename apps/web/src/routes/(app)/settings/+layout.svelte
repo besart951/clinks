@@ -14,7 +14,7 @@
 	import Lock from '@lucide/svelte/icons/lock';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import AtSign from '@lucide/svelte/icons/at-sign';
-	import type { Permission } from '@clinks/domain/types';
+	import type { Permission } from '@clinks/domain/modules';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Check from '@lucide/svelte/icons/check';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';

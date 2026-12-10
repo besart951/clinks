@@ -36,7 +36,7 @@
 	import DocumentLinkDialog from '#lib/components/documents/DocumentLinkDialog.svelte';
 	import DocumentVersionsDialog from '#lib/components/documents/DocumentVersionsDialog.svelte';
 	import NameDialog from '#lib/components/common/NameDialog.svelte';
-	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/types';
+	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/documents';
 	import type { FolderId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

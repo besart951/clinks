@@ -1,6 +1,7 @@
 import { partyRoleAccess, type PartyRole } from './party-roles.ts';
 import type { LabelGroupId, LabelId } from './ids.ts';
-import type { ContactLabel, Industry, LabelGroup, ModuleKey } from './types.ts';
+import type { Industry, ModuleKey } from './modules.ts';
+import type { TenantOwned } from './records.ts';
 
 /** The colours an option can have; the web app maps each to its own classes. */
 export const labelColors = ['gray', 'red', 'amber', 'green', 'teal', 'blue', 'violet', 'pink'] as const;
@@ -157,3 +158,23 @@ export function labelSuggestionsFor(industry: Industry, modules: readonly Module
 		return module === null || modules.includes(module);
 	});
 }
+
+/** A category of the workspace's contact labels, e.g. «Region»; `role` limits it to contacts of that role. */
+export type LabelGroup = TenantOwned<LabelGroupId> & {
+	name: string;
+	/** Several options per contact, or one. */
+	multiple: boolean;
+	role: PartyRole | null;
+	position: number;
+	archived: boolean;
+};
+
+/** An option of a label group, e.g. «Biel». `role` repeats the group's, for the sync streams. */
+export type ContactLabel = TenantOwned<LabelId> & {
+	groupId: LabelGroupId;
+	name: string;
+	color: LabelColor;
+	role: PartyRole | null;
+	position: number;
+	archived: boolean;
+};

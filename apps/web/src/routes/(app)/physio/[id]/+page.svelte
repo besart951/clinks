@@ -46,7 +46,7 @@
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { ageOn, today } from '@clinks/domain/dates';
-	import type { Prescription } from '@clinks/domain/types';
+	import type { Prescription } from '@clinks/domain/physio';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';

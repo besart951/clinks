@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import type { Appointment, CalendarDate } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
 import { clock, GridScale } from '../src/lib/features/calendar/grid-scale.svelte.ts';
 import { GridSelection, TimeGridModel } from '../src/lib/features/calendar/time-grid.svelte.ts';
 import type { GridColumn, GridHandlers } from '../src/lib/features/calendar/grid-types.ts';

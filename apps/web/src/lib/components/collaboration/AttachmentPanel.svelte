@@ -5,7 +5,7 @@
 	import Unlink from '@lucide/svelte/icons/unlink';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { AttachmentsModel, formatBytes } from '#lib/features/collaboration/attachments.svelte';
-	import type { AttachmentTarget } from '@clinks/domain/types';
+	import type { AttachmentTarget } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** `model`: the page's own, when it needs the count (e.g. to keep an empty section closed). */

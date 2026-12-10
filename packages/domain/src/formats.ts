@@ -2,7 +2,7 @@
  * Swiss input formats in one place: what a field accepts, how it is shown while typing and how it is stored. Web
  * forms, inline fields, the API and the PDFs use the same functions, so a value looks the same everywhere.
  */
-import type { Rappen } from './types.ts';
+import type { Rappen } from './records.ts';
 export { formatIban, isValidSwissIban } from './qr-bill.ts';
 export { isValidGln, isValidZsr } from './physio-tariff.ts';
 

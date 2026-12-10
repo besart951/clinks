@@ -1,5 +1,5 @@
 import { mediaPermission, mediaScopes, type MediaScope } from '@clinks/domain/media';
-import type { ModuleKey, Permission } from '@clinks/domain/types';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
 
 type Access = { can: (permission: Permission) => boolean; hasModule: (module: ModuleKey) => boolean };
 

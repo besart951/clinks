@@ -1,5 +1,6 @@
 import type { EmploymentId, PartyAddressId, PartyId } from './ids.ts';
-import type { Address, TenantOwned } from './types.ts';
+import type { TenantOwned } from './records.ts';
+import type { Address } from './address.ts';
 
 export const addressContexts = ['private', 'business', 'billing', 'care', 'mailing'] as const;
 export type AddressContext = (typeof addressContexts)[number];

@@ -44,7 +44,7 @@
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import ReportDialog from '#lib/components/spitex/ReportDialog.svelte';
 	import { today } from '@clinks/domain/dates';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import type { UserId } from '@clinks/domain/ids';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

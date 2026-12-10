@@ -1,6 +1,6 @@
 import { postalLines } from '@clinks/domain/address';
 import { mainProvider, type PhysioBillingData } from '@clinks/domain/physio-billing';
-import type { InvoiceLine } from '@clinks/domain/types';
+import type { InvoiceLine } from '@clinks/domain/invoices';
 import { billingModeLabelKeys, reclaimLabelKeys, treatmentReasonLabelKeys, type Translate } from './labels.ts';
 import { ink, margin, mm, muted, pageWidth, rule, wrap, type Writer } from './layout.ts';
 

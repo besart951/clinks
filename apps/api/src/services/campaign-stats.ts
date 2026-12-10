@@ -1,5 +1,5 @@
 import type { Tx } from '@clinks/db/scope';
-import type { CampaignStats } from '@clinks/domain/types';
+import type { CampaignStats } from '@clinks/domain/mail';
 import { sql } from 'kysely';
 
 /**

@@ -1,6 +1,7 @@
 import type { ClientStatus } from './client-status.ts';
 import type { PartyId, PartyRoleId } from './ids.ts';
-import type { ModuleKey, Permission, TenantOwned } from './types.ts';
+import type { ModuleKey, Permission } from './modules.ts';
+import type { TenantOwned } from './records.ts';
 
 /**
  * Fixed roles a party can hold concurrently in a workspace. A role is gated by its module and permissions,

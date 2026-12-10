@@ -1,5 +1,7 @@
 import type { InvitationId, MembershipId, RoleId } from '@clinks/domain/ids';
-import type { Appointment, AuditEntry, Invitation, Role } from '@clinks/domain/types';
+import type { AuditEntry } from '@clinks/domain/activity';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Invitation, Role } from '@clinks/domain/tenancy';
 import { roleAvailable } from '@clinks/domain/products';
 import { fieldAccess, type FieldAccess } from '@clinks/domain/field-mode';
 import type { Member } from '../../data/account.ts';

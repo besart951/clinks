@@ -12,7 +12,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import type { FieldAccess } from '@clinks/domain/field-mode';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { weeklyMinutesOf, workloadPercent } from '@clinks/domain/work-time';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ReadonlyValue from '#lib/components/common/ReadonlyValue.svelte';

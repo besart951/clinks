@@ -1,5 +1,5 @@
 import { unreachable } from './unreachable.ts';
-import type { Permission, ModuleKey } from './types.ts';
+import type { Permission, ModuleKey } from './modules.ts';
 import type {
 	ContractAuditEventId,
 	ContractId,

@@ -3,7 +3,9 @@ import { emptyAddress, formatAddress, isDomesticAddress, splitStreet, validPostc
 import { swissPlaces } from '../address/places.svelte.ts';
 import { ageOn, today } from '@clinks/domain/dates';
 import { contactableSources, type Contactable, type ContactablePurpose } from '@clinks/domain/party-contactable';
-import { contactLanguages, isContactLanguage, type Address, type CalendarDate } from '@clinks/domain/types';
+import { contactLanguages, isContactLanguage } from '@clinks/domain/contacts';
+import type { CalendarDate } from '@clinks/domain/records';
+import type { Address } from '@clinks/domain/address';
 import type { PartyView } from '../../data/parties.ts';
 import { formChannels, writeAddress, writeContactPoint, type FormChannel } from '../../data/party-writes.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

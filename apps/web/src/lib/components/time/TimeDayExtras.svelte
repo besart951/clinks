@@ -7,7 +7,7 @@
 	import StickyNote from '@lucide/svelte/icons/sticky-note';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import X from '@lucide/svelte/icons/x';
-	import type { Rappen } from '@clinks/domain/types';
+	import type { Rappen } from '@clinks/domain/records';
 	import type { WorkExtraKind } from '@clinks/domain/work-time';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';

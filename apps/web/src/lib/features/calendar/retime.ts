@@ -1,4 +1,5 @@
-import type { Appointment, Timestamp } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Timestamp } from '@clinks/domain/records';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 export interface AppointmentTimes {

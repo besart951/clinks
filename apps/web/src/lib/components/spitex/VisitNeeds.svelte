@@ -7,7 +7,7 @@
 	import { addDays, isoWeekday, today } from '@clinks/domain/dates';
 	import { visitNeedDays } from '@clinks/domain/visit-needs';
 	import type { PartyId } from '@clinks/domain/ids';
-	import type { VisitNeed } from '@clinks/domain/types';
+	import type { VisitNeed } from '@clinks/domain/care';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {

@@ -10,7 +10,9 @@ import { planPartyMerge, reboundEmploymentEntries } from '@clinks/domain/party-m
 import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
 import { myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
 import { startOfWeek } from '@clinks/domain/dates';
-import type { LabelGroup, MyVisits, Permission, VisitParty } from '@clinks/domain/types';
+import type { MyVisits, VisitParty } from '@clinks/domain/care';
+import type { LabelGroup } from '@clinks/domain/contact-labels';
+import type { Permission } from '@clinks/domain/modules';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
 import { stamp, type TableName, type Tables, type WorkspaceCache } from '../data/database.ts';
 import { ApiError } from '../data/api-error.ts';

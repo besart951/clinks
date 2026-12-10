@@ -2,7 +2,9 @@ import { appointmentCharge } from './billing-rates.ts';
 import { addDays, addMonths, daysBetween, startOfMonth, startOfWeek, toCalendarDate } from './dates.ts';
 import type { UserId } from './ids.ts';
 import { effectiveStatus, invoiceTotals } from './money.ts';
-import type { Appointment, CalendarDate, Invoice, Rappen } from './types.ts';
+import type { Appointment } from './appointments.ts';
+import type { Invoice } from './invoices.ts';
+import type { CalendarDate, Rappen } from './records.ts';
 import { unreachable } from './unreachable.ts';
 
 /** Auswertungen: pure figures for the management overview, from invoices, appointments and working time. */

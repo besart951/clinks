@@ -1,5 +1,6 @@
 import type { UserId } from '@clinks/domain/ids';
-import type { Appointment, CalendarDate } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
 import type { Snippet } from 'svelte';
 import type { CalendarBand } from '#lib/features/booking/calendar-availability.svelte';
 import type { Density, TimeZoom } from './zoom.svelte';

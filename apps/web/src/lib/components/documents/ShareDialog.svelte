@@ -6,7 +6,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { shareDays } from '@clinks/contracts/documents';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import { ShareModel } from '#lib/features/documents/share.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

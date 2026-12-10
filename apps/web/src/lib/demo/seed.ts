@@ -33,23 +33,14 @@ import type { PartyRole } from '@clinks/domain/party-roles';
 import { administratorPermissions, userPermissions } from '@clinks/domain/permissions';
 import { templatesFor } from '@clinks/domain/products';
 import { defaultInvoiceSettings } from '@clinks/domain/invoicing';
-import type {
-	AuditEntry,
-	Address,
-	Appointment,
-	RecordMeta,
-	Industry,
-	Invoice,
-	InvoiceLine,
-	Permission,
-	PhysioService,
-	SpitexService,
-	Task,
-	TaskPriority,
-	TaskStatus,
-	Tenant,
-	User,
-} from '@clinks/domain/types';
+import type { AuditEntry } from '@clinks/domain/activity';
+import type { Appointment, PhysioService, SpitexService } from '@clinks/domain/appointments';
+import type { Invoice, InvoiceLine } from '@clinks/domain/invoices';
+import type { Industry, Permission } from '@clinks/domain/modules';
+import type { RecordMeta } from '@clinks/domain/records';
+import type { Task, TaskPriority, TaskStatus } from '@clinks/domain/tasks';
+import type { Tenant, User } from '@clinks/domain/tenancy';
+import type { Address } from '@clinks/domain/address';
 import { emptySnapshot, type Snapshot, type TableName, type Tables } from '../data/database.ts';
 
 /** Same demo data on every reset, shifted so that "today" is always the current day. */

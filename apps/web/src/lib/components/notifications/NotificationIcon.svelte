@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Component } from 'svelte';
-	import type { NotificationKind } from '@clinks/domain/types';
+	import type { NotificationKind } from '@clinks/domain/activity';
 	import AtSign from '@lucide/svelte/icons/at-sign';
 	import UserCheck from '@lucide/svelte/icons/user-check';
 	import Receipt from '@lucide/svelte/icons/receipt';

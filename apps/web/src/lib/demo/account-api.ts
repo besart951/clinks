@@ -13,16 +13,8 @@ import { administratorPermissions, roleGrants, userPermissions } from '@clinks/d
 import { roleAvailable, templateFor, templatesFor } from '@clinks/domain/products';
 import { defaultInvoiceSettings } from '@clinks/domain/invoicing';
 import { planFor, priceFor } from '@clinks/domain/plans';
-import type {
-	Invitation,
-	Membership,
-	NotificationPreferences,
-	Permission,
-	PlanCode,
-	Role,
-	Tenant,
-	User,
-} from '@clinks/domain/types';
+import type { Permission, PlanCode } from '@clinks/domain/modules';
+import type { Invitation, Membership, NotificationPreferences, Role, Tenant, User } from '@clinks/domain/tenancy';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 import { accountSnapshot, exportTenantRows, storageView } from '../data/account-reads.ts';
 import { ApiError } from '../data/api-error.ts';

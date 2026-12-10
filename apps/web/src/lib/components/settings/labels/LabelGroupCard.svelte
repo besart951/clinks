@@ -6,7 +6,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import Grip from '@lucide/svelte/icons/grip-vertical';
 	import Plus from '@lucide/svelte/icons/plus';
-	import type { ContactLabel, LabelGroup } from '@clinks/domain/types';
+	import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
 	import { Badge } from '@clinks/ui/components/ui/badge';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';

@@ -2,7 +2,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { addDays } from '@clinks/domain/dates';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';

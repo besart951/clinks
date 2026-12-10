@@ -1,7 +1,10 @@
 import { isoWeek, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import { newId, type UserId } from '@clinks/domain/ids';
 import { changedVisitRecipients, isReleased } from '@clinks/domain/spitex-release';
-import type { AppNotification, Appointment, CalendarDate, WeekRelease } from '@clinks/domain/types';
+import type { AppNotification } from '@clinks/domain/activity';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { WeekRelease } from '@clinks/domain/care';
+import type { CalendarDate } from '@clinks/domain/records';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 import type { RequestContext } from '../data/repository.ts';
 

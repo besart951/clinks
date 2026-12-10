@@ -9,7 +9,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import Folder from '@lucide/svelte/icons/folder';
 	import type { FolderId } from '@clinks/domain/ids';
-	import type { Folder as FolderRecord } from '@clinks/domain/types';
+	import type { Folder as FolderRecord } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
 	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';

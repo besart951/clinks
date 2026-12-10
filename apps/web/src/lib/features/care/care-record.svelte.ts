@@ -21,7 +21,9 @@ import {
 } from '@clinks/domain/care-record';
 import { toCalendarDate } from '@clinks/domain/dates';
 import type { AppointmentId, PartyId, WoundId } from '@clinks/domain/ids';
-import type { CalendarDate, ClinicalNote, StoredDocument, Timestamp } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
+import type { ClinicalNote } from '@clinks/domain/physio';
+import type { CalendarDate, Timestamp } from '@clinks/domain/records';
 import type { Draft } from '@clinks/contracts/repository';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

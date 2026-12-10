@@ -6,7 +6,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import type { PartyId } from '@clinks/domain/ids';
-	import type { ClinicalNote } from '@clinks/domain/types';
+	import type { ClinicalNote } from '@clinks/domain/physio';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';

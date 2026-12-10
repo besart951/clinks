@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
-import type { DeliveryMethod, InvoiceSettings } from '@clinks/domain/invoicing';
+import type { InvoiceSettings } from '@clinks/domain/invoicing';
+import type { DeliveryMethod } from '@clinks/domain/invoices';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { toContactable } from '@clinks/domain/party-contactable';
 import { blocksFromText } from '@clinks/mail-layout/layout';

@@ -4,7 +4,9 @@ import { toContactable, type PartyAggregate } from '@clinks/domain/party-contact
 import type { EmployeeFacet } from '@clinks/domain/party-facets';
 import { sessionCount, type PhysioBillingData } from '@clinks/domain/physio-billing';
 import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
-import type { Invoice, Prescription, Tenant } from '@clinks/domain/types';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { Prescription } from '@clinks/domain/physio';
+import type { Tenant } from '@clinks/domain/tenancy';
 
 /** A therapist's name as the people directory has it, split into given and family name at the last space. */
 export function splitName(name: string): { firstName: string; lastName: string } {

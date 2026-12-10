@@ -1,5 +1,6 @@
 import type { RoleId } from '@clinks/domain/ids';
-import type { Permission, Role } from '@clinks/domain/types';
+import type { Permission } from '@clinks/domain/modules';
+import type { Role } from '@clinks/domain/tenancy';
 import {
 	dormantProducts,
 	productBooked,

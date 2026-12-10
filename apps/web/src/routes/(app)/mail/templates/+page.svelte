@@ -17,7 +17,7 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import MailNav from '#lib/components/mail/MailNav.svelte';
 	import { Resource } from '#lib/state/resource.svelte';
-	import type { MailTemplate } from '@clinks/domain/types';
+	import type { MailTemplate } from '@clinks/domain/mail';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();

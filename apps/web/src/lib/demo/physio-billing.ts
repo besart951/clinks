@@ -1,6 +1,6 @@
 import { blocksIssuing, checkPhysioInvoice, physioCheckInput, tariffLineValid } from '@clinks/domain/physio-billing';
 import type { PartyId, TenantId } from '@clinks/domain/ids';
-import type { Invoice } from '@clinks/domain/types';
+import type { Invoice } from '@clinks/domain/invoices';
 import { ApiError } from '../data/api-error.ts';
 import type { WorkspaceCache } from '../data/database.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';

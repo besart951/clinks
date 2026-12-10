@@ -21,7 +21,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import { ProfileModel } from '#lib/features/settings/settings.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
-	import type { NotificationPreferences } from '@clinks/domain/types';
+	import type { NotificationPreferences } from '@clinks/domain/tenancy';
 	import type { ThemeMode } from '#lib/state/theme.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

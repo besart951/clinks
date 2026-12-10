@@ -5,16 +5,10 @@ import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/date
 import { servicePeriod } from '@clinks/domain/invoicing';
 import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
 import { invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
-import { physioServices } from '@clinks/domain/types';
-import type {
-	Appointment,
-	CalendarDate,
-	Invoice,
-	InvoiceLine,
-	PhysioCase,
-	PhysioService,
-	VatRate,
-} from '@clinks/domain/types';
+import { physioServices } from '@clinks/domain/appointments';
+import type { Appointment, PhysioService } from '@clinks/domain/appointments';
+import type { Invoice, InvoiceLine, PhysioCase, VatRate } from '@clinks/domain/invoices';
+import type { CalendarDate } from '@clinks/domain/records';
 import { blocksIssuing } from '@clinks/domain/physio-billing';
 import { PhysioBilling } from './physio-billing.svelte.ts';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';

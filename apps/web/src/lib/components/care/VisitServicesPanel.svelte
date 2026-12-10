@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { klvCategories, isKlvCategory, type KlvCategory } from '@clinks/domain/care-services';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import { klvCategoryLabels, VisitServices, type ChecklistLine } from '#lib/features/care/care-services.svelte';

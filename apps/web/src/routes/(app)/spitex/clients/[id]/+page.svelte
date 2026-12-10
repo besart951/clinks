@@ -42,7 +42,7 @@
 	import { formatAddress } from '@clinks/domain/address';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { ageOn, today } from '@clinks/domain/dates';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { bestPhone } from '@clinks/domain/party-contactable';
 	import { href } from '#lib/navigation';

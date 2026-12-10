@@ -23,7 +23,8 @@ import {
 } from '../src/qr-bill.ts';
 import { formatAddress, splitStreet, streetLine } from '../src/address.ts';
 import { conflictsFor, firstFreeStart, planAssignments, seriesSlots, withinArrivalWindow } from '../src/scheduling.ts';
-import type { Appointment, Invoice } from '../src/types.ts';
+import type { Appointment } from '../src/appointments.ts';
+import type { Invoice } from '../src/invoices.ts';
 
 function appointment(overrides: Partial<Appointment>): Appointment {
 	return {

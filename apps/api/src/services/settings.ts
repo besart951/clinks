@@ -1,6 +1,6 @@
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
-import type { Permission } from '@clinks/domain/types';
+import type { Permission } from '@clinks/domain/modules';
 import { isQrIban, isValidSwissIban } from '@clinks/domain/qr-bill';
 import type { z } from 'zod';
 import type { profileUpdate, companyUpdate, roleUpdate, memberUpdate, TeamResponse } from '@clinks/contracts/auth';

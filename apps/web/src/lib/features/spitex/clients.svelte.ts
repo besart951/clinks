@@ -1,6 +1,8 @@
 import { today, toCalendarDate } from '@clinks/domain/dates';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
-import type { Appointment, ClinicalNote, TimeEntry, VisitNeed } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { TimeEntry, VisitNeed } from '@clinks/domain/care';
+import type { ClinicalNote } from '@clinks/domain/physio';
 import { clientStatusOf, partiesWithRole, setClientStatus } from '../contacts/contact-roles.ts';
 import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
 import { matchesLabels } from '@clinks/domain/contact-labels';

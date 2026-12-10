@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TenantId } from '@clinks/domain/ids';
-import type { ModuleKey } from '@clinks/domain/types';
+import type { ModuleKey } from '@clinks/domain/modules';
 import { fieldSwitch, fieldsOf } from '../src/lib/features/shell/field-switch.ts';
 
 const tenant = (id: string, industry: 'physio' | 'spitex' | 'services', modules: ModuleKey[]) => ({

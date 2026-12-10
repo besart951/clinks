@@ -1,12 +1,12 @@
 <script lang="ts">
 	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
-	import type { Rappen } from '@clinks/domain/types';
+	import type { Rappen } from '@clinks/domain/records';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { lineNet } from '@clinks/domain/money';
-	import { vatRates } from '@clinks/domain/types';
+	import { vatRates } from '@clinks/domain/invoices';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import type { InvoiceEditorModel } from '#lib/features/finance/invoice-editor.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';

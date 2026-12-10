@@ -1,6 +1,7 @@
 import { addMonths } from './dates.ts';
 import type { AppointmentId, CareMonthId, CareOrderId, PartyId, UserId, VisitServiceId } from './ids.ts';
-import type { CalendarDate, Rappen, SpitexService, TenantOwned, Timestamp } from './types.ts';
+import type { SpitexService } from './appointments.ts';
+import type { CalendarDate, Rappen, TenantOwned, Timestamp } from './records.ts';
 import { unreachable } from './unreachable.ts';
 
 /**

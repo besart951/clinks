@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextSort, remember, sortDocuments } from '../src/lib/features/documents/document-sort';
-import type { StoredDocument } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
 
 const doc = (name: string, size: number, createdAt: string) => ({ name, size, createdAt }) as StoredDocument;
 

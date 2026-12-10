@@ -1,4 +1,14 @@
-import type { Address } from './types.ts';
+/** A postal address; the street and house number apart, as the QR bill's structured address asks. */
+export interface Address {
+	/** Optional on older snapshots. */
+	country?: string;
+	extra?: string;
+	street: string;
+	/** Kept apart from the street, as the QR bill's structured address asks. */
+	houseNumber: string;
+	zip: string;
+	city: string;
+}
 
 /** An address with nothing in it yet; a new object each time, as forms edit it in place. */
 export function emptyAddress(): Address {

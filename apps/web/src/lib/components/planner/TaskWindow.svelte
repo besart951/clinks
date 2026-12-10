@@ -4,7 +4,7 @@
 	import Grip from '@lucide/svelte/icons/grip-vertical';
 	import Dock from '@lucide/svelte/icons/panel-right';
 	import Float from '@lucide/svelte/icons/panels-top-left';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { onDestroy } from 'svelte';
 	import { innerWidth } from 'svelte/reactivity/window';

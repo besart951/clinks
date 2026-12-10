@@ -14,7 +14,7 @@
 	import UnderlineTabs from '@clinks/ui/kit/UnderlineTabs.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { campaignStatuses } from '@clinks/domain/types';
+	import { campaignStatuses } from '@clinks/domain/mail';
 	import { href } from '#lib/navigation';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';

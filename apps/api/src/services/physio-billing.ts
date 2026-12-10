@@ -8,7 +8,8 @@ import {
 	sessionCount,
 	type PhysioBillingData,
 } from '@clinks/domain/physio-billing';
-import type { Invoice, PhysioTariff, Prescription } from '@clinks/domain/types';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { PhysioTariff, Prescription } from '@clinks/domain/physio';
 import type { Tx } from '@clinks/db/scope';
 import { sql } from 'kysely';
 import { ApiError } from '../errors.ts';
