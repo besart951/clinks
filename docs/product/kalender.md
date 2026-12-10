@@ -13,6 +13,9 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   Aufgaben-Board ohne Zeitraum).
 - **Filter als Chips**: Termine · Aufgaben, Nur meine, Terminarten, Personen, auf dem Board «Abgesagte». Auf dem
   Board wählen die Typ-Chips einen Typ.
+- **Ankunftsfenster als Orientierung**: Beim Ziehen eines Einsatzes zeigt das Raster das Ankunftsfenster der
+  Klientin. Der Einsatz landet dort, wo er losgelassen wird; liegt er ausserhalb, sagen das die Vorschau (amber, mit
+  «ausserhalb») und danach die Meldung. «Zuweisen» und «Automatisch einteilen» schlagen zuerst Zeiten im Fenster vor.
 - **Eine Primäraktion** je Ansicht (Neuer Termin, im Tourenplan Neuer Einsatz, auf dem Aufgaben-Board Neue Aufgabe);
   Online-Buchungen, die andere Art «Neu» und der Druck der eigenen Einsätze liegen im «⋯» daneben.
 

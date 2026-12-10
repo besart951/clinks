@@ -1361,7 +1361,7 @@ test(
 	},
 );
 
-test('shows a client’s arrival window in the plan and drops visits inside it', { tag: '@spitex' }, async ({ page }) => {
+test('shows a client’s arrival window in the plan and drops visits anywhere', { tag: '@spitex' }, async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
@@ -1383,16 +1383,28 @@ test('shows a client’s arrival window in the plan and drops visits inside it',
 	await expect(band).toHaveCount(0);
 	await visit.hover();
 	await expect(band.first()).toBeVisible();
-	const label = page.locator('[data-arrival-label]').first();
-	const [, to] = /Ankunft \d\d:\d\d–(\d\d:\d\d)/.exec((await label.textContent())!)!;
+	await expect(page.locator('[data-arrival-label]').first()).toContainText(/Ankunft \d\d:\d\d–\d\d:\d\d/);
 	await page.mouse.move(0, 0);
 	await expect(band).toHaveCount(0);
-	// Let go late in the day, well after the window: the visit starts at the end of the window instead.
+	// Late in the day, well after the window: the window guides and does not bind. While dragging, the window shows
+	// and the preview says it is outside; the visit then starts where it is let go.
 	const row = (await daniel.boundingBox())!;
-	const late = (Math.min(row.x + row.width, page.viewportSize()!.width) - 30 - row.x) / row.width;
-	await dragOnto(page, visit, daniel, { x: late, y: 0.5 });
-	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${to} ${title}`);
-	await expect(page.getByText(`«${title} · `, { exact: false }).first()).toBeVisible();
+	const from = (await visit.boundingBox())!;
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 5 });
+	await page.mouse.move(Math.min(row.x + row.width, page.viewportSize()!.width) - 30, row.y + row.height / 2, {
+		steps: 10,
+	});
+	await expect(band.first()).toBeVisible();
+	const preview = daniel.locator('[data-drop-preview]');
+	await expect(preview).toContainText('ausserhalb');
+	const [time] = /\d\d:\d\d/.exec((await preview.textContent())!)!;
+	await page.mouse.up();
+	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${time} ${title}`);
+	await expect(page.getByText(`«${title} · `, { exact: false }).first()).toContainText(
+		'ausserhalb des Ankunftsfensters',
+	);
 });
 
 test('hides staff in the Spitex plan and opens a staff member’s page', { tag: '@spitex' }, async ({ page }) => {

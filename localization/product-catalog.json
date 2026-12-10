@@ -4242,6 +4242,10 @@
         "de-CH": "Der Beginn liegt ausserhalb des Ankunftsfensters.",
         "en-US": "The start is outside the arrival window."
       },
+      "ui.ws.spitex.drop_outside": {
+        "de-CH": "ausserhalb",
+        "en-US": "outside"
+      },
       "ui.ws.calendar.location": {
         "de-CH": "Ort",
         "en-US": "Location"

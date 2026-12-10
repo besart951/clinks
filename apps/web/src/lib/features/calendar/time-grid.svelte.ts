@@ -108,15 +108,16 @@ export class TimeGridModel {
 		if (!arrival) return null;
 		return this.hover?.key ?? this.columns.find((column) => column.date === arrival.date)?.key ?? null;
 	});
-
-	/** A drop lands inside the arrival window: the start moves to its nearest edge. */
-	#snap(minutes: number, appointment: Appointment) {
-		if (!appointment.arrivalWindow) return minutes;
-		return Math.min(
-			timeToMinutes(appointment.arrivalWindow.to),
-			Math.max(timeToMinutes(appointment.arrivalWindow.from), minutes),
+	/**
+	 * Whether a drop would start the dragged visit outside its arrival window. The window guides and does not bind: the
+	 * visit still lands where it is let go, and the preview says it is outside.
+	 */
+	readonly outside = $derived.by(() => {
+		const { arrival, hover } = this;
+		return (
+			!!this.selection.dragging && !!arrival && !!hover && (hover.minutes < arrival.from || hover.minutes > arrival.to)
 		);
-	}
+	});
 
 	setPeek(id: string, open: boolean) {
 		if (open && (this.selection.dragging || this.resizing || this.#touched)) return;
@@ -176,20 +177,21 @@ export class TimeGridModel {
 	}
 
 	dragOver(event: DragEvent, column: GridColumn) {
-		const dragging = this.selection.dragging;
-		if (!dragging) return;
+		if (!this.selection.dragging) return;
 		event.preventDefault();
-		const minutes = this.#snap(this.scale.minutesAt(event, event.currentTarget as HTMLElement), dragging);
-		this.hover = { key: column.key, minutes };
+		this.hover = { key: column.key, minutes: this.scale.minutesAt(event, event.currentTarget as HTMLElement) };
 	}
 
 	drop(event: DragEvent, column: GridColumn) {
 		event.preventDefault();
 		const dragging = this.selection.dragging;
-		if (dragging) {
-			const minutes = this.#snap(this.scale.minutesAt(event, event.currentTarget as HTMLElement), dragging);
-			this.handlers.drop(dragging, column.date, minutes, column.assigneeId);
-		}
+		if (dragging)
+			this.handlers.drop(
+				dragging,
+				column.date,
+				this.scale.minutesAt(event, event.currentTarget as HTMLElement),
+				column.assigneeId,
+			);
 		this.dragEnd();
 	}
 
