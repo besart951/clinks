@@ -4,7 +4,7 @@
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import { isKlvCategory, klvCategories, type CareOrderItem } from '@clinks/domain/care-services';
 	import { newId } from '@clinks/domain/ids';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';

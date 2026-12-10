@@ -11,7 +11,8 @@ import {
 } from '@clinks/domain/appointment-mail';
 import { toContactable } from '@clinks/domain/party-contactable';
 import type { AppointmentId, PartyId } from '@clinks/domain/ids';
-import { appointmentKinds, appointmentStatuses, type Address, type Appointment } from '@clinks/domain/types';
+import { appointmentKinds, appointmentStatuses, type Appointment } from '@clinks/domain/appointments';
+import type { Address } from '@clinks/domain/address';
 import { blocksFromText } from '@clinks/mail-layout/layout';
 import { sql } from 'kysely';
 import { z } from 'zod';

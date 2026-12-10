@@ -1,5 +1,5 @@
 import { addDays, addMonths, isoWeekday, monthGrid, startOfWeek, today, weekDays } from '@clinks/domain/dates';
-import type { CalendarDate } from '@clinks/domain/types';
+import type { CalendarDate } from '@clinks/domain/records';
 import type { Preferences } from '../../platform/types.ts';
 
 export type PeriodUnit = 'day' | 'week' | 'month';

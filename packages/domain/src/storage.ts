@@ -1,5 +1,6 @@
 import type { StorageSettingsId } from './ids.ts';
-import type { ModuleKey, TenantOwned, Timestamp } from './types.ts';
+import type { ModuleKey } from './modules.ts';
+import type { TenantOwned, Timestamp } from './records.ts';
 
 /**
  * Where a tenant's documents are stored. `clinks` is the storage CLinks runs in Switzerland; the others are an

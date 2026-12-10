@@ -1,6 +1,6 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { inScope } from '@clinks/db/scope';
-import { planCodes, coreModules } from '@clinks/domain/types';
+import { planCodes, coreModules } from '@clinks/domain/modules';
 import { planFor } from '@clinks/domain/plans';
 import Stripe from 'stripe';
 import { z } from 'zod';

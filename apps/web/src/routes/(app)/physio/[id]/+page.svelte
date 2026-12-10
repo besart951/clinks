@@ -14,13 +14,8 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Phone from '@lucide/svelte/icons/phone';
 	import UserRound from '@lucide/svelte/icons/user-round';
-	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Input } from '@clinks/ui/components/ui/input';
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import FormField from '#lib/components/common/FormField.svelte';
-	import Choice from '#lib/components/common/Choice.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { invoiceTone } from '#lib/components/common/tones';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
@@ -32,11 +27,13 @@
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import ProgressRing from '@clinks/ui/kit/ProgressRing.svelte';
-	import SoapNote from '#lib/components/kit/SoapNote.svelte';
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
+	import PrescriptionDialog from '#lib/components/physio/PrescriptionDialog.svelte';
+	import SeriesDialog from '#lib/components/physio/SeriesDialog.svelte';
+	import PatientNotes from '#lib/components/physio/PatientNotes.svelte';
 	import { AttachmentsModel } from '#lib/features/collaboration/attachments.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import {
@@ -49,7 +46,7 @@
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { ageOn, today } from '@clinks/domain/dates';
-	import { physioServices, physioTariffs, type Prescription } from '@clinks/domain/types';
+	import type { Prescription } from '@clinks/domain/physio';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
@@ -71,16 +68,8 @@
 	const mode = $derived(fieldMode(session, 'physio.write'));
 	const canWrite = $derived(mode === 'edit');
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
-	let composing = $state(false);
-	const soapLabels = {
-		subjective: workspace.t('ui.ws.physio.subjective'),
-		objective: workspace.t('ui.ws.physio.objective'),
-		assessment: workspace.t('ui.ws.physio.assessment'),
-		plan: workspace.t('ui.ws.physio.plan'),
-	};
 	let prescriptionOpen = $state(false);
 	let seriesOpen = $state(false);
-	const weekdays = [1, 2, 3, 4, 5, 6];
 
 	onMount(() => {
 		const stops = [model.resource.connect(), links.connect()];
@@ -92,24 +81,9 @@
 		prescriptionOpen = true;
 	}
 
-	async function savePrescription(event: SubmitEvent) {
-		event.preventDefault();
-		if (await prescriptionForm.save()) prescriptionOpen = false;
-	}
-
 	function openSeries(remaining: number) {
 		seriesForm.start(remaining, session.user?.id ?? null);
 		seriesOpen = true;
-	}
-
-	async function saveSeries(event: SubmitEvent) {
-		event.preventDefault();
-		if (await seriesForm.save(id, model.resource.value.patient.name)) seriesOpen = false;
-	}
-
-	async function saveNote(event: SubmitEvent) {
-		event.preventDefault();
-		if (await noteForm.save(id)) composing = false;
 	}
 </script>
 
@@ -363,66 +337,7 @@
 							model={attachments}
 						/>
 					</AccordionSection>
-					<AccordionSection
-						section={{ id: 'patient.notes', title: workspace.t('ui.ws.physio.progress_notes'), count: notes.length }}
-					>
-						{#snippet tools()}
-							{#if canWrite && !composing}<Button variant="ghost" size="sm" onclick={() => (composing = true)}>
-									<Plus class="size-4" />{workspace.t('ui.ws.physio.note_for', {
-										date: workspace.i18n.format(new Date(), { weekday: 'short', day: 'numeric', month: 'short' }),
-									})}
-								</Button>{/if}
-						{/snippet}
-						{#if composing}
-							<form class="bg-sunken mb-2 grid gap-2 rounded-lg border p-3" onsubmit={saveNote}>
-								{#each [['subjective', 'S'], ['objective', 'O'], ['assessment', 'A'], ['plan', 'P']] as const as [field, letter] (field)}
-									<label class="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2">
-										<span
-											class="bg-muted text-muted-foreground mt-1.5 grid size-5 place-items-center rounded text-[11px] font-semibold"
-											title={workspace.t(`ui.ws.physio.${field}`)}
-										>
-											{letter}
-										</span>
-										<Textarea
-											rows={2}
-											class="bg-field min-h-0"
-											bind:value={noteForm[field]}
-											placeholder={workspace.t(`ui.ws.physio.${field}`)}
-											{@attach (node) => {
-												if (field === 'subjective') node.focus();
-											}}
-										/>
-									</label>
-								{/each}
-								<div class="flex items-center justify-end gap-2">
-									<Input
-										type="date"
-										class="mr-auto h-8 w-40"
-										bind:value={noteForm.date}
-										aria-label={workspace.t('ui.ws.calendar.date')}
-									/>
-									<Button variant="ghost" size="sm" type="button" onclick={() => (composing = false)}>
-										{workspace.t('ui.ws.cancel')}
-									</Button>
-									<Button size="sm" type="submit" disabled={noteForm.busy || noteForm.empty}>
-										{workspace.t('ui.save')}
-									</Button>
-								</div>
-							</form>
-						{/if}
-						<div class="grid">
-							{#each notes as note, index (note.id)}
-								<SoapNote
-									{note}
-									meta={{ author: people.get(note.authorId)?.name ?? '', labels: soapLabels, open: index === 0 }}
-								/>
-							{:else}
-								{#if !composing}<p class="text-muted-foreground px-1 text-sm">
-										{workspace.t('ui.ws.physio.no_notes')}
-									</p>{/if}
-							{/each}
-						</div>
-					</AccordionSection>
+					<PatientNotes {id} {notes} form={noteForm} {people} />
 				</Accordion>
 
 				<aside class="grid gap-4">
@@ -473,148 +388,11 @@
 	</AsyncView>
 </ModuleGate>
 
-<Dialog.Root bind:open={prescriptionOpen}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-lg">
-		<Dialog.Header>
-			<Dialog.Title>
-				{prescriptionForm.original
-					? workspace.t('ui.ws.physio.edit_prescription')
-					: workspace.t('ui.ws.physio.new_prescription')}
-			</Dialog.Title>
-		</Dialog.Header>
-		<form id="prescription-form" class="@container space-y-3" onsubmit={savePrescription} novalidate>
-			<FormField id="p-doctor" label={workspace.t('ui.ws.physio.doctor')} error={prescriptionForm.fields.doctor}>
-				<Input
-					id="p-doctor"
-					bind:value={prescriptionForm.value.doctor}
-					aria-invalid={!!prescriptionForm.fields.doctor}
-				/>
-			</FormField>
-			<FormField
-				id="p-diagnosis"
-				label={workspace.t('ui.ws.physio.diagnosis')}
-				error={prescriptionForm.fields.diagnosis}
-			>
-				<Input
-					id="p-diagnosis"
-					bind:value={prescriptionForm.value.diagnosis}
-					aria-invalid={!!prescriptionForm.fields.diagnosis}
-				/>
-			</FormField>
-			<div class="grid gap-3 @min-[19rem]:grid-cols-2">
-				<FormField id="p-tariff" label={workspace.t('ui.ws.physio.tariff_label')}>
-					<Choice
-						id="p-tariff"
-						bind:value={prescriptionForm.value.tariff}
-						options={physioTariffs.map((tariff) => ({
-							value: tariff,
-							label: workspace.t('ui.ws.physio.tariff', { tariff }),
-						}))}
-					/>
-				</FormField>
-				<FormField
-					id="p-sessions"
-					label={workspace.t('ui.ws.physio.sessions')}
-					error={prescriptionForm.fields.sessionsPrescribed}
-				>
-					<Input
-						id="p-sessions"
-						type="number"
-						min="1"
-						max="36"
-						bind:value={prescriptionForm.value.sessionsPrescribed}
-					/>
-				</FormField>
-				<FormField id="p-issued" label={workspace.t('ui.ws.physio.issued_on')}>
-					<Input id="p-issued" type="date" bind:value={prescriptionForm.value.issuedOn} />
-				</FormField>
-				<FormField id="p-valid" label={workspace.t('ui.ws.physio.valid_until_label')}>
-					<Input id="p-valid" type="date" bind:value={prescriptionForm.value.validUntil} />
-				</FormField>
-			</div>
-		</form>
-		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (prescriptionOpen = false)}>{workspace.t('ui.ws.cancel')}</Button><Button
-				type="submit"
-				form="prescription-form"
-				disabled={prescriptionForm.busy}
-			>
-				{workspace.t('ui.save')}
-			</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
+<PrescriptionDialog bind:open={prescriptionOpen} form={prescriptionForm} />
 
-<Dialog.Root bind:open={seriesOpen}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-lg">
-		<Dialog.Header>
-			<Dialog.Title>{workspace.t('ui.ws.physio.plan_series')}</Dialog.Title><Dialog.Description>
-				{workspace.t('ui.ws.physio.series_text')}
-			</Dialog.Description>
-		</Dialog.Header>
-		<form id="series-form" class="@container space-y-3" onsubmit={saveSeries}>
-			<div class="grid gap-3 @min-[19rem]:grid-cols-2 @min-[28rem]:grid-cols-3">
-				<FormField id="s-first" label={workspace.t('ui.ws.physio.first_date')}>
-					<Input id="s-first" type="date" bind:value={seriesForm.firstDate} />
-				</FormField>
-				<FormField id="s-time" label={workspace.t('ui.ws.physio.time')}>
-					<Input id="s-time" type="time" step="300" bind:value={seriesForm.time} />
-				</FormField>
-				<FormField id="s-count" label={workspace.t('ui.ws.physio.count')}>
-					<Input id="s-count" type="number" min="1" max="36" bind:value={seriesForm.count} />
-				</FormField>
-			</div>
-			<fieldset class="space-y-1.5">
-				<legend class="text-sm font-medium">{workspace.t('ui.ws.physio.weekdays')}</legend>
-				<div class="flex flex-wrap gap-1">
-					{#each weekdays as day (day)}<Button
-							type="button"
-							size="sm"
-							variant={seriesForm.weekdays.includes(day) ? 'default' : 'outline'}
-							aria-pressed={seriesForm.weekdays.includes(day)}
-							onclick={() => seriesForm.toggleWeekday(day)}
-						>
-							{workspace.i18n.format(new Date(2024, 0, day), { weekday: 'short' })}
-						</Button>{/each}
-				</div>
-			</fieldset>
-			<div class="grid gap-3 @sm:grid-cols-2">
-				<FormField id="s-service" label={workspace.t('ui.ws.calendar.service')}>
-					<Choice
-						id="s-service"
-						bind:value={seriesForm.service}
-						options={physioServices.map((service) => ({
-							value: service,
-							label: workspace.t(`ui.ws.physio.service.${service}`),
-						}))}
-					/>
-				</FormField>
-				<FormField id="s-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
-					<Choice
-						searchable
-						id="s-assignee"
-						value={seriesForm.assigneeId ?? ''}
-						options={people.people.map((person) => ({ value: person.id, label: person.name }))}
-						onchange={(value) => (seriesForm.assigneeId = (value || null) as typeof seriesForm.assigneeId)}
-					/>
-				</FormField>
-			</div>
-			<p class="text-muted-foreground text-sm">
-				{workspace.t('ui.ws.physio.series_preview', {
-					count: seriesForm.preview.length,
-					first: seriesForm.preview[0] ? workspace.i18n.dateTime(seriesForm.preview[0].start) : '—',
-					last: seriesForm.preview.at(-1) ? workspace.i18n.date(seriesForm.preview.at(-1)!.start) : '—',
-				})}
-			</p>
-		</form>
-		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (seriesOpen = false)}>{workspace.t('ui.ws.cancel')}</Button><Button
-				type="submit"
-				form="series-form"
-				disabled={seriesForm.busy || seriesForm.preview.length === 0}
-			>
-				{workspace.t('ui.ws.physio.create_series')}
-			</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
+{#if model.resource.data}<SeriesDialog
+		bind:open={seriesOpen}
+		form={seriesForm}
+		patient={{ id, name: model.resource.data.patient.name }}
+		people={people.people}
+	/>{/if}

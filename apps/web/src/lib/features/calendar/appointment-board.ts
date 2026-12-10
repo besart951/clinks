@@ -1,5 +1,5 @@
 import type { UserId } from '@clinks/domain/ids';
-import type { Appointment, AppointmentStatus } from '@clinks/domain/types';
+import type { Appointment, AppointmentStatus } from '@clinks/domain/appointments';
 
 /**
  * The appointment board: one column per status, and in Spitex a first column of visits nobody has yet. «Abgesagt»

@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Lock from '@lucide/svelte/icons/lock';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -135,6 +136,7 @@
 
 	{#if model.dirty || draft}
 		<div
+			{@attach actionBar}
 			class="bg-background/95 sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 md:bottom-3 flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 shadow-lg backdrop-blur"
 			role="region"
 			aria-label={workspace.t('ui.ws.roles.unsaved')}

@@ -4,7 +4,7 @@ import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import type { InvoiceSendInput } from '@clinks/contracts/finance';
 import { nextReminder, statutoryInterestRate, type InvoiceSettings } from '@clinks/domain/invoicing';
-import type { InvoiceReminder, InvoiceSend } from '@clinks/domain/types';
+import type { InvoiceReminder, InvoiceSend } from '@clinks/domain/invoices';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';

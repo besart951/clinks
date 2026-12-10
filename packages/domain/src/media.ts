@@ -1,4 +1,4 @@
-import type { ModuleKey, Permission } from './types.ts';
+import type { ModuleKey, Permission } from './modules.ts';
 
 export const mediaScopes = ['physio', 'spitex'] as const;
 export type MediaScope = (typeof mediaScopes)[number];

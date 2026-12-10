@@ -1,7 +1,9 @@
 import type { Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
 import { changedVisitRecipients, visitWeek } from '@clinks/domain/spitex-release';
-import type { Appointment, Permission, RoleKind } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Permission } from '@clinks/domain/modules';
+import type { RoleKind } from '@clinks/domain/tenancy';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
 import { ApiError, forbidden } from '../errors.ts';
 import type { Services } from './context.ts';

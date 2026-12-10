@@ -1,4 +1,4 @@
-import type { AppointmentKind, PhysioService, SpitexService } from '@clinks/domain/types';
+import type { AppointmentKind, PhysioService, SpitexService } from '@clinks/domain/appointments';
 
 type SuggestionKey = `ui.ws.calendar.suggest.${string}`;
 

@@ -37,9 +37,10 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 | `packages/ui`          | shadcn-svelte components + CLinks kit                                | see `apps/web/AGENTS.md`                                         |
 | `localization`         | `product-catalog.json`: every UI text, de-CH and en-US               | –                                                                |
 | `infra`                | Compose dev stack, PowerSync config, Postgres init                   | –                                                                |
+| `tools`                | Runs against the whole stack (`media-pilot`: media acceptance)       | –                                                                |
 | `docs`                 | Plan, product docs, design systems, prototypes                       | [docs/README.md](docs/README.md)                                 |
 
-`apps/*` may import `packages/*`, never each other.
+`apps/*` may import `packages/*`, never each other. `tools/*` drive the apps from outside and may use their code.
 
 ## Non-negotiable rules
 
@@ -164,6 +165,8 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Kalender als ein Ort für Termine, Einsätze und Aufgaben ([#443](https://github.com/besart951/clinks/issues/443)): Ansichten Kalender · Team · Liste · Board als Tabs, Zeitraum als eigener Schalter, Typ- und Filter-Chips, Zustand in der Adresse; Spitex-Tourenplan als «Team», eigene Einsätze in der Liste, Aufgaben als Chips und Kanban, Termin-Board nach Status; /spitex, /visits und /planner leiten um. [Ablauf](docs/product/kalender.md)
 - [x] Design nach Vorlage ([#457](https://github.com/besart951/clinks/issues/457)): Seitenleiste auf hellgrauer Fläche mit der aktiven Seite als Pille, getönten Badges und Testphase, Dunkel, Sprache und Person im Fuss; Seitenkopf in einer Zeile mit Beschreibung hinter dem «i»; Ansichten als Segment-Schalter; Kalender mit getönten Chips, Dichte statt Zoom, Blöcken nach Person mit Kürzel und Schalter «Physio | Spitex» neben dem Titel.
 - [x] Übungsredaktion nach Entwurf ([#305](https://github.com/besart951/clinks/issues/305)): Inhalte als Liste, Titel und Kurzanleitung direkt im Text, Sprache als Pille, Eigenschaften als Chips, Playlist-Reihenfolge per Ziehen (`SortableList`), Zugriff als Schalter mit Hilfe hinter dem «i» und abhängigen Optionen darunter; Lesende sehen den Entwurf als Text.
+- [x] Komponenten-Wächter in `pnpm verify` ([#475](https://github.com/besart951/clinks/issues/475)): höchstens 4 Props, 8 Zustandsfelder und 400 Zeilen pro Komponente; heutige Ausnahmen als Liste, die nur schrumpfen darf.
+- [x] Aufräumen nach dem Architektur-Review ([#283](https://github.com/besart951/clinks/issues/283)): Domain-Typen nach Fachbereich statt in `types.ts`, ohne Importzyklen (Prüfung in `pnpm verify`); Abnahme-Skripte der Videothek unter `tools/media-pilot`; TimeGrid, Kalenderseite, Physio-Akte und Tourenplan in Komponenten und Modelle aufgeteilt.
 - [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
 - [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
 - [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.

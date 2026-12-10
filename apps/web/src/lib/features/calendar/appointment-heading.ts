@@ -1,5 +1,5 @@
 import { appointmentHeading } from '@clinks/domain/party';
-import type { Appointment } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 type Translate = Pick<Workspace, 't'>;

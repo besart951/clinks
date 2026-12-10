@@ -43,7 +43,7 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.labels')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="contacts.labels.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.labels')} description={workspace.t('ui.ws.labels.settings_text')}>
+	<PageHeader title={workspace.t('ui.ws.settings.labels')} about={workspace.t('ui.ws.labels.settings_text')}>
 		{#snippet actions()}<Button onclick={() => (creating = true)}>
 				<Plus class="size-4" />{workspace.t('ui.ws.labels.new_group')}
 			</Button>{/snippet}

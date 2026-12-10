@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InvoiceLine } from '@clinks/domain/types';
+import type { InvoiceLine } from '@clinks/domain/invoices';
 import { invoiceSuggestions, type LineSuggestion } from '../src/lib/features/finance/invoice-suggestions.ts';
 
 const line = (description: string, extra: Partial<InvoiceLine> = {}): InvoiceLine => ({

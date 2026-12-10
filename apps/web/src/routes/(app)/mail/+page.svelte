@@ -20,7 +20,7 @@
 	import SelectableList from '#lib/components/list/SelectableList.svelte';
 	import ListBar from '#lib/components/list/ListBar.svelte';
 	import PullToRefresh from '#lib/components/list/PullToRefresh.svelte';
-	import type { MailMessage } from '@clinks/domain/types';
+	import type { MailMessage } from '@clinks/domain/mail';
 	import type { MailId } from '@clinks/domain/ids';
 	import { routeQuery, setQuery } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';

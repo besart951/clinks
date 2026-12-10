@@ -9,7 +9,7 @@
 	import { optionalTaskFields, type OptionalTaskField, TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import type { PartyView } from '#lib/data/parties';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import type { Draft } from '@clinks/contracts/repository';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

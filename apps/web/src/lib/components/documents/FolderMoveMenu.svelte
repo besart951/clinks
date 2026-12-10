@@ -4,7 +4,7 @@
 	import FolderIcon from '@lucide/svelte/icons/folder';
 	import Files from '@lucide/svelte/icons/files';
 	import type { FolderId } from '@clinks/domain/ids';
-	import type { Folder } from '@clinks/domain/types';
+	import type { Folder } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

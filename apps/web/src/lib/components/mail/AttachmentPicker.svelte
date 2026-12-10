@@ -2,7 +2,7 @@
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import X from '@lucide/svelte/icons/x';
 	import SearchPicker from '../common/SearchPicker.svelte';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Documents attached to a mail, chosen from Dokumente; the server reads them when the mail goes out. */

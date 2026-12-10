@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import type { DocumentId, WoundId } from '@clinks/domain/ids';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';

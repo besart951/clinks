@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { href } from '#lib/navigation';
 	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Globe from '@lucide/svelte/icons/globe';
-	import X from '@lucide/svelte/icons/x';
 	import { languageOptions } from '#lib/features/media/languages';
 	import { Badge } from '@clinks/ui/components/ui/badge';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -11,43 +11,36 @@
 	import InlineTitle from '#lib/components/common/InlineTitle.svelte';
 	import PillSelect from '#lib/components/common/PillSelect.svelte';
 	import PropertyChips from '#lib/components/common/PropertyChips.svelte';
-	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
-	import { mediaProfiles, mediaPermission, type MediaScope } from '@clinks/domain/media';
+	import { mediaProfiles, mediaPermission } from '@clinks/domain/media';
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import {
 		editorialDetails,
 		type EditorialDetails,
-		type EditorialKind,
 		type EditorialIndex,
 		type EditorialRecord,
 	} from '@clinks/contracts/media-editorial';
+	import type { EditorialEntry } from '#lib/features/media/editorial-entry';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
+	import EditorialAccess from './EditorialAccess.svelte';
 	import EditorialEntries from './EditorialEntries.svelte';
 	import EditorialPreview from './EditorialPreview.svelte';
 	import EditorialValues from './EditorialValues.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	let {
-		scope,
-		kind,
-		id,
-		initial,
+		entry,
 		index,
-		record,
 		notice = '',
 		done,
 	}: {
-		scope: MediaScope;
-		kind: EditorialKind;
-		id: string;
-		initial: EditorialDetails;
+		entry: EditorialEntry;
 		index: EditorialIndex;
-		record: EditorialRecord | null;
 		/** Shown in the footer while nothing has changed since (for example «Fassung gespeichert»). */
 		notice?: string;
 		done: (record: EditorialRecord) => Promise<void>;
 	} = $props();
+	const { scope, kind, id, record } = $derived(entry);
 	const workspace = useWorkspace();
-	let draft = $state<EditorialDetails>(untrack(() => structuredClone($state.snapshot(initial))));
+	let draft = $state<EditorialDetails>(untrack(() => structuredClone($state.snapshot(entry.initial))));
 	let error = $state(''),
 		busy = $state(false),
 		affected = $state<Awaited<ReturnType<typeof workspace.mediaEditorial.affected>> | null>(null);
@@ -80,9 +73,6 @@
 			label: workspace.t(fieldLabel(field)),
 			value: draft.fields[field],
 		})),
-	);
-	const summary = $derived(
-		!draft.publicListing ? 'summary_hidden' : draft.freePlayback ? 'summary_free' : 'summary_listed',
 	);
 	async function act(fn: () => Promise<void>) {
 		if (busy) return;
@@ -134,10 +124,8 @@
 					<PillSelect
 						label={workspace.t('ui.ws.editorial.language')}
 						icon={Globe}
-						value={draft.language}
+						bind:value={draft.language}
 						options={languages}
-						disabled={busy}
-						onchange={(language) => (draft.language = language)}
 					/>
 				</div>
 				<label for="{uid}-instructions" class="sr-only">{workspace.t('ui.ws.editorial.instructions')}</label>
@@ -152,7 +140,6 @@
 				<div class="grid min-w-0 gap-3 border-t pt-3">
 					<PropertyChips
 						items={properties}
-						disabled={busy}
 						onchange={(key, value) => (draft.fields = { ...draft.fields, [key]: value })}
 					/>
 					{#if index.categories.length}<div class="grid min-w-0">
@@ -160,8 +147,10 @@
 								{#each draft.categories as cid (cid)}
 									{@const name = index.categories.find((c) => c.id === cid)?.name ?? ''}
 									<Chip
-										removeLabel={workspace.t('ui.ws.editorial.chip_remove', { label: name })}
-										onremove={() => (draft.categories = draft.categories.filter((i) => i !== cid))}
+										remove={{
+											label: workspace.t('ui.ws.editorial.chip_remove', { label: name }),
+											run: () => (draft.categories = draft.categories.filter((i) => i !== cid)),
+										}}
 									>
 										{name}
 									</Chip>
@@ -202,69 +191,7 @@
 					<EditorialEntries bind:entries={draft.entries} {videos} />
 				</div>{/if}
 			<div class="grid min-w-0 gap-4 p-5 sm:p-6">
-				<section class="grid min-w-0 gap-3" aria-labelledby="{uid}-access">
-					<div class="flex min-w-0 flex-wrap items-center gap-2">
-						<h3 id="{uid}-access" class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-							{workspace.t('ui.ws.editorial.access')}
-						</h3>
-						<span class="ms-auto text-xs {draft.publicListing ? 'text-success font-medium' : 'text-muted-foreground'}">
-							{workspace.t('ui.ws.editorial.' + summary)}
-						</span>
-					</div>
-					<div class="grid min-w-0 divide-y rounded-xl border">
-						<div class="px-3 py-1">
-							<SwitchRow
-								bind:checked={draft.publicListing}
-								label={workspace.t('ui.ws.editorial.public_listing')}
-								help={workspace.t('ui.ws.editorial.public_listing_hint')}
-							>
-								<SwitchRow
-									bind:checked={draft.freePlayback}
-									label={workspace.t('ui.ws.editorial.free_playback')}
-									help={workspace.t('ui.ws.editorial.free_playback_hint')}
-								/>
-								{#if !draft.freePlayback}<div class="flex min-w-0 items-center gap-1 pe-3">
-										<div class="min-w-0 flex-1">
-											<SearchPicker
-												label={workspace.t('ui.ws.editorial.trailer')}
-												placeholder={workspace.t('ui.ws.editorial.trailer')}
-												value={draft.trailerVersionId ?? ''}
-												options={trailerOptions}
-												onchange={(v) => {
-													draft.trailerVersionId = v;
-												}}
-											/>
-										</div>
-										{#if draft.trailerVersionId}<Button
-												type="button"
-												variant="ghost"
-												size="icon"
-												aria-label={workspace.t('ui.ws.editorial.remove_trailer')}
-												onclick={() => {
-													draft.trailerVersionId = null;
-												}}
-											>
-												<X />
-											</Button>{/if}
-									</div>{/if}
-							</SwitchRow>
-						</div>
-						<div class="px-3 py-1">
-							<SwitchRow
-								bind:checked={draft.personalEligible}
-								label={workspace.t('ui.ws.editorial.personal_eligible')}
-								help={workspace.t('ui.ws.editorial.personal_eligible_hint')}
-							/>
-						</div>
-						<div class="px-3 py-1">
-							<SwitchRow
-								bind:checked={draft.packageEligible}
-								label={workspace.t('ui.ws.editorial.package_eligible')}
-								help={workspace.t('ui.ws.editorial.package_eligible_hint')}
-							/>
-						</div>
-					</div>
-				</section>
+				<EditorialAccess bind:draft trailers={trailerOptions} />
 
 				<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
 			</div>
@@ -314,6 +241,7 @@
 			</div>
 		</div>{/if}
 	<div
+		{@attach actionBar}
 		class="bg-card sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-0 flex min-w-0 flex-wrap items-center gap-2 rounded-b-xl border-t px-5 py-3.5 sm:px-6"
 	>
 		{#if error}<p class="text-destructive min-w-0 text-xs" role="alert">{error}</p>{/if}
@@ -358,7 +286,7 @@
 					variant="ghost"
 					size="sm"
 					disabled={busy}
-					onclick={() => (draft = structuredClone($state.snapshot(record?.draft ?? initial)))}
+					onclick={() => (draft = structuredClone($state.snapshot(record?.draft ?? entry.initial)))}
 				>
 					{workspace.t('ui.ws.editorial.discard')}
 				</Button>{/if}

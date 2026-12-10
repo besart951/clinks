@@ -21,7 +21,9 @@ import {
 	type ReferrerFacet,
 } from '@clinks/domain/party-facets';
 import { canSetPartyRole, type RoleCheck } from '@clinks/domain/party-roles';
-import type { Address, CalendarDate, ContactLanguage } from '@clinks/domain/types';
+import type { ContactLanguage } from '@clinks/domain/contacts';
+import type { CalendarDate } from '@clinks/domain/records';
+import type { Address } from '@clinks/domain/address';
 import type { ZodType } from 'zod';
 import { ApiError } from './api-error.ts';
 import type { PartyView } from './parties.ts';

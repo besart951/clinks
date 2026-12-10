@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldAccess, fieldMode } from '../src/field-mode.ts';
-import type { Permission } from '../src/types.ts';
+import type { Permission } from '../src/modules.ts';
 
 const holding = (...granted: Permission[]) => ({ can: (permission: Permission) => granted.includes(permission) });
 const manager = holding('team.manage', 'settings.manage');

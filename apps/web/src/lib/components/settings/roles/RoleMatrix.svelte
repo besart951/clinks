@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Lock from '@lucide/svelte/icons/lock';
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import RightLevel from '../RightLevel.svelte';
 	import RoleCaption from '../RoleCaption.svelte';

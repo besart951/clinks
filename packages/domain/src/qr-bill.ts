@@ -1,5 +1,6 @@
 import { isCountryCode } from './countries.ts';
-import type { Address, Rappen } from './types.ts';
+import type { Rappen } from './records.ts';
+import type { Address } from './address.ts';
 
 export interface QrBillInput {
 	iban: string;

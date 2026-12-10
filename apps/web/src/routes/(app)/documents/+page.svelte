@@ -36,7 +36,7 @@
 	import DocumentLinkDialog from '#lib/components/documents/DocumentLinkDialog.svelte';
 	import DocumentVersionsDialog from '#lib/components/documents/DocumentVersionsDialog.svelte';
 	import NameDialog from '#lib/components/common/NameDialog.svelte';
-	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/types';
+	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/documents';
 	import type { FolderId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -168,7 +168,7 @@
 <svelte:head><title>{workspace.t('ui.ws.module.documents')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="documents.read">
-	<PageHeader title={workspace.t('ui.ws.module.documents')} description={workspace.t('ui.ws.documents.description')}>
+	<PageHeader title={workspace.t('ui.ws.module.documents')} about={workspace.t('ui.ws.documents.description')}>
 		{#snippet actions()}
 			{#if canWrite}
 				<!-- On a phone «Hochladen» stands alone; a new folder and the scan wait behind «⋯». -->

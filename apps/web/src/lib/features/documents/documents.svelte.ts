@@ -1,6 +1,6 @@
 import type { FolderId } from '@clinks/domain/ids';
 import { documentPreferencePrefix, tenantScopedKeys } from './preferences.ts';
-import type { Folder, StoredDocument } from '@clinks/domain/types';
+import type { Folder, StoredDocument } from '@clinks/domain/documents';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

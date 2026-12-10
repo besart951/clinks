@@ -8,16 +8,15 @@
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import TimeGrid, {
-		type GridColumn,
-		type GridHandlers,
-		type TimeAxis,
-	} from '#lib/components/calendar/TimeGrid.svelte';
+	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
+	import type { GridColumn, GridHandlers, TimeAxis } from '#lib/features/calendar/grid-types';
+	import { GridSelection } from '#lib/features/calendar/time-grid.svelte';
 	import { MyVisitsModel } from '#lib/features/spitex/my-visits.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import type { CalendarPeriod } from '#lib/features/calendar/calendar-period.svelte';
 	import type { TimeZoom } from '#lib/features/calendar/zoom.svelte';
-	import type { Appointment, CalendarDate } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { isoWeek, toCalendarDate, today } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -32,7 +31,7 @@
 	// svelte-ignore state_referenced_locally
 	const model = new MyVisitsModel(workspace, period);
 	let grid = $state<TimeGrid>();
-	let selectedId = $state<string | null>(null);
+	const selection = new GridSelection();
 	onMount(() => model.resource.connect());
 
 	const heading = (visit: Appointment) => headingOf(workspace, visit, model.client(visit)?.displayName);
@@ -67,7 +66,7 @@
 
 <AsyncView resource={model.resource} skeleton="detail">
 	{#if model.released}
-		<TimeGrid bind:this={grid} {columns} {handlers} view={{ zoom }} {axis} bind:selectedId editable={false} />
+		<TimeGrid bind:this={grid} {columns} {handlers} {selection} view={{ zoom, axis }} />
 	{:else}
 		<EmptyState
 			icon={CalendarClock}

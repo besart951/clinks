@@ -1,4 +1,4 @@
-import type { CalendarDate, Rappen, Timestamp } from '@clinks/domain/types';
+import type { CalendarDate, Rappen, Timestamp } from '@clinks/domain/records';
 import { fromCalendarDate } from '@clinks/domain/dates';
 import type { Preferences } from '../platform/types.ts';
 import { formatMoney } from './money.ts';

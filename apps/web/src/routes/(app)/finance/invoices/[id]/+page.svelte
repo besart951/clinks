@@ -15,7 +15,7 @@
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
@@ -92,14 +92,13 @@
 			{@const totals = model.totals!}
 			{@const status = model.status}
 			<div class="print:hidden">
-				<PageHeader
-					title={workspace.t('ui.ws.invoice.document', {
-						number: invoice.number || workspace.t('ui.ws.invoice.awaiting_number'),
-					})}
-					crumbs={[
-						{ label: workspace.t('ui.ws.module.finance'), path: '/finance' },
-						{ label: invoice.number || workspace.t('ui.ws.invoice.awaiting_number') },
-					]}
+				<DetailHeader
+					header={{
+						title: workspace.t('ui.ws.invoice.document', {
+							number: invoice.number || workspace.t('ui.ws.invoice.awaiting_number'),
+						}),
+						back: { label: workspace.t('ui.ws.module.finance'), path: '/finance' },
+					}}
 				>
 					{#snippet actions()}
 						<StatusBadge tone={invoiceTone[status]} label={workspace.t(`ui.ws.invoice.status.${status}`)} />
@@ -175,7 +174,7 @@
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
 					{/snippet}
-				</PageHeader>
+				</DetailHeader>
 			</div>
 			<div class="grid gap-6 xl:grid-cols-[1fr_22rem]">
 				<div

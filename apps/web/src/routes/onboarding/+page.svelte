@@ -14,7 +14,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { OnboardingModel, onboardingSteps } from '#lib/features/auth/onboarding.svelte';
 	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
-	import type { Industry } from '@clinks/domain/types';
+	import type { Industry } from '@clinks/domain/modules';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

@@ -2,7 +2,7 @@ import { isValidSwissIban } from './qr-bill.ts';
 import type { ClientStatus } from './client-status.ts';
 import type { FacetId, PartyId, UserId } from './ids.ts';
 import { partyRoleAccess, type PartyRoleAccess, type RoleCheck } from './party-roles.ts';
-import type { TenantOwned } from './types.ts';
+import type { TenantOwned } from './records.ts';
 
 /** Swiss healthcare billing channel modes. */
 export const billingModes = ['tiers_garant', 'tiers_payant'] as const;

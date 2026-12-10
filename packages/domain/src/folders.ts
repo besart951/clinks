@@ -1,5 +1,5 @@
 import type { FolderId } from './ids.ts';
-import type { Folder } from './types.ts';
+import type { Folder } from './documents.ts';
 
 type FolderLink = Pick<Folder, 'id' | 'parentId'>;
 

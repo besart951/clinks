@@ -11,7 +11,7 @@
 <svelte:head><title>{workspace.t('ui.ws.care.month_title')} · CLinks</title></svelte:head>
 
 <ModuleGate module="spitex" permission="spitex.read">
-	<PageHeader title={workspace.t('ui.ws.module.spitex')} description={workspace.t('ui.ws.care.month_text')} />
+	<PageHeader title={workspace.t('ui.ws.module.spitex')} about={workspace.t('ui.ws.care.month_text')} />
 	<SpitexNav />
 	<CareMonthPage />
 </ModuleGate>

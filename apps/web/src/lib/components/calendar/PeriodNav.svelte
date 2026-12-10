@@ -3,7 +3,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import DateJump, { type JumpUnit } from './DateJump.svelte';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Phones: previous · the period on show, to tap for the small calendar · next. */

@@ -4,7 +4,8 @@
 	import Check from '@lucide/svelte/icons/check';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { navigate } from '#lib/navigation';
-	import type { Industry, Tenant } from '@clinks/domain/types';
+	import type { Industry } from '@clinks/domain/modules';
+	import type { Tenant } from '@clinks/domain/tenancy';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();

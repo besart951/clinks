@@ -4,7 +4,7 @@
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { statutoryInterestRate, type InvoiceSettings } from '@clinks/domain/invoicing';
-	import type { Rappen } from '@clinks/domain/types';
+	import type { Rappen } from '@clinks/domain/records';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
 	import PercentInput from '#lib/components/common/PercentInput.svelte';

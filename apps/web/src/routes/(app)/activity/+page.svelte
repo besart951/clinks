@@ -14,7 +14,7 @@
 	import { ActivityModel, activityPeriods, type ActivityPeriod } from '#lib/features/activity/activity.svelte';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { AuditTargetKind } from '@clinks/domain/types';
+	import type { AuditTargetKind } from '@clinks/domain/activity';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
@@ -35,7 +35,7 @@
 <svelte:head><title>{workspace.t('ui.ws.nav.activity')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="audit.read">
-	<PageHeader title={workspace.t('ui.ws.nav.activity')} description={workspace.t('ui.audit_immutable')} />
+	<PageHeader title={workspace.t('ui.ws.nav.activity')} about={workspace.t('ui.audit_immutable')} />
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.activity.search')}

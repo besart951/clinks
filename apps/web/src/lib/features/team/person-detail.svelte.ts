@@ -1,6 +1,8 @@
 import { addDays, minutesBetween, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
-import type { Appointment, CalendarDate, Task } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
+import type { Task } from '@clinks/domain/tasks';
 import { Resource } from '../../state/resource.svelte.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

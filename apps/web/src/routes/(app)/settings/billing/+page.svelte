@@ -16,7 +16,7 @@
 	import { BillingModel } from '#lib/features/settings/settings.svelte';
 	import { planFor, planIncludes, plans, priceFor } from '@clinks/domain/plans';
 	import PlanComparison from '#lib/components/settings/PlanComparison.svelte';
-	import { coreModules, moduleKeys, type ModuleKey } from '@clinks/domain/types';
+	import { coreModules, moduleKeys, type ModuleKey } from '@clinks/domain/modules';
 	import { routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

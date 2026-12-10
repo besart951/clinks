@@ -1,6 +1,7 @@
 import { invoiceTotals } from '@clinks/domain/money';
 import type { PartyId } from '@clinks/domain/ids';
-import type { Appointment, Invoice } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Invoice } from '@clinks/domain/invoices';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** What the card about a mail's sender shows from the other modules: the next appointment and what is owed. */

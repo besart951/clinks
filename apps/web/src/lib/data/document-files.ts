@@ -1,5 +1,5 @@
 import { newId } from '@clinks/domain/ids';
-import type { StoredDocument } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
 import { maxDocumentBytes } from '@clinks/contracts/workspace-schemas';
 import type { ApiClient } from './api-client.ts';
 import type { FileStore, OfflineFiles, Platform } from '../platform/types.ts';

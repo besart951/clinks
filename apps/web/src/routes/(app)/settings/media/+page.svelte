@@ -14,7 +14,7 @@
 
 <svelte:head><title>{workspace.t('ui.ws.media.settings')} · CLinks</title></svelte:head>
 {#if scope}
-	<PageHeader title={workspace.t('ui.ws.media.settings')} description={workspace.t('ui.ws.media.settings_text')} />
+	<PageHeader title={workspace.t('ui.ws.media.settings')} about={workspace.t('ui.ws.media.settings_text')} />
 	{#if scopes.length > 1}<nav class="mb-4 flex flex-wrap gap-1" aria-label={workspace.t('ui.ws.media.area')}>
 			{#each scopes as area (area)}<Button
 					variant={scope === area ? 'secondary' : 'ghost'}

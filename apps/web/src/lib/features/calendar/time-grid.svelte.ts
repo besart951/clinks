@@ -1,0 +1,258 @@
+import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
+import type { Appointment } from '@clinks/domain/appointments';
+import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
+import { GridScale, gridStep } from './grid-scale.svelte';
+import { appointmentPress, slotPress } from './press';
+import type { GridColumn, GridHandlers, GridView } from './grid-types';
+import { TimeZoom } from './zoom.svelte';
+import type { Preferences } from '../../platform/types.ts';
+
+/**
+ * What a page and its time grid share: the marked appointment (a click marks it, a double click opens it), the one
+ * being dragged (also from a list beside the grid) and the one pointed at outside the grid, whose arrival window then
+ * shows.
+ */
+export class GridSelection {
+	selectedId = $state<string | null>(null);
+	dragging = $state<Appointment | null>(null);
+	focus = $state<Appointment | null>(null);
+}
+
+interface GridInput {
+	columns: GridColumn[];
+	handlers: GridHandlers;
+	selection: GridSelection;
+	view: GridView;
+}
+
+type Edge = 'start' | 'end';
+
+function minutesOf(timestamp: string) {
+	const date = new Date(timestamp);
+	return date.getHours() * 60 + date.getMinutes();
+}
+
+/**
+ * The time grid's behaviour: creating on free time, marking and opening, dragging onto a column, resizing by an edge
+ * or with Alt + arrows, the info card on hover and the summary sheet a finger gets instead. The layout lives in the
+ * components; the geometry in `scale`.
+ */
+export class TimeGridModel {
+	readonly scale: GridScale;
+	/** Where a drop would land: the column under the pointer and the start there. */
+	hover = $state<{ key: string; minutes: number } | null>(null);
+	/** The appointment under the pointer in the grid, for its arrival window. */
+	pointed = $state<Appointment | null>(null);
+	/** The appointment whose info card is open; none while dragging or resizing. */
+	peek = $state<string | null>(null);
+	/** A finger cannot hover: a tap shows the same summary in a sheet, with a button to open the appointment. */
+	touchPeek = $state.raw<Appointment | null>(null);
+	/** The appointment whose edge is being dragged, with its new times in minutes of the day. */
+	resizing = $state<{ id: string; start: number; end: number } | null>(null);
+	readonly #input: () => GridInput;
+	#resize: {
+		appointment: Appointment;
+		column: GridColumn;
+		edge: Edge;
+		track: HTMLElement;
+		pointerId: number;
+	} | null = null;
+	/** The click that follows a resize must not open the appointment. */
+	#swallowClick = false;
+	/** The last press came from a finger: the hover card stays shut (focus returning from the sheet would open it). */
+	#touched = false;
+
+	constructor(input: () => GridInput, preferences: Preferences) {
+		this.#input = input;
+		const ownZoom = new TimeZoom(preferences);
+		this.scale = new GridScale(() => {
+			const { view } = this.#input();
+			return { axis: view.axis ?? 'vertical', zoom: view.zoom ?? ownZoom, labelWidth: view.labelWidth };
+		});
+	}
+
+	get columns() {
+		return this.#input().columns;
+	}
+	get handlers() {
+		return this.#input().handlers;
+	}
+	get view() {
+		return this.#input().view;
+	}
+	get selection() {
+		return this.#input().selection;
+	}
+	get editable() {
+		return this.view.editable ?? false;
+	}
+	get density() {
+		return this.view.density ?? 'standard';
+	}
+
+	/** Whose arrival window shows: the one being dragged, else the one pointed at here or in a list. */
+	readonly arrival = $derived.by(() => {
+		const windowed = this.selection.dragging ?? this.selection.focus ?? this.pointed;
+		if (!windowed?.arrivalWindow) return null;
+		const { from, to } = windowed.arrivalWindow;
+		return {
+			date: toCalendarDate(windowed.start),
+			from: timeToMinutes(from),
+			to: timeToMinutes(to),
+			window: `${from}–${to}`,
+		};
+	});
+	/** The one column that names the window: the one under the pointer while dragging, else the first of that day. */
+	readonly labelled = $derived.by(() => {
+		const arrival = this.arrival;
+		if (!arrival) return null;
+		return this.hover?.key ?? this.columns.find((column) => column.date === arrival.date)?.key ?? null;
+	});
+
+	/** A drop lands inside the arrival window: the start moves to its nearest edge. */
+	#snap(minutes: number, appointment: Appointment) {
+		if (!appointment.arrivalWindow) return minutes;
+		return Math.min(
+			timeToMinutes(appointment.arrivalWindow.to),
+			Math.max(timeToMinutes(appointment.arrivalWindow.from), minutes),
+		);
+	}
+
+	setPeek(id: string, open: boolean) {
+		if (open && (this.selection.dragging || this.resizing || this.#touched)) return;
+		if (open) this.peek = id;
+		else if (this.peek === id) this.peek = null;
+	}
+
+	/** Remembers whether the last press came from a finger. For `{@attach}` on the frame. */
+	watchTouch(frame: HTMLElement) {
+		const onPointer = (event: PointerEvent) => (this.#touched = event.pointerType === 'touch');
+		const onKey = () => (this.#touched = false);
+		frame.addEventListener('pointerdown', onPointer, { capture: true });
+		frame.addEventListener('keydown', onKey, { capture: true });
+		return () => {
+			frame.removeEventListener('pointerdown', onPointer, { capture: true });
+			frame.removeEventListener('keydown', onKey, { capture: true });
+		};
+	}
+
+	slotClick(event: MouseEvent, column: GridColumn) {
+		if (event.target !== event.currentTarget) return;
+		const action = slotPress(event, this.selection.selectedId !== null);
+		if (action === 'clear') this.selection.selectedId = null;
+		else if (action === 'create' && this.editable)
+			this.handlers.create(
+				column.date,
+				this.scale.minutesAt(event, event.currentTarget as HTMLElement),
+				column.assigneeId,
+			);
+	}
+
+	appointmentClick(event: MouseEvent, appointment: Appointment) {
+		this.peek = null;
+		if (this.#swallowClick) return;
+		const action = appointmentPress(event, this.selection.selectedId === appointment.id, true);
+		if (action === 'open') this.handlers.open(appointment);
+		else this.selection.selectedId = appointment.id;
+		if (action === 'peek') this.touchPeek = appointment;
+	}
+
+	openPeeked() {
+		const appointment = this.touchPeek;
+		this.touchPeek = null;
+		if (appointment) this.handlers.open(appointment);
+	}
+
+	dragStart(event: DragEvent, appointment: Appointment) {
+		this.peek = null;
+		this.pointed = null;
+		this.selection.dragging = appointment;
+		event.dataTransfer?.setData('text/plain', appointment.id);
+	}
+
+	dragEnd() {
+		this.selection.dragging = null;
+		this.hover = null;
+	}
+
+	dragOver(event: DragEvent, column: GridColumn) {
+		const dragging = this.selection.dragging;
+		if (!dragging) return;
+		event.preventDefault();
+		const minutes = this.#snap(this.scale.minutesAt(event, event.currentTarget as HTMLElement), dragging);
+		this.hover = { key: column.key, minutes };
+	}
+
+	drop(event: DragEvent, column: GridColumn) {
+		event.preventDefault();
+		const dragging = this.selection.dragging;
+		if (dragging) {
+			const minutes = this.#snap(this.scale.minutesAt(event, event.currentTarget as HTMLElement), dragging);
+			this.handlers.drop(dragging, column.date, minutes, column.assigneeId);
+		}
+		this.dragEnd();
+	}
+
+	startResize(event: PointerEvent, appointment: Appointment, column: GridColumn, edge: Edge) {
+		if (!this.editable || event.button !== 0) return;
+		// Stops the native drag of the appointment and the click that would open it.
+		event.preventDefault();
+		event.stopPropagation();
+		const handle = event.currentTarget as HTMLElement;
+		const track = handle.closest<HTMLElement>('[data-grid-column]');
+		if (!track) return;
+		handle.setPointerCapture(event.pointerId);
+		this.peek = null;
+		this.#resize = { appointment, column, edge, track, pointerId: event.pointerId };
+		this.resizing = { id: appointment.id, start: minutesOf(appointment.start), end: minutesOf(appointment.end) };
+	}
+
+	moveResize(event: PointerEvent) {
+		const resize = this.#resize;
+		const resizing = this.resizing;
+		if (!resize || !resizing || event.pointerId !== resize.pointerId) return;
+		const minutes = this.scale.snapped(event, resize.track);
+		this.resizing =
+			resize.edge === 'start'
+				? { ...resizing, start: Math.max(dayStartMinutes, Math.min(minutes, resizing.end - gridStep)) }
+				: { ...resizing, end: Math.min(dayEndMinutes, Math.max(minutes, resizing.start + gridStep)) };
+	}
+
+	endResize(event: PointerEvent | null, cancel = false) {
+		const resize = this.#resize;
+		if (!resize || (event && event.pointerId !== resize.pointerId)) return;
+		const times = this.resizing;
+		this.#resize = null;
+		this.resizing = null;
+		this.#swallowClick = true;
+		setTimeout(() => (this.#swallowClick = false), 0);
+		if (cancel || !times) return;
+		this.#retime(resize.appointment, resize.column, times);
+	}
+
+	/** Escape cancels a resize in progress. */
+	cancelResize() {
+		if (this.#resize) this.endResize(null, true);
+	}
+
+	/** Keyboard alternative: Alt + arrows along the time axis move the start, with Shift the end, in 15 minutes. */
+	appointmentKey(event: KeyboardEvent, appointment: Appointment, column: GridColumn) {
+		const { earlierKey, laterKey } = this.scale;
+		if (event.key === 'Escape' && this.selection.selectedId === appointment.id) this.selection.selectedId = null;
+		if (!this.editable || !event.altKey || (event.key !== earlierKey && event.key !== laterKey)) return;
+		event.preventDefault();
+		const delta = event.key === earlierKey ? -gridStep : gridStep;
+		let start = minutesOf(appointment.start);
+		let end = minutesOf(appointment.end);
+		if (event.shiftKey) end = Math.min(dayEndMinutes, Math.max(start + gridStep, end + delta));
+		else start = Math.max(dayStartMinutes, Math.min(end - gridStep, start + delta));
+		this.#retime(appointment, column, { start, end });
+	}
+
+	#retime(appointment: Appointment, column: GridColumn, times: { start: number; end: number }) {
+		this.handlers.resize(appointment, {
+			start: atTime(column.date, minutesToTime(times.start)),
+			end: atTime(column.date, minutesToTime(times.end)),
+		});
+	}
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import type { RolesModel } from '#lib/features/settings/roles.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

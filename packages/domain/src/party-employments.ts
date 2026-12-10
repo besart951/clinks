@@ -1,5 +1,5 @@
 import type { EmploymentId, PartyId } from './ids.ts';
-import type { CalendarDate, TenantOwned } from './types.ts';
+import type { CalendarDate, TenantOwned } from './records.ts';
 
 /**
  * Represents a person working for an organization (e.g. a GP at a group practice or an insurer case worker).

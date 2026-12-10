@@ -1,4 +1,5 @@
-import { appointmentKinds, type AppointmentKind, type ModuleKey, type Permission } from '@clinks/domain/types';
+import { appointmentKinds, type AppointmentKind } from '@clinks/domain/appointments';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
 
 /**
  * The calendar's views of the same appointments and tasks, switched like tabs: the grid, one row or column per
@@ -88,7 +89,7 @@ export const taskBoardPath = '/calendar?view=board&types=tasks';
 /** Where the last view a person used is kept on the device. */
 export const rememberedViewKey = 'clinks.calendar.view';
 
-const isDisplay = (value: string | null): value is CalendarDisplay =>
+export const isDisplay = (value: string | null): value is CalendarDisplay =>
 	calendarDisplays.includes(value as CalendarDisplay);
 const isUnit = (value: string | null): value is CalendarUnit => calendarUnits.includes(value as CalendarUnit);
 const isKind = (value: string): value is AppointmentKind => appointmentKinds.includes(value as AppointmentKind);

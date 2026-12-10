@@ -20,39 +20,40 @@
 	import PeriodNav from './PeriodNav.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	/**
-	 * The toolbar every calendar view shares: «Heute», back and forth, the small calendar to jump, the period as a
-	 * title, the weekdays to leave out and, for time grids, the axis. On phones one row: the period switcher with big
-	 * targets, «Heute» when another period shows, the `actions` and «⋯» with the rest (the weekdays, the zoom and the
-	 * page's `menu` items), so the screen belongs to the calendar.
-	 * `status` follows the title (e.g. the release of a week); `actions` sit at the end (filters, view tabs).
-	 */
-	let {
-		period,
-		axis,
-		compactDayTitle = false,
-		status,
-		actions,
-		zoom,
-		density,
-		menu,
-		more = 'phone',
-	}: {
-		period: CalendarPeriod;
+	/** What a page adds to the shared toolbar; everything optional. */
+	interface ToolbarOptions {
 		axis?: AxisSetting;
 		/** Day view: the title names the week and month only, for a page that picks the day beside it. */
 		compactDayTitle?: boolean;
+		/** Follows the title, e.g. the release of a week. */
 		status?: Snippet;
-		actions?: Snippet;
 		/** The time grid's zoom, for «⋯» on phones (wide screens show the page's own control). */
 		zoom?: { value: number; onstep: (direction: 1 | -1 | 0) => void };
 		/** The grid's density instead of the zoom steps, for «⋯» on phones (wide screens show it beside the period). */
 		density?: { value: Density; onchange: (density: Density) => void };
-		/** Further items for «⋯» on phones (`DropdownMenu.Item`s), e.g. what the page header holds on wide screens. */
-		menu?: Snippet;
 		/** `always`: wide screens get «⋯» too, in place of the weekday menu, for a page with many tools. */
 		more?: 'phone' | 'always';
+	}
+
+	/**
+	 * The toolbar every calendar view shares: «Heute», back and forth, the small calendar to jump, the period as a
+	 * title, the weekdays to leave out and, for time grids, the axis. On phones one row: the period switcher with big
+	 * targets, «Heute» when another period shows, the `actions` and «⋯» with the rest (the weekdays, the zoom and the
+	 * page's `menu` items), so the screen belongs to the calendar. `actions` sit at the end (filters, view tabs).
+	 */
+	let {
+		period,
+		options = {},
+		actions,
+		menu,
+	}: {
+		period: CalendarPeriod;
+		options?: ToolbarOptions;
+		actions?: Snippet;
+		/** Further items for «⋯» on phones (`DropdownMenu.Item`s), e.g. what the page header holds on wide screens. */
+		menu?: Snippet;
 	} = $props();
+	const { axis, compactDayTitle = false, status, zoom, density, more = 'phone' } = $derived(options);
 	const hasMore = $derived(!!menu || !!zoom || !!density || period.weekdaysHideable);
 	const densityLabels = {
 		compact: 'ui.ws.calendar.density_compact',

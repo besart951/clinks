@@ -6,7 +6,7 @@
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import ValueList from '#lib/components/common/ValueList.svelte';
 	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { toCalendarDate } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

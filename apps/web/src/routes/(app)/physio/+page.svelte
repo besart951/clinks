@@ -82,7 +82,7 @@
 <svelte:head><title>{workspace.t('ui.ws.module.physio')} · CLinks</title></svelte:head>
 
 <ModuleGate module="physio" permission="physio.read">
-	<PageHeader title={workspace.t('ui.ws.physio.patients')} description={workspace.t('ui.ws.physio.patients_text')}>
+	<PageHeader title={workspace.t('ui.ws.physio.patients')} about={workspace.t('ui.ws.physio.patients_text')}>
 		{#snippet actions()}
 			<Button variant="outline" href={href('/calendar?view=resources')}>{workspace.t('ui.ws.physio.agenda')}</Button>
 			{#if canWrite}<Button onclick={() => sheet.show(null, {}, ['patient'])} aria-keyshortcuts="N">

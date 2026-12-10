@@ -36,6 +36,9 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 - One responsibility per component; split when a component holds more than 5–8 pieces of state.
 - At most 3–4 props or parameters; group related values into one typed object (pass `user: UserProfile`, not
   `name`, `email`, `role`, …).
+- `pnpm verify` holds these rules (`scripts/ci/check-components.mjs`): at most 4 props (`children` and `...rest`
+  aside), 8 `$state` fields and 400 lines per component. What was over them is listed in
+  `scripts/ci/component-limits.json` and may only shrink: after a split, the check with `--update` writes the smaller value down. Never raise an entry; split or group instead.
 - Prefer `function name() {}` and method syntax; arrow functions for short inline callbacks.
 
 ## UI
@@ -68,6 +71,8 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   toggletip («i» button), not as permanent text under every field. Information shown on hover also opens on tap or
   focus; hover may never be the only way to reach a control or a value.
 - Read-only values are text, not disabled inputs; a field the role may not change shows no edit affordance.
+- Toasts appear bottom right. A bar that sticks to the bottom with save or publish buttons gets
+  `{@attach actionBar}` (`@clinks/ui/kit/action-bar`), so the toasts rise above it instead of covering its buttons.
 - One saving model: single values save on their own (in-place fields on Enter or blur, switches and choices on
   change, with a confirmation); only a group of values that belong together (password, reminder level, point value)
   has a button. See [responsive-review](../../docs/design-system/responsive-review.md).

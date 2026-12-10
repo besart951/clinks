@@ -8,7 +8,7 @@ import {
 	type StorageSettingsInput,
 	type StorageSettingsView,
 } from '@clinks/domain/storage';
-import type { ModuleKey } from '@clinks/domain/types';
+import type { ModuleKey } from '@clinks/domain/modules';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import type { Selectable } from 'kysely';
 import { enforceRateLimit } from '../rate-limit.ts';

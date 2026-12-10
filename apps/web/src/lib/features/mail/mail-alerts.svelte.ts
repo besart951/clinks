@@ -1,4 +1,4 @@
-import type { MailMessage } from '@clinks/domain/types';
+import type { MailMessage } from '@clinks/domain/mail';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

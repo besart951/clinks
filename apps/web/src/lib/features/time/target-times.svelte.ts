@@ -1,5 +1,5 @@
 import type { UserId } from '@clinks/domain/ids';
-import type { CalendarDate } from '@clinks/domain/types';
+import type { CalendarDate } from '@clinks/domain/records';
 import { today } from '@clinks/domain/dates';
 import { fieldAccess, type FieldAccess, type FieldModeOptions } from '@clinks/domain/field-mode';
 import { weeklyTargetOn, type TargetTimeEntry } from '@clinks/domain/work-time';

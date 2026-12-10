@@ -2,7 +2,7 @@
 	import FileText from '@lucide/svelte/icons/file-text';
 	import FileImage from '@lucide/svelte/icons/file-image';
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 
 	/**

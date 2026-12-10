@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Label } from '@clinks/ui/components/ui/label';

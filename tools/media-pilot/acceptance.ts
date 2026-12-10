@@ -6,9 +6,9 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { preview } from 'vite';
-import { encodeVideo } from '../../../api/src/services/media/encode.ts';
-import { loopbackMediaPilot } from '../../../api/test/integration/loopback-media-pilot.ts';
-import { expectInsideProgramCard } from './portal-layout.ts';
+import { encodeVideo } from '../../apps/api/src/services/media/encode.ts';
+import { loopbackMediaPilot } from '../../apps/api/test/integration/loopback-media-pilot.ts';
+import { expectInsideProgramCard } from '../../apps/web/test/e2e/portal-layout.ts';
 import { measureRevokedBuffer } from './revoked-buffer.ts';
 import { measurePlayback } from './measure-playback.ts';
 import { checkSharedDevice, enterCode } from './shared-device.ts';
@@ -30,10 +30,11 @@ const samples: {
 	originReads: number;
 	elapsedMs: number;
 }[] = [];
-const webRoot = fileURLToPath(new URL('../../', import.meta.url));
+/** The web app whose production build (`pnpm --filter @clinks/web build`) the run serves. */
+const webRoot = fileURLToPath(new URL('../../apps/web/', import.meta.url));
 let browser, web, pilot;
 try {
-	await copyFile(new URL('../../src/lib/assets/media-player-demo.webm', import.meta.url), join(folder, 'original'));
+	await copyFile(new URL('src/lib/assets/media-player-demo.webm', `file://${webRoot}`), join(folder, 'original'));
 	await encodeVideo(folder, 'video/webm', process.env.VIDEO_ENCODER === 'libopenh264' ? 'libopenh264' : 'libx264');
 	pilot = await loopbackMediaPilot(folder, origin, apiPort);
 	web = await preview({
@@ -41,7 +42,7 @@ try {
 		preview: { host: '127.0.0.1', port: webPort, strictPort: true },
 		logLevel: 'error',
 	});
-	browser = await chromium.launch({ headless: true });
+	browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL });
 	const { api } = pilot;
 	const revocations: (() => Promise<void>)[] = [];
 	let revokedBuffer: Awaited<ReturnType<typeof measureRevokedBuffer>> | undefined;

@@ -1,4 +1,4 @@
-import type { AuditEntry } from '@clinks/domain/types';
+import type { AuditEntry } from '@clinks/domain/activity';
 
 const knownActions = new Set([
 	'created',

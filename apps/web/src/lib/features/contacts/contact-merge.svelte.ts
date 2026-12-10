@@ -1,4 +1,4 @@
-import { isContactLanguage } from '@clinks/domain/types';
+import { isContactLanguage } from '@clinks/domain/contacts';
 import type { PartyView } from '../../data/parties.ts';
 import { partyFormOf, type PartyFormValue } from '../../data/party-writes.ts';
 

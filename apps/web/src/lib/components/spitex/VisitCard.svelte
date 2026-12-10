@@ -11,7 +11,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { formatAddress } from '@clinks/domain/address';
 	import { minutesBetween } from '@clinks/domain/dates';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
 	import type { MyVisitsModel } from '#lib/features/spitex/my-visits.svelte';
 	import { directionsUrl } from '#lib/maps';

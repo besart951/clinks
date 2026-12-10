@@ -1,6 +1,7 @@
 import type { InvitationDetails } from '@clinks/contracts/auth';
 import type { TenantId, UserId } from '@clinks/domain/ids';
-import type { Industry, ModuleKey, User } from '@clinks/domain/types';
+import type { Industry, ModuleKey } from '@clinks/domain/modules';
+import type { User } from '@clinks/domain/tenancy';
 import type { StarterRows } from '../data/starter-data.ts';
 
 export type SignInStep =

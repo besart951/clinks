@@ -3,3 +3,4 @@ minimumReleaseAge: 1440
 packages:
   - apps/*
   - packages/*
+  - tools/*

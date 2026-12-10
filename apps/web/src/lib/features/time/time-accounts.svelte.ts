@@ -1,6 +1,6 @@
 import type { UserId } from '@clinks/domain/ids';
 import type { SwissCanton } from '@clinks/domain/swiss-holidays';
-import type { CalendarDate } from '@clinks/domain/types';
+import type { CalendarDate } from '@clinks/domain/records';
 import {
 	defaultVacationTenths,
 	monthPayroll,

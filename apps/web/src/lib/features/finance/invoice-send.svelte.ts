@@ -1,7 +1,9 @@
-import { defaultDelivery, type DeliveryMethod } from '@clinks/domain/invoicing';
+import { defaultDelivery } from '@clinks/domain/invoicing';
+import type { DeliveryMethod } from '@clinks/domain/invoices';
 import type { InvoiceId } from '@clinks/domain/ids';
 import type { Contactable } from '@clinks/domain/party-contactable';
-import type { CalendarDate, Invoice, InvoiceSend, Rappen } from '@clinks/domain/types';
+import type { Invoice, InvoiceSend } from '@clinks/domain/invoices';
+import type { CalendarDate, Rappen } from '@clinks/domain/records';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

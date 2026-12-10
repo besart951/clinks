@@ -21,7 +21,10 @@ import { drawReclaimLines, drawReclaimParties, type PdfReclaim, type ReclaimLabe
 import { postalLines } from '@clinks/domain/address';
 import { invoiceTotals, lineNet } from '@clinks/domain/money';
 import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
-import type { Address, Invoice, Rappen, Tenant } from '@clinks/domain/types';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { Rappen } from '@clinks/domain/records';
+import type { Tenant } from '@clinks/domain/tenancy';
+import type { Address } from '@clinks/domain/address';
 import { pdfLabelKeys, type PdfLabel, type Translate } from './labels.ts';
 
 /** Fonts and the colour profile, loaded by the caller: from disk in Node, by URL in the browser. */

@@ -1,4 +1,4 @@
-import type { Invoice } from '@clinks/domain/types';
+import type { Invoice } from '@clinks/domain/invoices';
 import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
 import { ApiError } from './api-error.ts';

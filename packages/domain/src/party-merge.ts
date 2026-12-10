@@ -19,7 +19,8 @@ import type {
 } from './party-facets.ts';
 import type { PartyLink } from './party-links.ts';
 import type { PartyRoleEntry } from './party-roles.ts';
-import type { LabelGroup, NewsletterStatus } from './types.ts';
+import type { LabelGroup } from './contact-labels.ts';
+import type { NewsletterStatus } from './contacts.ts';
 
 export type PartyMergeFailureReason = 'same_party' | 'kind_mismatch';
 

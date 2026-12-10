@@ -9,7 +9,7 @@
 	import './board.css';
 	import type { PlannerModel } from '#lib/features/planner/planner.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { taskStatuses, type Task, type TaskStatus } from '@clinks/domain/types';
+	import { taskStatuses, type Task, type TaskStatus } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { model, people, onOpen }: { model: PlannerModel; people: PeopleDirectory; onOpen: (task: Task) => void } =

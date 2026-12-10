@@ -1,5 +1,5 @@
 import type { MailId } from '@clinks/domain/ids';
-import type { MailFolder, MailMessage, MailTemplate } from '@clinks/domain/types';
+import type { MailFolder, MailMessage, MailTemplate } from '@clinks/domain/mail';
 import { threadKey, threads, waiting, type MailThread } from '@clinks/domain/mail-threads';
 import { emptyQuery, matchesMailQuery, parseMailQuery } from '@clinks/domain/mail-query';
 

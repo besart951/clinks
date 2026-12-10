@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MailDelivery } from '@clinks/domain/types';
+	import type { MailDelivery } from '@clinks/domain/invoices';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Where a mail sent through CLinks stands, in words; nothing once it went out. */

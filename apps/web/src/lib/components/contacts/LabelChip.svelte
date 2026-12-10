@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ContactLabel } from '@clinks/domain/types';
+	import type { ContactLabel } from '@clinks/domain/contact-labels';
 	import { labelColorClasses } from '#lib/features/contacts/contact-labels';
 
 	/** One label as a coloured chip; an archived one is greyed but still named. */

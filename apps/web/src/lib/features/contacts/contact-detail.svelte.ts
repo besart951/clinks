@@ -1,7 +1,10 @@
 import { canSetFacet } from '@clinks/domain/party-facets';
 import type { LabelId, PartyId, UserId } from '@clinks/domain/ids';
 import type { PartyRole } from '@clinks/domain/party-roles';
-import type { Appointment, Invoice, MailMessage, Task } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { MailMessage } from '@clinks/domain/mail';
+import type { Task } from '@clinks/domain/tasks';
 import { loadPartyView, partyEmails, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
 import { removeParty } from '../../data/party-writes.ts';
 import { Resource } from '../../state/resource.svelte.ts';

@@ -1,5 +1,6 @@
 import { daysBetween } from './dates.ts';
-import type { CalendarDate, Invoice, InvoiceLine, InvoiceStatus, Rappen, VatRate } from './types.ts';
+import type { Invoice, InvoiceLine, InvoiceStatus, VatRate } from './invoices.ts';
+import type { CalendarDate, Rappen } from './records.ts';
 
 export interface VatShare {
 	rate: VatRate;

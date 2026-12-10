@@ -8,7 +8,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { threadSubject } from '@clinks/domain/mail-threads';
 	import type { MailId } from '@clinks/domain/ids';
-	import type { MailMessage } from '@clinks/domain/types';
+	import type { MailMessage } from '@clinks/domain/mail';
 	import type { ListModel } from '#lib/features/list/list-model.svelte';
 	import type { MailboxModel } from '#lib/features/mail/mailbox.svelte';
 	import { href } from '#lib/navigation';

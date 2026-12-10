@@ -6,7 +6,7 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import X from '@lucide/svelte/icons/x';
 	import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import { VisitReserveModel } from '#lib/features/spitex/reserve.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';

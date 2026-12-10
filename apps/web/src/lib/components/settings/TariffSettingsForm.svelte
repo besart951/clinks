@@ -4,7 +4,7 @@
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import { isValidGln, isValidZsr, type PhysioTariffSettings, type PointValue } from '@clinks/domain/physio-tariff';
 	import { swissCantons } from '@clinks/domain/swiss-holidays';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import type { FieldMode } from '@clinks/domain/field-mode';
 	import type { InlineFieldSpec } from '@clinks/ui/kit/inline-edit';
 	import { Button } from '@clinks/ui/components/ui/button';

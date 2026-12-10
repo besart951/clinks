@@ -1,7 +1,9 @@
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import type { ZodType } from 'zod';
 import { newId, type TenantId, type UserId } from '@clinks/domain/ids';
-import type { AuditEntry, ModuleKey, Permission, TenantOwned } from '@clinks/domain/types';
+import type { AuditEntry } from '@clinks/domain/activity';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
+import type { TenantOwned } from '@clinks/domain/records';
 import type { Draft } from '@clinks/contracts/repository';
 import { stamp, type TableName, type Tables, type WorkspaceCache } from './database.ts';
 import { ApiError } from './api-error.ts';

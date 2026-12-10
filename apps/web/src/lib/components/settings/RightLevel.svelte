@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { roleGrants } from '@clinks/domain/permissions';
-	import type { Permission, Role } from '@clinks/domain/types';
+	import type { Permission } from '@clinks/domain/modules';
+	import type { Role } from '@clinks/domain/tenancy';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** How far a role reaches in one area: edit (or allowed, for a right of its own), view, or nothing. */

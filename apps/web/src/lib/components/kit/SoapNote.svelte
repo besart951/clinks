@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { ClinicalNote } from '@clinks/domain/types';
+	import type { ClinicalNote } from '@clinks/domain/physio';
 
 	export const soapFields = ['subjective', 'objective', 'assessment', 'plan'] as const;
 

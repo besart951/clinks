@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { threadKey, threadSubject, threads } from '../src/mail-threads.ts';
-import type { MailMessage } from '../src/types.ts';
+import type { MailMessage } from '../src/mail.ts';
 
 function mail(partial: Omit<Partial<MailMessage>, 'id'> & { id?: string }): MailMessage {
 	return {

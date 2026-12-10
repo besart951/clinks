@@ -1,0 +1,126 @@
+<!--
+	One column (vertical) or row (horizontal) of a time grid: hour lines, the practice's open and closed bands, the
+	current time, a client's arrival window while a visit is dragged or pointed at, where a drop would land, and the
+	appointments in side-by-side lanes. A double click on free time creates an appointment there.
+-->
+<script lang="ts">
+	import { layoutDay } from '@clinks/domain/layout';
+	import GridBlock from './GridBlock.svelte';
+	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
+	import { clock } from '#lib/features/calendar/grid-scale.svelte';
+	import type { GridColumn } from '#lib/features/calendar/grid-types';
+	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	let { grid, column }: { grid: TimeGridModel; column: GridColumn } = $props();
+	const workspace = useWorkspace();
+	const scale = $derived(grid.scale);
+	const horizontal = $derived(scale.horizontal);
+	const arrival = $derived(grid.arrival?.date === column.date ? grid.arrival : null);
+	const arrivalBand = $derived(arrival && scale.span(arrival.from, arrival.to));
+	const dragging = $derived(grid.selection.dragging);
+	const preview = $derived(
+		grid.hover?.key === column.key && dragging
+			? {
+					minutes: grid.hover.minutes,
+					box: scale.place(
+						grid.hover.minutes - dayStartMinutes,
+						(new Date(dragging.end).getTime() - new Date(dragging.start).getTime()) / 60000,
+					),
+				}
+			: null,
+	);
+	/** Puts a placement on the time axis only; across it the element fills the track. */
+	function along(box: { top: string; left: string; width: string; height: string }) {
+		return horizontal ? { left: box.left, width: box.width } : { top: box.top, height: box.height };
+	}
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<div
+	data-grid-column
+	class="relative {horizontal ? 'border-t' : 'border-l'} {grid.editable ? 'cursor-copy' : ''}"
+	style:height={horizontal ? `${column.size ?? 64}px` : `${scale.length}px`}
+	style:width={horizontal ? `${scale.length}px` : undefined}
+	style:background-image="repeating-linear-gradient(to {horizontal ? 'right' : 'bottom'}, var(--border) 0, var(--border)
+	1px, transparent 1px, transparent {60 * scale.pixelsPerMinute}px)"
+	role="grid"
+	tabindex="-1"
+	aria-label={workspace.t('ui.ws.calendar.column', { label: `${column.label} ${column.sublabel ?? ''}`.trim() })}
+	onclick={(event) => grid.slotClick(event, column)}
+	ondragover={(event) => grid.dragOver(event, column)}
+	ondragleave={() => (grid.hover = null)}
+	ondrop={(event) => grid.drop(event, column)}
+>
+	{#each column.bands ?? [] as band ([band.from, band.to, band.closed, band.label].join('/'))}
+		{@const box = scale.span(band.from, band.to)}
+		{#if box}
+			{@const at = along(box)}
+			<div
+				class="pointer-events-none absolute overflow-hidden text-[10px] {band.closed
+					? 'bg-muted/85 text-muted-foreground'
+					: 'bg-emerald-500/5'} {horizontal ? 'inset-y-0' : 'inset-x-0'}"
+				style:top={at.top}
+				style:left={at.left}
+				style:width={at.width}
+				style:height={at.height}
+				title={band.label}
+			>
+				{#if band.closed}{band.label}{:else}<span class="sr-only">{band.label}</span>{/if}
+			</div>
+		{/if}
+	{/each}
+	{#if (column.highlight || column.now) && scale.nowShown}
+		<div
+			class="bg-primary pointer-events-none absolute z-[5] {horizontal ? 'inset-y-0 w-px' : 'inset-x-0 h-px'}"
+			style:top={horizontal ? undefined : `${scale.offset(scale.nowMinutes)}px`}
+			style:left={horizontal ? `${scale.offset(scale.nowMinutes)}px` : undefined}
+		></div>
+	{/if}
+	{#if arrival && arrivalBand}
+		{@const at = along(arrivalBand)}
+		<!-- The client's arrival window: a drop lands inside it. -->
+		<div
+			data-arrival-window
+			class="arrival-window pointer-events-none absolute z-[2] border-emerald-500/70 {horizontal
+				? 'inset-y-0 border-x border-dashed'
+				: 'inset-x-0 border-y border-dashed'}"
+			style:top={at.top}
+			style:height={at.height}
+			style:left={at.left}
+			style:width={at.width}
+		></div>
+		{#if grid.labelled === column.key}
+			<!-- Above the appointments, so it stays readable where they overlap the window. -->
+			<span
+				data-arrival-label
+				class="pointer-events-none absolute z-[8] rounded border border-emerald-600 bg-white px-1 text-[10px] font-semibold whitespace-nowrap text-emerald-800 shadow-xs dark:bg-zinc-900 dark:text-emerald-300"
+				style:top={horizontal ? '2px' : `calc(${arrivalBand.top} + 2px)`}
+				style:left={horizontal ? `calc(${arrivalBand.left} + 2px)` : '2px'}
+			>
+				{workspace.t('ui.ws.spitex.window', { window: arrival.window })}
+			</span>
+		{/if}
+	{/if}
+	{#if preview}
+		<div
+			class="border-primary bg-primary/10 pointer-events-none absolute z-[4] rounded-md border-2 border-dashed px-1 text-[11px]"
+			style:top={preview.box.top}
+			style:left={preview.box.left}
+			style:width={preview.box.width}
+			style:height={preview.box.height}
+		>
+			{clock(preview.minutes)}
+		</div>
+	{/if}
+	{#each layoutDay(column.appointments, dayStartMinutes, dayEndMinutes) as item (item.appointment.id)}
+		<GridBlock {grid} {column} {item} />
+	{/each}
+</div>
+
+<style>
+	/* The arrival window: hatched, so it reads as a band to aim for and not as an appointment. */
+	.arrival-window {
+		background-image: repeating-linear-gradient(-45deg, rgb(16 185 129 / 0.16) 0 4px, rgb(16 185 129 / 0.04) 4px 9px);
+	}
+</style>

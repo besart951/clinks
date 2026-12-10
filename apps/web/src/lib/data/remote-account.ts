@@ -1,6 +1,6 @@
 import type { DeviceSessionDto, TeamResponse } from '@clinks/contracts/auth';
 import type { InvitationId, MembershipId, RoleId, SessionId, UserId } from '@clinks/domain/ids';
-import type { Invitation, Membership, Role } from '@clinks/domain/types';
+import type { Invitation, Membership, Role } from '@clinks/domain/tenancy';
 import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@clinks/domain/storage';
 import { roleGrants } from '@clinks/domain/permissions';
 import type { RemoteAuthGateway } from '../session/remote-auth.ts';

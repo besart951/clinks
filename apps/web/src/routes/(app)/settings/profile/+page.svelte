@@ -21,7 +21,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import { ProfileModel } from '#lib/features/settings/settings.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
-	import type { NotificationPreferences } from '@clinks/domain/types';
+	import type { NotificationPreferences } from '@clinks/domain/tenancy';
 	import type { ThemeMode } from '#lib/state/theme.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -67,7 +67,7 @@
 
 <svelte:head><title>{workspace.t('ui.ws.settings.profile')} · CLinks</title></svelte:head>
 
-<PageHeader title={workspace.t('ui.ws.settings.profile')} description={workspace.t('ui.ws.settings.profile_text')} />
+<PageHeader title={workspace.t('ui.ws.settings.profile')} about={workspace.t('ui.ws.settings.profile_text')} />
 <div class="space-y-6">
 	<!-- Each value saves on its own (Enter, blur or the switch), with «Rückgängig» in the confirmation. -->
 	<Card.Root>

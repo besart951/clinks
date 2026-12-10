@@ -8975,8 +8975,8 @@
         "en-US": "Mine only"
       },
       "ui.ws.calendar.people_hidden": {
-        "de-CH": "ausgeblendet",
-        "en-US": "hidden"
+        "de-CH": "{count} ausgeblendet",
+        "en-US": "{count} hidden"
       },
       "ui.ws.calendar.summary_count": {
         "de-CH": "Termine",

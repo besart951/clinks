@@ -78,7 +78,7 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.team')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="team.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.team')} description={workspace.t('ui.ws.team.text')}>
+	<PageHeader title={workspace.t('ui.ws.settings.team')} about={workspace.t('ui.ws.team.text')}>
 		{#snippet actions()}<Button onclick={() => (inviteOpen = true)} aria-keyshortcuts="N">
 				<UserPlus class="size-4" />{workspace.t('ui.invite_user')}
 			</Button>{/snippet}

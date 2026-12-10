@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import TaskDetail from '#lib/components/planner/TaskDetail.svelte';
 </script>
 

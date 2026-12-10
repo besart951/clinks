@@ -9,7 +9,8 @@ import {
 	pointsAmount,
 } from '../src/physio-tariff.ts';
 import type { PrescriptionId, TenantId, UserId } from '../src/ids.ts';
-import type { InvoiceLine, Prescription } from '../src/types.ts';
+import type { InvoiceLine } from '../src/invoices.ts';
+import type { Prescription } from '../src/physio.ts';
 
 const therapist = 'u1' as UserId;
 const line = (code: string, date = '2026-11-10', extra: Partial<InvoiceLine> = {}): InvoiceLine => {

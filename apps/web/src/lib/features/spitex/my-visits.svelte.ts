@@ -1,6 +1,8 @@
 import { startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import { isReleased } from '@clinks/domain/spitex-release';
-import type { Appointment, CalendarDate, CareContact, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CareContact, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/care';
+import type { CalendarDate } from '@clinks/domain/records';
 import { partyTableNames } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';

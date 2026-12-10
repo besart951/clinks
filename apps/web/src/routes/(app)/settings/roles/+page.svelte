@@ -3,7 +3,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
 	import PanelLeft from '@lucide/svelte/icons/panel-left';
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
@@ -49,7 +49,7 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.roles')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="roles.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.roles')} help={workspace.t('ui.ws.roles.text')}>
+	<PageHeader title={workspace.t('ui.ws.settings.roles')} about={workspace.t('ui.ws.roles.text')}>
 		{#snippet actions()}
 			<div
 				class="bg-muted hidden rounded-lg p-0.5 md:inline-flex"

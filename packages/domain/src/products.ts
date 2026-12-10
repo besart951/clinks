@@ -1,5 +1,6 @@
 import { moduleBooked, permissionAreas } from './permissions.ts';
-import { coreModules, type ModuleKey, type Permission, type Tenant } from './types.ts';
+import { coreModules, type ModuleKey, type Permission } from './modules.ts';
+import type { Tenant } from './tenancy.ts';
 
 /** What a customer books: the basics, plan modules, industry products, and the administration every workspace has. */
 export const productKeys = ['core', 'planner', 'mail', 'finance', 'spitex', 'physio', 'admin'] as const;

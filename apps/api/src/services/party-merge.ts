@@ -5,13 +5,9 @@ import type { PartyLink } from '@clinks/domain/party-links';
 import { planPartyMerge, reboundEmploymentEntries, type PartyMergePlan } from '@clinks/domain/party-merge';
 import type { RoleCheck } from '@clinks/domain/party-roles';
 import { roleGrants } from '@clinks/domain/permissions';
-import {
-	coreModules,
-	type AttachmentTarget,
-	type LabelGroup,
-	type ModuleKey,
-	type Permission,
-} from '@clinks/domain/types';
+import type { LabelGroup } from '@clinks/domain/contact-labels';
+import type { AttachmentTarget } from '@clinks/domain/documents';
+import { coreModules, type ModuleKey, type Permission } from '@clinks/domain/modules';
 import { sql } from 'kysely';
 import { uuid } from '../crypto.ts';
 import { ApiError, forbidden } from '../errors.ts';

@@ -1,5 +1,5 @@
 import type { ContactPointId, EmploymentId, PartyId } from './ids.ts';
-import type { TenantOwned } from './types.ts';
+import type { TenantOwned } from './records.ts';
 
 export const contactPointChannels = ['email', 'phone', 'mobile', 'fax', 'website'] as const;
 export type ContactPointChannel = (typeof contactPointChannels)[number];

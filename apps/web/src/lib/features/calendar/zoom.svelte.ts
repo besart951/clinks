@@ -1,4 +1,4 @@
-import type { TimeAxis } from '../../components/calendar/TimeGrid.svelte';
+import type { TimeAxis } from './grid-types';
 import type { Preferences } from '../../platform/types.ts';
 
 /** 1 fits the day into the window; zooming in stretches the time axis up to this factor. */

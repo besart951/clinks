@@ -1,7 +1,8 @@
 import { toast } from 'svelte-sonner';
 import type { OwnSenderView } from '@clinks/contracts/mail';
 import { placeholders } from '@clinks/domain/placeholders';
-import type { MailMessage, MailTemplate, StoredDocument } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
+import type { MailMessage, MailTemplate } from '@clinks/domain/mail';
 import { partyEmails, type PartyView } from '../../data/parties.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

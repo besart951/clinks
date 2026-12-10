@@ -5,8 +5,10 @@ import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
 import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
 import type { PartyId, UserId } from '@clinks/domain/ids';
-import { planAssignments, withinArrivalWindow } from '@clinks/domain/scheduling';
-import type { Appointment, CalendarDate, WeekRelease } from '@clinks/domain/types';
+import { firstFreeStart, planAssignments, withinArrivalWindow } from '@clinks/domain/scheduling';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { WeekRelease } from '@clinks/domain/care';
+import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
@@ -233,5 +235,32 @@ export class PlanningModel {
 				successParams: { count: plan.length, open: this.open.length - plan.length },
 			},
 		);
+	}
+
+	/** The client a visit is for, from the plan's parties. */
+	clientOf(visit: Appointment): PartyView | null {
+		return visit.partyId ? (this.resource.data?.parties.get(visit.partyId) ?? null) : null;
+	}
+
+	/** Staff for «Zuweisen»: whoever has the earliest free start first, those without room last. */
+	candidates(visit: Appointment, staff: Person[]) {
+		return staff
+			.map((person) => ({ person, slot: firstFreeStart(visit, this.date, person.id, this.day) }))
+			.sort((left, right) =>
+				left.slot && right.slot ? left.slot.localeCompare(right.slot) : left.slot ? -1 : right.slot ? 1 : 0,
+			);
+	}
+
+	/** Assigns an open visit to someone at their first free start, or without a time when the day has no room. */
+	assignTo(visit: Appointment, assigneeId: UserId) {
+		const start = firstFreeStart(visit, this.date, assigneeId, this.day);
+		if (!start) return this.assign(visit, assigneeId, null);
+		const date = new Date(start);
+		return this.assign(visit, assigneeId, date.getHours() * 60 + date.getMinutes());
+	}
+
+	/** Someone's planned minutes across the week on show. */
+	weekMinutesFor(userId: UserId) {
+		return this.week.reduce((sum, day) => sum + this.minutesFor(userId, day), 0);
 	}
 }

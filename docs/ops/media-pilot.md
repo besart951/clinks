@@ -31,10 +31,10 @@ Für einen neuen Medienbucket nennt Infomaniak die native S3-Plattform mit zwei 
 
 ## Reproduzierbarer Browser-Versuch
 
-Im installierten Monorepo benötigt der Versuch FFmpeg mit einem H.264-Encoder und das Chromium aus dem Web-Testpaket. Der Test bindet ausschliesslich an Loopback, hält Originaldateien in einem temporären Verzeichnis und entfernt sie am Ende. Für OpenH264:
+Im installierten Monorepo benötigt der Versuch FFmpeg mit einem H.264-Encoder und das Chromium von Playwright (Paket `tools/media-pilot`). Der Test bindet ausschliesslich an Loopback, hält Originaldateien in einem temporären Verzeichnis und entfernt sie am Ende. Für OpenH264:
 
 ```sh
-VIDEO_ENCODER=libopenh264 PILOT_RUNS=10 node apps/web/test/media-pilot/measure.ts
+VIDEO_ENCODER=libopenh264 PILOT_RUNS=10 pnpm --filter @clinks/media-pilot measure
 ```
 
 Pro Wiederholung spielt ein frischer Browserkontext je einen Physio- und Spitex-Clip nacheinander vollständig. Der erste Durchgang leert den simulierten Auslieferungscache. Der zweite behält ihn bei. Das Chromium-Netzprofil setzt 5 Mbit/s Downstream und 40 ms Latenz. Das erste präsentierte Bild wird per Video-Frame-Callback gemessen. Pufferpausen zählen ab dem ersten Bild. Manifest, Initialisierungsdatei, Mediensegment und Untertitel werden vor dem Cachezugriff auf Fachbereich und Ablauf geprüft. Ein frischer Zugriffsschlüssel wird anhand des bereits gecachten Segments und der Untertitel geprüft.

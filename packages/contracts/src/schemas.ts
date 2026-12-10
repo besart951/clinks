@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import {
-	vatRates,
-	appointmentKinds,
-	contactLanguages,
-	newsletterStatuses,
-	spitexServices,
-	physioServices,
-} from '@clinks/domain/types';
+import { appointmentKinds, spitexServices, physioServices } from '@clinks/domain/appointments';
+import { contactLanguages, newsletterStatuses } from '@clinks/domain/contacts';
+import { vatRates } from '@clinks/domain/invoices';
 import { clientStatuses } from '@clinks/domain/client-status';
 import { partyKinds } from '@clinks/domain/party';
 import { validPostcode } from '@clinks/domain/address';

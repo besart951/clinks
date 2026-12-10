@@ -20,7 +20,7 @@
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { loadPartyViews, partyTableNames } from '#lib/data/parties';
 	import { Resource } from '#lib/state/resource.svelte';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import { navigate } from '#lib/navigation';
 	import { taskBoardPath } from '#lib/features/calendar/calendar-views';
 	import { useWorkspace } from '#lib/workspace.svelte';

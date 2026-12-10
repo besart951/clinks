@@ -83,7 +83,7 @@
 <svelte:head><title>{workspace.t('ui.ws.module.contacts')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="contacts.read">
-	<PageHeader title={workspace.t('ui.ws.module.contacts')} description={workspace.t('ui.ws.contacts.description')}>
+	<PageHeader title={workspace.t('ui.ws.module.contacts')} about={workspace.t('ui.ws.contacts.description')}>
 		{#snippet actions()}
 			{#if canWrite}
 				<Button variant="outline" onclick={() => (importOpen = true)}>

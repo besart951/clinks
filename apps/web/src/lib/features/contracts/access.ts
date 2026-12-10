@@ -1,5 +1,5 @@
 import { contractScopeAccess, contractScopes, type ContractScope } from '@clinks/domain/contracts';
-import type { ModuleKey, Permission } from '@clinks/domain/types';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
 type Access = { can: (p: Permission) => boolean; hasModule: (m: ModuleKey) => boolean };
 export function canAccessContracts(session: Access, scope: ContractScope, mode: 'read' | 'write' = 'read') {
 	const { module, ...access } = contractScopeAccess[scope];

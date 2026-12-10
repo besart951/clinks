@@ -4,7 +4,7 @@
 	import PinOff from '@lucide/svelte/icons/pin-off';
 	import CloudDownload from '@lucide/svelte/icons/cloud-download';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
-	import type { Folder } from '@clinks/domain/types';
+	import type { Folder } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

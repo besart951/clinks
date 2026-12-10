@@ -1,7 +1,7 @@
 import type { MailSendCancelInput, MailSendInput, MailSendResult, OwnSenderView } from '@clinks/contracts/mail';
 import { newId, type MailId } from '@clinks/domain/ids';
 import { fillPlaceholders, placeholderRecipient } from '@clinks/domain/placeholders';
-import type { MailMessage } from '@clinks/domain/types';
+import type { MailMessage } from '@clinks/domain/mail';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';
 import { type RequestContext } from '../data/repository.ts';

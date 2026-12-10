@@ -4,7 +4,7 @@
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import type { MailMessage } from '@clinks/domain/types';
+	import type { MailMessage } from '@clinks/domain/mail';
 	import { ComposeModel } from '#lib/features/mail/compose.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

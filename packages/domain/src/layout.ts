@@ -1,5 +1,5 @@
 import { minutesOfDay } from './dates.ts';
-import type { Appointment } from './types.ts';
+import type { Appointment } from './appointments.ts';
 
 export interface PositionedAppointment {
 	appointment: Appointment;

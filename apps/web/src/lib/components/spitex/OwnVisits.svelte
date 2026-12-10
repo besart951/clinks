@@ -15,7 +15,7 @@
 	import { MyVisitsModel } from '#lib/features/spitex/my-visits.svelte';
 	import { visitCount } from '#lib/features/spitex/load';
 	import type { CalendarPeriod } from '#lib/features/calendar/calendar-period.svelte';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { partyVisitLabel } from '@clinks/domain/party';
 	import { isoWeek, today } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
