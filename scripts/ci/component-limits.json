@@ -1,0 +1,137 @@
+{
+  "apps/web/src/lib/components/calendar/AppointmentPeek.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/calendar/AppointmentSheet.svelte": {
+    "props": 5,
+    "lines": 421
+  },
+  "apps/web/src/lib/components/calendar/CalendarToolbar.svelte": {
+    "props": 9
+  },
+  "apps/web/src/lib/components/calendar/DateJump.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/calendar/PeriodNav.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/calendar/TimeGrid.svelte": {
+    "props": 8,
+    "state": 9,
+    "lines": 876
+  },
+  "apps/web/src/lib/components/common/Chip.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/common/ChipChoice.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/common/Choice.svelte": {
+    "props": 11
+  },
+  "apps/web/src/lib/components/common/ContactPicker.svelte": {
+    "props": 7
+  },
+  "apps/web/src/lib/components/common/DropZone.svelte": {
+    "props": 7
+  },
+  "apps/web/src/lib/components/common/FileButton.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/common/FilterBar.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/common/FormField.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/common/InlineTitle.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/common/PageHeader.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/common/PillSelect.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/common/ResponsiveTable.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/common/SearchPicker.svelte": {
+    "props": 14
+  },
+  "apps/web/src/lib/components/common/SortableList.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/contacts/ContactEntryDetails.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/contacts/ContactLabelFields.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/contacts/LabelChecklist.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/contracts/FieldInput.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/contracts/GuestSigningPage.svelte": {
+    "state": 9
+  },
+  "apps/web/src/lib/components/contracts/PdfSurface.svelte": {
+    "props": 8
+  },
+  "apps/web/src/lib/components/contracts/RecordDetails.svelte": {
+    "state": 9
+  },
+  "apps/web/src/lib/components/contracts/RichDocument.svelte": {
+    "props": 9
+  },
+  "apps/web/src/lib/components/contracts/SignatureEntry.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/contracts/TemplateList.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/contracts/TemplateStudio.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/finance/QrBill.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/media/AssignmentForm.svelte": {
+    "props": 7
+  },
+  "apps/web/src/lib/components/media/EditorialForm.svelte": {
+    "props": 8
+  },
+  "apps/web/src/lib/components/media/MediaPlayer.svelte": {
+    "props": 7
+  },
+  "apps/web/src/lib/components/media/MediaUpload.svelte": {
+    "props": 6
+  },
+  "apps/web/src/lib/components/media/OfferForm.svelte": {
+    "props": 5
+  },
+  "apps/web/src/lib/components/media/RecipientPlans.svelte": {
+    "state": 9
+  },
+  "apps/web/src/lib/components/spitex/TourPlan.svelte": {
+    "lines": 608
+  },
+  "apps/web/src/lib/components/time/TimeTeamSheet.svelte": {
+    "props": 7
+  },
+  "apps/web/src/routes/(app)/calendar/+page.svelte": {
+    "lines": 562
+  },
+  "apps/web/src/routes/(app)/contacts/[id]/+page.svelte": {
+    "lines": 519
+  },
+  "apps/web/src/routes/(app)/physio/[id]/+page.svelte": {
+    "lines": 620
+  },
+  "packages/ui/src/lib/kit/ResizeHandle.svelte": {
+    "props": 11
+  }
+}
