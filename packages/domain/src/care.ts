@@ -1,0 +1,75 @@
+import type { Appointment, ArrivalWindow } from './appointments.ts';
+import type {
+	AppointmentId,
+	PartyId,
+	PartyLinkId,
+	SeriesId,
+	TenantId,
+	TimeEntryId,
+	UserId,
+	WeekReleaseId,
+} from './ids.ts';
+import type { PartyKind } from './party.ts';
+import type { CalendarDate, TenantOwned } from './records.ts';
+import type { Address } from './address.ts';
+
+// Spitex care: time entries, visits as care staff see them, visit needs and week releases.
+
+export type TimeEntry = TenantOwned<TimeEntryId> & {
+	userId: UserId;
+	appointmentId: AppointmentId | null;
+	date: CalendarDate;
+	minutes: number;
+	description: string;
+};
+
+/** What staff see of a client they visit: enough to get there and call, not the client's record. */
+export type VisitParty = {
+	id: PartyId;
+	tenantId: TenantId;
+	kind: PartyKind;
+	displayName: string;
+	phone: string;
+	address: Address;
+};
+
+/** A staff member's own plan: their visits in released weeks, the clients of those visits and the releases. */
+export interface MyVisits {
+	visits: Appointment[];
+	clients: VisitParty[];
+	releases: WeekRelease[];
+	/** Emergency contact and GP of those clients, with a phone to call. */
+	careContacts: CareContact[];
+}
+
+/** Who to call for a client on a visit (`partyCareKinds`): just a name and a number. */
+export interface CareContact {
+	id: PartyLinkId;
+	clientId: PartyId;
+	kind: 'emergency' | 'gp';
+	name: string;
+	phone: string;
+}
+
+/** A bounded planning period for a recurring client activity. Visits retain their own snapshot. */
+export type VisitNeed = TenantOwned<SeriesId> & {
+	partyId: PartyId;
+	title: string;
+	notes: string;
+	startsOn: CalendarDate;
+	endsOn: CalendarDate;
+	weekdays: number[];
+	startTime: string;
+	durationMinutes: number;
+	arrivalWindow: ArrivalWindow | null;
+};
+
+/**
+ * A released week of the Spitex plan: while the record exists, staff see their own visits of that week.
+ * `createdAt` is when it was released.
+ */
+export type WeekRelease = TenantOwned<WeekReleaseId> & {
+	/** The Monday of the week. */
+	weekStart: CalendarDate;
+	releasedBy: UserId;
+};

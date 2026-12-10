@@ -1,6 +1,6 @@
 import { toast } from 'svelte-sonner';
 import type { UserId } from '@clinks/domain/ids';
-import type { Task } from '@clinks/domain/types';
+import type { Task } from '@clinks/domain/tasks';
 import type { Draft } from '@clinks/contracts/repository';
 import type { Workspace } from '../../workspace.svelte.ts';
 

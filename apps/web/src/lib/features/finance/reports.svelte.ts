@@ -1,6 +1,7 @@
 import { addMonths, startOfMonth, today } from '@clinks/domain/dates';
 import { invoiceTotals, vatFromGross } from '@clinks/domain/money';
-import type { Expense, ExpenseCategory, Invoice, Rappen, VatRate } from '@clinks/domain/types';
+import type { Expense, ExpenseCategory, Invoice, VatRate } from '@clinks/domain/invoices';
+import type { Rappen } from '@clinks/domain/records';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

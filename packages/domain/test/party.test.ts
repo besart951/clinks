@@ -32,7 +32,7 @@ import {
 	visiblePartyRoles,
 	type RoleCheck,
 } from '../src/party-roles.ts';
-import type { ModuleKey, Permission } from '../src/types.ts';
+import type { ModuleKey, Permission } from '../src/modules.ts';
 
 function check(permissions: Permission[], modules: ModuleKey[]): RoleCheck {
 	return { grants: (permission) => permissions.includes(permission), booked: (module) => modules.includes(module) };

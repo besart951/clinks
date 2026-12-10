@@ -1,4 +1,4 @@
-import { industries, moduleKeys, permissions } from '@clinks/domain/types';
+import { industries, moduleKeys, permissions } from '@clinks/domain/modules';
 import { storageProblems, storageProviders } from '@clinks/domain/storage';
 import { z } from 'zod';
 

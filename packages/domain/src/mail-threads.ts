@@ -1,4 +1,4 @@
-import type { MailMessage } from './types.ts';
+import type { MailMessage } from './mail.ts';
 
 /** «Re:», «AW:», «Fwd:», «WG:» and the like, also stacked and numbered («Re[2]:»). */
 const prefix = /^\s*(?:(?:re|aw|antw|fwd?|wg|tr)(?:\[\d+\])?\s*:\s*)+/i;

@@ -1,6 +1,8 @@
 import { addDays } from './dates.ts';
 import { invoiceTotals } from './money.ts';
-import type { CalendarDate, Invoice, Rappen, Tenant } from './types.ts';
+import type { DeliveryMethod, Invoice } from './invoices.ts';
+import type { CalendarDate, Rappen } from './records.ts';
+import type { Industry, ModuleKey } from './modules.ts';
 
 /**
  * One reminder level: the days it gives to pay, a fee and an own text ('' = the default). A level is due once the
@@ -44,9 +46,6 @@ export const defaultInvoiceSettings: InvoiceSettings = {
 	replyTo: '',
 };
 
-/** How an invoice or reminder reaches the recipient by e-mail. */
-export type DeliveryMethod = 'attachment' | 'link';
-
 /** Days a secure invoice link stays valid. */
 export const linkLifetimeDays = 90;
 
@@ -56,7 +55,7 @@ export const linkAttempts = 5;
 /** The way a workspace sends by default: a secure link when it handles health data (Physio or Spitex). */
 export function defaultDelivery(
 	settings: Pick<InvoiceSettings, 'delivery'>,
-	tenant: Pick<Tenant, 'industry' | 'enabledModules'>,
+	tenant: { industry: Industry; enabledModules: ModuleKey[] },
 ): DeliveryMethod {
 	if (settings.delivery !== 'auto') return settings.delivery;
 	const health =

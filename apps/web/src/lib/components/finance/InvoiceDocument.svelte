@@ -3,7 +3,8 @@
 	import QrBill from './QrBill.svelte';
 	import { invoiceTotals, lineNet } from '@clinks/domain/money';
 	import type { Contactable } from '@clinks/domain/party-contactable';
-	import type { Invoice, Tenant } from '@clinks/domain/types';
+	import type { Invoice } from '@clinks/domain/invoices';
+	import type { Tenant } from '@clinks/domain/tenancy';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {

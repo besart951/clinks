@@ -1,5 +1,5 @@
 import type { TenantId } from '@clinks/domain/ids';
-import type { Tenant } from '@clinks/domain/types';
+import type { Tenant } from '@clinks/domain/tenancy';
 
 /**
  * The field switch beside the calendar's title (Physio | Spitex), as in the design. A workspace usually serves one

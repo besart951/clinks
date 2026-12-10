@@ -11,7 +11,7 @@ import {
 	parsePercent,
 	parsePhone,
 } from '../src/formats.ts';
-import type { Rappen } from '../src/types.ts';
+import type { Rappen } from '../src/records.ts';
 
 describe('AHV numbers', () => {
 	it.each([

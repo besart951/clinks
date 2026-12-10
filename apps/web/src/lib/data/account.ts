@@ -1,17 +1,16 @@
 import type { InvitationId, MembershipId, RoleId, SessionId, TenantId, UserId } from '@clinks/domain/ids';
 import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@clinks/domain/storage';
+import type { Permission, PlanCode } from '@clinks/domain/modules';
+import type { Rappen } from '@clinks/domain/records';
 import type {
 	BrowserSession,
 	Invitation,
 	Membership,
 	NotificationPreferences,
-	Permission,
-	PlanCode,
-	Rappen,
 	Role,
 	Tenant,
 	User,
-} from '@clinks/domain/types';
+} from '@clinks/domain/tenancy';
 import type { WorkspaceCache } from './database.ts';
 
 export interface Caller {

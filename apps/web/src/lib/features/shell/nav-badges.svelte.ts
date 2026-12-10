@@ -1,7 +1,10 @@
 import { today } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
 import { effectiveStatus } from '@clinks/domain/money';
-import type { Appointment, Invoice, MailMessage, Task } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { Invoice } from '@clinks/domain/invoices';
+import type { MailMessage } from '@clinks/domain/mail';
+import type { Task } from '@clinks/domain/tasks';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

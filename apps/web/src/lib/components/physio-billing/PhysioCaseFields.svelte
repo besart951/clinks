@@ -2,7 +2,8 @@
 	import { billingModes } from '@clinks/domain/party-facets';
 	import { isPhysioLaw, isTreatmentReason, physioLaws, treatmentReasons } from '@clinks/domain/physio-tariff';
 	import type { PrescriptionId } from '@clinks/domain/ids';
-	import type { PhysioCase, Prescription } from '@clinks/domain/types';
+	import type { PhysioCase } from '@clinks/domain/invoices';
+	import type { Prescription } from '@clinks/domain/physio';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';

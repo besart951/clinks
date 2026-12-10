@@ -1,6 +1,7 @@
 import type { TenantId, UserId } from '@clinks/domain/ids';
 import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
-import type { Membership, ModuleKey, Permission, Role, Tenant, User } from '@clinks/domain/types';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
+import type { Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
 import type { AccountOperations } from '../data/account.ts';
 import { ApiError } from '../data/api-error.ts';
 import type { SecureStorage } from '../platform/types.ts';

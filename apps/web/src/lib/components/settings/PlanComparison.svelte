@@ -4,7 +4,7 @@
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { plans, priceFor } from '@clinks/domain/plans';
-	import type { ModuleKey } from '@clinks/domain/types';
+	import type { ModuleKey } from '@clinks/domain/modules';
 	import type { BillingModel } from '#lib/features/settings/settings.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

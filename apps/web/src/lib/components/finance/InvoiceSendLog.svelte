@@ -3,7 +3,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Link from '@lucide/svelte/icons/link';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
-	import type { InvoiceSend } from '@clinks/domain/types';
+	import type { InvoiceSend } from '@clinks/domain/invoices';
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
 	import type { InvoiceSendModel } from '#lib/features/finance/invoice-send.svelte';
 	import { href } from '#lib/navigation';

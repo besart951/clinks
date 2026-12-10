@@ -8,7 +8,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import type { UserId } from '@clinks/domain/ids';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import type { GridHandlers } from '#lib/features/calendar/grid-types';
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { dayLoad, dayTargetMinutes, workHours } from '#lib/features/spitex/load';

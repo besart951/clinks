@@ -1,10 +1,10 @@
 import { assertPhysioIssuable } from './physio-billing.ts';
 import { invoiceFromRow } from './invoice-rows.ts';
 import { tariffLineValid } from '@clinks/domain/physio-billing';
-import type { InvoiceLine } from '@clinks/domain/types';
+import type { InvoiceLine } from '@clinks/domain/invoices';
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
-import { coreModules } from '@clinks/domain/types';
+import { coreModules } from '@clinks/domain/modules';
 import { startOfWeek } from '@clinks/domain/dates';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';

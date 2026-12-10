@@ -8,7 +8,8 @@ import {
 	toCalendarDate,
 	weekDays,
 } from './dates.ts';
-import type { Appointment, CalendarDate } from './types.ts';
+import type { Appointment } from './appointments.ts';
+import type { CalendarDate } from './records.ts';
 
 /**
  * The printouts of the Spitex plan: a tour plan per staff member, the team grid (people × days), the plan per

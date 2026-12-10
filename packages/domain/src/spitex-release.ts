@@ -6,7 +6,9 @@ import { toAddress, type PartyAddress } from './party-addresses.ts';
 import { contactableSources } from './party-contactable.ts';
 import type { PartyContactPoint } from './party-contact-points.ts';
 import type { PartyLink } from './party-links.ts';
-import type { Appointment, CalendarDate, CareContact, MyVisits, Timestamp, VisitParty, WeekRelease } from './types.ts';
+import type { Appointment } from './appointments.ts';
+import type { CareContact, MyVisits, VisitParty, WeekRelease } from './care.ts';
+import type { CalendarDate, Timestamp } from './records.ts';
 
 /** Reduced link projection synced to visit staff (`visit_links`). */
 export type CareLink = Pick<PartyLink, 'id' | 'partyId' | 'linkedPartyId' | 'kind'>;

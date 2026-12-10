@@ -2,7 +2,7 @@
 	import Download from '@lucide/svelte/icons/download';
 	import Eye from '@lucide/svelte/icons/eye';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import { href } from '#lib/navigation';

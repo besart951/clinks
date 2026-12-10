@@ -1,5 +1,5 @@
 import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
-import type { Appointment } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
 import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
 import { GridScale, gridStep } from './grid-scale.svelte';
 import { appointmentPress, slotPress } from './press';

@@ -1,6 +1,6 @@
 import { addDays, atTime, isoWeek, startOfWeek, today, toCalendarDate } from '@clinks/domain/dates';
 import { newId, type UserId } from '@clinks/domain/ids';
-import type { CalendarDate } from '@clinks/domain/types';
+import type { CalendarDate } from '@clinks/domain/records';
 import {
 	dayBalance,
 	dayTotals,

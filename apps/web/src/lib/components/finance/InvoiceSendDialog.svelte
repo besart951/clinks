@@ -5,8 +5,8 @@
 	import Send from '@lucide/svelte/icons/send';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import OptionCards from '#lib/components/common/OptionCards.svelte';
-	import type { Invoice } from '@clinks/domain/types';
-	import type { DeliveryMethod } from '@clinks/domain/invoicing';
+	import type { Invoice } from '@clinks/domain/invoices';
+	import type { DeliveryMethod } from '@clinks/domain/invoices';
 	import type { InvoiceSendModel } from '#lib/features/finance/invoice-send.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

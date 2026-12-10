@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import type { RolesModel } from '#lib/features/settings/roles.svelte';
 	import { href } from '#lib/navigation';

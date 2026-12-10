@@ -1,5 +1,5 @@
 import type { PhysioTariffSettingsId } from './ids.ts';
-import type { CalendarDate, Rappen, TenantOwned } from './types.ts';
+import type { CalendarDate, Rappen, TenantOwned } from './records.ts';
 import { unreachable } from './unreachable.ts';
 
 /**

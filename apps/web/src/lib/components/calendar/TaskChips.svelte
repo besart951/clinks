@@ -6,7 +6,7 @@
 	import Circle from '@lucide/svelte/icons/circle';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import { today } from '@clinks/domain/dates';
-	import type { Task } from '@clinks/domain/types';
+	import type { Task } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { tasks, onopen, limit = 3 }: { tasks: readonly Task[]; onopen: (task: Task) => void; limit?: number } = $props();

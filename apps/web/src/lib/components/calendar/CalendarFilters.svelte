@@ -15,7 +15,7 @@
 	import type { CalendarModel } from '#lib/features/calendar/calendar.svelte';
 	import { boardType, type CalendarAccess, type CalendarType } from '#lib/features/calendar/calendar-views';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { AppointmentKind } from '@clinks/domain/types';
+	import type { AppointmentKind } from '@clinks/domain/appointments';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {

@@ -1,4 +1,5 @@
-import { coreModules, permissions, type ModuleKey, type Permission, type Role, type Tenant } from './types.ts';
+import { coreModules, permissions, type ModuleKey, type Permission } from './modules.ts';
+import type { Role, Tenant } from './tenancy.ts';
 import { planIncludes } from './plans.ts';
 
 export const administratorPermissions: readonly Permission[] = permissions;

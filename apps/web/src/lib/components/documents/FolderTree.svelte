@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Folder } from '@clinks/domain/types';
+	import type { Folder } from '@clinks/domain/documents';
 	import type { FolderId } from '@clinks/domain/ids';
 
 	/** What the tree asks its page to do; the page owns the confirmation dialog. */

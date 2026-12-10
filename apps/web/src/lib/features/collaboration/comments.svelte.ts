@@ -1,4 +1,4 @@
-import type { Comment, CommentTarget } from '@clinks/domain/types';
+import type { Comment, CommentTarget } from '@clinks/domain/tasks';
 import type { UserId } from '@clinks/domain/ids';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

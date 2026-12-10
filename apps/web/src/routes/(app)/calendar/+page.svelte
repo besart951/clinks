@@ -4,7 +4,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { innerWidth } from 'svelte/reactivity/window';
 	import { isoWeek } from '@clinks/domain/dates';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';

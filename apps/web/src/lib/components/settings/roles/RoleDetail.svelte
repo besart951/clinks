@@ -3,7 +3,7 @@
 	import Lock from '@lucide/svelte/icons/lock';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import type { Role } from '@clinks/domain/types';
+	import type { Role } from '@clinks/domain/tenancy';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';

@@ -7,7 +7,7 @@
 	import AlarmClock from '@lucide/svelte/icons/alarm-clock';
 	import SquareKanban from '@lucide/svelte/icons/square-kanban';
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
-	import { mailFolders, type MailFolder, type MailMessage } from '@clinks/domain/types';
+	import { mailFolders, type MailFolder, type MailMessage } from '@clinks/domain/mail';
 	import type { MailboxModel, MailView } from '#lib/features/mail/mailbox.svelte';
 	import { carriesMails, readMailDrag } from '#lib/features/mail/mail-drag';
 	import { useWorkspace } from '#lib/workspace.svelte';

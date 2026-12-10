@@ -8,7 +8,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { NotificationsModel } from '#lib/features/notifications/notifications.svelte';
-	import type { AppNotification } from '@clinks/domain/types';
+	import type { AppNotification } from '@clinks/domain/activity';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

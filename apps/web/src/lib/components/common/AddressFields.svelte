@@ -10,7 +10,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import { suggestedValue } from '@clinks/ui/kit/inline-edit';
-	import type { Address } from '@clinks/domain/types';
+	import type { Address } from '@clinks/domain/address';
 	import { isDomesticAddress } from '@clinks/domain/address';
 	import { swissPlaces } from '#lib/features/address/places.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';

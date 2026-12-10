@@ -1,6 +1,6 @@
 <!-- A doctor's prescription for the patient: who prescribed what, the tariff, how many sessions and how long. -->
 <script lang="ts">
-	import { physioTariffs } from '@clinks/domain/types';
+	import { physioTariffs } from '@clinks/domain/physio';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';

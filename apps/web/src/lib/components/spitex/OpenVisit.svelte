@@ -7,7 +7,7 @@
 	import Grip from '@lucide/svelte/icons/grip-vertical';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import type { UserId } from '@clinks/domain/ids';
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import type { GridSelection } from '#lib/features/calendar/time-grid.svelte';

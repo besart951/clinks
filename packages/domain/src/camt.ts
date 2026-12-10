@@ -1,6 +1,7 @@
 import { creditorReference, qrReference } from './qr-bill.ts';
 import { invoiceTotals } from './money.ts';
-import type { CalendarDate, Invoice, Rappen } from './types.ts';
+import type { Invoice } from './invoices.ts';
+import type { CalendarDate, Rappen } from './records.ts';
 
 /**
  * Credits from an ISO 20022 bank file: camt.054 (debit/credit notification) and camt.053 (statement), as Swiss banks

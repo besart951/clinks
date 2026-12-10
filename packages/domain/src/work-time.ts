@@ -1,4 +1,4 @@
-import type { CalendarDate, TenantOwned, Timestamp } from './types.ts';
+import type { CalendarDate, TenantOwned, Timestamp } from './records.ts';
 import type { TargetTimeId, UserId, WorkAccountId, WorkBlockId, WorkDayId, WorkWeekId } from './ids.ts';
 import { addDays, isoWeekday, minutesBetween, startOfWeek } from './dates.ts';
 import { swissPublicHolidays, type SwissCanton } from './swiss-holidays.ts';

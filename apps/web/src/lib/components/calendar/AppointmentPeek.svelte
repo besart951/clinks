@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import { toCalendarDate } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';

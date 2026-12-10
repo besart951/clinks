@@ -1,7 +1,8 @@
 import { atTime } from '@clinks/domain/dates';
 import { newId } from '@clinks/domain/ids';
 import { visitNeedDays } from '@clinks/domain/visit-needs';
-import type { Appointment, VisitNeed } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { VisitNeed } from '@clinks/domain/care';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 
 /** Mock equivalent of the database trigger for the confirmed period. */

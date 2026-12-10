@@ -15,7 +15,8 @@ import {
 import { addMonths, startOfMonth, toCalendarDate } from '@clinks/domain/dates';
 import type { AppointmentId, PartyId } from '@clinks/domain/ids';
 import type { Party } from '@clinks/domain/party';
-import type { Appointment, CalendarDate } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 

@@ -14,7 +14,9 @@ import {
 	type ReportSpan,
 	type ReportTemplate,
 } from '@clinks/domain/spitex-report';
-import type { Appointment, CalendarDate, VisitParty, WeekRelease } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { VisitParty, WeekRelease } from '@clinks/domain/care';
+import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews } from '../../data/parties.ts';
 import type { XlsxSheet } from '../export/xlsx.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

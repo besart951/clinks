@@ -6,10 +6,10 @@ import type {
 	Appointment,
 	AppointmentKind,
 	AppointmentStatus,
-	CalendarDate,
 	PhysioService,
 	SpitexService,
-} from '@clinks/domain/types';
+} from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { withSuggestion } from './title-suggestions.ts';
 

@@ -24,7 +24,7 @@ import { matchesLabels, uniteLabels } from '@clinks/domain/contact-labels';
 import type { Party, PersonProfile } from '@clinks/domain/party';
 import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
 import { roleGrants } from '@clinks/domain/permissions';
-import type { Campaign, CampaignStatus } from '@clinks/domain/types';
+import type { Campaign, CampaignStatus } from '@clinks/domain/mail';
 import { stamp, type MockNewsletterConsent, type WorkspaceCache } from '../data/database.ts';
 import { type RequestContext } from '../data/repository.ts';
 import { allowedCaller, mockError } from './repository.ts';

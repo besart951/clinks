@@ -9,7 +9,7 @@ import PenLine from '@lucide/svelte/icons/pen-line';
 import Share2 from '@lucide/svelte/icons/share-2';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { DocumentId } from '@clinks/domain/ids';
-import type { StoredDocument } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
 import { ListModel, type ListAction } from '../list/list-model.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import type { DocumentsModel } from './documents.svelte.ts';

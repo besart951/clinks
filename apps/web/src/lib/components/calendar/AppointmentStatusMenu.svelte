@@ -2,7 +2,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { appointmentStatuses, type AppointmentStatus } from '@clinks/domain/types';
+	import { appointmentStatuses, type AppointmentStatus } from '@clinks/domain/appointments';
 	import type { AppointmentFormModel } from '#lib/features/calendar/appointment-form.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

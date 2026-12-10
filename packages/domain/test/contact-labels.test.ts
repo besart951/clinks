@@ -8,7 +8,7 @@ import {
 	matchesLabels,
 } from '../src/contact-labels.ts';
 import { partyRoles } from '../src/party-roles.ts';
-import { industries } from '../src/types.ts';
+import { industries } from '../src/modules.ts';
 import type { LabelGroupId, LabelId } from '../src/ids.ts';
 
 const group = (id: string, multiple: boolean, role: 'client' | null = null, archived = false) => ({

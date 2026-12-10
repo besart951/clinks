@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyQuery, matchesMailQuery, parseMailQuery } from '../src/mail-query.ts';
 import { snoozeChoices } from '../src/snooze.ts';
 import { arrivedAt, threads, waiting } from '../src/mail-threads.ts';
-import type { MailMessage } from '../src/types.ts';
+import type { MailMessage } from '../src/mail.ts';
 
 const mail = (partial: Partial<Omit<MailMessage, 'id'>> & { id?: string } = {}) =>
 	({

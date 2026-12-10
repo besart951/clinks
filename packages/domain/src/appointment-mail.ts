@@ -1,4 +1,4 @@
-import type { Appointment } from './types.ts';
+import type { Appointment } from './appointments.ts';
 
 /** Minimal recipient projection required by `mailable`. */
 export type MailableParty = {

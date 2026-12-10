@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isActiveMedication, vitalWarnings, woundArea, woundTrend } from '../src/care-record.ts';
-import type { Timestamp } from '../src/types.ts';
+import type { Timestamp } from '../src/records.ts';
 
 describe('vital warnings', () => {
 	it('flags values outside the default limits', () => {

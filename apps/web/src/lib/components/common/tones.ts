@@ -1,10 +1,8 @@
-import type {
-	AppointmentStatus,
-	CampaignStatus,
-	InvoiceStatus,
-	NewsletterStatus,
-	TaskPriority,
-} from '@clinks/domain/types';
+import type { AppointmentStatus } from '@clinks/domain/appointments';
+import type { NewsletterStatus } from '@clinks/domain/contacts';
+import type { InvoiceStatus } from '@clinks/domain/invoices';
+import type { CampaignStatus } from '@clinks/domain/mail';
+import type { TaskPriority } from '@clinks/domain/tasks';
 import type { ClientStatus } from '@clinks/domain/client-status';
 import type { Tone } from './StatusBadge.svelte';
 

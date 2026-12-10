@@ -8,7 +8,7 @@
 	import type { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import type { PartyView } from '#lib/data/parties';
-	import { taskStatuses } from '@clinks/domain/types';
+	import { taskStatuses } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**

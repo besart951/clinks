@@ -1,4 +1,4 @@
-import type { Permission } from './types.ts';
+import type { Permission } from './modules.ts';
 
 /** How a value appears to the signed-in person: editable, as plain text, or not at all. */
 export type FieldMode = 'edit' | 'readonly' | 'hidden';

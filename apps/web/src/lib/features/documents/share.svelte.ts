@@ -1,5 +1,5 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
-import type { StoredDocument } from '@clinks/domain/types';
+import type { StoredDocument } from '@clinks/domain/documents';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** The «Teilen-Link» dialog: the file's shares, a new one for a day, a week or a month, and ending one early. */

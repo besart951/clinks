@@ -1,6 +1,7 @@
 import type { Db } from '@clinks/db/client';
 import { inScope, type Tx } from '@clinks/db/scope';
-import { coreModules, moduleKeys, type Permission, type RoleKind } from '@clinks/domain/types';
+import { coreModules, moduleKeys, type Permission } from '@clinks/domain/modules';
+import type { RoleKind } from '@clinks/domain/tenancy';
 import { roleGrants } from '@clinks/domain/permissions';
 import { forbidden } from '../errors.ts';
 

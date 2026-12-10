@@ -1,4 +1,4 @@
-import type { Address } from '@clinks/domain/types';
+import type { Address } from '@clinks/domain/address';
 
 /** A person on the invoice: name and postal address; `salutation` as written («Frau», «Herr»). */
 export interface XmlPerson {

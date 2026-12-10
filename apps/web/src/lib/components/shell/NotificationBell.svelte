@@ -6,7 +6,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { NotificationsModel } from '#lib/features/notifications/notifications.svelte';
 	import { href, navigate } from '#lib/navigation';
-	import type { AppNotification } from '@clinks/domain/types';
+	import type { AppNotification } from '@clinks/domain/activity';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();

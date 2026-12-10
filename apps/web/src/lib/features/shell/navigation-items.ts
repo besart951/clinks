@@ -11,7 +11,7 @@ import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 import House from '@lucide/svelte/icons/house';
 import History from '@lucide/svelte/icons/history';
 import Settings from '@lucide/svelte/icons/settings';
-import type { ModuleKey, Permission } from '@clinks/domain/types';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
 
 import FileSignature from '@lucide/svelte/icons/file-signature';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';

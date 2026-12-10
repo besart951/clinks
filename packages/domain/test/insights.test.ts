@@ -12,7 +12,8 @@ import {
 	unbilled,
 	utilization,
 } from '../src/insights.ts';
-import type { Appointment, Invoice } from '../src/types.ts';
+import type { Appointment } from '../src/appointments.ts';
+import type { Invoice } from '../src/invoices.ts';
 
 const line = (francs: number) => ({ description: 'x', quantity: 1, unitPrice: francs * 100, vatRate: 0 as const });
 const invoice = (overrides: Partial<Invoice>): Invoice => ({

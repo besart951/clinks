@@ -35,6 +35,8 @@ const checks = [
 	['ui-test-selection', 'node', ['--test', 'scripts/ci/select-ui-tests.test.mjs']],
 	['component-limits', 'node', ['--test', 'scripts/ci/check-components.test.mjs']],
 	['components', 'node', ['scripts/ci/check-components.mjs']],
+	['import-cycles', 'node', ['--test', 'scripts/ci/check-cycles.test.mjs']],
+	['cycles', 'node', ['scripts/ci/check-cycles.mjs']],
 	['format:check', 'pnpm', ['format:check']],
 	['lint', 'pnpm', ['lint']],
 	['check:translations', 'pnpm', ['check:translations']],

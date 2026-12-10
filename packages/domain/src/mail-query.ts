@@ -1,5 +1,5 @@
 import { toCalendarDate } from './dates.ts';
-import type { MailMessage } from './types.ts';
+import type { MailMessage } from './mail.ts';
 
 /**
  * A mail search as typed: words plus filters, in German or English — `von:lea`, `an:praxis`, `ist:ungelesen`,

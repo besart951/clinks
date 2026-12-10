@@ -1,7 +1,7 @@
-import type { Rappen } from '@clinks/domain/types';
+import type { Rappen } from '@clinks/domain/records';
 import { toast } from 'svelte-sonner';
 import { today } from '@clinks/domain/dates';
-import type { Expense, ExpenseCategory, VatRate } from '@clinks/domain/types';
+import type { Expense, ExpenseCategory, VatRate } from '@clinks/domain/invoices';
 import type { Draft } from '@clinks/contracts/repository';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

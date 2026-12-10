@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { doseTimes, isMedicationHandling, medicationHandlings, type Medication } from '@clinks/domain/care-record';
 	import { today } from '@clinks/domain/dates';
-	import type { CalendarDate } from '@clinks/domain/types';
+	import type { CalendarDate } from '@clinks/domain/records';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import FormField from '#lib/components/common/FormField.svelte';

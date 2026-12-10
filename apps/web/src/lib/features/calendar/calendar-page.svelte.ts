@@ -1,6 +1,8 @@
 import { atTime, isoWeekday, minutesToTime, today } from '@clinks/domain/dates';
 import type { PartyId } from '@clinks/domain/ids';
-import type { Appointment, CalendarDate, Task } from '@clinks/domain/types';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { CalendarDate } from '@clinks/domain/records';
+import type { Task } from '@clinks/domain/tasks';
 import { personBadge } from '@clinks/ui/kit/avatar';
 import { CalendarBookingHours } from '#lib/features/booking/calendar-availability.svelte';
 import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';

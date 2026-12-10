@@ -1,5 +1,5 @@
 import { searchableText } from '@clinks/domain/search-text';
-import type { AttachmentTarget, StoredDocument } from '@clinks/domain/types';
+import type { AttachmentTarget, StoredDocument } from '@clinks/domain/documents';
 import { ApiError } from '../../data/api-error.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';

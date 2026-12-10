@@ -10,7 +10,8 @@ import {
 } from '@clinks/domain/invoicing';
 import { toContactable } from '@clinks/domain/party-contactable';
 import { today } from '@clinks/domain/dates';
-import type { Invoice, InvoiceReminder, InvoiceSend, MailMessage } from '@clinks/domain/types';
+import type { Invoice, InvoiceReminder, InvoiceSend } from '@clinks/domain/invoices';
+import type { MailMessage } from '@clinks/domain/mail';
 import { bundleFor, interpolate, type Locale } from '@clinks/i18n-types/catalog';
 import { stamp, type MockInvoiceSend, type WorkspaceCache } from '../data/database.ts';
 import type { MockInvoiceArchive } from './invoice-archive.ts';

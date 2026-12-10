@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ModuleKey, Permission } from '@clinks/domain/types';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
 import {
 	boardType,
 	calendarAccess,

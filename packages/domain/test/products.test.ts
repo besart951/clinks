@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { permissions } from '../src/types.ts';
+import { permissions } from '../src/modules.ts';
 import {
 	dormantProducts,
 	productBooked,

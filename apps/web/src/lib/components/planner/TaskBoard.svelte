@@ -10,7 +10,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import type { PlannerModel } from '#lib/features/planner/planner.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { Task, TaskPriority } from '@clinks/domain/types';
+	import type { Task, TaskPriority } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { model, people, onopen }: { model: PlannerModel; people: PeopleDirectory; onopen: (task: Task) => void } =

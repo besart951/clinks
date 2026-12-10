@@ -3,7 +3,7 @@
 	import FileCode from '@lucide/svelte/icons/file-code';
 	import FileDown from '@lucide/svelte/icons/file-down';
 	import { blocksIssuing, sessionCount } from '@clinks/domain/physio-billing';
-	import type { Invoice } from '@clinks/domain/types';
+	import type { Invoice } from '@clinks/domain/invoices';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import { PhysioBilling, treatmentReasonLabels } from '#lib/features/finance/physio-billing.svelte';

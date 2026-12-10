@@ -14,7 +14,7 @@
 	import { ComposeModel } from '#lib/features/mail/compose.svelte';
 	import { createOptionSearch } from '../common/option-search';
 	import type { PartyView } from '#lib/data/parties';
-	import type { MailTemplate } from '@clinks/domain/types';
+	import type { MailTemplate } from '@clinks/domain/mail';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { contacts, templates, onClose }: { contacts: PartyView[]; templates: MailTemplate[]; onClose?: () => void } =

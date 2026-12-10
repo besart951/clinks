@@ -7,7 +7,7 @@ import {
 	reportRange,
 	reportVisits,
 } from '../src/spitex-report.ts';
-import type { Appointment } from '../src/types.ts';
+import type { Appointment } from '../src/appointments.ts';
 
 const visit = (id: string, assigneeId: string | null, start: string, end: string, status = 'planned') =>
 	({ id, kind: 'spitex', status, assigneeId, start, end }) as unknown as Appointment;

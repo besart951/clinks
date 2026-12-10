@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Appointment } from '@clinks/domain/types';
+	import type { Appointment } from '@clinks/domain/appointments';
 
 	/** What the sheet shows of a visit: the services to record, or the client's care record. */
 	export type VisitSheetTarget = { visit: Appointment; client: string; view: 'services' | 'care' };

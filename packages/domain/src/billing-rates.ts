@@ -1,4 +1,5 @@
-import { physioServices, type Appointment, type PhysioService, type Rappen } from './types.ts';
+import { physioServices, type Appointment, type PhysioService } from './appointments.ts';
+import type { Rappen } from './records.ts';
 
 const isPhysioService = (value: string): value is PhysioService =>
 	(physioServices as readonly string[]).includes(value);

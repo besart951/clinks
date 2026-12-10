@@ -12,7 +12,8 @@ import {
 	type CareLink,
 	type VisitLinkedParty,
 } from '../src/spitex-release.ts';
-import type { Appointment, VisitParty, WeekRelease } from '../src/types.ts';
+import type { Appointment } from '../src/appointments.ts';
+import type { VisitParty, WeekRelease } from '../src/care.ts';
 
 const anna = 'anna' as UserId;
 const beat = 'beat' as UserId;

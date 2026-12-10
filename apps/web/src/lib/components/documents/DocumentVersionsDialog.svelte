@@ -3,7 +3,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import FileButton from '#lib/components/common/FileButton.svelte';
 	import type { DocumentVersion } from '#lib/data/document-files';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** A file's versions: upload a new one or go back to an earlier one. */

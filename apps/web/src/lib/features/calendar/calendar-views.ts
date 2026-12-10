@@ -1,4 +1,5 @@
-import { appointmentKinds, type AppointmentKind, type ModuleKey, type Permission } from '@clinks/domain/types';
+import { appointmentKinds, type AppointmentKind } from '@clinks/domain/appointments';
+import type { ModuleKey, Permission } from '@clinks/domain/modules';
 
 /**
  * The calendar's views of the same appointments and tasks, switched like tabs: the grid, one row or column per

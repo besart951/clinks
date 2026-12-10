@@ -2,7 +2,8 @@ import { toast } from 'svelte-sonner';
 import { addDays, today } from '@clinks/domain/dates';
 import { newId, type PartyId, type SeriesId, type UserId } from '@clinks/domain/ids';
 import { seriesSlots } from '@clinks/domain/scheduling';
-import type { ClinicalNote, PhysioService, PhysioTariff, Prescription } from '@clinks/domain/types';
+import type { PhysioService } from '@clinks/domain/appointments';
+import type { ClinicalNote, PhysioTariff, Prescription } from '@clinks/domain/physio';
 import type { Draft } from '@clinks/contracts/repository';
 import type { Workspace } from '../../workspace.svelte.ts';
 

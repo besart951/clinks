@@ -22,35 +22,17 @@ import type { OrganizationProfile, Party, PersonProfile } from '@clinks/domain/p
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
 import type { MailSenderView, StoredMailDomain } from '@clinks/contracts/mail';
 import type { ConsentView, NewsletterFormView } from '@clinks/contracts/newsletter';
-import type {
-	AppNotification,
-	Appointment,
-	AuditEntry,
-	RecordMeta,
-	BrowserSession,
-	Campaign,
-	ClinicalNote,
-	Comment,
-	ContactLabel,
-	LabelGroup,
-	Expense,
-	Folder,
-	Invitation,
-	Invoice,
-	InvoiceSend,
-	MailMessage,
-	MailTemplate,
-	Membership,
-	Prescription,
-	Role,
-	StoredDocument,
-	Task,
-	Tenant,
-	TimeEntry,
-	User,
-	VisitNeed,
-	WeekRelease,
-} from '@clinks/domain/types';
+import type { AppNotification, AuditEntry } from '@clinks/domain/activity';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { TimeEntry, VisitNeed, WeekRelease } from '@clinks/domain/care';
+import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
+import type { Folder, StoredDocument } from '@clinks/domain/documents';
+import type { Expense, Invoice, InvoiceSend } from '@clinks/domain/invoices';
+import type { Campaign, MailMessage, MailTemplate } from '@clinks/domain/mail';
+import type { ClinicalNote, Prescription } from '@clinks/domain/physio';
+import type { RecordMeta } from '@clinks/domain/records';
+import type { Comment, Task } from '@clinks/domain/tasks';
+import type { BrowserSession, Invitation, Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
 import type { StorageSettings } from '@clinks/domain/storage';
 
 /** The demo's send log: the server keeps the link token's hash in its own table, the demo keeps it on the row. */

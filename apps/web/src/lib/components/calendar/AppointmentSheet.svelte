@@ -34,7 +34,7 @@
 	import { AppointmentFormModel, type AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import type { PartyView } from '#lib/data/parties';
-	import { appointmentKinds, physioServices, spitexServices, type Appointment } from '@clinks/domain/types';
+	import { appointmentKinds, physioServices, spitexServices, type Appointment } from '@clinks/domain/appointments';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

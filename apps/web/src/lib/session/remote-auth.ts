@@ -1,7 +1,8 @@
 import type { Preferences } from '../platform/types.ts';
 import type { InvitationDetails, MeResponse, SessionResponse, SignInResponse } from '@clinks/contracts/auth';
 import type { MembershipId, RoleId, TenantId, UserId } from '@clinks/domain/ids';
-import type { Membership, Permission, PlanCode, Role, Tenant, User } from '@clinks/domain/types';
+import type { Permission, PlanCode } from '@clinks/domain/modules';
+import type { Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
 import { importWorkspace } from '../data/import-workspace.ts';
 import type { ApiClient } from '../data/api-client.ts';
 import { type WorkspaceCache, type Snapshot } from '../data/database.ts';

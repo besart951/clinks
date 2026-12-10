@@ -24,7 +24,7 @@
 	import FilterBar from '#lib/components/common/FilterBar.svelte';
 	import FilterField from '#lib/components/common/FilterField.svelte';
 	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
-	import { invoiceStatuses } from '@clinks/domain/types';
+	import { invoiceStatuses } from '@clinks/domain/invoices';
 	import { href, navigate, routeQuery } from '#lib/navigation';
 	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';

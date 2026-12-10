@@ -1,6 +1,7 @@
 import { inScope, type Tx } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
-import type { Permission, RoleKind } from '@clinks/domain/types';
+import type { Permission } from '@clinks/domain/modules';
+import type { RoleKind } from '@clinks/domain/tenancy';
 import { uuid } from '../crypto.ts';
 import type { Services } from './context.ts';
 import { keyContext, probeDomainRecords, recheckAfterMs, recordDomainCheck } from './mail-domains.ts';

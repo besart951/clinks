@@ -1,6 +1,6 @@
 import type { InvoiceLinkDetails, InvoiceLinkFile, InvoiceSendInput } from '@clinks/contracts/finance';
 import type { InvoiceId, InvoiceSendId } from '@clinks/domain/ids';
-import type { InvoiceSend } from '@clinks/domain/types';
+import type { InvoiceSend } from '@clinks/domain/invoices';
 import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
 import { ApiError } from './api-error.ts';

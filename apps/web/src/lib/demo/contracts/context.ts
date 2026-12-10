@@ -3,7 +3,7 @@ import { bestPhone, toContactable } from '@clinks/domain/party-contactable';
 import { formatAddress } from '@clinks/domain/address';
 import type { ContractScope, ContractPlaceholderContext } from '@clinks/domain/contracts';
 import type { PartyId } from '@clinks/domain/ids';
-import type { Tenant } from '@clinks/domain/types';
+import type { Tenant } from '@clinks/domain/tenancy';
 import type { ContractDemoStore } from './store.ts';
 export function demoPlaceholderContext(
 	store: ContractDemoStore,

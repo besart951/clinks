@@ -13,7 +13,7 @@
 	import ListBar from '#lib/components/list/ListBar.svelte';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import type { StoredDocument } from '@clinks/domain/types';
+	import type { StoredDocument } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import type { documentList } from '#lib/features/documents/document-list.svelte';
 	let {

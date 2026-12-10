@@ -1,7 +1,7 @@
 import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import type { PartyRole } from '@clinks/domain/party-roles';
-import type { ContactLabel, LabelGroup } from '@clinks/domain/types';
+import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
