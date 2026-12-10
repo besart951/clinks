@@ -9,14 +9,14 @@ bevor ein aktuelles Backup bestätigt ist.
 
 ## Zuerst: wo stehen wir?
 
-| Frage                         | Wo nachsehen                                                                                 |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| Antworten die Dienste?        | `monitor.sh` (Exit-Status und Ausgabe); `https://api…/health`                                |
-| Stimmt die Konfiguration?     | `pnpm ops:check -- --config-dir "$CONFIG_DIR"` – sagt auf Deutsch, was fehlt                 |
-| Was sagen die Dienste selbst? | `docker compose -p clinks-live logs --since 30m api` (ebenso `collab`, `caddy`, `powersync`) |
-| Fehler in der Web-App?        | Als Super-Administrator `/#/admin` → «Fehlerprotokoll»; im API-Log `"event":"client.error"`  |
-| Wer hat was getan?            | In der App «Aktivität»: Änderungen und das Öffnen von Patienten- und Klientenakten           |
-| Läuft die Synchronisation?    | `ops:check` «Synchronisation»; `monitor.sh` meldet eine stehende Replikation                 |
+| Frage                         | Wo nachsehen                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| Antworten die Dienste?        | `monitor.sh` (Exit-Status und Ausgabe); `https://api…/health`                                       |
+| Stimmt die Konfiguration?     | `pnpm ops:check -- --config-dir "$CONFIG_DIR"` – sagt auf Deutsch, was fehlt                        |
+| Was sagen die Dienste selbst? | `docker compose -p clinks-live logs --since 30m api` (ebenso `collab`, `caddy`, `powersync`)        |
+| Fehler in der Web-App?        | Als Super-Administrator `/#/admin` → «Fehlerprotokoll»; im API-Log `"event":"client.error"`         |
+| Wer hat was getan?            | In der App «Aktivität»: Änderungen und das Öffnen von Patienten- und Klientenakten                  |
+| Läuft die Synchronisation?    | `ops:check` «Konfiguration powersync.env» und «Datenbank»; `monitor.sh` meldet stehende Replikation |
 
 ## 1 · Das Deployment bricht bei der Migration ab
 
@@ -42,7 +42,8 @@ Es gibt keine Rückwärts-Migrationen. Zwei Wege:
   Deployment. Das verwirft _alle_ Änderungen seither, auch die der Kundinnen und Kunden.
   1. API und Collab stoppen, damit nichts mehr geschrieben wird.
   2. Wiederherstellen wie in `pitr-drill.sh` geübt; danach `verify-restored-database.sql` laufen lassen.
-  3. Den vorherigen Stand des Codes deployen (der zur wiederhergestellten Datenbank passt).
+  3. Den Commit mit der Migration auf `main` zurücknehmen (`git revert`) und pushen, damit der Code zur
+     wiederhergestellten Datenbank passt.
   4. PowerSync neu starten und mit `ops:check` prüfen, dass die Replikation läuft. Geräte laden ihre Daten neu;
      Änderungen, die noch auf einem Gerät warteten, werden erneut hochgeladen.
   5. Betroffene Mandanten informieren: Welcher Zeitraum fehlt.
@@ -52,14 +53,14 @@ die Dauer notieren (Block 8 in [livegang.md](livegang.md)).
 
 ## 3 · Die App ist nicht erreichbar
 
-| Symptom                                     | Prüfen und beheben                                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Browser: Zertifikat oder keine Verbindung   | DNS der vier Hostnamen; `docker compose -p clinks-live logs caddy`                             |
-| Seite lädt, Anmeldung schlägt fehl          | `https://api…/health`; API-Log; Datenbank erreichbar? (`ops:check` «Datenbank»)                |
-| Anmeldung geht, Daten bleiben alt           | PowerSync-Log; Replikations-Slot (`monitor.sh`); `PS_JWKS_URI` (`ops:check`)                   |
-| Alles langsam, dann Fehler                  | Platte voll? (`df -h`), Speicher? (`free -h`); Datenbank-Verbindungen ausgeschöpft?            |
-| Nach einem Deployment geht etwas nicht mehr | Vorheriges Release erneut deployen (die Images bleiben auf dem Server); Migrationen siehe oben |
-| Keine Mails                                 | `ops:check` «E-Mail»; `monitor.sh` meldet eine Warteschlange, die niemand abarbeitet           |
+| Symptom                                     | Prüfen und beheben                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Browser: Zertifikat oder keine Verbindung   | DNS der vier Hostnamen; `docker compose -p clinks-live logs caddy`                                          |
+| Seite lädt, Anmeldung schlägt fehl          | `https://api…/health`; API-Log; Datenbank erreichbar? (`ops:check` «Datenbank»)                             |
+| Anmeldung geht, Daten bleiben alt           | PowerSync-Log; Replikations-Slot (`monitor.sh`); `PS_JWKS_URI` (`ops:check`)                                |
+| Alles langsam, dann Fehler                  | Platte voll? (`df -h`), Speicher? (`free -h`); Datenbank-Verbindungen ausgeschöpft?                         |
+| Nach einem Deployment geht etwas nicht mehr | Den Commit auf `main` zurücknehmen (`git revert`) und pushen: das Deployment veröffentlicht den Stand davor |
+| Keine Mails                                 | `ops:check` «E-Mail»; `monitor.sh` meldet eine Warteschlange, die niemand abarbeitet                        |
 
 Ein Neustart der Dienste verliert keine Daten: `docker compose -p clinks-live restart api collab`. Zähler der
 Rate-Limits und Sitzungen liegen in der Datenbank und überleben ihn.
@@ -86,7 +87,8 @@ S3-Schlüssel der Mandanten bei ihrem Anbieter erneuern lassen.
 1. **Zugang schliessen:** Einstellungen › Team › Person «Abmelden» (beendet alle ihre Geräte) oder deaktivieren.
    Als Betreiber: das Passwort der Person zurücksetzen lassen.
 2. **Umfang klären:** «Aktivität» nach der Person filtern. Dort stehen ihre Änderungen und welche Patienten- und
-   Klientenakten sie geöffnet hat. Anmeldungen und fehlgeschlagene Versuche stehen im Audit (`auth.sign_in`).
+   Klientenakten sie geöffnet hat. Anmeldungen, fehlgeschlagene Versuche und Sperren stehen im Audit (`auth.sign_in`,
+   `auth.sign_in_failed`, `auth.locked`).
 3. **Absichern:** Einstellungen › Team › «Zwei-Faktor-Anmeldung für alle verlangen».
 4. **Rechtlich abklären,** ob eine Meldung an den EDÖB und an die Betroffenen nötig ist (Verletzung der
    Datensicherheit, Art. 24 DSG). Zeitpunkt, Umfang und Massnahmen schriftlich festhalten.
