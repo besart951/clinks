@@ -20,6 +20,9 @@ const clamp = (value: number, limits: SizeLimits) =>
 	Math.round(Math.min(limits.max, Math.max(limits.min, Number.isFinite(value) ? value : limits.initial)));
 
 /** The planner's own layout of the Spitex plan: how wide the staff column is and how tall the open visits' row. */
+/** How much a person's row label shows at a width: name, hours and week, name and hours, or the avatar. */
+export type LabelDetail = 'full' | 'short' | 'avatar';
+
 export class PlanLayout {
 	labelWidth = $state(labelLimits.initial);
 	openHeight = $state(openRowLimits.initial);
@@ -34,7 +37,7 @@ export class PlanLayout {
 	}
 
 	/** How much the staff column shows at a width: everything, without the week, or the avatar only. */
-	static detail(width: number): 'full' | 'short' | 'avatar' {
+	static detail(width: number): LabelDetail {
 		return width >= fullLabelWidth ? 'full' : width >= avatarOnlyWidth ? 'short' : 'avatar';
 	}
 

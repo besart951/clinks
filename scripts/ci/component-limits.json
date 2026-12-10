@@ -84,17 +84,11 @@
   "apps/web/src/lib/components/media/RecipientPlans.svelte": {
     "state": 9
   },
-  "apps/web/src/lib/components/spitex/TourPlan.svelte": {
-    "lines": 571
-  },
   "apps/web/src/lib/components/time/TimeTeamSheet.svelte": {
     "props": 7
   },
   "apps/web/src/routes/(app)/contacts/[id]/+page.svelte": {
     "lines": 519
-  },
-  "apps/web/src/routes/(app)/physio/[id]/+page.svelte": {
-    "lines": 620
   },
   "packages/ui/src/lib/kit/ResizeHandle.svelte": {
     "props": 11
