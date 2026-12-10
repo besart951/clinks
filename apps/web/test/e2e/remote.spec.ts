@@ -1053,7 +1053,10 @@ test(
 		expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 
 		await signInOnDevice(page, email);
+		// Opening the patient's file is reported to the access log.
+		const reported = page.waitForResponse((r) => r.url().endsWith('/parties/opened') && r.status() === 200);
 		await page.goto('/#/physio/' + id);
+		expect(await (await reported).json()).toEqual({ recorded: 1 });
 		let downloads = 0;
 		page.on('download', () => downloads++);
 		const preview = page.getByRole('button', { name: 'PDF-Vorschau', exact: true });

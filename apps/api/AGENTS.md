@@ -12,6 +12,9 @@ Hono 4 on Node with `@hono/zod-openapi`. Owns sign-in, tenants, invitations, tok
   `/auth`, stored hashed, rotated on use. Keys come from env (`pnpm --filter @clinks/api keys`); outside production
   an ephemeral key with a unique key id is created per start. Secrets only in `apps/api/.env`.
 - Crypto only through `jose`, `@node-rs/argon2`, `@oslojs/otp`; no hand-rolled crypto.
+- Reads of health data are not audited by a route (the app reads its local database): the device reports that a
+  patient's or client's file was opened (`POST /parties/opened`, `RecordAccess`), one `party.opened` entry per person
+  and file in half an hour.
 - Rate limits: `await enforceRateLimit(services.limiter, '<endpoint>:<subject>', limit)`. They are counted in
   Postgres (`PostgresRateLimiter`, `auth.rate_limits`) on connections of their own, so every instance counts together.
 - Sync writes (`POST /sync/write`, `services/sync.ts`): one client transaction applied atomically; the domain schema

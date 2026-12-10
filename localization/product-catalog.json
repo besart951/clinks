@@ -3138,6 +3138,10 @@
         "de-CH": "hat Kontakt «{target}» zusammengeführt",
         "en-US": "merged contact “{target}”"
       },
+      "ui.ws.audit.party.opened": {
+        "de-CH": "hat die Akte von «{target}» geöffnet",
+        "en-US": "opened the file of “{target}”"
+      },
       "ui.ws.audit.appointment.created": {
         "de-CH": "hat Termin «{target}» erstellt",
         "en-US": "created appointment “{target}”"

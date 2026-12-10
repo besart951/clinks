@@ -17,6 +17,7 @@ import { RemoteCampaignWorkflow, RemoteNewsletterConsents, RemoteNewsletterForms
 import { remotePartyMerge } from '../data/parties.ts';
 import { RemoteAccountApi } from '../data/remote-account.ts';
 import { remoteVisitReserve } from '../data/spitex-reserve.ts';
+import { remoteRecordAccess } from '../data/record-access.ts';
 import { WorkspaceApi } from '../data/workspace-api.ts';
 import { workspaceTable } from '../data/workspace-tables.ts';
 import { RemoteAuthGateway } from '../session/remote-auth.ts';
@@ -63,6 +64,7 @@ export function createRemoteBackend(core: BackendCore, apiUrl: string): Backend 
 		invoiceSends: remoteInvoiceSends(client),
 		invoicePdfUrl: remoteInvoicePdfUrl(client),
 		partyMerge: remotePartyMerge(client, () => sync),
+		recordAccess: remoteRecordAccess(client, context, platform.preferences),
 		demo: null,
 	};
 }
