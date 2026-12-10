@@ -19,6 +19,7 @@
       "svelte": "./src/lib/components/ui/*/*.svelte",
       "default": "./src/lib/components/ui/*/*.svelte"
     },
+    "./kit/action-bar": "./src/lib/kit/action-bar.ts",
     "./kit/avatar": "./src/lib/kit/avatar.ts",
     "./kit/inline-edit": "./src/lib/kit/inline-edit.svelte.ts",
     "./kit/*": {
