@@ -92,8 +92,8 @@ export class NewsletterSignUp {
 		this.#services = services;
 	}
 
-	form(token: string, caller: Caller): Promise<PublicFormView> {
-		enforceRateLimit(this.#services.limiter, `newsletter-form:${caller.ip ?? 'unknown'}`, 60);
+	async form(token: string, caller: Caller): Promise<PublicFormView> {
+		await enforceRateLimit(this.#services.limiter, `newsletter-form:${caller.ip ?? 'unknown'}`, 60);
 		return this.#inForm(token, async (tx, form, tenantId) => ({
 			tenantName: await tenantName(tx, tenantId),
 			title: form.title,
@@ -103,9 +103,9 @@ export class NewsletterSignUp {
 	}
 
 	/** Always answers the same, so the form does not tell whether an address is subscribed already. */
-	signUp(token: string, input: SignUpInput, caller: Caller): Promise<void> {
-		enforceRateLimit(this.#services.limiter, `newsletter-signup:${caller.ip ?? 'unknown'}`, 10);
-		if (input.website) return Promise.resolve();
+	async signUp(token: string, input: SignUpInput, caller: Caller): Promise<void> {
+		await enforceRateLimit(this.#services.limiter, `newsletter-signup:${caller.ip ?? 'unknown'}`, 10);
+		if (input.website) return;
 		return this.#inForm(token, async (tx, form, tenantId) => {
 			const now = this.#services.now();
 			const requestId = uuid();
@@ -151,7 +151,7 @@ export class NewsletterSignUp {
 
 	/** The click on the confirmation link: subscribes, gives the form's labels and records the consent. */
 	async confirm(token: string, caller: Caller): Promise<ConfirmedView> {
-		enforceRateLimit(this.#services.limiter, `newsletter-confirm:${caller.ip ?? 'unknown'}`, 30);
+		await enforceRateLimit(this.#services.limiter, `newsletter-confirm:${caller.ip ?? 'unknown'}`, 30);
 		const now = this.#services.now();
 		const link = await findLink(this.#services.db, 'newsletter_optin', token, now);
 		if (!link?.tenantId || !link.newsletterRequestId) throw new ApiError(410, 'error.ws.newsletter_link_invalid');

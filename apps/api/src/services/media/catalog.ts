@@ -17,13 +17,13 @@ import { ApiError } from '../../errors.ts';
 type Context = { tenantId: string; scope: MediaScope };
 const absent = () => new ApiError(404, 'error.ws.not_found');
 type CatalogSettings = { practice: string; name: string; sales: boolean };
-export function catalogScope<T>(
+export async function catalogScope<T>(
 	services: Services,
 	ctx: Context,
 	caller: Caller,
 	work: (tx: Tx, settings: CatalogSettings) => Promise<T>,
 ) {
-	enforceRateLimit(services.limiter, 'media-catalog:' + (caller.ip ?? 'unknown'), 300);
+	await enforceRateLimit(services.limiter, 'media-catalog:' + (caller.ip ?? 'unknown'), 300);
 	return inScope(services.db, { tenantId: ctx.tenantId, userId: null }, async (tx) => {
 		const row = await tx
 			.selectFrom('mediaLibrarySettings as s')

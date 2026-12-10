@@ -28,7 +28,7 @@ async function withLink<T>(
 		linkId: string,
 	) => Promise<T>,
 ) {
-	enforceRateLimit(services.limiter, 'booking-manage:' + caller.ip, 100);
+	await enforceRateLimit(services.limiter, 'booking-manage:' + caller.ip, 100);
 	const now = services.now(),
 		link = await findLink(services.db, 'booking_manage', token, now);
 	if (!link?.tenantId || !link.appointmentId) throw missing();

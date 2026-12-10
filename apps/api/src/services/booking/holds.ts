@@ -66,8 +66,8 @@ async function activeHold(tx: Tx, id: string, now: Date) {
 }
 export async function createHold(services: Services, slug: string, caller: Caller, input: HoldInput) {
 	const email = input.email.trim().toLowerCase();
-	enforceRateLimit(services.limiter, 'booking-hold-ip:' + caller.ip, 20);
-	enforceRateLimit(services.limiter, 'booking-hold-email:' + hashSecret(email).toString('hex'), 10);
+	await enforceRateLimit(services.limiter, 'booking-hold-ip:' + caller.ip, 20);
+	await enforceRateLimit(services.limiter, 'booking-hold-email:' + hashSecret(email).toString('hex'), 10);
 	return inPractice(services, slug, caller, async (tx, tenantId, config) => {
 		const now = services.now(),
 			id = uuid(),
@@ -266,7 +266,7 @@ async function complete(tx: Tx, services: Services, tenantId: string, config: Se
 	};
 }
 export async function confirm(services: Services, slug: string, caller: Caller, id: string, code: string) {
-	enforceRateLimit(services.limiter, 'booking-confirm:' + id, 20);
+	await enforceRateLimit(services.limiter, 'booking-confirm:' + id, 20);
 	const result = await inPractice(services, slug, caller, async (tx, tenantId, config) => {
 		const now = services.now(),
 			hold = await tx.selectFrom('auth.bookingHolds').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();

@@ -25,6 +25,8 @@ const withoutTenant = [
 	// Filing addresses by their random local part: read before the workspace is known.
 	'auth.mail_inbound_addresses',
 	'auth.one_time_tokens',
+	// Rate-limit counters by a hash of the limit and its subject: counted before a caller is known.
+	'auth.rate_limits',
 	'auth.recovery_codes',
 	'auth.refresh_tokens',
 	'public.system_status',

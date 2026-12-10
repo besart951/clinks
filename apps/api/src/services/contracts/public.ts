@@ -69,7 +69,7 @@ export class PublicContracts {
 	}
 	async #session<T>(token: string, caller: GuestCaller, fn: (tx: Tx, s: Session) => Promise<T>) {
 		const services = this.#services;
-		enforceRateLimit(services.limiter, 'contract-link:' + (caller.ip ?? 'unknown'), 90);
+		await enforceRateLimit(services.limiter, 'contract-link:' + (caller.ip ?? 'unknown'), 90);
 		const link = await services.db
 			.selectFrom('auth.oneTimeTokens')
 			.select(['id', 'tenantId', 'contractSignerId'])

@@ -140,10 +140,10 @@ export class TenantService {
 	}
 
 	async invite(claims: AccessClaims, input: { email: string; roleId: string }, caller: Caller) {
-		this.#limit(`invite:user:${claims.sub}`, 20);
+		await this.#limit(`invite:user:${claims.sub}`, 20);
 		const { now } = this.#services;
 		const { invitation, token, tenant, roleName } = await this.#asManager(claims, async (tx, tenantId) => {
-			this.#limit(`invite:tenant:${tenantId}`, 30);
+			await this.#limit(`invite:tenant:${tenantId}`, 30);
 			const role = await this.#manageableRole(tx, tenantId, claims.sub, input.roleId, true);
 			const member = await tx
 				.selectFrom('memberships')
@@ -185,8 +185,8 @@ export class TenantService {
 	}
 
 	async resend(claims: AccessClaims, id: string, caller: Caller) {
-		this.#limit(`invite:user:${claims.sub}`, 20);
-		this.#limit(`invite:resend:${id}`, 5);
+		await this.#limit(`invite:user:${claims.sub}`, 20);
+		await this.#limit(`invite:resend:${id}`, 5);
 		const { email, tenant, roleName, token } = await this.#asManager(claims, async (tx, tenantId) => {
 			const existing = await tx
 				.selectFrom('invitations')
@@ -398,8 +398,8 @@ export class TenantService {
 			: { tenantId: invitation.tenantId, session: await this.#sessions.open(userId, caller, invitation.tenantId) };
 	}
 
-	#limit(key: string, limit: number) {
-		enforceRateLimit(this.#services.limiter, key, limit);
+	async #limit(key: string, limit: number) {
+		await enforceRateLimit(this.#services.limiter, key, limit);
 	}
 
 	/** Runs `work` in the caller's tenant, if their membership there may manage the team. */

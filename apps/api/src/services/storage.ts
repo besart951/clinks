@@ -213,7 +213,7 @@ export class StorageService {
 					) as ProductTranslationKey;
 				throw new ApiError(400, 'error.validation', fields);
 			}
-			enforceRateLimit(this.#services.limiter, `storage-save:${tenantId}`, 30);
+			await enforceRateLimit(this.#services.limiter, `storage-save:${tenantId}`, 30);
 			await assertPublicEndpoint(input.endpoint.trim(), allowInternal, this.#services.resolveHost);
 			const secret = input.secretAccessKey
 				? {
@@ -246,8 +246,8 @@ export class StorageService {
 
 	/** Writes, reads and removes a probe object in the active bucket outside any DB transaction and records the outcome. */
 	async test(claims: AccessClaims): Promise<StorageCheck> {
-		const row = await this.#tenant(claims, (tx, tenantId) => {
-			enforceRateLimit(this.#services.limiter, `storage-probe:${tenantId}`, 15);
+		const row = await this.#tenant(claims, async (tx, tenantId) => {
+			await enforceRateLimit(this.#services.limiter, `storage-probe:${tenantId}`, 15);
 			return this.#active(tx, tenantId);
 		});
 		const at = this.#services.now();

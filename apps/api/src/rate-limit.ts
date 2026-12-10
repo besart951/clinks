@@ -3,13 +3,16 @@ import { rateLimited } from './errors.ts';
 
 export const defaultLimitWindow = 15 * 60_000;
 
-/**
- * Fixed-window counters in memory. Enough for one API instance; with several instances behind the
- * proxy the same interface moves to Postgres or Redis.
- */
+/** Counts attempts per key in fixed windows. The API uses `PostgresRateLimiter`, so every instance counts together. */
+export interface RateLimit {
+	/** Counts one attempt; false once `limit` attempts happened within `windowMs`. */
+	attempt(key: string, limit: number, windowMs: number): boolean | Promise<boolean>;
+}
+
 type Window = { count: number; resetAt: number };
 
-export class RateLimiter {
+/** Fixed-window counters in memory: for tests and tools that run as one process. */
+export class RateLimiter implements RateLimit {
 	readonly #windows = new Map<string, Window>();
 	readonly #now: () => number;
 	readonly #capacity: number;
@@ -23,7 +26,6 @@ export class RateLimiter {
 		this.#now = now;
 	}
 
-	/** Counts one attempt; false once `limit` attempts happened within `windowMs`. */
 	attempt(key: string, limit: number, windowMs: number): boolean {
 		const now = this.#now();
 		let window = this.#windows.get(key);
@@ -85,11 +87,11 @@ export class RateLimiter {
 	}
 }
 
-export function enforceRateLimit(
-	limiter: RateLimiter,
+export async function enforceRateLimit(
+	limiter: RateLimit,
 	key: string,
 	limit: number,
 	windowMs = defaultLimitWindow,
-): void {
-	if (!limiter.attempt(key, limit, windowMs)) throw rateLimited();
+): Promise<void> {
+	if (!(await limiter.attempt(key, limit, windowMs))) throw rateLimited();
 }
