@@ -97,6 +97,11 @@ test(
 		await page.getByRole('button', { name: /^Aktionen für Kontrollierte Bewegung/ }).click();
 		await page.getByRole('menuitem', { name: 'Widerrufen', exact: true }).click();
 		await page.getByRole('button', { name: 'Bestätigen', exact: true }).click();
+		// The demo answers with a network's delay: reload the guest only once the revocation is saved.
+		const plan = page
+			.getByRole('article')
+			.filter({ has: page.getByRole('heading', { name: /^Kontrollierte Bewegung/ }) });
+		await expect(plan).toContainText('Widerrufen');
 		await guest.reload();
 		await expect(guest.getByText('Aktuell sind keine Inhalte für Sie freigegeben.')).toBeVisible();
 	},
