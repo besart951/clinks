@@ -23,7 +23,7 @@ export class InvoiceLinks {
 
 	/** What the link shows before the postcode; the workspace's name and the invoice number only. */
 	async details(token: string, caller: Caller): Promise<InvoiceLinkDetails> {
-		enforceRateLimit(this.#services.limiter, `invoice-view:${caller.ip ?? 'unknown'}`, 60);
+		await enforceRateLimit(this.#services.limiter, `invoice-view:${caller.ip ?? 'unknown'}`, 60);
 		const link = await this.#link(token);
 		return inScope(this.#services.db, { tenantId: link.tenantId, userId: null }, async (tx) => {
 			const row = await this.#linkRow(tx, link.sendId);
@@ -42,7 +42,7 @@ export class InvoiceLinks {
 	 * end the link; the workspace then sends a new one. Each opening is counted on the send log.
 	 */
 	async open(token: string, postcode: string, caller: Caller): Promise<InvoiceLinkFile> {
-		enforceRateLimit(this.#services.limiter, `invoice-link:${caller.ip ?? 'unknown'}`, 20);
+		await enforceRateLimit(this.#services.limiter, `invoice-link:${caller.ip ?? 'unknown'}`, 20);
 		const now = this.#services.now();
 		const result = await this.#services.db.transaction().execute(async (tx) => {
 			const link = await tx

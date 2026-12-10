@@ -146,6 +146,13 @@ export interface CredentialTable {
 	passwordChangedAt: Timestamp;
 }
 
+/** One fixed window of a rate limit; `key` is a hash of the limit's name and subject. */
+export interface RateLimitTable {
+	key: Uint8Array;
+	count: number;
+	resetAt: Date;
+}
+
 export interface RecoveryCodeTable {
 	id: string;
 	userId: string;
@@ -1215,6 +1222,7 @@ export interface Database extends MediaViewerTables {
 	invitations: InvitationTable;
 	audit: AuditTable;
 	'auth.credentials': CredentialTable;
+	'auth.rateLimits': RateLimitTable;
 	'auth.recoveryCodes': RecoveryCodeTable;
 	'auth.oneTimeTokens': OneTimeTokenTable;
 	'auth.refreshTokens': RefreshTokenTable;

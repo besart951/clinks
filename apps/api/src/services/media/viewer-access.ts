@@ -110,7 +110,7 @@ export function viewerAccess(services: Services) {
 			});
 		},
 		async start(context: ViewerContext, email: string, invitation: string | undefined, caller: Caller) {
-			if (caller.ip) enforceRateLimit(services.limiter, 'viewer-code-ip:' + caller.ip, 24);
+			if (caller.ip) await enforceRateLimit(services.limiter, 'viewer-code-ip:' + caller.ip, 24);
 			const id = uuid();
 			await inScope(services.db, sys(context), async (tx) => {
 				let parent;
@@ -122,11 +122,11 @@ export function viewerAccess(services: Services) {
 				}
 				// Keep the public response identical for rejected addresses and exhausted delivery quotas.
 				if (
-					!services.limiter.attempt(
+					!(await services.limiter.attempt(
 						'viewer-code-email:' + context.tenantId + ':' + hashSecret(email).toString('hex'),
 						5,
 						defaultLimitWindow,
-					)
+					))
 				)
 					return;
 				const code = randomCode(),
@@ -151,7 +151,7 @@ export function viewerAccess(services: Services) {
 			return { id };
 		},
 		async confirm(context: ViewerContext, id: string, code: string, caller: Caller) {
-			if (caller.ip) enforceRateLimit(services.limiter, 'viewer-check-ip:' + caller.ip, 60);
+			if (caller.ip) await enforceRateLimit(services.limiter, 'viewer-check-ip:' + caller.ip, 60);
 			const result = await inScope(services.db, sys(context), async (tx) => {
 				const time = now();
 				const c = await tx
