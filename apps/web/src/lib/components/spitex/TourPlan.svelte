@@ -9,7 +9,6 @@
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
 	import Printer from '@lucide/svelte/icons/printer';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Check from '@lucide/svelte/icons/check';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Users from '@lucide/svelte/icons/users';
 	import * as Card from '@clinks/ui/components/ui/card';
@@ -25,6 +24,8 @@
 	import WeekRelease from '#lib/components/spitex/WeekRelease.svelte';
 	import WeekLoadSheet from '#lib/components/spitex/WeekLoadSheet.svelte';
 	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
+	import TourDays from './TourDays.svelte';
+	import { tourDayName } from '#lib/features/spitex/tour-days';
 	import { GridSelection } from '#lib/features/calendar/time-grid.svelte';
 	import type { GridColumn, GridHandlers } from '#lib/features/calendar/grid-types';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
@@ -175,10 +176,6 @@
 	}
 
 	/** «Mo 23»: short enough for the whole week in one strip. */
-	function dayName(day: CalendarDate) {
-		return `${workspace.i18n.format(day, { weekday: 'short' }).replace(/\.$/u, '')} ${Number(day.slice(8))}`;
-	}
-
 	function weekMinutes(userId: UserId) {
 		return model.week.reduce((sum, day) => sum + model.minutesFor(userId, day), 0);
 	}
@@ -217,39 +214,7 @@
 	}
 </script>
 
-{#snippet days()}
-	<div
-		class="bg-muted relative flex max-w-full gap-0.5 overflow-x-auto rounded-lg p-0.5 max-md:w-full"
-		role="group"
-		aria-label={workspace.t('ui.ws.calendar.view_week')}
-	>
-		{#each model.week as day (day)}
-			{@const open = model.openOn(day)}
-			{@const active = day === model.date}
-			<button
-				type="button"
-				class="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs whitespace-nowrap pointer-coarse:py-2.5 max-md:flex-1 max-md:justify-center {active
-					? 'bg-background text-foreground font-semibold shadow-xs'
-					: 'text-muted-foreground hover:text-foreground'}"
-				onclick={() => model.setDate(day)}
-				aria-pressed={active}
-			>
-				<span>{dayName(day)}</span>
-				{#if open > 0}<span
-						class="rounded bg-amber-500/15 px-1 text-[10px] font-semibold text-amber-700 tabular-nums dark:text-amber-300"
-					>
-						<span aria-hidden="true">{open}</span><span class="sr-only">
-							{workspace.t('ui.ws.spitex.open_count', { count: open })}
-						</span>
-					</span>{:else}<Check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /><span
-						class="sr-only"
-					>
-						{workspace.t('ui.ws.spitex.all_assigned')}
-					</span>{/if}
-			</button>
-		{/each}
-	</div>
-{/snippet}
+{#snippet days()}<TourDays {model} />{/snippet}
 
 {#snippet staffMenu()}
 	<DropdownMenu.Root>
@@ -293,9 +258,9 @@
 			<span class="truncate uppercase max-sm:hidden">
 				{workspace.i18n.format(model.date, { weekday: 'long', day: 'numeric', month: 'short' })}
 			</span>
-			<span class="uppercase sm:hidden">{dayName(model.date)}</span>
+			<span class="uppercase sm:hidden">{tourDayName(workspace.i18n, model.date)}</span>
 		{:else if PlanLayout.detail(width) === 'short'}
-			<span class="uppercase">{dayName(model.date)}</span>
+			<span class="uppercase">{tourDayName(workspace.i18n, model.date)}</span>
 		{/if}
 		<span class="shrink-0 tabular-nums" title={workspace.t('ui.ws.spitex.day_total')}>
 			{workHours(model.dayMinutes)} h
@@ -424,11 +389,13 @@
 	<!-- One line of tools: the period, the view, who is shown and «⋯» with printing, the week's load and the zoom. -->
 	<CalendarToolbar
 		period={model.period}
-		{axis}
-		compactDayTitle
-		status={days}
-		more="always"
-		zoom={wide.current ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined}
+		options={{
+			axis,
+			compactDayTitle: true,
+			status: days,
+			more: 'always',
+			zoom: wide.current ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined,
+		}}
 	>
 		{#snippet actions()}{@render staffMenu()}{/snippet}
 		{#snippet menu()}
@@ -542,7 +509,7 @@
 								</li>
 							{:else}
 								<li class="text-muted-foreground flex items-center gap-2 text-sm">
-									<CircleCheck class="size-4 text-emerald-600" />{workspace.t('ui.ws.spitex.none_open')}
+									<CircleCheck class="text-success size-4" />{workspace.t('ui.ws.spitex.none_open')}
 								</li>
 							{/each}
 						</ul>

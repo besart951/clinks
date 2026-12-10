@@ -6,9 +6,6 @@
     "props": 5,
     "lines": 421
   },
-  "apps/web/src/lib/components/calendar/CalendarToolbar.svelte": {
-    "props": 9
-  },
   "apps/web/src/lib/components/calendar/DateJump.svelte": {
     "props": 5
   },
@@ -109,13 +106,10 @@
     "state": 9
   },
   "apps/web/src/lib/components/spitex/TourPlan.svelte": {
-    "lines": 604
+    "lines": 571
   },
   "apps/web/src/lib/components/time/TimeTeamSheet.svelte": {
     "props": 7
-  },
-  "apps/web/src/routes/(app)/calendar/+page.svelte": {
-    "lines": 539
   },
   "apps/web/src/routes/(app)/contacts/[id]/+page.svelte": {
     "lines": 519

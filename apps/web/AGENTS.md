@@ -38,8 +38,7 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   `name`, `email`, `role`, …).
 - `pnpm verify` holds these rules (`scripts/ci/check-components.mjs`): at most 4 props (`children` and `...rest`
   aside), 8 `$state` fields and 400 lines per component. What was over them is listed in
-  `scripts/ci/component-limits.json` and may only shrink: after a split, `node scripts/ci/check-components.mjs
---update` writes the smaller value down. Never raise an entry; split or group instead.
+  `scripts/ci/component-limits.json` and may only shrink: after a split, the check with `--update` writes the smaller value down. Never raise an entry; split or group instead.
 - Prefer `function name() {}` and method syntax; arrow functions for short inline callbacks.
 
 ## UI
