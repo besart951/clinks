@@ -216,6 +216,9 @@ pnpm ops:check -- --config-dir /etc/clinks
 
 ## Wenn etwas nicht geht
 
+Für den laufenden Betrieb (fehlerhafte Migration, Ausfall, Schlüssel, Verdacht auf Zugriff) siehe
+[betrieb.md](betrieb.md).
+
 | Symptom                                       | Ursache meistens                                                                             |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Kein Zertifikat, Browser warnt                | DNS zeigt noch nicht auf den Server; Caddy-Log ansehen                                       |
