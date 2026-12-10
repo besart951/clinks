@@ -73,7 +73,7 @@
 {/snippet}
 
 <div
-	class="flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] print:hidden"
+	class="-m-1 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden p-1 [scrollbar-width:none] print:hidden"
 	role="group"
 	aria-label={workspace.t('ui.ws.filter.title')}
 >
