@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { CalendarDate } from '@clinks/domain/records';
+import { dayStartMinutes } from '../src/lib/features/calendar/calendar.svelte.ts';
 import { clock, GridScale } from '../src/lib/features/calendar/grid-scale.svelte.ts';
 import { GridSelection, TimeGridModel } from '../src/lib/features/calendar/time-grid.svelte.ts';
 import type { GridColumn, GridHandlers } from '../src/lib/features/calendar/grid-types.ts';
@@ -103,6 +104,36 @@ describe('time grid model', () => {
 		const reader = model(false);
 		reader.grid.appointmentKey(key('ArrowUp'), visit, columns[0]);
 		assert.equal(reader.resized.length, 0);
+	});
+
+	it('drops a visit where it is let go, also outside its arrival window, and says when it is outside', () => {
+		const dropped: number[] = [];
+		const selection = new GridSelection();
+		const handlers = { drop: (_: Appointment, _date: CalendarDate, minutes: number) => dropped.push(minutes) };
+		const grid = new TimeGridModel(
+			() => ({ columns, handlers: handlers as unknown as GridHandlers, selection, view: { editable: true } }),
+			preferences,
+		);
+		grid.scale.available = 44 + 780 * 2;
+		const track = { getBoundingClientRect: () => ({ top: 0, left: 0 }) };
+		const at = (minutes: number) =>
+			({
+				clientX: 0,
+				clientY: (minutes - dayStartMinutes) * grid.scale.pixelsPerMinute,
+				currentTarget: track,
+				preventDefault() {},
+			}) as unknown as DragEvent;
+		selection.dragging = visit;
+		grid.dragOver(at(8 * 60 + 15), columns[0]);
+		assert.equal(grid.outside, false);
+		grid.dragOver(at(11 * 60), columns[0]);
+		assert.deepEqual(grid.hover, { key: 'one', minutes: 11 * 60 });
+		assert.equal(grid.outside, true);
+		grid.drop(at(11 * 60), columns[0]);
+		grid.dragStart({ dataTransfer: null } as unknown as DragEvent, visit);
+		grid.drop(at(7 * 60), columns[1]);
+		assert.deepEqual(dropped, [11 * 60, 7 * 60]);
+		assert.equal(grid.outside, false);
 	});
 
 	it('keeps the info card shut while something is dragged', () => {

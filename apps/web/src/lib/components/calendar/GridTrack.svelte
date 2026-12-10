@@ -79,7 +79,7 @@
 	{/if}
 	{#if arrival && arrivalBand}
 		{@const at = along(arrivalBand)}
-		<!-- The client's arrival window: a drop lands inside it. -->
+		<!-- The client's arrival window: a band to aim for; a drop outside it lands where it is let go. -->
 		<div
 			data-arrival-window
 			class="arrival-window pointer-events-none absolute z-[2] border-emerald-500/70 {horizontal
@@ -103,14 +103,19 @@
 		{/if}
 	{/if}
 	{#if preview}
+		<!-- Outside the arrival window the preview turns amber and says so in a second line: the drop still lands there. -->
 		<div
-			class="border-primary bg-primary/10 pointer-events-none absolute z-[4] rounded-md border-2 border-dashed px-1 text-[11px]"
+			data-drop-preview
+			class="pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed px-1 text-[11px] leading-tight {grid.outside
+				? 'border-warning tint-warning'
+				: 'border-primary bg-primary/10'}"
 			style:top={preview.box.top}
 			style:left={preview.box.left}
 			style:width={preview.box.width}
 			style:height={preview.box.height}
 		>
 			{clock(preview.minutes)}
+			{#if grid.outside}<span class="block font-medium">{workspace.t('ui.ws.spitex.drop_outside')}</span>{/if}
 		</div>
 	{/if}
 	{#each layoutDay(column.appointments, dayStartMinutes, dayEndMinutes) as item (item.appointment.id)}
