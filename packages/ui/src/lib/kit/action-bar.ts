@@ -1,10 +1,14 @@
-/** How far up from the window's bottom edge the toasts stack: their offset (24px) and one toast, with some slack. */
-const toastBand = 120;
+/**
+ * How far up from the window's bottom edge the toasts reach: their offset (24px) and three toasts spread out, as they
+ * are while the pointer rests on them.
+ */
+const toastReach = 240;
 
 /**
  * For `{@attach actionBar}` on a bar that sticks to the bottom of the window with the buttons to save or publish.
- * While the bar reaches into the strip where the toasts (bottom right) appear, `--action-bar` on the root holds how far
- * it reaches up from the window's bottom edge, so the toasts rise above it instead of covering its buttons.
+ * While the toasts (bottom right) could reach the bar, spread out under the pointer included, `--action-bar` on the
+ * root holds how far the bar reaches up from the window's bottom edge, so the toasts rise above it instead of covering
+ * its buttons.
  */
 export function actionBar(bar: HTMLElement) {
 	const root = document.documentElement;
@@ -12,8 +16,9 @@ export function actionBar(bar: HTMLElement) {
 	function measure() {
 		frame = 0;
 		const rect = bar.getBoundingClientRect();
-		const inBand = rect.height > 0 && rect.top < innerHeight && innerHeight - rect.bottom < toastBand;
-		root.style.setProperty('--action-bar', inBand ? `${Math.ceil(innerHeight - rect.top) + 8}px` : '0px');
+		const height = innerHeight - rect.top;
+		const reached = rect.height > 0 && height > 0 && height < toastReach;
+		root.style.setProperty('--action-bar', reached ? `${Math.ceil(height) + 8}px` : '0px');
 	}
 	function schedule() {
 		frame ||= requestAnimationFrame(measure);
