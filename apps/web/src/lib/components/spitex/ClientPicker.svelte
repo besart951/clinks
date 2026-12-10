@@ -4,6 +4,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Command from '@clinks/ui/components/ui/command';
 	import * as Popover from '@clinks/ui/components/ui/popover';
+	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import { createOptionSearch } from '../common/option-search';
@@ -47,23 +48,36 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content align="end" class="w-72 max-w-[calc(100vw-1rem)] p-0">
-		<Command.Root shouldFilter={false}>
-			<Command.Input aria-label={prompt} placeholder={prompt} bind:value={query} />
-			<Command.List class="max-h-[min(45dvh,18rem)] overflow-y-auto">
-				{#if oncreate}
-					<Command.Item value="new" onSelect={() => choose(oncreate)}>
-						<UserPlus class="size-4 shrink-0" />{workspace.t('ui.ws.spitex.new_client')}
-					</Command.Item>
-					<Command.Separator />
-				{/if}
-				{#if matches.length === 0}<p role="status" class="p-3 text-sm">{workspace.t('ui.ws.command.empty')}</p>{/if}
+	<!-- One panel like a launcher: the search on top, roomy rows with the person's initials, the new client below. -->
+	<Popover.Content align="start" class="w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl p-0 shadow-xl">
+		<Command.Root shouldFilter={false} class="rounded-none bg-transparent">
+			<Command.Input aria-label={prompt} placeholder={prompt} bind:value={query} class="h-12 text-base" />
+			<Command.List class="max-h-[min(50dvh,20rem)] overflow-y-auto p-1.5">
+				{#if matches.length === 0}<p role="status" class="text-muted-foreground px-3 py-6 text-center text-sm">
+						{workspace.t('ui.ws.command.empty')}
+					</p>{/if}
 				{#each matches as { client } (client.id)}
-					<Command.Item value={'client-' + client.id} onSelect={() => choose(() => onpick(client))}>
-						<span class="min-w-0 break-words">{client.name}</span>
+					<Command.Item
+						value={'client-' + client.id}
+						class="h-11 gap-3 rounded-lg px-2.5 text-[15px]"
+						onSelect={() => choose(() => onpick(client))}
+					>
+						<Initials name={client.name} size="sm" />
+						<span class="min-w-0 truncate">{client.name}</span>
 					</Command.Item>
 				{/each}
 			</Command.List>
+			{#if oncreate}
+				<div class="border-t p-1.5">
+					<Command.Item
+						value="new"
+						class="bg-muted/60 h-11 gap-3 rounded-lg px-2.5 text-[15px] font-medium"
+						onSelect={() => choose(oncreate)}
+					>
+						<UserPlus class="size-5 shrink-0" />{workspace.t('ui.ws.spitex.new_client')}
+					</Command.Item>
+				</div>
+			{/if}
 		</Command.Root>
 	</Popover.Content>
 </Popover.Root>
