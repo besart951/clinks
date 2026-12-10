@@ -8,7 +8,6 @@
 	import { page } from '$app/state';
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
 	import Printer from '@lucide/svelte/icons/printer';
-	import Plus from '@lucide/svelte/icons/plus';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
@@ -20,6 +19,7 @@
 	import WeekLoadSheet from '#lib/components/spitex/WeekLoadSheet.svelte';
 	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
 	import TourDays from './TourDays.svelte';
+	import ClientPicker from './ClientPicker.svelte';
 	import OpenVisit from './OpenVisit.svelte';
 	import StaffRowHead from './StaffRowHead.svelte';
 	import StaffMenu from './StaffMenu.svelte';
@@ -102,7 +102,7 @@
 	}
 
 	/** A new client from the open visits: right after saving, their first (still open) visit can be planned. */
-	function planFirstVisit(client: Party) {
+	function planFirstVisit(client: Pick<Party, 'id'>) {
 		createVisit({ partyId: client.id });
 	}
 
@@ -270,18 +270,12 @@
 					<Card.Header>
 						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
 						<Card.Action class="flex items-center">
-							{#if canAddClient}
-								<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-									aria-label={workspace.t('ui.ws.spitex.new_client')}
-									title={workspace.t('ui.ws.spitex.new_client')}
-									onclick={() => clientSheet.show(null, {}, ['client'])}
-								>
-									<Plus class="size-4" />
-								</Button>
+							{#if canWrite}
+								<ClientPicker
+									clients={model.resource.data?.clients ?? []}
+									onpick={planFirstVisit}
+									oncreate={canAddClient ? () => clientSheet.show(null, {}, ['client']) : undefined}
+								/>
 							{/if}
 							{@render toggleControl()}
 						</Card.Action>
