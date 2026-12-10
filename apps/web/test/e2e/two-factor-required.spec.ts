@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
+test.skip(!!process.env.VITE_API_URL, 'Exercises the demo backend; remote.spec.ts covers the API');
+
 test(
 	'a tenant requires two-factor sign-in: a member without it sets it up before the workspace opens',
-	{ tag: ['@settings', '@smoke'] },
+	{ tag: '@settings' },
 	async ({ page }) => {
 		await signIn(page);
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
