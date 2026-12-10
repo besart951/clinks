@@ -86,13 +86,16 @@ export class SessionService {
 				.where('revokedAt', 'is', null)
 				.executeTakeFirst();
 			if (replaced.numUpdatedRows === 0n) return { status: 'invalid' as const };
-			const role = row.tenantId ? await this.#roleIn(row.userId, row.tenantId, tx) : null;
-			const tenantId = role ? row.tenantId : null;
+			const member = row.tenantId ? await this.#roleIn(row.userId, row.tenantId, tx) : null;
+			// The device keeps its tenant while the membership lasts; the token names it only while the tenant
+			// admits the member (see `#access`).
+			const tenantId = member ? row.tenantId : null;
+			const role = tenantId ? await this.#roleIn(row.userId, tenantId, tx, true) : null;
 			const next = await this.#storeRefreshToken({ familyId: row.familyId, userId: row.userId, tenantId, caller }, tx);
 			return {
 				status: 'ok' as const,
 				userId: row.userId,
-				tenantId,
+				tenantId: role ? tenantId : null,
 				familyId: row.familyId,
 				role,
 				refreshToken: next,
