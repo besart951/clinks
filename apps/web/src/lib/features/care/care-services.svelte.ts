@@ -238,9 +238,12 @@ export class CareMonths {
 		});
 	}
 
-	/** Several clients in one step; one reason serves those that deviate from their order. */
+	/**
+	 * Several clients in one step; one reason serves those that deviate from their order. Each client's month is its
+	 * own record, so they are saved side by side and the dialog waits for one round trip, not one per client.
+	 */
 	async closeAll(rows: ClientMonthRow[], reason: string) {
-		for (const row of rows) await this.close(row, row.needsReason ? reason : '');
+		await Promise.all(rows.map((row) => this.close(row, row.needsReason ? reason : '')));
 	}
 
 	reopen(row: ClientMonthRow) {
