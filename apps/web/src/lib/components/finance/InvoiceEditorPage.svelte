@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { onMount, tick } from 'svelte';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Send from '@lucide/svelte/icons/send';
@@ -262,6 +263,7 @@
 					</section>
 				</div>
 				<div
+					{@attach actionBar}
 					class="bg-background/95 sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border-t px-4 py-3 backdrop-blur md:hidden"
 				>
 					<!-- Above the phone's bottom navigation, which is 3.25rem plus the safe area. -->

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { href } from '#lib/navigation';
 	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -240,6 +241,7 @@
 			</div>
 		</div>{/if}
 	<div
+		{@attach actionBar}
 		class="bg-card sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-0 flex min-w-0 flex-wrap items-center gap-2 rounded-b-xl border-t px-5 py-3.5 sm:px-6"
 	>
 		{#if error}<p class="text-destructive min-w-0 text-xs" role="alert">{error}</p>{/if}
