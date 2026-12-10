@@ -47,7 +47,7 @@
 		done={() => (editing = null)}
 	/>
 {:else}
-	<PageHeader title={workspace.t('ui.ws.contract.title')} description={workspace.t('ui.ws.contract.title_help')}>
+	<PageHeader title={workspace.t('ui.ws.contract.title')} about={workspace.t('ui.ws.contract.title_help')}>
 		{#snippet actions()}{#if templates && writable.length}<Button onclick={() => (creating = true)}>
 					{workspace.t('ui.ws.contract.new_template')}
 				</Button>{/if}{/snippet}

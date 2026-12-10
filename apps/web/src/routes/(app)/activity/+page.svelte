@@ -35,7 +35,7 @@
 <svelte:head><title>{workspace.t('ui.ws.nav.activity')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="audit.read">
-	<PageHeader title={workspace.t('ui.ws.nav.activity')} description={workspace.t('ui.audit_immutable')} />
+	<PageHeader title={workspace.t('ui.ws.nav.activity')} about={workspace.t('ui.audit_immutable')} />
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.activity.search')}

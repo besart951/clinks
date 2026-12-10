@@ -758,7 +758,7 @@ test(
 			.replace('RF61 2026 0043', creditorReference(number))
 			.replaceAll('>50.00<', '>120.00<')
 			.replaceAll('ZV20261205', `ZV${Date.now()}`);
-		await office.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Finanzen' }).click();
+		await office.getByRole('main').getByRole('link', { name: 'Finanzen', exact: true }).click();
 		const finance = office.getByRole('navigation', { name: 'Finanzen', exact: true });
 		await finance.getByRole('link', { name: 'Zahlungseingang' }).click();
 		await expect(office.getByRole('heading', { name: 'Bankdatei importieren' })).toBeVisible();

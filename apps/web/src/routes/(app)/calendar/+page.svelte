@@ -268,13 +268,19 @@
 		else create(model.anchor, 9 * 60, session.user?.id);
 	}
 
-	/** How the view on show is worked, behind the «i»: only for those who may change something there. */
+	/** How the view on show is worked: only for those who may change something there. */
 	const help = $derived.by(() => {
 		if (taskBoard) return canWriteTasks ? 'ui.ws.planner.keyboard_hint' : null;
 		if (!canWrite) return null;
 		if (model.display === 'board') return 'ui.ws.calendar.board_hint';
 		return axis.value === 'horizontal' ? 'ui.ws.calendar.hint_horizontal' : 'ui.ws.calendar.hint';
 	});
+	/** Behind the «i»: what the page is for, then how the view on show is worked. */
+	const about = $derived(
+		[workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text'), help && workspace.t(help)]
+			.filter(Boolean)
+			.join('\n\n'),
+	);
 
 	/** Anything for the «⋯» beside the primary action. */
 	const hasMore = $derived(bookingInbox || (canWriteTasks && !taskBoard) || (canWrite && taskBoard) || ownList);
@@ -439,18 +445,10 @@
 	<!-- A docked task window takes the right edge; the calendar moves aside instead of lying under it. -->
 	<div bind:this={frame} style:padding-inline-end="{aside}px">
 		<!-- The views as tabs; inside each, the period, the filters and, on a phone, the week to pick a day from. -->
-		<CalendarViewTabs
-			displays={access.displays}
-			value={model.display}
-			onchange={(display) => model.setDisplay(display)}
-		>
+		<CalendarViewTabs displays={access.displays} {model}>
 			{#snippet header(views)}
 				<!-- One line on a wide screen: title, views, «Neu» and «⋯»; on a phone the views span the width below. -->
-				<PageHeader
-					title={workspace.t('ui.ws.module.calendar')}
-					description={workspace.t(access.ownOnly ? 'ui.ws.visits.text' : 'ui.ws.calendar.page_text')}
-					help={help ? workspace.t(help) : undefined}
-				>
+				<PageHeader title={workspace.t('ui.ws.module.calendar')} {about}>
 					{#snippet context()}<FieldSwitch {model} />{/snippet}
 					{#snippet actions()}
 						{#if wide.current}{@render views?.()}{@render headerActions()}{/if}

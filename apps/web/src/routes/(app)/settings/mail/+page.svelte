@@ -76,7 +76,7 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.mail')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="settings.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.mail')} description={workspace.t('ui.ws.mail_settings.text')} />
+	<PageHeader title={workspace.t('ui.ws.settings.mail')} about={workspace.t('ui.ws.mail_settings.text')} />
 	<AsyncView resource={model.resource}>
 		{#snippet children({ settings, members })}
 			<div class="@container space-y-6">

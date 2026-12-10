@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import Inbox from '@lucide/svelte/icons/inbox';
 	import Send from '@lucide/svelte/icons/send';
 	import FileText from '@lucide/svelte/icons/file-text';
@@ -114,14 +115,11 @@
 						class="text-muted-foreground text-xs tabular-nums"
 					>
 						{model.count(folder)}
-					</span>{/if}{:else if model.unread(folder) > 0}<span
-					class="rounded-full px-1.5 text-[11px] tabular-nums {folder === 'inbox'
-						? 'bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold'
-						: 'bg-muted-foreground/15 text-muted-foreground'}"
-					aria-label={workspace.t('ui.ws.mail.unread_count', { count: model.unread(folder) })}
-				>
-					{model.unread(folder)}
-				</span>{/if}
+					</span>{/if}{:else if model.unread(folder) > 0}<Count
+					value={model.unread(folder)}
+					tone={folder === 'inbox' ? 'primary' : 'muted'}
+					label={workspace.t('ui.ws.mail.unread_count', { count: model.unread(folder) })}
+				/>{/if}
 		</button>
 	{/each}
 	{#if dragging}

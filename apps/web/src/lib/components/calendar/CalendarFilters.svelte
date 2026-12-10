@@ -7,6 +7,7 @@
 	appointments.
 -->
 <script lang="ts">
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import type { Snippet } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -59,7 +60,7 @@
 {#snippet tinted(label: string, color: string, pressed: boolean, onclick: () => void)}
 	<button
 		type="button"
-		class="{chip} aria-pressed:border-[color-mix(in_oklab,var(--chip)_40%,var(--card))] aria-pressed:bg-[color-mix(in_oklab,var(--chip)_12%,var(--card))]"
+		class="{chip} aria-pressed:border-[color-mix(in_oklab,var(--chip)_40%,var(--card))] aria-pressed:tint-[color:var(--chip)]"
 		style:--chip={color}
 		aria-pressed={pressed}
 		{onclick}
@@ -116,11 +117,10 @@
 	{#if appointments && !model.onlyMine && people.people.length > 0}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger class="{chip} {hiddenCount > 0 ? 'border-foreground text-foreground' : ''}">
-				{workspace.t('ui.ws.calendar.people')}{#if hiddenCount > 0}<span
-						class="bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold grid min-w-5 place-items-center rounded-full px-1 text-[11px] tabular-nums"
-					>
-						{hiddenCount}<span class="sr-only">{workspace.t('ui.ws.calendar.people_hidden')}</span>
-					</span>{/if}<ChevronDown class="size-3.5" />
+				{workspace.t('ui.ws.calendar.people')}{#if hiddenCount > 0}<Count
+						value={hiddenCount}
+						label={workspace.t('ui.ws.calendar.people_hidden', { count: hiddenCount })}
+					/>{/if}<ChevronDown class="size-3.5" />
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start" class="w-60">
 				{#each people.people as person (person.id)}

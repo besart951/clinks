@@ -15,9 +15,7 @@
 </script>
 
 {#if days !== null && session.can('billing.manage')}
-	<p
-		class="mb-1 flex items-center gap-2 rounded-lg bg-[color-mix(in_oklab,var(--warning)_10%,var(--card))] px-2.5 py-2 text-[12px]"
-	>
+	<p class="mb-1 flex items-center gap-2 rounded-lg tint-warning px-2.5 py-2 text-[12px]">
 		<span class="size-1.5 shrink-0 rounded-full bg-[var(--warning)]" aria-hidden="true"></span>
 		<span class="min-w-0 flex-1 truncate">
 			{days === 1 ? workspace.t('ui.ws.shell.trial_day_one') : workspace.t('ui.ws.shell.trial_days', { days })}

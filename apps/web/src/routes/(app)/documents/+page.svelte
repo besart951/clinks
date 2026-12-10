@@ -168,7 +168,7 @@
 <svelte:head><title>{workspace.t('ui.ws.module.documents')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="documents.read">
-	<PageHeader title={workspace.t('ui.ws.module.documents')} description={workspace.t('ui.ws.documents.description')}>
+	<PageHeader title={workspace.t('ui.ws.module.documents')} about={workspace.t('ui.ws.documents.description')}>
 		{#snippet actions()}
 			{#if canWrite}
 				<!-- On a phone «Hochladen» stands alone; a new folder and the scan wait behind «⋯». -->

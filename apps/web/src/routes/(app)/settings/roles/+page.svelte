@@ -49,7 +49,7 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.roles')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="roles.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.roles')} help={workspace.t('ui.ws.roles.text')}>
+	<PageHeader title={workspace.t('ui.ws.settings.roles')} about={workspace.t('ui.ws.roles.text')}>
 		{#snippet actions()}
 			<div
 				class="bg-muted hidden rounded-lg p-0.5 md:inline-flex"

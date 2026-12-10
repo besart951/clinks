@@ -3,6 +3,7 @@
 	them together (a popover on wide screens, a sheet from the bottom on phones). Further page actions follow.
 -->
 <script lang="ts">
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
@@ -44,11 +45,7 @@
 {#snippet trigger(props: Record<string, unknown>)}
 	<Button {...props} variant="outline" class="gap-1.5" aria-label={label}>
 		<SlidersHorizontal class="size-4" />{workspace.t('ui.ws.filter.title')}
-		{#if active > 0}<span
-				class="bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold rounded-full px-1.5 text-xs tabular-nums"
-			>
-				{active}
-			</span>{/if}
+		{#if active > 0}<Count value={active} />{/if}
 	</Button>
 {/snippet}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import Tags from '@lucide/svelte/icons/tags';
 	import X from '@lucide/svelte/icons/x';
 	import * as Popover from '@clinks/ui/components/ui/popover';
@@ -20,11 +21,7 @@
 			{#snippet child({ props })}
 				<Button {...props} variant="outline" class="gap-1.5">
 					<Tags class="size-4" />{workspace.t('ui.ws.labels.title')}
-					{#if value.length > 0}<span
-							class="bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold rounded-full px-1.5 text-xs tabular-nums"
-						>
-							{value.length}
-						</span>{/if}
+					{#if value.length > 0}<Count value={value.length} />{/if}
 				</Button>
 			{/snippet}
 		</Popover.Trigger>
