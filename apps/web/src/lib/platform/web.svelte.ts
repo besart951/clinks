@@ -1,4 +1,5 @@
 import { saveWebFile } from './save-file.ts';
+import { version } from '$app/env';
 import { updated } from '$app/state';
 import type { OfflineFiles, SharedInbox, FileStore, Notifier, Platform, Updater } from './types.ts';
 import { StoragePreferences, StorageSecrets, browserStorage, removePreferencePrefixes } from './web-storage.ts';
@@ -44,6 +45,7 @@ const browserNotifier: Notifier = {
 
 /** SvelteKit polls the deployed version (`version.pollInterval`); activate any waiting SW before reloading. */
 const browserUpdater: Updater = {
+	version,
 	get available() {
 		return updated.current;
 	},

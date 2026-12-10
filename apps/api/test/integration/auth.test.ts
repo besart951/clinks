@@ -303,8 +303,10 @@ describe('two-factor sign-in', () => {
 			'secret is JWE ciphertext, not raw bytes',
 		);
 
-		const enable = () =>
-			api.client().call('POST', '/me/two-factor/enable', { token, body: { code: api.totp(setup.body.secret) } });
+		// One code for the enrollment and for the replay below: read again later, the clock may have moved to the
+		// next 30s step, where the code would be a fresh one.
+		const enrollmentCode = api.totp(setup.body.secret);
+		const enable = () => api.client().call('POST', '/me/two-factor/enable', { token, body: { code: enrollmentCode } });
 		const enrollment = await Promise.all([enable(), enable()]);
 		assert.deepEqual(enrollment.map((r) => r.status).sort(), [200, 400]);
 		const enabled = enrollment.find((r) => r.status === 200)!;
@@ -332,7 +334,7 @@ describe('two-factor sign-in', () => {
 
 		// Reusing the enrollment code in the same 30s time step is blocked against replay.
 		const replaySameStep = await browser.call('POST', '/auth/two-factor', {
-			body: { challengeId: signIn.body.challengeId, code: api.totp(setup.body.secret) },
+			body: { challengeId: signIn.body.challengeId, code: enrollmentCode },
 		});
 		assert.equal(replaySameStep.status, 400);
 

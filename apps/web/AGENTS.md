@@ -26,6 +26,9 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   `restore`, `subscribe`) and platform interfaces (`src/lib/platform`: `FileStore`, `SecureStorage`, `Notifier`,
   `Updater`). Never call `fetch`, `localStorage` or IndexedDB from a screen.
 - Errors arrive localized from the API or mock; render them verbatim, no local error maps.
+- Unhandled errors go to the error log by themselves (`WorkspaceRoot`, `workspace.errorLog`): no page reports its
+  own, and a failure the app shows to the person is an `ApiError`, which is never reported. A report carries the
+  error's name, message and stack, the route with ids replaced and the build; nothing of the person or their input.
 - A page that shows a file with health data (patient, Spitex client) tells the access log when it opens:
   `workspace.recordAccess.opened(partyId, 'patient' | 'client')` in `onMount`, behind the same module and right as
   the page. It never waits or fails; offline openings are kept on the device and sent later.

@@ -7450,17 +7450,41 @@
         "de-CH": "CLinks Plattform",
         "en-US": "CLinks platform"
       },
+      "ui.ws.admin.errors.title": {
+        "de-CH": "Fehlerprotokoll",
+        "en-US": "Error log"
+      },
+      "ui.ws.admin.errors.text": {
+        "de-CH": "Unbehandelte Fehler der Web-App, wie die Geräte sie melden: ohne Person, Arbeitsbereich und Eingaben.",
+        "en-US": "Unhandled errors of the web app as devices report them: without person, workspace or input."
+      },
+      "ui.ws.admin.errors.fault": {
+        "de-CH": "Fehler",
+        "en-US": "Fault"
+      },
+      "ui.ws.admin.errors.page": {
+        "de-CH": "Seite",
+        "en-US": "Page"
+      },
+      "ui.ws.admin.errors.version": {
+        "de-CH": "Version",
+        "en-US": "Version"
+      },
+      "ui.ws.admin.errors.count": {
+        "de-CH": "Anzahl",
+        "en-US": "Count"
+      },
+      "ui.ws.admin.errors.last_seen": {
+        "de-CH": "Zuletzt",
+        "en-US": "Last seen"
+      },
+      "ui.ws.admin.errors.none": {
+        "de-CH": "Keine Fehler gemeldet",
+        "en-US": "No errors reported"
+      },
       "ui.ws.admin.text": {
         "de-CH": "Alle Mandanten mit Nutzung, Feature-Flags und Support-Zugang.",
         "en-US": "All tenants with usage, feature flags and support access."
-      },
-      "ui.ws.admin.unavailable": {
-        "de-CH": "Kein Backoffice in dieser Umgebung",
-        "en-US": "No backoffice in this environment"
-      },
-      "ui.ws.admin.unavailable_text": {
-        "de-CH": "Mandanten, Feature-Flags und Support-Zugang lassen sich hier nicht verwalten.",
-        "en-US": "Tenants, feature flags and support access cannot be managed here."
       },
       "ui.ws.admin.search": {
         "de-CH": "Mandant suchen",

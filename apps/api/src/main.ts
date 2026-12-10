@@ -11,6 +11,7 @@ import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { smtpMailer } from './mailer.ts';
 import { PostgresRateLimiter, pruneRateLimits } from './services/rate-limits.ts';
+import { pruneClientErrors } from './services/client-errors.ts';
 import type { Services } from './services/context.ts';
 import { MailWorker } from './services/mail-worker.ts';
 import { InboundMail } from './services/inbound.ts';
@@ -134,6 +135,7 @@ const pruneTimer = setInterval(() => {
 	void expireSignUps(db, new Date())
 		.then(() => pruneExpiredTokens(db, new Date()))
 		.then(() => pruneRateLimits(db, new Date()))
+		.then(() => pruneClientErrors(db, new Date()))
 		.then(() => pruneMailOutbox(db, new Date()))
 		.catch((error: unknown) =>
 			console.error(

@@ -15,6 +15,9 @@ Hono 4 on Node with `@hono/zod-openapi`. Owns sign-in, tenants, invitations, tok
 - Reads of health data are not audited by a route (the app reads its local database): the device reports that a
   patient's or client's file was opened (`POST /parties/opened`, `RecordAccess`), one `party.opened` entry per person
   and file in half an hour.
+- The web app's error log (`ClientErrors`, `auth.client_errors`): `POST /client-errors` is public, limited per
+  address and cut to size; a fault seen for the first time is also logged as `{"event":"client.error"}`.
+  `GET /platform/client-errors` is for super administrators.
 - Rate limits: `await enforceRateLimit(services.limiter, '<endpoint>:<subject>', limit)`. They are counted in
   Postgres (`PostgresRateLimiter`, `auth.rate_limits`) on connections of their own, so every instance counts together.
 - Sync writes (`POST /sync/write`, `services/sync.ts`): one client transaction applied atomically; the domain schema

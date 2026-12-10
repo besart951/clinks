@@ -44,6 +44,13 @@
 	});
 </script>
 
+<!-- Faults nothing caught go to the error log, so the operator learns of them before a customer calls. -->
+<svelte:window
+	onerror={(event: Event) =>
+		started.errorLog.report(event instanceof ErrorEvent ? (event.error ?? event.message) : null)}
+	onunhandledrejection={(event) => started.errorLog.report(event.reason)}
+/>
+
 <TooltipProvider delayDuration={300}>
 	{#key publicParamKey}
 		{@render children()}
