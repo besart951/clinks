@@ -31,7 +31,7 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.storage')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="settings.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.storage')} description={workspace.t('ui.ws.storage.text')} />
+	<PageHeader title={workspace.t('ui.ws.settings.storage')} about={workspace.t('ui.ws.storage.text')} />
 	{#if !model.loaded}
 		<SkeletonRows variant="detail" />
 	{:else if model.loadError}

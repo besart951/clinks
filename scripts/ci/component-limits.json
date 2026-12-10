@@ -47,9 +47,6 @@
   "apps/web/src/lib/components/common/InlineTitle.svelte": {
     "props": 6
   },
-  "apps/web/src/lib/components/common/PageHeader.svelte": {
-    "props": 6
-  },
   "apps/web/src/lib/components/common/PillSelect.svelte": {
     "props": 6
   },
@@ -123,7 +120,7 @@
     "props": 7
   },
   "apps/web/src/routes/(app)/calendar/+page.svelte": {
-    "lines": 562
+    "lines": 560
   },
   "apps/web/src/routes/(app)/contacts/[id]/+page.svelte": {
     "lines": 519

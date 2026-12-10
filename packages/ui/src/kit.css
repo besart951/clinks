@@ -190,3 +190,12 @@ html:has(.stuck-page) {
 		--fade-end: var(--fade-size);
 	}
 }
+
+/*
+ * A tinted surface: a light wash of a tone over the card (`tint-primary`, `tint-warning`,
+ * `aria-pressed:tint-[color:var(--chip)]`). Counts, badges and pressed chips carry their colour this way instead of
+ * white text on a solid fill; the text takes the tone itself (`text-primary`).
+ */
+@utility tint-* {
+	background-color: color-mix(in oklab, --value(--color-*, [color]) 12%, var(--card));
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
@@ -21,7 +22,7 @@
 		navigationGroups,
 		type NavigationItem,
 	} from '#lib/features/shell/navigation-items';
-	import { NavBadges } from '#lib/features/shell/nav-badges.svelte';
+	import { NavBadges, type NavBadge } from '#lib/features/shell/nav-badges.svelte';
 	import LocalePicker from './LocalePicker.svelte';
 	import TrialNote from './TrialNote.svelte';
 	import { href, routePath } from '#lib/navigation';
@@ -96,11 +97,8 @@
 		'group/entry text-foreground/80 hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-card aria-[current=page]:ring-border relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:ring-1';
 	const entryIcon =
 		'size-4 shrink-0 opacity-75 group-aria-[current=page]/entry:text-primary group-aria-[current=page]/entry:opacity-100';
-	/** Badges are tinted: the count in the tone's colour on a light wash of it. */
-	const badgeTone = {
-		attention: 'bg-[color-mix(in_oklab,var(--warning)_14%,var(--card))] text-[var(--warning)]',
-		info: 'bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary',
-	} as const;
+	/** Badges are tinted counts: attention in the warning tone, information in the primary one. */
+	const badgeTone = { attention: 'warning', info: 'primary' } as const satisfies Record<NavBadge['tone'], string>;
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -194,14 +192,11 @@
 								></span>
 								<span class="sr-only">{workspace.t('ui.ws.shell.badge', { count: badge.count })}</span>
 							{:else if badge}
-								<span
-									class="grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums {badgeTone[
-										badge.tone
-									]}"
-									aria-label={workspace.t('ui.ws.shell.badge', { count: badge.count })}
-								>
-									{badge.count}
-								</span>
+								<Count
+									value={badge.count}
+									tone={badgeTone[badge.tone]}
+									label={workspace.t('ui.ws.shell.badge', { count: badge.count })}
+								/>
 							{/if}
 						</a>
 					{/each}

@@ -893,7 +893,7 @@ export const productDefaultTranslations = {
 	"ui.ws.calendar.peek.open": "Öffnen",
 	"ui.ws.calendar.peek.open_hint": "Doppelklick öffnet den Termin.",
 	"ui.ws.calendar.people": "Personen",
-	"ui.ws.calendar.people_hidden": "ausgeblendet",
+	"ui.ws.calendar.people_hidden": "{count} ausgeblendet",
 	"ui.ws.calendar.previous": "Zurück",
 	"ui.ws.calendar.quick_pick": "Schnellwahl",
 	"ui.ws.calendar.remove_location": "Ort entfernen",

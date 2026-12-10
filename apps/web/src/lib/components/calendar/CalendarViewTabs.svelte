@@ -12,19 +12,19 @@
 	import ListIcon from '@lucide/svelte/icons/list';
 	import Kanban from '@lucide/svelte/icons/square-kanban';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
-	import type { CalendarDisplay } from '#lib/features/calendar/calendar-views';
+	import { isDisplay, type CalendarDisplay } from '#lib/features/calendar/calendar-views';
+	import type { CalendarModel } from '#lib/features/calendar/calendar.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
 		displays,
-		value,
-		onchange,
+		model,
 		header,
 		children,
 	}: {
 		displays: readonly CalendarDisplay[];
-		value: CalendarDisplay;
-		onchange: (display: CalendarDisplay) => void;
+		/** Shows and changes the view on display. */
+		model: Pick<CalendarModel, 'display' | 'setDisplay'>;
 		/** Renders the page's head with the switch where it belongs. */
 		header: Snippet<[Snippet | undefined]>;
 		children: Snippet;
@@ -56,9 +56,13 @@
 {/snippet}
 
 {#if displays.length > 1}
-	<Tabs.Root {value} onValueChange={(next) => onchange(next as CalendarDisplay)} activationMode="manual">
+	<Tabs.Root
+		value={model.display}
+		onValueChange={(next) => isDisplay(next) && model.setDisplay(next)}
+		activationMode="manual"
+	>
 		{@render header(list)}
-		<Tabs.Content {value} class="min-w-0 outline-none">
+		<Tabs.Content value={model.display} class="min-w-0 outline-none">
 			{@render children()}
 		</Tabs.Content>
 	</Tabs.Root>

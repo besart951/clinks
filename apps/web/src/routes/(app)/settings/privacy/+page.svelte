@@ -23,7 +23,7 @@
 
 <svelte:head><title>{workspace.t('ui.ws.settings.privacy')} · CLinks</title></svelte:head>
 
-<PageHeader title={workspace.t('ui.ws.settings.privacy')} description={workspace.t('ui.ws.privacy.text')} />
+<PageHeader title={workspace.t('ui.ws.settings.privacy')} about={workspace.t('ui.ws.privacy.text')} />
 <div class="space-y-6">
 	<Card.Root>
 		<Card.Header><Card.Title>{workspace.t('ui.ws.privacy.hosting')}</Card.Title></Card.Header>
