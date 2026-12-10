@@ -49,4 +49,10 @@
 		{@render children()}
 	{/key}
 </TooltipProvider>
-<Toaster position="bottom-right" closeButton />
+<!-- Above a fixed action bar while one sits at the bottom (`actionBar` sets --action-bar), so no toast covers its buttons. -->
+<Toaster
+	position="bottom-right"
+	closeButton
+	offset={{ bottom: 'calc(24px + var(--action-bar, 0px))' }}
+	mobileOffset={{ bottom: 'calc(16px + var(--action-bar, 0px))' }}
+/>
