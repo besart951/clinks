@@ -40,6 +40,16 @@ class RecordingBackend extends MobileBackend {
   }
 }
 
+class LogoutBackend extends MobileBackend {
+  LogoutBackend() : super('de-CH');
+  String? revoked;
+  @override
+  Future<dynamic> request(String path, {Map<String, dynamic>? body}) async {
+    expect(path, '/auth/sign-out');
+    revoked = body?['refreshToken'] as String?;
+  }
+}
+
 class ExpiredBackend extends MobileBackend {
   ExpiredBackend(super.locale, {super.onSessionExpired});
   final paths = <String>[];
@@ -90,7 +100,7 @@ void main() {
     'a failing refresh cannot retain the local session during logout',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
-      final backend = MobileBackend('de-CH');
+      final backend = LogoutBackend();
       await backend.adopt({
         'accessToken': 'old',
         'refreshToken': 'old',
@@ -104,6 +114,7 @@ void main() {
       );
       delayed.completeError(TimeoutException('test'));
       await result;
+      expect(backend.revoked, 'old');
       expect(backend.session, isNull);
       expect(await backend.store.read(key: 'refresh'), isNull);
     },
@@ -147,13 +158,9 @@ void main() {
       );
     },
   );
-  test('contact kind determines which name to show', () {
-    const fields = {
-      'first_name': 'Ana',
-      'last_name': 'Moser',
-      'company_name': 'Planning AG',
-    };
-    expect(contactDisplayName({...fields, 'kind': 'person'}), 'Ana Moser');
-    expect(contactDisplayName({...fields, 'kind': 'company'}), 'Planning AG');
+  test('a party shows its stored display name', () {
+    expect(partyDisplayName({'display_name': 'Ana Moser'}), 'Ana Moser');
+    expect(partyDisplayName({'display_name': 'Planning AG'}), 'Planning AG');
+    expect(partyDisplayName({}), '');
   });
 }

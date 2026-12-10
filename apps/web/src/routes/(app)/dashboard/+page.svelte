@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { headingOf } from '#lib/features/calendar/appointment-heading';
+	import { taskBoardPath } from '#lib/features/calendar/calendar-views';
 	import { onMount } from 'svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -19,11 +21,12 @@
 	import { Progress } from '@clinks/ui/components/ui/progress';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ActivityFeed, { type Actor } from '#lib/components/common/ActivityFeed.svelte';
-	import KpiCard from '#lib/components/kit/KpiCard.svelte';
+	import StatGroup from '#lib/components/common/StatGroup.svelte';
+	import StatTile from '#lib/components/common/StatTile.svelte';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
-	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import { minutesBetween } from '@clinks/domain/dates';
-	import { DashboardModel } from '#lib/features/dashboard/dashboard.svelte';
+	import { DashboardModel, groupHints, type DashboardHint } from '#lib/features/dashboard/dashboard.svelte';
+	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import { today } from '@clinks/domain/dates';
 	import { href } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
@@ -37,6 +40,12 @@
 	let actors = $state(new Map<string, Actor>());
 
 	const hintIcons = { invoice: ReceiptText, task: Flag, visit: House, billing: Banknote };
+	const hintGroupLabels = {
+		invoice: 'ui.ws.dashboard.group_invoice',
+		task: 'ui.ws.dashboard.group_task',
+		visit: 'ui.ws.dashboard.group_visit',
+		billing: 'ui.ws.dashboard.group_billing',
+	} satisfies Record<DashboardHint['kind'], ProductTranslationKey>;
 	const hintTone = {
 		invoice: 'text-destructive',
 		task: 'text-[var(--warning)]',
@@ -64,12 +73,13 @@
 
 <svelte:head><title>{workspace.t('ui.ws.nav.dashboard')} · CLinks</title></svelte:head>
 
-<header class="mb-6 flex flex-wrap items-end gap-4">
+<!-- The start page's head follows every page's: one calm line, the date quietly below the greeting. -->
+<header class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
 	<div class="flex-1">
-		<h1 class="text-[30px] leading-9 font-semibold tracking-tight">
+		<h1 class="text-xl leading-8 font-semibold tracking-tight">
 			{workspace.t(model.greeting(), { name: session.user?.firstName ?? '' })}
 		</h1>
-		<p class="text-muted-foreground mt-1 text-sm">
+		<p class="text-muted-foreground text-[13px]">
 			{workspace.i18n.format(today(), { weekday: 'long', day: 'numeric', month: 'long' })}
 		</p>
 	</div>
@@ -105,30 +115,44 @@
 				</Card.Header>
 				<Card.Content class="space-y-4">
 					<Progress value={(doneSteps / data.setup.length) * 100} aria-label={workspace.t('ui.ws.setup.title')} />
+					<!-- What is left to do; the steps already done fold away. -->
 					<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{#each data.setup as step (step.key)}
+						{#each data.setup.filter((step) => !step.done) as step (step.key)}
 							<li>
 								<a
 									href={href(step.path)}
-									class="hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-sm {step.done
-										? 'text-muted-foreground line-through'
-										: ''}"
+									class="hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
 								>
-									{#if step.done}<CircleCheck class="size-4 text-emerald-600" />{:else}<Circle class="size-4" />{/if}
-									{workspace.t(`ui.ws.setup.${step.key}`)}
+									<Circle class="size-4" />{workspace.t(`ui.ws.setup.${step.key}`)}
 								</a>
 							</li>
 						{/each}
 					</ul>
+					{#if doneSteps > 0}
+						<details class="text-sm">
+							<summary class="text-muted-foreground cursor-pointer text-xs">
+								{workspace.t('ui.ws.setup.done_steps', { count: doneSteps })}
+							</summary>
+							<ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+								{#each data.setup.filter((step) => step.done) as step (step.key)}
+									<li class="text-muted-foreground flex items-center gap-2 px-3 py-1 text-xs">
+										<CircleCheck class="size-3.5 text-emerald-600" aria-hidden="true" />{workspace.t(
+											`ui.ws.setup.${step.key}`,
+										)}
+									</li>
+								{/each}
+							</ul>
+						</details>
+					{/if}
 				</Card.Content>
 			</Card.Root>
 		{/if}
 
-		<div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+		<StatGroup label={workspace.t('ui.ws.dashboard.key_figures')}>
 			{#if agendaPath}
-				<KpiCard
-					path={agendaPath}
-					kpi={{
+				<StatTile
+					href={agendaPath}
+					stat={{
 						icon: CalendarDays,
 						label: workspace.t('ui.ws.dashboard.appointments_today'),
 						value: String(data.appointmentsToday.filter((row) => row.end < now).length),
@@ -136,20 +160,22 @@
 						sub: workspace.t('ui.ws.dashboard.done_so_far'),
 					}}
 				/>
-				<KpiCard
-					path={agendaPath}
-					kpi={{
+				<StatTile
+					href={agendaPath}
+					stat={{
 						icon: Clock,
 						label: workspace.t('ui.ws.dashboard.up_next'),
 						value: next ? workspace.i18n.time(next.start) : '–',
-						sub: next ? next.title : workspace.t('ui.ws.dashboard.day_done'),
+						sub: next
+							? headingOf(workspace, next, next.partyId ? data.names.get(next.partyId) : null).name
+							: workspace.t('ui.ws.dashboard.day_done'),
 					}}
 				/>
 			{/if}
 			{#if session.hasModule('planner') && session.can('planner.read')}
-				<KpiCard
-					path="/planner"
-					kpi={{
+				<StatTile
+					href={taskBoardPath}
+					stat={{
 						icon: SquareKanban,
 						label: workspace.t('ui.ws.dashboard.open_tasks'),
 						value: String(data.openTaskCount),
@@ -157,9 +183,9 @@
 					}}
 				/>
 			{:else if session.hasModule('mail') && session.can('mail.read')}
-				<KpiCard
-					path="/mail"
-					kpi={{
+				<StatTile
+					href="/mail"
+					stat={{
 						icon: Mail,
 						label: workspace.t('ui.ws.dashboard.unread_mails'),
 						value: String(data.unreadMails),
@@ -168,9 +194,9 @@
 				/>
 			{/if}
 			{#if session.hasModule('finance') && session.can('finance.read')}
-				<KpiCard
-					path="/finance"
-					kpi={{
+				<StatTile
+					href="/finance"
+					stat={{
 						icon: Wallet,
 						label: workspace.t('ui.ws.dashboard.open_invoices'),
 						value: workspace.i18n.money(data.openInvoices.total),
@@ -182,26 +208,8 @@
 					}}
 				/>
 			{/if}
-		</div>
+		</StatGroup>
 
-		{#snippet hintRow(hint: (typeof data.hints)[number])}
-			{@const Icon = hintIcons[hint.kind]}
-			<a
-				class="hover:bg-accent grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 rounded-md px-1 py-2"
-				href={href(hint.path)}
-			>
-				<Icon class="mt-0.5 size-4 {hintTone[hint.kind]}" />
-				<span class="grid min-w-0 text-[13px] leading-snug">
-					<b class="truncate font-semibold">{hint.title}</b>
-					<span class="text-muted-foreground">
-						{workspace.t(hint.key, {
-							...hint.params,
-							...(hint.kind === 'visit' ? { date: workspace.i18n.dateTime(String(hint.params.date)) } : {}),
-						})}
-					</span>
-				</span>
-			</a>
-		{/snippet}
 		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
 			{#if agendaPath}
 				<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
@@ -223,7 +231,11 @@
 					{:else}
 						<ol class="grid">
 							{#each data.appointmentsToday as appointment, index (appointment.id)}
-								{@const contact = appointment.partyId ? data.contacts.get(appointment.partyId) : undefined}
+								{@const heading = headingOf(
+									workspace,
+									appointment,
+									appointment.partyId ? data.names.get(appointment.partyId) : null,
+								)}
 								{@const past = appointment.end < now}
 								{#if appointment.start > now && (index === 0 || data.appointmentsToday[index - 1].start <= now)}
 									<li
@@ -253,12 +265,12 @@
 										</span>
 										<span class="h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}></span>
 										<span class="grid min-w-0 text-sm leading-tight">
-											<span class="truncate">{contact ? contact.name : appointment.title}</span>
+											<span class="truncate">{heading.name}</span>
 											<span class="text-muted-foreground flex items-center gap-1.5 truncate text-[13px]">
 												<span class="size-1.5 shrink-0 rounded-full" style:background={statusColor[appointment.status]}
-												></span>{contact
-													? appointment.title
-													: appointment.location || workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
+												></span>{heading.detail ||
+													appointment.location ||
+													workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
 											</span>
 										</span>
 										<span class="text-muted-foreground text-xs">
@@ -280,21 +292,28 @@
 				</section>
 			{/if}
 
-			<SideCard card={{ title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
-				{#if data.hints.length === 0}
-					<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.dashboard.no_hints')}</p>
-				{/if}
-				<div class="grid">
-					{#each data.hints.slice(0, 6) as hint (hint.id)}{@render hintRow(hint)}{/each}
-				</div>
-				{#if data.hints.length > 6}
-					<PastToggle label={workspace.t('ui.ws.dashboard.more_hints', { count: data.hints.length - 6 })}>
-						{#each data.hints.slice(6) as hint (hint.id)}{@render hintRow(hint)}{/each}
-					</PastToggle>
-				{/if}
-			</SideCard>
+			<!-- One line per kind («Überfällige Rechnungen: 7»), each leading to the list filtered to them; none, no card. -->
+			{#if data.hints.length > 0}
+				<SideCard card={{ title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
+					<div class="grid">
+						{#each groupHints(data.hints) as group (group.kind)}
+							{@const Icon = hintIcons[group.kind]}
+							<a
+								class="hover:bg-accent grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 rounded-md px-1 py-2"
+								href={href(group.path)}
+							>
+								<Icon class="mt-0.5 size-4 {hintTone[group.kind]}" />
+								<span class="grid min-w-0 text-[13px] leading-snug">
+									<b class="font-semibold">{workspace.t(hintGroupLabels[group.kind], { count: group.count })}</b>
+									<span class="text-muted-foreground truncate">{group.names.join(', ')}</span>
+								</span>
+							</a>
+						{/each}
+					</div>
+				</SideCard>
+			{/if}
 
-			{#if session.hasModule('planner') && session.can('planner.read')}
+			{#if session.hasModule('planner') && session.can('planner.read') && data.myTasks.length > 0}
 				<SideCard
 					card={{
 						title: workspace.t('ui.ws.dashboard.my_tasks'),
@@ -303,9 +322,6 @@
 					}}
 					onadd={session.can('planner.write') ? () => quick.task() : undefined}
 				>
-					{#if data.myTasks.length === 0}
-						<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.dashboard.no_tasks')}</p>
-					{/if}
 					<div class="grid">
 						{#each data.myTasks as task (task.id)}
 							<a

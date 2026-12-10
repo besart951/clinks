@@ -152,7 +152,7 @@ async function seal(tx: Tx, services: Services, row: ContractRow, signers: Signe
 				folder: 'Contracts',
 				bytes: pdf,
 				type: 'application/pdf',
-				targets: [{ kind: 'contact', id: row.partyId }],
+				targets: [{ kind: 'party', id: row.partyId }],
 				locked: true,
 			},
 		);

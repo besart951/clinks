@@ -295,43 +295,49 @@ export async function writeDecidedIdentity(
  * Makes sure a client has the record for the client's own fields, and saves `patch` on it. The record and the
  * client's status are read here, so two quick edits do not create it twice or bring an old status back.
  */
-export async function writeClientFacet(
+export function writeClientFacet(
 	api: WorkspaceApi,
 	partyId: PartyId,
 	patch: Partial<Draft<ClientFacet>>,
 ): Promise<ClientFacet> {
-	const [current] = await api.clientFacets.list((row) => row.partyId === partyId);
-	if (current) return api.clientFacets.update(current.id, current.revision, patch);
-	const [role] = await api.partyRoles.list((entry) => entry.partyId === partyId && entry.role === 'client');
-	return api.clientFacets.create({
+	return writeRoleFacet(
+		api.clientFacets,
 		partyId,
-		status: role?.status ?? defaultClientStatus,
-		ahvNumber: '',
-		insuranceNumber: '',
-		billingMode: null,
-		careLevel: '',
-		klvNote: '',
-		region: '',
-		...patch,
-	});
+		async () => {
+			const [role] = await api.partyRoles.list((entry) => entry.partyId === partyId && entry.role === 'client');
+			return {
+				partyId,
+				status: role?.status ?? defaultClientStatus,
+				ahvNumber: '',
+				insuranceNumber: '',
+				billingMode: null,
+				careLevel: '',
+				klvNote: '',
+				region: '',
+			};
+		},
+		patch,
+	);
 }
 
 /** Makes sure a patient has the record for the patient's own fields, and saves `patch` on it. */
-export async function writePatientFacet(
+export function writePatientFacet(
 	api: WorkspaceApi,
 	partyId: PartyId,
 	patch: Partial<Draft<PatientFacet>>,
 ): Promise<PatientFacet> {
-	const [current] = await api.patientFacets.list((row) => row.partyId === partyId);
-	if (current) return api.patientFacets.update(current.id, current.revision, patch);
-	return api.patientFacets.create({
+	return writeRoleFacet(
+		api.patientFacets,
 		partyId,
-		ahvNumber: '',
-		insuranceNumber: '',
-		billingMode: null,
-		referralNote: '',
-		...patch,
-	});
+		{
+			partyId,
+			ahvNumber: '',
+			insuranceNumber: '',
+			billingMode: null,
+			referralNote: '',
+		},
+		patch,
+	);
 }
 
 // The first two edits can overlap before either has created the facet. Serialize per repository and party.
@@ -339,15 +345,17 @@ const facetWrites = new WeakMap<object, Map<PartyId, Promise<unknown>>>();
 
 function writeRoleFacet<Row extends VersionedRecord & { partyId: PartyId }>(
 	repo: Repository<Row>,
-	defaults: Draft<Row> & { partyId: PartyId },
+	partyId: PartyId,
+	defaults: Draft<Row> | (() => Promise<Draft<Row>>),
 	patch: Partial<Draft<Row>>,
 ): Promise<Row> {
-	const { partyId } = defaults;
 	const writes = facetWrites.get(repo) ?? new Map<PartyId, Promise<unknown>>();
 	facetWrites.set(repo, writes);
 	async function save() {
 		const [current] = await repo.list((row) => row.partyId === partyId);
-		return current ? repo.update(current.id, current.revision, patch) : repo.create({ ...defaults, ...patch });
+		if (current) return repo.update(current.id, current.revision, patch);
+		const initial = typeof defaults === 'function' ? await defaults() : defaults;
+		return repo.create({ ...initial, ...patch, partyId });
 	}
 	const pending = (writes.get(partyId) ?? Promise.resolve()).then(save, save);
 	writes.set(partyId, pending);
@@ -363,6 +371,7 @@ export function writeEmployeeFacet(
 ) {
 	return writeRoleFacet(
 		api.employeeFacets,
+		partyId,
 		{
 			partyId,
 			employeeNumber: '',
@@ -371,6 +380,8 @@ export function writeEmployeeFacet(
 			weeklyTargetMinutes: null,
 			active: true,
 			userId: null,
+			gln: '',
+			zsr: '',
 		},
 		patch,
 	);
@@ -382,6 +393,7 @@ export function writeFinanceFacet(
 ) {
 	return writeRoleFacet(
 		api.financeFacets,
+		partyId,
 		{
 			partyId,
 			debtorNumber: '',
@@ -401,6 +413,7 @@ export function writeReferrerFacet(
 ) {
 	return writeRoleFacet(
 		api.referrerFacets,
+		partyId,
 		{ partyId, glnNumber: '', zsrNumber: '', specialty: '', institution: '' },
 		patch,
 	);

@@ -35,7 +35,21 @@ it('keeps outbox bodies 90 days and the rest two years, once a day per workspace
 		.where('id', '=', old.id)
 		.execute();
 
+	await api.owner
+		.insertInto('auth.contractMail')
+		.values(
+			rows.map(({ id }) => ({
+				outboxId: id,
+				tenantId: admin.tenantId,
+				encryptedContent: 'historical-payload',
+				attachmentContractId: null,
+			})),
+		)
+		.execute();
 	assert.equal(await pruneMailOutbox(api.db, new Date()), 1);
+	assert.deepEqual(await api.owner.selectFrom('auth.contractMail').select('outboxId').execute(), [
+		{ outboxId: recent.id },
+	]);
 	const after = await api.owner.selectFrom('mailOutbox').selectAll().orderBy('recipient').execute();
 	assert.deepEqual([after[0].textBody, after[0].htmlBody, after[0].status], ['', '', 'sent']);
 	assert.match(after[1].textBody, /Vertraulicher Inhalt/);

@@ -21,7 +21,7 @@ import type { Services, Caller } from '../context.ts';
 import { issueBookingContract } from '../contracts/issue.ts';
 import { issueLink } from '../one-time.ts';
 
-import { availability, conflict, inPractice, missing, type settings } from './catalog.ts';
+import { availability, releaseExpired, conflict, inPractice, missing, type settings } from './catalog.ts';
 import { bookingPatient } from './patient.ts';
 import { sendCode, sendOutcome, visitSummary, type Visit } from './messages.ts';
 
@@ -82,6 +82,7 @@ export async function createHold(services: Services, slug: string, caller: Calle
 			tenantId,
 			input.slots.map((s) => s.assigneeId),
 		);
+		await releaseExpired(tx, now);
 		const state = await availability(tx, config, input.typeId, now);
 		if (input.slots.length > 1 && (!state.type.allowSeries || input.slots.length > state.type.maxSeriesCount))
 			throw new ApiError(400, 'error.validation');

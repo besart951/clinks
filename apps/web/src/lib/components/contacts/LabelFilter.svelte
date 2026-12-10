@@ -4,16 +4,14 @@
 	import * as Popover from '@clinks/ui/components/ui/popover';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { LabelId } from '@clinks/domain/ids';
-	import type { LabelCatalog } from '#lib/features/contacts/contact-labels';
+	import { hasLabels, type LabelCatalog } from '#lib/features/contacts/contact-labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import LabelChecklist from './LabelChecklist.svelte';
 
 	/** Filter by labels: any of the ticked options within a group, every group with a tick must match. */
 	let { catalog, value = $bindable([]) }: { catalog: LabelCatalog; value: LabelId[] } = $props();
 	const workspace = useWorkspace();
-	const any = $derived(
-		catalog.groups.some((group) => !group.archived && group.options.some((option) => !option.archived)),
-	);
+	const any = $derived(hasLabels(catalog));
 </script>
 
 {#if any}
@@ -23,7 +21,7 @@
 				<Button {...props} variant="outline" class="gap-1.5">
 					<Tags class="size-4" />{workspace.t('ui.ws.labels.title')}
 					{#if value.length > 0}<span
-							class="bg-primary text-primary-foreground rounded-full px-1.5 text-xs tabular-nums"
+							class="bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold rounded-full px-1.5 text-xs tabular-nums"
 						>
 							{value.length}
 						</span>{/if}

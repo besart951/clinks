@@ -1,6 +1,7 @@
 import {
 	PDFDocument,
 	PDFArray,
+	StandardFonts,
 	PDFDict,
 	PDFName,
 	PDFStream,
@@ -11,7 +12,7 @@ import {
 import type { ContractOverlay } from '@clinks/domain/contracts';
 import type { ContractPdfAssets } from './assets.ts';
 import type { ContractPdfInput } from './model.ts';
-import { loadBasePdf, pageGeometry } from './pdf-input.ts';
+import { loadBasePdf, maxBasePdfBytes, pageGeometry } from './pdf-input.ts';
 import { fontsFor } from './typography.ts';
 import { paintField } from './fields.ts';
 type Matrix = [number, number, number, number, number, number];
@@ -78,13 +79,68 @@ function fieldBox(o: ContractOverlay, width: number, height: number) {
 		height: (height * o.heightPct) / 100,
 	};
 }
-export async function renderOverlayContractPdf(bytes: Uint8Array, input: ContractPdfInput, assets: ContractPdfAssets) {
+type Form = ReturnType<PDFDocument['getForm']>;
+type Field = ReturnType<Form['getFields']>[number];
+/** Whether flattening can draw every widget of a field: it needs an appearance stream it can reference. */
+function drawable(form: Form, field: Field) {
+	// pdf-lib's own lookup for flattening; it throws where `flatten` would.
+	const lookup = (form as unknown as { findWidgetAppearanceRef(f: Field, w: unknown): unknown })
+		.findWidgetAppearanceRef;
+	return field.acroField.getWidgets().every((widget) => {
+		try {
+			lookup.call(form, field, widget);
+			return true;
+		} catch {
+			return false;
+		}
+	});
+}
+/**
+ * Burns form fields into the pages. Fields that already look right keep their appearance. A field without one (common
+ * in exported forms: "the viewer draws it") gets a plain one, and a field that cannot get one (an empty signature
+ * field) is dropped: it would show nothing, and flattening it throws.
+ */
+async function flattenForm(source: PDFDocument) {
+	const form = source.getForm();
+	let font: Awaited<ReturnType<PDFDocument['embedFont']>> | undefined;
+	for (const field of form.getFields()) {
+		if (drawable(form, field)) continue;
+		try {
+			if ('defaultUpdateAppearances' in field && typeof field.defaultUpdateAppearances === 'function') {
+				font ??= await source.embedFont(StandardFonts.Helvetica);
+				field.defaultUpdateAppearances(font);
+			}
+		} catch {
+			// Handled below like a field that has no appearance at all.
+		}
+		if (drawable(form, field)) continue;
+		try {
+			form.removeField(field);
+		} catch {
+			// A widget on no page: unlink the field so flattening never reaches it.
+			form.acroForm.removeField(field.acroField);
+		}
+	}
+	form.flatten({ updateFieldAppearances: false });
+}
+async function cleanBaseDocument(bytes: Uint8Array) {
 	const source = await loadBasePdf(bytes);
 	stripActions(source);
 	// A fresh catalogue prevents document-level actions, attachments and name trees from being carried into the sealed copy.
-	if (source.catalog.has(PDFName.of('AcroForm'))) source.getForm().flatten({ updateFieldAppearances: false });
+	if (source.catalog.has(PDFName.of('AcroForm'))) await flattenForm(source);
+	for (const page of source.getPages()) page.node.delete(PDFName.of('Annots'));
 	const doc = await PDFDocument.create({ updateMetadata: false });
 	for (const page of await doc.copyPages(source, source.getPageIndices())) doc.addPage(page);
+	return doc;
+}
+export async function sanitizeBasePdf(bytes: Uint8Array) {
+	const doc = await cleanBaseDocument(bytes);
+	const cleaned = await doc.save();
+	if (cleaned.byteLength > maxBasePdfBytes) throw Error('error.ws.contract_base_pdf_invalid');
+	return { bytes: cleaned, pageCount: doc.getPageCount() };
+}
+export async function renderOverlayContractPdf(bytes: Uint8Array, input: ContractPdfInput, assets: ContractPdfAssets) {
+	const doc = await cleanBaseDocument(bytes);
 	doc.setTitle(input.title);
 	doc.setLanguage(input.locale);
 	const fonts = await fontsFor(doc, assets);

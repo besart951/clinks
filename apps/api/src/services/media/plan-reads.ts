@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import type { PlanDesk, PlanView, PlanTarget } from '@clinks/contracts/media-assignments';
-import { forbidden } from '../../errors.ts';
+import { ApiError, forbidden } from '../../errors.ts';
 import { verifyRecipient, verifyTeam } from './viewer-identity.ts';
 
 export async function planRecipient(tx: Tx, ctx: ViewerContext, id: string, reserve: boolean) {
@@ -29,10 +29,20 @@ export async function planRecipient(tx: Tx, ctx: ViewerContext, id: string, rese
 			.where('partyId', '=', id)
 			.where('verifiedAt', 'is not', null)
 			.executeTakeFirst();
-		if (viewer?.email) await verifyRecipient(tx, id, viewer.email);
+		// A changed or removed address keeps the desk open and plans revocable; only new deliveries need it current.
+		const current = viewer?.email
+			? await verifyRecipient(tx, id, viewer.email).then(
+					() => true,
+					(error: unknown) => {
+						if (error instanceof ApiError) return false;
+						throw error;
+					},
+				)
+			: false;
 		return {
 			viewerId: viewer?.id,
 			email: viewer?.email,
+			current,
 			addresses: [...new Set(addresses.map((x) => x.value.trim().toLowerCase()))],
 		};
 	}
@@ -53,7 +63,7 @@ export async function planRecipient(tx: Tx, ctx: ViewerContext, id: string, rese
 				.returning('id')
 				.executeTakeFirstOrThrow()
 		: await query.executeTakeFirst();
-	return { viewerId: viewer?.id, email: user.email, addresses: [user.email] };
+	return { viewerId: viewer?.id, email: user.email, current: true, addresses: [user.email] };
 }
 export async function planOptions(tx: Tx, ctx: ViewerContext) {
 	const { rows } = await sql<PlanDesk['options'][number]>`SELECT 'video' AS kind,p.id,p.details->>'title' AS title

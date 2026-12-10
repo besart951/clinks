@@ -9,6 +9,7 @@ import { computePartyDisplayName } from '@clinks/domain/party';
 import { planPartyMerge, reboundEmploymentEntries } from '@clinks/domain/party-merge';
 import { canSeePartyRole, canSetPartyRole, type PartyRole, type PartyRoleEntry } from '@clinks/domain/party-roles';
 import { myVisits, toVisitParty, type VisitLinkedParty } from '@clinks/domain/spitex-release';
+import { startOfWeek } from '@clinks/domain/dates';
 import type { LabelGroup, MyVisits, Permission, VisitParty } from '@clinks/domain/types';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
 import { stamp, type TableName, type Tables, type WorkspaceCache } from '../data/database.ts';
@@ -22,6 +23,9 @@ import { MockMailSettings } from './mail-settings.ts';
 import { MockCampaignWorkflow, MockNewsletterConsents, MockNewsletterForms } from './newsletter.ts';
 import { MockPlanNotices } from './plan-notices.ts';
 import { generateVisits } from './visit-needs.ts';
+import { careRules } from './care-services.ts';
+import { checkPhysioInvoiceWrite } from './physio-billing.ts';
+import { careRecordRules } from './care-record.ts';
 import { buildPartyAggregateFromCache } from '../data/parties.ts';
 import { allowedCaller, mockError, TenantRepository, type RepositoryConfig } from './repository.ts';
 import { appendAudit, type RequestContext } from '../data/repository.ts';
@@ -85,10 +89,12 @@ function mayMoveContracts(scopes: ContractScope[], context: RequestContext) {
 }
 
 /** What the demo enforces for one table, as the server's checks and triggers would. */
-interface DemoRules<Name extends SyncedTableName> {
+export interface DemoRules<Name extends SyncedTableName> {
 	touches?: readonly TableName[];
 	removeTouches?: readonly TableName[];
 	label?: (row: TableRow<Name>) => string;
+	/** What the RLS policy hides beyond the table's read permission. */
+	visible?: (row: TableRow<Name>) => boolean;
 	allows?: (row: TableRow<Name>) => boolean;
 	/** The error a removal is refused with. */
 	keeps?: (row: TableRow<Name>) => ApiError | null;
@@ -137,6 +143,30 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 		this.newsletterForms = new MockNewsletterForms(db, context);
 		this.newsletterConsents = new MockNewsletterConsents(db, context);
 		this.campaignWorkflow = new MockCampaignWorkflow(db, context);
+		// Working time, as the API's sync guard: own rows only, none in a handed-in week.
+		const weekClosed = (row: { tenantId: string; userId: string; date: string }) =>
+			db
+				.table('workWeeks')
+				.some(
+					(week) =>
+						week.tenantId === row.tenantId && week.userId === row.userId && week.weekStart === startOfWeek(row.date),
+				);
+		const lockedError = () => {
+			const code = 'error.ws.time.week_locked';
+			return new ApiError('conflict', context.localize(code), {}, code);
+		};
+		const workTime = {
+			entry: {
+				allows: (row: { userId: string }) => row.userId === context.actorId(),
+				check: (
+					before: { tenantId: string; userId: string; date: string } | null,
+					after: { tenantId: string; userId: string; date: string },
+				) => {
+					if ((before && weekClosed(before)) || weekClosed(after)) throw lockedError();
+				},
+				keeps: (row: { tenantId: string; userId: string; date: string }) => (weekClosed(row) ? lockedError() : null),
+			},
+		};
 		const partyName = (partyId: string) => db.table('parties').find((row) => row.id === partyId)?.displayName ?? '';
 		const roleCheck = { grants: (permission: Permission) => context.can(permission), booked: context.booked };
 		const seesRole = (row: { role: PartyRole | null }) => row.role === null || canSeePartyRole(row.role, roleCheck);
@@ -332,6 +362,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 			documents: { label: (row) => row.name },
 			invoices: {
 				label: (row) => row.number,
+				check: (before, after) => checkPhysioInvoiceWrite(db, context, before, after),
 				after: (before, after) => archive.invoiceChanged(before, after),
 			},
 			expenses: { label: (row) => row.description },
@@ -361,6 +392,25 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 					if (after && (!before || after.startsOn > before.endsOn)) generateVisits(db, after);
 				},
 			},
+			work_time_blocks: workTime.entry,
+			work_time_days: workTime.entry,
+			work_time_weeks: {
+				label: (row) => row.weekStart,
+				allows: (row) => row.userId === context.actorId() || context.can('time.approve'),
+				check: (before, after) => {
+					const approves = after.status === 'approved';
+					if (approves ? !before || !context.can('time.approve') : before || after.userId !== context.actorId())
+						throw new ApiError('forbidden', context.localize('error.forbidden'));
+				},
+				keeps: (row) =>
+					context.can('time.approve') || (row.userId === context.actorId() && row.status === 'submitted')
+						? null
+						: new ApiError('forbidden', context.localize('error.forbidden')),
+			},
+			work_time_accounts: { label: (row) => String(row.year) },
+			employee_target_times: { label: (row) => row.validFrom },
+			...careRules(db, context),
+			...careRecordRules(db, context),
 			spitex_week_releases: {
 				label: (row) => row.weekStart,
 				after: (before, after) => plan.releaseChanged(before, after),
@@ -379,13 +429,14 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 	): Repository<TableRow<Name>> {
 		const rules = (this.#rules[table] ?? {}) as DemoRules<Name>;
 		const { label, allows, keeps, check, after } = rules;
+		const hidden = rules.visible;
 		const { read, write, audit } = syncedTables[table];
 		const config: RepositoryConfig<TableRow<Name>> = {
 			table: workspaceTable(table),
 			read,
 			write,
 			schema: workspaceSchemas[table],
-			visible,
+			visible: hidden && visible ? (row) => hidden(row) && visible(row) : (hidden ?? visible),
 			allows,
 			keeps,
 			check,

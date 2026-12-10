@@ -19,6 +19,7 @@ import type { RequestContext } from './data/repository.ts';
 import type { SyncEngine } from './sync/sync-engine.svelte.ts';
 import { ThemeController } from './state/theme.svelte.ts';
 import { clearDocumentPreferences } from './features/documents/preferences.ts';
+import { mailAlertKey } from './features/mail/mail-alerts.svelte.ts';
 import type { Platform } from './platform/types.ts';
 import { createWebPlatform } from './platform/web.svelte.ts';
 import { browserStorage } from './platform/web-storage.ts';
@@ -137,7 +138,9 @@ export class Workspace {
 		this.invoiceDelivery = new InvoiceDelivery(backend.invoiceSends, platform.files, localize);
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);
+			platform.clearAccountPreferences();
 			clearDocumentPreferences(platform.preferences, tenantIds);
+			platform.preferences.remove(mailAlertKey);
 		});
 		this.db.on((table) => (this.versions[table] += 1));
 		this.db.onPending((pending) => (this.network.pending = pending));

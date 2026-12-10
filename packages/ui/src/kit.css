@@ -134,3 +134,59 @@ html:has(.stuck-page) {
 :root.is-grabbing * {
 	cursor: grabbing !important;
 }
+
+/*
+ * A row that scrolls sideways (tabs, section links): each edge fades while there is more beyond it. The fades
+ * follow the row's own scroll position (scroll-driven animation); when everything fits there is no fade.
+ */
+@property --fade-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+.scroll-fade-inline {
+	display: flex;
+	overflow-x: auto;
+	scrollbar-width: none;
+	--fade-size: 2.5rem;
+	--fade-dir: right;
+	--fade-start-pos: 0;
+	--fade-end-pos: 100%;
+	scroll-padding-inline: var(--fade-size);
+	mask:
+		linear-gradient(black, black) no-clip subtract,
+		linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat
+			no-clip,
+		linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat
+			no-clip;
+	animation:
+		scroll-fade-reveal-start linear both,
+		scroll-fade-hide-end linear both;
+	animation-timeline: scroll(self inline);
+	animation-range:
+		0 var(--fade-size),
+		calc(100% - var(--fade-size)) 100%;
+}
+.scroll-fade-inline:dir(rtl) {
+	--fade-dir: left;
+	--fade-start-pos: 100%;
+	--fade-end-pos: 0;
+}
+.scroll-fade-inline > * {
+	flex: none;
+}
+@keyframes scroll-fade-reveal-start {
+	to {
+		--fade-start: var(--fade-size);
+	}
+}
+@keyframes scroll-fade-hide-end {
+	from {
+		--fade-end: var(--fade-size);
+	}
+}

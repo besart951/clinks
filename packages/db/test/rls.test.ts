@@ -768,6 +768,21 @@ it('isolates all tenant tables by RLS and blocks deleting newsletter_consents', 
 		'newsletter_consents',
 		'contact_label_groups',
 		'contact_labels',
+		'work_time_blocks',
+		'work_time_days',
+		'work_time_weeks',
+		'work_time_accounts',
+		'employee_target_times',
+		'care_orders',
+		'visit_services',
+		'care_months',
+		'physio_tariff_settings',
+		'care_goals',
+		'medications',
+		'vital_limits',
+		'vital_signs',
+		'wounds',
+		'wound_entries',
 	] as const;
 
 	await inScope(app, { tenantId: tenantA, userId: alice }, async (tx) => {
@@ -1304,4 +1319,62 @@ it('enforces the registered media scopes, scoped foreign keys and immutable vers
 	);
 	assert.equal(isolation.rows.length, 4);
 	assert.ok(isolation.rows.every((row) => row.protected && !row.replicated));
+});
+
+it('restricts facet writes to active members with the role rights and keeps staffing reserves private', async () => {
+	const person = randomUUID();
+	await owner
+		.insertInto('parties')
+		.values({ id: person, tenantId: tenantA, kind: 'person', displayName: 'Test' })
+		.execute();
+	await assert.rejects(
+		inScope(app, { tenantId: tenantA, userId: bob }, (tx) =>
+			tx.insertInto('employee_facets').values({ id: randomUUID(), tenantId: tenantA, partyId: person }).execute(),
+		),
+		/row-level security/,
+	);
+	const readerId = randomUUID(),
+		readerRole = randomUUID();
+	await owner
+		.insertInto('users')
+		.values({ id: readerId, email: readerId + '@example.test', emailVerifiedAt: null, globalRole: null })
+		.execute();
+	await owner
+		.insertInto('roles')
+		.values({ id: readerRole, tenantId: tenantA, name: 'Read only', kind: 'custom', permissions: ['contacts.read'] })
+		.execute();
+	await owner
+		.insertInto('memberships')
+		.values({ id: randomUUID(), userId: readerId, tenantId: tenantA, roleId: readerRole, status: 'active' })
+		.execute();
+	const reader = { tenantId: tenantA, userId: readerId };
+	await assert.rejects(
+		inScope(app, reader, (tx) =>
+			tx.insertInto('employee_facets').values({ id: randomUUID(), tenantId: tenantA, partyId: person }).execute(),
+		),
+		/row-level security/,
+	);
+	await owner.insertInto('employee_facets').values({ id: randomUUID(), tenantId: tenantA, partyId: person }).execute();
+	await inScope(app, reader, async (tx) => {
+		assert.ok(await tx.selectFrom('employee_facets').select('id').where('partyId', '=', person).executeTakeFirst());
+		assert.equal(
+			(
+				await tx
+					.updateTable('employee_facets')
+					.set({ employeeNumber: 'x' })
+					.where('partyId', '=', person)
+					.executeTakeFirst()
+			).numUpdatedRows,
+			0n,
+		);
+		assert.equal(
+			(await tx.deleteFrom('employee_facets').where('partyId', '=', person).executeTakeFirst()).numDeletedRows,
+			0n,
+		);
+	});
+	const result = await sql<{
+		visible: boolean;
+	}>`SELECT bool_or(has_table_privilege('clinks_sync',t,'SELECT')) AS visible
+	 FROM unnest(ARRAY['spitex_visit_reserves','spitex_reserve_candidates']) t`.execute(owner);
+	assert.equal(result.rows[0]?.visible, false);
 });

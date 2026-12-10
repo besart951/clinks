@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldMode } from '@clinks/domain/field-mode';
 	import ContactContracts from '#lib/components/contracts/ContactContracts.svelte';
 
 	import ContactLinks from '#lib/components/contacts/ContactLinks.svelte';
@@ -32,6 +33,7 @@
 	import ObjectTimeline from '#lib/components/collaboration/ObjectTimeline.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
+	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
 	import Accordion from '@clinks/ui/kit/Accordion.svelte';
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
@@ -70,7 +72,9 @@
 	const model = new ContactDetailModel(workspace, id);
 	const links = new ContactLinksModel(workspace, id, () => model.resource.data?.roles ?? []);
 	const people = new PeopleDirectory(workspace);
-	const canWrite = $derived(session.can('contacts.write'));
+	// One mode for the page's values; the API checks the right again on every write.
+	const mode = $derived(fieldMode(session, 'contacts.write'));
+	const canWrite = $derived(mode === 'edit');
 	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
 	let confirm = $state<ConfirmRequest | null>(null);
 	const uid = $props.id();
@@ -124,6 +128,7 @@
 			{@const { party, contactable } = contact}
 			{@const phone = bestPhone(contactable)}
 			{@const upcoming = appointments.filter((entry) => entry.start >= now).reverse()}
+			{@const canInvoice = session.can('finance.write') && session.hasModule('finance')}
 			{@const past = appointments.filter((entry) => entry.start < now)}
 			{@const openInvoices = invoices.filter((entry) => effectiveStatus(entry, today()) !== 'paid')}
 			{@const paidInvoices = invoices.filter((entry) => effectiveStatus(entry, today()) === 'paid')}
@@ -214,14 +219,14 @@
 							<House class="size-4" />{workspace.t('ui.ws.spitex.open_client')}
 						</Button>
 					{/if}
+					<!-- One primary action: an appointment, or an invoice for whoever may only bill. -->
 					{#if session.can('calendar.write')}<Button
-							variant="outline"
 							size="sm"
 							onclick={() => quick.appointment({ partyId: contact.id })}
 						>
 							<CalendarPlus class="size-4" />{workspace.t('ui.ws.command.new_appointment')}
-						</Button>{/if}
-					{#if session.can('finance.write') && session.hasModule('finance')}<Button
+						</Button>
+					{:else if canInvoice}<Button
 							size="sm"
 							onclick={() => navigate(`/finance/invoices/new?contact=${contact.id}`)}
 						>
@@ -239,6 +244,11 @@
 								</Button>{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end">
+							{#if canInvoice && session.can('calendar.write')}
+								<DropdownMenu.Item onclick={() => navigate(`/finance/invoices/new?contact=${contact.id}`)}>
+									<ReceiptText class="size-4" />{workspace.t('ui.ws.command.new_invoice')}
+								</DropdownMenu.Item>
+							{/if}
 							{#if session.can('planner.write') && session.hasModule('planner')}
 								<DropdownMenu.Item onclick={() => quick.task({ partyId: contact.id })}>
 									<ListTodo class="size-4" />{workspace.t('ui.ws.command.new_task')}
@@ -265,6 +275,19 @@
 					</DropdownMenu.Root>
 				{/snippet}
 			</DetailHeader>
+			{#if upcoming.length > 0}<RecordSummary
+					label={workspace.t('ui.ws.record.summary')}
+					items={[
+						{
+							label: workspace.t('ui.ws.record.next_appointment'),
+							value: workspace.i18n.dateTime(upcoming[0].start),
+							detail:
+								upcoming.length > 1
+									? workspace.t('ui.ws.record.more_planned', { count: upcoming.length - 1 })
+									: undefined,
+						},
+					]}
+				/>{/if}
 
 			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<Accordion>
@@ -272,7 +295,7 @@
 						<AttributeList
 							list={{
 								fields: [...identityFields(contact, text), languageField(contact, text)],
-								readonly: !canWrite,
+								mode,
 							}}
 							more={{ id: addSectionId, options: addable, onadd: revealSection }}
 							onsave={(field, value) => model.saveField(contact, field.key, value, field.label)}

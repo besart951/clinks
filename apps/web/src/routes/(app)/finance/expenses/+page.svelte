@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -10,6 +11,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -57,7 +59,7 @@
 	<PageHeader title={workspace.t('ui.ws.module.finance')}>
 		{#snippet actions()}{#if canWrite}<Button onclick={() => edit(null)} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.expense.new')}
-				</Button>{/if}{/snippet}
+				</Button>{:else}<AccessLabel access="view" />{/if}{/snippet}
 	</PageHeader>
 	<FinanceNav />
 	<div class="mb-4 flex flex-wrap items-center gap-2">
@@ -116,7 +118,7 @@
 								{workspace.i18n.money(expense.amount)}
 								<span class="mt-1 block sm:hidden">
 									<StatusBadge
-										tone={expense.status === 'booked' ? 'success' : 'warning'}
+										tone={expense.status === 'booked' ? null : 'warning'}
 										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 									/>
 								</span>
@@ -126,7 +128,7 @@
 							</Table.Cell>
 							<Table.Cell class="hidden sm:table-cell">
 								<StatusBadge
-									tone={expense.status === 'booked' ? 'success' : 'warning'}
+									tone={expense.status === 'booked' ? null : 'warning'}
 									label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 								/>
 							</Table.Cell>
@@ -189,12 +191,7 @@
 					<Input id="e-date" type="date" bind:value={model.value.date} />
 				</FormField>
 				<FormField id="e-amount" label={workspace.t('ui.ws.expense.amount_gross')} error={model.fields.amount}>
-					<Input
-						id="e-amount"
-						inputmode="decimal"
-						bind:value={model.amountInput}
-						aria-invalid={!!model.fields.amount}
-					/>
+					<MoneyInput id="e-amount" bind:value={model.amount} aria-invalid={!!model.fields.amount} />
 				</FormField>
 			</div>
 			<FormField id="e-description" label={workspace.t('ui.ws.planner.description')} error={model.fields.description}>

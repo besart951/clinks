@@ -1,64 +1,66 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Exercises synthetic published demo media');
-test('an anonymous visitor can play an opted-in version and loses its deep link when the practice withdraws it', async ({
-	page,
-	browser,
-}) => {
-	await signIn(page);
-	await page.goto('/#/settings/media');
-	await page.getByLabel('Öffentlicher Katalog').check();
-	await page.getByLabel('Name der Bibliothek').fill('Übungen daheim');
-	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	const catalogUrl = await page.getByRole('link', { name: 'Öffentliche Videothek öffnen' }).getAttribute('href');
-	expect(catalogUrl).toBeTruthy();
-	await page.goto('/#/media/physio');
-	await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
-	await page.getByRole('option', { name: /Beweglichkeit/ }).click();
-	await page.getByLabel('Im öffentlichen Katalog auffindbar').check();
-	await page.getByLabel('Kostenlose Vollwiedergabe erlauben').check();
-	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
-	await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();
-	async function isolatedGuest(url: string) {
-		const published = await page.evaluate(() => localStorage.getItem('clinks.demo.public-media.v1'));
-		const tab = await browser.newPage();
-		await tab.addInitScript((records) => {
-			if (records) localStorage.setItem('clinks.demo.public-media.v1', records);
-		}, published);
-		await tab.goto(url);
-		return tab;
-	}
-	const guest = await isolatedGuest(new URL('/' + catalogUrl, page.url()).href);
-	await guest.getByRole('link', { name: /Beweglichkeit/ }).click();
-	await expect(guest).toHaveURL(/#\/library\/[^/]+\/physio\/video\/[^/]+$/u);
-	const link = guest.url();
-	const title = (await guest.getByRole('heading', { level: 1 }).innerText()).trim();
-	await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
-	await expect(guest.locator('video')).toBeVisible();
-	await expect(guest.getByRole('button', { name: 'Wiedergabe starten', exact: true })).toHaveCount(0);
-	await expect(guest.getByText(title, { exact: true })).toHaveCount(1);
-	for (const width of [320, 1440]) {
-		await guest.setViewportSize({ width, height: width === 320 ? 700 : 900 });
-		expect(await guest.locator('main').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-		await guest.screenshot({ path: test.info().outputPath('playing-' + width + '.png') });
-	}
-	const media = guest.locator('video');
-	await media.evaluate(async (n: HTMLVideoElement) => {
-		n.muted = true;
-		await n.play();
-	});
-	await expect.poll(() => media.evaluate((n: HTMLVideoElement) => n.ended), { timeout: 15_000 }).toBe(true);
-	await page.getByRole('button', { name: 'Fachlich sperren' }).click();
-	await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
-	await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
-	await guest.close();
-	const reopened = await isolatedGuest(link);
-	await expect(reopened.getByRole('alert')).toContainText('nicht verfügbar');
-	await expect(reopened.locator('video')).toHaveCount(0);
-	await reopened.close();
-});
-test('catalog filters and pagination stay usable on desktop and small phones', async ({ page }) => {
+test(
+	'an anonymous visitor can play an opted-in version and loses its deep link when the practice withdraws it',
+	{ tag: '@media' },
+	async ({ page, browser }) => {
+		await signIn(page);
+		await page.goto('/#/settings/media');
+		await page.getByRole('switch', { name: 'Öffentlicher Katalog' }).check();
+		await page.getByLabel('Name der Bibliothek').fill('Übungen daheim');
+		await page.getByLabel('Name der Bibliothek').press('Enter');
+		await expect(page.getByText('Name der Bibliothek gespeichert')).toBeVisible();
+		const catalogUrl = await page.getByRole('link', { name: 'Öffentliche Videothek öffnen' }).getAttribute('href');
+		expect(catalogUrl).toBeTruthy();
+		await page.goto('/#/media/physio');
+		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
+		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
+		await page.getByRole('switch', { name: 'Im öffentlichen Katalog auffindbar' }).check();
+		await page.getByRole('switch', { name: 'Kostenlose Vollwiedergabe erlauben' }).check();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
+		await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();
+		async function isolatedGuest(url: string) {
+			const published = await page.evaluate(() => localStorage.getItem('clinks.demo.public-media.v1'));
+			const tab = await browser.newPage();
+			await tab.addInitScript((records) => {
+				if (records) localStorage.setItem('clinks.demo.public-media.v1', records);
+			}, published);
+			await tab.goto(url);
+			return tab;
+		}
+		const guest = await isolatedGuest(new URL('/' + catalogUrl, page.url()).href);
+		await guest.getByRole('link', { name: /Beweglichkeit/ }).click();
+		await expect(guest).toHaveURL(/#\/library\/[^/]+\/physio\/video\/[^/]+$/u);
+		const link = guest.url();
+		const title = (await guest.getByRole('heading', { level: 1 }).innerText()).trim();
+		await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
+		await expect(guest.locator('video')).toBeVisible();
+		await expect(guest.getByRole('button', { name: 'Wiedergabe starten', exact: true })).toHaveCount(0);
+		await expect(guest.getByText(title, { exact: true })).toHaveCount(1);
+		for (const width of [320, 1440]) {
+			await guest.setViewportSize({ width, height: width === 320 ? 700 : 900 });
+			expect(await guest.locator('main').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+			await guest.screenshot({ path: test.info().outputPath('playing-' + width + '.png') });
+		}
+		const media = guest.locator('video');
+		await media.evaluate(async (n: HTMLVideoElement) => {
+			n.muted = true;
+			await n.play();
+		});
+		await expect.poll(() => media.evaluate((n: HTMLVideoElement) => n.ended), { timeout: 15_000 }).toBe(true);
+		await page.getByRole('button', { name: 'Fachlich sperren' }).click();
+		await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
+		await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
+		await guest.close();
+		const reopened = await isolatedGuest(link);
+		await expect(reopened.getByRole('alert')).toContainText('nicht verfügbar');
+		await expect(reopened.locator('video')).toHaveCount(0);
+		await reopened.close();
+	},
+);
+test('catalog filters and pagination stay usable on desktop and small phones', { tag: '@media' }, async ({ page }) => {
 	const tenant = '018dd182-0f11-711c-85b3-f91c47230001',
 		category = '018dd182-0f11-711c-85b3-f91c47230002';
 	await page.addInitScript(
@@ -124,54 +126,58 @@ test('catalog filters and pagination stay usable on desktop and small phones', a
 	await expect(page.getByRole('heading', { name: /Bewegung 31/ })).toHaveCount(0);
 });
 
-test('shows CHF terms and contents without starting checkout for an unapproved offer', async ({ page }) => {
-	const tenant = '018dd182-0f11-711c-85b3-f91c47230101',
-		scope = 'physio';
-	let payments = 0;
-	page.on('request', (r) => {
-		if (r.url().endsWith('/checkout')) payments++;
-	});
-	await page.addInitScript(
-		({ tenant, scope }) => {
-			const offer = {
-				id: '018dd182-0f11-711c-85b3-f91c47230102',
-				versionId: '018dd182-0f11-711c-85b3-f91c47230103',
-				title: 'Bewegungspaket',
-				terms: 'Kündbar zum Ende der Laufzeit.',
-				amountRappen: 1290,
-				unit: 'month',
-				units: 1,
-				seller: 'Beispielpraxis',
-				startsAt: null,
-				endsAt: null,
-				checkoutReady: false,
-				items: [{ id: '018dd182-0f11-711c-85b3-f91c47230104', kind: 'video', title: 'Bewegung A' }],
-			};
-			localStorage.setItem(
-				'clinks.demo.public-media.v1',
-				JSON.stringify({
-					[tenant + '/' + scope]: {
-						practice: 'Test',
-						name: 'Bibliothek',
-						sales: true,
-						bookingUrl: null,
-						entries: [],
-						categories: [],
-						languages: [],
-						offers: [offer],
-					},
-				}),
-			);
-		},
-		{ tenant, scope },
-	);
-	await page.goto('/#/library/' + tenant + '/' + scope);
-	await page.getByRole('link', { name: 'Pakete und Abos' }).click();
-	await expect(page.getByText('Bewegungspaket', { exact: true })).toBeVisible();
-	await expect(page.getByText(/CHF.*12.90/)).toContainText('Monatlich wiederkehrend');
-	await expect(page.getByText('Kündbar zum Ende der Laufzeit.')).toBeVisible();
-	await expect(page.getByText('Bewegung A', { exact: true })).toBeVisible();
-	await expect(page.getByText('Online-Kauf zurzeit nicht verfügbar.')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Zahlungspflichtig bestellen' })).toHaveCount(0);
-	expect(payments).toBe(0);
-});
+test(
+	'shows CHF terms and contents without starting checkout for an unapproved offer',
+	{ tag: '@media' },
+	async ({ page }) => {
+		const tenant = '018dd182-0f11-711c-85b3-f91c47230101',
+			scope = 'physio';
+		let payments = 0;
+		page.on('request', (r) => {
+			if (r.url().endsWith('/checkout')) payments++;
+		});
+		await page.addInitScript(
+			({ tenant, scope }) => {
+				const offer = {
+					id: '018dd182-0f11-711c-85b3-f91c47230102',
+					versionId: '018dd182-0f11-711c-85b3-f91c47230103',
+					title: 'Bewegungspaket',
+					terms: 'Kündbar zum Ende der Laufzeit.',
+					amountRappen: 1290,
+					unit: 'month',
+					units: 1,
+					seller: 'Beispielpraxis',
+					startsAt: null,
+					endsAt: null,
+					checkoutReady: false,
+					items: [{ id: '018dd182-0f11-711c-85b3-f91c47230104', kind: 'video', title: 'Bewegung A' }],
+				};
+				localStorage.setItem(
+					'clinks.demo.public-media.v1',
+					JSON.stringify({
+						[tenant + '/' + scope]: {
+							practice: 'Test',
+							name: 'Bibliothek',
+							sales: true,
+							bookingUrl: null,
+							entries: [],
+							categories: [],
+							languages: [],
+							offers: [offer],
+						},
+					}),
+				);
+			},
+			{ tenant, scope },
+		);
+		await page.goto('/#/library/' + tenant + '/' + scope);
+		await page.getByRole('link', { name: 'Pakete und Abos' }).click();
+		await expect(page.getByText('Bewegungspaket', { exact: true })).toBeVisible();
+		await expect(page.getByText(/CHF.*12.90/)).toContainText('Monatlich wiederkehrend');
+		await expect(page.getByText('Kündbar zum Ende der Laufzeit.')).toBeVisible();
+		await expect(page.getByText('Bewegung A', { exact: true })).toBeVisible();
+		await expect(page.getByText('Online-Kauf zurzeit nicht verfügbar.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Zahlungspflichtig bestellen' })).toHaveCount(0);
+		expect(payments).toBe(0);
+	},
+);

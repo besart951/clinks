@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '#lib/components/common/RowActions.svelte';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
@@ -65,14 +66,45 @@
 							<Card.Title>
 								<a class="hover:underline" href={href(`/mail/campaigns/${campaign.id}`)}>{campaign.name}</a>
 							</Card.Title>
+							<!-- Whom it goes to and when, not the subject again: it usually repeats the name. -->
 							<Card.Description class="truncate">
-								{campaign.subject || workspace.t('ui.ws.mail.no_subject')}
+								{campaign.status === 'sent' && campaign.sentAt
+									? workspace.t('ui.ws.campaign.subtitle', {
+											audience: model.audienceOf(campaign),
+											date: workspace.i18n.date(campaign.sentAt),
+										})
+									: campaign.status === 'scheduled' && campaign.scheduledAt
+										? workspace.t('ui.ws.campaign.subtitle', {
+												audience: model.audienceOf(campaign),
+												date: workspace.i18n.dateTime(campaign.scheduledAt),
+											})
+										: workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
 							</Card.Description>
-							<Card.Action>
+							<Card.Action class="flex items-center gap-1">
 								<StatusBadge
 									tone={campaignTone[campaign.status]}
 									label={workspace.t(`ui.ws.campaign.status.${campaign.status}`)}
 								/>
+								{#if canWrite}<RowActions
+										label={workspace.t('ui.ws.actions_for', { name: campaign.name })}
+										actions={[
+											{
+												label: workspace.t('ui.ws.campaign.duplicate'),
+												icon: Copy,
+												onselect: () => model.duplicate(campaign),
+											},
+											...(campaign.status !== 'sent'
+												? [
+														{
+															label: workspace.t('ui.ws.delete'),
+															icon: Trash2,
+															destructive: true,
+															onselect: () => model.remove(campaign),
+														},
+													]
+												: []),
+										]}
+									/>{/if}
 							</Card.Action>
 						</Card.Header>
 						<Card.Content class="space-y-3 text-sm">
@@ -91,32 +123,8 @@
 										<dd class="font-semibold">{rate(campaign.stats.unsubscribes, campaign.stats.recipients)}</dd>
 									</div>
 								</dl>
-								<p class="text-muted-foreground text-xs">
-									{workspace.t('ui.ws.campaign.sent_at', { date: workspace.i18n.dateTime(campaign.sentAt!) })}
-								</p>
-							{:else if campaign.status === 'scheduled' && campaign.scheduledAt}
-								<p class="text-muted-foreground">
-									{workspace.t('ui.ws.campaign.scheduled_for', { date: workspace.i18n.dateTime(campaign.scheduledAt) })}
-								</p>
 							{:else}
-								<p class="text-muted-foreground">
-									{workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
-								</p>
-							{/if}
-							{#if canWrite}
-								<div class="flex gap-1">
-									<Button variant="ghost" size="sm" onclick={() => model.duplicate(campaign)}>
-										<Copy class="size-3.5" />{workspace.t('ui.ws.campaign.duplicate')}
-									</Button>
-									{#if campaign.status !== 'sent'}<Button
-											variant="ghost"
-											size="sm"
-											class="text-destructive"
-											onclick={() => model.remove(campaign)}
-										>
-											<Trash2 class="size-3.5" />{workspace.t('ui.ws.delete')}
-										</Button>{/if}
-								</div>
+								<p class="text-muted-foreground truncate">{campaign.subject || workspace.t('ui.ws.mail.no_subject')}</p>
 							{/if}
 						</Card.Content>
 					</Card.Root>

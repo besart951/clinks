@@ -1,0 +1,31 @@
+name: Fehler
+description: Etwas funktioniert nicht wie vorgesehen
+labels: ['bug']
+body:
+  - type: input
+    id: ort
+    attributes:
+      label: Wo
+      description: Route, Rolle und Breite, z. B. «#/settings/tariffs, Admin, 390 px»
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartet und tatsächlich
+    validations:
+      required: true
+  - type: textarea
+    id: belege
+    attributes:
+      label: Belege
+      description: Screenshot mit Demodaten (keine echten Mandantendaten), Konsolenfehler

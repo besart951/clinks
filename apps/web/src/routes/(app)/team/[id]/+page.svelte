@@ -1,5 +1,6 @@
 <script lang="ts">
 	import RecipientPlans from '#lib/components/media/RecipientPlans.svelte';
+	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 
 	import { onMount } from 'svelte';
@@ -18,7 +19,6 @@
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { PersonDetailModel } from '#lib/features/team/person-detail.svelte';
 	import { minutesToTime, today, toCalendarDate } from '@clinks/domain/dates';
-	import type { Appointment } from '@clinks/domain/types';
 	import type { UserId } from '@clinks/domain/ids';
 	import { href, routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -38,15 +38,6 @@
 	const calendarDate = $derived(model.period.showsToday ? today() : model.week);
 
 	onMount(() => model.resource.connect());
-
-	function serviceLabel(appointment: Appointment) {
-		if (!appointment.service) return workspace.t(`ui.ws.calendar.kind_${appointment.kind}`);
-		return workspace.t(
-			appointment.kind === 'physio'
-				? (`ui.ws.physio.service.${appointment.service}` as const)
-				: (`ui.ws.spitex.service.${appointment.service}` as const),
-		);
-	}
 </script>
 
 <svelte:head><title>{person?.name ?? workspace.t('ui.ws.calendar.people')} · CLinks</title></svelte:head>
@@ -103,7 +94,10 @@
 														{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(appointment.end)}
 													</span>
 													<span class="truncate font-medium">{appointment.title}</span>
-													<span class="text-muted-foreground truncate text-xs">{serviceLabel(appointment)}</span>
+													<span class="text-muted-foreground truncate text-xs">
+														{serviceLabel(workspace, appointment) ??
+															workspace.t(`ui.ws.calendar.kind_${appointment.kind}`)}
+													</span>
 												</a>
 											</li>
 										{/each}

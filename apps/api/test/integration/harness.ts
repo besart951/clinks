@@ -61,6 +61,7 @@ export async function startApi(
 		resolveHost: async (host: string) => (host === 'internal.example.com' ? ['10.1.2.3'] : ['185.10.20.30']),
 		config: {
 			WEB_ORIGIN: options.webOrigin ?? 'http://web.test',
+			AUTH_REGULAR_LOGIN_MFA_PAUSED: false,
 			API_ORIGIN: 'http://api.test',
 			STORAGE_ALLOW_INTERNAL: options.allowInternalStorage ?? false,
 			INBOUND_DOMAIN: 'in.clinks.test',

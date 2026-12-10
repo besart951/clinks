@@ -15,9 +15,15 @@
 	import NotificationBell from './NotificationBell.svelte';
 	import SyncStatus from './SyncStatus.svelte';
 	import UserMenu from './UserMenu.svelte';
-	import { canNavigate, navigationGroups, type NavigationItem } from '#lib/features/shell/navigation-items';
+	import {
+		canNavigate,
+		isNavigationActive,
+		navigationGroups,
+		type NavigationItem,
+	} from '#lib/features/shell/navigation-items';
 	import { NavBadges } from '#lib/features/shell/nav-badges.svelte';
 	import LocalePicker from './LocalePicker.svelte';
+	import TrialNote from './TrialNote.svelte';
 	import { href, routePath } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -53,8 +59,7 @@
 	const settingsActive = $derived(routePath(page.url).startsWith('/settings'));
 
 	function active(item: NavigationItem) {
-		const path = routePath(page.url);
-		return path === item.path || path.startsWith(`${item.path}/`);
+		return isNavigationActive(item, routePath(page.url));
 	}
 
 	function closeOnMobile() {
@@ -82,6 +87,20 @@
 		workspace.theme.toggle();
 		dark = document.documentElement.classList.contains('dark');
 	}
+
+	/**
+	 * One look for every entry: 13px on the sunken sidebar; the current page is a raised pill with a border, a
+	 * heavier weight and its icon in the action colour, so it does not rest on the pill's faint contrast alone.
+	 */
+	const entry =
+		'group/entry text-foreground/80 hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-card aria-[current=page]:ring-border relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:ring-1';
+	const entryIcon =
+		'size-4 shrink-0 opacity-75 group-aria-[current=page]/entry:text-primary group-aria-[current=page]/entry:opacity-100';
+	/** Badges are tinted: the count in the tone's colour on a light wash of it. */
+	const badgeTone = {
+		attention: 'bg-[color-mix(in_oklab,var(--warning)_14%,var(--card))] text-[var(--warning)]',
+		info: 'bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary',
+	} as const;
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -98,7 +117,7 @@
 			oncommit={(width) => workspace.platform.preferences.write(widthKey, width)}
 		/>
 	{/if}
-	<div class="flex shrink-0 items-center gap-1 pt-4 pb-2 {rail ? 'justify-center px-2' : 'px-3'}">
+	<div class="flex shrink-0 items-center gap-1 pt-3 pb-2 {rail ? 'justify-center px-2' : 'px-3'}">
 		{#if !rail}
 			<TenantSwitcher />
 			<NotificationBell />
@@ -129,7 +148,7 @@
 	<div class="pb-2 {rail ? 'px-2' : 'px-3'}">
 		<button
 			type="button"
-			class="text-muted-foreground hover:bg-accent flex h-8 w-full items-center gap-2 rounded-md border text-[13px] {rail
+			class="text-muted-foreground bg-card hover:text-foreground flex h-8 w-full items-center gap-2 rounded-md border text-[13px] {rail
 				? 'justify-center'
 				: 'px-2.5'}"
 			onclick={actions.search}
@@ -146,11 +165,13 @@
 			? '[@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible'
 			: ''}"
 	>
-		<nav aria-label={workspace.t('ui.ws.shell.main_navigation')} class="grid gap-4 py-2">
+		<nav aria-label={workspace.t('ui.ws.shell.main_navigation')} class="grid gap-3 py-2">
 			{#each groups as group, index (group.label)}
 				<div class="grid gap-0.5">
 					{#if index > 0 && !rail}
-						<p class="text-muted-foreground px-2 pb-1 text-[13px] font-medium">{workspace.t(group.label)}</p>
+						<p class="text-muted-foreground px-2 pb-1 text-[11px] font-medium tracking-wider uppercase">
+							{workspace.t(group.label)}
+						</p>
 					{:else if index > 0}
 						<hr class="mx-1 mb-1" />
 					{/if}
@@ -161,11 +182,9 @@
 							onclick={closeOnMobile}
 							aria-current={active(item) ? 'page' : undefined}
 							title={rail ? workspace.t(item.label) : undefined}
-							class="hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent text-foreground/80 aria-[current=page]:text-foreground relative flex h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors aria-[current=page]:font-medium {rail
-								? 'justify-center'
-								: ''}"
+							class="{entry} {rail ? 'justify-center' : ''}"
 						>
-							<item.icon class="size-4 shrink-0 opacity-80" />
+							<item.icon class={entryIcon} />
 							<span class="flex-1 truncate {rail ? 'sr-only' : ''}">{workspace.t(item.label)}</span>
 							{#if badge && rail}
 								<span
@@ -176,10 +195,9 @@
 								<span class="sr-only">{workspace.t('ui.ws.shell.badge', { count: badge.count })}</span>
 							{:else if badge}
 								<span
-									class="grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold text-background tabular-nums {badge.tone ===
-									'attention'
-										? 'bg-[var(--warning)]'
-										: 'bg-[var(--label-blue)]'}"
+									class="grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums {badgeTone[
+										badge.tone
+									]}"
 									aria-label={workspace.t('ui.ws.shell.badge', { count: badge.count })}
 								>
 									{badge.count}
@@ -194,42 +212,42 @@
 	<div class="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-1 pt-2 pb-3 {rail ? 'px-2' : 'px-3'}">
 		{#if !rail}
 			{#if !workspace.remote}
-				<p class="bg-muted text-muted-foreground mb-1 rounded-md px-2.5 py-2 text-[11px] leading-snug">
+				<p class="bg-card text-muted-foreground mb-1 rounded-lg border px-2.5 py-2 text-[11px] leading-snug">
 					<span class="mr-1 inline-block size-1.5 rounded-full bg-[var(--warning)] align-middle"
 					></span>{workspace.persistent
 						? workspace.t('ui.ws.shell.demo_note')
 						: workspace.t('ui.ws.shell.demo_note_volatile')}
 				</p>
 			{/if}
-			<div class="mb-1"><LocalePicker look="full" /></div>
+			<TrialNote />
 		{/if}
-		<button
-			type="button"
-			class="hover:bg-sidebar-accent text-foreground/80 flex h-8 items-center gap-2.5 rounded-md px-2 text-sm {rail
-				? 'justify-center'
-				: ''}"
-			title={rail ? workspace.t(dark ? 'ui.ws.shell.light_theme' : 'ui.ws.shell.dark_theme') : undefined}
-			onclick={toggleTheme}
-		>
-			{#if dark}<Sun class="size-4 opacity-80" />{:else}<Moon class="size-4 opacity-80" />{/if}
-			<span class={rail ? 'sr-only' : ''}>
-				{dark ? workspace.t('ui.ws.shell.light_theme') : workspace.t('ui.ws.shell.dark_theme')}
-			</span>
-		</button>
 		<a
 			href={href('/settings')}
 			onclick={closeOnMobile}
 			aria-current={settingsActive ? 'page' : undefined}
 			title={rail ? workspace.t('ui.ws.nav.settings') : undefined}
-			class="hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent text-foreground/80 flex h-8 items-center gap-2.5 rounded-md px-2 text-sm aria-[current=page]:font-medium {rail
-				? 'justify-center'
-				: ''}"
+			class="{entry} {rail ? 'justify-center' : ''}"
 		>
-			<SlidersHorizontal class="size-4 opacity-80" /><span class={rail ? 'sr-only' : ''}>
+			<SlidersHorizontal class={entryIcon} /><span class={rail ? 'sr-only' : ''}>
 				{workspace.t('ui.ws.nav.settings')}
 			</span>
 		</a>
-		<div class="mt-1 flex items-center gap-2 border-t pt-2" class:hidden={rail}>
+		<!-- Theme and language side by side, as in the design: both are quick switches, not destinations. -->
+		<div class="flex items-center gap-1 {rail ? 'flex-col' : ''}">
+			<button
+				type="button"
+				class="{entry} min-w-0 flex-1 {rail ? 'justify-center' : ''}"
+				title={workspace.t(dark ? 'ui.ws.shell.light_theme' : 'ui.ws.shell.dark_theme')}
+				onclick={toggleTheme}
+			>
+				{#if dark}<Sun class={entryIcon} />{:else}<Moon class={entryIcon} />{/if}
+				<span class="truncate {rail ? 'sr-only' : ''}">
+					{workspace.t(dark ? 'ui.ws.shell.light_short' : 'ui.ws.shell.dark_short')}
+				</span>
+			</button>
+			<LocalePicker look={rail ? 'flag' : 'code'} />
+		</div>
+		<div class="mt-1 flex items-center gap-1 border-t pt-2" class:hidden={rail}>
 			<UserMenu onShortcuts={actions.shortcuts} />
 			<SyncStatus />
 		</div>

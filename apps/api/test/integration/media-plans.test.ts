@@ -175,6 +175,21 @@ for (const scope of ['physio', 'spitex'] as const)
 		expect((await programs()).body[0].clips[0].title).toBe('Neuer Titel');
 		expect((await play()).allowed).toBe(false);
 		expect((await manifest()).status).toBe(403);
+		if (scope === 'physio') {
+			// The patient's address changes: the desk stays usable and the plan can still be withdrawn.
+			await owner
+				.updateTable('party_contact_points')
+				.set({ value: 'neue-adresse@example.test' })
+				.where('partyId', '=', recipient)
+				.where('channel', '=', 'email')
+				.execute();
+			const stale = await w.call('GET', endpoint, { token });
+			expect(stale.status).toBe(200);
+			expect(stale.body.verified).toBe(false);
+			expect(stale.body.plans.filter((p: { revoked: boolean }) => !p.revoked)).toHaveLength(1);
+			const resendStale = { operationId: uuid(), action: 'resend', revision: 1 };
+			expect((await w.call('POST', endpoint + '/' + replaced.planId, { token, body: resendStale })).status).toBe(409);
+		}
 		expect(
 			(
 				await w.call('POST', endpoint + '/' + replaced.planId, {
@@ -183,5 +198,9 @@ for (const scope of ['physio', 'spitex'] as const)
 				})
 			).status,
 		).toBe(204);
-		expect((await programs()).body).toEqual([]);
+		if (scope === 'physio')
+			expect((await w.call('GET', endpoint, { token })).body.plans.every((p: { revoked: boolean }) => p.revoked)).toBe(
+				true,
+			);
+		else expect((await programs()).body).toEqual([]);
 	});

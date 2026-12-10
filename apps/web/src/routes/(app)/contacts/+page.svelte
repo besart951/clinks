@@ -1,5 +1,4 @@
 <script lang="ts">
-	import LabelFilter from '#lib/components/contacts/LabelFilter.svelte';
 	import LabelChip from '#lib/components/contacts/LabelChip.svelte';
 	import { namedLabels } from '#lib/features/contacts/contact-labels';
 	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
@@ -20,7 +19,11 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import SearchInput from '#lib/components/common/SearchInput.svelte';
+	import FilterBar from '#lib/components/common/FilterBar.svelte';
+	import FilterField from '#lib/components/common/FilterField.svelte';
+	import SortHeader from '#lib/components/common/SortHeader.svelte';
+	import LabelChecklist from '#lib/components/contacts/LabelChecklist.svelte';
+	import { hasLabels } from '#lib/features/contacts/contact-labels';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
@@ -93,48 +96,59 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<SearchInput bind:value={model.search} label={workspace.t('ui.ws.contacts.search')} class="w-full sm:w-72" />
-		<Choice
-			bind:value={model.kind}
-			class="w-36"
-			label={workspace.t('ui.ws.contacts.kind')}
-			options={[
-				{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
-				{ value: 'person', label: workspace.t('ui.ws.contacts.kind_person') },
-				{ value: 'organization', label: workspace.t('ui.ws.contacts.kind_company') },
-			]}
-		/>
-		{#if model.roleOptions.length > 0}
-			<Choice
-				value={model.role}
-				onchange={(value) => model.filterRole(value)}
-				class="w-40"
-				label={workspace.t('ui.ws.contact_role.title')}
-				placeholder={workspace.t('ui.ws.contact_role.filter_all')}
-				options={[
-					{ value: '', label: workspace.t('ui.ws.contact_role.filter_all') },
-					...model.roleOptions.map((role) => ({ value: role, label: workspace.t(contactRoleLabels[role]) })),
-				]}
-			/>
-		{/if}
-		{#if model.catalog.data}
-			<LabelFilter catalog={model.catalog.data} bind:value={model.labels} />
-		{/if}
-		<Choice
-			bind:value={model.sort}
-			class="w-40"
-			label={workspace.t('ui.ws.sort')}
-			options={[
-				{ value: 'name', label: workspace.t('ui.ws.contacts.sort_name') },
-				{ value: 'city', label: workspace.t('ui.ws.contacts.sort_city') },
-				{ value: 'created', label: workspace.t('ui.ws.contacts.sort_created') },
-			]}
-		/>
-		<div class="flex items-center gap-2">
-			<Switch id="show-archived" bind:checked={model.showArchived} />
-			<Label for="show-archived">{workspace.t('ui.ws.contacts.show_archived')}</Label>
-		</div>
+	<FilterBar
+		bind:search={model.search}
+		searchLabel={workspace.t('ui.ws.contacts.search')}
+		active={model.activeFilters}
+		onreset={() => model.resetFilters()}
+	>
+		{#snippet filters()}
+			<FilterField label={workspace.t('ui.ws.contacts.kind')}>
+				<Choice
+					bind:value={model.kind}
+					label={workspace.t('ui.ws.contacts.kind')}
+					options={[
+						{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
+						{ value: 'person', label: workspace.t('ui.ws.contacts.kind_person') },
+						{ value: 'organization', label: workspace.t('ui.ws.contacts.kind_company') },
+					]}
+				/>
+			</FilterField>
+			{#if model.roleOptions.length > 0}
+				<FilterField label={workspace.t('ui.ws.contact_role.title')}>
+					<Choice
+						value={model.role}
+						onchange={(value) => model.filterRole(value)}
+						label={workspace.t('ui.ws.contact_role.title')}
+						placeholder={workspace.t('ui.ws.contact_role.filter_all')}
+						options={[
+							{ value: '', label: workspace.t('ui.ws.contact_role.filter_all') },
+							...model.roleOptions.map((role) => ({ value: role, label: workspace.t(contactRoleLabels[role]) })),
+						]}
+					/>
+				</FilterField>
+			{/if}
+			{#if model.catalog.data && hasLabels(model.catalog.data)}
+				<FilterField label={workspace.t('ui.ws.labels.title')}>
+					<LabelChecklist catalog={model.catalog.data} bind:value={model.labels} />
+				</FilterField>
+			{/if}
+			<FilterField label={workspace.t('ui.ws.sort')}>
+				<Choice
+					bind:value={model.sort}
+					label={workspace.t('ui.ws.sort')}
+					options={[
+						{ value: 'name', label: workspace.t('ui.ws.contacts.sort_name') },
+						{ value: 'city', label: workspace.t('ui.ws.contacts.sort_city') },
+						{ value: 'created', label: workspace.t('ui.ws.contacts.sort_created') },
+					]}
+				/>
+			</FilterField>
+			<div class="flex items-center justify-between gap-3">
+				<Label for="show-archived">{workspace.t('ui.ws.contacts.show_archived')}</Label>
+				<Switch id="show-archived" bind:checked={model.showArchived} />
+			</div>
+		{/snippet}
 		{#if model.duplicates.length > 0 && canWrite}
 			<Button
 				variant="ghost"
@@ -145,7 +159,7 @@
 				<Merge class="size-4" />{workspace.t('ui.ws.contacts.duplicates', { count: model.duplicates.length })}
 			</Button>
 		{/if}
-	</div>
+	</FilterBar>
 
 	{#if model.selected.length > 0 && canWrite}
 		<div
@@ -199,10 +213,22 @@
 								/>
 							</Table.Head>
 						{/if}
-						<Table.Head>{workspace.t('ui.ws.contacts.name')}</Table.Head>
+						<Table.Head aria-sort={model.sort === 'name' ? 'ascending' : undefined}>
+							<SortHeader
+								label={workspace.t('ui.ws.contacts.name')}
+								active={model.sort === 'name'}
+								onsort={() => (model.sort = 'name')}
+							/>
+						</Table.Head>
 						<Table.Head class="hidden md:table-cell">{workspace.t('ui.email')}</Table.Head>
 						<Table.Head class="hidden lg:table-cell">{workspace.t('ui.ws.field.phone')}</Table.Head>
-						<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.field.city')}</Table.Head>
+						<Table.Head class="hidden sm:table-cell" aria-sort={model.sort === 'city' ? 'ascending' : undefined}>
+							<SortHeader
+								label={workspace.t('ui.ws.field.city')}
+								active={model.sort === 'city'}
+								onsort={() => (model.sort = 'city')}
+							/>
+						</Table.Head>
 						<Table.Head class="hidden xl:table-cell">{workspace.t('ui.ws.labels.title')}</Table.Head>
 					</Table.Row>
 				</Table.Header>

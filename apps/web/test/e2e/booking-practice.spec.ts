@@ -6,7 +6,9 @@ for (const [width, height] of [
 	[390, 844],
 	[1440, 900],
 ]) {
-	test('practice configures booking at ' + width + 'px', async ({ page }) => {
+	test('practice configures booking at ' + width + 'px', { tag: ['@booking', '@settings'] }, async ({ page }) => {
+		// Walks through all five tabs of the booking settings in one go.
+		test.slow();
 		await page.setViewportSize({ width, height });
 		await signIn(page);
 		await page.goto('/#/settings/booking');
@@ -14,8 +16,14 @@ for (const [width, height] of [
 		await expect(page.getByLabel('Öffentlicher Kurzname')).toBeVisible();
 		await page.getByLabel('Öffentlicher Kurzname').fill('praxis-test');
 		await btn('Speichern').click();
-		await expect(page.getByRole('link', { name: /book\/praxis-test$/ })).toBeVisible();
-		await btn('Wochenplan').click();
+		await expect(page.getByText('Gültiger Kurzname.')).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Vorschau öffnen' })).toHaveAttribute('href', /book\/praxis-test$/);
+		await expect(page.getByText(/Patient:innen können Termine ab/)).toBeVisible();
+		const emails = page.getByLabel('Benachrichtigungsadressen');
+		await emails.fill('empfang@praxis-test.ch');
+		await emails.press('Enter');
+		await expect(page.getByRole('button', { name: 'empfang@praxis-test.ch entfernen' })).toBeVisible();
+		await page.getByRole('tab', { name: 'Wochenplan' }).click();
 		const monday = page.getByRole('group', { name: 'Montag', exact: true });
 		const before = await monday.getByLabel('Bis', { exact: true }).count();
 		await monday.getByRole('button', { name: 'Block hinzufügen' }).click();
@@ -28,13 +36,21 @@ for (const [width, height] of [
 		await end.fill('20:00');
 		await btn('Speichern').click();
 		await expect(monday.getByLabel('Bis', { exact: true })).toHaveCount(before + 1);
-		await btn('Buchungstypen').click();
+		await expect(page.getByText(/Std\. \/ Woche$/)).toBeVisible();
+		const saturday = page.getByRole('group', { name: 'Samstag', exact: true });
+		await saturday.getByRole('switch', { name: 'Samstag verfügbar' }).click();
+		await expect(saturday.getByLabel('Von', { exact: true })).toHaveValue('08:00');
+		await monday.getByRole('button', { name: 'Montag übertragen' }).click();
+		await page.getByRole('menuitem', { name: 'Auf alle Tage übertragen' }).click();
+		await expect(saturday.getByLabel('Bis', { exact: true })).toHaveCount(before + 1);
+		await expect(page.getByText('7 / 7 Tage')).toBeVisible();
+		await page.getByRole('tab', { name: 'Buchungstypen' }).click();
 		await btn('Buchungstyp erstellen').click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByLabel('Bezeichnung').fill('Sportphysio Zürich');
 		await dialog.getByRole('button', { name: 'Speichern' }).click();
 		await expect(page.getByText('Sportphysio Zürich', { exact: true })).toBeVisible();
-		await btn('Ferien und Ausnahmen').click();
+		await page.getByRole('tab', { name: 'Ferien und Ausnahmen' }).click();
 		await btn('Ferien oder Ausnahme erfassen').click();
 		await page.getByLabel('Startdatum').fill('2026-11-23');
 		await page.getByLabel('Enddatum').fill('2026-11-27');
@@ -50,11 +66,18 @@ for (const [width, height] of [
 		await test.info().attach('review-' + width, { path, contentType: 'image/png' });
 		await warning.getByRole('button', { name: 'Trotz Terminen speichern' }).click();
 		await expect(warning).toBeHidden();
+		// On a phone the saved-toasts cover the controls below and pause while the pointer rests on them.
+		const toastsGone = async () => {
+			await page.mouse.move(0, 0);
+			await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+		};
+		await toastsGone();
 		await page.getByText('Kantonsfeiertage', { exact: true }).click();
 		await btn('Feiertage anzeigen').click();
+		await toastsGone();
 		await btn('Kantonsfeiertage importieren').click();
 		await expect(page.getByText(/Neujahr/).first()).toBeVisible();
-		await page.getByRole('button', { name: /Freigabe-Inbox/ }).click();
+		await page.getByRole('tab', { name: /Freigabe-Inbox/ }).click();
 		await expect(btn('Bestätigen')).toBeVisible();
 		await btn('Bestätigen').click();
 		await expect(page.getByText('Keine offenen Buchungsanfragen.')).toBeVisible();

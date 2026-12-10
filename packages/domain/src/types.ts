@@ -2,6 +2,8 @@ import type { AppointmentMailSettings } from './appointment-mail.ts';
 import type { LabelColor } from './contact-labels.ts';
 import type { PartyKind } from './party.ts';
 import type { PartyRole } from './party-roles.ts';
+import type { PhysioLaw, TreatmentReason } from './physio-tariff.ts';
+import type { BillingMode } from './party-facets.ts';
 import type { DeliveryMethod, InvoiceSettings } from './invoicing.ts';
 import type {
 	AppointmentId,
@@ -164,6 +166,10 @@ export const permissions = [
 	'spitex.own.read',
 	/** Release a week's plan to the staff, and withdraw it again. */
 	'spitex.release',
+	/** Record one's own working time and hand in the week. */
+	'time.track',
+	/** See the team's working time and approve or hand back weeks. */
+	'time.approve',
 	'team.manage',
 	'roles.manage',
 	'billing.manage',
@@ -310,6 +316,26 @@ export interface InvoiceLine {
 	quantity: number;
 	unitPrice: Rappen;
 	vatRate: VatRate;
+	/** A tariff line (`physio-tariff.ts`): tariff type, code, points and point value in thousandths of a franc. */
+	tariff?: string;
+	code?: string;
+	points?: number;
+	pointValue?: number;
+	/** The day the service was given and who gave it. */
+	date?: CalendarDate;
+	providerId?: UserId | null;
+}
+
+/** What an invoice for physiotherapy states about the case (generalInvoice 5.0 law, treatment, referrer). */
+export interface PhysioCase {
+	law: PhysioLaw;
+	reason: TreatmentReason;
+	prescriptionId: PrescriptionId | null;
+	referrerGln: string;
+	diagnosis: string;
+	billingMode: BillingMode;
+	/** The patient's sex as the insurer records it (generalInvoice `patient/@sex`). */
+	sex: 'female' | 'male' | null;
 }
 
 export interface Payment {
@@ -351,6 +377,8 @@ export type Invoice = TenantOwned<InvoiceId> & {
 	/** The PDF/A archived when the invoice was issued, and its SHA-256; set by the server. */
 	documentId: DocumentId | null;
 	pdfSha256: string | null;
+	/** Physiotherapy billed by tariff: the case data; `null` on every other invoice. */
+	physioCase?: PhysioCase | null;
 };
 
 /** Where a mail of the outbox stands: waiting, handed to the mail server, refused or bounced, or held back. */
@@ -597,6 +625,16 @@ export type AuditTargetKind =
 	| 'note'
 	| 'prescription'
 	| 'plan'
+	| 'work_week'
+	| 'work_account'
+	| 'target_time'
+	| 'care_order'
+	| 'care_month'
+	| 'tariff_settings'
+	| 'care_goal'
+	| 'medication'
+	| 'vital_limits'
+	| 'wound'
 	| 'session';
 
 export type AuditEntry = TenantOwned<AuditEntryId> & {

@@ -2,7 +2,16 @@ import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import { searchableText } from '@clinks/domain/search-text';
 import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import { streetLine } from '@clinks/domain/address';
-import { addDays, atTime, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
+import {
+	addDays,
+	addMonths,
+	atTime,
+	isoWeekday,
+	startOfMonth,
+	startOfWeek,
+	toCalendarDate,
+} from '@clinks/domain/dates';
+import { klvCategoryOf, type CareOrderItem, type KlvCategory } from '@clinks/domain/care-services';
 import {
 	newId,
 	type ContactPointId,
@@ -787,6 +796,25 @@ const spitexDurations: { [service in SpitexService]: number } = {
 	support: 60,
 };
 
+/** What a demo visit or treatment is about, as the activity suggestions of the appointment sheet name it. */
+const demoActivities: Record<SpitexService | PhysioService, readonly string[]> = {
+	treatment_care: ['Medikamente richten', 'Verbandswechsel', 'Blutdruck messen'],
+	basic_care: ['Morgenpflege', 'Kompressionsstrümpfe anziehen', 'Mobilisation'],
+	assessment: ['Bedarfsabklärung', 'Erstgespräch'],
+	housekeeping: ['Wocheneinkauf', 'Wohnungsreinigung', 'Wäsche'],
+	support: ['Arztbegleitung', 'Spaziergang'],
+	general: ['Behandlung', 'Verlaufskontrolle'],
+	complex: ['Behandlung', 'Verlaufskontrolle'],
+	home: ['Behandlung', 'Verlaufskontrolle'],
+	initial: ['Befundaufnahme'],
+};
+
+// Chosen by position, not at random, so the rest of the demo data stays the same.
+function demoActivity(service: SpitexService | PhysioService, index: number): string {
+	const activities = demoActivities[service];
+	return activities[index % activities.length]!;
+}
+
 function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Industry, staff: User[], clients: Party[]) {
 	const workers = staff.slice(1);
 	for (let offset = -14; offset <= 21; offset++) {
@@ -810,7 +838,7 @@ function seedCalendar(context: SeedContext, tenantId: TenantId, industry: Indust
 				const open = industry === 'spitex' && offset >= 0 && context.random() < 0.08;
 				appointment(context, {
 					tenantId,
-					title: industry === 'physio' ? 'Physiotherapie' : 'Spitex-Einsatz',
+					title: demoActivity(service, index),
 					kind: industry === 'physio' ? 'physio' : 'spitex',
 					status: past
 						? context.random() < 0.05
@@ -1147,6 +1175,346 @@ function seedSpitex(context: SeedContext, tenantId: TenantId, staff: User[], cli
 	}
 }
 
+/**
+ * Working time of the last two weeks for everyone: a morning, a break and an afternoon per weekday. The signed-in
+ * person's Thursday break is too short, and today runs since lunch; colleagues have handed in last week.
+ */
+const careActivities = {
+	a: ['Bedarfsabklärung', 'Beratung Angehörige'],
+	b: ['Medikamente richten', 'Blutdruck messen', 'Wundversorgung', 'Kompressionsstrümpfe'],
+	c: ['Körperpflege', 'An- und Auskleiden', 'Mobilisation'],
+} as const satisfies Record<KlvCategory, readonly string[]>;
+const careDoctors = [
+	'Dr. med. Anna Brunner',
+	'Dr. med. Peter Kaufmann',
+	'Dr. med. Sandra Hofer',
+	'Dr. med. Urs Zbinden',
+];
+
+/**
+ * Orders for most clients, sized on their visits of this month, and the services the staff recorded on the visits
+ * done so far: a few over the order, so the month needs a reason. Last month is closed for the first clients.
+ */
+function seedCare(context: SeedContext, tenantId: TenantId, clients: Party[], planner: User['id']) {
+	const month = startOfMonth(context.today);
+	const visits = context.snapshot.appointments.filter(
+		(row) => row.tenantId === tenantId && row.kind === 'spitex' && row.status !== 'cancelled' && row.partyId,
+	);
+	// The last client has no order yet, so the month shows what that looks like.
+	clients.slice(0, -1).forEach((client, index) => {
+		const own = visits.filter((visit) => visit.partyId === client.id);
+		const planned = new Map<KlvCategory, number>();
+		for (const visit of own.filter((visit) => visit.start.slice(0, 7) === month.slice(0, 7))) {
+			const category = visit.service && klvCategoryOf(visit.service as SpitexService);
+			if (category)
+				planned.set(category, (planned.get(category) ?? 0) + spitexDurations[visit.service as SpitexService]);
+		}
+		// Every fourth client was given more than ordered.
+		const factor = index % 4 === 1 ? 0.8 : 1.1;
+		const items: CareOrderItem[] = [...planned].map(([category, minutes], position) => ({
+			id: `item-${position}`,
+			category,
+			activity: careActivities[category][index % careActivities[category].length],
+			minutesPerMonth: Math.max(30, Math.round((minutes * factor) / 15) * 15),
+		}));
+		add(context, 'careOrders', {
+			tenantId,
+			partyId: client.id,
+			doctor: careDoctors[index % careDoctors.length],
+			referrerPartyId: null,
+			diagnoses: ['Herzinsuffizienz', 'Diabetes mellitus Typ 2', 'St. n. Hüft-TEP', 'Demenz leicht'][index % 4],
+			validFrom: addMonths(month, -2),
+			validUntil: addDays(addMonths(month, index % 5 === 0 ? 1 : 4), -1),
+			assessedOn: addMonths(month, -2),
+			items,
+		});
+		for (const visit of own.filter((visit) => visit.status === 'done' && visit.assigneeId)) {
+			const category = visit.service && klvCategoryOf(visit.service as SpitexService);
+			if (!category) continue;
+			const minutes = spitexDurations[visit.service as SpitexService] + (index % 4 === 1 ? 5 : 0);
+			// What the order lists for the category, else recorded as outside it.
+			const item = items.find((entry) => entry.category === category);
+			add(context, 'visitServices', {
+				tenantId,
+				appointmentId: visit.id,
+				partyId: client.id,
+				userId: visit.assigneeId!,
+				category,
+				activity: item?.activity ?? careActivities[category][0],
+				minutes,
+				outsideOrder: !item,
+			});
+		}
+		if (index < 4)
+			add(context, 'careMonths', {
+				tenantId,
+				partyId: client.id,
+				month: addMonths(month, -1),
+				reason: '',
+				releasedBy: planner,
+				releasedAt: atTime(month, '09:00'),
+			});
+	});
+}
+
+/** A Swiss GLN from a running number, with its check digit (EAN-13). */
+function demoGln(number: number): string {
+	const base = `7601000${String(number).padStart(5, '0')}`;
+	const sum = [...base].reduce((total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+	return `${base}${(10 - (sum % 10)) % 10}`;
+}
+
+/**
+ * Billing by tariff for the physio practice: the catalog with the Bernese point value, GLN and ZSR of the practice
+ * and its therapists, and the patients' insured numbers. Last, so the rows above keep their random values.
+ */
+function seedPhysioBilling(context: SeedContext, tenantId: TenantId) {
+	add(context, 'physioTariffSettings', {
+		tenantId,
+		canton: 'BE',
+		gln: demoGln(1),
+		zsr: 'C123456',
+		pointValues: [
+			{ canton: 'BE', value: 1110, validFrom: '2025-01-01' },
+			{ canton: 'BE', value: 1130, validFrom: '2026-01-01' },
+		],
+	});
+	context.snapshot.employeeFacets
+		.filter((facet) => facet.tenantId === tenantId)
+		.forEach((facet, index) => {
+			facet.gln = demoGln(10 + index);
+			facet.zsr = `D${String(100001 + index)}`;
+		});
+	context.snapshot.patientFacets
+		.filter((facet) => facet.tenantId === tenantId)
+		.forEach((facet, index) => {
+			facet.insuranceNumber ||= `80756${String(100000 + index * 37)}`;
+		});
+}
+
+const demoMedications = [
+	{ name: 'Torasemid 10 mg', form: 'Tablette', doses: ['1', '', '', ''], handling: 'spitex_prepares' },
+	{ name: 'Metformin 500 mg', form: 'Tablette', doses: ['1', '', '1', ''], handling: 'spitex_prepares' },
+	{ name: 'Pantoprazol 20 mg', form: 'Tablette', doses: ['1', '', '', ''], handling: 'self' },
+	{ name: 'Insulin Lantus', form: 'Pen', doses: ['', '', '', '18 E'], handling: 'spitex_prepares' },
+	{ name: 'Dafalgan 500 mg', form: 'Tablette', doses: ['', '', '', ''], handling: 'reserve' },
+	{ name: 'Quetiapin 25 mg', form: 'Tablette', doses: ['', '', '½', ''], handling: 'spitex_prepares' },
+] as const;
+const demoGoals = [
+	['Bleibt sturzfrei in der Wohnung', 'Rollator bei jedem Gang, Stolperfallen entfernt, Nachtlicht'],
+	['Blutdruck im Zielbereich', 'Messen bei jedem Einsatz, Medikamente gerichtet'],
+	['Selbständige Körperpflege am Lavabo', 'Anleitung statt Übernahme, Hilfsmittel am Lavabo'],
+	['Wunde heilt ohne Infekt', 'Verbandwechsel alle 3 Tage, Fotodokumentation wöchentlich'],
+] as const;
+
+/**
+ * The care record of the first clients: goals, a medication plan (one stopped), vital signs on their past visits
+ * with a few outside the limits, and wounds that heal over their entries.
+ */
+function seedCareRecord(context: SeedContext, tenantId: TenantId, clients: Party[], planner: User['id']) {
+	const visits = context.snapshot.appointments.filter(
+		(row) => row.tenantId === tenantId && row.kind === 'spitex' && row.status === 'done' && row.assigneeId,
+	);
+	clients.slice(0, 12).forEach((client, index) => {
+		for (const [position, [title, measures]] of demoGoals.entries())
+			if ((index + position) % 2 === 0)
+				add(context, 'careGoals', {
+					tenantId,
+					partyId: client.id,
+					title,
+					measures,
+					status: (['on_track', 'attention', 'reached'] as const)[(index + position) % 3],
+					note: '',
+				});
+		demoMedications.forEach((medication, position) => {
+			if ((index + position) % 3 === 2) return;
+			const [doseMorning, doseNoon, doseEvening, doseNight] = medication.doses;
+			add(context, 'medications', {
+				tenantId,
+				partyId: client.id,
+				name: medication.name,
+				form: medication.form,
+				doseMorning,
+				doseNoon,
+				doseEvening,
+				doseNight,
+				asNeeded: medication.handling === 'reserve' ? 'bei Schmerzen, max. 4× täglich' : '',
+				handling: medication.handling,
+				prescribedBy: careDoctors[index % careDoctors.length],
+				validFrom: addMonths(context.today, -4),
+				stoppedOn: position === 5 ? addDays(context.today, -10) : null,
+			});
+		});
+		if (index % 2 === 0)
+			add(context, 'vitalLimits', {
+				tenantId,
+				partyId: client.id,
+				limits: { systolic: { min: 100, max: 150 }, weightGrams: { min: 52_000 } },
+			});
+		const own = visits.filter((visit) => visit.partyId === client.id);
+		own.forEach((visit, position) => {
+			const high = (index + position) % 5 === 0;
+			add(context, 'vitalSigns', {
+				tenantId,
+				partyId: client.id,
+				appointmentId: visit.id,
+				measuredAt: new Date(new Date(visit.start).getTime() + 10 * 60_000).toISOString(),
+				measuredBy: visit.assigneeId!,
+				systolic: (high ? 158 : 128) + between(context, 0, 12),
+				diastolic: 76 + between(context, 0, 12),
+				pulse: 64 + between(context, 0, 18),
+				weightGrams: position % 3 === 0 ? 61_000 + between(context, 0, 1200) : null,
+				temperatureTenths: null,
+				glucoseTenths: index % 4 === 1 ? 62 + between(context, 0, 70) : null,
+				note: '',
+			});
+		});
+		if (index % 4 === 0) {
+			const wound = add(context, 'wounds', {
+				tenantId,
+				partyId: client.id,
+				location: index === 0 ? 'Unterschenkel links, lateral' : 'Ferse rechts',
+				kind: index === 0 ? 'Ulcus cruris venosum' : 'Dekubitus Kategorie 2',
+				since: addMonths(context.today, -1),
+				healedOn: null,
+			});
+			own.slice(0, 4).forEach((visit, position) =>
+				add(context, 'woundEntries', {
+					tenantId,
+					woundId: wound.id,
+					partyId: client.id,
+					appointmentId: visit.id,
+					recordedAt: new Date(new Date(visit.start).getTime() + 20 * 60_000).toISOString(),
+					recordedBy: position === 0 ? planner : visit.assigneeId!,
+					lengthMm: 42 - position * 4,
+					widthMm: 28 - position * 3,
+					condition: [
+						'Belegt, leicht exsudierend',
+						'Granulation beginnt',
+						'Granulation, Rand ruhig',
+						'Epithelisierung am Rand',
+					][position],
+					material: 'Hydrokolloid, Kompression Klasse 2',
+					changeEveryDays: 3,
+					photoDocumentId: null,
+				}),
+			);
+		}
+	});
+}
+
+function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: User[]) {
+	const monday = startOfWeek(context.today);
+	const lastMonday = addDays(monday, -7);
+	const block = (
+		userId: User['id'],
+		date: string,
+		from: string,
+		to: string | null,
+		kind: 'work' | 'break',
+		note = '',
+	) =>
+		add(context, 'workBlocks', {
+			tenantId,
+			userId,
+			date,
+			startsAt: atTime(date, from),
+			endsAt: to === null ? null : atTime(date, to),
+			kind,
+			note,
+		});
+	const tours = ['Tour Nord', 'Tour Süd', 'Tour Zentrum', 'Pflegedokumentation'];
+	staff.forEach((person, index) => {
+		for (let offset = 0; offset < 12; offset++) {
+			const date = addDays(lastMonday, offset);
+			const weekday = offset % 7;
+			if (weekday > 4 || date >= context.today) continue;
+			if (index === 3 && date >= monday) {
+				add(context, 'workDays', {
+					tenantId,
+					userId: person.id,
+					date,
+					kind: 'sick',
+					half: false,
+					note: '',
+					extras: [],
+				});
+				continue;
+			}
+			const start = 7 * 60 + 15 + between(context, 0, 45);
+			const lunch = 12 * 60 + between(context, 0, 15);
+			const pause = index === 0 && date === addDays(monday, 3) ? 20 : 30 + between(context, 0, 15);
+			const end = lunch + pause + 3 * 60 + 50 + between(context, 0, 25);
+			const time = (minutes: number) =>
+				`${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+			const tour = tours[(index + offset) % tours.length];
+			block(person.id, date, time(start), time(lunch), 'work', tour);
+			block(person.id, date, time(lunch), time(lunch + pause), 'break');
+			block(person.id, date, time(lunch + pause), time(end), 'work', tour);
+		}
+		if (index > 0)
+			add(context, 'workWeeks', {
+				tenantId,
+				userId: person.id,
+				weekStart: lastMonday,
+				status: index % 3 === 0 ? 'approved' : 'submitted',
+				decidedBy: index % 3 === 0 ? staff[0].id : null,
+				decidedAt: index % 3 === 0 ? atTime(monday, '08:00') : null,
+			});
+	});
+	// Accounts of the year: counting from last week, with what last year left over, holidays of Zurich.
+	const year = Number(context.today.slice(0, 4));
+	staff.forEach((person, index) =>
+		add(context, 'workAccounts', {
+			tenantId,
+			userId: person.id,
+			year,
+			vacationTenths: index === 2 ? 200 : 250,
+			carryoverVacationTenths: [20, 0, 35, 10, 0][index % 5],
+			carryoverMinutes: [750, -90, 320, 1210, 45][index % 5],
+			startsOn: lastMonday,
+			canton: 'ZH',
+		}),
+	);
+	// Vacation already taken in summer and three days planned between the holidays.
+	for (const date of [`${year}-07-13`, `${year}-07-14`, `${year}-07-15`, `${year}-07-16`, `${year}-07-17`])
+		add(context, 'workDays', {
+			tenantId,
+			userId: staff[0].id,
+			date,
+			kind: 'vacation',
+			half: false,
+			note: '',
+			extras: [],
+		});
+	for (const date of [`${year}-12-28`, `${year}-12-29`, `${year}-12-30`].filter((date) => date > context.today))
+		add(context, 'workDays', {
+			tenantId,
+			userId: staff[0].id,
+			date,
+			kind: 'vacation',
+			half: false,
+			note: '',
+			extras: [],
+		});
+	// Today: a morning and a break; still running during the working day, clocked out in the evening.
+	if (isoWeekday(context.today) <= 5 && context.now.getHours() >= 13) {
+		const me = staff[0].id;
+		block(me, context.today, '07:42', '12:05', 'work', 'Tour Süd');
+		block(me, context.today, '12:05', '12:50', 'break');
+		block(me, context.today, '12:50', context.now.getHours() < 18 ? null : '16:58', 'work', 'Tour Süd');
+	}
+	add(context, 'workDays', {
+		tenantId,
+		userId: staff[0].id,
+		date: addDays(monday, 2) < context.today ? addDays(monday, 2) : lastMonday,
+		kind: 'work',
+		half: false,
+		note: '',
+		extras: [{ id: 'parking', kind: 'expense', label: 'Parkgebühren Zentrum', amount: 650 }],
+	});
+}
+
 function seedDocuments(context: SeedContext, tenantId: TenantId, me: User, parties: Party[]) {
 	const folder = (name: string, parentId: FolderId | null = null) =>
 		add(context, 'folders', { tenantId, name, parentId }).id;
@@ -1390,6 +1758,16 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 		// Released after the plan was made, so no seeded visit counts as changed since.
 		release.createdAt = release.updatedAt = now.toISOString();
 	}
+	// Last as well, so the plans above keep their random values.
+	seedWorkTime(
+		context,
+		physioId,
+		physioStaff.map((member) => member.user),
+	);
+	seedWorkTime(context, spitexId, [besi, ...spitexWorkers]);
+	seedCare(context, spitexId, clients, besi.id);
+	seedPhysioBilling(context, physioId);
+	seedCareRecord(context, spitexId, clients, besi.id);
 
 	add(context, 'sessions', {
 		userId: besi.id,
@@ -1418,7 +1796,23 @@ export function createSeed(now: Date = new Date(), seed = 20261121): Snapshot {
 	// Campaigns go to who carries «Newsletter».
 	for (const campaign of context.snapshot.campaigns)
 		campaign.audienceLabels = [ensureTagLabel(context, campaign.tenantId, 'Newsletter')];
+	seedTargetTimes(context);
 	return context.snapshot;
+}
+
+/**
+ * Each employee's target since the start of the year; a change gets its own entry from its date. Seeded last, so
+ * the rest of the demo stays the same.
+ */
+function seedTargetTimes(context: SeedContext) {
+	for (const facet of [...context.snapshot.employeeFacets])
+		if (facet.userId && facet.weeklyTargetMinutes)
+			add(context, 'targetTimes', {
+				tenantId: facet.tenantId,
+				userId: facet.userId,
+				validFrom: `${context.today.slice(0, 4)}-01-01`,
+				weeklyTargetMinutes: facet.weeklyTargetMinutes,
+			});
 }
 
 /** The role templates of a seeded workspace's products, by template key. */

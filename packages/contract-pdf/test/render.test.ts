@@ -8,6 +8,7 @@ import {
 	appendAuditCertificatePage,
 	renderOverlayContractPdf,
 	validateUploadedBasePdf,
+	sanitizeBasePdf,
 } from '../src/index.ts';
 import { displayTransform } from '../src/overlay.ts';
 import { sha256 } from '../src/pdf-input.ts';
@@ -187,15 +188,39 @@ describe('contract rendering', () => {
 		);
 		expect((await text(result))[0]).toContain('Genève');
 	});
-	it('does not carry embedded document actions into a sealed overlay', async () => {
+	it('omits document actions in base previews and sealed overlays', async () => {
 		const doc = await base();
 		doc.addJavaScript('inert', '');
 		doc.catalog.set(PDFName.of('OpenAction'), doc.context.obj([doc.getPage(0).ref, 'Fit']));
+		const original = await doc.save();
+		for (const bytes of [
+			(await sanitizeBasePdf(original)).bytes,
+			await renderOverlayContractPdf(original, input, await nodeContractAssets()),
+		]) {
+			const pdf = await PDFDocument.load(bytes);
+			expect(pdf.catalog.has(PDFName.of('OpenAction'))).toBe(false);
+			expect(pdf.catalog.has(PDFName.of('Names'))).toBe(false);
+		}
+	});
+	it('seals a form whose fields have no appearance of their own', async () => {
+		const doc = await base();
+		const form = doc.getForm();
+		const name = form.createTextField('name');
+		name.setText('Martha Keller');
+		name.addToPage(doc.getPage(0), { x: 40, y: 400, width: 200, height: 20 });
+		form.createTextField('empty').addToPage(doc.getPage(0), { x: 40, y: 360, width: 200, height: 20 });
+		// Exported forms often leave drawing to the viewer: no /AP on the widgets.
+		for (const field of form.getFields())
+			for (const widget of field.acroField.getWidgets()) widget.dict.delete(PDFName.of('AP'));
 		const sealed = await PDFDocument.load(
-			await renderOverlayContractPdf(await doc.save(), input, await nodeContractAssets()),
+			await renderOverlayContractPdf(
+				await doc.save({ updateFieldAppearances: false }),
+				input,
+				await nodeContractAssets(),
+			),
 		);
-		expect(sealed.catalog.has(PDFName.of('OpenAction'))).toBe(false);
-		expect(sealed.catalog.has(PDFName.of('Names'))).toBe(false);
+		expect(sealed.catalog.has(PDFName.of('AcroForm'))).toBe(false);
+		expect((await text(await sealed.save()))[0]).toContain('Martha Keller');
 	});
 	it('rejects corrupt, encrypted, oversized and overlong base documents', async () => {
 		const long = await PDFDocument.create();

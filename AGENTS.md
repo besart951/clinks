@@ -57,13 +57,16 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 
 ## Workflow
 
-1. One branch and one PR per phase item or task; branch from `main`.
+1. Work starts from a GitHub issue: the open issue in the lowest milestone without open blockers, unless the owner
+   says otherwise. One branch and one PR per issue, from `main`; the PR says `Closes #<issue>`. See
+   [Issues](docs/ops/issues.md).
 2. Implement with tests (unit in `test/`, integration for API/DB, e2e for user paths).
 3. Run `pnpm verify` plus the suites your change touches; fix formatting with `pnpm format`.
 4. Self-review the diff for smells (dead code, long methods, duplicated branches, primitive IDs where a domain type
    fits) without gold-plating.
 5. Tick the item in `docs/plan.md` and in [Phases](#phases) below in the same PR.
-6. Merge only when CI (`verify`, `integration`, `e2e`, `e2e-remote`) is green.
+6. Give every new Playwright case its module tag(s). Reserve `@smoke` for critical cross-module journeys. When adding a module, update the mapping and tests in `scripts/ci/select-ui-tests.mjs`. See [UI test selection](docs/ops/ui-tests.md).
+7. Merge only when CI (`verify`, `integration`, `e2e`, `e2e-remote`) is green.
 
 Workflow files under `.github/workflows` are maintained by hand (agents in sandboxes may be unable to push them).
 
@@ -87,6 +90,12 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
+- [x] Gemeinsame Landingpage und getrennte Anwendungen unter `www.clinks.ch` und `codelinks.clinks.ch` auf debi.
+- [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.
+- [x] Parallelbetrieb von zwei isolierten Runnern auf zep und stabile Konfigurationspfade für PowerSync.
+- [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.
+- [x] Im API-Browsertest Web-Build und Vorbereitung der Testdatenbanken gleichzeitig starten.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.
 - [x] Verträge über das gemeinsame Modul ausstellen, unterschreiben und archivierte Original-PDFs abrufen. [#255](https://github.com/besart951/clinks/issues/255)
 - [x] Persönliche Übungen und Teamschulungen mit bestätigter Identität, Ablauf, Widerruf und gespeicherter Wiedergabeposition bereitstellen. [#232](https://github.com/besart951/clinks/issues/232)
@@ -128,7 +137,33 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Dokumente: Schnellzugriff, Ordnerbaum mit Anzahl und Grösse je Ordner, Speicherkarte mit Belegung nach Ordner, Typfilter. [#297](https://github.com/besart951/clinks/issues/297)
 - [x] Dokumente: Ordnergrössen im Baum als rechtsbündige Spalte, in KB, MB oder GB. [#301](https://github.com/besart951/clinks/issues/301)
 - [x] Termin erfassen: Art, Status und Leistung per Klick, Schnellwahl für die Tätigkeit, Dauer-Chips, Einsatzort von der Klientin, Überschneidungen im Kopf und Zusammenfassung im Fuss. [#303](https://github.com/besart951/clinks/issues/303)
-- [x] Übungsredaktion: Inhalte als Liste, Titel und Kurzanleitung im Text, Eigenschaften als Chips, Videozeilen mit Aktionen beim Überfahren, Zugriff als erklärte Schalter mit abhängigen Optionen. [#305](https://github.com/besart951/clinks/issues/305)
+- [x] Audit-Fehler auf main behoben: PDF-Versiegelung, Posteingang, Medien-Worker, Plan-Desk, Sync-Stücke, Checkout-Fenster, Rate-Limiter, Gast-Dialoge, DOCX-Kodierung, Tabs. [#310](https://github.com/besart951/clinks/issues/310)
+- [x] Zeiterfassung · Stempeluhr, Tageszeiten mit ArG-Pausenhinweis, Wochenabgabe und Team-Freigabe. [#312](https://github.com/besart951/clinks/issues/312)
+- [x] Zeiterfassung · Freigeben im Team-Tab als beschrifteter Button statt Haken-Quadrat. [#314](https://github.com/besart951/clinks/issues/314)
+- [x] Zeiterfassung · Team-Freigabe in festen Spalten (Ist/Saldo, Status, Aktionen) mit Spaltenköpfen. [#316](https://github.com/besart951/clinks/issues/316)
+- [x] Zeiterfassung · Tagesdetails einer Person als Seitenleiste mit Freigeben und Zurückgeben. [#320](https://github.com/besart951/clinks/issues/320)
+- [x] Zeiterfassung · Konten mit Überzeit-Saldo, Ferien, Feiertagen des Arbeitskantons und Lohnexport als CSV. [#322](https://github.com/besart951/clinks/issues/322)
+- [x] Auswertungen · Umsatz, Debitoren nach Alter, Auslastung pro Person, nicht verrechnete Termine und Überfällige mit XLSX-Export. [#323](https://github.com/besart951/clinks/issues/323)
+- [x] Spitex · Leistungen pro Einsatz gegen die ärztliche Verordnung erfassen, KLV-Minuten pro Monat auswerten und den Monat mit Begründung abschliessen. [#324](https://github.com/besart951/clinks/issues/324)
+- [x] Spitex · Pflegedokumentation: Medikationsplan, Pflegeziele, Vitalwerte mit Grenzwerten und Verlauf, Wunddokumentation und Pflegebericht; Vitalwerte im Einsatz auf dem Handy. [#325](https://github.com/besart951/clinks/issues/325)
+- [x] Physio-Abrechnung · Tarifstruktur 2026 mit Taxpunktwerten pro Kanton, Prüfung vor dem Stellen, generalInvoice-5.0-XML und Rückforderungsbeleg mit QR-Zahlteil; Tiers payant bis zum Vermittler gesperrt. [#326](https://github.com/besart951/clinks/issues/326)
+- [x] Online-Buchung · Einstellungen als Karten mit Erklärung, Status- und QR-Spalte daneben (auf dem Handy oben), Einheiten im Feld, Regeln als Satz, Benachrichtigungsadressen als Chips; der Aktiv-Schalter speichert sofort.
+- [x] E-Mail-Einstellungen · Überblick als Kacheln, Sprungmarken zu den Abschnitten, Ablage-Adresse mit Ausgehend/Eingehend, Absender je Art in eigener Spalte, Terminmails mit Live-Vorschau aus derselben Vorlage wie der Versand, leerer Zustand für Newsletter-Formulare.
+- [x] Online-Buchung · Wochenplan mit Tageszeilen (Schalter, Stunden, Zeitblöcke, Zeitachse), Stunden pro Woche, verfügbaren Tagen, Vorlagen und Übertragen auf Mo–Fr oder alle Tage.
+- [x] Blau als Aktionsfarbe: Knöpfe, Schalter, Auswahl und Fokusring in hellem und dunklem Theme statt Graphit.
+- [x] Termin-Dialog ruhig: Schnellwahl, Dauer-Chips, «Mir zuweisen» und «Ändern» stehen immer da statt beim Überfahren aufzuklappen; Tätigkeit mit sichtbarem Label.
+- [x] Absicherung UI: automatische Layout-Prüfung aller Seiten und Hauptdialoge bei 390 und 1440 px (kein Überlauf, nichts abgeschnitten) und UX-Regeln im Designsystem; Tarifkatalog mobil ohne Überlauf.
+- [x] Issue-Prozess: Vorhaben, Phasen, Massnahmen und Entscheide als GitHub-Issues mit Meilensteinen und Abhängigkeiten; UX/UI-Audit als Vorhaben #339 erfasst. [Ablauf](docs/ops/issues.md)
+- [x] UX-Audit Phase 0 ([#340](https://github.com/besart951/clinks/issues/340)): Termine und Einsätze nennen zuerst die Person, Badges nur für Abweichungen, Hilfetexte im ⓘ-Toggletip, Medien als eigener Navigationseintrag, Einstieg nach Rolle mit Rückweg aus «Kein Zugriff», Meldungen in der Handy-Leiste, Rechnungsvorschläge ohne Doppel.
+- [x] UX-Audit Phase 1 ([#341](https://github.com/besart951/clinks/issues/341)): gemeinsame Bausteine FilterBar, ResponsiveTable, StatTile, Bereichslinks und Tabs mit Blende, Toggletip als Peek, EntrySection, RowActions und DangerZone, eine Optik für Auswahlfelder.
+- [x] UX-Audit Phase 2 ([#342](https://github.com/besart951/clinks/issues/342)): Formate für AHV, Telefon (+41 als Standard, Ausland als E.164), CHF, Prozent, IBAN, GLN und ZSR in Domain, Formularen und Inline-Feldern; Adressen mit PLZ → Ort aus dem amtlichen Ortschaftenverzeichnis ([Quelle](docs/ops/plz-verzeichnis.md)); Fehler erst nach der Interaktion (`:user-invalid`) mit Formathinweis und Ansage.
+- [x] UX-Audit Phase 3 ([#343](https://github.com/besart951/clinks/issues/343)): `fieldMode` als eine Stelle für bearbeitbar, Text oder verborgen (mit Selbstschutz für eigene Rolle, Sollzeit und letzten Administrator); Stift bei Bearbeitbarem, Read-only als Text; Pensum an Ort und Stelle; Team-Tabelle inline; «Nur Ansicht» im Seitenkopf.
+- [x] UX-Audit Phase 4 ([#344](https://github.com/besart951/clinks/issues/344)): Akten mit Zusammenfassung und einer Primäraktion, Listen mit FilterBar und Karten am Telefon, Rechnungseditor mit fester Aktionsleiste, Start mit gebündelten Hinweisen, Mail-Vorlagen mit Platzhalter-Chips, seltenere Seiten beruhigt; Kalender, Einsatzplanung und «Meine Einsätze» am Telefon mit einer Bedienzeile, Listen pro Person und Karten auf einen Blick; Spitex-Monate gesammelt abschliessen.
+- [x] UX-Audit Phase 5 ([#345](https://github.com/besart951/clinks/issues/345)): ein Speichermodell (Einzelwerte sofort mit «Rückgängig», Gruppen mit Knopf); Mahnwesen als Zusammenfassung mit eigenem Verzugszins; Profil mit Angaben zuerst und aufklappbarem Passwort; Merkmale inline mit Ziehgriff; Abo als Kompaktkarte mit Vergleich auf Wunsch; Dokumentenspeicher mit empfohlener Option; Schalter immer rechts (`SwitchRow`); Finanzen › Buchhaltung und «Auswertungen» klar getrennt und gegenseitig verlinkt.
+- [x] UX-Audit Folgen ([#420](https://github.com/besart951/clinks/issues/420), [#421](https://github.com/besart951/clinks/issues/421)): Aufgaben, Termine und Redaktionseinträge für Lesende als Text statt gesperrter Formulare (`ValueList`); Sollzeit mit «gültig ab» als Verlauf je Person (`employee_target_times`), Zeitkonten, Lohnexport und Planung rechnen jeden Tag mit der dann gültigen Sollzeit.
+- [x] Kalender als ein Ort für Termine, Einsätze und Aufgaben ([#443](https://github.com/besart951/clinks/issues/443)): Ansichten Kalender · Team · Liste · Board als Tabs, Zeitraum als eigener Schalter, Typ- und Filter-Chips, Zustand in der Adresse; Spitex-Tourenplan als «Team», eigene Einsätze in der Liste, Aufgaben als Chips und Kanban, Termin-Board nach Status; /spitex, /visits und /planner leiten um. [Ablauf](docs/product/kalender.md)
+- [x] Design nach Vorlage ([#457](https://github.com/besart951/clinks/issues/457)): Seitenleiste auf hellgrauer Fläche mit der aktiven Seite als Pille, getönten Badges und Testphase, Dunkel, Sprache und Person im Fuss; Seitenkopf in einer Zeile mit Beschreibung hinter dem «i»; Ansichten als Segment-Schalter; Kalender mit getönten Chips, Dichte statt Zoom, Blöcken nach Person mit Kürzel und Schalter «Physio | Spitex» neben dem Titel.
+- [x] Übungsredaktion nach Entwurf ([#305](https://github.com/besart951/clinks/issues/305)): Inhalte als Liste, Titel und Kurzanleitung direkt im Text, Sprache als Pille, Eigenschaften als Chips, Playlist-Reihenfolge per Ziehen (`SortableList`), Zugriff als Schalter mit Hilfe hinter dem «i» und abhängigen Optionen darunter; Lesende sehen den Entwurf als Text.
 - [x] Datenbankzeilen der API über geprüfte Abbildungen statt `as unknown as` (Rechnungen, Kampagnen, Freigaben, Termine), Medientypen zusammengesetzt statt `extends`. QR-Codes verwerfen veraltete Ergebnisse, die Aufgabenansicht übernimmt Änderungen ohne `$effect`.
 - [x] Neuere Module angeglichen: Buchungseinstellungen, Verträge und Videoangebote nutzen `Choice`, `Switch`, `Checkbox` und Tailwind statt nativer Auswahl und eigenem CSS; einheitlich `workspace` statt `w`/`ws`; Medien-Services der API in `services/media/`.
 - [x] Demo-Backend getrennt: ein `Backend` pro Build, Demo-Code nur per `import()` und nicht im Produktiv-Build (Build-Prüfung), Dienste als Schnittstelle mit Remote- und Demo-Umsetzung statt verstreuter `client ? :`-Zweige.
@@ -177,3 +212,4 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Vertrags-API mit versionierten Vorlagen, mehreren Unterzeichnenden, optionalem E-Mail-Code und versiegeltem PDF im privaten Objektspeicher (#205).
 
 - [x] Gäste unterschreiben Verträge im Browser oder am Empfang über ihren eigenen Link mit geführten Pflichtfeldern, optionalem E-Mail-Code und PDF-Nachweis. [#207](https://github.com/besart951/clinks/issues/207)
+- [x] Gemeinsame Produktauswahl beim direkten Aufruf von www.clinks.ch. [#395](https://github.com/besart951/clinks/issues/395)

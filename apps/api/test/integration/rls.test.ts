@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { inScope, asTenantSystem } from '@clinks/db/scope';
 import assert from 'node:assert/strict';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -37,6 +39,22 @@ describe('row-level security', () => {
 	});
 	afterAll(async () => {
 		await api?.stop();
+	});
+
+	it('restores the caller after a failed database statement in system scope', async () => {
+		const scope = { tenantId: randomUUID(), userId: randomUUID() };
+		await inScope(api.db, scope, async (tx) => {
+			await assert.rejects(
+				asTenantSystem(tx, scope, async (inner) => {
+					const inside = await sql<{ id: string | null }>`select current_user_id() as id`.execute(inner);
+					assert.equal(inside.rows[0].id, null);
+					await sql`select 1 / 0`.execute(inner);
+				}),
+				/division by zero/,
+			);
+			const restored = await sql<{ id: string }>`select current_user_id() as id`.execute(tx);
+			assert.equal(restored.rows[0].id, scope.userId);
+		});
 	});
 
 	it('is enabled and forced on every table of the application', async () => {

@@ -5,7 +5,9 @@ import type { Workspace } from '../../workspace.svelte.ts';
 /** Which mailboxes announce new mail on this device: by address, plus `other` for every other address. */
 export type MailAlertChoice = { [address: string]: boolean };
 
-const key = 'clinks.workspace.mail.alerts';
+/** Holds mailbox addresses, so it is forgotten on sign-out like other personal device data. */
+export const mailAlertKey = 'clinks.workspace.mail.alerts';
+const key = mailAlertKey;
 
 /** The device's choice; every mailbox announces until turned off. */
 export function readAlertChoice(workspace: Workspace): MailAlertChoice {

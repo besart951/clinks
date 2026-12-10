@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
@@ -26,6 +27,7 @@
 	let name = $state('');
 	let kind = $state<'single' | 'multiple'>('single');
 	let role = $state<PartyRole | ''>('');
+	let creating = $state(false);
 
 	async function addGroup(event: SubmitEvent) {
 		event.preventDefault();
@@ -33,6 +35,7 @@
 		if ((await model.addGroup(name, kind === 'multiple', role || null)) !== null) {
 			name = '';
 			role = '';
+			creating = false;
 		}
 	}
 </script>
@@ -40,7 +43,11 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.labels')} · CLinks</title></svelte:head>
 
 <ModuleGate permission="contacts.labels.manage">
-	<PageHeader title={workspace.t('ui.ws.settings.labels')} description={workspace.t('ui.ws.labels.settings_text')} />
+	<PageHeader title={workspace.t('ui.ws.settings.labels')} description={workspace.t('ui.ws.labels.settings_text')}>
+		{#snippet actions()}<Button onclick={() => (creating = true)}>
+				<Plus class="size-4" />{workspace.t('ui.ws.labels.new_group')}
+			</Button>{/snippet}
+	</PageHeader>
 
 	<AsyncView resource={model.catalog} isEmpty={() => (model.catalog.data?.groups.length ?? 0) === 0}>
 		{#snippet empty()}
@@ -62,9 +69,9 @@
 				{/snippet}
 			</EmptyState>
 		{/snippet}
-		<div class="mb-4 flex items-center justify-end gap-2">
-			<Switch id="labels-archived" bind:checked={model.showArchived} />
+		<div class="mb-4 flex items-center justify-end gap-3 pe-3">
 			<Label for="labels-archived">{workspace.t('ui.ws.labels.show_archived')}</Label>
+			<Switch id="labels-archived" bind:checked={model.showArchived} />
 		</div>
 		<div class="grid items-start gap-4 xl:grid-cols-2">
 			{#each model.groups as group (group.id)}
@@ -73,41 +80,47 @@
 		</div>
 	</AsyncView>
 
-	<form
-		class="bg-card mt-6 grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
-		aria-labelledby="new-group-title"
-		onsubmit={addGroup}
-	>
-		<h2 id="new-group-title" class="font-medium sm:col-span-4">{workspace.t('ui.ws.labels.new_group')}</h2>
-		<FormField id="new-group-name" label={workspace.t('ui.ws.labels.group_name')}>
-			<Input id="new-group-name" bind:value={name} placeholder={workspace.t('ui.ws.labels.group_placeholder')} />
-		</FormField>
-		<FormField id="new-group-kind" label={workspace.t('ui.ws.labels.kind')}>
-			<Choice
-				id="new-group-kind"
-				bind:value={kind}
-				class="w-44"
-				label={workspace.t('ui.ws.labels.kind')}
-				options={[
-					{ value: 'single', label: workspace.t('ui.ws.labels.kind_single') },
-					{ value: 'multiple', label: workspace.t('ui.ws.labels.kind_multiple') },
-				]}
-			/>
-		</FormField>
-		<FormField id="new-group-role" label={workspace.t('ui.ws.labels.role')}>
-			<Choice
-				id="new-group-role"
-				bind:value={role}
-				class="w-44"
-				label={workspace.t('ui.ws.labels.role')}
-				options={[
-					{ value: '', label: workspace.t('ui.ws.labels.role_all') },
-					...model.roleOptions.map((option) => ({ value: option, label: workspace.t(contactRoleLabels[option]) })),
-				]}
-			/>
-		</FormField>
-		<Button type="submit" disabled={!name.trim()}>
-			<Plus class="size-4" />{workspace.t('ui.ws.labels.add_group')}
-		</Button>
-	</form>
+	<Dialog.Root bind:open={creating}>
+		<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">
+			<form class="grid gap-4" onsubmit={addGroup}>
+				<Dialog.Header><Dialog.Title>{workspace.t('ui.ws.labels.new_group')}</Dialog.Title></Dialog.Header>
+				<FormField id="new-group-name" label={workspace.t('ui.ws.labels.group_name')}>
+					<Input id="new-group-name" bind:value={name} placeholder={workspace.t('ui.ws.labels.group_placeholder')} />
+				</FormField>
+				<div class="grid gap-4 sm:grid-cols-2">
+					<FormField id="new-group-kind" label={workspace.t('ui.ws.labels.kind')}>
+						<Choice
+							id="new-group-kind"
+							bind:value={kind}
+							label={workspace.t('ui.ws.labels.kind')}
+							options={[
+								{ value: 'single', label: workspace.t('ui.ws.labels.kind_single') },
+								{ value: 'multiple', label: workspace.t('ui.ws.labels.kind_multiple') },
+							]}
+						/>
+					</FormField>
+					<FormField id="new-group-role" label={workspace.t('ui.ws.labels.role')}>
+						<Choice
+							id="new-group-role"
+							bind:value={role}
+							label={workspace.t('ui.ws.labels.role')}
+							options={[
+								{ value: '', label: workspace.t('ui.ws.labels.role_all') },
+								...model.roleOptions.map((option) => ({
+									value: option,
+									label: workspace.t(contactRoleLabels[option]),
+								})),
+							]}
+						/>
+					</FormField>
+				</div>
+				<Dialog.Footer>
+					<Button type="button" variant="outline" onclick={() => (creating = false)}>
+						{workspace.t('ui.ws.cancel')}
+					</Button>
+					<Button type="submit" disabled={!name.trim()}>{workspace.t('ui.ws.labels.add_group')}</Button>
+				</Dialog.Footer>
+			</form>
+		</Dialog.Content>
+	</Dialog.Root>
 </ModuleGate>

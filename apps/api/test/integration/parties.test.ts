@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { bundleFor } from '@clinks/i18n-types/catalog';
-import { uuid } from '../../src/crypto.ts';
+import { hashSecret, uuid } from '../../src/crypto.ts';
 import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
@@ -411,11 +411,43 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 			).status,
 			204,
 		);
+		const mediaIdentity = {
+			tenantId: admin.tenantId,
+			scope: 'physio' as const,
+			partyId: merge.id,
+			email: 'anna@example.ch',
+		};
+		const viewerId = uuid(),
+			ticketId = uuid();
+		await api.owner
+			.insertInto('auth.mediaViewers')
+			.values({ ...mediaIdentity, id: viewerId, verifiedAt: new Date(), userId: null })
+			.execute();
+		await api.owner
+			.insertInto('auth.mediaViewerTickets')
+			.values({
+				...mediaIdentity,
+				id: ticketId,
+				purpose: 'invite',
+				parentId: null,
+				usedAt: null,
+				expiresAt: new Date(Date.now() + 60000),
+				digest: hashSecret(uuid()),
+			})
+			.execute();
 		// Admin merges atomically.
 		const merged = await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id });
 		assert.equal(merged.status, 200, JSON.stringify(merged.body));
 		assert.deepEqual(merged.body, { partyId: keep.id, mergedId: merge.id });
 
+		for (const [table, id] of [
+			['auth.mediaViewers', viewerId],
+			['auth.mediaViewerTickets', ticketId],
+		] as const)
+			assert.equal(
+				(await api.owner.selectFrom(table).select('partyId').where('id', '=', id).executeTakeFirstOrThrow()).partyId,
+				keep.id,
+			);
 		const proof = await api.owner
 			.selectFrom('newsletterConsents')
 			.select(['email', 'status'])
@@ -740,6 +772,22 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 					{ id, employmentId: jobs[0], isPrimary: i === 0 },
 				);
 		}
+	});
+
+	it('keeps distinct staff accounts separate when merging contacts', async () => {
+		await api.member(admin, 'merge-staff@example.test', ['contacts.read']);
+		const staff = await api.owner
+			.selectFrom('employee_facets')
+			.select('partyId')
+			.where('tenantId', '=', admin.tenantId)
+			.where('userId', 'is not', null)
+			.limit(2)
+			.execute();
+		assert.equal(staff.length, 2);
+		assert.equal(
+			(await call('POST', '/parties/merge', { keepId: staff[0]!.partyId, mergeId: staff[1]!.partyId })).status,
+			409,
+		);
 	});
 
 	it('supports a single person holding employee and patient roles concurrently with isolated facets', async () => {

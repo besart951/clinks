@@ -1,6 +1,6 @@
 import { offerCatalog } from '@clinks/contracts/media-offers';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import { StoragePreferences, browserStorage } from '../platform/web-storage.ts';
+import { StoragePreferences, browserStorage, removePreferencePrefixes } from '../platform/web-storage.ts';
 import { mediaOrdersRepository } from './media-orders.ts';
 import type { PublicLanguage } from './public-booking.ts';
 import { createWebPlatform } from '../platform/web.svelte.ts';
@@ -26,6 +26,12 @@ export async function publicOffers(ctx: ViewerContext) {
 	if (!reply.ok) throw Error('unavailable');
 	return offerCatalog.parse(await reply.json());
 }
+function checkoutPrefix(tenantId: string, scope: string, viewerId: string) {
+	return 'clinks.checkout.' + [tenantId, scope, viewerId].join('.') + '.';
+}
+export function forgetMediaCheckouts(tenantId: string, scope: string, viewerId: string) {
+	removePreferencePrefixes(browserStorage(), [checkoutPrefix(tenantId, scope, viewerId)]);
+}
 export async function startMediaCheckout(
 	ctx: ViewerContext,
 	viewerId: string,
@@ -33,7 +39,7 @@ export async function startMediaCheckout(
 	lang: PublicLanguage,
 ) {
 	const storage = new StoragePreferences(browserStorage()),
-		key = 'clinks.checkout.' + [ctx.tenantId, ctx.scope, viewerId, versionId].join('.');
+		key = checkoutPrefix(ctx.tenantId, ctx.scope, viewerId) + versionId;
 	const prior = storage.read<{ id: string; created: number } | null>(key, null);
 	const attempt =
 		prior && Date.now() - prior.created < 15 * 60_000 ? prior : { id: crypto.randomUUID(), created: Date.now() };

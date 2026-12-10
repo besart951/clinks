@@ -1,0 +1,154 @@
+import { appointmentCharge } from './billing-rates.ts';
+import { addDays, addMonths, daysBetween, startOfMonth, startOfWeek, toCalendarDate } from './dates.ts';
+import type { UserId } from './ids.ts';
+import { effectiveStatus, invoiceTotals } from './money.ts';
+import type { Appointment, CalendarDate, Invoice, Rappen } from './types.ts';
+import { unreachable } from './unreachable.ts';
+
+/** Auswertungen: pure figures for the management overview, from invoices, appointments and working time. */
+
+export const insightPeriods = ['week', 'month', 'quarter', 'year'] as const;
+export type InsightPeriod = (typeof insightPeriods)[number];
+
+/** A period from its first day up to, not including, `to`. */
+export type PeriodRange = { kind: InsightPeriod; from: CalendarDate; to: CalendarDate };
+
+export function periodRange(kind: InsightPeriod, anchor: CalendarDate): PeriodRange {
+	switch (kind) {
+		case 'week': {
+			const from = startOfWeek(anchor);
+			return { kind, from, to: addDays(from, 7) };
+		}
+		case 'month': {
+			const from = startOfMonth(anchor);
+			return { kind, from, to: addMonths(from, 1) };
+		}
+		case 'quarter': {
+			const month = Math.floor((Number(anchor.slice(5, 7)) - 1) / 3) * 3 + 1;
+			const from = `${anchor.slice(0, 4)}-${String(month).padStart(2, '0')}-01` as CalendarDate;
+			return { kind, from, to: addMonths(from, 3) };
+		}
+		case 'year': {
+			const from = `${anchor.slice(0, 4)}-01-01` as CalendarDate;
+			return { kind, from, to: addMonths(from, 12) };
+		}
+		default:
+			return unreachable(kind);
+	}
+}
+
+/** The period `steps` before (negative) or after the given one. */
+export function shiftPeriod(range: PeriodRange, steps: number): PeriodRange {
+	const anchor =
+		range.kind === 'week' ? addDays(range.from, 7 * steps) : addMonths(range.from, monthsOf(range.kind) * steps);
+	return periodRange(range.kind, anchor);
+}
+
+const monthsOf = (kind: Exclude<InsightPeriod, 'week'>) => (kind === 'month' ? 1 : kind === 'quarter' ? 3 : 12);
+const within = (date: CalendarDate, range: PeriodRange) => date >= range.from && date < range.to;
+const issued = (invoice: Invoice) => invoice.status !== 'draft' && invoice.status !== 'cancelled';
+
+/** Invoiced in a period: issued invoices by issue date, credit notes subtracted. */
+export function revenue(invoices: readonly Invoice[], range: PeriodRange): Rappen {
+	return invoices
+		.filter((invoice) => issued(invoice) && within(invoice.issueDate, range))
+		.reduce((sum, invoice) => sum + (invoice.kind === 'credit_note' ? -1 : 1) * invoiceTotals(invoice).gross, 0);
+}
+
+/** Revenue of the period and the `count - 1` before it, oldest first. */
+export function revenueSeries(
+	invoices: readonly Invoice[],
+	range: PeriodRange,
+	count = 6,
+): { range: PeriodRange; amount: Rappen }[] {
+	return Array.from({ length: count }, (_, i) => {
+		const period = shiftPeriod(range, i - count + 1);
+		return { range: period, amount: revenue(invoices, period) };
+	});
+}
+
+export const receivableBuckets = ['up_to_30', 'up_to_60', 'over_60'] as const;
+export type ReceivableBucket = (typeof receivableBuckets)[number];
+
+/** What is still owed, by days since it fell due (not yet due counts as up to 30). */
+export function receivablesByAge(
+	invoices: readonly Invoice[],
+	today: CalendarDate,
+): { bucket: ReceivableBucket; amount: Rappen; count: number }[] {
+	const buckets = receivableBuckets.map((bucket) => ({ bucket, amount: 0, count: 0 }));
+	for (const invoice of invoices) {
+		if (invoice.kind === 'credit_note' || !owes(invoice, today)) continue;
+		const late = daysBetween(invoice.dueDate, today);
+		const bucket = buckets[late <= 30 ? 0 : late <= 60 ? 1 : 2];
+		bucket.amount += invoiceTotals(invoice).balance;
+		bucket.count += 1;
+	}
+	return buckets;
+}
+
+const owes = (invoice: Invoice, today: CalendarDate) =>
+	['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, today));
+
+export type OverdueInvoice = { invoice: Invoice; days: number; balance: Rappen };
+
+/** Invoices past their due date that are not paid, the longest overdue first. */
+export function overdue(invoices: readonly Invoice[], today: CalendarDate): OverdueInvoice[] {
+	return invoices
+		.filter((invoice) => invoice.kind !== 'credit_note' && owes(invoice, today) && invoice.dueDate < today)
+		.map((invoice) => ({ invoice, days: daysBetween(invoice.dueDate, today), balance: invoiceTotals(invoice).balance }))
+		.sort((a, b) => b.days - a.days);
+}
+
+/** Care appointments that took place and are not on an invoice yet, with what billing them would bring. */
+export function unbilled(
+	appointments: readonly Appointment[],
+	now: Date,
+): { count: number; estimate: Rappen; oldest: CalendarDate | null } {
+	const rows = appointments.filter(
+		(a) =>
+			(a.kind === 'physio' || a.kind === 'spitex') &&
+			a.status !== 'cancelled' &&
+			a.partyId !== null &&
+			a.billedInvoiceId === null &&
+			Date.parse(a.end) <= now.getTime(),
+	);
+	const estimate = rows.reduce((sum, a) => {
+		const charge = appointmentCharge(a);
+		return sum + Math.round(charge.quantity * charge.unitPrice);
+	}, 0);
+	const oldest = rows.reduce<string | null>((min, a) => (min === null || a.start < min ? a.start : min), null);
+	return { count: rows.length, estimate, oldest: oldest ? toCalendarDate(new Date(oldest)) : null };
+}
+
+export type UtilizationRow = { userId: UserId; care: number; worked: number; ratio: number | null };
+
+/**
+ * Care time of each person (their appointments of the period that are over and not cancelled, in minutes) against
+ * the time they worked. Without recorded work the ratio is unknown.
+ */
+export function utilization(
+	appointments: readonly Appointment[],
+	workedMinutes: ReadonlyMap<UserId, number>,
+	range: PeriodRange,
+	now: Date,
+): UtilizationRow[] {
+	const care = new Map<UserId, number>();
+	for (const a of appointments) {
+		if (!a.assigneeId || a.status === 'cancelled' || (a.kind !== 'physio' && a.kind !== 'spitex')) continue;
+		if (!within(toCalendarDate(new Date(a.start)), range) || Date.parse(a.end) > now.getTime()) continue;
+		care.set(a.assigneeId, (care.get(a.assigneeId) ?? 0) + (Date.parse(a.end) - Date.parse(a.start)) / 60_000);
+	}
+	const people = new Set([...care.keys(), ...workedMinutes.keys()]);
+	return [...people]
+		.map((userId) => {
+			const worked = workedMinutes.get(userId) ?? 0;
+			const minutes = Math.round(care.get(userId) ?? 0);
+			return { userId, care: minutes, worked, ratio: worked > 0 ? minutes / worked : null };
+		})
+		.sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1));
+}
+
+/** Change from the previous value as a fraction (0.1 = +10 %); unknown when there was nothing before. */
+export function change(current: number, previous: number): number | null {
+	return previous === 0 ? null : (current - previous) / Math.abs(previous);
+}

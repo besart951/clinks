@@ -1,3 +1,4 @@
+import { partyVisitLabel } from '@clinks/domain/party';
 import { isOffered } from '@clinks/domain/client-status';
 import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
 import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
@@ -31,7 +32,8 @@ export class PlanningModel {
 	hiddenPeople = $state<UserId[]>([]);
 	#workspace: Workspace;
 
-	constructor(workspace: Workspace, anchor?: CalendarDate) {
+	/** `ondate` hears each day the plan moves to, so a page around it can keep the same day. */
+	constructor(workspace: Workspace, anchor?: CalendarDate, ondate?: (date: CalendarDate) => void) {
 		this.#workspace = workspace;
 		this.period = new CalendarPeriod({
 			units: ['day'],
@@ -39,6 +41,7 @@ export class PlanningModel {
 			anchor,
 			weekdays: { key: 'spitex', preferences: workspace.platform.preferences },
 			onchange: () => {
+				ondate?.(this.date);
 				if (this.resource.data?.weekStart !== startOfWeek(this.date) || this.resource.status === 'loading')
 					void this.resource.reload();
 			},
@@ -182,10 +185,15 @@ export class PlanningModel {
 						: outside
 							? 'ui.ws.spitex.assigned_outside'
 							: 'ui.ws.spitex.assigned',
-				successParams: { title: visit.title },
+				successParams: { title: this.label(visit) },
 			},
 		);
 		if (saved === null) void this.resource.reload(true);
+	}
+
+	/** «Anna Meier · Morgenpflege»: how toasts name a visit. */
+	label(visit: Appointment): string {
+		return partyVisitLabel(visit, visit.partyId ? this.resource.data?.parties.get(visit.partyId)?.name : null);
 	}
 
 	/** New start and end after resizing on the grid; shown at once, saved in the background. */
@@ -195,7 +203,7 @@ export class PlanningModel {
 			...data,
 			visits: data.visits.map((row) => (row.id === visit.id ? { ...row, ...times } : row)),
 		}));
-		if ((await saveTimes(this.#workspace, visit, times)) === null) void this.resource.reload(true);
+		if ((await saveTimes(this.#workspace, visit, times, this.label(visit))) === null) void this.resource.reload(true);
 	}
 
 	async autoAssign(staff: readonly Person[]) {

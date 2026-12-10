@@ -71,6 +71,7 @@
 		};
 	});
 	function pick(row: RecentMediaUpload) {
+		pendingId = undefined;
 		resume = row;
 		title = row.title;
 		language = row.language;
@@ -142,6 +143,7 @@
 			accept="video/mp4,video/quicktime,video/webm"
 			disabled={busy}
 			onpick={(picked) => {
+				pendingId = undefined;
 				file = picked;
 				title ||= picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
 			}}
@@ -179,10 +181,20 @@
 						value={language}
 						options={languageOptions(locale, language)}
 						disabled={busy || !!resume}
-						onchange={(next) => (language = next)}
+						onchange={(next) => {
+							pendingId = undefined;
+							language = next;
+						}}
 					/>
 				</div>
-				<Input id="{id}-title" required maxlength={240} bind:value={title} disabled={busy || !!resume} />
+				<Input
+					id="{id}-title"
+					required
+					maxlength={240}
+					oninput={() => (pendingId = undefined)}
+					bind:value={title}
+					disabled={busy || !!resume}
+				/>
 			</div>
 			{#if resume && !file}<DropZone
 					label={t('ui.media.upload.choose')}

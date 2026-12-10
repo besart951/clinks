@@ -13,6 +13,10 @@ import type { AppointmentMailSettings } from '@clinks/domain/appointment-mail';
 import type { ClientStatus } from '@clinks/domain/client-status';
 import type { LabelColor } from '@clinks/domain/contact-labels';
 import type { InvoiceSettings } from '@clinks/domain/invoicing';
+import type { WorkExtra } from '@clinks/domain/work-time';
+import type { CareOrderItem } from '@clinks/domain/care-services';
+import type { PointValue } from '@clinks/domain/physio-tariff';
+import type { VitalLimitSet } from '@clinks/domain/care-record';
 import type { PartyKind } from '@clinks/domain/party';
 import type { AddressContext } from '@clinks/domain/party-addresses';
 import type { ContactPointChannel, ContactPointContext } from '@clinks/domain/party-contact-points';
@@ -290,6 +294,8 @@ export interface Database extends MediaViewerTables {
 		orderId: string;
 	};
 	'auth.mediaOrders': MediaRow & {
+		offerId: Generated<string>;
+		legacyPurchaseSlot: Defaulted<string | null>;
 		viewerId: string;
 		offerVersionId: string;
 		seller: string;
@@ -803,6 +809,13 @@ export interface Database extends MediaViewerTables {
 		documentId: string | null;
 		pdfSha256: string | null;
 		reminders: Json<domain.Invoice['reminders'], undefined>;
+		physioCase: Json<domain.PhysioCase | null, undefined>;
+	};
+	physio_tariff_settings: SyncedRow & {
+		canton: string | null;
+		gln: Defaulted<string>;
+		zsr: Defaulted<string>;
+		pointValues: Json<PointValue[]>;
 	};
 	expenses: SyncedRow & {
 		date: string;
@@ -879,6 +892,127 @@ export interface Database extends MediaViewerTables {
 		date: string;
 		minutes: number;
 		description: string;
+	};
+	work_time_blocks: SyncedRow & {
+		userId: string;
+		date: string;
+		startsAt: ColumnType<Date, Date | string, Date | string>;
+		endsAt: ColumnType<Date | null, Date | string | null, Date | string | null>;
+		kind: string;
+		note: Defaulted<string>;
+	};
+	work_time_days: SyncedRow & {
+		userId: string;
+		date: string;
+		kind: string;
+		half: Defaulted<boolean>;
+		note: Defaulted<string>;
+		extras: Json<WorkExtra[]>;
+	};
+	work_time_weeks: SyncedRow & {
+		userId: string;
+		weekStart: string;
+		status: string;
+		decidedBy: string | null;
+		decidedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+	};
+	employee_target_times: SyncedRow & {
+		userId: string;
+		validFrom: string;
+		weeklyTargetMinutes: number;
+	};
+	work_time_accounts: SyncedRow & {
+		userId: string;
+		year: number;
+		vacationTenths: Defaulted<number>;
+		carryoverVacationTenths: Defaulted<number>;
+		carryoverMinutes: Defaulted<number>;
+		startsOn: string | null;
+		canton: string | null;
+	};
+	care_orders: SyncedRow & {
+		partyId: string;
+		doctor: Defaulted<string>;
+		referrerPartyId: string | null;
+		diagnoses: Defaulted<string>;
+		validFrom: string;
+		validUntil: string;
+		assessedOn: string | null;
+		items: Json<CareOrderItem[]>;
+	};
+	visit_services: SyncedRow & {
+		appointmentId: string;
+		partyId: string;
+		userId: string;
+		category: string;
+		activity: string;
+		minutes: number;
+		outsideOrder: Defaulted<boolean>;
+	};
+	care_months: SyncedRow & {
+		partyId: string;
+		month: string;
+		reason: Defaulted<string>;
+		releasedBy: string | null;
+		releasedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+	};
+	care_goals: SyncedRow & {
+		partyId: string;
+		title: string;
+		measures: Defaulted<string>;
+		status: Defaulted<string>;
+		note: Defaulted<string>;
+	};
+	medications: SyncedRow & {
+		partyId: string;
+		name: string;
+		form: Defaulted<string>;
+		doseMorning: Defaulted<string>;
+		doseNoon: Defaulted<string>;
+		doseEvening: Defaulted<string>;
+		doseNight: Defaulted<string>;
+		asNeeded: Defaulted<string>;
+		handling: Defaulted<string>;
+		prescribedBy: Defaulted<string>;
+		validFrom: string;
+		stoppedOn: string | null;
+	};
+	vital_limits: SyncedRow & {
+		partyId: string;
+		limits: Json<VitalLimitSet>;
+	};
+	vital_signs: SyncedRow & {
+		partyId: string;
+		appointmentId: string | null;
+		measuredAt: ColumnType<Date, Date | string, Date | string>;
+		measuredBy: string;
+		systolic: number | null;
+		diastolic: number | null;
+		pulse: number | null;
+		weightGrams: number | null;
+		temperatureTenths: number | null;
+		glucoseTenths: number | null;
+		note: Defaulted<string>;
+	};
+	wounds: SyncedRow & {
+		partyId: string;
+		location: string;
+		kind: Defaulted<string>;
+		since: string | null;
+		healedOn: string | null;
+	};
+	wound_entries: SyncedRow & {
+		woundId: string;
+		partyId: string;
+		appointmentId: string | null;
+		recordedAt: ColumnType<Date, Date | string, Date | string>;
+		recordedBy: string;
+		lengthMm: number | null;
+		widthMm: number | null;
+		condition: Defaulted<string>;
+		material: Defaulted<string>;
+		changeEveryDays: number | null;
+		photoDocumentId: string | null;
 	};
 	spitex_visit_needs: SyncedRow & {
 		partyId: string;
@@ -998,6 +1132,8 @@ export interface Database extends MediaViewerTables {
 		department: Defaulted<string>;
 		weeklyTargetMinutes: number | null;
 		active: Defaulted<boolean>;
+		gln: Defaulted<string>;
+		zsr: Defaulted<string>;
 	};
 	finance_facets: SyncedRow & {
 		partyId: string;

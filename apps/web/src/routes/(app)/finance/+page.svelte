@@ -1,27 +1,38 @@
 <script lang="ts">
+	import StatGroup from '#lib/components/common/StatGroup.svelte';
+	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
-	import * as Card from '@clinks/ui/components/ui/card';
-	import * as Table from '@clinks/ui/components/ui/table';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { invoiceTone } from '#lib/components/common/tones';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
-	import { InvoiceListModel, reminderDueFilter } from '#lib/features/finance/invoice-detail.svelte';
+	import {
+		InvoiceListModel,
+		lateFilter,
+		reminderDueFilter,
+		type InvoiceListRow,
+	} from '#lib/features/finance/invoice-detail.svelte';
+	import FilterBar from '#lib/components/common/FilterBar.svelte';
+	import FilterField from '#lib/components/common/FilterField.svelte';
+	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
 	import { invoiceStatuses } from '@clinks/domain/types';
-	import { href, navigate } from '#lib/navigation';
+	import { href, navigate, routeQuery } from '#lib/navigation';
+	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
 	const model = new InvoiceListModel(workspace);
+	// A link such as the start page's «Überfällige Rechnungen» opens the list filtered (`?status=late`).
+	model.status = routeQuery(page.url).get('status') ?? '';
 	const canWrite = $derived(workspace.session.can('finance.write'));
 	onMount(() => {
 		const stop = model.resource.connect();
@@ -33,39 +44,63 @@
 	});
 </script>
 
+{#snippet numberCell(row: InvoiceListRow)}
+	<a
+		class="font-medium hover:underline"
+		href={href(`/finance/invoices/${row.invoice.id}`)}
+		onclick={(event) => event.stopPropagation()}
+	>
+		{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
+	</a>
+{/snippet}
+{#snippet contactCell(row: InvoiceListRow)}<span class="block max-w-48 truncate">
+		{row.contact?.name ?? '—'}
+	</span>{/snippet}
+{#snippet issuedCell(row: InvoiceListRow)}{workspace.i18n.date(row.invoice.issueDate)}{/snippet}
+{#snippet dueCell(row: InvoiceListRow)}{workspace.i18n.date(row.invoice.dueDate)}{/snippet}
+{#snippet amountCell(row: InvoiceListRow)}<span class="tabular-nums">
+		{workspace.i18n.money(row.totals.gross)}
+	</span>{/snippet}
+{#snippet balanceCell(row: InvoiceListRow)}
+	<span class="tabular-nums">
+		{row.totals.balance > 0 && row.status !== 'draft' && row.status !== 'cancelled'
+			? workspace.i18n.money(row.totals.balance)
+			: '—'}
+	</span>
+{/snippet}
+{#snippet statusCell(row: InvoiceListRow)}
+	<StatusBadge tone={invoiceTone[row.status]} label={workspace.t(`ui.ws.invoice.status.${row.status}`)} />
+	{#if row.reminderDue}<span class="ms-1 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300">
+			<BellRing class="size-3.5" aria-hidden="true" />{workspace.t('ui.ws.finance.reminder_due')}
+		</span>{/if}
+{/snippet}
+
 <svelte:head><title>{workspace.t('ui.ws.module.finance')} · CLinks</title></svelte:head>
 
 <ModuleGate module="finance" permission="finance.read">
 	<PageHeader title={workspace.t('ui.ws.module.finance')}>
 		{#snippet actions()}{#if canWrite}<Button href={href('/finance/invoices/new')} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.command.new_invoice')}
-				</Button>{/if}{/snippet}
+				</Button>{:else}<AccessLabel access="view" />{/if}{/snippet}
 	</PageHeader>
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{@const summary = model.summary}
-		<div class="mb-4 grid gap-4 sm:grid-cols-3">
-			<Card.Root>
-				<Card.Content>
-					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.open_receivables')}</p>
-					<p class="text-2xl font-semibold tabular-nums">{workspace.i18n.money(summary.open)}</p>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root>
-				<Card.Content>
-					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.overdue')}</p>
-					<p class="text-destructive text-2xl font-semibold tabular-nums">
-						{workspace.i18n.money(summary.overdue)}
-					</p>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root>
-				<Card.Content>
-					<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.finance.drafts')}</p>
-					<p class="text-2xl font-semibold">{summary.drafts}</p>
-				</Card.Content>
-			</Card.Root>
-		</div>
+		<StatGroup label={workspace.t('ui.ws.finance.key_figures')} max={3}>
+			<StatTile
+				stat={{ label: workspace.t('ui.ws.finance.open_receivables'), value: workspace.i18n.money(summary.open) }}
+			/>
+			<StatTile
+				stat={{
+					label: workspace.t('ui.ws.finance.overdue'),
+					value: workspace.i18n.money(summary.overdue),
+					tone: summary.overdue > 0 ? 'danger' : 'default',
+				}}
+			/>
+			{#if summary.drafts > 0}
+				<StatTile stat={{ label: workspace.t('ui.ws.finance.drafts'), value: String(summary.drafts) }} />
+			{/if}
+		</StatGroup>
 		{#if summary.reminders > 0 && model.status !== reminderDueFilter}
 			<div
 				class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
@@ -82,87 +117,48 @@
 				</Button>
 			</div>
 		{/if}
-		<div class="mb-4 flex flex-wrap gap-2">
-			<SearchInput bind:value={model.search} label={workspace.t('ui.ws.finance.search')} class="w-full sm:w-72" />
-			<Choice
-				bind:value={model.status}
-				class="w-44"
-				label={workspace.t('ui.ws.status')}
-				options={[
-					{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
-					{ value: reminderDueFilter, label: workspace.t('ui.ws.finance.reminder_due') },
-					...invoiceStatuses.map((status) => ({
-						value: status,
-						label: workspace.t(`ui.ws.invoice.status.${status}`),
-					})),
-				]}
-			/>
-		</div>
+		<FilterBar
+			bind:search={model.search}
+			searchLabel={workspace.t('ui.ws.finance.search')}
+			active={model.status ? 1 : 0}
+			onreset={() => (model.status = '')}
+		>
+			{#snippet filters()}
+				<FilterField label={workspace.t('ui.ws.status')}>
+					<Choice
+						bind:value={model.status}
+						label={workspace.t('ui.ws.status')}
+						options={[
+							{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
+							{ value: reminderDueFilter, label: workspace.t('ui.ws.finance.reminder_due') },
+							{ value: lateFilter, label: workspace.t('ui.ws.finance.late') },
+							...invoiceStatuses.map((status) => ({
+								value: status,
+								label: workspace.t(`ui.ws.invoice.status.${status}`),
+							})),
+						]}
+					/>
+				</FilterField>
+			{/snippet}
+		</FilterBar>
 		{#if model.rows.length === 0}
 			<EmptyState icon={ReceiptText} title={workspace.t('ui.ws.finance.no_invoices')} />
 		{:else}
-			<div class="rounded-xl border">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>{workspace.t('ui.ws.finance.number')}</Table.Head>
-							<Table.Head>{workspace.t('ui.ws.calendar.contact')}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.finance.issue_date')}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.finance.due_date')}</Table.Head>
-							<Table.Head class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
-							<Table.Head class="hidden text-right lg:table-cell">{workspace.t('ui.ws.finance.balance')}</Table.Head>
-							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each model.rows as row (row.invoice.id)}
-							<Table.Row class="cursor-pointer" onclick={() => navigate(`/finance/invoices/${row.invoice.id}`)}>
-								<Table.Cell>
-									<a
-										class="font-medium hover:underline"
-										href={href(`/finance/invoices/${row.invoice.id}`)}
-										onclick={(event) => event.stopPropagation()}
-									>
-										{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
-									</a>
-								</Table.Cell>
-								<Table.Cell class="max-w-48 truncate">{row.contact?.name ?? '—'}</Table.Cell>
-								<Table.Cell class="hidden md:table-cell">{workspace.i18n.date(row.invoice.issueDate)}</Table.Cell>
-								<Table.Cell class="hidden md:table-cell">{workspace.i18n.date(row.invoice.dueDate)}</Table.Cell>
-								<Table.Cell class="text-right tabular-nums">
-									{workspace.i18n.money(row.totals.gross)}
-									<!-- Phones: the status under the amount, instead of its own column. -->
-									<span class="mt-1 block sm:hidden">
-										<StatusBadge
-											tone={invoiceTone[row.status]}
-											label={workspace.t(`ui.ws.invoice.status.${row.status}`)}
-										/>
-									</span>
-								</Table.Cell>
-								<Table.Cell class="hidden text-right tabular-nums lg:table-cell">
-									{row.totals.balance > 0 && row.status !== 'draft' && row.status !== 'cancelled'
-										? workspace.i18n.money(row.totals.balance)
-										: '—'}
-								</Table.Cell>
-								<Table.Cell class="hidden sm:table-cell">
-									<StatusBadge
-										tone={invoiceTone[row.status]}
-										label={workspace.t(`ui.ws.invoice.status.${row.status}`)}
-									/>
-									{#if row.reminderDue}<span
-											class="ms-1 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300"
-											title={workspace.t('ui.ws.finance.reminder_due')}
-										>
-											<BellRing class="size-3.5" aria-hidden="true" /><span class="sr-only">
-												{workspace.t('ui.ws.finance.reminder_due')}
-											</span>
-										</span>{/if}
-								</Table.Cell>
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</div>
+			<ResponsiveTable
+				rows={model.rows}
+				key={(row) => row.invoice.id}
+				label={workspace.t('ui.ws.command.group_invoices')}
+				onrowclick={(row) => navigate(`/finance/invoices/${row.invoice.id}`)}
+				columns={[
+					{ id: 'number', label: workspace.t('ui.ws.finance.number'), kind: 'primary', cell: numberCell },
+					{ id: 'contact', label: workspace.t('ui.ws.calendar.contact'), cell: contactCell },
+					{ id: 'issued', label: workspace.t('ui.ws.finance.issue_date'), from: 'md', cell: issuedCell },
+					{ id: 'due', label: workspace.t('ui.ws.finance.due_date'), from: 'md', cell: dueCell },
+					{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), align: 'end', cell: amountCell },
+					{ id: 'balance', label: workspace.t('ui.ws.finance.balance'), align: 'end', from: 'lg', cell: balanceCell },
+					{ id: 'status', label: workspace.t('ui.ws.status'), kind: 'warning', cell: statusCell },
+				]}
+			/>
 		{/if}
 	</AsyncView>
 </ModuleGate>

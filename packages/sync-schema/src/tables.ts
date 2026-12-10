@@ -26,7 +26,8 @@ export interface Column {
 		| 'documents'
 		| 'invoices'
 		| 'users'
-		| 'contact_label_groups';
+		| 'contact_label_groups'
+		| 'wounds';
 	/** Set by the server only: synced down, but a client's value is ignored on upload. */
 	readonly serverSet?: boolean;
 }
@@ -234,8 +235,11 @@ export const syncedTables = {
 			text('employee_number', 'employeeNumber'),
 			text('job_title', 'jobTitle'),
 			text('department', 'department'),
+			// Superseded by `employee_target_times` (a target per date); kept for clients that still send it.
 			{ column: 'weekly_target_minutes', field: 'weeklyTargetMinutes', type: 'integer', nullable: true },
 			{ column: 'active', field: 'active', type: 'boolean' },
+			{ column: 'gln', field: 'gln', type: 'text', optional: true },
+			{ column: 'zsr', field: 'zsr', type: 'text', optional: true },
 		],
 	},
 	finance_facets: {
@@ -363,6 +367,18 @@ export const syncedTables = {
 			{ column: 'service_to', field: 'serviceTo', type: 'date', nullable: true },
 			{ column: 'document_id', field: 'documentId', type: 'uuid', nullable: true, serverSet: true },
 			{ column: 'pdf_sha256', field: 'pdfSha256', type: 'text', nullable: true, serverSet: true },
+			{ column: 'physio_case', field: 'physioCase', type: 'json', nullable: true, optional: true },
+		],
+	},
+	physio_tariff_settings: {
+		read: 'finance.read',
+		write: 'settings.manage',
+		audit: 'tariff_settings',
+		columns: [
+			{ column: 'canton', field: 'canton', type: 'text', nullable: true },
+			text('gln', 'gln'),
+			text('zsr', 'zsr'),
+			{ column: 'point_values', field: 'pointValues', type: 'json' },
 		],
 	},
 	expenses: {
@@ -511,6 +527,206 @@ export const syncedTables = {
 			{ column: 'date', field: 'date', type: 'date' },
 			{ column: 'minutes', field: 'minutes', type: 'integer' },
 			text('description', 'description'),
+		],
+	},
+	// Working time (Zeiterfassung). Rows are personal: the API keeps `user_id` to the caller unless they approve.
+	work_time_blocks: {
+		read: 'time.track',
+		write: 'time.track',
+		audit: null,
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'date', field: 'date', type: 'date' },
+			{ column: 'starts_at', field: 'startsAt', type: 'timestamp' },
+			{ column: 'ends_at', field: 'endsAt', type: 'timestamp', nullable: true },
+			text('kind', 'kind'),
+			text('note', 'note'),
+		],
+	},
+	work_time_days: {
+		read: 'time.track',
+		write: 'time.track',
+		audit: null,
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'date', field: 'date', type: 'date' },
+			text('kind', 'kind'),
+			{ column: 'half', field: 'half', type: 'boolean' },
+			text('note', 'note'),
+			{ column: 'extras', field: 'extras', type: 'json' },
+		],
+	},
+	work_time_weeks: {
+		read: 'time.track',
+		write: 'time.track',
+		audit: 'work_week',
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'week_start', field: 'weekStart', type: 'date' },
+			text('status', 'status'),
+			{ column: 'decided_by', field: 'decidedBy', type: 'uuid', nullable: true, references: 'users', serverSet: true },
+			{ column: 'decided_at', field: 'decidedAt', type: 'timestamp', nullable: true, serverSet: true },
+		],
+	},
+	employee_target_times: {
+		read: 'time.track',
+		write: 'team.manage',
+		audit: 'target_time',
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'valid_from', field: 'validFrom', type: 'date' },
+			{ column: 'weekly_target_minutes', field: 'weeklyTargetMinutes', type: 'integer' },
+		],
+	},
+	work_time_accounts: {
+		read: 'time.track',
+		write: 'time.approve',
+		audit: 'work_account',
+		columns: [
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			{ column: 'year', field: 'year', type: 'integer' },
+			{ column: 'vacation_tenths', field: 'vacationTenths', type: 'integer' },
+			{ column: 'carryover_vacation_tenths', field: 'carryoverVacationTenths', type: 'integer' },
+			{ column: 'carryover_minutes', field: 'carryoverMinutes', type: 'integer' },
+			{ column: 'starts_on', field: 'startsOn', type: 'date', nullable: true },
+			{ column: 'canton', field: 'canton', type: 'text', nullable: true },
+		],
+	},
+	// Spitex services per visit (KLV). Staff record their own visit's services; planners see and correct all.
+	care_orders: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'care_order',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('doctor', 'doctor'),
+			{ column: 'referrer_party_id', field: 'referrerPartyId', type: 'uuid', nullable: true, references: 'parties' },
+			text('diagnoses', 'diagnoses'),
+			{ column: 'valid_from', field: 'validFrom', type: 'date' },
+			{ column: 'valid_until', field: 'validUntil', type: 'date' },
+			{ column: 'assessed_on', field: 'assessedOn', type: 'date', nullable: true },
+			{ column: 'items', field: 'items', type: 'json' },
+		],
+	},
+	visit_services: {
+		read: 'spitex.own.read',
+		write: 'spitex.own.read',
+		audit: null,
+		columns: [
+			{ column: 'appointment_id', field: 'appointmentId', type: 'uuid', references: 'appointments' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'user_id', field: 'userId', type: 'uuid', references: 'users' },
+			text('category', 'category'),
+			text('activity', 'activity'),
+			{ column: 'minutes', field: 'minutes', type: 'integer' },
+			{ column: 'outside_order', field: 'outsideOrder', type: 'boolean' },
+		],
+	},
+	care_months: {
+		read: 'spitex.own.read',
+		write: 'spitex.release',
+		audit: 'care_month',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'month', field: 'month', type: 'date' },
+			text('reason', 'reason'),
+			{
+				column: 'released_by',
+				field: 'releasedBy',
+				type: 'uuid',
+				nullable: true,
+				references: 'users',
+				serverSet: true,
+			},
+			{ column: 'released_at', field: 'releasedAt', type: 'timestamp', nullable: true, serverSet: true },
+		],
+	},
+	care_goals: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'care_goal',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('title', 'title'),
+			text('measures', 'measures'),
+			text('status', 'status'),
+			text('note', 'note'),
+		],
+	},
+	medications: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'medication',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('name', 'name'),
+			text('form', 'form'),
+			text('dose_morning', 'doseMorning'),
+			text('dose_noon', 'doseNoon'),
+			text('dose_evening', 'doseEvening'),
+			text('dose_night', 'doseNight'),
+			text('as_needed', 'asNeeded'),
+			text('handling', 'handling'),
+			text('prescribed_by', 'prescribedBy'),
+			{ column: 'valid_from', field: 'validFrom', type: 'date' },
+			{ column: 'stopped_on', field: 'stoppedOn', type: 'date', nullable: true },
+		],
+	},
+	vital_limits: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'vital_limits',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'limits', field: 'limits', type: 'json' },
+		],
+	},
+	vital_signs: {
+		read: 'spitex.own.read',
+		write: 'spitex.own.read',
+		audit: null,
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'appointment_id', field: 'appointmentId', type: 'uuid', nullable: true, references: 'appointments' },
+			{ column: 'measured_at', field: 'measuredAt', type: 'timestamp' },
+			{ column: 'measured_by', field: 'measuredBy', type: 'uuid', references: 'users' },
+			{ column: 'systolic', field: 'systolic', type: 'integer', nullable: true },
+			{ column: 'diastolic', field: 'diastolic', type: 'integer', nullable: true },
+			{ column: 'pulse', field: 'pulse', type: 'integer', nullable: true },
+			{ column: 'weight_grams', field: 'weightGrams', type: 'integer', nullable: true },
+			{ column: 'temperature_tenths', field: 'temperatureTenths', type: 'integer', nullable: true },
+			{ column: 'glucose_tenths', field: 'glucoseTenths', type: 'integer', nullable: true },
+			text('note', 'note'),
+		],
+	},
+	wounds: {
+		read: 'spitex.own.read',
+		write: 'spitex.write',
+		audit: 'wound',
+		columns: [
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			text('location', 'location'),
+			text('kind', 'kind'),
+			{ column: 'since', field: 'since', type: 'date', nullable: true },
+			{ column: 'healed_on', field: 'healedOn', type: 'date', nullable: true },
+		],
+	},
+	wound_entries: {
+		read: 'spitex.own.read',
+		write: 'spitex.own.read',
+		audit: null,
+		columns: [
+			{ column: 'wound_id', field: 'woundId', type: 'uuid', references: 'wounds' },
+			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'appointment_id', field: 'appointmentId', type: 'uuid', nullable: true, references: 'appointments' },
+			{ column: 'recorded_at', field: 'recordedAt', type: 'timestamp' },
+			{ column: 'recorded_by', field: 'recordedBy', type: 'uuid', references: 'users' },
+			{ column: 'length_mm', field: 'lengthMm', type: 'integer', nullable: true },
+			{ column: 'width_mm', field: 'widthMm', type: 'integer', nullable: true },
+			text('condition', 'condition'),
+			text('material', 'material'),
+			{ column: 'change_every_days', field: 'changeEveryDays', type: 'integer', nullable: true },
+			{ column: 'photo_document_id', field: 'photoDocumentId', type: 'uuid', nullable: true, references: 'documents' },
 		],
 	},
 	spitex_visit_needs: {

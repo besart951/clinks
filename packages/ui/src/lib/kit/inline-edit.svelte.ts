@@ -1,4 +1,23 @@
-export type InlineFieldKind = 'text' | 'email' | 'tel' | 'date' | 'number' | 'textarea' | 'select' | 'masked' | 'group';
+/** How a value appears: editable, as plain text (no edit affordance), or not at all (`fieldMode` decides). */
+export type FieldMode = 'edit' | 'readonly' | 'hidden';
+
+export type InlineFieldKind =
+	| 'text'
+	| 'email'
+	| 'date'
+	| 'number'
+	| 'textarea'
+	| 'select'
+	| 'masked'
+	| 'group'
+	// Formatted values, edited with the same rules as the matching form inputs (`AhvInput`, `PhoneInput` …).
+	| 'ahv'
+	| 'phone'
+	| 'money'
+	| 'percent'
+	| 'iban'
+	| 'gln'
+	| 'zsr';
 
 /** One input of a `group` field, e.g. the house number of an address. */
 export interface InlinePart {
@@ -9,6 +28,32 @@ export interface InlinePart {
 	narrow?: boolean;
 	autocomplete?: AutoFill;
 	inputmode?: 'numeric' | 'text';
+	/** Values this part can take given the other parts, e.g. the places of the typed postal code. */
+	suggest?: (draft: Record<string, string>) => InlineSuggestions | null;
+	/** While what `suggest` draws on is still loading: the promise of it; `null` once it is there. */
+	loading?: () => Promise<unknown> | null;
+}
+
+/** Choices offered for one part of a group, under a name such as «Orte zu 3900». */
+export interface InlineSuggestions {
+	label: string;
+	options: readonly string[];
+}
+
+/**
+ * What a suggested part becomes after the parts it depends on changed: the only suggestion, or empty when it still
+ * holds an earlier suggestion that the new choices exclude (the person then chooses). `null` leaves it alone, also
+ * when the person typed it or nothing is known about the new value.
+ */
+export function suggestedValue(
+	options: readonly string[] | null | undefined,
+	current: string,
+	previous: string | null,
+): string | null {
+	const value = current.trim();
+	if (!options?.length || (value !== '' && value !== previous)) return null;
+	if (options.length === 1) return options[0];
+	return value !== '' && !options.includes(value) ? '' : null;
 }
 
 /** A `group` field's value: its parts as one JSON object, so it edits and saves as one unit. */
@@ -51,7 +96,8 @@ export interface InlineFieldSpec {
 	/** The inputs of a `group` field; its `value` is `groupValue(parts)` and `display` the formatted whole. */
 	parts?: InlinePart[];
 	mono?: boolean;
-	readonly?: boolean;
+	/** `edit` by default; `readonly` shows the value as text, `hidden` leaves the row out. */
+	mode?: FieldMode;
 	/** Optional fields can be removed again and are offered under "Feld hinzufügen". */
 	removable?: boolean;
 	validate?: (value: string) => string | null;
@@ -68,10 +114,17 @@ export class InlineEditor {
 	#initial = '';
 	#save: InlineSave;
 	#validate: ((value: string) => string | null) | undefined;
+	#normalize: (value: string) => string;
 
-	constructor(save: InlineSave, validate?: (value: string) => string | null) {
+	/** `normalize` brings the draft into its stored form before it is compared and validated, e.g. «079…» → «+41 79…». */
+	constructor(
+		save: InlineSave,
+		validate?: (value: string) => string | null,
+		normalize: (value: string) => string = (value) => value,
+	) {
 		this.#save = save;
 		this.#validate = validate;
+		this.#normalize = normalize;
 	}
 
 	get dirty() {
@@ -95,7 +148,8 @@ export class InlineEditor {
 	/** Saves the draft; stays in edit mode when validation or the save fails. */
 	async commit(): Promise<boolean> {
 		if (!this.editing || this.saving) return false;
-		const value = this.draft.trim();
+		const value = this.#normalize(this.draft.trim());
+		this.draft = value;
 		if (value === this.#initial.trim()) {
 			this.editing = false;
 			return true;

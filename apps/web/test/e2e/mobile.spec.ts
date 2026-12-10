@@ -7,7 +7,7 @@ import { addContactField, addContactSection, signIn } from './helpers.ts';
 failOnCspViolations();
 
 for (const width of [390, 1024, 1440]) {
-	test(`fits the file list to its own width at ${width} px`, async ({ page }) => {
+	test(`fits the file list to its own width at ${width} px`, { tag: '@documents' }, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await signIn(page);
 		await page.goto('/#/documents');
@@ -36,7 +36,7 @@ for (const width of [390, 1024, 1440]) {
 	});
 }
 
-test('shows a skeleton only when loading takes long enough to notice', async ({ page }) => {
+test('shows a skeleton only when loading takes long enough to notice', { tag: '@shell' }, async ({ page }) => {
 	await signIn(page);
 	const loading = page.locator('main [aria-busy="true"]');
 	const opacity = () => loading.evaluate((element) => Number(getComputedStyle(element).opacity));
@@ -67,104 +67,126 @@ test('shows a skeleton only when loading takes long enough to notice', async ({ 
 	await expect(loading).toHaveCount(0, { timeout: 20_000 });
 });
 
-test('keeps the platform name and account actions visible in the mobile admin header', async ({ page }) => {
-	await page.setViewportSize({ width: 320, height: 800 });
-	await page.goto('/#/login');
-	await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
-	await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
-	await page.getByRole('button', { name: 'Anmelden' }).click();
-	const header = page.getByRole('banner');
-	const title = header.getByText('CLinks Plattform', { exact: true });
-	await expect(title).toBeVisible();
-	expect(await title.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
-	await header.getByRole('button', { name: /Sprachen/ }).click();
-	await expect(page.getByRole('menu')).toBeVisible();
-	await page.keyboard.press('Escape');
-	await expect(header.getByRole('button', { name: 'Abmelden' })).toBeInViewport();
-});
-
-test('fits billing choices, storage providers and long team invitations on a narrow phone', async ({ page }) => {
-	await page.setViewportSize({ width: 320, height: 800 });
-	await signIn(page);
-	const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
-
-	await page.goto('/#/settings/billing');
-	const yearly = page.getByRole('tab', { name: /Jährlich/ });
-	await yearly.click();
-	await expect(yearly).toHaveAttribute('aria-selected', 'true');
-	await expect.poll(pageWidth).toBe(320);
-
-	await page.goto('/#/settings/storage');
-	await page.getByRole('radio', { name: /Infomaniak/ }).check();
-	await expect(page.getByRole('radio', { name: /Infomaniak/ })).toBeChecked();
-	await expect.poll(pageWidth).toBe(320);
-
-	await page.goto('/#/settings/team');
-	await page.getByRole('button', { name: 'Benutzer einladen' }).click();
-	const invite = page.getByRole('dialog', { name: 'Benutzer einladen' });
-	const email = 'planung.therapiedokumentation.regionalkoordination@gesundheitsorganisation.example';
-	await invite.getByRole('textbox', { name: 'E-Mail-Adresse' }).fill(email);
-	await invite.getByRole('button', { name: 'Einladung senden' }).click();
-	await expect(invite).toBeHidden();
-	await expect(page.getByText(email, { exact: true })).toBeVisible();
-	await expect.poll(pageWidth).toBe(320);
-});
-
-test('keeps keyboard focus inside the open phone navigation and restores the opener', async ({ page }) => {
-	await signIn(page);
-	await page.setViewportSize({ width: 390, height: 844 });
-	const header = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
-	const more = page.getByRole('button', { name: 'Mehr', exact: true });
-	const drawer = page.getByRole('dialog', { name: 'Hauptnavigation' });
-	const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-	await expect(navigation).toBeHidden();
-
-	for (const opener of [header, more]) {
-		await opener.press('Enter');
-		await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
-		await page.keyboard.press('Shift+Tab');
-		await expect(drawer.locator(':focus')).toHaveCount(1);
-		await page.keyboard.press('Tab');
-		await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+test(
+	'keeps the platform name and account actions visible in the mobile admin header',
+	{ tag: ['@shell', '@settings'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.goto('/#/login');
+		await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		const header = page.getByRole('banner');
+		const title = header.getByText('CLinks Plattform', { exact: true });
+		await expect(title).toBeVisible();
+		expect(await title.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
+		await header.getByRole('button', { name: /Sprachen/ }).click();
+		await expect(page.getByRole('menu')).toBeVisible();
 		await page.keyboard.press('Escape');
+		await expect(header.getByRole('button', { name: 'Abmelden' })).toBeInViewport();
+	},
+);
+
+test(
+	'fits billing choices, storage providers and long team invitations on a narrow phone',
+	{ tag: '@settings' },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await signIn(page);
+		const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+
+		await page.goto('/#/settings/billing');
+		await page.getByRole('button', { name: 'Abo wechseln' }).first().click();
+		const yearly = page.getByRole('tab', { name: /Jährlich/ });
+		await yearly.click();
+		await expect(yearly).toHaveAttribute('aria-selected', 'true');
+		await expect.poll(pageWidth).toBe(320);
+
+		await page.goto('/#/settings/storage');
+		await page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }).click();
+		await page.getByRole('radio', { name: /Infomaniak/ }).check();
+		await expect(page.getByRole('radio', { name: /Infomaniak/ })).toBeChecked();
+		await expect.poll(pageWidth).toBe(320);
+
+		await page.goto('/#/settings/team');
+		await page.getByRole('button', { name: 'Benutzer einladen' }).click();
+		const invite = page.getByRole('dialog', { name: 'Benutzer einladen' });
+		const email = 'planung.therapiedokumentation.regionalkoordination@gesundheitsorganisation.example';
+		await invite.getByRole('textbox', { name: 'E-Mail-Adresse' }).fill(email);
+		await invite.getByRole('button', { name: 'Einladung senden' }).click();
+		await expect(invite).toBeHidden();
+		await expect(page.getByText(email, { exact: true })).toBeVisible();
+		await expect.poll(pageWidth).toBe(320);
+	},
+);
+
+test(
+	'keeps keyboard focus inside the open phone navigation and restores the opener',
+	{ tag: '@shell' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		const header = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
+		const more = page.getByRole('button', { name: 'Mehr', exact: true });
+		const drawer = page.getByRole('dialog', { name: 'Hauptnavigation' });
+		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect(navigation).toBeHidden();
+
+		for (const opener of [header, more]) {
+			await opener.press('Enter');
+			await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+			await page.keyboard.press('Shift+Tab');
+			await expect(drawer.locator(':focus')).toHaveCount(1);
+			await page.keyboard.press('Tab');
+			await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+			await page.keyboard.press('Escape');
+			await expect(drawer).toBeHidden();
+			await expect(opener).toBeFocused();
+			await expect(opener).toHaveAttribute('aria-expanded', 'false');
+		}
+		await more.click();
+		await drawer.getByRole('button', { name: /Suchen & Aktionen/ }).click();
+		const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
+		await expect(palette.getByRole('combobox')).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(drawer.getByRole('button', { name: /Suchen & Aktionen/ })).toBeFocused();
+		await drawer.getByRole('button', { name: 'Kontomenü' }).click();
+		await page.getByRole('menuitem', { name: 'Profil', exact: true }).click();
+		await expect(page).toHaveURL(/#\/settings\/profile/);
 		await expect(drawer).toBeHidden();
-		await expect(opener).toBeFocused();
-		await expect(opener).toHaveAttribute('aria-expanded', 'false');
-	}
-	await more.click();
-	await drawer.getByRole('button', { name: /Suchen & Aktionen/ }).click();
-	const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
-	await expect(palette.getByRole('combobox')).toBeFocused();
-	await page.keyboard.press('Escape');
-	await expect(drawer.getByRole('button', { name: /Suchen & Aktionen/ })).toBeFocused();
-	await drawer.getByRole('button', { name: 'Kontomenü' }).click();
-	await page.getByRole('menuitem', { name: 'Profil', exact: true }).click();
-	await expect(page).toHaveURL(/#\/settings\/profile/);
-	await expect(drawer).toBeHidden();
 
-	await page.setViewportSize({ width: 1400, height: 900 });
-	await expect(navigation).toBeVisible();
-});
+		await page.setViewportSize({ width: 1400, height: 900 });
+		await expect(navigation).toBeVisible();
+	},
+);
 
-test('shows a care worker’s booked visits on the phone without links to hidden modules', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	await signIn(page, 'daniel.moser@spitex-seeland.ch');
-	const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
-	await expect(shortcuts.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
-	await expect(shortcuts.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
-	await shortcuts.getByRole('button', { name: 'Mehr' }).click();
-	const menu = page.getByRole('navigation', { name: 'Hauptnavigation' });
-	await expect(menu.getByRole('link', { name: 'Meine Einsätze' })).toBeVisible();
-	await expect(menu.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
-});
+test(
+	'shows a care worker’s booked visits on the phone without links to hidden modules',
+	{ tag: ['@spitex', '@auth'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await signIn(page, 'daniel.moser@spitex-seeland.ch');
+		const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
+		await expect(shortcuts.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect(shortcuts.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
+		await shortcuts.getByRole('button', { name: 'Mehr' }).click();
+		const menu = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect(menu.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect(menu.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
+	},
+);
 
-test('finds the way around the calendar on a phone', async ({ page }) => {
+test('finds the way around the calendar on a phone', { tag: '@calendar' }, async ({ page }) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/calendar');
-	// Day view by default, the date in the middle, the week to pick a day from.
-	const views = page.getByRole('group', { name: 'Ansicht' });
-	await expect(views.getByRole('button', { name: 'Tag' })).toHaveAttribute('aria-pressed', 'true');
+	// The calendar view, a day by default, the date in the middle, the week to pick a day from.
+	await expect(page.getByRole('tablist', { name: 'Ansicht' }).getByRole('tab', { name: 'Kalender' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	);
+	const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
+	await expect(units.getByRole('button', { name: 'Tag' })).toHaveAttribute('aria-pressed', 'true');
 	const week = page.getByRole('group', { name: 'Woche' });
 	await expect(week.getByRole('button')).toHaveCount(7);
 	const tomorrow = week.locator('[aria-pressed="true"] + button');
@@ -178,43 +200,45 @@ test('finds the way around the calendar on a phone', async ({ page }) => {
 	await page.getByRole('button', { name: 'Neuer Termin' }).click();
 	await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await views.getByRole('button', { name: 'Woche' }).click();
-	await expect(page).toHaveURL(/view=week/);
+	await units.getByRole('button', { name: 'Woche' }).click();
+	await expect(page).toHaveURL(/unit=week/);
 	await expect(week).toHaveCount(0);
 });
 
-test('keeps the appointment dialog and side sheets inside a phone screen without sideways scrolling', async ({
-	page,
-}) => {
-	await signIn(page);
-	await page.setViewportSize({ width: 390, height: 800 });
-	/** Elements of the open sheet or dialog that scroll sideways. */
-	const sideways = () =>
-		page.evaluate(() =>
-			[...document.querySelectorAll('[data-slot="sheet-content"], [data-slot="dialog-content"]')].flatMap((sheet) =>
-				[sheet, ...sheet.querySelectorAll('*')]
-					.filter(
-						(element) =>
-							element.scrollWidth > element.clientWidth + 1 &&
-							['auto', 'scroll'].includes(getComputedStyle(element).overflowX),
-					)
-					.map((element) => element.className),
-			),
-		);
-	await page.goto('/#/calendar?view=day');
-	await page.getByRole('grid').first().getByRole('button').first().dblclick();
-	const dialog = page.getByRole('dialog', { name: 'Termin bearbeiten' });
-	await expect(dialog.getByLabel('Titel')).toBeVisible();
-	await expect(dialog).toBeInViewport({ ratio: 1 });
-	expect(await sideways()).toEqual([]);
-	// Only the form scrolls: the buttons stay in view at the dialog's foot.
-	await expect(dialog.getByRole('button', { name: 'Speichern' })).toBeInViewport({ ratio: 1 });
-	await page.goto('/#/contacts?new=1');
-	await expect(page.getByLabel('Vorname')).toBeVisible();
-	expect(await sideways()).toEqual([]);
-});
+test(
+	'keeps the appointment dialog and side sheets inside a phone screen without sideways scrolling',
+	{ tag: '@calendar' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 390, height: 800 });
+		/** Elements of the open sheet or dialog that scroll sideways. */
+		const sideways = () =>
+			page.evaluate(() =>
+				[...document.querySelectorAll('[data-slot="sheet-content"], [data-slot="dialog-content"]')].flatMap((sheet) =>
+					[sheet, ...sheet.querySelectorAll('*')]
+						.filter(
+							(element) =>
+								element.scrollWidth > element.clientWidth + 1 &&
+								['auto', 'scroll'].includes(getComputedStyle(element).overflowX),
+						)
+						.map((element) => element.className),
+				),
+			);
+		await page.goto('/#/calendar?view=day');
+		await page.getByRole('grid').first().getByRole('button').first().dblclick();
+		const dialog = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+		await expect(dialog.getByLabel('Titel')).toBeVisible();
+		await expect(dialog).toBeInViewport({ ratio: 1 });
+		expect(await sideways()).toEqual([]);
+		// Only the form scrolls: the buttons stay in view at the dialog's foot.
+		await expect(dialog.getByRole('button', { name: 'Speichern' })).toBeInViewport({ ratio: 1 });
+		await page.goto('/#/contacts?new=1');
+		await expect(page.getByLabel('Vorname')).toBeVisible();
+		expect(await sideways()).toEqual([]);
+	},
+);
 
-test('fits every page into a phone screen, with touch-sized targets', async ({ browser }) => {
+test('fits every page into a phone screen, with touch-sized targets', { tag: '@shell' }, async ({ browser }) => {
 	test.setTimeout(300_000);
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const page = await context.newPage();
@@ -269,7 +293,8 @@ test('fits every page into a phone screen, with touch-sized targets', async ({ b
 		'/calendar',
 		'/calendar?view=week',
 		'/calendar?view=month',
-		'/planner',
+		'/calendar?view=board&types=tasks',
+		'/calendar?view=list&unit=month',
 		'/mail',
 		'/mail/campaigns',
 		'/mail/templates',
@@ -301,13 +326,20 @@ test('fits every page into a phone screen, with touch-sized targets', async ({ b
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	const client = await firstRecord('/spitex/clients', /\/spitex\/clients\/[0-9a-f-]{36}/);
-	for (const path of ['/spitex', '/spitex/clients', '/spitex/clients?view=cards', '/spitex/time', '/visits', client!])
+	for (const path of [
+		'/spitex',
+		'/spitex/clients',
+		'/spitex/clients?view=cards',
+		'/spitex/time',
+		'/calendar?view=list&mine=1',
+		client!,
+	])
 		await check(path);
 	expect(tooWide).toEqual([]);
 	await context.close();
 });
 
-test('gives fingers big enough targets on a touch screen', async ({ browser }) => {
+test('gives fingers big enough targets on a touch screen', { tag: '@shell' }, async ({ browser }) => {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const page = await context.newPage();
 	await signIn(page);
@@ -327,92 +359,157 @@ test('gives fingers big enough targets on a touch screen', async ({ browser }) =
 	await context.close();
 });
 
-test('marks an appointment with a tap and opens it with a second tap', async ({ browser }) => {
+test('shows an appointment in a sheet on a tap and opens it from there', { tag: '@calendar' }, async ({ browser }) => {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const page = await context.newPage();
 	await signIn(page);
 	await page.goto('/#/calendar?view=day');
 	const appointment = page.getByRole('grid').first().getByRole('button').first();
-	const sheet = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	// The block's second line names the person.
+	const name = (await appointment.locator('span.block.font-semibold').first().textContent())?.trim() ?? '';
+	const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+	// A finger cannot hover: the tap shows the summary the mouse gets on hover, in a sheet named by the appointment.
 	await appointment.tap();
 	await expect(appointment).toHaveAttribute('aria-current', 'true');
-	await expect(sheet).toBeHidden();
-	await appointment.tap();
-	await expect(sheet.getByLabel('Titel')).toBeVisible();
-	await context.close();
-});
-
-test('edits contact points and addresses on a phone: forms and row menu stay inside the screen', async ({
-	browser,
-}) => {
-	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-	const page = await context.newPage();
-	await signIn(page);
-	await page.goto('/#/contacts?new=1');
-	await page.getByLabel('Vorname').fill('Maximiliane-Henriette');
-	await page.getByLabel('Nachname').fill('von Wattenwyl-Hoffmannsthal');
-	await addContactField(page, 'E-Mail');
-	await page
-		.getByRole('textbox', { name: 'E-Mail' })
-		.fill('maximiliane.henriette.von.wattenwyl@hoffmannsthal-treuhand.example.ch');
-	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toContainText('Maximiliane-Henriette');
-	/** Every control of `scope` lies inside the screen, left to right. */
-	const inside = async (scope: Locator) => {
-		const width = page.viewportSize()!.width;
-		for (const control of await scope.locator('input, button, [role="combobox"], [role="menuitem"]').all()) {
-			const box = (await control.boundingBox())!;
-			expect(box.x).toBeGreaterThanOrEqual(0);
-			expect(box.x + box.width).toBeLessThanOrEqual(width);
-		}
-	};
-
-	// The form of a contact point, also with its error, at 390 and 320 px.
-	await page.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).tap();
-	const form = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
-	await form.getByRole('textbox', { name: 'E-Mail' }).fill('keine-adresse');
-	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
-	await expect(form.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
-	await inside(form);
-	await page.setViewportSize({ width: 320, height: 700 });
-	await inside(form);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-	await page.setViewportSize({ width: 390, height: 844 });
-	await form.getByRole('combobox', { name: 'Kontext' }).tap();
-	await page.getByRole('option', { name: 'Rechnung' }).tap();
-	await form.getByRole('textbox', { name: 'E-Mail' }).fill('buchhaltung@hoffmannsthal-treuhand.example.ch');
-	await form.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
-	const row = page.getByRole('listitem').filter({ hasText: 'buchhaltung@hoffmannsthal-treuhand.example.ch' });
-	await expect(row).toContainText('E-Mail · Rechnung');
-
-	// A long address wraps beside the row's menu; the menu opens inside the screen.
-	const actions = page.getByRole('button', { name: /^Aktionen für maximiliane/ });
-	await inside(page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) }));
-	await actions.tap();
-	const menu = page.getByRole('menu');
-	await expect(menu.getByRole('menuitem', { name: 'Bearbeiten' })).toBeVisible();
-	await expect(menu.getByRole('menuitem', { name: 'Entfernen' })).toBeVisible();
-	await inside(menu);
+	const peek = page.getByRole('dialog', { name });
+	await expect(peek.getByText('Zuständig')).toBeVisible();
+	await expect(editor).toBeHidden();
+	// Closing it hands focus back without opening the hover card or widening the page.
 	await page.keyboard.press('Escape');
-
-	// The form of an address.
-	await addContactSection(page, 'Adresse');
-	const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
-	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
-	await expect(address.getByText('Bitte mindestens Strasse, PLZ oder Ort angeben.')).toBeVisible();
-	await inside(address);
-	await address.getByLabel('Strasse').fill('Obere Hauptstrasse 127a');
-	await address.getByLabel('PLZ').fill('2502');
-	await address.getByLabel('Ort').fill('Biel/Bienne');
-	await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
-	await expect(
-		page.getByRole('listitem').filter({ hasText: 'Obere Hauptstrasse 127a, 2502 Biel/Bienne' }),
-	).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+	await expect(peek).toHaveCount(0);
+	await page.waitForTimeout(800);
+	await expect(page.getByRole('tooltip').filter({ visible: true })).toHaveCount(0);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	await appointment.tap();
+	await peek.getByRole('button', { name: 'Öffnen' }).tap();
+	await expect(editor.getByLabel('Titel')).toBeVisible();
 	await context.close();
 });
 
-test('shows one board column at a time on a phone', async ({ page }) => {
+test(
+	'gives the calendar the screen on a phone: one row of controls, zoom by pinch or density in «⋯»',
+	{ tag: '@calendar' },
+	async ({ browser }) => {
+		const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		const page = await context.newPage();
+		await signIn(page);
+		for (const view of ['day', 'week']) {
+			await page.goto(`/#/calendar?view=${view}`);
+			const grid = page.locator('[data-zoom]');
+			await expect(grid).toBeVisible();
+			// The grid starts in the upper half of the screen.
+			expect((await grid.boundingBox())!.y).toBeLessThan(422);
+		}
+		// The description waits behind the «i», as on every page.
+		await expect(page.getByText('Termine, Einsätze und wer wann eingeteilt ist.')).toBeHidden();
+		const grid = page.locator('[data-zoom]');
+		await expect(grid).toHaveAttribute('data-zoom', '1');
+		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
+		await expect(page.getByRole('menuitem', { name: /^Online-Buchung/ })).toBeVisible();
+		// The density stands for the zoom: «Komfort» stretches the day, «Standard» fits it into the window again.
+		await page.getByRole('menuitemradio', { name: 'Komfort' }).tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1.75');
+		await page.getByRole('menuitemradio', { name: 'Standard' }).tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toHaveCount(0);
+		// Two fingers spread apart stretch the time axis.
+		const box = (await grid.boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + 200;
+		const cdp = await context.newCDPSession(page);
+		const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', spread: number) =>
+			cdp.send('Input.dispatchTouchEvent', {
+				type,
+				touchPoints:
+					type === 'touchEnd'
+						? []
+						: [
+								{ x, y: y - spread, id: 1 },
+								{ x, y: y + spread, id: 2 },
+							],
+			});
+		await touch('touchStart', 40);
+		for (const spread of [50, 60, 70, 80]) await touch('touchMove', spread);
+		await touch('touchEnd', 0);
+		await expect.poll(async () => Number(await grid.getAttribute('data-zoom'))).toBeGreaterThan(1.5);
+		await context.close();
+	},
+);
+
+test(
+	'edits contact points and addresses on a phone: forms and row menu stay inside the screen',
+	{ tag: '@contacts' },
+	async ({ browser }) => {
+		const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		const page = await context.newPage();
+		await signIn(page);
+		await page.goto('/#/contacts?new=1');
+		await page.getByLabel('Vorname').fill('Maximiliane-Henriette');
+		await page.getByLabel('Nachname').fill('von Wattenwyl-Hoffmannsthal');
+		await addContactField(page, 'E-Mail');
+		await page
+			.getByRole('textbox', { name: 'E-Mail' })
+			.fill('maximiliane.henriette.von.wattenwyl@hoffmannsthal-treuhand.example.ch');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toContainText('Maximiliane-Henriette');
+		/** Every control of `scope` lies inside the screen, left to right. */
+		const inside = async (scope: Locator) => {
+			const width = page.viewportSize()!.width;
+			for (const control of await scope.locator('input, button, [role="combobox"], [role="menuitem"]').all()) {
+				const box = (await control.boundingBox())!;
+				expect(box.x).toBeGreaterThanOrEqual(0);
+				expect(box.x + box.width).toBeLessThanOrEqual(width);
+			}
+		};
+
+		// The form of a contact point, also with its error, at 390 and 320 px.
+		await page.getByRole('button', { name: 'Kontaktpunkt hinzufügen' }).tap();
+		const form = page.getByRole('form', { name: 'Kontaktpunkt hinzufügen' });
+		await form.getByRole('textbox', { name: 'E-Mail' }).fill('keine-adresse');
+		await form.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
+		await expect(form.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
+		await inside(form);
+		await page.setViewportSize({ width: 320, height: 700 });
+		await inside(form);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await form.getByRole('combobox', { name: 'Kontext' }).tap();
+		await page.getByRole('option', { name: 'Rechnung' }).tap();
+		await form.getByRole('textbox', { name: 'E-Mail' }).fill('buchhaltung@hoffmannsthal-treuhand.example.ch');
+		await form.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
+		const row = page.getByRole('listitem').filter({ hasText: 'buchhaltung@hoffmannsthal-treuhand.example.ch' });
+		await expect(row).toContainText('E-Mail · Rechnung');
+
+		// A long address wraps beside the row's menu; the menu opens inside the screen.
+		const actions = page.getByRole('button', { name: /^Aktionen für maximiliane/ });
+		await inside(page.locator('section').filter({ has: page.getByRole('button', { name: /^Kontaktpunkte/ }) }));
+		await actions.tap();
+		const menu = page.getByRole('menu');
+		await expect(menu.getByRole('menuitem', { name: 'Bearbeiten' })).toBeVisible();
+		await expect(menu.getByRole('menuitem', { name: 'Entfernen' })).toBeVisible();
+		await inside(menu);
+		await page.keyboard.press('Escape');
+
+		// The form of an address.
+		await addContactSection(page, 'Adresse');
+		const address = page.getByRole('form', { name: 'Adresse hinzufügen' });
+		await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
+		await expect(address.getByText('Bitte mindestens Strasse, PLZ oder Ort angeben.')).toBeVisible();
+		await inside(address);
+		await address.getByLabel('Strasse').fill('Obere Hauptstrasse 127a');
+		await address.getByLabel('PLZ').fill('2502');
+		await address.getByLabel('Ort').fill('Biel/Bienne');
+		await address.getByRole('button', { name: 'Hinzufügen', exact: true }).tap();
+		await expect(
+			page.getByRole('listitem').filter({ hasText: 'Obere Hauptstrasse 127a, 2502 Biel/Bienne' }),
+		).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+		await context.close();
+	},
+);
+
+test('shows one board column at a time on a phone', { tag: '@planner' }, async ({ page }) => {
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/planner');
@@ -421,12 +518,17 @@ test('shows one board column at a time on a phone', async ({ page }) => {
 	await columns.getByRole('button', { name: /^In Arbeit/ }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'In Arbeit' })).toBeInViewport();
 	await expect(columns.getByRole('button', { name: /^In Arbeit/ })).toHaveAttribute('aria-pressed', 'true');
-	// The calendar is a list by day: seven narrow columns would not fit the titles.
-	await page.getByRole('tab', { name: 'Kalender' }).click();
-	await expect(page.locator('section[aria-labelledby^="due-"]').first()).toBeVisible();
+	// By the due date, the tasks are a list by day: seven narrow columns would not fit the titles.
+	await page.getByRole('tab', { name: 'Liste' }).click();
+	await page
+		.getByRole('group', { name: 'Zeitraum' })
+		.filter({ visible: true })
+		.getByRole('button', { name: 'Monat' })
+		.click();
+	await expect(page.getByRole('tabpanel').getByRole('button').filter({ hasText: 'Aufgabe' }).first()).toBeVisible();
 });
 
-test('swipes a mail to archive it and picks several with a long press', async ({ browser }) => {
+test('swipes a mail to archive it and picks several with a long press', { tag: '@mail' }, async ({ browser }) => {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const page = await context.newPage();
 	await signIn(page);
@@ -456,76 +558,85 @@ test('swipes a mail to archive it and picks several with a long press', async ({
 	await context.close();
 });
 
-test('reads a mail on a phone with the actions at the bottom and refreshes the list by pulling', async ({
-	browser,
-}) => {
-	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-	const page = await context.newPage();
-	await signIn(page);
-	await page.goto('/#/mail');
-	const rows = page.getByRole('list', { name: 'Posteingang' }).getByRole('listitem');
-	await expect(rows.first()).toBeVisible();
-	const count = await rows.count();
-	// Pulling the list down from the top refreshes it.
-	const area = page.getByRole('list', { name: 'Posteingang' }).locator('..');
-	const box = (await area.boundingBox())!;
-	const at = (y: number) => [{ identifier: 1, clientX: box.x + 40, clientY: y }];
-	await area.dispatchEvent('touchstart', { touches: at(box.y + 10) });
-	await area.dispatchEvent('touchmove', { touches: at(box.y + 90) });
-	await area.dispatchEvent('touchmove', { touches: at(box.y + 200) });
-	await expect(page.getByRole('status').filter({ hasText: 'Zum Aktualisieren ziehen' })).toBeVisible();
-	await area.dispatchEvent('touchend', { touches: [] });
-	await expect(page.getByRole('status').filter({ hasText: /Aktualisieren|aktualisiert/ })).toHaveCount(0);
+test(
+	'reads a mail on a phone with the actions at the bottom and refreshes the list by pulling',
+	{ tag: '@mail' },
+	async ({ browser }) => {
+		const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		const page = await context.newPage();
+		await signIn(page);
+		await page.goto('/#/mail');
+		const rows = page.getByRole('list', { name: 'Posteingang' }).getByRole('listitem');
+		await expect(rows.first()).toBeVisible();
+		const count = await rows.count();
+		// Pulling the list down from the top refreshes it.
+		const area = page.getByRole('list', { name: 'Posteingang' }).locator('..');
+		const box = (await area.boundingBox())!;
+		const at = (y: number) => [{ identifier: 1, clientX: box.x + 40, clientY: y }];
+		await area.dispatchEvent('touchstart', { touches: at(box.y + 10) });
+		await area.dispatchEvent('touchmove', { touches: at(box.y + 90) });
+		await area.dispatchEvent('touchmove', { touches: at(box.y + 200) });
+		await expect(page.getByRole('status').filter({ hasText: 'Zum Aktualisieren ziehen' })).toBeVisible();
+		await area.dispatchEvent('touchend', { touches: [] });
+		await expect(page.getByRole('status').filter({ hasText: /Aktualisieren|aktualisiert/ })).toHaveCount(0);
 
-	await expect(rows).toHaveCount(count);
-	await rows.first().getByRole('button').first().tap();
-	const bar = page.getByRole('toolbar', { name: 'Aktionen für die Mail' });
-	await expect(bar).toBeInViewport();
-	await bar.getByRole('button', { name: 'Archivieren' }).tap();
-	await expect(page.getByText('Verschoben nach Archiv')).toBeVisible();
-	await expect(rows).toHaveCount(count - 1);
-	await context.close();
-});
+		await expect(rows).toHaveCount(count);
+		await rows.first().getByRole('button').first().tap();
+		const bar = page.getByRole('toolbar', { name: 'Aktionen für die Mail' });
+		await expect(bar).toBeInViewport();
+		await bar.getByRole('button', { name: 'Archivieren' }).tap();
+		await expect(page.getByText('Verschoben nach Archiv')).toBeVisible();
+		await expect(rows).toHaveCount(count - 1);
+		await context.close();
+	},
+);
 
-test('lets a phone announce new mail per mailbox once notifications are allowed', async ({ browser }) => {
-	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-	await context.grantPermissions(['notifications']);
-	const page = await context.newPage();
-	await signIn(page);
-	await page.goto('/#/settings/profile');
-	await page.getByRole('switch', { name: 'Push-Mitteilungen auf dem Handy' }).tap();
-	await expect(page.getByRole('group', { name: 'Mitteilungen für neue Mails' })).toBeVisible();
-	await expect(page.getByRole('switch', { name: 'Alle übrigen Adressen' })).toBeChecked();
-	await context.close();
-});
+test(
+	'lets a phone announce new mail per mailbox once notifications are allowed',
+	{ tag: '@mail' },
+	async ({ browser }) => {
+		const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		await context.grantPermissions(['notifications']);
+		const page = await context.newPage();
+		await signIn(page);
+		await page.goto('/#/settings/profile');
+		await page.getByRole('switch', { name: 'Push-Mitteilungen auf dem Handy' }).tap();
+		await expect(page.getByRole('group', { name: 'Mitteilungen für neue Mails' })).toBeVisible();
+		await expect(page.getByRole('switch', { name: 'Alle übrigen Adressen' })).toBeChecked();
+		await context.close();
+	},
+);
 
 test.describe('calendar zoom on a touch screen', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-	test('zooms the time axis by tapping plus and minus', async ({ page }) => {
+	test('sets the density from «⋯» with finger-sized items', { tag: '@calendar' }, async ({ page }) => {
 		await signIn(page);
 		await page.goto('/#/calendar?view=day');
 		const grid = page.locator('[data-zoom]');
-		const plus = page.getByRole('button', { name: /Zeitachse vergrössern/ });
-		const minus = page.getByRole('button', { name: /Zeitachse verkleinern/ });
-		await expect(minus).toBeDisabled();
-		for (const button of [plus, minus]) {
-			await expect(button).toBeInViewport();
-			const box = (await button.boundingBox())!;
-			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+		// The density has no row of its own on a phone: it waits in «⋯», which stays open while choosing.
+		await expect(page.getByRole('group', { name: 'Dichte' })).toBeHidden();
+		await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
+		const comfort = page.getByRole('menuitemradio', { name: 'Komfort' });
+		const standard = page.getByRole('menuitemradio', { name: 'Standard' });
+		await expect(standard).toHaveAttribute('aria-checked', 'true');
+		for (const item of [comfort, standard]) {
+			await expect(item).toBeInViewport();
+			// Measured once the menu has finished growing in.
+			await expect.poll(async () => (await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		}
-		await plus.tap();
-		await expect(grid).toHaveAttribute('data-zoom', '1.25');
-		await minus.tap();
+		await comfort.tap();
+		await expect(grid).toHaveAttribute('data-zoom', '1.75');
+		await expect(comfort).toHaveAttribute('aria-checked', 'true');
+		await standard.tap();
 		await expect(grid).toHaveAttribute('data-zoom', '1');
-		await expect(minus).toBeDisabled();
 	});
 });
 
 test.describe('touch planning', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-	test('opens and collapses the visit list without hover', async ({ page }) => {
+	test('opens and collapses the visit list without hover', { tag: '@spitex' }, async ({ page }) => {
 		await signIn(page);
 		await page.getByRole('button', { name: 'Mehr' }).click();
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
@@ -538,7 +649,7 @@ test.describe('touch planning', () => {
 		await expect(show).toHaveCSS('opacity', '1');
 		await show.tap();
 		await expect(hide).toHaveAttribute('aria-expanded', 'true');
-		await expect(page.getByRole('grid', { name: /Offene Einsätze/ })).toBeVisible();
+		await expect(page.getByText('Offene Einsätze', { exact: true }).first()).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 		await page.setViewportSize({ width: 320, height: 800 });
 		await hide.tap();
@@ -546,7 +657,7 @@ test.describe('touch planning', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	});
 
-	test('picks the day by tap and keeps the plan inside the screen', async ({ page }) => {
+	test('picks the day by tap and keeps the plan inside the screen', { tag: '@spitex' }, async ({ page }) => {
 		await signIn(page);
 		await page.getByRole('button', { name: 'Mehr' }).click();
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
@@ -555,22 +666,89 @@ test.describe('touch planning', () => {
 		const days = page.getByRole('group', { name: 'Woche' }).first();
 		await days.getByRole('button').nth(2).tap();
 		await expect(days.getByRole('button').nth(2)).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.getByRole('grid', { name: /Offene Einsätze/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Automatisch zuweisen' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 		await page.setViewportSize({ width: 320, height: 800 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	});
+
+	test(
+		"lists each person's visits on a phone, with nothing cut off, and opens a person in a sheet",
+		{ tag: '@spitex' },
+		async ({ page }) => {
+			await signIn(page);
+			await page.getByRole('button', { name: 'Mehr' }).click();
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page.goto('/#/spitex');
+			// No time grid with blocks too small to read: one card per person with the day's visits as a list.
+			await expect(page.getByRole('grid')).toHaveCount(0);
+			const person = page.getByRole('region', { name: 'Daniel Moser' });
+			await expect(person.getByRole('listitem').first()).toBeVisible();
+			const cut = await person.evaluate(
+				(card) =>
+					[...card.querySelectorAll('li button span')].filter((span) => span.scrollWidth > span.clientWidth + 1).length,
+			);
+			expect(cut).toBe(0);
+			// Tools in one row: the period, who is shown and «⋯» with printing and the week's load.
+			await page.getByRole('button', { name: 'Weitere Optionen' }).tap();
+			await expect(page.getByRole('menuitem', { name: 'Drucken / Exportieren' })).toBeVisible();
+			await expect(page.getByRole('menuitem', { name: 'Wochenauslastung' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			// The person opens with their day and week; a visit opens itself.
+			await person.getByRole('button', { name: /Daniel Moser/ }).tap();
+			const sheet = page.getByRole('dialog', { name: 'Daniel Moser' });
+			await expect(sheet.getByText(/Tag: \d+:\d{2}[\s\S]+Woche: \d+:\d{2}/)).toBeVisible();
+			await expect(sheet.getByRole('link', { name: 'Details zu Daniel Moser' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(sheet).toHaveCount(0);
+			await person.getByRole('listitem').first().getByRole('button').tap();
+			await expect(page.getByRole('dialog', { name: 'Termin bearbeiten' })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+		},
+	);
 });
 
-test('edits employment-scoped contact details and international addresses at 390 px', async ({ page }, info) => {
+test(
+	'edits employment-scoped contact details and international addresses at 390 px',
+	{ tag: '@contacts' },
+	async ({ page }, info) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await signIn(page);
+		await employmentEntryFlow(page, info);
+	},
+);
+
+test(
+	'edits employment-scoped contact details and international addresses at 320 px',
+	{ tag: '@contacts' },
+	async ({ page }, info) => {
+		await page.setViewportSize({ width: 320, height: 700 });
+		await signIn(page);
+		await employmentEntryFlow(page, info);
+	},
+);
+
+test(
+	'leads every role out of «Kein Zugriff» and into the settings it may open',
+	{ tag: ['@settings', '@shell'] },
+	async ({ page }) => {
+		await signIn(page, 'sandra.roth@stille.ch');
+		await page.goto('/#/settings');
+		await expect(page).toHaveURL(/#\/settings\/profile$/);
+		await page.goto('/#/settings/team');
+		await expect(page.getByText('Kein Zugriff', { exact: false }).first()).toBeVisible();
+		await page.getByRole('link', { name: 'Zur Startseite' }).click();
+		await expect(page).toHaveURL(/#\/dashboard$/);
+	},
+);
+
+test('shows notifications with their count in the phone tab bar', { tag: '@shell' }, async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await signIn(page);
-	await employmentEntryFlow(page, info);
-});
-
-test('edits employment-scoped contact details and international addresses at 320 px', async ({ page }, info) => {
-	await page.setViewportSize({ width: 320, height: 700 });
-	await signIn(page);
-	await employmentEntryFlow(page, info);
+	const tabs = page.getByRole('navigation', { name: 'Schnellnavigation' });
+	const alerts = tabs.getByRole('link', { name: /Benachrichtigungen, \d+ ungelesen/ });
+	await expect(alerts).toBeVisible();
+	await alerts.click();
+	await expect(page).toHaveURL(/#\/notifications$/);
 });

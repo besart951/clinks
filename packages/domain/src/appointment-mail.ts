@@ -68,3 +68,45 @@ export function appointmentWhen(
 	);
 	return { date, time, window: null };
 }
+
+export type AppointmentMailKind = 'confirmation' | 'reminder';
+
+const mailKeys = {
+	confirmation: { subject: 'mail.appointment.confirmation_subject', body: 'mail.appointment.confirmation_body' },
+	reminder: { subject: 'mail.appointment.reminder_subject', body: 'mail.appointment.reminder_body' },
+} as const satisfies Record<AppointmentMailKind, { subject: string; body: string }>;
+
+/** The catalog keys an appointment mail is written from. */
+export type AppointmentMailKey =
+	| (typeof mailKeys)[AppointmentMailKind][keyof (typeof mailKeys)[AppointmentMailKind]]
+	| 'mail.appointment.when_window'
+	| 'mail.appointment.when_time'
+	| 'mail.appointment.cancel';
+
+/** Looks up a mail text; the API passes its server-side translator, the web app its catalog. */
+export type MailTranslate = (key: AppointmentMailKey, params: Record<string, string>) => string;
+
+/**
+ * Subject and text of an appointment mail: the greeting with date and address, the workspace's own lines, and how
+ * to cancel. The API sends it; the settings page shows the same mail as a preview.
+ */
+export function appointmentMailText(
+	translate: MailTranslate,
+	kind: AppointmentMailKind,
+	mail: { name: string; tenant: string; when: ReturnType<typeof appointmentWhen>; address: string; text?: string },
+): { subject: string; text: string } {
+	const { when } = mail;
+	const params = {
+		name: mail.name,
+		tenant: mail.tenant,
+		date: when.date,
+		when: when.window
+			? translate('mail.appointment.when_window', { date: when.date, ...when.window })
+			: translate('mail.appointment.when_time', { date: when.date, time: when.time ?? '' }),
+		address: mail.address,
+	};
+	const text = [translate(mailKeys[kind].body, params), mail.text?.trim(), translate('mail.appointment.cancel', {})]
+		.filter(Boolean)
+		.join('\n\n');
+	return { subject: translate(mailKeys[kind].subject, params), text };
+}

@@ -95,6 +95,17 @@ export class InvoiceDetailModel {
 
 /** The list filter that shows the invoices whose next reminder is due. */
 export const reminderDueFilter = 'reminder_due';
+/** A filter value beside the statuses: overdue or already reminded, what the start page counts as overdue. */
+export const lateFilter = 'late';
+
+/** One row of the invoice list: the invoice with its contact, the status as of today and its totals. */
+export interface InvoiceListRow {
+	invoice: Invoice;
+	contact: PartyView | null;
+	status: ReturnType<typeof effectiveStatus>;
+	totals: ReturnType<typeof invoiceTotals>;
+	reminderDue: boolean;
+}
 
 export class InvoiceListModel {
 	readonly resource: Resource<{ invoices: Invoice[]; contacts: Map<PartyId, PartyView> }>;
@@ -123,7 +134,7 @@ export class InvoiceListModel {
 		return [contact.name, ...employers].join(' ');
 	}
 
-	get rows() {
+	get rows(): InvoiceListRow[] {
 		const data = this.resource.data;
 		if (!data) return [];
 		const query = this.search.trim().toLowerCase();
@@ -138,7 +149,10 @@ export class InvoiceListModel {
 			}))
 			.filter(
 				(row) =>
-					(!this.status || row.status === this.status || (this.status === reminderDueFilter && row.reminderDue)) &&
+					(!this.status ||
+						row.status === this.status ||
+						(this.status === reminderDueFilter && row.reminderDue) ||
+						(this.status === lateFilter && (row.status === 'overdue' || row.status === 'reminded'))) &&
 					(!query || `${row.invoice.number} ${this.#names(row.contact)}`.toLowerCase().includes(query)),
 			)
 			.sort((left, right) => right.invoice.number.localeCompare(left.invoice.number));

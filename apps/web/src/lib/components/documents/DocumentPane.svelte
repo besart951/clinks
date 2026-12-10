@@ -7,6 +7,7 @@
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import PdfPreview from './PdfPreview.svelte';
 	import DocumentPicture from './DocumentPicture.svelte';
 
 	/** Beside the list on wide screens: the marked file, its picture or first page, its details and links. */
@@ -28,11 +29,9 @@
 	class="space-y-3 rounded-xl border p-3"
 	aria-label={workspace.t('ui.ws.documents.details', { name: document.name })}
 >
-	{#key document.id}
+	{#key document.id + document.revision}
 		{#if pdf}
-			{#await model.picture(document) then url}
-				<iframe sandbox="" src={url} title={document.name} class="bg-muted/40 h-72 w-full rounded-lg border"></iframe>
-			{:catch}<p role="status">{workspace.t('error.internal')}</p>{/await}
+			<PdfPreview load={() => workspace.documentFiles.blob(document)} />
 		{:else}
 			<DocumentPicture {document} {model} class="h-48 rounded-lg border" />
 		{/if}

@@ -55,7 +55,7 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   picks up, arrows move, Space drops, Escape restores) and the announcements; secondary row actions such as remove
   sit in the row with `reveal`.
 - Optional fields and dependent options appear only when they apply (progressive disclosure): empty optional values
-  as dashed chips (`PropertyChips`), explained switches with their sub-options indented under them (`SwitchRow`),
+  as dashed chips (`PropertyChips`), switches with their help behind the «i» and their sub-options indented under them while on (`SwitchRow`),
   seldom-changed choices as a pill (`PillSelect`).
 - Run the `modern-web-guidance` skill before writing HTML/CSS/client JS (see root `AGENTS.md`).
 
@@ -64,6 +64,33 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   until it has its text, colour and tone. Values from a select or URL are checked with the domain's `isTheType`.
 - Badges mark deviations only (design system, Badge): an active client, a normal state or a fact gets no badge;
   facts such as «Mehrere Werte» are caption text. `ClientStatusBadge` renders nothing for `active`.
+- One primary action per view (blue button); further actions go in the ⋯ menu. Help and explanations sit behind a
+  toggletip («i» button), not as permanent text under every field. Information shown on hover also opens on tap or
+  focus; hover may never be the only way to reach a control or a value.
+- Read-only values are text, not disabled inputs; a field the role may not change shows no edit affordance.
+- One saving model: single values save on their own (in-place fields on Enter or blur, switches and choices on
+  change, with a confirmation); only a group of values that belong together (password, reminder level, point value)
+  has a button. See [responsive-review](../../docs/design-system/responsive-review.md).
+- Validation shows after interaction: put the control in a `FormField` with the native constraint (`required`,
+  `type="email"`, `pattern`, `min`); `FormField` reveals the browser's check only on `:user-invalid`, keeps
+  `aria-invalid` in step and announces the error once. A field with a fixed format names it in `format` (above the
+  control). Formatted values use the inputs in `components/common` (`AhvInput`, `PhoneInput`, `MoneyInput`, …).
+- One calm, dense picture ([design system › Shell and page head](../../docs/design-system/clinks/README.md)): the
+  sidebar on `sunken` with the current page as a raised pill; `PageHeader` is one line (title 18px, description and
+  help behind the «i», `context` beside the title, actions right); one setting out of a few is `Segments`; coloured
+  chips are tinted with a dot; counts and badges are tinted.
+- Views of the same data are tabs on the page (`CalendarViewTabs`, selection by activation when the view changes the
+  address); other content is a section link or a navigation entry. Filters are visible chips, not a hidden mode.
+  The calendar's view, period and filters live in the address (`features/calendar/calendar-views.ts`).
+- Lists and calendar blocks name the person before the service or the code. Empty optional sections stay collapsed
+  behind «Feld hinzufügen».
+- Prefer the shared building blocks (`SettingsCard`, `FormField`, `OptionCards`, `Choice`, the kit components) to
+  a custom layout. A grid that holds a wide table or board uses shrinkable tracks (`grid-cols-1`,
+  `minmax(0,1fr)`), so the wide part scrolls in its own region instead of widening the page; component rows adapt
+  with container queries (`@container`, `@lg:`).
+- Layout guard: `test/e2e/layout-guard.spec.ts` opens every page and the main dialogs at 390 px and 1440 px and
+  fails when the page scrolls sideways or something is cut off (`layout-probe.ts`). A new page, route or main
+  dialog gets a step there, with its module's area. Checklist for reviewers: `docs/design-system/responsive-review.md`.
 
 ## Contacts: parties, roles, labels, relationships
 

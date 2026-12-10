@@ -19,6 +19,7 @@
 	} from '@clinks/contracts/media-editorial';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import MediaUpload from './MediaUpload.svelte';
+	import MediaHeader from './MediaHeader.svelte';
 	import EditorialForm from './EditorialForm.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	let { scope }: { scope: MediaScope } = $props();
@@ -33,7 +34,6 @@
 	let selectedRequest = 0;
 	let filter = $state('');
 	/** Filled in by the open form: whether it holds unsaved changes. */
-	let status = $state<{ dirty: () => boolean }>({ dirty: () => false });
 	const shown = $derived(
 		(index?.records ?? []).filter((r) => r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())),
 	);
@@ -88,25 +88,15 @@
 	});
 </script>
 
-<div class="mx-auto grid w-full min-w-0 max-w-6xl gap-4">
-	<div class="flex min-w-0 flex-wrap items-center gap-3">
-		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.editorial.heading.' + scope)}</h1>
-		{#if selection}
-			{@const dirty = status.dirty()}
-			<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
-				<span class="size-1.5 rounded-full {dirty ? 'bg-amber-500' : 'bg-emerald-600'}" aria-hidden="true"></span>
-				{workspace.t(dirty ? 'ui.ws.editorial.status_dirty' : 'ui.ws.editorial.status_saved')}
-			</span>
-		{/if}
-		{#if canEdit && workspace.remote}<Button
-				variant="outline"
-				size="sm"
-				class="ms-auto"
-				onclick={() => document.getElementById('editorial-upload-file')?.click()}
-			>
-				<Upload />{workspace.t('ui.ws.editorial.new_video')}
-			</Button>{/if}
-	</div>
+{#snippet uploadAction()}<Button
+		variant="outline"
+		size="sm"
+		onclick={() => document.getElementById('editorial-upload-file')?.click()}
+	>
+		<Upload />{workspace.t('ui.ws.editorial.new_video')}
+	</Button>{/snippet}
+<MediaHeader actions={canEdit && workspace.remote ? uploadAction : undefined} />
+<div class="grid w-full min-w-0 gap-4">
 	{#if error}<div role="alert" class="flex flex-wrap items-center gap-2 text-sm">
 			{error}
 			<Button variant="outline" size="sm" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
@@ -171,16 +161,14 @@
 								<li>
 									<button
 										type="button"
-										class="hover:bg-muted/60 grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-start {active
-											? 'bg-muted'
-											: ''}"
+										class="hover:bg-muted/60 aria-[current=true]:bg-muted aria-[current=true]:ring-border grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-start aria-[current=true]:ring-1"
 										aria-current={active ? 'true' : undefined}
 										onclick={() => choose(r.kind + '/' + r.id)}
 									>
 										{#if r.kind === 'playlist'}<ListVideo class="text-muted-foreground size-4" aria-hidden="true" />
 										{:else}<Video class="text-muted-foreground size-4" aria-hidden="true" />{/if}
 										<span class="grid min-w-0">
-											<span class="truncate text-sm font-medium">{r.title}</span>
+											<span class="truncate text-sm {active ? 'font-semibold' : 'font-medium'}">{r.title}</span>
 											<span class="text-muted-foreground truncate text-xs">
 												{workspace.t('ui.ws.editorial.' + r.kind)} · {workspace.t(
 													r.blocked
@@ -193,9 +181,9 @@
 										</span>
 										<span
 											class="size-1.5 rounded-full {r.blocked
-												? 'bg-red-500'
+												? 'bg-destructive'
 												: r.currentVersionId
-													? 'bg-emerald-600'
+													? 'bg-success'
 													: 'bg-muted-foreground/40'}"
 											aria-hidden="true"
 										></span>
@@ -215,14 +203,17 @@
 						{record}
 						{index}
 						{notice}
-						bind:status
 						{done}
 					/>{/key}
 			{:else}<EmptyState
 					icon={Clapperboard}
 					title={workspace.t('ui.ws.editorial.none_selected')}
 					description={workspace.t(
-						canEdit ? 'ui.ws.editorial.none_selected_hint' : 'ui.ws.editorial.none_selected_read',
+						!canEdit
+							? 'ui.ws.editorial.none_selected_read'
+							: workspace.remote
+								? 'ui.ws.editorial.none_selected_hint'
+								: 'ui.ws.editorial.none_selected_edit',
 					)}
 				/>{/if}
 		</div>{:else if busy}<p role="status">{workspace.t('ui.loading')}</p>{/if}

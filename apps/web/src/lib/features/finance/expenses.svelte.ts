@@ -1,3 +1,4 @@
+import type { Rappen } from '@clinks/domain/types';
 import { toast } from 'svelte-sonner';
 import { today } from '@clinks/domain/dates';
 import type { Expense, ExpenseCategory, VatRate } from '@clinks/domain/types';
@@ -26,7 +27,8 @@ export class ExpensesModel {
 	category = $state<ExpenseCategory | ''>('');
 	editing = $state.raw<Expense | null>(null);
 	value = $state<Draft<Expense>>(emptyExpense());
-	amountInput = $state('');
+	/** The gross amount as typed in the MoneyInput, in Rappen; `null` while empty or unreadable. */
+	amount = $state<Rappen | null>(null);
 	receipt = $state<File | null>(null);
 	fields = $state<{ [field: string]: string }>({});
 	busy = $state(false);
@@ -53,7 +55,7 @@ export class ExpensesModel {
 	start(expense: Expense | null) {
 		this.editing = expense;
 		this.value = expense ? structuredClone($state.snapshot(expense)) : emptyExpense();
-		this.amountInput = expense ? (expense.amount / 100).toFixed(2) : '';
+		this.amount = expense ? expense.amount : null;
 		this.receipt = null;
 		this.fields = {};
 	}
@@ -69,7 +71,7 @@ export class ExpensesModel {
 		try {
 			const draft = {
 				...$state.snapshot(this.value),
-				amount: Math.round(Number(this.amountInput.replace(',', '.')) * 100) || 0,
+				amount: this.amount ?? 0,
 			} as Draft<Expense>;
 			if (this.receipt) draft.receiptId = (await uploadDocument(this.#workspace, this.receipt, {})).id;
 			const saved = this.editing

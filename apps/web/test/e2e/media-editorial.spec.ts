@@ -2,99 +2,124 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Exercises the persistent local demo');
 test.use({ hasTouch: true });
-test('publishes immutable videos and reorders a playlist using a keyboard and touch', async ({ page }) => {
-	await signIn(page);
-	await page.goto('/#/settings/media');
-	for (let i = 0; i < 24; i++) {
-		await page.getByRole('button', { name: 'Kategorie hinzufügen' }).click();
-		await page
-			.getByLabel('Kategoriename')
-			.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
-	}
-	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await expect(page.getByText('Einstellungen gespeichert')).toBeVisible();
-	await page.goto('/#/physio');
-	await page.getByRole('link', { name: 'Videoredaktion' }).click();
-	const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
-	async function pick(name: string, label: string) {
-		await picker(name).click();
-		await page
-			.getByRole('option', { name: new RegExp(label) })
-			.first()
-			.click();
-	}
-	await pick('Verarbeitetes Video wählen', 'Beweglichkeit');
-	const title = page.getByLabel('Titel', { exact: true });
-	const longTitle = 'Beweglichkeit mit besonders ausführlicher Übungsanleitung für den Alltag zu Hause';
-	async function save() {
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
-	}
-	async function publish() {
-		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
-		await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();
-	}
-	await title.fill(longTitle);
-	await save();
-	await publish();
-	await title.fill('Zweite Anleitung');
-	await save();
-	await publish();
-	await page.getByRole('button', { name: 'Playlist erstellen' }).click();
-	await title.fill('Übungsfolge');
-	await pick('Kategorien', 'Bewegungsprogramm 08');
-	await expect(page.getByRole('button', { name: /Bewegungsprogramm 08.* entfernen/ })).toBeVisible();
-	await page.getByRole('button', { name: 'Körperregion ergänzen' }).click();
-	await page.getByLabel('Körperregion', { exact: true }).fill('Schulter');
-	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Körperregion ändern: Schulter' })).toBeVisible();
-	await page.getByRole('button', { name: 'Videofassung hinzufügen' }).click();
-	await pick('Videofassung hinzufügen', longTitle);
-	await pick('Videofassung hinzufügen', 'Zweite Anleitung');
-	const list = page.locator('form ol').first(),
-		rows = list.getByRole('listitem');
-	const grip = (row: number) => rows.nth(row).getByRole('button', { name: / verschieben$/ });
-	await grip(0).focus();
-	await page.keyboard.press('Space');
-	await expect(grip(0)).toHaveAttribute('aria-pressed', 'true');
-	await page.keyboard.press('ArrowDown');
-	await page.keyboard.press('Space');
-	await expect(rows.first()).toContainText('Zweite Anleitung');
-	await expect(page.getByRole('status').filter({ hasText: 'Position 2 von 2' })).toBeAttached();
-	for (const [width, height] of [
-		[1440, 900],
-		[390, 844],
-		[320, 700],
-		[844, 390],
-	]) {
-		await page.setViewportSize({ width, height });
-		await expect(title).toBeVisible();
-		expect(
+test(
+	'publishes immutable videos and reorders a playlist using a keyboard and touch',
+	{ tag: '@media' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/media');
+		// By keyboard: the confirmations stack up in the corner where the buttons are.
+		for (let i = 0; i < 24; i++) {
+			await page.getByRole('button', { name: 'Kategorie hinzufügen' }).focus();
+			await page.keyboard.press('Enter');
+			const name = page.getByLabel('Kategoriename');
+			await name.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
+			// Each category saves on its own (Enter submits its form).
+			await name.press('Enter');
+			await expect(name).toHaveCount(0);
+		}
+		await expect(page.getByText('Bewegungsprogramm 23 mit Hilfsmitteln für zu Hause gespeichert')).toBeVisible();
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
+		const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
+		async function pick(name: string, label: string) {
+			await picker(name).click();
 			await page
-				.locator('form')
-				.evaluate((e) => e.getBoundingClientRect().right <= innerWidth + 1 && e.scrollWidth <= e.clientWidth + 1),
-		).toBe(true);
-		await page.screenshot({ path: test.info().outputPath('playlist-' + width + '.png') });
-	}
-	await page.setViewportSize({ width: 390, height: 844 });
-	// Drag the first row's grip below the second row (centred, clear of the sticky footer).
-	await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: 'center' }));
-	const from = (await grip(0).boundingBox())!,
-		target = (await rows.nth(1).boundingBox())!;
-	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
-	await page.mouse.up();
-	await expect(rows.first()).toContainText(longTitle);
-	await rows.first().getByLabel('Pause danach (Sekunden)').fill('15');
-	await save();
-	await publish();
-	await page.reload();
-	await page.getByRole('button', { name: /Übungsfolge/ }).click();
-	await expect(rows.first()).toContainText(longTitle);
-	await expect(rows.first().getByLabel('Pause danach (Sekunden)')).toHaveValue('15');
-	await page.getByRole('button', { name: 'Fachlich sperren' }).click();
-	await expect(page.getByText('Aktive Pläne', { exact: false })).toBeVisible();
-	await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
-	await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
-});
+				.getByRole('option', { name: new RegExp(label) })
+				.first()
+				.click();
+		}
+		await pick('Verarbeitetes Video wählen', 'Beweglichkeit');
+		const title = page.getByLabel('Titel', { exact: true });
+		const longTitle = 'Beweglichkeit mit besonders ausführlicher Übungsanleitung für den Alltag zu Hause';
+		async function save() {
+			await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+			await expect(page.getByText('Fassung gespeichert')).toBeVisible();
+		}
+		async function publish() {
+			await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
+			await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();
+		}
+		await title.fill(longTitle);
+		await save();
+		await publish();
+		await title.fill('Zweite Anleitung');
+		await save();
+		await publish();
+		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
+		await title.fill('Übungsfolge');
+		await pick('Kategorien', 'Bewegungsprogramm 08');
+		await expect(page.getByRole('button', { name: /Bewegungsprogramm 08.* entfernen/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Körperregion ergänzen' }).click();
+		await page.getByLabel('Körperregion', { exact: true }).fill('Schulter');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Körperregion ändern: Schulter' })).toBeVisible();
+		await page.getByRole('button', { name: 'Videofassung hinzufügen' }).click();
+		await pick('Videofassung hinzufügen', longTitle);
+		await pick('Videofassung hinzufügen', 'Zweite Anleitung');
+		const list = page.locator('form ol').first(),
+			rows = list.getByRole('listitem');
+		const grip = (row: number) => rows.nth(row).getByRole('button', { name: / verschieben$/ });
+		await grip(0).focus();
+		await page.keyboard.press('Space');
+		await expect(grip(0)).toHaveAttribute('aria-pressed', 'true');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Space');
+		await expect(rows.first()).toContainText('Zweite Anleitung');
+		await expect(page.getByRole('status').filter({ hasText: 'Position 2 von 2' })).toBeAttached();
+		for (const [width, height] of [
+			[1440, 900],
+			[390, 844],
+			[320, 700],
+			[844, 390],
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(title).toBeVisible();
+			expect(
+				await page
+					.locator('form')
+					.evaluate((e) => e.getBoundingClientRect().right <= innerWidth + 1 && e.scrollWidth <= e.clientWidth + 1),
+			).toBe(true);
+			await page.screenshot({ path: test.info().outputPath('playlist-' + width + '.png') });
+		}
+		await page.setViewportSize({ width: 390, height: 844 });
+		// Drag the first row's grip below the second row (centred, clear of the sticky footer).
+		await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: 'center' }));
+		const from = (await grip(0).boundingBox())!,
+			target = (await rows.nth(1).boundingBox())!;
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
+		await page.mouse.up();
+		await expect(rows.first()).toContainText(longTitle);
+		await rows.first().getByLabel('Pause danach (Sekunden)').fill('15');
+		await save();
+		await publish();
+		await page.reload();
+		await page.getByRole('button', { name: /Übungsfolge/ }).click();
+		await expect(rows.first()).toContainText(longTitle);
+		await expect(rows.first().getByLabel('Pause danach (Sekunden)')).toHaveValue('15');
+		await page.getByRole('button', { name: 'Fachlich sperren' }).click();
+		await expect(page.getByText('Aktive Pläne', { exact: false })).toBeVisible();
+		await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
+		await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
+	},
+);
+
+test(
+	'finds media in the navigation instead of the patient list and the plan',
+	{ tag: ['@media', '@physio', '@spitex'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/physio');
+		const header = page.locator('main header').first();
+		await expect(header.getByRole('link', { name: /Videoredaktion|Videoangebote|Inhalte/ })).toHaveCount(0);
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
+		await expect(page).toHaveURL(/#\/media\/physio$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Medien' })).toBeVisible();
+		await page.getByRole('link', { name: 'Angebote', exact: true }).click();
+		await expect(page).toHaveURL(/#\/media\/physio\/offers$/);
+		await page.getByRole('link', { name: 'Inhalte', exact: true }).click();
+		await expect(page).toHaveURL(/#\/media\/physio$/);
+		await expect(page.getByText('Wähle ein Video oder eine Playlist', { exact: false })).toBeVisible();
+	},
+);

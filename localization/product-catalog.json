@@ -78,10 +78,6 @@
         "de-CH": "E-Mail-Adresse",
         "en-US": "Email address"
       },
-      "ui.filter": {
-        "de-CH": "Filtern",
-        "en-US": "Filter"
-      },
       "ui.from": {
         "de-CH": "Von",
         "en-US": "From"
@@ -234,6 +230,18 @@
         "de-CH": "Der Eintrag wurde nicht gefunden.",
         "en-US": "The record was not found."
       },
+      "error.ws.care.month_closed": {
+        "de-CH": "Dieser Monat ist für die Abrechnung abgeschlossen. Leistungen lassen sich erst nach dem Wiedereröffnen ändern.",
+        "en-US": "This month is closed for billing. Services change only after it is reopened."
+      },
+      "error.ws.care.reason_required": {
+        "de-CH": "Die Leistungen liegen mehr als 5 % über der Verordnung oder es fehlt eine. Bitte eine Begründung angeben.",
+        "en-US": "The services are more than 5 % over the order, or there is none. Please give a reason."
+      },
+      "error.ws.time.week_locked": {
+        "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen oder zurückgeben lassen.",
+        "en-US": "This week is handed in. Withdraw it or have it handed back to change it."
+      },
       "error.ws.required": {
         "de-CH": "Dieses Feld ist erforderlich.",
         "en-US": "This field is required."
@@ -338,6 +346,10 @@
         "de-CH": "Deine Rolle erlaubt diesen Bereich nicht. Frage eine Administratorin oder einen Administrator.",
         "en-US": "Your role does not allow this area. Ask an administrator."
       },
+      "ui.ws.state.forbidden_back": {
+        "de-CH": "Zur Startseite",
+        "en-US": "Go to the start page"
+      },
       "ui.ws.cancel": {
         "de-CH": "Abbrechen",
         "en-US": "Cancel"
@@ -385,6 +397,2214 @@
       "ui.ws.module.planner": {
         "de-CH": "Aufgaben",
         "en-US": "Tasks"
+      },
+      "ui.ws.time.title": {
+        "de-CH": "Zeiterfassung",
+        "en-US": "Time tracking"
+      },
+      "ui.ws.time.view": {
+        "de-CH": "Ansicht",
+        "en-US": "View"
+      },
+      "ui.ws.time.tab_mine": {
+        "de-CH": "Meine Zeit",
+        "en-US": "My time"
+      },
+      "ui.ws.time.tab_team": {
+        "de-CH": "Team",
+        "en-US": "Team"
+      },
+      "ui.ws.time.tab_accounts": {
+        "de-CH": "Konten",
+        "en-US": "Accounts"
+      },
+      "ui.ws.time.acc_balance": {
+        "de-CH": "Saldo Überzeit",
+        "en-US": "Overtime balance"
+      },
+      "ui.ws.time.acc_balance_hint": {
+        "de-CH": "seit Beginn {year}, mit Übertrag",
+        "en-US": "since the start of {year}, with carry-over"
+      },
+      "ui.ws.time.acc_vacation": {
+        "de-CH": "Ferien übrig",
+        "en-US": "Vacation left"
+      },
+      "ui.ws.time.acc_days": {
+        "de-CH": "{days} Tage",
+        "en-US": "{days} days"
+      },
+      "ui.ws.time.acc_vacation_hint": {
+        "de-CH": "von {total} · {planned} geplant",
+        "en-US": "of {total} · {planned} planned"
+      },
+      "ui.ws.time.acc_compensated": {
+        "de-CH": "Kompensiert",
+        "en-US": "Compensated"
+      },
+      "ui.ws.time.acc_target": {
+        "de-CH": "Sollzeit",
+        "en-US": "Target time"
+      },
+      "ui.ws.time.acc_months": {
+        "de-CH": "Saldo pro Monat",
+        "en-US": "Balance per month"
+      },
+      "ui.ws.time.acc_months_hint": {
+        "de-CH": "Überzeit über der Linie, Minderzeit darunter",
+        "en-US": "Overtime above the line, shortfall below"
+      },
+      "ui.ws.time.acc_weeks": {
+        "de-CH": "Letzte Wochen",
+        "en-US": "Recent weeks"
+      },
+      "ui.ws.time.acc_week": {
+        "de-CH": "Woche",
+        "en-US": "Week"
+      },
+      "ui.ws.time.acc_week_target": {
+        "de-CH": "Soll",
+        "en-US": "Target"
+      },
+      "ui.ws.time.acc_vacation_title": {
+        "de-CH": "Ferien",
+        "en-US": "Vacation"
+      },
+      "ui.ws.time.acc_vacation_bar": {
+        "de-CH": "{taken} Tage bezogen, {planned} geplant, {left} übrig",
+        "en-US": "{taken} days taken, {planned} planned, {left} left"
+      },
+      "ui.ws.time.acc_entitlement": {
+        "de-CH": "Anspruch {year}",
+        "en-US": "Entitlement {year}"
+      },
+      "ui.ws.time.acc_carryover": {
+        "de-CH": "Übertrag aus dem Vorjahr",
+        "en-US": "Carried over from last year"
+      },
+      "ui.ws.time.acc_taken": {
+        "de-CH": "Bezogen",
+        "en-US": "Taken"
+      },
+      "ui.ws.time.acc_planned": {
+        "de-CH": "Geplant",
+        "en-US": "Planned"
+      },
+      "ui.ws.time.acc_left": {
+        "de-CH": "Übrig",
+        "en-US": "Left"
+      },
+      "ui.ws.time.acc_holidays": {
+        "de-CH": "Feiertage",
+        "en-US": "Public holidays"
+      },
+      "ui.ws.time.acc_canton": {
+        "de-CH": "Kanton {canton}",
+        "en-US": "Canton {canton}"
+      },
+      "ui.ws.time.acc_holidays_hint": {
+        "de-CH": "Feiertage am Werktag zählen wie bezahlte Absenzen; Arbeit an einem Feiertag ist Überzeit.",
+        "en-US": "Public holidays on weekdays count as paid absence; work on a public holiday is overtime."
+      },
+      "ui.ws.time.acc_no_canton": {
+        "de-CH": "Noch kein Arbeitskanton hinterlegt. Die Leitung legt ihn in deinem Konto fest, dann zählen die Feiertage automatisch.",
+        "en-US": "No work canton set yet. Once a manager sets it in your account, public holidays count automatically."
+      },
+      "ui.ws.time.acc_form_title": {
+        "de-CH": "Konto {year}",
+        "en-US": "Account {year}"
+      },
+      "ui.ws.time.acc_form_summary": {
+        "de-CH": "Saldo {balance} · {days} Ferientage übrig",
+        "en-US": "Balance {balance} · {days} vacation days left"
+      },
+      "ui.ws.time.acc_form_vacation": {
+        "de-CH": "Ferienanspruch (Tage)",
+        "en-US": "Vacation entitlement (days)"
+      },
+      "ui.ws.time.acc_form_carry_days": {
+        "de-CH": "Übertrag Ferien (Tage)",
+        "en-US": "Vacation carry-over (days)"
+      },
+      "ui.ws.time.acc_form_carry_hours": {
+        "de-CH": "Übertrag Saldo (Stunden)",
+        "en-US": "Balance carry-over (hours)"
+      },
+      "ui.ws.time.acc_form_start": {
+        "de-CH": "Saldo zählt ab",
+        "en-US": "Balance counts from"
+      },
+      "ui.ws.time.acc_form_start_hint": {
+        "de-CH": "Leer: ab dem ersten Eintrag im Jahr",
+        "en-US": "Empty: from the first entry of the year"
+      },
+      "ui.ws.time.acc_form_canton": {
+        "de-CH": "Arbeitskanton",
+        "en-US": "Work canton"
+      },
+      "ui.ws.time.acc_form_canton_none": {
+        "de-CH": "Kein Kanton",
+        "en-US": "No canton"
+      },
+      "ui.ws.time.acc_form_save": {
+        "de-CH": "Konto speichern",
+        "en-US": "Save account"
+      },
+      "ui.ws.time.export_open": {
+        "de-CH": "Lohnexport",
+        "en-US": "Payroll export"
+      },
+      "ui.ws.time.export_title": {
+        "de-CH": "Lohnexport",
+        "en-US": "Payroll export"
+      },
+      "ui.ws.time.export_text": {
+        "de-CH": "Freigegebene Wochen eines Monats pro Person, als CSV für das Lohnprogramm.",
+        "en-US": "Approved weeks of a month per person, as CSV for the payroll program."
+      },
+      "ui.ws.time.export_prev": {
+        "de-CH": "Vorheriger Monat",
+        "en-US": "Previous month"
+      },
+      "ui.ws.time.export_next": {
+        "de-CH": "Nächster Monat",
+        "en-US": "Next month"
+      },
+      "ui.ws.time.export_missing": {
+        "de-CH": "Noch nicht freigegeben: {names}. Ihre offenen Wochen fehlen im Export, bis sie freigegeben sind.",
+        "en-US": "Not approved yet: {names}. Their open weeks are left out until they are approved."
+      },
+      "ui.ws.time.export_columns": {
+        "de-CH": "Spalten",
+        "en-US": "Columns"
+      },
+      "ui.ws.time.export_group_hours": {
+        "de-CH": "Stunden und Saldo",
+        "en-US": "Hours and balance"
+      },
+      "ui.ws.time.export_group_absences": {
+        "de-CH": "Krank, Ferien, Weiterbildung",
+        "en-US": "Sick, vacation, training"
+      },
+      "ui.ws.time.export_group_weekend": {
+        "de-CH": "Wochenendarbeit",
+        "en-US": "Weekend work"
+      },
+      "ui.ws.time.export_group_expenses": {
+        "de-CH": "Spesen",
+        "en-US": "Expenses"
+      },
+      "ui.ws.time.export_preview": {
+        "de-CH": "Vorschau · {count} Personen",
+        "en-US": "Preview · {count} people"
+      },
+      "ui.ws.time.export_col_person": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.time.export_col_hours": {
+        "de-CH": "Stunden",
+        "en-US": "Hours"
+      },
+      "ui.ws.time.export_col_balance": {
+        "de-CH": "Saldo",
+        "en-US": "Balance"
+      },
+      "ui.ws.time.export_col_sick": {
+        "de-CH": "Krank (Tage)",
+        "en-US": "Sick (days)"
+      },
+      "ui.ws.time.export_col_vacation": {
+        "de-CH": "Ferien (Tage)",
+        "en-US": "Vacation (days)"
+      },
+      "ui.ws.time.export_col_training": {
+        "de-CH": "Weiterbildung (Tage)",
+        "en-US": "Training (days)"
+      },
+      "ui.ws.time.export_col_weekend": {
+        "de-CH": "Wochenende (Std.)",
+        "en-US": "Weekend (hrs)"
+      },
+      "ui.ws.time.export_col_expenses": {
+        "de-CH": "Spesen (CHF)",
+        "en-US": "Expenses (CHF)"
+      },
+      "ui.ws.time.export_hint": {
+        "de-CH": "In der CSV stehen Stunden als Dezimalzahl, getrennt mit Semikolon. Nur freigegebene Wochen zählen.",
+        "en-US": "The CSV holds hours as decimals, separated by semicolons. Only approved weeks count."
+      },
+      "ui.ws.time.export_download": {
+        "de-CH": "CSV herunterladen",
+        "en-US": "Download CSV"
+      },
+      "ui.ws.time.export_file": {
+        "de-CH": "Lohnexport",
+        "en-US": "payroll"
+      },
+      "ui.ws.audit.work_account.created": {
+        "de-CH": "hat ein Zeitkonto angelegt",
+        "en-US": "created a time account"
+      },
+      "ui.ws.audit.work_account.updated": {
+        "de-CH": "hat ein Zeitkonto geändert",
+        "en-US": "changed a time account"
+      },
+      "ui.ws.audit.work_account.deleted": {
+        "de-CH": "hat ein Zeitkonto gelöscht",
+        "en-US": "deleted a time account"
+      },
+      "ui.ws.audit.work_account.restored": {
+        "de-CH": "hat ein Zeitkonto wiederhergestellt",
+        "en-US": "restored a time account"
+      },
+      "ui.ws.audit.target_time.created": {
+        "de-CH": "hat eine Sollzeit erfasst",
+        "en-US": "set a target time"
+      },
+      "ui.ws.audit.target_time.updated": {
+        "de-CH": "hat eine Sollzeit geändert",
+        "en-US": "changed a target time"
+      },
+      "ui.ws.audit.target_time.deleted": {
+        "de-CH": "hat eine Sollzeit gelöscht",
+        "en-US": "deleted a target time"
+      },
+      "ui.ws.audit.target_time.restored": {
+        "de-CH": "hat eine Sollzeit wiederhergestellt",
+        "en-US": "restored a target time"
+      },
+      "ui.ws.audit.care_order.created": {
+        "de-CH": "hat eine Verordnung erfasst",
+        "en-US": "recorded an order"
+      },
+      "ui.ws.audit.care_order.updated": {
+        "de-CH": "hat eine Verordnung geändert",
+        "en-US": "changed an order"
+      },
+      "ui.ws.audit.care_order.deleted": {
+        "de-CH": "hat eine Verordnung gelöscht",
+        "en-US": "deleted an order"
+      },
+      "ui.ws.audit.care_order.restored": {
+        "de-CH": "hat eine Verordnung wiederhergestellt",
+        "en-US": "restored an order"
+      },
+      "ui.ws.audit.care_month.created": {
+        "de-CH": "hat einen Leistungsmonat abgeschlossen",
+        "en-US": "closed a services month"
+      },
+      "ui.ws.audit.care_month.updated": {
+        "de-CH": "hat einen Leistungsmonat geändert",
+        "en-US": "changed a services month"
+      },
+      "ui.ws.audit.care_month.deleted": {
+        "de-CH": "hat einen Leistungsmonat wiedereröffnet",
+        "en-US": "reopened a services month"
+      },
+      "ui.ws.audit.care_month.restored": {
+        "de-CH": "hat einen Leistungsmonat wiederhergestellt",
+        "en-US": "restored a services month"
+      },
+      "ui.ws.activity.kind_care_order": {
+        "de-CH": "Verordnungen",
+        "en-US": "Orders"
+      },
+      "ui.ws.activity.kind_care_month": {
+        "de-CH": "Leistungsmonate",
+        "en-US": "Services months"
+      },
+      "ui.ws.spitex.services": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.care.category_a": {
+        "de-CH": "a · Abklärung und Beratung",
+        "en-US": "a · Assessment and advice"
+      },
+      "ui.ws.care.category_b": {
+        "de-CH": "b · Untersuchung und Behandlung",
+        "en-US": "b · Examination and treatment"
+      },
+      "ui.ws.care.category_c": {
+        "de-CH": "c · Grundpflege",
+        "en-US": "c · Basic care"
+      },
+      "ui.ws.care.record": {
+        "de-CH": "Leistungen erfassen",
+        "en-US": "Record services"
+      },
+      "ui.ws.care.recorded": {
+        "de-CH": "{minutes} min erfasst",
+        "en-US": "{minutes} min recorded"
+      },
+      "ui.ws.care.sheet_text": {
+        "de-CH": "Abhaken, was gemacht wurde, und die Minuten in 5er-Schritten anpassen.",
+        "en-US": "Tick what was done and adjust the minutes in steps of five."
+      },
+      "ui.ws.care.as_ordered": {
+        "de-CH": "Laut Verordnung",
+        "en-US": "As ordered"
+      },
+      "ui.ws.care.no_order": {
+        "de-CH": "Für diesen Einsatz liegt keine gültige Verordnung vor. Erfasse die Leistungen ausserhalb der Verordnung.",
+        "en-US": "There is no valid order for this visit. Record the services outside the order."
+      },
+      "ui.ws.care.outside": {
+        "de-CH": "Ausserhalb der Verordnung",
+        "en-US": "Outside the order"
+      },
+      "ui.ws.care.outside_add": {
+        "de-CH": "Leistung hinzufügen",
+        "en-US": "Add service"
+      },
+      "ui.ws.care.activity": {
+        "de-CH": "Tätigkeit",
+        "en-US": "Activity"
+      },
+      "ui.ws.care.category": {
+        "de-CH": "Kategorie",
+        "en-US": "Category"
+      },
+      "ui.ws.care.minutes": {
+        "de-CH": "Minuten",
+        "en-US": "Minutes"
+      },
+      "ui.ws.care.minutes_of": {
+        "de-CH": "Minuten für {activity}",
+        "en-US": "Minutes for {activity}"
+      },
+      "ui.ws.care.less": {
+        "de-CH": "5 Minuten weniger",
+        "en-US": "5 minutes less"
+      },
+      "ui.ws.care.more": {
+        "de-CH": "5 Minuten mehr",
+        "en-US": "5 minutes more"
+      },
+      "ui.ws.care.billed": {
+        "de-CH": "Abgerechnet",
+        "en-US": "Billed"
+      },
+      "ui.ws.care.billed_hint": {
+        "de-CH": "In 5-Minuten-Einheiten, mindestens 10 Minuten je Kategorie (KLV Art. 7a).",
+        "en-US": "In units of five minutes, at least ten per category (KLV Art. 7a)."
+      },
+      "ui.ws.care.locked": {
+        "de-CH": "Der Monat ist abgeschlossen. Änderungen sind erst nach der Wiedereröffnung durch die Leitung möglich.",
+        "en-US": "The month is closed. Changes are possible once the lead reopens it."
+      },
+      "ui.ws.care.order_title": {
+        "de-CH": "Ärztliche Verordnung",
+        "en-US": "Physician's order"
+      },
+      "ui.ws.care.order_none": {
+        "de-CH": "Keine Verordnung erfasst.",
+        "en-US": "No order recorded."
+      },
+      "ui.ws.care.order_new": {
+        "de-CH": "Verordnung erfassen",
+        "en-US": "Record order"
+      },
+      "ui.ws.care.order_edit": {
+        "de-CH": "Verordnung bearbeiten",
+        "en-US": "Edit order"
+      },
+      "ui.ws.care.order_doctor": {
+        "de-CH": "Ärztin oder Arzt",
+        "en-US": "Physician"
+      },
+      "ui.ws.care.order_diagnoses": {
+        "de-CH": "Diagnosen",
+        "en-US": "Diagnoses"
+      },
+      "ui.ws.care.order_valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.care.order_valid_until": {
+        "de-CH": "Gültig bis",
+        "en-US": "Valid until"
+      },
+      "ui.ws.care.order_valid": {
+        "de-CH": "{from} – {until}",
+        "en-US": "{from} – {until}"
+      },
+      "ui.ws.care.order_assessed": {
+        "de-CH": "Bedarfsabklärung am",
+        "en-US": "Needs assessed on"
+      },
+      "ui.ws.care.order_items": {
+        "de-CH": "Leistungen pro Monat",
+        "en-US": "Services per month"
+      },
+      "ui.ws.care.order_minutes_month": {
+        "de-CH": "{minutes} min/Monat",
+        "en-US": "{minutes} min/month"
+      },
+      "ui.ws.care.order_expires": {
+        "de-CH": "Läuft am {date} ab",
+        "en-US": "Expires on {date}"
+      },
+      "ui.ws.care.order_expired": {
+        "de-CH": "Abgelaufen",
+        "en-US": "Expired"
+      },
+      "ui.ws.care.order_save": {
+        "de-CH": "Verordnung speichern",
+        "en-US": "Save order"
+      },
+      "ui.ws.care.order_item_remove": {
+        "de-CH": "Leistung entfernen",
+        "en-US": "Remove service"
+      },
+      "ui.ws.care.order_text": {
+        "de-CH": "Was die Ärztin oder der Arzt pro Monat verordnet hat; die Pflege hakt es beim Einsatz ab.",
+        "en-US": "What the physician ordered per month; staff tick it off on the visit."
+      },
+      "ui.ws.care.month_title": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.care.month_text": {
+        "de-CH": "Erfasste Leistungen pro Klientin gegen die Verordnung, pro Monat abgeschlossen.",
+        "en-US": "Recorded services per client against the order, closed per month."
+      },
+      "ui.ws.care.month_prev": {
+        "de-CH": "Vorheriger Monat",
+        "en-US": "Previous month"
+      },
+      "ui.ws.care.month_next": {
+        "de-CH": "Nächster Monat",
+        "en-US": "Next month"
+      },
+      "ui.ws.care.kpi_amount": {
+        "de-CH": "Zulasten Krankenkasse",
+        "en-US": "Charged to health insurance"
+      },
+      "ui.ws.care.kpi_open": {
+        "de-CH": "Noch offen",
+        "en-US": "Still open"
+      },
+      "ui.ws.care.kpi_open_value": {
+        "de-CH": "{count} von {total}",
+        "en-US": "{count} of {total}"
+      },
+      "ui.ws.care.table_caption": {
+        "de-CH": "Leistungen pro Klientin",
+        "en-US": "Services per client"
+      },
+      "ui.ws.care.col_client": {
+        "de-CH": "Klientin",
+        "en-US": "Client"
+      },
+      "ui.ws.care.col_visits": {
+        "de-CH": "Einsätze",
+        "en-US": "Visits"
+      },
+      "ui.ws.care.col_ordered": {
+        "de-CH": "Verordnet",
+        "en-US": "Ordered"
+      },
+      "ui.ws.care.col_recorded": {
+        "de-CH": "Erfasst",
+        "en-US": "Recorded"
+      },
+      "ui.ws.care.col_deviation": {
+        "de-CH": "Abweichung",
+        "en-US": "Deviation"
+      },
+      "ui.ws.care.col_amount": {
+        "de-CH": "Betrag",
+        "en-US": "Amount"
+      },
+      "ui.ws.care.col_status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.care.no_order_short": {
+        "de-CH": "Ohne Verordnung",
+        "en-US": "No order"
+      },
+      "ui.ws.care.status_closed": {
+        "de-CH": "Abgeschlossen",
+        "en-US": "Closed"
+      },
+      "ui.ws.care.needs_reason": {
+        "de-CH": "Begründung nötig",
+        "en-US": "Reason needed"
+      },
+      "ui.ws.care.close": {
+        "de-CH": "Monat abschliessen",
+        "en-US": "Close month"
+      },
+      "ui.ws.care.reopen": {
+        "de-CH": "Wiedereröffnen",
+        "en-US": "Reopen"
+      },
+      "ui.ws.care.reason": {
+        "de-CH": "Begründung der Abweichung",
+        "en-US": "Reason for the deviation"
+      },
+      "ui.ws.care.reason_hint": {
+        "de-CH": "Nötig bei mehr als 5 % über der Verordnung oder ohne Verordnung.",
+        "en-US": "Needed when more than 5 % over the order or without an order."
+      },
+      "ui.ws.care.close_title": {
+        "de-CH": "{client} · {month} abschliessen",
+        "en-US": "Close {client} · {month}"
+      },
+      "ui.ws.care.closed_by": {
+        "de-CH": "Abgeschlossen von {name} am {date}",
+        "en-US": "Closed by {name} on {date}"
+      },
+      "ui.ws.care.empty_title": {
+        "de-CH": "Keine Leistungen in diesem Monat",
+        "en-US": "No services this month"
+      },
+      "ui.ws.care.empty_text": {
+        "de-CH": "Sobald die Pflege bei ihren Einsätzen Leistungen erfasst, erscheinen sie hier.",
+        "en-US": "Once staff record services on their visits, they appear here."
+      },
+      "ui.ws.insights.title": {
+        "de-CH": "Auswertungen",
+        "en-US": "Insights"
+      },
+      "ui.ws.insights.scope": {
+        "de-CH": "Betrieb: Umsatz, offene Rechnungen, Auslastung und Überfälliges. Zahlungseingänge, Ausgaben und MWST stehen in",
+        "en-US": "Operations: revenue, open invoices, utilization and what is overdue. Payments received, expenses and VAT are in"
+      },
+      "ui.ws.insights.to_bookkeeping": {
+        "de-CH": "Finanzen › Buchhaltung",
+        "en-US": "Finance › Bookkeeping"
+      },
+      "ui.ws.insights.period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.insights.period_week": {
+        "de-CH": "Woche",
+        "en-US": "Week"
+      },
+      "ui.ws.insights.period_month": {
+        "de-CH": "Monat",
+        "en-US": "Month"
+      },
+      "ui.ws.insights.period_quarter": {
+        "de-CH": "Quartal",
+        "en-US": "Quarter"
+      },
+      "ui.ws.insights.period_year": {
+        "de-CH": "Jahr",
+        "en-US": "Year"
+      },
+      "ui.ws.insights.period_week_label": {
+        "de-CH": "{from} – {to}",
+        "en-US": "{from} – {to}"
+      },
+      "ui.ws.insights.period_quarter_label": {
+        "de-CH": "Q{quarter} {year}",
+        "en-US": "Q{quarter} {year}"
+      },
+      "ui.ws.insights.prev": {
+        "de-CH": "Vorheriger Zeitraum",
+        "en-US": "Previous period"
+      },
+      "ui.ws.insights.next": {
+        "de-CH": "Nächster Zeitraum",
+        "en-US": "Next period"
+      },
+      "ui.ws.insights.export": {
+        "de-CH": "Export",
+        "en-US": "Export"
+      },
+      "ui.ws.insights.file": {
+        "de-CH": "Auswertungen",
+        "en-US": "insights"
+      },
+      "ui.ws.insights.empty": {
+        "de-CH": "Noch keine Rechnungen",
+        "en-US": "No invoices yet"
+      },
+      "ui.ws.insights.empty_text": {
+        "de-CH": "Sobald Rechnungen ausgestellt sind, zeigt diese Seite Umsatz, offene Beträge und Auslastung.",
+        "en-US": "Once invoices are issued, this page shows revenue, open amounts and utilization."
+      },
+      "ui.ws.insights.kpi_revenue": {
+        "de-CH": "Umsatz verrechnet",
+        "en-US": "Revenue invoiced"
+      },
+      "ui.ws.insights.kpi_change": {
+        "de-CH": "{change} gegenüber dem Zeitraum davor",
+        "en-US": "{change} against the period before"
+      },
+      "ui.ws.insights.kpi_owed": {
+        "de-CH": "Offene Debitoren",
+        "en-US": "Open receivables"
+      },
+      "ui.ws.insights.kpi_owed_hint": {
+        "de-CH": "{count} Rechnungen · {late} über 60 Tage",
+        "en-US": "{count} invoices · {late} over 60 days"
+      },
+      "ui.ws.insights.kpi_utilization": {
+        "de-CH": "Auslastung Team",
+        "en-US": "Team utilization"
+      },
+      "ui.ws.insights.kpi_utilization_hint": {
+        "de-CH": "Behandlungs- und Einsatzzeit an Arbeitszeit",
+        "en-US": "Care time against working time"
+      },
+      "ui.ws.insights.kpi_overdue": {
+        "de-CH": "Überfällige Rechnungen",
+        "en-US": "Overdue invoices"
+      },
+      "ui.ws.insights.kpi_unbilled": {
+        "de-CH": "Noch nicht verrechnet",
+        "en-US": "Not invoiced yet"
+      },
+      "ui.ws.insights.kpi_unbilled_value": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.insights.kpi_unbilled_hint": {
+        "de-CH": "≈ {amount} · ältester vom {date}",
+        "en-US": "≈ {amount} · oldest from {date}"
+      },
+      "ui.ws.insights.revenue_title": {
+        "de-CH": "Umsatz",
+        "en-US": "Revenue"
+      },
+      "ui.ws.insights.revenue_hint": {
+        "de-CH": "Ausgestellte Rechnungen nach Rechnungsdatum, in CHF, Gutschriften abgezogen",
+        "en-US": "Issued invoices by invoice date, in CHF, credit notes subtracted"
+      },
+      "ui.ws.insights.receivables_title": {
+        "de-CH": "Offene Rechnungen nach Alter",
+        "en-US": "Open invoices by age"
+      },
+      "ui.ws.insights.to_finance": {
+        "de-CH": "Zu den Finanzen",
+        "en-US": "To finance"
+      },
+      "ui.ws.insights.bucket_recent": {
+        "de-CH": "bis 30 Tage",
+        "en-US": "up to 30 days"
+      },
+      "ui.ws.insights.bucket_month": {
+        "de-CH": "31–60 Tage",
+        "en-US": "31–60 days"
+      },
+      "ui.ws.insights.bucket_older": {
+        "de-CH": "über 60 Tage",
+        "en-US": "over 60 days"
+      },
+      "ui.ws.insights.invoices_count": {
+        "de-CH": "{count} Rechn.",
+        "en-US": "{count} inv."
+      },
+      "ui.ws.insights.utilization_title": {
+        "de-CH": "Auslastung pro Person",
+        "en-US": "Utilization per person"
+      },
+      "ui.ws.insights.utilization_hint": {
+        "de-CH": "Termine aus dem Kalender an Arbeitszeit aus der Zeiterfassung · unter 75 % orange",
+        "en-US": "Calendar appointments against recorded working time · below 75 % in orange"
+      },
+      "ui.ws.insights.utilization_empty": {
+        "de-CH": "In diesem Zeitraum gibt es weder Termine noch erfasste Arbeitszeit.",
+        "en-US": "No appointments and no recorded working time in this period."
+      },
+      "ui.ws.insights.no_time": {
+        "de-CH": "keine Arbeitszeit erfasst",
+        "en-US": "no working time recorded"
+      },
+      "ui.ws.insights.overdue_title": {
+        "de-CH": "Überfällig",
+        "en-US": "Overdue"
+      },
+      "ui.ws.insights.overdue_empty": {
+        "de-CH": "Keine überfälligen Rechnungen.",
+        "en-US": "No overdue invoices."
+      },
+      "ui.ws.insights.days": {
+        "de-CH": "{count} Tage",
+        "en-US": "{count} days"
+      },
+      "ui.ws.insights.level": {
+        "de-CH": "{level}. Mahnung",
+        "en-US": "Reminder {level}"
+      },
+      "ui.ws.insights.no_reminder": {
+        "de-CH": "noch nicht gemahnt",
+        "en-US": "not reminded yet"
+      },
+      "ui.ws.insights.col_period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.insights.col_amount": {
+        "de-CH": "Betrag (CHF)",
+        "en-US": "Amount (CHF)"
+      },
+      "ui.ws.insights.col_age": {
+        "de-CH": "Alter",
+        "en-US": "Age"
+      },
+      "ui.ws.insights.col_count": {
+        "de-CH": "Anzahl",
+        "en-US": "Count"
+      },
+      "ui.ws.insights.col_invoice": {
+        "de-CH": "Rechnung",
+        "en-US": "Invoice"
+      },
+      "ui.ws.insights.col_party": {
+        "de-CH": "Kontakt",
+        "en-US": "Contact"
+      },
+      "ui.ws.insights.col_days": {
+        "de-CH": "Überfällig seit",
+        "en-US": "Overdue for"
+      },
+      "ui.ws.insights.col_level": {
+        "de-CH": "Stufe",
+        "en-US": "Level"
+      },
+      "ui.ws.insights.col_person": {
+        "de-CH": "Person",
+        "en-US": "Person"
+      },
+      "ui.ws.insights.col_care": {
+        "de-CH": "Termine (Std.)",
+        "en-US": "Appointments (hrs)"
+      },
+      "ui.ws.insights.col_worked": {
+        "de-CH": "Arbeitszeit (Std.)",
+        "en-US": "Working time (hrs)"
+      },
+      "ui.ws.insights.col_ratio": {
+        "de-CH": "Auslastung",
+        "en-US": "Utilization"
+      },
+      "error.ws.physio.line_amount": {
+        "de-CH": "Eine Tarifposition stimmt nicht mit dem Tarif überein: Ziffer, Taxpunkte oder Betrag sind falsch.",
+        "en-US": "A tariff line does not match the tariff: code, points or amount are wrong."
+      },
+      "error.ws.physio.gln_invalid": {
+        "de-CH": "Die GLN hat 13 Ziffern und beginnt mit 76.",
+        "en-US": "A GLN has 13 digits and starts with 76."
+      },
+      "error.ws.physio.issue_blocked": {
+        "de-CH": "Die Prüfung hat Fehler gefunden. Bitte zuerst korrigieren.",
+        "en-US": "The check found errors. Please correct them first."
+      },
+      "error.ws.physio.intermediary_needed": {
+        "de-CH": "Tiers payant braucht einen Vermittler (z. B. MediData). Bis er eingerichtet ist, kann diese Rechnung nicht versendet werden.",
+        "en-US": "Tiers payant needs an intermediary (e.g. MediData). Until one is set up, this invoice cannot be sent."
+      },
+      "ui.ws.reclaim.title": {
+        "de-CH": "Rückforderungsbeleg",
+        "en-US": "Reimbursement claim"
+      },
+      "ui.ws.reclaim.biller": {
+        "de-CH": "Rechnungssteller",
+        "en-US": "Biller"
+      },
+      "ui.ws.reclaim.provider": {
+        "de-CH": "Leistungserbringer",
+        "en-US": "Provider"
+      },
+      "ui.ws.reclaim.patient": {
+        "de-CH": "Patient:in",
+        "en-US": "Patient"
+      },
+      "ui.ws.reclaim.insurer": {
+        "de-CH": "Versicherer",
+        "en-US": "Insurer"
+      },
+      "ui.ws.reclaim.billing_mode": {
+        "de-CH": "Abrechnungsart",
+        "en-US": "Billing mode"
+      },
+      "ui.ws.reclaim.law": {
+        "de-CH": "Gesetz",
+        "en-US": "Law"
+      },
+      "ui.ws.reclaim.reason": {
+        "de-CH": "Behandlungsgrund",
+        "en-US": "Reason"
+      },
+      "ui.ws.reclaim.period": {
+        "de-CH": "Behandlung",
+        "en-US": "Treatment"
+      },
+      "ui.ws.reclaim.canton": {
+        "de-CH": "Kanton",
+        "en-US": "Canton"
+      },
+      "ui.ws.reclaim.referrer": {
+        "de-CH": "Zuweiser:in",
+        "en-US": "Referrer"
+      },
+      "ui.ws.reclaim.diagnosis": {
+        "de-CH": "Diagnose",
+        "en-US": "Diagnosis"
+      },
+      "ui.ws.reclaim.birthdate": {
+        "de-CH": "Geburtsdatum",
+        "en-US": "Date of birth"
+      },
+      "ui.ws.reclaim.ahv": {
+        "de-CH": "AHV-Nr.",
+        "en-US": "AHV no."
+      },
+      "ui.ws.reclaim.insured_id": {
+        "de-CH": "Versicherten-Nr.",
+        "en-US": "Insured no."
+      },
+      "ui.ws.reclaim.date": {
+        "de-CH": "Datum",
+        "en-US": "Date"
+      },
+      "ui.ws.reclaim.tariff": {
+        "de-CH": "Tarif",
+        "en-US": "Tariff"
+      },
+      "ui.ws.reclaim.code": {
+        "de-CH": "Ziffer",
+        "en-US": "Code"
+      },
+      "ui.ws.reclaim.description": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Description"
+      },
+      "ui.ws.reclaim.quantity": {
+        "de-CH": "Anz.",
+        "en-US": "Qty"
+      },
+      "ui.ws.reclaim.points": {
+        "de-CH": "TP",
+        "en-US": "Points"
+      },
+      "ui.ws.reclaim.point_value": {
+        "de-CH": "TPW",
+        "en-US": "Point value"
+      },
+      "ui.ws.reclaim.amount": {
+        "de-CH": "Betrag",
+        "en-US": "Amount"
+      },
+      "ui.ws.reclaim.tiers_garant": {
+        "de-CH": "Tiers garant",
+        "en-US": "Tiers garant"
+      },
+      "ui.ws.reclaim.tiers_payant": {
+        "de-CH": "Tiers payant",
+        "en-US": "Tiers payant"
+      },
+      "ui.ws.reclaim.reason_disease": {
+        "de-CH": "Krankheit",
+        "en-US": "Disease"
+      },
+      "ui.ws.reclaim.reason_accident": {
+        "de-CH": "Unfall",
+        "en-US": "Accident"
+      },
+      "ui.ws.reclaim.reason_maternity": {
+        "de-CH": "Mutterschaft",
+        "en-US": "Maternity"
+      },
+      "ui.ws.reclaim.reason_prevention": {
+        "de-CH": "Prävention",
+        "en-US": "Prevention"
+      },
+      "ui.ws.reclaim.reason_birthdefect": {
+        "de-CH": "Geburtsgebrechen",
+        "en-US": "Birth defect"
+      },
+      "ui.ws.reclaim.reason_unknown": {
+        "de-CH": "Unbekannt",
+        "en-US": "Unknown"
+      },
+      "ui.ws.physio_billing.title": {
+        "de-CH": "Physio-Abrechnung",
+        "en-US": "Physio billing"
+      },
+      "ui.ws.physio_billing.case": {
+        "de-CH": "Fallangaben",
+        "en-US": "Case data"
+      },
+      "ui.ws.physio_billing.payant_hint": {
+        "de-CH": "Tiers payant geht über einen Vermittler an den Versicherer. Die Rechnung kann erstellt und geprüft, aber noch nicht versendet werden.",
+        "en-US": "Tiers payant goes to the insurer through an intermediary. The invoice can be created and checked, but not sent yet."
+      },
+      "ui.ws.physio_billing.prescription": {
+        "de-CH": "Verordnung",
+        "en-US": "Prescription"
+      },
+      "ui.ws.physio_billing.prescription_none": {
+        "de-CH": "Ohne Verordnung",
+        "en-US": "No prescription"
+      },
+      "ui.ws.physio_billing.prescription_option": {
+        "de-CH": "{date} · {doctor} · {sessions} Sitzungen",
+        "en-US": "{date} · {doctor} · {sessions} sessions"
+      },
+      "ui.ws.physio_billing.referrer_gln": {
+        "de-CH": "GLN Zuweiser:in",
+        "en-US": "Referrer GLN"
+      },
+      "ui.ws.physio_billing.sex": {
+        "de-CH": "Geschlecht laut Versicherung",
+        "en-US": "Sex as insured"
+      },
+      "ui.ws.physio_billing.sex_female": {
+        "de-CH": "Weiblich",
+        "en-US": "Female"
+      },
+      "ui.ws.physio_billing.sex_male": {
+        "de-CH": "Männlich",
+        "en-US": "Male"
+      },
+      "ui.ws.physio_billing.points_times": {
+        "de-CH": "{points} TP × {value}",
+        "en-US": "{points} pts × {value}"
+      },
+      "ui.ws.physio_billing.check": {
+        "de-CH": "Prüfung",
+        "en-US": "Check"
+      },
+      "ui.ws.physio_billing.check_ok": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.ws.physio_billing.check_errors": {
+        "de-CH": "{count} Fehler",
+        "en-US": "{count} errors"
+      },
+      "ui.ws.physio_billing.check_passed": {
+        "de-CH": "Alle Pflichtangaben und Tarifregeln erfüllt.",
+        "en-US": "All required data and tariff rules met."
+      },
+      "ui.ws.physio_billing.error": {
+        "de-CH": "Fehler",
+        "en-US": "Error"
+      },
+      "ui.ws.physio_billing.warning": {
+        "de-CH": "Hinweis",
+        "en-US": "Warning"
+      },
+      "ui.ws.physio_billing.fix": {
+        "de-CH": "Korrigieren",
+        "en-US": "Fix"
+      },
+      "ui.ws.physio_billing.check_practice_gln": {
+        "de-CH": "GLN der Praxis fehlt oder ist ungültig",
+        "en-US": "Practice GLN missing or invalid"
+      },
+      "ui.ws.physio_billing.check_practice_zsr": {
+        "de-CH": "ZSR-Nummer der Praxis fehlt oder ist ungültig",
+        "en-US": "Practice ZSR number missing or invalid"
+      },
+      "ui.ws.physio_billing.check_provider_gln": {
+        "de-CH": "GLN der Therapeut:in fehlt (Mitarbeiter-Merkmal)",
+        "en-US": "Therapist GLN missing (employee facet)"
+      },
+      "ui.ws.physio_billing.check_insured_id": {
+        "de-CH": "Versichertennummer fehlt",
+        "en-US": "Insured number missing"
+      },
+      "ui.ws.physio_billing.check_ahv_number": {
+        "de-CH": "AHV-Nummer sieht ungültig aus",
+        "en-US": "AHV number looks invalid"
+      },
+      "ui.ws.physio_billing.check_patient_birthdate": {
+        "de-CH": "Geburtsdatum der Patient:in fehlt",
+        "en-US": "Patient date of birth missing"
+      },
+      "ui.ws.physio_billing.check_patient_sex": {
+        "de-CH": "Geschlecht laut Versicherung fehlt",
+        "en-US": "Sex as insured missing"
+      },
+      "ui.ws.physio_billing.check_prescription_missing": {
+        "de-CH": "Keine Verordnung gewählt",
+        "en-US": "No prescription chosen"
+      },
+      "ui.ws.physio_billing.check_prescription_dates": {
+        "de-CH": "Sitzungen ausserhalb der Gültigkeit der Verordnung",
+        "en-US": "Sessions outside the prescription's validity"
+      },
+      "ui.ws.physio_billing.check_prescription_start": {
+        "de-CH": "Erste Sitzung später als fünf Wochen nach der Verordnung (Art. 5 KLV)",
+        "en-US": "First session more than five weeks after the prescription (Art. 5 KLV)"
+      },
+      "ui.ws.physio_billing.check_sessions_exceeded": {
+        "de-CH": "Mehr Sitzungen als verordnet",
+        "en-US": "More sessions than prescribed"
+      },
+      "ui.ws.physio_billing.check_two_sessions": {
+        "de-CH": "Zwei Sitzungspauschalen am selben Tag: nur mit ausdrücklicher Verordnung",
+        "en-US": "Two session flat rates on one day: only if expressly prescribed"
+      },
+      "ui.ws.physio_billing.check_surcharge_alone": {
+        "de-CH": "Zuschlag ohne passende Sitzungspauschale am selben Tag",
+        "en-US": "Surcharge without a matching session flat rate that day"
+      },
+      "ui.ws.physio_billing.check_first_treatment_twice": {
+        "de-CH": "Zuschlag erste Behandlung mehr als einmal",
+        "en-US": "First-treatment surcharge more than once"
+      },
+      "ui.ws.physio_billing.check_probes_together": {
+        "de-CH": "Vaginal- und Analsonde im selben Jahr",
+        "en-US": "Vaginal and anal probe in the same year"
+      },
+      "ui.ws.physio_billing.check_referrer_gln": {
+        "de-CH": "GLN der Zuweiser:in ist ungültig",
+        "en-US": "Referrer GLN is invalid"
+      },
+      "ui.ws.physio_billing.check_diagnosis": {
+        "de-CH": "Keine Diagnose angegeben",
+        "en-US": "No diagnosis given"
+      },
+      "ui.ws.physio_billing.check_intermediary_needed": {
+        "de-CH": "Tiers payant: Versand erst mit Vermittler",
+        "en-US": "Tiers payant: sending needs an intermediary"
+      },
+      "ui.ws.physio_billing.check_line_amount": {
+        "de-CH": "Tarifposition stimmt nicht mit dem Tarif überein",
+        "en-US": "Tariff line does not match the tariff"
+      },
+      "ui.ws.physio_billing.law_kvg": {
+        "de-CH": "KVG · Krankenversicherung",
+        "en-US": "KVG · health insurance"
+      },
+      "ui.ws.physio_billing.law_uvg": {
+        "de-CH": "UVG · Unfallversicherung",
+        "en-US": "UVG · accident insurance"
+      },
+      "ui.ws.physio_billing.law_ivg": {
+        "de-CH": "IVG · Invalidenversicherung",
+        "en-US": "IVG · disability insurance"
+      },
+      "ui.ws.physio_billing.law_mvg": {
+        "de-CH": "MVG · Militärversicherung",
+        "en-US": "MVG · military insurance"
+      },
+      "ui.ws.physio_billing.law_vvg": {
+        "de-CH": "VVG · Zusatzversicherung",
+        "en-US": "VVG · supplementary insurance"
+      },
+      "ui.ws.physio_billing.sessions": {
+        "de-CH": "Sitzungen der Verordnung",
+        "en-US": "Sessions of the prescription"
+      },
+      "ui.ws.physio_billing.sessions_value": {
+        "de-CH": "{before} von {total}",
+        "en-US": "{before} of {total}"
+      },
+      "ui.ws.physio_billing.steps": {
+        "de-CH": "Versandschritte",
+        "en-US": "Sending steps"
+      },
+      "ui.ws.physio_billing.step_check": {
+        "de-CH": "Prüfung bestanden",
+        "en-US": "Check passed"
+      },
+      "ui.ws.physio_billing.step_issue": {
+        "de-CH": "Rechnung ausgestellt",
+        "en-US": "Invoice issued"
+      },
+      "ui.ws.physio_billing.step_send": {
+        "de-CH": "Rückforderungsbeleg und QR-Rechnung an Patient:in gesendet",
+        "en-US": "Claim and QR bill sent to the patient"
+      },
+      "ui.ws.physio_billing.step_send_payant": {
+        "de-CH": "An Versicherer senden: Vermittler nötig",
+        "en-US": "Send to insurer: intermediary needed"
+      },
+      "ui.ws.physio_billing.step_done": {
+        "de-CH": "erledigt",
+        "en-US": "done"
+      },
+      "ui.ws.physio_billing.step_open": {
+        "de-CH": "offen",
+        "en-US": "open"
+      },
+      "ui.ws.physio_billing.step_blocked": {
+        "de-CH": "gesperrt",
+        "en-US": "blocked"
+      },
+      "ui.ws.physio_billing.download_reclaim": {
+        "de-CH": "Rückforderungsbeleg",
+        "en-US": "Reimbursement claim"
+      },
+      "ui.ws.physio_billing.download_xml": {
+        "de-CH": "XML (generalInvoice 5.0)",
+        "en-US": "XML (generalInvoice 5.0)"
+      },
+      "ui.ws.physio_billing.catalog_info": {
+        "de-CH": "Tarifstruktur 2026 · Kanton {canton} · TPW {value} · GLN {gln}.",
+        "en-US": "Tariff structure 2026 · canton {canton} · point value {value} · GLN {gln}."
+      },
+      "ui.ws.physio_billing.catalog_missing": {
+        "de-CH": "Kein Taxpunktwert für das Rechnungsdatum hinterlegt.",
+        "en-US": "No point value set for the invoice date."
+      },
+      "ui.ws.physio_billing.catalog_link": {
+        "de-CH": "Tarifkatalog",
+        "en-US": "Tariff catalog"
+      },
+      "ui.ws.tariff.general": {
+        "de-CH": "Sitzungspauschale allgemeine Physiotherapie",
+        "en-US": "Session flat rate, general physiotherapy"
+      },
+      "ui.ws.tariff.complex": {
+        "de-CH": "Sitzungspauschale aufwändige Physiotherapie",
+        "en-US": "Session flat rate, complex physiotherapy"
+      },
+      "ui.ws.tariff.hippo": {
+        "de-CH": "Sitzungspauschale Hippotherapie",
+        "en-US": "Session flat rate, hippotherapy"
+      },
+      "ui.ws.tariff.group": {
+        "de-CH": "Pauschale Gruppentherapie",
+        "en-US": "Flat rate, group therapy"
+      },
+      "ui.ws.tariff.mtt": {
+        "de-CH": "Pauschale Medizinische Trainingstherapie",
+        "en-US": "Flat rate, medical training therapy"
+      },
+      "ui.ws.tariff.first": {
+        "de-CH": "Zuschlag erste Behandlung",
+        "en-US": "Surcharge, first treatment"
+      },
+      "ui.ws.tariff.children": {
+        "de-CH": "Zuschlag Kinder mit Behinderung bis 6 Jahre",
+        "en-US": "Surcharge, disabled children up to 6"
+      },
+      "ui.ws.tariff.pool": {
+        "de-CH": "Zuschlag Bewegungsbad",
+        "en-US": "Surcharge, therapy pool"
+      },
+      "ui.ws.tariff.hippo_site": {
+        "de-CH": "Zuschlag Infrastruktur Hippotherapie",
+        "en-US": "Surcharge, hippotherapy infrastructure"
+      },
+      "ui.ws.tariff.travel": {
+        "de-CH": "Weg- und Zeitentschädigung",
+        "en-US": "Travel and time allowance"
+      },
+      "ui.ws.tariff.material": {
+        "de-CH": "Behandlungsmaterial",
+        "en-US": "Treatment material"
+      },
+      "ui.ws.tariff.probe_vaginal": {
+        "de-CH": "Vaginalsonde",
+        "en-US": "Vaginal probe"
+      },
+      "ui.ws.tariff.probe_anal": {
+        "de-CH": "Analsonde",
+        "en-US": "Anal probe"
+      },
+      "ui.ws.tariff_settings.title": {
+        "de-CH": "Tarifkatalog",
+        "en-US": "Tariff catalog"
+      },
+      "ui.ws.tariff_settings.practice": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.tariff_settings.text": {
+        "de-CH": "Für die Abrechnung nach Tarif: Kanton der Praxis, GLN und ZSR, Taxpunktwerte. GLN und ZSR der Therapeut:innen stehen in ihrem Mitarbeiter-Merkmal.",
+        "en-US": "For billing by tariff: canton of the practice, GLN and ZSR, point values. Therapists' GLN and ZSR are in their employee facet."
+      },
+      "ui.ws.tariff_settings.canton": {
+        "de-CH": "Kanton",
+        "en-US": "Canton"
+      },
+      "ui.ws.tariff_settings.gln": {
+        "de-CH": "GLN der Praxis",
+        "en-US": "Practice GLN"
+      },
+      "ui.ws.tariff_settings.zsr": {
+        "de-CH": "ZSR-Nummer",
+        "en-US": "ZSR number"
+      },
+      "ui.ws.tariff_settings.point_values": {
+        "de-CH": "Taxpunktwerte",
+        "en-US": "Point values"
+      },
+      "ui.ws.tariff_settings.point_values_text": {
+        "de-CH": "Pro Kanton in CHF, gültig ab dem angegebenen Tag. Es gilt der jüngste Wert, der am Behandlungstag begonnen hat.",
+        "en-US": "Per canton in CHF, valid from the given day. The latest value started by the treatment day applies."
+      },
+      "ui.ws.tariff_settings.value": {
+        "de-CH": "TPW in CHF",
+        "en-US": "Point value in CHF"
+      },
+      "ui.ws.tariff_settings.valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.tariff_settings.valid_from_date": {
+        "de-CH": "ab {date}",
+        "en-US": "from {date}"
+      },
+      "ui.ws.tariff_settings.add_value": {
+        "de-CH": "Taxpunktwert hinzufügen",
+        "en-US": "Add point value"
+      },
+      "ui.ws.tariff_settings.remove_value": {
+        "de-CH": "Taxpunktwert entfernen",
+        "en-US": "Remove point value"
+      },
+      "ui.ws.tariff_settings.point_value_label": {
+        "de-CH": "Taxpunktwert {canton}",
+        "en-US": "Point value {canton}"
+      },
+      "ui.ws.tariff_settings.save_value": {
+        "de-CH": "Taxpunktwert speichern",
+        "en-US": "Save point value"
+      },
+      "ui.ws.tariff_settings.edit_value": {
+        "de-CH": "Taxpunktwert bearbeiten",
+        "en-US": "Edit point value"
+      },
+      "ui.ws.tariff_settings.actions_for": {
+        "de-CH": "Aktionen für Taxpunktwert {canton}",
+        "en-US": "Actions for point value {canton}"
+      },
+      "ui.ws.tariff_settings.value_invalid": {
+        "de-CH": "Bitte jeden Taxpunktwert als Betrag ab 0.10 und mit Gültigkeitsdatum angeben.",
+        "en-US": "Please give each point value as an amount from 0.10 with a date."
+      },
+      "ui.ws.tariff_settings.zsr_invalid": {
+        "de-CH": "Die ZSR-Nummer hat einen Buchstaben und sechs Ziffern.",
+        "en-US": "A ZSR number has a letter and six digits."
+      },
+      "ui.ws.tariff_settings.catalog": {
+        "de-CH": "Tarifstruktur Physiotherapie 2026",
+        "en-US": "Physiotherapy tariff structure 2026"
+      },
+      "ui.ws.tariff_settings.catalog_text": {
+        "de-CH": "Vom Bundesrat festgelegt (SR 832.102.5, Anhang 2), gültig ab 1. Januar 2026. Taxpunkte pro Position; Zuschläge nur mit ihren Sitzungspauschalen.",
+        "en-US": "Set by the Federal Council (SR 832.102.5, Annex 2), valid from 1 January 2026. Points per position; surcharges only with their session flat rates."
+      },
+      "ui.ws.tariff_settings.at_cost": {
+        "de-CH": "zum Einstandspreis",
+        "en-US": "at cost"
+      },
+      "ui.ws.audit.tariff_settings.created": {
+        "de-CH": "hat den Tarifkatalog angelegt",
+        "en-US": "created the tariff catalog"
+      },
+      "ui.ws.audit.tariff_settings.updated": {
+        "de-CH": "hat den Tarifkatalog geändert",
+        "en-US": "changed the tariff catalog"
+      },
+      "ui.ws.audit.tariff_settings.deleted": {
+        "de-CH": "hat den Tarifkatalog gelöscht",
+        "en-US": "deleted the tariff catalog"
+      },
+      "ui.ws.audit.tariff_settings.restored": {
+        "de-CH": "hat den Tarifkatalog wiederhergestellt",
+        "en-US": "restored the tariff catalog"
+      },
+      "ui.ws.activity.kind_tariff_settings": {
+        "de-CH": "Tarifkatalog",
+        "en-US": "Tariff catalog"
+      },
+      "ui.ws.record.tabs": {
+        "de-CH": "Ansicht der Akte",
+        "en-US": "File view"
+      },
+      "ui.ws.record.tab_file": {
+        "de-CH": "Akte",
+        "en-US": "File"
+      },
+      "ui.ws.record.tab_care": {
+        "de-CH": "Pflege",
+        "en-US": "Care"
+      },
+      "ui.ws.record.sheet_text": {
+        "de-CH": "Vitalwerte, Medikation und Wunden",
+        "en-US": "Vital signs, medication and wounds"
+      },
+      "ui.ws.record.report": {
+        "de-CH": "Pflegebericht (PDF)",
+        "en-US": "Care report (PDF)"
+      },
+      "ui.ws.record.report_title": {
+        "de-CH": "Pflegebericht",
+        "en-US": "Care report"
+      },
+      "ui.ws.record.report_empty": {
+        "de-CH": "Keine Einträge",
+        "en-US": "No entries"
+      },
+      "ui.ws.record.goals": {
+        "de-CH": "Pflegeplanung",
+        "en-US": "Care plan"
+      },
+      "ui.ws.record.goals_none": {
+        "de-CH": "Noch keine Pflegeziele.",
+        "en-US": "No care goals yet."
+      },
+      "ui.ws.record.goal": {
+        "de-CH": "Ziel",
+        "en-US": "Goal"
+      },
+      "ui.ws.record.goal_new": {
+        "de-CH": "Ziel hinzufügen",
+        "en-US": "Add goal"
+      },
+      "ui.ws.record.goal_edit": {
+        "de-CH": "Ziel bearbeiten",
+        "en-US": "Edit goal"
+      },
+      "ui.ws.record.goal_status": {
+        "de-CH": "Stand",
+        "en-US": "Status"
+      },
+      "ui.ws.record.goal_note": {
+        "de-CH": "Bemerkung zur Evaluation",
+        "en-US": "Evaluation note"
+      },
+      "ui.ws.record.measures": {
+        "de-CH": "Massnahmen",
+        "en-US": "Measures"
+      },
+      "ui.ws.record.goal_on_track": {
+        "de-CH": "Auf Kurs",
+        "en-US": "On track"
+      },
+      "ui.ws.record.goal_attention": {
+        "de-CH": "Braucht Aufmerksamkeit",
+        "en-US": "Needs attention"
+      },
+      "ui.ws.record.goal_reached": {
+        "de-CH": "Erreicht",
+        "en-US": "Reached"
+      },
+      "ui.ws.record.medications": {
+        "de-CH": "Medikation",
+        "en-US": "Medication"
+      },
+      "ui.ws.record.medications_none": {
+        "de-CH": "Keine Medikamente erfasst.",
+        "en-US": "No medication recorded."
+      },
+      "ui.ws.record.medication": {
+        "de-CH": "Medikament",
+        "en-US": "Medication"
+      },
+      "ui.ws.record.medication_new": {
+        "de-CH": "Medikament hinzufügen",
+        "en-US": "Add medication"
+      },
+      "ui.ws.record.medication_edit": {
+        "de-CH": "{name} bearbeiten",
+        "en-US": "Edit {name}"
+      },
+      "ui.ws.record.medication_form": {
+        "de-CH": "Darreichungsform",
+        "en-US": "Form"
+      },
+      "ui.ws.record.medication_stop": {
+        "de-CH": "Absetzen",
+        "en-US": "Stop"
+      },
+      "ui.ws.record.doses": {
+        "de-CH": "Dosierung",
+        "en-US": "Doses"
+      },
+      "ui.ws.record.dose_morning": {
+        "de-CH": "Mo",
+        "en-US": "Mo"
+      },
+      "ui.ws.record.dose_noon": {
+        "de-CH": "Mi",
+        "en-US": "Nn"
+      },
+      "ui.ws.record.dose_evening": {
+        "de-CH": "Ab",
+        "en-US": "Ev"
+      },
+      "ui.ws.record.dose_night": {
+        "de-CH": "Na",
+        "en-US": "Ni"
+      },
+      "ui.ws.record.dose_morning_long": {
+        "de-CH": "Morgen",
+        "en-US": "Morning"
+      },
+      "ui.ws.record.dose_noon_long": {
+        "de-CH": "Mittag",
+        "en-US": "Noon"
+      },
+      "ui.ws.record.dose_evening_long": {
+        "de-CH": "Abend",
+        "en-US": "Evening"
+      },
+      "ui.ws.record.dose_night_long": {
+        "de-CH": "Nacht",
+        "en-US": "Night"
+      },
+      "ui.ws.record.as_needed": {
+        "de-CH": "Reserve",
+        "en-US": "As needed"
+      },
+      "ui.ws.record.as_needed_hint": {
+        "de-CH": "Zum Beispiel «bei Schmerzen, max. 4× täglich»",
+        "en-US": "For example «for pain, max. 4× a day»"
+      },
+      "ui.ws.record.handling": {
+        "de-CH": "Abgabe",
+        "en-US": "Handling"
+      },
+      "ui.ws.record.handling_spitex": {
+        "de-CH": "Spitex richtet",
+        "en-US": "Spitex prepares"
+      },
+      "ui.ws.record.handling_self": {
+        "de-CH": "Selbständig",
+        "en-US": "Self"
+      },
+      "ui.ws.record.handling_reserve": {
+        "de-CH": "Reserve",
+        "en-US": "Reserve"
+      },
+      "ui.ws.record.prescribed_by": {
+        "de-CH": "Verordnet von",
+        "en-US": "Prescribed by"
+      },
+      "ui.ws.record.valid_from": {
+        "de-CH": "Ab",
+        "en-US": "From"
+      },
+      "ui.ws.record.stopped": {
+        "de-CH": "Abgesetzt ({count})",
+        "en-US": "Stopped ({count})"
+      },
+      "ui.ws.record.stopped_on": {
+        "de-CH": "abgesetzt am {date}",
+        "en-US": "stopped on {date}"
+      },
+      "ui.ws.record.vitals": {
+        "de-CH": "Vitalwerte",
+        "en-US": "Vital signs"
+      },
+      "ui.ws.record.vitals_none": {
+        "de-CH": "Noch keine Vitalwerte gemessen.",
+        "en-US": "No vital signs measured yet."
+      },
+      "ui.ws.record.vital_systolic": {
+        "de-CH": "Systolisch",
+        "en-US": "Systolic"
+      },
+      "ui.ws.record.vital_diastolic": {
+        "de-CH": "Diastolisch",
+        "en-US": "Diastolic"
+      },
+      "ui.ws.record.vital_pulse": {
+        "de-CH": "Puls",
+        "en-US": "Pulse"
+      },
+      "ui.ws.record.vital_weight": {
+        "de-CH": "Gewicht",
+        "en-US": "Weight"
+      },
+      "ui.ws.record.vital_temperature": {
+        "de-CH": "Temperatur",
+        "en-US": "Temperature"
+      },
+      "ui.ws.record.vital_glucose": {
+        "de-CH": "Blutzucker",
+        "en-US": "Blood glucose"
+      },
+      "ui.ws.record.vital_note": {
+        "de-CH": "Bemerkung",
+        "en-US": "Note"
+      },
+      "ui.ws.record.vital_record": {
+        "de-CH": "Vitalwerte erfassen",
+        "en-US": "Record vital signs"
+      },
+      "ui.ws.record.vital_save": {
+        "de-CH": "Vitalwerte speichern",
+        "en-US": "Save vital signs"
+      },
+      "ui.ws.record.vital_saved": {
+        "de-CH": "Gespeichert.",
+        "en-US": "Saved."
+      },
+      "ui.ws.record.vital_required": {
+        "de-CH": "Bitte mindestens einen gültigen Wert eingeben.",
+        "en-US": "Please enter at least one valid value."
+      },
+      "ui.ws.record.warn_above": {
+        "de-CH": "{name} {value} liegt über dem Grenzwert {limit}.",
+        "en-US": "{name} {value} is above the limit {limit}."
+      },
+      "ui.ws.record.warn_below": {
+        "de-CH": "{name} {value} liegt unter dem Grenzwert {limit}.",
+        "en-US": "{name} {value} is below the limit {limit}."
+      },
+      "ui.ws.record.out_of_range": {
+        "de-CH": "Ausserhalb",
+        "en-US": "Out of range"
+      },
+      "ui.ws.record.measured_at": {
+        "de-CH": "Gemessen",
+        "en-US": "Measured"
+      },
+      "ui.ws.record.pressure": {
+        "de-CH": "Blutdruck",
+        "en-US": "Blood pressure"
+      },
+      "ui.ws.record.pressure_view": {
+        "de-CH": "Darstellung Blutdruck",
+        "en-US": "Blood pressure view"
+      },
+      "ui.ws.record.pressure_label": {
+        "de-CH": "Verlauf des Blutdrucks, letzte {count} Messungen",
+        "en-US": "Blood pressure trend, last {count} readings"
+      },
+      "ui.ws.record.view_chart": {
+        "de-CH": "Verlauf",
+        "en-US": "Chart"
+      },
+      "ui.ws.record.view_table": {
+        "de-CH": "Tabelle",
+        "en-US": "Table"
+      },
+      "ui.ws.record.limit_line": {
+        "de-CH": "Grenzwert {value}",
+        "en-US": "Limit {value}"
+      },
+      "ui.ws.record.limits": {
+        "de-CH": "Grenzwerte",
+        "en-US": "Limits"
+      },
+      "ui.ws.record.limits_text": {
+        "de-CH": "Leere Felder nehmen den üblichen Wert (grau).",
+        "en-US": "Empty fields take the usual value (grey)."
+      },
+      "ui.ws.record.limit_min": {
+        "de-CH": "Min.",
+        "en-US": "Min."
+      },
+      "ui.ws.record.limit_max": {
+        "de-CH": "Max.",
+        "en-US": "Max."
+      },
+      "ui.ws.record.wounds": {
+        "de-CH": "Wunddokumentation",
+        "en-US": "Wound care"
+      },
+      "ui.ws.record.wounds_none": {
+        "de-CH": "Keine offenen Wunden.",
+        "en-US": "No open wounds."
+      },
+      "ui.ws.record.wound_new": {
+        "de-CH": "Wunde erfassen",
+        "en-US": "Add wound"
+      },
+      "ui.ws.record.wound_location": {
+        "de-CH": "Lage",
+        "en-US": "Location"
+      },
+      "ui.ws.record.wound_kind": {
+        "de-CH": "Art",
+        "en-US": "Kind"
+      },
+      "ui.ws.record.wound_entry": {
+        "de-CH": "Verbandwechsel erfassen",
+        "en-US": "Record dressing"
+      },
+      "ui.ws.record.wound_entry_save": {
+        "de-CH": "Eintrag speichern",
+        "en-US": "Save entry"
+      },
+      "ui.ws.record.wound_length": {
+        "de-CH": "Länge (mm)",
+        "en-US": "Length (mm)"
+      },
+      "ui.ws.record.wound_width": {
+        "de-CH": "Breite (mm)",
+        "en-US": "Width (mm)"
+      },
+      "ui.ws.record.wound_every": {
+        "de-CH": "Wechsel alle (Tage)",
+        "en-US": "Change every (days)"
+      },
+      "ui.ws.record.wound_condition": {
+        "de-CH": "Zustand",
+        "en-US": "Condition"
+      },
+      "ui.ws.record.wound_material": {
+        "de-CH": "Material",
+        "en-US": "Material"
+      },
+      "ui.ws.record.wound_size": {
+        "de-CH": "Grösse",
+        "en-US": "Size"
+      },
+      "ui.ws.record.wound_change": {
+        "de-CH": "Wechsel",
+        "en-US": "Change"
+      },
+      "ui.ws.record.wound_every_days": {
+        "de-CH": "alle {count} Tage",
+        "en-US": "every {count} days"
+      },
+      "ui.ws.record.wound_trend": {
+        "de-CH": "Fläche {change}",
+        "en-US": "Area {change}"
+      },
+      "ui.ws.record.wound_healed": {
+        "de-CH": "Abgeheilt",
+        "en-US": "Healed"
+      },
+      "ui.ws.record.wound_no_entries": {
+        "de-CH": "Noch kein Verbandwechsel erfasst.",
+        "en-US": "No dressing recorded yet."
+      },
+      "ui.ws.record.wound_photo": {
+        "de-CH": "Foto",
+        "en-US": "Photo"
+      },
+      "ui.ws.record.wound_photo_hint": {
+        "de-CH": "Ein Bild aus den Dokumenten der Akte.",
+        "en-US": "A picture from the file's documents."
+      },
+      "ui.ws.record.wound_photo_none": {
+        "de-CH": "Kein Foto",
+        "en-US": "No photo"
+      },
+      "ui.ws.record.wound_photo_alt": {
+        "de-CH": "Foto der Wunde {location}",
+        "en-US": "Photo of the wound {location}"
+      },
+      "ui.ws.record.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.record.history_none": {
+        "de-CH": "Noch keine Einträge.",
+        "en-US": "No entries yet."
+      },
+      "ui.ws.record.history_more": {
+        "de-CH": "Ältere ({count})",
+        "en-US": "Older ({count})"
+      },
+      "ui.ws.record.history_note": {
+        "de-CH": "Pflegebericht",
+        "en-US": "Care note"
+      },
+      "ui.ws.record.history_vital": {
+        "de-CH": "Vitalwerte · {name}",
+        "en-US": "Vital signs · {name}"
+      },
+      "ui.ws.record.history_started": {
+        "de-CH": "Medikament angesetzt",
+        "en-US": "Medication started"
+      },
+      "ui.ws.record.history_stopped": {
+        "de-CH": "Medikament abgesetzt",
+        "en-US": "Medication stopped"
+      },
+      "ui.ws.record.history_wound": {
+        "de-CH": "Verbandwechsel · {location}",
+        "en-US": "Dressing · {location}"
+      },
+      "ui.ws.audit.care_goal.created": {
+        "de-CH": "hat ein Pflegeziel erfasst",
+        "en-US": "added a care goal"
+      },
+      "ui.ws.audit.care_goal.updated": {
+        "de-CH": "hat ein Pflegeziel geändert",
+        "en-US": "changed a care goal"
+      },
+      "ui.ws.audit.care_goal.deleted": {
+        "de-CH": "hat ein Pflegeziel gelöscht",
+        "en-US": "deleted a care goal"
+      },
+      "ui.ws.audit.care_goal.restored": {
+        "de-CH": "hat ein Pflegeziel wiederhergestellt",
+        "en-US": "restored a care goal"
+      },
+      "ui.ws.audit.medication.created": {
+        "de-CH": "hat ein Medikament erfasst",
+        "en-US": "added a medication"
+      },
+      "ui.ws.audit.medication.updated": {
+        "de-CH": "hat ein Medikament geändert",
+        "en-US": "changed a medication"
+      },
+      "ui.ws.audit.medication.deleted": {
+        "de-CH": "hat ein Medikament gelöscht",
+        "en-US": "deleted a medication"
+      },
+      "ui.ws.audit.medication.restored": {
+        "de-CH": "hat ein Medikament wiederhergestellt",
+        "en-US": "restored a medication"
+      },
+      "ui.ws.audit.vital_limits.created": {
+        "de-CH": "hat Grenzwerte erfasst",
+        "en-US": "added limits"
+      },
+      "ui.ws.audit.vital_limits.updated": {
+        "de-CH": "hat Grenzwerte geändert",
+        "en-US": "changed limits"
+      },
+      "ui.ws.audit.vital_limits.deleted": {
+        "de-CH": "hat Grenzwerte gelöscht",
+        "en-US": "deleted limits"
+      },
+      "ui.ws.audit.vital_limits.restored": {
+        "de-CH": "hat Grenzwerte wiederhergestellt",
+        "en-US": "restored limits"
+      },
+      "ui.ws.audit.wound.created": {
+        "de-CH": "hat eine Wunde erfasst",
+        "en-US": "added a wound"
+      },
+      "ui.ws.audit.wound.updated": {
+        "de-CH": "hat eine Wunde geändert",
+        "en-US": "changed a wound"
+      },
+      "ui.ws.audit.wound.deleted": {
+        "de-CH": "hat eine Wunde gelöscht",
+        "en-US": "deleted a wound"
+      },
+      "ui.ws.audit.wound.restored": {
+        "de-CH": "hat eine Wunde wiederhergestellt",
+        "en-US": "restored a wound"
+      },
+      "ui.ws.activity.kind_care_goal": {
+        "de-CH": "Pflegeziele",
+        "en-US": "Care goals"
+      },
+      "ui.ws.activity.kind_medication": {
+        "de-CH": "Medikation",
+        "en-US": "Medication"
+      },
+      "ui.ws.activity.kind_vital_limits": {
+        "de-CH": "Grenzwerte",
+        "en-US": "Vital limits"
+      },
+      "ui.ws.activity.kind_wound": {
+        "de-CH": "Wunden",
+        "en-US": "Wounds"
+      },
+      "ui.ws.time.tab_team_open": {
+        "de-CH": "Team · {count} offen",
+        "en-US": "Team · {count} open"
+      },
+      "ui.ws.time.status_work": {
+        "de-CH": "Eingestempelt seit {time}",
+        "en-US": "Clocked in since {time}"
+      },
+      "ui.ws.time.status_break": {
+        "de-CH": "In Pause seit {time}",
+        "en-US": "On a break since {time}"
+      },
+      "ui.ws.time.today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.ws.time.no_target": {
+        "de-CH": "Heute ist kein Soll geplant.",
+        "en-US": "No planned time today."
+      },
+      "ui.ws.time.target_left": {
+        "de-CH": "Soll {target} · noch {left}",
+        "en-US": "Planned {target} · {left} to go"
+      },
+      "ui.ws.time.target_reached": {
+        "de-CH": "Soll {target} · erreicht,",
+        "en-US": "Planned {target} · reached,"
+      },
+      "ui.ws.time.progress_label": {
+        "de-CH": "Anteil des Tagessolls",
+        "en-US": "Share of today's planned time"
+      },
+      "ui.ws.time.clock_in": {
+        "de-CH": "Einstempeln",
+        "en-US": "Clock in"
+      },
+      "ui.ws.time.clock_out": {
+        "de-CH": "Ausstempeln",
+        "en-US": "Clock out"
+      },
+      "ui.ws.time.break": {
+        "de-CH": "Pause",
+        "en-US": "Break"
+      },
+      "ui.ws.time.resume": {
+        "de-CH": "Weiterarbeiten",
+        "en-US": "Resume work"
+      },
+      "ui.ws.time.week": {
+        "de-CH": "KW {number}",
+        "en-US": "Week {number}"
+      },
+      "ui.ws.time.week_prev": {
+        "de-CH": "Vorherige Woche",
+        "en-US": "Previous week"
+      },
+      "ui.ws.time.week_next": {
+        "de-CH": "Nächste Woche",
+        "en-US": "Next week"
+      },
+      "ui.ws.time.week_balance": {
+        "de-CH": "Saldo Woche",
+        "en-US": "Week balance"
+      },
+      "ui.ws.time.submit_week": {
+        "de-CH": "Woche einreichen",
+        "en-US": "Hand in week"
+      },
+      "ui.ws.time.withdraw_week": {
+        "de-CH": "Zurückziehen",
+        "en-US": "Withdraw"
+      },
+      "ui.ws.time.week_submitted": {
+        "de-CH": "Eingereicht",
+        "en-US": "Handed in"
+      },
+      "ui.ws.time.week_approved": {
+        "de-CH": "Freigegeben",
+        "en-US": "Approved"
+      },
+      "ui.ws.time.week_open": {
+        "de-CH": "Noch offen",
+        "en-US": "Not handed in"
+      },
+      "ui.ws.time.break_short": {
+        "de-CH": "Pause zu kurz",
+        "en-US": "Break too short"
+      },
+      "ui.ws.time.running": {
+        "de-CH": "läuft",
+        "en-US": "running"
+      },
+      "ui.ws.time.free": {
+        "de-CH": "frei",
+        "en-US": "off"
+      },
+      "ui.ws.time.target": {
+        "de-CH": "Soll",
+        "en-US": "Planned"
+      },
+      "ui.ws.time.actual": {
+        "de-CH": "Ist",
+        "en-US": "Actual"
+      },
+      "ui.ws.time.day_kind": {
+        "de-CH": "Tagesart",
+        "en-US": "Kind of day"
+      },
+      "ui.ws.time.kind.work": {
+        "de-CH": "Arbeitstag",
+        "en-US": "Working day"
+      },
+      "ui.ws.time.kind.vacation": {
+        "de-CH": "Ferien",
+        "en-US": "Holiday"
+      },
+      "ui.ws.time.kind.sick": {
+        "de-CH": "Krank",
+        "en-US": "Sick"
+      },
+      "ui.ws.time.kind.training": {
+        "de-CH": "Weiterbildung",
+        "en-US": "Training"
+      },
+      "ui.ws.time.kind.compensation": {
+        "de-CH": "Kompensation",
+        "en-US": "Time off in lieu"
+      },
+      "ui.ws.time.kind.holiday": {
+        "de-CH": "Feiertag",
+        "en-US": "Public holiday"
+      },
+      "ui.ws.time.kind.off": {
+        "de-CH": "Frei",
+        "en-US": "Day off"
+      },
+      "ui.ws.time.timeline": {
+        "de-CH": "Tagesverlauf",
+        "en-US": "Course of the day"
+      },
+      "ui.ws.time.break_missing": {
+        "de-CH": "Bei über {hours} Std. Arbeit sind mindestens {required} Min. Pause nötig (ArG). Es fehlen {missing} Min.",
+        "en-US": "Over {hours} h of work need at least {required} min of break (Labour Act). {missing} min are missing."
+      },
+      "ui.ws.time.break_fix": {
+        "de-CH": "{missing} Min. Pause ergänzen",
+        "en-US": "Add {missing} min of break"
+      },
+      "ui.ws.time.locked": {
+        "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen.",
+        "en-US": "This week is handed in. Withdraw it to make changes."
+      },
+      "ui.ws.time.half_day": {
+        "de-CH": "Halber Tag",
+        "en-US": "Half day"
+      },
+      "ui.ws.time.half_day_hint": {
+        "de-CH": "Nur am Vormittag oder am Nachmittag abwesend.",
+        "en-US": "Absent only in the morning or the afternoon."
+      },
+      "ui.ws.time.credited": {
+        "de-CH": "{time} werden als {kind} angerechnet.",
+        "en-US": "{time} count as {kind}."
+      },
+      "ui.ws.time.blocks": {
+        "de-CH": "Zeiten",
+        "en-US": "Times"
+      },
+      "ui.ws.time.blocks_one": {
+        "de-CH": "1 Block",
+        "en-US": "1 block"
+      },
+      "ui.ws.time.blocks_many": {
+        "de-CH": "{count} Blöcke",
+        "en-US": "{count} blocks"
+      },
+      "ui.ws.time.blocks_empty": {
+        "de-CH": "Keine Zeitblöcke an diesem Tag.",
+        "en-US": "No time blocks on this day."
+      },
+      "ui.ws.time.block.work": {
+        "de-CH": "Arbeit",
+        "en-US": "Work"
+      },
+      "ui.ws.time.block.break": {
+        "de-CH": "Pause",
+        "en-US": "Break"
+      },
+      "ui.ws.time.edit_block": {
+        "de-CH": "Zeitblock {range} bearbeiten",
+        "en-US": "Edit time block {range}"
+      },
+      "ui.ws.time.remove_block": {
+        "de-CH": "Zeitblock {range} entfernen",
+        "en-US": "Remove time block {range}"
+      },
+      "ui.ws.time.add_block": {
+        "de-CH": "Zeitblock nachtragen",
+        "en-US": "Add time block"
+      },
+      "ui.ws.time.from": {
+        "de-CH": "Von",
+        "en-US": "From"
+      },
+      "ui.ws.time.to": {
+        "de-CH": "Bis",
+        "en-US": "To"
+      },
+      "ui.ws.time.kind_label": {
+        "de-CH": "Art",
+        "en-US": "Kind"
+      },
+      "ui.ws.time.note": {
+        "de-CH": "Einsatz oder Notiz",
+        "en-US": "Assignment or note"
+      },
+      "ui.ws.time.note_placeholder": {
+        "de-CH": "z. B. Tour Süd",
+        "en-US": "e.g. Tour South"
+      },
+      "ui.ws.time.apply": {
+        "de-CH": "Übernehmen",
+        "en-US": "Apply"
+      },
+      "ui.ws.time.add": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.time.extras": {
+        "de-CH": "Spesen, Zuschläge und Notiz",
+        "en-US": "Expenses, surcharges and note"
+      },
+      "ui.ws.time.add_extra": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.ws.time.add_extra_label": {
+        "de-CH": "Hinzufügen: Spesen, Zuschlag oder Notiz",
+        "en-US": "Add: expense, surcharge or note"
+      },
+      "ui.ws.time.add_expense": {
+        "de-CH": "Spesen",
+        "en-US": "Expense"
+      },
+      "ui.ws.time.add_surcharge": {
+        "de-CH": "Zuschlag",
+        "en-US": "Surcharge"
+      },
+      "ui.ws.time.add_note": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
+      "ui.ws.time.extra.expense": {
+        "de-CH": "Spesen",
+        "en-US": "Expense"
+      },
+      "ui.ws.time.extra.surcharge": {
+        "de-CH": "Zuschlag",
+        "en-US": "Surcharge"
+      },
+      "ui.ws.time.extra_label": {
+        "de-CH": "Bezeichnung",
+        "en-US": "Description"
+      },
+      "ui.ws.time.expense_placeholder": {
+        "de-CH": "z. B. Parkgebühren",
+        "en-US": "e.g. Parking fee"
+      },
+      "ui.ws.time.surcharge_placeholder": {
+        "de-CH": "z. B. Wochenende",
+        "en-US": "e.g. Weekend"
+      },
+      "ui.ws.time.amount_chf": {
+        "de-CH": "Betrag (CHF)",
+        "en-US": "Amount (CHF)"
+      },
+      "ui.ws.time.amount_percent": {
+        "de-CH": "Zuschlag (%)",
+        "en-US": "Surcharge (%)"
+      },
+      "ui.ws.time.remove_extra": {
+        "de-CH": "{label} entfernen",
+        "en-US": "Remove {label}"
+      },
+      "ui.ws.time.note_label": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
+      "ui.ws.time.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.time.history_one": {
+        "de-CH": "1 Eintrag",
+        "en-US": "1 entry"
+      },
+      "ui.ws.time.history_many": {
+        "de-CH": "{count} Einträge",
+        "en-US": "{count} entries"
+      },
+      "ui.ws.time.history_empty": {
+        "de-CH": "Noch keine Einträge.",
+        "en-US": "No entries yet."
+      },
+      "ui.ws.time.history_work": {
+        "de-CH": "Arbeit begonnen {note}",
+        "en-US": "Work started {note}"
+      },
+      "ui.ws.time.history_break": {
+        "de-CH": "Pause begonnen",
+        "en-US": "Break started"
+      },
+      "ui.ws.time.history_end": {
+        "de-CH": "{kind} beendet",
+        "en-US": "{kind} ended"
+      },
+      "ui.ws.time.history_corrected": {
+        "de-CH": "Zeitblock korrigiert",
+        "en-US": "Time block corrected"
+      },
+      "ui.ws.time.team_title": {
+        "de-CH": "KW {number} · zur Freigabe",
+        "en-US": "Week {number} · for approval"
+      },
+      "ui.ws.time.team_filter": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.time.filter_all": {
+        "de-CH": "Alle ({count})",
+        "en-US": "All ({count})"
+      },
+      "ui.ws.time.filter_submitted": {
+        "de-CH": "Eingereicht ({count})",
+        "en-US": "Handed in ({count})"
+      },
+      "ui.ws.time.filter_hints": {
+        "de-CH": "Hinweise ({count})",
+        "en-US": "Notes ({count})"
+      },
+      "ui.ws.time.approve_all": {
+        "de-CH": "Alle eingereichten freigeben ({count})",
+        "en-US": "Approve all handed in ({count})"
+      },
+      "ui.ws.time.approve_short": {
+        "de-CH": "Freigeben",
+        "en-US": "Approve"
+      },
+      "ui.ws.time.approve": {
+        "de-CH": "{name} freigeben",
+        "en-US": "Approve {name}"
+      },
+      "ui.ws.time.hand_back": {
+        "de-CH": "Zurückgeben",
+        "en-US": "Hand back"
+      },
+      "ui.ws.time.open_days": {
+        "de-CH": "Tage von {name} anzeigen",
+        "en-US": "Show {name}'s days"
+      },
+      "ui.ws.time.sheet_days": {
+        "de-CH": "Tage",
+        "en-US": "Days"
+      },
+      "ui.ws.time.sheet_break": {
+        "de-CH": "Pause {time}",
+        "en-US": "Break {time}"
+      },
+      "ui.ws.time.sheet_day_empty": {
+        "de-CH": "Nichts erfasst",
+        "en-US": "Nothing recorded"
+      },
+      "ui.ws.time.hand_back_name": {
+        "de-CH": "{name} zurückgeben",
+        "en-US": "Hand back to {name}"
+      },
+      "ui.ws.time.col_person": {
+        "de-CH": "Mitarbeitende",
+        "en-US": "Team member"
+      },
+      "ui.ws.time.col_worked": {
+        "de-CH": "Ist",
+        "en-US": "Worked"
+      },
+      "ui.ws.time.col_balance": {
+        "de-CH": "Saldo",
+        "en-US": "Balance"
+      },
+      "ui.ws.time.col_status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.time.col_actions": {
+        "de-CH": "Aktionen",
+        "en-US": "Actions"
+      },
+      "ui.ws.time.hint_breaks": {
+        "de-CH": "Pause {count}× zu kurz",
+        "en-US": "Break too short {count}×"
+      },
+      "ui.ws.time.hint_absences": {
+        "de-CH": "{count} Tage abwesend",
+        "en-US": "{count} days absent"
+      },
+      "ui.ws.time.team_empty": {
+        "de-CH": "Keine Mitarbeitenden in dieser Woche.",
+        "en-US": "No staff this week."
       },
       "ui.ws.module.physio": {
         "de-CH": "Physio",
@@ -634,6 +2854,10 @@
         "de-CH": "Mehr",
         "en-US": "More"
       },
+      "ui.ws.shell.notifications_short": {
+        "de-CH": "Meldungen",
+        "en-US": "Alerts"
+      },
       "ui.ws.settings.profile": {
         "de-CH": "Profil",
         "en-US": "Profile"
@@ -665,14 +2889,6 @@
       "ui.ws.banner.offline": {
         "de-CH": "Keine Verbindung. Änderungen können gerade nicht gespeichert werden.",
         "en-US": "No connection. Changes cannot be saved right now."
-      },
-      "ui.ws.banner.trial": {
-        "de-CH": "Deine Testphase endet in {days} Tagen.",
-        "en-US": "Your trial ends in {days} days."
-      },
-      "ui.ws.banner.choose_plan": {
-        "de-CH": "Abo wählen",
-        "en-US": "Choose a plan"
       },
       "ui.ws.banner.hide": {
         "de-CH": "Ausblenden",
@@ -962,6 +3178,22 @@
         "de-CH": "hat Aufgabe «{target}» wiederhergestellt",
         "en-US": "restored task “{target}”"
       },
+      "ui.ws.audit.work_week.created": {
+        "de-CH": "hat eine Arbeitswoche zur Freigabe eingereicht",
+        "en-US": "handed in a working week for approval"
+      },
+      "ui.ws.audit.work_week.updated": {
+        "de-CH": "hat eine Arbeitswoche freigegeben",
+        "en-US": "approved a working week"
+      },
+      "ui.ws.audit.work_week.deleted": {
+        "de-CH": "hat eine Arbeitswoche zurückgegeben",
+        "en-US": "handed back a working week"
+      },
+      "ui.ws.audit.work_week.restored": {
+        "de-CH": "hat eine Arbeitswoche wiederhergestellt",
+        "en-US": "restored a working week"
+      },
       "ui.ws.audit.document.created": {
         "de-CH": "hat Dokument «{target}» erstellt",
         "en-US": "created document “{target}”"
@@ -1106,6 +3338,30 @@
         "de-CH": "Öffnen",
         "en-US": "Open"
       },
+      "ui.ws.activity.period": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.activity.period_all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.activity.period_today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.ws.activity.period_week": {
+        "de-CH": "7 Tage",
+        "en-US": "7 days"
+      },
+      "ui.ws.activity.period_month": {
+        "de-CH": "30 Tage",
+        "en-US": "30 days"
+      },
+      "ui.ws.activity.period_custom": {
+        "de-CH": "Eigener Zeitraum",
+        "en-US": "Custom"
+      },
       "ui.ws.dashboard.good_morning": {
         "de-CH": "Guten Morgen, {name}",
         "en-US": "Good morning, {name}"
@@ -1170,10 +3426,6 @@
         "de-CH": "Meine Aufgaben",
         "en-US": "My tasks"
       },
-      "ui.ws.dashboard.no_tasks": {
-        "de-CH": "Keine offenen Aufgaben.",
-        "en-US": "No open tasks."
-      },
       "ui.ws.dashboard.recent_activity": {
         "de-CH": "Letzte Aktivität",
         "en-US": "Recent activity"
@@ -1185,6 +3437,10 @@
       "ui.ws.setup.progress": {
         "de-CH": "{done} von {total} Schritten erledigt",
         "en-US": "{done} of {total} steps done"
+      },
+      "ui.ws.setup.done_steps": {
+        "de-CH": "Erledigt: {count}",
+        "en-US": "Done: {count}"
       },
       "ui.ws.setup.logo": {
         "de-CH": "Logo hochladen",
@@ -1257,6 +3513,10 @@
       "ui.ws.field.phone": {
         "de-CH": "Telefon",
         "en-US": "Phone"
+      },
+      "ui.ws.field.phone_country": {
+        "de-CH": "Ländervorwahl",
+        "en-US": "Country code"
       },
       "ui.ws.field.street": {
         "de-CH": "Strasse",
@@ -1658,6 +3918,22 @@
         "de-CH": "«{title}» verschoben",
         "en-US": "“{title}” moved"
       },
+      "ui.ws.calendar.moved_to": {
+        "de-CH": "«{title}» nach «{column}»",
+        "en-US": "“{title}” moved to “{column}”"
+      },
+      "ui.ws.calendar.moved_announce": {
+        "de-CH": "«{title}» in {column}",
+        "en-US": "“{title}” in {column}"
+      },
+      "ui.ws.calendar.board_hint": {
+        "de-CH": "Termine in eine andere Spalte ziehen, um den Status zu setzen. Mit der Tastatur: Alt + Pfeiltaste links oder rechts.",
+        "en-US": "Drag appointments to another column to set their status. With the keyboard: Alt + left or right arrow."
+      },
+      "ui.ws.calendar.show_cancelled": {
+        "de-CH": "Abgesagte",
+        "en-US": "Cancelled"
+      },
       "ui.ws.calendar.saved": {
         "de-CH": "Termin gespeichert",
         "en-US": "Appointment saved"
@@ -1677,6 +3953,10 @@
       "ui.ws.calendar.edit": {
         "de-CH": "Termin bearbeiten",
         "en-US": "Edit appointment"
+      },
+      "ui.ws.calendar.view_title": {
+        "de-CH": "Termin",
+        "en-US": "Appointment"
       },
       "ui.ws.calendar.form_text": {
         "de-CH": "Konflikte mit anderen Terminen werden sofort angezeigt.",
@@ -1737,10 +4017,6 @@
       "ui.ws.calendar.status_label": {
         "de-CH": "Status: {status}",
         "en-US": "Status: {status}"
-      },
-      "ui.ws.calendar.suggestions_hint": {
-        "de-CH": "Vorschläge",
-        "en-US": "Suggestions"
       },
       "ui.ws.calendar.assign_me": {
         "de-CH": "Mir zuweisen",
@@ -2134,6 +4410,18 @@
         "de-CH": "Checkliste",
         "en-US": "Checklist"
       },
+      "ui.ws.planner.item_done": {
+        "de-CH": "erledigt",
+        "en-US": "done"
+      },
+      "ui.ws.planner.item_open": {
+        "de-CH": "offen",
+        "en-US": "open"
+      },
+      "ui.ws.planner.no_description": {
+        "de-CH": "Keine Beschreibung und keine Checkliste.",
+        "en-US": "No description and no checklist."
+      },
       "ui.ws.planner.add_item": {
         "de-CH": "Punkt hinzufügen und Enter drücken",
         "en-US": "Add an item and press Enter"
@@ -2154,10 +4442,6 @@
         "de-CH": "Karten ziehen (auf Touch-Geräten kurz gedrückt halten) oder mit Alt + Pfeiltasten verschieben.",
         "en-US": "Drag cards (on touch devices, press and hold first) or move them with Alt + arrow keys."
       },
-      "ui.ws.planner.page_text": {
-        "de-CH": "Aufgaben fürs ganze Team, mit Zuständigen, Fälligkeiten und Checklisten.",
-        "en-US": "Tasks for the whole team, with assignees, due dates and checklists."
-      },
       "ui.ws.planner.search": {
         "de-CH": "Aufgaben durchsuchen",
         "en-US": "Search tasks"
@@ -2169,22 +4453,6 @@
       "ui.ws.planner.all_labels": {
         "de-CH": "Alle Labels",
         "en-US": "All labels"
-      },
-      "ui.ws.planner.only_mine": {
-        "de-CH": "Nur meine",
-        "en-US": "Only mine"
-      },
-      "ui.ws.planner.view_board": {
-        "de-CH": "Board",
-        "en-US": "Board"
-      },
-      "ui.ws.planner.view_list": {
-        "de-CH": "Liste",
-        "en-US": "List"
-      },
-      "ui.ws.planner.view_calendar": {
-        "de-CH": "Kalender",
-        "en-US": "Calendar"
       },
       "ui.ws.planner.mark_done": {
         "de-CH": "«{title}» als erledigt markieren",
@@ -2518,17 +4786,13 @@
         "de-CH": "Empfänger",
         "en-US": "Recipients"
       },
-      "ui.ws.campaign.sent_at": {
-        "de-CH": "Versendet am {date}",
-        "en-US": "Sent on {date}"
-      },
-      "ui.ws.campaign.scheduled_for": {
-        "de-CH": "Versand am {date}",
-        "en-US": "Sending on {date}"
-      },
       "ui.ws.campaign.audience_label": {
         "de-CH": "Zielgruppe: {tag}",
         "en-US": "Audience: {tag}"
+      },
+      "ui.ws.campaign.subtitle": {
+        "de-CH": "{audience} · {date}",
+        "en-US": "{audience} · {date}"
       },
       "ui.ws.campaign.duplicate": {
         "de-CH": "Duplizieren",
@@ -2674,9 +4938,37 @@
         "de-CH": "Noch keine Vorlagen.",
         "en-US": "No templates yet."
       },
-      "ui.ws.mail.template_hint": {
-        "de-CH": "Platzhalter: {placeholders}",
-        "en-US": "Placeholders: {placeholders}"
+      "ui.ws.mail.template_text": {
+        "de-CH": "Platzhalter werden pro Empfänger aus dem Kontakt ersetzt.",
+        "en-US": "Placeholders are filled per recipient from the contact."
+      },
+      "ui.ws.mail.templates_appointments": {
+        "de-CH": "Terminbestätigungen und Erinnerungen stellst du unter",
+        "en-US": "Appointment confirmations and reminders are set under"
+      },
+      "ui.ws.mail.templates_appointments_link": {
+        "de-CH": "Einstellungen › E-Mail",
+        "en-US": "Settings › E-mail"
+      },
+      "ui.ws.placeholder.insert": {
+        "de-CH": "Platzhalter einfügen",
+        "en-US": "Insert placeholder"
+      },
+      "ui.ws.placeholder.vorname": {
+        "de-CH": "Vorname",
+        "en-US": "First name"
+      },
+      "ui.ws.placeholder.nachname": {
+        "de-CH": "Nachname",
+        "en-US": "Last name"
+      },
+      "ui.ws.placeholder.firma": {
+        "de-CH": "Firma",
+        "en-US": "Company"
+      },
+      "ui.ws.placeholder.anrede": {
+        "de-CH": "Anrede",
+        "en-US": "Salutation"
       },
       "ui.ws.documents.folder_created": {
         "de-CH": "Ordner erstellt",
@@ -2809,6 +5101,10 @@
       "ui.ws.documents.drop_title": {
         "de-CH": "Dateien hierher ziehen oder auswählen",
         "en-US": "Drag files here or choose them"
+      },
+      "ui.ws.documents.choose_files": {
+        "de-CH": "Dateien auswählen",
+        "en-US": "Choose files"
       },
       "ui.ws.documents.drop_text": {
         "de-CH": "Dateien und Ordner lassen sich auf einen Ordner im Baum oder im Raster ziehen, um sie zu verschieben.",
@@ -3018,6 +5314,10 @@
         "de-CH": "Hochladen",
         "en-US": "Upload"
       },
+      "ui.ws.documents.add": {
+        "de-CH": "Dokument hinzufügen",
+        "en-US": "Add document"
+      },
       "ui.ws.documents.path": {
         "de-CH": "Ordnerpfad",
         "en-US": "Folder path"
@@ -3127,8 +5427,8 @@
         "en-US": "Expenses"
       },
       "ui.ws.finance.reports": {
-        "de-CH": "Auswertung",
-        "en-US": "Reports"
+        "de-CH": "Buchhaltung",
+        "en-US": "Bookkeeping"
       },
       "ui.ws.invoice.qr_bill": {
         "de-CH": "QR-Rechnung",
@@ -3262,6 +5562,10 @@
         "de-CH": "Als Entwurf speichern",
         "en-US": "Save as draft"
       },
+      "ui.ws.invoice.save_draft_short": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
       "ui.ws.invoice.issue": {
         "de-CH": "Rechnung stellen",
         "en-US": "Issue invoice"
@@ -3270,9 +5574,13 @@
         "de-CH": "Empfänger",
         "en-US": "Recipient"
       },
-      "ui.ws.finance.payment_days": {
-        "de-CH": "Zahlungsfrist (Tage)",
-        "en-US": "Payment terms (days)"
+      "ui.ws.finance.payment_term": {
+        "de-CH": "Zahlungsfrist",
+        "en-US": "Payment term"
+      },
+      "ui.ws.unit.days": {
+        "de-CH": "Tage",
+        "en-US": "days"
       },
       "ui.ws.finance.lines": {
         "de-CH": "Positionen",
@@ -3478,17 +5786,21 @@
         "de-CH": "Letzte 12 Monate",
         "en-US": "Last 12 months"
       },
+      "ui.ws.report.month_values": {
+        "de-CH": "{month}: Zahlungseingänge {revenue}, Ausgaben {expenses}",
+        "en-US": "{month}: payments received {revenue}, expenses {expenses}"
+      },
+      "ui.ws.report.scope": {
+        "de-CH": "Buchhaltung: Zahlungseingänge, Ausgaben und MWST. Umsatz, offene Rechnungen und Auslastung zeigen die",
+        "en-US": "Bookkeeping: payments received, expenses and VAT. Revenue, open invoices and utilization are in"
+      },
+      "ui.ws.report.to_insights": {
+        "de-CH": "Auswertungen",
+        "en-US": "Insights"
+      },
       "ui.ws.report.payments_received": {
         "de-CH": "Zahlungseingänge",
         "en-US": "Payments received"
-      },
-      "ui.ws.report.aging": {
-        "de-CH": "Offene Forderungen nach Alter",
-        "en-US": "Receivables by age"
-      },
-      "ui.ws.report.aging_current": {
-        "de-CH": "Noch nicht fällig",
-        "en-US": "Not yet due"
       },
       "ui.ws.report.vat": {
         "de-CH": "MWST {quarter}",
@@ -3513,18 +5825,6 @@
       "ui.ws.report.categories": {
         "de-CH": "Ausgaben nach Kategorie (dieses Jahr)",
         "en-US": "Expenses by category (this year)"
-      },
-      "ui.ws.report.aging_month": {
-        "de-CH": "1–30 Tage überfällig",
-        "en-US": "1–30 days overdue"
-      },
-      "ui.ws.report.aging_two_months": {
-        "de-CH": "31–60 Tage überfällig",
-        "en-US": "31–60 days overdue"
-      },
-      "ui.ws.report.aging_older": {
-        "de-CH": "Über 60 Tage überfällig",
-        "en-US": "More than 60 days overdue"
       },
       "ui.ws.physio.note_deleted": {
         "de-CH": "Verlaufsnotiz gelöscht",
@@ -4178,10 +6478,6 @@
         "de-CH": "Minuten",
         "en-US": "Minutes"
       },
-      "ui.ws.settings.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
-      },
       "ui.ws.settings.password_changed": {
         "de-CH": "Passwort geändert",
         "en-US": "Password changed"
@@ -4385,6 +6681,10 @@
       "ui.ws.settings.change_password": {
         "de-CH": "Passwort ändern",
         "en-US": "Change password"
+      },
+      "ui.ws.settings.save_password": {
+        "de-CH": "Neues Passwort speichern",
+        "en-US": "Save new password"
       },
       "ui.ws.settings.two_factor": {
         "de-CH": "Zwei-Faktor-Anmeldung",
@@ -4602,6 +6902,46 @@
         "de-CH": "Abos",
         "en-US": "Plans"
       },
+      "ui.ws.billing.your_plan": {
+        "de-CH": "Dein Abo",
+        "en-US": "Your plan"
+      },
+      "ui.ws.billing.your_plan_text": {
+        "de-CH": "{plan} · {price} {cycle}",
+        "en-US": "{plan} · {price} {cycle}"
+      },
+      "ui.ws.billing.change_plan": {
+        "de-CH": "Abo wechseln",
+        "en-US": "Change plan"
+      },
+      "ui.ws.billing.hide_plans": {
+        "de-CH": "Vergleich schliessen",
+        "en-US": "Close comparison"
+      },
+      "ui.ws.billing.current_plan": {
+        "de-CH": "Dein aktuelles Abo",
+        "en-US": "Your current plan"
+      },
+      "ui.ws.billing.upgrade": {
+        "de-CH": "Zu {plan} wechseln",
+        "en-US": "Upgrade to {plan}"
+      },
+      "ui.ws.billing.downgrade": {
+        "de-CH": "Auf {plan} zurückstufen",
+        "en-US": "Downgrade to {plan}"
+      },
+      "ui.ws.billing.module_in_plan": {
+        "de-CH": "Nicht im aktuellen Abo, enthalten in {plan}.",
+        "en-US": "Not in your plan; included in {plan}."
+      },
+      "ui.ws.billing.module_off": {
+        "de-CH": "Ausgeschaltet: nicht im Menü, die Daten bleiben erhalten.",
+        "en-US": "Switched off: not in the menu, the data stays."
+      },
+      "ui.ws.billing.cancelled_state": {
+        "de-CH": "Gekündigt: Der Arbeitsbereich bleibt bis zum Ende der Periode nutzbar.",
+        "en-US": "Cancelled: the workspace stays usable until the end of the period."
+      },
       "ui.ws.billing.monthly": {
         "de-CH": "Monatlich",
         "en-US": "Monthly"
@@ -4634,10 +6974,6 @@
         "de-CH": "Alles inklusive Physio- und Spitex-Modul.",
         "en-US": "Everything including the physio and home care modules."
       },
-      "ui.ws.billing.current": {
-        "de-CH": "Aktuell",
-        "en-US": "Current"
-      },
       "ui.ws.billing.per_year": {
         "de-CH": "pro Jahr",
         "en-US": "per year"
@@ -4654,10 +6990,6 @@
         "de-CH": "Zahlungsrhythmus wechseln",
         "en-US": "Switch billing cycle"
       },
-      "ui.ws.billing.choose": {
-        "de-CH": "Wählen",
-        "en-US": "Choose"
-      },
       "ui.ws.billing.modules": {
         "de-CH": "Module",
         "en-US": "Modules"
@@ -4665,10 +6997,6 @@
       "ui.ws.billing.modules_text": {
         "de-CH": "Schalte gebuchte Module ein oder aus. Kontakte, Kalender und Dokumente sind immer dabei.",
         "en-US": "Turn booked modules on or off. Contacts, calendar and documents are always included."
-      },
-      "ui.ws.billing.not_in_plan": {
-        "de-CH": "Nicht im aktuellen Abo",
-        "en-US": "Not in the current plan"
       },
       "ui.ws.billing.payment_method": {
         "de-CH": "Zahlungsmethode",
@@ -4882,6 +7210,14 @@
         "de-CH": "Unter Einstellungen → Abo & Rechnungen das passende Abo wählen und die Module einschalten.",
         "en-US": "Under Settings → Subscription & billing choose the right plan and turn the modules on."
       },
+      "ui.ws.help.q_calendar": {
+        "de-CH": "Wo finde ich Aufgaben, die Einsatzplanung und meine Einsätze?",
+        "en-US": "Where are tasks, visit planning and my visits?"
+      },
+      "ui.ws.help.a_calendar": {
+        "de-CH": "Alles mit einem Datum liegt im Kalender. Oben wechseln Kalender, Team, Liste und Board wie Tabs. «Team» ist in Spitex der Tourenplan, «Liste» mit «Nur meine» zeigt die eigenen Einsätze, «Board» ordnet Termine oder Aufgaben nach Status. Alte Links führen automatisch dorthin; g k öffnet den Kalender, g t das Aufgaben-Board.",
+        "en-US": "Everything with a date is in the calendar. At the top, calendar, team, list and board switch like tabs. In Spitex, “Team” is the tour plan; “List” with “Mine only” shows your own visits; “Board” sorts appointments or tasks by status. Old links lead there automatically; g k opens the calendar, g t the task board."
+      },
       "ui.ws.help.q_qr": {
         "de-CH": "Warum fehlt der QR-Zahlteil?",
         "en-US": "Why is the QR payment part missing?"
@@ -4925,6 +7261,10 @@
       "ui.ws.help.version": {
         "de-CH": "Version {version}",
         "en-US": "Version {version}"
+      },
+      "ui.ws.help.release_five_a": {
+        "de-CH": "Ein Kalender für Termine, Einsätze und Aufgaben: Ansichten als Tabs, Zeitraum als eigener Schalter, Filter als Chips",
+        "en-US": "One calendar for appointments, visits and tasks: views as tabs, the period as its own switch, filters as chips"
       },
       "ui.ws.help.release_four_a": {
         "de-CH": "Neue App-Hülle mit Suche, Benachrichtigungen und Tastenkürzeln",
@@ -5162,6 +7502,10 @@
         "de-CH": "Inhalt",
         "en-US": "Content"
       },
+      "ui.ws.campaign.tabs": {
+        "de-CH": "Bereiche der Kampagne",
+        "en-US": "Campaign sections"
+      },
       "ui.ws.campaign.tab_recipients": {
         "de-CH": "Empfänger",
         "en-US": "Recipients"
@@ -5230,13 +7574,21 @@
         "de-CH": "Hinweise",
         "en-US": "Notices"
       },
-      "ui.ws.dashboard.more_hints": {
-        "de-CH": "{count} weitere",
-        "en-US": "{count} more"
+      "ui.ws.dashboard.group_invoice": {
+        "de-CH": "Überfällige Rechnungen: {count}",
+        "en-US": "Overdue invoices: {count}"
       },
-      "ui.ws.dashboard.no_hints": {
-        "de-CH": "Alles im grünen Bereich.",
-        "en-US": "All clear."
+      "ui.ws.dashboard.group_task": {
+        "de-CH": "Überfällige Aufgaben: {count}",
+        "en-US": "Overdue tasks: {count}"
+      },
+      "ui.ws.dashboard.group_visit": {
+        "de-CH": "Einsätze ohne Zuteilung: {count}",
+        "en-US": "Unassigned visits: {count}"
+      },
+      "ui.ws.dashboard.group_billing": {
+        "de-CH": "Patient:innen mit nicht verrechneten Terminen: {count}",
+        "en-US": "Patients with unbilled appointments: {count}"
       },
       "ui.ws.dashboard.now": {
         "de-CH": "Jetzt",
@@ -5251,8 +7603,240 @@
         "en-US": "AHV no."
       },
       "ui.ws.field.ahv_invalid": {
-        "de-CH": "Format 756.XXXX.XXXX.XX",
-        "en-US": "Format 756.XXXX.XXXX.XX"
+        "de-CH": "Keine gültige AHV-Nr.: 13 Ziffern ab 756, die letzte ist die Prüfziffer.",
+        "en-US": "Not a valid AHV number: 13 digits starting with 756, the last one is the check digit."
+      },
+      "ui.ws.field.phone_invalid": {
+        "de-CH": "Keine gültige Telefonnummer. Ausländische Nummern mit + und Ländervorwahl eingeben.",
+        "en-US": "Not a valid phone number. Enter foreign numbers with + and the country code."
+      },
+      "ui.ws.field.money_invalid": {
+        "de-CH": "Bitte einen Betrag wie 1’234.50 eingeben.",
+        "en-US": "Please enter an amount such as 1’234.50."
+      },
+      "ui.ws.field.percent_invalid": {
+        "de-CH": "Bitte einen Prozentsatz wie 8.1 eingeben.",
+        "en-US": "Please enter a percentage such as 8.1."
+      },
+      "ui.ws.address.places_for": {
+        "de-CH": "Orte zu {zip}",
+        "en-US": "Places for {zip}"
+      },
+      "ui.ws.address.zip_unknown": {
+        "de-CH": "Zu PLZ {zip} ist kein Ort verzeichnet. Bitte prüfen.",
+        "en-US": "No place is listed for postcode {zip}. Please check."
+      },
+      "ui.ws.address.source_about": {
+        "de-CH": "Mehr zu den Ortsvorschlägen",
+        "en-US": "About the place suggestions"
+      },
+      "ui.ws.address.source_text": {
+        "de-CH": "Der Ort wird aus der PLZ vorgeschlagen. Postfach- und Firmen-PLZ wie 3001 sind nicht verzeichnet.",
+        "en-US": "The place is suggested from the postcode. P.O. box and company postcodes such as 3001 are not listed."
+      },
+      "ui.ws.validation.required": {
+        "de-CH": "Pflichtfeld – bitte ausfüllen.",
+        "en-US": "Required – please fill this in."
+      },
+      "ui.ws.validation.email": {
+        "de-CH": "Keine gültige E-Mail-Adresse. Format: name@beispiel.ch",
+        "en-US": "Not a valid e-mail address. Format: name@example.com"
+      },
+      "ui.ws.validation.url": {
+        "de-CH": "Keine gültige Webadresse. Format: https://beispiel.ch",
+        "en-US": "Not a valid web address. Format: https://example.com"
+      },
+      "ui.ws.validation.pattern": {
+        "de-CH": "Das Format stimmt nicht.",
+        "en-US": "The format does not match."
+      },
+      "ui.ws.validation.pattern_format": {
+        "de-CH": "Das Format stimmt nicht. {format}",
+        "en-US": "The format does not match. {format}"
+      },
+      "ui.ws.validation.too_short": {
+        "de-CH": "Zu kurz: mindestens {min} Zeichen.",
+        "en-US": "Too short: at least {min} characters."
+      },
+      "ui.ws.validation.range": {
+        "de-CH": "Bitte einen Wert von {min} bis {max} eingeben.",
+        "en-US": "Please enter a value from {min} to {max}."
+      },
+      "ui.ws.validation.min": {
+        "de-CH": "Bitte mindestens {min} eingeben.",
+        "en-US": "Please enter at least {min}."
+      },
+      "ui.ws.validation.max": {
+        "de-CH": "Bitte höchstens {max} eingeben.",
+        "en-US": "Please enter at most {max}."
+      },
+      "ui.ws.validation.number": {
+        "de-CH": "Bitte eine gültige Zahl eingeben.",
+        "en-US": "Please enter a valid number."
+      },
+      "ui.ws.format.gln": {
+        "de-CH": "Format: 13 Ziffern, z. B. 7601000000000",
+        "en-US": "Format: 13 digits, e.g. 7601000000000"
+      },
+      "ui.ws.format.zsr": {
+        "de-CH": "Format: Buchstabe und 6 Ziffern, z. B. C123456",
+        "en-US": "Format: a letter and 6 digits, e.g. C123456"
+      },
+      "ui.ws.format.iban": {
+        "de-CH": "Format: CH93 0076 2011 6238 5295 7",
+        "en-US": "Format: CH93 0076 2011 6238 5295 7"
+      },
+      "ui.ws.readonly.why": {
+        "de-CH": "Warum «{value}» nicht änderbar ist",
+        "en-US": "Why «{value}» cannot be changed"
+      },
+      "ui.ws.readonly.right": {
+        "de-CH": "Festgelegt von der Praxisleitung. Ändern kann es, wer das Recht dazu hat.",
+        "en-US": "Set by the practice management. It can be changed by someone with the right to do so."
+      },
+      "ui.ws.readonly.self": {
+        "de-CH": "Die eigene Rolle und Sollzeit legt eine andere Person mit Verwaltungsrecht fest.",
+        "en-US": "Your own role and target time are set by another person with management rights."
+      },
+      "ui.ws.readonly.last_admin": {
+        "de-CH": "Der letzte Administrator behält seine Rolle, sonst könnte niemand mehr den Arbeitsbereich verwalten.",
+        "en-US": "The last administrator keeps their role, otherwise no one could manage the workspace any more."
+      },
+      "ui.ws.target.column": {
+        "de-CH": "Pensum",
+        "en-US": "Workload"
+      },
+      "ui.ws.target.value": {
+        "de-CH": "{percent} % · {hours} h",
+        "en-US": "{percent} % · {hours} h"
+      },
+      "ui.ws.target.edit": {
+        "de-CH": "Pensum von {name} ändern: {value}",
+        "en-US": "Change the workload of {name}: {value}"
+      },
+      "ui.ws.target.title": {
+        "de-CH": "Pensum von {name}",
+        "en-US": "Workload of {name}"
+      },
+      "ui.ws.target.saved_label": {
+        "de-CH": "Pensum von {name}",
+        "en-US": "Workload of {name}"
+      },
+      "ui.ws.target.percent": {
+        "de-CH": "Pensum (%)",
+        "en-US": "Workload (%)"
+      },
+      "ui.ws.target.hours": {
+        "de-CH": "Wochenstunden",
+        "en-US": "Hours per week"
+      },
+      "ui.ws.target.full_time": {
+        "de-CH": "100 % entsprechen 42 Stunden pro Woche.",
+        "en-US": "100 % is 42 hours per week."
+      },
+      "ui.ws.target.valid_from": {
+        "de-CH": "Gültig ab",
+        "en-US": "Valid from"
+      },
+      "ui.ws.target.history": {
+        "de-CH": "Verlauf",
+        "en-US": "History"
+      },
+      "ui.ws.target.from_date": {
+        "de-CH": "ab {date}",
+        "en-US": "from {date}"
+      },
+      "ui.ws.target.invalid": {
+        "de-CH": "Bitte Wochenstunden wie 33:36 oder 33.6 eingeben.",
+        "en-US": "Please enter hours per week such as 33:36 or 33.6."
+      },
+      "ui.ws.inline.edit_value": {
+        "de-CH": "{field} ändern: {value}",
+        "en-US": "Change {field}: {value}"
+      },
+      "ui.ws.team.job_title_of": {
+        "de-CH": "Funktion von {name}",
+        "en-US": "Function of {name}"
+      },
+      "ui.ws.access.view_only": {
+        "de-CH": "Nur Ansicht",
+        "en-US": "View only"
+      },
+      "ui.ws.access.view_only_text": {
+        "de-CH": "Du kannst hier alles ansehen. Ändern kann, wer das Recht dazu hat; die Rechte vergibt die Leitung unter Einstellungen › Rollen & Rechte.",
+        "en-US": "You can view everything here. Changes are made by people with the right to do so; the practice management grants rights under Settings › Roles & rights."
+      },
+      "ui.ws.access.own_only": {
+        "de-CH": "Eigene Zeiten",
+        "en-US": "Your own hours"
+      },
+      "ui.ws.access.own_only_text": {
+        "de-CH": "Hier pflegst du deine eigenen Arbeitszeiten und Abwesenheiten. Die Einstellungen der Praxis ändert, wer die Online-Buchung verwaltet.",
+        "en-US": "Here you keep your own working hours and absences. The practice's settings are changed by whoever manages online booking."
+      },
+      "ui.ws.record.summary": {
+        "de-CH": "Auf einen Blick",
+        "en-US": "At a glance"
+      },
+      "ui.ws.record.next_appointment": {
+        "de-CH": "Nächster Termin",
+        "en-US": "Next appointment"
+      },
+      "ui.ws.record.none_planned": {
+        "de-CH": "Keiner geplant",
+        "en-US": "None planned"
+      },
+      "ui.ws.record.more_planned": {
+        "de-CH": "{count} weitere geplant",
+        "en-US": "{count} more planned"
+      },
+      "ui.ws.record.sessions_used": {
+        "de-CH": "{used} von {total} Sitzungen",
+        "en-US": "{used} of {total} sessions"
+      },
+      "ui.ws.record.valid_until": {
+        "de-CH": "gültig bis {date}",
+        "en-US": "valid until {date}"
+      },
+      "ui.ws.record.unbilled": {
+        "de-CH": "Nicht verrechnet",
+        "en-US": "Not billed"
+      },
+      "ui.ws.record.appointments_count": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.record.next_visit": {
+        "de-CH": "Nächster Einsatz",
+        "en-US": "Next visit"
+      },
+      "ui.ws.record.open_needs": {
+        "de-CH": "Offener Bedarf",
+        "en-US": "Open needs"
+      },
+      "ui.ws.record.unassigned": {
+        "de-CH": "Ohne Zuteilung",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.record.visits_count": {
+        "de-CH": "{count} Einsätze",
+        "en-US": "{count} visits"
+      },
+      "ui.ws.record.needs_count": {
+        "de-CH": "{count} laufend",
+        "en-US": "{count} running"
+      },
+      "ui.ws.physio.show_alerts": {
+        "de-CH": "Anzeigen",
+        "en-US": "Show"
+      },
+      "ui.ws.physio.show": {
+        "de-CH": "Anzeigen",
+        "en-US": "Show"
+      },
+      "ui.ws.physio.prescription_of": {
+        "de-CH": "Verordnung von {name}",
+        "en-US": "Prescription of {name}"
       },
       "ui.ws.field.billing_mode": {
         "de-CH": "Abrechnungsart",
@@ -5426,10 +8010,6 @@
         "de-CH": "Standardsprache für neue Mitglieder und Zeitzone für Termine.",
         "en-US": "Default language for new members and time zone for appointments."
       },
-      "ui.ws.settings.street": {
-        "de-CH": "Strasse",
-        "en-US": "Street"
-      },
       "ui.ws.settings.tenant_name": {
         "de-CH": "Firmenname",
         "en-US": "Company name"
@@ -5441,6 +8021,38 @@
       "ui.ws.shell.dark_theme": {
         "de-CH": "Dunkles Theme",
         "en-US": "Dark theme"
+      },
+      "ui.ws.shell.dark_short": {
+        "de-CH": "Dunkel",
+        "en-US": "Dark"
+      },
+      "ui.ws.shell.light_short": {
+        "de-CH": "Hell",
+        "en-US": "Light"
+      },
+      "ui.ws.shell.trial_days": {
+        "de-CH": "Testphase: {days} Tage",
+        "en-US": "Trial: {days} days"
+      },
+      "ui.ws.shell.trial_day_one": {
+        "de-CH": "Testphase: 1 Tag",
+        "en-US": "Trial: 1 day"
+      },
+      "ui.ws.shell.trial_plan": {
+        "de-CH": "Abo wählen",
+        "en-US": "Choose plan"
+      },
+      "ui.ws.shell.kind_physio": {
+        "de-CH": "Praxis",
+        "en-US": "Practice"
+      },
+      "ui.ws.shell.kind_spitex": {
+        "de-CH": "Spitex",
+        "en-US": "Home care"
+      },
+      "ui.ws.shell.kind_services": {
+        "de-CH": "Betrieb",
+        "en-US": "Business"
       },
       "ui.ws.shell.demo_note": {
         "de-CH": "Demo mit erfundenen Daten – Änderungen bleiben nur in diesem Browser.",
@@ -5629,6 +8241,18 @@
       "ui.ws.storage.provider_clinks": {
         "de-CH": "CLinks-Speicher",
         "en-US": "CLinks storage"
+      },
+      "ui.ws.storage.provider_clinks_recommended": {
+        "de-CH": "CLinks-Speicher (empfohlen)",
+        "en-US": "CLinks storage (recommended)"
+      },
+      "ui.ws.storage.own_storage": {
+        "de-CH": "Eigenen Speicher verbinden",
+        "en-US": "Connect your own storage"
+      },
+      "ui.ws.storage.own_storage_legend": {
+        "de-CH": "Eigener Speicher",
+        "en-US": "Your own storage"
       },
       "ui.ws.storage.provider_clinks_text": {
         "de-CH": "Von CLinks betrieben, in der Schweiz, versioniert und verschlüsselt. Keine Einrichtung nötig.",
@@ -5934,6 +8558,10 @@
         "de-CH": "Notiz",
         "en-US": "Note"
       },
+      "ui.ws.calendar.peek.open": {
+        "de-CH": "Öffnen",
+        "en-US": "Open"
+      },
       "ui.ws.calendar.peek.open_hint": {
         "de-CH": "Doppelklick öffnet den Termin.",
         "en-US": "Double-click to open the appointment."
@@ -6066,6 +8694,10 @@
         "de-CH": "«{place}» in Google Maps öffnen (neuer Tab)",
         "en-US": "Open “{place}” in Google Maps (new tab)"
       },
+      "ui.ws.maps.navigate": {
+        "de-CH": "Route zu «{place}» in Google Maps (neuer Tab)",
+        "en-US": "Directions to “{place}” in Google Maps (new tab)"
+      },
       "ui.ws.spitex.week_load_title": {
         "de-CH": "Auslastung der Woche",
         "en-US": "Workload this week"
@@ -6085,6 +8717,14 @@
       "ui.ws.roles.area_spitex_release": {
         "de-CH": "Woche freigeben und entziehen",
         "en-US": "Release and withdraw a week"
+      },
+      "ui.ws.roles.area_time_track": {
+        "de-CH": "Eigene Arbeitszeit",
+        "en-US": "Own working time"
+      },
+      "ui.ws.roles.area_time_approve": {
+        "de-CH": "Arbeitszeit freigeben",
+        "en-US": "Approve working time"
       },
       "ui.ws.activity.kind_plan": {
         "de-CH": "Wochenplan",
@@ -6166,6 +8806,26 @@
         "de-CH": "Dein Plan, sobald die Woche freigegeben ist.",
         "en-US": "Your plan, once the week is released."
       },
+      "ui.ws.visits.services_short": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.ws.visits.vitals_short": {
+        "de-CH": "Vitalwerte",
+        "en-US": "Vital signs"
+      },
+      "ui.ws.visits.contacts": {
+        "de-CH": "Kontakte",
+        "en-US": "Contacts"
+      },
+      "ui.ws.visits.contacts_notes": {
+        "de-CH": "Kontakte und Notiz",
+        "en-US": "Contacts and note"
+      },
+      "ui.ws.visits.note": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
       "ui.ws.visits.pending_title": {
         "de-CH": "Der Plan für KW {week} ist noch in Arbeit",
         "en-US": "The plan for week {week} is still in the works"
@@ -6230,9 +8890,93 @@
         "de-CH": "Ansicht",
         "en-US": "View"
       },
-      "ui.ws.calendar.filters_active": {
-        "de-CH": "aktive Filter",
-        "en-US": "active filters"
+      "ui.ws.calendar.view_calendar": {
+        "de-CH": "Kalender",
+        "en-US": "Calendar"
+      },
+      "ui.ws.calendar.view_list": {
+        "de-CH": "Liste",
+        "en-US": "List"
+      },
+      "ui.ws.calendar.view_board": {
+        "de-CH": "Board",
+        "en-US": "Board"
+      },
+      "ui.ws.calendar.type_appointments": {
+        "de-CH": "Termine",
+        "en-US": "Appointments"
+      },
+      "ui.ws.calendar.type_tasks": {
+        "de-CH": "Aufgaben",
+        "en-US": "Tasks"
+      },
+      "ui.ws.calendar.task": {
+        "de-CH": "Aufgabe",
+        "en-US": "Task"
+      },
+      "ui.ws.calendar.task_count_one": {
+        "de-CH": "1 Aufgabe",
+        "en-US": "1 task"
+      },
+      "ui.ws.calendar.task_count": {
+        "de-CH": "{count} Aufgaben",
+        "en-US": "{count} tasks"
+      },
+      "ui.ws.calendar.tasks_more": {
+        "de-CH": "+{count} Aufgaben",
+        "en-US": "+{count} more tasks"
+      },
+      "ui.ws.calendar.list_empty": {
+        "de-CH": "Keine Termine in diesem Zeitraum",
+        "en-US": "No appointments in this period"
+      },
+      "ui.ws.calendar.appointment_count_one": {
+        "de-CH": "1 Termin",
+        "en-US": "1 appointment"
+      },
+      "ui.ws.calendar.appointment_count": {
+        "de-CH": "{count} Termine",
+        "en-US": "{count} appointments"
+      },
+      "ui.ws.calendar.unit_label": {
+        "de-CH": "Zeitraum",
+        "en-US": "Period"
+      },
+      "ui.ws.calendar.density": {
+        "de-CH": "Dichte",
+        "en-US": "Density"
+      },
+      "ui.ws.calendar.field": {
+        "de-CH": "Fachbereich",
+        "en-US": "Field"
+      },
+      "ui.ws.calendar.density_compact": {
+        "de-CH": "Kompakt",
+        "en-US": "Compact"
+      },
+      "ui.ws.calendar.density_standard": {
+        "de-CH": "Standard",
+        "en-US": "Standard"
+      },
+      "ui.ws.calendar.density_comfort": {
+        "de-CH": "Komfort",
+        "en-US": "Comfortable"
+      },
+      "ui.ws.calendar.tasks_row": {
+        "de-CH": "Aufg.",
+        "en-US": "Tasks"
+      },
+      "ui.ws.calendar.open_short": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.ws.calendar.only_mine": {
+        "de-CH": "Nur meine",
+        "en-US": "Mine only"
+      },
+      "ui.ws.calendar.people_hidden": {
+        "de-CH": "ausgeblendet",
+        "en-US": "hidden"
       },
       "ui.ws.calendar.summary_count": {
         "de-CH": "Termine",
@@ -6265,10 +9009,6 @@
       "ui.ws.planner.columns": {
         "de-CH": "Spalten",
         "en-US": "Columns"
-      },
-      "ui.ws.planner.none_due": {
-        "de-CH": "In diesem Monat ist nichts fällig.",
-        "en-US": "Nothing is due this month."
       },
       "ui.ws.team.last_sign_in": {
         "de-CH": "Letzte Anmeldung",
@@ -6723,8 +9463,8 @@
         "en-US": "Fees of earlier reminders"
       },
       "ui.ws.pdf.reminder_interest": {
-        "de-CH": "Ab {date} berechnen wir Verzugszins von 5 % pro Jahr (Art. 104 OR).",
-        "en-US": "From {date} we charge default interest of 5 % a year (Art. 104 Swiss Code of Obligations)."
+        "de-CH": "Ab {date} berechnen wir Verzugszins von {rate} pro Jahr (Art. 104 OR).",
+        "en-US": "From {date} we charge default interest of {rate} a year (Art. 104 Swiss Code of Obligations)."
       },
       "error.ws.reminder_none": {
         "de-CH": "Für diese Rechnung ist keine weitere Mahnung möglich.",
@@ -6782,6 +9522,10 @@
         "de-CH": "Zur Mahnung fällig",
         "en-US": "Due for a reminder"
       },
+      "ui.ws.finance.late": {
+        "de-CH": "Überfällig oder gemahnt",
+        "en-US": "Overdue or reminded"
+      },
       "ui.ws.audit.invoice.sent": {
         "de-CH": "hat Rechnung «{target}» per E-Mail gesendet",
         "en-US": "sent invoice “{target}” by e-mail"
@@ -6811,16 +9555,64 @@
         "en-US": "Please enter 1 to 90 days."
       },
       "ui.ws.settings.reminder_fee": {
-        "de-CH": "Gebühr in CHF",
-        "en-US": "Fee in CHF"
-      },
-      "ui.ws.settings.reminder_no_fee": {
-        "de-CH": "Keine Gebühr",
-        "en-US": "No fee"
+        "de-CH": "Gebühr",
+        "en-US": "Fee"
       },
       "ui.ws.settings.reminder_fee_invalid": {
-        "de-CH": "Bitte einen Betrag wie 20.00 eingeben.",
-        "en-US": "Please enter an amount such as 20.00."
+        "de-CH": "Bitte eine Gebühr bis CHF 100.00 eingeben, z. B. 20.00.",
+        "en-US": "Please enter a fee up to CHF 100.00, such as 20.00."
+      },
+      "ui.ws.settings.reminder_levels_one": {
+        "de-CH": "1 Stufe",
+        "en-US": "1 level"
+      },
+      "ui.ws.settings.reminder_levels": {
+        "de-CH": "{count} Stufen",
+        "en-US": "{count} levels"
+      },
+      "ui.ws.settings.reminder_days_same": {
+        "de-CH": "je {days} Tage",
+        "en-US": "{days} days each"
+      },
+      "ui.ws.settings.reminder_days_each": {
+        "de-CH": "{days} Tage",
+        "en-US": "{days} days"
+      },
+      "ui.ws.settings.reminder_fee_none": {
+        "de-CH": "ohne Gebühr",
+        "en-US": "no fee"
+      },
+      "ui.ws.settings.reminder_fee_same": {
+        "de-CH": "je {fee} Gebühr",
+        "en-US": "{fee} fee each"
+      },
+      "ui.ws.settings.reminder_fee_each": {
+        "de-CH": "Gebühren {fees}",
+        "en-US": "fees {fees}"
+      },
+      "ui.ws.settings.reminder_interest_on": {
+        "de-CH": "Verzugszins {rate}",
+        "en-US": "default interest {rate}"
+      },
+      "ui.ws.settings.reminder_interest_off": {
+        "de-CH": "ohne Verzugszins",
+        "en-US": "no default interest"
+      },
+      "ui.ws.settings.reminders_adjust": {
+        "de-CH": "Anpassen",
+        "en-US": "Adjust"
+      },
+      "ui.ws.settings.reminders_save": {
+        "de-CH": "Mahnwesen speichern",
+        "en-US": "Save reminders"
+      },
+      "ui.ws.settings.interest_rate": {
+        "de-CH": "Zinssatz pro Jahr",
+        "en-US": "Rate per year"
+      },
+      "ui.ws.settings.interest_rate_invalid": {
+        "de-CH": "Bitte einen Zinssatz über 0 und bis 20 % eingeben.",
+        "en-US": "Please enter a rate above 0 and up to 20 %."
       },
       "ui.ws.settings.reminder_text": {
         "de-CH": "Text",
@@ -6831,24 +9623,20 @@
         "en-US": "Default text"
       },
       "ui.ws.settings.default_interest": {
-        "de-CH": "Verzugszins 5 %",
-        "en-US": "Default interest 5 %"
+        "de-CH": "Verzugszins verrechnen",
+        "en-US": "Charge default interest"
       },
       "ui.ws.settings.reminder_level": {
         "de-CH": "{level}. Mahnung",
         "en-US": "Reminder {level}"
       },
-      "ui.ws.settings.default_interest_off": {
-        "de-CH": "Nicht verrechnen",
-        "en-US": "Do not charge"
-      },
-      "ui.ws.settings.default_interest_on": {
-        "de-CH": "Auf Mahnungen ausweisen",
-        "en-US": "State on reminders"
-      },
       "error.ws.bank_file_invalid": {
         "de-CH": "Die Datei ist keine camt.053- oder camt.054-Datei aus dem E-Banking.",
         "en-US": "The file is not a camt.053 or camt.054 file from e-banking."
+      },
+      "error.ws.bank_currency": {
+        "de-CH": "Nur Gutschriften in CHF können einer Rechnung zugeordnet werden.",
+        "en-US": "Only credits in CHF can be assigned to an invoice."
       },
       "error.ws.bank_entry_done": {
         "de-CH": "Diese Gutschrift wurde bereits zugeordnet oder ignoriert.",
@@ -6865,6 +9653,10 @@
       "ui.ws.payments.import_text": {
         "de-CH": "camt.054 oder camt.053 aus dem E-Banking. Gutschriften mit QR- oder Creditor-Referenz werden direkt der Rechnung gutgeschrieben; die Datei wird archiviert. Dieselbe Datei zweimal bucht nichts doppelt.",
         "en-US": "camt.054 or camt.053 from e-banking. Credits with a QR or Creditor Reference are booked on their invoice right away; the file is archived. Importing the same file twice books nothing twice."
+      },
+      "ui.ws.payments.import_short": {
+        "de-CH": "Kontoauszug aus dem E-Banking hochladen: Zahlungen mit Referenz werden der Rechnung zugeordnet.",
+        "en-US": "Upload the statement from e-banking: payments with a reference are matched to their invoice."
       },
       "ui.ws.payments.choose_file": {
         "de-CH": "Datei wählen",
@@ -7255,8 +10047,8 @@
         "en-US": "Create filing address"
       },
       "ui.ws.mail_settings.filing_rotate": {
-        "de-CH": "Neue Adresse (alte gilt nicht mehr)",
-        "en-US": "New address (the old one stops working)"
+        "de-CH": "Neue Adresse generieren (alte gilt nicht mehr)",
+        "en-US": "Generate a new address (the old one stops working)"
       },
       "ui.ws.mail_settings.filing_rotated": {
         "de-CH": "Neue Ablage-Adresse erstellt",
@@ -8030,9 +10822,21 @@
         "de-CH": "Zoom der Zeitachse",
         "en-US": "Time axis zoom"
       },
-      "ui.ws.calendar.zoom_reset": {
-        "de-CH": "Zoom {zoom}: auf den ganzen Tag zurücksetzen",
-        "en-US": "Zoom {zoom}: reset to the whole day"
+      "ui.ws.calendar.zoom_in_short": {
+        "de-CH": "Vergrössern",
+        "en-US": "Zoom in"
+      },
+      "ui.ws.calendar.zoom_out_short": {
+        "de-CH": "Verkleinern",
+        "en-US": "Zoom out"
+      },
+      "ui.ws.calendar.zoom_fit": {
+        "de-CH": "Ganzer Tag",
+        "en-US": "Whole day"
+      },
+      "ui.ws.calendar.more_options": {
+        "de-CH": "Weitere Optionen",
+        "en-US": "More options"
       },
       "ui.ws.spitex.week_load_button": {
         "de-CH": "Wochenauslastung",
@@ -8422,6 +11226,14 @@
         "de-CH": "Geplante Wochen für die Pflege sichtbar machen und wieder entziehen.",
         "en-US": "Make planned weeks visible to the care staff and withdraw them."
       },
+      "ui.ws.roles.area_hint_time_track": {
+        "de-CH": "Arbeitszeit stempeln, nachtragen und die Woche einreichen.",
+        "en-US": "Clock in, add time and hand in the week."
+      },
+      "ui.ws.roles.area_hint_time_approve": {
+        "de-CH": "Arbeitszeit des Teams sehen, Wochen freigeben oder zurückgeben.",
+        "en-US": "See the team's working time, approve or hand back weeks."
+      },
       "ui.ws.roles.area_hint_team": {
         "de-CH": "Mitarbeitende einladen, deaktivieren und Rollen zuweisen.",
         "en-US": "Invite and deactivate staff, assign roles."
@@ -8610,14 +11422,6 @@
         "de-CH": "Wiederherstellen",
         "en-US": "Restore"
       },
-      "ui.ws.labels.archive_named": {
-        "de-CH": "«{name}» archivieren",
-        "en-US": "Archive “{name}”"
-      },
-      "ui.ws.labels.restore_named": {
-        "de-CH": "«{name}» wiederherstellen",
-        "en-US": "Restore “{name}”"
-      },
       "ui.ws.labels.move_up": {
         "de-CH": "Nach oben",
         "en-US": "Move up"
@@ -8626,17 +11430,33 @@
         "de-CH": "Nach unten",
         "en-US": "Move down"
       },
-      "ui.ws.labels.move_up_named": {
-        "de-CH": "«{name}» nach oben",
-        "en-US": "Move “{name}” up"
-      },
-      "ui.ws.labels.move_down_named": {
-        "de-CH": "«{name}» nach unten",
-        "en-US": "Move “{name}” down"
-      },
       "ui.ws.labels.option_name": {
         "de-CH": "Name des Werts",
         "en-US": "Option name"
+      },
+      "ui.ws.labels.reorder": {
+        "de-CH": "«{name}» verschieben",
+        "en-US": "Move “{name}”"
+      },
+      "ui.ws.labels.reorder_hint": {
+        "de-CH": "Ziehen oder mit den Pfeiltasten nach oben und unten verschieben.",
+        "en-US": "Drag, or move up and down with the arrow keys."
+      },
+      "ui.ws.labels.moved_to": {
+        "de-CH": "«{name}» an Position {position}",
+        "en-US": "“{name}” at position {position}"
+      },
+      "ui.ws.labels.options_of": {
+        "de-CH": "Werte von {group}",
+        "en-US": "Values of {group}"
+      },
+      "ui.ws.labels.group_actions": {
+        "de-CH": "Aktionen für Gruppe {name}",
+        "en-US": "Actions for group {name}"
+      },
+      "ui.ws.labels.option_actions": {
+        "de-CH": "Aktionen für «{name}»",
+        "en-US": "Actions for “{name}”"
       },
       "ui.ws.labels.no_options": {
         "de-CH": "Noch keine Werte.",
@@ -9094,10 +11914,6 @@
         "de-CH": "Abteilung",
         "en-US": "Department"
       },
-      "ui.ws.facet.weekly_target_minutes": {
-        "de-CH": "Sollzeit pro Woche (Minuten)",
-        "en-US": "Weekly target (minutes)"
-      },
       "ui.ws.facet.active": {
         "de-CH": "Beschäftigungsstatus",
         "en-US": "Employment status"
@@ -9203,24 +12019,24 @@
         "en-US": "Approve requests first"
       },
       "ui.ws.booking.slot_step_minutes": {
-        "de-CH": "Zeitraster in Minuten",
-        "en-US": "Time increment in minutes"
+        "de-CH": "Zeitraster",
+        "en-US": "Time grid"
       },
       "ui.ws.booking.min_notice_minutes": {
-        "de-CH": "Mindestvorlauf in Minuten",
-        "en-US": "Minimum notice in minutes"
+        "de-CH": "Mindestvorlauf",
+        "en-US": "Minimum notice"
       },
       "ui.ws.booking.max_horizon_days": {
-        "de-CH": "Buchungshorizont in Tagen",
-        "en-US": "Booking window in days"
+        "de-CH": "Buchungshorizont",
+        "en-US": "Booking horizon"
       },
       "ui.ws.booking.cancellation_cutoff_hours": {
-        "de-CH": "Stornofrist in Stunden",
-        "en-US": "Cancellation cutoff in hours"
+        "de-CH": "Stornofrist",
+        "en-US": "Cancellation deadline"
       },
       "ui.ws.booking.max_open_bookings_per_email": {
-        "de-CH": "Maximal offene Buchungen pro E-Mail",
-        "en-US": "Maximum open bookings per email"
+        "de-CH": "Max. offene Buchungen pro E-Mail",
+        "en-US": "Max. open bookings per email"
       },
       "ui.ws.booking.canton": {
         "de-CH": "Praxiskanton",
@@ -9239,8 +12055,8 @@
         "en-US": "Default treatment agreement"
       },
       "ui.ws.booking.notify_emails": {
-        "de-CH": "Benachrichtigungsadressen, mit Komma getrennt",
-        "en-US": "Notification emails, separated by commas"
+        "de-CH": "Benachrichtigungsadressen",
+        "en-US": "Notification addresses"
       },
       "ui.ws.booking.public_texts": {
         "de-CH": "Texte für Patient:innen",
@@ -9267,8 +12083,8 @@
         "en-US": "Changes saved"
       },
       "ui.ws.booking.links": {
-        "de-CH": "Buchungslink und QR-Code",
-        "en-US": "Booking link and QR code"
+        "de-CH": "QR-Code & Website",
+        "en-US": "QR code & website"
       },
       "ui.ws.booking.copy": {
         "de-CH": "Kopieren",
@@ -9291,8 +12107,8 @@
         "en-US": "QR code for online booking"
       },
       "ui.ws.booking.print_qr": {
-        "de-CH": "QR-Code drucken",
-        "en-US": "Print QR code"
+        "de-CH": "Drucken",
+        "en-US": "Print"
       },
       "ui.ws.booking.embed": {
         "de-CH": "Auf Website einbetten",
@@ -10322,6 +13138,10 @@
         "de-CH": "Keine Verträge gefunden.",
         "en-US": "No contracts found."
       },
+      "ui.ws.contract.empty_text": {
+        "de-CH": "Ein Vertrag entsteht in der Akte der Person: Kontakt öffnen und dort «Vertrag erstellen».",
+        "en-US": "A contract is issued in the person's file: open the contact and choose “Create contract” there."
+      },
       "ui.ws.contract.templates_empty": {
         "de-CH": "Noch keine Vorlagen vorhanden.",
         "en-US": "No templates yet."
@@ -10971,24 +13791,140 @@
         "en-US": "Cancel appointment"
       },
       "ui.ws.booking.group.status": {
-        "de-CH": "Status und Link",
-        "en-US": "Status and link"
+        "de-CH": "Status & Buchungslink",
+        "en-US": "Status & booking link"
       },
       "ui.ws.booking.group.flow": {
-        "de-CH": "Buchungsablauf",
-        "en-US": "Booking rules"
+        "de-CH": "Buchungsregeln & Zeiten",
+        "en-US": "Booking rules & times"
       },
       "ui.ws.booking.group.holidays": {
         "de-CH": "Feiertage",
         "en-US": "Public holidays"
       },
       "ui.ws.booking.group.guests": {
-        "de-CH": "Angaben der Patient:innen",
-        "en-US": "Patient details"
+        "de-CH": "Patientenangaben & Rechtliches",
+        "en-US": "Patient details & legal"
       },
       "ui.ws.booking.group.contact": {
-        "de-CH": "Kontakt und Benachrichtigungen",
-        "en-US": "Contact and notifications"
+        "de-CH": "Kontakt & Benachrichtigungen",
+        "en-US": "Contact & notifications"
+      },
+      "ui.ws.booking.group.flow_hint": {
+        "de-CH": "Lege fest, wie weit im Voraus und in welchem Zeitraster Termine buchbar sind.",
+        "en-US": "Set how far ahead and on which time grid appointments can be booked."
+      },
+      "ui.ws.booking.group.guests_hint": {
+        "de-CH": "Pflichtfelder und rechtliche Dokumente, die während der Buchung abgefragt werden.",
+        "en-US": "Required fields and legal documents asked for during booking."
+      },
+      "ui.ws.booking.group.texts_hint": {
+        "de-CH": "Persönliche Hinweise, die direkt im Buchungsformular angezeigt werden.",
+        "en-US": "Personal notes shown directly in the booking form."
+      },
+      "ui.ws.booking.group.contact_hint": {
+        "de-CH": "Kontaktangaben für Rückfragen sowie E-Mail-Adressen für Buchungsbenachrichtigungen.",
+        "en-US": "Contact details for questions and email addresses for booking notifications."
+      },
+      "ui.ws.booking.unit.minutes": {
+        "de-CH": "Minuten",
+        "en-US": "minutes"
+      },
+      "ui.ws.booking.unit.hours": {
+        "de-CH": "Stunden",
+        "en-US": "hours"
+      },
+      "ui.ws.booking.unit.days": {
+        "de-CH": "Tage",
+        "en-US": "days"
+      },
+      "ui.ws.booking.unit.bookings": {
+        "de-CH": "Termine",
+        "en-US": "bookings"
+      },
+      "ui.ws.booking.notice_unit": {
+        "de-CH": "Einheit des Mindestvorlaufs",
+        "en-US": "Unit of minimum notice"
+      },
+      "ui.ws.booking.rule_summary": {
+        "de-CH": "Patient:innen können Termine ab {notice} vorher bis {horizon} Tage im Voraus im {step}-Minuten-Raster {mode} buchen. Stornierungen sind bis {cutoff} Stunden vor dem Termin möglich.",
+        "en-US": "Patients can book from {notice} ahead up to {horizon} days in advance on a {step}-minute grid, {mode}. Cancellations are possible up to {cutoff} hours before the appointment."
+      },
+      "ui.ws.booking.mode.instant": {
+        "de-CH": "sofort verbindlich",
+        "en-US": "confirmed instantly"
+      },
+      "ui.ws.booking.mode.manual": {
+        "de-CH": "als Anfrage",
+        "en-US": "as a request"
+      },
+      "ui.ws.booking.canton_choose": {
+        "de-CH": "Kanton wählen",
+        "en-US": "Choose canton"
+      },
+      "ui.ws.booking.template_none": {
+        "de-CH": "Kein Vertrag",
+        "en-US": "No contract"
+      },
+      "ui.ws.booking.holidays_need_canton": {
+        "de-CH": "Wähle zuerst den Praxiskanton.",
+        "en-US": "Choose the practice canton first."
+      },
+      "ui.ws.booking.birthday_hint": {
+        "de-CH": "Hilft bei der eindeutigen Zuordnung bestehender Patientendossiers.",
+        "en-US": "Helps match existing patient records reliably."
+      },
+      "ui.ws.booking.enabled_hint": {
+        "de-CH": "Änderung wird sofort übernommen.",
+        "en-US": "Takes effect immediately."
+      },
+      "ui.ws.booking.slug_valid": {
+        "de-CH": "Gültiger Kurzname.",
+        "en-US": "Valid short name."
+      },
+      "ui.ws.booking.copy_link": {
+        "de-CH": "Link kopieren",
+        "en-US": "Copy link"
+      },
+      "ui.ws.booking.open_preview": {
+        "de-CH": "Vorschau öffnen",
+        "en-US": "Open preview"
+      },
+      "ui.ws.booking.preview_texts": {
+        "de-CH": "Vorschau ansehen",
+        "en-US": "See preview"
+      },
+      "ui.ws.booking.qr_title": {
+        "de-CH": "Für Empfang & Visitenkarten",
+        "en-US": "For reception & business cards"
+      },
+      "ui.ws.booking.qr_hint": {
+        "de-CH": "Patient:innen scannen den Code direkt mit dem Smartphone.",
+        "en-US": "Patients scan the code directly with their phone."
+      },
+      "ui.ws.booking.phone_hint": {
+        "de-CH": "Wird Patient:innen bei Fragen oder kurzfristigen Absagen angezeigt.",
+        "en-US": "Shown to patients for questions or short-notice cancellations."
+      },
+      "ui.ws.booking.emails_hint": {
+        "de-CH": "Mit Enter oder Komma bestätigen.",
+        "en-US": "Confirm with Enter or a comma."
+      },
+      "ui.ws.booking.email_placeholder": {
+        "de-CH": "E-Mail eingeben …",
+        "en-US": "Enter email …"
+      },
+      "ui.ws.booking.remove_email": {
+        "de-CH": "{email} entfernen",
+        "en-US": "Remove {email}"
+      },
+      "ui.ws.booking.email_invalid": {
+        "de-CH": "Keine gültige E-Mail-Adresse.",
+        "en-US": "Not a valid email address."
+      },
+      "ui.ws.booking.characters": {
+        "de-CH": "{count} von {max} Zeichen",
+        "en-US": "{count} of {max} characters"
       },
       "ui.ws.contract.my_employment": {
         "de-CH": "Meine Arbeitsverträge",
@@ -11274,6 +14210,10 @@
         "de-CH": "Videothek",
         "en-US": "Video library"
       },
+      "ui.ws.media.settings_text": {
+        "de-CH": "Was die Videothek je Fachbereich zeigt, wer sie sieht und wie lange persönliche Freigaben gelten. Jede Änderung gilt sofort.",
+        "en-US": "What the library shows per area, who sees it and how long personal access lasts. Every change applies at once."
+      },
       "ui.ws.media.area": {
         "de-CH": "Fachbereich",
         "en-US": "Practice area"
@@ -11350,9 +14290,13 @@
         "de-CH": "Kategorie hinzufügen",
         "en-US": "Add category"
       },
-      "ui.ws.media.category_new": {
-        "de-CH": "Neue Kategorie",
-        "en-US": "New category"
+      "ui.ws.media.category_save": {
+        "de-CH": "Kategorie speichern",
+        "en-US": "Save category"
+      },
+      "ui.ws.media.duration_save": {
+        "de-CH": "Dauer speichern",
+        "en-US": "Save duration"
       },
       "ui.ws.media.category_name": {
         "de-CH": "Kategoriename",
@@ -11377,10 +14321,6 @@
       "ui.ws.media.reload": {
         "de-CH": "Aktuellen Stand laden",
         "en-US": "Reload current settings"
-      },
-      "ui.ws.media.saved": {
-        "de-CH": "Einstellungen gespeichert",
-        "en-US": "Settings saved"
       },
       "ui.ws.editorial.title": {
         "de-CH": "Titel",
@@ -11509,14 +14449,6 @@
       "ui.ws.editorial.ready": {
         "de-CH": "Bereit",
         "en-US": "Ready"
-      },
-      "ui.ws.editorial.status_dirty": {
-        "de-CH": "Entwurf bearbeitet",
-        "en-US": "Draft edited"
-      },
-      "ui.ws.editorial.status_saved": {
-        "de-CH": "Alle Änderungen gespeichert",
-        "en-US": "All changes saved"
       },
       "ui.ws.editorial.new_video": {
         "de-CH": "Neues Video",
@@ -11690,6 +14622,22 @@
         "de-CH": "Kostenlosen Trailer wählen",
         "en-US": "Choose a free trailer"
       },
+      "ui.ws.editorial.trailer_label": {
+        "de-CH": "Kostenloser Trailer",
+        "en-US": "Free trailer"
+      },
+      "ui.ws.editorial.no_access": {
+        "de-CH": "Noch für niemanden freigegeben",
+        "en-US": "Not yet available to anyone"
+      },
+      "ui.ws.editorial.show_captions": {
+        "de-CH": "Untertitel anzeigen",
+        "en-US": "Show captions"
+      },
+      "ui.ws.editorial.entry_line": {
+        "de-CH": "{title} · {repetitions}× · {pause} s Pause",
+        "en-US": "{title} · {repetitions}× · {pause} s pause"
+      },
       "ui.ws.editorial.remove_trailer": {
         "de-CH": "Trailer entfernen",
         "en-US": "Remove trailer"
@@ -11718,17 +14666,9 @@
         "de-CH": "Alle Fassungen sperren",
         "en-US": "Block all versions"
       },
-      "ui.ws.editorial.heading.physio": {
-        "de-CH": "Übungsredaktion",
-        "en-US": "Exercise editor"
-      },
-      "ui.ws.editorial.heading.spitex": {
-        "de-CH": "Schulungsredaktion",
-        "en-US": "Training editor"
-      },
       "ui.ws.editorial.contents": {
-        "de-CH": "Videoredaktion",
-        "en-US": "Video editor"
+        "de-CH": "Videos und Playlists",
+        "en-US": "Videos and playlists"
       },
       "ui.ws.editorial.choose": {
         "de-CH": "Entwurf bearbeiten",
@@ -11767,12 +14707,16 @@
         "en-US": "Nothing selected"
       },
       "ui.ws.editorial.none_selected_hint": {
-        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
-        "en-US": "Choose a video or playlist under video editing, upload a video or create a playlist."
+        "de-CH": "Wähle ein Video oder eine Playlist, lade ein Video hoch oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist, upload a video or create a playlist."
+      },
+      "ui.ws.editorial.none_selected_edit": {
+        "de-CH": "Wähle ein Video oder eine Playlist oder erstelle eine Playlist.",
+        "en-US": "Choose a video or playlist, or create a playlist."
       },
       "ui.ws.editorial.none_selected_read": {
-        "de-CH": "Wähle in der Videoredaktion ein Video oder eine Playlist.",
-        "en-US": "Choose a video or playlist under video editing."
+        "de-CH": "Wähle ein Video oder eine Playlist.",
+        "en-US": "Choose a video or playlist."
       },
       "error.media_viewer.address": {
         "de-CH": "Die Kontaktadresse muss eindeutig dieser Person zugeordnet sein. Bitte die Praxis um Klärung.",
@@ -11855,8 +14799,8 @@
         "en-US": "Nothing to sell yet"
       },
       "ui.ws.offers.to_editorial": {
-        "de-CH": "Zur Redaktion",
-        "en-US": "Open the editorial view"
+        "de-CH": "Zu den Inhalten",
+        "en-US": "Open the contents"
       },
       "ui.ws.media_orders.title": {
         "de-CH": "Meine Videozugänge und Belege",
@@ -12473,6 +15417,326 @@
       "ui.ws.contract.group_lists": {
         "de-CH": "Listen",
         "en-US": "Lists"
+      },
+      "ui.ws.mail_settings.nav": {
+        "de-CH": "Abschnitte",
+        "en-US": "Sections"
+      },
+      "ui.ws.mail_settings.nav_domains": {
+        "de-CH": "Domains",
+        "en-US": "Domains"
+      },
+      "ui.ws.mail_settings.nav_filing": {
+        "de-CH": "Ablage",
+        "en-US": "Filing"
+      },
+      "ui.ws.mail_settings.nav_senders": {
+        "de-CH": "Absender",
+        "en-US": "Senders"
+      },
+      "ui.ws.mail_settings.nav_appointments": {
+        "de-CH": "Termine",
+        "en-US": "Appointments"
+      },
+      "ui.ws.mail_settings.nav_newsletter": {
+        "de-CH": "Newsletter",
+        "en-US": "Newsletter"
+      },
+      "ui.ws.mail_settings.overview": {
+        "de-CH": "Überblick",
+        "en-US": "Overview"
+      },
+      "ui.ws.mail_settings.overview_delivery": {
+        "de-CH": "Versand-Status",
+        "en-US": "Delivery"
+      },
+      "ui.ws.mail_settings.overview_own_domain": {
+        "de-CH": "Eigene Domain",
+        "en-US": "Own domain"
+      },
+      "ui.ws.mail_settings.overview_senders": {
+        "de-CH": "Absender",
+        "en-US": "Senders"
+      },
+      "ui.ws.mail_settings.overview_senders_count": {
+        "de-CH": "{count} eingerichtet",
+        "en-US": "{count} set up"
+      },
+      "ui.ws.mail_settings.overview_appointments": {
+        "de-CH": "Terminmails",
+        "en-US": "Appointment mails"
+      },
+      "ui.ws.mail_settings.overview_confirmation": {
+        "de-CH": "Bestätigung",
+        "en-US": "Confirmation"
+      },
+      "ui.ws.mail_settings.overview_reminder": {
+        "de-CH": "Erinnerung",
+        "en-US": "Reminder"
+      },
+      "ui.ws.mail_settings.overview_spitex": {
+        "de-CH": "Spitex",
+        "en-US": "Spitex"
+      },
+      "ui.ws.mail_settings.overview_off": {
+        "de-CH": "Aus",
+        "en-US": "Off"
+      },
+      "ui.ws.mail_settings.overview_newsletter": {
+        "de-CH": "Newsletter",
+        "en-US": "Newsletter"
+      },
+      "ui.ws.mail_settings.overview_forms_none": {
+        "de-CH": "Kein Formular",
+        "en-US": "No form"
+      },
+      "ui.ws.mail_settings.overview_forms_count": {
+        "de-CH": "Formulare: {count}",
+        "en-US": "Forms: {count}"
+      },
+      "ui.ws.mail_settings.copy_short": {
+        "de-CH": "Kopieren",
+        "en-US": "Copy"
+      },
+      "ui.ws.mail_settings.filing_bcc_title": {
+        "de-CH": "Ausgehend / BCC",
+        "en-US": "Outgoing / BCC"
+      },
+      "ui.ws.mail_settings.filing_forward_title": {
+        "de-CH": "Eingehend / Weiterleitung",
+        "en-US": "Incoming / forwarding"
+      },
+      "ui.ws.mail_settings.senders_empty": {
+        "de-CH": "Noch kein Absender eingerichtet.",
+        "en-US": "No sender set up yet."
+      },
+      "ui.ws.mail_settings.remove_sender": {
+        "de-CH": "{address} entfernen",
+        "en-US": "Remove {address}"
+      },
+      "ui.ws.appointment_mail.hours_short": {
+        "de-CH": "Std.",
+        "en-US": "h"
+      },
+      "ui.ws.appointment_mail.preview": {
+        "de-CH": "E-Mail-Vorschau",
+        "en-US": "E-mail preview"
+      },
+      "ui.ws.appointment_mail.preview_live": {
+        "de-CH": "Live",
+        "en-US": "Live"
+      },
+      "ui.ws.appointment_mail.preview_from": {
+        "de-CH": "Von",
+        "en-US": "From"
+      },
+      "ui.ws.appointment_mail.sample_name": {
+        "de-CH": "Erika Muster",
+        "en-US": "Erika Muster"
+      },
+      "ui.ws.newsletter_forms.empty_text": {
+        "de-CH": "Erstelle ein DSG-konformes Double-Opt-in-Formular oder importiere bestehende Einwilligungen per CSV.",
+        "en-US": "Create a double opt-in form that meets data protection law, or import existing consents by CSV."
+      },
+      "ui.ws.booking.page_text": {
+        "de-CH": "Verfügbarkeiten, Buchungstypen und Freigaben für deine Online-Terminbuchung verwalten.",
+        "en-US": "Manage availability, booking types and approvals for your online booking."
+      },
+      "ui.ws.booking.week.title": {
+        "de-CH": "Wochentag & Zeitblöcke",
+        "en-US": "Weekdays & time blocks"
+      },
+      "ui.ws.booking.week.axis": {
+        "de-CH": "Zeitachse: {from} – {to}",
+        "en-US": "Timeline: {from} – {to}"
+      },
+      "ui.ws.booking.week.hours": {
+        "de-CH": "{hours} Std.",
+        "en-US": "{hours} h"
+      },
+      "ui.ws.booking.week.per_week": {
+        "de-CH": "{hours} Std. / Woche",
+        "en-US": "{hours} h / week"
+      },
+      "ui.ws.booking.week.days": {
+        "de-CH": "{count} / 7 Tage",
+        "en-US": "{count} / 7 days"
+      },
+      "ui.ws.booking.week.unavailable": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Not available"
+      },
+      "ui.ws.booking.week.available": {
+        "de-CH": "{day} verfügbar",
+        "en-US": "{day} available"
+      },
+      "ui.ws.booking.week.template": {
+        "de-CH": "Vorlage anwenden",
+        "en-US": "Apply template"
+      },
+      "ui.ws.booking.week.template_split": {
+        "de-CH": "Mo–Fr, 08–12 und 13–17 Uhr",
+        "en-US": "Mon–Fri, 8–12 and 1–5 pm"
+      },
+      "ui.ws.booking.week.template_full": {
+        "de-CH": "Mo–Fr, 08–17 Uhr",
+        "en-US": "Mon–Fri, 8 am–5 pm"
+      },
+      "ui.ws.booking.week.template_clear": {
+        "de-CH": "Alle Tage leeren",
+        "en-US": "Clear all days"
+      },
+      "ui.ws.booking.week.block": {
+        "de-CH": "Block",
+        "en-US": "Block"
+      },
+      "ui.ws.booking.week.copy": {
+        "de-CH": "Übertragen",
+        "en-US": "Copy"
+      },
+      "ui.ws.booking.week.copy_day": {
+        "de-CH": "{day} übertragen",
+        "en-US": "Copy {day}"
+      },
+      "ui.ws.booking.week.copy_all": {
+        "de-CH": "Auf alle Tage übertragen",
+        "en-US": "Copy to every day"
+      },
+      "ui.ws.help.about": {
+        "de-CH": "Mehr zu «{topic}»",
+        "en-US": "More about “{topic}”"
+      },
+      "ui.ws.nav.media": {
+        "de-CH": "Medien",
+        "en-US": "Media"
+      },
+      "ui.ws.media.nav.contents": {
+        "de-CH": "Inhalte",
+        "en-US": "Contents"
+      },
+      "ui.ws.media.nav.physio_contents": {
+        "de-CH": "Physio · Inhalte",
+        "en-US": "Physio · contents"
+      },
+      "ui.ws.media.nav.spitex_contents": {
+        "de-CH": "Spitex · Inhalte",
+        "en-US": "Spitex · contents"
+      },
+      "ui.ws.media.nav.offers": {
+        "de-CH": "Angebote",
+        "en-US": "Offers"
+      },
+      "ui.ws.media.nav.physio_offers": {
+        "de-CH": "Physio · Angebote",
+        "en-US": "Physio · offers"
+      },
+      "ui.ws.media.nav.spitex_offers": {
+        "de-CH": "Spitex · Angebote",
+        "en-US": "Spitex · offers"
+      },
+      "ui.ws.filter.title": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.filter.button": {
+        "de-CH": "Filter",
+        "en-US": "Filter"
+      },
+      "ui.ws.filter.button_active": {
+        "de-CH": "Filter, {count} aktiv",
+        "en-US": "Filter, {count} active"
+      },
+      "ui.ws.filter.reset": {
+        "de-CH": "Filter zurücksetzen",
+        "en-US": "Reset filters"
+      },
+      "ui.ws.filter.done": {
+        "de-CH": "Fertig",
+        "en-US": "Done"
+      },
+      "ui.ws.dashboard.key_figures": {
+        "de-CH": "Kennzahlen heute",
+        "en-US": "Key figures today"
+      },
+      "ui.ws.finance.key_figures": {
+        "de-CH": "Kennzahlen Rechnungen",
+        "en-US": "Invoice figures"
+      },
+      "ui.ws.insights.key_figures": {
+        "de-CH": "Kennzahlen",
+        "en-US": "Key figures"
+      },
+      "ui.ws.care.key_figures": {
+        "de-CH": "Leistungen des Monats",
+        "en-US": "Services this month"
+      },
+      "ui.ws.care.hours": {
+        "de-CH": "{hours} Std.",
+        "en-US": "{hours} h"
+      },
+      "ui.ws.clients.note_of": {
+        "de-CH": "Notiz zu {name}",
+        "en-US": "Note on {name}"
+      },
+      "ui.ws.care.select": {
+        "de-CH": "{client} auswählen",
+        "en-US": "Select {client}"
+      },
+      "ui.ws.care.select_open": {
+        "de-CH": "Alle offenen auswählen ({count})",
+        "en-US": "Select all open ({count})"
+      },
+      "ui.ws.care.close_selected": {
+        "de-CH": "Ausgewählte abschliessen",
+        "en-US": "Close selected"
+      },
+      "ui.ws.care.close_selected_count": {
+        "de-CH": "Ausgewählte abschliessen ({count})",
+        "en-US": "Close selected ({count})"
+      },
+      "ui.ws.care.col_select": {
+        "de-CH": "Auswahl",
+        "en-US": "Selection"
+      },
+      "ui.ws.care.status_open": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.ws.care.actions_for": {
+        "de-CH": "Aktionen für {client}",
+        "en-US": "Actions for {client}"
+      },
+      "ui.ws.care.split_ordered": {
+        "de-CH": "Verordnet nach Kategorie: {client}",
+        "en-US": "Ordered by category: {client}"
+      },
+      "ui.ws.care.split_recorded": {
+        "de-CH": "Erfasst nach Kategorie: {client}",
+        "en-US": "Recorded by category: {client}"
+      },
+      "ui.ws.care.card_line": {
+        "de-CH": "Verordnet {ordered} · Erfasst {recorded}",
+        "en-US": "Ordered {ordered} · Recorded {recorded}"
+      },
+      "ui.ws.care.close_many_title": {
+        "de-CH": "{month} für {count} Klient:innen abschliessen",
+        "en-US": "Close {month} for {count} clients"
+      },
+      "ui.ws.care.close_many_text": {
+        "de-CH": "Alle ausgewählten Monate liegen im Rahmen der Verordnung.",
+        "en-US": "All selected months stay within their orders."
+      },
+      "ui.ws.care.reason_some": {
+        "de-CH": "{count} davon liegen mehr als 5 % über der Verordnung oder haben keine: Die Begründung gilt für sie.",
+        "en-US": "{count} of them are more than 5 % over their order or have none: the reason applies to them."
+      },
+      "ui.ws.report.show_values": {
+        "de-CH": "Werte als Tabelle",
+        "en-US": "Values as a table"
+      },
+      "ui.ws.actions_for": {
+        "de-CH": "Aktionen für «{name}»",
+        "en-US": "Actions for “{name}”"
       }
     }
   }

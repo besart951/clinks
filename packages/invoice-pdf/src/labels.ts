@@ -1,3 +1,6 @@
+import type { BillingMode } from '@clinks/domain/party-facets';
+import type { TreatmentReason } from '@clinks/domain/physio-tariff';
+
 /** Translation keys the PDF needs; the caller resolves them in the workspace's language. */
 export const pdfLabelKeys = {
 	invoice: 'ui.ws.invoice.invoice',
@@ -38,3 +41,44 @@ export const pdfLabelKeys = {
 
 export type PdfLabel = keyof typeof pdfLabelKeys;
 export type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+/** Translation keys of the Rückforderungsbeleg. */
+export const reclaimLabelKeys = {
+	title: 'ui.ws.reclaim.title',
+	biller: 'ui.ws.reclaim.biller',
+	provider: 'ui.ws.reclaim.provider',
+	patient: 'ui.ws.reclaim.patient',
+	insurer: 'ui.ws.reclaim.insurer',
+	billingMode: 'ui.ws.reclaim.billing_mode',
+	law: 'ui.ws.reclaim.law',
+	reason: 'ui.ws.reclaim.reason',
+	period: 'ui.ws.reclaim.period',
+	canton: 'ui.ws.reclaim.canton',
+	referrer: 'ui.ws.reclaim.referrer',
+	diagnosis: 'ui.ws.reclaim.diagnosis',
+	birthdate: 'ui.ws.reclaim.birthdate',
+	ahv: 'ui.ws.reclaim.ahv',
+	insuredId: 'ui.ws.reclaim.insured_id',
+	date: 'ui.ws.reclaim.date',
+	tariff: 'ui.ws.reclaim.tariff',
+	code: 'ui.ws.reclaim.code',
+	description: 'ui.ws.reclaim.description',
+	quantity: 'ui.ws.reclaim.quantity',
+	points: 'ui.ws.reclaim.points',
+	pointValue: 'ui.ws.reclaim.point_value',
+	amount: 'ui.ws.reclaim.amount',
+} as const;
+
+export const billingModeLabelKeys = {
+	tiers_garant: 'ui.ws.reclaim.tiers_garant',
+	tiers_payant: 'ui.ws.reclaim.tiers_payant',
+} as const satisfies Record<BillingMode, string>;
+
+export const treatmentReasonLabelKeys = {
+	disease: 'ui.ws.reclaim.reason_disease',
+	accident: 'ui.ws.reclaim.reason_accident',
+	maternity: 'ui.ws.reclaim.reason_maternity',
+	prevention: 'ui.ws.reclaim.reason_prevention',
+	birthdefect: 'ui.ws.reclaim.reason_birthdefect',
+	unknown: 'ui.ws.reclaim.reason_unknown',
+} as const satisfies Record<TreatmentReason, string>;

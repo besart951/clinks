@@ -9,7 +9,7 @@ import type { PartyRole, RoleCheck } from '@clinks/domain/party-roles';
 import type { UserId } from '@clinks/domain/ids';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { employeeFacetSchema, financeFacetSchema, referrerFacetSchema } from '@clinks/contracts/schemas';
-import type { InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
+import type { FieldMode, InlineFieldKind, InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
 import type { PartyView } from '../../data/parties.ts';
 import { writeEmployeeFacet, writeFinanceFacet, writeReferrerFacet } from '../../data/party-writes.ts';
 import type { WorkspaceApi } from '../../data/workspace-api.ts';
@@ -29,7 +29,8 @@ const codecs = { ...schemas.employee.shape, ...schemas.finance.shape, ...schemas
 type Facet = keyof typeof schemas;
 type FieldKey<F extends Facet> = Exclude<keyof (typeof schemas)[F]['shape'], 'partyId'>;
 const fields = {
-	employee: ['employeeNumber', 'jobTitle', 'department', 'weeklyTargetMinutes', 'active', 'userId'],
+	// The target time is not here: it changes from a date on, in the team and time pages (`TargetTimeValue`).
+	employee: ['employeeNumber', 'jobTitle', 'department', 'active', 'userId', 'gln', 'zsr'],
 	finance: ['debtorNumber', 'creditorNumber', 'iban', 'paymentTermDays', 'vatNumber', 'billingMode'],
 	referrer: ['glnNumber', 'zsrNumber', 'specialty', 'institution'],
 } as const satisfies { [F in Facet]: readonly FieldKey<F>[] };
@@ -38,9 +39,10 @@ const labels = {
 	employeeNumber: 'ui.ws.facet.employee_number',
 	jobTitle: 'ui.ws.team.job_title',
 	department: 'ui.ws.facet.department',
-	weeklyTargetMinutes: 'ui.ws.facet.weekly_target_minutes',
 	active: 'ui.ws.facet.active',
 	userId: 'ui.ws.facet.user_id',
+	gln: 'ui.ws.facet.gln_number',
+	zsr: 'ui.ws.facet.zsr_number',
 	debtorNumber: 'ui.ws.facet.debtor_number',
 	creditorNumber: 'ui.ws.facet.creditor_number',
 	iban: 'ui.ws.facet.iban',
@@ -61,6 +63,14 @@ const rolesFor = { employee: ['employee'], finance: ['payer', 'supplier'], refer
 	Facet,
 	PartyRole[]
 >;
+/** Identifiers that edit like their form inputs: grouped while typing, stored in their canonical form. */
+const formattedKinds: Partial<Record<Field, InlineFieldKind>> = {
+	iban: 'iban',
+	gln: 'gln',
+	glnNumber: 'gln',
+	zsr: 'zsr',
+	zsrNumber: 'zsr',
+};
 type Translate = (key: string) => string;
 type Member = { id: UserId; name: string; email: string };
 const accountName = (member: Member) => member.name || member.email;
@@ -82,8 +92,7 @@ function choices(key: Field, members: readonly Member[], t: Translate): InlineOp
 
 function inputValue(key: Field, draft: string) {
 	const value = draft.trim();
-	if (key === 'weeklyTargetMinutes' || key === 'paymentTermDays')
-		return value === '' ? null : /^\d+$/u.test(value) ? Number(value) : NaN;
+	if (key === 'paymentTermDays') return value === '' ? null : /^\d+$/u.test(value) ? Number(value) : NaN;
 	if (key === 'active') return value === 'true' ? true : value === 'false' ? false : undefined;
 	if (key === 'userId' || key === 'billingMode') return value || null;
 	return value;
@@ -112,7 +121,7 @@ export function contactFacetSections(
 						key,
 						label: t(labels[key]),
 						value: value == null ? '' : String(value),
-						kind: options ? 'select' : 'text',
+						kind: options ? 'select' : (formattedKinds[key] ?? 'text'),
 						searchable: key === 'userId',
 						options,
 						removable: key !== 'active',
@@ -128,7 +137,8 @@ export function contactFacetSections(
 						},
 					};
 				});
-			return { facet, title: t(sections[facet]), readonly: !writable, fields: fieldSpecs };
+			const mode: FieldMode = writable ? 'edit' : 'readonly';
+			return { facet, title: t(sections[facet]), mode, fields: fieldSpecs };
 		});
 }
 

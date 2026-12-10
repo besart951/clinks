@@ -26,8 +26,7 @@ export function syncedWorkspaceTables(
 		},
 		people: () => reads.people(),
 		async exportTenantData(accountData) {
-			const { tenant, roles, memberships, invitations } = accountData;
-			return { tenant, roles, memberships, invitations, ...(await reads.exportModules()) };
+			return { ...(await reads.exportModules()), ...accountData };
 		},
 	};
 }

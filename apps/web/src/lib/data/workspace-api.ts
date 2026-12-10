@@ -72,6 +72,21 @@ export class WorkspaceApi {
 	readonly timeEntries;
 	readonly visitNeeds;
 	readonly weekReleases;
+	readonly workBlocks;
+	readonly workDays;
+	readonly workWeeks;
+	readonly workAccounts;
+	readonly targetTimes;
+	readonly careOrders;
+	readonly visitServices;
+	readonly careMonths;
+	readonly physioTariffSettings;
+	readonly careGoals;
+	readonly medications;
+	readonly vitalLimits;
+	readonly vitalSigns;
+	readonly wounds;
+	readonly woundEntries;
 	readonly notifications;
 	readonly audit: Pick<Repository<Tables['audit']>, 'list'>;
 	readonly #comments;
@@ -114,6 +129,36 @@ export class WorkspaceApi {
 		this.timeEntries = repository('time_entries');
 		this.visitNeeds = repository('spitex_visit_needs');
 		this.weekReleases = repository('spitex_week_releases');
+		// Own rows; approvers also see the team's (the sync streams send nothing else).
+		const ownOrTeam = (row: { userId: string }) => row.userId === context.actorId() || context.can('time.approve');
+		this.workBlocks = repository('work_time_blocks', ownOrTeam);
+		this.workDays = repository('work_time_days', ownOrTeam);
+		this.workWeeks = repository('work_time_weeks', ownOrTeam);
+		this.workAccounts = repository('work_time_accounts', ownOrTeam);
+		// One's own target time, and everyone's for who reads the contacts, approves time or manages the team.
+		this.targetTimes = repository(
+			'employee_target_times',
+			(row) =>
+				row.userId === context.actorId() ||
+				context.can('contacts.read') ||
+				context.can('time.approve') ||
+				context.can('team.manage'),
+		);
+		// Planners see all; staff their own services and (by the sync streams) the orders and closed months of their clients.
+		this.careOrders = repository('care_orders');
+		this.visitServices = repository(
+			'visit_services',
+			(row) => context.can('spitex.read') || row.userId === context.actorId(),
+		);
+		this.careMonths = repository('care_months');
+		this.physioTariffSettings = repository('physio_tariff_settings');
+		// The care record: planners all of it, staff that of the clients they visit (sync streams, demo rules).
+		this.careGoals = repository('care_goals');
+		this.medications = repository('medications');
+		this.vitalLimits = repository('vital_limits');
+		this.vitalSigns = repository('vital_signs');
+		this.wounds = repository('wounds');
+		this.woundEntries = repository('wound_entries');
 		this.notifications = repository('notifications', (row) => row.userId === context.actorId());
 		this.#comments = {
 			party: repository('contact_comments', (row) => row.target.kind === 'party'),

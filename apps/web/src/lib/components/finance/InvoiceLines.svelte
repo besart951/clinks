@@ -1,4 +1,6 @@
 <script lang="ts">
+	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
+	import type { Rappen } from '@clinks/domain/types';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -15,7 +17,11 @@
 	const vatOptions = $derived(vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) })));
 </script>
 
-<section class="bg-card grid gap-3 rounded-xl border p-4" aria-labelledby="inv-lines-title">
+<section
+	id="invoice-lines"
+	class="bg-card grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border p-4"
+	aria-labelledby="inv-lines-title"
+>
 	<div class="flex items-baseline justify-between gap-3">
 		<h2 id="inv-lines-title" class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 			{workspace.t('ui.ws.finance.lines')}
@@ -47,6 +53,23 @@
 				class="bg-sunken @container/line grid gap-2 rounded-lg border p-3"
 				aria-label={workspace.t('ui.ws.invoice.line_n', { n: index + 1 })}
 			>
+				{#if line.code}
+					<!-- A tariff line: code, points and point value come from the catalog; only the quantity changes. -->
+					<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+						<span class="bg-background rounded border px-1.5 py-0.5 font-medium tabular-nums">
+							{line.tariff} · {line.code}
+						</span>
+						{#if line.points !== undefined && line.pointValue !== undefined}
+							<span class="text-muted-foreground tabular-nums">
+								{workspace.t('ui.ws.physio_billing.points_times', {
+									points: line.points,
+									value: (line.pointValue / 1000).toFixed(2),
+								})}
+							</span>
+						{/if}
+						{#if line.date}<span class="text-muted-foreground">{workspace.i18n.date(line.date)}</span>{/if}
+					</p>
+				{/if}
 				<div class="flex items-center gap-1.5">
 					<Input
 						bind:value={line.description}
@@ -65,7 +88,8 @@
 						<X class="size-4" aria-hidden="true" />
 					</Button>
 				</div>
-				<div class="grid grid-cols-2 gap-2 @min-[16.5rem]/line:grid-cols-[4.5rem_minmax(0,1fr)_6rem]">
+				<!-- Narrow: quantity and VAT side by side, the price below across the line, where «1’234.90» fits. -->
+				<div class="grid grid-flow-dense grid-cols-2 gap-2 @min-[16.5rem]/line:grid-cols-[4.5rem_minmax(0,1fr)_6rem]">
 					<label class="grid gap-1">
 						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.invoice.quantity')}</span><Input
 							type="number"
@@ -75,18 +99,20 @@
 							bind:value={line.quantity}
 						/>
 					</label>
-					<label class="grid gap-1">
-						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.finance.unit_price_chf')}</span><Input
-							inputmode="decimal"
-							class="bg-field text-right"
-							value={(line.unitPrice / 100).toFixed(2)}
-							onchange={(event) => model.setPrice(index, event.currentTarget.value)}
+					<label class="col-span-2 grid gap-1 @min-[16.5rem]/line:col-span-1">
+						<span class="text-muted-foreground text-[11px]">
+							{workspace.t('ui.ws.finance.unit_price_chf')}
+						</span><MoneyInput
+							class="bg-field"
+							readonly={!!line.code}
+							bind:value={() => line.unitPrice as Rappen, (next) => (line.unitPrice = next ?? 0)}
 						/>
 					</label>
 					<label class="grid gap-1">
 						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.invoice.vat')}</span><Choice
 							value={String(line.vatRate)}
 							options={vatOptions}
+							disabled={!!line.code}
 							onchange={(value) => model.setVat(index, value)}
 							label={workspace.t('ui.ws.invoice.vat')}
 						/>

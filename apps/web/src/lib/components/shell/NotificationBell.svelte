@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NotificationIcon from '../notifications/NotificationIcon.svelte';
 	import { onMount } from 'svelte';
 	import Bell from '@lucide/svelte/icons/bell';
 	import * as Popover from '@clinks/ui/components/ui/popover';
@@ -52,11 +53,10 @@
 			{#each (model.resource.data ?? []).slice(0, 8) as notification (notification.id)}
 				<li>
 					<button
-						class="hover:bg-muted flex w-full gap-2 px-3 py-2 text-left text-sm"
+						class="hover:bg-muted flex w-full gap-2.5 px-3 py-2 text-left text-sm"
 						onclick={() => openNotification(notification)}
 					>
-						<span class="mt-1.5 size-2 shrink-0 rounded-full {notification.read ? 'bg-transparent' : 'bg-sky-500'}"
-						></span>
+						<NotificationIcon kind={notification.kind} read={notification.read} />
 						<span class="min-w-0 flex-1">
 							<span class="block">{model.text(notification)}</span>
 							<span class="text-muted-foreground text-xs">{workspace.i18n.relative(notification.createdAt)}</span>

@@ -5,11 +5,12 @@
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import AddressFields from '#lib/components/common/AddressFields.svelte';
+	import PhoneInput from '#lib/components/common/PhoneInput.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { groupsFor } from '#lib/features/contacts/contact-labels';
 	import type { ContactFormModel } from '#lib/features/contacts/contact-form.svelte';
-	import { isDomesticAddress } from '@clinks/domain/address';
 	import { formChannels } from '#lib/data/party-writes';
 	import { channelLabels, channelInputTypes } from '#lib/features/contacts/contact-points';
 	import ContactLabelFields from './ContactLabelFields.svelte';
@@ -85,44 +86,30 @@
 {#each channels as { key: channel, label, type } (channel)}
 	{#if shown(channel)}
 		<FormField id={'c-' + channel} label={workspace.t(label)} error={form.fields[channel]}>
-			<Input
-				id={'c-' + channel}
-				{type}
-				autocomplete="off"
-				autocapitalize="none"
-				autocorrect="off"
-				spellcheck={false}
-				bind:value={form.value[channel]}
-				aria-invalid={!!form.fields[channel]}
-				aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
-			/>
+			{#if type === 'tel'}<PhoneInput
+					id={'c-' + channel}
+					bind:value={form.value[channel]}
+					aria-invalid={!!form.fields[channel]}
+					aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
+				/>{:else}<Input
+					id={'c-' + channel}
+					{type}
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck={false}
+					bind:value={form.value[channel]}
+					aria-invalid={!!form.fields[channel]}
+					aria-describedby={form.fields[channel] ? 'c-' + channel + '-error' : undefined}
+				/>{/if}
 		</FormField>
 	{/if}
 {/each}
-{#if shown('address')}<div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
-		<FormField id="c-street" label={workspace.t('ui.ws.field.street')}>
-			<Input id="c-street" bind:value={form.value.address.street} autocomplete="off" />
-		</FormField>
-		<FormField id="c-house-number" label={workspace.t('ui.ws.field.house_number')}>
-			<Input id="c-house-number" bind:value={form.value.address.houseNumber} />
-		</FormField>
-	</div>
-	<div class="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
-		<FormField id="c-zip" label={workspace.t('ui.ws.field.zip')} error={form.fields['address.zip']}>
-			<Input
-				id="c-zip"
-				bind:value={form.value.address.zip}
-				inputmode={isDomesticAddress(form.value.address.country) ? 'numeric' : 'text'}
-				autocomplete="off"
-				aria-invalid={!!form.fields['address.zip']}
-				aria-describedby={form.fields['address.zip'] ? 'c-zip-error' : undefined}
-			/>
-		</FormField>
-		<FormField id="c-city" label={workspace.t('ui.ws.field.city')}>
-			<Input id="c-city" bind:value={form.value.address.city} autocomplete="off" />
-		</FormField>
-	</div>
-{/if}
+{#if shown('address')}<AddressFields
+		bind:address={form.value.address}
+		id="c"
+		errors={{ zip: form.fields['address.zip'] }}
+	/>{/if}
 {#if shown('roles') && form.offeredRoles.length > 0}
 	<fieldset id="c-roles" class="space-y-2">
 		<legend class="text-sm font-medium">{workspace.t('ui.ws.contact_role.title')}</legend>

@@ -1,0 +1,22 @@
+{
+  "name": "@clinks/invoice-xml",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Electronic invoices for health insurers: generalInvoice 5.0 (Forum Datenaustausch) for physiotherapy; runs in Node (API) and in the browser.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@clinks/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

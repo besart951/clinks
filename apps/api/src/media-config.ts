@@ -1,9 +1,7 @@
+import { infomaniakGenevaOrigins } from '@clinks/domain/storage';
 import { S3Client } from '@aws-sdk/client-s3';
 import { z } from 'zod';
 import { MediaStore } from './media-store.ts';
-
-// Ceph placement is selected by the regional endpoint. The SDK region signs the request.
-const genevaOrigins = new Set(['https://s3.gva1.infomaniak.cloud', 'https://s3.gva2.infomaniak.cloud']);
 
 const settings = z.object({
 	MEDIA_S3_BUCKET: z.string().min(1),
@@ -24,7 +22,7 @@ export function loadMediaStore(env: NodeJS.ProcessEnv) {
 	const endpoint = new URL(c.MEDIA_S3_ENDPOINT);
 	const local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname);
 	const swiss =
-		genevaOrigins.has(endpoint.origin) ||
+		infomaniakGenevaOrigins.has(endpoint.origin) ||
 		(endpoint.origin === 'https://s3.pub1.infomaniak.cloud' && c.MEDIA_S3_REGION === 'dc3-a');
 	if (
 		(!local && !swiss) ||

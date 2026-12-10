@@ -3,6 +3,7 @@
 	import Library from '@lucide/svelte/icons/library';
 	import { configurableMediaScopes } from '#lib/features/settings/media';
 	import Tags from '@lucide/svelte/icons/tags';
+	import Receipt from '@lucide/svelte/icons/receipt';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import UserRound from '@lucide/svelte/icons/user-round';
@@ -29,6 +30,7 @@
 		{ path: '/settings/mail', label: 'ui.ws.settings.mail', icon: AtSign, permission: 'settings.manage' },
 		{ path: '/settings/media', label: 'ui.ws.media.settings', icon: Library },
 		{ path: '/settings/booking', label: 'ui.ws.booking.title', icon: CalendarClock },
+		{ path: '/settings/tariffs', label: 'ui.ws.tariff_settings.title', icon: Receipt, permission: 'finance.read' },
 		{ path: '/settings/team', label: 'ui.ws.settings.team', icon: Users, permission: 'team.manage' },
 		{ path: '/settings/labels', label: 'ui.ws.settings.labels', icon: Tags, permission: 'contacts.labels.manage' },
 		{ path: '/settings/roles', label: 'ui.ws.settings.roles', icon: ShieldCheck, permission: 'roles.manage' },
@@ -39,10 +41,12 @@
 		items.filter((item) =>
 			item.path === '/settings/media'
 				? configurableMediaScopes(workspace).length > 0
-				: item.path === '/settings/booking'
-					? workspace.session.hasModule('physio') &&
-						(workspace.session.can('booking.manage') || workspace.session.can('calendar.write'))
-					: !item.permission || workspace.session.can(item.permission),
+				: item.path === '/settings/tariffs'
+					? workspace.session.hasModule('physio') && workspace.session.can('finance.read')
+					: item.path === '/settings/booking'
+						? workspace.session.hasModule('physio') &&
+							(workspace.session.can('booking.manage') || workspace.session.can('calendar.write'))
+						: !item.permission || workspace.session.can(item.permission),
 		),
 	);
 	const current = $derived(routePath(page.url));

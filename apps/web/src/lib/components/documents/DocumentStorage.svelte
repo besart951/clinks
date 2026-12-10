@@ -4,10 +4,13 @@
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	/**
 	 * What the files occupy: the total, and the largest top-level folders as bars of one colour (a share of the
-	 * total, as there is no fixed limit to measure against). Sizes stand beside each bar as text.
+	 * total, as there is no fixed limit to measure against). Sizes stand beside each bar as text. Documents have no
+	 * quota, so nothing here ever needs attention: the card shows the total and keeps the breakdown behind a
+	 * disclosure. Its name is no heading: inside `<summary>` a heading loses its role anyway.
 	 */
 	let { model }: { model: DocumentsModel } = $props();
 	const workspace = useWorkspace(),
@@ -42,63 +45,73 @@
 	const percent = (bytes: number) => `${workspace.i18n.number(Math.round(share(bytes) * 100))} %`;
 </script>
 
-<section class="bg-card rounded-xl border p-4" aria-labelledby="{uid}-title">
-	<div class="flex items-baseline justify-between gap-2">
-		<h2 id="{uid}-title" class="text-sm font-medium">{workspace.t('ui.ws.documents.storage')}</h2>
-		<p class="text-sm font-semibold tabular-nums">
-			{workspace.t('ui.ws.documents.storage_used', { size: size(total.bytes) })}
-		</p>
-	</div>
-	<p class="text-muted-foreground mt-0.5 text-xs tabular-nums">
-		{total.files === 1
-			? workspace.t('ui.ws.documents.file_count_one')
-			: workspace.t('ui.ws.documents.file_count', { count: total.files })}
-	</p>
-	{#if rows.length > 0}
-		<ul class="mt-3 grid gap-2.5" aria-label={workspace.t('ui.ws.documents.storage_by_folder')}>
-			{#each rows as row (row.key)}
-				<li
-					title={workspace.t('ui.ws.documents.storage_share', {
-						name: row.name,
-						size: size(row.bytes),
-						percent: percent(row.bytes),
-					})}
-				>
-					{#snippet label()}
-						<span class="flex items-baseline justify-between gap-2 text-xs">
-							<span class="min-w-0 truncate">{row.name}</span>
-							<span class="text-muted-foreground shrink-0 tabular-nums">{size(row.bytes)}</span>
-						</span>
-						<span class="bg-muted mt-1 block h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-							<span
-								class="bg-primary block h-full min-w-1 rounded-full"
-								style:width="{Math.round(share(row.bytes) * 100)}%"
-							></span>
-						</span>
-					{/snippet}
-					{#if row.folderId !== undefined}
-						<button
-							type="button"
-							class="hover:bg-muted -mx-1.5 block w-[calc(100%+0.75rem)] rounded-md px-1.5 py-1 text-left pointer-coarse:min-h-11"
-							onclick={() => model.open(row.folderId ?? null)}
-						>
-							{@render label()}
-						</button>
-					{:else}
-						<div class="py-1">{@render label()}</div>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<p class="text-muted-foreground mt-3 text-xs">{workspace.t('ui.ws.documents.storage_empty')}</p>
-	{/if}
-	{#if workspace.session.can('settings.manage')}
-		<a
-			class="text-muted-foreground hover:text-foreground mt-3 inline-block text-xs underline underline-offset-2"
-			href={href('/settings/storage')}
+<section class="bg-card rounded-xl border" aria-labelledby="{uid}-title">
+	<details class="group">
+		<summary
+			class="hover:bg-muted/50 flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
 		>
-			{workspace.t('ui.ws.documents.storage_manage')}
-		</a>
-	{/if}
+			<span id="{uid}-title" class="text-sm font-medium">{workspace.t('ui.ws.documents.storage')}</span>
+			<span class="text-muted-foreground ms-auto text-sm tabular-nums">
+				{workspace.t('ui.ws.documents.storage_used', { size: size(total.bytes) })}
+			</span>
+			<ChevronDown
+				class="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+				aria-hidden="true"
+			/>
+		</summary>
+		<div class="px-4 pb-4">
+			<p class="text-muted-foreground text-xs tabular-nums">
+				{total.files === 1
+					? workspace.t('ui.ws.documents.file_count_one')
+					: workspace.t('ui.ws.documents.file_count', { count: total.files })}
+			</p>
+			{#if rows.length > 0}
+				<ul class="mt-3 grid gap-2.5" aria-label={workspace.t('ui.ws.documents.storage_by_folder')}>
+					{#each rows as row (row.key)}
+						<li
+							title={workspace.t('ui.ws.documents.storage_share', {
+								name: row.name,
+								size: size(row.bytes),
+								percent: percent(row.bytes),
+							})}
+						>
+							{#snippet label()}
+								<span class="flex items-baseline justify-between gap-2 text-xs">
+									<span class="min-w-0 truncate">{row.name}</span>
+									<span class="text-muted-foreground shrink-0 tabular-nums">{size(row.bytes)}</span>
+								</span>
+								<span class="bg-muted mt-1 block h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+									<span
+										class="bg-primary block h-full min-w-1 rounded-full"
+										style:width="{Math.round(share(row.bytes) * 100)}%"
+									></span>
+								</span>
+							{/snippet}
+							{#if row.folderId !== undefined}
+								<button
+									type="button"
+									class="hover:bg-muted -mx-1.5 block w-[calc(100%+0.75rem)] rounded-md px-1.5 py-1 text-left pointer-coarse:min-h-11"
+									onclick={() => model.open(row.folderId ?? null)}
+								>
+									{@render label()}
+								</button>
+							{:else}
+								<div class="py-1">{@render label()}</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="text-muted-foreground mt-3 text-xs">{workspace.t('ui.ws.documents.storage_empty')}</p>
+			{/if}
+			{#if workspace.session.can('settings.manage')}
+				<a
+					class="text-muted-foreground hover:text-foreground mt-3 inline-block text-xs underline underline-offset-2"
+					href={href('/settings/storage')}
+				>
+					{workspace.t('ui.ws.documents.storage_manage')}
+				</a>
+			{/if}
+		</div>
+	</details>
 </section>

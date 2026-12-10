@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import { onMount } from 'svelte';
 	import Upload from '@lucide/svelte/icons/upload';
 	import Landmark from '@lucide/svelte/icons/landmark';
@@ -7,6 +8,7 @@
 	import * as Table from '@clinks/ui/components/ui/table';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -37,7 +39,9 @@
 <svelte:head><title>{workspace.t('ui.ws.payments.title')} · CLinks</title></svelte:head>
 
 <ModuleGate module="finance" permission="finance.read">
-	<PageHeader title={workspace.t('ui.ws.module.finance')} />
+	<PageHeader title={workspace.t('ui.ws.module.finance')}>
+		{#snippet actions()}{#if !canWrite}<AccessLabel access="view" />{/if}{/snippet}
+	</PageHeader>
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{#snippet children({ imports, entries, invoices })}
@@ -46,8 +50,13 @@
 					{#if canWrite}
 						<Card.Root>
 							<Card.Header>
-								<Card.Title><h2>{workspace.t('ui.ws.payments.import')}</h2></Card.Title>
-								<Card.Description>{workspace.t('ui.ws.payments.import_text')}</Card.Description>
+								<Card.Title class="flex items-center gap-1">
+									<h2>{workspace.t('ui.ws.payments.import')}</h2>
+									<Toggletip label={workspace.t('ui.ws.help.about', { topic: workspace.t('ui.ws.payments.import') })}>
+										{workspace.t('ui.ws.payments.import_text')}
+									</Toggletip>
+								</Card.Title>
+								<Card.Description>{workspace.t('ui.ws.payments.import_short')}</Card.Description>
 							</Card.Header>
 							<Card.Content class="space-y-3">
 								<input

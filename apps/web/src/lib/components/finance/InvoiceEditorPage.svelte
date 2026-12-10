@@ -10,8 +10,12 @@
 	import InvoiceDocument from './InvoiceDocument.svelte';
 	import InvoiceAccountHint from './InvoiceAccountHint.svelte';
 	import InvoiceLines from './InvoiceLines.svelte';
+	import PhysioCaseFields from '#lib/components/physio-billing/PhysioCaseFields.svelte';
+	import PhysioCheckCard from '#lib/components/physio-billing/PhysioCheckCard.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
+	import UnitInput from '#lib/components/common/UnitInput.svelte';
+	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
@@ -32,7 +36,10 @@
 	/** A numbered invoice can be paid once an IBAN or a QR-IBAN is on file. */
 	const payable = $derived(!workspace.session.tenant || paymentDetails(workspace.session.tenant, '1') !== null);
 	const heading = 'text-muted-foreground text-xs font-semibold tracking-wider uppercase';
-	onMount(() => model.resource.connect());
+	onMount(() => {
+		const stops = [model.resource.connect(), model.physio.resource.connect()];
+		return () => stops.forEach((stop) => stop());
+	});
 
 	let editingPeriod = $state(false);
 	let periodStart = $state<HTMLInputElement | null>(null);
@@ -41,6 +48,24 @@
 		editingPeriod = true;
 		await tick();
 		periodStart?.focus();
+	}
+
+	let previewOpen = $state(false);
+
+	/** Scales the A4 sheet down to the phone's width; the wrapper takes the scaled height, so nothing overlaps. */
+	function fitWidth(frame: HTMLElement) {
+		const sheet = frame.firstElementChild as HTMLElement | null;
+		if (!sheet) return;
+		const update = () => {
+			const scale = Math.min(1, frame.clientWidth / sheet.offsetWidth);
+			sheet.style.transform = `scale(${scale})`;
+			frame.style.height = `${sheet.offsetHeight * scale}px`;
+		};
+		const observer = new ResizeObserver(update);
+		observer.observe(frame.parentElement ?? frame);
+		observer.observe(sheet);
+		update();
+		return () => observer.disconnect();
 	}
 
 	async function save(issue: boolean) {
@@ -81,7 +106,8 @@
 								</span>
 							</div>
 						</div>
-						<div class="ml-auto flex flex-wrap gap-2">
+						<!-- On a phone these move to the bar at the bottom, in reach of the thumb. -->
+						<div class="ml-auto hidden flex-wrap gap-2 md:flex">
 							<Button variant="outline" size="sm" onclick={() => workspace.platform.files.print()}>
 								<Eye class="size-4" aria-hidden="true" />{workspace.t('ui.ws.invoice.pdf_preview')}
 							</Button>
@@ -98,7 +124,7 @@
 				<div class="grid xl:grid-cols-[minmax(0,1fr)_24rem]">
 					<!-- First in the document, so a phone starts with the form; from xl it is the right-hand column. -->
 					<aside
-						class="bg-background grid content-start gap-4 border-b p-4 sm:p-5 xl:sticky xl:top-14 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:border-b-0 xl:border-l"
+						class="bg-background grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 border-b p-4 sm:p-5 xl:sticky xl:top-14 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:border-b-0 xl:border-l"
 						aria-label={workspace.t('ui.ws.invoice.inspector')}
 					>
 						{#if !payable}<InvoiceAccountHint />{/if}
@@ -118,8 +144,14 @@
 								<FormField id="inv-date" label={workspace.t('ui.ws.finance.issue_date')}>
 									<Input id="inv-date" type="date" class="bg-field" bind:value={model.issueDate} />
 								</FormField>
-								<FormField id="inv-days" label={workspace.t('ui.ws.finance.payment_days')}>
-									<Input id="inv-days" type="number" min="0" class="bg-field" bind:value={model.paymentDays} />
+								<FormField id="inv-days" label={workspace.t('ui.ws.finance.payment_term')}>
+									<UnitInput
+										id="inv-days"
+										class="bg-field"
+										maxlength={3}
+										unit={workspace.t('ui.ws.unit.days')}
+										bind:value={() => model.paymentDays, (next) => (model.paymentDays = next ?? 0)}
+									/>
 								</FormField>
 							</div>
 							{#if editingPeriod || model.hasExplicitServicePeriod || model.fields.serviceFrom || model.fields.serviceTo}
@@ -156,6 +188,19 @@
 								</Button>
 							{/if}
 						</section>
+
+						{#if model.physioCase}
+							<PhysioCheckCard
+								check={{
+									issues: model.physioIssues(workspace.t('ui.ws.invoice.draft_number')),
+									patientPath: model.partyId ? href(`/physio/${model.partyId}`) : null,
+								}}
+							/>
+							<PhysioCaseFields
+								bind:physioCase={model.physioCase}
+								prescriptions={model.physio.prescriptionsOf(model.partyId)}
+							/>
+						{/if}
 
 						<InvoiceLines {model} />
 
@@ -199,8 +244,9 @@
 						</section>
 					</aside>
 
+					<!-- The sheet beside or below the form from a tablet on; a phone opens it full screen. -->
 					<section
-						class="bg-sunken min-w-0 p-4 sm:p-6 xl:col-start-1 xl:row-start-1 xl:p-10"
+						class="bg-sunken hidden min-w-0 p-4 sm:p-6 md:block xl:col-start-1 xl:row-start-1 xl:p-10"
 						aria-label={workspace.t('ui.ws.invoice.preview')}
 					>
 						{#if workspace.session.tenant}
@@ -215,7 +261,52 @@
 						{/if}
 					</section>
 				</div>
+				<div
+					class="bg-background/95 sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border-t px-4 py-3 backdrop-blur md:hidden"
+				>
+					<!-- Above the phone's bottom navigation, which is 3.25rem plus the safe area. -->
+					<!-- Icon only: three labelled buttons do not fit a 320 px phone. -->
+					<Button
+						variant="outline"
+						size="icon"
+						class="touch-target shrink-0"
+						aria-label={workspace.t('ui.ws.invoice.preview')}
+						onclick={() => (previewOpen = true)}
+					>
+						<Eye class="size-4" aria-hidden="true" />
+					</Button>
+					<Button variant="ghost" disabled={model.busy} onclick={() => save(false)}>
+						{workspace.t('ui.ws.invoice.save_draft_short')}
+					</Button>
+					<Button class="ms-auto" disabled={model.busy || !model.partyId} onclick={() => save(true)}>
+						<Send class="size-4" aria-hidden="true" />{workspace.t('ui.ws.invoice.issue')}
+					</Button>
+				</div>
 			</div>
+			<Sheet.Root bind:open={previewOpen}>
+				<Sheet.Content
+					side="bottom"
+					closeLabel={workspace.t('ui.ws.close')}
+					class="gap-0 rounded-none p-0 data-[side=bottom]:h-dvh data-[side=bottom]:max-h-dvh"
+				>
+					<Sheet.Header class="border-b">
+						<Sheet.Title>{workspace.t('ui.ws.invoice.preview')}</Sheet.Title>
+					</Sheet.Header>
+					<div class="bg-sunken min-h-0 flex-1 overflow-y-auto p-3">
+						{#if workspace.session.tenant && previewOpen}
+							<div class="overflow-hidden" {@attach fitWidth}>
+								<div class="invoice-sheet w-[794px] origin-top-left rounded-sm">
+									<InvoiceDocument
+										invoice={model.preview(workspace.t('ui.ws.invoice.draft_number'))}
+										recipient={contact?.billing ?? null}
+										tenant={workspace.session.tenant}
+									/>
+								</div>
+							</div>
+						{/if}
+					</div>
+				</Sheet.Content>
+			</Sheet.Root>
 		{/snippet}
 	</AsyncView>
 </ModuleGate>

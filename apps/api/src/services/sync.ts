@@ -1,6 +1,11 @@
+import { assertPhysioIssuable } from './physio-billing.ts';
+import { invoiceFromRow } from './invoice-rows.ts';
+import { tariffLineValid } from '@clinks/domain/physio-billing';
+import type { InvoiceLine } from '@clinks/domain/types';
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
 import { coreModules } from '@clinks/domain/types';
+import { startOfWeek } from '@clinks/domain/dates';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
@@ -19,7 +24,8 @@ import { isContactPointChannel, isContactPointContext } from '@clinks/domain/par
 import { checkContactLabels, type LabelProblem } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import { assertMayRemoveParty } from './party-guard.ts';
-import { activeRole } from './permissions.ts';
+import { enforceRateLimit } from '../rate-limit.ts';
+import { activeRole, permissionModule } from './permissions.ts';
 import { labelOptions } from './label-options.ts';
 import { storeDocument } from './files.ts';
 import { uploadToFields } from '@clinks/sync-schema/mapping';
@@ -31,6 +37,8 @@ import { appointmentChanged, mailedFromFields } from './appointment-mail.ts';
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
+import { careTables, careWrite } from './care-services.ts';
+import { careRecordWrite } from './care-record.ts';
 import { PlanWrites } from './plan-writes.ts';
 import { InvoiceArchive } from './invoice-archive.ts';
 import type { Caller, Services } from './context.ts';
@@ -66,12 +74,15 @@ export class SyncService {
 		const tenantId = claims.tenant_id;
 		if (!tenantId) throw forbidden();
 		await inScope(this.#services.db, { tenantId, userId: claims.sub }, async (tx) => {
-			// Snapshot imports bring their own appointments, including manually moved visits.
-			if (mode === 'import' && request.ops.some((op) => op.table === 'spitex_visit_needs'))
-				await sql`select set_config('clinks.import_visit_snapshot','on',true)`.execute(tx);
 			const deferred: { table: SyncedTableName; fields: Fields }[] = [];
 			const role = await activeRole(tx, tenantId, claims.sub);
 			if (!role) throw forbidden();
+			if (mode === 'import') {
+				if (!roleGrants(role, 'settings.manage')) throw forbidden();
+				enforceRateLimit(this.#services.limiter, 'sync-import:' + tenantId + ':' + claims.sub, 120);
+				if (request.ops.some((op) => op.table === 'spitex_visit_needs'))
+					await sql`select set_config('clinks.import_visit_snapshot','on',true)`.execute(tx);
+			}
 			const entitlements = await tx
 				.selectFrom('tenants')
 				.select(['enabledModules', 'timeZone'])
@@ -87,7 +98,8 @@ export class SyncService {
 				if (!isSyncedTable(op.table)) throw new ApiError(400, 'error.validation', { table: 'error.ws.not_found' });
 				const table = op.table;
 				const permission = syncedTables[table].write;
-				if (!roleGrants(role, permission) || (permission && !modules.has(permission.split('.')[0]))) throw forbidden();
+				const mod = permission && permissionModule(permission);
+				if (!roleGrants(role, permission) || (mod && !modules.has(mod))) throw forbidden();
 				if (op.data?.tenant_id !== undefined && op.data.tenant_id !== tenantId) throw forbidden();
 				const roleCheck: RoleCheck = {
 					grants: (permission) => roleGrants(role, permission),
@@ -102,6 +114,27 @@ export class SyncService {
 					await labelCatalogWrite(tx, table, op, roleCheck);
 				if (mode === 'upload') await checkPlannable(tx, table, op);
 				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
+				const decides =
+					workTimeTables.has(table) && (await workTimeWrite(tx, table, op, roleCheck, claims.sub)) === 'decide';
+				const closes =
+					careTables.has(table) &&
+					(await careWrite(
+						tx,
+						table,
+						op,
+						roleCheck,
+						{ userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
+						await storedAndMerged(tx, table, op),
+					)) === 'decide';
+				if (table === 'vital_signs' || table === 'wound_entries') {
+					const { stored, merged } = await storedAndMerged(tx, table, op);
+					await careRecordWrite(
+						tx,
+						table,
+						{ check: roleCheck, userId: claims.sub },
+						{ stored, merged: op.op === 'DELETE' ? null : merged },
+					);
+				}
 				const action = await this.#apply(
 					tx,
 					{ tenantId, userId: claims.sub, plan },
@@ -109,6 +142,18 @@ export class SyncService {
 					op,
 					mode === 'import' ? deferred : null,
 				);
+				if (decides)
+					await tx
+						.updateTable('work_time_weeks')
+						.set({ decidedBy: claims.sub, decidedAt: this.#services.now() })
+						.where('id', '=', op.id)
+						.execute();
+				if (closes)
+					await tx
+						.updateTable('care_months')
+						.set({ releasedBy: claims.sub, releasedAt: this.#services.now() })
+						.where('id', '=', op.id)
+						.execute();
 				if (action && syncedTables[table].audit)
 					await audit(
 						tx,
@@ -262,6 +307,9 @@ export class SyncService {
 			Object.keys(fields).some((key) => key !== 'read' && fields[key] !== dbToFields(table, existing)[key])
 		)
 			throw forbidden();
+		// Tariff lines are recomputed: a known code, its points and points × value rounded to 5 Rappen.
+		if (table === 'invoices' && Array.isArray(merged.lines) && !(merged.lines as InvoiceLine[]).every(tariffLineValid))
+			throw new ApiError(400, 'error.ws.physio.line_amount', { lines: 'error.ws.physio.line_amount' });
 		return 'apply';
 	}
 
@@ -301,9 +349,12 @@ export class SyncService {
 			if ((error as { code?: string }).code === '23505') throw new ApiError(409, 'error.conflict');
 			throw error;
 		}
-		// Issued now: the PDF/A is archived with the invoice, in the same transaction.
-		if (table === 'invoices' && (stored?.status ?? 'draft') === 'draft' && merged.status !== 'draft')
+		// Issued now: a physio invoice passes its check, then the PDF/A is archived with it, in the same transaction.
+		if (table === 'invoices' && (stored?.status ?? 'draft') === 'draft' && merged.status !== 'draft') {
+			const row = await tx.selectFrom('invoices').selectAll().where('id', '=', op.id).executeTakeFirstOrThrow();
+			await assertPhysioIssuable(tx, scope.tenantId, invoiceFromRow(row));
 			await this.#archive.issue(tx, scope, op.id);
+		}
 		return existing ? 'updated' : 'created';
 	}
 }
@@ -512,6 +563,61 @@ async function labelCatalogWrite(
  * A link made for a role (the GP of a Spitex client) is changed only by who may set that role; one without a role
  * needs only the contacts' write right, checked with the table. A link that is not visible counts as missing.
  */
+const workTimeTables: ReadonlySet<SyncedTableName> = new Set(['work_time_blocks', 'work_time_days', 'work_time_weeks']);
+
+/**
+ * Working time is personal. Blocks and days: only one's own, and not in a week that is handed in or approved.
+ * Weeks: the owner hands one in (and may withdraw it while it waits); an approver approves or hands it back.
+ * Returns 'decide' when the write approves a week, so the caller records who decided.
+ */
+async function workTimeWrite(
+	tx: Tx,
+	table: SyncedTableName,
+	op: SyncWriteRequest['ops'][number],
+	check: RoleCheck,
+	userId: string,
+): Promise<'decide' | undefined> {
+	const row = await tx.selectFrom(table).selectAll().where('id', '=', op.id).executeTakeFirst();
+	const stored = row ? dbToFields(table, row) : null;
+	const fields = op.op === 'DELETE' ? {} : uploadToFields(table, op.data ?? {}).fields;
+	const merged = { ...stored, ...fields };
+	if (stored && fields.userId !== undefined && fields.userId !== stored.userId) throw forbidden();
+	if (table === 'work_time_weeks') {
+		const approver = check.grants('time.approve');
+		if (op.op === 'DELETE') {
+			if (!stored || approver || (stored.userId === userId && stored.status === 'submitted')) return undefined;
+			throw forbidden();
+		}
+		if (merged.status === 'approved') {
+			if (!approver || !stored) throw forbidden();
+			return 'decide';
+		}
+		// Handing in: one's own week, once. A handed-in week changes only by withdrawing or deciding it.
+		if (merged.userId !== userId || stored) throw forbidden();
+		return undefined;
+	}
+	for (const candidate of [stored, op.op === 'DELETE' ? null : merged]) {
+		if (!candidate) continue;
+		if (candidate.userId !== userId) throw forbidden();
+		const closed = await tx
+			.selectFrom('work_time_weeks')
+			.select('id')
+			.where('userId', '=', userId)
+			.where('weekStart', '=', startOfWeek(String(candidate.date).slice(0, 10)))
+			.executeTakeFirst();
+		if (closed) throw new ApiError(409, 'error.ws.time.week_locked');
+	}
+	return undefined;
+}
+
+/** The row as stored and as it will be after the write, as synced fields. */
+async function storedAndMerged(tx: Tx, table: SyncedTableName, op: SyncWriteRequest['ops'][number]) {
+	const row = await tx.selectFrom(table).selectAll().where('id', '=', op.id).executeTakeFirst();
+	const stored = row ? dbToFields(table, row) : null;
+	const fields = op.op === 'DELETE' ? {} : uploadToFields(table, op.data ?? {}).fields;
+	return { stored, merged: { ...stored, ...fields } };
+}
+
 async function partyLinkWrite(tx: Tx, op: SyncWriteRequest['ops'][number], check: RoleCheck) {
 	const existing = await tx.selectFrom('party_links').select(['role']).where('id', '=', op.id).executeTakeFirst();
 	if (existing?.role && (!isPartyRole(existing.role) || !canSetPartyRole(existing.role, check))) throw forbidden();

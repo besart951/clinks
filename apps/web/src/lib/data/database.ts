@@ -1,3 +1,7 @@
+import type { TargetTimeEntry, WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
+import type { CareMonth, CareOrder, VisitService } from '@clinks/domain/care-services';
+import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
+import type { CareGoal, Medication, VitalLimits, VitalSign, Wound, WoundEntry } from '@clinks/domain/care-record';
 import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
 import { ApiError } from './api-error.ts';
 import type { DocumentShareView } from '@clinks/contracts/documents';
@@ -142,6 +146,21 @@ export interface Tables {
 	timeEntries: TimeEntry;
 	visitNeeds: VisitNeed;
 	weekReleases: WeekRelease;
+	workBlocks: WorkBlock;
+	workDays: WorkDay;
+	workWeeks: WorkWeek;
+	workAccounts: WorkAccount;
+	targetTimes: TargetTimeEntry;
+	careOrders: CareOrder;
+	visitServices: VisitService;
+	careMonths: CareMonth;
+	physioTariffSettings: PhysioTariffSettings;
+	careGoals: CareGoal;
+	medications: Medication;
+	vitalLimits: VitalLimits;
+	vitalSigns: VitalSign;
+	wounds: Wound;
+	woundEntries: WoundEntry;
 	notifications: AppNotification;
 	audit: AuditEntry & { mergedId?: string };
 	storageSettings: StorageSettings;
@@ -201,6 +220,21 @@ export const tableNames: readonly TableName[] = [
 	'timeEntries',
 	'visitNeeds',
 	'weekReleases',
+	'workBlocks',
+	'workDays',
+	'workWeeks',
+	'workAccounts',
+	'targetTimes',
+	'careOrders',
+	'visitServices',
+	'careMonths',
+	'physioTariffSettings',
+	'careGoals',
+	'medications',
+	'vitalLimits',
+	'vitalSigns',
+	'wounds',
+	'woundEntries',
 	'notifications',
 	'audit',
 	'storageSettings',

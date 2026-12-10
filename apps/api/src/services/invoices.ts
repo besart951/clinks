@@ -1,8 +1,9 @@
+import { assertSendable } from './physio-billing.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { invoiceFromRow } from './invoice-rows.ts';
 import type { Tx } from '@clinks/db/scope';
 import type { InvoiceSendInput } from '@clinks/contracts/finance';
-import { nextReminder, type InvoiceSettings } from '@clinks/domain/invoicing';
+import { nextReminder, statutoryInterestRate, type InvoiceSettings } from '@clinks/domain/invoicing';
 import type { InvoiceReminder, InvoiceSend } from '@clinks/domain/types';
 import { uuid } from '../crypto.ts';
 import { ApiError } from '../errors.ts';
@@ -44,16 +45,20 @@ export class InvoiceService {
 		return withPermission(this.#services.db, claims, 'finance.write', async (tx, scope) => {
 			const invoice = await tx
 				.selectFrom('invoices')
-				.select(['status', 'documentId', 'pdfSha256'])
+				.select(['status', 'documentId', 'pdfSha256', 'physioCase'])
 				.where('id', '=', invoiceId)
 				.forUpdate()
 				.executeTakeFirst();
 			if (!invoice) throw new ApiError(404, 'error.ws.not_found');
+			assertSendable(invoice);
 			if (invoice.status === 'draft' || invoice.status === 'cancelled')
 				throw new ApiError(400, 'error.ws.invoice_not_issued');
 			// Issued before the archive existed: archived now, once, before it goes out.
 			const documentId = invoice.documentId ?? (await this.#archive.issue(tx, scope, invoiceId));
 			if (!documentId) throw new ApiError(400, 'error.ws.invoice_not_issued');
+			const archive = invoice.documentId
+				? invoice
+				: await tx.selectFrom('invoices').select('pdfSha256').where('id', '=', invoiceId).executeTakeFirstOrThrow();
 			return this.deliver(
 				tx,
 				scope,
@@ -62,7 +67,7 @@ export class InvoiceService {
 					kind: 'invoice',
 					level: null,
 					documentId: String(documentId),
-					sha256: invoice.documentId ? (invoice.pdfSha256 as string | null) : null,
+					sha256: archive.pdfSha256 as string | null,
 					to: input.to,
 					method: input.method,
 				},
@@ -102,6 +107,7 @@ export class InvoiceService {
 				dueDate: next.dueDate,
 				text: next.step.text,
 				interest: settings.defaultInterest,
+				interestRate: settings.interestRate ?? statutoryInterestRate,
 			});
 			if (!archived) throw new ApiError(400, 'error.ws.invoice_not_issued');
 			const reminder: InvoiceReminder = {

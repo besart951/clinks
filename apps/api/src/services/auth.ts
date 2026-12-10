@@ -1,5 +1,5 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-import type { Tx } from '@clinks/db/scope';
+import { setScope, type Tx } from '@clinks/db/scope';
 import type { SignInResponse } from '@clinks/contracts/auth';
 import { encodeBase32UpperCaseNoPadding } from '@oslojs/encoding';
 import { createTOTPKeyURI, verifyHOTP } from '@oslojs/otp';
@@ -100,7 +100,7 @@ export class AuthService {
 			if (!credentials) throw invalidCredentials();
 			const user = await tx
 				.selectFrom('users')
-				.select('emailVerifiedAt')
+				.select(['emailVerifiedAt', 'globalRole'])
 				.where('id', '=', account.id)
 				.executeTakeFirstOrThrow();
 			if (!user.emailVerifiedAt)
@@ -108,7 +108,10 @@ export class AuthService {
 					status: 'verify_email' as const,
 					challenge: await issueCode(tx, { purpose: 'verify_email', userId: account.id, now: now() }),
 				};
-			if (credentials.totpEnabledAt) {
+			if (
+				credentials.totpEnabledAt &&
+				(user.globalRole !== null || !(await this.#regularLoginMfaPaused(tx, account.id)))
+			) {
 				const challenge = await issueCode(tx, { purpose: 'two_factor', userId: account.id, now: now() });
 				return { status: 'two_factor' as const, challengeId: challenge.id };
 			}
@@ -121,13 +124,27 @@ export class AuthService {
 		};
 	}
 
+	// Platform memberships are visible under the signed-in user's own RLS scope.
+	async #regularLoginMfaPaused(tx: Tx, userId: string): Promise<boolean> {
+		if (!this.#services.config.AUTH_REGULAR_LOGIN_MFA_PAUSED) return false;
+		await setScope(tx, { tenantId: null, userId });
+		const platformMembership = await tx
+			.selectFrom('memberships')
+			.select('id')
+			.where('userId', '=', userId)
+			.where('platformAccess', '=', true)
+			.where('status', '=', 'active')
+			.executeTakeFirst();
+		return !platformMembership;
+	}
+
 	async confirmTwoFactor(input: { challengeId: string; code: string }, caller: Caller): Promise<OpenedSession> {
 		this.#limit(`two-factor:ip:${caller.ip}`, 20);
 		const challenge = await openChallenge(this.#services.db, input.challengeId, this.#services.now());
-		if (!(await this.#checkSecondFactor(challenge.userId, input.code)))
-			throw new ApiError(400, 'error.ws.invalid_code');
 		return this.#services.db.transaction().execute(async (tx) => {
-			await lockCredentials(tx, challenge.userId);
+			const credentials = await lockCredentials(tx, challenge.userId);
+			if (!(await this.#checkSecondFactor(tx, credentials, input.code)))
+				throw new ApiError(400, 'error.ws.invalid_code');
 			if (!(await useUp(tx, input.challengeId, this.#services.now()))) throw new ApiError(400, 'error.ws.invalid_code');
 			return (await this.#signedIn(tx, challenge.userId, caller, true)).session;
 		});
@@ -271,37 +288,35 @@ export class AuthService {
 
 	/** Stores a new encrypted secret that becomes active once a code from it is confirmed. */
 	async setUpTwoFactor(claims: AccessClaims) {
-		const credentials = await this.#credentials(claims.sub);
-		if (credentials.totpEnabledAt) throw new ApiError(409, 'error.two_factor_enabled');
-		const secret = randomBytes(20);
-		const sealed = await this.#sealTotpSecret(claims.sub, secret);
-		await this.#services.db
-			.updateTable('auth.credentials')
-			.set({ totpSecret: sealed, totpLastStep: null })
-			.where('userId', '=', claims.sub)
-			.execute();
-		const user = await this.#services.db
-			.selectFrom('users')
-			.select('email')
-			.where('id', '=', claims.sub)
-			.executeTakeFirstOrThrow();
-		return {
-			secret: encodeBase32UpperCaseNoPadding(secret),
-			otpauthUri: createTOTPKeyURI('CLinks', user.email, secret, 30, 6),
-		};
+		return this.#services.db.transaction().execute(async (tx) => {
+			const credentials = await lockCredentials(tx, claims.sub);
+			if (credentials.totpEnabledAt) throw new ApiError(409, 'error.two_factor_enabled');
+			const secret = randomBytes(20);
+			const sealed = await this.#sealTotpSecret(claims.sub, secret);
+			await tx
+				.updateTable('auth.credentials')
+				.set({ totpSecret: sealed, totpLastStep: null })
+				.where('userId', '=', claims.sub)
+				.execute();
+			const user = await tx.selectFrom('users').select('email').where('id', '=', claims.sub).executeTakeFirstOrThrow();
+			return {
+				secret: encodeBase32UpperCaseNoPadding(secret),
+				otpauthUri: createTOTPKeyURI('CLinks', user.email, secret, 30, 6),
+			};
+		});
 	}
 
 	async enableTwoFactor(claims: AccessClaims, code: string, caller: Caller) {
 		this.#limit(`two-factor:enable:${claims.sub}`, 10);
-		const credentials = await this.#credentials(claims.sub);
-		if (!credentials.totpSecret || credentials.totpEnabledAt)
-			throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
-		const secret = await this.#decodeTotpSecret(claims.sub, credentials.totpSecret);
-		const current = this.#services.now();
-		const step = matchingTotpStep(secret, code, current);
-		if (step === null) throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
-		const codes = Array.from({ length: recoveryCodeCount }, recoveryCode);
-		await this.#services.db.transaction().execute(async (tx) => {
+		return this.#services.db.transaction().execute(async (tx) => {
+			const credentials = await lockCredentials(tx, claims.sub);
+			if (!credentials.totpSecret || credentials.totpEnabledAt)
+				throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
+			const secret = await this.#decodeTotpSecret(claims.sub, credentials.totpSecret);
+			const current = this.#services.now();
+			const step = matchingTotpStep(secret, code, current);
+			if (step === null) throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
+			const codes = Array.from({ length: recoveryCodeCount }, recoveryCode);
 			await tx
 				.updateTable('auth.credentials')
 				.set({ totpEnabledAt: current, totpLastStep: String(step) })
@@ -313,18 +328,18 @@ export class AuthService {
 				.values(codes.map((value) => ({ id: uuid(), userId: claims.sub, codeHash: hashSecret(value), usedAt: null })))
 				.execute();
 			await audit(tx, { action: 'auth.two_factor_enabled', actorId: claims.sub }, caller);
+			return { recoveryCodes: codes };
 		});
-		return { recoveryCodes: codes };
 	}
 
 	async disableTwoFactor(claims: AccessClaims, input: { code: string; password: string }, caller: Caller) {
 		this.#limit(`two-factor:disable:${claims.sub}`, 5);
-		const credentials = await this.#credentials(claims.sub);
-		if (!(await verifyPassword(credentials.passwordHash, input.password)))
-			throw new ApiError(400, 'error.ws.wrong_password', { password: 'error.ws.wrong_password' });
-		if (!(await this.#checkSecondFactor(claims.sub, input.code)))
-			throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
-		await this.#services.db.transaction().execute(async (tx) => {
+		return this.#services.db.transaction().execute(async (tx) => {
+			const credentials = await lockCredentials(tx, claims.sub);
+			if (!(await verifyPassword(credentials.passwordHash, input.password)))
+				throw new ApiError(400, 'error.ws.wrong_password', { password: 'error.ws.wrong_password' });
+			if (!(await this.#checkSecondFactor(tx, credentials, input.code)))
+				throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
 			await tx
 				.updateTable('auth.credentials')
 				.set({ totpSecret: null, totpEnabledAt: null, totpLastStep: null })
@@ -360,15 +375,19 @@ export class AuthService {
 	}
 
 	/** A TOTP code (accepted at most once per 30s step), or an unused recovery code (consumed once). */
-	async #checkSecondFactor(userId: string, code: string): Promise<boolean> {
-		const credentials = await this.#credentials(userId);
+	async #checkSecondFactor(
+		tx: Tx,
+		credentials: Awaited<ReturnType<typeof lockCredentials>>,
+		code: string,
+	): Promise<boolean> {
+		const userId = credentials.userId;
 		if (!credentials.totpSecret || !credentials.totpEnabledAt) return false;
 		const trimmed = code.trim();
 		if (/^[0-9]{6}$/.test(trimmed)) {
 			const secret = await this.#decodeTotpSecret(userId, credentials.totpSecret);
 			const step = matchingTotpStep(secret, trimmed, this.#services.now());
 			if (step === null) return false;
-			const claimed = await this.#services.db
+			const claimed = await tx
 				.updateTable('auth.credentials')
 				.set({ totpLastStep: String(step) })
 				.where('userId', '=', userId)
@@ -377,7 +396,7 @@ export class AuthService {
 			return claimed.numUpdatedRows === 1n;
 		}
 		const hash = hashSecret(trimmed.toLowerCase());
-		const recovery = await this.#services.db
+		const recovery = await tx
 			.selectFrom('auth.recoveryCodes')
 			.select(['id', 'codeHash'])
 			.where('userId', '=', userId)
@@ -385,7 +404,7 @@ export class AuthService {
 			.execute();
 		const match = recovery.find((row) => sameBytes(row.codeHash, hash));
 		if (!match) return false;
-		const spent = await this.#services.db
+		const spent = await tx
 			.updateTable('auth.recoveryCodes')
 			.set({ usedAt: this.#services.now() })
 			.where('id', '=', match.id)
@@ -447,7 +466,7 @@ function matchingTotpStep(secret: Uint8Array, code: string, now: Date): number |
 function lockCredentials(tx: Tx, userId: string) {
 	return tx
 		.selectFrom('auth.credentials')
-		.select('totpEnabledAt')
+		.selectAll()
 		.where('userId', '=', userId)
 		.forUpdate()
 		.executeTakeFirstOrThrow();

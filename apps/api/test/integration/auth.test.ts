@@ -303,12 +303,29 @@ describe('two-factor sign-in', () => {
 			'secret is JWE ciphertext, not raw bytes',
 		);
 
-		const enabled = await api
-			.client()
-			.call('POST', '/me/two-factor/enable', { token, body: { code: api.totp(setup.body.secret) } });
+		const enable = () =>
+			api.client().call('POST', '/me/two-factor/enable', { token, body: { code: api.totp(setup.body.secret) } });
+		const enrollment = await Promise.all([enable(), enable()]);
+		assert.deepEqual(enrollment.map((r) => r.status).sort(), [200, 400]);
+		const enabled = enrollment.find((r) => r.status === 200)!;
 		assert.equal(enabled.body.recoveryCodes.length, 10);
 
 		const browser = api.client();
+		api.config.AUTH_REGULAR_LOGIN_MFA_PAUSED = true;
+		try {
+			const paused = await api.client().call('POST', '/auth/sign-in', { body: { email: 'totp@example.ch', password } });
+			assert.equal(paused.body.status, 'authenticated');
+			await api.owner
+				.updateTable('users')
+				.set({ globalRole: 'super_administrator' })
+				.where('email', '=', 'totp@example.ch')
+				.execute();
+			const privileged = await browser.call('POST', '/auth/sign-in', { body: { email: 'totp@example.ch', password } });
+			assert.equal(privileged.body.status, 'two_factor');
+		} finally {
+			api.config.AUTH_REGULAR_LOGIN_MFA_PAUSED = false;
+			await api.owner.updateTable('users').set({ globalRole: null }).where('email', '=', 'totp@example.ch').execute();
+		}
 		const signIn = await browser.call('POST', '/auth/sign-in', { body: { email: 'totp@example.ch', password } });
 		assert.equal(signIn.body.status, 'two_factor');
 		assert.equal(browser.cookie, null, 'no session before the second factor');

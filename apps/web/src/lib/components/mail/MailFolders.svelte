@@ -98,7 +98,7 @@
 		{@const Icon = icons[folder]}
 		{@const target = canWrite && folder !== 'snoozed' && droppable.has(folder)}
 		<button
-			class="hover:bg-muted flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm aria-pressed:bg-muted aria-pressed:font-medium {over ===
+			class="hover:bg-muted aria-pressed:bg-card aria-pressed:shadow-card aria-pressed:ring-border flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] aria-pressed:font-semibold aria-pressed:ring-1 {over ===
 			folder
 				? 'ring-primary bg-primary/10 ring-2'
 				: ''}"
@@ -116,7 +116,7 @@
 						{model.count(folder)}
 					</span>{/if}{:else if model.unread(folder) > 0}<span
 					class="rounded-full px-1.5 text-[11px] tabular-nums {folder === 'inbox'
-						? 'bg-primary text-primary-foreground'
+						? 'bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))] text-primary font-semibold'
 						: 'bg-muted-foreground/15 text-muted-foreground'}"
 					aria-label={workspace.t('ui.ws.mail.unread_count', { count: model.unread(folder) })}
 				>

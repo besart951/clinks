@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MediaHeader from './MediaHeader.svelte';
 	import { onMount } from 'svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { OfferManagement, OfferView, OfferWrite } from '@clinks/contracts/media-offers';
@@ -36,14 +37,15 @@
 	});
 </script>
 
-<header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-	<h1 class="text-2xl font-semibold">{workspace.t('ui.ws.offers.title')}</h1>
-	{#if data && editing === undefined && data.merchants.length && data.choices.length}<Button
-			onclick={() => (editing = null)}
-		>
-			{workspace.t('ui.ws.offers.add')}
-		</Button>{/if}
-</header>
+<MediaHeader>
+	{#snippet actions()}
+		{#if data && editing === undefined && data.merchants.length && data.choices.length}<Button
+				onclick={() => (editing = null)}
+			>
+				{workspace.t('ui.ws.offers.add')}
+			</Button>{/if}
+	{/snippet}
+</MediaHeader>
 {#if error}<p role="alert">{error}</p>
 	<Button variant="outline" disabled={busy} onclick={load}>{workspace.t('ui.ws.offers.reload')}</Button>{/if}
 {#if data}

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { body, empty, json, route, requireClientHeader, type RouteDeps, type Router } from './helpers.ts';
 import { planAdministration } from '../services/media/plan-writes.ts';
 import { readPlans } from '../services/media/plan-reads.ts';
-import { missingViewer, resolveMediaViewer } from '../services/media/viewer-identity.ts';
+import { missingViewer, resolveMediaViewer, viewerModes } from '../services/media/viewer-identity.ts';
 import { mediaViewerCookie } from './media-viewer.ts';
 export function registerMediaPlanRoutes(app: Router, me: Router, { services, caller }: RouteDeps) {
 	const desk = planAdministration(services),
@@ -68,7 +68,7 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 		return inScope(services.db, { tenantId: ctx.tenantId, userId: null }, async (tx) => {
 			const viewer = await resolveMediaViewer(tx, ctx, token, services.now());
 			const plans =
-				ctx.scope === 'physio' && !viewer.linkedPatient
+				!(await viewerModes(tx, ctx)).personalAssignments || (ctx.scope === 'physio' && !viewer.linkedPatient)
 					? []
 					: await readPlans(tx, ctx, viewer.viewerId, true, services.now());
 			return work(tx, viewer.viewerId, plans);

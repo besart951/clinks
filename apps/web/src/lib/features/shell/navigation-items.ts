@@ -2,26 +2,36 @@ import type { Component } from 'svelte';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Users from '@lucide/svelte/icons/users';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
-import SquareKanban from '@lucide/svelte/icons/square-kanban';
+import Clock from '@lucide/svelte/icons/clock';
+import ChartColumn from '@lucide/svelte/icons/chart-column';
 import Mail from '@lucide/svelte/icons/mail';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Wallet from '@lucide/svelte/icons/wallet';
 import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 import House from '@lucide/svelte/icons/house';
-import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 import History from '@lucide/svelte/icons/history';
 import Settings from '@lucide/svelte/icons/settings';
 import type { ModuleKey, Permission } from '@clinks/domain/types';
 
 import FileSignature from '@lucide/svelte/icons/file-signature';
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import { contractAreas } from '../contracts/access';
+import { mediaAreas } from '../media/access';
+import SquareKanban from '@lucide/svelte/icons/square-kanban';
+import { calendarAccess, taskBoardPath } from '../calendar/calendar-views';
 export interface NavigationItem {
 	path: string;
+	/** The section the item stands for, when it opens on one of its pages (Spitex › Klient:innen). */
+	section?: string;
 	label: string;
 	icon: Component<{ class?: string }>;
 	module?: ModuleKey;
 	permission?: Permission;
 	contracts?: boolean;
+	/** Shown when the person may edit, publish or sell the media of an area. */
+	media?: boolean;
+	/** Shown when the person gets a view of the calendar: the whole calendar or their own visits. */
+	calendar?: boolean;
 	shortcut?: string;
 }
 
@@ -51,18 +61,11 @@ export const navigationGroups: NavigationGroup[] = [
 				label: 'ui.ws.module.calendar',
 				icon: CalendarDays,
 				module: 'calendar',
-				permission: 'calendar.read',
+				calendar: true,
 				shortcut: 'k',
 			},
-			{
-				path: '/planner',
-				label: 'ui.ws.module.planner',
-				icon: SquareKanban,
-				module: 'planner',
-				permission: 'planner.read',
-				shortcut: 't',
-			},
 			{ path: '/mail', label: 'ui.ws.module.mail', icon: Mail, module: 'mail', permission: 'mail.read', shortcut: 'm' },
+			{ path: '/time', label: 'ui.ws.time.title', icon: Clock, permission: 'time.track', shortcut: 'z' },
 			{
 				path: '/contracts',
 				label: 'ui.ws.contract.title',
@@ -91,20 +94,15 @@ export const navigationGroups: NavigationGroup[] = [
 				shortcut: 'p',
 			},
 			{
-				path: '/spitex',
+				path: '/spitex/clients',
+				section: '/spitex',
 				label: 'ui.ws.module.spitex',
 				icon: House,
 				module: 'spitex',
 				permission: 'spitex.read',
 				shortcut: 's',
 			},
-			{
-				path: '/visits',
-				label: 'ui.ws.visits.title',
-				icon: ClipboardList,
-				module: 'spitex',
-				permission: 'spitex.own.read',
-			},
+			{ path: '/media', label: 'ui.ws.nav.media', icon: Clapperboard, media: true },
 		],
 	},
 	{
@@ -118,21 +116,52 @@ export const navigationGroups: NavigationGroup[] = [
 				permission: 'finance.read',
 				shortcut: 'f',
 			},
+			{
+				path: '/insights',
+				label: 'ui.ws.insights.title',
+				icon: ChartColumn,
+				module: 'finance',
+				permission: 'finance.read',
+				shortcut: 'i',
+			},
 			{ path: '/activity', label: 'ui.ws.nav.activity', icon: History, permission: 'audit.read', shortcut: 'a' },
 			{ path: '/settings', label: 'ui.ws.nav.settings', icon: Settings, shortcut: 'e' },
 		],
 	},
 ];
 
-export const allNavigationItems = navigationGroups.flatMap((group) => group.items);
+/**
+ * Destinations that are a view of another entry rather than an entry of their own: they have no place in the
+ * navigation, but the search and the `g` shortcuts reach them (`g t`: the tasks' board in the calendar).
+ */
+export const viewDestinations: NavigationItem[] = [
+	{
+		path: taskBoardPath,
+		label: 'ui.ws.module.planner',
+		icon: SquareKanban,
+		module: 'planner',
+		permission: 'planner.read',
+		shortcut: 't',
+	},
+];
+
+export const allNavigationItems = [...navigationGroups.flatMap((group) => group.items), ...viewDestinations];
+
+/** Whether the page at `path` belongs to the item: its own page, a page below it, or its section. */
+export function isNavigationActive(item: Pick<NavigationItem, 'path' | 'section'>, path: string): boolean {
+	const root = item.section ?? item.path;
+	return path === item.path || path === root || path.startsWith(`${root}/`) || path.startsWith(`${item.path}/`);
+}
 
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(
-	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts'>,
+	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media' | 'calendar'>,
 	session: { can(permission: Permission): boolean; hasModule(module: ModuleKey): boolean },
 ): boolean {
 	return (
 		(!item.contracts || contractAreas(session).length > 0) &&
+		(!item.media || mediaAreas(session).length > 0) &&
+		(!item.calendar || calendarAccess(session).displays.length > 0) &&
 		(!item.module || session.hasModule(item.module)) &&
 		(!item.permission || session.can(item.permission))
 	);

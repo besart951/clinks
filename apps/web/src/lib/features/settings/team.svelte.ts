@@ -1,6 +1,7 @@
 import type { InvitationId, MembershipId, RoleId } from '@clinks/domain/ids';
 import type { Appointment, AuditEntry, Invitation, Role } from '@clinks/domain/types';
 import { roleAvailable } from '@clinks/domain/products';
+import { fieldAccess, type FieldAccess } from '@clinks/domain/field-mode';
 import type { Member } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -73,6 +74,21 @@ export class TeamModel {
 		return (this.resource.data?.roles ?? []).filter(
 			(role) => role.id === current || !tenant || roleAvailable(role, tenant),
 		);
+	}
+
+	/**
+	 * Whether a member's role can be changed here: not by the person themselves, and not the last active
+	 * administrator's (the API refuses that too).
+	 */
+	roleAccess(member: Member): FieldAccess {
+		const admins = (this.resource.data?.members ?? []).filter(
+			(row) => row.role.kind === 'administrator' && row.membership.status === 'active',
+		);
+		return fieldAccess(this.#workspace.session, 'team.manage', {
+			own: member.user.id === this.#workspace.session.user?.id,
+			selfProtected: true,
+			lastAdmin: member.role.kind === 'administrator' && admins.length === 1,
+		});
 	}
 
 	/** The visits a person still has ahead, which need someone else when they leave. */

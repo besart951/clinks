@@ -19,7 +19,7 @@ export type VisitLinkedParty = {
 };
 
 /** The calendar date of a moment in a time zone, e.g. the tenant's, wherever the code runs. */
-function calendarDateIn(value: Timestamp, timeZone: string): CalendarDate {
+export function calendarDateIn(value: Timestamp, timeZone: string): CalendarDate {
 	// en-CA formats as YYYY-MM-DD.
 	return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
 		new Date(value),

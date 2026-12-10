@@ -64,8 +64,33 @@ export function computePartyDisplayName(identity: PartyNameSource): string {
 	return `${identity.person.firstName} ${identity.person.lastName}`.trim();
 }
 
-/** Formats a visit label combining the party's display name with the planned activity title when distinct. */
-export function partyVisitLabel(visit: { kind: string; title: string }, displayName?: string | null): string {
-	const name = displayName && visit.kind === 'spitex' ? displayName.trim() : '';
-	return name && name !== visit.title ? `${name} · ${visit.title}` : visit.title;
+/** Kinds whose appointments are about one person: they are listed by that person, not by what happens. */
+const personalKinds = new Set(['physio', 'spitex']);
+
+/**
+ * How an appointment is listed: a treatment or visit by the person it is for, then the service and the activity
+ * («Anna Meier» · «Grundpflege · Morgentoilette»); a meeting by its own title, then the person it concerns.
+ */
+export function appointmentHeading(
+	visit: { kind: string; title: string },
+	displayName?: string | null,
+	service?: string | null,
+): { name: string; detail: string | null } {
+	const person = displayName?.trim() ?? '';
+	const personal = Boolean(person) && personalKinds.has(visit.kind);
+	const name = personal ? person : visit.title;
+	const parts = (personal ? [service, visit.title] : [person, service])
+		.map((part) => part?.trim() ?? '')
+		.filter((part, index, all) => part && part !== name && all.indexOf(part) === index);
+	return { name, detail: parts.length ? parts.join(' · ') : null };
+}
+
+/** The heading as one line: «Anna Meier · Grundpflege». */
+export function partyVisitLabel(
+	visit: { kind: string; title: string },
+	displayName?: string | null,
+	service?: string | null,
+): string {
+	const { name, detail } = appointmentHeading(visit, displayName, service);
+	return detail ? `${name} · ${detail}` : name;
 }

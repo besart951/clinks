@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NotificationIcon from '#lib/components/notifications/NotificationIcon.svelte';
 	import { onMount } from 'svelte';
 	import Bell from '@lucide/svelte/icons/bell';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
@@ -46,11 +47,10 @@
 			{#each rows.filter((row) => filter === 'all' || !row.read) as notification (notification.id)}
 				<li>
 					<button
-						class="hover:bg-muted/60 flex w-full items-start gap-3 px-4 py-3 text-left text-sm"
+						class="hover:bg-muted/60 flex w-full items-center gap-3 px-4 py-3 text-left text-sm"
 						onclick={() => open(notification)}
 					>
-						<span class="mt-1.5 size-2 shrink-0 rounded-full {notification.read ? 'bg-transparent' : 'bg-sky-500'}"
-						></span>
+						<NotificationIcon kind={notification.kind} read={notification.read} />
 						<span class="flex-1 {notification.read ? '' : 'font-medium'}">{model.text(notification)}</span>
 						<span class="text-muted-foreground shrink-0 text-xs">
 							{workspace.i18n.relative(notification.createdAt)}

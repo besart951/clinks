@@ -1,44 +1,43 @@
+<!--
+	One setting that is on or off: the text on the left, the switch on the right, the whole row its label. Help sits
+	behind an «i» (`help`), never as permanent text; the row keeps room for the switch's wider hit area. Options that
+	only matter while the setting is on go in `children`: they appear indented under the row once it is switched on.
+-->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
+	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import { Switch } from '@clinks/ui/components/ui/switch';
+	import { useWorkspace } from '#lib/workspace.svelte';
 
-	/**
-	 * A switch with a title and a line of explanation, as one row of a bordered list (`divide-y`). Options that only
-	 * matter in some states go in `children`, indented under the row; the caller decides when to show them.
-	 */
 	let {
+		label,
+		help,
 		checked = $bindable(false),
-		title,
-		description,
-		disabled = false,
-		class: className = 'px-3 py-3',
-		open = true,
 		children,
-	}: {
-		checked?: boolean;
-		title: string;
-		description?: string;
-		disabled?: boolean;
-		/** Padding; a row nested in another row's `children` passes `''`. */
-		class?: string;
-		/** Whether `children` are shown, for example only while the switch is on. */
-		open?: boolean;
-		children?: Snippet;
-	} = $props();
+		...rest
+	}: { label: string; help?: string; children?: Snippet } & Omit<
+		ComponentProps<typeof Switch>,
+		'id' | 'children'
+	> = $props();
+	const workspace = useWorkspace();
 	const id = $props.id();
 </script>
 
-<div class="grid min-w-0 gap-3 {className}">
-	<div class="flex min-w-0 items-start gap-3">
-		<div class="grid min-w-0 flex-1 gap-0.5">
-			<label for={id} class="text-sm font-medium">{title}</label>
-			{#if description}<p id="{id}-hint" class="text-muted-foreground text-xs leading-relaxed">{description}</p>{/if}
-		</div>
-		<Switch {id} bind:checked {disabled} aria-describedby={description ? id + '-hint' : undefined} class="mt-0.5" />
+{#snippet row()}
+	<div class="flex min-h-11 items-center justify-between gap-3 pe-3 text-sm">
+		<span class="flex min-w-0 items-center gap-1">
+			<label for={id} class="min-w-0">{label}</label>
+			{#if help}<Toggletip label={workspace.t('ui.ws.help.about', { topic: label })}>{help}</Toggletip>{/if}
+		</span>
+		<Switch {id} bind:checked {...rest} />
 	</div>
-	{#if children && open}<div
-			class="animate-[rise_var(--dur-2)_var(--ease-out)] ms-1 grid min-w-0 gap-3 border-s-2 ps-3"
-		>
-			{@render children()}
-		</div>{/if}
-</div>
+{/snippet}
+
+{#if children}<div class="grid min-w-0">
+		{@render row()}
+		{#if checked}<div
+				class="mb-2 ms-1 grid min-w-0 animate-[rise_var(--dur-2)_var(--ease-out)] gap-1 border-s-2 ps-3 motion-reduce:animate-none"
+			>
+				{@render children()}
+			</div>{/if}
+	</div>{:else}{@render row()}{/if}

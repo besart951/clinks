@@ -1,13 +1,17 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Toggletip from './Toggletip.svelte';
 
 	let {
 		card,
 		actions,
 		children,
 	}: {
-		/** `titleId`: an own id for the title, when a control inside the card takes its name from it. */
-		card: { title: string; description?: string; titleId?: string };
+		/**
+		 * `titleId`: an own id for the title, when a control inside the card takes its name from it.
+		 * `help`: an explanation most readers do not need every time, behind an «i» next to the title.
+		 */
+		card: { title: string; description?: string; titleId?: string; help?: { label: string; text: string } };
 		actions?: Snippet;
 		children: Snippet;
 	} = $props();
@@ -19,7 +23,10 @@
 <section class="bg-card text-card-foreground rounded-xl border p-4 shadow-[var(--shadow-sm)]" aria-labelledby={titleId}>
 	<header class="mb-3 flex items-start gap-3">
 		<div class="min-w-0 flex-1">
-			<h2 id={titleId} class="text-[15px] font-semibold">{card.title}</h2>
+			<div class="flex items-center gap-1">
+				<h2 id={titleId} class="text-[15px] font-semibold">{card.title}</h2>
+				{#if card.help}<Toggletip label={card.help.label}>{card.help.text}</Toggletip>{/if}
+			</div>
 			{#if card.description}<p class="text-muted-foreground mt-0.5 text-xs leading-relaxed">{card.description}</p>{/if}
 		</div>
 		{#if actions}{@render actions()}{/if}

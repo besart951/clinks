@@ -27,6 +27,7 @@
 	function local(value?: string | null) {
 		if (!value) return '';
 		const d = new Date(value);
+		if (!Number.isFinite(d.getTime())) return '';
 		return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 	}
 	function initial(row: OfferView | null) {
@@ -63,8 +64,8 @@
 			amountRappen: Math.round((form.price ?? 0) * 100),
 			unit: form.unit,
 			units: form.units,
-			startsAt: form.from ? new Date(form.from).toISOString() : null,
-			endsAt: form.until ? new Date(form.until).toISOString() : null,
+			startsAt: form.from ? (new Date(form.from).toJSON() ?? '') : null,
+			endsAt: form.until ? (new Date(form.until).toJSON() ?? '') : null,
 			items: choices.filter((i) => form.selected.includes(i.id)).map(({ id, kind }) => ({ id, kind })),
 		});
 		if (!parsed.success) {

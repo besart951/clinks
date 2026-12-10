@@ -6915,6 +6915,11 @@
 															"defaultInterest": {
 																"type": "boolean"
 															},
+															"interestRate": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 2000
+															},
 															"replyTo": {
 																"anyOf": [
 																	{
@@ -7053,6 +7058,8 @@
 																"spitex.media.sell",
 																"spitex.own.read",
 																"spitex.release",
+																"time.track",
+																"time.approve",
 																"team.manage",
 																"roles.manage",
 																"billing.manage",
@@ -9228,6 +9235,8 @@
 																"spitex.media.sell",
 																"spitex.own.read",
 																"spitex.release",
+																"time.track",
+																"time.approve",
 																"team.manage",
 																"roles.manage",
 																"billing.manage",
@@ -9547,6 +9556,8 @@
 												"spitex.media.sell",
 												"spitex.own.read",
 												"spitex.release",
+												"time.track",
+												"time.approve",
 												"team.manage",
 												"roles.manage",
 												"billing.manage",
@@ -9554,7 +9565,7 @@
 												"audit.read"
 											]
 										},
-										"maxItems": 34
+										"maxItems": 36
 									}
 								},
 								"required": [
@@ -10393,6 +10404,11 @@
 											},
 											"defaultInterest": {
 												"type": "boolean"
+											},
+											"interestRate": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2000
 											},
 											"replyTo": {
 												"anyOf": [

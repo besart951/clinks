@@ -5,7 +5,8 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import TaskCard from './TaskCard.svelte';
 	import ChipChoice from '#lib/components/common/ChipChoice.svelte';
-	import { BoardDrag, flip, land, type DropTarget } from './board-drag.svelte';
+	import { BoardDrag, flip, land, type DropTarget as Target } from './board-drag.svelte';
+	import './board.css';
 	import type { PlannerModel } from '#lib/features/planner/planner.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { taskStatuses, type Task, type TaskStatus } from '@clinks/domain/types';
@@ -15,7 +16,7 @@
 		$props();
 	const workspace = useWorkspace();
 	const canWrite = $derived(workspace.session.can('planner.write'));
-	const drag = new BoardDrag({
+	const drag = new BoardDrag<Task, TaskStatus>({
 		canWrite: () => canWrite,
 		find: (id) => model.find(id),
 		move,
@@ -27,6 +28,7 @@
 	let announceTimer: ReturnType<typeof setTimeout>;
 	onDestroy(() => clearTimeout(announceTimer));
 
+	type DropTarget = Target<TaskStatus>;
 	type BoardItem = { kind: 'card'; key: string; task: Task } | { kind: 'slot'; key: string; height: number };
 
 	/** The column's cards, with the drop slot where the lifted card would land. */
@@ -149,7 +151,10 @@
 		>
 			<header class="flex h-8 items-center gap-2 ps-2 pe-1">
 				<h2 id="column-{column.status}" class="text-[13px] leading-[18px] font-medium">{label}</h2>
-				<span class="count text-muted-foreground text-xs tabular-nums" class:bump={drag.bumped === column.status}>
+				<span
+					class="board-count text-muted-foreground text-xs tabular-nums"
+					class:board-bump={drag.bumped === column.status}
+				>
 					{column.tasks.length}
 				</span>
 				{#if canWrite}
@@ -173,10 +178,10 @@
 							style:height="{item.height}px"
 						></li>
 					{:else}
-						<li data-card={item.task.id} class="item">
+						<li data-card={item.task.id} class="board-item">
 							<button
 								type="button"
-								class="kcard bg-card hover:border-input focus-visible:outline-ring block w-full rounded-lg border p-3 text-left shadow-xs hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2"
+								class="board-card bg-card hover:border-input focus-visible:outline-ring block w-full rounded-lg border p-3 text-left shadow-xs hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2"
 								onclick={() => onOpen(item.task)}
 								onkeydown={(event) => onCardKey(event, item.task)}
 								aria-keyshortcuts={canWrite ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown' : undefined}
@@ -209,64 +214,6 @@
 		</section>
 	{/each}
 </div>
-{#if canWrite}<p id="board-hint" class="text-muted-foreground hidden text-xs md:block">
-		{workspace.t('ui.ws.planner.keyboard_hint')}
-	</p>{/if}
+<!-- Read with each card; sighted users find the same help behind the «i» next to the page title. -->
+{#if canWrite}<p id="board-hint" class="sr-only">{workspace.t('ui.ws.planner.keyboard_hint')}</p>{/if}
 <p role="status" class="sr-only">{announcement}</p>
-
-<style>
-	.kcard {
-		cursor: grab;
-		-webkit-touch-callout: none;
-		-webkit-tap-highlight-color: transparent;
-		-webkit-user-select: none;
-		user-select: none;
-		transition:
-			box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
-			border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-			transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-	}
-	/* The real card is lifted out of the flow and follows the pointer; its slot shows where it lands. */
-	.item:global([data-lifted]) {
-		position: fixed;
-		z-index: 50;
-		margin: 0;
-		pointer-events: none;
-	}
-	.item:global([data-lifted]) .kcard {
-		cursor: grabbing;
-		box-shadow: var(--shadow-md, 0 4px 12px rgb(0 0 0 / 0.12));
-		transform: rotate(1.5deg) scale(1.03);
-	}
-	/* A touch press that has been held long enough to drag. */
-	.item:global([data-armed]) .kcard {
-		box-shadow: var(--shadow-md, 0 4px 12px rgb(0 0 0 / 0.12));
-		transform: scale(1.03);
-	}
-	:global(html[data-board-dragging]),
-	:global(html[data-board-dragging] *) {
-		cursor: grabbing !important;
-	}
-	/* Snapping would pull the board back to a column while a card is dragged towards the next one. */
-	:global(html[data-board-dragging] [data-board]) {
-		scroll-snap-type: none;
-	}
-	.count {
-		display: inline-block;
-		transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-	.count.bump {
-		transform: scale(1.35);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.kcard,
-		.count {
-			transition: none;
-		}
-		.item:global([data-lifted]) .kcard,
-		.item:global([data-armed]) .kcard,
-		.count.bump {
-			transform: none;
-		}
-	}
-</style>

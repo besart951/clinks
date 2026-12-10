@@ -52,13 +52,24 @@ describe('Stripe tenant subscriptions', () => {
 		});
 		const post = (body: string, signature: string) =>
 			api.app.request('/webhooks/stripe', { method: 'POST', body, headers: { 'Stripe-Signature': signature } });
+		const tenant = () =>
+			api.owner.selectFrom('tenants').selectAll().where('id', '=', owner.tenantId).executeTakeFirstOrThrow();
+		const beforeTrial = await tenant();
+		assert.ok(beforeTrial.trialEndsAt);
+		const active = subscriptions;
+		subscriptions = [{ status: 'incomplete', items: { data: [] } } as unknown as Stripe.Subscription];
+		const incomplete = raw.replace('evt_signed', 'evt_incomplete');
+		assert.equal(
+			(await post(incomplete, stripe.webhooks.generateTestHeaderString({ payload: incomplete, secret }))).status,
+			204,
+		);
+		assert.deepEqual(await tenant(), beforeTrial);
+		subscriptions = active;
 		const signature = stripe.webhooks.generateTestHeaderString({ payload: raw, secret });
 		assert.equal((await post(raw + ' ', signature)).status, 400);
 		for (const result of await Promise.all([post(raw, signature), post(raw, signature)]))
 			assert.equal(result.status, 204);
-		assert.equal((await api.owner.selectFrom('billingEvents').selectAll().execute()).length, 1);
-		const tenant = () =>
-			api.owner.selectFrom('tenants').selectAll().where('id', '=', owner.tenantId).executeTakeFirstOrThrow();
+		assert.equal((await api.owner.selectFrom('billingEvents').selectAll().execute()).length, 2);
 		assert.equal((await tenant()).plan, 'team');
 		assert.equal((await tenant()).billingCycle, 'yearly');
 		assert.ok((await tenant()).enabledModules.includes('finance'));

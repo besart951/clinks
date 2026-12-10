@@ -2,6 +2,8 @@ import { createDb } from '@clinks/db/client';
 import { inScope } from '@clinks/db/scope';
 import { roleGrants } from '@clinks/domain/permissions';
 import type { Permission } from '@clinks/domain/types';
+import type { Doc } from 'yjs';
+import { maxRoomBytes, RoomSize } from './room-size.ts';
 import { Database } from '@hocuspocus/extension-database';
 import { Server } from '@hocuspocus/server';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -40,6 +42,7 @@ async function access(identity: Identity) {
 			.where('familyId', '=', identity.sid)
 			.where('userId', '=', identity.sub)
 			.where('revokedAt', 'is', null)
+			.where('replacedAt', 'is', null)
 			.where('expiresAt', '>', new Date())
 			.executeTakeFirst();
 		const current = role ? { kind: role.kind, permissions: role.permissions as Permission[] } : null;
@@ -49,8 +52,20 @@ async function access(identity: Identity) {
 	});
 }
 
+const roomSizes = new WeakMap<Doc, RoomSize>();
 const server = new Server<Identity & { canWrite: () => Promise<boolean> }>({
 	port: env.PORT,
+	// Full-document sync frames also include the document name and protocol headers.
+	websocketOptions: { maxPayload: maxRoomBytes + 1024 },
+	async afterLoadDocument({ document }) {
+		roomSizes.set(document, new RoomSize(document));
+	},
+	async beforeSync({ type, payload, document, connection }) {
+		if (type !== 0 && !connection.readOnly) roomSizes.get(document)!.reserve(connection, payload);
+	},
+	async afterHandleMessage({ document, connection }) {
+		roomSizes.get(document)?.release(connection);
+	},
 	stopOnSignals: false,
 	async onAuthenticate({ token, documentName, connectionConfig }) {
 		const { payload } = await jwtVerify(token, keys, {
@@ -100,6 +115,7 @@ const server = new Server<Identity & { canWrite: () => Promise<boolean> }>({
 				);
 			},
 			async store({ state, lastContext }) {
+				if (state.byteLength > maxRoomBytes) throw Error('planner room exceeds storage limit');
 				const identity = claims.parse(lastContext);
 				await inScope(db, { tenantId: identity.tenant_id, userId: identity.sub }, async (tx) => {
 					await tx

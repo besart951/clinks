@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { formatAddress, isDomesticAddress } from '@clinks/domain/address';
+	import { formatAddress } from '@clinks/domain/address';
 	import { addressContexts, isAddressContext, toAddress } from '@clinks/domain/party-addresses';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Input } from '@clinks/ui/components/ui/input';
+	import AddressFields from '#lib/components/common/AddressFields.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
@@ -76,50 +76,15 @@
 					options={addressContexts.map((value) => ({ value, label: workspace.t(addressContextLabels[value]) }))}
 				/>
 			</FormField>
-			<div class="grid gap-3">
-				<div class="grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-3">
-					<FormField id="{uid}-street" label={workspace.t('ui.ws.field.street')} error={streetError}>
-						<Input
-							id="{uid}-street"
-							bind:value={editor.draft.street}
-							maxlength={200}
-							autocomplete="off"
-							aria-invalid={!!streetError}
-							aria-describedby={streetError ? `${uid}-street-error` : undefined}
-							oninput={() => editor.clear('street')}
-						/>
-					</FormField>
-					<FormField id="{uid}-house-number" label={workspace.t('ui.ws.field.house_number')}>
-						<Input id="{uid}-house-number" bind:value={editor.draft.houseNumber} maxlength={20} autocomplete="off" />
-					</FormField>
-				</div>
-				<div class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3">
-					<FormField id="{uid}-zip" label={workspace.t('ui.ws.field.zip')} error={zipError}>
-						<Input
-							id="{uid}-zip"
-							bind:value={editor.draft.zip}
-							maxlength={16}
-							inputmode={isDomesticAddress(editor.draft.country) ? 'numeric' : 'text'}
-							autocomplete="off"
-							aria-invalid={!!zipError}
-							aria-describedby={zipError ? `${uid}-zip-error` : undefined}
-							oninput={() => {
-								editor.clear('zip');
-								editor.clear('street');
-							}}
-						/>
-					</FormField>
-					<FormField id="{uid}-city" label={workspace.t('ui.ws.field.city')}>
-						<Input
-							id="{uid}-city"
-							bind:value={editor.draft.city}
-							maxlength={120}
-							autocomplete="off"
-							oninput={() => editor.clear('street')}
-						/>
-					</FormField>
-				</div>
-			</div>
+			<AddressFields
+				bind:address={editor.draft}
+				id={uid}
+				errors={{ street: streetError, zip: zipError }}
+				onedit={(part) => {
+					if (part === 'zip') editor.clear('zip');
+					editor.clear('street');
+				}}
+			/>
 		</div>
 		<ContactEntryDetails
 			{contact}

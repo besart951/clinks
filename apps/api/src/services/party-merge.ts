@@ -78,6 +78,9 @@ export class PartyService {
 				loadPartyAggregate(tx, input.mergeId),
 			]);
 			if (!keep || !merge) throw new ApiError(404, 'error.ws.not_found');
+			const keepUser = keep.facets.employee?.userId;
+			const mergeUser = merge.facets.employee?.userId;
+			if (keepUser && mergeUser && keepUser !== mergeUser) throw new ApiError(409, 'error.conflict');
 
 			// Every link, also those of a role the caller does not see (the GP of a Spitex client): like the
 			// references below, they move to the party that stays instead of leaving with the merged one.
@@ -565,6 +568,18 @@ async function reconcileLinks(
 
 async function repointReferences(tx: Tx, keepId: string, mergeId: string, now: Date) {
 	await sql`select set_config('clinks.merging_party', 'on', true)`.execute(tx);
+	// Distinct viewer identities can own independent subscriptions and access grants.
+	// Require an explicit identity decision instead of merging their portal permissions.
+	const viewers = await tx
+		.selectFrom('auth.mediaViewers')
+		.select(['id', 'scope'])
+		.where('partyId', 'in', [keepId, mergeId])
+		.forUpdate()
+		.execute();
+	if (new Set(viewers.map((v) => v.scope)).size !== viewers.length) throw new ApiError(409, 'error.conflict');
+	await tx.updateTable('auth.mediaViewers').set({ partyId: keepId }).where('partyId', '=', mergeId).execute();
+	await tx.updateTable('auth.mediaViewerTickets').set({ partyId: keepId }).where('partyId', '=', mergeId).execute();
+
 	await tx
 		.updateTable('contractSigners')
 		.set({ partyId: keepId, updatedAt: now })

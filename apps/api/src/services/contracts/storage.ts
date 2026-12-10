@@ -1,3 +1,4 @@
+import { sanitizeBasePdf } from '@clinks/contract-pdf';
 import type { Tx } from '@clinks/db/scope';
 import { ApiError } from '../../errors.ts';
 import { tenantStores } from '../storage.ts';
@@ -10,7 +11,7 @@ export async function writePdf(
 	services: Services,
 	tenantId: string,
 	id: string,
-	kind: 'base' | 'sealed',
+	kind: 'clean-base' | 'sealed',
 	bytes: Uint8Array,
 ): Promise<ObjectReference> {
 	const { store, storageId } = await tenantStores(services).active(tx, tenantId);
@@ -34,7 +35,7 @@ export async function readPdf(
 	if (digest(bytes) !== ref.sha256) throw new ApiError(500, 'error.internal');
 	return bytes;
 }
-export function basePdf(
+export async function basePdf(
 	tx: Tx,
 	services: Services,
 	row: {
@@ -44,12 +45,14 @@ export function basePdf(
 		basePdfSha256: string | null;
 	},
 ) {
-	return readPdf(tx, services, {
+	const bytes = await readPdf(tx, services, {
 		key: row.basePdfObjectKey,
 		storageId: row.basePdfStorageId,
 		version: row.basePdfObjectVersion,
 		sha256: row.basePdfSha256,
 	});
+	if (row.basePdfObjectKey?.endsWith('/clean-base/' + row.basePdfSha256)) return bytes;
+	return Buffer.from((await sanitizeBasePdf(bytes)).bytes);
 }
 export async function sealedPdf(tx: Tx, services: Services, row: ContractRow) {
 	if (row.status !== 'signed') throw missing();

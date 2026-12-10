@@ -6,16 +6,21 @@
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import X from '@lucide/svelte/icons/x';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import {
 		InlineEditor,
 		maskValue,
 		readGroup,
+		suggestedValue,
 		type InlineFieldSpec,
+		type InlinePart,
 		type InlineSave,
 	} from '@clinks/ui/kit/inline-edit';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import { formatted } from '#lib/platform/formatted';
+	import { inlineKind } from './inline-kinds.ts';
 
 	let {
 		field,
@@ -25,24 +30,58 @@
 	}: { field: InlineFieldSpec; onsave: InlineSave; onremove?: () => void; autostart?: boolean } = $props();
 
 	const workspace = useWorkspace();
+	const kind = $derived(field.kind ?? 'text');
+	// AHV, phone, CHF, %, IBAN, GLN and ZSR edit like their form inputs: same keyboard, grouping and checks.
+	const rules = $derived(inlineKind(kind));
 	const editor = new InlineEditor(
 		(value) => onsave(value),
-		(value) => field.validate?.(value) ?? null,
+		(value) => {
+			const problem = value === '' ? null : (rules?.problem?.(value) ?? null);
+			return problem ? workspace.t(problem) : (field.validate?.(value) ?? null);
+		},
+		(value) => (value === '' ? value : (rules?.normalize?.(value) ?? value)),
 	);
 	let revealed = $state(false);
-	const searchable = $derived(field.searchable && !field.readonly);
-	const kind = $derived(field.kind ?? 'text');
+	const readonly = $derived(field.mode === 'readonly');
+	const searchable = $derived(field.searchable && !readonly);
+	const masked = $derived(kind === 'masked' || !!rules?.masked);
+	const mono = $derived(field.mono || masked || !!rules?.mono);
 	const shown = $derived.by(() => {
-		if (kind === 'masked' && !revealed) return maskValue(field.value);
+		if (masked && !revealed) return maskValue(field.value);
 		if (kind === 'select') return field.options?.find((option) => option.value === field.value)?.label ?? field.value;
-		return field.display ?? field.value;
+		return field.display ?? (field.value && rules?.display ? rules.display(field.value) : field.value);
 	});
 	const filled = $derived(kind === 'group' ? shown !== '' : field.value !== '');
 	const groupDraft = $derived(kind === 'group' ? readGroup(editor.draft) : {});
 	const partId = $props.id();
 
+	// Per suggested part: what its suggestion filled in, and the last draft that had suggestions (a complete postal
+	// code). A city that was filled in, or that belongs to the last complete code, follows a new code; a typed one stays.
+	let filledIn: Record<string, string> = {};
+	let anchors: Record<string, Record<string, string>> = {};
+
 	function setPart(key: string, value: string) {
-		editor.draft = JSON.stringify({ ...groupDraft, [key]: value });
+		const next = { ...groupDraft, [key]: value };
+		for (const part of field.parts ?? []) {
+			if (part.key === key || !part.suggest) continue;
+			const current = (next[part.key] ?? '').trim();
+			const before = (anchors[part.key] ??= groupDraft);
+			const previous = filledIn[part.key] ?? (part.suggest(before)?.options.includes(current) ? current : null);
+			const suggestions = part.suggest(next);
+			if (suggestions) anchors[part.key] = next;
+			const suggested = suggestedValue(suggestions?.options, current, previous);
+			if (suggested !== null) next[part.key] = filledIn[part.key] = suggested;
+			// Typed before the directory was there: suggest once it arrives, from what the part holds by then.
+			const pending = suggestions ? null : part.loading?.();
+			if (pending) void pending.then(() => editor.editing && setPart(key, readGroup(editor.draft)[key] ?? ''));
+		}
+		editor.draft = JSON.stringify(next);
+	}
+
+	/** Choices for a part, while its value is not one of them (several places, or the directory came late). */
+	function choicesFor(part: InlinePart) {
+		const suggestions = part.suggest?.(groupDraft);
+		return suggestions && !suggestions.options.includes((groupDraft[part.key] ?? '').trim()) ? suggestions : null;
 	}
 
 	/** Moving between the inputs of a group keeps editing; leaving the group saves. */
@@ -51,14 +90,30 @@
 		if (!group.contains(event.relatedTarget as Node | null)) void blurCommit();
 	}
 
-	const inputType = $derived(kind === 'masked' ? 'text' : kind === 'textarea' || kind === 'select' ? 'text' : kind);
+	const inputType = $derived(
+		rules
+			? (rules.input.type ?? 'text')
+			: kind === 'masked' || kind === 'textarea' || kind === 'select'
+				? 'text'
+				: kind,
+	);
+	const inputExtras = $derived.by(() => {
+		if (!rules) return {};
+		const { type: _type, ...extras } = rules.input;
+		return { ...extras, autocomplete: 'off' as const, spellcheck: false };
+	});
 
 	untrack(() => {
 		if (autostart && !field.searchable) editor.start(field.value);
 	});
 
 	function begin() {
-		if (!field.readonly) editor.start(field.value);
+		if (readonly) return;
+		filledIn = {};
+		anchors = {};
+		editor.start(field.value);
+		// Asking for the suggestions once loads what they come from (the postal-code directory) before typing.
+		for (const part of field.parts ?? []) part.suggest?.(groupDraft);
 	}
 
 	function focusInput(node: HTMLElement) {
@@ -109,6 +164,25 @@
 							/>
 						</div>
 					{/each}
+					{#each field.parts ?? [] as part (part.key)}
+						{@const choices = choicesFor(part)}
+						{#if choices}
+							<div class="flex w-full flex-wrap items-center gap-1" role="group" aria-label={choices.label}>
+								<span class="text-muted-foreground text-[11px]">{choices.label}</span>
+								{#each choices.options as option (option)}
+									<!-- No focus on press: leaving the inputs would save the group before the choice lands. -->
+									<button
+										type="button"
+										class="hover:bg-accent h-6 rounded-md border px-1.5 text-xs"
+										onmousedown={(event) => event.preventDefault()}
+										onclick={() => setPart(part.key, option)}
+									>
+										{option}
+									</button>
+								{/each}
+							</div>
+						{/if}
+					{/each}
 				</div>
 			{:else if kind === 'textarea'}
 				<textarea
@@ -138,20 +212,25 @@
 						</option>{/each}
 				</select>
 			{:else}
-				<input
-					class="bg-field ring-ring h-7 w-full rounded-md px-1.5 text-sm ring-1 outline-none focus-visible:outline-none {field.mono ||
-					kind === 'masked'
-						? 'font-mono'
-						: ''}"
-					type={inputType}
-					id={partId}
-					aria-describedby={editor.error ? partId + '-error' : undefined}
-					aria-invalid={editor.error ? 'true' : undefined}
-					bind:value={editor.draft}
-					onkeydown={(event) => editor.keydown(event)}
-					onblur={blurCommit}
-					{@attach focusInput}
-				/>
+				<div class="flex items-center gap-1.5">
+					{#if rules?.prefix}<span class="text-muted-foreground text-xs">{rules.prefix}</span>{/if}
+					<input
+						class="bg-field ring-ring h-7 w-full min-w-0 rounded-md px-1.5 text-sm ring-1 outline-none focus-visible:outline-none {mono
+							? 'font-mono'
+							: ''} {rules?.prefix || rules?.suffix ? 'text-right tabular-nums' : ''}"
+						{...inputExtras}
+						type={inputType}
+						id={partId}
+						aria-describedby={editor.error ? partId + '-error' : undefined}
+						aria-invalid={editor.error ? 'true' : undefined}
+						bind:value={editor.draft}
+						onkeydown={(event) => editor.keydown(event)}
+						onblur={blurCommit}
+						{@attach focusInput}
+						{@attach rules?.typing && formatted(rules.typing)}
+					/>
+					{#if rules?.suffix}<span class="text-muted-foreground text-xs">{rules.suffix}</span>{/if}
+				</div>
 			{/if}
 			{#if editor.error}<p class="text-destructive mt-1 text-xs" id={partId + '-error'} role="alert">
 					{editor.error}
@@ -163,16 +242,12 @@
 	{:else}
 		{#snippet value()}
 			{#if filled}
-				<span
-					class="min-w-0 {field.mono || kind === 'masked' ? 'font-mono text-[13px]' : ''} {kind === 'textarea'
-						? 'whitespace-pre-wrap'
-						: ''}"
-				>
+				<span class="min-w-0 {mono ? 'font-mono text-[13px]' : ''} {kind === 'textarea' ? 'whitespace-pre-wrap' : ''}">
 					{shown}
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
 
-				{#if kind === 'select' && !field.readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
+				{#if kind === 'select' && !readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
 			{:else}
 				<!-- An empty field may say what applies instead, e.g. «Standardtext». -->
 				<span class="text-muted-foreground">{field.display || workspace.t('ui.ws.inline.empty')}</span>
@@ -188,22 +263,27 @@
 					focusOnMount={autostart}
 					onchange={(value) => onsave(value)}
 				/>
-			{:else if field.readonly}
+			{:else if readonly}
 				<span class="flex min-w-0 items-center gap-1.5 px-1.5 py-1">{@render value()}</span>
 			{:else}
 				<button
 					type="button"
 					class="hover:bg-field flex min-w-0 cursor-text items-center gap-1.5 rounded-md px-1.5 py-1 text-start hover:shadow-[0_0_0_1px_var(--input)] {kind ===
-						'select' || kind === 'masked'
+						'select' || masked
 						? ''
 						: 'flex-1'}"
 					title={workspace.t('ui.ws.inline.edit_hint')}
 					onclick={begin}
 				>
 					{@render value()}
+					<!-- The value looks like text: the pen shows it can be changed, on hover or focus, and always on touch. -->
+					{#if kind !== 'select'}<Pencil
+							class="text-muted-foreground ms-auto size-3.5 shrink-0 opacity-0 transition-opacity group-focus-within/attr:opacity-100 group-hover/attr:opacity-100 pointer-coarse:opacity-100"
+							aria-hidden="true"
+						/>{/if}
 				</button>
 			{/if}
-			{#if filled && kind === 'masked'}
+			{#if filled && masked}
 				<button
 					type="button"
 					class="text-muted-foreground hover:text-foreground grid size-6 place-items-center rounded"
@@ -214,7 +294,7 @@
 				</button>
 			{/if}
 		</div>
-		{#if onremove && field.removable && !field.readonly}
+		{#if onremove && field.removable && !readonly}
 			<button
 				type="button"
 				class="reveal text-muted-foreground hover:text-foreground grid size-6 place-items-center rounded"

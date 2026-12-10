@@ -7,10 +7,11 @@ import type { Services } from './context.ts';
 import { storeFile } from './files.ts';
 import { readBounceAddress, settle } from './outbox.ts';
 
-/** One raw message in the catch-all mailbox. */
+/** Mailbox metadata with a deferred body read. Oversized bodies return null. */
 export interface InboundMessage {
 	id: string;
-	raw: Buffer;
+	size: number;
+	read(): Promise<Buffer | null>;
 }
 
 /** One round of reading the mailbox: what is there now, and the connection to remove handled messages. */
@@ -23,11 +24,14 @@ export interface InboundBatch {
 
 /** The catch-all mailbox: IMAP in production, Mailpit's API in development, memory in tests. */
 export interface InboundSource {
-	batch(limit: number): Promise<InboundBatch>;
+	/** Up to `limit` messages, leaving out the ids in `skip`; sources above `maxBytes` come without `raw`. */
+	batch(limit: number, skip: ReadonlySet<string>, maxBytes: number): Promise<InboundBatch>;
 }
 
 /** Larger messages are not filed; their senders use a file transfer instead. */
-const maxMessageBytes = 10 * 1024 * 1024;
+export const maxMessageBytes = 10 * 1024 * 1024;
+/** A message that failed this often is left in the mailbox and no longer read, so it cannot hold up newer mail. */
+const maxAttempts = 5;
 
 const folderName = { 'de-CH': 'E-Mail-Ablage', 'en-US': 'Mail filing' } as const;
 const validMime = /^[\w.+-]+\/[\w.+-]+$/u;
@@ -41,6 +45,8 @@ export class InboundMail {
 	readonly #services: Services;
 	readonly #source: InboundSource;
 	readonly #domain: string;
+	/** Retry history expires after a week so manually removed messages do not stay parked in memory. */
+	readonly #failures = new Map<string, { attempts: number; lastFailure: number }>();
 
 	constructor(services: Services, source: InboundSource, domain: string) {
 		this.#services = services;
@@ -48,21 +54,42 @@ export class InboundMail {
 		this.#domain = domain.toLowerCase();
 	}
 
-	/** Handles up to 50 messages; returns how many succeeded. A failing message is logged and left for the next poll without blocking subsequent messages. */
+	/**
+	 * Handles up to 50 messages; returns how many succeeded. A failing message is logged and retried on later polls;
+	 * after a few failures it stays in the mailbox unread (for a person to look at) so newer mail keeps flowing.
+	 * Too large messages are logged and removed.
+	 */
 	async poll(): Promise<number> {
-		const batch = await this.#source.batch(50);
+		const now = this.#services.now().getTime();
+		const skip = new Set<string>();
+		for (const [id, failure] of this.#failures) {
+			if (now - failure.lastFailure >= 7 * 86_400_000) this.#failures.delete(id);
+			else if (failure.attempts >= maxAttempts) skip.add(id);
+		}
+		const batch = await this.#source.batch(50, skip, maxMessageBytes);
 		let handled = 0;
 		try {
 			for (const message of batch.messages) {
 				try {
-					if (message.raw.length <= maxMessageBytes) await this.#handle(await simpleParser(message.raw));
+					const raw = await message.read();
+					if (raw && raw.length <= maxMessageBytes) await this.#handle(await simpleParser(raw));
+					else console.warn(JSON.stringify({ event: 'mail.inbound_too_large', bytes: message.size }));
 					await batch.remove(message.id);
+					this.#failures.delete(message.id);
 					handled++;
 				} catch (error) {
+					const attempts = (this.#failures.get(message.id)?.attempts ?? 0) + 1;
+					this.#failures.delete(message.id);
+					if (this.#failures.size >= 10_000) {
+						const oldest = this.#failures.keys().next();
+						if (!oldest.done) this.#failures.delete(oldest.value);
+					}
+					this.#failures.set(message.id, { attempts, lastFailure: now });
 					console.error(
 						JSON.stringify({
-							event: 'mail.inbound_message_failed',
+							event: attempts >= maxAttempts ? 'mail.inbound_message_parked' : 'mail.inbound_message_failed',
 							errorType: (error as Error)?.name ?? 'Error',
+							attempts,
 						}),
 					);
 				}

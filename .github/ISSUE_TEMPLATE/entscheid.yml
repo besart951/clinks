@@ -1,0 +1,22 @@
+name: Entscheid
+description: Eine Frage an Besi, ohne die nicht gebaut wird
+labels: ['entscheid', 'question']
+body:
+  - type: textarea
+    id: frage
+    attributes:
+      label: Frage
+    validations:
+      required: true
+  - type: textarea
+    id: optionen
+    attributes:
+      label: Optionen
+      description: Jede Option mit Folgen (Aufwand, Abhängigkeiten, Risiken)
+    validations:
+      required: true
+  - type: textarea
+    id: blockiert
+    attributes:
+      label: Blockiert
+      description: Welche Issues warten auf den Entscheid? Zusätzlich unter «Relationships» als «Blocking» eintragen.

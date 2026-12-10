@@ -37,12 +37,11 @@
 	const rules = $derived.by(() => {
 		const list: Rule[] = [];
 		if (!draft.publicListing) list.push({ icon: EyeOff, tone: 'text-muted-foreground', key: 'rule_hidden' });
-		else if (draft.freePlayback)
-			list.push({ icon: Globe, tone: 'text-emerald-600 dark:text-emerald-400', key: 'rule_free' });
+		else if (draft.freePlayback) list.push({ icon: Globe, tone: 'text-success', key: 'rule_free' });
 		else
 			list.push({
 				icon: Eye,
-				tone: 'text-amber-600 dark:text-amber-400',
+				tone: 'text-warning',
 				key: draft.trailerVersionId ? 'rule_trailer' : 'rule_listed',
 			});
 		if (draft.personalEligible) list.push({ icon: UserCheck, tone: 'text-foreground', key: 'rule_personal' });
@@ -50,7 +49,7 @@
 		return list;
 	});
 	const routes = $derived(Number(draft.publicListing) + Number(draft.personalEligible) + Number(draft.packageEligible));
-	const dot = (ok: boolean) => (ok ? 'bg-emerald-600' : 'bg-muted-foreground/50');
+	const dot = (ok: boolean) => (ok ? 'bg-success' : 'bg-muted-foreground/50');
 </script>
 
 <!-- A closed <!-- A closed <details> keeps its text findable with «Find in page». -->

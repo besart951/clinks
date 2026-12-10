@@ -11,7 +11,6 @@
 		options,
 		onchange,
 		disabled = false,
-		id,
 		icon: Icon,
 	}: {
 		label: string;
@@ -19,7 +18,6 @@
 		options: { value: string; label: string }[];
 		onchange: (value: string) => void;
 		disabled?: boolean;
-		id?: string;
 		icon?: Component<{ class?: string }>;
 	} = $props();
 	const current = $derived(options.find((option) => option.value === value)?.label ?? value);
@@ -29,7 +27,6 @@
 	<DropdownMenu.Trigger {disabled}>
 		{#snippet child({ props })}<Button
 				{...props}
-				{id}
 				variant="secondary"
 				size="xs"
 				class="rounded-full"
