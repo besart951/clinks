@@ -94,6 +94,13 @@ test(
 			await expectInsideProgramCard(guest);
 			await guest.screenshot({ path: test.info().outputPath('viewer-playing-' + width + '.png') });
 		}
+		// Pausing saves the position: after a reload the program offers to continue there.
+		await guest.locator('video').evaluate((v: HTMLVideoElement) => v.pause());
+		await expect
+			.poll(() => guest.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith('.positions'))))
+			.toBe(true);
+		await guest.reload();
+		await expect(guest.getByRole('button', { name: /^Weiter mit «Kontrollierte Bewegung/ })).toBeVisible();
 		await page.getByRole('button', { name: /^Aktionen für Kontrollierte Bewegung/ }).click();
 		await page.getByRole('menuitem', { name: 'Widerrufen', exact: true }).click();
 		await page.getByRole('button', { name: 'Bestätigen', exact: true }).click();

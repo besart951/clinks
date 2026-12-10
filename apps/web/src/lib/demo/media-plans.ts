@@ -22,9 +22,16 @@ import type { WorkspaceCache } from '../data/database.ts';
 
 type StoredPlan = PlanView & { recipient: string };
 type DemoPlans = { plans: StoredPlan[]; ops: Record<string, string> };
+type Position = NonNullable<PlanView['position']>;
 const prefs = () => new StoragePreferences(browserStorage());
 const slot = (ctx: ViewerContext) => 'clinks.demo.personal-plans.' + ctx.tenantId + '.' + ctx.scope;
 const load = (ctx: ViewerContext) => prefs().read<DemoPlans>(slot(ctx), { plans: [], ops: {} });
+/**
+ * The guest's playback positions, apart from the plans: the guest's tab writes them while the practice's tab changes
+ * plans, and a tab may still read the other's older state. Kept together, a position would write back a revoked plan.
+ */
+const positionSlot = (ctx: ViewerContext) => slot(ctx) + '.positions';
+const positions = (ctx: ViewerContext) => prefs().read<Record<string, Position>>(positionSlot(ctx), {});
 function localDay(db: WorkspaceCache, ctx: ViewerContext) {
 	const zone = db.table('tenants').find((t) => t.id === ctx.tenantId)?.timeZone ?? 'Europe/Zurich';
 	return new Intl.DateTimeFormat('sv-SE', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
@@ -57,10 +64,11 @@ function clips(db: WorkspaceCache, ctx: ViewerContext, targets: PlanDesk['option
 	return out;
 }
 export function mockPersonalPortal(db: WorkspaceCache, ctx: ViewerContext, recipient: string) {
-	const today = localDay(db, ctx);
+	const today = localDay(db, ctx),
+		saved = positions(ctx);
 	return load(ctx)
 		.plans.filter((p) => p.recipient === recipient && !p.revoked && p.startsOn <= today && today <= p.through)
-		.map(({ recipient: _, ...p }) => ({ ...p, clips: clips(db, ctx, p.targets) }))
+		.map(({ recipient: _, ...p }) => ({ ...p, position: saved[p.id] ?? p.position, clips: clips(db, ctx, p.targets) }))
 		.filter((p) => p.clips.length);
 }
 export function mockPlanPosition(
@@ -68,12 +76,10 @@ export function mockPlanPosition(
 	ctx: ViewerContext,
 	recipient: string,
 	id: string,
-	position: NonNullable<PlanView['position']>,
+	position: Position,
 ) {
 	if (!mockPersonalPortal(db, ctx, recipient).find((p) => p.id === id)?.clips[position.index]) return false;
-	const data = load(ctx);
-	data.plans.find((p) => p.id === id)!.position = position;
-	prefs().write(slot(ctx), data);
+	prefs().write(positionSlot(ctx), { ...positions(ctx), [id]: position });
 	return true;
 }
 export function mockPlanDesk(db: WorkspaceCache, ctx: RequestContext): MediaAssignmentRepository {
