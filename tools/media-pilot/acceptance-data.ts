@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { newEditorialDraft } from '@clinks/contracts/media-editorial';
 import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
 import { addDays } from '@clinks/domain/dates';
-import { uuid } from '../../../api/src/crypto.ts';
-import { personPartyOps } from '../../../api/test/integration/fixtures.ts';
-import type { Api } from '../../../api/test/integration/harness.ts';
+import { uuid } from '../../apps/api/src/crypto.ts';
+import { personPartyOps } from '../../apps/api/test/integration/fixtures.ts';
+import type { Api } from '../../apps/api/test/integration/harness.ts';
 import type { MediaScope } from '@clinks/domain/media';
 
 export async function syntheticPlan(api: Api, scope: MediaScope) {

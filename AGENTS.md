@@ -37,9 +37,10 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 | `packages/ui`          | shadcn-svelte components + CLinks kit                                | see `apps/web/AGENTS.md`                                         |
 | `localization`         | `product-catalog.json`: every UI text, de-CH and en-US               | –                                                                |
 | `infra`                | Compose dev stack, PowerSync config, Postgres init                   | –                                                                |
+| `tools`                | Runs against the whole stack (`media-pilot`: media acceptance)       | –                                                                |
 | `docs`                 | Plan, product docs, design systems, prototypes                       | [docs/README.md](docs/README.md)                                 |
 
-`apps/*` may import `packages/*`, never each other.
+`apps/*` may import `packages/*`, never each other. `tools/*` drive the apps from outside and may use their code.
 
 ## Non-negotiable rules
 

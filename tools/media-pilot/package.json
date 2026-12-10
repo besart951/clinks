@@ -1,0 +1,21 @@
+{
+  "name": "@clinks/media-pilot",
+  "private": true,
+  "type": "module",
+  "description": "Acceptance runs of the media library against the whole stack (API, encoder, web build, Chromium).",
+  "scripts": {
+    "measure": "node measure.ts",
+    "acceptance": "node acceptance.ts",
+    "check": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@clinks/contracts": "workspace:*",
+    "@clinks/domain": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "vite": "8.3.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,3 +1,4 @@
+/** A program card in the media portal keeps all its content inside, also with long titles on a phone. */
 import { expect, type Page } from '@playwright/test';
 
 export async function expectInsideProgramCard(page: Page, content = page.locator('video')) {

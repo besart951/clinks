@@ -76,7 +76,7 @@ try {
 	assert.equal((await request('/physio/clip-00.m4s', renewed)).status, 200);
 	assert.equal((await request('/physio/captions.vtt', renewed)).status, 200);
 
-	browser = await chromium.launch({ headless: true });
+	browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL });
 	const samples: {
 		run: number;
 		warmth: string;
