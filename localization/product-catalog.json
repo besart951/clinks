@@ -2702,6 +2702,30 @@
         "de-CH": "Gib den Code aus deiner Authenticator-App ein.",
         "en-US": "Enter the code from your authenticator app."
       },
+      "ui.ws.auth.two_factor_gate_title": {
+        "de-CH": "Zwei-Faktor-Anmeldung einrichten",
+        "en-US": "Set up two-factor sign-in"
+      },
+      "ui.ws.auth.two_factor_gate_text": {
+        "de-CH": "«{tenant}» verlangt von allen eine Zwei-Faktor-Anmeldung. Richte sie ein, um weiterzuarbeiten.",
+        "en-US": "“{tenant}” requires two-factor sign-in of everyone. Set it up to continue."
+      },
+      "ui.ws.auth.two_factor_gate_start": {
+        "de-CH": "Jetzt einrichten",
+        "en-US": "Set up now"
+      },
+      "ui.ws.auth.two_factor_gate_secret": {
+        "de-CH": "Trage diesen Schlüssel in deine Authenticator-App ein und gib den angezeigten Code ein.",
+        "en-US": "Enter this key in your authenticator app, then type the code it shows."
+      },
+      "ui.ws.auth.two_factor_gate_done": {
+        "de-CH": "Die Zwei-Faktor-Anmeldung ist aktiv.",
+        "en-US": "Two-factor sign-in is on."
+      },
+      "ui.ws.auth.two_factor_gate_continue": {
+        "de-CH": "Weiter zum Arbeitsbereich",
+        "en-US": "Continue to the workspace"
+      },
       "ui.ws.auth.two_factor_demo_hint": {
         "de-CH": "Im Prototyp lautet der Code 123456.",
         "en-US": "In the prototype the code is 123456."
@@ -3313,6 +3337,14 @@
       "ui.ws.audit.tenant.updated": {
         "de-CH": "hat die Einstellungen geändert",
         "en-US": "changed the settings"
+      },
+      "ui.ws.audit.tenant.two_factor_required": {
+        "de-CH": "Zwei-Faktor-Anmeldung für alle verlangt",
+        "en-US": "Two-factor sign-in required of everyone"
+      },
+      "ui.ws.audit.tenant.two_factor_optional": {
+        "de-CH": "Zwei-Faktor-Anmeldung wieder freiwillig",
+        "en-US": "Two-factor sign-in made optional again"
       },
       "ui.ws.audit.tenant.plan_changed": {
         "de-CH": "hat das Abo geändert",
@@ -6786,6 +6818,14 @@
         "de-CH": "Wer im Arbeitsbereich mitarbeitet und mit welcher Rolle.",
         "en-US": "Who works in this workspace and with which role."
       },
+      "ui.ws.team.require_two_factor": {
+        "de-CH": "Zwei-Faktor-Anmeldung für alle verlangen",
+        "en-US": "Require two-factor sign-in of everyone"
+      },
+      "ui.ws.team.require_two_factor_help": {
+        "de-CH": "Wer noch keine hat, richtet sie beim nächsten Öffnen ein und sieht bis dahin keine Daten. Zum Einschalten brauchst du selbst eine.",
+        "en-US": "Whoever has none sets it up the next time they open the workspace and sees no data until then. To switch this on you need one yourself."
+      },
       "ui.ws.team.seats": {
         "de-CH": "{used} von {total} Plätzen im Abo belegt",
         "en-US": "{used} of {total} seats in the plan used"
@@ -8121,6 +8161,14 @@
       "error.two_factor_enabled": {
         "de-CH": "Die Zwei-Faktor-Anmeldung ist bereits aktiv.",
         "en-US": "Two-factor sign-in is already enabled."
+      },
+      "error.two_factor_needed_first": {
+        "de-CH": "Richte zuerst deine eigene Zwei-Faktor-Anmeldung im Profil ein.",
+        "en-US": "Set up your own two-factor sign-in in your profile first."
+      },
+      "error.two_factor_required": {
+        "de-CH": "Ein Arbeitsbereich verlangt die Zwei-Faktor-Anmeldung. Sie lässt sich darum nicht ausschalten.",
+        "en-US": "A workspace requires two-factor sign-in, so it cannot be switched off."
       },
       "mail.verify_email.subject": {
         "de-CH": "Dein Bestätigungscode für CLinks",

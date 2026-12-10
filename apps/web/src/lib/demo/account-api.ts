@@ -223,10 +223,12 @@ export class AccountApi implements AccountOperations {
 	}
 
 	updateTenant(changes: Partial<Omit<Tenant, 'id' | 'revision' | 'createdAt' | 'updatedAt'>>): Promise<Tenant> {
-		return this.#db.request(
-			() => this.#mutateTenant('settings.manage', 'tenant.updated', changes),
-			['tenants', 'audit', 'roles'],
-		);
+		return this.#db.request(() => {
+			// As the API: who requires a second factor of everyone has one themselves.
+			if (changes.requireTwoFactor && !this.#user(this.#requireUser()).twoFactorEnabled)
+				throw new ApiError('conflict', this.#localize('error.two_factor_needed_first'));
+			return this.#mutateTenant('settings.manage', 'tenant.updated', changes);
+		}, ['tenants', 'audit', 'roles']);
 	}
 
 	updateProfile(changes: {
@@ -283,7 +285,10 @@ export class AccountApi implements AccountOperations {
 					code: this.#localize('error.ws.invalid_code'),
 				});
 			}
-			this.#patchUser(this.#requireUser(), { twoFactorEnabled: enabled });
+			const userId = this.#requireUser();
+			if (!enabled && this.#twoFactorRequiredOf(userId))
+				throw new ApiError('conflict', this.#localize('error.two_factor_required'));
+			this.#patchUser(userId, { twoFactorEnabled: enabled });
 			return [];
 		}, ['users']);
 	}
@@ -842,15 +847,30 @@ export class AccountApi implements AccountOperations {
 		return tenantId;
 	}
 
-	#patchUser(userId: UserId, changes: Partial<User>): User {
+	#user(userId: UserId): User {
 		const user = this.#db.table('users').find((row) => row.id === userId);
 		if (!user) throw new ApiError('not_found', this.#localize('error.user_not_found'));
+		return user;
+	}
+
+	#patchUser(userId: UserId, changes: Partial<User>): User {
+		const user = this.#user(userId);
 		const next = { ...user, ...changes, id: user.id, revision: user.revision + 1, updatedAt: new Date().toISOString() };
 		this.#db.replace(
 			'users',
 			this.#db.table('users').map((row) => (row.id === userId ? next : row)),
 		);
 		return next;
+	}
+
+	/** As the API: whether a tenant this person works in requires a second factor. */
+	#twoFactorRequiredOf(userId: UserId): boolean {
+		const mine = this.#db
+			.table('memberships')
+			.filter((membership) => membership.userId === userId && membership.status === 'active');
+		return this.#db
+			.table('tenants')
+			.some((tenant) => tenant.requireTwoFactor && mine.some((membership) => membership.tenantId === tenant.id));
 	}
 
 	#mutateTenant(permission: Permission, action: string, changes: Partial<Tenant>): Tenant {

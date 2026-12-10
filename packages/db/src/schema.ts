@@ -57,6 +57,7 @@ export interface TenantTable {
 	enabledModules: Defaulted<string[]>;
 	featureFlags: Defaulted<string[]>;
 	onboardingCompleted: Defaulted<boolean>;
+	requireTwoFactor: Defaulted<boolean>;
 	revision: Generated<number>;
 	createdAt: Timestamp;
 	updatedAt: Timestamp;

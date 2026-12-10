@@ -30,6 +30,8 @@ export type Tenant = RecordMeta<TenantId> & {
 	paymentMethod: { brand: string; last4: string; expires: string } | null;
 	featureFlags: string[];
 	onboardingCompleted: boolean;
+	/** Everyone in the tenant needs two-factor sign-in. Absent in older local copies: not required. */
+	requireTwoFactor?: boolean;
 };
 
 export interface NotificationPreferences {

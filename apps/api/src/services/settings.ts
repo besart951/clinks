@@ -9,6 +9,7 @@ import { uuid } from '../crypto.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Caller, Services } from './context.ts';
 import { activeRole } from './permissions.ts';
+import { hasTwoFactor } from './two-factor-policy.ts';
 import { audit } from './audit.ts';
 import { assertRoleAvailable } from './role-templates.ts';
 import { templateFor } from '@clinks/domain/products';
@@ -59,12 +60,26 @@ export class SettingsService {
 		if (input.qrIban && !isQrIban(input.qrIban))
 			throw new ApiError(400, 'error.validation', { qrIban: 'ui.ws.settings.qr_iban_invalid' });
 		return this.#tenant(claims, 'settings.manage', async (tx, tenantId) => {
+			// Who requires a second factor of everyone has one: otherwise the switch would lock its own author out.
+			if (input.requireTwoFactor && !(await hasTwoFactor(tx, claims.sub)))
+				throw new ApiError(409, 'error.two_factor_needed_first');
 			await tx
 				.updateTable('tenants')
 				.set((tx) => ({ ...input, revision: tx('revision', '+', 1), updatedAt: this.#services.now() }))
 				.where('id', '=', tenantId)
 				.execute();
 			await audit(tx, { tenantId, actorId: claims.sub, action: 'tenant.updated', target: tenantId }, caller);
+			if (input.requireTwoFactor !== undefined)
+				await audit(
+					tx,
+					{
+						tenantId,
+						actorId: claims.sub,
+						action: input.requireTwoFactor ? 'tenant.two_factor_required' : 'tenant.two_factor_optional',
+						target: tenantId,
+					},
+					caller,
+				);
 		});
 	}
 	team(claims: AccessClaims): Promise<TeamResponse> {

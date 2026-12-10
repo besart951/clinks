@@ -21,11 +21,14 @@
 	import { QuickCreate, setQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { WriteMail, setWriteMail } from '#lib/features/mail/write-mail.svelte';
 	import WriteMailDialog from '#lib/components/mail/WriteMailDialog.svelte';
+	import TwoFactorGate from '#lib/components/auth/TwoFactorGate.svelte';
 
 	let { children }: { children: Snippet } = $props();
 	const workspace = useWorkspace();
 	const session = workspace.session;
 	const ready = $derived(session.status === 'authenticated' && session.tenantId !== null);
+	/** Holds the two-factor gate open from the start of the setup until the recovery codes were read. */
+	let enrolling = $state(false);
 	let paletteOpen = $state(false);
 	const quick = new QuickCreate();
 	setQuickCreate(quick);
@@ -77,7 +80,9 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-{#if ready}
+{#if ready && (session.twoFactorMissing || enrolling)}
+	<TwoFactorGate bind:open={enrolling} />
+{:else if ready}
 	<SidebarProvider>
 		{#key session.tenantId}
 			{#if session.hasModule('mail') && session.can('mail.read')}<MailAlertsWatcher />{/if}
