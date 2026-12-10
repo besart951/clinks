@@ -67,6 +67,8 @@ export interface Notifier {
 }
 
 export interface Updater {
+	/** The build that is running, as the error log names it. */
+	readonly version: string;
 	/** A newer version of the app has been deployed. */
 	readonly available: boolean;
 	apply(): void;

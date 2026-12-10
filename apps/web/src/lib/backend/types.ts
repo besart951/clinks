@@ -16,6 +16,7 @@ import type { MediaSettingsRepository } from '../data/media-settings.ts';
 import type { NetworkSimulator } from '../data/network.svelte.ts';
 import type { CampaignWorkflowService, NewsletterConsentsService, NewsletterFormsService } from '../data/newsletter.ts';
 import type { PartyMerge } from '../data/parties.ts';
+import type { ErrorLog } from '../data/error-log.ts';
 import type { RecordAccessLog } from '../data/record-access.ts';
 import type { RequestContext } from '../data/repository.ts';
 import type { VisitReserveRepository } from '../data/spitex-reserve.ts';
@@ -71,6 +72,7 @@ export interface Backend {
 	invoicePdfUrl: InvoicePdfUrl;
 	partyMerge: PartyMerge;
 	recordAccess: RecordAccessLog;
+	errorLog: ErrorLog;
 	demo: DemoControls | null;
 }
 

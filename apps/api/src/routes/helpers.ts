@@ -29,6 +29,7 @@ import type { StorageService } from '../services/storage.ts';
 import type { SyncService } from '../services/sync.ts';
 import type { PartyService } from '../services/party-merge.ts';
 import type { RecordAccess } from '../services/record-access.ts';
+import type { ClientErrors } from '../services/client-errors.ts';
 import type { TenantService } from '../services/tenants.ts';
 import type { AccessClaims } from '../tokens.ts';
 
@@ -62,6 +63,7 @@ export interface RouteDeps {
 	mailExport: MailExport;
 	parties: PartyService;
 	recordAccess: RecordAccess;
+	clientErrors: ClientErrors;
 	sync: SyncService;
 	caller: (c: Context) => Caller;
 	deliver: (c: Context, opened: OpenedSession) => contract.SessionResponse;

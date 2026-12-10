@@ -146,6 +146,20 @@ export interface CredentialTable {
 	passwordChangedAt: Timestamp;
 }
 
+/** An unhandled error of the web app, grouped by fault and app version. */
+export interface ClientErrorTable {
+	id: Generated<string>;
+	fingerprint: Uint8Array;
+	appVersion: string;
+	message: string;
+	stack: Defaulted<string>;
+	path: Defaulted<string>;
+	userAgent: Defaulted<string>;
+	count: Defaulted<number>;
+	firstSeenAt: Timestamp;
+	lastSeenAt: Timestamp;
+}
+
 /** One fixed window of a rate limit; `key` is a hash of the limit's name and subject. */
 export interface RateLimitTable {
 	key: Uint8Array;
@@ -1222,6 +1236,7 @@ export interface Database extends MediaViewerTables {
 	invitations: InvitationTable;
 	audit: AuditTable;
 	'auth.credentials': CredentialTable;
+	'auth.clientErrors': ClientErrorTable;
 	'auth.rateLimits': RateLimitTable;
 	'auth.recoveryCodes': RecoveryCodeTable;
 	'auth.oneTimeTokens': OneTimeTokenTable;

@@ -16,6 +16,7 @@ import { mockPlanDesk } from './media-plans.ts';
 import { demoMediaSettings } from './media-settings.ts';
 import { createSeed, demoPassword, demoRowsFor } from './seed.ts';
 import { demoVisitReserve } from './spitex-reserve.ts';
+import { demoErrorLog } from './error-log.ts';
 import { demoRecordAccess } from './record-access.ts';
 import { DemoWorkspaceTables } from './workspace-tables.ts';
 import { demoUnsubscribeToken } from './newsletter.ts';
@@ -75,6 +76,7 @@ export function createDemoBackend(core: BackendCore): Backend {
 		invoicePdfUrl: async (invoice) => (await api.documents.get(invoice.documentId)).dataUrl,
 		partyMerge: (keepId, mergeId) => tables.mergeParties(keepId, mergeId),
 		recordAccess: demoRecordAccess(db, context),
+		errorLog: demoErrorLog(core.platform.updater.version),
 		demo: { password: demoPassword, unsubscribeToken: demoUnsubscribeToken },
 	};
 }
