@@ -40,7 +40,7 @@
 
 {#snippet list()}
 	<Tabs.List
-		class="flex w-full justify-start overflow-x-auto group-data-horizontal/tabs:h-auto md:w-fit print:hidden"
+		class="flex w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] group-data-horizontal/tabs:h-auto md:w-fit print:hidden"
 		aria-label={workspace.t('ui.ws.calendar.views')}
 	>
 		{#each displays as display (display)}
