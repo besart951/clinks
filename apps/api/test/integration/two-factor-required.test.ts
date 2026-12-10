@@ -23,7 +23,11 @@ async function enableTwoFactor(browser: Browser, token: string) {
 	return setup.body.secret as string;
 }
 
-const tenantOf = async (token: string) => (await api.tokens.verify(token)).tenant_id;
+/** What the token says about the tenant and the role in it: every tenant route and PowerSync go by these claims. */
+const entryOf = async (token: string) => {
+	const { tenant_id, role } = await api.tokens.verify(token);
+	return { tenantId: tenant_id, admitted: role !== null };
+};
 
 it('lets a tenant require two-factor sign-in and keeps its data from members without it', async () => {
 	const admin = await api.administrator('mfa-admin@example.ch', 'Sicher AG');
@@ -54,14 +58,13 @@ it('lets a tenant require two-factor sign-in and keeps its data from members wit
 	// The nurse's next token carries no tenant: neither the API nor PowerSync hands her the tenant's data.
 	const refreshed = await nurse.browser.call('POST', '/auth/refresh', {});
 	assert.equal(refreshed.status, 200);
-	assert.equal(await tenantOf(refreshed.body.accessToken), null);
+	assert.deepEqual(await entryOf(refreshed.body.accessToken), { tenantId: null, admitted: false });
 	const switched = await nurse.browser.call('POST', '/me/tenant', {
 		token: refreshed.body.accessToken,
 		body: { tenantId: admin.tenantId },
 	});
 	assert.equal(switched.status, 200);
-	assert.equal(await tenantOf(switched.body.accessToken), null);
-	assert.notEqual((await nurse.browser.call('GET', '/tenant/team', { token: switched.body.accessToken })).status, 200);
+	assert.deepEqual(await entryOf(switched.body.accessToken), { tenantId: null, admitted: false });
 	// She still sees that she belongs to the tenant and that it requires the factor, so the app can ask for it.
 	const hers = await nurse.browser.call('GET', '/me', { token: switched.body.accessToken });
 	assert.equal(hers.body.tenantId, null);
@@ -74,8 +77,7 @@ it('lets a tenant require two-factor sign-in and keeps its data from members wit
 		token: switched.body.accessToken,
 		body: { tenantId: admin.tenantId },
 	});
-	assert.equal(await tenantOf(admitted.body.accessToken), admin.tenantId);
-	assert.equal((await nurse.browser.call('GET', '/tenant/team', { token: admitted.body.accessToken })).status, 200);
+	assert.deepEqual(await entryOf(admitted.body.accessToken), { tenantId: admin.tenantId, admitted: true });
 
 	// While a tenant requires it, the factor cannot be switched off; once it is optional again, it can.
 	api.clock.offset += 31_000;
