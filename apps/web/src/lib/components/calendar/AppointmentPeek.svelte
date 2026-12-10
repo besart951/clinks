@@ -3,7 +3,7 @@
 	import { toCalendarDate } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
-	import type { GridHandlers } from './TimeGrid.svelte';
+	import type { GridHandlers } from '#lib/features/calendar/grid-types';
 	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 
 	let {

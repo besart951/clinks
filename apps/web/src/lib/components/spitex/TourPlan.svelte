@@ -24,7 +24,9 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import WeekRelease from '#lib/components/spitex/WeekRelease.svelte';
 	import WeekLoadSheet from '#lib/components/spitex/WeekLoadSheet.svelte';
-	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
+	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
+	import { GridSelection } from '#lib/features/calendar/time-grid.svelte';
+	import type { GridColumn, GridHandlers } from '#lib/features/calendar/grid-types';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
 	import PlanList from '#lib/components/spitex/PlanList.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -85,20 +87,16 @@
 		return href(`/team/${id}?from=${encodeURIComponent('/calendar?view=team')}`);
 	}
 	let sheet: AppointmentSheet;
-	/** The marked visit in the plan. */
-	let selectedId = $state<string | null>(null);
-	/** The visit being dragged, from the list or inside the plan. */
-	let dragging = $state<Appointment | null>(null);
-	/** The open visit pointed at in the list: the plan shows its arrival window. */
-	let pointedVisit = $state<Appointment | null>(null);
+	/** The marked visit, the one dragged from the list or inside the plan, and the open one pointed at in the list. */
+	const selection = new GridSelection();
 
 	/** Drags the whole card, not just the handle, so the drag image shows what is being assigned. */
 	function startDrag(event: DragEvent, visit: Appointment) {
 		const card = (event.currentTarget as HTMLElement).closest('li');
 		if (card) event.dataTransfer?.setDragImage(card, 16, 16);
 		event.dataTransfer?.setData('text/plain', visit.id);
-		dragging = visit;
-		pointedVisit = null;
+		selection.dragging = visit;
+		selection.focus = null;
 	}
 
 	onMount(() => model.resource.connect());
@@ -474,9 +472,9 @@
 									class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite &&
 									!visit.reserveState
 										? 'ps-7'
-										: ''} {dragging?.id === visit.id ? 'opacity-40' : ''}"
-									onpointerenter={() => (pointedVisit = visit)}
-									onpointerleave={() => (pointedVisit = null)}
+										: ''} {selection.dragging?.id === visit.id ? 'opacity-40' : ''}"
+									onpointerenter={() => (selection.focus = visit)}
+									onpointerleave={() => (selection.focus = null)}
 								>
 									{#if canWrite && !visit.reserveState}
 										<!-- Pointer only; «Zuweisen» below is the keyboard and screen-reader way to do the same. -->
@@ -486,7 +484,7 @@
 											title={workspace.t('ui.ws.spitex.drag_visit', { title: name })}
 											class="text-muted-foreground hover:bg-muted hover:text-foreground absolute inset-y-1 start-1 flex w-5 cursor-grab items-center justify-center rounded select-none active:cursor-grabbing"
 											ondragstart={(event) => startDrag(event, visit)}
-											ondragend={() => (dragging = null)}
+											ondragend={() => (selection.dragging = null)}
 										>
 											<Grip class="size-4" />
 										</span>
@@ -569,12 +567,10 @@
 								bind:this={grid}
 								{columns}
 								{handlers}
-								axis={axis.value}
-								bind:selectedId
-								bind:dragging
-								focus={pointedVisit}
-								editable={canWrite}
+								{selection}
 								view={{
+									axis: axis.value,
+									editable: canWrite,
 									zoom,
 									corner,
 									head: rowHead,
@@ -597,7 +593,7 @@
 	<WeekLoadSheet bind:open={weekLoad} {model} people={shown} />
 	<AppointmentSheet
 		bind:this={sheet}
-		bind:selectedId
+		bind:selectedId={selection.selectedId}
 		contacts={model.resource.data?.clients ?? []}
 		people={people.people}
 		appointments={model.day}

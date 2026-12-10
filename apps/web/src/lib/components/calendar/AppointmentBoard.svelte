@@ -8,7 +8,7 @@
 	import ChipChoice from '#lib/components/common/ChipChoice.svelte';
 	import { BoardDrag, flip, land, type DropTarget } from '#lib/components/planner/board-drag.svelte';
 	import '#lib/components/planner/board.css';
-	import type { GridHandlers } from './TimeGrid.svelte';
+	import type { GridHandlers } from '#lib/features/calendar/grid-types';
 	import type { CalendarModel } from '#lib/features/calendar/calendar.svelte';
 	import { changeFor, columnOf, columnsFor, type BoardColumn } from '#lib/features/calendar/appointment-board';
 	import type { Appointment } from '@clinks/domain/types';

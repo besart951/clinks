@@ -8,7 +8,7 @@
 	import Circle from '@lucide/svelte/icons/circle';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import type { GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
+	import type { GridHandlers } from '#lib/features/calendar/grid-types';
 	import { minutesBetween, today } from '@clinks/domain/dates';
 	import type { Appointment, CalendarDate, Task } from '@clinks/domain/types';
 	import { useWorkspace } from '#lib/workspace.svelte';

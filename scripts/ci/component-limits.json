@@ -15,11 +15,6 @@
   "apps/web/src/lib/components/calendar/PeriodNav.svelte": {
     "props": 6
   },
-  "apps/web/src/lib/components/calendar/TimeGrid.svelte": {
-    "props": 8,
-    "state": 9,
-    "lines": 876
-  },
   "apps/web/src/lib/components/common/Chip.svelte": {
     "props": 5
   },
@@ -114,13 +109,13 @@
     "state": 9
   },
   "apps/web/src/lib/components/spitex/TourPlan.svelte": {
-    "lines": 608
+    "lines": 604
   },
   "apps/web/src/lib/components/time/TimeTeamSheet.svelte": {
     "props": 7
   },
   "apps/web/src/routes/(app)/calendar/+page.svelte": {
-    "lines": 560
+    "lines": 539
   },
   "apps/web/src/routes/(app)/contacts/[id]/+page.svelte": {
     "lines": 519
