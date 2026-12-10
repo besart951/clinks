@@ -33,7 +33,6 @@
 	{#if entries.length}<SortableList
 			bind:items={entries}
 			label={title}
-			class="gap-1.5"
 			itemClass="bg-background hover:border-foreground/25 rounded-lg border ps-1.5 transition-colors"
 		>
 			{#snippet row(entry, i)}

@@ -9,26 +9,22 @@
 	import { languageOptions } from '#lib/features/media/languages';
 	import { newId } from '@clinks/domain/ids';
 	import type { MediaScope } from '@clinks/domain/media';
-	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import { mediaUploadInput } from '@clinks/contracts/media-uploads';
-	import type { ApiClient } from '../../data/api-client.ts';
 	import { MediaUploads, type RecentMediaUpload } from '../../data/media-upload.ts';
+	import { useWorkspace } from '#lib/workspace.svelte';
 	let {
 		scope,
-		client,
-		t,
-		locale,
 		inputId,
 		onready,
 	}: {
 		scope: MediaScope;
-		client: ApiClient | null;
-		t: (k: ProductTranslationKey) => string;
-		locale: string;
 		/** The file field's id, so a button elsewhere (the page's «Neues Video») can open the file dialog. */
 		inputId?: string;
 		onready: (id: string) => void;
 	} = $props();
+	const workspace = useWorkspace();
+	const t = (key: string) => workspace.t(key);
+	const client = workspace.remote;
 	let repo = $derived(client ? new MediaUploads(client, scope) : null);
 	let title = $state(''),
 		language = $state('de-CH'),
@@ -173,29 +169,24 @@
 					<X />
 				</Button>
 			</div>
-			<div class="grid min-w-0 gap-1">
+			<!-- A resumed upload keeps its title and language; a new title or language is a new upload (a new id). -->
+			<fieldset class="grid min-w-0 gap-1" disabled={busy || !!resume}>
 				<div class="flex min-w-0 items-center justify-between gap-2">
 					<label for="{id}-title" class="text-muted-foreground text-xs font-medium">{t('ui.media.upload.title')}</label>
 					<PillSelect
 						label={t('ui.media.upload.language')}
-						value={language}
-						options={languageOptions(locale, language)}
-						disabled={busy || !!resume}
-						onchange={(next) => {
-							pendingId = undefined;
-							language = next;
-						}}
+						bind:value={
+							() => language,
+							(next) => {
+								pendingId = undefined;
+								language = next;
+							}
+						}
+						options={languageOptions(workspace.i18n.locale, language)}
 					/>
 				</div>
-				<Input
-					id="{id}-title"
-					required
-					maxlength={240}
-					oninput={() => (pendingId = undefined)}
-					bind:value={title}
-					disabled={busy || !!resume}
-				/>
-			</div>
+				<Input id="{id}-title" required maxlength={240} oninput={() => (pendingId = undefined)} bind:value={title} />
+			</fieldset>
 			{#if resume && !file}<DropZone
 					label={t('ui.media.upload.choose')}
 					accept="video/mp4,video/quicktime,video/webm"
