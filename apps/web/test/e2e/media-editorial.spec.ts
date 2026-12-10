@@ -29,6 +29,26 @@ test(
 				.click();
 		}
 		await pick('Verarbeitetes Video wählen', 'Beweglichkeit');
+		// In a low window the action bar sticks to the bottom edge, where the toasts appear. They (here the category
+		// confirmations, if they still show) rise above it instead of covering «Speichern».
+		const viewport = page.viewportSize()!;
+		await page.setViewportSize({ width: viewport.width, height: 640 });
+		await expect
+			.poll(() =>
+				page.getByRole('button', { name: 'Speichern', exact: true }).evaluate((button) => {
+					const box = button.getBoundingClientRect();
+					const lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--action-bar'));
+					const covers = [...document.querySelectorAll('[data-sonner-toast][data-removed="false"]')]
+						.map((toast) => toast.getBoundingClientRect())
+						.some(
+							(toast) =>
+								toast.left < box.right && toast.right > box.left && toast.top < box.bottom && toast.bottom > box.top,
+						);
+					return { lifted: lift >= innerHeight - box.top, covers };
+				}),
+			)
+			.toEqual({ lifted: true, covers: false });
+		await page.setViewportSize(viewport);
 		const title = page.getByLabel('Titel', { exact: true });
 		const longTitle = 'Beweglichkeit mit besonders ausführlicher Übungsanleitung für den Alltag zu Hause';
 		async function save() {
