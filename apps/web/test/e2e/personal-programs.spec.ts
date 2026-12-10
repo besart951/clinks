@@ -1,4 +1,4 @@
-import { expectInsideProgramCard } from '../media-pilot/portal-layout.ts';
+import { expectInsideProgramCard } from './portal-layout.ts';
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Exercises the local synthetic demo');

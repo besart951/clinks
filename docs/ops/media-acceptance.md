@@ -19,8 +19,7 @@ Voraussetzungen sind die lokale CLinks-Testdatenbank mit Eigentümerrechten, Nod
 
 ```sh
 VITE_API_URL=http://127.0.0.1:5599 pnpm --filter @clinks/web build
-cd apps/web
-MEDIA_PILOT_PG_CONTAINER=clinks-dev-postgres-1 VIDEO_ENCODER=libopenh264 node test/media-pilot/acceptance.ts
+MEDIA_PILOT_PG_CONTAINER=clinks-dev-postgres-1 VIDEO_ENCODER=libopenh264 pnpm --filter @clinks/media-pilot acceptance
 ```
 
 Mit lokal installierten PostgreSQL-Werkzeugen entfällt `MEDIA_PILOT_PG_CONTAINER`. `TEST_DATABASE_OWNER_URL` kann eine andere lokale Testinstanz bezeichnen. `MEDIA_PILOT_OUTPUT` wählt ein separates Verzeichnis für Ergebnis-JSON und Bilder.
