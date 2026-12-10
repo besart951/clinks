@@ -6426,6 +6426,14 @@
         "de-CH": "Neue:r Klient:in",
         "en-US": "New client"
       },
+      "ui.ws.spitex.plan_for_client": {
+        "de-CH": "Einsatz für Klient:in planen",
+        "en-US": "Plan a visit for a client"
+      },
+      "ui.ws.spitex.search_client": {
+        "de-CH": "Klient:in suchen",
+        "en-US": "Search clients"
+      },
       "ui.ws.spitex.next_visit": {
         "de-CH": "Nächster Einsatz",
         "en-US": "Next visit"

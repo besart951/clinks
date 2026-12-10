@@ -1712,15 +1712,25 @@ test(
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/spitex');
-		const add = page.getByRole('button', { name: 'Neue:r Klient:in' }).last();
+		const add = page.getByRole('button', { name: 'Einsatz für Klient:in planen' }).last();
 		await expect(add).toHaveCSS('opacity', '0');
 		await page.getByText('Offene Einsätze', { exact: true }).first().hover();
 		await expect(add).toHaveCSS('opacity', '1');
+		// The «+» first offers the clients already in care: picking one plans another visit for them.
 		await add.click();
+		await page.getByRole('combobox', { name: 'Klient:in suchen' }).fill('Laura');
+		await page.getByRole('option', { name: /Laura/ }).first().click();
+		const visit = page.getByRole('dialog', { name: 'Neuer Termin' });
+		await expect(visit.locator('#a-contact')).toContainText('Laura');
+		await visit.getByRole('button', { name: 'Abbrechen' }).click();
+		await expect(visit).toBeHidden();
+		// Or it takes on a new client and plans their first visit.
+		await page.getByText('Offene Einsätze', { exact: true }).first().hover();
+		await add.click();
+		await page.getByRole('option', { name: 'Neue:r Klient:in' }).click();
 		await page.getByLabel('Vorname').fill('Rosa');
 		await page.getByLabel('Nachname').fill('Planbar');
 		await page.getByRole('button', { name: 'Speichern' }).click();
-		const visit = page.getByRole('dialog', { name: 'Neuer Termin' });
 		await expect(visit.locator('#a-contact')).toHaveText('Rosa Planbar');
 		await expect(visit.getByLabel('Tätigkeit', { exact: true })).toHaveValue('');
 	},
