@@ -48,7 +48,10 @@
 <SettingsCard card={{ title: workspace.t('ui.ws.booking.links') }}>
 	<div class="grid gap-4">
 		<div class="flex items-start gap-4">
-			<div class="booking-print shrink-0 rounded-lg border p-1">
+			<!-- Under the pointer the code grows over the text beside it, to check it or scan it from the screen. -->
+			<div
+				class="booking-print bg-card relative z-10 shrink-0 origin-top-left rounded-lg border p-1 transition-transform duration-200 hover:scale-[2.2] hover:shadow-lg motion-reduce:transition-none"
+			>
 				<QrCode value={live} label={workspace.t('ui.ws.booking.qr')} /><span class="hidden print:block">{live}</span>
 			</div>
 			<div class="grid min-w-0 gap-2">
