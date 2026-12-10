@@ -95,7 +95,14 @@ export function configChecks({ api, collab, powersync }: EnvFiles): Check[] {
 		g,
 		Buffer.from(api.STORAGE_SECRET_KEY ?? '', 'base64').length === 32,
 		'STORAGE_SECRET_KEY hat 32 Byte',
-		'Mit `pnpm --filter @clinks/api keys` erzeugen. Später nicht mehr ändern: gespeicherte Mandanten-Schlüssel würden unlesbar.',
+		'Mit `pnpm --filter @clinks/api keys` erzeugen. Bei einem Wechsel den alten Wert in PREVIOUS_STORAGE_SECRET_KEYS behalten.',
+	);
+	const earlier = (api.PREVIOUS_STORAGE_SECRET_KEYS ?? '').split(',').filter((key) => key.trim());
+	add(
+		g,
+		earlier.every((key) => Buffer.from(key.trim(), 'base64').length === 32),
+		`PREVIOUS_STORAGE_SECRET_KEYS: ${earlier.length} frühere Schlüssel, je 32 Byte`,
+		'Frühere Werte von STORAGE_SECRET_KEY unverändert eintragen, mit Komma getrennt, der neueste zuerst.',
 	);
 	for (const key of ['WEB_ORIGIN', 'TOKEN_ISSUER', 'S3_ENDPOINT'] as const)
 		add(g, isHttps(api[key]), `${key} verwendet HTTPS`, 'Öffentliche https://-Adresse eintragen.');
