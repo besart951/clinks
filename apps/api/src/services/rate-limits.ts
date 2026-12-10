@@ -21,11 +21,11 @@ export class PostgresRateLimiter implements RateLimit {
 		const now = this.#now();
 		const resetAt = new Date(now.getTime() + windowMs);
 		const { rows } = await sql<{ count: number }>`
-			INSERT INTO auth.rate_limits AS window (key, count, reset_at)
+			INSERT INTO auth.rate_limits AS counted (key, count, reset_at)
 			VALUES (${hashSecret(key)}, 1, ${resetAt})
 			ON CONFLICT (key) DO UPDATE SET
-				count = CASE WHEN window.reset_at <= ${now} THEN 1 ELSE LEAST(window.count, ${limit}) + 1 END,
-				reset_at = CASE WHEN window.reset_at <= ${now} THEN ${resetAt} ELSE window.reset_at END
+				count = CASE WHEN counted.reset_at <= ${now} THEN 1 ELSE LEAST(counted.count, ${limit}) + 1 END,
+				reset_at = CASE WHEN counted.reset_at <= ${now} THEN ${resetAt} ELSE counted.reset_at END
 			RETURNING count
 		`.execute(this.#db);
 		return rows[0].count <= limit;
