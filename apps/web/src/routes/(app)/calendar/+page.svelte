@@ -7,7 +7,9 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import TimeGrid, { type GridColumn, type GridHandlers } from '#lib/components/calendar/TimeGrid.svelte';
+	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
+	import { GridSelection } from '#lib/features/calendar/time-grid.svelte';
+	import type { GridColumn, GridHandlers } from '#lib/features/calendar/grid-types';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
 	import CalendarViewTabs from '#lib/components/calendar/CalendarViewTabs.svelte';
 	import CalendarFilters from '#lib/components/calendar/CalendarFilters.svelte';
@@ -36,6 +38,7 @@
 	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
 	import MonthGrid from '#lib/components/calendar/MonthGrid.svelte';
+	import DaySummary from '#lib/components/calendar/DaySummary.svelte';
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import { CalendarModel } from '#lib/features/calendar/calendar.svelte';
 	import {
@@ -93,8 +96,8 @@
 	/** In a Spitex workspace the team view is the tour plan, with its own day, tools and dialogs. */
 	const spitexPlan = session.hasModule('spitex') && session.can('spitex.read');
 	let plan = $state<TourPlan>();
-	/** The appointment open in the panel, highlighted in the grid. */
-	let selectedId = $state<string | null>(null);
+	/** The appointment open in the panel, highlighted in the grid and the month. */
+	const selection = new GridSelection();
 	/** Tasks with the planner: due ones in the grid and the list, all of them on the board. */
 	const tasks = access.types.includes('tasks') ? new PlannerModel(workspace, () => model.onlyMine) : null;
 	let taskLayer = $state<TaskLayer>();
@@ -321,7 +324,7 @@
 		<AgendaList days={agenda} {handlers} ontask={openTask} />
 	{:else if month}
 		<MonthGrid
-			bind:selectedId
+			bind:selectedId={selection.selectedId}
 			days={period.shownDays}
 			month={model.anchor.slice(0, 7)}
 			handlers={{
@@ -340,40 +343,16 @@
 			{columns}
 			{handlers}
 			view={{
+				axis: axis.value,
+				editable: canWrite,
 				zoom,
 				density: density.value,
 				corner: team ? undefined : weekCorner,
 				allDay: dueTasks ? columnTasks : undefined,
 			}}
-			axis={axis.value}
-			bind:selectedId
-			editable={canWrite}
+			{selection}
 		/>
-		{#if period.unit === 'day'}
-			{@const summary = model.daySummary(model.anchor)}
-			<dl class="bg-card mt-3 grid grid-cols-3 divide-x rounded-xl border py-3 text-center">
-				<div class="px-2">
-					<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_count')}</dt>
-					<dd class="text-lg font-semibold tabular-nums">{summary.count}</dd>
-				</div>
-				<div class="px-2">
-					<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_time')}</dt>
-					<dd class="text-lg font-semibold tabular-nums">
-						{workspace.t('ui.ws.calendar.hours', {
-							hours: (summary.minutes / 60).toLocaleString(workspace.i18n.locale, {
-								maximumFractionDigits: 1,
-							}),
-						})}
-					</dd>
-				</div>
-				<div class="px-2">
-					<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.calendar.summary_open')}</dt>
-					<dd class="text-lg font-semibold tabular-nums {summary.open > 0 ? 'text-amber-700 dark:text-amber-400' : ''}">
-						{summary.open}
-					</dd>
-				</div>
-			</dl>
-		{/if}
+		{#if period.unit === 'day'}<DaySummary summary={model.daySummary(model.anchor)} />{/if}
 	{/if}
 {/snippet}
 
@@ -539,7 +518,7 @@
 		</CalendarViewTabs>
 		<AppointmentSheet
 			bind:this={sheet}
-			bind:selectedId
+			bind:selectedId={selection.selectedId}
 			contacts={[...(model.resource.data?.contacts.values() ?? [])]}
 			people={people.people}
 			appointments={model.resource.data?.appointments ?? []}

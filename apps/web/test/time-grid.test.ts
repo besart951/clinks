@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
+import type { Appointment, CalendarDate } from '@clinks/domain/types';
+import { clock, GridScale } from '../src/lib/features/calendar/grid-scale.svelte.ts';
+import { GridSelection, TimeGridModel } from '../src/lib/features/calendar/time-grid.svelte.ts';
+import type { GridColumn, GridHandlers } from '../src/lib/features/calendar/grid-types.ts';
+import { TimeZoom } from '../src/lib/features/calendar/zoom.svelte.ts';
+
+const preferences = {
+	read: <T>(_key: string, fallback: T) => fallback,
+	write: () => undefined,
+	remove: () => undefined,
+};
+
+function scale(axis: 'vertical' | 'horizontal' = 'vertical') {
+	const zoom = new TimeZoom(preferences);
+	const grid = new GridScale(() => ({ axis, zoom }));
+	grid.available = 44 + 780 * 2;
+	grid.width = 1200;
+	return grid;
+}
+
+describe('grid scale', () => {
+	it('fits the day into the space it measured, at least at a readable minimum', () => {
+		const grid = scale();
+		assert.equal(grid.pixelsPerMinute, 2);
+		grid.available = 100;
+		assert.equal(grid.pixelsPerMinute, 0.9);
+	});
+
+	it('places a block along the time axis and in its lane across it', () => {
+		const vertical = scale();
+		assert.deepEqual(vertical.place(60, 30, 1, 2), {
+			top: '120px',
+			left: 'calc(50% + 2px)',
+			width: 'calc(50% - 4px)',
+			height: '58px',
+		});
+		const horizontal = scale('horizontal');
+		assert.equal(horizontal.place(60, 30).left, `${60 * horizontal.pixelsPerMinute}px`);
+		assert.equal(horizontal.earlierKey, 'ArrowLeft');
+	});
+
+	it('cuts a span to the hours shown and drops one outside them', () => {
+		const grid = scale();
+		assert.equal(grid.span(6 * 60, 8 * 60)?.top, '0px');
+		assert.equal(grid.span(20 * 60, 21 * 60), null);
+	});
+
+	it('writes minutes of the day as a clock', () => {
+		assert.equal(clock(8 * 60 + 5), '08:05');
+	});
+});
+
+describe('time grid model', () => {
+	const date = '2026-11-23' as CalendarDate;
+	const visit = {
+		id: 'a',
+		start: `${date}T08:00:00`,
+		end: `${date}T09:00:00`,
+		arrivalWindow: { from: '07:30', to: '09:30' },
+	} as Appointment;
+	const columns: GridColumn[] = [
+		{ key: 'one', label: 'One', date, appointments: [] },
+		{ key: 'two', label: 'Two', date, appointments: [] },
+	];
+
+	function model(editable = true) {
+		const resized: { start: string; end: string }[] = [];
+		const handlers = { resize: (_: Appointment, times: { start: string; end: string }) => resized.push(times) };
+		const selection = new GridSelection();
+		const grid = new TimeGridModel(
+			() => ({ columns, handlers: handlers as unknown as GridHandlers, selection, view: { editable } }),
+			preferences,
+		);
+		return { grid, selection, resized };
+	}
+
+	it('shows the arrival window of the dragged visit, else of the one pointed at, on the first column of its day', () => {
+		const { grid, selection } = model();
+		assert.equal(grid.arrival, null);
+		selection.focus = visit;
+		assert.deepEqual(grid.arrival, { date, from: 7 * 60 + 30, to: 9 * 60 + 30, window: '07:30–09:30' });
+		assert.equal(grid.labelled, 'one');
+		grid.hover = { key: 'two', minutes: 8 * 60 };
+		assert.equal(grid.labelled, 'two');
+	});
+
+	it('moves the start with Alt + arrow and the end with Shift, by 15 minutes, only where editable', () => {
+		const { grid, resized } = model();
+		const key = (key: string, shiftKey = false) =>
+			({ key, altKey: true, shiftKey, preventDefault() {} }) as KeyboardEvent;
+		grid.appointmentKey(key('ArrowUp'), visit, columns[0]);
+		grid.appointmentKey(key('ArrowDown', true), visit, columns[0]);
+		assert.deepEqual(
+			resized.map((times) => [times.start, times.end].map((at) => new Date(at).toTimeString().slice(0, 5))),
+			[
+				['07:45', '09:00'],
+				['08:00', '09:15'],
+			],
+		);
+		const reader = model(false);
+		reader.grid.appointmentKey(key('ArrowUp'), visit, columns[0]);
+		assert.equal(reader.resized.length, 0);
+	});
+
+	it('keeps the info card shut while something is dragged', () => {
+		const { grid, selection } = model();
+		grid.setPeek('a', true);
+		assert.equal(grid.peek, 'a');
+		grid.setPeek('a', false);
+		selection.dragging = visit;
+		grid.setPeek('a', true);
+		assert.equal(grid.peek, null);
+	});
+});

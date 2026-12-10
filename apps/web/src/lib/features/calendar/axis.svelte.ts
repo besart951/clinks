@@ -1,4 +1,4 @@
-import type { TimeAxis } from '../../components/calendar/TimeGrid.svelte';
+import type { TimeAxis } from './grid-types';
 import { routeQuery, setQuery, type RouteUrl } from '../../navigation.ts';
 
 /**

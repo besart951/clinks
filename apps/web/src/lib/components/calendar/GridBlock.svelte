@@ -1,0 +1,149 @@
+<!--
+	One appointment on a time grid. The start in the block's ink with the assignee's initials (or «Offen») beside it,
+	then the name and a quiet detail; `compact` keeps it to one line. Open ones are dashed. The rest is in the info card
+	on hover (a finger gets the sheet instead). Editable blocks drag onto another time or column and resize by their
+	edges or with Alt + arrows.
+-->
+<script lang="ts">
+	import type { PositionedAppointment } from '@clinks/domain/layout';
+	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
+	import AppointmentPeek from './AppointmentPeek.svelte';
+	import { dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
+	import { clock } from '#lib/features/calendar/grid-scale.svelte';
+	import type { GridColumn } from '#lib/features/calendar/grid-types';
+	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
+	import { useWorkspace } from '#lib/workspace.svelte';
+
+	let { grid, column, item }: { grid: TimeGridModel; column: GridColumn; item: PositionedAppointment } = $props();
+	const workspace = useWorkspace();
+	const { handlers, scale, selection } = $derived(grid);
+	const appointment = $derived(item.appointment);
+	const color = $derived(handlers.color(appointment));
+	const live = $derived(grid.resizing?.id === appointment.id ? grid.resizing : null);
+	const mark = $derived(handlers.mark?.(appointment) ?? null);
+	const short = $derived(handlers.short?.(appointment) ?? null);
+	const name = $derived(handlers.label?.(appointment) ?? appointment.title);
+	const detail = $derived(handlers.detail?.(appointment) ?? null);
+	const marked = $derived(selection.selectedId === appointment.id);
+	/** The block's own ink: its colour darkened (lightened in dark mode) towards the text, so it stays legible. */
+	const ink = $derived(`color-mix(in oklab, ${color} 72%, var(--foreground))`);
+	const box = $derived(
+		scale.place(
+			live ? live.start - dayStartMinutes : item.top,
+			live ? live.end - live.start : item.height,
+			item.lane,
+			item.lanes,
+		),
+	);
+	const keys = $derived(
+		`Alt+${scale.earlierKey} Alt+${scale.laterKey} Alt+Shift+${scale.earlierKey} Alt+Shift+${scale.laterKey}`,
+	);
+
+	/**
+	 * The hover card's trigger props minus its button semantics: the appointment opens its sheet on a double click, so it
+	 * must not announce a popup or an expanded state. The card is described as a tooltip instead.
+	 */
+	function cardEvents(props: Record<string, unknown>) {
+		const {
+			role: _role,
+			'aria-haspopup': _popup,
+			'aria-expanded': _expanded,
+			'aria-controls': _controls,
+			...rest
+		} = props;
+		return rest;
+	}
+</script>
+
+<HoverCard.Root
+	bind:open={() => grid.peek === appointment.id, (open) => grid.setPeek(appointment.id, open)}
+	openDelay={500}
+	closeDelay={100}
+>
+	<HoverCard.Trigger>
+		{#snippet child({ props })}
+			<button
+				{...cardEvents(props)}
+				aria-describedby={grid.peek === appointment.id ? `peek-${appointment.id}` : undefined}
+				aria-current={marked ? true : undefined}
+				type="button"
+				draggable={grid.editable && !live}
+				ondragstart={(event) => grid.dragStart(event, appointment)}
+				ondragend={() => grid.dragEnd()}
+				onmouseenter={() => (grid.pointed = appointment)}
+				onmouseleave={() => (grid.pointed = null)}
+				onclick={(event) => grid.appointmentClick(event, appointment)}
+				onkeydown={(event) => grid.appointmentKey(event, appointment, column)}
+				aria-keyshortcuts={grid.editable ? keys : undefined}
+				class="group/appointment absolute z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {grid.density ===
+				'comfort'
+					? 'px-2 py-1 text-xs'
+					: 'px-1.5 py-0.5 text-[11px]'} {appointment.assigneeId === null
+					? 'border border-l-[3px] border-dashed'
+					: 'border-l-[3px]'} {appointment.status === 'cancelled' ? 'line-through opacity-50' : ''} {selection.dragging
+					?.id === appointment.id
+					? 'opacity-40'
+					: ''} {live ? 'z-[7] shadow-md ring-2 ring-[var(--ring)]' : ''} {marked ? 'ring-primary z-[6] ring-2' : ''}"
+				style:top={box.top}
+				style:left={box.left}
+				style:width={box.width}
+				style:height={box.height}
+				style:border-color={color}
+				style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
+				aria-label="{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(appointment.end)} {name}{detail
+					? `, ${detail}`
+					: ''}{mark ? ` (${mark})` : ''}"
+			>
+				{#if mark}<span class="absolute end-1 top-1 size-1.5 bg-warning rounded-full" title={mark} aria-hidden="true"
+					></span>{/if}
+				{#if grid.density === 'compact'}
+					<span class="flex min-w-0 items-baseline gap-1 {mark ? 'pe-2.5' : ''}">
+						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
+							{workspace.i18n.time(appointment.start)}
+						</span>
+						<span class="min-w-0 truncate font-medium">{name}</span>
+						{#if short}<span class="ms-auto shrink-0 text-[10px] font-semibold" style:color={ink}>{short}</span>{/if}
+					</span>
+				{:else}
+					<span class="flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}">
+						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
+							{workspace.i18n.time(appointment.start)}
+						</span>
+						{#if short}<span class="truncate text-[10px] font-semibold tracking-wide" style:color={ink}>
+								{short}
+							</span>{/if}
+					</span>
+					<span class="block truncate font-semibold">{name}</span>
+					{#if !live && detail}<span class="text-muted-foreground block truncate">{detail}</span>{/if}
+				{/if}
+				{#if live}
+					<span class="block truncate font-medium tabular-nums">{clock(live.start)}–{clock(live.end)}</span>
+				{/if}
+				{#if grid.editable && appointment.status !== 'cancelled'}
+					{#each ['start', 'end'] as const as edge (edge)}
+						<span
+							aria-hidden="true"
+							class="handle absolute flex touch-none items-center justify-center opacity-0 group-hover/appointment:opacity-100 group-focus-visible/appointment:opacity-100 {marked ||
+							live
+								? 'opacity-100'
+								: '[@media(hover:none)]:pointer-events-none'} {scale.horizontal
+								? `inset-y-0 w-2 cursor-ew-resize ${edge === 'start' ? 'left-0' : 'right-0'}`
+								: `inset-x-0 h-2 cursor-ns-resize ${edge === 'start' ? 'top-0' : 'bottom-0'}`}"
+							onpointerdown={(event) => grid.startResize(event, appointment, column, edge)}
+						>
+							<span class="rounded-full bg-current opacity-40 {scale.horizontal ? 'h-6 w-1' : 'mt-0.5 h-1 w-6'}"></span>
+						</span>
+					{/each}
+				{/if}
+			</button>
+		{/snippet}
+	</HoverCard.Trigger>
+	<HoverCard.Content
+		id="peek-{appointment.id}"
+		role="tooltip"
+		side={scale.horizontal ? 'bottom' : 'right'}
+		align="start"
+	>
+		<AppointmentPeek {appointment} {color} {handlers} />
+	</HoverCard.Content>
+</HoverCard.Root>

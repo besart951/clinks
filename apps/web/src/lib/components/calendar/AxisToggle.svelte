@@ -2,7 +2,7 @@
 	import Columns from '@lucide/svelte/icons/columns-3';
 	import Rows from '@lucide/svelte/icons/rows-3';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import type { TimeAxis } from './TimeGrid.svelte';
+	import type { TimeAxis } from '#lib/features/calendar/grid-types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { axis, onchange }: { axis: TimeAxis; onchange: (axis: TimeAxis) => void } = $props();
