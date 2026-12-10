@@ -2,7 +2,12 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Clapperboard from '@lucide/svelte/icons/clapperboard';
 	import { onMount } from 'svelte';
+	import ListVideo from '@lucide/svelte/icons/list-video';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Upload from '@lucide/svelte/icons/upload';
+	import Video from '@lucide/svelte/icons/video';
 	import { Button } from '@clinks/ui/components/ui/button';
+	import { Input } from '@clinks/ui/components/ui/input';
 	import { mediaPermission, type MediaScope } from '@clinks/domain/media';
 	import { newId } from '@clinks/domain/ids';
 	import {
@@ -27,6 +32,11 @@
 	const canEdit = $derived(workspace.session.can(mediaPermission(scope, 'edit')));
 	let record = $state<EditorialRecord | null>(null);
 	let selectedRequest = 0;
+	let filter = $state('');
+	/** Filled in by the open form: whether it holds unsaved changes. */
+	const shown = $derived(
+		(index?.records ?? []).filter((r) => r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())),
+	);
 	async function load() {
 		busy = true;
 		error = '';
@@ -78,72 +88,124 @@
 	});
 </script>
 
-<MediaHeader />
+{#snippet uploadAction()}<Button
+		variant="outline"
+		size="sm"
+		onclick={() => document.getElementById('editorial-upload-file')?.click()}
+	>
+		<Upload />{workspace.t('ui.ws.editorial.new_video')}
+	</Button>{/snippet}
+<MediaHeader actions={canEdit && workspace.remote ? uploadAction : undefined} />
 <div class="grid w-full min-w-0 gap-4">
-	{#if error}<div role="alert">
+	{#if error}<div role="alert" class="flex flex-wrap items-center gap-2 text-sm">
 			{error}
-			<Button variant="outline" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
+			<Button variant="outline" size="sm" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 		</div>{/if}
 	{#if index}
-		<div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-			<section class="grid min-w-0 gap-3 rounded-xl border p-4" aria-label={workspace.t('ui.ws.editorial.contents')}>
-				<h2 class="font-semibold">{workspace.t('ui.ws.editorial.contents')}</h2>
-				{#if index.records.length}<SearchPicker
-						value={record ? record.kind + '/' + record.id : ''}
-						label={workspace.t('ui.ws.editorial.choose')}
-						placeholder={workspace.t('ui.ws.editorial.choose')}
-						options={index.records.map((r) => ({
-							value: r.kind + '/' + r.id,
-							label: r.title,
-							detail: workspace.t('ui.ws.editorial.' + r.kind),
-						}))}
-						onchange={choose}
-					/>{/if}
-				{#if canEdit}
-					{#if workspace.remote}<MediaUpload
-							{scope}
-							client={workspace.remote}
-							t={(k) => workspace.t(k)}
-							onready={async (id) => {
-								await load();
-								selectSource(id);
-							}}
-						/>{/if}
-					{#if index.sources.length}<SearchPicker
-							value=""
-							placeholder={workspace.t('ui.ws.editorial.choose_video')}
-							label={workspace.t('ui.ws.editorial.choose_video')}
-							options={index.sources.map((r) => ({
-								value: r.id,
-								label: r.title,
-								detail: r.language + ' · ' + r.durationSeconds + ' s',
-							}))}
-							onchange={selectSource}
-						/>{/if}
-					<Button
-						variant="outline"
-						disabled={busy}
-						onclick={() => select('playlist', newId<string>(), newEditorialDraft())}
+		<div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+			<div class="grid min-w-0 gap-4 lg:sticky lg:top-4">
+				{#if canEdit}<section
+						class="bg-card grid min-w-0 gap-3 rounded-xl border p-4"
+						aria-labelledby="editorial-contents"
 					>
-						{workspace.t('ui.ws.editorial.create')}
-					</Button>
-				{/if}
-			</section>
+						<h2 id="editorial-contents" class="text-sm font-semibold">{workspace.t('ui.ws.editorial.contents')}</h2>
+						{#if workspace.remote}<MediaUpload
+								{scope}
+								client={workspace.remote}
+								t={(k) => workspace.t(k)}
+								locale={workspace.i18n.locale}
+								inputId="editorial-upload-file"
+								onready={async (id) => {
+									await load();
+									selectSource(id);
+								}}
+							/>{/if}
+						{#if index.sources.length}<SearchPicker
+								value=""
+								size="sm"
+								placeholder={workspace.t('ui.ws.editorial.choose_video')}
+								label={workspace.t('ui.ws.editorial.choose_video')}
+								options={index.sources.map((r) => ({
+									value: r.id,
+									label: r.title,
+									detail: r.language + ' · ' + r.durationSeconds + ' s',
+								}))}
+								onchange={selectSource}
+							/>{/if}
+					</section>{/if}
+				<section class="bg-card grid min-w-0 gap-2 rounded-xl border p-2" aria-labelledby="editorial-library">
+					<div class="flex min-w-0 items-center gap-2 ps-2">
+						<h2 id="editorial-library" class="text-sm font-semibold">{workspace.t('ui.ws.editorial.library')}</h2>
+						{#if canEdit}<Button
+								variant="ghost"
+								size="sm"
+								class="ms-auto"
+								disabled={busy}
+								onclick={() => select('playlist', newId<string>(), newEditorialDraft())}
+							>
+								<Plus />{workspace.t('ui.ws.editorial.create')}
+							</Button>{/if}
+					</div>
+					{#if index.records.length > 8}<label class="sr-only" for="editorial-filter">
+							{workspace.t('ui.ws.editorial.filter')}
+						</label><Input
+							id="editorial-filter"
+							type="search"
+							class="h-8"
+							bind:value={filter}
+							placeholder={workspace.t('ui.ws.editorial.filter')}
+						/>{/if}
+					{#if shown.length}<ul class="grid max-h-[28rem] min-w-0 gap-0.5 overflow-y-auto">
+							{#each shown as r (r.kind + '/' + r.id)}
+								{@const active = selection?.kind === r.kind && selection.id === r.id}
+								<li>
+									<button
+										type="button"
+										class="hover:bg-muted/60 aria-[current=true]:bg-muted aria-[current=true]:ring-border grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-start aria-[current=true]:ring-1"
+										aria-current={active ? 'true' : undefined}
+										onclick={() => choose(r.kind + '/' + r.id)}
+									>
+										{#if r.kind === 'playlist'}<ListVideo class="text-muted-foreground size-4" aria-hidden="true" />
+										{:else}<Video class="text-muted-foreground size-4" aria-hidden="true" />{/if}
+										<span class="grid min-w-0">
+											<span class="truncate text-sm {active ? 'font-semibold' : 'font-medium'}">{r.title}</span>
+											<span class="text-muted-foreground truncate text-xs">
+												{workspace.t('ui.ws.editorial.' + r.kind)} · {workspace.t(
+													r.blocked
+														? 'ui.ws.editorial.list_blocked'
+														: r.currentVersionId
+															? 'ui.ws.editorial.list_published'
+															: 'ui.ws.editorial.list_draft',
+												)}
+											</span>
+										</span>
+										<span
+											class="size-1.5 rounded-full {r.blocked
+												? 'bg-destructive'
+												: r.currentVersionId
+													? 'bg-success'
+													: 'bg-muted-foreground/40'}"
+											aria-hidden="true"
+										></span>
+									</button>
+								</li>{/each}
+						</ul>{:else}<p class="text-muted-foreground px-2 pb-2 text-xs">
+							{workspace.t('ui.ws.editorial.library_empty')}
+						</p>{/if}
+				</section>
+			</div>
 			{#if selection}
-				<section class="grid min-w-0 gap-3 rounded-xl border p-4">
-					<h2 class="font-semibold">{workspace.t('ui.ws.editorial.' + selection.kind)}</h2>
-					{#if record?.blocked}<p role="status">{workspace.t('ui.ws.editorial.blocked')}</p>{/if}
-					{#key selection.key}<EditorialForm
-							{scope}
-							kind={selection.kind}
-							id={selection.id}
-							initial={selection.draft}
-							{record}
-							{index}
-							{done}
-						/>{/key}
-					{#if notice}<p role="status" class="text-sm">{notice}</p>{/if}
-				</section>{:else}<EmptyState
+				{#key selection.key}<EditorialForm
+						{scope}
+						kind={selection.kind}
+						id={selection.id}
+						initial={selection.draft}
+						{record}
+						{index}
+						{notice}
+						{done}
+					/>{/key}
+			{:else}<EmptyState
 					icon={Clapperboard}
 					title={workspace.t('ui.ws.editorial.none_selected')}
 					description={workspace.t(

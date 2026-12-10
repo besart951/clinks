@@ -16,7 +16,7 @@ test(
 		await page
 			.getByLabel('Titel', { exact: true })
 			.fill('Kontrollierte Bewegung im Sitzen für einen langen Schulungstitel');
-		await page.getByLabel('Für persönliche Freigaben geeignet').check();
+		await page.getByRole('switch', { name: 'Für persönliche Freigaben geeignet' }).check();
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
 		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
@@ -123,7 +123,7 @@ test(
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option').first().click();
 		await page.getByLabel('Titel', { exact: true }).fill('Schulung für das Spitex-Team');
-		await page.getByLabel('Für persönliche Freigaben geeignet').check();
+		await page.getByRole('switch', { name: 'Für persönliche Freigaben geeignet' }).check();
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
 		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();

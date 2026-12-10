@@ -16,8 +16,8 @@ test(
 		await page.goto('/#/media/physio');
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
-		await page.getByLabel('Im öffentlichen Katalog auffindbar').check();
-		await page.getByLabel('Kostenlose Vollwiedergabe erlauben').check();
+		await page.getByRole('switch', { name: 'Im öffentlichen Katalog auffindbar' }).check();
+		await page.getByRole('switch', { name: 'Kostenlose Vollwiedergabe erlauben' }).check();
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
 		await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();

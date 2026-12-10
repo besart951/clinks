@@ -111,6 +111,31 @@ html:has(.stuck-page) {
 }
 
 /*
+ * SortableList: while a row is dragged, a line marks where it will land (`--drop-y` from layout, in the list's own
+ * coordinates). The cursor stays «grabbing» for the whole drag, also once the pointer has left the grip.
+ */
+.sortable[data-drop]::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0.5rem;
+	top: var(--drop-y);
+	height: 2px;
+	border-radius: 1px;
+	background: var(--drop-marker-color, var(--primary));
+	pointer-events: none;
+	z-index: 30;
+}
+@media (forced-colors: active) {
+	.sortable[data-drop]::after {
+		background: Highlight;
+	}
+}
+:root.is-grabbing,
+:root.is-grabbing * {
+	cursor: grabbing !important;
+}
+
+/*
  * A row that scrolls sideways (tabs, section links): each edge fades while there is more beyond it. The fades
  * follow the row's own scroll position (scroll-driven animation); when everything fits there is no fade.
  */

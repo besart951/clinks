@@ -48,13 +48,24 @@ test(
 		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
 		await title.fill('Übungsfolge');
 		await pick('Kategorien', 'Bewegungsprogramm 08');
+		await expect(page.getByRole('button', { name: /Bewegungsprogramm 08.* entfernen/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Körperregion ergänzen' }).click();
+		await page.getByLabel('Körperregion', { exact: true }).fill('Schulter');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Körperregion ändern: Schulter' })).toBeVisible();
+		await page.getByRole('button', { name: 'Videofassung hinzufügen' }).click();
 		await pick('Videofassung hinzufügen', longTitle);
 		await pick('Videofassung hinzufügen', 'Zweite Anleitung');
 		const list = page.locator('form ol').first(),
 			rows = list.getByRole('listitem');
-		await rows.first().getByRole('button', { name: 'Nach unten' }).focus();
-		await page.keyboard.press('Enter');
+		const grip = (row: number) => rows.nth(row).getByRole('button', { name: / verschieben$/ });
+		await grip(0).focus();
+		await page.keyboard.press('Space');
+		await expect(grip(0)).toHaveAttribute('aria-pressed', 'true');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Space');
 		await expect(rows.first()).toContainText('Zweite Anleitung');
+		await expect(page.getByRole('status').filter({ hasText: 'Position 2 von 2' })).toBeAttached();
 		for (const [width, height] of [
 			[1440, 900],
 			[390, 844],
@@ -71,13 +82,20 @@ test(
 			await page.screenshot({ path: test.info().outputPath('playlist-' + width + '.png') });
 		}
 		await page.setViewportSize({ width: 390, height: 844 });
-		await rows.first().getByRole('button', { name: 'Nach unten' }).tap();
+		// Drag the first row's grip below the second row (centred, clear of the sticky footer).
+		await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: 'center' }));
+		const from = (await grip(0).boundingBox())!,
+			target = (await rows.nth(1).boundingBox())!;
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
+		await page.mouse.up();
 		await expect(rows.first()).toContainText(longTitle);
 		await rows.first().getByLabel('Pause danach (Sekunden)').fill('15');
 		await save();
 		await publish();
 		await page.reload();
-		await pick('Entwurf bearbeiten', 'Übungsfolge');
+		await page.getByRole('button', { name: /Übungsfolge/ }).click();
 		await expect(rows.first()).toContainText(longTitle);
 		await expect(rows.first().getByLabel('Pause danach (Sekunden)')).toHaveValue('15');
 		await page.getByRole('button', { name: 'Fachlich sperren' }).click();

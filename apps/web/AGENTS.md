@@ -50,6 +50,13 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   (`guest.css`, `guest-form.css`, `guest-sign.css`), because the booking widget is built on its own. Call the
   workspace `workspace`.
 - Every visible text is a catalog key (`ui.ws.*`, `error.ws.*`). Dates and CHF in de-CH format.
+- Lists whose order the user sets (playlist entries, steps, priorities, sequences) are reordered by dragging a
+  grip: use `SortableList` (`components/common`), never up/down arrow buttons. It brings the keyboard path (Space
+  picks up, arrows move, Space drops, Escape restores) and the announcements; secondary row actions such as remove
+  sit in the row with `reveal`.
+- Optional fields and dependent options appear only when they apply (progressive disclosure): empty optional values
+  as dashed chips (`PropertyChips`), switches with their help behind the «i» and their sub-options indented under them while on (`SwitchRow`),
+  seldom-changed choices as a pill (`PillSelect`).
 - Run the `modern-web-guidance` skill before writing HTML/CSS/client JS (see root `AGENTS.md`).
 
 - Fixed sets from `@clinks/domain` get their UI mappings as `satisfies Record<TheType, …>` next to the feature

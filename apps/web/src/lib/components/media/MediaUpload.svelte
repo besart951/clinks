@@ -2,8 +2,11 @@
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import FileButton from '#lib/components/common/FileButton.svelte';
-	import FormField from '#lib/components/common/FormField.svelte';
+	import Film from '@lucide/svelte/icons/film';
+	import X from '@lucide/svelte/icons/x';
+	import DropZone from '#lib/components/common/DropZone.svelte';
+	import PillSelect from '#lib/components/common/PillSelect.svelte';
+	import { languageOptions } from '#lib/features/media/languages';
 	import { newId } from '@clinks/domain/ids';
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
@@ -14,11 +17,16 @@
 		scope,
 		client,
 		t,
+		locale,
+		inputId,
 		onready,
 	}: {
 		scope: MediaScope;
 		client: ApiClient | null;
 		t: (k: ProductTranslationKey) => string;
+		locale: string;
+		/** The file field's id, so a button elsewhere (the page's «Neues Video») can open the file dialog. */
+		inputId?: string;
 		onready: (id: string) => void;
 	} = $props();
 	let repo = $derived(client ? new MediaUploads(client, scope) : null);
@@ -128,53 +136,32 @@
 </script>
 
 {#if repo}
-	<form
-		class="@container grid gap-3"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void send();
-		}}
-	>
-		<FileButton
+	{#if !file && !resume}<DropZone
+			id={inputId}
 			label={t('ui.media.upload.choose')}
+			hint={t('ui.media.upload.formats')}
 			accept="video/mp4,video/quicktime,video/webm"
 			disabled={busy}
-			onpick={(files) => {
+			onpick={(picked) => {
 				pendingId = undefined;
-				file = files[0];
+				file = picked;
+				title ||= picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
 			}}
-		/>
-		<!-- The form sits in a side column: its fields go side by side by its own width, not the window's. -->
-		<div class="grid gap-3 @md:grid-cols-[minmax(0,1fr)_10rem]">
-			<FormField id="{id}-title" label={t('ui.media.upload.title')}>
-				<Input
-					id="{id}-title"
-					required
-					maxlength={240}
-					oninput={() => (pendingId = undefined)}
-					bind:value={title}
-					disabled={busy || !!resume}
-				/>
-			</FormField>
-			<FormField id="{id}-language" label={t('ui.media.upload.language')}>
-				<Input
-					id="{id}-language"
-					required
-					minlength={2}
-					maxlength={35}
-					oninput={() => (pendingId = undefined)}
-					bind:value={language}
-					disabled={busy || !!resume}
-				/>
-			</FormField>
-		</div>
-		<div class="flex flex-wrap gap-2">
-			<Button type="submit" disabled={busy || !file}>
-				{t(resume ? 'ui.media.upload.resume' : 'ui.media.upload.start')}
-			</Button>
-			{#if resume}<Button
+		/>{:else}<form
+			class="grid min-w-0 animate-[rise_var(--dur-2)_var(--ease-out)] gap-3"
+			onsubmit={(e) => {
+				e.preventDefault();
+				void send();
+			}}
+		>
+			<div class="bg-muted/40 flex min-w-0 items-center gap-2 rounded-lg border px-3 py-1.5">
+				<Film class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
+				<span class="min-w-0 flex-1 truncate text-xs font-medium">{file?.name ?? resume?.title}</span>
+				<Button
 					type="button"
 					variant="ghost"
+					size="icon-sm"
+					aria-label={t('ui.media.upload.clear')}
 					disabled={busy}
 					onclick={() => {
 						resume = null;
@@ -183,18 +170,50 @@
 						file = undefined;
 					}}
 				>
-					{t('ui.media.upload.new')}
-				</Button>{/if}
-		</div>
-		{#if busy}<progress
-				class="accent-primary w-full"
-				max="1"
-				value={progress}
-				aria-label={t('ui.media.upload.progress')}
-			></progress>{/if}
-	</form>
+					<X />
+				</Button>
+			</div>
+			<div class="grid min-w-0 gap-1">
+				<div class="flex min-w-0 items-center justify-between gap-2">
+					<label for="{id}-title" class="text-muted-foreground text-xs font-medium">{t('ui.media.upload.title')}</label>
+					<PillSelect
+						label={t('ui.media.upload.language')}
+						value={language}
+						options={languageOptions(locale, language)}
+						disabled={busy || !!resume}
+						onchange={(next) => {
+							pendingId = undefined;
+							language = next;
+						}}
+					/>
+				</div>
+				<Input
+					id="{id}-title"
+					required
+					maxlength={240}
+					oninput={() => (pendingId = undefined)}
+					bind:value={title}
+					disabled={busy || !!resume}
+				/>
+			</div>
+			{#if resume && !file}<DropZone
+					label={t('ui.media.upload.choose')}
+					accept="video/mp4,video/quicktime,video/webm"
+					disabled={busy}
+					onpick={(picked) => (file = picked)}
+				/>{/if}
+			<Button type="submit" class="w-full" disabled={busy || !file}>
+				{t(resume ? 'ui.media.upload.resume' : 'ui.media.upload.start')}
+			</Button>
+			{#if busy}<progress
+					class="accent-primary w-full"
+					max="1"
+					value={progress}
+					aria-label={t('ui.media.upload.progress')}
+				></progress>{/if}
+		</form>{/if}
 	{#if error}<p class="text-destructive text-sm" role="alert">{error}</p>{/if}
-	<ul class="divide-y text-sm">
+	<ul class="divide-y text-sm empty:hidden">
 		{#each rows as row (row.id)}
 			<li class="grid gap-1.5 py-2">
 				<span class="min-w-0 font-medium break-words">{row.title}</span>
@@ -218,4 +237,6 @@
 			</li>
 		{/each}
 	</ul>
-{:else}<p class="text-muted-foreground text-sm">{t('ui.media.upload.demo')}</p>{/if}
+{:else}<p class="text-muted-foreground rounded-lg border border-dashed px-4 py-5 text-center text-xs">
+		{t('ui.media.upload.demo')}
+	</p>{/if}

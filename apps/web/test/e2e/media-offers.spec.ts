@@ -13,7 +13,7 @@ test(
 			.first()
 			.click();
 		await page.getByLabel('Titel', { exact: true }).fill('Testübung');
-		await page.getByLabel('Für Pakete und Abos geeignet').check();
+		await page.getByRole('switch', { name: 'Für Pakete und Abos geeignet' }).check();
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
 		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
