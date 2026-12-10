@@ -6,6 +6,7 @@ import { hashSecret, randomToken, uuid } from '../crypto.ts';
 import { ApiError, unauthorized } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Caller, Services } from './context.ts';
+import { admitsMember } from './two-factor-policy.ts';
 
 const refreshTokenLifetime = 30 * 24 * 60 * 60_000;
 /** Two tabs may refresh with the same cookie at once; a reuse this soon is not treated as theft. */
@@ -191,8 +192,13 @@ export class SessionService {
 		await query.execute();
 	}
 
+	/**
+	 * The access token for the tenant. A member the tenant does not admit yet, because it requires a second factor
+	 * they have not set up, gets a token without tenant: the API and PowerSync then hand them none of its data, and
+	 * they can still reach their own account to set the factor up.
+	 */
 	async #access(userId: string, tenantId: string | null, familyId: string, tx?: Tx): Promise<SessionResponse> {
-		const role = tenantId ? await this.#roleIn(userId, tenantId, tx) : null;
+		const role = tenantId ? await this.#roleIn(userId, tenantId, tx, true) : null;
 		const { token, expiresAt } = await this.#services.tokens.issue(
 			{ sub: userId, tenant_id: role ? tenantId : null, role, sid: familyId },
 			this.#services.now(),
@@ -223,8 +229,8 @@ export class SessionService {
 		return token;
 	}
 
-	/** The role id of an active membership, or null. */
-	async #roleIn(userId: string, tenantId: string, tx?: Tx): Promise<string | null> {
+	/** The role id of an active membership, or null; with `admitted` only if the tenant admits the member. */
+	async #roleIn(userId: string, tenantId: string, tx?: Tx, admitted = false): Promise<string | null> {
 		const query = async (dbTx: Tx) => {
 			if (tx) await setScope(dbTx, { tenantId, userId });
 			const row = await dbTx
@@ -234,8 +240,10 @@ export class SessionService {
 				.where('userId', '=', userId)
 				.where('status', '=', 'active')
 				.executeTakeFirst();
+			// A member the tenant does not admit yet keeps the membership and gets no role in a token.
+			const role = row && (!admitted || (await admitsMember(dbTx, tenantId, userId))) ? row.roleId : null;
 			if (tx) await setScope(dbTx, { tenantId: null, userId: null });
-			return row?.roleId ?? null;
+			return role;
 		};
 		return tx ? query(tx) : inScope(this.#services.db, { tenantId, userId }, query);
 	}

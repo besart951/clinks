@@ -23,6 +23,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import { TeamModel } from '#lib/features/settings/team.svelte';
+	import TeamSecurity from '#lib/components/settings/TeamSecurity.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import DeactivateMemberDialog from '#lib/components/settings/DeactivateMemberDialog.svelte';
 	import MemberAccess from '#lib/components/settings/MemberAccess.svelte';
@@ -83,6 +84,7 @@
 				<UserPlus class="size-4" />{workspace.t('ui.invite_user')}
 			</Button>{/snippet}
 	</PageHeader>
+	{#if workspace.session.can('settings.manage')}<TeamSecurity />{/if}
 	<AsyncView resource={model.resource}>
 		{#snippet children({ invitations, roles })}
 			{@const active = (model.resource.data?.members ?? []).filter(

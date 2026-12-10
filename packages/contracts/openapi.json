@@ -6976,6 +6976,9 @@
 													},
 													"onboardingCompleted": {
 														"type": "boolean"
+													},
+													"requireTwoFactor": {
+														"type": "boolean"
 													}
 												},
 												"required": [
@@ -6996,7 +6999,8 @@
 													"trialEndsAt",
 													"enabledModules",
 													"featureFlags",
-													"onboardingCompleted"
+													"onboardingCompleted",
+													"requireTwoFactor"
 												]
 											}
 										},
@@ -10453,6 +10457,9 @@
 											"Europe/Berlin",
 											"Europe/Vienna"
 										]
+									},
+									"requireTwoFactor": {
+										"type": "boolean"
 									}
 								},
 								"additionalProperties": false

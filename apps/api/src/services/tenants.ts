@@ -486,6 +486,7 @@ function tenantDto(tenant: TenantRow): MeResponse['tenants'][number] {
 		enabledModules: tenant.enabledModules as MeResponse['tenants'][number]['enabledModules'],
 		featureFlags: tenant.featureFlags,
 		onboardingCompleted: tenant.onboardingCompleted,
+		requireTwoFactor: tenant.requireTwoFactor,
 	};
 }
 

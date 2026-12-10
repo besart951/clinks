@@ -124,6 +124,8 @@ export const companyUpdate = z
 		brandColor: z.string().regex(/^#[a-f0-9]{6}$/iu),
 		locale: z.enum(['de-CH', 'en-US']),
 		timeZone: z.enum(['Europe/Zurich', 'Europe/Berlin', 'Europe/Vienna']),
+		/** Everyone in the tenant needs two-factor sign-in; the API refuses to turn it on for a caller without it. */
+		requireTwoFactor: z.boolean(),
 	})
 	.partial();
 export const userDto = z.object({
@@ -160,6 +162,7 @@ export const tenantDto = z.object({
 	enabledModules: z.array(z.enum(moduleKeys)),
 	featureFlags: z.array(z.string()),
 	onboardingCompleted: z.boolean(),
+	requireTwoFactor: z.boolean(),
 });
 
 export const roleDto = z.object({

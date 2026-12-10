@@ -49,6 +49,8 @@ export class Session {
 	membership = $derived(this.memberships.find((membership) => membership.tenantId === this.tenantId) ?? null);
 	role = $derived(this.roles.find((role) => role.id === this.membership?.roleId) ?? null);
 	isSuperAdministrator = $derived(this.user?.globalRole === 'super_administrator');
+	/** The tenant requires two-factor sign-in and this person has none yet: the API hands them none of its data. */
+	twoFactorMissing = $derived((this.tenant?.requireTwoFactor ?? false) && !(this.user?.twoFactorEnabled ?? false));
 	displayName = $derived(this.user ? `${this.user.firstName} ${this.user.lastName}`.trim() : '');
 
 	readonly #account: AccountOperations;
@@ -152,6 +154,11 @@ export class Session {
 		await this.#gateway.switchTenant(tenantId);
 		this.tenantId = tenantId;
 		this.#persist(true);
+	}
+
+	/** A fresh token for the current tenant, once something changed whether the tenant admits this person. */
+	async reenterTenant() {
+		if (this.tenantId) await this.#gateway.switchTenant(this.tenantId);
 	}
 
 	/** Re-reads user, tenants and roles after they were changed elsewhere. */

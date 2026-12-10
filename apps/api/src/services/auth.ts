@@ -13,6 +13,7 @@ import { enforceRateLimit } from '../rate-limit.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
+import { twoFactorRequiredOf } from './two-factor-policy.ts';
 import { consumeCode, findLink, issueCode, issueLink, openChallenge, useUp } from './one-time.ts';
 import type { OpenedSession, SessionService } from './sessions.ts';
 
@@ -338,6 +339,7 @@ export class AuthService {
 			const credentials = await lockCredentials(tx, claims.sub);
 			if (!(await verifyPassword(credentials.passwordHash, input.password)))
 				throw new ApiError(400, 'error.ws.wrong_password', { password: 'error.ws.wrong_password' });
+			if (await twoFactorRequiredOf(tx, claims.sub)) throw new ApiError(409, 'error.two_factor_required');
 			if (!(await this.#checkSecondFactor(tx, credentials, input.code)))
 				throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
 			await tx
