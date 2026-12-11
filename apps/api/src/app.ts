@@ -59,6 +59,9 @@ import { SettingsService } from './services/settings.ts';
 import { StorageService } from './services/storage.ts';
 import { SyncService } from './services/sync.ts';
 import { PartyService } from './services/party-merge.ts';
+import { RecordAccess } from './services/record-access.ts';
+import { ClientErrors } from './services/client-errors.ts';
+import { registerClientErrorRoutes } from './routes/client-errors.ts';
 import { TenantService } from './services/tenants.ts';
 
 export interface AppOptions {
@@ -91,6 +94,8 @@ export function createApp({ services, config }: AppOptions) {
 		appointmentMail: new AppointmentMailService(services),
 		mailExport: new MailExport(services),
 		parties: new PartyService(services),
+		recordAccess: new RecordAccess(services),
+		clientErrors: new ClientErrors(services),
 		sync: new SyncService(services),
 		caller: (c) => callerOf(c, config.TRUST_PROXY),
 		deliver: (c, opened) => deliverSession(c, opened, config.COOKIE_SECURE),
@@ -187,6 +192,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerFinanceRoutes(app, me, deps);
 	registerMailRoutes(me, deps);
 	registerNewsletterRoutes(app, me, deps);
+	registerClientErrorRoutes(app, me, deps);
 
 	app.route('/', me);
 

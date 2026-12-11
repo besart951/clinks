@@ -66,7 +66,7 @@ export async function inPractice<T>(
 	caller: Caller,
 	work: (tx: Tx, tenantId: string, config: Awaited<ReturnType<typeof settings>>) => Promise<T>,
 ) {
-	enforceRateLimit(services.limiter, 'booking:' + (caller.ip ?? 'unknown'), 180);
+	await enforceRateLimit(services.limiter, 'booking:' + (caller.ip ?? 'unknown'), 180);
 	const route = await services.db
 		.selectFrom('auth.bookingPublicRoutes')
 		.select('tenantId')

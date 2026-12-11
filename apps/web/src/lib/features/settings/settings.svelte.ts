@@ -225,6 +225,15 @@ export class CompanySettingsModel {
 		);
 	}
 
+	/** Whether everyone in the tenant needs two-factor sign-in; the API refuses it to someone without their own. */
+	requireTwoFactor(on: boolean) {
+		return this.#apply(
+			{ requireTwoFactor: on },
+			{ requireTwoFactor: !on },
+			this.#workspace.t('ui.ws.team.require_two_factor'),
+		);
+	}
+
 	async #apply(patch: Partial<Tenant>, previous: Partial<Tenant>, label: string) {
 		const { account, session } = this.#workspace;
 		const saved = await this.#workspace.run(() => account.updateTenant(patch), {
@@ -387,6 +396,8 @@ export class ProfileModel {
 		this.twoFactorSecret = '';
 		this.twoFactorCode = '';
 		this.twoFactorPassword = '';
+		// A tenant that requires the factor admits this person from now on: fetch its token before the app shows.
+		if (enabled) await this.#workspace.session.reenterTenant();
 		await this.#workspace.session.refresh();
 		return true;
 	}

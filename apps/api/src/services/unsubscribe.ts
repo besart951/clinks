@@ -110,7 +110,7 @@ export class Unsubscribe {
 	}
 
 	async view(token: string, caller: Caller): Promise<UnsubscribeView> {
-		enforceRateLimit(this.#services.limiter, `unsubscribe-view:${caller.ip ?? 'unknown'}`, 60);
+		await enforceRateLimit(this.#services.limiter, `unsubscribe-view:${caller.ip ?? 'unknown'}`, 60);
 		const target = await this.#target(token);
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {
 			const tenant = await tx
@@ -128,7 +128,7 @@ export class Unsubscribe {
 
 	/** Idempotent: a second click (or the mail app and the page both) changes nothing. */
 	async unsubscribe(token: string, caller: Caller): Promise<void> {
-		enforceRateLimit(this.#services.limiter, `unsubscribe:${caller.ip ?? 'unknown'}`, 30);
+		await enforceRateLimit(this.#services.limiter, `unsubscribe:${caller.ip ?? 'unknown'}`, 30);
 		const target = await this.#target(token);
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {
 			const party = await partyBehind(tx, target.partyId);
@@ -160,7 +160,7 @@ export class Unsubscribe {
 
 	/** The optional «Warum?» after unsubscribing; kept in the audit log (the consent log is never rewritten). */
 	async reason(token: string, reason: string, caller: Caller): Promise<void> {
-		enforceRateLimit(this.#services.limiter, `unsubscribe:${caller.ip ?? 'unknown'}`, 30);
+		await enforceRateLimit(this.#services.limiter, `unsubscribe:${caller.ip ?? 'unknown'}`, 30);
 		const target = await this.#target(token);
 		if (!reason) return Promise.resolve();
 		return inScope(this.#services.db, { tenantId: target.tenantId, userId: null }, async (tx) => {

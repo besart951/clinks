@@ -6663,6 +6663,91 @@
 				}
 			}
 		},
+		"/client-errors": {
+			"post": {
+				"tags": [
+					"operations"
+				],
+				"security": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"message": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 2000
+									},
+									"stack": {
+										"type": "string",
+										"maxLength": 20000,
+										"default": ""
+									},
+									"path": {
+										"type": "string",
+										"maxLength": 500,
+										"default": ""
+									},
+									"version": {
+										"type": "string",
+										"maxLength": 100,
+										"default": ""
+									}
+								},
+								"required": [
+									"message"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/me": {
 			"get": {
 				"tags": [
@@ -6976,6 +7061,9 @@
 													},
 													"onboardingCompleted": {
 														"type": "boolean"
+													},
+													"requireTwoFactor": {
+														"type": "boolean"
 													}
 												},
 												"required": [
@@ -6996,7 +7084,8 @@
 													"trialEndsAt",
 													"enabledModules",
 													"featureFlags",
-													"onboardingCompleted"
+													"onboardingCompleted",
+													"requireTwoFactor"
 												]
 											}
 										},
@@ -10453,6 +10542,9 @@
 											"Europe/Berlin",
 											"Europe/Vienna"
 										]
+									},
+									"requireTwoFactor": {
+										"type": "boolean"
 									}
 								},
 								"additionalProperties": false
@@ -11330,6 +11422,193 @@
 				"responses": {
 					"204": {
 						"description": "No content"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/parties/opened": {
+			"post": {
+				"tags": [
+					"parties"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"entries": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"partyId": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"file": {
+													"type": "string",
+													"enum": [
+														"patient",
+														"client"
+													]
+												},
+												"openedAt": {
+													"type": "string",
+													"format": "date-time"
+												}
+											},
+											"required": [
+												"partyId",
+												"file",
+												"openedAt"
+											],
+											"additionalProperties": false
+										},
+										"minItems": 1,
+										"maxItems": 50
+									}
+								},
+								"required": [
+									"entries"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recorded": {
+											"type": "integer"
+										}
+									},
+									"required": [
+										"recorded"
+									]
+								}
+							}
+						}
 					},
 					"400": {
 						"description": "Validation failed",
@@ -37405,6 +37684,184 @@
 				"responses": {
 					"204": {
 						"description": "Done"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/platform/client-errors": {
+			"get": {
+				"tags": [
+					"operations"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"message": {
+												"type": "string"
+											},
+											"stack": {
+												"type": "string"
+											},
+											"path": {
+												"type": "string"
+											},
+											"version": {
+												"type": "string"
+											},
+											"userAgent": {
+												"type": "string"
+											},
+											"count": {
+												"type": "integer"
+											},
+											"firstSeenAt": {
+												"type": "string",
+												"format": "date-time"
+											},
+											"lastSeenAt": {
+												"type": "string",
+												"format": "date-time"
+											}
+										},
+										"required": [
+											"id",
+											"message",
+											"stack",
+											"path",
+											"version",
+											"userAgent",
+											"count",
+											"firstSeenAt",
+											"lastSeenAt"
+										]
+									}
+								}
+							}
+						}
 					},
 					"400": {
 						"description": "Validation failed",

@@ -68,6 +68,10 @@
 	let tab = $state(routeQuery(page.url).get('tab') === 'care' ? 'care' : 'file');
 
 	onMount(() => {
+		// Who opens a file with health data is noted in the access log, like every change to it.
+		const { session } = workspace;
+		if (session.hasModule('spitex') && session.can('spitex.read'))
+			workspace.recordAccess.opened(page.params.id as PartyId, 'client');
 		const stops = [model.resource.connect(), links.connect()];
 		return () => stops.forEach((stop) => stop());
 	});

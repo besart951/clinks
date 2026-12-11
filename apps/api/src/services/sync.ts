@@ -79,7 +79,7 @@ export class SyncService {
 			if (!role) throw forbidden();
 			if (mode === 'import') {
 				if (!roleGrants(role, 'settings.manage')) throw forbidden();
-				enforceRateLimit(this.#services.limiter, 'sync-import:' + tenantId + ':' + claims.sub, 120);
+				await enforceRateLimit(this.#services.limiter, 'sync-import:' + tenantId + ':' + claims.sub, 120);
 				if (request.ops.some((op) => op.table === 'spitex_visit_needs'))
 					await sql`select set_config('clinks.import_visit_snapshot','on',true)`.execute(tx);
 			}

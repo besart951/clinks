@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Link2 from '@lucide/svelte/icons/link-2';
-	import ServerOff from '@lucide/svelte/icons/server-off';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Badge } from '@clinks/ui/components/ui/badge';
+	import PlatformErrors from '#lib/components/admin/PlatformErrors.svelte';
 	import PlatformTenants from '#lib/components/admin/PlatformTenants.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
-	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import LocalePicker from '#lib/components/shell/LocalePicker.svelte';
 	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
@@ -53,14 +52,10 @@
 <main class="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
 	{#if ready && !session.isSuperAdministrator}
 		<Forbidden />
-	{:else if ready && platform}
-		<PlatformTenants {platform} />
 	{:else if ready}
-		<EmptyState
-			icon={ServerOff}
-			title={workspace.t('ui.ws.admin.unavailable')}
-			description={workspace.t('ui.ws.admin.unavailable_text')}
-		/>
+		<!-- Workspaces only where the backend has a backoffice for them; the error log on every backend. -->
+		{#if platform}<PlatformTenants {platform} />{/if}
+		<PlatformErrors />
 	{/if}
 </main>
 <ConfirmDialog bind:request={confirm} />

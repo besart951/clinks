@@ -5,7 +5,7 @@ import type { ResolveHost } from '../endpoint-guard.ts';
 import type { Db } from '@clinks/db/client';
 import type { Config } from '../config.ts';
 import type { Mailer } from '../mailer.ts';
-import type { RateLimiter } from '../rate-limit.ts';
+import type { RateLimit } from '../rate-limit.ts';
 import type { TokenService } from '../tokens.ts';
 
 /** Everything the services need, built once in main.ts (or per test). */
@@ -27,7 +27,7 @@ export interface Services {
 	relay?: Mailer;
 	/** DNS TXT lookup for sender domains; tests pass a fixed table. */
 	resolveTxt?: (host: string) => Promise<string[][]>;
-	limiter: RateLimiter;
+	limiter: RateLimit;
 	config: Pick<Config, 'WEB_ORIGIN' | 'API_ORIGIN'> &
 		Partial<
 			Pick<

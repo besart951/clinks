@@ -10,7 +10,8 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { smtpMailer } from './mailer.ts';
-import { RateLimiter } from './rate-limit.ts';
+import { PostgresRateLimiter, pruneRateLimits } from './services/rate-limits.ts';
+import { pruneClientErrors } from './services/client-errors.ts';
 import type { Services } from './services/context.ts';
 import { MailWorker } from './services/mail-worker.ts';
 import { InboundMail } from './services/inbound.ts';
@@ -34,6 +35,9 @@ const billing = config.STRIPE_SECRET_KEY
 	: undefined;
 if (billing && !billing.secret) throw new Error('STRIPE_WEBHOOK_SECRET is required when billing is enabled');
 const db = createDb(config.DATABASE_URL);
+// Rate limits are counted while a request may hold a transaction on `db`: their own connections, so a full pool of
+// such requests cannot wait on itself.
+const limits = createDb(config.DATABASE_URL, { max: 2 });
 const tokens = await TokenService.create({
 	issuer: config.TOKEN_ISSUER,
 	audience: config.TOKEN_AUDIENCE,
@@ -50,11 +54,13 @@ const services: Services = {
 	objects: config.S3_BUCKET
 		? new ObjectStore({ bucket: config.S3_BUCKET, endpoint: config.S3_ENDPOINT, region: config.S3_REGION })
 		: undefined,
-	secrets: config.STORAGE_SECRET_KEY ? SecretBox.fromBase64(config.STORAGE_SECRET_KEY) : SecretBox.ephemeral(),
+	secrets: config.STORAGE_SECRET_KEY
+		? SecretBox.fromBase64(config.STORAGE_SECRET_KEY, config.PREVIOUS_STORAGE_SECRET_KEYS)
+		: SecretBox.ephemeral(),
 	tokens,
 	mailer: smtpMailer(config.SMTP_URL, config.MAIL_FROM),
 	relay: config.SMTP_RELAY_URL ? smtpMailer(config.SMTP_RELAY_URL, config.MAIL_FROM) : undefined,
-	limiter: new RateLimiter(),
+	limiter: new PostgresRateLimiter(limits),
 	config,
 	now: () => new Date(),
 };
@@ -128,6 +134,8 @@ const pruneTimer = setInterval(() => {
 	// Unconfirmed sign-ups first: deleting them by their expired link needs the link still there.
 	void expireSignUps(db, new Date())
 		.then(() => pruneExpiredTokens(db, new Date()))
+		.then(() => pruneRateLimits(db, new Date()))
+		.then(() => pruneClientErrors(db, new Date()))
 		.then(() => pruneMailOutbox(db, new Date()))
 		.catch((error: unknown) =>
 			console.error(
@@ -147,12 +155,13 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 		clearInterval(inboundTimer);
 		clearInterval(scheduleTimer);
 		const timeout = setTimeout(() => {
-			void db.destroy().finally(() => process.exit(0));
+			void Promise.all([db.destroy(), limits.destroy()]).finally(() => process.exit(0));
 		}, 10_000);
 		timeout.unref();
 		server.close(() => {
 			clearTimeout(timeout);
 			void db.destroy();
+			void limits.destroy();
 		});
 	});
 }

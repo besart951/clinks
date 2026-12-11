@@ -72,6 +72,8 @@
 	let seriesOpen = $state(false);
 
 	onMount(() => {
+		// Who opens a file with health data is noted in the access log, like every change to it.
+		if (session.hasModule('physio') && session.can('physio.read')) workspace.recordAccess.opened(id, 'patient');
 		const stops = [model.resource.connect(), links.connect()];
 		return () => stops.forEach((stop) => stop());
 	});

@@ -33,7 +33,7 @@ export class MailSettingsService {
 		if (!domain || domain === 'clinks.ch' || domain.endsWith('.clinks.ch'))
 			throw new ApiError(400, 'error.validation', { domain: 'error.ws.mail_domain_invalid' });
 		return this.#manage(claims, async (tx, scope) => {
-			enforceRateLimit(this.#services.limiter, `domain-create:${scope.tenantId}`, 15);
+			await enforceRateLimit(this.#services.limiter, `domain-create:${scope.tenantId}`, 15);
 			const taken = await tx.selectFrom('mailDomains').select('id').where('domain', '=', domain).executeTakeFirst();
 			if (taken) throw new ApiError(409, 'error.ws.mail_domain_taken');
 			const id = uuid();
@@ -68,7 +68,7 @@ export class MailSettingsService {
 
 	async checkDomain(claims: AccessClaims, id: string) {
 		const domain = await this.#manage(claims, async (tx, scope) => {
-			enforceRateLimit(this.#services.limiter, `domain-check:${scope.tenantId}`, 30);
+			await enforceRateLimit(this.#services.limiter, `domain-check:${scope.tenantId}`, 30);
 			const row = await tx.selectFrom('mailDomains').selectAll().where('id', '=', id).executeTakeFirst();
 			if (!row) throw new ApiError(404, 'error.ws.not_found');
 			return row;

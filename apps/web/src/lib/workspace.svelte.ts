@@ -54,6 +54,8 @@ export class Workspace {
 	readonly userSignatureRepo: Backend['contracts']['userSignatureRepo'];
 	readonly mediaOffers: Backend['mediaOffers'];
 	readonly visitReserves: Backend['visitReserves'];
+	readonly recordAccess: Backend['recordAccess'];
+	readonly errorLog: Backend['errorLog'];
 	readonly mediaEditorial: Backend['mediaEditorial'];
 	readonly mediaAssignments: Backend['mediaAssignments'];
 	readonly mediaSettings: Backend['mediaSettings'];
@@ -124,6 +126,8 @@ export class Workspace {
 		this.mediaAssignments = backend.mediaAssignments;
 		this.mediaSettings = backend.mediaSettings;
 		this.visitReserves = backend.visitReserves;
+		this.recordAccess = backend.recordAccess;
+		this.errorLog = backend.errorLog;
 		this.booking = backend.booking;
 		this.mailSettings = backend.mailSettings;
 		this.mailOutgoing = backend.mailOutgoing;

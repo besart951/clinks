@@ -13,7 +13,7 @@ import { AppointmentReminders } from '../../src/services/appointment-mail.ts';
 import { DocumentText } from '../../src/services/document-text.ts';
 import { InboundMail } from '../../src/services/inbound.ts';
 import { MemoryInbound } from '../../src/inbound-sources.ts';
-import { RateLimiter } from '../../src/rate-limit.ts';
+import { PostgresRateLimiter } from '../../src/services/rate-limits.ts';
 import { TokenService } from '../../src/tokens.ts';
 import { SecretBox } from '../../src/crypto.ts';
 
@@ -34,6 +34,8 @@ export async function startApi(
 	const database: TestDatabase = await createTestDatabase();
 	const db: Db = createDb(database.appUrl, { max: 4 });
 	const owner: Db = createDb(database.ownerUrl, { max: 2 });
+	// As in production: the limits count in Postgres, on connections of their own.
+	const limits: Db = createDb(database.appUrl, { max: 2 });
 	const tokens = await TokenService.create({ issuer: 'http://test', audience: 'clinks' });
 	const mailer = new MemoryMailer();
 	// Mail from workspaces' own domains, and the DNS their records are looked up in.
@@ -55,7 +57,7 @@ export async function startApi(
 			if (!texts) throw Object.assign(new Error('not found'), { code: 'ENOTFOUND' });
 			return texts.map((text) => [text]);
 		},
-		limiter: new RateLimiter(),
+		limiter: new PostgresRateLimiter(limits),
 		secrets: SecretBox.ephemeral(),
 		// Fixed DNS: provider hosts resolve to a public address, one name points inside.
 		resolveHost: async (host: string) => (host === 'internal.example.com' ? ['10.1.2.3'] : ['185.10.20.30']),
@@ -205,6 +207,7 @@ export async function startApi(
 			generateHOTP(decodeBase32IgnorePadding(secret), BigInt(Math.floor((Date.now() + clock.offset) / 30_000)), 6),
 		async stop() {
 			await db.destroy();
+			await limits.destroy();
 			await owner.destroy();
 			await database.drop();
 		},

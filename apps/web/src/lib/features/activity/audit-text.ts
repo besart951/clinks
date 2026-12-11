@@ -22,6 +22,9 @@ const knownActions = new Set([
 	'link_opened',
 	'payment_booked',
 	'merged',
+	'opened',
+	'two_factor_required',
+	'two_factor_optional',
 ]);
 
 /** Translation key for an audit action such as `invoice.created`. */

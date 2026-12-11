@@ -13,6 +13,7 @@ import { enforceRateLimit } from '../rate-limit.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
+import { twoFactorRequiredOf } from './two-factor-policy.ts';
 import { consumeCode, findLink, issueCode, issueLink, openChallenge, useUp } from './one-time.ts';
 import type { OpenedSession, SessionService } from './sessions.ts';
 
@@ -35,7 +36,7 @@ export class AuthService {
 	}
 
 	async signUp(input: { firstName: string; lastName: string; email: string; password: string }, caller: Caller) {
-		this.#limit(`sign-up:${caller.ip}`, 10);
+		await this.#limit(`sign-up:${caller.ip}`, 10);
 		const { db } = this.#services;
 		const existing = await db.selectFrom('users').select('id').where('email', '=', input.email).executeTakeFirst();
 		if (existing) throw new ApiError(409, 'error.email_taken', { email: 'error.email_taken' });
@@ -69,8 +70,8 @@ export class AuthService {
 	}
 
 	async signIn(input: { email: string; password: string }, caller: Caller): Promise<SignInResult> {
-		this.#limit(`sign-in:ip:${caller.ip}`, 30);
-		this.#limit(`sign-in:email:${input.email}`, 10);
+		await this.#limit(`sign-in:ip:${caller.ip}`, 30);
+		await this.#limit(`sign-in:email:${input.email}`, 10);
 		const { db, now } = this.#services;
 		const account = await db
 			.selectFrom('users')
@@ -139,7 +140,7 @@ export class AuthService {
 	}
 
 	async confirmTwoFactor(input: { challengeId: string; code: string }, caller: Caller): Promise<OpenedSession> {
-		this.#limit(`two-factor:ip:${caller.ip}`, 20);
+		await this.#limit(`two-factor:ip:${caller.ip}`, 20);
 		const challenge = await openChallenge(this.#services.db, input.challengeId, this.#services.now());
 		return this.#services.db.transaction().execute(async (tx) => {
 			const credentials = await lockCredentials(tx, challenge.userId);
@@ -190,7 +191,7 @@ export class AuthService {
 
 	/** A fresh code for the same sign-up; the old verification id stops working. */
 	async resendVerification(verificationId: string, caller: Caller) {
-		this.#limit(`verify:ip:${caller.ip}`, 10);
+		await this.#limit(`verify:ip:${caller.ip}`, 10);
 		const { db, now } = this.#services;
 		const current = now();
 		const row = await db
@@ -201,7 +202,7 @@ export class AuthService {
 			.where('purpose', '=', 'verify_email')
 			.executeTakeFirst();
 		if (!row || row.usedAt || row.emailVerifiedAt) throw new ApiError(400, 'error.ws.invalid_code');
-		this.#limit(`verify:user:${row.id}`, 3);
+		await this.#limit(`verify:user:${row.id}`, 3);
 		const challenge = await db.transaction().execute(async (tx) => {
 			await lockCredentials(tx, row.id);
 			const account = await tx
@@ -218,8 +219,8 @@ export class AuthService {
 
 	/** Answers the same whether the address exists or not. */
 	async requestPasswordReset(email: string, caller: Caller) {
-		this.#limit(`reset:ip:${caller.ip}`, 10);
-		this.#limit(`reset:email:${email}`, 3);
+		await this.#limit(`reset:ip:${caller.ip}`, 10);
+		await this.#limit(`reset:email:${email}`, 3);
 		const { db, now, mailer, config } = this.#services;
 		const user = await db.selectFrom('users').select(['id', 'locale']).where('email', '=', email).executeTakeFirst();
 		if (!user) return;
@@ -266,7 +267,7 @@ export class AuthService {
 	}
 
 	async changePassword(claims: AccessClaims, input: { currentPassword: string; newPassword: string }, caller: Caller) {
-		this.#limit(`password:${claims.sub}`, 5);
+		await this.#limit(`password:${claims.sub}`, 5);
 		const { db, now } = this.#services;
 		const credentials = await this.#credentials(claims.sub);
 		if (!(await verifyPassword(credentials.passwordHash, input.currentPassword)))
@@ -307,7 +308,7 @@ export class AuthService {
 	}
 
 	async enableTwoFactor(claims: AccessClaims, code: string, caller: Caller) {
-		this.#limit(`two-factor:enable:${claims.sub}`, 10);
+		await this.#limit(`two-factor:enable:${claims.sub}`, 10);
 		return this.#services.db.transaction().execute(async (tx) => {
 			const credentials = await lockCredentials(tx, claims.sub);
 			if (!credentials.totpSecret || credentials.totpEnabledAt)
@@ -333,11 +334,12 @@ export class AuthService {
 	}
 
 	async disableTwoFactor(claims: AccessClaims, input: { code: string; password: string }, caller: Caller) {
-		this.#limit(`two-factor:disable:${claims.sub}`, 5);
+		await this.#limit(`two-factor:disable:${claims.sub}`, 5);
 		return this.#services.db.transaction().execute(async (tx) => {
 			const credentials = await lockCredentials(tx, claims.sub);
 			if (!(await verifyPassword(credentials.passwordHash, input.password)))
 				throw new ApiError(400, 'error.ws.wrong_password', { password: 'error.ws.wrong_password' });
+			if (await twoFactorRequiredOf(tx, claims.sub)) throw new ApiError(409, 'error.two_factor_required');
 			if (!(await this.#checkSecondFactor(tx, credentials, input.code)))
 				throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
 			await tx
@@ -449,8 +451,8 @@ export class AuthService {
 			.executeTakeFirstOrThrow();
 	}
 
-	#limit(key: string, limit: number) {
-		enforceRateLimit(this.#services.limiter, key, limit);
+	async #limit(key: string, limit: number) {
+		await enforceRateLimit(this.#services.limiter, key, limit);
 	}
 }
 

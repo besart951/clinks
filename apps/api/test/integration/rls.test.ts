@@ -15,6 +15,8 @@ const withoutTenant = [
 	'auth.appointment_reminders',
 	// Campaigns due to go out across workspaces: ids only, like the mail queue.
 	'auth.campaign_queue',
+	// The web app's error reports: no tenant, no user; read by super administrators only.
+	'auth.client_errors',
 	'auth.credentials',
 	// Files waiting for their text to be read across workspaces: ids only, the file is read in its workspace.
 	'auth.document_text_queue',
@@ -25,6 +27,8 @@ const withoutTenant = [
 	// Filing addresses by their random local part: read before the workspace is known.
 	'auth.mail_inbound_addresses',
 	'auth.one_time_tokens',
+	// Rate-limit counters by a hash of the limit and its subject: counted before a caller is known.
+	'auth.rate_limits',
 	'auth.recovery_codes',
 	'auth.refresh_tokens',
 	'public.system_status',

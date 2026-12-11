@@ -1,5 +1,5 @@
 import { createHash, createHmac, hkdfSync, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { CompactEncrypt, compactDecrypt } from 'jose';
+import { CompactEncrypt, compactDecrypt, decodeProtectedHeader } from 'jose';
 import { newId } from '@clinks/domain/ids';
 
 /** A UUIDv7 from the system's secure random source. */
@@ -39,20 +39,48 @@ export function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
 	return left.length === right.length && timingSafeEqual(left, right);
 }
 
+interface SealingKey {
+	/** Names the key in a ciphertext's header; derived from the key, so it needs no configuration of its own. */
+	id: string;
+	key: Uint8Array;
+}
+
+function sealingKey(key: Uint8Array): SealingKey {
+	if (key.length !== 32) throw new Error('STORAGE_SECRET_KEY must be 32 bytes (base64)');
+	const id = Buffer.from(hkdfSync('sha256', key, new Uint8Array(0), 'clinks-key-id', 6)).toString('base64url');
+	return { id, key };
+}
+
 /**
  * Encrypts small secrets (a tenant's S3 secret key) as a compact JWE (`dir` + `A256GCM`) through jose. The tenant
  * id is part of the authenticated header, so a ciphertext copied to another tenant is refused.
+ *
+ * The key can change: new secrets are sealed with the current key and name it in their header (`kid`); the earlier
+ * keys stay in `previous` for as long as something they sealed must be read. Tokens and tags (`deriveToken`, `mac`)
+ * come from the oldest key, so links that are already out keep working after a change.
  */
 export class SecretBox {
-	readonly #key: Uint8Array;
+	readonly #current: SealingKey;
+	/** The current key first, then the earlier ones from newest to oldest. */
+	readonly #keys: SealingKey[];
 
-	constructor(key: Uint8Array) {
-		if (key.length !== 32) throw new Error('STORAGE_SECRET_KEY must be 32 bytes (base64)');
-		this.#key = key;
+	constructor(key: Uint8Array, previous: Uint8Array[] = []) {
+		this.#current = sealingKey(key);
+		this.#keys = [this.#current, ...previous.map(sealingKey)];
 	}
 
-	static fromBase64(value: string) {
-		return new SecretBox(Buffer.from(value, 'base64'));
+	/** `previous`: the earlier keys as base64, separated by commas, newest first. */
+	static fromBase64(value: string, previous = '') {
+		const earlier = previous.split(',').map((key) => key.trim());
+		return new SecretBox(
+			Buffer.from(value, 'base64'),
+			earlier.filter(Boolean).map((key) => Buffer.from(key, 'base64')),
+		);
+	}
+
+	/** The ids of the keys this box reads, the current one first. */
+	get keyIds(): string[] {
+		return this.#keys.map((key) => key.id);
 	}
 
 	/** A random key, for development and tests only. */
@@ -62,8 +90,8 @@ export class SecretBox {
 
 	seal(plaintext: string, context: string): Promise<string> {
 		return new CompactEncrypt(new TextEncoder().encode(plaintext))
-			.setProtectedHeader({ alg: 'dir', enc: 'A256GCM', ctx: context })
-			.encrypt(this.#key);
+			.setProtectedHeader({ alg: 'dir', enc: 'A256GCM', ctx: context, kid: this.#current.id })
+			.encrypt(this.#current.key);
 	}
 
 	/** A short tag proving that CLinks made `message` (e.g. an unsubscribe link), with a key of its own per use. */
@@ -73,17 +101,30 @@ export class SecretBox {
 
 	/** A full 256-bit, domain-separated token that an authorized retry can recover without storing it. */
 	deriveToken(message: string, context: string): string {
-		const key = Buffer.from(hkdfSync('sha256', this.#key, new Uint8Array(0), `clinks-mac:${context}`, 32));
+		const oldest = this.#keys[this.#keys.length - 1].key;
+		const key = Buffer.from(hkdfSync('sha256', oldest, new Uint8Array(0), `clinks-mac:${context}`, 32));
 		return createHmac('sha256', key).update(message).digest('base64url');
 	}
 
 	async open(sealed: string, context: string): Promise<string> {
-		const { plaintext, protectedHeader } = await compactDecrypt(sealed, this.#key, {
-			keyManagementAlgorithms: ['dir'],
-			contentEncryptionAlgorithms: ['A256GCM'],
-		});
-		if (protectedHeader.ctx !== context) throw new Error('Secret belongs to another context');
-		return new TextDecoder().decode(plaintext);
+		const { kid } = decodeProtectedHeader(sealed);
+		// Secrets sealed before keys had ids name none: any of the keys may have sealed them.
+		const candidates = kid === undefined ? this.#keys : this.#keys.filter((key) => key.id === kid);
+		if (!candidates.length) throw new Error('Secret was sealed with a key that is no longer configured');
+		let failure: unknown;
+		for (const { key } of candidates) {
+			try {
+				const { plaintext, protectedHeader } = await compactDecrypt(sealed, key, {
+					keyManagementAlgorithms: ['dir'],
+					contentEncryptionAlgorithms: ['A256GCM'],
+				});
+				if (protectedHeader.ctx !== context) throw new Error('Secret belongs to another context');
+				return new TextDecoder().decode(plaintext);
+			} catch (error) {
+				failure = error;
+			}
+		}
+		throw failure;
 	}
 }
 
