@@ -155,8 +155,7 @@ pnpm --filter @clinks/api keys                # liefert SIGNING_KEY und STORAGE_
 - [ ] Werte eintragen (jede Zeile ist in der Vorlage kommentiert), dann
       `pnpm ops:check -- --config-dir /etc/clinks --offline` bis alles unter «Konfiguration» ✓ ist.
 - [ ] **`STORAGE_SECRET_KEY` und `SIGNING_KEY` zusätzlich sicher ablegen** (Passwortmanager). Ohne
-      `STORAGE_SECRET_KEY` müssen Mandanten ihre Bucket-Schlüssel neu eingeben. Wechsel: neuen Wert eintragen und
-      den alten in `PREVIOUS_STORAGE_SECRET_KEYS` behalten.
+      `STORAGE_SECRET_KEY` müssen Mandanten ihre Bucket-Schlüssel neu eingeben.
 
 Starten:
 
@@ -219,10 +218,10 @@ pnpm ops:check -- --config-dir /etc/clinks
 Für den laufenden Betrieb (fehlerhafte Migration, Ausfall, Schlüssel, Verdacht auf Zugriff) siehe
 [betrieb.md](betrieb.md).
 
-| Symptom                                       | Ursache meistens                                                                             |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Kein Zertifikat, Browser warnt                | DNS zeigt noch nicht auf den Server; Caddy-Log ansehen                                       |
-| Anmeldung geht, aber nichts synchronisiert    | `PS_JWKS_URI` falsch oder Replikation fehlt → `ops:check`                                    |
-| Upload von Dokumenten schlägt fehl            | CORS des Buckets passt nicht zu `WEB_ORIGIN` → `init-bucket.ts` erneut                       |
-| Keine Anmeldecodes per Mail                   | SMTP-Zugang oder SPF/DKIM → `ops:check` «E-Mail»                                             |
-| Nach Neustart melden Mandanten Speicherfehler | `STORAGE_SECRET_KEY` wurde geändert – alten Wert in `PREVIOUS_STORAGE_SECRET_KEYS` eintragen |
+| Symptom                                       | Ursache meistens                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| Kein Zertifikat, Browser warnt                | DNS zeigt noch nicht auf den Server; Caddy-Log ansehen                 |
+| Anmeldung geht, aber nichts synchronisiert    | `PS_JWKS_URI` falsch oder Replikation fehlt → `ops:check`              |
+| Upload von Dokumenten schlägt fehl            | CORS des Buckets passt nicht zu `WEB_ORIGIN` → `init-bucket.ts` erneut |
+| Keine Anmeldecodes per Mail                   | SMTP-Zugang oder SPF/DKIM → `ops:check` «E-Mail»                       |
+| Nach Neustart melden Mandanten Speicherfehler | `STORAGE_SECRET_KEY` wurde geändert – alten Wert zurück                |

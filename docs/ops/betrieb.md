@@ -67,20 +67,21 @@ Rate-Limits und Sitzungen liegen in der Datenbank und überleben ihn.
 
 ## 4 · Schlüssel
 
-| Schlüssel            | Wechseln                                                                                                    | Verloren                                                                                                                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SIGNING_KEY`        | Neuen erzeugen (`pnpm --filter @clinks/api keys`), den alten öffentlichen 30 Tage in `PREVIOUS_PUBLIC_KEYS` | Neuen erzeugen. Geräte holen sich mit ihrem Refresh-Token neue Zugangstoken; niemand muss sich neu anmelden.                                                                               |
-| `STORAGE_SECRET_KEY` | Neuen eintragen, den alten vorne in `PREVIOUS_STORAGE_SECRET_KEYS` stellen. Frühere Werte nie entfernen.    | **Nicht ersetzbar.** Unlesbar werden: S3-Schlüssel der Mandanten, 2FA-Geheimnisse, DKIM-Schlüssel der Mail-Domains und die verschlüsselten Vertrags-PDFs. Versandte Links werden ungültig. |
-| Datenbank-Passwörter | Im Anbieter-Portal ändern, in `api.env` und `powersync.env` nachziehen, Dienste neu starten                 | Über das Anbieter-Portal zurücksetzen                                                                                                                                                      |
-| restic-Passwort      | `restic key add`, danach den alten Schlüssel entfernen                                                      | **Nicht ersetzbar:** Die Backups sind ohne es unlesbar.                                                                                                                                    |
+| Schlüssel            | Wechseln                                                                                                     | Verloren                                                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SIGNING_KEY`        | Neuen erzeugen (`pnpm --filter @clinks/api keys`), den alten öffentlichen 30 Tage in `PREVIOUS_PUBLIC_KEYS`  | Neuen erzeugen. Geräte holen sich mit ihrem Refresh-Token neue Zugangstoken; niemand muss sich neu anmelden.                                                                               |
+| `STORAGE_SECRET_KEY` | Kein Wechsel vorgesehen: ein neuer Wert wirkt wie ein Verlust (rechts). Vor dem Produktivbetrieb unkritisch. | **Nicht ersetzbar.** Unlesbar werden: S3-Schlüssel der Mandanten, 2FA-Geheimnisse, DKIM-Schlüssel der Mail-Domains und die verschlüsselten Vertrags-PDFs. Versandte Links werden ungültig. |
+| Datenbank-Passwörter | Im Anbieter-Portal ändern, in `api.env` und `powersync.env` nachziehen, Dienste neu starten                  | Über das Anbieter-Portal zurücksetzen                                                                                                                                                      |
+| restic-Passwort      | `restic key add`, danach den alten Schlüssel entfernen                                                       | **Nicht ersetzbar:** Die Backups sind ohne es unlesbar.                                                                                                                                    |
 
 `STORAGE_SECRET_KEY` und das restic-Passwort gehören darum an zwei getrennte, sichere Orte (Passwortmanager und
 eine Kopie ausserhalb), genauso wie die Backups selbst.
 
-**Verdacht, dass `STORAGE_SECRET_KEY` abgeflossen ist:** sofort wechseln wie oben. Neue Geheimnisse sind damit
-geschützt; was der alte Schlüssel versiegelt hat, bleibt mit ihm lesbar. Das vollständige Ablösen eines alten
-Schlüssels ist noch nicht gebaut ([#515](https://github.com/besart951/clinks/issues/515)). Bis dahin zusätzlich die
-S3-Schlüssel der Mandanten bei ihrem Anbieter erneuern lassen.
+**Verdacht, dass `STORAGE_SECRET_KEY` abgeflossen ist:** neuen Wert eintragen und die Dienste neu starten. Alles
+mit dem alten Verschlüsselte ist danach unlesbar: Mandanten geben ihre S3-Schlüssel neu ein, Personen richten 2FA
+neu ein, Mail-Domains werden neu verbunden. Zusätzlich die S3-Schlüssel der Mandanten bei ihrem Anbieter erneuern
+lassen. Einen Wechsel mit Übergang gibt es bewusst nicht, solange CLinks nicht produktiv ist
+([#515](https://github.com/besart951/clinks/issues/515)).
 
 ## 5 · Verdacht auf unbefugten Zugriff
 

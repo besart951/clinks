@@ -40,8 +40,6 @@ const environment = z.object({
 	S3_REGION: z.string().default('us-east-1'),
 	/** 32 random bytes (base64) that encrypt tenants' own S3 secrets. Generated per start outside production. */
 	STORAGE_SECRET_KEY: z.string().optional(),
-	/** Earlier values of `STORAGE_SECRET_KEY`, comma-separated, newest first: what they sealed stays readable. */
-	PREVIOUS_STORAGE_SECRET_KEYS: z.string().default(''),
 	/** Development only: lets tenants point their storage at internal hosts such as the local RustFS. */
 	STORAGE_ALLOW_INTERNAL: boolean.default(false),
 	SMTP_URL: z.string().default('smtp://localhost:1025'),
