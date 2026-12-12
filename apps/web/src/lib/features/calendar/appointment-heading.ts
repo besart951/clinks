@@ -1,6 +1,16 @@
+import { toCalendarDate } from '@clinks/domain/dates';
 import { appointmentHeading } from '@clinks/domain/party';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { Workspace } from '../../workspace.svelte.ts';
+
+// The summary and the timeline open the same local calendar day, even around midnight.
+export function appointmentPath(appointment: Pick<Appointment, 'id' | 'start'>) {
+	return `/calendar?date=${toCalendarDate(appointment.start)}&appointment=${appointment.id}`;
+}
+
+export function isPendingAppointment(row: Pick<Appointment, 'status'>) {
+	return row.status === 'planned' || row.status === 'confirmed';
+}
 
 type Translate = Pick<Workspace, 't'>;
 

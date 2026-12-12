@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { headingOf } from '#lib/features/calendar/appointment-heading';
+	import { headingOf, isPendingAppointment } from '#lib/features/calendar/appointment-heading';
 	import { taskBoardPath } from '#lib/features/calendar/calendar-views';
 	import { onMount } from 'svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
@@ -93,7 +93,7 @@
 	{#snippet children(data)}
 		{@const doneSteps = data.setup.filter((step) => step.done).length}
 		{@const now = new Date().toISOString()}
-		{@const next = data.appointmentsToday.find((row) => row.start > now)}
+		{@const next = data.appointmentsToday.find((row) => row.start > now && isPendingAppointment(row))}
 		{#if !model.setupDismissed && doneSteps < data.setup.length && session.can('settings.manage')}
 			{@const remaining = data.setup.filter((step) => !step.done)}
 			<Card.Root class="mb-4 gap-3">
@@ -159,7 +159,7 @@
 					stat={{
 						icon: CalendarDays,
 						label: workspace.t('ui.ws.dashboard.appointments_today'),
-						value: String(data.appointmentsToday.filter((row) => row.end < now).length),
+						value: String(data.appointmentsToday.filter((row) => row.status === 'done').length),
 						of: `/${data.appointmentsToday.length}`,
 						sub: workspace.t('ui.ws.dashboard.done_so_far'),
 					}}

@@ -205,7 +205,8 @@ test(
 	{ tag: ['@auth', '@contacts', '@settings', '@smoke'] },
 	async ({ page }, info) => {
 		test.setTimeout(120_000);
-		await signUpAndOnboard(page, `e2e-${Date.now()}@example.ch`, 'E2E Praxis');
+		const email = `e2e-${Date.now()}@example.ch`;
+		await signUpAndOnboard(page, email, 'E2E Praxis');
 		await expect(page.getByText('E2E Praxis').first()).toBeVisible();
 
 		expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('eyJ'); // no token in storage
@@ -237,6 +238,15 @@ test(
 		await expect(page).toHaveURL(/#\/login/, { timeout: 15_000 });
 		await page.reload();
 		await expect(page).toHaveURL(/#\/login/);
+		await test.step('offers a reset link for the signed-out account', async () => {
+			await page.getByLabel('E-Mail-Adresse').fill(email);
+			await page.getByRole('link', { name: 'Passwort vergessen?' }).click();
+			await expect(page.getByLabel('E-Mail-Adresse')).toHaveValue(email);
+			await page.getByRole('button', { name: 'Link senden' }).click();
+			await expect(page.getByText('Öffne den Link darin', { exact: false })).toBeVisible();
+			await expect(page.getByLabel('Code', { exact: true })).toHaveCount(0);
+			expect(await mailFor(email, /Passwort/i)).toContain('token=');
+		});
 	},
 );
 

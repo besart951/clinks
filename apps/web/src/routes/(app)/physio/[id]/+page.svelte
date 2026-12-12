@@ -27,6 +27,7 @@
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import ProgressRing from '@clinks/ui/kit/ProgressRing.svelte';
+	import { nextAppointmentSummary } from '#lib/features/calendar/appointment-summary';
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
@@ -111,7 +112,7 @@
 			{@const billPath = href(`/finance/invoices/new?contact=${patient.id}`)}
 			<!-- One primary action, the one the file asks for now; the rest waits in the ⋯ menu. -->
 			{@const primary = !active && canWrite ? 'prescribe' : unbilled > 0 && canBill ? 'bill' : canPlan ? 'plan' : null}
-			{@const next = upcoming[0]}
+
 			<DetailHeader
 				header={{
 					title: patient.name,
@@ -180,16 +181,10 @@
 			<RecordSummary
 				label={workspace.t('ui.ws.record.summary')}
 				items={[
-					next
-						? {
-								label: workspace.t('ui.ws.record.next_appointment'),
-								value: workspace.i18n.dateTime(next.start),
-								detail:
-									upcoming.length > 1
-										? workspace.t('ui.ws.record.more_planned', { count: upcoming.length - 1 })
-										: undefined,
-							}
-						: { label: workspace.t('ui.ws.record.next_appointment'), value: workspace.t('ui.ws.record.none_planned') },
+					nextAppointmentSummary(workspace, upcoming) ?? {
+						label: workspace.t('ui.ws.record.next_appointment'),
+						value: workspace.t('ui.ws.record.none_planned'),
+					},
 					active && progress
 						? {
 								label: workspace.t('ui.ws.physio.prescriptions'),

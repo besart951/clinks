@@ -1,3 +1,4 @@
+import { isPendingAppointment } from '../calendar/appointment-heading.ts';
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import type { PartyId } from '@clinks/domain/ids';
 import { insurerPartyOf } from '@clinks/domain/party-links';
@@ -107,7 +108,7 @@ export class PatientsModel {
 					return {
 						patient,
 						insurer: insurerName(patient.id),
-						next: own.find((row) => row.start >= now) ?? null,
+						next: own.find((row) => row.start >= now && isPendingAppointment(row)) ?? null,
 						last: [...own].reverse().find((row) => row.start < now) ?? null,
 						progress,
 						alert: progress ? progress.alert : 'none',

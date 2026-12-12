@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
+test.skip(
+	!!process.env.VITE_API_URL,
+	'Uses demo accounts, invitation codes and starter data. The API sends a reset link.',
+);
+
 for (const width of [390, 1440]) {
 	test('returns from a reset to the same address at ' + width + 'px', { tag: '@auth' }, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
@@ -71,3 +76,27 @@ test('a draft role does not appear to edit the administrator on a phone', { tag:
 	await expect(page.getByRole('tab', { name: /Mitglieder/ })).toBeVisible();
 	await expect(name).toHaveValue('Terminassistenz');
 });
+
+test(
+	'opens the next appointment directly from a contact on a phone',
+	{ tag: ['@calendar', '@contacts'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await signIn(page);
+		await page.goto('/#/contacts');
+		await page.getByRole('button', { name: 'Neuer Kontakt' }).click();
+		await page.getByLabel('Vorname').fill('Mira');
+		await page.getByLabel('Nachname').fill('Felsen');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByRole('heading', { name: 'Mira Felsen' })).toBeVisible();
+		await page.getByRole('button', { name: 'Neuer Termin' }).first().click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByLabel('Titel', { exact: true }).fill('Verlaufskontrolle');
+		await dialog.getByLabel('Datum', { exact: true }).fill('2026-11-26');
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await page.getByRole('link', { name: /Nächster Termin/ }).click();
+		await expect(page).toHaveURL(/calendar.*appointment=/);
+		await expect(dialog.getByLabel('Titel', { exact: true })).toHaveValue('Verlaufskontrolle');
+		await expect(dialog.getByLabel('Datum', { exact: true })).toHaveValue('2026-11-26');
+	},
+);

@@ -88,7 +88,7 @@
     "props": 7
   },
   "apps/web/src/routes/(app)/contacts/[id]/+page.svelte": {
-    "lines": 519
+    "lines": 509
   },
   "packages/ui/src/lib/kit/ResizeHandle.svelte": {
     "props": 11

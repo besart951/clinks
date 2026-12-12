@@ -43,6 +43,7 @@
 	import { groupsFor, namedLabels } from '#lib/features/contacts/contact-labels';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
+	import { nextAppointmentSummary } from '#lib/features/calendar/appointment-summary';
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { contactFacetSections, saveContactFacet } from '#lib/features/contacts/party-facets';
@@ -275,19 +276,8 @@
 					</DropdownMenu.Root>
 				{/snippet}
 			</DetailHeader>
-			{#if upcoming.length > 0}<RecordSummary
-					label={workspace.t('ui.ws.record.summary')}
-					items={[
-						{
-							label: workspace.t('ui.ws.record.next_appointment'),
-							value: workspace.i18n.dateTime(upcoming[0].start),
-							detail:
-								upcoming.length > 1
-									? workspace.t('ui.ws.record.more_planned', { count: upcoming.length - 1 })
-									: undefined,
-						},
-					]}
-				/>{/if}
+			{@const nextVisit = nextAppointmentSummary(workspace, upcoming)}
+			{#if nextVisit}<RecordSummary label={workspace.t('ui.ws.record.summary')} items={[nextVisit]} />{/if}
 
 			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<Accordion>
