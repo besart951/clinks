@@ -13,7 +13,6 @@
 	import SquareKanban from '@lucide/svelte/icons/square-kanban';
 	import Mail from '@lucide/svelte/icons/mail';
 	import Wallet from '@lucide/svelte/icons/wallet';
-	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import Circle from '@lucide/svelte/icons/circle';
 	import X from '@lucide/svelte/icons/x';
 	import * as Card from '@clinks/ui/components/ui/card';
@@ -140,13 +139,11 @@
 									? workspace.t('ui.ws.setup.progress', { done: doneSteps, total: data.setup.length })
 									: workspace.t('ui.ws.setup.done_steps', { count: doneSteps })}
 							</summary>
-							<ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+							<ul
+								class="text-muted-foreground mt-2 grid list-disc gap-x-5 gap-y-1 ps-5 text-xs sm:grid-cols-2 lg:grid-cols-3"
+							>
 								{#each data.setup.filter((step) => step.done) as step (step.key)}
-									<li class="text-muted-foreground flex items-center gap-2 px-3 py-1 text-xs">
-										<CircleCheck class="size-3.5 text-emerald-600" aria-hidden="true" />{workspace.t(
-											`ui.ws.setup.${step.key}`,
-										)}
-									</li>
+									<li class="py-1">{workspace.t(`ui.ws.setup.${step.key}`)}</li>
 								{/each}
 							</ul>
 						</details>
