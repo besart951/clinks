@@ -510,7 +510,12 @@ describe('account API', () => {
 		);
 	});
 
-	it('shows sign-ins and hands back future visits when someone is deactivated', async () => {
+	it('shows sign-ins and hands back future visits when someone is deactivated', async ({ onTestFinished }) => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		vi.setSystemTime(new Date('2026-11-21T10:00:00Z'));
 		const env = setup();
 		env.as('besi@stille.ch', 'Stille Spitex Seeland');
 		const { members } = await env.account.members();
