@@ -83,26 +83,26 @@
 	<AsyncView resource={model.resource}>
 		{#snippet children(data)}
 			{@const available = model.available(data.roles)}
-			{@const selected = model.selected(data.roles)}
+			{@const selected = model.editing?.id === null ? null : model.selected(data.roles)}
 			{#if model.view === 'matrix'}
 				<div class="max-md:hidden"><RoleMatrix {model} roles={available} onopen={open} /></div>
 			{/if}
 			<div class="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] {model.view === 'matrix' ? 'md:hidden' : ''}">
 				<!-- Wide screens: the roles in a list beside; narrower ones: a choice above the role. -->
 				<aside class="max-lg:hidden"><RoleList {model} roles={data.roles} {selected} onselect={open} /></aside>
-				<div class="lg:hidden">
-					<Choice
-						searchable
-						value={selected?.id ?? ''}
-						label={workspace.t('ui.ws.roles.choose')}
-						options={available.map((role) => ({ value: role.id, label: role.name }))}
-						onchange={(id) => {
-							const role = available.find((candidate) => candidate.id === id);
-							if (role) open(role);
-						}}
-					/>
-				</div>
-				<RoleDetail {model} role={selected} roles={data.roles} />
+				{#if selected}<div class="lg:hidden">
+						<Choice
+							searchable
+							value={selected?.id ?? ''}
+							label={workspace.t('ui.ws.roles.choose')}
+							options={available.map((role) => ({ value: role.id, label: role.name }))}
+							onchange={(id) => {
+								const role = available.find((candidate) => candidate.id === id);
+								if (role) open(role);
+							}}
+						/>
+					</div>
+				{/if}<RoleDetail {model} role={selected} roles={data.roles} />
 			</div>
 		{/snippet}
 	</AsyncView>

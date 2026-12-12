@@ -96,12 +96,13 @@
 		{@const now = new Date().toISOString()}
 		{@const next = data.appointmentsToday.find((row) => row.start > now)}
 		{#if !model.setupDismissed && doneSteps < data.setup.length && session.can('settings.manage')}
-			<Card.Root class="mb-6">
+			{@const remaining = data.setup.filter((step) => !step.done)}
+			<Card.Root class="mb-4 gap-3">
 				<Card.Header>
 					<Card.Title>{workspace.t('ui.ws.setup.title')}</Card.Title>
-					<Card.Description>
-						{workspace.t('ui.ws.setup.progress', { done: doneSteps, total: data.setup.length })}
-					</Card.Description>
+					{#if remaining.length > 1}<Card.Description>
+							{workspace.t('ui.ws.setup.progress', { done: doneSteps, total: data.setup.length })}
+						</Card.Description>{/if}
 					<Card.Action>
 						<Button
 							variant="ghost"
@@ -113,11 +114,15 @@
 						</Button>
 					</Card.Action>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<Progress value={(doneSteps / data.setup.length) * 100} aria-label={workspace.t('ui.ws.setup.title')} />
+				<Card.Content class={remaining.length === 1 ? 'flex flex-wrap items-center gap-x-5 gap-y-2' : 'space-y-4'}>
+					{#if remaining.length > 1}
+						<Progress
+							value={(doneSteps / data.setup.length) * 100}
+							aria-label={workspace.t('ui.ws.setup.title')}
+						/>{/if}
 					<!-- What is left to do; the steps already done fold away. -->
-					<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{#each data.setup.filter((step) => !step.done) as step (step.key)}
+					<ul class={remaining.length === 1 ? 'min-w-0' : 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3'}>
+						{#each remaining as step (step.key)}
 							<li>
 								<a
 									href={href(step.path)}
@@ -131,7 +136,9 @@
 					{#if doneSteps > 0}
 						<details class="text-sm">
 							<summary class="text-muted-foreground cursor-pointer text-xs">
-								{workspace.t('ui.ws.setup.done_steps', { count: doneSteps })}
+								{remaining.length === 1
+									? workspace.t('ui.ws.setup.progress', { done: doneSteps, total: data.setup.length })
+									: workspace.t('ui.ws.setup.done_steps', { count: doneSteps })}
 							</summary>
 							<ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
 								{#each data.setup.filter((step) => step.done) as step (step.key)}
@@ -149,7 +156,7 @@
 		{/if}
 
 		<StatGroup label={workspace.t('ui.ws.dashboard.key_figures')}>
-			{#if agendaPath}
+			{#if agendaPath && data.appointmentsToday.length > 0}
 				<StatTile
 					href={agendaPath}
 					stat={{
@@ -213,23 +220,23 @@
 		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
 			{#if agendaPath}
 				<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
-					<header class="mb-2 flex items-center gap-2">
-						<h2 class="text-sm font-semibold">{workspace.t('ui.ws.dashboard.agenda')}</h2>
-						<span class="text-muted-foreground text-sm">
-							{workspace.t('ui.ws.dashboard.appointment_count', { count: data.appointmentsToday.length })}
-						</span>
+					<header class="flex flex-wrap items-center gap-2">
+						<h2 class="text-sm font-semibold">
+							{workspace.t(
+								data.appointmentsToday.length ? 'ui.ws.dashboard.agenda' : 'ui.ws.dashboard.no_appointments',
+							)}
+						</h2>
+						{#if data.appointmentsToday.length}<span class="text-muted-foreground text-sm">
+								{workspace.t('ui.ws.dashboard.appointment_count', { count: data.appointmentsToday.length })}
+							</span>{/if}
 						<Button variant="ghost" size="sm" class="ml-auto" href={href(agendaPath)}>
 							{workspace.t(agendaPath === '/calendar' ? 'ui.ws.module.calendar' : 'ui.ws.visits.title')}<ChevronRight
 								class="size-4"
 							/>
 						</Button>
 					</header>
-					{#if data.appointmentsToday.length === 0}
-						<p class="text-muted-foreground py-10 text-center text-sm">
-							{workspace.t('ui.ws.dashboard.no_appointments')}
-						</p>
-					{:else}
-						<ol class="grid">
+					{#if data.appointmentsToday.length}
+						<ol class="mt-2 grid">
 							{#each data.appointmentsToday as appointment, index (appointment.id)}
 								{@const heading = headingOf(
 									workspace,

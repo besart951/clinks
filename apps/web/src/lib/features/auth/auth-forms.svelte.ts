@@ -45,6 +45,17 @@ class Submission {
 	}
 }
 
+// One navigation within the same tab. Never put the address in a URL or persistent storage.
+const pendingEmail = new WeakMap<Workspace, string>();
+export function passAuthEmail(workspace: Workspace, address: string) {
+	pendingEmail.set(workspace, address.trim());
+}
+function takeAuthEmail(workspace: Workspace) {
+	const address = pendingEmail.get(workspace) ?? '';
+	pendingEmail.delete(workspace);
+	return address;
+}
+
 export class LoginForm {
 	#workspace: Workspace;
 	#submission: Submission;
@@ -54,6 +65,7 @@ export class LoginForm {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.#submission = new Submission(workspace);
+		this.email = takeAuthEmail(workspace);
 	}
 
 	get busy() {
@@ -160,6 +172,7 @@ export class PasswordResetForm {
 	constructor(workspace: Workspace, linkToken: string | null = null) {
 		this.#workspace = workspace;
 		this.#submission = new Submission(workspace);
+		if (!linkToken) this.email = takeAuthEmail(workspace);
 		if (linkToken) {
 			this.code = linkToken;
 			this.fromLink = true;

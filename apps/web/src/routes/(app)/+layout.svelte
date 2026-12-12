@@ -8,7 +8,6 @@
 	import AppSidebar from '#lib/components/shell/AppSidebar.svelte';
 	import Banners from '#lib/components/shell/Banners.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
-	import DevPanel from '#lib/components/shell/DevPanel.svelte';
 	import MobileNav from '#lib/components/shell/MobileNav.svelte';
 	import MailAlertsWatcher from '#lib/components/shell/MailAlertsWatcher.svelte';
 	import ShortcutsDialog from '#lib/components/shell/ShortcutsDialog.svelte';
@@ -113,9 +112,6 @@
 		<MobileNav />
 		{#key session.tenantId}
 			<CommandPalette bind:open={paletteOpen} />
-			{#if !workspace.remote}
-				<DevPanel />
-			{/if}
 			<QuickCreateSheets {quick} />
 			<WriteMailDialog model={writeMail} />
 		{/key}

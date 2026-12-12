@@ -121,18 +121,18 @@
 			</p>{/if}
 	</header>
 
-	<Tabs.Root bind:value={model.tab}>
-		<Tabs.List>
-			<Tabs.Trigger value="rights">{workspace.t('ui.ws.roles.tab_rights')}</Tabs.Trigger>
-			{#if shown}<Tabs.Trigger value="members">
+	{#if shown}<Tabs.Root bind:value={model.tab}>
+			<Tabs.List>
+				<Tabs.Trigger value="rights">{workspace.t('ui.ws.roles.tab_rights')}</Tabs.Trigger>
+				<Tabs.Trigger value="members">
 					{workspace.t('ui.ws.roles.tab_members')}<span class="bg-muted ms-1.5 rounded px-1.5 text-[11px] tabular-nums">
 						{model.usage(shown.id)}
 					</span>
-				</Tabs.Trigger>{/if}
-		</Tabs.List>
-		<Tabs.Content value="rights" class="pt-3"><RoleRights {model} role={shown} /></Tabs.Content>
-		{#if shown}<Tabs.Content value="members" class="pt-3"><RoleMembers {model} role={shown} /></Tabs.Content>{/if}
-	</Tabs.Root>
+				</Tabs.Trigger>
+			</Tabs.List>
+			<Tabs.Content value="rights" class="pt-3"><RoleRights {model} role={shown} /></Tabs.Content>
+			<Tabs.Content value="members" class="pt-3"><RoleMembers {model} role={shown} /></Tabs.Content>
+		</Tabs.Root>{:else}<RoleRights {model} role={null} />{/if}
 
 	{#if model.dirty || draft}
 		<div
@@ -146,7 +146,9 @@
 			<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
 				{workspace.t('ui.ws.roles.discard')}
 			</Button>
-			<Button type="submit" size="sm" disabled={model.busy}>{workspace.t('ui.save')}</Button>
+			<Button type="submit" size="sm" disabled={model.busy || (draft && !model.editing?.name.trim())}>
+				{workspace.t('ui.save')}
+			</Button>
 		</div>
 	{/if}
 </form>

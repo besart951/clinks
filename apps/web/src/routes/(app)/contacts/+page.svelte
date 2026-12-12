@@ -86,8 +86,13 @@
 	<PageHeader title={workspace.t('ui.ws.module.contacts')} about={workspace.t('ui.ws.contacts.description')}>
 		{#snippet actions()}
 			{#if canWrite}
-				<Button variant="outline" onclick={() => (importOpen = true)}>
-					<Upload class="size-4" />{workspace.t('ui.ws.contacts.import')}
+				<Button
+					variant="outline"
+					aria-label={workspace.t('ui.ws.contacts.import')}
+					title={workspace.t('ui.ws.contacts.import')}
+					onclick={() => (importOpen = true)}
+				>
+					<Upload class="size-4" /><span class="max-sm:hidden">{workspace.t('ui.ws.contacts.import')}</span>
 				</Button>
 				<Button onclick={() => sheet.show(null)} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.command.new_contact')}
@@ -234,6 +239,11 @@
 				</Table.Header>
 				<Table.Body>
 					{#each model.visible as contact (contact.id)}
+						{@const detail =
+							contact.contactable.phone ||
+							contact.contactable.mobile ||
+							contact.contactable.email ||
+							contact.contactable.address?.city}
 						<Table.Row class="cursor-pointer" onclick={() => navigate(`/contacts/${contact.id}`)}>
 							{#if canWrite}
 								<Table.Cell onclick={(event: MouseEvent) => event.stopPropagation()}>
@@ -255,8 +265,13 @@
 										>
 											<Building2 class="size-3.5" />
 										</span>{:else}<Initials name={contact.name} />{/if}
-									{contact.name}
+									<span class="grid min-w-0 whitespace-normal [overflow-wrap:anywhere]">{contact.name}</span>
 								</a>
+								{#if detail}<span
+										class="text-muted-foreground ms-10 block text-xs whitespace-normal [overflow-wrap:anywhere] sm:hidden"
+									>
+										{detail}
+									</span>{/if}
 							</Table.Cell>
 							<Table.Cell class="text-muted-foreground hidden md:table-cell">
 								{contact.contactable.email ?? ''}

@@ -50,7 +50,10 @@
 		href={href(`/finance/invoices/${row.invoice.id}`)}
 		onclick={(event) => event.stopPropagation()}
 	>
-		{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
+		{#if row.contact?.name}<span class="block [overflow-wrap:anywhere] @[40rem]:hidden">{row.contact.name}</span>{/if}
+		<span class="@max-[40rem]:text-muted-foreground @max-[40rem]:text-xs">
+			{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
+		</span>
 	</a>
 {/snippet}
 {#snippet contactCell(row: InvoiceListRow)}<span class="block max-w-48 truncate">
@@ -151,11 +154,22 @@
 				onrowclick={(row) => navigate(`/finance/invoices/${row.invoice.id}`)}
 				columns={[
 					{ id: 'number', label: workspace.t('ui.ws.finance.number'), kind: 'primary', cell: numberCell },
-					{ id: 'contact', label: workspace.t('ui.ws.calendar.contact'), cell: contactCell },
-					{ id: 'issued', label: workspace.t('ui.ws.finance.issue_date'), from: 'md', cell: issuedCell },
+					{ id: 'contact', card: false, label: workspace.t('ui.ws.calendar.contact'), cell: contactCell },
+					{ id: 'issued', card: false, label: workspace.t('ui.ws.finance.issue_date'), from: 'md', cell: issuedCell },
 					{ id: 'due', label: workspace.t('ui.ws.finance.due_date'), from: 'md', cell: dueCell },
 					{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), align: 'end', cell: amountCell },
-					{ id: 'balance', label: workspace.t('ui.ws.finance.balance'), align: 'end', from: 'lg', cell: balanceCell },
+					{
+						id: 'balance',
+						empty: (row) =>
+							row.totals.balance <= 0 ||
+							row.totals.balance === row.totals.gross ||
+							row.status === 'draft' ||
+							row.status === 'cancelled',
+						label: workspace.t('ui.ws.finance.balance'),
+						align: 'end',
+						from: 'lg',
+						cell: balanceCell,
+					},
 					{ id: 'status', label: workspace.t('ui.ws.status'), kind: 'warning', cell: statusCell },
 				]}
 			/>

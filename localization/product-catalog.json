@@ -2734,6 +2734,18 @@
         "de-CH": "Passwort zurücksetzen",
         "en-US": "Reset password"
       },
+      "ui.ws.auth.forgot_link_text": {
+        "de-CH": "Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.",
+        "en-US": "We’ll email you a link to set a new password."
+      },
+      "ui.ws.auth.send_reset_link": {
+        "de-CH": "Link senden",
+        "en-US": "Send link"
+      },
+      "ui.ws.auth.reset_link_sent": {
+        "de-CH": "Falls ein Konto für {email} existiert, erhältst du eine E-Mail. Öffne den Link darin, um dein Passwort zu ändern.",
+        "en-US": "If an account exists for {email}, you’ll receive an email. Open the link in it to change your password."
+      },
       "ui.ws.auth.forgot_text": {
         "de-CH": "Wir schicken dir einen Code, mit dem du ein neues Passwort setzt.",
         "en-US": "We send you a code to set a new password."

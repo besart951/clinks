@@ -119,7 +119,8 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await page.getByRole('button', { name: 'Bestätigen' }).click();
 	await expect(page).toHaveURL(/#\/onboarding/);
 	await page.getByLabel('Mandantenname').fill(tenant);
-	for (let step = 0; step < 4; step++) await page.getByRole('button', { name: 'Weiter' }).click();
+	for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Später einladen' }).click();
 	await page.getByRole('button', { name: 'Arbeitsbereich erstellen' }).click();
 	await expect(page).toHaveURL(/#\/dashboard/);
 }

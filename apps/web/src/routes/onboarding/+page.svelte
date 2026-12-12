@@ -20,6 +20,12 @@
 
 	const workspace = useWorkspace();
 	const model = new OnboardingModel(workspace);
+	const nextLabel = $derived.by(() => {
+		if (model.busy) return workspace.t('ui.loading');
+		if (model.step === 'finish') return workspace.t('ui.ws.onboarding.create');
+		if (model.step === 'team' && !model.inviteList.length) return workspace.t('ui.ws.onboarding.skip');
+		return workspace.t('ui.ws.calendar.next');
+	});
 	const industries: { value: Industry; icon: typeof HeartPulse }[] = [
 		{ value: 'physio', icon: HeartPulse },
 		{ value: 'spitex', icon: House },
@@ -33,6 +39,7 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (!model.canContinue || model.busy) return;
 		if (model.step === 'finish') void finish();
 		else model.next();
 	}
@@ -124,23 +131,12 @@
 			</p>
 		{/if}
 		<div class="flex gap-2">
-			{#if model.index > 0}<Button type="button" variant="outline" onclick={() => model.back()}>
+			{#if model.index > 0}<Button type="button" variant="outline" disabled={model.busy} onclick={() => model.back()}>
 					{workspace.t('ui.ws.calendar.previous')}
 				</Button>{/if}
 			<Button type="submit" class="flex-1" disabled={!model.canContinue || model.busy}>
-				{model.step === 'finish' ? workspace.t('ui.ws.onboarding.create') : workspace.t('ui.ws.calendar.next')}
+				{nextLabel}
 			</Button>
 		</div>
-		{#if model.step === 'team'}<Button
-				type="button"
-				variant="ghost"
-				class="w-full"
-				onclick={() => {
-					model.invites = '';
-					model.next();
-				}}
-			>
-				{workspace.t('ui.ws.onboarding.skip')}
-			</Button>{/if}
 	</form>
 </AuthShell>
