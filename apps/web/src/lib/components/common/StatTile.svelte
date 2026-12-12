@@ -37,9 +37,13 @@
 		: ''}"
 >
 	<dt class="flex min-w-0 items-center gap-1.5 text-xs {toneClass}">
-		{#if stat.icon}<stat.icon class="size-3.5 shrink-0" />{/if}<span class="truncate">{stat.label}</span>
+		{#if stat.icon}<stat.icon class="size-3.5 shrink-0" />{/if}<span
+			class="min-w-0 text-pretty [overflow-wrap:anywhere]"
+		>
+			{stat.label}
+		</span>
 	</dt>
-	<dd class="truncate text-xl leading-7 font-semibold tracking-tight tabular-nums">
+	<dd class="min-w-0 [overflow-wrap:anywhere] text-xl leading-7 font-semibold tracking-tight tabular-nums">
 		{#if href}<a href={link(href)} class="outline-none after:absolute after:inset-0 after:rounded-xl">
 				{stat.value}
 			</a>{:else}{stat.value}{/if}{#if stat.of}<span class="text-muted-foreground text-sm font-normal">

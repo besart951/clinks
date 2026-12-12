@@ -38,14 +38,19 @@
 				{...props}
 				variant="outline"
 				size="icon-sm"
-				class="fixed right-3 bottom-20 z-30 rounded-full shadow-md md:bottom-3"
+				class="shrink-0"
+				title={workspace.t('ui.ws.dev.title')}
 				aria-label={workspace.t('ui.ws.dev.title')}
 			>
 				<Wrench class="size-3.5" />
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content align="start" side="top" class="w-80 space-y-4">
+	<Popover.Content
+		align="start"
+		side="top"
+		class="max-h-[80dvh] w-80 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto"
+	>
 		<div>
 			<p class="font-medium">{workspace.t('ui.ws.dev.title')}</p>
 			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.dev.text')}</p>

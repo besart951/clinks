@@ -49,6 +49,7 @@ export class OnboardingModel {
 	}
 
 	chooseIndustry(industry: Industry) {
+		if (this.industry === industry) return;
 		this.industry = industry;
 		this.modules = [...suggested[industry]];
 	}
@@ -64,6 +65,7 @@ export class OnboardingModel {
 	}
 
 	back() {
+		this.error = '';
 		if (this.index > 0) this.step = onboardingSteps[this.index - 1];
 	}
 
@@ -75,7 +77,7 @@ export class OnboardingModel {
 				{
 					companyName: this.companyName,
 					industry: this.industry,
-					modules: this.modules,
+					modules: [...this.modules],
 					invites: this.inviteList,
 					demoData: this.demoData,
 				},

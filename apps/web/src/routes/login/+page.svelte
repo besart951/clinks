@@ -6,7 +6,7 @@
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import DemoAccounts from '#lib/components/auth/DemoAccounts.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { LoginForm, landingPath } from '#lib/features/auth/auth-forms.svelte';
+	import { LoginForm, landingPath, passAuthEmail } from '#lib/features/auth/auth-forms.svelte';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -41,6 +41,7 @@
 			<a
 				class="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
 				href={href('/forgot-password')}
+				onclick={() => passAuthEmail(workspace, form.email)}
 			>
 				{workspace.t('ui.ws.auth.forgot_link')}
 			</a>

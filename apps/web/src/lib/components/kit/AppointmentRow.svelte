@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Appointment } from '@clinks/domain/appointments';
 	import { minutesBetween } from '@clinks/domain/dates';
+	import { appointmentPath } from '#lib/features/calendar/appointment-heading';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -24,7 +25,7 @@
 <a
 	class="rise hover:bg-accent grid h-10 grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1"
 	style:--i={index}
-	href={href(`/calendar?date=${appointment.start.slice(0, 10)}&appointment=${appointment.id}`)}
+	href={href(appointmentPath(appointment))}
 	title={appointment.title}
 >
 	<span class="size-2 rounded-full" style:background={kindColor[appointment.kind]} aria-hidden="true"></span>

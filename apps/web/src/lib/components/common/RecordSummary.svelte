@@ -15,6 +15,7 @@
 	it sits above the sections, so none of it waits at the end of the page.
 -->
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	let { label, items }: { label: string; items: SummaryItem[] } = $props();
 	const box = 'grid min-w-0 gap-0.5 rounded-lg border px-3 py-2 text-start';
 	const tones = {
@@ -30,7 +31,9 @@
 				{@const look = `${box} ${tones[item.tone ?? 'default']}`}
 				<li class="grid">
 					{#snippet body()}
-						<span class="text-muted-foreground text-xs">{item.label}</span>
+						<span class="text-muted-foreground flex items-center justify-between gap-1 text-xs">
+							{item.label}{#if item.href}<ChevronRight class="size-4 shrink-0" aria-hidden="true" />{/if}
+						</span>
 						<span class="truncate text-sm font-medium">{item.value}</span>
 						{#if item.detail}<span class="text-muted-foreground truncate text-xs">{item.detail}</span>{/if}
 					{/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DevPanel from './DevPanel.svelte';
 	import Count from '@clinks/ui/kit/Count.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -240,6 +241,7 @@
 					{workspace.t(dark ? 'ui.ws.shell.light_short' : 'ui.ws.shell.dark_short')}
 				</span>
 			</button>
+			{#if !workspace.remote}<DevPanel />{/if}
 			<LocalePicker look={rail ? 'flag' : 'code'} />
 		</div>
 		<div class="mt-1 flex items-center gap-1 border-t pt-2" class:hidden={rail}>

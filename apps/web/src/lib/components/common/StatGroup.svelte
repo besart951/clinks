@@ -8,7 +8,7 @@
 	let { label, max = 4, children }: { label: string; max?: 3 | 4 | 5; children: Snippet } = $props();
 </script>
 
-<div class="stat-group mb-4" data-max={max}>
+<div class="stat-group mb-4 has-[dl:empty]:hidden" data-max={max}>
 	<dl class="grid grid-cols-2 gap-3" aria-label={label}>
 		{@render children()}
 	</dl>
@@ -30,6 +30,11 @@
 	@container (width >= 56rem) {
 		[data-max='5'] dl {
 			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+	}
+	@container (width >= 40rem) {
+		[data-max] dl:has(> :global(:last-child:nth-child(2))) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>
