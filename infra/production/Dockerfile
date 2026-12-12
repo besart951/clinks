@@ -1,4 +1,4 @@
-FROM node:26.13.1-bookworm-slim AS base
+FROM node:26.14.0-bookworm-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@12.21.0
 
