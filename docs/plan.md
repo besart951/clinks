@@ -108,6 +108,8 @@ Rule: `apps/*` may import `packages/*`, never each other; `packages/domain` impo
 
 ## Phase plan
 
+- [x] CI prüft die Einsatzübergabe zur Zeit der Demodaten und wartet für Migrationen auf PostgreSQL über TCP (#529).
+
 A phase ends only when its gate passes; the weeks are my estimate for one full-time developer and will move.
 
 ### Phase 0 · Foundation
