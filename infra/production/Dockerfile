@@ -1,4 +1,4 @@
-FROM node:26.13.1-bookworm-slim AS base
+FROM node:26.14.0-bookworm-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@12.21.0
 
@@ -48,6 +48,6 @@ USER node
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node","apps/api/src/main.ts"]
 
-FROM caddy:2.10.2-alpine AS edge
+FROM caddy:2.11.9-alpine AS edge
 COPY --from=web /app/apps/web/build /srv
 COPY infra/production/Caddyfile /etc/caddy/Caddyfile

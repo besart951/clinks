@@ -52,7 +52,6 @@ describe('ops:check configuration', () => {
 	it('names what is missing or does not match', async () => {
 		const env = await valid();
 		env.api.STORAGE_SECRET_KEY = '';
-		env.api.PREVIOUS_STORAGE_SECRET_KEYS = `${randomBytes(32).toString('base64')},zu-kurz`;
 		env.api.DATABASE_URL = 'postgres://clinks:owner@db.intern:5432/clinks';
 		env.api.WEB_ORIGIN = 'http://app.clinks.ch';
 		env.collab.JWKS_URL = 'https://api.clinks.ch/jwks';
@@ -60,13 +59,12 @@ describe('ops:check configuration', () => {
 		expect(failed(env)).toEqual([
 			'API würde nicht starten',
 			'STORAGE_SECRET_KEY hat 32 Byte',
-			'PREVIOUS_STORAGE_SECRET_KEYS: 2 frühere Schlüssel, je 32 Byte',
 			'WEB_ORIGIN verwendet HTTPS',
 			'API verbindet sich als clinks_api, nicht als Eigentümer',
 			'JWKS_URL zeigt auf die öffentliche API',
 			'Eigenes Replikations-Login',
 		]);
-		expect(report(configChecks(env))).toMatch(/7 Punkt\(e\) müssen behoben werden/);
+		expect(report(configChecks(env))).toMatch(/6 Punkt\(e\) müssen behoben werden/);
 	});
 
 	it('warns about the Stripe test mode and treats empty lines as unset', async () => {

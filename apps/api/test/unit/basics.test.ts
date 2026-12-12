@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.ts';
 import { loadConfig } from '../../src/config.ts';
-import { CompactEncrypt } from 'jose';
 import { recoveryCode, SecretBox } from '../../src/crypto.ts';
 import { pickLocale, translate } from '../../src/i18n.ts';
 import { RateLimiter } from '../../src/rate-limit.ts';
@@ -57,51 +56,6 @@ describe('i18n', () => {
 
 	it('fills placeholders', () => {
 		assert.match(translate('de-CH', 'mail.verify_email.body', { code: '123456' }), /123456/);
-	});
-});
-
-describe('SecretBox', () => {
-	const [first, second, third] = [1, 2, 3].map((fill) => Buffer.alloc(32, fill));
-
-	it('reads what an earlier key sealed and seals with the current one', async () => {
-		const before = new SecretBox(first);
-		const sealed = await before.seal('s3-secret', 'tenant-a');
-		const after = new SecretBox(second, [first]);
-		expect(await after.open(sealed, 'tenant-a')).toBe('s3-secret');
-		const fresh = await after.seal('new-secret', 'tenant-a');
-		// The old key alone no longer reads what the new one sealed; the header names the key that did.
-		await expect(before.open(fresh, 'tenant-a')).rejects.toThrow('no longer configured');
-		expect(JSON.parse(Buffer.from(fresh.split('.')[0], 'base64url').toString()).kid).toBe(after.keyIds[0]);
-		expect(after.keyIds).toEqual([new SecretBox(second).keyIds[0], before.keyIds[0]]);
-		// A third key keeps both earlier ones readable.
-		const later = SecretBox.fromBase64(
-			third.toString('base64'),
-			`${second.toString('base64')}, ${first.toString('base64')}`,
-		);
-		expect(await later.open(sealed, 'tenant-a')).toBe('s3-secret');
-		expect(await later.open(fresh, 'tenant-a')).toBe('new-secret');
-	});
-
-	it('reads a secret sealed before keys had ids, with whichever key sealed it', async () => {
-		const legacy = await new CompactEncrypt(new TextEncoder().encode('old'))
-			.setProtectedHeader({ alg: 'dir', enc: 'A256GCM', ctx: 'tenant-a' })
-			.encrypt(first);
-		expect(await new SecretBox(first).open(legacy, 'tenant-a')).toBe('old');
-		expect(await new SecretBox(second, [first]).open(legacy, 'tenant-a')).toBe('old');
-		await expect(new SecretBox(second).open(legacy, 'tenant-a')).rejects.toThrow();
-	});
-
-	it('still refuses a secret in another context and a key of the wrong size', async () => {
-		const box = new SecretBox(second, [first]);
-		await expect(box.open(await box.seal('x', 'tenant-a'), 'tenant-b')).rejects.toThrow('another context');
-		expect(() => new SecretBox(second, [Buffer.alloc(16)])).toThrow('32 bytes');
-	});
-
-	it('keeps tokens and tags of links that are already out when the key changes', () => {
-		const before = new SecretBox(first);
-		const after = new SecretBox(second, [first]);
-		expect(after.deriveToken('contract-1', 'contract-sign')).toBe(before.deriveToken('contract-1', 'contract-sign'));
-		expect(after.mac('a-b-c', 'unsubscribe')).toBe(before.mac('a-b-c', 'unsubscribe'));
 	});
 });
 

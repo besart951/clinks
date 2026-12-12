@@ -54,9 +54,7 @@ const services: Services = {
 	objects: config.S3_BUCKET
 		? new ObjectStore({ bucket: config.S3_BUCKET, endpoint: config.S3_ENDPOINT, region: config.S3_REGION })
 		: undefined,
-	secrets: config.STORAGE_SECRET_KEY
-		? SecretBox.fromBase64(config.STORAGE_SECRET_KEY, config.PREVIOUS_STORAGE_SECRET_KEYS)
-		: SecretBox.ephemeral(),
+	secrets: config.STORAGE_SECRET_KEY ? SecretBox.fromBase64(config.STORAGE_SECRET_KEY) : SecretBox.ephemeral(),
 	tokens,
 	mailer: smtpMailer(config.SMTP_URL, config.MAIL_FROM),
 	relay: config.SMTP_RELAY_URL ? smtpMailer(config.SMTP_RELAY_URL, config.MAIL_FROM) : undefined,
