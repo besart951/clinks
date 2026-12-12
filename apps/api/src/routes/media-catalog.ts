@@ -8,7 +8,7 @@ import {
 } from '@clinks/contracts/media-catalog';
 import { route, json, type Router, type RouteDeps } from './helpers.ts';
 import { catalogScope, publicCatalog, publicCatalogDetail, publicPosterPrefix } from '../services/media/catalog.ts';
-import { storeOf } from '../services/media/uploads.ts';
+import { readRendition } from '../services/media/stores.ts';
 export function registerMediaCatalog(app: Router, { services, caller }: RouteDeps) {
 	const base = '/public/media/{tenantId}/{scope}/catalog';
 	const tags = ['media'];
@@ -67,7 +67,7 @@ export function registerMediaCatalog(app: Router, { services, caller }: RouteDep
 		async (c) => {
 			const ctx = c.req.valid('param');
 			const prefix = await catalogScope(services, ctx, caller(c), (tx) => publicPosterPrefix(tx, ctx, ctx.id));
-			return c.body(await storeOf(services).renditionBytes(prefix + 'poster.jpg'), 200, {
+			return c.body(await readRendition(services, ctx, prefix, prefix.providerRef + 'poster.jpg'), 200, {
 				'Content-Type': 'image/jpeg',
 				'X-Content-Type-Options': 'nosniff',
 			});

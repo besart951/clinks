@@ -32,3 +32,12 @@ it.each([
 ])('rejects invalid production origin or bucket %o', (override) => {
 	expect(() => loadMediaStore({ ...config, ...override })).toThrow();
 });
+
+it('enables database-only media without S3 credentials and validates the quota', () => {
+	expect(loadMediaStore({ MEDIA_POSTGRES: 'true', MEDIA_QUOTA_BYTES: '200' })).toEqual({
+		mediaPostgres: true,
+		mediaQuotaBytes: 200,
+	});
+	expect(() => loadMediaStore({ MEDIA_POSTGRES: 'true', MEDIA_QUOTA_BYTES: '0' })).toThrow();
+	expect(loadMediaStore({})).toEqual({});
+});

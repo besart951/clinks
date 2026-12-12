@@ -55,3 +55,28 @@ test(
 		await expect(page.getByText('Interne Bibliothek gespeichert')).toBeVisible();
 	},
 );
+
+test(
+	'switches new uploads independently and copies only the selected version',
+	{ tag: ['@media', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/media');
+		const storage = page.getByRole('region', { name: 'Videospeicher', exact: true });
+		await storage.getByRole('button', { name: 'Für neue Uploads wählen' }).click();
+		await storage.getByRole('button', { name: 'Neue Uploads hier speichern' }).click();
+		await expect(storage.getByText('Ziel für neue Uploads').locator('..')).toContainText('PostgreSQL');
+		await storage.locator('summary').first().click();
+		await storage.getByRole('button', { name: 'Nach PostgreSQL kopieren' }).click();
+		await expect(storage.getByRole('status')).toHaveText('Beide Speicher');
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: 850 });
+			await expect(storage.getByRole('table')).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+			await storage.screenshot({ path: test.info().outputPath('storage-' + width + '.png') });
+		}
+		await page.reload();
+		await storage.getByRole('button', { name: 'Beide Speicher' }).click();
+		await expect(storage.locator('summary')).toHaveCount(1);
+	},
+);

@@ -1,3 +1,4 @@
+import { demoMediaEditorial } from './media-editorial.ts';
 import { emptyLibrarySettings, librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
 import { newId } from '@clinks/domain/ids';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
@@ -39,5 +40,56 @@ export function demoMediaSettings(db: WorkspaceCache, ctx: RequestContext): Medi
 			input ? ['mediaSettings', 'audit'] : [],
 		);
 	}
-	return { get: (scope) => request(scope), save: request };
+	const storage: MediaSettingsRepository['storage'] = async (scope, change) => {
+		await request(scope);
+		const { sources } = await demoMediaEditorial(db, ctx).list(scope);
+		return db.request(() => {
+			const { tenantId, actorId } = allowedCaller(ctx, 'settings.manage');
+			if (!ctx.booked(scope) || !ctx.can(mediaPermission(scope, 'edit')))
+				throw mockError(ctx, 'forbidden', 'error.forbidden');
+			const rows = db.table('mediaSettings');
+			let row = rows.find((r) => r.scope === scope && r.tenantId === tenantId);
+			if (!row) {
+				row = { id: newId<string>(), scope, tenantId, settings: emptyLibrarySettings() };
+				rows.push(row);
+			}
+			const data = (row.storage ??= {
+				active: 's3',
+				available: { s3: true, postgres: true },
+				versions: sources.map(({ id, title, assetId }) => ({
+					id,
+					title,
+					assetId,
+					source: 's3',
+					originalBytes: null,
+					captionBytes: 0,
+					status: null,
+					total: 0,
+					completed: 0,
+					files: [
+						{ name: 'index.m3u8', s3: 135, postgres: null },
+						{ name: 'poster.jpg', s3: 18361, postgres: null },
+						{ name: 'low-00000.ts', s3: 328704, postgres: null },
+					],
+				})),
+			});
+			if (change) {
+				if (change.id) {
+					const v = data.versions.find((item) => item.id === change.id);
+					if (!v) throw mockError(ctx, 'validation', 'error.validation');
+					for (const f of v.files) f[change.target] = f[v.source];
+					v.status = 'ready';
+					v.completed = v.total = v.files.length;
+				} else data.active = change.target;
+				appendAudit(db, {
+					tenantId,
+					actorId,
+					action: change.id ? 'media.copy.requested' : 'media.storage.changed',
+					target: { kind: 'tenant', id: tenantId, label: scope },
+				});
+			}
+			return structuredClone(data);
+		}, ['mediaSettings', 'mediaEditorial', 'audit']);
+	};
+	return { storage, get: (scope) => request(scope), save: request };
 }

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { activeTarget, received, saveBlock, s3, unavailable } from './stores.ts';
 import { sql, type Selectable } from 'kysely';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
 import { partBytes, type MediaUploadInput, type MediaUploadView } from '@clinks/contracts/media-uploads';
@@ -17,10 +19,6 @@ const conflict = () => new ApiError(409, 'error.conflict');
 export function sourceKey(row: Pick<Upload, 'tenantId' | 'scope' | 'id'>) {
 	return `originals/${row.tenantId}/${row.scope}/${row.id}`;
 }
-export function storeOf(s: Services) {
-	if (!s.mediaStorage) throw new ApiError(503, 'error.ws.unavailable');
-	return s.mediaStorage;
-}
 function selectJob(tx: Tx, tenantId: string, scope: MediaScope, id: string) {
 	return tx
 		.selectFrom('auth.mediaUploads')
@@ -39,10 +37,15 @@ function view(row: Upload, receivedParts: MediaUploadView['receivedParts'] = [])
 		receivedParts,
 	};
 }
-async function status(s: Services, row: Upload) {
+async function status(s: Services, tx: Tx, row: Upload) {
 	if (row.status !== 'uploading') return view(row);
 	if (row.expiresAt <= s.now()) return { ...view(row), status: 'expired' as const };
-	return view(row, await storeOf(s).received(sourceKey(row), row.multipartId, row.sizeBytes, row.partChecksums));
+	return view(
+		row,
+		row.storage === 'postgres'
+			? await received(tx, row, sourceKey(row))
+			: await s3(s).received(sourceKey(row), row.multipartId, row.sizeBytes, row.partChecksums),
+	);
 }
 export function reserveUpload(
 	s: Services,
@@ -53,7 +56,7 @@ export function reserveUpload(
 ) {
 	return withPermission(s.db, claims, mediaPermission(area, 'edit'), async (tx, actor) => {
 		const { tenantId, userId } = actor;
-		const store = storeOf(s);
+
 		await sql`select pg_advisory_xact_lock(hashtextextended(${'media-quota:' + tenantId},0))`.execute(tx);
 		const before = await selectJob(tx, tenantId, area, input.id).executeTakeFirst();
 		if (before) {
@@ -65,8 +68,11 @@ export function reserveUpload(
 				(input.assetId && before.assetId !== input.assetId)
 			)
 				throw conflict();
-			return status(s, before);
+			return status(s, tx, before);
 		}
+		const storage = await activeTarget(s, tx, { scope: area, tenantId });
+		if (storage === 'postgres' && !s.mediaPostgres) throw unavailable();
+		const store = storage === 's3' ? s3(s) : undefined;
 		const usage = await sql<{ used: string }>`select media_reserved_bytes() as used`.execute(tx);
 		if (Number(usage.rows[0].used) + input.sizeBytes > (s.mediaQuotaBytes ?? 5 * 1024 ** 3))
 			throw new ApiError(413, 'error.ws.storage_quota');
@@ -95,7 +101,7 @@ export function reserveUpload(
 				.values({ id: assetId, scope: area, libraryId: library.id, tenantId })
 				.execute();
 		const key = sourceKey({ tenantId, scope: area, id: input.id });
-		const multipartId = await store.begin(key, input.mime);
+		const multipartId = store ? await store.begin(key, input.mime) : uuid();
 		try {
 			const row = await tx
 				.insertInto('auth.mediaUploads')
@@ -105,6 +111,7 @@ export function reserveUpload(
 					tenantId,
 					assetId,
 					libraryId: library.id,
+					storage,
 					multipartId,
 					mime: input.mime,
 					title: input.title,
@@ -117,7 +124,7 @@ export function reserveUpload(
 			await audit(tx, { action: 'media.upload.opened', tenantId, actorId: userId, target: row.id }, caller);
 			return view(row);
 		} catch (e) {
-			await store.abort(key, multipartId).catch(() => undefined);
+			await store?.abort(key, multipartId).catch(() => undefined);
 			throw e;
 		}
 	});
@@ -140,7 +147,7 @@ export function getUpload(s: Services, claims: AccessClaims, area: MediaScope, i
 	return withPermission(s.db, claims, mediaPermission(area, 'edit'), async (tx, actor) => {
 		const row = await selectJob(tx, actor.tenantId, area, id).executeTakeFirst();
 		if (!row) throw notFound();
-		return status(s, row);
+		return status(s, tx, row);
 	});
 }
 export function uploadPart(
@@ -165,13 +172,16 @@ export function uploadPart(
 				.where('id', '=', row.id)
 				.execute();
 		return {
-			url: await storeOf(s).signPart(
-				sourceKey(row),
-				row.multipartId,
-				n,
-				Math.min(partBytes, row.sizeBytes - (n - 1) * partBytes),
-				checksum,
-			),
+			url:
+				row.storage === 'postgres'
+					? null
+					: await s3(s).signPart(
+							sourceKey(row),
+							row.multipartId,
+							n,
+							Math.min(partBytes, row.sizeBytes - (n - 1) * partBytes),
+							checksum,
+						),
 		};
 	});
 }
@@ -190,7 +200,15 @@ export function queueUpload(
 		if (row.expiresAt <= s.now() || row.status !== (retry ? 'failed' : 'uploading')) throw conflict();
 		if (retry && row.attempts >= maxEncodingAttempts) throw conflict();
 		if (retry && row.failure === 'invalid') throw new ApiError(400, 'error.validation');
-		if (!retry) await storeOf(s).finish(sourceKey(row), row.multipartId, row.sizeBytes, row.partChecksums);
+		if (!retry && row.storage === 'postgres') {
+			const parts = await received(tx, row, sourceKey(row));
+			if (
+				!s.mediaPostgres ||
+				parts.length !== Math.ceil(row.sizeBytes / partBytes) ||
+				parts.some((p, i) => p.n !== i + 1 || row.partChecksums[p.n] !== p.checksum)
+			)
+				throw conflict();
+		} else if (!retry) await s3(s).finish(sourceKey(row), row.multipartId, row.sizeBytes, row.partChecksums);
 		const updated = await tx
 			.updateTable('auth.mediaUploads')
 			.set({ status: 'queued', failure: null, updatedAt: s.now() })
@@ -208,5 +226,27 @@ export function queueUpload(
 			caller,
 		);
 		return view(updated);
+	});
+}
+
+export function putBlock(
+	s: Services,
+	claims: AccessClaims,
+	scope: MediaScope,
+	id: string,
+	n: number,
+	bytes: Uint8Array,
+) {
+	return withPermission(s.db, claims, mediaPermission(scope, 'edit'), async (tx, actor) => {
+		const row = await selectJob(tx, actor.tenantId, scope, id).forUpdate().executeTakeFirst();
+		if (!row) throw notFound();
+		if (!s.mediaPostgres || row.storage !== 'postgres' || row.status !== 'uploading' || row.expiresAt <= s.now())
+			throw conflict();
+		if (
+			bytes.length !== Math.min(partBytes, row.sizeBytes - (n - 1) * partBytes) ||
+			row.partChecksums[n] !== createHash('sha256').update(bytes).digest('base64')
+		)
+			throw new ApiError(409, 'error.media.file_mismatch');
+		await saveBlock(tx, row, sourceKey(row), n, bytes);
 	});
 }

@@ -128,12 +128,15 @@ export function createApp({ services, config }: AppOptions) {
 				throw new ApiError(413, 'error.validation');
 			},
 		});
+	const mediaPartLimit = limit(8 * 1024 * 1024);
 	const contractUploadLimit = limit(16 * 1024 * 1024);
 	const defaultLimit = limit(1024 * 1024);
 	const writeLimit = limit(2 * 1024 * 1024); // One base64-encoded document plus metadata.
 	const importLimit = limit(12 * 1024 * 1024); // One legacy browser workspace, including JSON escaping.
 	const bankFileLimit = limit(6 * 1024 * 1024); // A month of camt.054 notifications, as text in JSON.
 	app.use((c, next) => {
+		if (c.req.method === 'PUT' && /^\/media\/(physio|spitex)\/uploads\/[^/]+\/parts\/\d+$/u.test(c.req.path))
+			return mediaPartLimit(c, next);
 		if (
 			c.req.method === 'POST' &&
 			(c.req.path === '/contracts/templates/import-docx' ||

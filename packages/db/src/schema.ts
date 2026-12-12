@@ -381,7 +381,17 @@ export interface Database extends MediaViewerTables {
 		grantId: string;
 		command: Json<Record<string, unknown>>;
 	};
+	'auth.mediaTargets': MediaRow & { storage: 'postgres' | 's3' };
+	'auth.mediaBlocks': MediaRow & { objectKey: string; part: number; bytes: Buffer };
+	'auth.mediaCopies': MediaRow & {
+		status: Defaulted<'queued' | 'running' | 'ready' | 'failed'>;
+		completed: Defaulted<number>;
+		total: Defaulted<number>;
+		lease: Defaulted<string | null>;
+		leaseUntil: Defaulted<Date | null>;
+	};
 	'auth.mediaUploads': MediaRow & {
+		storage: Defaulted<'postgres' | 's3'>;
 		libraryId: string;
 		assetId: string;
 		title: string;

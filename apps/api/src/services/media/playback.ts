@@ -8,7 +8,7 @@ import { forbidden, ApiError } from '../../errors.ts';
 import { authorizeMediaPlayback } from './access.ts';
 import { resolveMediaViewer } from './viewer-identity.ts';
 import { readPublishedCaptions } from './editorial-reads.ts';
-import { storeOf } from './uploads.ts';
+import { readRendition } from './stores.ts';
 import type { Services } from '../context.ts';
 
 const claims = playbackClip.extend({ viewerId: z.uuid().nullable(), expiry: z.number().int() });
@@ -65,15 +65,17 @@ export function mediaPlayback(s: Services) {
 			if (!access.allowed) throw forbidden();
 			const { rows } = await sql<{
 				prefix: string;
-			}>`select s.provider_ref as prefix from media_version_publications p join auth.media_sources s on
-    (s.tenant_id,s.scope,s.id)=(p.tenant_id,p.scope,p.source_version_id) where p.tenant_id=${ctx.tenantId} and p.scope=${ctx.scope} and p.id=${clip.versionId} and s.provider='ch-s3-hls'`.execute(
+				provider: string;
+				mirrored: boolean;
+			}>`select s.provider_ref as prefix,s.provider,exists(select from auth.media_copies c where c.id=s.id and c.status='ready') as mirrored from media_version_publications p join auth.media_sources s on
+    (s.tenant_id,s.scope,s.id)=(p.tenant_id,p.scope,p.source_version_id) where p.tenant_id=${ctx.tenantId} and p.scope=${ctx.scope} and p.id=${clip.versionId} and s.provider in ('ch-s3-hls','ch-postgres-hls')`.execute(
 				tx,
 			);
 			if (!rows[0]) throw absent();
 			return {
 				viewerId,
 				expires: Math.min(now.getTime() + maxAgeMs, access.validUntil?.getTime() ?? Infinity),
-				prefix: rows[0].prefix,
+				...rows[0],
 				captions: wantCaptions ? await readPublishedCaptions(tx, ctx.tenantId, ctx.scope, clip.versionId) : null,
 			};
 		});
@@ -94,7 +96,6 @@ export function mediaPlayback(s: Services) {
 	}
 	return {
 		async issue(ctx: ViewerContext, clip: Clip, cookie: string | undefined) {
-			storeOf(s);
 			const result = await check(ctx, clip, cookie, undefined, true);
 			const ticket = await s.secrets.seal(
 				JSON.stringify({ ...clip, viewerId: result.viewerId, expiry: result.expires }),
@@ -128,7 +129,7 @@ export function mediaPlayback(s: Services) {
 				return new TextEncoder().encode(result.captions);
 			}
 			const key = result.prefix + file;
-			return cache.read(key, () => storeOf(s).renditionBytes(key));
+			return cache.read(ctx.tenantId + '/' + ctx.scope + '/' + key, () => readRendition(s, ctx, result, key));
 		},
 	};
 }

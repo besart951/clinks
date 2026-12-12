@@ -15825,6 +15825,130 @@
       "ui.ws.actions_for": {
         "de-CH": "Aktionen für «{name}»",
         "en-US": "Actions for “{name}”"
+      },
+      "ui.ws.media.storage.title": {
+        "de-CH": "Videospeicher",
+        "en-US": "Video storage"
+      },
+      "ui.ws.media.storage.postgres": {
+        "de-CH": "PostgreSQL",
+        "en-US": "PostgreSQL"
+      },
+      "ui.ws.media.storage.bucket": {
+        "de-CH": "Privater S3-Speicher",
+        "en-US": "Private S3 storage"
+      },
+      "ui.ws.media.storage.active": {
+        "de-CH": "Ziel für neue Uploads",
+        "en-US": "Destination for new uploads"
+      },
+      "ui.ws.media.storage.choose": {
+        "de-CH": "Für neue Uploads wählen",
+        "en-US": "Use for new uploads"
+      },
+      "ui.ws.media.storage.confirm": {
+        "de-CH": "Neue Uploads hier speichern",
+        "en-US": "Save new uploads here"
+      },
+      "ui.ws.media.storage.notice": {
+        "de-CH": "Der Wechsel gilt für neue Uploads in dieser Videothek. Laufende Uploads und gespeicherte Videos bleiben am bisherigen Ort.",
+        "en-US": "The change applies to new uploads in this library. Uploads in progress and existing videos stay where they are."
+      },
+      "ui.ws.media.storage.unavailable": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Unavailable"
+      },
+      "ui.ws.media.storage.empty": {
+        "de-CH": "Noch keine Videofassungen vorhanden.",
+        "en-US": "No video versions yet."
+      },
+      "ui.ws.media.storage.none": {
+        "de-CH": "Keine Treffer für diesen Filter.",
+        "en-US": "No matches for this filter."
+      },
+      "ui.ws.media.storage.all": {
+        "de-CH": "Alle Fassungen",
+        "en-US": "All versions"
+      },
+      "ui.ws.media.storage.only_postgres": {
+        "de-CH": "Nur PostgreSQL",
+        "en-US": "PostgreSQL only"
+      },
+      "ui.ws.media.storage.only_bucket": {
+        "de-CH": "Nur S3",
+        "en-US": "S3 only"
+      },
+      "ui.ws.media.storage.both": {
+        "de-CH": "Beide Speicher",
+        "en-US": "Both stores"
+      },
+      "ui.ws.media.storage.partial": {
+        "de-CH": "Kopie unvollständig",
+        "en-US": "Incomplete copy"
+      },
+      "ui.ws.media.storage.original": {
+        "de-CH": "Original",
+        "en-US": "Original"
+      },
+      "ui.ws.media.storage.removed": {
+        "de-CH": "Nicht mehr vorhanden",
+        "en-US": "No longer retained"
+      },
+      "ui.ws.media.storage.captions": {
+        "de-CH": "Untertitel",
+        "en-US": "Captions"
+      },
+      "ui.ws.media.storage.copy_postgres": {
+        "de-CH": "Nach PostgreSQL kopieren",
+        "en-US": "Copy to PostgreSQL"
+      },
+      "ui.ws.media.storage.copy_bucket": {
+        "de-CH": "Nach S3 kopieren",
+        "en-US": "Copy to S3"
+      },
+      "ui.ws.media.storage.failed": {
+        "de-CH": "Kopie fehlgeschlagen",
+        "en-US": "Copy failed"
+      },
+      "ui.ws.media.storage.resume": {
+        "de-CH": "Kopie fortsetzen",
+        "en-US": "Resume copy"
+      },
+      "ui.ws.media.storage.running": {
+        "de-CH": "Dateien kopiert",
+        "en-US": "Files copied"
+      },
+      "ui.ws.media.storage.versions": {
+        "de-CH": "Fassungen",
+        "en-US": "Versions"
+      },
+      "ui.ws.media.storage.videos": {
+        "de-CH": "Videos",
+        "en-US": "Videos"
+      },
+      "ui.ws.media.storage.file": {
+        "de-CH": "Datei",
+        "en-US": "File"
+      },
+      "ui.ws.media.storage.filter": {
+        "de-CH": "Speicherort filtern",
+        "en-US": "Filter by storage location"
+      },
+      "ui.ws.media.storage.refresh": {
+        "de-CH": "Bestand aktualisieren",
+        "en-US": "Refresh inventory"
+      },
+      "ui.ws.media.storage.pending": {
+        "de-CH": "Kopie wartet",
+        "en-US": "Copy queued"
+      },
+      "ui.ws.media.storage.busy": {
+        "de-CH": "Bestand wird geladen",
+        "en-US": "Loading inventory"
+      },
+      "ui.ws.media.storage.unknown": {
+        "de-CH": "Unbekannt",
+        "en-US": "Unknown"
       }
     }
   }

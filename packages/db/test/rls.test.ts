@@ -1314,10 +1314,10 @@ it('enforces the registered media scopes, scoped foreign keys and immutable vers
  SELECT c.relname as name,c.relrowsecurity AND c.relforcerowsecurity AS protected,
  EXISTS (SELECT FROM pg_publication_tables p WHERE p.pubname='powersync' AND p.tablename=c.relname)
  OR has_table_privilege('clinks_sync',c.oid,'select') AS replicated
- FROM pg_class c WHERE c.oid IN ('public.media_libraries'::regclass,'public.media_assets'::regclass,'public.media_versions'::regclass,'auth.media_sources'::regclass)`.execute(
+ FROM pg_class c WHERE c.oid IN ('public.media_libraries'::regclass,'public.media_assets'::regclass,'public.media_versions'::regclass,'auth.media_sources'::regclass,'auth.media_targets'::regclass,'auth.media_blocks'::regclass,'auth.media_copies'::regclass)`.execute(
 		owner,
 	);
-	assert.equal(isolation.rows.length, 4);
+	assert.equal(isolation.rows.length, 7);
 	assert.ok(isolation.rows.every((row) => row.protected && !row.replicated));
 });
 

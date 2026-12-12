@@ -124,7 +124,7 @@ export class ApiClient {
 
 	async #send(method: string, path: string, body: unknown): Promise<Response> {
 		const headers: Record<string, string> = { 'X-Clinks-Client': 'web', 'Accept-Language': this.#locale() };
-		const form = body instanceof FormData;
+		const form = body instanceof FormData || body instanceof Blob;
 		if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
 		if (this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
 		try {
