@@ -10,6 +10,7 @@
 	import { librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
+	import MediaStorage from './MediaStorage.svelte';
 	import MediaCategories from './MediaCategories.svelte';
 
 	/**
@@ -171,6 +172,9 @@
 				onchange={(categories, label) => commit({ categories }, label)}
 			/>
 		</SettingsCard>
+		<div class="min-w-0 xl:col-span-2">
+			{#key scope}<MediaStorage {scope} />{/key}
+		</div>
 		{#if settings.publicCatalog && workspace.session.tenantId}<Button
 				variant="outline"
 				class="justify-self-start"

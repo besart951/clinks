@@ -39,16 +39,20 @@ export class MediaUploads {
 			if (parts.has(n)) {
 				if (parts.get(n) !== checksum) throw this.client.localError('error.media.file_mismatch');
 			} else {
-				const { url } = await this.client.request<{ url: string }>('POST', base + '/parts/' + n, { checksum });
-				const response = await fetch(url, {
-					method: 'PUT',
-					headers: { 'x-amz-checksum-sha256': checksum },
-					body: part,
-					credentials: 'omit',
-					referrerPolicy: 'no-referrer',
-					signal,
-				});
-				if (!response.ok) throw this.client.localError('error.ws.unavailable');
+				const { url } = await this.client.request<{ url: string | null }>('POST', base + '/parts/' + n, { checksum });
+				if (url === null) {
+					await this.client.request('PUT', base + '/parts/' + n, part.slice(0, part.size, 'application/octet-stream'));
+				} else {
+					const response = await fetch(url, {
+						method: 'PUT',
+						headers: { 'x-amz-checksum-sha256': checksum },
+						body: part,
+						credentials: 'omit',
+						referrerPolicy: 'no-referrer',
+						signal,
+					});
+					if (!response.ok) throw this.client.localError('error.ws.unavailable');
+				}
 			}
 			onProgress(n, total);
 		}

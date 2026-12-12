@@ -12,6 +12,7 @@ import type { TokenService } from '../tokens.ts';
 export interface Services {
 	db: Db;
 	mediaStorage?: import('../media-store.ts').MediaStore;
+	mediaPostgres?: boolean;
 	mediaQuotaBytes?: number;
 	/** CLinks storage; tenants may bring their own bucket instead (see TenantStores). */
 	objects?: ObjectStore;

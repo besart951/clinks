@@ -91,6 +91,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] Videothek · Speicherwahl für neue Uploads je Mandant und Fachbereich und geprüfte Einzelkopien zwischen PostgreSQL und S3. [#262](https://github.com/besart951/clinks/issues/262)
 - [x] CI prüft die Einsatzübergabe zur Zeit der Demodaten und wartet für Migrationen auf PostgreSQL über TCP (#529).
 
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)

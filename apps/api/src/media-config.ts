@@ -17,7 +17,11 @@ const settings = z.object({
 		.default(5 * 1024 ** 3),
 });
 export function loadMediaStore(env: NodeJS.ProcessEnv) {
-	if (!env.MEDIA_S3_BUCKET) return {};
+	const mediaPostgres = env.MEDIA_POSTGRES === 'true';
+	if (!env.MEDIA_S3_BUCKET)
+		return mediaPostgres
+			? { mediaPostgres, mediaQuotaBytes: settings.shape.MEDIA_QUOTA_BYTES.parse(env.MEDIA_QUOTA_BYTES) }
+			: {};
 	const c = settings.parse(env);
 	const endpoint = new URL(c.MEDIA_S3_ENDPOINT);
 	const local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname);
@@ -41,5 +45,9 @@ export function loadMediaStore(env: NodeJS.ProcessEnv) {
 		credentials: { accessKeyId: c.MEDIA_S3_ACCESS_KEY, secretAccessKey: c.MEDIA_S3_SECRET_KEY },
 		requestChecksumCalculation: 'WHEN_REQUIRED',
 	});
-	return { mediaStorage: new MediaStore(client, c.MEDIA_S3_BUCKET), mediaQuotaBytes: c.MEDIA_QUOTA_BYTES };
+	return {
+		mediaPostgres,
+		mediaStorage: new MediaStore(client, c.MEDIA_S3_BUCKET),
+		mediaQuotaBytes: c.MEDIA_QUOTA_BYTES,
+	};
 }

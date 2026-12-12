@@ -153,14 +153,18 @@ export async function publicPosterPrefix(tx: Tx, ctx: Context, id: string) {
 		.selectFrom('mediaEditorialAssets as a')
 		.innerJoin('mediaVersionPublications as p', 'p.id', 'a.currentVersionId')
 		.innerJoin('auth.mediaSources as src', 'src.id', 'p.sourceVersionId')
-		.select('src.providerRef')
+		.select([
+			'src.providerRef',
+			'src.provider',
+			sql<boolean>`exists(select from auth.media_copies c where c.id=src.id and c.status='ready')`.as('mirrored'),
+		])
 		.where('a.tenantId', '=', ctx.tenantId)
 		.where('a.scope', '=', ctx.scope)
 		.where('a.blocked', '=', false)
 		.where('p.publicListing', '=', true)
 		.where('p.id', '=', id)
-		.where('src.provider', '=', 'ch-s3-hls')
+		.where('src.provider', 'in', ['ch-s3-hls', 'ch-postgres-hls'])
 		.executeTakeFirst();
 	if (!row) throw absent();
-	return row.providerRef;
+	return row;
 }

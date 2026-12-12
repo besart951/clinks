@@ -140,6 +140,24 @@ export class MediaStore {
 			if (!result.IsTruncated) return;
 		}
 	}
+	async list(prefix: string) {
+		const files: { name: string; size: number }[] = [];
+		let token: string | undefined;
+		do {
+			const r = await this.client.send(
+				new ListObjectsV2Command({ Bucket: this.bucket, Prefix: prefix, ContinuationToken: token }),
+			);
+			for (const file of r.Contents ?? [])
+				if (file.Key?.startsWith(prefix)) files.push({ name: file.Key.slice(prefix.length), size: file.Size ?? 0 });
+			token = r.NextContinuationToken;
+		} while (token);
+		return files.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+	}
+	async write(key: string, bytes: Uint8Array, contentType: string) {
+		await this.client.send(
+			new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType }),
+		);
+	}
 	async renditionBytes(key: string): Promise<Uint8Array<ArrayBuffer>> {
 		const response = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
 		if (!response.Body) throw new ApiError(404, 'error.ws.not_found');

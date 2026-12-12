@@ -26,6 +26,7 @@ export async function startApi(
 		allowInternalStorage?: boolean;
 		mediaPayments?: MediaPaymentGateway;
 		objects?: ObjectStore;
+		mediaPostgres?: boolean;
 		mediaStorage?: import('../../src/media-store.ts').MediaStore;
 		mediaQuotaBytes?: number;
 		webOrigin?: string;
@@ -45,6 +46,7 @@ export async function startApi(
 	const services = {
 		objects: options.objects,
 		mediaPayments: options.mediaPayments,
+		mediaPostgres: options.mediaPostgres,
 		mediaStorage: options.mediaStorage,
 		mediaQuotaBytes: options.mediaQuotaBytes,
 		billing,
@@ -108,13 +110,19 @@ export async function startApi(
 					'User-Agent': 'vitest',
 					...options.headers,
 				};
-				if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+				if (options.body !== undefined)
+					headers['Content-Type'] = options.body instanceof Blob ? 'application/octet-stream' : 'application/json';
 				if (options.token) headers.Authorization = `Bearer ${options.token}`;
 				if (cookie) headers.Cookie = cookie;
 				const response = await app.request(path, {
 					method,
 					headers,
-					body: options.body === undefined ? undefined : JSON.stringify(options.body),
+					body:
+						options.body === undefined
+							? undefined
+							: options.body instanceof Blob
+								? options.body
+								: JSON.stringify(options.body),
 				});
 				await campaignDispatcher.dispatch();
 				await appointmentReminders.dispatch();

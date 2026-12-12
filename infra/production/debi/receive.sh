@@ -19,7 +19,7 @@ from pathlib import Path
 required = set('S3_ENDPOINT S3_BUCKET S3_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY SMTP_URL MAIL_FROM'.split())
 allowed = required | set('MAIL_WORKER MAIL_RATE_PER_SECOND MAIL_DAILY_LIMIT MAIL_UNDO_SECONDS MAIL_SPF_INCLUDE SMTP_RELAY_URL INBOUND_DOMAIN INBOUND_IMAP_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICES STRIPE_TAX'.split())
 media = set('MEDIA_S3_BUCKET MEDIA_S3_REGION MEDIA_S3_ENDPOINT MEDIA_S3_ACCESS_KEY MEDIA_S3_SECRET_KEY'.split())
-allowed |= media | {'MEDIA_QUOTA_BYTES'}
+allowed |= media | {'MEDIA_QUOTA_BYTES','MEDIA_POSTGRES'}
 seen = set()
 for line in Path(sys.argv[1]).read_text().splitlines():
     if not line.strip() or line.startswith('#'):
@@ -28,15 +28,15 @@ for line in Path(sys.argv[1]).read_text().splitlines():
     if not sep or key not in allowed or key in seen or not value.strip():
         sys.exit('Invalid or duplicate provider setting')
     seen.add(key)
-if (seen & (media | {'MEDIA_QUOTA_BYTES'})) and media - seen:
+if seen & media and media - seen:
     sys.exit('Incomplete media provider configuration')
 if required - seen:
     sys.exit('Missing settings: ' + ', '.join(sorted(required - seen)))
 PY
     cat config/api.base "$tmp" > "$CONFIG_DIR/api.env.next"
     mv "$CONFIG_DIR/api.env.next" "$CONFIG_DIR/api.env"
-    if grep -q '^MEDIA_S3_BUCKET=.' "$tmp"; then
-        { grep '^DATABASE_URL=' config/api.base; grep -E '^(S3_BUCKET|MEDIA_S3_(BUCKET|REGION|ENDPOINT|ACCESS_KEY|SECRET_KEY)|MEDIA_QUOTA_BYTES)=' "$tmp"; } > "$CONFIG_DIR/media-worker.env.next"
+    if grep -Eq '^(MEDIA_S3_BUCKET=.|MEDIA_POSTGRES=true$)' "$tmp"; then
+        { grep '^DATABASE_URL=' config/api.base; grep -E '^(S3_BUCKET|MEDIA_S3_(BUCKET|REGION|ENDPOINT|ACCESS_KEY|SECRET_KEY)|MEDIA_QUOTA_BYTES|MEDIA_POSTGRES)=' "$tmp"; } > "$CONFIG_DIR/media-worker.env.next"
         mv "$CONFIG_DIR/media-worker.env.next" "$CONFIG_DIR/media-worker.env"
     else
         rm -f "$CONFIG_DIR/media-worker.env"
@@ -61,6 +61,11 @@ chmod 644 /srv/clinks/config/powersync.yaml
 chmod 644 ../powersync/sync-config.yaml
 compose=(docker compose -p clinks-live -f compose.yml -f debi/vps.yml)
 if [[ -s "$CONFIG_DIR/media-worker.env" ]]; then
+    # The existing release job transfers a worker only for S3. For database-only
+    # releases use the matching workspace image and the release's isolated worker recipe.
+    if grep -qx 'MEDIA_POSTGRES=true' "$CONFIG_DIR/media-worker.env" && ! grep -q '^MEDIA_S3_BUCKET=' "$CONFIG_DIR/media-worker.env"; then
+        docker build --build-arg "WORKSPACE_IMAGE=clinks-workspace:$RELEASE" -t "clinks-media-worker:$RELEASE" - < Dockerfile.media
+    fi
     docker image inspect "clinks-media-worker:$RELEASE" >/dev/null
     compose+=(-f debi/media-worker.yml)
 fi

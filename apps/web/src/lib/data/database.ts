@@ -112,6 +112,7 @@ export interface Tables {
 		scope: import('@clinks/domain/media').MediaScope;
 		tenantId: TenantId;
 		settings: import('@clinks/contracts/media-settings').LibrarySettings;
+		storage?: import('@clinks/contracts/media-settings').StorageInventory;
 	};
 	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
 	folders: Folder;

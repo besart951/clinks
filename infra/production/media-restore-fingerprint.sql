@@ -1,6 +1,10 @@
 -- Run through the isolated restore drill. Output contains counts and digests only.
 WITH evidence AS (
  SELECT 'publication' AS category,id::text AS key,concat_ws('|',scope,id,asset_id,source_version_id,details::text) AS content FROM media_version_publications
+ UNION ALL SELECT 'media_block',id::text,concat_ws('|',tenant_id,scope,object_key,part,encode(sha256(bytes),'hex')) FROM auth.media_blocks
+ UNION ALL SELECT 'media_copy',id::text,concat_ws('|',tenant_id,scope,status,completed,total) FROM auth.media_copies
+ UNION ALL SELECT 'media_target',id::text,concat_ws('|',tenant_id,scope,storage) FROM auth.media_targets
+ UNION ALL SELECT 'media_source',id::text,concat_ws('|',tenant_id,scope,provider,provider_ref) FROM auth.media_sources
  UNION ALL SELECT 'playlist',id::text,concat_ws('|',scope,id,playlist_id,details::text) FROM media_playlist_versions
  UNION ALL SELECT 'playlist_order',id::text,concat_ws('|',playlist_version_id,position,media_version_id,repetitions,pause_seconds) FROM media_playlist_entries
  UNION ALL SELECT 'assignment',id::text,concat_ws('|',tenant_id,scope,viewer_id,starts_on,through,revoked,instruction,position_index,position_seconds) FROM auth.media_plans

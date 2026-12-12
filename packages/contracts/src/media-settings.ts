@@ -44,3 +44,27 @@ export function emptyLibrarySettings(): LibrarySettings {
 		categories: [],
 	};
 }
+
+export const storageTarget = z.enum(['postgres', 's3']);
+export type StorageTarget = z.infer<typeof storageTarget>;
+export const storageChange = z.strictObject({ target: storageTarget });
+export const storageCopy = storageChange.extend({ id: z.uuidv7() });
+export const storageInventory = z.object({
+	active: storageTarget,
+	available: z.object({ postgres: z.boolean(), s3: z.boolean() }),
+	versions: z.array(
+		z.object({
+			id: z.uuid(),
+			assetId: z.uuid(),
+			title: z.string(),
+			source: storageTarget,
+			originalBytes: z.number().nullable(),
+			captionBytes: z.number(),
+			files: z.array(z.object({ name: z.string(), postgres: z.number().nullable(), s3: z.number().nullable() })),
+			status: z.enum(['queued', 'running', 'ready', 'failed']).nullable(),
+			completed: z.number(),
+			total: z.number(),
+		}),
+	),
+});
+export type StorageInventory = z.infer<typeof storageInventory>;

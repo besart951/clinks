@@ -14815,7 +14815,10 @@
 									"type": "object",
 									"properties": {
 										"url": {
-											"type": "string",
+											"type": [
+												"string",
+												"null"
+											],
 											"format": "uri"
 										}
 									},
@@ -14825,6 +14828,173 @@
 								}
 							}
 						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "integer",
+							"exclusiveMinimum": 0,
+							"maximum": 128
+						},
+						"required": true,
+						"name": "part",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/octet-stream": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "Verified upload part"
 					},
 					"400": {
 						"description": "Validation failed",
@@ -15797,6 +15967,862 @@
 										"categories"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/storage": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {
+											"type": "string",
+											"enum": [
+												"postgres",
+												"s3"
+											]
+										},
+										"available": {
+											"type": "object",
+											"properties": {
+												"postgres": {
+													"type": "boolean"
+												},
+												"s3": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"postgres",
+												"s3"
+											]
+										},
+										"versions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"assetId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													},
+													"source": {
+														"type": "string",
+														"enum": [
+															"postgres",
+															"s3"
+														]
+													},
+													"originalBytes": {
+														"type": [
+															"number",
+															"null"
+														]
+													},
+													"captionBytes": {
+														"type": "number"
+													},
+													"files": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"name": {
+																	"type": "string"
+																},
+																"postgres": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																},
+																"s3": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																}
+															},
+															"required": [
+																"name",
+																"postgres",
+																"s3"
+															]
+														}
+													},
+													"status": {
+														"type": [
+															"string",
+															"null"
+														],
+														"enum": [
+															"queued",
+															"running",
+															"ready",
+															"failed",
+															null
+														]
+													},
+													"completed": {
+														"type": "number"
+													},
+													"total": {
+														"type": "number"
+													}
+												},
+												"required": [
+													"id",
+													"assetId",
+													"title",
+													"source",
+													"originalBytes",
+													"captionBytes",
+													"files",
+													"status",
+													"completed",
+													"total"
+												]
+											}
+										}
+									},
+									"required": [
+										"active",
+										"available",
+										"versions"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"target": {
+										"type": "string",
+										"enum": [
+											"postgres",
+											"s3"
+										]
+									}
+								},
+								"required": [
+									"target"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {
+											"type": "string",
+											"enum": [
+												"postgres",
+												"s3"
+											]
+										},
+										"available": {
+											"type": "object",
+											"properties": {
+												"postgres": {
+													"type": "boolean"
+												},
+												"s3": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"postgres",
+												"s3"
+											]
+										},
+										"versions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"assetId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													},
+													"source": {
+														"type": "string",
+														"enum": [
+															"postgres",
+															"s3"
+														]
+													},
+													"originalBytes": {
+														"type": [
+															"number",
+															"null"
+														]
+													},
+													"captionBytes": {
+														"type": "number"
+													},
+													"files": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"name": {
+																	"type": "string"
+																},
+																"postgres": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																},
+																"s3": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																}
+															},
+															"required": [
+																"name",
+																"postgres",
+																"s3"
+															]
+														}
+													},
+													"status": {
+														"type": [
+															"string",
+															"null"
+														],
+														"enum": [
+															"queued",
+															"running",
+															"ready",
+															"failed",
+															null
+														]
+													},
+													"completed": {
+														"type": "number"
+													},
+													"total": {
+														"type": "number"
+													}
+												},
+												"required": [
+													"id",
+													"assetId",
+													"title",
+													"source",
+													"originalBytes",
+													"captionBytes",
+													"files",
+													"status",
+													"completed",
+													"total"
+												]
+											}
+										}
+									},
+									"required": [
+										"active",
+										"available",
+										"versions"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/storage/copies": {
+			"post": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"target": {
+										"type": "string",
+										"enum": [
+											"postgres",
+											"s3"
+										]
+									},
+									"id": {
+										"type": "string",
+										"format": "uuid"
+									}
+								},
+								"required": [
+									"target",
+									"id"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {
+											"type": "string",
+											"enum": [
+												"postgres",
+												"s3"
+											]
+										},
+										"available": {
+											"type": "object",
+											"properties": {
+												"postgres": {
+													"type": "boolean"
+												},
+												"s3": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"postgres",
+												"s3"
+											]
+										},
+										"versions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"assetId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													},
+													"source": {
+														"type": "string",
+														"enum": [
+															"postgres",
+															"s3"
+														]
+													},
+													"originalBytes": {
+														"type": [
+															"number",
+															"null"
+														]
+													},
+													"captionBytes": {
+														"type": "number"
+													},
+													"files": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"name": {
+																	"type": "string"
+																},
+																"postgres": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																},
+																"s3": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																}
+															},
+															"required": [
+																"name",
+																"postgres",
+																"s3"
+															]
+														}
+													},
+													"status": {
+														"type": [
+															"string",
+															"null"
+														],
+														"enum": [
+															"queued",
+															"running",
+															"ready",
+															"failed",
+															null
+														]
+													},
+													"completed": {
+														"type": "number"
+													},
+													"total": {
+														"type": "number"
+													}
+												},
+												"required": [
+													"id",
+													"assetId",
+													"title",
+													"source",
+													"originalBytes",
+													"captionBytes",
+													"files",
+													"status",
+													"completed",
+													"total"
+												]
+											}
+										}
+									},
+									"required": [
+										"active",
+										"available",
+										"versions"
+									]
 								}
 							}
 						}

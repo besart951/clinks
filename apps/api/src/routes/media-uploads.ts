@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { mediaScope, mediaUploadInput, mediaUploadView } from '@clinks/contracts/media-uploads';
 import { route, body, json, type Router, type RouteDeps } from './helpers.ts';
-import { getUpload, recentUploads, queueUpload, reserveUpload, uploadPart } from '../services/media/uploads.ts';
+import {
+	putBlock,
+	getUpload,
+	recentUploads,
+	queueUpload,
+	reserveUpload,
+	uploadPart,
+} from '../services/media/uploads.ts';
 export function registerMediaUploads(me: Router, { services, caller }: RouteDeps) {
 	me.use('/media/:scope/uploads/*', async (c, next) => {
 		c.header('Cache-Control', 'private, no-store');
@@ -52,13 +59,36 @@ export function registerMediaUploads(me: Router, { services, caller }: RouteDeps
 					params: job.extend({ part: z.coerce.number().int().positive() }),
 					...body(z.object({ checksum: z.string().regex(/^[A-Za-z0-9+/]{43}=$/u) })),
 				},
-				responses: { 200: json(z.object({ url: z.url() })) },
+				responses: { 200: json(z.object({ url: z.url().nullable() })) },
 			},
 			true,
 		),
 		async (c) => {
 			const p = c.req.valid('param');
 			return c.json(await uploadPart(services, c.var.claims, p.scope, p.id, p.part, c.req.valid('json').checksum), 200);
+		},
+	);
+	me.openapi(
+		route(
+			{
+				method: 'put',
+				path: `${base}/{id}/parts/{part}`,
+				tags,
+				request: {
+					params: job.extend({ part: z.coerce.number().int().positive().max(128) }),
+					body: {
+						required: true,
+						content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+					},
+				},
+				responses: { 204: { description: 'Verified upload part' } },
+			},
+			true,
+		),
+		async (c) => {
+			const p = c.req.valid('param');
+			await putBlock(services, c.var.claims, p.scope, p.id, p.part, new Uint8Array(await c.req.arrayBuffer()));
+			return c.body(null, 204);
 		},
 	);
 	for (const op of ['finish', 'retry'] as const) {

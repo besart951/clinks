@@ -5,7 +5,8 @@ import type { MediaPaymentGateway } from '../../src/services/media/payment-gatew
 import { serve } from '@hono/node-server';
 import { S3Client } from '@aws-sdk/client-s3';
 import { basename, join } from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { runCopies } from '../../src/services/media/copies.ts';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { startApi } from './harness.ts';
 import { MediaStore } from '../../src/media-store.ts';
 
@@ -14,6 +15,12 @@ export async function loopbackMediaPilot(directory: string, webOrigin: string, p
 	const origin = new URL(webOrigin);
 	if (origin.hostname !== '127.0.0.1') throw Error('Pilot binds to loopback only');
 	const store = new MediaStore(new S3Client({ region: 'test' }), 'synthetic');
+	store.list = async () =>
+		Promise.all(
+			(await readdir(directory))
+				.filter((name) => name !== 'original')
+				.map(async (name) => ({ name, size: (await stat(join(directory, name))).size })),
+		);
 	let originReads = 0;
 	store.renditionBytes = async (key) => {
 		const file = basename(key);
@@ -57,8 +64,21 @@ export async function loopbackMediaPilot(directory: string, webOrigin: string, p
 		process.env.TEST_DATABASE_OWNER_URL ?? 'postgres://clinks:clinks-dev@localhost:5432/clinks',
 	);
 	if (!['localhost', '127.0.0.1', '[::1]'].includes(sourceUrl.hostname)) throw Error('Use a local test database');
-	const api = await startApi(undefined, { mediaStorage: store, webOrigin, mediaPayments: payments });
+	const api = await startApi(undefined, {
+		mediaStorage: store,
+		mediaPostgres: true,
+		webOrigin,
+		mediaPayments: payments,
+	});
 	async function restore() {
+		// Mirror a real encoded clip in the disposable pilot database and verify every block after restore.
+		await sql`insert into auth.media_copies(id,tenant_id,scope) select id,tenant_id,scope from auth.media_sources where scope='physio' limit 1`.execute(
+			api.owner,
+		);
+		await runCopies({ db: api.db, mediaStorage: store, mediaPostgres: true });
+		const copied = await sql`select id from auth.media_copies where status='ready'`.execute(api.owner);
+		if (copied.rows.length !== 1) throw Error('Expected a verified media copy before restore');
+
 		const {
 			rows: [{ name }],
 		} = await sql<{ name: string }>`SELECT current_database() AS name`.execute(api.owner);
