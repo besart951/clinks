@@ -11,11 +11,11 @@
   "dependencies": {
     "@clinks/contracts": "workspace:*",
     "@clinks/domain": "workspace:*",
-    "@playwright/test": "1.65.1",
-    "vite": "8.3.8"
+    "@playwright/test": "1.65.2",
+    "vite": "8.4.1"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "typescript": "6.0.3"
   }
 }
