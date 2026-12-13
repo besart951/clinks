@@ -1,0 +1,8 @@
+[Unit]
+Description=Look for pending CLinks main releases
+[Timer]
+OnStartupSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

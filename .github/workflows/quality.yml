@@ -63,7 +63,7 @@ jobs:
   verify:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Verify (format, lint, types, unit tests, build)
-    runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     concurrency:
       group: quality-verify-${{ github.ref }}
       cancel-in-progress: true
@@ -76,12 +76,13 @@ jobs:
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      - run: bash infra/production/debi/test-deployment.sh
       - run: pnpm audit --prod --audit-level=high
 
   integration:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Integration (API + database)
-    runs-on: ${{ github.event_name == 'push' && 'clinks-zep' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     concurrency:
       group: quality-integration-${{ github.ref }}
       cancel-in-progress: true
@@ -112,9 +113,9 @@ jobs:
 
   e2e:
     needs: ui-plan
-    if: github.event_name != 'push' && needs.ui-plan.outputs.run == 'true'
+    if: needs.ui-plan.outputs.run == 'true'
     name: Browser tests (mock)
-    runs-on: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'clinks-zep' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     concurrency:
       group: quality-e2e-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
@@ -126,8 +127,6 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
-      - if: runner.environment == 'self-hosted'
-        run: bash scripts/ci/install-browser.sh
       - run: pnpm --filter @clinks/web test:e2e --grep "$UI_GREP"
         env:
           UI_GREP: ${{ needs.ui-plan.outputs.grep }}
@@ -142,7 +141,7 @@ jobs:
     needs: ui-plan
     if: needs.ui-plan.outputs.run == 'true'
     name: Browser tests (API, PowerSync, S3)
-    runs-on: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'clinks-zep' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     concurrency:
       group: quality-e2e-remote-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
@@ -164,8 +163,6 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
-      - if: runner.environment == 'self-hosted'
-        run: bash scripts/ci/install-browser.sh
       - name: Build web app while preparing the test databases
         run: |
           # Build the same remote-mode bundle the browser will open. Its build needs no running API.
@@ -221,59 +218,21 @@ jobs:
   deploy:
     name: Deploy to debi
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [verify, integration, ui-plan, e2e-remote]
-    runs-on: clinks-zep
+    needs: [verify, integration, ui-plan, e2e, e2e-remote]
+    runs-on: clinks-release-${{ github.sha }}
+    timeout-minutes: 55
     environment: production
     concurrency:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      - name: Check production configuration
-        id: config
-        shell: bash
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build changed components and publish to debi
         env:
+          DEPLOY_KEY: ${{ secrets.CLINKS_RELEASE_KEY }}
+          HOST_KEYS: ${{ vars.CLINKS_RELEASE_HOST }}
           PROVIDERS: ${{ secrets.CLINKS_PROVIDER_ENV }}
-        run: |
-          if [[ -n "$PROVIDERS" ]]; then
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
-            if grep -q '^MEDIA_S3_BUCKET=.' <<<"$PROVIDERS"; then
-              echo 'media=true' >> "$GITHUB_OUTPUT"
-            fi
-          else
-            echo 'Deployment pending: add CLINKS_PROVIDER_ENV to the production environment.' >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - if: steps.config.outputs.ready == 'true'
-        uses: actions/checkout@v7
-      - name: Build production images
-        env:
           SUPPORT_EMAIL: ${{ vars.CLINKS_SUPPORT_EMAIL }}
-        if: steps.config.outputs.ready == 'true'
-        shell: bash
-        run: |
-          . infra/production/debi/hosts.sh
-          docker build -f infra/production/Dockerfile --target workspace -t "clinks-workspace:$GITHUB_SHA" .
-          docker build -f infra/production/Dockerfile --target edge -t "clinks-edge:$GITHUB_SHA" \
-            --build-arg API_ORIGIN=https://"$API_HOST" --build-arg SYNC_ORIGIN=https://"$SYNC_HOST" \
-            --build-arg COLLAB_ORIGIN=wss://"$COLLAB_HOST" --build-arg SUPPORT_EMAIL="$SUPPORT_EMAIL" .
-      - name: Build optional Swiss media worker
-        if: steps.config.outputs.media == 'true'
-        run: docker build -f infra/production/Dockerfile.media --build-arg "WORKSPACE_IMAGE=clinks-workspace:$GITHUB_SHA" -t "clinks-media-worker:$GITHUB_SHA" .
-      - name: Release images over SSH
-        if: steps.config.outputs.ready == 'true'
-        shell: bash
-        env:
-          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
-          HOST_KEYS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
-          PROVIDERS: ${{ secrets.CLINKS_PROVIDER_ENV }}
-        run: |
-          umask 077
-          key=$(mktemp)
-          hosts=$(mktemp)
-          trap 'rm -f "$key" "$hosts"' EXIT
-          printf '%s\n' "$DEPLOY_KEY" > "$key"
-          printf '%s\n' "$HOST_KEYS" > "$hosts"
-          remote=(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$hosts" -i "$key" debian@83.228.246.96)
-          printf '%s\n' "$PROVIDERS" | "${remote[@]}" "providers $GITHUB_SHA"
-          images=("clinks-workspace:$GITHUB_SHA" "clinks-edge:$GITHUB_SHA")
-          if grep -q '^MEDIA_S3_BUCKET=.' <<<"$PROVIDERS"; then images+=("clinks-media-worker:$GITHUB_SHA"); fi
-          docker save "${images[@]}" | zstd -T0 -3 | "${remote[@]}" "release $GITHUB_SHA"
+        run: bash infra/production/debi/publish.sh

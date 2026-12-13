@@ -3,7 +3,26 @@ services:
   postgres:
     image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
     restart: unless-stopped
-    command: [postgres, -c, wal_level=logical]
+    cpus: 1.0
+    mem_limit: 512m
+    shm_size: 128m
+    logging:
+      driver: local
+      options: { max-size: 5m, max-file: '3' }
+    command:
+      [
+        postgres,
+        -c,
+        wal_level=logical,
+        -c,
+        max_connections=50,
+        -c,
+        shared_buffers=80MB,
+        -c,
+        work_mem=2MB,
+        -c,
+        max_slot_wal_keep_size=512MB,
+      ]
     environment:
       POSTGRES_DB: clinks
       POSTGRES_PASSWORD_FILE: /run/secrets/owner
@@ -12,7 +31,7 @@ services:
       - /srv/clinks/config/owner:/run/secrets/owner:ro
     networks: [database]
     healthcheck:
-      test: [CMD, pg_isready, -U, postgres, -d, clinks]
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, clinks]
       interval: 5s
       timeout: 3s
       retries: 12

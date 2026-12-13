@@ -1,26 +1,64 @@
+name: clinks-live
+x-limits: &limits
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: local
+    options: { max-size: 5m, max-file: '3' }
+  networks: [database, ingress]
+  pids_limit: 128
+  init: true
+  healthcheck: &health
+    interval: 30s
+    timeout: 6s
+    retries: 4
+    start_period: 25s
+    start_interval: 2s
 services:
   api:
-    networks: [default, database]
-  collab:
-    networks: [default, database]
-  powersync:
-    networks: [default, database]
-    volumes:
-      - /srv/clinks/config/powersync/${CLINKS_POWERSYNC_VERSION:?run configure-origins.py}/service.yaml:/config/service.yaml:ro
-      - /srv/clinks/config/powersync/${CLINKS_POWERSYNC_VERSION:?run configure-origins.py}/sync-config.yaml:/config/sync-config.yaml:ro
-  caddy:
+    <<: *limits
+    image: clinks-workspace:${BACKEND:?}
+    env_file: ${CONFIG_DIR:?}/api.env
     environment:
-      APEX_HOST: ${APEX_HOST:?apex host required}
-    networks:
-      default: {}
-      ingress:
-        aliases: [clinks-web]
+      NODE_ENV: production
+      TRUST_PROXY: 'true'
+      COOKIE_SECURE: 'true'
+      NODE_OPTIONS: --max-old-space-size=240
+    cpus: 1.25
+    mem_limit: 384m
+    healthcheck:
+      <<: *health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1))"]
+  collab:
+    <<: *limits
+    image: clinks-workspace:${BACKEND:?}
+    command: [node, apps/collab/src/main.ts]
+    env_file: ${CONFIG_DIR:?}/collab.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+    cpus: 0.4
+    mem_limit: 128m
+    healthcheck:
+      <<: *health
+      test:
+        [CMD, node, -e, "require('net').connect(1234,'127.0.0.1',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+  powersync:
+    <<: *limits
+    image: journeyapps/powersync-service:1.29.1
+    command: [start, -r, unified]
+    env_file: ${CONFIG_DIR:?}/powersync.env
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      PS_PORT: '8080'
+      NODE_OPTIONS: --max-old-space-size=240
+    cpus: 1.0
+    mem_limit: 384m
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./debi/web-routes:/etc/caddy/web-routes:ro
-      - ./debi/sites:/etc/caddy/sites:ro
-      - /srv/codelinks/recovery-control/gate:/run/recovery:ro
-      - /srv/codelinks/state/planer-downloads:/srv/planer-downloads:ro
+      - /srv/clinks/config/powersync/${SYNC_VERSION:?}/service.yaml:/config/service.yaml:ro
+      - /srv/clinks/config/powersync/${SYNC_VERSION:?}/sync-config.yaml:/config/sync-config.yaml:ro
+    healthcheck:
+      <<: *health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/probes/liveness').then(r=>process.exit(r.ok?0:1))"]
 networks:
   database:
     external: true

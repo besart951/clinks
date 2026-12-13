@@ -1,0 +1,12 @@
+# Optional overlay for the existing Besmir ingress. Keeps the signed site image intact.
+services:
+  caddy:
+    command: [caddy, run, --config, /etc/clinks/Caddyfile, --adapter, caddyfile]
+    networks: [front, clinks]
+    volumes:
+      - /srv/clinks/ingress:/etc/clinks:ro
+      - /srv/clinks/www:/srv/clinks:ro
+networks:
+  clinks:
+    external: true
+    name: clinks-ingress

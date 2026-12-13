@@ -28,6 +28,9 @@ ARG COLLAB_ORIGIN
 ARG SUPPORT_EMAIL
 RUN test -n "$API_ORIGIN" && test -n "$SYNC_ORIGIN" && test -n "$COLLAB_ORIGIN" && VITE_API_URL="$API_ORIGIN" VITE_POWERSYNC_URL="$SYNC_ORIGIN" VITE_COLLAB_URL="$COLLAB_ORIGIN" VITE_SUPPORT_EMAIL="$SUPPORT_EMAIL" pnpm --filter @clinks/web build
 
+FROM scratch AS static-files
+COPY --from=web /app/apps/web/build /
+
 FROM manifests AS workspace
 RUN pnpm install --filter @clinks/api... --filter @clinks/collab... --frozen-lockfile --prod --ignore-scripts
 COPY localization localization
