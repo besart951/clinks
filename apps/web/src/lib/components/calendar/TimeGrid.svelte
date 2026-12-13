@@ -98,6 +98,9 @@
 	{@attach (frame) => grid.press.watch(frame)}
 	data-reserve="64"
 	data-zoom={scale.zoom.of(scale.axis)}
+	class:snap-x={week}
+	class:snap-mandatory={week}
+	class:overscroll-x-contain={week}
 	style:scroll-padding-left={week ? '3.5rem' : undefined}
 	class="rounded-xl border {scale.zoomed && !scale.horizontal ? 'overflow-auto overscroll-contain' : 'overflow-x-auto'}"
 	style:max-height={scale.zoomed && !scale.horizontal ? `${Math.max(320, scale.available)}px` : undefined}
@@ -169,6 +172,7 @@
 			{#each columns as column (column.key)}
 				<div
 					data-grid-head
+					class:snap-start={week}
 					class="group/head bg-background sticky top-0 z-10 border-b border-l px-2 py-2 text-center text-sm {column.highlight &&
 					!column.day
 						? 'text-primary font-semibold'

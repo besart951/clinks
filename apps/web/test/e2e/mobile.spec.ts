@@ -211,8 +211,16 @@ test('finds the way around the calendar on a phone', { tag: '@calendar' }, async
 	await expect(page.getByText('Tage 1–2 von 7')).toBeVisible();
 	const time = days.getByText('08:00', { exact: true }).first();
 	const before = await time.boundingBox();
+	const headers = days.locator('[data-grid-head]');
+	const firstDay = await headers.first().boundingBox();
 	await next.click();
 	await expect(page.getByText('Tage 3–4 von 7')).toBeVisible();
+	// Native scrolling must settle on a full day, including when using the keyboard.
+	await days.press('ArrowRight');
+	await expect(page.getByText('Tage 4–5 von 7')).toBeVisible();
+	await expect.poll(async () => (await headers.nth(3).boundingBox())?.x).toBeCloseTo(firstDay!.x, 0);
+	await days.press('ArrowLeft');
+	await expect.poll(async () => (await headers.nth(2).boundingBox())?.x).toBeCloseTo(firstDay!.x, 0);
 	await next.click();
 	await next.click();
 	await expect(next).toBeDisabled();
