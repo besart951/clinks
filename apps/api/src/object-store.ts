@@ -113,6 +113,13 @@ export class ObjectStore {
 			{ expiresIn: 300, signableHeaders: new Set(['content-length', 'content-type']) },
 		);
 	}
+	async prefix(key: string, versionId: string) {
+		const result = await this.client.send(
+			new GetObjectCommand({ Bucket: this.bucket, Key: key, VersionId: versionId, Range: 'bytes=0-15' }),
+		);
+		if (!result.Body) throw new ApiError(404, 'error.ws.not_found');
+		return result.Body.transformToByteArray();
+	}
 	async inspect(key: string) {
 		const head = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key })).catch((error) => {
 			if (error.$metadata?.httpStatusCode === 404) throw new ApiError(409, 'error.conflict');

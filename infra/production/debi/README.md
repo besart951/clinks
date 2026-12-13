@@ -30,7 +30,16 @@ Nur ein eingeschränkter SSH-Schlüssel für debian mit forced command und sudo 
 für GitHub vorgesehen. Im Environment production werden CLINKS_RELEASE_KEY und CLINKS_PROVIDER_ENV
 als Secrets sowie CLINKS_RELEASE_HOST als SSH-Hostschlüsselzeile und optional CLINKS_SUPPORT_EMAIL verwendet.
 Das Provider-Secret benötigt S3_ENDPOINT, S3_BUCKET, S3_REGION, AWS_ACCESS_KEY_ID,
-AWS_SECRET_ACCESS_KEY, SMTP_URL und MAIL_FROM. Bestehende CORS-Freigabe für die Web-Adresse prüfen.
+AWS_SECRET_ACCESS_KEY, SMTP_URL und MAIL_FROM. Für den direkten Upload erlaubt der bestehende versionierte Bucket
+CORS nur für `https://codelinks.clinks.ch` mit GET, HEAD und PUT und den Headern `content-type` und
+`x-amz-*`. Die Speicheradresse muss auch in der Content Security Policy der Web-App stehen. Bei
+einem blockierten Browserzugriff überträgt die angemeldete Sitzung die Datei über die API.
+
+Pro Datei gelten maximal 1 000 000 Byte. Das Betreiberlimit `tenants.document_quota_bytes` beträgt
+standardmässig 1 GiB je Mandant. Ältere Fassungen und Dateien im Papierkorb belegen weiterhin Platz.
+Eine wiederhergestellte Referenz zählt nur einmal. Der Papierkorb für versionierte Dateien stellt
+keine Freigaben oder Verknüpfungen wieder her. Er benötigt keinen eigenen Dienst. Eine
+Aufbewahrungssperre (Object Lock) wird dadurch nicht eingerichtet.
 
 Die Einweg-VM baut anhand der Eingabeprüfsummen nur geänderte Komponenten. Der Empfänger prüft main
 und SHA-256, legt vor Migrationen eine Sicherung an und schaltet die Webdateien über einen Symlink um.

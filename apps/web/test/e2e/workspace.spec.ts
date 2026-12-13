@@ -2380,6 +2380,40 @@ const scanPhoto = Buffer.from(
 	'base64',
 );
 
+for (const width of [390, 1440]) {
+	test.describe('document selection ' + width, () => {
+		test.use({
+			viewport: { width, height: width === 390 ? 844 : 900 },
+			hasTouch: width === 390,
+			isMobile: width === 390,
+		});
+		test(
+			'compares file contents in the current folder and wraps long names',
+			{ tag: '@documents' },
+			async ({ page }) => {
+				await signIn(page);
+				await page.goto('/#/documents');
+				const input = page.locator('input[type=file]').first();
+				const name = 'Bericht'.repeat(18) + '.txt';
+				const file = (value: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(value) });
+				const list = page.getByRole('list', { name: 'Dateien' });
+				const panel = page.getByRole('region', { name: 'Upload-Details' });
+				await input.setInputFiles(file('Plan A'));
+				await expect(list.getByText(name, { exact: true })).toHaveCount(1);
+				await input.setInputFiles(file('Plan A'));
+				await expect(panel).toContainText('Identische Datei');
+				await expect(list.getByText(name, { exact: true })).toHaveCount(1);
+				await input.setInputFiles(file('Plan B'));
+				await expect(list.getByText(name, { exact: true })).toHaveCount(2);
+				await expect(panel).toContainText('1 von 1 gespeichert');
+				expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+				await panel.getByRole('button').click();
+				await expect(panel).toHaveCount(0);
+			},
+		);
+	});
+}
+
 test(
 	'scans two pages into one PDF, takes files shared into CLinks and keeps a folder offline',
 	{ tag: ['@documents', '@sync'] },
@@ -2419,7 +2453,10 @@ test(
 		const shared = page.getByRole('dialog', { name: 'In CLinks speichern' });
 		await expect(shared).toContainText('Labor.txt');
 		await shared.getByRole('button', { name: 'Speichern' }).click();
-		await expect(page.getByText('«Labor.txt» hochgeladen')).toBeVisible();
+		const panel = page.getByRole('region', { name: 'Upload-Details' });
+		await expect(panel).toContainText('1 von 1 gespeichert');
+		await expect(panel).toContainText('Labor.txt');
+		await expect(page.getByRole('list', { name: 'Dateien' })).toContainText('Labor.txt');
 
 		// Offline: the folder's files are marked as kept on the device.
 		await page.getByRole('button', { name: 'Aktionen für «Verträge»' }).last().click();

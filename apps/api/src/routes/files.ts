@@ -6,6 +6,113 @@ export function registerFileRoutes(me: Router, { files, caller }: RouteDeps) {
 	const documentParams = z.object({ doc: z.uuid() });
 	const versionParams = documentParams.extend({ id: z.uuid() });
 	const versions = '/documents/{doc}/versions';
+	const tags = ['files'];
+	const restored = json(z.object({ id: z.uuid() }));
+	me.openapi(
+		route(
+			{
+				method: 'get',
+				path: '/documents/usage',
+				tags,
+				responses: { 200: json(z.object({ used: z.number(), limit: z.number() })) },
+			},
+			true,
+		),
+		async (c) => c.json(await files.usage(c.var.claims), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'get',
+				path: '/documents/trash',
+				tags,
+				responses: { 200: json(z.array(z.object({ id: z.uuid(), name: z.string() }))) },
+			},
+			true,
+		),
+		async (c) => c.json(await files.trash(c.var.claims), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/documents/trash/{doc}/restore',
+				tags,
+				request: { params: documentParams },
+				responses: { 200: restored },
+			},
+			true,
+		),
+		async (c) => c.json(await files.restore(c.var.claims, c.req.valid('param').doc, caller(c)), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/documents/{doc}/upload',
+				tags,
+				request: {
+					params: documentParams,
+					...body(versionUpload.extend({ tenantId: z.uuid(), name: z.string().min(1) })),
+				},
+				responses: { 200: json(z.object({ url: z.url().nullable() })) },
+			},
+			true,
+		),
+		async (c) => {
+			c.header('Cache-Control', 'no-store');
+			return c.json(await files.prepare(c.var.claims, c.req.valid('param').doc, c.req.valid('json')), 200);
+		},
+	);
+	const bytes = { 'application/octet-stream': { schema: { type: 'string' as const, format: 'binary' } } };
+	me.openapi(
+		route(
+			{
+				method: 'get',
+				path: versions + '/{id}/content',
+				tags,
+				request: { params: versionParams },
+				responses: { 200: { description: 'Document bytes', content: bytes } },
+			},
+			true,
+		),
+		async (c) => {
+			const { doc, id } = c.req.valid('param');
+			return new Response(new Uint8Array(await files.read(c.var.claims, doc, id)), {
+				headers: {
+					'content-type': 'application/octet-stream',
+					'content-disposition': 'attachment',
+					'cache-control': 'private, no-store',
+				},
+			});
+		},
+	);
+	me.openapi(
+		route(
+			{
+				method: 'put',
+				path: versions + '/{id}/content',
+				tags,
+				request: {
+					params: versionParams,
+					query: z.object({ mime: z.string().max(128) }),
+					body: { required: true, content: bytes },
+				},
+				responses: { 200: restored },
+			},
+			true,
+		),
+		async (c) => {
+			const { doc, id } = c.req.valid('param');
+			return c.json(
+				await files.commit(c.var.claims, doc, id, undefined, caller(c), {
+					mime: c.req.valid('query').mime,
+					bytes: Buffer.from(await c.req.arrayBuffer()),
+				}),
+				200,
+			);
+		},
+	);
 
 	me.openapi(
 		route(
