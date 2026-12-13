@@ -6,6 +6,16 @@
 	import type { DocumentPreview } from '#lib/data/document-files';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
+	import type { StoredDocument } from '@clinks/domain/documents';
+	let {
+		current,
+		versions,
+		remove,
+	}: {
+		current?: (id: StoredDocument['id']) => StoredDocument | undefined;
+		versions?: (document: StoredDocument) => void;
+		remove?: (document: StoredDocument) => void;
+	} = $props();
 	let pending = $state<Promise<DocumentPreview | null> | null>(null);
 	const workspace = useWorkspace();
 
@@ -26,8 +36,9 @@
 			</Dialog.Header>
 		{:then preview}
 			{#if preview}
+				{@const source = current ? current(preview.id) : preview.source}
 				<Dialog.Header>
-					<Dialog.Title>{preview.name}</Dialog.Title><Dialog.Description>
+					<Dialog.Title class="wrap-anywhere">{preview.name}</Dialog.Title><Dialog.Description>
 						{formatBytes(preview.size, (value) => workspace.i18n.number(value))} · {workspace.i18n.dateTime(
 							preview.createdAt,
 						)}
@@ -44,7 +55,30 @@
 						<p class="text-muted-foreground p-8 text-center text-sm">{workspace.t('ui.ws.documents.no_preview')}</p>
 					{/if}
 				</div>
-				<Dialog.Footer>
+				<Dialog.Footer class="flex-wrap">
+					{#if remove && source && !source.locked}
+						<Button
+							variant="ghost"
+							class="text-destructive"
+							onclick={() => {
+								pending = null;
+								remove?.(source);
+							}}
+						>
+							{workspace.t('ui.ws.delete')}
+						</Button>
+					{/if}
+					{#if versions && source?.dataUrl.startsWith('version:')}
+						<Button
+							variant="outline"
+							onclick={() => {
+								pending = null;
+								versions?.(source);
+							}}
+						>
+							{workspace.t('ui.ws.documents.versions')}
+						</Button>
+					{/if}
 					<Button onclick={() => workspace.platform.files.save(preview.file, preview.name)}>
 						{workspace.t('ui.ws.documents.download')}
 					</Button>

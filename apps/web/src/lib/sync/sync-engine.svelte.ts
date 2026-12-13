@@ -1,3 +1,5 @@
+import { SvelteMap } from 'svelte/reactivity';
+import type { Transfer } from '../data/document-transfer.ts';
 import type { AbstractPowerSyncDatabase, SyncStatus } from '@powersync/web';
 import { recordToRow } from '@clinks/sync-schema/mapping';
 import { localTableNames, type LocalTableName, type SyncedTableName } from '@clinks/sync-schema/tables';
@@ -12,6 +14,7 @@ const databaseFile = 'clinks.db';
  * only loads when the app runs against the real backend, and wiped on sign-out.
  */
 export class SyncEngine {
+	readonly transfers = new SvelteMap<string, Transfer>();
 	connected = $state(false);
 	uploading = $state(false);
 	downloading = $state(false);
@@ -49,7 +52,12 @@ export class SyncEngine {
 		if (typeof navigator !== 'undefined' && navigator.storage?.persist)
 			void navigator.storage.persist().catch(() => false);
 		const database = await this.database();
-		await database.connect(new ApiConnector(this.#client, this.#endpoint, this.#rejected));
+		await database.connect(
+			new ApiConnector(this.#client, this.#endpoint, this.#rejected, (id, state) => {
+				this.transfers.set(id, state);
+				if (this.transfers.size > 200) this.transfers.delete(this.transfers.keys().next().value!);
+			}),
+		);
 	}
 
 	/** After a tenant switch the streams follow the new token. */

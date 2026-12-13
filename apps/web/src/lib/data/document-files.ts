@@ -1,3 +1,5 @@
+import { checksum, directPut, retryTransfer, type Report } from './document-transfer.ts';
+import { documentProblem } from '@clinks/domain/documents';
 import { newId } from '@clinks/domain/ids';
 import type { StoredDocument } from '@clinks/domain/documents';
 import { maxDocumentBytes } from '@clinks/contracts/workspace-schemas';
@@ -12,14 +14,41 @@ export interface DocumentVersion {
 	createdAt: string;
 }
 
-export type DocumentPreview = StoredDocument & { text: string; file: Blob };
+export type DocumentPreview = StoredDocument & { text: string; file: Blob; source: StoredDocument };
 
 /** A version's copy on the device: a new version is a new key. */
 function offlineKey(doc: StoredDocument) {
 	return `${doc.id}:${doc.dataUrl}`;
 }
 
+export type RemovedFile = { id: string; name: string };
 export class DocumentFiles {
+	readonly #trash = new Map<string, StoredDocument>();
+	usage() {
+		return this.#client?.request<{ used: number; limit: number }>('GET', '/documents/usage');
+	}
+	rememberRemoved(doc: StoredDocument) {
+		if (!this.#client) this.#trash.set(doc.id, doc);
+	}
+	forgetRemoved(id: string) {
+		this.#trash.delete(id);
+	}
+	async trash(tenantId: string) {
+		if (this.#client) return this.#client.request<RemovedFile[]>('GET', '/documents/trash');
+		return [...this.#trash.values()].filter((doc) => doc.tenantId === tenantId);
+	}
+	async recover(id: string, restore: (doc: StoredDocument) => Promise<unknown>) {
+		if (this.#client) {
+			await this.#client.request('POST', '/documents/trash/' + id + '/restore', {});
+			return;
+		}
+		const doc = this.#trash.get(id);
+		if (doc) {
+			await restore({ ...doc, targets: [] });
+			this.#trash.delete(id);
+		}
+	}
+
 	readonly #client: ApiClient | null;
 	readonly #files: FileStore;
 	readonly #offline: OfflineFiles;
@@ -55,7 +84,11 @@ export class DocumentFiles {
 					)
 				).url
 			: doc.dataUrl;
-		const bytes = await bytesOf(url).catch(() => {
+		const bytes = await bytesOf(url).catch(async () => {
+			if (this.#client && doc.dataUrl.startsWith('version:')) {
+				const blob = await this.#client.download(`/documents/${doc.id}/versions/${doc.dataUrl.slice(8)}/content`);
+				return new Uint8Array(await blob.arrayBuffer());
+			}
 			throw new ApiError('offline', this.#t('error.ws.offline'));
 		});
 		return new File([new Uint8Array(bytes)], doc.name, { type: doc.mimeType });
@@ -64,6 +97,7 @@ export class DocumentFiles {
 		const file = await this.blob(doc);
 		return {
 			...doc,
+			source: doc,
 			file,
 			dataUrl:
 				doc.mimeType.startsWith('image/') && !doc.dataUrl.startsWith('data:')
@@ -81,23 +115,31 @@ export class DocumentFiles {
 	async restore(doc: StoredDocument, id: string) {
 		await this.#client!.request('POST', `/documents/${doc.id}/versions/${newId()}/commit`, { restoreFrom: id });
 	}
-	async replace(doc: StoredDocument, file: File) {
+	async replace(doc: StoredDocument, file: File, report: Report = () => {}) {
 		if (file.size > maxDocumentBytes) throw new ApiError('validation', this.#t('error.ws.file_too_large'));
-		const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
 		const mimeType = file.type || 'application/octet-stream';
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		const issue = documentProblem(file.name, mimeType, file.size, bytes);
+		if (issue) throw new ApiError('validation', this.#t(issue));
 		const base = `/documents/${doc.id}/versions`;
-		const { url, id } = await this.#client!.request<{ url: string; id: string }>('POST', base + '/upload', {
-			size: file.size,
-			mimeType,
-			checksum: btoa(String.fromCharCode(...hash)),
-		});
-		const response = await fetch(url, {
-			method: 'PUT',
-			body: file,
-			headers: { 'Content-Type': mimeType },
-			credentials: 'omit',
-		});
-		if (!response.ok) throw new ApiError('offline', this.#t('error.ws.offline'));
-		await this.#client!.request('POST', base + '/' + id + '/commit', {});
+		const client = this.#client!;
+		const metadata = { size: file.size, mimeType, checksum: await checksum(bytes) };
+		const { url, id } = await retryTransfer(
+			() => client.request<{ url: string; id: string }>('POST', base + '/upload', metadata),
+			report,
+		);
+		const direct = await directPut(url, file.slice(0, file.size, mimeType), report);
+		const path = base + '/' + id;
+		await retryTransfer(() => {
+			report({ stage: direct ? 'confirm' : 'relay' });
+			return direct
+				? client.request('POST', path + '/commit', {})
+				: client.request(
+						'PUT',
+						path + '/content?mime=' + encodeURIComponent(mimeType),
+						file.slice(0, file.size, 'application/octet-stream'),
+					);
+		}, report);
+		report({ stage: 'saved' });
 	}
 }

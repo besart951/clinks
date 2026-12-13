@@ -1,3 +1,5 @@
+import { checkCapacity, documentUsage, restoreTrash, validateDocument } from './document-storage.ts';
+import { enforceRateLimit } from '../rate-limit.ts';
 import { sql } from 'kysely';
 import { maxDocumentBytes } from '@clinks/contracts/workspace-schemas';
 import { inScope, type Tx } from '@clinks/db/scope';
@@ -17,7 +19,7 @@ const mimeType = z
 	.regex(/^[\w.+-]+\/[\w.+-]+$/u)
 	.max(128);
 export const versionUpload = z.object({
-	size: z.int().min(0).max(maxDocumentBytes),
+	size: z.int().min(1).max(maxDocumentBytes),
 	mimeType,
 	checksum: z.string().regex(/^[A-Za-z0-9+/]{43}=$/u),
 });
@@ -46,12 +48,53 @@ export async function storeDocument(
 	const ref = String(fields.dataUrl);
 	if (ref.startsWith('version:')) {
 		const saved = await getVersion(tx, documentId, ref.slice(8));
+		// A first PUT uses the document id for both the signed key and the durable operation.
+		if (!saved && !previous && ref === 'version:' + documentId) {
+			const active = await tenantStores(services).active(tx, scope.tenantId);
+			const store = required(active.store);
+			const key = objectKey(scope.tenantId, documentId, documentId);
+			const head = await store.inspect(key);
+			if (
+				head.size !== fields.size ||
+				head.mimeType !== fields.mimeType ||
+				!head.size ||
+				!head.mimeType ||
+				head.size > maxDocumentBytes
+			)
+				throw new ApiError(400, 'error.validation');
+			validateDocument(String(fields.name), head.mimeType, head.size, await store.prefix(key, head.objectVersion));
+			await checkCapacity(tx, scope.tenantId, head.size);
+			await tx
+				.insertInto('documentVersions')
+				.values({
+					id: documentId,
+					documentId,
+					tenantId: scope.tenantId,
+					authorId: scope.userId,
+					objectKey: key,
+					objectVersion: head.objectVersion,
+					storageId: active.storageId,
+					size: head.size,
+					mimeType: head.mimeType,
+				})
+				.execute();
+			return { dataUrl: ref };
+		}
+		if (previous && previous !== ref && ref === 'version:' + documentId && saved && typeof previous === 'string') {
+			const latest = await getVersion(tx, documentId, previous.slice(8));
+			if (latest) return { dataUrl: previous, size: latest.size, mimeType: latest.mimeType };
+		}
 		if ((previous && previous !== ref) || !saved || saved.size !== fields.size || saved.mimeType !== fields.mimeType)
 			throw new ApiError(400, 'error.validation');
 		return { dataUrl: ref };
 	}
 	const { store, storageId } = await tenantStores(services).active(tx, scope.tenantId);
-	if (!store) return { dataUrl: ref };
+	if (!store) {
+		// Development without S3 retains the original inline representation.
+		validateDocument(String(fields.name), String(fields.mimeType), Number(fields.size));
+		await checkCapacity(tx, scope.tenantId, Number(fields.size));
+		return { dataUrl: ref };
+	}
 	const match = /^data:[^,]*;base64,([A-Za-z0-9+/]*={0,2})$/u.exec(ref);
 	if (!match || !mimeType.safeParse(fields.mimeType).success) throw new ApiError(400, 'error.validation');
 	const bytes = Buffer.from(match[1], 'base64');
@@ -63,6 +106,8 @@ export async function storeDocument(
 		if (!latest) throw new ApiError(409, 'error.conflict');
 		return { dataUrl: previous, size: latest.size, mimeType: latest.mimeType };
 	}
+	validateDocument(String(fields.name), String(fields.mimeType), bytes.length, bytes);
+	await checkCapacity(tx, scope.tenantId, bytes.length);
 	const id = first ? uuid() : documentId;
 	return { dataUrl: await putVersion(tx, { store, storageId }, scope, documentId, id, bytes, String(fields.mimeType)) };
 }
@@ -126,21 +171,65 @@ export class FileService {
 	constructor(services: Services) {
 		this.#services = services;
 	}
-	async withDocument<T>(
-		claims: AccessClaims,
-		id: string,
-		write: boolean,
-		work: (tx: Tx, scope: Scope, current: string) => Promise<T>,
-	) {
+	async scoped<T>(claims: AccessClaims, write: boolean, work: (tx: Tx, scope: Scope) => Promise<T>) {
 		if (!claims.tenant_id) throw forbidden();
 		const scope = { tenantId: claims.tenant_id, userId: claims.sub };
 		return inScope(this.#services.db, scope, async (tx) => {
 			await requirePermission(tx, scope.tenantId, scope.userId, write ? 'documents.write' : 'documents.read');
-			const query = tx.selectFrom('documents').select(['id', 'dataUrl', 'locked']).where('id', '=', id);
+			return work(tx, scope);
+		});
+	}
+	usage(claims: AccessClaims) {
+		return this.scoped(claims, false, (tx, scope) => documentUsage(tx, scope.tenantId));
+	}
+	trash(claims: AccessClaims) {
+		return this.scoped(claims, true, (tx) =>
+			tx.selectFrom('documentTrash').select(['id', 'name']).orderBy('createdAt', 'desc').execute(),
+		);
+	}
+	restore(claims: AccessClaims, id: string, caller: Caller | null) {
+		return this.scoped(claims, true, async (tx, scope) => {
+			await restoreTrash(tx, scope.tenantId, id);
+			await audit(
+				tx,
+				{ action: 'document.restored', tenantId: scope.tenantId, actorId: scope.userId, target: id },
+				caller,
+			);
+			return { id };
+		});
+	}
+	async prepare(
+		claims: AccessClaims,
+		doc: string,
+		input: z.infer<typeof versionUpload> & { tenantId: string; name: string },
+	) {
+		if (claims.tenant_id !== input.tenantId) throw forbidden();
+		await enforceRateLimit(this.#services.limiter, 'document-upload:' + claims.sub, 120);
+		return this.scoped(claims, true, async (tx, scope) => {
+			validateDocument(input.name, input.mimeType, input.size);
+			const existing = await tx.selectFrom('documents').select('id').where('id', '=', doc).executeTakeFirst();
+			if (existing || (await getVersion(tx, doc, doc))) return { url: null };
+			const { store } = await tenantStores(this.#services).active(tx, scope.tenantId);
+			await checkCapacity(tx, scope.tenantId, input.size, false);
+			return {
+				url: store
+					? await store.upload(objectKey(scope.tenantId, doc, doc), input.size, input.mimeType, input.checksum)
+					: null,
+			};
+		});
+	}
+	async withDocument<T>(
+		claims: AccessClaims,
+		id: string,
+		write: boolean,
+		work: (tx: Tx, scope: Scope, current: string, name: string) => Promise<T>,
+	) {
+		return this.scoped(claims, write, async (tx, scope) => {
+			const query = tx.selectFrom('documents').select(['id', 'dataUrl', 'locked', 'name']).where('id', '=', id);
 			const doc = await (write ? query.forUpdate() : query).executeTakeFirst();
 			if (!doc) throw new ApiError(404, 'error.ws.not_found');
 			if (write && doc.locked) throw new ApiError(400, 'error.validation');
-			return work(tx, scope, String(doc.dataUrl));
+			return work(tx, scope, String(doc.dataUrl), doc.name);
 		});
 	}
 	list(claims: AccessClaims, doc: string) {
@@ -161,8 +250,17 @@ export class FileService {
 			return { url: await store.download(row.objectKey, row.objectVersion) };
 		});
 	}
+	read(claims: AccessClaims, doc: string, id: string) {
+		return this.withDocument(claims, doc, false, async (tx) => {
+			const row = await getVersion(tx, doc, id);
+			if (!row) throw new ApiError(404, 'error.ws.not_found');
+			const store = required(await tenantStores(this.#services).of(tx, row.storageId));
+			return store.read(row.objectKey, row.objectVersion);
+		});
+	}
 	upload(claims: AccessClaims, doc: string, input: z.infer<typeof versionUpload>) {
 		return this.withDocument(claims, doc, true, async (tx, scope) => {
+			await checkCapacity(tx, scope.tenantId, input.size, false);
 			const store = required((await tenantStores(this.#services).active(tx, scope.tenantId)).store);
 			const id = uuid();
 			return {
@@ -171,17 +269,43 @@ export class FileService {
 			};
 		});
 	}
-	commit(claims: AccessClaims, doc: string, id: string, source?: string, caller: Caller | null = null) {
-		return this.withDocument(claims, doc, true, async (tx, scope) => {
+	commit(
+		claims: AccessClaims,
+		doc: string,
+		id: string,
+		source?: string,
+		caller: Caller | null = null,
+		fallback?: { bytes: Buffer; mime: string },
+	) {
+		return this.withDocument(claims, doc, true, async (tx, scope, _current, name) => {
 			if (await getVersion(tx, doc, id)) return { id };
 			const { store, storageId } = await tenantStores(this.#services).active(tx, scope.tenantId);
 			const key = objectKey(scope.tenantId, doc, id);
 			const saved = source ? await getVersion(tx, doc, source) : null;
 			if (source && !saved) throw new ApiError(404, 'error.ws.not_found');
-			const object = saved ?? (await required(store).inspect(key));
+			if (!saved && id === doc) throw new ApiError(400, 'error.validation');
+			if (fallback) {
+				if (!mimeType.safeParse(fallback.mime).success) throw new ApiError(400, 'error.validation');
+				validateDocument(name, fallback.mime, fallback.bytes.length, fallback.bytes);
+				await checkCapacity(tx, scope.tenantId, fallback.bytes.length);
+			}
+			const object =
+				saved ??
+				(fallback
+					? {
+							objectVersion: await required(store).put(key, fallback.bytes, fallback.mime),
+							size: fallback.bytes.length,
+							mimeType: fallback.mime,
+						}
+					: await required(store).inspect(key));
 			if (object.size === undefined || object.size > maxDocumentBytes || !mimeType.safeParse(object.mimeType).success)
 				throw new ApiError(400, 'error.validation');
 			const fields = { size: object.size, mimeType: object.mimeType! };
+			if (!saved && !fallback) {
+				if (!object.size) throw new ApiError(400, 'error.ws.document_empty');
+				validateDocument(name, fields.mimeType, fields.size, await required(store).prefix(key, object.objectVersion));
+				await checkCapacity(tx, scope.tenantId, fields.size);
+			}
 			try {
 				await tx
 					.insertInto('documentVersions')

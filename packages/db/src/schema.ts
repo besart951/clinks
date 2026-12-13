@@ -38,6 +38,7 @@ type Defaulted<T> = ColumnType<T, T | undefined, T>;
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
 export interface TenantTable {
+	documentQuotaBytes: Defaulted<string>;
 	logoDataUrl: string | null;
 	address: Defaulted<{ street: string; houseNumber: string; zip: string; city: string }>;
 	vatNumber: Defaulted<string>;
@@ -803,6 +804,7 @@ export interface Database extends MediaViewerTables {
 		openCount: Defaulted<number>;
 		outboxId: ColumnType<string | null, string | null | undefined, string | null>;
 	};
+	documentTrash: SyncedRow & { name: string; folderId: string | null; versionId: string; uploadedBy: string };
 	documentVersions: {
 		id: string;
 		tenantId: string;

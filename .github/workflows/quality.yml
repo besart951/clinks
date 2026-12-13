@@ -147,6 +147,7 @@ jobs:
       cancel-in-progress: true
     env:
       S3_ENDPOINT: http://localhost:9000
+      TEST_VERSIONED_FILES: '1'
       S3_BUCKET: clinks-e2e-documents
       S3_REGION: us-east-1
       AWS_ACCESS_KEY_ID: clinks

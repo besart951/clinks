@@ -1,3 +1,4 @@
+import { stageDocument, type Transfer } from '../data/document-transfer.ts';
 import type { AbstractPowerSyncDatabase, PowerSyncBackendConnector } from '@powersync/web';
 import type { ApiClient } from '../data/api-client.ts';
 import { ApiError, type ErrorCode } from '../data/api-error.ts';
@@ -15,7 +16,14 @@ export class ApiConnector implements PowerSyncBackendConnector {
 	readonly #endpoint: string;
 	readonly #onRejected: (message: string) => void;
 
-	constructor(client: ApiClient, endpoint: string, onRejected: (message: string) => void) {
+	readonly #report: (id: string, state: Transfer) => void;
+	constructor(
+		client: ApiClient,
+		endpoint: string,
+		onRejected: (message: string) => void,
+		report: (id: string, state: Transfer) => void = () => {},
+	) {
+		this.#report = report;
 		this.#client = client;
 		this.#endpoint = endpoint;
 		this.#onRejected = onRejected;
@@ -47,10 +55,24 @@ export class ApiConnector implements PowerSyncBackendConnector {
 				id: entry.id,
 				data: entry.opData,
 			}));
+			const files = ops.filter(
+				(entry) =>
+					entry.table === 'documents' && entry.op === 'PUT' && String(entry.data?.data_url).startsWith('data:'),
+			);
 			try {
+				for (const entry of files) {
+					if (!entry.data) continue;
+					const ref = await stageDocument(this.#client, entry.id, entry.data, (state) => this.#report(entry.id, state));
+					if (ref) entry.data = { ...entry.data, data_url: ref };
+				}
 				await this.#client.request('POST', '/sync/write', { ops });
+				for (const entry of files) this.#report(entry.id, { stage: 'saved' });
 			} catch (error) {
-				if (!(error instanceof ApiError) || !permanentUploadErrors.has(error.code)) throw error;
+				if (!(error instanceof ApiError) || !permanentUploadErrors.has(error.code)) {
+					for (const entry of files) this.#report(entry.id, { stage: 'retry' });
+					throw error;
+				}
+				for (const entry of files) this.#report(entry.id, { stage: 'error', message: error.message });
 				this.#onRejected(error.message);
 			}
 			await (slice ?? transaction).complete();

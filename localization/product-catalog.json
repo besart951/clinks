@@ -3810,6 +3810,110 @@
         "de-CH": "Anhänge",
         "en-US": "Attachments"
       },
+      "error.ws.document_quota": {
+        "de-CH": "Der Speicher dieses Arbeitsbereichs ist voll. Wende dich an die Administration.",
+        "en-US": "This workspace has reached its storage limit. Contact your administrator."
+      },
+      "error.ws.document_type": {
+        "de-CH": "Dieser Dateityp ist nicht erlaubt oder der Inhalt passt nicht zum Dateityp.",
+        "en-US": "This file type is blocked or its contents do not match its format."
+      },
+      "error.ws.document_empty": {
+        "de-CH": "Die Datei ist leer. Wähle eine Datei mit Inhalt.",
+        "en-US": "This file is empty. Choose a file with content."
+      },
+      "error.ws.document_failed": {
+        "de-CH": "Speichern fehlgeschlagen. Wähle die Datei erneut aus.",
+        "en-US": "Unable to save. Select the file again."
+      },
+      "ui.ws.documents.capacity": {
+        "de-CH": "{used} von {limit} belegt",
+        "en-US": "{used} of {limit} used"
+      },
+      "ui.ws.documents.capacity_note": {
+        "de-CH": "Mit früheren Fassungen und Papierkorb. Pro Datei maximal 1 MB.",
+        "en-US": "Includes older versions and trash. Maximum 1 MB per file."
+      },
+      "ui.ws.documents.file_limit": {
+        "de-CH": "Maximal 1 MB pro Datei",
+        "en-US": "Maximum 1 MB per file"
+      },
+      "ui.ws.documents.trash": {
+        "de-CH": "Papierkorb",
+        "en-US": "Trash"
+      },
+      "ui.ws.documents.trash_hint": {
+        "de-CH": "Beim Wiederherstellen bleiben frühere Verknüpfungen und Freigaben entfernt.",
+        "en-US": "Restored files have no links to records or active shares."
+      },
+      "ui.ws.documents.trash_empty": {
+        "de-CH": "Der Papierkorb ist leer.",
+        "en-US": "Trash is empty."
+      },
+      "ui.ws.documents.recover": {
+        "de-CH": "Datei wiederherstellen",
+        "en-US": "Restore file"
+      },
+      "ui.ws.documents.recovered": {
+        "de-CH": "Datei wiederhergestellt",
+        "en-US": "File restored"
+      },
+      "ui.ws.documents.transfer_summary": {
+        "de-CH": "{saved} von {total} gespeichert",
+        "en-US": "{saved} of {total} saved"
+      },
+      "ui.ws.documents.transfer_queued": {
+        "de-CH": "Auf diesem Gerät gespeichert · wartet auf Verbindung",
+        "en-US": "On this device · waiting for connection"
+      },
+      "ui.ws.documents.transfer_direct": {
+        "de-CH": "Wird hochgeladen",
+        "en-US": "Uploading"
+      },
+      "ui.ws.documents.transfer_relay": {
+        "de-CH": "Über die App hochladen",
+        "en-US": "Uploading via the app"
+      },
+      "ui.ws.documents.transfer_confirm": {
+        "de-CH": "Wird geprüft",
+        "en-US": "Verifying"
+      },
+      "ui.ws.documents.transfer_saved": {
+        "de-CH": "Gespeichert",
+        "en-US": "Saved"
+      },
+      "ui.ws.documents.transfer_retry": {
+        "de-CH": "Unterbrochen · erneuter Versuch folgt automatisch",
+        "en-US": "Interrupted · retrying automatically"
+      },
+      "ui.ws.documents.transfer_wait": {
+        "de-CH": "Wartet",
+        "en-US": "Waiting"
+      },
+      "ui.ws.documents.transfer_duplicate": {
+        "de-CH": "Identische Datei übersprungen",
+        "en-US": "Identical file skipped"
+      },
+      "ui.ws.documents.transfer_problems": {
+        "de-CH": "{count} übersprungen oder fehlgeschlagen",
+        "en-US": "{count} skipped or failed"
+      },
+      "ui.ws.documents.transfer_open": {
+        "de-CH": "Upload-Details",
+        "en-US": "Upload details"
+      },
+      "ui.ws.documents.transfer_local": {
+        "de-CH": "Lokal gespeichert · Abgleich ausstehend",
+        "en-US": "Saved locally · pending sync"
+      },
+      "ui.ws.documents.version_no": {
+        "de-CH": "Version {number}",
+        "en-US": "Version {number}"
+      },
+      "ui.ws.documents.version_active": {
+        "de-CH": "Aktuell",
+        "en-US": "Current"
+      },
       "ui.ws.documents.uploaded": {
         "de-CH": "«{name}» hochgeladen",
         "en-US": "“{name}” uploaded"

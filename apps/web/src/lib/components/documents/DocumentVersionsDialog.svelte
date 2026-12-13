@@ -1,7 +1,9 @@
 <script lang="ts">
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
+	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
+	import type { Transfer } from '#lib/data/document-transfer';
 	import type { DocumentVersion } from '#lib/data/document-files';
 	import type { StoredDocument } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -10,6 +12,7 @@
 	let { canWrite }: { canWrite: boolean } = $props();
 	const workspace = useWorkspace();
 	let document = $state<StoredDocument | null>(null);
+	let transfer = $state<Transfer | null>(null);
 	let versions = $state<DocumentVersion[]>([]);
 
 	export async function show(doc: StoredDocument) {
@@ -21,11 +24,13 @@
 
 	/** Carries the change out and lists the versions again. */
 	async function change(doc: StoredDocument, step: () => Promise<unknown>) {
+		transfer = { stage: 'confirm' };
 		const done = await workspace.run(async () => {
 			await step();
 			return true;
 		});
-		if (done) await show(doc);
+		transfer = null;
+		if (done && document?.id === doc.id) await show(doc);
 	}
 </script>
 
@@ -33,26 +38,46 @@
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')}>
 		{#if document}{@const doc = document}
 			<Dialog.Header>
-				<Dialog.Title>{workspace.t('ui.ws.documents.versions')}</Dialog.Title><Dialog.Description>
+				<Dialog.Title>{workspace.t('ui.ws.documents.versions')}</Dialog.Title><Dialog.Description class="wrap-anywhere">
 					{doc.name}
 				</Dialog.Description>
 			</Dialog.Header>
-			<ul>
-				{#each versions as version (version.id)}<li class="flex items-center justify-between gap-3 py-2">
-						{workspace.i18n.dateTime(version.createdAt)}
-						{#if canWrite && version.id !== versions[0]?.id}<Button
+			<ul class="max-h-[42dvh] divide-y overflow-y-auto">
+				{#each versions as version, index (version.id)}<li
+						class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+					>
+						<div>
+							<p class="font-medium">
+								{workspace.t('ui.ws.documents.version_no', { number: versions.length - index })}{#if index === 0}
+									· {workspace.t('ui.ws.documents.version_active')}{/if}
+							</p>
+							<p class="text-xs text-muted-foreground">
+								{workspace.i18n.dateTime(version.createdAt)} · {formatBytes(version.size, (n) =>
+									workspace.i18n.number(n),
+								)}
+							</p>
+						</div>
+						{#if canWrite && !doc.locked && index !== 0}<Button
 								variant="outline"
+								disabled={!!transfer}
 								onclick={() => change(doc, () => workspace.documentFiles.restore(doc, version.id))}
 							>
 								{workspace.t('ui.ws.documents.restore_version')}
 							</Button>{/if}
 					</li>{/each}
 			</ul>
+			{#if transfer && transfer.stage !== 'error'}
+				<p role="status">{workspace.t(`ui.ws.documents.transfer_${transfer.stage}`)}</p>
+				<progress aria-label={doc.name} value={transfer.percent} max="100" class="w-full accent-primary"></progress>
+			{/if}
 			{#if canWrite && !doc.locked}<FileButton
+					disabled={!!transfer}
 					label={workspace.t('ui.ws.documents.upload_version')}
 					onpick={(files) => {
 						const file = files[0];
-						if (file) void change(doc, () => workspace.documentFiles.replace(doc, file));
+						if (file) {
+							void change(doc, () => workspace.documentFiles.replace(doc, file, (state) => (transfer = state)));
+						}
 					}}
 				/>{/if}
 		{/if}

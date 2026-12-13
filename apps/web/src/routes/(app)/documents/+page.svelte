@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DocumentTransfers from '#lib/components/documents/DocumentTransfers.svelte';
 	import DocumentFiles from '#lib/components/documents/DocumentFiles.svelte';
 	import DocumentFolderTiles from '#lib/components/documents/DocumentFolderTiles.svelte';
 	import DocumentStorage from '#lib/components/documents/DocumentStorage.svelte';
@@ -108,6 +109,7 @@
 
 	onMount(() => {
 		const stop = model.resource.connect();
+		const stopUsage = model.capacity.connect();
 		const stopShortcut = workspace.registerNewAction(() => canWrite && fileInput?.click());
 		// Opened by «Teilen → CLinks» (manifest share_target) or returning focus with pending shares.
 		void checkInbox();
@@ -129,6 +131,7 @@
 		return () => {
 			window.removeEventListener('focus', checkInbox);
 			stop();
+			stopUsage();
 			stopShortcut();
 			stopKeys();
 		};
@@ -195,12 +198,16 @@
 					type="file"
 					multiple
 					hidden
-					onchange={(event) => model.upload(event.currentTarget.files)}
+					onchange={(event) => {
+						void model.upload(Array.from(event.currentTarget.files ?? []));
+						event.currentTarget.value = '';
+					}}
 				/>
 			{/if}
 		{/snippet}
 	</PageHeader>
 
+	<DocumentTransfers uploads={model.uploads} />
 	<AsyncView resource={model.resource}>
 		<div class="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
 			<aside class="hidden gap-4 lg:sticky lg:top-4 lg:grid">
@@ -364,7 +371,12 @@
 	</AsyncView>
 </ModuleGate>
 
-<DocumentPreviewDialog bind:this={previewDialog} />
+<DocumentPreviewDialog
+	bind:this={previewDialog}
+	current={(id) => model.resource.data?.documents.find((doc) => doc.id === id)}
+	versions={(doc) => versionsDialog.show(doc)}
+	remove={canWrite ? (doc) => model.remove([doc]) : undefined}
+/>
 
 <NameDialog bind:this={nameDialog} />
 <DocumentLinkDialog bind:this={linkDialog} {model} />

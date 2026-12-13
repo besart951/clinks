@@ -6,17 +6,13 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
-	/**
-	 * What the files occupy: the total, and the largest top-level folders as bars of one colour (a share of the
-	 * total, as there is no fixed limit to measure against). Sizes stand beside each bar as text. Documents have no
-	 * quota, so nothing here ever needs attention: the card shows the total and keeps the breakdown behind a
-	 * disclosure. Its name is no heading: inside `<summary>` a heading loses its role anyway.
-	 */
+	import DocumentTrash from './DocumentTrash.svelte';
 	let { model }: { model: DocumentsModel } = $props();
 	const workspace = useWorkspace(),
 		uid = $props.id();
 	const size = (bytes: number) => formatStorage(bytes, (value) => workspace.i18n.number(value));
 	const total = $derived(model.usage.total);
+	const capacity = $derived(model.capacity.data);
 	type Row = { key: string; name: string; bytes: number; folderId?: FolderId | null };
 	const rows = $derived.by(() => {
 		const folders: Row[] = model
@@ -52,7 +48,7 @@
 		>
 			<span id="{uid}-title" class="text-sm font-medium">{workspace.t('ui.ws.documents.storage')}</span>
 			<span class="text-muted-foreground ms-auto text-sm tabular-nums">
-				{workspace.t('ui.ws.documents.storage_used', { size: size(total.bytes) })}
+				{workspace.t('ui.ws.documents.storage_used', { size: size(capacity?.used ?? total.bytes) })}
 			</span>
 			<ChevronDown
 				class="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
@@ -60,6 +56,18 @@
 			/>
 		</summary>
 		<div class="px-4 pb-4">
+			{#if capacity}
+				<p class="text-sm">
+					{workspace.t('ui.ws.documents.capacity', { used: size(capacity.used), limit: size(capacity.limit) })}
+				</p>
+				<progress
+					aria-label={workspace.t('ui.ws.documents.storage')}
+					class="w-full accent-primary"
+					max={Math.max(1, capacity.limit)}
+					value={capacity.used}
+				></progress>
+				<p class="text-muted-foreground mb-2 text-xs">{workspace.t('ui.ws.documents.capacity_note')}</p>
+			{:else}<p class="text-muted-foreground mb-2 text-xs">{workspace.t('ui.ws.documents.file_limit')}</p>{/if}
 			<p class="text-muted-foreground text-xs tabular-nums">
 				{total.files === 1
 					? workspace.t('ui.ws.documents.file_count_one')
@@ -115,3 +123,4 @@
 		</div>
 	</details>
 </section>
+{#if workspace.session.can('documents.write')}<DocumentTrash />{/if}

@@ -4,7 +4,7 @@ import type { Folder, StoredDocument } from '@clinks/domain/documents';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { uploadDocument } from '../collaboration/attachments.svelte.ts';
+import { UploadList } from './upload-list.svelte.ts';
 import { canMoveFolder, folderPath, folderUsage } from '@clinks/domain/folders';
 import { SvelteSet } from 'svelte/reactivity';
 import type { DocumentId } from '@clinks/domain/ids';
@@ -49,7 +49,11 @@ export class DocumentsModel {
 	shortcut = $state<DocumentShortcut | null>(null);
 	kind = $state<DocumentKind>('all');
 	search = $state('');
-	uploading = $state(false);
+	readonly uploads: UploadList;
+	readonly capacity: Resource<{ used: number; limit: number } | undefined>;
+	get uploading() {
+		return this.uploads.busy;
+	}
 	/** Open branches of the folder tree. */
 	readonly expanded = new SvelteSet<FolderId>();
 	/** Kept on the device, like other view settings: order, view, pinned folders and recently opened files. */
@@ -66,6 +70,9 @@ export class DocumentsModel {
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
+		this.uploads = new UploadList(workspace);
+		// The offline list must not wait for the network. Only document changes affect usage.
+		this.capacity = new Resource(workspace.db, ['documents'], async () => workspace.documentFiles.usage());
 		const preferences = workspace.platform.preferences;
 		this.sort = preferences.read(`${prefix}sort`, defaultSort);
 		this.view = preferences.read<DocumentView>(`${prefix}view`, 'table');
@@ -292,15 +299,9 @@ export class DocumentsModel {
 	}
 
 	async upload(files: FileList | File[] | null) {
-		if (!files || files.length === 0) return;
-		this.uploading = true;
-		for (const file of files) {
-			await this.#workspace.run(() => uploadDocument(this.#workspace, file, { folderId: this.folderId }), {
-				success: 'ui.ws.documents.uploaded',
-				successParams: { name: file.name },
-			});
-		}
-		this.uploading = false;
+		if (!files?.length) return;
+		const data = this.resource.data;
+		await this.uploads.add(files, this.folderId, data?.documents ?? [], this.capacity.data ?? undefined);
 	}
 
 	async createFolder(name: string, parentId: FolderId | null = this.folderId) {
@@ -412,13 +413,19 @@ export class DocumentsModel {
 		if (removable.length === 0) return;
 		await this.#workspace.run(
 			async () => {
-				for (const document of removable) await api.remove(document.id);
+				for (const document of removable) {
+					await api.remove(document.id);
+					this.#workspace.documentFiles.rememberRemoved(document);
+				}
 			},
 			{
 				success: removable.length > 1 ? 'ui.ws.documents.deleted_many' : 'ui.ws.documents.deleted',
 				successParams: { name: removable[0].name, count: removable.length },
 				undo: async () => {
-					for (const document of removable) await api.restore(document);
+					for (const document of removable) {
+						await api.restore(document);
+						this.#workspace.documentFiles.forgetRemoved(document.id);
+					}
 				},
 			},
 		);
