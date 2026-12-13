@@ -36,7 +36,7 @@
 	let filters: HTMLDivElement;
 	function returnToFilters() {
 		filters.scrollIntoView({ block: 'center' });
-		filters.querySelector('input[type=search]')?.focus({ preventScroll: true });
+		filters.querySelector<HTMLInputElement>('input[type=search]')?.focus({ preventScroll: true });
 	}
 	// A link such as the start page's «Überfällige Rechnungen» opens the list filtered (`?status=late`).
 	model.status = routeQuery(page.url).get('status') ?? '';

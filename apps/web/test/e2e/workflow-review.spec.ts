@@ -117,7 +117,7 @@ for (const width of [390, 1440]) {
 		await expect(search).toHaveValue('2026');
 		await search.fill('2026-0001');
 		await expect(back).toHaveCount(0);
-		await expect(page.getByText('Ursula Baumann').first()).toBeVisible();
+		await expect(page.getByText('Ursula Baumann').filter({ visible: true })).toBeVisible();
 	});
 	test('shows names inside short calendar blocks at ' + width + 'px', { tag: '@calendar' }, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });

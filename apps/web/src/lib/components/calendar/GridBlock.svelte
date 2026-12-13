@@ -154,9 +154,24 @@
 		container: slot / size;
 	}
 	@container slot (height < 1.8rem) {
-		.timing,
-		.service {
+		.timing {
 			display: none;
+		}
+	}
+	@container slot (height < 1.8rem) and (width >= 7rem) {
+		.timing {
+			display: inline-flex;
+			vertical-align: middle;
+			width: 2.5rem;
+			padding-inline-end: 0;
+		}
+		.timing > :nth-child(2) {
+			display: none;
+		}
+		.person {
+			display: inline-block;
+			vertical-align: middle;
+			max-width: calc(100% - 2.75rem);
 		}
 	}
 	@container slot (height < 2.7rem) {
@@ -176,6 +191,7 @@
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
+			line-clamp: 2;
 		}
 		.service {
 			display: none;
