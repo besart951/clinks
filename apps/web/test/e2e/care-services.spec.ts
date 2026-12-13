@@ -147,6 +147,12 @@ test(
 		await page.goto('/#/spitex/services');
 		await expect(workspace).toContainText('Stille Spitex Seeland');
 		await expect(denied).toBeVisible();
+		const info = page.locator('main details').filter({ hasText: 'Details zur Zugriffsprüfung' });
+		await info.locator('summary').click();
+		await expect(info).toContainText('Stille Spitex Seeland');
+		await expect(info).toContainText(/Rolle · .+/);
+		await expect(info).not.toContainText('Administrator');
+		await expect(info.locator('time')).toBeVisible();
 		await expect(table).toHaveCount(0);
 	},
 );

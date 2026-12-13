@@ -346,6 +346,26 @@
         "de-CH": "Deine Rolle erlaubt diesen Bereich nicht. Frage eine Administratorin oder einen Administrator.",
         "en-US": "Your role does not allow this area. Ask an administrator."
       },
+      "ui.ws.state.access_details": {
+        "de-CH": "Details zur Zugriffsprüfung",
+        "en-US": "Access check details"
+      },
+      "ui.ws.state.access_role": {
+        "de-CH": "Rolle · {role}",
+        "en-US": "Role · {role}"
+      },
+      "ui.ws.state.access_missing": {
+        "de-CH": "Keine Rolle geladen",
+        "en-US": "No role loaded"
+      },
+      "ui.ws.state.access_busy": {
+        "de-CH": "Daten werden abgeglichen",
+        "en-US": "Sync in progress"
+      },
+      "ui.ws.state.access_idle": {
+        "de-CH": "Kein laufender Abgleich",
+        "en-US": "No sync in progress"
+      },
       "ui.ws.state.forbidden_back": {
         "de-CH": "Zur Startseite",
         "en-US": "Go to the start page"
@@ -5597,6 +5617,10 @@
       "ui.ws.finance.drafts": {
         "de-CH": "Entwürfe",
         "en-US": "Drafts"
+      },
+      "ui.ws.finance.back_to_filters": {
+        "de-CH": "Zur Suche und zu den Filtern",
+        "en-US": "Back to search and filters"
       },
       "ui.ws.finance.search": {
         "de-CH": "Nummer oder Kontakt",
