@@ -101,6 +101,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Gemeinsame Landingpage und getrennte Anwendungen unter `www.clinks.ch` und `codelinks.clinks.ch` auf debi.
 - [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.
 - [x] Parallelbetrieb von zwei isolierten Runnern auf zep und stabile Konfigurationspfade für PowerSync.
+- [x] Rücksicherung mit den ursprünglichen PostgreSQL-Rollen, überprüften Mitgliedschaften und Migrationen auf einem isolierten Prüfcluster. [#540](https://github.com/besart951/clinks/issues/540)
 - [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.
 - [x] Im API-Browsertest Web-Build und Vorbereitung der Testdatenbanken gleichzeitig starten.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.

@@ -8,13 +8,21 @@ latest=$(ls -1d backups/20*T* | tail -1)
 (cd "$latest"; sha256sum -c --quiet SHA256SUMS)
 img=$(docker inspect -f '{{.Image}}' clinks-storage-postgres-1)
 name=clinks-drill-$$
-docker run -d --name "$name" --network none --memory 384m --cpus 0.6 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_USER=restore_admin -e POSTGRES_DB=clinks "$img" postgres -c wal_level=logical >/dev/null
+docker run -d --name "$name" --network none --memory 384m --cpus 0.6 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_USER=postgres -e POSTGRES_DB=clinks "$img" postgres -c wal_level=logical >/dev/null
 trap 'docker rm -fv "$name" >/dev/null' EXIT
 for i in {1..50}; do
-    if docker exec "$name" pg_isready -U restore_admin -d clinks -h 127.0.0.1 >/dev/null; then break; fi
+    if docker exec "$name" pg_isready -U postgres -d clinks -h 127.0.0.1 >/dev/null; then break; fi
     sleep 1
 done
-docker exec -i "$name" psql -Xq -v ON_ERROR_STOP=1 -U restore_admin -d clinks < "$latest/roles.sql"
-docker exec -i "$name" pg_restore -U restore_admin -d clinks --exit-on-error < "$latest/database.dump"
-docker exec "$name" psql -XAt -U restore_admin -d clinks -c 'SELECT count(*) FROM schema_migrations'
+# PostgreSQL 18 checks the original grantor. Bootstrap with the same superuser
+# as the source. Only its CREATE is redundant, keep ALTER ROLE and all grants.
+sed '/^CREATE ROLE postgres;$/d' "$latest/roles.sql" | docker exec -i "$name" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d clinks
+docker exec -i "$name" pg_restore -U postgres -d clinks --exit-on-error < "$latest/database.dump"
+query() { docker exec "$name" psql -XAt -v ON_ERROR_STOP=1 -U postgres -d clinks -c "$1"; }
+[[ $(query "SELECT pg_has_role('clinks_api','clinks_app','MEMBER')
+    AND pg_has_role('clinks_replication','clinks_sync','MEMBER')
+    AND NOT pg_has_role('clinks_api','postgres','MEMBER')") == t ]]
+count=$(query 'SELECT count(*) FROM schema_migrations')
+[[ "$count" =~ ^[1-9][0-9]*$ ]]
+echo "Restored $count migrations and verified role memberships."
 echo "Restore passed: $latest"
