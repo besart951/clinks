@@ -1,0 +1,8 @@
+[Unit]
+Description=CLinks isolated release VM on demand
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/clinks-ci/kvm/runner.sh
+TimeoutStartSec=72min
+UMask=0077
+NoNewPrivileges=yes

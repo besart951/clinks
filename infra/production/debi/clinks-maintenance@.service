@@ -1,0 +1,10 @@
+[Unit]
+Description=CLinks %i
+After=docker.service
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/clinks
+ExecStart=/bin/bash /srv/clinks/%i.sh
+UMask=0077
+Nice=10
+TimeoutStartSec=20min

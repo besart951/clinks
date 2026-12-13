@@ -2,6 +2,11 @@
 set -euo pipefail
 umask 077
 cd /srv/clinks
+if docker volume inspect clinks-storage_database >/dev/null 2>&1; then
+    for name in owner api-password replication-password metadata-password sync-token storage-key signing.pem; do
+        test -s "config/$name" || { echo "Missing key for existing database: $name" >&2; exit 1; }
+    done
+fi
 install -d -m 700 config releases
 cd config
 for name in owner api-password replication-password metadata-password sync-token; do

@@ -1,0 +1,83 @@
+import /etc/caddy/Caddyfile
+
+# Headers for every host: HTTPS only from the first visit on, no MIME sniffing, no full URLs to other sites.
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+(deny-frame-headers) {
+	Content-Security-Policy "frame-ancestors 'none'"
+	X-Frame-Options DENY
+}
+
+# Only the standalone, anonymous booking document can be displayed on another site.
+(booking-frame-policy) {
+	@bookingDocument path /embed/book /embed/book/ /embed/book/index.html
+	@protectedDocument not path /embed/book /embed/book/ /embed/book/index.html
+	header @protectedDocument {
+		import deny-frame-headers
+	}
+	header @bookingDocument Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors https: http://localhost:* http://127.0.0.1:*"
+}
+(booking-widget) {
+	handle @bookingDocument {
+		root * /srv/clinks/current
+		rewrite * /embed/book/index.html
+		file_server {
+			disable_canonical_uris
+		}
+	}
+	handle /embed/api/public/booking/* {
+		uri strip_prefix /embed/api
+		reverse_proxy api:8787 {
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	handle /embed/assets/* {
+		root * /srv/clinks/current
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}
+
+codelinks.clinks.ch {
+	root * /srv/clinks/current
+	encode zstd gzip
+	header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
+	header /service-worker.js Cache-Control "no-cache"
+	import security
+	import booking-frame-policy
+	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+	route {
+		@pending not file /index.html
+		respond @pending 503
+		import booking-widget
+		try_files {path} /index.html
+		@appShell path / /index.html
+		header @appShell Cache-Control "no-cache"
+		file_server
+	}
+}
+api.clinks.ch {
+	import security
+	header {
+		import deny-frame-headers
+	}
+	reverse_proxy api:8787
+}
+sync.clinks.ch {
+	import security
+	@control path /api/* /probes/*
+	respond @control 404
+	reverse_proxy powersync:8080
+}
+collab.clinks.ch {
+	import security
+	reverse_proxy collab:1234
+}
