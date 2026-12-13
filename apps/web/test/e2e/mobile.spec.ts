@@ -441,9 +441,13 @@ test('shows an appointment in a sheet on a tap and opens it from there', { tag: 
 	await expect.poll(async () => (await start.boundingBox())!.width).toBeGreaterThan(144);
 	expect((await end.boundingBox())!.y).toBeGreaterThan((await start.boundingBox())!.y);
 	const footer = editor.locator('[data-slot="dialog-footer"]');
-	const save = footer.getByRole('button', { name: 'Speichern' });
-	const remove = footer.getByRole('button', { name: 'Löschen' });
-	expect((await save.boundingBox())!.y).toBe((await remove.boundingBox())!.y);
+	await expect(footer.getByRole('button', { name: 'Löschen' })).toBeInViewport();
+	await expect(footer.getByRole('button', { name: 'Speichern' })).toBeInViewport();
+	// Read all three positions in the same animation frame while the dialog settles after resizing.
+	const actions = footer.getByRole('button');
+	await expect(actions).toHaveCount(3);
+	const tops = await actions.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
+	expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
 	expect(
 		await editor.locator('#appointment-form').evaluate((form) => {
 			const body = form.parentElement!;
