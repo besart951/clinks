@@ -3,8 +3,7 @@
     "props": 5
   },
   "apps/web/src/lib/components/calendar/AppointmentSheet.svelte": {
-    "props": 5,
-    "lines": 421
+    "props": 5
   },
   "apps/web/src/lib/components/calendar/DateJump.svelte": {
     "props": 5

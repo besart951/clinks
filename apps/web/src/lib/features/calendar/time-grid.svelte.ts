@@ -2,7 +2,7 @@ import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/do
 import type { Appointment } from '@clinks/domain/appointments';
 import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
 import { GridScale, gridStep } from './grid-scale.svelte';
-import { appointmentPress, slotPress } from './press';
+import { appointmentPress, GridPress, slotPress } from './press';
 import type { GridColumn, GridHandlers, GridView } from './grid-types';
 import { TimeZoom } from './zoom.svelte';
 import type { Preferences } from '../../platform/types.ts';
@@ -60,7 +60,7 @@ export class TimeGridModel {
 	/** The click that follows a resize must not open the appointment. */
 	#swallowClick = false;
 	/** The last press came from a finger: the hover card stays shut (focus returning from the sheet would open it). */
-	#touched = false;
+	readonly press = new GridPress();
 
 	constructor(input: () => GridInput, preferences: Preferences) {
 		this.#input = input;
@@ -120,26 +120,14 @@ export class TimeGridModel {
 	});
 
 	setPeek(id: string, open: boolean) {
-		if (open && (this.selection.dragging || this.resizing || this.#touched)) return;
+		if (open && (this.selection.dragging || this.resizing || this.press.touched)) return;
 		if (open) this.peek = id;
 		else if (this.peek === id) this.peek = null;
 	}
 
-	/** Remembers whether the last press came from a finger. For `{@attach}` on the frame. */
-	watchTouch(frame: HTMLElement) {
-		const onPointer = (event: PointerEvent) => (this.#touched = event.pointerType === 'touch');
-		const onKey = () => (this.#touched = false);
-		frame.addEventListener('pointerdown', onPointer, { capture: true });
-		frame.addEventListener('keydown', onKey, { capture: true });
-		return () => {
-			frame.removeEventListener('pointerdown', onPointer, { capture: true });
-			frame.removeEventListener('keydown', onKey, { capture: true });
-		};
-	}
-
 	slotClick(event: MouseEvent, column: GridColumn) {
 		if (event.target !== event.currentTarget) return;
-		const action = slotPress(event, this.selection.selectedId !== null);
+		const action = slotPress(this.press.source(event), this.selection.selectedId !== null);
 		if (action === 'clear') this.selection.selectedId = null;
 		else if (action === 'create' && this.editable)
 			this.handlers.create(
@@ -152,7 +140,7 @@ export class TimeGridModel {
 	appointmentClick(event: MouseEvent, appointment: Appointment) {
 		this.peek = null;
 		if (this.#swallowClick) return;
-		const action = appointmentPress(event, this.selection.selectedId === appointment.id, true);
+		const action = appointmentPress(this.press.source(event), this.selection.selectedId === appointment.id, true);
 		if (action === 'open') this.handlers.open(appointment);
 		else this.selection.selectedId = appointment.id;
 		if (action === 'peek') this.touchPeek = appointment;

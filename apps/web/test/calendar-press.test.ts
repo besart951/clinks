@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appointmentPress, slotPress } from '../src/lib/features/calendar/press';
+import { appointmentPress, GridPress, slotPress } from '../src/lib/features/calendar/press';
 
 /** A click as the browser reports it: `detail` counts the clicks, 0 for a key press. */
 function click(detail: number, pointerType = 'mouse') {
@@ -7,6 +7,13 @@ function click(detail: number, pointerType = 'mouse') {
 }
 
 describe('appointmentPress', () => {
+	it('preserves a touch gesture when WebKit translates the click to a mouse event', () => {
+		const press = new GridPress();
+		press.touched = true;
+		expect(appointmentPress(press.source(click(1)), false, true)).toBe('peek');
+		expect(slotPress(press.source(click(1)), false)).toBe('create');
+		expect(appointmentPress(press.source(click(0)), true, true)).toBe('open');
+	});
 	it('marks on a click and opens on a double click', () => {
 		expect(appointmentPress(click(1), false)).toBe('mark');
 		expect(appointmentPress(click(1), true)).toBe('mark');

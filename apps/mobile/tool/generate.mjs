@@ -47,6 +47,8 @@ const keys = [
 	'ui.ws.auth.hide_password',
 	'ui.ws.module.contacts',
 	'ui.ws.contacts.empty_title',
+	'ui.loading',
+	'ui.ws.state.error_title',
 	'error.internal',
 	'error.ws.offline',
 	'ui.ws.auth.verify_submit',

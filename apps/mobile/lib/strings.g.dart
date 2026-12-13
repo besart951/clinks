@@ -11,6 +11,8 @@ const labels = <String, List<String>>{
   'ui.ws.auth.hide_password': ["Passwort verbergen", "Hide password"],
   'ui.ws.module.contacts': ["Kontakte", "Contacts"],
   'ui.ws.contacts.empty_title': ["Keine Kontakte gefunden", "No contacts found"],
+  'ui.loading': ["Wird geladen …", "Loading …"],
+  'ui.ws.state.error_title': ["Daten konnten nicht geladen werden", "Data could not be loaded"],
   'error.internal': ["Ein interner Fehler ist aufgetreten. Bitte versuche es erneut.", "An internal error occurred. Please try again."],
   'error.ws.offline': ["Keine Verbindung. Die Änderung wurde nicht gespeichert.", "You are offline. The change was not saved."],
   'ui.ws.auth.verify_submit': ["Bestätigen", "Confirm"],

@@ -4378,6 +4378,26 @@
         "de-CH": "Tag",
         "en-US": "Day"
       },
+      "ui.ws.calendar.previous_days": {
+        "de-CH": "Vorherige Tage anzeigen",
+        "en-US": "Show previous days"
+      },
+      "ui.ws.calendar.next_days": {
+        "de-CH": "Weitere Tage anzeigen",
+        "en-US": "Show more days"
+      },
+      "ui.ws.calendar.visible_days": {
+        "de-CH": "Tage {first}–{last} von {total}",
+        "en-US": "Days {first}–{last} of {total}"
+      },
+      "ui.ws.calendar.days_region": {
+        "de-CH": "Termine der Woche",
+        "en-US": "Weekly appointments"
+      },
+      "ui.ws.calendar.excluding": {
+        "de-CH": "Ohne {name}",
+        "en-US": "Excluding {name}"
+      },
       "ui.ws.calendar.view_week": {
         "de-CH": "Woche",
         "en-US": "Week"
@@ -15745,6 +15765,10 @@
       "ui.ws.filter.button_active": {
         "de-CH": "Filter, {count} aktiv",
         "en-US": "Filter, {count} active"
+      },
+      "ui.ws.filter.remove": {
+        "de-CH": "Filter «{filter}» entfernen",
+        "en-US": "Remove “{filter}” filter"
       },
       "ui.ws.filter.reset": {
         "de-CH": "Filter zurücksetzen",
