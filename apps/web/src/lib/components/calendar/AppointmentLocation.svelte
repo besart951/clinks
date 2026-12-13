@@ -10,7 +10,7 @@
 	import AppointmentRow from './AppointmentRow.svelte';
 
 	/**
-	 * Where: a filled-in location reads as one line with where it came from; a click makes it editable, with the
+	 * Where: a filled-in location shows where it came from; a click makes it editable, with the
 	 * client's address one click away again. An empty location is a field right away.
 	 */
 	let { form, clientAddress }: { form: AppointmentFormModel; clientAddress: string } = $props();
@@ -32,12 +32,12 @@
 	{#if summary}
 		<button
 			type="button"
-			class="group hover:bg-muted/60 -mx-2.5 flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5 text-left"
+			class="group hover:bg-muted/60 -mx-2.5 flex min-h-9 min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg px-2.5 text-left"
 			aria-label={workspace.t('ui.ws.calendar.change_location', { location: form.value.location })}
 			onclick={() => (editing = true)}
 		>
-			<span class="flex min-w-0 items-center gap-2">
-				<span class="truncate text-sm">{form.value.location}</span>
+			<span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+				<span class="text-sm wrap-anywhere">{form.value.location}</span>
 				<Badge variant="secondary">
 					{workspace.t(form.locationFromClient ? 'ui.ws.calendar.location_client' : 'ui.ws.calendar.location_custom')}
 				</Badge>

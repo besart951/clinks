@@ -1,13 +1,53 @@
+import 'dart:async';
+
 import 'package:clinks_mobile/main.dart';
 import 'package:clinks_mobile/models.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('password visibility toggles without losing input', (tester) async {
+  testWidgets(
+    'waits for the tenant sync before declaring the directory empty',
+    (tester) async {
+      final rows = StreamController<List<String>>(sync: true);
+      addTearDown(rows.close);
+      Future<void> show({bool synced = false, bool failed = false}) =>
+          tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: ContactDirectory(
+                  contacts: rows.stream,
+                  synced: synced,
+                  failed: failed,
+                  t: (key) => key,
+                ),
+              ),
+            ),
+          );
+
+      await show();
+      rows.add([]);
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('ui.ws.contacts.empty_title'), findsNothing);
+      await show(failed: true);
+      expect(find.text('ui.ws.state.error_title'), findsOneWidget);
+      await show(synced: true);
+      expect(find.text('ui.ws.contacts.empty_title'), findsOneWidget);
+      rows.add(['Mira Felsen']);
+      await tester.pump();
+      expect(find.text('Mira Felsen'), findsOneWidget);
+      expect(find.text('ui.ws.contacts.empty_title'), findsNothing);
+    },
+  );
+
+  testWidgets('password visibility toggles without losing input', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: WorkspacePage()));
     final field = find.byWidgetPredicate(
-      (widget) => widget is TextField &&
+      (widget) =>
+          widget is TextField &&
           (widget.autofillHints?.contains(AutofillHints.password) ?? false),
     );
     expect(tester.widget<TextField>(field).obscureText, isTrue);

@@ -2,11 +2,13 @@
 	What the calendar shows, as visible chips rather than a menu: appointments and tasks, only one's own, the kinds of
 	the workspace's modules, and who else (a menu, as the team can be long). As in the design, a coloured chip is tinted
 	with a filled dot when pressed and plain with a hollow ring when not, so its state does not rest on colour; a
-	neutral chip carries a tick. The row scrolls sideways on a phone; `lead` comes first (the period on a phone). The
+	neutral chip carries a tick. On a phone the period stays beside the filter toggle and applied filters remain visible. The
 	board sorts one type by status, so there the type chips pick one; kinds, people and «Abgesagte» only concern
 	appointments.
 -->
 <script lang="ts">
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import { Button } from '@clinks/ui/components/ui/button';
 	import Count from '@clinks/ui/kit/Count.svelte';
 	import type { Snippet } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
@@ -41,6 +43,25 @@
 	const shows = (type: CalendarType) => (boarded ? boarded === type : model.shows(type));
 	const appointments = $derived(shows('appointments'));
 	const hiddenCount = $derived(model.hiddenPeople.length + (model.showOpen ? 0 : 1));
+	let expanded = $state(false);
+	const filterId = $props.id();
+	const summary = $derived.by(() => {
+		const items: string[] = [];
+		if (model.onlyMine) items.push(workspace.t('ui.ws.calendar.only_mine'));
+		if (types.length > 1) {
+			for (const type of types)
+				if (!shows(type)) items.push(workspace.t('ui.ws.calendar.excluding', { name: workspace.t(typeLabels[type]) }));
+		}
+		if (appointments) {
+			for (const kind of access.kinds) {
+				if (model.hiddenKinds.includes(kind))
+					items.push(workspace.t('ui.ws.calendar.excluding', { name: workspace.t(`ui.ws.calendar.kind_${kind}`) }));
+			}
+			if (!model.onlyMine && hiddenCount > 0)
+				items.push(workspace.t('ui.ws.calendar.people_hidden', { count: hiddenCount }));
+		}
+		return items;
+	});
 	const chip =
 		'bg-card text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors pointer-coarse:min-h-9';
 	/** The colour a chip carries; the same as the kind's dot elsewhere (lists, start page). */
@@ -72,19 +93,37 @@
 	</button>
 {/snippet}
 
+{#if lead && !board}
+	<div class="flex flex-wrap items-center justify-between gap-1.5 print:hidden">
+		{@render lead()}
+		<Button variant="outline" aria-controls={filterId} aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+			<SlidersHorizontal />{workspace.t('ui.ws.filter.title')}
+			<ChevronDown class={expanded ? 'rotate-180' : ''} />
+		</Button>
+	</div>
+	{#if !expanded && summary.length}
+		<p class="text-primary mt-2 text-xs font-medium">{summary.join(' · ')}</p>
+	{/if}
+{/if}
+
 <div
-	class="-m-1 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden p-1 [scrollbar-width:none] print:hidden"
+	id={filterId}
+	class="items-center gap-1.5 print:hidden {lead && !board
+		? expanded
+			? 'mt-2 flex flex-wrap'
+			: 'hidden'
+		: 'flex flex-wrap'}"
 	role="group"
 	aria-label={workspace.t('ui.ws.filter.title')}
 >
-	{@render lead?.()}
+	{#if board}{@render lead?.()}{/if}
 	{#if types.length > 1}
 		{#each types as type (type)}
 			{@render tinted(workspace.t(typeLabels[type]), typeColors[type], shows(type), () =>
 				board ? model.showOnly(type) : model.toggleType(type),
 			)}
 		{/each}
-		<span class="bg-border mx-1 h-5 w-px shrink-0" aria-hidden="true"></span>
+		<span class="bg-border mx-1 hidden h-5 w-px shrink-0 md:block" aria-hidden="true"></span>
 	{/if}
 	<button
 		type="button"

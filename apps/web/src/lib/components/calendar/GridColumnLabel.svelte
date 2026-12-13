@@ -24,7 +24,7 @@
 		</button>
 	{/if}
 	{#if column.day}
-		<p class="grid justify-items-center gap-0.5 leading-none">
+		<p class="grid justify-items-center gap-0.5 leading-none {column.hide ? 'pe-8 pointer-coarse:pe-10' : ''}">
 			<span
 				class="text-[11px] font-medium {column.highlight ? 'text-primary' : 'text-muted-foreground'}"
 				aria-hidden="true"

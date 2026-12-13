@@ -43,6 +43,18 @@ class RecordingBackend extends MobileBackend {
 class LogoutBackend extends MobileBackend {
   LogoutBackend() : super('de-CH');
   String? revoked;
+
+  @override
+  Future<PowerSyncCredentials?> fetchCredentials() async {
+    final current = session;
+    return current == null
+        ? null
+        : PowerSyncCredentials(
+            endpoint: 'https://sync.example.test',
+            token: current.accessToken,
+          );
+  }
+
   @override
   Future<dynamic> request(String path, {Map<String, dynamic>? body}) async {
     expect(path, '/auth/sign-out');
@@ -74,6 +86,26 @@ class DelayedBackend extends MobileBackend {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'sync uses only the active session after tenant changes and logout',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final backend = LogoutBackend();
+      for (final token in ['practice', 'care', 'practice-again']) {
+        await backend.adopt({
+          'accessToken': token,
+          'expiresAt': DateTime.now()
+              .toUtc()
+              .add(const Duration(hours: 1))
+              .toIso8601String(),
+        });
+        expect((await backend.getCredentialsCached())?.token, token);
+        expect((await backend.prefetchCredentials())?.token, token);
+      }
+      await backend.logout();
+      expect(await backend.getCredentialsCached(), isNull);
+    },
+  );
   test(
     'a delayed authorization failure never retries in a new tenant',
     () async {

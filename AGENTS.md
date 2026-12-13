@@ -95,6 +95,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] CI prüft die Einsatzübergabe zur Zeit der Demodaten und wartet für Migrationen auf PostgreSQL über TCP (#529).
 
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
+- [x] Nachprüfung mit Playwright und Android-Emulator. Datum und Zeit beim Bearbeiten zuerst, ganze Tage mit Wochensteuerung, erkennbare Filter, vier sichtbare Finanzansichten und Rollenprüfung nach Mandantenwechsel. Flutter synchronisiert mit der aktiven Mandantensitzung und unterscheidet den ersten Abgleich von einem leeren Verzeichnis. [#534](https://github.com/besart951/clinks/issues/534)
 - [x] Playwright-Rundgang auf Desktop und Handy. Praxiserstellung in der Demo repariert, Passwortwechsel geführt, Rollenentwürfe geklärt und Start, Kontakte, Kalender sowie Rechnungen übersichtlicher dargestellt. [#532](https://github.com/besart951/clinks/issues/532)
 - [x] Gemeinsame Landingpage und getrennte Anwendungen unter `www.clinks.ch` und `codelinks.clinks.ch` auf debi.
 - [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.

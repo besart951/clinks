@@ -10,6 +10,7 @@
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import AppointmentPeek from './AppointmentPeek.svelte';
+	import WeekScroll from './WeekScroll.svelte';
 	import GridColumnLabel from './GridColumnLabel.svelte';
 	import GridTrack from './GridTrack.svelte';
 	import { dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
@@ -35,8 +36,12 @@
 	const grid = new TimeGridModel(() => ({ columns, handlers, selection, view }), workspace.platform.preferences);
 	const scale = grid.scale;
 	const gridId = $props.id();
+	let frame = $state<HTMLDivElement>();
+	const week = $derived(!scale.horizontal && columns.length > 1 && columns.every((column) => column.day));
 	/** Height of the horizontal layout's rows, for the label column's resize handle. */
 	let rowsHeight = $state(0);
+	// Fit a whole number of days beside the fixed clock, so the last visible appointment is readable.
+	const visibleDays = $derived(Math.max(1, Math.min(columns.length, Math.floor((scale.width - 56) / 112))));
 	const nowInView = $derived(scale.nowShown && columns.some((column) => column.highlight || column.now));
 	const zoomButton =
 		'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40';
@@ -77,13 +82,23 @@
 		</button>
 	</div>{/if}
 
-<!-- Reserves room below for the hint line and the page padding. -->
+{#if week && frame && visibleDays < columns.length}
+	<WeekScroll {frame} days={columns.length} {visibleDays} />
+{/if}
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region must be reachable by keyboard) -->
 <div
+	bind:this={frame}
+	id={gridId}
+	role={week ? 'region' : undefined}
+	aria-label={week ? workspace.t('ui.ws.calendar.days_region') : undefined}
+	tabindex={week ? 0 : undefined}
 	{@attach (frame) => scale.observe(frame)}
 	{@attach (frame) => scale.gestures(frame)}
-	{@attach (frame) => grid.watchTouch(frame)}
+	{@attach (frame) => grid.press.watch(frame)}
 	data-reserve="64"
 	data-zoom={scale.zoom.of(scale.axis)}
+	style:scroll-padding-left={week ? '3.5rem' : undefined}
 	class="rounded-xl border {scale.zoomed && !scale.horizontal ? 'overflow-auto overscroll-contain' : 'overflow-x-auto'}"
 	style:max-height={scale.zoomed && !scale.horizontal ? `${Math.max(320, scale.available)}px` : undefined}
 	style:touch-action="pan-x pan-y"
@@ -143,8 +158,14 @@
 			{/each}
 		</div>
 	{:else}
-		<div class="grid min-w-0" style:grid-template-columns="3.5rem repeat({columns.length}, minmax(7rem, 1fr))">
-			<div class="bg-background sticky top-0 z-10 flex items-stretch border-b">{@render view.corner?.(56)}</div>
+		<div
+			class="grid min-w-0"
+			style:grid-template-columns="3.5rem repeat({columns.length}, minmax(7rem, 1fr))"
+			style:width={week ? `calc(3.5rem + (100% - 3.5rem) * ${columns.length / visibleDays})` : undefined}
+		>
+			<div class="bg-background sticky top-0 z-[12] flex items-stretch border-b {week ? 'left-0 border-r' : ''}">
+				{@render view.corner?.(56)}
+			</div>
 			{#each columns as column (column.key)}
 				<div
 					data-grid-head
@@ -156,7 +177,7 @@
 					<GridColumnLabel {column} {view} labelWidth={scale.labelWidth} />
 				</div>
 			{/each}
-			<div class="relative" style:height="{scale.length}px">
+			<div class={week ? 'bg-background sticky left-0 z-[11] border-r' : 'relative'} style:height="{scale.length}px">
 				{#each gridHours as hour (hour)}
 					<span
 						class="text-muted-foreground absolute right-2 -translate-y-1/2 text-[11px] tabular-nums"

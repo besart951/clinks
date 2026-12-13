@@ -1199,7 +1199,7 @@ test('opens appointments in a dialog on a double click', { tag: '@calendar' }, a
 	await expect(first).toHaveAttribute('aria-current', 'true');
 	await expect(dialog).toBeHidden();
 	await first.dblclick();
-	await expect(dialog.getByLabel('Titel')).toBeFocused();
+	await expect(dialog.getByLabel('Datum', { exact: true })).toBeFocused();
 	const title = await dialog.getByLabel('Titel').inputValue();
 	// Unsaved edits are not dropped silently when closing.
 	await dialog.getByLabel('Titel').fill('Geändert');

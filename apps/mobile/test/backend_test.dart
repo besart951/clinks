@@ -16,14 +16,25 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('clinks-mobile-');
       addTearDown(() => dir.delete(recursive: true));
       final client = MobileBackend('de-CH');
+      addTearDown(client.close);
       await client.login(email!, password!);
-      final tenant = client.tenants.first;
-      await client.open(tenant, databasePath: '${dir.path}/workspace.db');
-      final contacts = await client.database!
-          .watch('SELECT tenant_id FROM parties')
-          .firstWhere((rows) => rows.isNotEmpty)
-          .timeout(const Duration(seconds: 45));
-      expect(contacts.every((row) => row['tenant_id'] == tenant.id), isTrue);
+      Future<void> checkTenant(int index) async {
+        final tenant = client.tenants[index];
+        await client.open(tenant, databasePath: '${dir.path}/workspace.db');
+        final contacts = await client.database!
+            .watch('SELECT tenant_id FROM parties')
+            .firstWhere((rows) => rows.isNotEmpty)
+            .timeout(const Duration(seconds: 45));
+        expect(contacts.every((row) => row['tenant_id'] == tenant.id), isTrue);
+      }
+
+      await checkTenant(0);
+      if (Platform.environment['CLINKS_TEST_MULTI'] == '1') {
+        await checkTenant(1);
+        await client.logout();
+        await client.login(email, password);
+        await checkTenant(0);
+      }
       await client.logout();
       expect(client.session, isNull);
       expect(await client.store.read(key: 'refresh'), isNull);

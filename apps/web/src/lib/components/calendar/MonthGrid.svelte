@@ -20,7 +20,7 @@
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import { isoWeekday, today } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { appointmentPress } from '#lib/features/calendar/press';
+	import { appointmentPress, GridPress } from '#lib/features/calendar/press';
 
 	/** `days` are the weeks of the month without hidden weekdays, so each row has as many days as there are columns. */
 	let {
@@ -36,6 +36,7 @@
 		selectedId?: string | null;
 	} = $props();
 	const workspace = useWorkspace();
+	const input = new GridPress();
 	const weekdays = $derived([...new Set(days.map(isoWeekday))].sort());
 	const headers = $derived(
 		weekdays.map((weekday) => {
@@ -45,12 +46,12 @@
 	);
 
 	function press(event: MouseEvent, appointment: Appointment) {
-		if (appointmentPress(event, selectedId === appointment.id) === 'open') handlers.open(appointment);
+		if (appointmentPress(input.source(event), selectedId === appointment.id) === 'open') handlers.open(appointment);
 		else selectedId = appointment.id;
 	}
 </script>
 
-<div class="overflow-hidden rounded-xl border">
+<div {@attach (frame) => input.watch(frame)} class="overflow-hidden rounded-xl border">
 	<div
 		class="grid border-b text-center text-xs font-medium"
 		style:grid-template-columns="repeat({weekdays.length}, minmax(0, 1fr))"

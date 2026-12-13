@@ -95,6 +95,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   Widget build(BuildContext context) {
     final challenge = backend.challenge != null || backend.verification != null;
     final db = backend.database;
+    final directory = contacts;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -131,23 +132,18 @@ class _WorkspacePageState extends State<WorkspacePage> {
             children: [
               if (busy) const LinearProgressIndicator(),
               if (error != null) Text(error!, semanticsLabel: error),
-              if (db != null && contacts != null)
+              if (db != null && directory != null)
                 Expanded(
                   child: StreamBuilder(
-                    stream: contacts,
-                    builder: (context, snapshot) {
-                      final rows = snapshot.data ?? [];
-                      if (rows.isEmpty) {
-                        return Center(
-                          child: Text(t('ui.ws.contacts.empty_title')),
-                        );
-                      }
-                      return ListView(
-                        children: [
-                          for (final name in rows) ListTile(title: Text(name)),
-                        ],
-                      );
-                    },
+                    stream: db.statusStream,
+                    initialData: db.currentStatus,
+                    builder: (context, status) => ContactDirectory(
+                      contacts: directory,
+                      synced: status.data?.hasSynced == true,
+                      failed:
+                          status.hasError || status.data?.downloadError != null,
+                      t: t,
+                    ),
                   ),
                 )
               else if (backend.session != null) ...[
@@ -249,6 +245,47 @@ class _WorkspacePageState extends State<WorkspacePage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// An empty local query is only conclusive after the first sync for this tenant.
+class ContactDirectory extends StatelessWidget {
+  const ContactDirectory({
+    super.key,
+    required this.contacts,
+    required this.synced,
+    required this.failed,
+    required this.t,
+  });
+
+  final Stream<List<String>> contacts;
+  final bool synced;
+  final bool failed;
+  final String Function(String) t;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: contacts,
+      builder: (context, snapshot) {
+        final rows = snapshot.data;
+        if (rows != null && rows.isNotEmpty) {
+          return ListView.builder(
+            itemCount: rows.length,
+            itemBuilder: (context, index) => ListTile(title: Text(rows[index])),
+          );
+        }
+        if (failed || snapshot.hasError) {
+          return Center(child: Text(t('ui.ws.state.error_title')));
+        }
+        if (!synced || rows == null) {
+          return Center(
+            child: CircularProgressIndicator(semanticsLabel: t('ui.loading')),
+          );
+        }
+        return Center(child: Text(t('ui.ws.contacts.empty_title')));
+      },
     );
   }
 }

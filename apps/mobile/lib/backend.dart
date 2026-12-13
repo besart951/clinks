@@ -152,10 +152,11 @@ class MobileBackend extends PowerSyncBackendConnector {
 
   Future<void> open(TenantSummary tenant, {String? databasePath}) async {
     await cleanup;
-    await adopt(await authorized('/me/tenant', body: {'tenantId': tenant.id}));
+    final next = await authorized('/me/tenant', body: {'tenantId': tenant.id});
     final previous = database;
     database = null;
     if (previous != null) await _close(previous, clear: true);
+    await adopt(next);
     final path =
         databasePath ??
         '${(await getApplicationSupportDirectory()).path}/workspace.db';
@@ -181,6 +182,15 @@ class MobileBackend extends PowerSyncBackendConnector {
       rethrow;
     }
   }
+
+  // This connector outlives its databases. The session already caches the current
+  // tenant's token and coalesces refreshes. Never reuse the SDK's previous token
+  // or a prefetch that started for another database.
+  @override
+  Future<PowerSyncCredentials?> getCredentialsCached() => fetchCredentials();
+
+  @override
+  Future<PowerSyncCredentials?> prefetchCredentials() => fetchCredentials();
 
   @override
   Future<PowerSyncCredentials?> fetchCredentials() async {

@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
+	import X from '@lucide/svelte/icons/x';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -33,6 +34,16 @@
 	const model = new InvoiceListModel(workspace);
 	// A link such as the start page's «Überfällige Rechnungen» opens the list filtered (`?status=late`).
 	model.status = routeQuery(page.url).get('status') ?? '';
+	const statuses = $derived([
+		{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
+		{ value: reminderDueFilter, label: workspace.t('ui.ws.finance.reminder_due') },
+		{ value: lateFilter, label: workspace.t('ui.ws.finance.late') },
+		...invoiceStatuses.map((status) => ({
+			value: status,
+			label: workspace.t(`ui.ws.invoice.status.${status}`),
+		})),
+	]);
+	const activeStatus = $derived(statuses.find((option) => option.value === model.status));
 	const canWrite = $derived(workspace.session.can('finance.write'));
 	onMount(() => {
 		const stop = model.resource.connect();
@@ -128,21 +139,20 @@
 		>
 			{#snippet filters()}
 				<FilterField label={workspace.t('ui.ws.status')}>
-					<Choice
-						bind:value={model.status}
-						label={workspace.t('ui.ws.status')}
-						options={[
-							{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
-							{ value: reminderDueFilter, label: workspace.t('ui.ws.finance.reminder_due') },
-							{ value: lateFilter, label: workspace.t('ui.ws.finance.late') },
-							...invoiceStatuses.map((status) => ({
-								value: status,
-								label: workspace.t(`ui.ws.invoice.status.${status}`),
-							})),
-						]}
-					/>
+					<Choice bind:value={model.status} label={workspace.t('ui.ws.status')} options={statuses} />
 				</FilterField>
 			{/snippet}
+			{#if model.status && activeStatus}
+				<Button
+					variant="secondary"
+					size="sm"
+					class="rounded-full"
+					onclick={() => (model.status = '')}
+					aria-label={workspace.t('ui.ws.filter.remove', { filter: activeStatus.label })}
+				>
+					{activeStatus.label}<X class="size-3.5" />
+				</Button>
+			{/if}
 		</FilterBar>
 		{#if model.rows.length === 0}
 			<EmptyState icon={ReceiptText} title={workspace.t('ui.ws.finance.no_invoices')} />

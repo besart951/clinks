@@ -6,6 +6,7 @@
 </script>
 
 <SectionNav
+	compactGrid
 	label={workspace.t('ui.ws.module.finance')}
 	links={[
 		{ path: '/finance', label: 'ui.ws.command.group_invoices', exact: true, match: '/finance/invoices' },

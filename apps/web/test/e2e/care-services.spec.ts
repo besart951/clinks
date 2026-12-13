@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, switchAccount } from './helpers';
 
 test.skip(
 	!!process.env.VITE_API_URL,
@@ -113,3 +113,40 @@ test('the client file shows the order and lets planners edit it', { tag: '@spite
 	await expect(sheet).toBeHidden();
 	await expect(page.getByText('Herzinsuffizienz, Hypertonie')).toBeVisible();
 });
+
+test(
+	'checks the current role when opening services immediately after changing workspaces',
+	{ tag: ['@spitex', '@shell', '@auth'] },
+	async ({ page }) => {
+		await signIn(page);
+		const workspace = page.getByRole('button', { name: 'Arbeitsbereich' });
+		const role = page.getByRole('button', { name: 'Kontomenü' });
+		const table = page.getByRole('region', { name: 'Leistungen pro Klientin' });
+		const denied = page.getByText('Kein Zugriff', { exact: true });
+		for (let attempt = 0; attempt < 2; attempt++) {
+			await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
+			await page.getByRole('link', { name: 'Rollen & Rechte' }).click();
+			await workspace.click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page
+				.getByRole('navigation', { name: 'Hauptnavigation' })
+				.getByRole('link', { name: /^Spitex/ })
+				.click();
+			await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
+			await expect(workspace).toContainText('Stille Spitex Seeland');
+			await expect(role).toContainText('Administrator');
+			await expect(table.or(denied)).toBeVisible();
+			await expect(table).toBeVisible();
+			await expect(denied).toHaveCount(0);
+			await workspace.click();
+			await page.getByRole('menuitem', { name: 'Stille Physio', exact: true }).click();
+			await expect(page).toHaveURL(/dashboard/);
+			await expect(table).toHaveCount(0);
+		}
+		await switchAccount(page, 'daniel.moser@spitex-seeland.ch');
+		await page.goto('/#/spitex/services');
+		await expect(workspace).toContainText('Stille Spitex Seeland');
+		await expect(denied).toBeVisible();
+		await expect(table).toHaveCount(0);
+	},
+);

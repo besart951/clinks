@@ -13,7 +13,7 @@
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Users from '@lucide/svelte/icons/users';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import AppointmentFooter from './AppointmentFooter.svelte';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import UserCheck from '@lucide/svelte/icons/user-check';
@@ -70,10 +70,9 @@
 		open = false;
 		reserveVisit = visit;
 	}
-	/** With a mouse the title takes focus; on a touch screen that would only pop up the keyboard. */
+	/** Leave focus to the dialog on touch devices, so the keyboard stays out of the way. */
 	const finePointer = new MediaQuery('pointer: fine');
 	let confirm = $state<ConfirmRequest | null>(null);
-	/** Who only reads the calendar sees the appointment as text, not as a locked form. */
 	const canWrite = $derived(fieldMode(session, 'calendar.write') === 'edit');
 	const reading = $derived(!canWrite && !!form.original);
 	const conflicts = $derived(open ? form.conflicts(appointments) : []);
@@ -86,23 +85,21 @@
 		open = true;
 	}
 
-	function confirmDiscard(then: () => void) {
-		confirm = {
-			title: workspace.t('ui.ws.unsaved.title'),
-			description: workspace.t('ui.ws.unsaved.text'),
-			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
-			destructive: true,
-			onConfirm: then,
-		};
-	}
-
 	function close(next: boolean) {
 		if (next) return;
 		if (!form.dirty || !canWrite) {
 			open = false;
 			return;
 		}
-		confirmDiscard(() => (open = false));
+		confirm = {
+			title: workspace.t('ui.ws.unsaved.title'),
+			description: workspace.t('ui.ws.unsaved.text'),
+			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
+			destructive: true,
+			onConfirm: () => {
+				open = false;
+			},
+		};
 	}
 
 	async function submit(event: SubmitEvent) {
@@ -169,17 +166,10 @@
 				? spitexServices.map((service) => ({ value: service, label: workspace.t(`ui.ws.spitex.service.${service}`) }))
 				: [],
 	);
-</script>
-
-{#snippet title()}
-	{workspace.t(
+	const title = $derived(
 		reading ? 'ui.ws.calendar.view_title' : form.original ? 'ui.ws.calendar.edit' : 'ui.ws.command.new_appointment',
-	)}
-{/snippet}
-
-{#snippet description()}
-	{form.original ? workspace.i18n.dateTime(form.original.start) : workspace.t('ui.ws.calendar.form_text')}
-{/snippet}
+	);
+</script>
 
 {#snippet fields()}
 	{#if reading && form.original}
@@ -192,6 +182,7 @@
 	{:else}
 		<form id="appointment-form" class="px-6 py-5" onsubmit={submit} novalidate>
 			<fieldset disabled={form.busy} class="grid gap-5">
+				{#if form.original}<AppointmentTimeFields {form} />{/if}
 				<AppointmentRow icon={Tag}>
 					<ToggleChoice
 						choice={{
@@ -265,7 +256,7 @@
 						{/if}
 					</div>
 				</AppointmentRow>
-				<AppointmentTimeFields {form} />
+				{#if !form.original}<AppointmentTimeFields {form} />{/if}
 				<AppointmentLocation {form} clientAddress={suggestedAddress} />
 				<AppointmentExtras {form} />
 				<div class="border-t pt-4">
@@ -368,18 +359,6 @@
 	{/if}
 {/snippet}
 
-{#snippet actions()}
-	{#if form.original && canWrite}<Button variant="ghost" class="text-destructive mr-auto" onclick={askDelete}>
-			<Trash2 class="size-4" />{workspace.t('ui.ws.delete')}
-		</Button>{/if}
-	<Button variant="outline" onclick={() => close(false)}>
-		{canWrite ? workspace.t('ui.ws.cancel') : workspace.t('ui.ws.close')}
-	</Button>
-	{#if canWrite}<Button type="submit" form="appointment-form" disabled={form.busy}>
-			{workspace.t('ui.save')}
-		</Button>{/if}
-{/snippet}
-
 <Dialog.Root {open} onOpenChange={close}>
 	<Dialog.Content
 		closeLabel={workspace.t('ui.ws.close')}
@@ -387,12 +366,12 @@
 		onOpenAutoFocus={(event) => {
 			if (!finePointer.current) return;
 			event.preventDefault();
-			document.querySelector<HTMLElement>('#a-title')?.focus();
+			document.querySelector<HTMLElement>(form.original ? '#a-date' : '#a-title')?.focus();
 		}}
 	>
 		<Dialog.Header class="border-b px-6 pe-12 pb-4">
 			<div class="flex flex-wrap items-center gap-2.5">
-				<Dialog.Title>{@render title()}</Dialog.Title>
+				<Dialog.Title>{workspace.t(title)}</Dialog.Title>
 				{#if canWrite && conflicts.length > 0}<StatusBadge
 						tone="warning"
 						label={conflicts.length === 1
@@ -403,12 +382,12 @@
 					{#if canWrite}<AppointmentStatusMenu {form} />{:else if reading}<AccessLabel access="view" />{/if}
 				</span>
 			</div>
-			{#if form.original}<Dialog.Description>{@render description()}</Dialog.Description>{/if}
+			{#if form.original}<Dialog.Description>
+					{reading ? workspace.i18n.dateTime(form.original.start) : contact?.name || form.original.title}
+				</Dialog.Description>{/if}
 		</Dialog.Header>
 		<div class="min-h-0 flex-1 overflow-y-auto">{@render fields()}</div>
-		<Dialog.Footer class="mx-0 shrink-0 flex-row flex-wrap items-center pb-[max(1rem,env(safe-area-inset-bottom))]">
-			{@render actions()}
-		</Dialog.Footer>
+		<AppointmentFooter {form} {canWrite} cancel={() => close(false)} {askDelete} />
 	</Dialog.Content>
 </Dialog.Root>
 <ConfirmDialog bind:request={confirm} />

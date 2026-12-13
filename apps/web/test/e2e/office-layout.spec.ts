@@ -447,7 +447,7 @@ test(
 );
 
 test(
-	'keeps section links and tabs on one row that scrolls on a phone',
+	'shows finance links in two rows and keeps booking tabs keyboard accessible on a phone',
 	{ tag: ['@finance', '@settings'] },
 	async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -456,11 +456,12 @@ test(
 		const sections = page.getByRole('navigation', { name: 'Finanzen' });
 		const current = sections.getByRole('link', { name: 'Buchhaltung' });
 		await expect(current).toHaveAttribute('aria-current', 'page');
-		// One row: every link on the same line, the current one scrolled into view.
+		// All four destinations fit without scrolling, even when the last one is current.
 		const tops = await sections
 			.getByRole('link')
 			.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top));
-		expect(new Set(tops.map(Math.round)).size).toBe(1);
+		expect(new Set(tops.map(Math.round)).size).toBe(2);
+		expect(await sections.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
 		const navBox = (await sections.boundingBox())!;
 		const linkBox = (await current.boundingBox())!;
 		expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(navBox.x + navBox.width + 1);
@@ -1365,6 +1366,8 @@ for (const width of [1440, 390]) {
 			const units = page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true });
 			await units.getByRole('button', { name: 'Monat' }).click();
 			await expect(page).toHaveURL(/view=calendar&unit=month/);
+			// Phones keep the period beside the filter disclosure.
+			if (width === 390) await page.getByRole('button', { name: 'Filter', exact: true }).click();
 			// Filters are chips: one's own appointments, the kinds of the workspace's modules.
 			const filters = page.getByRole('group', { name: 'Filter' });
 			await filters.getByRole('button', { name: 'Nur meine' }).click();
@@ -1372,6 +1375,10 @@ for (const width of [1440, 390]) {
 			await expect(filters.getByRole('button', { name: 'Einsatz' })).toHaveCount(0);
 			await filters.getByRole('button', { name: 'Behandlung' }).click();
 			await expect(page).toHaveURL(/hide=physio/);
+			if (width === 390) {
+				await page.getByRole('button', { name: 'Filter', exact: true }).click();
+				await expect(page.getByText('Nur meine · Ohne Behandlung')).toBeVisible();
+			}
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			// Back later without an address, the calendar opens as it was left.
 			await page.goto('/#/dashboard');
@@ -1483,6 +1490,7 @@ for (const width of [1440, 390]) {
 			await page.goto('/#/calendar?view=calendar&unit=month');
 			const chips = page.getByRole('tabpanel').getByRole('button', { name: /^Aufgabe:/ });
 			await expect(chips.first()).toBeVisible();
+			if (width === 390) await page.getByRole('button', { name: 'Filter', exact: true }).click();
 			const filters = page.getByRole('group', { name: 'Filter' });
 			await filters.getByRole('button', { name: 'Aufgaben' }).click();
 			await expect(page).toHaveURL(/types=appointments/);
@@ -1704,6 +1712,7 @@ for (const width of [1440, 390]) {
 			const block = page.getByRole('grid').first().getByRole('button').first();
 			await expect(block).toContainText(/\d{2}:\d{2}\s*[A-ZÄÖÜ]{2}\b/);
 			// Coloured chips are tinted with a dot when pressed; pressing again leaves a hollow ring.
+			if (width === 390) await page.getByRole('button', { name: 'Filter', exact: true }).click();
 			const filters = page.getByRole('group', { name: 'Filter' }).filter({ visible: true });
 			const meetings = filters.getByRole('button', { name: 'Besprechung' });
 			await expect(meetings).toHaveAttribute('aria-pressed', 'true');

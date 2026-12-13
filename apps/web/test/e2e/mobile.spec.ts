@@ -203,7 +203,48 @@ test('finds the way around the calendar on a phone', { tag: '@calendar' }, async
 	await units.getByRole('button', { name: 'Woche' }).click();
 	await expect(page).toHaveURL(/unit=week/);
 	await expect(week).toHaveCount(0);
+	const days = page.getByRole('region', { name: 'Termine der Woche' });
+	const back = page.getByRole('button', { name: 'Vorherige Tage anzeigen' });
+	const next = page.getByRole('button', { name: 'Weitere Tage anzeigen' });
+	await expect(days).toBeVisible();
+	await expect(back).toBeDisabled();
+	await expect(page.getByText('Tage 1–2 von 7')).toBeVisible();
+	const time = days.getByText('08:00', { exact: true }).first();
+	const before = await time.boundingBox();
+	await next.click();
+	await expect(page.getByText('Tage 3–4 von 7')).toBeVisible();
+	await next.click();
+	await next.click();
+	await expect(next).toBeDisabled();
+	await expect(page.getByText('Tage 6–7 von 7')).toBeVisible();
+	expect((await time.boundingBox())!.x).toBe(before!.x);
+	await back.click();
+	await expect(next).toBeEnabled();
 });
+
+test(
+	'reaches every finance page and clears the named invoice filter on a narrow phone',
+	{ tag: '@finance' },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 740 });
+		await signIn(page);
+		await page.goto('/#/finance');
+		const nav = page.getByRole('navigation', { name: 'Finanzen' });
+		await expect(nav.getByRole('link')).toHaveCount(4);
+		for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
+		await page.getByRole('button', { name: 'Anzeigen', exact: true }).click();
+		const clear = page.getByRole('button', { name: 'Filter «Zur Mahnung fällig» entfernen' });
+		await expect(clear).toContainText('Zur Mahnung fällig');
+		await clear.click();
+		await expect(clear).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Anzeigen', exact: true })).toBeVisible();
+		for (const name of ['Zahlungseingang', 'Ausgaben', 'Buchhaltung', 'Rechnungen']) {
+			const link = nav.getByRole('link', { name, exact: true });
+			await link.click();
+			await expect(link).toHaveAttribute('aria-current', 'page');
+		}
+	},
+);
 
 test(
 	'keeps the appointment dialog and side sheets inside a phone screen without sideways scrolling',
@@ -383,6 +424,39 @@ test('shows an appointment in a sheet on a tap and opens it from there', { tag: 
 	await appointment.tap();
 	await peek.getByRole('button', { name: 'Öffnen' }).tap();
 	await expect(editor.getByLabel('Titel')).toBeVisible();
+	const date = editor.getByLabel('Datum', { exact: true });
+	const start = editor.getByLabel('Von', { exact: true });
+	const end = editor.getByLabel('Bis', { exact: true });
+	for (const field of [date, start, end]) await expect(field).toBeInViewport({ ratio: 1 });
+	expect((await date.boundingBox())!.y).toBeLessThan((await editor.getByLabel('Titel').boundingBox())!.y);
+	await page.setViewportSize({ width: 320, height: 740 });
+	await expect.poll(async () => (await start.boundingBox())!.width).toBeGreaterThan(144);
+	expect((await end.boundingBox())!.y).toBeGreaterThan((await start.boundingBox())!.y);
+	const footer = editor.locator('[data-slot="dialog-footer"]');
+	const save = footer.getByRole('button', { name: 'Speichern' });
+	const remove = footer.getByRole('button', { name: 'Löschen' });
+	expect((await save.boundingBox())!.y).toBe((await remove.boundingBox())!.y);
+	expect(
+		await editor.locator('#appointment-form').evaluate((form) => {
+			const body = form.parentElement!;
+			return body.scrollWidth - body.clientWidth;
+		}),
+	).toBeLessThanOrEqual(1);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await date.fill('2026-11-24');
+	await start.fill('14:05');
+	await start.blur();
+	await expect(editor.getByText(/24. November 2026/)).toContainText('14:05');
+	await editor.getByRole('button', { name: 'Speichern' }).tap();
+	await expect(editor).toHaveCount(0);
+	await page.goto('/#/calendar?view=week');
+	await expect(
+		page
+			.getByRole('grid')
+			.nth(1)
+			.getByRole('button', { name: /^14:05/ })
+			.first(),
+	).toBeVisible();
 	await context.close();
 });
 
