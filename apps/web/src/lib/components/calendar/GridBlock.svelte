@@ -75,7 +75,7 @@
 				onclick={(event) => grid.appointmentClick(event, appointment)}
 				onkeydown={(event) => grid.appointmentKey(event, appointment, column)}
 				aria-keyshortcuts={grid.editable ? keys : undefined}
-				class="group/appointment absolute z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {grid.density ===
+				class="entry group/appointment absolute z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {grid.density ===
 				'comfort'
 					? 'px-2 py-1 text-xs'
 					: 'px-1.5 py-0.5 text-[11px]'} {appointment.assigneeId === null
@@ -97,7 +97,7 @@
 				{#if mark}<span class="absolute end-1 top-1 size-1.5 bg-warning rounded-full" title={mark} aria-hidden="true"
 					></span>{/if}
 				{#if grid.density === 'compact'}
-					<span class="flex min-w-0 items-baseline gap-1 {mark ? 'pe-2.5' : ''}">
+					<span class="compact flex min-w-0 items-baseline gap-1 {mark ? 'pe-2.5' : ''}">
 						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
 							{workspace.i18n.time(appointment.start)}
 						</span>
@@ -105,7 +105,7 @@
 						{#if short}<span class="ms-auto shrink-0 text-[10px] font-semibold" style:color={ink}>{short}</span>{/if}
 					</span>
 				{:else}
-					<span class="flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}">
+					<span class="timing flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}">
 						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
 							{workspace.i18n.time(appointment.start)}
 						</span>
@@ -113,8 +113,8 @@
 								{short}
 							</span>{/if}
 					</span>
-					<span class="block truncate font-semibold">{name}</span>
-					{#if !live && detail}<span class="text-muted-foreground block truncate">{detail}</span>{/if}
+					<span class="person block truncate font-semibold {mark ? 'pe-2.5' : ''}">{name}</span>
+					{#if !live && detail}<span class="service text-muted-foreground block truncate">{detail}</span>{/if}
 				{/if}
 				{#if live}
 					<span class="block truncate font-medium tabular-nums">{clock(live.start)}–{clock(live.end)}</span>
@@ -147,3 +147,38 @@
 		<AppointmentPeek {appointment} {color} {handlers} />
 	</HoverCard.Content>
 </HoverCard.Root>
+
+<style>
+	/* Explicitly sized by the grid. A short block can fit a name but not a second line. */
+	.entry {
+		container: slot / size;
+	}
+	@container slot (height < 1.8rem) {
+		.timing,
+		.service {
+			display: none;
+		}
+	}
+	@container slot (height < 2.7rem) {
+		.service {
+			display: none;
+		}
+	}
+	@container slot (width < 7rem) {
+		.compact > :first-child,
+		.compact > :nth-child(3) {
+			display: none;
+		}
+	}
+	@container slot (width < 7rem) and (height >= 2.7rem) {
+		.person {
+			white-space: normal;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+		}
+		.service {
+			display: none;
+		}
+	}
+</style>

@@ -100,3 +100,37 @@ test(
 		await expect(dialog.getByLabel('Datum', { exact: true })).toHaveValue('2026-11-26');
 	},
 );
+for (const width of [390, 1440]) {
+	test('returns to invoice filters from the last result at ' + width + 'px', { tag: '@finance' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/finance');
+		const search = page.getByPlaceholder('Nummer oder Kontakt');
+		await search.fill('2026');
+		const back = page.getByRole('button', { name: 'Zur Suche und zu den Filtern' });
+		await back.scrollIntoViewIfNeeded();
+		await expect(back).toBeInViewport();
+		await expect(search).not.toBeInViewport();
+		await back.press('Enter');
+		await expect(search).toBeFocused();
+		await expect(search).toBeInViewport();
+		await expect(search).toHaveValue('2026');
+		await search.fill('2026-0001');
+		await expect(back).toHaveCount(0);
+		await expect(page.getByText('Ursula Baumann').first()).toBeVisible();
+	});
+	test('shows names inside short calendar blocks at ' + width + 'px', { tag: '@calendar' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/calendar');
+		const block = page.getByRole('button', { name: /07:30.*Leon Brunner/ }).first();
+		const name = block.getByText('Leon Brunner', { exact: true });
+		await expect(name).toBeVisible();
+		const fits = await name.evaluate((node) => {
+			const rect = node.getBoundingClientRect();
+			const button = node.closest('button')!.getBoundingClientRect();
+			return rect.top >= button.top && rect.bottom <= button.bottom;
+		});
+		expect(fits).toBe(true);
+	});
+}

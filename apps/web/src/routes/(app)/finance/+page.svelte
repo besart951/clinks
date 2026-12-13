@@ -2,6 +2,7 @@
 	import StatGroup from '#lib/components/common/StatGroup.svelte';
 	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import Plus from '@lucide/svelte/icons/plus';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import X from '@lucide/svelte/icons/x';
@@ -32,6 +33,11 @@
 
 	const workspace = useWorkspace();
 	const model = new InvoiceListModel(workspace);
+	let filters: HTMLDivElement;
+	function returnToFilters() {
+		filters.scrollIntoView({ block: 'center' });
+		filters.querySelector('input[type=search]')?.focus({ preventScroll: true });
+	}
 	// A link such as the start page's «Überfällige Rechnungen» opens the list filtered (`?status=late`).
 	model.status = routeQuery(page.url).get('status') ?? '';
 	const statuses = $derived([
@@ -131,29 +137,31 @@
 				</Button>
 			</div>
 		{/if}
-		<FilterBar
-			bind:search={model.search}
-			searchLabel={workspace.t('ui.ws.finance.search')}
-			active={model.status ? 1 : 0}
-			onreset={() => (model.status = '')}
-		>
-			{#snippet filters()}
-				<FilterField label={workspace.t('ui.ws.status')}>
-					<Choice bind:value={model.status} label={workspace.t('ui.ws.status')} options={statuses} />
-				</FilterField>
-			{/snippet}
-			{#if model.status && activeStatus}
-				<Button
-					variant="secondary"
-					size="sm"
-					class="rounded-full"
-					onclick={() => (model.status = '')}
-					aria-label={workspace.t('ui.ws.filter.remove', { filter: activeStatus.label })}
-				>
-					{activeStatus.label}<X class="size-3.5" />
-				</Button>
-			{/if}
-		</FilterBar>
+		<div bind:this={filters}>
+			<FilterBar
+				bind:search={model.search}
+				searchLabel={workspace.t('ui.ws.finance.search')}
+				active={model.status ? 1 : 0}
+				onreset={() => (model.status = '')}
+			>
+				{#snippet filters()}
+					<FilterField label={workspace.t('ui.ws.status')}>
+						<Choice bind:value={model.status} label={workspace.t('ui.ws.status')} options={statuses} />
+					</FilterField>
+				{/snippet}
+				{#if model.status && activeStatus}
+					<Button
+						variant="secondary"
+						size="sm"
+						class="rounded-full"
+						onclick={() => (model.status = '')}
+						aria-label={workspace.t('ui.ws.filter.remove', { filter: activeStatus.label })}
+					>
+						{activeStatus.label}<X class="size-3.5" />
+					</Button>
+				{/if}
+			</FilterBar>
+		</div>
 		{#if model.rows.length === 0}
 			<EmptyState icon={ReceiptText} title={workspace.t('ui.ws.finance.no_invoices')} />
 		{:else}
@@ -183,6 +191,14 @@
 					{ id: 'status', label: workspace.t('ui.ws.status'), kind: 'warning', cell: statusCell },
 				]}
 			/>
+		{/if}
+		{#if model.rows.length >= 6}
+			<div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+				{#if model.status && activeStatus}<span class="text-muted-foreground text-sm">{activeStatus.label}</span>{/if}
+				<Button variant="outline" onclick={returnToFilters}>
+					<ArrowUp class="size-4" />{workspace.t('ui.ws.finance.back_to_filters')}
+				</Button>
+			</div>
 		{/if}
 	</AsyncView>
 </ModuleGate>
