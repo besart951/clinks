@@ -325,33 +325,40 @@ test(
 		const file = page.locator('input[type=file]');
 		await expect(file).toBeAttached();
 		await context.setOffline(true);
+		const original = 'Termin bestätigt';
 		await file.setInputFiles({
 			name: 'Besuchsbericht.txt',
 			mimeType: 'text/plain',
-			buffer: Buffer.from('Termin bestätigt'),
+			buffer: Buffer.from(original),
 		});
 		await expect(page.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible();
 		await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toHaveCount(0);
 		await context.setOffline(false);
-		await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible({ timeout: 30_000 });
-		// A click marks the file, a double click opens it.
-		await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
-		await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
+		const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
+		const dialog = laptop.getByRole('dialog');
+		// The API can list a version before the local file row has synced. The fixtures differ in byte length.
+		async function openVersion(content: string) {
+			await expect(row).toContainText(`${Buffer.byteLength(content)} B`, { timeout: 30_000 });
+			await row.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
+			await expect(dialog.getByText(content, { exact: true })).toBeVisible();
+		}
+		await openVersion(original);
 		if (process.env.TEST_VERSIONED_FILES) {
 			await laptop.keyboard.press('Escape');
-			const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
 			await row.click({ button: 'right' });
 			await laptop.getByRole('menuitem', { name: 'Versionen' }).click();
+			const revision = 'Zweite Version';
 			await laptop
 				.getByLabel('Neue Version hochladen')
-				.setInputFiles({ name: 'revision.txt', mimeType: 'text/plain', buffer: Buffer.from('Zweite Version') });
-			const dialog = laptop.getByRole('dialog');
+				.setInputFiles({ name: 'revision.txt', mimeType: 'text/plain', buffer: Buffer.from(revision) });
 			await expect(dialog.getByRole('listitem')).toHaveCount(2);
+			await laptop.keyboard.press('Escape');
+			await openVersion(revision);
+			await dialog.getByRole('button', { name: 'Versionen' }).click();
 			await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
 			await expect(dialog.getByRole('listitem')).toHaveCount(3);
 			await laptop.keyboard.press('Escape');
-			await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
-			await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
+			await openVersion(original);
 		}
 	},
 );
