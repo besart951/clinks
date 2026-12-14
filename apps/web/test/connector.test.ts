@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, vi } from 'vitest';
 import type { AbstractPowerSyncDatabase } from '@powersync/web';
-import type { TenantId } from '@clinks/domain/ids';
+import type { TenantId, UserId } from '@clinks/domain/ids';
 import { ApiClient } from '../src/lib/data/api-client.ts';
 import { WorkspaceCache, emptySnapshot } from '../src/lib/data/database.ts';
 import { ApiError } from '../src/lib/data/api-error.ts';
@@ -268,6 +268,23 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		syncCalls.length = 0;
 		await gateway.switchTenant('tenant-b' as TenantId);
 		assert.deepEqual(syncCalls, ['clear', 'connect']);
+	});
+
+	it('keeps the pending queue bound to its offline tenant even before refresh succeeds', async () => {
+		const { gateway, client, syncCalls } = gatewaySetup(1);
+		client.refresh = vi.fn().mockRejectedValue(new ApiError('validation', 'offline'));
+		await assert.rejects(
+			gateway.resume({
+				userId: 'offline-user' as UserId,
+				tenantId: 'tenant-a' as TenantId,
+				impersonatorId: null,
+				verified: true,
+			}),
+			/offline/,
+		);
+		await assert.rejects(gateway.switchTenant('tenant-b' as TenantId), /switch_pending/);
+		assert.deepEqual(syncCalls, []);
+		assert.equal(vi.mocked(client.request).mock.calls.length, 0);
 	});
 
 	it('blocks switching tenants when local writes are pending', async () => {

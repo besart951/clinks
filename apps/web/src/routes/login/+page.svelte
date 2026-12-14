@@ -12,10 +12,18 @@
 
 	const workspace = useWorkspace();
 	const form = new LoginForm(workspace);
+	let waiting = $state(false);
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (await form.submit()) await navigate(landingPath(workspace.session));
+		if (form.busy) return;
+		const timer = setTimeout(() => (waiting = true), 2000);
+		try {
+			if (await form.submit()) await navigate(landingPath(workspace.session));
+		} finally {
+			clearTimeout(timer);
+			waiting = false;
+		}
 	}
 
 	function pick(email: string, password: string) {
@@ -49,6 +57,9 @@
 		<Button type="submit" class="w-full" disabled={form.busy}>
 			{form.busy ? workspace.t('ui.loading') : workspace.t('ui.sign_in')}
 		</Button>
+		<div role="status" class="text-muted-foreground text-sm">
+			{#if waiting}{workspace.t('ui.ws.auth.login_wait')}{/if}
+		</div>
 	</form>
 	{#if workspace.demo}
 		<DemoAccounts onPick={pick} />

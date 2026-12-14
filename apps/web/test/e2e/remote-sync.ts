@@ -1,0 +1,269 @@
+import { expect, test, type Page } from '@playwright/test';
+import { newId } from '@clinks/domain/ids';
+
+type Api = <T>(method: string, path: string, options?: { token?: string; body?: unknown }) => Promise<T>;
+interface Setup {
+	api: Api;
+	owner: () => Promise<string>;
+	partyOps: (id: string, input: { firstName: string; lastName: string }) => unknown[];
+	mailFor: (email: string, subject: RegExp) => Promise<string>;
+	password: string;
+	submitLogin: (page: Page, email: string) => Promise<void>;
+}
+
+const board = '/#/calendar?view=board&types=tasks';
+const services = '/#/spitex/services';
+const synced = { timeout: 30_000 };
+const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
+
+async function prepare(setup: Setup, email: string, name: string, client: string, member?: string) {
+	const { api, owner, partyOps, mailFor, password } = setup;
+	const admin = await owner();
+	const { tenantId } = await api<{ tenantId: string }>('POST', '/tenants', {
+		token: admin,
+		body: { name, industry: 'spitex', modules: ['spitex', 'planner'] },
+	});
+	const { accessToken: token } = await api<{ accessToken: string }>('POST', '/me/tenant', {
+		token: admin,
+		body: { tenantId },
+	});
+	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
+	const role = await api<{ id: string }>('POST', '/tenant/roles', {
+		token,
+		body: { id: null, name: 'Einsatzbüro', permissions },
+	});
+	await api('POST', '/tenant/invitations', { token, body: { email, roleId: role.id } });
+	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, new RegExp(name)))?.[1];
+	if (!invitation) throw new Error('Invitation missing');
+	const accepted = await api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
+		token: member,
+		body: { firstName: 'Elena', lastName: 'Team', ...(!member ? { password } : {}) },
+	});
+	const party = newId<string>();
+	const visit = newId<string>();
+	const start = new Date();
+	start.setUTCDate(12);
+	start.setUTCHours(9, 0, 0, 0);
+	const write = (ops: unknown[]) => api('POST', '/sync/write', { token, body: { ops } });
+	await write([
+		...partyOps(party, { firstName: 'Rosa', lastName: client }),
+		{ op: 'PUT', table: 'party_roles', id: newId(), data: { party_id: party, role: 'client' } },
+		{
+			op: 'PUT',
+			table: 'appointments',
+			id: visit,
+			data: {
+				title: 'Einsatz',
+				kind: 'spitex',
+				status: 'planned',
+				party_id: party,
+				assignee_id: user.id,
+				starts_at: start.toISOString(),
+				ends_at: new Date(start.getTime() + 3600000).toISOString(),
+				location: '',
+				notes: '',
+				service: 'basic_care',
+			},
+		},
+		{
+			op: 'PUT',
+			table: 'tasks',
+			id: newId(),
+			data: {
+				title: 'Anruf ' + client,
+				description: '',
+				status: 'todo',
+				priority: 'medium',
+				assignee_ids: [],
+				due_date: null,
+				labels: [],
+				sort_order: 1,
+				party_id: null,
+				checklist: [],
+			},
+		},
+	]);
+	await write([
+		{
+			op: 'PUT',
+			table: 'visit_services',
+			id: newId(),
+			data: {
+				appointment_id: visit,
+				party_id: party,
+				user_id: user.id,
+				category: 'b',
+				activity: 'Medikamente',
+				minutes: 20,
+				outside_order: true,
+			},
+		},
+	]);
+	return {
+		member: accepted.session?.accessToken,
+		changeRole: (granted: boolean) =>
+			api('POST', '/tenant/roles', {
+				token,
+				body: {
+					id: role.id,
+					name: 'Einsatzbüro',
+					permissions: granted ? permissions : permissions.filter((p) => p !== 'spitex.read'),
+				},
+			}),
+	};
+}
+
+async function sidebar(page: Page) {
+	const toggle = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
+	if (
+		(await toggle.isVisible()) &&
+		!(await page.getByRole('button', { name: 'Arbeitsbereich', exact: true }).isVisible())
+	)
+		await toggle.click();
+}
+
+async function switchTo(page: Page, name: string, blocked = false) {
+	await sidebar(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich', exact: true }).click();
+	await page.getByRole('menuitem', { name, exact: true }).click();
+	if (blocked) {
+		await expect(page.getByText(/Warte auf die Synchronisierung/)).toBeVisible();
+	} else {
+		await expect(page.getByText('Du arbeitest jetzt in ' + name + '.', { exact: true })).toBeVisible({
+			timeout: 15000,
+		});
+		await expect(page).toHaveURL(/#\/dashboard/);
+	}
+	await page.keyboard.press('Escape');
+}
+
+async function signInWithDelay(page: Page, setup: Setup, email: string) {
+	const release = Promise.withResolvers<void>();
+	await page.route(
+		'**/me/tenant',
+		async (route) => {
+			await release.promise;
+			await route.continue();
+		},
+		{ times: 1 },
+	);
+	const message = page.getByRole('status').filter({ hasText: 'Die Anmeldung dauert länger' });
+	// Only start waiting for the dashboard once the intentionally held request can complete.
+	try {
+		const selecting = page.waitForRequest(
+			(request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/me/tenant'),
+		);
+		await Promise.all([selecting, setup.submitLogin(page, email)]);
+		await expect(message).toBeVisible();
+		await expect(page.getByText('Kein Zugriff', { exact: true })).toHaveCount(0);
+	} finally {
+		release.resolve();
+	}
+	await expect(page).toHaveURL(/#\/dashboard/, synced);
+	await expect(message).toHaveCount(0);
+}
+
+export function remoteSyncTests(setup: Setup) {
+	for (const width of [1440, 390]) {
+		test.describe('workspace transitions ' + width, () => {
+			test.use({
+				viewport: { width, height: width === 390 ? 844 : 900 },
+				hasTouch: width === 390,
+				isMobile: width === 390,
+			});
+			test(
+				'retains an offline task across reload and isolates Spitex services on switch and revocation',
+				{ tag: ['@sync', '@spitex', '@planner', '@auth'] },
+				async ({ page, context }) => {
+					test.setTimeout(180000);
+					const email = `switch-${newId()}@example.ch`;
+					const a = await prepare(setup, email, 'Spitex Aare', 'Morgen');
+					await prepare(setup, email, 'Spitex Reuss', 'Abend', a.member);
+					await signInWithDelay(page, setup, email);
+					const first = page.getByRole('link', { name: 'Rosa Morgen', exact: true });
+					const second = page.getByRole('link', { name: 'Rosa Abend', exact: true });
+					const denied = page.getByText('Kein Zugriff', { exact: true });
+					const empty = page.getByText('Keine Leistungen in diesem Monat');
+					await page.goto(services);
+					await expect(first).toBeVisible(synced);
+					await expect(empty).toHaveCount(0);
+					await expect(second).toHaveCount(0);
+					await page.getByRole('button', { name: 'Vorheriger Monat', exact: true }).click();
+					await expect(empty).toBeVisible(synced);
+					await page.getByRole('button', { name: 'Nächster Monat', exact: true }).click();
+					await expect(first).toBeVisible();
+					await switchTo(page, 'Spitex Reuss');
+					await page.goto(services);
+					await expect(second).toBeVisible(synced);
+					await expect(first).toHaveCount(0);
+					await switchTo(page, 'Spitex Aare');
+					await page.goto(services);
+					await expect(first).toBeVisible(synced);
+					await expect(second).toHaveCount(0);
+					await expect(denied).toHaveCount(0);
+
+					await page.goto(board);
+					await page.getByRole('button', { name: /Anruf Morgen/ }).click();
+					const dialog = page.getByRole('dialog', { name: 'Details' });
+					const changed = 'Rückruf am Dienstag';
+					await expect(dialog.getByLabel('Titel', { exact: true })).toHaveValue('Anruf Morgen');
+					await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+					await context.setOffline(true);
+					await dialog.getByLabel('Titel', { exact: true }).fill(changed);
+					await dialog.getByRole('button', { name: 'Speichern' }).click();
+					await expect(page.getByText(/Auf diesem Gerät gespeichert/)).toBeVisible();
+					await page.keyboard.press('Escape');
+					await page.reload();
+					const card = page.getByRole('button', { name: changed });
+					await expect(card).toBeVisible(synced);
+					await switchTo(page, 'Spitex Reuss', true);
+					await expect(card).toBeVisible();
+					const writes: string[] = [];
+					page.on('response', (response) => {
+						if (
+							response.ok() &&
+							response.url().endsWith('/sync/write') &&
+							response.request().postData()?.includes(changed)
+						)
+							writes.push(response.url());
+					});
+					await context.setOffline(false);
+					await expect.poll(() => writes.length, synced).toBe(1);
+					await switchTo(page, 'Spitex Reuss');
+					await page.goto(board);
+					await expect(page.getByRole('button', { name: /Anruf Abend/ })).toBeVisible(synced);
+					await expect(card).toHaveCount(0);
+					await switchTo(page, 'Spitex Aare');
+					await page.goto(board);
+					await expect(card).toBeVisible(synced);
+					expect(writes).toHaveLength(1);
+
+					await page.goto(services);
+					await expect(first).toBeVisible(synced);
+					await context.setOffline(true);
+					await a.changeRole(false);
+					await expect(first).toBeVisible();
+					await context.setOffline(false);
+					await expect(first).toHaveCount(0, synced);
+					await page.reload();
+					await expect(denied).toBeVisible(synced);
+					await expect(first).toHaveCount(0);
+					await a.changeRole(true);
+					await page.reload();
+					await expect(first).toBeVisible(synced);
+					await a.changeRole(false);
+					await expect(first).toHaveCount(0, synced);
+					await sidebar(page);
+					await page.getByRole('button', { name: 'Kontomenü' }).click();
+					await page.getByRole('menuitem', { name: 'Abmelden' }).click();
+					await expect(page).toHaveURL(/#\/login/, synced);
+					await setup.submitLogin(page, email);
+					await expect(page).toHaveURL(/#\/dashboard/, synced);
+					await page.goto(services);
+					await expect(denied).toBeVisible(synced);
+					await expect(first).toHaveCount(0);
+				},
+			);
+		});
+	}
+}

@@ -10,7 +10,7 @@ import { ApiError } from '../data/api-error.ts';
 import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
 import type { SyncEngine } from '../sync/sync-engine.svelte.ts';
-import type { AuthGateway, NewTenant, SignInStep } from './auth-gateway.ts';
+import type { AuthGateway, NewTenant, SignInStep, StoredSession } from './auth-gateway.ts';
 
 /** Where each table of the starter set is synced. */
 const starterSyncTables = {
@@ -52,7 +52,9 @@ export class RemoteAuthGateway implements AuthGateway {
 		this.#sync = sync;
 	}
 
-	async resume() {
+	async resume(stored: StoredSession | null = null) {
+		// A cached offline workspace still owns its SQLite queue after a page reload.
+		if (stored) this.#activeTenant = stored.tenantId;
 		if (this.#preferences.read('clinks.signedOut', false)) return null;
 		if (!(await this.#client.refresh())) {
 			if (this.#db.table('users').length) await this.#sync.clear();

@@ -72,7 +72,7 @@
 	function askDelete() {
 		confirm = {
 			title: workspace.t('ui.ws.planner.delete_title'),
-			description: workspace.t('ui.ws.contacts.delete_text'),
+			description: workspace.t('ui.ws.planner.delete_text', { title: form.original?.title ?? '' }),
 			confirmLabel: workspace.t('ui.ws.delete'),
 			destructive: true,
 			onConfirm: async () => {
@@ -84,7 +84,9 @@
 	}
 </script>
 
-<svelte:head><title>{form.original?.title ?? workspace.t('ui.ws.module.planner')} · CLinks</title></svelte:head>
+<svelte:head>
+	{#if !onClose}<title>{form.original?.title ?? workspace.t('ui.ws.module.planner')} · CLinks</title>{/if}
+</svelte:head>
 
 <ModuleGate module="planner" permission="planner.read">
 	<div class="@container/task">
@@ -126,7 +128,7 @@
 								novalidate
 							>
 								<fieldset disabled={form.busy} class="grid gap-4">
-									<TaskMainFields {form} rows={8} />
+									<TaskMainFields {form} />
 								</fieldset>
 							</form>
 						{:else}
@@ -134,6 +136,27 @@
 								<TaskValues {task} part="main" />
 							</section>
 						{/if}
+					</div>
+					<aside
+						class="grid gap-4 @[58rem]/task:col-start-2 @[58rem]/task:row-span-2 @[58rem]/task:row-start-1 @[58rem]/task:sticky @[58rem]/task:top-4"
+					>
+						<SideCard card={{ title: workspace.t('ui.ws.planner.details') }}>
+							{#if canWrite}
+								<!-- Its own form, so Enter in these fields saves too; the header button submits the main one. -->
+								<form class="grid gap-4" onsubmit={submit} novalidate>
+									<fieldset disabled={form.busy} class="grid gap-4">
+										<TaskMetaFields {form} {people} contacts={resource.data?.contacts ?? []} />
+									</fieldset>
+								</form>
+							{:else}
+								<TaskValues {task} part="meta" {people} contacts={resource.data?.contacts ?? []} />
+							{/if}
+						</SideCard>
+						<SideCard card={{ title: workspace.t('ui.ws.documents.attachments') }}>
+							<AttachmentPanel target={{ kind: 'task', id: task.id }} />
+						</SideCard>
+					</aside>
+					<div class="grid min-w-0 gap-6">
 						<section class="bg-card grid gap-3 rounded-xl border p-5 shadow-[var(--shadow-sm)]">
 							<h2 class="text-sm font-semibold">{workspace.t('ui.ws.comments.title')}</h2>
 							{#key task.id}<CommentThread
@@ -149,23 +172,6 @@
 							</section>
 						{/if}
 					</div>
-					<aside class="grid gap-4 @[58rem]/task:sticky @[58rem]/task:top-4">
-						<SideCard card={{ title: workspace.t('ui.ws.planner.details') }}>
-							{#if canWrite}
-								<!-- Its own form, so Enter in these fields saves too; the header button submits the main one. -->
-								<form class="grid gap-4" onsubmit={submit} novalidate>
-									<fieldset disabled={form.busy} class="grid gap-4">
-										<TaskMetaFields {form} {people} contacts={resource.data?.contacts ?? []} narrow />
-									</fieldset>
-								</form>
-							{:else}
-								<TaskValues {task} part="meta" {people} contacts={resource.data?.contacts ?? []} />
-							{/if}
-						</SideCard>
-						<SideCard card={{ title: workspace.t('ui.ws.documents.attachments') }}>
-							<AttachmentPanel target={{ kind: 'task', id: task.id }} />
-						</SideCard>
-					</aside>
 				</div>
 			{/if}
 		</AsyncView>

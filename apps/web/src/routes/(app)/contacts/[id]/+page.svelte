@@ -106,7 +106,7 @@
 	function askDelete() {
 		const contact = model.resource.value.contact;
 		confirm = {
-			title: workspace.t('ui.ws.contacts.delete_title', { count: 1 }),
+			title: workspace.t('ui.ws.contacts.delete_one', { name: contact.name }),
 			description: workspace.t('ui.ws.contacts.delete_text'),
 			confirmLabel: workspace.t('ui.ws.delete'),
 			destructive: true,

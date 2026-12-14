@@ -116,7 +116,13 @@ export class TaskFormModel {
 			this.original = saved;
 			this.value = structuredClone(saved);
 			this.#initial = JSON.stringify(this.value);
-			toast.success(this.#workspace.t('ui.ws.planner.saved'));
+			toast.success(
+				this.#workspace.t(
+					this.#workspace.sync && this.#workspace.network.offline
+						? 'ui.ws.planner.saved_offline'
+						: 'ui.ws.planner.saved',
+				),
+			);
 			return saved;
 		} catch (error) {
 			this.fields = this.#workspace.fieldErrors(error);

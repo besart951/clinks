@@ -39,7 +39,7 @@
 {#if workspace.network.offline}
 	<div class="flex items-center justify-center gap-2 bg-amber-500 px-4 py-1.5 text-sm text-amber-950" role="alert">
 		<WifiOff class="size-4" />
-		{workspace.t('ui.ws.banner.offline')}
+		{workspace.t(workspace.sync ? 'ui.ws.banner.local' : 'ui.ws.banner.offline')}
 	</div>
 {/if}
 {#if session.tenant?.cancelledAt}
