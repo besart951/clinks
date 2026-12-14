@@ -13,7 +13,7 @@
     "@clinks/domain": "workspace:*",
     "@hocuspocus/server": "4.9.0",
     "@hocuspocus/extension-database": "4.9.0",
-    "jose": "6.2.19",
+    "jose": "6.3.0",
     "yjs": "13.6.33",
     "zod": "4.6.7"
   },
