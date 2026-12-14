@@ -1,0 +1,98 @@
+# No host ports or external networks. Start through run.sh.
+networks:
+  default:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${LAB_SUBNET:?}
+x-node: &node
+  image: node:26.14.0-bookworm-slim
+  working_dir: /app
+  volumes:
+    - ../..:/app:ro
+  init: true
+x-app: &app
+  DATABASE_URL: postgres://clinks_api:clinks-api-dev@postgres:5432/${LAB_DB:?}
+  TOKEN_ISSUER: http://api:8787
+services:
+  postgres:
+    image: postgres:18.7
+    cpus: 1.0
+    mem_limit: 512m
+    shm_size: 128m
+    command:
+      [
+        postgres,
+        -c,
+        wal_level=logical,
+        -c,
+        max_connections=50,
+        -c,
+        shared_buffers=80MB,
+        -c,
+        work_mem=2MB,
+        -c,
+        max_slot_wal_keep_size=512MB,
+      ]
+    volumes:
+      - ../../infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    environment:
+      POSTGRES_DB: ${LAB_DB:?}
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, '${LAB_DB:?}']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  load:
+    <<: *node
+    profiles: [driver]
+    environment:
+      LAB_DB: ${LAB_DB:?}
+      LAB_PASSWORD: ${LAB_PASSWORD:?}
+      SIGNING_KEY: ${LAB_KEY:?}
+  api:
+    <<: *node
+    command: [node, apps/api/src/main.ts]
+    cpus: 1.25
+    mem_limit: 384m
+    environment:
+      <<: *app
+      SIGNING_KEY: ${LAB_KEY:?}
+      NODE_OPTIONS: --max-old-space-size=240
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      start_period: 90s
+      start_interval: 2s
+      retries: 4
+  collab:
+    <<: *node
+    command: [node, apps/collab/src/main.ts]
+    cpus: 0.4
+    mem_limit: 128m
+    environment:
+      <<: *app
+      JWKS_URL: http://api:8787/.well-known/jwks.json
+      NODE_OPTIONS: --max-old-space-size=80
+  powersync:
+    image: journeyapps/powersync-service:1.29.1
+    command: [start, -r, unified]
+    cpus: 1.0
+    mem_limit: 384m
+    environment:
+      NODE_OPTIONS: --max-old-space-size=240
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      PS_PORT: '8080'
+      PS_DATA_SOURCE_URI: postgresql://clinks_replication:clinks-replication-dev@postgres:5432/${LAB_DB:?}
+      PS_STORAGE_SOURCE_URI: postgresql://postgres:${LAB_PASSWORD:?}@postgres:5432/powersync_storage
+      PS_JWKS_URI: http://api:8787/.well-known/jwks.json
+      PS_ADMIN_TOKEN: ${LAB_ADMIN:?}
+    volumes:
+      - ../../infra/powersync:/config:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/probes/liveness').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      start_period: 90s
+      start_interval: 2s
+      retries: 4
