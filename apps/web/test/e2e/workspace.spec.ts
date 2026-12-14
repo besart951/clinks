@@ -93,7 +93,9 @@ test(
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await signIn(page);
 		await page.goto('/#/documents');
-		const tree = page.getByRole('navigation', { name: 'Ordner' });
+		const tree = page.getByRole('navigation', { name: 'Ordner', exact: true });
+		// The header is interactive before the asynchronously loaded tree is mounted.
+		await expect(tree).toBeVisible();
 		// «Neuer Ordner» opens a name field in the tree, not a dialog; Enter creates the folder.
 		for (const name of ['Projekt Alpha', 'Ablage Beta']) {
 			await page.getByRole('button', { name: 'Neuer Ordner' }).first().click();
@@ -2809,10 +2811,15 @@ test.describe('öffentlicher Einstieg', () => {
 				const path = url.pathname === '/workspace' ? '/' : url.pathname;
 				await route.fulfill({ response: await route.fetch({ url: new URL(path + url.search, baseURL).href }) });
 			});
-			await page.goto('https://www.clinks.ch/workspace#/');
-			await expect(page).toHaveURL('https://www.clinks.ch/workspace#/login');
-			await page.reload();
-			await expect(page.getByLabel('E-Mail-Adresse', { exact: true })).toBeVisible();
+			try {
+				await page.goto('https://www.clinks.ch/workspace#/');
+				await expect(page).toHaveURL('https://www.clinks.ch/workspace#/login');
+				await page.reload();
+				await expect(page.getByLabel('E-Mail-Adresse', { exact: true })).toBeVisible();
+			} finally {
+				// Finish in-flight asset requests before Playwright closes the page.
+				await page.unrouteAll({ behavior: 'wait' });
+			}
 		},
 	);
 });
