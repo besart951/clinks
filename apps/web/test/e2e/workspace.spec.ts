@@ -2809,10 +2809,15 @@ test.describe('öffentlicher Einstieg', () => {
 				const path = url.pathname === '/workspace' ? '/' : url.pathname;
 				await route.fulfill({ response: await route.fetch({ url: new URL(path + url.search, baseURL).href }) });
 			});
-			await page.goto('https://www.clinks.ch/workspace#/');
-			await expect(page).toHaveURL('https://www.clinks.ch/workspace#/login');
-			await page.reload();
-			await expect(page.getByLabel('E-Mail-Adresse', { exact: true })).toBeVisible();
+			try {
+				await page.goto('https://www.clinks.ch/workspace#/');
+				await expect(page).toHaveURL('https://www.clinks.ch/workspace#/login');
+				await page.reload();
+				await expect(page.getByLabel('E-Mail-Adresse', { exact: true })).toBeVisible();
+			} finally {
+				// Finish in-flight asset requests before Playwright closes the page.
+				await page.unrouteAll({ behavior: 'wait' });
+			}
 		},
 	);
 });
