@@ -135,7 +135,7 @@ export class ApiClient {
 				credentials: 'include',
 			});
 		} catch {
-			throw new ApiError('offline', this.#localize('error.ws.offline'));
+			throw new ApiError('offline', this.#localize(method === 'GET' ? 'error.ws.offline_read' : 'error.ws.offline'));
 		}
 	}
 }

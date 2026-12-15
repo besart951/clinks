@@ -22,6 +22,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
+	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import { ClientsModel, type ClientRow } from '#lib/features/spitex/clients.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
@@ -30,7 +31,7 @@
 
 	const workspace = useWorkspace();
 	const model = new ClientsModel(workspace);
-	const canWrite = $derived(workspace.session.can('contacts.write'));
+	const canWrite = $derived(workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let sheet: ContactFormSheet;
 	onMount(() => model.resource.connect());
 
@@ -88,7 +89,7 @@
 
 <ModuleGate module="spitex" permission="spitex.read">
 	<PageHeader title={workspace.t('ui.ws.module.spitex')}>
-		{#snippet actions()}{#if canWrite}<Button onclick={() => sheet.show(null, {}, ['client'])}>
+		{#snippet actions()}{#if canWrite}<Button onclick={() => sheet.show(null, {}, 'client')}>
 					<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_client')}
 				</Button>{/if}{/snippet}
 	</PageHeader>

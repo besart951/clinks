@@ -36,7 +36,11 @@ export class ComposeModel {
 	#workspace: Workspace;
 	readonly #reopen: () => void;
 
-	dirty = $derived(JSON.stringify([this.to, this.subject, this.body]) !== this.#initial);
+	dirty = $derived(
+		this.attachments.length > 0 ||
+			!!this.recipientInput.trim() ||
+			JSON.stringify([this.to, this.subject, this.body]) !== this.#initial,
+	);
 	/** Placeholders are filled per recipient when sending; the form says so while the text has any. */
 	usesPlaceholders = $derived(placeholderPattern.test(`${this.subject}\n${this.body}`));
 

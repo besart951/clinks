@@ -1,7 +1,9 @@
 <script lang="ts">
 	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
-	import { onMount } from 'svelte';
+	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import { onMount, tick } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -28,6 +30,7 @@
 	const model = new ExpensesModel(workspace);
 	const canWrite = $derived(workspace.session.can('finance.write'));
 	let open = $state(false);
+	let confirmation = $state<ConfirmRequest | null>(null);
 	let previewDialog: DocumentPreviewDialog;
 	onMount(() => {
 		const stop = model.resource.connect();
@@ -43,9 +46,28 @@
 		open = true;
 	}
 
+	function requestClose(next: boolean) {
+		if (next || model.busy) return;
+		if (model.dirty) confirmation = confirmDiscard(workspace, () => (open = false));
+		else open = false;
+	}
+
+	async function reveal(expense: Expense) {
+		model.resetFilters();
+		await tick();
+		const row = document.getElementById('expense-' + expense.id);
+		row?.focus({ preventScroll: true });
+		row?.scrollIntoView({ block: 'center' });
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		const element = event.currentTarget as HTMLFormElement;
 		if (await model.save()) open = false;
+		else {
+			await tick();
+			element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+		}
 	}
 
 	async function showReceipt(expense: Expense) {
@@ -65,6 +87,7 @@
 	<div class="mb-4 flex flex-wrap items-center gap-2">
 		<Choice
 			bind:value={model.status}
+			onchange={() => model.dismissNotice()}
 			class="w-40"
 			label={workspace.t('ui.ws.status')}
 			options={[
@@ -75,6 +98,7 @@
 		/>
 		<Choice
 			bind:value={model.category}
+			onchange={() => model.dismissNotice()}
 			class="w-48"
 			label={workspace.t('ui.ws.expense.category')}
 			options={[
@@ -85,102 +109,138 @@
 				})),
 			]}
 		/>
+		{#if model.status || model.category}
+			<Button variant="ghost" size="sm" onclick={() => model.resetFilters()}>
+				{workspace.t('ui.ws.filter.reset')}
+			</Button>
+		{/if}
 		<p class="ml-auto text-sm">{workspace.t('ui.ws.expense.total', { amount: workspace.i18n.money(model.total) })}</p>
 	</div>
 	<AsyncView resource={model.resource}>
-		<div class="rounded-xl border">
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.calendar.date')}</Table.Head>
-						<Table.Head>{workspace.t('ui.ws.planner.description')}</Table.Head>
-						<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.expense.category')}</Table.Head>
-						<Table.Head class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
-						<Table.Head class="hidden text-right lg:table-cell">{workspace.t('ui.ws.expense.input_vat')}</Table.Head>
-						<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
-						<Table.Head class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each model.rows as expense (expense.id)}
+		{@const hidden = model.hiddenExpense}
+		{#if hidden}
+			<div class="bg-muted mb-3 flex flex-wrap items-center gap-2 rounded-lg p-3 text-sm" role="status">
+				<span class="min-w-0 flex-1 basis-56 wrap-anywhere">
+					{workspace.t('ui.ws.expense.hidden', { name: hidden.description })}
+				</span>
+				<Button variant="outline" size="sm" onclick={() => reveal(hidden)}>
+					{workspace.t('ui.ws.expense.reveal')}
+				</Button>
+			</div>
+		{/if}
+		{#if !model.rows.length}
+			<EmptyState
+				title={workspace.t(model.status || model.category ? 'ui.ws.expense.no_matches' : 'ui.ws.expense.empty')}
+			/>
+		{:else}
+			<div class="rounded-xl border">
+				<Table.Root>
+					<Table.Header>
 						<Table.Row>
-							<Table.Cell class="hidden sm:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
-							<Table.Cell class="whitespace-normal">
-								<p class="font-medium">{expense.description}</p>
-								<p class="text-muted-foreground text-xs">
-									<span class="sm:hidden">{workspace.i18n.date(expense.date)} ·&nbsp;</span>{expense.supplier}
-								</p>
-							</Table.Cell>
-							<Table.Cell class="hidden md:table-cell">
-								{workspace.t(`ui.ws.expense.category_${expense.category}`)}
-							</Table.Cell>
-							<Table.Cell class="text-right tabular-nums">
-								{workspace.i18n.money(expense.amount)}
-								<span class="mt-1 block sm:hidden">
+							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.calendar.date')}</Table.Head>
+							<Table.Head>{workspace.t('ui.ws.planner.description')}</Table.Head>
+							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.expense.category')}</Table.Head>
+							<Table.Head class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
+							<Table.Head class="hidden text-right lg:table-cell">{workspace.t('ui.ws.expense.input_vat')}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
+							<Table.Head class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each model.rows as expense (expense.id)}
+							<Table.Row>
+								<Table.Cell class="hidden sm:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
+								<Table.Cell class="whitespace-normal">
+									{#if canWrite}
+										<button
+											id={'expense-' + expense.id}
+											class="text-left font-medium wrap-anywhere hover:underline focus-visible:underline"
+											onclick={() => edit(expense)}
+										>
+											{expense.description}
+										</button>
+									{:else}
+										<p class="font-medium wrap-anywhere">{expense.description}</p>
+									{/if}
+									<p class="text-muted-foreground text-xs">
+										<span class="sm:hidden">
+											{workspace.i18n.date(expense.date)}{expense.supplier ? ' · ' : ''}
+										</span>{expense.supplier}
+									</p>
+								</Table.Cell>
+								<Table.Cell class="hidden md:table-cell">
+									{workspace.t(`ui.ws.expense.category_${expense.category}`)}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{workspace.i18n.money(expense.amount)}
+									<span class="mt-1 block sm:hidden">
+										<StatusBadge
+											tone={expense.status === 'booked' ? null : 'warning'}
+											label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
+										/>
+									</span>
+								</Table.Cell>
+								<Table.Cell class="text-muted-foreground hidden text-right tabular-nums lg:table-cell">
+									{workspace.i18n.money(vatFromGross(expense.amount, expense.vatRate))}
+								</Table.Cell>
+								<Table.Cell class="hidden sm:table-cell">
 									<StatusBadge
 										tone={expense.status === 'booked' ? null : 'warning'}
 										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 									/>
-								</span>
-							</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden text-right tabular-nums lg:table-cell">
-								{workspace.i18n.money(vatFromGross(expense.amount, expense.vatRate))}
-							</Table.Cell>
-							<Table.Cell class="hidden sm:table-cell">
-								<StatusBadge
-									tone={expense.status === 'booked' ? null : 'warning'}
-									label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
-								/>
-							</Table.Cell>
-							<Table.Cell>
-								<div class="flex flex-wrap items-center justify-end gap-1">
-									{#if expense.receiptId}
-										<Button
-											variant="ghost"
-											size="icon-xs"
-											aria-label={workspace.t('ui.ws.expense.show_receipt')}
-											title={workspace.t('ui.ws.expense.show_receipt')}
-											onclick={() => showReceipt(expense)}
-										>
-											<Paperclip aria-hidden="true" class="size-3.5" />
-										</Button>
-									{/if}
+								</Table.Cell>
+								<Table.Cell>
+									<div class="flex flex-wrap items-center justify-end gap-1">
+										{#if expense.receiptId}
+											<Button
+												variant="ghost"
+												size="icon-xs"
+												aria-label={workspace.t('ui.ws.expense.show_receipt')}
+												title={workspace.t('ui.ws.expense.show_receipt')}
+												onclick={() => showReceipt(expense)}
+											>
+												<Paperclip aria-hidden="true" class="size-3.5" />
+											</Button>
+										{/if}
 
-									{#if canWrite}
-										<DropdownMenu.Root>
-											<DropdownMenu.Trigger>
-												{#snippet child({ props })}<Button
-														{...props}
-														variant="ghost"
-														size="icon-xs"
-														aria-label={workspace.t('ui.ws.more_actions')}
-													>
-														<Ellipsis class="size-4" />
-													</Button>{/snippet}
-											</DropdownMenu.Trigger>
-											<DropdownMenu.Content align="end">
-												<DropdownMenu.Item onclick={() => edit(expense)}>{workspace.t('ui.ws.edit')}</DropdownMenu.Item>
-												{#if expense.status === 'open'}<DropdownMenu.Item onclick={() => model.book(expense)}>
-														{workspace.t('ui.ws.expense.book')}
-													</DropdownMenu.Item>{/if}
-												<DropdownMenu.Item variant="destructive" onclick={() => model.remove(expense)}>
-													{workspace.t('ui.ws.delete')}
-												</DropdownMenu.Item>
-											</DropdownMenu.Content>
-										</DropdownMenu.Root>
-									{/if}
-								</div>
-							</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		</div>
+										{#if canWrite}
+											<DropdownMenu.Root>
+												<DropdownMenu.Trigger>
+													{#snippet child({ props })}<Button
+															{...props}
+															variant="ghost"
+															size="icon-xs"
+															aria-label={workspace.t('ui.ws.actions_for', { name: expense.description })}
+														>
+															<Ellipsis class="size-4" />
+														</Button>{/snippet}
+												</DropdownMenu.Trigger>
+												<DropdownMenu.Content align="end">
+													<DropdownMenu.Item onclick={() => edit(expense)}>
+														{workspace.t('ui.ws.edit')}
+													</DropdownMenu.Item>
+													{#if expense.status === 'open'}<DropdownMenu.Item onclick={() => model.book(expense)}>
+															{workspace.t('ui.ws.expense.book')}
+														</DropdownMenu.Item>{/if}
+													<DropdownMenu.Item variant="destructive" onclick={() => model.remove(expense)}>
+														{workspace.t('ui.ws.delete')}
+													</DropdownMenu.Item>
+												</DropdownMenu.Content>
+											</DropdownMenu.Root>
+										{/if}
+									</div>
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+		{/if}
 	</AsyncView>
 </ModuleGate>
 
 <DocumentPreviewDialog bind:this={previewDialog} />
-<Sheet.Root bind:open>
+<Sheet.Root bind:open={() => open, requestClose}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-md">
 		<Sheet.Header>
 			<Sheet.Title>{model.editing ? workspace.t('ui.ws.expense.edit') : workspace.t('ui.ws.expense.new')}</Sheet.Title>
@@ -188,7 +248,7 @@
 		<form id="expense-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
 			<div class="grid grid-cols-2 gap-3">
 				<FormField id="e-date" label={workspace.t('ui.ws.calendar.date')} error={model.fields.date}>
-					<Input id="e-date" type="date" bind:value={model.value.date} />
+					<Input id="e-date" type="date" aria-invalid={!!model.fields.date} bind:value={model.value.date} />
 				</FormField>
 				<FormField id="e-amount" label={workspace.t('ui.ws.expense.amount_gross')} error={model.fields.amount}>
 					<MoneyInput id="e-amount" bind:value={model.amount} aria-invalid={!!model.fields.amount} />
@@ -220,29 +280,45 @@
 					/>
 				</FormField>
 			</div>
-			<FormField
-				id="e-receipt"
-				label={workspace.t('ui.ws.expense.receipt')}
-				hint={model.value.receiptId && !model.receipt
-					? workspace.t('ui.ws.expense.receipt_present')
-					: workspace.t('ui.ws.documents.drop_hint')}
-			>
-				<FileButton
+			{#if model.receipt}
+				<div class="space-y-1.5">
+					<p class="text-sm font-medium">{workspace.t('ui.ws.expense.receipt')}</p>
+					<div class="flex items-center gap-2">
+						<span class="min-w-0 wrap-anywhere text-sm">{model.receipt.name}</span>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							disabled={model.busy}
+							onclick={() => (model.receipt = null)}
+						>
+							{workspace.t('ui.ws.expense.clear_receipt')}
+						</Button>
+					</div>
+				</div>
+			{:else}
+				<FormField
 					id="e-receipt"
-					label={workspace.t('ui.ws.expense.choose_receipt')}
-					accept="image/*,application/pdf"
-					onpick={(files) => (model.receipt = files[0] ?? null)}
-				/>
-			</FormField>
+					label={workspace.t('ui.ws.expense.receipt')}
+					hint={model.value.receiptId ? workspace.t('ui.ws.expense.receipt_present') : undefined}
+				>
+					<FileButton
+						id="e-receipt"
+						label={workspace.t('ui.ws.expense.choose_receipt')}
+						accept="image/*,application/pdf"
+						disabled={model.busy}
+						onpick={(files) => (model.receipt = files[0] ?? null)}
+					/>
+				</FormField>
+			{/if}
 		</form>
 		<Sheet.Footer class="flex-row flex-wrap justify-end">
-			<Button variant="outline" onclick={() => (open = false)}>{workspace.t('ui.ws.cancel')}</Button><Button
-				type="submit"
-				form="expense-form"
-				disabled={model.busy}
-			>
+			<Button variant="outline" disabled={model.busy} onclick={() => requestClose(false)}>
+				{workspace.t('ui.ws.cancel')}
+			</Button><Button type="submit" form="expense-form" disabled={model.busy}>
 				{workspace.t('ui.save')}
 			</Button>
 		</Sheet.Footer>
 	</Sheet.Content>
 </Sheet.Root>
+<ConfirmDialog bind:request={confirmation} />

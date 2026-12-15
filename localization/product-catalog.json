@@ -218,6 +218,10 @@
         "de-CH": "Wähle den Mandanten, in dem du arbeiten möchtest.",
         "en-US": "Choose the tenant you want to work in."
       },
+      "error.ws.offline_read": {
+        "de-CH": "Keine Verbindung. Lade die Daten erneut, sobald du online bist.",
+        "en-US": "You are offline. Reload the data when you are back online."
+      },
       "error.ws.offline": {
         "de-CH": "Keine Verbindung. Die Änderung wurde nicht gespeichert.",
         "en-US": "You are offline. The change was not saved."
@@ -3574,6 +3578,10 @@
         "de-CH": "Kontakt bearbeiten",
         "en-US": "Edit contact"
       },
+      "ui.ws.contacts.care_create": {
+        "de-CH": "Der Nachname ist erforderlich. Die Person erscheint auch in den Kontakten.",
+        "en-US": "The last name is required. This person will also appear in Contacts."
+      },
       "ui.ws.contacts.form_text": {
         "de-CH": "Pflichtfelder sind Nachname bzw. Firmenname.",
         "en-US": "Required: last name or company name."
@@ -4874,6 +4882,10 @@
         "de-CH": "Entwurf speichern?",
         "en-US": "Save draft?"
       },
+      "ui.ws.mail.draft_without_files": {
+        "de-CH": "Anhänge werden im Entwurf nicht gespeichert. Füge sie vor dem Senden erneut hinzu.",
+        "en-US": "Drafts do not include attachments. Add them again before sending."
+      },
       "ui.ws.mail.discard_text": {
         "de-CH": "Die Nachricht ist noch nicht gesendet. Soll sie als Entwurf gespeichert werden?",
         "en-US": "The message is not sent yet. Save it as a draft?"
@@ -5909,6 +5921,26 @@
       "ui.ws.invoice.payment_date": {
         "de-CH": "Zahlungsdatum",
         "en-US": "Payment date"
+      },
+      "ui.ws.expense.hidden": {
+        "de-CH": "Die aktuellen Filter blenden «{name}» aus.",
+        "en-US": "The current filters hide “{name}”."
+      },
+      "ui.ws.expense.reveal": {
+        "de-CH": "Ausgabe anzeigen",
+        "en-US": "Show expense"
+      },
+      "ui.ws.expense.clear_receipt": {
+        "de-CH": "Auswahl entfernen",
+        "en-US": "Clear selection"
+      },
+      "ui.ws.expense.empty": {
+        "de-CH": "Noch keine Ausgaben erfasst.",
+        "en-US": "No expenses recorded yet."
+      },
+      "ui.ws.expense.no_matches": {
+        "de-CH": "Keine Ausgaben für diese Filter.",
+        "en-US": "No expenses match these filters."
       },
       "ui.ws.expense.saved": {
         "de-CH": "Ausgabe gespeichert",

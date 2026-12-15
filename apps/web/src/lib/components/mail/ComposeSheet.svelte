@@ -72,17 +72,24 @@
 				]),
 	]);
 
-	function close(next: boolean) {
-		if (next) return;
-		if (!form.dirty) return finish();
+	async function saveDraft() {
+		if (!form.busy && (await form.saveDraft(contacts))) finish();
+	}
+
+	function askToSave(closing: boolean) {
 		confirm = {
 			title: workspace.t('ui.ws.mail.discard_title'),
-			description: workspace.t('ui.ws.mail.discard_text'),
+			description: workspace.t(form.attachments.length ? 'ui.ws.mail.draft_without_files' : 'ui.ws.mail.discard_text'),
 			confirmLabel: workspace.t('ui.ws.mail.save_draft'),
-			onConfirm: async () => {
-				if (await form.saveDraft(contacts)) finish();
-			},
+			onDiscard: closing ? finish : undefined,
+			onConfirm: saveDraft,
 		};
+	}
+
+	function close(next: boolean) {
+		if (next || form.busy) return;
+		if (!form.dirty) return finish();
+		askToSave(true);
 	}
 
 	async function send(event: SubmitEvent) {
@@ -110,7 +117,7 @@
 	}
 </script>
 
-<Sheet.Root {open} onOpenChange={close}>
+<Sheet.Root bind:open={() => open, close}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-2xl">
 		<Sheet.Header>
 			<Sheet.Title>
@@ -216,7 +223,11 @@
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
 			{/if}
-			<Button variant="outline" disabled={form.busy} onclick={async () => (await form.saveDraft(contacts)) && finish()}>
+			<Button
+				variant="outline"
+				disabled={form.busy}
+				onclick={() => (form.attachments.length ? askToSave(false) : saveDraft())}
+			>
 				{workspace.t('ui.ws.mail.save_draft')}
 			</Button>
 			<Button type="submit" form="compose-form" disabled={form.busy}>

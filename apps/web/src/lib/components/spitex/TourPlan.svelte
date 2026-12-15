@@ -32,6 +32,7 @@
 	import { AxisSetting } from '#lib/features/calendar/axis.svelte';
 	import { TimeZoom } from '#lib/features/calendar/zoom.svelte';
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
+	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import type { AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
 	import type { Party } from '@clinks/domain/party';
@@ -70,7 +71,7 @@
 	let reporting = $state(false);
 	let weekLoad = $state(false);
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
-	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write'));
+	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let clientSheet: ContactFormSheet;
 	let grid = $state<TimeGrid>();
 	const staff = $derived(people.people);
@@ -274,7 +275,7 @@
 								<ClientPicker
 									clients={model.resource.data?.clients ?? []}
 									onpick={planFirstVisit}
-									oncreate={canAddClient ? () => clientSheet.show(null, {}, ['client']) : undefined}
+									oncreate={canAddClient ? () => clientSheet.show(null, {}, 'client') : undefined}
 								/>
 							{/if}
 							{@render toggleControl()}

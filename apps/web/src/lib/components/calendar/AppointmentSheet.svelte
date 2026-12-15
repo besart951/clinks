@@ -30,7 +30,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import { AppointmentFormModel, type AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import type { PartyView } from '#lib/data/parties';
@@ -86,20 +86,12 @@
 	}
 
 	function close(next: boolean) {
-		if (next) return;
+		if (next || form.busy) return;
 		if (!form.dirty || !canWrite) {
 			open = false;
 			return;
 		}
-		confirm = {
-			title: workspace.t('ui.ws.unsaved.title'),
-			description: workspace.t('ui.ws.unsaved.text'),
-			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
-			destructive: true,
-			onConfirm: () => {
-				open = false;
-			},
-		};
+		confirm = confirmDiscard(workspace, () => (open = false));
 	}
 
 	async function submit(event: SubmitEvent) {
@@ -359,7 +351,7 @@
 	{/if}
 {/snippet}
 
-<Dialog.Root {open} onOpenChange={close}>
+<Dialog.Root bind:open={() => open, close}>
 	<Dialog.Content
 		closeLabel={workspace.t('ui.ws.close')}
 		class="flex max-h-[calc(100dvh_-_2rem)] flex-col gap-0 overflow-hidden px-0 sm:max-w-[34rem]"
