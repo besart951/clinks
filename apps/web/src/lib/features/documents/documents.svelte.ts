@@ -4,6 +4,8 @@ import type { Folder, StoredDocument } from '@clinks/domain/documents';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+import type { CommittedVersion, DocumentVersion } from '../../data/document-files.ts';
+import { ConfirmedVersions } from './confirmed-versions.ts';
 import { UploadList } from './upload-list.svelte.ts';
 import { canMoveFolder, folderPath, folderUsage } from '@clinks/domain/folders';
 import { SvelteSet } from 'svelte/reactivity';
@@ -50,6 +52,7 @@ export class DocumentsModel {
 	kind = $state<DocumentKind>('all');
 	search = $state('');
 	readonly uploads: UploadList;
+	readonly #versions = new ConfirmedVersions();
 	readonly capacity: Resource<{ used: number; limit: number } | undefined>;
 	get uploading() {
 		return this.uploads.busy;
@@ -87,10 +90,15 @@ export class DocumentsModel {
 			]);
 			// The files of offline folders follow each change: new ones are kept, old versions dropped.
 			void this.#keepOffline(folders, documents);
-			return { folders, documents, contacts };
+			return { folders, documents: this.#versions.apply(documents), contacts };
 		});
 		this.usage = $derived(folderUsage(this.resource.data?.folders ?? [], this.resource.data?.documents ?? []));
 	}
+
+	readonly versionCommitted = (doc: StoredDocument, next: CommittedVersion, previous: readonly DocumentVersion[]) => {
+		this.#versions.confirm(doc, next, previous);
+		return this.resource.reload(true);
+	};
 
 	get folders(): Folder[] {
 		return [...(this.resource.data?.folders ?? [])].sort((left, right) => left.name.localeCompare(right.name, 'de'));
@@ -274,7 +282,7 @@ export class DocumentsModel {
 
 	/** A picture of the file for tiles and the preview pane, loaded once per version. */
 	picture(document: StoredDocument): Promise<string> {
-		const key = `${document.id}:${document.revision}`;
+		const key = document.dataUrl.startsWith('version:') ? document.dataUrl : `${document.id}:${document.revision}`;
 		let picture = this.#pictures.get(key);
 		if (!picture) {
 			picture = document.dataUrl.startsWith('data:')

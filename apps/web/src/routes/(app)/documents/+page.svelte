@@ -380,7 +380,7 @@
 
 <NameDialog bind:this={nameDialog} />
 <DocumentLinkDialog bind:this={linkDialog} {model} />
-<DocumentVersionsDialog bind:this={versionsDialog} {canWrite} />
+<DocumentVersionsDialog bind:this={versionsDialog} {canWrite} oncommit={model.versionCommitted} />
 <ConfirmDialog bind:request={confirm} />
 <ShareDialog bind:document={sharing} />
 <ScanDialog bind:open={scanning} folderId={model.folderId} />
