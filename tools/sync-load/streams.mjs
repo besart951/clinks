@@ -31,25 +31,26 @@ async function subscribe(user, profile, tracker, signal, ready) {
 		signal,
 	});
 	if (!res.ok) throw Error('PowerSync HTTP ' + res.status);
-	const initial = new Set(user.tasks);
+	const allowed = user.rows ?? { tasks: user.tasks };
+	const initial = new Set(Object.values(allowed).flat());
 	const lines = createInterface({ input: Readable.fromWeb(res.body) });
 	for await (const line of lines) {
 		if (!line.trim()) continue;
 		const msg = JSON.parse(line);
 		if (msg.error) throw Error('PowerSync ' + msg.error.code);
 		for (const op of msg.data?.data ?? []) {
-			if (op.object_type !== 'tasks' || op.op !== 'PUT') continue;
-			if (!user.tasks.includes(op.object_id)) throw Error('Unexpected task');
+			if (!Object.hasOwn(allowed, op.object_type) || op.op !== 'PUT') continue;
+			if (!allowed[op.object_type].includes(op.object_id)) throw Error('Unexpected ' + op.object_type);
 			initial.delete(op.object_id);
 			const data = typeof op.data === 'string' ? JSON.parse(op.data) : op.data;
-			tracker.receive(data.title, user, performance.now());
+			tracker.receive(op.object_type === 'parties' ? data.notes : data.title, user, performance.now(), op.object_id);
 		}
 		if (msg.checkpoint_complete && !initial.size) ready();
 	}
 	if (!signal.aborted) throw Error('PowerSync disconnected');
 }
 // The load window starts only when every client has received all of its initial tasks and a complete checkpoint.
-export async function connect(peers, profile, sync) {
+export async function connect(peers, profile, sync, timeoutMs = 90000) {
 	const controller = new AbortController();
 	const ready = peers.map(() => Promise.withResolvers());
 	let failure;
@@ -68,7 +69,7 @@ export async function connect(peers, profile, sync) {
 		controller.abort();
 		await Promise.allSettled(streams);
 	}
-	const timeout = AbortSignal.timeout(90000);
+	const timeout = AbortSignal.timeout(timeoutMs);
 	try {
 		await Promise.race([
 			Promise.all(ready.map((d) => d.promise)),

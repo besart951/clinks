@@ -1,3 +1,4 @@
+import { templateFor } from '../../packages/domain/src/products.ts';
 import { lead } from './role.mjs';
 import { administratorPermissions } from '../../packages/domain/src/permissions.ts';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +14,7 @@ export function labUrl({ LAB_DB, LAB_PASSWORD }) {
 	return 'postgres://postgres:' + LAB_PASSWORD + '@postgres:5432/' + LAB_DB;
 }
 
-async function seed(tx, team, role) {
+async function seed(tx, team, role, mixed) {
 	const tenantId = uuid(),
 		roleId = uuid();
 	await tx
@@ -27,23 +28,59 @@ async function seed(tx, team, role) {
 			onboardingCompleted: true,
 		})
 		.execute();
-	await tx
-		.insertInto('roles')
-		.values({
-			id: roleId,
+	async function addRole(id, template) {
+		await tx
+			.insertInto('roles')
+			.values({
+				id,
+				tenantId,
+				kind: template ? 'custom' : 'administrator',
+				name: template?.name['de-CH'] ?? 'Admin',
+				permissions: [...(template?.permissions ?? administratorPermissions)],
+			})
+			.execute();
+	}
+	await addRole(roleId, role);
+	const planning = mixed ? uuid() : null;
+	if (planning) {
+		await addRole(planning, templateFor('spitex.planning'));
+		const people = Array.from({ length: 4 }, (_, i) => ({
+			id: uuid(),
 			tenantId,
-			kind: role ? 'custom' : 'administrator',
-			name: role?.name['de-CH'] ?? 'Admin',
-			permissions: [...(role?.permissions ?? administratorPermissions)],
-		})
-		.execute();
+			kind: 'person',
+			displayName: 'Lena Muster' + i,
+		}));
+		await tx.insertInto('parties').values(people).execute();
+		await tx
+			.insertInto('party_people')
+			.values(people.map(({ id }, i) => ({ id, tenantId, partyId: id, firstName: 'Lena', lastName: 'Muster' + i })))
+			.execute();
+		await tx
+			.insertInto('appointments')
+			.values(
+				people.map(({ id }, i) => ({
+					id: uuid(),
+					tenantId,
+					partyId: id,
+					kind: 'meeting',
+					title: 'Termin ' + i,
+					status: 'planned',
+					startsAt: new Date(Date.UTC(2026, 11, 15, 8 + i)),
+					endsAt: new Date(Date.UTC(2026, 11, 15, 8 + i, 30)),
+				})),
+			)
+			.execute();
+	}
 	for (let i = 0; i < 10; i++) {
 		const userId = uuid();
 		await tx
 			.insertInto('users')
 			.values({ id: userId, email: team + '-' + i + '@example.invalid', emailVerifiedAt: new Date() })
 			.execute();
-		await tx.insertInto('memberships').values({ id: uuid(), tenantId, userId, roleId }).execute();
+		await tx
+			.insertInto('memberships')
+			.values({ id: uuid(), tenantId, userId, roleId: planning && i >= 5 ? planning : roleId })
+			.execute();
 		await tx
 			.insertInto('auth.refreshTokens')
 			.values({
@@ -59,10 +96,10 @@ async function seed(tx, team, role) {
 	await tx
 		.insertInto('tasks')
 		.values(
-			Array.from({ length: 12 }, (_, sortOrder) => ({
+			Array.from({ length: mixed ? 4 : 12 }, (_, sortOrder) => ({
 				id: uuid(),
 				tenantId,
-				title: 'initial',
+				title: mixed ? 'Aufgabe ' + sortOrder : 'initial',
 				description: '',
 				status: 'todo',
 				priority: 'medium',
@@ -75,7 +112,7 @@ async function seed(tx, team, role) {
 		.execute();
 }
 
-export async function sessions() {
+export async function sessions(mixed = false) {
 	const db = createDb(labUrl(process.env));
 	try {
 		const tokens = await TokenService.create({
@@ -86,15 +123,28 @@ export async function sessions() {
 		const users = await db
 			.selectFrom('auth.refreshTokens as r')
 			.innerJoin('memberships as m', 'm.userId', 'r.userId')
-			.select(['r.familyId', 'r.userId', 'r.tenantId', 'm.roleId'])
+			.innerJoin('roles as role', 'role.id', 'm.roleId')
+			.select(['role.permissions', 'r.familyId', 'r.userId', 'r.tenantId', 'm.roleId'])
 			.orderBy('r.tenantId')
 			.orderBy('r.userId')
 			.execute();
 		const tasks = await db.selectFrom('tasks').select(['tenantId', 'id']).orderBy('sortOrder').execute();
+		const parties = mixed ? await db.selectFrom('parties').select(['tenantId', 'id']).orderBy('id').execute() : [];
+		const appointments = mixed
+			? await db.selectFrom('appointments').select(['tenantId', 'id']).orderBy('id').execute()
+			: [];
 		return await Promise.all(
-			users.map(async ({ familyId, userId, tenantId, roleId }) => {
+			users.map(async ({ permissions, familyId, userId, tenantId, roleId }) => {
 				const { token } = await tokens.issue({ sub: userId, sid: familyId, tenant_id: tenantId, role: roleId });
-				return { userId, tenantId, token, tasks: tasks.filter((t) => t.tenantId === tenantId).map((t) => t.id) };
+				const ids = (rows) => rows.filter((t) => t.tenantId === tenantId).map((t) => t.id);
+				const own = permissions.includes('planner.read') ? ids(tasks) : [];
+				return {
+					userId,
+					tenantId,
+					token,
+					tasks: own,
+					rows: mixed ? { tasks: own, parties: ids(parties), appointments: ids(appointments) } : undefined,
+				};
 			}),
 		);
 	} finally {
@@ -108,7 +158,10 @@ if (import.meta.main) {
 	const db = createDb(url);
 	try {
 		await db.transaction().execute(async (tx) => {
-			for (let team = 0; team < 10; team++) await seed(tx, team, process.argv[2] === 'role' ? lead : null);
+			const mixed = process.argv[2] === 'capacity';
+			const count = mixed ? Number(process.argv[3]) / 10 : 10;
+			for (let team = 0; team < count; team++)
+				await seed(tx, team, mixed || process.argv[2] === 'role' ? lead : null, mixed);
 		});
 	} finally {
 		await db.destroy();
