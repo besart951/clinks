@@ -36,6 +36,7 @@ export function capacityPlan(users, profile, size) {
 
 // Keep the request clock running while one cohort reconnects from an empty cache.
 export async function withWave(users, wave, sync) {
+	const deadline = performance.now() + 90000;
 	const selected = new Set(wave);
 	const regular = await connect(
 		users.filter((u) => !selected.has(u)),
@@ -44,7 +45,9 @@ export async function withWave(users, wave, sync) {
 	);
 	let cohort, pending, failure, reconnectMs;
 	try {
-		cohort = await connect(wave, 'default', sync);
+		const remaining = Math.floor(deadline - performance.now());
+		if (remaining <= 0) throw Error('Checkpoint timeout');
+		cohort = await connect(wave, 'default', sync, remaining);
 	} catch (error) {
 		await regular.close();
 		throw error;
@@ -87,8 +90,9 @@ export function stable(result) {
 		!result.sync.duplicates &&
 		result.sync.count === result.sync.expected &&
 		result.reconnected === result.connections / 5 &&
-		result.reads.count > 0 &&
-		result.writes.count > 0 &&
+		result.reads.count === (result.profile === 'scaled' ? result.connections / 100 : 1) * 480 &&
+		result.writes.count === result.reads.count / 4 &&
+		result.sync.expected > 0 &&
 		result.reads.p95Ms <= 1000 &&
 		result.writes.p95Ms <= 1000
 	);
