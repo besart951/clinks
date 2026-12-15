@@ -226,7 +226,7 @@ export function remoteSyncTests(setup: Setup) {
 					test.setTimeout(180000);
 					const email = `switch-${newId()}@example.ch`;
 					const a = await prepare(setup, email, 'Spitex Aare', 'Morgen');
-					await prepare(setup, email, 'Spitex Reuss', 'Abend', a.member);
+					const b = await prepare(setup, email, 'Spitex Reuss', 'Abend', a.member);
 					const { accessToken } = await setup.api<{ accessToken: string }>('POST', '/me/tenant', {
 						token: a.member,
 						body: { tenantId: a.tenantId },
@@ -249,7 +249,11 @@ export function remoteSyncTests(setup: Setup) {
 					await page.goto(services);
 					await expect(second).toBeVisible(synced);
 					await expect(first).toHaveCount(0);
+					const selectingA = page.waitForResponse(
+						(response) => response.request().method() === 'POST' && response.url().endsWith('/me/tenant'),
+					);
 					await switchTo(page, 'Spitex Aare');
+					const device = await (await selectingA).json();
 					await page.goto(services);
 					await expect(first).toBeVisible(synced);
 					await expect(second).toHaveCount(0);
@@ -271,6 +275,8 @@ export function remoteSyncTests(setup: Setup) {
 					await expect(card).toBeVisible(synced);
 					await switchTo(page, 'Spitex Reuss', true);
 					await expect(card).toBeVisible();
+					// Another tab changed the tenant on the same refresh session. SQLite still belongs to A.
+					await setup.api('POST', '/me/tenant', { token: device.accessToken, body: { tenantId: b.tenantId } });
 					const writes: string[] = [];
 					page.on('response', (response) => {
 						if (
