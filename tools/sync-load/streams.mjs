@@ -49,7 +49,7 @@ async function subscribe(user, profile, tracker, signal, ready) {
 	}
 	if (!signal.aborted) throw Error('PowerSync disconnected');
 }
-// The load window starts only when every client has received all of its initial tasks and a complete checkpoint.
+// The load window starts only when every client has received all of its expected initial rows and a complete checkpoint.
 export async function connect(peers, profile, sync, timeoutMs = 90000) {
 	const controller = new AbortController();
 	const ready = peers.map(() => Promise.withResolvers());

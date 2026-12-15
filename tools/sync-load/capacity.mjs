@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { loadMs, intervalMs, drainMs } from './scenario.mjs';
 import { connect } from './streams.mjs';
 
@@ -37,17 +38,25 @@ export function capacityPlan(users, profile, size) {
 // Keep the request clock running while one cohort reconnects from an empty cache.
 export async function withWave(users, wave, sync) {
 	const deadline = performance.now() + 90000;
+	const remaining = () => {
+		const ms = Math.floor(deadline - performance.now());
+		if (ms <= 0) throw Error('Checkpoint timeout');
+		return ms;
+	};
+	// Liveness can precede replication. Verify a complete lead checkpoint before opening the cohort.
+	await sleep(5000);
+	const probe = await connect([users.find((u) => u.tasks.length)], 'default', sync, remaining());
+	await probe.close();
 	const selected = new Set(wave);
 	const regular = await connect(
 		users.filter((u) => !selected.has(u)),
 		'default',
 		sync,
+		remaining(),
 	);
 	let cohort, pending, failure, reconnectMs;
 	try {
-		const remaining = Math.floor(deadline - performance.now());
-		if (remaining <= 0) throw Error('Checkpoint timeout');
-		cohort = await connect(wave, 'default', sync, remaining);
+		cohort = await connect(wave, 'default', sync, remaining());
 	} catch (error) {
 		await regular.close();
 		throw error;
