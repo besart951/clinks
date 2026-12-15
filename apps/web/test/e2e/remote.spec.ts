@@ -1,4 +1,4 @@
-import { remoteSyncTests } from './remote-sync.ts';
+import { openSidebar, remoteSyncTests } from './remote-sync.ts';
 import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
@@ -146,8 +146,8 @@ async function secondDevice(browser: Browser, email: string): Promise<Page> {
 }
 
 async function openNewContact(page: Page) {
-	await page.goto('/#/contacts?new=1');
-	await expect(page.getByLabel('Vorname')).toBeVisible();
+	await page.getByRole('main').getByRole('button', { name: 'Neuer Kontakt', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Neuer Kontakt' }).getByLabel('Vorname')).toBeVisible();
 }
 
 async function saveContact(page: Page, firstName: string, lastName: string) {
@@ -262,10 +262,11 @@ test(
 		const email = `sync-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Sync Praxis');
 
-		// Demo contacts were written locally and uploaded.
+		// Wait for contact links inside the directory before starting the next action.
 		await page.goto('/#/contacts');
 		await expect(
 			page
+				.getByRole('main')
 				.getByRole('link')
 				.filter({ hasText: /\w+ \w+/ })
 				.first(),
@@ -303,10 +304,12 @@ test(
 		});
 
 		// A previously loaded PWA can restart offline with its pending SQLite transaction.
+		await page.getByRole('main').getByRole('link', { name: 'Kontakte', exact: true }).click();
 		await openNewContact(page);
 		await context.setOffline(true);
 		await saveContact(page, 'Otto', 'Offline');
-		// The contact waits as two writes: the party and its profile.
+		// The party and its profile wait for upload. On phones the status lives in the drawer.
+		await openSidebar(page);
 		await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
 		await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 		await page.reload();

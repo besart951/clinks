@@ -159,7 +159,7 @@ async function requestedRows(token: string) {
 	}
 }
 
-async function sidebar(page: Page) {
+export async function openSidebar(page: Page) {
 	const toggle = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
 	if (
 		(await toggle.isVisible()) &&
@@ -169,7 +169,7 @@ async function sidebar(page: Page) {
 }
 
 async function switchTo(page: Page, name: string, blocked = false) {
-	await sidebar(page);
+	await openSidebar(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich', exact: true }).click();
 	await page.getByRole('menuitem', { name, exact: true }).click();
 	if (blocked) {
@@ -313,7 +313,7 @@ export function remoteSyncTests(setup: Setup) {
 					await expect(first).toBeVisible(synced);
 					await a.changeRole(false);
 					await expect(first).toHaveCount(0, synced);
-					await sidebar(page);
+					await openSidebar(page);
 					await page.getByRole('button', { name: 'Kontomenü' }).click();
 					await page.getByRole('menuitem', { name: 'Abmelden' }).click();
 					await expect(page).toHaveURL(/#\/login/, synced);
