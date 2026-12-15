@@ -29,3 +29,21 @@ Vor dem Lastfenster muss jede verbundene Sitzung ihre zwölf Aufgaben und einen 
 - API-Fehler, Zeitüberschreitungen, Duplikate oder offene Zustellungen führen zu einem Fehlerstatus. Bei Verbindungsabbruch oder fehlendem Erstabgleich bricht der Lauf ab. Ausgaben zur Diagnose stehen auf stderr.
 
 Die Standardprüfung führt nur die kurzen Tests aus. Separat mit `node --test tools/sync-load/test/*.test.mjs` starten.
+
+## PostgreSQL im Rollenvergleich
+
+Für [#553](https://github.com/besart951/clinks/issues/553) beide Läufe nacheinander auf demselben Rechner ausführen. Jeder erzeugt einen neuen isolierten Stack und misst zuerst `default`, danach `role`.
+
+```sh
+bash tools/sync-load/run.sh postgres > /tmp/clinks-postgres.json
+bash tools/sync-load/run.sh postgres-index > /tmp/clinks-postgres-index.json
+```
+
+Beide Varianten laden `pg_stat_statements` mit Planungszeiten. Die Erweiterung liegt in der temporären Anwendungsdatenbank. Vor den Abos wartet der Treiber auf die erste automatische Analyse von `bucket_parameters`. Nach dem Erstabgleich lässt er 1,5 Sekunden für die Statistik verstreichen. Die Variante `postgres-index` deaktiviert Hash- und Merge-Joins für den Speicherlogin in der temporären Datenbank `powersync_storage`. Damit lässt sich untersuchen, wie sich der vorhandene Index auswirkt. Die Schalter betreffen auch andere Abfragen dieses Logins. **Nur zur Diagnose im Wegwerf-Stack verwenden.**
+
+- `postgres.load` enthält Zählerdifferenzen während der Last, `postgres.total` ab demselben Start bis zum Ende des Nachlaufs. Die Fenster überlappen sich. `elapsedMs` misst die tatsächlichen Abstände zwischen den Abfragen.
+- `lookup` fasst Abfragen des PowerSync-Speichers zusammen, deren SQL sowohl `bucket_parameters` als auch `jsonb_array_elements` enthält. Die Erkennung gilt für die getestete Image-Version. `storageOther` erfasst die restlichen Speicherabfragen ohne Statistikabfragen, `api` die SQL-Anweisungen von `clinks_api` in der Quelldatenbank. Planungs- und Ausführungszeiten sind Summen in ms. Im Bericht stehen weder Abfragetexte noch Parameter.
+- Die Tabellenwerte stammen aus `pg_stat_user_tables`. `seq_tup_read` erfasst sequenziell gelesene Zeilen, `idx_tup_fetch` die über Indexzugriffe geholten Tabellenzeilen. `replication` zählt Transaktionen und Bytes der logischen Dekodierung des einen Slots sowie die WAL-Differenz des ganzen Clusters. WAL einzelner Abfragegruppen ist darin bereits enthalten.
+- PostgreSQL aktualisiert einige Zähler verzögert. Für Schreibmengen und Kosten je zugestellter Änderung das Gesamtfenster verwenden. Ein Reset von `pg_stat_statements`, verdrängte Statements oder rückläufige Zähler machen den Vergleich ungültig.
+
+[Messwerte und Grenzen des Vergleichs](../../docs/ops/sync-postgres.md)

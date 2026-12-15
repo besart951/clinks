@@ -112,16 +112,18 @@ it('updates the stream lookup on role, module and membership changes within the 
 		const read = async () =>
 			(await tx.selectFrom('syncAccess').select('readPermissions').where('userId', '=', alice).executeTakeFirst())
 				?.readPermissions;
-		await tx
-			.updateTable('roles')
-			.set({ permissions: ['contacts.read', 'finance.read'] })
-			.where('id', '=', roleA)
-			.execute();
+		const setPermissions = (permissions: string[]) =>
+			tx.updateTable('roles').set({ permissions }).where('id', '=', roleA).execute();
+		await setPermissions(['contacts.read', 'finance.read']);
 		await tx
 			.updateTable('tenants')
 			.set({ enabledModules: ['finance'] })
 			.where('id', '=', tenantA)
 			.execute();
+		assert.deepEqual(await read(), ['contacts.read', 'finance.read']);
+		await setPermissions(['contacts.read']);
+		assert.deepEqual(await read(), ['contacts.read']);
+		await setPermissions(['contacts.read', 'finance.read']);
 		assert.deepEqual(await read(), ['contacts.read', 'finance.read']);
 		await tx.updateTable('tenants').set({ enabledModules: [] }).where('id', '=', tenantA).execute();
 		assert.deepEqual(await read(), ['contacts.read']);
