@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+case "${1:-admin}" in
+    admin|role) profile="${1:-admin}" ;;
+    *) echo 'Usage: run.sh [admin|role]' >&2; exit 2 ;;
+esac
 unset DOCKER_CONTEXT DOCKER_TLS_VERIFY COMPOSE_PROFILES COMPOSE_ENV_FILES
 export DOCKER_HOST=unix:///var/run/docker.sock COMPOSE_DISABLE_ENV_FILE=1
 export COMPOSE_FILE="$PWD/tools/sync-load/compose.yml"
@@ -17,6 +21,6 @@ echo "$COMPOSE_PROJECT_NAME" >&2
 trap 'docker compose --profile driver down -v --timeout 3 >&2 || exit 1' EXIT
 trap 'exit 130' INT TERM HUP
 docker compose up --wait --wait-timeout 90 postgres >&2
-docker compose run --rm -T load node tools/sync-load/fixtures.mjs >&2
+docker compose run --rm -T load node tools/sync-load/fixtures.mjs "$profile" >&2
 docker compose up --wait --wait-timeout 120 >&2
-node tools/sync-load/measure.mjs
+node tools/sync-load/measure.mjs "$profile"

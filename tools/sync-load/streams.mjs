@@ -1,13 +1,18 @@
+import { roleStreams } from './role.mjs';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 const selected = ['system', 'directory', 'tasks', 'task_comments', 'notifications'];
 
 export function subscription(user, profile) {
 	const body = { buckets: [], include_checksum: true, raw_data: true, client_id: user.userId, parameters: {} };
-	if (profile === 'five')
+	if (profile === 'five' || profile === 'role')
 		body.streams = {
 			include_defaults: false,
-			subscriptions: selected.map((stream) => ({ stream, parameters: null, override_priority: null })),
+			subscriptions: (profile === 'role' ? roleStreams : selected).map((stream) => ({
+				stream,
+				parameters: null,
+				override_priority: null,
+			})),
 		};
 	return body;
 }

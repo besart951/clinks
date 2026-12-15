@@ -1,4 +1,5 @@
-import { profiles } from './scenario.mjs';
+import { lead, roleStreams } from './role.mjs';
+import { profiles, roleProfiles } from './scenario.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -68,11 +69,18 @@ async function measure(profile) {
 }
 
 const reports = [];
-for (const profile of profiles) {
+const byRole = process.argv[2] === 'role';
+for (const profile of byRole ? roleProfiles : profiles) {
 	console.error('Running ' + profile);
 	const result = await measure(profile);
 	reports.push(result);
 	console.error(JSON.stringify(result.sync));
 	if (result.errors || result.timeouts || result.sync.outstanding || result.sync.duplicates) process.exitCode = 1;
 }
-console.log(JSON.stringify({ revision, dirty, limits, reports }, null, 2));
+console.log(
+	JSON.stringify(
+		{ revision, dirty, limits, role: byRole ? { template: lead.key, streams: roleStreams } : undefined, reports },
+		null,
+		2,
+	),
+);

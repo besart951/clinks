@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { profiles, schedule } from '../scenario.mjs';
+import { profiles, roleProfiles, schedule } from '../scenario.mjs';
 
 const users = Array.from({ length: 100 }, (_, userId) => {
 	const tenantId = userId % 10;
@@ -9,7 +9,7 @@ const users = Array.from({ length: 100 }, (_, userId) => {
 
 test('all profiles schedule identical API traffic and distinct markers', () => {
 	const markers = new Set();
-	for (const profile of profiles) {
+	for (const profile of new Set([...profiles, ...roleProfiles])) {
 		const calls = schedule(users, profile);
 		const writes = calls.filter((call) => call.id);
 		assert.equal(calls.length, 600);
@@ -19,7 +19,7 @@ test('all profiles schedule identical API traffic and distinct markers', () => {
 		assert.equal(new Set(calls.filter((call) => !call.id).map((call) => call.user.userId)).size, 100);
 		for (const write of writes) markers.add(write.title);
 	}
-	assert.equal(markers.size, 360);
+	assert.equal(markers.size, 480);
 });
 
 test('bad fixtures fail before generating traffic', () => {
