@@ -5,6 +5,8 @@ import { recordToRow } from '@clinks/sync-schema/mapping';
 import { localTableNames, type LocalTableName, type SyncedTableName } from '@clinks/sync-schema/tables';
 import { ApiError } from '../data/api-error.ts';
 import type { ApiClient } from '../data/api-client.ts';
+import type { SyncScope } from '@clinks/domain/sync-demand';
+import { WorkspaceSubscriptions } from './subscriptions.ts';
 import { ApiConnector } from './connector.ts';
 
 const databaseFile = 'clinks.db';
@@ -22,6 +24,8 @@ export class SyncEngine {
 	pendingWrites = $state(0);
 	error = $state<string | null>(null);
 
+	readonly #subscriptions = import.meta.env.VITE_SYNC_PROFILE === 'role' ? new WorkspaceSubscriptions() : null;
+	#started = false;
 	readonly #client: ApiClient;
 	readonly #endpoint: string;
 	readonly #changed: (table: LocalTableName) => void;
@@ -48,23 +52,31 @@ export class SyncEngine {
 	}
 
 	/** Starts syncing with the current access token (and so the current tenant). */
-	async connect() {
+	async connect(scope: SyncScope | null) {
 		if (typeof navigator !== 'undefined' && navigator.storage?.persist)
 			void navigator.storage.persist().catch(() => false);
 		const database = await this.database();
+		await this.#subscriptions?.select(database, scope);
 		await database.connect(
 			new ApiConnector(this.#client, this.#endpoint, this.#rejected, (id, state) => {
 				this.transfers.set(id, state);
 				if (this.transfers.size > 200) this.transfers.delete(this.transfers.keys().next().value!);
 			}),
+			this.#subscriptions ? { includeDefaultStreams: false, params: { watch_access: '1' } } : undefined,
 		);
+		this.#started = true;
+	}
+
+	async updateScope(scope: SyncScope | null) {
+		if (this.#started && this.#subscriptions) await this.#subscriptions.select(await this.database(), scope);
 	}
 
 	/** After a tenant switch the streams follow the new token. */
-	async reconnect() {
+	async reconnect(scope: SyncScope | null) {
 		const database = await this.database();
+		this.#started = false;
 		await database.disconnect();
-		await this.connect();
+		await this.connect(scope);
 	}
 
 	/** Live count of local writes waiting for upload (also refreshes reactive `pendingWrites`). */
@@ -105,7 +117,9 @@ export class SyncEngine {
 	/** Signs the device out of sync and deletes every synced row from it. */
 	async clear() {
 		const database = await this.database();
+		this.#started = false;
 		await database.disconnectAndClear();
+		await this.#subscriptions?.select(database, null);
 		this.connected = false;
 		this.uploading = false;
 		this.downloading = false;
@@ -138,7 +152,10 @@ export class SyncEngine {
 				onChange: (event) => {
 					// Synced rows land in PowerSync's internal tables (ps_data__contacts); local writes in the views.
 					const tables = new Set(event.changedTables.map((table) => table.replace(/^ps_data(_local)?__/, '')));
-					for (const table of localTableNames) if (tables.has(table)) this.#changed(table);
+					for (const table of localTableNames) {
+						if (table === 'sync_access' && (!this.#subscriptions || !this.#started)) continue;
+						if (tables.has(table)) this.#changed(table);
+					}
 					void this.#countPending(database);
 				},
 			},

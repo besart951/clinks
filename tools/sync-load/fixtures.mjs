@@ -1,3 +1,4 @@
+import { lead } from './role.mjs';
 import { administratorPermissions } from '../../packages/domain/src/permissions.ts';
 import { randomBytes } from 'node:crypto';
 import { uuid } from '../../apps/api/src/crypto.ts';
@@ -12,7 +13,7 @@ export function labUrl({ LAB_DB, LAB_PASSWORD }) {
 	return 'postgres://postgres:' + LAB_PASSWORD + '@postgres:5432/' + LAB_DB;
 }
 
-async function seed(tx, team) {
+async function seed(tx, team, role) {
 	const tenantId = uuid(),
 		roleId = uuid();
 	await tx
@@ -20,7 +21,7 @@ async function seed(tx, team) {
 		.values({
 			id: tenantId,
 			name: 'Test ' + team,
-			industry: 'services',
+			industry: role ? 'spitex' : 'services',
 			plan: 'business',
 			enabledModules: moduleKeys,
 			onboardingCompleted: true,
@@ -28,7 +29,13 @@ async function seed(tx, team) {
 		.execute();
 	await tx
 		.insertInto('roles')
-		.values({ id: roleId, tenantId, kind: 'administrator', name: 'Admin', permissions: [...administratorPermissions] })
+		.values({
+			id: roleId,
+			tenantId,
+			kind: role ? 'custom' : 'administrator',
+			name: role?.name['de-CH'] ?? 'Admin',
+			permissions: [...(role?.permissions ?? administratorPermissions)],
+		})
 		.execute();
 	for (let i = 0; i < 10; i++) {
 		const userId = uuid();
@@ -101,7 +108,7 @@ if (import.meta.main) {
 	const db = createDb(url);
 	try {
 		await db.transaction().execute(async (tx) => {
-			for (let team = 0; team < 10; team++) await seed(tx, team);
+			for (let team = 0; team < 10; team++) await seed(tx, team, process.argv[2] === 'role' ? lead : null);
 		});
 	} finally {
 		await db.destroy();

@@ -1,11 +1,12 @@
 export const intervalMs = 100;
 export const loadMs = 60000;
 export const drainMs = 30000;
+export const roleProfiles = ['default', 'role'];
 export const profiles = ['control', 'default', 'five'];
 
 // Separate the access pattern from the clock, network and database. One write per task per profile.
 export function schedule(users, profile) {
-	if (!profiles.includes(profile)) throw Error('Unknown profile');
+	if (!profiles.includes(profile) && !roleProfiles.includes(profile)) throw Error('Unknown profile');
 	const teams = Map.groupBy(users, (user) => user.tenantId);
 	const groups = [...teams.values()];
 	if (

@@ -36,11 +36,22 @@ export function createRemoteBackend(core: BackendCore, apiUrl: string): Backend 
 		client,
 		(import.meta.env.VITE_POWERSYNC_URL as string | undefined) ?? 'http://localhost:8080',
 		{
-			changed: (table) => db.touch(workspaceTable(table)),
+			changed: (table) => {
+				// PowerSync signals changes to our own read projection. Only the API supplies account rights.
+				if (table === 'sync_access') {
+					if (client.signedIn && core.caller.tenantId()) core.refreshSession(() => auth.loadAccount());
+				} else db.touch(workspaceTable(table));
+			},
 			rejected: (message) => toast.error(message),
 		},
 	);
-	const auth = new RemoteAuthGateway(client, db, sync, () => new WorkspaceCache(options), platform.preferences);
+	const auth: RemoteAuthGateway = new RemoteAuthGateway(
+		client,
+		db,
+		sync,
+		() => new WorkspaceCache(options),
+		platform.preferences,
+	);
 	return {
 		db,
 		remote: client,

@@ -33,6 +33,7 @@ export interface BackendCore {
 	locale: () => string;
 	localize: (key: string) => string;
 	caller: Caller;
+	refreshSession: (reload: () => Promise<unknown>) => void;
 	context: RequestContext;
 }
 

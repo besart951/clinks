@@ -3,6 +3,7 @@ import type { InvitationDetails, MeResponse, SessionResponse, SignInResponse } f
 import type { MembershipId, RoleId, TenantId, UserId } from '@clinks/domain/ids';
 import type { Permission, PlanCode } from '@clinks/domain/modules';
 import type { Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
+import { roleFor } from '../data/account.ts';
 import { importWorkspace } from '../data/import-workspace.ts';
 import type { ApiClient } from '../data/api-client.ts';
 import { type WorkspaceCache, type Snapshot } from '../data/database.ts';
@@ -29,7 +30,7 @@ const starterSyncTables = {
 export class RemoteAuthGateway implements AuthGateway {
 	readonly remote = true;
 	readonly #client: ApiClient;
-	#activeTenant: TenantId | null = null;
+	#localTenant: TenantId | null = null;
 	readonly #db: WorkspaceCache;
 	readonly #sync: SyncEngine;
 	readonly #legacy: () => WorkspaceCache;
@@ -54,10 +55,10 @@ export class RemoteAuthGateway implements AuthGateway {
 
 	async resume(stored: StoredSession | null = null) {
 		// A cached offline workspace still owns its SQLite queue after a page reload.
-		if (stored) this.#activeTenant = stored.tenantId;
+		if (stored) this.#localTenant ??= stored.tenantId;
 		if (this.#preferences.read('clinks.signedOut', false)) return null;
 		if (!(await this.#client.refresh())) {
-			if (this.#db.table('users').length) await this.#sync.clear();
+			if (this.#db.table('users').length) await this.#clearSync();
 			this.#db.clear();
 			return null;
 		}
@@ -111,17 +112,20 @@ export class RemoteAuthGateway implements AuthGateway {
 		this.#verificationId = result.verificationId;
 	}
 
+	#scope(tenantId: TenantId) {
+		const tenant = this.#db.table('tenants').find((row) => row.id === tenantId);
+		const role = roleFor(this.#db, this.#userId, tenantId);
+		return tenant && role ? { tenant, role } : null;
+	}
+
 	/** A token for the tenant, and sync of that tenant's data. */
 	async switchTenant(tenantId: TenantId) {
 		const switching = await this.#assertCanSwitch(tenantId);
 		this.#client.adopt(await this.#client.request<SessionResponse>('POST', '/me/tenant', { tenantId }));
-		this.#activeTenant = tenantId;
-		if (switching) {
-			await this.#sync.clear();
-			await this.#sync.connect();
-		} else {
-			await this.#sync.reconnect();
-		}
+		if (switching) await this.#clearSync();
+		this.#localTenant = tenantId;
+		if (switching) await this.#sync.connect(this.#scope(tenantId));
+		else await this.#sync.reconnect(this.#scope(tenantId));
 		if (this.#userId) {
 			try {
 				await importWorkspace(this.#client, this.#legacy(), tenantId, this.#userId, this.#db);
@@ -136,8 +140,7 @@ export class RemoteAuthGateway implements AuthGateway {
 		this.#preferences.write('clinks.signedOut', true);
 		await this.#client.request('POST', '/auth/sign-out', {}).catch(() => undefined);
 		this.#client.forget();
-		await this.#sync.clear();
-		this.#activeTenant = null;
+		await this.#clearSync();
 		this.#db.clear();
 	}
 
@@ -156,8 +159,9 @@ export class RemoteAuthGateway implements AuthGateway {
 			industry: input.industry,
 			modules: input.modules,
 		});
-		await this.switchTenant(tenantId);
+		// Include the new membership in the first subscription request.
 		const me = await this.loadAccount();
+		await this.switchTenant(tenantId);
 		const userRole = me.roles.find((role) => role.tenantId === tenantId && role.kind === 'user');
 		// The tenant exists now; a failed invitation must not fail onboarding (it can be sent again in settings).
 		const invitations = userRole ? input.invites : [];
@@ -187,8 +191,13 @@ export class RemoteAuthGateway implements AuthGateway {
 		return { tenantId: result.tenantId, signedInAs: null };
 	}
 
+	async #clearSync() {
+		await this.#sync.clear();
+		this.#localTenant = null;
+	}
+
 	async #assertCanSwitch(targetTenant?: TenantId): Promise<boolean> {
-		const leavingActive = this.#activeTenant !== null && this.#activeTenant !== targetTenant;
+		const leavingActive = this.#localTenant !== null && this.#localTenant !== targetTenant;
 		if (leavingActive && (await this.#sync.pendingCount()) > 0) {
 			throw this.#client.localError('error.ws.sync.switch_pending');
 		}
@@ -209,12 +218,14 @@ export class RemoteAuthGateway implements AuthGateway {
 	async loadAccount(): Promise<MeResponse> {
 		const me = await this.#client.request<MeResponse>('GET', '/me');
 		const oldUsers = this.#db.table('users');
-		if (oldUsers.length && !oldUsers.some((user) => user.id === me.user.id)) await this.#sync.clear();
-		this.#activeTenant = me.tenantId as TenantId | null;
+		if (oldUsers.length && !oldUsers.some((user) => user.id === me.user.id)) await this.#clearSync();
 		this.#userId = me.user.id as UserId;
 		const rows = localRows(this.#db, me);
 		this.#db.clear();
 		this.#db.merge(rows);
+		// The refresh session may have changed in another tab. Only a guarded switch can move SQLite.
+		const local = this.#localTenant;
+		await this.#sync.updateScope(local && local === me.tenantId ? this.#scope(local) : null);
 		return me;
 	}
 }
