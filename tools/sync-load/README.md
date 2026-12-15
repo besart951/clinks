@@ -47,3 +47,25 @@ Beide Varianten laden `pg_stat_statements` mit Planungszeiten. Die Erweiterung l
 - PostgreSQL aktualisiert einige Zähler verzögert. Für Schreibmengen und Kosten je zugestellter Änderung das Gesamtfenster verwenden. Ein Reset von `pg_stat_statements`, verdrängte Statements oder rückläufige Zähler machen den Vergleich ungültig.
 
 [Messwerte und Grenzen des Vergleichs](../../docs/ops/sync-postgres.md)
+
+## Kapazität bei gemischter Last
+
+Für [#554](https://github.com/besart951/clinks/issues/554) je Versuch `bash tools/sync-load/run.sh capacity 100 fixed` ausführen. Erlaubt sind 100, 250 und 500 Verbindungen mit `fixed` oder `scaled`. [Vorgaben und Abbruchkriterien](../../docs/ops/sync-kapazitaet.md) vor einer Steigerung prüfen. Die folgende Reihenfolge beendet die Reihe beim ersten Fehler oder nicht tragfähigen Lauf. Eine vollständige Reihe kann länger als eine halbe Stunde dauern.
+
+```sh
+set -e
+out=$(mktemp -d)
+echo "$out"
+for size in 100 250 500; do
+    for rate in fixed scaled; do
+        if [ "$size" = 100 ] && [ "$rate" = scaled ]; then continue; fi
+        for attempt in 1 2 3; do
+            bash tools/sync-load/run.sh capacity "$size" "$rate" > "$out/$size-$rate-$attempt.json"
+        done
+    done
+done
+```
+
+- Im Modus `capacity` sind fünf Personen pro Mandant in der Leitung und fünf in der Planung. Nach einem einzelnen Testabgleich öffnet der Treiber zuerst acht, danach zwei Sitzungen je Mandant. Für Probe und Erstabgleich beider Gruppen zusammen gelten 90 Sekunden. Die zweite Gruppe wird während der Last neu verbunden. Die API-Aufrufe laufen weiter.
+- Jede Änderung schreibt einen eindeutigen Wert in genau eine Aufgabenzeile, einen Termin oder die Notiz eines Kontakts. Pro Endstand und berechtigtem Gegenüber zählt die erste Zustellung. `sync.replays` benennt erneute Zustellungen beim Neuaufbau des Bestands, falls vorhanden. Eine weitere Wiederholung zählt als Duplikat. Das Profil erlaubt keine Aussage dazu, wie viele Zwischenstände bei raschen Änderungen derselben Zeile zusammengefasst werden.
+- `initialMs` und `reconnectMs` reichen bis zum vollständigen Checkpoint der jeweils letzten Sitzung. `catchUpMs` ist bei offenen Endständen nach dem Nachlauf `null`. `stable` bewertet einen einzelnen Lauf nach den technischen Abbruchkriterien. Erst drei erfolgreiche Durchgänge belegen die Stufe unter diesen Bedingungen. Das Sync-Ziel von einer Sekunde separat prüfen. Bei Abbruch vor dem Messfenster fehlen Lastwerte, die Diagnose steht auf stderr.

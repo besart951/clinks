@@ -1,3 +1,4 @@
+import { stable } from './capacity.mjs';
 import { lead, roleStreams } from './role.mjs';
 import { profiles, roleProfiles } from './scenario.mjs';
 import { execFileSync, spawn } from 'node:child_process';
@@ -34,7 +35,18 @@ async function sample() {
 async function measure(profile) {
 	const child = spawn(
 		'docker',
-		['compose', 'run', '--rm', '-T', 'load', 'node', 'tools/sync-load/workload.mjs', profile, mode],
+		[
+			'compose',
+			'run',
+			'--rm',
+			'-T',
+			'load',
+			'node',
+			'tools/sync-load/workload.mjs',
+			profile,
+			mode,
+			process.argv[3] ?? '',
+		],
 		{ stdio: ['ignore', 'pipe', 'inherit'] },
 	);
 	const exit = new Promise((resolve) => child.on('close', resolve));
@@ -51,6 +63,7 @@ async function measure(profile) {
 	try {
 		for await (const line of createInterface({ input: child.stdout })) {
 			if (line === 'start') {
+				console.error('Load started', new Date().toISOString());
 				recording = true;
 				collection = collect().catch((error) => {
 					samplingError = error;
@@ -70,10 +83,17 @@ async function measure(profile) {
 
 const reports = [];
 const mode = process.argv[2] ?? 'admin';
-const byRole = mode !== 'admin';
-for (const profile of byRole ? roleProfiles : profiles) {
+const byRole = mode !== 'admin' && mode !== 'capacity';
+const selected = mode === 'capacity' ? [process.argv[4]] : byRole ? roleProfiles : profiles;
+for (const profile of selected) {
 	console.error('Running ' + profile);
 	const result = await measure(profile);
+	if (mode === 'capacity') {
+		const after = JSON.parse(execFileSync('docker', ['inspect', ...ids], { encoding: 'utf8' }));
+		result.restarts = after.reduce((n, item) => n + item.RestartCount, 0);
+		result.stable = stable(result) && result.restarts === 0 && after.every((item) => item.State.Running);
+		if (!result.stable) process.exitCode = 1;
+	}
 	reports.push(result);
 	console.error(JSON.stringify(result.sync));
 	if (result.errors || result.timeouts || result.sync.outstanding || result.sync.duplicates) process.exitCode = 1;
