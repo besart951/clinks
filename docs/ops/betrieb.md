@@ -7,6 +7,8 @@ Details (englisch) in [infra/production/README.md](../../infra/production/README
 **Grundregel:** Erst den Zustand sichern und verstehen, dann ändern. Nichts in der Datenbank von Hand korrigieren,
 bevor ein aktuelles Backup bestätigt ist.
 
+Bei verzögerten Änderungen auf debi die [Zustellung, Replikation und Ressourcen prüfen](sync-betrieb.md#wenn-gespeicherte-änderungen-fehlen). Dort sind auch die Grenzen des Lasttests und die Rücknahme des Rollenprofils beschrieben.
+
 ## Zuerst: wo stehen wir?
 
 | Frage                         | Wo nachsehen                                                                                        |
