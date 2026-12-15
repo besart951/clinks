@@ -12,12 +12,10 @@ export class Deliveries {
 	#expected = 0;
 	#last = 0;
 	#replays = 0;
-	#reconnecting = new Set();
+
 	restarting(users) {
-		for (const [marker, write] of this.#writes)
-			for (const user of users)
-				if (user.tenantId === write.sender.tenantId && !write.pending.has(user.userId))
-					this.#reconnecting.add(user.userId + ':' + marker);
+		const restarting = new Set(users.map((u) => u.userId));
+		for (const write of this.#writes.values()) write.replayable = write.received.intersection(restarting);
 	}
 	catchUp(end) {
 		return this.#expected !== this.#latencies.length ? null : Math.max(0, this.#last - end);
@@ -29,7 +27,7 @@ export class Deliveries {
 			peers.filter((p) => p.tenantId === sender.tenantId && p.userId !== sender.userId).map((p) => p.userId),
 		);
 		this.#expected += pending.size;
-		this.#writes.set(marker, { sender, pending, started, id });
+		this.#writes.set(marker, { sender, pending, started, id, received: new Set() });
 	}
 	receive(marker, recipient, at, id) {
 		const write = this.#writes.get(marker);
@@ -38,10 +36,12 @@ export class Deliveries {
 		if (write.sender.tenantId !== recipient.tenantId) throw Error('Unexpected tenant');
 		if (write.sender.userId === recipient.userId) return;
 		if (!write.pending.delete(recipient.userId)) {
-			if (this.#reconnecting.delete(recipient.userId + ':' + marker)) this.#replays++;
+			if (!write.received.has(recipient.userId)) throw Error('Unexpected recipient');
+			if (write.replayable?.delete(recipient.userId)) this.#replays++;
 			else this.#duplicates++;
 			return;
 		}
+		write.received.add(recipient.userId);
 		this.#last = Math.max(at, this.#last);
 		this.#latencies.push(at - write.started);
 	}

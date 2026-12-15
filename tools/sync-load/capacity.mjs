@@ -54,6 +54,7 @@ export async function withWave(users, wave, sync) {
 		sync,
 		remaining(),
 	);
+	console.error('Initial checkpoints confirmed:', users.length - wave.length, 'of', users.length);
 	let cohort, pending, failure, reconnectMs;
 	try {
 		cohort = await connect(wave, 'default', sync, remaining());

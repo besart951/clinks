@@ -82,3 +82,12 @@ test('technical completion and the one-second sync objective are separate', () =
 	])
 		assert.ok(!stable({ ...result, ...change }));
 });
+
+test('a reconnect cannot turn an unauthorised delivery into a replay', () => {
+	const [sender, authorised, other] = teamUsers(3);
+	const d = new Deliveries();
+	d.expect('write', sender, [sender, authorised], 0, 'id');
+	d.restarting([other]);
+	assert.throws(() => d.receive('write', other, 1, 'id'), /Unexpected recipient/);
+	assert.equal(d.report().outstanding, 1);
+});

@@ -14,6 +14,60 @@ export function labUrl({ LAB_DB, LAB_PASSWORD }) {
 	return 'postgres://postgres:' + LAB_PASSWORD + '@postgres:5432/' + LAB_DB;
 }
 
+async function seedContactsAndAppointments(tx, tenantId) {
+	const people = Array.from({ length: 4 }, (_, i) => ({
+		id: uuid(),
+		tenantId,
+		kind: 'person',
+		displayName: 'Lena Muster' + i,
+	}));
+	await tx.insertInto('parties').values(people).execute();
+	await tx
+		.insertInto('party_people')
+		.values(people.map(({ id }, i) => ({ id, tenantId, partyId: id, firstName: 'Lena', lastName: 'Muster' + i })))
+		.execute();
+	await tx
+		.insertInto('appointments')
+		.values(
+			people.map(({ id }, i) => ({
+				id: uuid(),
+				tenantId,
+				partyId: id,
+				kind: 'meeting',
+				title: 'Termin ' + i,
+				status: 'planned',
+				startsAt: new Date(Date.UTC(2026, 11, 15, 8 + i)),
+				endsAt: new Date(Date.UTC(2026, 11, 15, 8 + i, 30)),
+			})),
+		)
+		.execute();
+}
+
+async function seedAccounts(tx, team, tenantId, roleId, planning) {
+	for (let i = 0; i < 10; i++) {
+		const userId = uuid();
+		await tx
+			.insertInto('users')
+			.values({ id: userId, email: team + '-' + i + '@example.invalid', emailVerifiedAt: new Date() })
+			.execute();
+		await tx
+			.insertInto('memberships')
+			.values({ id: uuid(), tenantId, userId, roleId: planning && i >= 5 ? planning : roleId })
+			.execute();
+		await tx
+			.insertInto('auth.refreshTokens')
+			.values({
+				id: uuid(),
+				familyId: uuid(),
+				userId,
+				tenantId,
+				tokenHash: randomBytes(32),
+				expiresAt: new Date(Date.now() + 3600000),
+			})
+			.execute();
+	}
+}
+
 async function seed(tx, team, role, mixed) {
 	const tenantId = uuid(),
 		roleId = uuid();
@@ -44,55 +98,9 @@ async function seed(tx, team, role, mixed) {
 	const planning = mixed ? uuid() : null;
 	if (planning) {
 		await addRole(planning, templateFor('spitex.planning'));
-		const people = Array.from({ length: 4 }, (_, i) => ({
-			id: uuid(),
-			tenantId,
-			kind: 'person',
-			displayName: 'Lena Muster' + i,
-		}));
-		await tx.insertInto('parties').values(people).execute();
-		await tx
-			.insertInto('party_people')
-			.values(people.map(({ id }, i) => ({ id, tenantId, partyId: id, firstName: 'Lena', lastName: 'Muster' + i })))
-			.execute();
-		await tx
-			.insertInto('appointments')
-			.values(
-				people.map(({ id }, i) => ({
-					id: uuid(),
-					tenantId,
-					partyId: id,
-					kind: 'meeting',
-					title: 'Termin ' + i,
-					status: 'planned',
-					startsAt: new Date(Date.UTC(2026, 11, 15, 8 + i)),
-					endsAt: new Date(Date.UTC(2026, 11, 15, 8 + i, 30)),
-				})),
-			)
-			.execute();
+		await seedContactsAndAppointments(tx, tenantId);
 	}
-	for (let i = 0; i < 10; i++) {
-		const userId = uuid();
-		await tx
-			.insertInto('users')
-			.values({ id: userId, email: team + '-' + i + '@example.invalid', emailVerifiedAt: new Date() })
-			.execute();
-		await tx
-			.insertInto('memberships')
-			.values({ id: uuid(), tenantId, userId, roleId: planning && i >= 5 ? planning : roleId })
-			.execute();
-		await tx
-			.insertInto('auth.refreshTokens')
-			.values({
-				id: uuid(),
-				familyId: uuid(),
-				userId,
-				tenantId,
-				tokenHash: randomBytes(32),
-				expiresAt: new Date(Date.now() + 3600000),
-			})
-			.execute();
-	}
+	await seedAccounts(tx, team, tenantId, roleId, planning);
 	await tx
 		.insertInto('tasks')
 		.values(

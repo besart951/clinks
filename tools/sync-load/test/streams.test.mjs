@@ -87,3 +87,9 @@ test('mixed checkpoints wait for contact notes and appointments even without tas
 	);
 	await connections.close();
 });
+
+test('a 429 rejects the stage without retrying the rejected stream', async (t) => {
+	const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 429 }));
+	await assert.rejects(connect([user], 'default', {}), /PowerSync HTTP 429/);
+	assert.equal(request.mock.callCount(), 1);
+});
