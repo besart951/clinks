@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
 - [x] [CRUD-Abläufe auf Windows und Mobilgeräten](ops/crud-ablaufpruefung.md) mit Entwurfsschutz, passenden Rollen und auffindbaren Ausgaben. [#564](https://github.com/besart951/clinks/issues/564)
 - [x] [Betriebsgrenzen der Synchronisation](ops/sync-betrieb.md) für debi, lokale Rücknahme des Rollenprofils und Entscheid für TypeScript. [#555](https://github.com/besart951/clinks/issues/555)
 - [x] [Kapazität der Synchronisation](ops/sync-kapazitaet.md) unter gemischter Last und bei gleichzeitiger Wiederverbindung mit festen Abbruchkriterien prüfen. [#554](https://github.com/besart951/clinks/issues/554)

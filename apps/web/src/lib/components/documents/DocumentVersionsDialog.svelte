@@ -4,12 +4,18 @@
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
 	import type { Transfer } from '#lib/data/document-transfer';
-	import type { DocumentVersion } from '#lib/data/document-files';
+	import type { CommittedVersion, DocumentVersion } from '#lib/data/document-files';
 	import type { StoredDocument } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** A file's versions: upload a new one or go back to an earlier one. */
-	let { canWrite }: { canWrite: boolean } = $props();
+	let {
+		canWrite,
+		oncommit,
+	}: {
+		canWrite: boolean;
+		oncommit: (doc: StoredDocument, next: CommittedVersion, previous: readonly DocumentVersion[]) => Promise<void>;
+	} = $props();
 	const workspace = useWorkspace();
 	let document = $state<StoredDocument | null>(null);
 	let transfer = $state<Transfer | null>(null);
@@ -23,14 +29,17 @@
 	}
 
 	/** Carries the change out and lists the versions again. */
-	async function change(doc: StoredDocument, step: () => Promise<unknown>) {
+	async function change(doc: StoredDocument, step: () => Promise<CommittedVersion>) {
+		const previous = versions;
 		transfer = { stage: 'confirm' };
-		const done = await workspace.run(async () => {
-			await step();
-			return true;
+		const list = await workspace.run(async () => {
+			const next = await step();
+			await oncommit(doc, next, previous);
+			return document === doc ? workspace.documentFiles.versions(doc) : null;
 		});
+		// A late response must not reopen a dismissed dialog or replace another document's history.
+		if (list && document === doc) versions = list;
 		transfer = null;
-		if (done && document?.id === doc.id) await show(doc);
 	}
 </script>
 
@@ -60,7 +69,7 @@
 						{#if canWrite && !doc.locked && index !== 0}<Button
 								variant="outline"
 								disabled={!!transfer}
-								onclick={() => change(doc, () => workspace.documentFiles.restore(doc, version.id))}
+								onclick={() => change(doc, () => workspace.documentFiles.restore(doc, version))}
 							>
 								{workspace.t('ui.ws.documents.restore_version')}
 							</Button>{/if}

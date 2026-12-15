@@ -344,9 +344,9 @@ test(
 		await context.setOffline(false);
 		const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
 		const dialog = laptop.getByRole('dialog');
-		// The API can list a version before the local file row has synced. The fixtures differ in byte length.
+		// Only the first upload needs to reach this device. Reopen after each commit without waiting for sync.
+		await expect(row).toBeVisible({ timeout: 30000 });
 		async function openVersion(content: string) {
-			await expect(row).toContainText(`${Buffer.byteLength(content)} B`, { timeout: 30_000 });
 			await row.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
 			await expect(dialog.getByText(content, { exact: true })).toBeVisible();
 		}
@@ -363,10 +363,21 @@ test(
 			await laptop.keyboard.press('Escape');
 			await openVersion(revision);
 			await dialog.getByRole('button', { name: 'Versionen' }).click();
+			const restored = laptop.waitForResponse(
+				(response) => response.url().endsWith('/commit') && response.request().method() === 'POST',
+			);
 			await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
+			const { id } = (await (await restored).json()) as { id: string };
 			await expect(dialog.getByRole('listitem')).toHaveCount(3);
 			await laptop.keyboard.press('Escape');
+			const preview = laptop.waitForRequest(
+				(request) => request.method() === 'GET' && request.url().endsWith('/download'),
+			);
 			await openVersion(original);
+			expect((await preview).url()).toContain('/versions/' + id + '/download');
+			const download = laptop.waitForEvent('download');
+			await dialog.getByRole('button', { name: 'Herunterladen' }).click();
+			expect(readFileSync(await (await download).path(), 'utf8')).toBe(original);
 		}
 	},
 );
@@ -1270,13 +1281,26 @@ for (const width of [1440, 390]) {
 				await dialog.getByLabel('Neue Version hochladen').setInputFiles(text('Neu.txt', 'Mittwoch 16 Uhr'));
 				await expect(dialog.getByRole('listitem')).toHaveCount(2, { timeout: 12000 });
 				await shot('versions');
+				// Both revisions are 15 bytes. Check the content on first open, not just a size or version count.
+				async function reopen(expected: string) {
+					if (tap) {
+						await dialog.getByRole('button', { name: 'Schliessen', exact: true }).tap();
+						await first.tap();
+					} else {
+						await page.keyboard.press('Escape');
+						await first.dblclick();
+					}
+					await expect(dialog.getByText(expected, { exact: true })).toBeVisible();
+				}
+				await reopen('Mittwoch 16 Uhr');
+				await dialog.getByRole('button', { name: 'Versionen' }).click();
 				await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
 				await expect(dialog.getByRole('listitem')).toHaveCount(3);
-				await page.keyboard.press('Escape');
-				if (tap) {
-					await first.tap();
-					await dialog.getByRole('button', { name: 'Löschen' }).tap();
-				} else {
+				await reopen('Dienstag 10 Uhr');
+				await shot('restored');
+				if (tap) await dialog.getByRole('button', { name: 'Löschen' }).tap();
+				else {
+					await page.keyboard.press('Escape');
 					await first.click({ button: 'right' });
 					await page.getByRole('menuitem', { name: 'Löschen' }).click();
 				}
