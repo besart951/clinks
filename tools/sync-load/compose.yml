@@ -33,6 +33,10 @@ services:
         work_mem=2MB,
         -c,
         max_slot_wal_keep_size=512MB,
+        -c,
+        'shared_preload_libraries=${LAB_STATS:-}',
+        -c,
+        pg_stat_statements.track_planning=on,
       ]
     volumes:
       - ../../infra/postgres/init:/docker-entrypoint-initdb.d:ro

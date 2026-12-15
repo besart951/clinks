@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { monitor } from './postgres.mjs';
 import { sessions } from './fixtures.mjs';
 import { latency, Deliveries } from './results.mjs';
 import { connect } from './streams.mjs';
@@ -32,7 +33,7 @@ async function request({ user, id, title }, peers, sync, metrics) {
 	}
 }
 
-async function run(profile) {
+async function run(profile, stats) {
 	const users = await sessions();
 	const calls = schedule(users, profile);
 	const peers = profile === 'control' ? [] : users;
@@ -40,6 +41,8 @@ async function run(profile) {
 	const metrics = { reads: [], writes: [], errors: 0, timeouts: 0 };
 	const connections = await connect(peers, profile, sync);
 	try {
+		if (stats) await sleep(1500);
+		const before = await stats?.snapshot();
 		console.log('start');
 		const start = performance.now();
 		const requests = [];
@@ -52,6 +55,7 @@ async function run(profile) {
 		console.log('stop');
 		const actualLoadMs = performance.now() - start;
 		const outstandingAtEnd = sync.report().outstanding;
+		const end = await stats?.snapshot();
 		await Promise.all(requests);
 		if (peers.length) await waitUntil(start + loadMs + drainMs);
 		connections.check();
@@ -66,9 +70,17 @@ async function run(profile) {
 			timeouts: metrics.timeouts,
 			outstandingAtEnd,
 			sync: sync.report(),
+			postgres: await stats?.report(before, end),
 		};
 	} finally {
 		await connections.close();
 	}
 }
-console.log(JSON.stringify(await run(process.argv[2])));
+const [, , profile, mode] = process.argv;
+const stats = mode === 'postgres' || mode === 'postgres-index' ? monitor(mode) : undefined;
+try {
+	await stats?.prepare();
+	console.log(JSON.stringify(await run(profile, stats)));
+} finally {
+	await stats?.close();
+}

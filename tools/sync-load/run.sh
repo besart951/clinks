@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-case "${1:-admin}" in
-    admin|role) profile="${1:-admin}" ;;
-    *) echo 'Usage: run.sh [admin|role]' >&2; exit 2 ;;
+mode="${1:-admin}"
+export LAB_STATS=''
+case "$mode" in
+    admin|role) profile="$mode" ;;
+    postgres|postgres-index) profile=role; export LAB_STATS=pg_stat_statements ;;
+    *) echo 'Usage: run.sh [admin|role|postgres|postgres-index]' >&2; exit 2 ;;
 esac
 unset DOCKER_CONTEXT DOCKER_TLS_VERIFY COMPOSE_PROFILES COMPOSE_ENV_FILES
 export DOCKER_HOST=unix:///var/run/docker.sock COMPOSE_DISABLE_ENV_FILE=1
@@ -22,5 +25,14 @@ trap 'docker compose --profile driver down -v --timeout 3 >&2 || exit 1' EXIT
 trap 'exit 130' INT TERM HUP
 docker compose up --wait --wait-timeout 90 postgres >&2
 docker compose run --rm -T load node tools/sync-load/fixtures.mjs "$profile" >&2
+if [[ -n "$LAB_STATS" ]]; then
+    # Only the fresh, internal lab. No changes to the PowerSync schema.
+    sql=(docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d "$LAB_DB")
+    "${sql[@]}" -c 'CREATE EXTENSION pg_stat_statements' >&2
+    if [[ "$mode" == postgres-index ]]; then
+        "${sql[@]}" -c 'ALTER ROLE postgres IN DATABASE powersync_storage SET enable_hashjoin = off;
+            ALTER ROLE postgres IN DATABASE powersync_storage SET enable_mergejoin = off' >&2
+    fi
+fi
 docker compose up --wait --wait-timeout 120 >&2
-node tools/sync-load/measure.mjs "$profile"
+node tools/sync-load/measure.mjs "$mode"

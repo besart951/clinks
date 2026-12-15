@@ -34,7 +34,7 @@ async function sample() {
 async function measure(profile) {
 	const child = spawn(
 		'docker',
-		['compose', 'run', '--rm', '-T', 'load', 'node', 'tools/sync-load/workload.mjs', profile],
+		['compose', 'run', '--rm', '-T', 'load', 'node', 'tools/sync-load/workload.mjs', profile, mode],
 		{ stdio: ['ignore', 'pipe', 'inherit'] },
 	);
 	const exit = new Promise((resolve) => child.on('close', resolve));
@@ -69,7 +69,8 @@ async function measure(profile) {
 }
 
 const reports = [];
-const byRole = process.argv[2] === 'role';
+const mode = process.argv[2] ?? 'admin';
+const byRole = mode !== 'admin';
 for (const profile of byRole ? roleProfiles : profiles) {
 	console.error('Running ' + profile);
 	const result = await measure(profile);
@@ -79,7 +80,7 @@ for (const profile of byRole ? roleProfiles : profiles) {
 }
 console.log(
 	JSON.stringify(
-		{ revision, dirty, limits, role: byRole ? { template: lead.key, streams: roleStreams } : undefined, reports },
+		{ revision, dirty, mode, limits, role: byRole ? { template: lead.key, streams: roleStreams } : undefined, reports },
 		null,
 		2,
 	),
