@@ -3,6 +3,7 @@ import type { InvitationDetails, MeResponse, SessionResponse, SignInResponse } f
 import type { MembershipId, RoleId, TenantId, UserId } from '@clinks/domain/ids';
 import type { Permission, PlanCode } from '@clinks/domain/modules';
 import type { Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
+import { roleFor } from '../data/account.ts';
 import { importWorkspace } from '../data/import-workspace.ts';
 import type { ApiClient } from '../data/api-client.ts';
 import { type WorkspaceCache, type Snapshot } from '../data/database.ts';
@@ -111,6 +112,12 @@ export class RemoteAuthGateway implements AuthGateway {
 		this.#verificationId = result.verificationId;
 	}
 
+	#scope(tenantId: TenantId) {
+		const tenant = this.#db.table('tenants').find((row) => row.id === tenantId);
+		const role = roleFor(this.#db, this.#userId, tenantId);
+		return tenant && role ? { tenant, role } : null;
+	}
+
 	/** A token for the tenant, and sync of that tenant's data. */
 	async switchTenant(tenantId: TenantId) {
 		const switching = await this.#assertCanSwitch(tenantId);
@@ -118,9 +125,9 @@ export class RemoteAuthGateway implements AuthGateway {
 		this.#activeTenant = tenantId;
 		if (switching) {
 			await this.#sync.clear();
-			await this.#sync.connect();
+			await this.#sync.connect(this.#scope(tenantId));
 		} else {
-			await this.#sync.reconnect();
+			await this.#sync.reconnect(this.#scope(tenantId));
 		}
 		if (this.#userId) {
 			try {
@@ -156,8 +163,9 @@ export class RemoteAuthGateway implements AuthGateway {
 			industry: input.industry,
 			modules: input.modules,
 		});
-		await this.switchTenant(tenantId);
+		// Include the new membership in the first subscription request.
 		const me = await this.loadAccount();
+		await this.switchTenant(tenantId);
 		const userRole = me.roles.find((role) => role.tenantId === tenantId && role.kind === 'user');
 		// The tenant exists now; a failed invitation must not fail onboarding (it can be sent again in settings).
 		const invitations = userRole ? input.invites : [];
@@ -215,6 +223,7 @@ export class RemoteAuthGateway implements AuthGateway {
 		const rows = localRows(this.#db, me);
 		this.#db.clear();
 		this.#db.merge(rows);
+		await this.#sync.updateScope(this.#activeTenant ? this.#scope(this.#activeTenant) : null);
 		return me;
 	}
 }

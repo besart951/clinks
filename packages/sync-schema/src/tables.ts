@@ -796,6 +796,7 @@ export function isSyncedTable(name: string): name is SyncedTableName {
 
 /** Projections used by the directory and activity feed. The upload endpoint only accepts syncedTables. */
 export const readOnlyColumns = {
+	sync_access: ['tenant_id', 'read_permissions'],
 	audit: ['tenant_id', 'actor_id', 'action', 'target', 'created_at'],
 	users: ['first_name', 'last_name', 'email', 'avatar_color'],
 	memberships: ['tenant_id', 'user_id', 'job_title'],
@@ -894,6 +895,7 @@ export type LocalRecordTableName = keyof typeof localRecordTables;
 export type LocalTableName = LocalRecordTableName | keyof typeof readOnlyColumns;
 export const localTableNames: LocalTableName[] = [
 	...(Object.keys(localRecordTables) as LocalRecordTableName[]),
+	'sync_access',
 	'audit',
 	'users',
 	'memberships',

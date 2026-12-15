@@ -5,6 +5,7 @@ const selected = ['system', 'directory', 'tasks', 'task_comments', 'notification
 
 export function subscription(user, profile) {
 	const body = { buckets: [], include_checksum: true, raw_data: true, client_id: user.userId, parameters: {} };
+	if (profile === 'role') body.parameters.watch_access = '1';
 	if (profile === 'five' || profile === 'role')
 		body.streams = {
 			include_defaults: false,

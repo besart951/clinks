@@ -16,6 +16,8 @@ Die vier Dienste verwenden die CPU- und RAM-Limits aus `infra/production/debi`. 
 2. `default` öffnet 100 PowerSync-Verbindungen mit Standardabos.
 3. `five` öffnet 100 Verbindungen nur mit `system`, `directory`, `tasks`, `task_comments` und `notifications`. Das Profil dient dem Vergleich für Aufgaben. Es deckt weitere Module nur teilweise ab.
 
+Für [#552](https://github.com/besart951/clinks/issues/552) stattdessen `bash tools/sync-load/run.sh role > /tmp/clinks-role.json` ausführen. Dieser Lauf legt für alle 100 Personen die gespeicherten Rechte der Produktvorlage `spitex.lead` an. Der Tarif ist Business mit allen Modulen. Dieselben Personen durchlaufen zuerst `default`, dann `role` mit der Offline-Auswahl des Web-Clients und dem Signal für Rechteänderungen. Das JSON enthält die Vorlage und die konkret angeforderten Namen. Der Test misst die Verteilung von Aufgaben unter dieser Rolle. Er misst weder die Wartezeit beim Öffnen der App noch die Verteilung aller anderen Datentypen.
+
 Vor dem Lastfenster muss jede verbundene Sitzung ihre zwölf Aufgaben und einen vollständigen Checkpoint erhalten. Pro Profil folgen in 60 Sekunden 480 GET auf `/me` und 120 PATCH-Operationen über POST `/sync/write`. Jede Aufgabe ändert sich pro Profil einmal. Jeder Titel kennzeichnet genau eine Änderung. Jede der neun anderen Sitzungen des Mandanten zählt einmal je Änderung. Insgesamt ergeben sich 1080 erwartete Zustellungen je Sync-Profil.
 
 ## Ergebnisse

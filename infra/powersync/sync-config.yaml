@@ -1023,6 +1023,11 @@ streams:
   directory:
     auto_subscribe: true
     queries:
+      # Opt-in clients use only their own projection as a signal to refresh the account via /me.
+      - |
+        SELECT id, tenant_id, read_permissions FROM sync_access
+        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+          AND connection.parameter('watch_access') = '1'
       - |
         SELECT id, tenant_id, user_id, job_title FROM memberships WHERE status = 'active' AND platform_access = false AND tenant_id IN (
           SELECT tenant_id FROM memberships WHERE user_id = auth.user_id()

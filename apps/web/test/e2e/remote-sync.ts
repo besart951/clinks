@@ -1,3 +1,5 @@
+import { createInterface } from 'node:readline';
+import { Readable } from 'node:stream';
 import { expect, test, type Page } from '@playwright/test';
 import { newId } from '@clinks/domain/ids';
 
@@ -100,6 +102,7 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		},
 	]);
 	return {
+		tenantId,
 		member: accepted.session?.accessToken,
 		changeRole: (granted: boolean) =>
 			api('POST', '/tenant/roles', {
@@ -111,6 +114,49 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 				},
 			}),
 	};
+}
+
+// Ask for a forbidden stream explicitly, independent of the UI and its subscription filter.
+async function requestedRows(token: string) {
+	const endpoint = process.env.VITE_POWERSYNC_URL ?? 'http://localhost:8080';
+	const response = await fetch(endpoint + '/sync/stream', {
+		method: 'POST',
+		redirect: 'error',
+		signal: AbortSignal.timeout(15000),
+		headers: { authorization: 'Token ' + token, accept: 'application/x-ndjson', 'content-type': 'application/json' },
+		body: JSON.stringify({
+			buckets: [],
+			include_checksum: true,
+			raw_data: true,
+			client_id: newId(),
+			parameters: {},
+			streams: {
+				include_defaults: false,
+				subscriptions: ['tasks', 'visit_services'].map((stream) => ({
+					stream,
+					parameters: null,
+					override_priority: null,
+				})),
+			},
+		}),
+	});
+	if (!response.ok || !response.body) throw Error('PowerSync HTTP ' + response.status);
+	const input = Readable.from(response.body);
+	const lines = createInterface({ input });
+	const tables = new Set<string>();
+	try {
+		for await (const line of lines) {
+			if (!line.trim()) continue;
+			const message = JSON.parse(line);
+			if (message.error) throw Error('PowerSync ' + message.error.code);
+			for (const row of message.data?.data ?? []) if (row.op === 'PUT') tables.add(row.object_type);
+			if (message.checkpoint_complete) return tables;
+		}
+		throw Error('Missing PowerSync checkpoint');
+	} finally {
+		lines.close();
+		input.destroy();
+	}
 }
 
 async function sidebar(page: Page) {
@@ -181,6 +227,10 @@ export function remoteSyncTests(setup: Setup) {
 					const email = `switch-${newId()}@example.ch`;
 					const a = await prepare(setup, email, 'Spitex Aare', 'Morgen');
 					await prepare(setup, email, 'Spitex Reuss', 'Abend', a.member);
+					const { accessToken } = await setup.api<{ accessToken: string }>('POST', '/me/tenant', {
+						token: a.member,
+						body: { tenantId: a.tenantId },
+					});
 					await signInWithDelay(page, setup, email);
 					const first = page.getByRole('link', { name: 'Rosa Morgen', exact: true });
 					const second = page.getByRole('link', { name: 'Rosa Abend', exact: true });
@@ -188,6 +238,7 @@ export function remoteSyncTests(setup: Setup) {
 					const empty = page.getByText('Keine Leistungen in diesem Monat');
 					await page.goto(services);
 					await expect(first).toBeVisible(synced);
+					expect(await requestedRows(accessToken)).toEqual(new Set(['tasks', 'visit_services']));
 					await expect(empty).toHaveCount(0);
 					await expect(second).toHaveCount(0);
 					await page.getByRole('button', { name: 'Vorheriger Monat', exact: true }).click();
@@ -247,11 +298,12 @@ export function remoteSyncTests(setup: Setup) {
 					await expect(first).toBeVisible();
 					await context.setOffline(false);
 					await expect(first).toHaveCount(0, synced);
-					await page.reload();
+					if (process.env.VITE_SYNC_PROFILE !== 'role') await page.reload();
 					await expect(denied).toBeVisible(synced);
 					await expect(first).toHaveCount(0);
+					expect(await requestedRows(accessToken)).toEqual(new Set(['tasks']));
 					await a.changeRole(true);
-					await page.reload();
+					if (process.env.VITE_SYNC_PROFILE !== 'role') await page.reload();
 					await expect(first).toBeVisible(synced);
 					await a.changeRole(false);
 					await expect(first).toHaveCount(0, synced);

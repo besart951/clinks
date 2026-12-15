@@ -69,7 +69,9 @@ test('total peak uses simultaneous readings and CPU uses elapsed time', () => {
 });
 
 test('the lead receives its whole offline set with no defaults or unrelated modules', () => {
-	const { streams } = subscription({ userId: 'test' }, 'role');
+	const { streams, parameters } = subscription({ userId: 'test' }, 'role');
+	assert.deepEqual(parameters, { watch_access: '1' });
+	assert.deepEqual(subscription({ userId: 'test' }, 'default').parameters, {});
 	const names = streams.subscriptions.map((s) => s.stream);
 	assert.equal(streams.include_defaults, false);
 	assert.equal(new Set(names).size, names.length);

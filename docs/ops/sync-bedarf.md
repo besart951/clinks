@@ -2,7 +2,7 @@
 
 [Vorhaben #545](https://github.com/besart951/clinks/issues/545) · [Datenbedarf #550](https://github.com/besart951/clinks/issues/550)
 
-Der [Katalog in der Domain](../../packages/domain/src/sync-demand.ts) beschreibt den Bedarf für Web, Tauri und das Flutter-Verzeichnis. Er ändert noch keine Verbindung. Die [PowerSync-Konfiguration](../../infra/powersync/sync-config.yaml) mit 61 automatischen Streams bleibt aktiv. Fünf Streams aus dem Aufgaben-Lasttest reichen beispielsweise weder für den Kalender noch für das Kontaktverzeichnis.
+Der [Katalog in der Domain](../../packages/domain/src/sync-demand.ts) beschreibt den Bedarf für Web, Tauri und das Flutter-Verzeichnis. Im Web lässt sich die Auswahl für einen API-Build zuschalten. Die [PowerSync-Konfiguration](../../infra/powersync/sync-config.yaml) mit 61 automatischen Streams bleibt aktiv. Fünf Streams aus dem Aufgaben-Lasttest reichen beispielsweise weder für den Kalender noch für das Kontaktverzeichnis.
 
 ## Auswahl und Grenzen
 
@@ -39,3 +39,11 @@ Die Regel für `employee_target_times` nennt auch `team.manage`. Die aktuelle Pr
 - **Abnahme** — [#551](https://github.com/besart951/clinks/issues/551) prüft die Übergänge mit gefüllten Mandanten. [#552](https://github.com/besart951/clinks/issues/552) darf die Auswahl erst nach belegter Vollständigkeit, einem Vergleich unter Last und mit Rückfallmöglichkeit aktivieren.
 
 Die [Profiltests](../../packages/domain/test/sync-demand.test.ts) prüfen Rollen und Abläufe. Der [Vertragstest](../../apps/api/test/unit/sync-demand.test.ts) vergleicht Namen, alternative Rechte und Zieltabellen mit dem verwendeten Layout der Sync-Regeln. Er kann die dynamischen Zeilenfilter auf dem Server nur zusammen mit Integrations- und Browserprüfungen absichern.
+
+## Rollenprofil einschalten und zurücknehmen
+
+Für einen isolierten Test zuerst die zugehörigen Sync-Regeln laden und danach die Web-App mit `VITE_SYNC_PROFILE=role` und den lokalen API- und PowerSync-Adressen bauen. Beim Playwright-Lauf denselben Wert setzen. Der Test in [remote-sync.ts](../../apps/web/test/e2e/remote-sync.ts) erwartet dann Entzug und Rückgabe der Leserechte ohne Neuladen. Für die Rücknahme ohne die Variable oder mit `default` neu bauen. Die automatischen Streams bleiben für bestehende Clients und Flutter verfügbar. Tauri nutzt den eingebundenen Web-Build.
+
+Der Browser meldet über `syncStream().subscribe()` vor dem Verbinden alle für die Offline-Arbeit benötigten Streams an. Er schaltet die Standardauswahl nur für diese Verbindung ab. Beim Seitenwechsel bleiben die berechtigten Module verfügbar. Geänderte Rollen, Tarife oder gebuchte Module führen beim Einlesen des Kontos zu einem Abgleich der Differenz. Jeder Tab hält seinen eigenen Verweis pro Stream und gibt ihn einzeln frei. Fünf Sekunden Nachlauf überbrücken das Neuladen. Bei einem Nachlauf von null Sekunden verlor der Testbrowser beim Neustart seine aktiven Streams. Beim Mandantenwechsel wird die lokale Datenbank nach Prüfung der Warteschlange geleert.
+
+Im Stream `directory` erhält der Client mit dem [Verbindungsparameter](https://docs.powersync.com/sync/streams/parameters) `watch_access` die eigene Leseprojektion. Nutzer und Mandant stammen aus dem geprüften Token. Eine Änderung löst einen erneuten Abruf von `/me` aus. Der Parameter erteilt keine Rechte. Ein offline gebliebenes Gerät erfährt den Entzug erst nach Wiederverbindung. Der Server filtert die Zeilen auch dann, wenn der Client den Stream ausdrücklich anfordert.

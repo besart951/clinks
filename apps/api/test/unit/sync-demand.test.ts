@@ -11,7 +11,7 @@ const definitions = Object.values(syncGroups).flatMap((group) =>
 
 const projections: Record<string, string[]> = {
 	system: ['system_status'],
-	directory: ['memberships', 'users'],
+	directory: ['memberships', 'users', 'sync_access'],
 	booking_configuration: Object.keys(bookingTables),
 	spitex_planning: ['appointments'],
 	my_visits: ['appointments'],
@@ -62,6 +62,16 @@ describe('PowerSync demand contract', () => {
 			assert.deepEqual(outputs, new Set(projections[name] ?? [name]), name);
 		}
 		assert.deepEqual(tables, new Set(localTableNames));
+	});
+
+	it('only signals access changes to the matching user and tenant on opted-in connections', () => {
+		const directory = streams(config).find((entry) => entry.name === 'directory')!;
+		const signals = directory.queries.filter((query) => query.includes('FROM sync_access'));
+		assert.equal(signals.length, 1);
+		assert.equal(
+			signals[0].trim().replace(/\s+/g, ' '),
+			"SELECT id, tenant_id, read_permissions FROM sync_access WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id') AND connection.parameter('watch_access') = '1'",
+		);
 	});
 
 	it('rejects an unmapped, removed or renamed stream', () => {
