@@ -20,6 +20,22 @@ function deferred<T>() {
 }
 
 describe('ApiClient', () => {
+	it('does not report a lost change when an offline read or download fails', async () => {
+		const client = new ApiClient(
+			'https://api.example.ch',
+			() => 'de-CH',
+			(key) => key,
+		);
+		globalThis.fetch = async () => {
+			throw new TypeError('offline');
+		};
+
+		const readError = { code: 'offline', message: 'error.ws.offline_read' };
+		await assert.rejects(client.request('GET', '/contracts'), readError);
+		await assert.rejects(client.download('/contracts/document'), readError);
+		await assert.rejects(client.request('POST', '/contracts'), { code: 'offline', message: 'error.ws.offline' });
+	});
+
 	it('ignores stale refresh completions after forget() or adopt()', async () => {
 		const gate = deferred<Response>();
 		globalThis.fetch = () => gate.promise;

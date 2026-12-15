@@ -1,9 +1,23 @@
 <script lang="ts" module>
+	import type { Workspace } from '#lib/workspace.svelte';
+
+	export function confirmDiscard(workspace: Workspace, onConfirm: () => void): ConfirmRequest {
+		return {
+			title: workspace.t('ui.ws.unsaved.title'),
+			description: workspace.t('ui.ws.unsaved.text'),
+			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
+			destructive: true,
+			onConfirm,
+		};
+	}
+
 	export interface ConfirmRequest {
 		title: string;
 		description: string;
 		confirmLabel: string;
 		destructive?: boolean;
+		/** Offer an explicit discard alongside saving a draft and continuing to edit. */
+		onDiscard?: () => void;
 		onConfirm: () => void | Promise<void>;
 	}
 </script>
@@ -37,9 +51,27 @@
 				<Dialog.Description>{request.description}</Dialog.Description>
 			</Dialog.Header>
 			<Dialog.Footer>
-				<Button variant="outline" autofocus={request.destructive ? true : undefined} onclick={() => (request = null)}>
+				<Button
+					variant="outline"
+					disabled={busy}
+					autofocus={request.destructive || request.onDiscard ? true : undefined}
+					onclick={() => (request = null)}
+				>
 					{workspace.t('ui.ws.cancel')}
 				</Button>
+				{#if request.onDiscard}
+					<Button
+						variant="ghost"
+						class="text-destructive"
+						disabled={busy}
+						onclick={() => {
+							request?.onDiscard?.();
+							request = null;
+						}}
+					>
+						{workspace.t('ui.ws.unsaved.discard')}
+					</Button>
+				{/if}
 				<Button variant={request.destructive ? 'destructive' : 'default'} disabled={busy} onclick={confirm}>
 					{request.confirmLabel}
 				</Button>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import TaskMainFields from './TaskMainFields.svelte';
 	import TaskMetaFields from './TaskMetaFields.svelte';
 	import { tick } from 'svelte';
@@ -55,15 +55,9 @@
 	}
 
 	function close(next: boolean) {
-		if (next) return;
+		if (next || form.busy) return;
 		if (!form.dirty) return finish();
-		confirm = {
-			title: workspace.t('ui.ws.unsaved.title'),
-			description: workspace.t('ui.ws.unsaved.text'),
-			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
-			destructive: true,
-			onConfirm: finish,
-		};
+		confirm = confirmDiscard(workspace, finish);
 	}
 
 	async function submit(event: SubmitEvent) {
@@ -75,7 +69,7 @@
 	}
 </script>
 
-<Sheet.Root {open} onOpenChange={close}>
+<Sheet.Root bind:open={() => open, close}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-xl">
 		<Sheet.Header>
 			<Sheet.Title>{workspace.t('ui.ws.command.new_task')}</Sheet.Title>
