@@ -65,13 +65,15 @@ export function monitor(mode) {
 	}
 	async function snapshot() {
 		const time = performance.now();
-		const [queries, app, sync, slot, generation] = await Promise.all([
+		const [queries, sync] = await Promise.all([
 			source.query(statements),
-			source.query(tables, ['public', ['tasks', 'sync_access', 'audit']]),
 			storage.query(tables, ['powersync', ['bucket_parameters', 'bucket_data', 'current_data']]),
-			source.query(replication),
-			source.query("select stats_reset::text || '/' || dealloc as id from pg_stat_statements_info"),
 		]);
+		const app = await source.query(tables, ['public', ['tasks', 'sync_access', 'audit']]);
+		const slot = await source.query(replication);
+		const generation = await source.query(
+			"select stats_reset::text || '/' || dealloc as id from pg_stat_statements_info",
+		);
 		if (app.rowCount !== 3 || sync.rowCount !== 3 || slot.rowCount !== 1)
 			throw Error('Incomplete PostgreSQL statistics');
 		const groups = Object.fromEntries(
