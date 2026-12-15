@@ -135,6 +135,8 @@ async function switchTo(page: Page, name: string, blocked = false) {
 		await expect(page).toHaveURL(/#\/dashboard/);
 	}
 	await page.keyboard.press('Escape');
+	// The offline write can finish while the closing drawer still exposes the old workspace button.
+	await expect(page.getByRole('dialog', { name: 'Hauptnavigation' })).toBeHidden();
 }
 
 async function signInWithDelay(page: Page, setup: Setup, email: string) {
