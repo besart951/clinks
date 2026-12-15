@@ -112,8 +112,13 @@ export class ContactDetailModel {
 		return this.#workspace.run(
 			async () => {
 				restore = await removeParty(this.#workspace.api, contact, sessionRoleCheck(this.#workspace));
+				return true;
 			},
-			{ success: 'ui.ws.contacts.deleted', successParams: { count: 1 }, undo: () => restore?.() ?? Promise.resolve() },
+			{
+				success: 'ui.ws.contacts.deleted_one',
+				successParams: { name: contact.name },
+				undo: () => restore?.() ?? Promise.resolve(),
+			},
 		);
 	}
 }

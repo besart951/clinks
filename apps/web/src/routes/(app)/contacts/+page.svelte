@@ -71,7 +71,10 @@
 	function askDelete() {
 		const contacts = selectedContacts;
 		confirm = {
-			title: workspace.t('ui.ws.contacts.delete_title', { count: contacts.length }),
+			title:
+				contacts.length === 1
+					? workspace.t('ui.ws.contacts.delete_one', { name: contacts[0].name })
+					: workspace.t('ui.ws.contacts.delete_title', { count: contacts.length }),
 			description: workspace.t('ui.ws.contacts.delete_text'),
 			confirmLabel: workspace.t('ui.ws.delete'),
 			destructive: true,

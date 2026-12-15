@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { focusOnMount } from '#lib/components/common/focus-on-mount';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -110,6 +111,29 @@
 		current = next;
 		chips?.children[next]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
+
+	// Only follow a task created here. Background sync must never move a user's board.
+	onMount(() => {
+		model.onCreated = async (task) => {
+			await tick();
+			if (!board?.isConnected || task.tenantId !== workspace.session.tenantId) return;
+			const card = board.querySelector<HTMLElement>(`[data-card="${task.id}"]`);
+			if (card) {
+				card.scrollIntoView({ block: 'nearest', inline: 'center' });
+				card.querySelector('button')?.focus({ preventScroll: true });
+			} else {
+				toast.info(workspace.t('ui.ws.planner.filtered_out'), {
+					action: {
+						label: workspace.t('ui.ws.keys.open'),
+						onClick: () => board?.isConnected && task.tenantId === workspace.session.tenantId && onOpen(task),
+					},
+				});
+			}
+		};
+		return () => {
+			model.onCreated = undefined;
+		};
+	});
 
 	async function add(status: TaskStatus) {
 		const title = newTitle;

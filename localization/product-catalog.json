@@ -2658,6 +2658,10 @@
         "de-CH": "Plattform-Admin",
         "en-US": "Platform admin"
       },
+      "ui.ws.auth.login_wait": {
+        "de-CH": "Die Anmeldung dauert länger als üblich. Prüfe deine Verbindung und lass dieses Fenster geöffnet.",
+        "en-US": "Sign-in is taking longer than usual. Check your connection and keep this window open."
+      },
       "ui.ws.auth.login_text": {
         "de-CH": "Melde dich mit deinem CLinks-Konto an.",
         "en-US": "Sign in with your CLinks account."
@@ -2941,6 +2945,22 @@
       "ui.ws.banner.stop_impersonating": {
         "de-CH": "Zurück zur Plattform",
         "en-US": "Back to platform"
+      },
+      "ui.ws.banner.local": {
+        "de-CH": "Offline. Lokale Änderungen werden bei der nächsten Verbindung synchronisiert.",
+        "en-US": "Offline. Local changes will sync when you reconnect."
+      },
+      "ui.ws.sync.single_pending": {
+        "de-CH": "Eine Änderung wartet auf den Upload",
+        "en-US": "One change waiting to upload"
+      },
+      "ui.ws.sync.initial": {
+        "de-CH": "Daten werden synchronisiert …",
+        "en-US": "Syncing data …"
+      },
+      "ui.ws.sync.unavailable": {
+        "de-CH": "Für den ersten Abgleich brauchst du eine Verbindung.",
+        "en-US": "Connect to the internet to sync for the first time."
       },
       "ui.ws.banner.offline": {
         "de-CH": "Keine Verbindung. Änderungen können gerade nicht gespeichert werden.",
@@ -3613,6 +3633,14 @@
       "ui.ws.contacts.unarchived": {
         "de-CH": "{count} Kontakte wiederhergestellt",
         "en-US": "{count} contacts restored"
+      },
+      "ui.ws.contacts.delete_one": {
+        "de-CH": "Kontakt «{name}» löschen?",
+        "en-US": "Delete contact “{name}”?"
+      },
+      "ui.ws.contacts.deleted_one": {
+        "de-CH": "Kontakt «{name}» gelöscht",
+        "en-US": "Contact “{name}” deleted"
       },
       "ui.ws.contacts.deleted": {
         "de-CH": "{count} Kontakte gelöscht",
@@ -4559,8 +4587,20 @@
         "en-US": "Last changed {time}"
       },
       "ui.ws.planner.form_text": {
-        "de-CH": "Neue Aufgaben landen in «Zu erledigen».",
-        "en-US": "New tasks go to “To do”."
+        "de-CH": "Wird in «{status}» erstellt.",
+        "en-US": "Will be added to “{status}”."
+      },
+      "ui.ws.planner.saved_offline": {
+        "de-CH": "Auf diesem Gerät gespeichert.",
+        "en-US": "Saved on this device."
+      },
+      "ui.ws.planner.filtered_out": {
+        "de-CH": "Die aktuellen Filter blenden die neue Aufgabe aus.",
+        "en-US": "Your current filters hide the new task."
+      },
+      "ui.ws.planner.delete_text": {
+        "de-CH": "«{title}» wird entfernt. Du kannst das Löschen kurz danach rückgängig machen.",
+        "en-US": "“{title}” will be removed. You can undo this shortly afterwards."
       },
       "ui.ws.planner.window_move": {
         "de-CH": "Fenster verschieben (Pfeiltasten)",

@@ -1782,3 +1782,100 @@ test('shows no field switch to someone who works in one field', { tag: ['@calend
 	await expect(page.getByRole('heading', { level: 1, name: 'Kalender' })).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Fachbereich' })).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+	test(
+		'follows the created card and undoes deletion in the task board at ' + width,
+		{ tag: '@planner' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=board&types=tasks');
+			await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).filter({ visible: true }).first().click();
+			const sheet = page.getByRole('dialog', { name: 'Neue Aufgabe' });
+			const title = 'Rückruf Praxis Aare';
+			const save = sheet.getByRole('button', { name: 'Speichern' });
+			await expect(save).toBeDisabled();
+			await sheet.getByLabel('Titel', { exact: true }).fill(title);
+			await sheet.getByRole('combobox', { name: 'Status' }).click();
+			await page.getByRole('option', { name: 'In Arbeit' }).click();
+			await expect(sheet).toContainText('Wird in «In Arbeit» erstellt.');
+			await save.click();
+			await expect(sheet).toBeHidden();
+			const area = page.getByRole('region', { name: 'In Arbeit' });
+			const card = area.getByRole('button', { name: title, exact: true });
+			await expect(card).toBeInViewport({ ratio: 0.95 });
+			await card.click();
+			const details = page.getByRole('dialog', { name: 'Details' });
+			const status = details.getByRole('combobox', { name: 'Status' });
+			await expect(status).toHaveText('In Arbeit');
+			if (width === 390)
+				expect((await status.boundingBox())!.y).toBeLessThan(
+					(await details.getByRole('heading', { name: 'Kommentare' }).boundingBox())!.y,
+				);
+			const changed = title + ' heute';
+			await details.getByLabel('Titel', { exact: true }).fill(changed);
+			await details.getByRole('button', { name: 'Speichern' }).click();
+			await expect(details.getByRole('heading', { name: changed, exact: true })).toBeVisible();
+			await details.getByRole('button', { name: 'Löschen' }).click();
+			const confirmation = page.getByRole('dialog', { name: 'Aufgabe löschen?' });
+			await expect(confirmation).toContainText(changed);
+			await confirmation.getByRole('button', { name: 'Löschen' }).click();
+			const updated = area.getByRole('button', { name: changed, exact: true });
+			await expect(updated).toHaveCount(0);
+			await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+			await expect(updated).toBeInViewport();
+			await expect(card).toHaveCount(0);
+		},
+	);
+}
+
+for (const width of [390, 1440]) {
+	test(
+		'returns to contacts after confirmed deletion and restores the edited contact at ' + width,
+		{ tag: '@contacts' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+			await signIn(page);
+			await page.goto('/#/contacts?new=1');
+			const create = page.getByRole('dialog', { name: 'Neuer Kontakt' });
+			await create.getByLabel('Vorname').fill('Clara');
+			await create.getByLabel('Nachname').fill('Testaare');
+			await create.getByRole('button', { name: 'Speichern' }).click();
+			await page.getByRole('button', { name: 'Testaare', exact: true }).click();
+			const last = page.getByRole('textbox', { name: 'Nachname' });
+			await last.fill('Testreuss');
+			await last.press('Enter');
+			const name = 'Clara Testreuss';
+			await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+			await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click();
+			await page.getByRole('menuitem', { name: 'Löschen' }).click();
+			const dialog = page.getByRole('dialog', { name: 'Kontakt «Clara Testreuss» löschen?' });
+			await dialog.getByRole('button', { name: 'Löschen' }).click();
+			await expect(page).toHaveURL(/#\/contacts$/);
+			await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0);
+			const toast = page.getByRole('listitem').filter({ hasText: 'Kontakt «Clara Testreuss» gelöscht' });
+			await toast.getByRole('button', { name: 'Rückgängig' }).click();
+			await expect(page.getByRole('link', { name }).first()).toBeVisible();
+		},
+	);
+}
+
+test('opens a newly created task without discarding the board search', { tag: '@planner' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/calendar?view=board&types=tasks');
+	const search = page.getByRole('searchbox', { name: 'Aufgaben durchsuchen' });
+	await search.fill('Hygiene');
+	await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).filter({ visible: true }).first().click();
+	const sheet = page.getByRole('dialog', { name: 'Neue Aufgabe' });
+	const title = 'Leitung anrufen';
+	await sheet.getByLabel('Titel', { exact: true }).fill(title);
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect(sheet).toBeHidden();
+	const notice = page.getByRole('listitem').filter({ hasText: 'Die aktuellen Filter blenden die neue Aufgabe aus.' });
+	await notice.getByRole('button', { name: 'Öffnen' }).click();
+	await expect(page.getByRole('dialog', { name: 'Details' }).getByLabel('Titel', { exact: true })).toHaveValue(title);
+	await page.keyboard.press('Escape');
+	await expect(search).toHaveValue('Hygiene');
+	await expect(page.getByRole('button', { name: title, exact: true })).toHaveCount(0);
+});

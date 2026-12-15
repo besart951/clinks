@@ -39,7 +39,11 @@
 </div>
 
 <AsyncView resource={model.resource} skeleton="list">
-	{#if model.rows.length === 0}
+	{#if model.rows.length === 0 && workspace.sync && !workspace.sync.lastSyncedAt}
+		<p class="text-muted-foreground py-8 text-center text-sm" role="status" aria-busy={!workspace.network.offline}>
+			{workspace.t(workspace.network.offline ? 'ui.ws.sync.unavailable' : 'ui.ws.sync.initial')}
+		</p>
+	{:else if model.rows.length === 0}
 		<EmptyState
 			icon={ClipboardList}
 			title={workspace.t('ui.ws.care.empty_title')}

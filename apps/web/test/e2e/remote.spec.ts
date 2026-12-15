@@ -1,3 +1,4 @@
+import { remoteSyncTests } from './remote-sync.ts';
 import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
@@ -125,11 +126,15 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await expect(page).toHaveURL(/#\/dashboard/);
 }
 
-async function signInOnDevice(page: Page, email: string) {
+async function submitLogin(page: Page, email: string) {
 	await page.goto('/#/login');
 	await page.getByLabel('E-Mail-Adresse').fill(email);
 	await page.getByLabel('Passwort', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
+}
+
+async function signInOnDevice(page: Page, email: string) {
+	await submitLogin(page, email);
 	await expect(page).toHaveURL(/#\/dashboard/);
 }
 
@@ -1410,3 +1415,11 @@ test(
 		await expect(page.getByRole('link', { name: 'Sina Synchron' })).toBeVisible({ timeout: 20_000 });
 	},
 );
+remoteSyncTests({
+	api,
+	owner: () => (practiceOwner ??= registerPracticeOwner()),
+	partyOps,
+	mailFor,
+	password,
+	submitLogin,
+});

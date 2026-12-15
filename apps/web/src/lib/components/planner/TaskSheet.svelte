@@ -79,7 +79,11 @@
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-xl">
 		<Sheet.Header>
 			<Sheet.Title>{workspace.t('ui.ws.command.new_task')}</Sheet.Title>
-			<Sheet.Description>{workspace.t('ui.ws.planner.form_text')}</Sheet.Description>
+			<Sheet.Description>
+				{workspace.t('ui.ws.planner.form_text', {
+					status: workspace.t(`ui.ws.task.status.${form.value.status}`),
+				})}
+			</Sheet.Description>
 		</Sheet.Header>
 		<form bind:this={sheetForm} id="task-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
 			<TaskMainFields {form} />
@@ -88,7 +92,9 @@
 		</form>
 		<Sheet.Footer class="flex-row flex-wrap items-center justify-end">
 			<Button variant="outline" onclick={() => close(false)}>{workspace.t('ui.ws.cancel')}</Button>
-			<Button type="submit" form="task-form" disabled={form.busy}>{workspace.t('ui.save')}</Button>
+			<Button type="submit" form="task-form" disabled={form.busy || !form.value.title.trim()}>
+				{workspace.t('ui.save')}
+			</Button>
 		</Sheet.Footer>
 	</Sheet.Content>
 </Sheet.Root>

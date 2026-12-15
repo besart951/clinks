@@ -136,8 +136,8 @@ export class ContactsModel {
 				for (const view of contacts) restores.push(await removeParty(api, view, check));
 			},
 			{
-				success: 'ui.ws.contacts.deleted',
-				successParams: { count: contacts.length },
+				success: contacts.length === 1 ? 'ui.ws.contacts.deleted_one' : 'ui.ws.contacts.deleted',
+				successParams: contacts.length === 1 ? { name: contacts[0].name } : { count: contacts.length },
 				undo: () => Promise.all(restores.map((restore) => restore())),
 			},
 		);

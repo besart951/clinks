@@ -23,6 +23,7 @@ export interface PlannerData {
  */
 export class PlannerModel {
 	readonly resource: Resource<PlannerData>;
+	onCreated?: (task: Task) => void;
 	search = $state('');
 	priority = $state<TaskPriority | ''>('');
 	label = $state('');
@@ -39,6 +40,15 @@ export class PlannerModel {
 			]);
 			return { tasks, contacts };
 		});
+	}
+
+	/** The local save can finish before the subscription refreshes, or after a workspace switch. */
+	created(task: Task) {
+		if (task.tenantId !== this.#workspace.session.tenantId) return;
+		this.resource.patch((data) =>
+			data.tasks.some((row) => row.id === task.id) ? data : { ...data, tasks: [...data.tasks, task] },
+		);
+		this.onCreated?.(task);
 	}
 
 	get onlyMine(): boolean {
