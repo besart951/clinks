@@ -69,7 +69,7 @@ describe('PowerSync demand contract', () => {
 		const signals = directory.queries.filter((query) => query.includes('FROM sync_access'));
 		assert.equal(signals.length, 1);
 		assert.equal(
-			signals[0].trim().replace(/\s+/g, ' '),
+			signals[0].replace(/^\|/, '').trim().replace(/\s+/g, ' '),
 			"SELECT id, tenant_id, read_permissions FROM sync_access WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id') AND connection.parameter('watch_access') = '1'",
 		);
 	});
