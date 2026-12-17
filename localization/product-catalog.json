@@ -11022,17 +11022,13 @@
         "de-CH": "Zusammenführen",
         "en-US": "Merge"
       },
-      "ui.ws.spitex.needs": {
-        "de-CH": "Wiederkehrender Pflegebedarf",
-        "en-US": "Recurring care needs"
-      },
       "ui.ws.spitex.activity": {
         "de-CH": "Tätigkeit",
         "en-US": "Activity"
       },
       "ui.ws.spitex.create_need": {
-        "de-CH": "Bedarf planen",
-        "en-US": "Plan recurring visits"
+        "de-CH": "Einsatz planen",
+        "en-US": "Plan visit"
       },
       "ui.ws.spitex.continue_need": {
         "de-CH": "Nächsten Zeitraum planen",
@@ -11045,6 +11041,62 @@
       "ui.ws.spitex.ends_on": {
         "de-CH": "Planen bis",
         "en-US": "Plan through"
+      },
+      "ui.ws.spitex.repeat": {
+        "de-CH": "Wiederholen",
+        "en-US": "Repeat"
+      },
+      "ui.ws.spitex.interval": {
+        "de-CH": "Abstand",
+        "en-US": "Interval"
+      },
+      "ui.ws.spitex.unit": {
+        "de-CH": "Zeiteinheit",
+        "en-US": "Unit"
+      },
+      "ui.ws.spitex.unit_days": {
+        "de-CH": "Tage",
+        "en-US": "Days"
+      },
+      "ui.ws.spitex.unit_weeks": {
+        "de-CH": "Wochen",
+        "en-US": "Weeks"
+      },
+      "ui.ws.spitex.daily": {
+        "de-CH": "Täglich",
+        "en-US": "Daily"
+      },
+      "ui.ws.spitex.every_days": {
+        "de-CH": "Alle {count} Tage",
+        "en-US": "Every {count} days"
+      },
+      "ui.ws.spitex.weekly": {
+        "de-CH": "Wöchentlich",
+        "en-US": "Weekly"
+      },
+      "ui.ws.spitex.every_weeks": {
+        "de-CH": "Alle {count} Wochen",
+        "en-US": "Every {count} weeks"
+      },
+      "ui.ws.spitex.preview_dates": {
+        "de-CH": "Nächste Einsätze",
+        "en-US": "Upcoming visits"
+      },
+      "ui.ws.spitex.no_dates": {
+        "de-CH": "Wähle einen passenden Wochentag oder verlängere den Zeitraum.",
+        "en-US": "Select a matching weekday or extend the date range."
+      },
+      "ui.ws.spitex.interval_error": {
+        "de-CH": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
+        "en-US": "Enter a whole number between 1 and {max}."
+      },
+      "ui.ws.spitex.more_details": {
+        "de-CH": "Notizen und Ankunftsfenster",
+        "en-US": "Notes and arrival window"
+      },
+      "ui.ws.spitex.create_once": {
+        "de-CH": "Offenen Einsatz anlegen",
+        "en-US": "Create unassigned visit"
       },
       "ui.ws.spitex.days": {
         "de-CH": "Wochentage",
@@ -11067,8 +11119,8 @@
         "en-US": "Create {count} unassigned visits"
       },
       "ui.ws.spitex.period_limit": {
-        "de-CH": "Pro Planung sind bis zu 93 Tage möglich. Bereits geplante Einsätze bleiben erhalten.",
-        "en-US": "Plan up to 93 days at a time. Existing visits keep their schedule."
+        "de-CH": "Maximal 93 Tage pro Zeitraum.",
+        "en-US": "Up to 93 days per period."
       },
       "ui.ws.spitex.through": {
         "de-CH": "Geplant bis {date}",

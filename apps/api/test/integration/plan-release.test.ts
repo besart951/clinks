@@ -297,6 +297,80 @@ describe('releasing the Spitex plan', () => {
 		);
 	});
 });
+it('generates alternate days in tenant time and switches back to weekly visits without duplicates', async () => {
+	const partyId = uuid();
+	const id = uuid();
+	await api.owner
+		.insertInto('parties')
+		.values({ id: partyId, tenantId: admin.tenantId, kind: 'person', displayName: 'Muster' })
+		.execute();
+	const data = {
+		party_id: partyId,
+		title: 'Begleitung',
+		notes: '',
+		starts_on: '2027-03-22',
+		ends_on: '2027-04-04',
+		weekdays: [],
+		interval_days: 2,
+		start_time: '09:00',
+		duration_minutes: 30,
+	};
+	const put = { op: 'PUT', table: 'spitex_visit_needs', id, data };
+	for (const invalid of [
+		{ interval_days: 0 },
+		{ interval_days: -2 },
+		{ interval_days: 1.5 },
+		{ interval_days: null },
+		{ weekdays: [1] },
+		{ interval_weeks: 1 },
+		{ interval_days: null, weekdays: [2], interval_weeks: 0 },
+	]) {
+		const result = await write(admin.token, [{ ...put, data: { ...data, ...invalid } }]);
+		assert.equal(result.status, 400, JSON.stringify(result.body));
+	}
+	const extend = { op: 'PATCH', table: put.table, id, data: { starts_on: '2027-04-05', ends_on: '2027-04-07' } };
+	const weekly = {
+		...extend,
+		data: { starts_on: '2027-04-09', ends_on: '2027-04-29', weekdays: [1, 4], interval_days: null, interval_weeks: 2 },
+	};
+	const everyEightDays = {
+		...extend,
+		data: { starts_on: '2027-04-30', ends_on: '2027-05-17', weekdays: [], interval_days: 8, interval_weeks: null },
+	};
+	for (const op of [put, put, extend, extend, weekly, everyEightDays]) {
+		const result = await write(admin.token, [op]);
+		assert.equal(result.status, 200, JSON.stringify(result.body));
+	}
+	const rows = await api.owner
+		.selectFrom('appointments')
+		.selectAll()
+		.where('seriesId', '=', id)
+		.orderBy('startsAt')
+		.execute();
+	assert.ok(rows.every((row) => row.assigneeId === null && row.partyId === partyId));
+	assert.deepEqual(
+		rows.map((row) => new Date(String(row.startsAt)).toISOString()),
+		[
+			'2027-03-22T08:00:00.000Z',
+			'2027-03-24T08:00:00.000Z',
+			'2027-03-26T08:00:00.000Z',
+			'2027-03-28T07:00:00.000Z',
+			'2027-03-30T07:00:00.000Z',
+			'2027-04-01T07:00:00.000Z',
+			'2027-04-03T07:00:00.000Z',
+			'2027-04-05T07:00:00.000Z',
+			'2027-04-07T07:00:00.000Z',
+			'2027-04-12T07:00:00.000Z',
+			'2027-04-15T07:00:00.000Z',
+			'2027-04-26T07:00:00.000Z',
+			'2027-04-29T07:00:00.000Z',
+			'2027-04-30T07:00:00.000Z',
+			'2027-05-08T07:00:00.000Z',
+			'2027-05-16T07:00:00.000Z',
+		],
+	);
+});
+
 it('generates open visits once per period in tenant time and preserves a moved visit', async () => {
 	const partyId = uuid(),
 		id = uuid();

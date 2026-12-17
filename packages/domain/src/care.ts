@@ -59,6 +59,10 @@ export type VisitNeed = TenantOwned<SeriesId> & {
 	startsOn: CalendarDate;
 	endsOn: CalendarDate;
 	weekdays: number[];
+	/** When set, startsOn is the first visit and weekdays is empty. */
+	intervalDays?: number | null;
+	/** Fixed weekdays repeat weekly when omitted. */
+	intervalWeeks?: number | null;
 	startTime: string;
 	durationMinutes: number;
 	arrivalWindow: ArrivalWindow | null;

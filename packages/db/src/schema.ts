@@ -1062,6 +1062,8 @@ export interface Database extends MediaViewerTables {
 		startsOn: string;
 		endsOn: string;
 		weekdays: Json<VisitNeed['weekdays']>;
+		intervalDays: number | null;
+		intervalWeeks: number | null;
 		startTime: string;
 		durationMinutes: number;
 		arrivalWindow: Json<ArrivalWindow | null>;
