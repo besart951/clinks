@@ -1,5 +1,5 @@
 import { employmentEntryFlow } from './employment-entries.ts';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
 import { qrReference } from '@clinks/domain/qr-bill';
@@ -2532,17 +2532,72 @@ test(
 		await expect(page).toHaveURL(/#\/calendar\?view=team/);
 	},
 );
+async function openVisitNeed(page: Page) {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex/clients');
+	await page.locator('tbody tr').first().click();
+	const section = page.getByRole('region', { name: 'Wiederkehrender Pflegebedarf' });
+	await section.getByRole('button', { name: 'Bedarf planen' }).click();
+	return section;
+}
+
+test(
+	'previews every other day and continues after Sunday on Tuesday',
+	{ tag: ['@calendar', '@spitex'] },
+	async ({ page }) => {
+		const section = await openVisitNeed(page);
+		await section.getByLabel('Tätigkeit').fill('Morgendliche Begleitung');
+		const weekly = section.getByRole('radio', { name: 'Bestimmte Wochentage' });
+		await expect(weekly).toBeChecked();
+		await weekly.press('ArrowRight');
+		const alternate = section.getByRole('radio', { name: 'Jeden zweiten Tag' });
+		await expect(alternate).toBeChecked();
+		await expect(section.getByRole('checkbox')).toHaveCount(0);
+		await section.getByLabel('Planen bis').fill('2026-12-06');
+		await expect(section.getByRole('button', { name: '7 offene Einsätze anlegen' })).toBeEnabled();
+		await expect(section.getByRole('status')).toContainText('23.11.2026 · 25.11.2026 · 27.11.2026 · 29.11.2026');
+		await section.getByLabel('Planen bis').fill('2026-11-29');
+		for (const width of [1440, 390, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect(section.getByRole('button', { name: '4 offene Einsätze anlegen' })).toBeEnabled();
+			await expect.poll(() => section.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+			await alternate.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+			await page.screenshot({ path: test.info().outputPath('alternate-' + width + '.png') });
+			await section.getByRole('status').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+			await expect(section.getByRole('status')).toBeInViewport({ ratio: 1 });
+		}
+		await section.getByRole('button', { name: '4 offene Einsätze anlegen' }).click();
+		await expect(section.getByText(/Jeden zweiten Tag · 09:00/)).toBeVisible();
+		await section.getByRole('button', { name: 'Nächsten Zeitraum planen' }).click();
+		await expect(alternate).toBeChecked();
+		await expect(section.getByLabel('Planen ab')).toHaveValue('2026-12-01');
+		await section.getByLabel('Planen bis').fill('2026-12-06');
+		await section.getByRole('button', { name: '3 offene Einsätze anlegen' }).click();
+		await expect(section.getByRole('button', { name: 'Nächsten Zeitraum planen' })).toBeVisible();
+		await page.setViewportSize({ width: 1440, height: 900 });
+		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
+		const days = page.getByRole('group', { name: 'Woche', exact: true }).first().getByRole('button');
+		for (const [week, monday] of ['2026-11-23', '2026-11-30'].entries()) {
+			await page.goto('/#/spitex?date=' + monday);
+			await expect(days.first()).toHaveText(week === 0 ? /^Mo 23/ : /^Mo 30/);
+			for (let day = 0; day < 7; day++) {
+				await days.nth(day).click();
+				await expect(days.nth(day)).toHaveAttribute('aria-pressed', 'true');
+				await expect(open.getByRole('button', { name: /Morgendliche Begleitung/ })).toHaveCount(
+					(week * 7 + day) % 2 === 0 ? 1 : 0,
+				);
+			}
+		}
+	},
+);
+
 test(
 	'plans a recurring client activity and checks the phone form',
 	{ tag: ['@calendar', '@spitex'] },
 	async ({ page }) => {
-		await signIn(page);
-		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
-		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
-		await page.goto('/#/spitex/clients');
-		await page.locator('tbody tr').first().click();
-		const section = page.getByRole('region', { name: 'Wiederkehrender Pflegebedarf' });
-		await section.getByRole('button', { name: 'Bedarf planen' }).click();
+		const section = await openVisitNeed(page);
 		await section.getByLabel('Tätigkeit').fill('Einkauf begleiten');
 		await section.getByLabel('Notizen').fill('Gemeinsam die Einkaufsliste mitnehmen.');
 		for (const width of [1440, 390, 320]) {

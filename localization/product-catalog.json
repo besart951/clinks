@@ -11046,6 +11046,22 @@
         "de-CH": "Planen bis",
         "en-US": "Plan through"
       },
+      "ui.ws.spitex.repeat": {
+        "de-CH": "Wiederholung",
+        "en-US": "Repeat"
+      },
+      "ui.ws.spitex.fixed_days": {
+        "de-CH": "Bestimmte Wochentage",
+        "en-US": "Specific weekdays"
+      },
+      "ui.ws.spitex.alternate_days": {
+        "de-CH": "Jeden zweiten Tag",
+        "en-US": "Every other day"
+      },
+      "ui.ws.spitex.preview_dates": {
+        "de-CH": "Nächste Einsätze am {dates}",
+        "en-US": "Upcoming visits on {dates}"
+      },
       "ui.ws.spitex.days": {
         "de-CH": "Wochentage",
         "en-US": "Weekdays"

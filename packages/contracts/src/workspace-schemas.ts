@@ -328,7 +328,8 @@ export const workspaceSchemas = {
 			notes: text.max(4000),
 			startsOn: date,
 			endsOn: date,
-			weekdays: z.array(z.int().min(1).max(7)).min(1).max(7),
+			weekdays: z.array(z.int().min(1).max(7)).max(7),
+			intervalDays: z.literal(2).nullish(),
 			startTime: text.regex(/^([01]\d|2[0-3]):[0-5]\d$/),
 			durationMinutes: z.int().min(1).max(1440),
 			arrivalWindow: z

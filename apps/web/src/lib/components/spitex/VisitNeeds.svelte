@@ -5,7 +5,8 @@
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { canPlanNeed, canPlanVisit, defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
 	import { addDays, isoWeekday, today } from '@clinks/domain/dates';
-	import { visitNeedDays } from '@clinks/domain/visit-needs';
+	import OptionCards from '#lib/components/common/OptionCards.svelte';
+	import { nextVisitNeedStart, visitNeedDays } from '@clinks/domain/visit-needs';
 	import type { PartyId } from '@clinks/domain/ids';
 	import type { VisitNeed } from '@clinks/domain/care';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -25,13 +26,14 @@
 	let existing = $state.raw<VisitNeed | null>(null);
 	let busy = $state(false);
 	function initial(need: VisitNeed | null) {
-		const startsOn = need && need.endsOn >= today() ? addDays(need.endsOn, 1) : today();
+		const startsOn = need ? nextVisitNeedStart(need, today()) : today();
 		return {
 			title: need?.title ?? '',
 			notes: need?.notes ?? '',
 			startsOn,
 			endsOn: addDays(startsOn, 6),
-			weekdays: need ? [...need.weekdays] : [isoWeekday(startsOn)],
+			intervalDays: need?.intervalDays ?? null,
+			weekdays: need?.weekdays.length ? [...need.weekdays] : [isoWeekday(startsOn)],
 			startTime: need?.startTime ?? '09:00',
 			durationMinutes: need?.durationMinutes ?? 30,
 			from: need?.arrivalWindow?.from ?? '',
@@ -39,7 +41,9 @@
 		};
 	}
 	let draft = $state(initial(null));
-	const count = $derived(visitNeedDays(draft).length);
+	const period = $derived({ ...draft, weekdays: draft.intervalDays ? [] : draft.weekdays });
+	const dates = $derived(visitNeedDays(period));
+	const count = $derived(dates.length);
 	function start(need: VisitNeed | null) {
 		existing = need;
 		draft = initial(need);
@@ -48,10 +52,10 @@
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !count) return;
-		const { from, to, ...period } = $state.snapshot(draft);
+		const { from, to, ...values } = $state.snapshot(period);
 		const fields = {
-			...period,
-			title: period.title.trim(),
+			...values,
+			title: values.title.trim(),
 			partyId,
 			arrivalWindow: from && to ? { from, to } : null,
 		};
@@ -88,10 +92,10 @@
 			<div class="min-w-0 [overflow-wrap:anywhere]">
 				<b>{need.title}</b>
 				<p class="text-muted-foreground text-sm">
-					{need.weekdays.map(dayLabel).join(', ')} · {need.startTime} · {need.durationMinutes} min · {workspace.t(
-						'ui.ws.spitex.through',
-						{ date: workspace.i18n.date(need.endsOn) },
-					)}
+					{need.intervalDays ? workspace.t('ui.ws.spitex.alternate_days') : need.weekdays.map(dayLabel).join(', ')} · {need.startTime}
+					· {need.durationMinutes} min · {workspace.t('ui.ws.spitex.through', {
+						date: workspace.i18n.date(need.endsOn),
+					})}
 				</p>
 			</div>
 			{#if canPlan && !editing}<Button size="sm" variant="ghost" onclick={() => start(need)}>
@@ -122,18 +126,32 @@
 					/>
 				</label>
 			</div>
-			<fieldset>
-				<legend>{workspace.t('ui.ws.spitex.days')}</legend>
-				<div class="flex flex-wrap gap-2">
-					{#each weekdays as day (day)}<label class="inline-flex min-h-10 items-center gap-1">
-							<Checkbox
-								checked={draft.weekdays.includes(day)}
-								onCheckedChange={(on) =>
-									(draft.weekdays = on ? [...draft.weekdays, day] : draft.weekdays.filter((entry) => entry !== day))}
-							/>{dayLabel(day)}
-						</label>{/each}
-				</div>
-			</fieldset>
+			<OptionCards
+				group={{
+					legend: workspace.t('ui.ws.spitex.repeat'),
+					columns: 2,
+					options: [
+						{ value: 'weekly', title: workspace.t('ui.ws.spitex.fixed_days') },
+						{ value: 'alternate', title: workspace.t('ui.ws.spitex.alternate_days') },
+					],
+				}}
+				value={draft.intervalDays ? 'alternate' : 'weekly'}
+				onchange={(value) => (draft.intervalDays = value === 'alternate' ? 2 : null)}
+			/>
+			{#if !draft.intervalDays}
+				<fieldset>
+					<legend>{workspace.t('ui.ws.spitex.days')}</legend>
+					<div class="flex flex-wrap gap-2">
+						{#each weekdays as day (day)}<label class="inline-flex min-h-10 items-center gap-1">
+								<Checkbox
+									checked={draft.weekdays.includes(day)}
+									onCheckedChange={(on) =>
+										(draft.weekdays = on ? [...draft.weekdays, day] : draft.weekdays.filter((entry) => entry !== day))}
+								/>{dayLabel(day)}
+							</label>{/each}
+					</div>
+				</fieldset>
+			{/if}
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label>{workspace.t('ui.ws.spitex.time')}<Input required type="time" bind:value={draft.startTime} /></label>
 				<label>
@@ -162,7 +180,19 @@
 					/>
 				</label>
 			</div>
-			<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.spitex.period_limit')}</p>
+			<div class="space-y-1 text-sm">
+				<p role="status">
+					{#if count}
+						{workspace.t('ui.ws.spitex.preview_dates', {
+							dates: dates
+								.slice(0, 4)
+								.map((date) => workspace.i18n.date(date))
+								.join(' · '),
+						})}
+					{/if}
+				</p>
+				<p class="text-muted-foreground">{workspace.t('ui.ws.spitex.period_limit')}</p>
+			</div>
 			<div class="flex flex-wrap gap-2">
 				<Button type="submit" disabled={busy || !count || !draft.title.trim()}>
 					{count === 1 ? workspace.t('ui.ws.spitex.plan_one') : workspace.t('ui.ws.spitex.plan_count', { count })}

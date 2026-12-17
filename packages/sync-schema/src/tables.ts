@@ -740,6 +740,7 @@ export const syncedTables = {
 			{ column: 'starts_on', field: 'startsOn', type: 'date' },
 			{ column: 'ends_on', field: 'endsOn', type: 'date' },
 			{ column: 'weekdays', field: 'weekdays', type: 'json' },
+			{ column: 'interval_days', field: 'intervalDays', type: 'integer', nullable: true },
 			text('start_time', 'startTime'),
 			{ column: 'duration_minutes', field: 'durationMinutes', type: 'integer' },
 			{ column: 'arrival_window', field: 'arrivalWindow', type: 'json', nullable: true },
