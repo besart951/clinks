@@ -91,6 +91,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 
 ## Phases
 
+- [x] [Spitex-Handbuch](docs/spitex-handbuch/README.md) für die Betriebsleitung mit bebilderten Abläufen, Schnellübersicht und vier Checklisten. [#571](https://github.com/besart951/clinks/issues/571)
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
 - [x] [Mobile App](apps/mobile/README.md) mit Tagesübersicht, Einsatzakte, Zeit, Aufgaben, Scan, lokalem Diktat, Teamchat, Gerätefreigabe und optionalem Push. [#567](https://github.com/besart951/clinks/issues/567)
 - [x] Mobile App nach SOLID aufgeteilt, Gerätekopplung mit Bestätigung, Push-Wiederanmeldung ohne Verlust, Chatverlauf pro Unterhaltung, Sollzeitabgleich und Verordnungsprüfung mit Regressionstests. [#567](https://github.com/besart951/clinks/issues/567)

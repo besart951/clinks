@@ -43,3 +43,9 @@ apps/desktop/src-tauri/gen/
 *.tfstate.*
 *.tfvars
 *.tfplan
+
+# Local working copies for the Spitex manual
+/output/pdf/CLinks-Spitex-*.pdf
+/output/playwright/spitex/
+/tmp/pdfs/
+/docs/spitex-handbuch/__pycache__/
