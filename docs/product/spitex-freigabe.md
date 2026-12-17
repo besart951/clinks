@@ -51,11 +51,18 @@ In der Spitex-Einsatzplanung öffnet die Leitung einen Einsatz und verwaltet die
 
 ## Tätigkeit, Bedarf und Einsatz
 
-Eine einmalige Tätigkeit wird als Spitex-Termin mit Kontakt, aussagekräftigem Titel und bei Bedarf einer Einsatznotiz erfasst. In der Klientenakte legt die Planung einen wiederkehrenden Bedarf mit Tätigkeit, Wiederholung, Startzeit, Dauer und optionalem Ankunftsfenster an. Vor dem Speichern zeigt das Formular die ersten vier Einsatzdaten und die Zahl der offenen Einsätze für den gewählten Zeitraum (höchstens 93 Tage). Zweimal tägliche Tätigkeiten erhalten zwei Bedarfspositionen. Geplant wird in der Zeitzone des Mandanten.
+In der Klientenakte öffnet «Einsatz planen» die Felder für Tätigkeit, Datum, Beginn und Dauer. Notizen und Ankunftsfenster sind bei Bedarf aufklappbar. Ohne «Wiederholen» entsteht ein einzelner offener Spitex-Termin ohne Bedarfsserie.
 
-Unter «Wiederholung» stehen «Bestimmte Wochentage» und «Jeden zweiten Tag» zur Wahl. Bei «Jeden zweiten Tag» ist «Planen ab» der erste Einsatz. Auch Wochenenden und Feiertage zählen. Ein Start am Montag ergibt Montag, Mittwoch, Freitag, Sonntag, danach Dienstag, Donnerstag und Samstag. «Nächsten Zeitraum planen» schlägt den nächsten passenden Tag nach dem bisherigen Zeitraum vor, frühestens heute. Wer das Startdatum von Hand ändert, legt damit den neuen ersten Einsatz fest. Das Verschieben oder Absagen einzelner Einsätze verändert den Rhythmus nicht.
+### Wiederholen
 
-Alle erzeugten Einsätze haben dieselbe Bedarfs-ID in `appointments.series_id` und eine eigene Termin-UUID. Die Planung kann einen Einsatz verschieben, zuweisen oder absagen. Der nächste Zeitraum beginnt nach dem letzten geplanten Zeitraum und kann andere Wochentage oder Tätigkeiten verwenden. Abgeschlossene, abgesagte und individuell veränderte Termine behalten ihren Inhalt. Die Planung erzeugt keine persönlichen Zuweisungen, Abrechnungen oder Verordnungen. Für Mitarbeitende gilt die bestehende Wochenfreigabe.
+Mit «Wiederholen» erscheinen Abstand, Zeiteinheit und «Planen bis». Die Vorschau zeigt bis zu vier Daten. Der Knopf nennt die Gesamtzahl der offenen Einsätze. Vorgeschlagen werden vier Wochen, höchstens 93 Kalendertage sind pro Zeitraum möglich. Das Enddatum zählt mit.
+
+- **Tage** – Der erste Einsatz liegt auf «Planen ab». Bei einem Abstand von 3 Tagen folgen auf Montag der Donnerstag, Sonntag und Mittwoch. Wochenenden und Feiertage zählen mit.
+- **Wochen** – Einen oder mehrere Wochentage wählen. Vorausgewählt ist der Wochentag des Startdatums. Bei einem Abstand von 2 Wochen und der Auswahl Montag und Donnerstag finden beide Einsätze in jeder zweiten Kalenderwoche statt. Die erste Woche mit einem passenden Tag ab «Planen ab» zählt als erste Einsatzwoche.
+
+«Nächsten Zeitraum planen» behält den Rhythmus bei, auch nach einer Pause oder einem Monatswechsel. Ein manuell geändertes Startdatum legt den Rhythmus neu fest. Verschobene oder abgesagte Einzeltermine beeinflussen ihn nicht. Zweimal tägliche Tätigkeiten erhalten zwei Bedarfspositionen. Geplant wird in der Zeitzone des Mandanten.
+
+Alle Einsätze einer Serie haben dieselbe Bedarfs-ID in `appointments.series_id` und eine eigene Termin-UUID. Die Planung kann einen Einsatz verschieben, zuweisen oder absagen. Der nächste Zeitraum beginnt nach dem letzten geplanten Zeitraum und kann andere Wochentage oder Tätigkeiten verwenden. Abgeschlossene, abgesagte und individuell veränderte Termine behalten ihren Inhalt. Die Planung erzeugt keine persönlichen Zuweisungen, Abrechnungen oder Verordnungen. Für Mitarbeitende gilt die bestehende Wochenfreigabe.
 
 ### Übernahme aus Besmir
 

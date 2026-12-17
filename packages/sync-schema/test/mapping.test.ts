@@ -28,11 +28,15 @@ describe('row mapping', () => {
 
 	it('uploads and clears a visit interval together with its weekday selection', () => {
 		for (const fields of [
-			{ intervalDays: 2, weekdays: [] },
-			{ intervalDays: null, weekdays: [1, 3] },
+			{ intervalDays: 8, intervalWeeks: null, weekdays: [] },
+			{ intervalDays: null, intervalWeeks: 3, weekdays: [1, 3] },
 		]) {
 			const row = recordToRow('spitex_visit_needs', fields);
-			assert.deepEqual(row, { interval_days: fields.intervalDays, weekdays: JSON.stringify(fields.weekdays) });
+			assert.deepEqual(row, {
+				interval_days: fields.intervalDays,
+				interval_weeks: fields.intervalWeeks,
+				weekdays: JSON.stringify(fields.weekdays),
+			});
 			assert.deepEqual(uploadToFields('spitex_visit_needs', row), { fields, unknown: [] });
 		}
 	});

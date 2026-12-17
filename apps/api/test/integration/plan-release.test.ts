@@ -316,16 +316,28 @@ it('generates alternate days in tenant time and switches back to weekly visits w
 		duration_minutes: 30,
 	};
 	const put = { op: 'PUT', table: 'spitex_visit_needs', id, data };
-	for (const invalid of [{ interval_days: 3 }, { interval_days: null }, { weekdays: [1] }]) {
+	for (const invalid of [
+		{ interval_days: 0 },
+		{ interval_days: -2 },
+		{ interval_days: 1.5 },
+		{ interval_days: null },
+		{ weekdays: [1] },
+		{ interval_weeks: 1 },
+		{ interval_days: null, weekdays: [2], interval_weeks: 0 },
+	]) {
 		const result = await write(admin.token, [{ ...put, data: { ...data, ...invalid } }]);
 		assert.equal(result.status, 400, JSON.stringify(result.body));
 	}
 	const extend = { op: 'PATCH', table: put.table, id, data: { starts_on: '2027-04-05', ends_on: '2027-04-07' } };
 	const weekly = {
 		...extend,
-		data: { starts_on: '2027-04-08', ends_on: '2027-04-14', weekdays: [1], interval_days: null },
+		data: { starts_on: '2027-04-09', ends_on: '2027-04-29', weekdays: [1, 4], interval_days: null, interval_weeks: 2 },
 	};
-	for (const op of [put, put, extend, extend, weekly]) {
+	const everyEightDays = {
+		...extend,
+		data: { starts_on: '2027-04-30', ends_on: '2027-05-17', weekdays: [], interval_days: 8, interval_weeks: null },
+	};
+	for (const op of [put, put, extend, extend, weekly, everyEightDays]) {
 		const result = await write(admin.token, [op]);
 		assert.equal(result.status, 200, JSON.stringify(result.body));
 	}
@@ -349,6 +361,12 @@ it('generates alternate days in tenant time and switches back to weekly visits w
 			'2027-04-05T07:00:00.000Z',
 			'2027-04-07T07:00:00.000Z',
 			'2027-04-12T07:00:00.000Z',
+			'2027-04-15T07:00:00.000Z',
+			'2027-04-26T07:00:00.000Z',
+			'2027-04-29T07:00:00.000Z',
+			'2027-04-30T07:00:00.000Z',
+			'2027-05-08T07:00:00.000Z',
+			'2027-05-16T07:00:00.000Z',
 		],
 	);
 });

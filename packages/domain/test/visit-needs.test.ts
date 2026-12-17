@@ -37,6 +37,36 @@ it('continues on the first due day after the period, skipping elapsed days witho
 	assert.equal(nextVisitNeedStart({ ...need, intervalDays: null }, '2026-12-30'), '2027-01-01');
 });
 
+it('supports arbitrary day intervals and ignores individual week boundaries', () => {
+	const period = { startsOn: '2027-03-25', endsOn: '2027-04-10', weekdays: [] };
+	for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 14, 30, 120]) {
+		const need = { ...period, intervalDays: step };
+		assert.equal(visitNeedDays(need).length, Math.floor(16 / step) + 1);
+	}
+	const need = { ...period, intervalDays: 8 };
+	assert.deepEqual(visitNeedDays(need), ['2027-03-25', '2027-04-02', '2027-04-10']);
+	assert.equal(nextVisitNeedStart(need, '2027-04-11'), '2027-04-18');
+	for (const step of [-1, 0, 1.5, 32768]) {
+		assert.deepEqual(visitNeedDays({ ...period, intervalDays: step }), []);
+		assert.deepEqual(visitNeedDays({ ...period, intervalWeeks: step, weekdays: [2] }), []);
+	}
+});
+
+it('anchors alternate weeks to the first matching week and continues within a partial week', () => {
+	const need = { startsOn: '2026-12-25', endsOn: '2027-01-13', intervalWeeks: 2, weekdays: [1, 4] };
+	assert.deepEqual(visitNeedDays(need), ['2026-12-28', '2026-12-31', '2027-01-11']);
+	const startsOn = nextVisitNeedStart(need, '2026-12-01');
+	assert.equal(startsOn, '2027-01-14');
+	assert.deepEqual(visitNeedDays({ ...need, startsOn, endsOn: '2027-01-29' }), [
+		'2027-01-14',
+		'2027-01-25',
+		'2027-01-28',
+	]);
+	assert.equal(nextVisitNeedStart(need, '2027-01-15'), '2027-01-25');
+	assert.equal(nextVisitNeedStart(need, '2027-01-21'), '2027-01-25');
+	assert.deepEqual(visitNeedDays({ ...need, intervalDays: 5 }), []);
+});
+
 it('shows both the person and the activity without repeating old name-only titles', () => {
 	assert.equal(partyVisitLabel({ kind: 'spitex', title: 'Einkaufen' }, 'Lena Muster'), 'Lena Muster · Einkaufen');
 	assert.equal(partyVisitLabel({ kind: 'spitex', title: 'Lena Muster' }, 'Lena Muster'), 'Lena Muster');

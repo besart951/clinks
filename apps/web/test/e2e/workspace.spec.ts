@@ -2538,10 +2538,67 @@ async function openVisitNeed(page: Page) {
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex/clients');
 	await page.locator('tbody tr').first().click();
-	const section = page.getByRole('region', { name: 'Wiederkehrender Pflegebedarf' });
-	await section.getByRole('button', { name: 'Bedarf planen' }).click();
+	const section = page.getByRole('region', { name: 'Einsatzplanung', exact: true });
+	await section.getByRole('button', { name: 'Einsatz planen', exact: true }).click();
 	return section;
 }
+
+test(
+	'creates a single visit without a recurring need after turning repetition off',
+	{ tag: ['@calendar', '@spitex'] },
+	async ({ page }) => {
+		const section = await openVisitNeed(page);
+		await section.getByLabel('Tätigkeit').fill('Einmaliger Besuch');
+		const repeat = section.getByRole('switch', { name: 'Wiederholen' });
+		await expect(repeat).not.toBeChecked();
+		await expect(section.getByLabel('Abstand')).toHaveCount(0);
+		await expect(section.getByLabel('Planen bis')).toHaveCount(0);
+		await expect(section.getByRole('status')).toHaveCount(0);
+		await section.screenshot({ path: test.info().outputPath('single.png') });
+		await repeat.press('Space');
+		await section.getByLabel('Abstand').fill('0');
+		await section.getByLabel('Abstand').blur();
+		await expect(section.getByText(/Gib eine ganze Zahl/)).toBeVisible();
+		await repeat.click();
+		await expect(section.getByRole('group', { name: 'Wochentage' })).toHaveCount(0);
+		await section.getByRole('button', { name: 'Offenen Einsatz anlegen' }).click();
+		await expect(section.getByRole('button', { name: 'Einsatz planen' })).toBeVisible();
+		await expect(section.getByRole('button', { name: 'Nächsten Zeitraum planen' })).toHaveCount(0);
+		await page.goto('/#/spitex?date=2026-11-23');
+		await expect(
+			page.getByRole('grid', { name: /Offene Einsätze/ }).getByRole('button', { name: /Einmaliger Besuch/ }),
+		).toHaveCount(1);
+	},
+);
+
+test(
+	'plans alternating weeks on Monday and Thursday and previews an eight-day interval',
+	{ tag: ['@calendar', '@spitex'] },
+	async ({ page }) => {
+		const section = await openVisitNeed(page);
+		await section.getByLabel('Tätigkeit').fill('Bewegung');
+		await section.getByRole('switch', { name: 'Wiederholen' }).click();
+		const interval = section.getByLabel('Abstand');
+		const thursday = section.getByRole('button', { name: 'Donnerstag' });
+		await thursday.click();
+		await interval.fill('2');
+		const dates = () => section.locator('time').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('datetime')));
+		await expect.poll(dates).toEqual(['2026-11-23', '2026-11-26', '2026-12-07', '2026-12-10']);
+		await section.screenshot({ path: test.info().outputPath('fortnight.png') });
+		await section.getByText('Tage', { exact: true }).click();
+		await interval.fill('8');
+		await expect.poll(dates).toEqual(['2026-11-23', '2026-12-01', '2026-12-09', '2026-12-17']);
+		await section.screenshot({ path: test.info().outputPath('eight-days.png') });
+		await section.getByText('Wochen', { exact: true }).click();
+		await interval.fill('2');
+		await expect(thursday).toHaveAttribute('aria-pressed', 'true');
+		await section.getByRole('button', { name: '4 offene Einsätze anlegen' }).click();
+		await expect(section.getByText(/Alle 2 Wochen/)).toBeVisible();
+		await section.getByRole('button', { name: 'Nächsten Zeitraum planen' }).click();
+		await expect(interval).toHaveValue('2');
+		await expect.poll(dates).toEqual(['2026-12-21', '2026-12-24', '2027-01-04', '2027-01-07']);
+	},
+);
 
 test(
 	'previews every other day and continues after Sunday on Tuesday',
@@ -2549,15 +2606,14 @@ test(
 	async ({ page }) => {
 		const section = await openVisitNeed(page);
 		await section.getByLabel('Tätigkeit').fill('Morgendliche Begleitung');
-		const weekly = section.getByRole('radio', { name: 'Bestimmte Wochentage' });
-		await expect(weekly).toBeChecked();
-		await weekly.press('ArrowRight');
-		const alternate = section.getByRole('radio', { name: 'Jeden zweiten Tag' });
-		await expect(alternate).toBeChecked();
-		await expect(section.getByRole('checkbox')).toHaveCount(0);
+		await section.getByRole('switch', { name: 'Wiederholen' }).click();
+		const alternate = section.getByText(/^Tage?$/);
+		await alternate.click();
+		await section.getByLabel('Abstand').fill('2');
+		await expect(section.getByRole('group', { name: 'Wochentage' })).toHaveCount(0);
 		await section.getByLabel('Planen bis').fill('2026-12-06');
 		await expect(section.getByRole('button', { name: '7 offene Einsätze anlegen' })).toBeEnabled();
-		await expect(section.getByRole('status')).toContainText('23.11.2026 · 25.11.2026 · 27.11.2026 · 29.11.2026');
+		await expect(section.locator('time')).toHaveCount(4);
 		await section.getByLabel('Planen bis').fill('2026-11-29');
 		for (const width of [1440, 390, 320]) {
 			await page.setViewportSize({ width, height: 844 });
@@ -2569,9 +2625,9 @@ test(
 			await expect(section.getByRole('status')).toBeInViewport({ ratio: 1 });
 		}
 		await section.getByRole('button', { name: '4 offene Einsätze anlegen' }).click();
-		await expect(section.getByText(/Jeden zweiten Tag · 09:00/)).toBeVisible();
+		await expect(section.getByText(/Alle 2 Tage · 09:00/)).toBeVisible();
 		await section.getByRole('button', { name: 'Nächsten Zeitraum planen' }).click();
-		await expect(alternate).toBeChecked();
+		await expect(section.getByLabel('Abstand')).toHaveValue('2');
 		await expect(section.getByLabel('Planen ab')).toHaveValue('2026-12-01');
 		await section.getByLabel('Planen bis').fill('2026-12-06');
 		await section.getByRole('button', { name: '3 offene Einsätze anlegen' }).click();
@@ -2599,6 +2655,22 @@ test(
 	async ({ page }) => {
 		const section = await openVisitNeed(page);
 		await section.getByLabel('Tätigkeit').fill('Einkauf begleiten');
+		await section.getByRole('switch', { name: 'Wiederholen' }).click();
+		await section.getByLabel('Planen bis').fill('2026-11-29');
+		await page.setViewportSize({ width: 320, height: 844 });
+		const dayButtons = section.getByRole('group', { name: 'Wochentage' }).getByRole('button');
+		await expect(dayButtons).toHaveCount(7);
+		await expect
+			.poll(() =>
+				dayButtons.evaluateAll((buttons) => Math.min(...buttons.map((button) => button.getBoundingClientRect().width))),
+			)
+			.toBeGreaterThanOrEqual(30);
+		await expect
+			.poll(() =>
+				dayButtons.evaluateAll((buttons) => new Set(buttons.map((button) => button.getBoundingClientRect().top)).size),
+			)
+			.toBe(1);
+		await section.getByText('Notizen und Ankunftsfenster').click();
 		await section.getByLabel('Notizen').fill('Gemeinsam die Einkaufsliste mitnehmen.');
 		for (const width of [1440, 390, 320]) {
 			await page.setViewportSize({ width, height: 844 });
