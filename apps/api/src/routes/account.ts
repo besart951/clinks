@@ -1,9 +1,154 @@
+import { pushState, registerPush } from '../services/push.ts';
+import { teamMessages } from '../services/team-messages.ts';
+import { confirmPhone, pairPhone, phoneStatus, answerPhone } from '../services/phone.ts';
 import * as contract from '@clinks/contracts/auth';
 import { z } from 'zod';
 import { body, empty, json, route, type RouteDeps, type Router } from './helpers.ts';
 
 export function registerAccountRoutes(app: Router, me: Router, deps: RouteDeps) {
 	const { auth, sessions, tenants, settings, storage, caller, deliver, claims } = deps;
+	me.openapi(
+		route({ method: 'get', path: '/me/push', tags: ['account'], responses: { 200: json(contract.pushState) } }, true),
+		async (c) => c.json(await pushState(deps.services, c.var.claims), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/me/push',
+				tags: ['account'],
+				request: body(contract.pushRegistration),
+				responses: { 204: empty() },
+			},
+			true,
+		),
+		async (c) => {
+			await registerPush(deps.services, c.var.claims, c.req.valid('json'), caller(c));
+			return c.body(null, 204);
+		},
+	);
+	const history = { 200: json(z.array(contract.teamMessage)) };
+	me.openapi(
+		route(
+			{
+				method: 'get',
+				path: '/team/messages',
+				tags: ['team'],
+				request: { query: contract.messageHistory },
+				responses: history,
+			},
+			true,
+		),
+		async (c) =>
+			c.json(await teamMessages(deps.services, c.var.claims, caller(c), undefined, c.req.valid('query')), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/team/messages',
+				tags: ['team'],
+				request: body(contract.messageInput),
+				responses: history,
+			},
+			true,
+		),
+		async (c) => c.json(await teamMessages(deps.services, c.var.claims, caller(c), c.req.valid('json')), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/team/messages/read',
+				tags: ['team'],
+				request: body(z.object({ readId: z.uuid() })),
+				responses: history,
+			},
+			true,
+		),
+		async (c) => c.json(await teamMessages(deps.services, c.var.claims, caller(c), c.req.valid('json')), 200),
+	);
+	me.openapi(
+		route(
+			{ method: 'get', path: '/me/phones', tags: ['account'], responses: { 200: json(contract.phoneStatus) } },
+			true,
+		),
+		async (c) => c.json(await phoneStatus(deps.services, c.var.claims), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/me/phones/start',
+				request: body(contract.phonePairStart),
+				tags: ['account'],
+				responses: { 200: json(contract.phoneLink) },
+			},
+			true,
+		),
+		async (c) => c.json(await auth.makePhoneLink(c.var.claims, c.req.valid('json')), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/me/phones/pair',
+				request: body(contract.phonePair),
+				tags: ['account'],
+				responses: { 200: json(contract.pendingPhone) },
+			},
+			true,
+		),
+		async (c) => c.json(await pairPhone(deps.services, c.var.claims, c.req.valid('json')), 200),
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/me/phones/confirm',
+				request: body(contract.phoneConfirmation),
+				tags: ['account'],
+				responses: { 204: empty() },
+			},
+			true,
+		),
+		async (c) => {
+			await confirmPhone(deps.services, c.var.claims, c.req.valid('json'), caller(c));
+			return c.body(null, 204);
+		},
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/me/phones/answer',
+				request: body(contract.phoneDecision),
+				tags: ['account'],
+				responses: { 204: empty() },
+			},
+			true,
+		),
+		async (c) => {
+			await answerPhone(deps.services, c.var.claims, c.req.valid('json'), caller(c));
+			return c.body(null, 204);
+		},
+	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/me/phones/revoke',
+				request: body(z.object({ id: z.uuid() })),
+				tags: ['account'],
+				responses: { 204: empty() },
+			},
+			true,
+		),
+		async (c) => {
+			await auth.revokePhone(c.var.claims, c.req.valid('json').id, caller(c));
+			return c.body(null, 204);
+		},
+	);
 
 	me.openapi(
 		route({ method: 'get', path: '/me', tags: ['account'], responses: { 200: json(contract.meResponse) } }, true),

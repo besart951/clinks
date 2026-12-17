@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
+import 'home.dart';
+import 'device.dart';
 import 'strings.g.dart';
 
 String partyDisplayName(Map<String, Object?> row) =>
@@ -27,13 +30,11 @@ class _WorkspacePageState extends State<WorkspacePage> {
     english ? 'en-US' : 'de-CH',
     onSessionExpired: () {
       if (mounted) {
-        setState(() {
-          contacts = null;
-        });
+        setState(() {});
       }
     },
   );
-  Stream<List<String>>? contacts;
+
   bool busy = false;
   bool showPassword = false;
   String? error;
@@ -76,8 +77,21 @@ class _WorkspacePageState extends State<WorkspacePage> {
         return;
       }
       run(() async {
-        await backend.refresh();
-        if (backend.session != null) await backend.loadTenants();
+        if (!await backend.hasRefresh) return;
+        if (!await LocalAuthentication().authenticate(
+          localizedReason: t('ui.mobile.unlock'),
+          persistAcrossBackgrounding: true,
+        )) {
+          return;
+        }
+        try {
+          await backend.refresh();
+          if (backend.session != null) await backend.loadTenants();
+        } on ApiFailure {
+          rethrow;
+        } catch (_) {
+          if (!await backend.restoreOffline()) rethrow;
+        }
       });
     });
   }
@@ -95,18 +109,25 @@ class _WorkspacePageState extends State<WorkspacePage> {
   Widget build(BuildContext context) {
     final challenge = backend.challenge != null || backend.verification != null;
     final db = backend.database;
-    final directory = contacts;
+    if (db != null) {
+      return MobileHome(
+        authenticated: true,
+        key: ObjectKey(db),
+        backend: backend,
+        translate: t,
+        onExit: (logout) => run(() async {
+          if (logout) {
+            await backend.logout();
+          } else {
+            await backend.loadTenants();
+            await backend.leave();
+          }
+        }),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          t(
-            db != null
-                ? 'ui.ws.module.contacts'
-                : backend.session != null
-                ? 'ui.tenants'
-                : 'ui.sign_in',
-          ),
-        ),
+        title: Text(t(backend.session != null ? 'ui.tenants' : 'ui.sign_in')),
         actions: [
           if (backend.session != null)
             IconButton(
@@ -115,11 +136,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
               onPressed: busy
                   ? null
                   : () => run(() async {
-                      try {
-                        await backend.logout();
-                      } finally {
-                        contacts = null;
-                      }
+                      await backend.logout();
                     }),
             ),
         ],
@@ -127,26 +144,31 @@ class _WorkspacePageState extends State<WorkspacePage> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
             children: [
-              if (busy) const LinearProgressIndicator(),
-              if (error != null) Text(error!, semanticsLabel: error),
-              if (db != null && directory != null)
-                Expanded(
-                  child: StreamBuilder(
-                    stream: db.statusStream,
-                    initialData: db.currentStatus,
-                    builder: (context, status) => ContactDirectory(
-                      contacts: directory,
-                      synced: status.data?.hasSynced == true,
-                      failed:
-                          status.hasError || status.data?.downloadError != null,
-                      t: t,
-                    ),
-                  ),
-                )
-              else if (backend.session != null) ...[
+              Column(
+                children: [
+                  if (busy) const LinearProgressIndicator(),
+                  if (error != null) Text(error!, semanticsLabel: error),
+                ],
+              ),
+              if (backend.session != null) ...[
+                TextButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DevicePage(
+                              backend: backend,
+                              t: (key) =>
+                                  t(key.contains('.') ? key : 'ui.mobile.$key'),
+                            ),
+                          ),
+                        ),
+                  icon: const Icon(Icons.shield_outlined),
+                  label: Text(t('ui.mobile.security')),
+                ),
                 if (backend.tenants.isEmpty) Text(t('ui.ws.mobile.existing')),
                 for (final tenant in backend.tenants)
                   ListTile(
@@ -155,17 +177,6 @@ class _WorkspacePageState extends State<WorkspacePage> {
                         ? null
                         : () => run(() async {
                             await backend.open(tenant);
-                            contacts = backend.database!
-                                .watch(
-                                  'SELECT display_name FROM parties WHERE tenant_id=? AND COALESCE(archived,0)=0 ORDER BY display_name COLLATE NOCASE',
-                                  parameters: [tenant.id],
-                                )
-                                .map(
-                                  (rows) => [
-                                    for (final row in rows)
-                                      partyDisplayName(row),
-                                  ],
-                                );
                           }),
                   ),
               ] else ...[

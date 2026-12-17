@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PhoneLink from '#lib/components/auth/PhoneLink.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
 	import ProfileSignature from '#lib/components/contracts/ProfileSignature.svelte';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
@@ -245,6 +246,7 @@
 							{workspace.t('ui.ws.settings.enable')}
 						</Button>{/if}
 				</div>
+				{#if workspace.auth.linkPhone}<PhoneLink />{/if}
 				{#if model.recoveryCodes.length}<p>{workspace.t('ui.ws.settings.recovery_codes')}</p>
 					<pre>{model.recoveryCodes.join('\n')}</pre>{/if}
 				{#if enabling}

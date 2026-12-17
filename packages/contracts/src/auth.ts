@@ -61,7 +61,11 @@ export const sessionResponse = z.object({
 
 export const signInResponse = z.discriminatedUnion('status', [
 	z.object({ status: z.literal('authenticated'), session: sessionResponse }),
-	z.object({ status: z.literal('two_factor'), challengeId: uuid }),
+	z.object({
+		status: z.literal('two_factor'),
+		challengeId: uuid,
+		phone: z.object({ number: z.string(), secret: z.string() }).optional(),
+	}),
 	z.object({ status: z.literal('verify_email'), verificationId: uuid }),
 ]);
 
@@ -310,3 +314,56 @@ export const storageView = z.object({
 	lastCheck: storageCheck.pick({ at: true, ok: true }).nullable(),
 	secretHint: z.string().nullable(),
 });
+
+export const phonePairStart = z.object({ password: z.string().min(1).max(200), code: z.string().max(20).optional() });
+export const phoneLink = z.object({ token: z.string().length(43) });
+export const phonePair = phoneLink.extend({
+	publicKey: z.string().min(300).max(900),
+	proof: z.string().max(2000),
+	label: z.string().trim().min(1).max(80),
+});
+export const pendingPhone = recoveryCodesResponse.extend({ id: uuid });
+export const phoneConfirmation = z.object({ id: uuid, proof: z.string().max(2000) });
+export const phoneDecision = z.object({
+	nonce: z.string().length(43),
+	proof: z.string().max(2000),
+	answer: z.union([z.literal('deny'), z.string().regex(/^\d{2}$/)]),
+});
+export const phonePoll = z.object({ challengeId: uuid, secret: z.string().length(43) });
+export const phoneStatus = z.object({
+	awaitingConfirmation: z.boolean(),
+	devices: z.array(z.object({ id: uuid, label: z.string(), current: z.boolean() })),
+	requests: z.array(z.object({ nonce: z.string(), label: z.string(), expiresAt: z.iso.datetime() })),
+});
+export type PhoneStatus = z.infer<typeof phoneStatus>;
+export const phoneResult = z.discriminatedUnion('status', [
+	z.object({ status: z.literal('authenticated'), session: sessionResponse }),
+	z.object({ status: z.enum(['denied', 'pending']) }),
+]);
+
+export const messageHistory = z.object({
+	beforeId: z.uuid().optional(),
+	channel: z.enum(['team', 'direct', 'visit']).optional(),
+	recipientId: z.uuid().optional(),
+	appointmentId: z.uuid().optional(),
+});
+export type MessageHistory = z.infer<typeof messageHistory>;
+export const messageInput = z.object({
+	id: z.uuidv7(),
+	body: z.string().trim().min(1).max(4000),
+	recipientId: z.uuid().nullable(),
+	appointmentId: z.uuid().nullable(),
+});
+export const teamMessage = messageInput.extend({
+	authorId: z.uuid(),
+	author: z.string(),
+	createdAt: z.iso.datetime(),
+	read: z.boolean(),
+});
+export type TeamMessage = z.infer<typeof teamMessage>;
+export type MessageInput = z.infer<typeof messageInput>;
+
+export const pushPreferences = z.object({ login: z.boolean(), activity: z.boolean() });
+export const pushRegistration = pushPreferences.extend({ token: z.string().trim().min(32).max(4096).nullable() });
+export const pushState = pushPreferences.extend({ available: z.boolean() });
+export type PushRegistration = z.infer<typeof pushRegistration>;

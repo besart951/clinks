@@ -163,6 +163,14 @@ export class SessionService {
 	async revokeFamily(userId: string, familyId: string, tx?: Tx) {
 		const work = async (dbTx: Tx) => {
 			await lockSessionFamily(dbTx, familyId);
+			await dbTx.deleteFrom('auth.pushDevices').where('familyId', '=', familyId).where('userId', '=', userId).execute();
+			await dbTx
+				.updateTable('auth.phoneDevices')
+				.set({ revokedAt: this.#services.now() })
+				.where('familyId', '=', familyId)
+				.where('userId', '=', userId)
+				.where('revokedAt', 'is', null)
+				.execute();
 			await dbTx
 				.updateTable('auth.refreshTokens')
 				.set({ revokedAt: this.#services.now() })
@@ -185,8 +193,24 @@ export class SessionService {
 	}
 
 	/** After a password change or reset: every device signs in again, except the one that changed it. */
-	async revokeAll(userId: string, except: string | null = null, tx?: Tx) {
-		let query = (tx ?? this.#services.db)
+	async revokeAll(userId: string, except: string | null = null, tx?: Tx): Promise<void> {
+		if (!tx)
+			return this.#services.db.transaction().execute(async (inner) => {
+				await this.revokeAll(userId, except, inner);
+			});
+		let push = tx.deleteFrom('auth.pushDevices').where('userId', '=', userId);
+		let phones = tx
+			.updateTable('auth.phoneDevices')
+			.set({ revokedAt: this.#services.now() })
+			.where('userId', '=', userId)
+			.where('revokedAt', 'is', null);
+		if (except) {
+			push = push.where('familyId', '!=', except);
+			phones = phones.where('familyId', '!=', except);
+		}
+		await push.execute();
+		await phones.execute();
+		let query = tx
 			.updateTable('auth.refreshTokens')
 			.set({ revokedAt: this.#services.now() })
 			.where('userId', '=', userId)
@@ -266,6 +290,42 @@ export class SessionService {
 }
 
 export async function pruneExpiredTokens(db: Db, now: Date): Promise<{ refreshTokens: number; oneTimeTokens: number }> {
+	await db.deleteFrom('auth.phoneLinks').where('expiresAt', '<=', now).execute();
+	await db.deleteFrom('auth.pushQueue').where('expiresAt', '<=', now).execute();
+	await db
+		.deleteFrom('auth.pushDevices')
+		.where((eb) =>
+			eb.not(
+				eb.exists(
+					eb
+						.selectFrom('auth.refreshTokens as r')
+						.select('r.id')
+						.whereRef('r.familyId', '=', 'auth.pushDevices.familyId')
+						.where('r.revokedAt', 'is', null)
+						.where('r.replacedAt', 'is', null)
+						.where('r.expiresAt', '>', now),
+				),
+			),
+		)
+		.execute();
+	await db
+		.updateTable('auth.phoneDevices')
+		.set({ revokedAt: now })
+		.where('revokedAt', 'is', null)
+		.where((eb) =>
+			eb.not(
+				eb.exists(
+					eb
+						.selectFrom('auth.refreshTokens as r')
+						.select('r.id')
+						.whereRef('r.familyId', '=', 'auth.phoneDevices.familyId')
+						.where('r.revokedAt', 'is', null)
+						.where('r.replacedAt', 'is', null)
+						.where('r.expiresAt', '>', now),
+				),
+			),
+		)
+		.execute();
 	const [refresh, oneTime] = await Promise.all([
 		db.deleteFrom('auth.refreshTokens').where('expiresAt', '<=', now).executeTakeFirst(),
 		db.deleteFrom('auth.oneTimeTokens').where('expiresAt', '<=', now).executeTakeFirst(),

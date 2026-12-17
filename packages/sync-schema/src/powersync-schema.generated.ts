@@ -751,6 +751,7 @@ export const vital_signs = new Table(
 		weight_grams: column.integer,
 		temperature_tenths: column.integer,
 		glucose_tenths: column.integer,
+		spo2: column.integer,
 		note: column.text,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },

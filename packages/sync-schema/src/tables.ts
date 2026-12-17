@@ -696,6 +696,7 @@ export const syncedTables = {
 			{ column: 'weight_grams', field: 'weightGrams', type: 'integer', nullable: true },
 			{ column: 'temperature_tenths', field: 'temperatureTenths', type: 'integer', nullable: true },
 			{ column: 'glucose_tenths', field: 'glucoseTenths', type: 'integer', nullable: true },
+			{ column: 'spo2', field: 'spo2', type: 'integer', nullable: true },
 			text('note', 'note'),
 		],
 	},

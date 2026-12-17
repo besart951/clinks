@@ -3,6 +3,7 @@
 	set up the API hands out none of the tenant's data. `open` holds the gate until the recovery codes were read.
 -->
 <script lang="ts">
+	import PhoneLink from '#lib/components/auth/PhoneLink.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
@@ -80,6 +81,7 @@
 			{workspace.t('ui.ws.auth.two_factor_gate_start')}
 		</Button>
 	{/if}
+	{#if workspace.auth.linkPhone}<PhoneLink />{/if}
 	{#if !enabled}
 		<Button variant="ghost" class="mt-2 w-full" onclick={leave}>{workspace.t('ui.sign_out')}</Button>
 	{/if}

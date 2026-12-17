@@ -2,8 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array><string>remote-notification</string></array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>CLinks verwendet die Kamera für QR-Codes und Dokumente.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CLinks wandelt Diktate auf diesem Gerät in Text um.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CLinks entsperren und Anmeldungen bestätigen.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

@@ -1,3 +1,4 @@
+import type { MessageInput, TeamMessage, PhoneStatus } from '@clinks/contracts/auth';
 import type { Preferences } from '../platform/types.ts';
 import type { InvitationDetails, MeResponse, SessionResponse, SignInResponse } from '@clinks/contracts/auth';
 import type { MembershipId, RoleId, TenantId, UserId } from '@clinks/domain/ids';
@@ -29,6 +30,14 @@ const starterSyncTables = {
  */
 export class RemoteAuthGateway implements AuthGateway {
 	readonly remote = true;
+	messages(input?: MessageInput | { readId: string }, beforeId?: string) {
+		const path = beforeId ? '/team/messages?' + new URLSearchParams({ beforeId }) : '/team/messages';
+		return this.#client.request<TeamMessage[]>(
+			input ? 'POST' : 'GET',
+			input && 'readId' in input ? '/team/messages/read' : path,
+			input,
+		);
+	}
 	readonly #client: ApiClient;
 	#localTenant: TenantId | null = null;
 	readonly #db: WorkspaceCache;
@@ -65,9 +74,45 @@ export class RemoteAuthGateway implements AuthGateway {
 		return { userId: await this.#mirror(), verified: true };
 	}
 
+	#phone: { number: string; secret: string } | null = null;
+	get matchNumber() {
+		return this.#phone?.number ?? null;
+	}
+	cancelPhone() {
+		this.#phone = null;
+		this.#challengeId = null;
+	}
+	async pollPhone() {
+		const current = this.#phone;
+		if (!current || !this.#challengeId) return 'denied' as const;
+		const result = await this.#client.request<
+			{ status: 'denied' | 'pending' } | { status: 'authenticated'; session: SessionResponse }
+		>('POST', '/auth/phone', { challengeId: this.#challengeId, secret: current.secret });
+		if (current !== this.#phone) return 'denied' as const;
+		if (result.status !== 'authenticated') return result.status;
+		this.cancelPhone();
+		return this.#adopt(result.session);
+	}
+	async linkPhone(password: string, code: string) {
+		return (await this.#client.request<{ token: string }>('POST', '/me/phones/start', { password, code })).token;
+	}
+	async phones() {
+		return this.#client.request<PhoneStatus>('GET', '/me/phones');
+	}
+	async revokePhone(id: string) {
+		await this.#client.request('POST', '/me/phones/revoke', { id });
+	}
+	async reloadPhone() {
+		await this.loadAccount();
+	}
+
 	async signIn(email: string, password: string): Promise<SignInStep> {
 		const result = await this.#client.request<SignInResponse>('POST', '/auth/sign-in', { email, password });
-		if (result.status === 'two_factor') this.#challengeId = result.challengeId;
+		this.cancelPhone();
+		if (result.status === 'two_factor') {
+			this.#challengeId = result.challengeId;
+			this.#phone = result.phone ?? null;
+		}
 		if (result.status === 'verify_email') this.#verificationId = result.verificationId;
 		if (result.status !== 'authenticated') return { status: result.status };
 		return { status: 'authenticated', userId: await this.#adopt(result.session) };
@@ -78,7 +123,7 @@ export class RemoteAuthGateway implements AuthGateway {
 			challengeId: this.#challengeId,
 			code,
 		});
-		this.#challengeId = null;
+		this.cancelPhone();
 		return this.#adopt(session);
 	}
 

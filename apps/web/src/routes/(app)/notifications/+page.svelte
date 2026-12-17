@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TeamChat from '#lib/components/notifications/TeamChat.svelte';
 	import NotificationIcon from '#lib/components/notifications/NotificationIcon.svelte';
 	import { onMount } from 'svelte';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -30,6 +31,7 @@
 			{workspace.t('ui.ws.notifications.mark_all')}
 		</Button>{/snippet}
 </PageHeader>
+{#if workspace.auth.messages}{#key workspace.session.tenantId}<TeamChat />{/key}{/if}
 <Tabs.Root bind:value={filter} class="mb-4">
 	<Tabs.List>
 		<Tabs.Trigger value="all">{workspace.t('ui.ws.contacts.kind_all')}</Tabs.Trigger><Tabs.Trigger value="unread">

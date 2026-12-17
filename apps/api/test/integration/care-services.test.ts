@@ -168,6 +168,38 @@ describe('Spitex services per visit', () => {
 		assert.equal((await write(staff.token, [service(ownVisit, staff.id)])).status, 200);
 	});
 
+	it('classifies services against the latest valid order and preserves deliberate extras', async () => {
+		const latest = order();
+		latest.data.valid_from = '2026-11-01';
+		latest.data.items[0].activity = 'Kontrolle';
+		const expired = order();
+		expired.data.valid_until = '2026-11-09';
+		assert.equal((await write(admin.token, [latest, expired])).status, 200);
+		const ordered = service(ownVisit, staff.id);
+		ordered.data.activity = 'Kontrolle';
+		const extra = service(ownVisit, staff.id);
+		extra.data.activity = 'Kontrolle';
+		extra.data.outside_order = true;
+		const mismatch = service(ownVisit, staff.id);
+		assert.equal((await write(staff.token, [ordered, extra, mismatch])).status, 200);
+		const outside = async (id: string) =>
+			(
+				await api.owner
+					.selectFrom('visit_services')
+					.select('outsideOrder')
+					.where('id', '=', id)
+					.executeTakeFirstOrThrow()
+			).outsideOrder;
+		assert.equal(await outside(ordered.id), false);
+		assert.equal(await outside(extra.id), true);
+		assert.equal(await outside(mismatch.id), true);
+		assert.equal(
+			(await write(staff.token, [{ op: 'PATCH', table: 'visit_services', id: ordered.id, data: { category: 'a' } }]))
+				.status,
+			200,
+		);
+		assert.equal(await outside(ordered.id), true);
+	});
 	it('keeps the category CHECK in step with the domain', async () => {
 		const result = await sql<{ def: string }>`
 			SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint

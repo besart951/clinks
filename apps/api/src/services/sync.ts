@@ -116,7 +116,7 @@ export class SyncService {
 				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
 				const decides =
 					workTimeTables.has(table) && (await workTimeWrite(tx, table, op, roleCheck, claims.sub)) === 'decide';
-				const closes =
+				const careDecision =
 					careTables.has(table) &&
 					(await careWrite(
 						tx,
@@ -125,7 +125,7 @@ export class SyncService {
 						roleCheck,
 						{ userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
 						await storedAndMerged(tx, table, op),
-					)) === 'decide';
+					));
 				if (table === 'vital_signs' || table === 'wound_entries') {
 					const { stored, merged } = await storedAndMerged(tx, table, op);
 					await careRecordWrite(
@@ -139,7 +139,7 @@ export class SyncService {
 					tx,
 					{ tenantId, userId: claims.sub, plan },
 					table,
-					op,
+					careDecision === 'outside' ? { ...op, data: { ...op.data, outside_order: true } } : op,
 					mode === 'import' ? deferred : null,
 				);
 				if (decides)
@@ -148,7 +148,7 @@ export class SyncService {
 						.set({ decidedBy: claims.sub, decidedAt: this.#services.now() })
 						.where('id', '=', op.id)
 						.execute();
-				if (closes)
+				if (careDecision === 'decide')
 					await tx
 						.updateTable('care_months')
 						.set({ releasedBy: claims.sub, releasedAt: this.#services.now() })

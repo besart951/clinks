@@ -27,6 +27,13 @@ const withoutTenant = [
 	// Filing addresses by their random local part: read before the workspace is known.
 	'auth.mail_inbound_addresses',
 	'auth.one_time_tokens',
+	// Account-level credentials and nonces for sign-in before workspace selection.
+	'auth.phone_links',
+	'auth.phone_devices',
+	'auth.phone_requests',
+	// Session credentials and opaque alert jobs, without message bodies or tenant identifiers.
+	'auth.push_devices',
+	'auth.push_queue',
 	// Rate-limit counters by a hash of the limit and its subject: counted before a caller is known.
 	'auth.rate_limits',
 	'auth.recovery_codes',

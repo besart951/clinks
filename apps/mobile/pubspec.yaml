@@ -12,9 +12,25 @@ dependencies:
   http: 1.6.0
   path_provider: 2.1.6
   flutter_secure_storage: 11.2.0
+  local_auth: 3.0.2
+  firebase_core: 4.15.0
+  firebase_messaging: 16.7.0
+  mobile_scanner: 7.5.1
+  url_launcher: 6.3.3
+  uuid: 4.6.0
+  crypto: 3.0.8
+  cunning_document_scanner: 3.1.0
+  record: 7.2.0
+  sherpa_onnx: 2.0.4
+  flutter_litert_lm: 0.3.0
+  biometric_signature: 14.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0
 flutter:
   uses-material-design: true
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

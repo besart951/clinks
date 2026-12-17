@@ -126,7 +126,20 @@ export class Session {
 		await this.#establish(await this.#gateway.confirmTwoFactor(code));
 	}
 
+	async refreshPhone() {
+		if (!this.user) return;
+		const id = this.user.id;
+		await this.#gateway.reloadPhone?.();
+		await this.#establish(id, this.tenantId);
+	}
+	async pollPhone() {
+		const result = await this.#gateway.pollPhone?.();
+		if (!result || result === 'denied' || result === 'pending') return result;
+		await this.#establish(result);
+		return 'authenticated' as const;
+	}
 	cancelTwoFactor() {
+		this.#gateway.cancelPhone?.();
 		this.status = 'anonymous';
 	}
 

@@ -298,9 +298,10 @@ export const workspaceSchemas = {
 			weightGrams: z.int().min(1000).max(400_000).nullable(),
 			temperatureTenths: z.int().min(300).max(450).nullable(),
 			glucoseTenths: z.int().min(5).max(500).nullable(),
+			spo2: z.int().min(1).max(100).nullable().default(null),
 			note: text.max(2000),
 		})
-		.refine((v) => vitalFields.some((field) => v[field] !== null), { error: 'error.validation', path: ['systolic'] }),
+		.refine((v) => vitalFields.some((field) => v[field] != null), { error: 'error.validation', path: ['systolic'] }),
 	wounds: z.object({
 		partyId: id,
 		location: text.trim().min(1).max(200),
