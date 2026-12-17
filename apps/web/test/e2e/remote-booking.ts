@@ -173,8 +173,12 @@ export function remoteBookingTests(f: Fixtures) {
 					.getByRole('button', { name: /^\d\d:\d\d – \d\d:\d\d$/ })
 					.first()
 					.click();
-				for (const alt of await view.getByRole('button', { name: /Ausweichtermin übernehmen/ }).all())
-					await alt.click();
+				// The API may propose a replacement when the next weekly slot falls on a holiday.
+				const alternative = view.getByRole('button', { name: /Ausweichtermin übernehmen/ }).first();
+				const next = view.getByRole('button', { name: 'Weiter', exact: true, disabled: false });
+				await expect(alternative.or(next)).toBeVisible();
+				while (await alternative.isVisible()) await alternative.click();
+				await expect(next).toBeVisible();
 				const response = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/confirm'));
 				await patient(view, guest, f.codeFor);
 				const receipt = (await (await response).json()) as ConfirmedBooking;
