@@ -41,6 +41,7 @@ const checks = [
 	['lint', 'pnpm', ['lint']],
 	['check:translations', 'pnpm', ['check:translations']],
 	['check:openapi', 'pnpm', ['check:openapi']],
+	['mobile:architecture', 'node', ['--test', 'scripts/ci/mobile-architecture.test.mjs']],
 	['mobile:check', 'node', ['apps/mobile/tool/generate.mjs', '--check']],
 	['check', 'pnpm', ['check']],
 	['test', 'pnpm', ['test']],

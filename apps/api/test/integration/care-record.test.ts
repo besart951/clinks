@@ -184,6 +184,33 @@ describe('Spitex care record', () => {
 		assert.equal((await write(staff.token, [entry(wound, staff.id, draftVisit)])).status, 403);
 	});
 
+	it('accepts mobile SpO2 as the only reading for an assigned visit and rejects out-of-range values', async () => {
+		const oxygen = (spo2: number) => ({
+			op: 'PUT',
+			table: 'vital_signs',
+			id: uuid(),
+			data: {
+				party_id: client,
+				appointment_id: ownVisit,
+				measured_at: '2026-11-10T08:22:00.000Z',
+				measured_by: staff.id,
+				spo2,
+				note: '',
+			},
+		});
+		const reading = oxygen(98);
+		const saved = await write(staff.token, [reading]);
+		assert.equal(saved.status, 200, JSON.stringify(saved.body));
+		const stored = await api.owner
+			.selectFrom('vital_signs')
+			.select('spo2')
+			.where('id', '=', reading.id)
+			.executeTakeFirstOrThrow();
+		assert.equal(stored.spo2, 98);
+		for (const invalid of [0, 101, 97.5]) assert.equal((await write(staff.token, [oxygen(invalid)])).status, 400);
+		assert.equal((await write(other.token, [oxygen(98)])).status, 403);
+	});
+
 	it('keeps staff from changing what someone else recorded', async () => {
 		const id = uuid();
 		assert.equal((await write(admin.token, [vital(null, adminId, 130, id)])).status, 200);

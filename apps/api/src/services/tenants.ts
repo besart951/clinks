@@ -1,3 +1,4 @@
+import { hasTwoFactor } from './two-factor-policy.ts';
 import { invitationMail } from '../invitation-mail.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { activeRole } from './permissions.ts';
@@ -36,11 +37,6 @@ export class TenantService {
 		return inScope(this.#services.db, { tenantId: null, userId: claims.sub }, async (tx) => {
 			const user = await tx.selectFrom('users').selectAll().where('id', '=', claims.sub).executeTakeFirst();
 			if (!user) throw unauthorized();
-			const credentials = await tx
-				.selectFrom('auth.credentials')
-				.select('totpEnabledAt')
-				.where('userId', '=', claims.sub)
-				.executeTakeFirst();
 			const memberships = await tx
 				.selectFrom('memberships')
 				.selectAll()
@@ -55,7 +51,7 @@ export class TenantService {
 			const roleIds = memberships.map((membership) => membership.roleId);
 			const roles = roleIds.length ? await tx.selectFrom('roles').selectAll().where('id', 'in', roleIds).execute() : [];
 			return {
-				user: userDto(user, credentials?.totpEnabledAt != null),
+				user: userDto(user, await hasTwoFactor(tx, claims.sub)),
 				tenantId: claims.tenant_id && tenantIds.includes(claims.tenant_id) ? claims.tenant_id : null,
 				tenants: tenants.map(tenantDto),
 				roles: roles.map(roleDto),

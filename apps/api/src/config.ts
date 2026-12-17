@@ -28,6 +28,7 @@ const environment = z.object({
 	AUTH_REGULAR_LOGIN_MFA_PAUSED: boolean.default(false),
 	TOKEN_AUDIENCE: z.string().default('clinks'),
 	/** Private Ed25519 JWK (JSON). Without it a key is generated at start-up, outside production only. */
+	FCM_SERVICE_ACCOUNT: z.string().min(1).optional(),
 	SIGNING_KEY: z.string().optional(),
 	/** Public JWKs of keys being rotated out (JSON array), still accepted until their tokens expire. */
 	PREVIOUS_PUBLIC_KEYS: z.string().default('[]'),

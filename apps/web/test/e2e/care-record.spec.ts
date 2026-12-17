@@ -57,6 +57,10 @@ test(
 		const client = ((await sheet.getByRole('heading').first().textContent()) ?? '').split(' · ')[0].trim();
 		await sheet.getByLabel('Systolisch (mmHg)').fill('178');
 		await sheet.getByLabel('Diastolisch (mmHg)').fill('92');
+		const oxygen = sheet.getByLabel('Sauerstoffsättigung (%)', { exact: true });
+		await oxygen.fill('101');
+		await expect(oxygen).toHaveAttribute('aria-invalid', 'true');
+		await oxygen.fill('98');
 		await expect(sheet.getByText(/Systolisch 178 mmHg liegt über dem Grenzwert/)).toBeVisible();
 		await shot(page, 'visit-vitals-390');
 		await sheet.getByRole('button', { name: 'Vitalwerte speichern' }).click();
@@ -78,5 +82,6 @@ test(
 		await page.getByRole('radio', { name: 'Pflege' }).click();
 		await expect(page.getByText('Vitalwerte · Daniel Moser').first()).toBeVisible();
 		await expect(page.getByText(/178\/92 mmHg/).first()).toBeVisible();
+		await expect(page.getByText('Sauerstoffsättigung', { exact: true }).locator('..')).toContainText('98');
 	},
 );

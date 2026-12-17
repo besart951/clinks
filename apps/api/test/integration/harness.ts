@@ -198,7 +198,7 @@ export async function startApi(
 			await processMediaPayments(services);
 		},
 		/** The services' settings, for a test that changes one (and sets it back). */
-		config: services.config as typeof services.config & { MAIL_UNDO_SECONDS?: number },
+		config: services.config as typeof services.config & { MAIL_UNDO_SECONDS?: number; FCM_SERVICE_ACCOUNT?: string },
 		mailWorker,
 		campaignDispatcher,
 		appointmentReminders,

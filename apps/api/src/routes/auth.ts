@@ -18,6 +18,22 @@ import {
 
 export function registerAuthRoutes(app: Router, deps: RouteDeps) {
 	const { services, auth, sessions, caller, deliver, claims: claimsOf } = deps;
+	app.openapi(
+		route({
+			method: 'post',
+			path: '/auth/phone',
+			tags: ['auth'],
+			request: body(contract.phonePoll),
+			responses: { 200: json(contract.phoneResult) },
+		}),
+		async (c) => {
+			const result = await auth.pollPhone(c.req.valid('json'), caller(c));
+			return c.json(
+				result.status === 'authenticated' ? { status: result.status, session: deliver(c, result.session) } : result,
+				200,
+			);
+		},
+	);
 
 	app.openapi(
 		route({

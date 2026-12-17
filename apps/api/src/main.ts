@@ -1,3 +1,4 @@
+import { startPush } from './services/push.ts';
 import Stripe from 'stripe';
 import { loadMediaPayments } from './services/media/stripe-sandbox.ts';
 import { processMediaPayments } from './services/media/payment-reconcile.ts';
@@ -63,6 +64,7 @@ const services: Services = {
 	now: () => new Date(),
 };
 const app = createApp({ services, config });
+const pushTimer = startPush(services);
 const mailWorker = new MailWorker(services, { ratePerSecond: config.MAIL_RATE_PER_SECOND });
 if (config.MAIL_WORKER) mailWorker.start();
 const inboundSource = config.INBOUND_IMAP_URL
@@ -149,6 +151,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 		if (closing) return;
 		closing = true;
 		clearInterval(pruneTimer);
+		clearInterval(pushTimer);
 		mailWorker.stop();
 		clearInterval(inboundTimer);
 		clearInterval(scheduleTimer);

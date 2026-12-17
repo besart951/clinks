@@ -25,7 +25,12 @@ export async function migrate(connectionString: string, log: (line: string) => v
 			const statements = await readFile(directory + name, 'utf8');
 			await client.query('BEGIN');
 			try {
+				// A released development snapshot has a different 0066. Keep its history
+				// and run the complete canonical migration with its bridge atomically.
+				const legacyAudit = name === '0066_review_integrity.sql' && done.has('0066_audit_hardening.sql');
+				if (legacyAudit) await client.query(await readFile(directory + 'compat/0066_prepare.sql', 'utf8'));
 				await client.query(statements);
+				if (legacyAudit) await client.query(await readFile(directory + 'compat/0066_validate.sql', 'utf8'));
 				await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name]);
 				await client.query('COMMIT');
 				log(`applied ${name}`);

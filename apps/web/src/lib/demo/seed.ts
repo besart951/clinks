@@ -1357,6 +1357,7 @@ function seedCareRecord(context: SeedContext, tenantId: TenantId, clients: Party
 				weightGrams: position % 3 === 0 ? 61_000 + between(context, 0, 1200) : null,
 				temperatureTenths: null,
 				glucoseTenths: index % 4 === 1 ? 62 + between(context, 0, 70) : null,
+				spo2: null,
 				note: '',
 			});
 		});

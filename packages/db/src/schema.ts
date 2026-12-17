@@ -1033,6 +1033,7 @@ export interface Database extends MediaViewerTables {
 		weightGrams: number | null;
 		temperatureTenths: number | null;
 		glucoseTenths: number | null;
+		spo2: number | null;
 		note: Defaulted<string>;
 	};
 	wounds: SyncedRow & {
@@ -1252,6 +1253,63 @@ export interface Database extends MediaViewerTables {
 	'auth.credentials': CredentialTable;
 	'auth.clientErrors': ClientErrorTable;
 	'auth.rateLimits': RateLimitTable;
+	teamMessages: {
+		id: string;
+		tenantId: string;
+		authorId: string;
+		recipientId: string | null;
+		appointmentId: string | null;
+		body: string;
+		seen: string[];
+		createdAt: Generated<Date>;
+		updatedAt: Generated<Date>;
+		revision: Generated<number>;
+	};
+	'auth.pushDevices': {
+		familyId: string;
+		userId: string;
+		sealedToken: string;
+		tokenHash: Uint8Array;
+		locale: string;
+		login: boolean;
+		activity: boolean;
+	};
+	'auth.pushQueue': {
+		id: Generated<string>;
+		familyId: string;
+		requestId: string | null;
+		expiresAt: Date;
+		nextAt: Timestamp;
+	};
+	'auth.phoneLinks': {
+		id: string;
+		userId: string;
+		tokenHash: Uint8Array;
+		expiresAt: Date;
+		pendingFamily: string | null;
+		pendingKey: string | null;
+		pendingLabel: string | null;
+		codeHashes: string[] | null;
+	};
+	'auth.phoneDevices': {
+		id: string;
+		userId: string;
+		familyId: string;
+		publicKey: string;
+		label: string;
+		revokedAt: Date | null;
+	};
+	'auth.phoneRequests': {
+		id: string;
+		userId: string;
+		nonce: string;
+		numberHash: Uint8Array;
+		browserHash: Uint8Array;
+		label: string;
+		attempts: number;
+		state: 'pending' | 'approved' | 'denied';
+		expiresAt: Date;
+	};
 	'auth.recoveryCodes': RecoveryCodeTable;
 	'auth.oneTimeTokens': OneTimeTokenTable;
 	'auth.refreshTokens': RefreshTokenTable;

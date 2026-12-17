@@ -1,3 +1,4 @@
+import type { MessageInput, TeamMessage, PhoneStatus } from '@clinks/contracts/auth';
 import type { InvitationDetails } from '@clinks/contracts/auth';
 import type { TenantId, UserId } from '@clinks/domain/ids';
 import type { Industry, ModuleKey } from '@clinks/domain/modules';
@@ -31,6 +32,14 @@ export interface NewTenant {
 export interface AuthGateway {
 	/** True when sign-in goes through the real API (no demo codes). */
 	readonly remote: boolean;
+	messages?(input?: MessageInput | { readId: string }, beforeId?: string): Promise<TeamMessage[]>;
+	readonly matchNumber?: string | null;
+	pollPhone?(): Promise<UserId | 'pending' | 'denied'>;
+	cancelPhone?(): void;
+	linkPhone?(password: string, code: string): Promise<string>;
+	phones?(): Promise<Pick<PhoneStatus, 'devices' | 'awaitingConfirmation'>>;
+	revokePhone?(id: string): Promise<void>;
+	reloadPhone?(): Promise<void>;
 	/** The account behind a stored session after a reload; null when it is gone. Throws when offline. */
 	resume(stored: StoredSession | null): Promise<{ userId: UserId; verified: boolean } | null>;
 	signIn(email: string, password: string): Promise<SignInStep>;

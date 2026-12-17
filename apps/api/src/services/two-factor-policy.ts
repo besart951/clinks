@@ -7,7 +7,15 @@ export async function hasTwoFactor(tx: Tx, userId: string): Promise<boolean> {
 		.select('totpEnabledAt')
 		.where('userId', '=', userId)
 		.executeTakeFirst();
-	return credentials?.totpEnabledAt != null;
+	return (
+		credentials?.totpEnabledAt != null ||
+		!!(await tx
+			.selectFrom('auth.phoneDevices')
+			.select('id')
+			.where('userId', '=', userId)
+			.where('revokedAt', 'is', null)
+			.executeTakeFirst())
+	);
 }
 
 /**

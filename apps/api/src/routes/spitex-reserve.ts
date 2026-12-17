@@ -22,6 +22,27 @@ export function registerReserveRoutes(me: Router, { services, caller }: RouteDep
 				200,
 			),
 	);
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: `${path}/claim`,
+				tags,
+				request: { params, ...body(reserveDecisionInput.pick({ revision: true })) },
+				responses,
+			},
+			true,
+		),
+		async (c) =>
+			c.json(
+				await visitReserve(services, c.var.claims, c.req.valid('param').id, caller(c), {
+					action: 'claim',
+					userId: c.var.claims.sub,
+					revision: c.req.valid('json').revision,
+				}),
+				200,
+			),
+	);
 	for (const action of ['decline', 'confirm'] as const)
 		me.openapi(
 			route(

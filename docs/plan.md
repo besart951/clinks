@@ -5,6 +5,11 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
+- [x] [Mobile App](../apps/mobile/README.md) mit Tagesübersicht, Einsatzakte, Zeit, Aufgaben, Scan, lokalem Diktat, Teamchat, Gerätefreigabe und optionalem Push. [#567](https://github.com/besart951/clinks/issues/567)
+- [x] Mobile App nach SOLID aufgeteilt, Gerätekopplung mit Bestätigung, Push-Wiederanmeldung ohne Verlust, Chatverlauf pro Unterhaltung, Sollzeitabgleich und Verordnungsprüfung mit Regressionstests. [#567](https://github.com/besart951/clinks/issues/567)
+- [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.
+- [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App.
+- [x] [Mobiler Prototyp](prototypes/clinks-mobile-app.html) mit simuliertem 2FA-Zahlenabgleich, App-Sperre, Gerätekopplung und Wiederherstellung, Push-Mitteilungen, Sitzungen, Aufgaben, Dokumenten- und QR-Scan, Sprachnotizen und Teamchat mit Einsatzübergabe.
 - [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
 - [x] [CRUD-Abläufe auf Windows und Mobilgeräten](ops/crud-ablaufpruefung.md) mit Entwurfsschutz, passenden Rollen und auffindbaren Ausgaben. [#564](https://github.com/besart951/clinks/issues/564)
 - [x] [Betriebsgrenzen der Synchronisation](ops/sync-betrieb.md) für debi, lokale Rücknahme des Rollenprofils und Entscheid für TypeScript. [#555](https://github.com/besart951/clinks/issues/555)
@@ -203,7 +208,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 
 The production templates and operator procedures are in [infra/production](../infra/production/README.md); the German step-by-step go-live guide is [ops/livegang.md](ops/livegang.md), checked by `pnpm ops:check`. The Swiss provider project, managed replication approval, offsite restore, live payment setup, external security review and real pilot remain open. Local acceptance used versioned RustFS, two independent browsers, encrypted restic backup/restore and PostgreSQL WAL replay. Billing tests use a signed event and test transport. Plan entitlements are bundled. Independently priced add-ons need commercial rates.
 
-The [Tauri shell](../apps/desktop/README.md) uses the web workspace. The [Flutter client](../apps/mobile/README.md) implements the account, tenant and contact flows. Native store signing and iOS acceptance remain open.
+The [Tauri shell](../apps/desktop/README.md) uses the web workspace. The [Flutter client](../apps/mobile/README.md) covers daily work, care records, capture, chat and account security. Native store signing and iOS acceptance remain open.
 
 ## Security and operations
 

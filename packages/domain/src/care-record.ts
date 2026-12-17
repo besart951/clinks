@@ -64,6 +64,7 @@ export const vitalFields = [
 	'weightGrams',
 	'temperatureTenths',
 	'glucoseTenths',
+	'spo2',
 ] as const;
 export type VitalField = (typeof vitalFields)[number];
 export type VitalValues = { [Field in VitalField]: number | null };

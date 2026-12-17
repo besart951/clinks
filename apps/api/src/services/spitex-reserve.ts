@@ -92,7 +92,16 @@ export async function visitReserve(
 			throw change.reason === 'conflict' ? new ApiError(409, 'error.conflict') : new ApiError(400, 'error.validation');
 		if (!change.changed) return view;
 		const now = services.now();
-		await saveDecision(tx, tenantId, id, !!head, command, change.candidates, now);
+		if (command.action !== 'claim' || candidates.length)
+			await saveDecision(
+				tx,
+				tenantId,
+				id,
+				!!head,
+				command.action === 'claim' ? { ...command, action: 'confirm' } : command,
+				change.candidates,
+				now,
+			);
 		// Only changes of the effective assignee touch the assignee column and its scheduling triggers.
 		const revision = visit.revision + 1;
 		await tx

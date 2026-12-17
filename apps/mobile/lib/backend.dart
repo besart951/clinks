@@ -1,34 +1,61 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:developer' as developer;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:powersync/powersync.dart';
+import 'package:uuid/uuid.dart';
 
+import 'access.dart';
+import 'data/device_keys.dart';
+import 'data/encrypted_database.dart';
+import 'data/phone_api.dart';
+import 'data/sync_upload.dart';
+import 'data/transport.dart';
+import 'domain/phone_pairing.dart';
 import 'models.g.dart';
+import 'push.dart';
 
-class ApiFailure implements Exception {
-  final String message;
-  final int status;
-  ApiFailure(this.message, this.status);
-}
+export 'data/transport.dart' show ApiFailure;
 
 class MobileBackend extends PowerSyncBackendConnector {
   static const api = String.fromEnvironment('CLINKS_API');
   static const syncEndpoint = String.fromEnvironment('CLINKS_SYNC');
   final String locale;
-  final store = const FlutterSecureStorage();
+  late final push = PushNotifications(authorized);
+  Future<void> loadPush() async {
+    try {
+      await push.load();
+    } catch (_) {
+      /* Remain available without a platform push token. */
+    }
+  }
+
+  final FlutterSecureStorage store;
+  final Transport transport;
+  final DatabaseFactory openDatabase;
+  final SigningKeys Function() makeKeys;
   SessionTokens? session;
   int _context = 0;
   Future<void>? refreshing;
   PowerSyncDatabase? database;
+  WorkspaceAccess? access;
+  RowData? account;
+  String get _lease => 'workspace.v1.$api';
+  bool get offline => session == null;
   String? challenge;
   String? verification;
   List<TenantSummary> tenants = [];
   final void Function()? onSessionExpired;
   Future<void> cleanup = Future.value();
-  MobileBackend(this.locale, {this.onSessionExpired});
+  MobileBackend(
+    this.locale, {
+    this.onSessionExpired,
+    this.store = const FlutterSecureStorage(),
+    Transport? transport,
+    DatabaseFactory? openDatabase,
+    this.makeKeys = DeviceKeys.new,
+  }) : transport = transport ?? HttpTransport(api, locale),
+       openDatabase = openDatabase ?? EncryptedDatabase(store).open;
 
   Future<dynamic> authorized(String path, {Map<String, dynamic>? body}) async {
     final previous = session;
@@ -48,36 +75,8 @@ class MobileBackend extends PowerSyncBackendConnector {
     }
   }
 
-  Future<dynamic> request(String path, {Map<String, dynamic>? body}) async {
-    final url = Uri.parse('$api$path');
-    final headers = {
-      'Accept-Language': locale,
-      'X-Clinks-Client': 'native',
-      'Content-Type': 'application/json',
-      if (session != null) 'Authorization': 'Bearer ${session!.accessToken}',
-    };
-    final response =
-        await (body == null
-                ? http.get(url, headers: headers)
-                : http.post(url, headers: headers, body: jsonEncode(body)))
-            .timeout(const Duration(seconds: 15));
-    dynamic data;
-    if (response.body.isNotEmpty) {
-      try {
-        data = jsonDecode(utf8.decode(response.bodyBytes));
-      } on FormatException {
-        data = null;
-      }
-    }
-    if (response.statusCode >= 400) {
-      final error = data is Map ? data['error'] : null;
-      final message = error is Map && error['message'] is String
-          ? error['message'] as String
-          : (response.reasonPhrase ?? 'HTTP ${response.statusCode}');
-      throw ApiFailure(message, response.statusCode);
-    }
-    return data;
-  }
+  Future<dynamic> request(String path, {RowData? body}) =>
+      transport.request(path, session?.accessToken, body: body);
 
   Future<void> adopt(Map<String, dynamic> body, {bool rotation = false}) async {
     final context = rotation ? _context : ++_context;
@@ -88,7 +87,46 @@ class MobileBackend extends PowerSyncBackendConnector {
     if (context == _context) session = next;
   }
 
+  Future<bool> get hasRefresh async => await store.read(key: 'refresh') != null;
+  String get _phoneKey => 'phone.${account!['user']['id']}';
+  PhonePairing phonePairing() {
+    final key = _phoneKey;
+    return PhonePairing(
+      keys: makeKeys(),
+      api: RemotePhoneApi(authorized),
+      newAlias: () => const Uuid().v7(),
+      read: () => store.read(key: key),
+      save: (value) => store.write(key: key, value: value),
+    );
+  }
+
+  Future<void> clearPendingPhone(String id) async {
+    final key = _phoneKey;
+    if ((await phonePairing().pending())?.id == id) {
+      await store.delete(key: key);
+    }
+  }
+
+  Future<RowData> phoneStatus() async => await authorized('/me/phones');
+  Future<List<dynamic>> listSessions() async =>
+      await authorized('/me/sessions');
+  Future<void> revokePhone(String id) async {
+    await authorized('/me/phones/revoke', body: {'id': id});
+  }
+
+  Future<void> endSession(String id) async {
+    await fetchCredentials();
+    final active = session;
+    if (active == null) throw ApiFailure('', 401);
+    await transport.request(
+      '/me/sessions/$id',
+      active.accessToken,
+      delete: true,
+    );
+  }
+
   Future<void> login(String email, String password) async {
+    await store.delete(key: _lease);
     final data = await request(
       '/auth/sign-in',
       body: {'email': email, 'password': password},
@@ -119,6 +157,7 @@ class MobileBackend extends PowerSyncBackendConnector {
 
   Future<void> loadTenants() async {
     final account = await authorized('/me');
+    this.account = account;
     tenants = [
       for (final tenant in account['tenants']) TenantSummary.fromJson(tenant),
     ];
@@ -153,34 +192,94 @@ class MobileBackend extends PowerSyncBackendConnector {
   Future<void> open(TenantSummary tenant, {String? databasePath}) async {
     await cleanup;
     final next = await authorized('/me/tenant', body: {'tenantId': tenant.id});
-    final previous = database;
-    database = null;
-    if (previous != null) await _close(previous, clear: true);
+    await leave();
     await adopt(next);
-    final path =
-        databasePath ??
-        '${(await getApplicationSupportDirectory()).path}/workspace.db';
-    final db = PowerSyncDatabase(
-      schema: const Schema([
-        Table('parties', [
-          Column.text('tenant_id'),
-          Column.text('kind'),
-          Column.text('display_name'),
-          Column.integer('archived'),
-        ]),
-      ]),
-      path: path,
+    await loadTenants();
+    final grant = WorkspaceAccess.fromAccount(
+      account!,
+      tenant.id,
+      DateTime.now(),
     );
+    if (grant == null || account!['tenantId'] != tenant.id) {
+      throw ApiFailure('', 403);
+    }
+    await _attach(grant, databasePath);
+    await store.write(key: _lease, value: jsonEncode(grant.toJson()));
+  }
+
+  Future<void> leave() async {
+    final db = database;
+    database = null;
+    access = null;
+    if (db != null) await db.close();
+    await store.delete(key: _lease);
+  }
+
+  Future<bool> restoreOffline() async {
+    final saved = await store.read(key: _lease);
+    if (saved == null || await store.read(key: 'refresh') == null) return false;
+    final grant = WorkspaceAccess.restore(jsonDecode(saved));
+    if (!grant.valid(DateTime.now())) return false;
+    session = null;
+    await _attach(grant, null);
+    return true;
+  }
+
+  Future<void> validateAccess() async {
+    final grant = access;
+    if (grant == null) return;
+    final db = database;
     try {
-      await db.initialize();
-      // Clear records from an interrupted prior session before publishing the new query.
-      await db.disconnectAndClear();
-      await db.connect(connector: this);
+      if (offline) await refresh();
+      if (session == null) return;
+      await loadTenants();
+      if (!identical(db, database)) return;
+      final current = WorkspaceAccess.fromAccount(
+        account!,
+        grant.tenant.id,
+        DateTime.now(),
+      );
+      if (current == null ||
+          account!['tenantId'] != grant.tenant.id ||
+          current.scope(api) != grant.scope(api)) {
+        _expire();
+        return;
+      }
+      access = current;
+      await store.write(key: _lease, value: jsonEncode(current.toJson()));
+      if (identical(db, database) &&
+          db != null &&
+          !db.currentStatus.connected &&
+          !db.currentStatus.connecting) {
+        await db.connect(connector: this);
+      }
+    } on ApiFailure catch (e) {
+      if (e.status == 401 || e.status == 403) {
+        if (database == db) _expire();
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  Future<void> _attach(WorkspaceAccess grant, String? customPath) async {
+    final db = await openDatabase(grant.scope(api), customPath);
+    try {
+      if (!offline) await db.connect(connector: this);
       database = db;
+      access = grant;
     } catch (_) {
       await db.close();
       rethrow;
     }
+  }
+
+  Future<bool> hasPending() async {
+    final db = database;
+    return db != null &&
+        ((await db.getNextCrudTransaction()) != null ||
+            (await db.getOptional('SELECT id FROM pending_actions LIMIT 1')) !=
+                null);
   }
 
   // This connector outlives its databases. The session already caches the current
@@ -207,63 +306,42 @@ class MobileBackend extends PowerSyncBackendConnector {
           );
   }
 
-  static const _permanentSyncStatuses = {400, 403, 404, 409, 410, 413};
-
   @override
   Future<void> uploadData(PowerSyncDatabase database) async {
+    if (!identical(database, this.database)) return;
     final tx = await database.getNextCrudTransaction();
-    if (tx == null) return;
+    if (tx == null || !identical(database, this.database)) return;
     await uploadTransaction(tx, database.getCrudBatch);
   }
 
   Future<void> uploadTransaction(
     CrudTransaction tx,
     Future<CrudBatch?> Function({int limit}) readBatch,
-  ) async {
-    final batch = tx.crud.length > 500 ? await readBatch(limit: 500) : null;
-    if (tx.crud.length > 500 && batch == null) return;
-    final entries = batch?.crud ?? tx.crud;
-    await fetchCredentials();
-    try {
-      await authorized(
-        '/sync/write',
-        body: {
-          'ops': [
-            for (final op in entries)
-              {
-                'op': op.op.json,
-                'table': op.table,
-                'id': op.id,
-                if (op.opData != null) 'data': op.opData,
-              },
-          ],
-        },
-      );
-    } on ApiFailure catch (error) {
-      if (!_permanentSyncStatuses.contains(error.status)) rethrow;
-    }
-    await (batch?.complete ?? tx.complete)();
+  ) {
+    final current = database;
+    final generation = _context;
+    return SyncUpload(
+      db: current,
+      valid: () => _context == generation && identical(current, database),
+      fetchCredentials: fetchCredentials,
+      authorized: authorized,
+    ).uploadTransaction(tx, readBatch);
   }
 
   void _expire() {
+    push.close();
     _context++;
     session = null;
     tenants = [];
     challenge = verification = null;
     final db = database;
     database = null;
-    if (db != null) {
-      // Leave the connector callback before disconnecting its database.
-      cleanup = Future(() => _close(db, clear: true))
-          .catchError((Object error, StackTrace stack) {
-            // open() always clears the database before reconnecting.
-            developer.log(
-              'Expired database cleanup failed',
-              error: error,
-              stackTrace: stack,
-            );
-          });
-    }
+    access = null;
+    account = null;
+    cleanup = Future(() async {
+      await store.delete(key: _lease);
+      await db?.close();
+    });
     onSessionExpired?.call();
   }
 
@@ -276,6 +354,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   }
 
   Future<void> close() async {
+    push.close();
     final db = database;
     database = null;
     if (db != null) await _close(db, clear: false);
@@ -283,6 +362,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   }
 
   Future<void> logout() async {
+    push.close();
     _context++;
     final db = database;
     database = null;
@@ -310,6 +390,10 @@ class MobileBackend extends PowerSyncBackendConnector {
       challenge = null;
       verification = null;
       await store.delete(key: 'refresh');
+      await store.delete(key: _lease);
+
+      access = null;
+      account = null;
     }
   }
 }

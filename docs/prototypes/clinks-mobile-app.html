@@ -1,0 +1,4682 @@
+<!doctype html>
+<html lang="de-CH">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light dark" />
+		<script>
+			try {
+				var params = new URLSearchParams(location.search);
+				var themeParam = params.get('theme');
+				var stored = localStorage.getItem('color-scheme');
+				var scheme =
+					themeParam === 'light' || themeParam === 'dark'
+						? themeParam
+						: stored === 'light' || stored === 'dark'
+							? stored
+							: 'light dark';
+				document.querySelector('meta[name="color-scheme"]').content = scheme;
+			} catch (_) {}
+		</script>
+		<link rel="icon" href="data:," />
+		<title>CLinks Mobile — Prototyp</title>
+		<style>
+			@import 'https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap';
+
+			:root {
+				color-scheme: light dark;
+				--radius-sm: 6px;
+				--radius-md: 8px;
+				--radius-lg: 10px;
+				--radius-xl: 14px;
+				--radius-pill: 9999px;
+
+				--background: light-dark(#ffffff, #09090b);
+				--sunken: light-dark(#f6f6f8, #0e0e10);
+				--card: light-dark(#ffffff, #18181b);
+				--popover: light-dark(#ffffff, #1e1e22);
+				--foreground: light-dark(#09090b, #fafafa);
+				--muted: light-dark(#ebebee, #2a2a2f);
+				--muted-foreground: light-dark(#66666f, #a1a1aa);
+				--accent: light-dark(#f1f1f3, #232327);
+				--primary: light-dark(#114cbf, #87b1fd);
+				--primary-foreground: light-dark(#ffffff, #11161d);
+				--primary-tint: light-dark(#eef4ff, #162238);
+				--border: light-dark(#dcdce1, #323238);
+				--input: light-dark(#c4c4cc, #4a4a52);
+				--field: light-dark(#ffffff, #121214);
+				--success: light-dark(#15803d, #4ade80);
+				--success-tint: light-dark(#ecfdf3, #0f291a);
+				--warning: light-dark(#b45309, #fbbf24);
+				--warning-tint: light-dark(#fef6e7, #2b210d);
+				--destructive: light-dark(#c81e1e, #f87171);
+				--destructive-tint: light-dark(#fef2f2, #2d1416);
+				--clinks-red: #f00016;
+				--overlay: light-dark(rgba(9, 9, 11, 0.42), rgba(0, 0, 0, 0.65));
+
+				--shadow-sm: light-dark(0 1px 2px 0 #09090b0f, 0 1px 1px 0 #09090b0a, 0 1px 2px 0 #00000080);
+				--shadow-md: light-dark(
+					0 8px 24px -8px #09090b24,
+					0 1px 3px 0 #09090b0f,
+					0 8px 24px -8px #00000099,
+					0 1px 3px 0 #00000080
+				);
+
+				--font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+				--font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+				--dur-1: 120ms;
+				--dur-2: 200ms;
+				--dur-3: 320ms;
+				--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+				--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+				--target-size: 44px;
+			}
+
+			:root:has(> head > meta[name='color-scheme'][content='dark']) {
+				color-scheme: dark;
+			}
+			:root:has(> head > meta[name='color-scheme'][content='light']) {
+				color-scheme: light;
+			}
+
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			html {
+				font-family: var(--font-sans);
+				font-feature-settings: 'cv11', 'ss01';
+				-webkit-font-smoothing: antialiased;
+				scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+			}
+
+			body {
+				margin: 0;
+				background: var(--sunken);
+				color: var(--foreground);
+				font-size: 14px;
+				line-height: 20px;
+				overflow-wrap: break-word;
+			}
+
+			h1,
+			h2,
+			h3 {
+				margin: 0;
+				text-wrap: balance;
+				letter-spacing: -0.015em;
+			}
+
+			p,
+			li {
+				margin: 0;
+				text-wrap: pretty;
+			}
+
+			button,
+			input,
+			select,
+			textarea {
+				font: inherit;
+				color: inherit;
+			}
+
+			button {
+				cursor: pointer;
+				background: transparent;
+				border: 0;
+			}
+
+			:focus-visible {
+				outline: 2px solid var(--primary);
+				outline-offset: 2px;
+			}
+
+			.mono {
+				font-family: var(--font-mono);
+				font-variant-numeric: tabular-nums;
+			}
+
+			.tnum {
+				font-variant-numeric: tabular-nums;
+			}
+
+			.icon,
+			.icon-lg {
+				width: 16px;
+				height: 16px;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 1.75;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+				flex: none;
+			}
+
+			.icon-lg {
+				width: 20px;
+				height: 20px;
+			}
+
+			/* Studio Shell (visible only on desktop standalone mode) */
+			.studio-shell {
+				min-height: 100dvh;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				padding: 20px 24px 32px;
+				gap: 20px;
+			}
+
+			.studio-bar {
+				width: 100%;
+				max-width: 1460px;
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-sm);
+				padding: 10px 14px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				flex-wrap: wrap;
+			}
+
+			.studio-brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				min-width: 0;
+			}
+
+			.studio-brand-title {
+				font-size: 14px;
+				font-weight: 600;
+			}
+
+			.studio-brand-sub {
+				font-size: 12px;
+				color: var(--muted-foreground);
+			}
+
+			.studio-controls {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+
+			/* Phone Stage vs Board Stage */
+			.device-stage {
+				display: flex;
+				justify-content: center;
+				width: 100%;
+			}
+
+			.phone-frame {
+				width: 390px;
+				height: 844px;
+				background: var(--background);
+				border: 1px solid var(--border);
+				border-radius: 36px;
+				box-shadow: var(--shadow-md);
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+				position: relative;
+			}
+
+			/* Phone mode or <720px: edge-to-edge */
+			body.is-phone {
+				background: var(--background);
+			}
+			body.is-phone .studio-bar {
+				display: none;
+			}
+			body.is-phone .studio-shell {
+				padding: 0;
+				gap: 0;
+			}
+			body.is-phone .phone-frame {
+				width: 100%;
+				height: auto;
+				min-height: 100dvh;
+				overflow: visible;
+				border: 0;
+				border-radius: 0;
+				box-shadow: none;
+			}
+
+			@media (max-width: 719px) {
+				body {
+					background: var(--background);
+				}
+				.studio-bar {
+					display: none;
+				}
+				.studio-shell {
+					padding: 0;
+					gap: 0;
+				}
+				.phone-frame {
+					width: 100%;
+					height: auto;
+					min-height: 100dvh;
+					overflow: visible;
+					border: 0;
+					border-radius: 0;
+					box-shadow: none;
+				}
+			}
+
+			/* Board Showcase Mode (?mode=board) */
+			.board-stage {
+				display: none;
+				width: 100%;
+				max-width: 1520px;
+				flex-direction: column;
+				gap: 16px;
+			}
+
+			body.is-board .device-stage {
+				display: none;
+			}
+			body.is-board .board-stage {
+				display: flex;
+			}
+
+			.board-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(min(100%, 328px), 1fr));
+				gap: 20px;
+				align-items: start;
+			}
+
+			.board-col {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 10px;
+			}
+
+			.board-caption {
+				width: 328px;
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 8px;
+			}
+
+			.board-caption strong {
+				font-size: 13px;
+				font-weight: 600;
+			}
+
+			.board-caption span {
+				font-size: 12px;
+				color: var(--muted-foreground);
+			}
+
+			.board-phone-wrap {
+				width: 328px;
+				height: 709px;
+				border-radius: 28px;
+				border: 1px solid var(--border);
+				box-shadow: var(--shadow-md);
+				overflow: hidden;
+				background: var(--background);
+				position: relative;
+			}
+
+			.board-phone-wrap iframe {
+				width: 390px;
+				height: 844px;
+				border: 0;
+				transform: scale(0.841025);
+				transform-origin: top left;
+				display: block;
+			}
+
+			/* App Chrome */
+			.app-root {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				min-height: 0;
+				background: var(--background);
+			}
+
+			body.is-phone .app-root {
+				height: auto;
+				min-height: 100dvh;
+			}
+
+			@media (max-width: 719px) {
+				.app-root {
+					height: auto;
+					min-height: 100dvh;
+				}
+			}
+
+			.top-bar {
+				position: sticky;
+				top: 0;
+				z-index: 20;
+				background: color-mix(in oklab, var(--background) 92%, transparent);
+				backdrop-filter: blur(10px);
+				border-bottom: 1px solid var(--border);
+				padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px
+					max(14px, env(safe-area-inset-left, 0px));
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				min-height: 54px;
+			}
+
+			.top-bar-left {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				min-width: 0;
+				flex: 1;
+			}
+
+			.tenant-trigger {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				min-height: 38px;
+				padding: 4px 8px 4px 4px;
+				border-radius: var(--radius-md);
+				min-width: 0;
+				max-width: 100%;
+				transition: background-color var(--dur-1) var(--ease-out);
+			}
+			.tenant-trigger:hover {
+				background: var(--accent);
+			}
+
+			.tenant-meta {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-start;
+				min-width: 0;
+			}
+
+			.tenant-name {
+				font-size: 13px;
+				font-weight: 600;
+				line-height: 17px;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				max-width: 175px;
+			}
+
+			.sync-line {
+				display: inline-flex;
+				align-items: center;
+				gap: 5px;
+				font-size: 11px;
+				line-height: 14px;
+				color: var(--muted-foreground);
+			}
+
+			.top-bar-actions {
+				display: flex;
+				align-items: center;
+				gap: 2px;
+				flex: none;
+			}
+
+			.main-scroll {
+				flex: 1;
+				min-height: 0;
+				overflow-y: auto;
+				padding: 14px 16px 20px;
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+			}
+
+			body.is-phone .main-scroll {
+				overflow-y: visible;
+				padding: 14px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+			}
+
+			@media (max-width: 719px) {
+				.main-scroll {
+					overflow-y: visible;
+					padding: 14px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+				}
+			}
+
+			.tab-bar {
+				position: relative;
+				z-index: 20;
+				flex: none;
+				background: color-mix(in oklab, var(--background) 95%, transparent);
+				backdrop-filter: blur(10px);
+				border-top: 1px solid var(--border);
+				padding: 4px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px))
+					max(6px, env(safe-area-inset-left, 0px));
+				display: grid;
+				grid-template-columns: repeat(5, minmax(0, 1fr));
+			}
+
+			body.is-phone .tab-bar {
+				position: fixed;
+				left: 0;
+				right: 0;
+				bottom: 0;
+			}
+
+			@media (max-width: 719px) {
+				.tab-bar {
+					position: fixed;
+					left: 0;
+					right: 0;
+					bottom: 0;
+				}
+			}
+
+			.tab-btn {
+				min-height: 48px;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 3px;
+				font-size: 11px;
+				font-weight: 500;
+				line-height: 14px;
+				color: var(--muted-foreground);
+				border-radius: var(--radius-md);
+				position: relative;
+				transition: color var(--dur-1) var(--ease-out);
+			}
+
+			.tab-btn[aria-current='page'] {
+				color: var(--primary);
+				font-weight: 600;
+			}
+
+			.tab-btn[aria-current='page']::before {
+				content: '';
+				position: absolute;
+				top: 2px;
+				width: 24px;
+				height: 2px;
+				border-radius: var(--radius-pill);
+				background: var(--primary);
+			}
+
+			/* Shared Primitives */
+			.page-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				min-height: 36px;
+			}
+
+			.page-head-title {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				min-width: 0;
+			}
+
+			.page-title {
+				font-size: 18px;
+				font-weight: 600;
+				line-height: 26px;
+			}
+
+			.section-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+			}
+
+			.section-title {
+				font-size: 14px;
+				font-weight: 600;
+				line-height: 20px;
+			}
+
+			.card {
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-sm);
+				padding: 14px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+
+			.card-sunken {
+				background: var(--sunken);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				padding: 12px 14px;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+
+			.card-dashed {
+				background: var(--card);
+				border: 1.5px dashed var(--warning);
+				border-radius: var(--radius-lg);
+				padding: 14px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 7px;
+				min-height: var(--target-size);
+				padding: 0 14px;
+				border-radius: var(--radius-md);
+				font-size: 14px;
+				font-weight: 500;
+				line-height: 20px;
+				white-space: nowrap;
+				transition:
+					background-color var(--dur-1) var(--ease-out),
+					transform var(--dur-1) var(--ease-out),
+					border-color var(--dur-1) var(--ease-out);
+			}
+
+			.btn:active:not(:disabled) {
+				transform: scale(0.97);
+			}
+
+			.btn-sm {
+				min-height: 36px;
+				padding: 0 11px;
+				font-size: 13px;
+			}
+
+			.btn-primary {
+				background: var(--primary);
+				color: var(--primary-foreground);
+			}
+			.btn-primary:hover {
+				opacity: 0.92;
+			}
+
+			.btn-outline {
+				background: var(--field);
+				border: 1px solid var(--input);
+				box-shadow: var(--shadow-sm);
+			}
+			.btn-outline:hover {
+				background: var(--accent);
+			}
+
+			.btn-secondary {
+				background: var(--secondary, var(--muted));
+				color: var(--foreground);
+			}
+
+			.btn-ghost {
+				background: transparent;
+				color: var(--muted-foreground);
+			}
+			.btn-ghost:hover {
+				background: var(--accent);
+				color: var(--foreground);
+			}
+
+			.icon-btn {
+				width: 40px;
+				height: 40px;
+				min-width: 40px;
+				min-height: 40px;
+				border-radius: var(--radius-md);
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				color: var(--muted-foreground);
+				position: relative;
+				transition:
+					background-color var(--dur-1) var(--ease-out),
+					color var(--dur-1) var(--ease-out);
+			}
+			.icon-btn:hover {
+				background: var(--accent);
+				color: var(--foreground);
+			}
+
+			.info-btn {
+				width: 28px;
+				height: 28px;
+				min-width: 28px;
+				min-height: 28px;
+				border-radius: var(--radius-pill);
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				color: var(--muted-foreground);
+				position: relative;
+			}
+			.info-btn::after {
+				content: '';
+				position: absolute;
+				inset: -8px;
+			}
+			.info-btn:hover {
+				background: var(--accent);
+				color: var(--foreground);
+			}
+
+			.notif-dot {
+				position: absolute;
+				top: 5px;
+				right: 5px;
+				min-width: 16px;
+				height: 16px;
+				padding: 0 4px;
+				border-radius: var(--radius-pill);
+				background: var(--destructive);
+				color: #ffffff;
+				font-size: 10px;
+				font-weight: 600;
+				line-height: 16px;
+				text-align: center;
+			}
+
+			/* Status & Badges (deviations only) */
+			.status-inline {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				font-size: 12px;
+				font-weight: 500;
+				color: var(--foreground);
+			}
+
+			.dot {
+				width: 6px;
+				height: 6px;
+				border-radius: var(--radius-pill);
+				flex: none;
+				background: var(--muted-foreground);
+			}
+			.dot-success {
+				background: var(--success);
+			}
+			.dot-warning {
+				background: var(--warning);
+			}
+			.dot-destructive {
+				background: var(--destructive);
+			}
+			.dot-primary {
+				background: var(--primary);
+			}
+
+			.badge {
+				display: inline-flex;
+				align-items: center;
+				gap: 5px;
+				height: 22px;
+				padding: 0 8px;
+				border-radius: var(--radius-sm);
+				font-size: 11px;
+				font-weight: 500;
+				line-height: 16px;
+				white-space: nowrap;
+			}
+
+			.badge-warning {
+				background: var(--warning-tint);
+				color: var(--warning);
+			}
+
+			.badge-destructive {
+				background: var(--destructive-tint);
+				color: var(--destructive);
+			}
+
+			.badge-primary {
+				background: var(--primary-tint);
+				color: var(--primary);
+			}
+
+			.badge-neutral {
+				background: var(--muted);
+				color: var(--muted-foreground);
+			}
+
+			/* Segmented control */
+			.segmented {
+				display: inline-flex;
+				background: var(--muted);
+				padding: 2px;
+				border-radius: var(--radius-md);
+				gap: 2px;
+			}
+
+			.segmented.full {
+				display: grid;
+				grid-auto-flow: column;
+				grid-auto-columns: 1fr;
+				width: 100%;
+			}
+
+			.segmented button {
+				min-height: 32px;
+				padding: 0 11px;
+				border-radius: var(--radius-sm);
+				font-size: 13px;
+				font-weight: 500;
+				color: var(--muted-foreground);
+				transition:
+					background-color var(--dur-1) var(--ease-out),
+					color var(--dur-1) var(--ease-out),
+					box-shadow var(--dur-1) var(--ease-out);
+			}
+
+			.segmented button[aria-pressed='true'] {
+				background: var(--card);
+				color: var(--foreground);
+				box-shadow: var(--shadow-sm);
+			}
+
+			/* Chips */
+			.chip-row {
+				display: flex;
+				gap: 6px;
+				flex-wrap: wrap;
+			}
+
+			.chip {
+				min-height: 34px;
+				padding: 0 11px;
+				border-radius: var(--radius-pill);
+				border: 1px solid var(--border);
+				background: var(--card);
+				font-size: 12px;
+				font-weight: 500;
+				color: var(--muted-foreground);
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.chip[aria-pressed='true'] {
+				background: var(--primary-tint);
+				border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+				color: var(--primary);
+			}
+
+			/* Week Strip */
+			.week-strip {
+				display: grid;
+				grid-template-columns: repeat(7, minmax(0, 1fr));
+				gap: 4px;
+			}
+
+			.day-pill {
+				min-height: 52px;
+				border-radius: var(--radius-md);
+				border: 1px solid transparent;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 2px;
+				font-size: 11px;
+				color: var(--muted-foreground);
+			}
+
+			.day-pill strong {
+				font-size: 14px;
+				font-weight: 600;
+				color: var(--foreground);
+			}
+
+			.day-pill[aria-pressed='true'] {
+				background: var(--primary);
+				color: var(--primary-foreground);
+			}
+
+			.day-pill[aria-pressed='true'] strong {
+				color: var(--primary-foreground);
+			}
+
+			.day-pill-dot {
+				width: 4px;
+				height: 4px;
+				border-radius: var(--radius-pill);
+				background: currentColor;
+				opacity: 0.6;
+			}
+
+			/* KPI grid */
+			.kpi-grid {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 8px;
+			}
+
+			.kpi-tile {
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				padding: 10px 11px;
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+			}
+
+			.kpi-label {
+				font-size: 11px;
+				color: var(--muted-foreground);
+			}
+
+			.kpi-val {
+				font-size: 16px;
+				font-weight: 600;
+				line-height: 22px;
+			}
+
+			/* Grouped list */
+			.list-group {
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-sm);
+				overflow: hidden;
+			}
+
+			.list-row {
+				width: 100%;
+				text-align: left;
+				min-height: 52px;
+				padding: 10px 14px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				border-bottom: 1px solid var(--border);
+				transition: background-color var(--dur-1) var(--ease-out);
+			}
+			.list-row:last-child {
+				border-bottom: 0;
+			}
+			.list-row:hover {
+				background: var(--accent);
+			}
+
+			.list-row-main {
+				min-width: 0;
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				gap: 1px;
+			}
+
+			.list-row-title {
+				font-size: 14px;
+				font-weight: 500;
+				line-height: 19px;
+			}
+
+			.list-row-sub {
+				font-size: 12px;
+				line-height: 16px;
+				color: var(--muted-foreground);
+			}
+
+			/* Avatars */
+			.avatar {
+				width: 36px;
+				height: 36px;
+				border-radius: var(--radius-pill);
+				background: var(--muted);
+				color: var(--foreground);
+				font-size: 12px;
+				font-weight: 600;
+				display: inline-grid;
+				place-items: center;
+				flex: none;
+			}
+
+			/* Fields & Inputs (16px to prevent iOS zoom) */
+			.field {
+				display: grid;
+				gap: 5px;
+			}
+
+			.label {
+				font-size: 13px;
+				font-weight: 500;
+			}
+
+			.input {
+				width: 100%;
+				min-height: var(--target-size);
+				padding: 8px 12px;
+				border: 1px solid var(--input);
+				border-radius: var(--radius-md);
+				background: var(--field);
+				color: var(--foreground);
+				font-size: 16px;
+				line-height: 22px;
+				box-shadow: var(--shadow-sm);
+			}
+
+			.input-search-wrap {
+				position: relative;
+			}
+
+			.input-search-wrap .icon {
+				position: absolute;
+				left: 12px;
+				top: 50%;
+				transform: translateY(-50%);
+				color: var(--muted-foreground);
+				pointer-events: none;
+			}
+
+			.input-search-wrap .input {
+				padding-left: 36px;
+			}
+
+			/* Care Record Vitals Grid */
+			.vitals-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 8px;
+			}
+
+			.vital-tile {
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-md);
+				padding: 10px 12px;
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+			}
+
+			.vital-value {
+				font-size: 17px;
+				font-weight: 600;
+				line-height: 22px;
+			}
+
+			/* Checklist row */
+			.check-row {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				min-height: 44px;
+				padding: 6px 0;
+				border-bottom: 1px solid var(--border);
+				font-size: 14px;
+			}
+			.check-row:last-child {
+				border-bottom: 0;
+			}
+			.check-row input[type='checkbox'] {
+				width: 20px;
+				height: 20px;
+				accent-color: var(--primary);
+				flex: none;
+			}
+			.check-row.is-done span.check-text {
+				color: var(--muted-foreground);
+				text-decoration: line-through;
+			}
+
+			/* Offline Banner */
+			.offline-banner {
+				background: var(--warning-tint);
+				border: 1px solid color-mix(in oklab, var(--warning) 35%, var(--border));
+				border-radius: var(--radius-md);
+				padding: 10px 12px;
+				display: flex;
+				align-items: flex-start;
+				gap: 9px;
+				font-size: 12px;
+				line-height: 17px;
+				color: var(--foreground);
+			}
+
+			/* Collapsible details */
+			details.cl-details {
+				border: 1px solid var(--border);
+				border-radius: var(--radius-md);
+				background: var(--card);
+			}
+			details.cl-details summary {
+				min-height: 44px;
+				padding: 10px 12px;
+				font-size: 13px;
+				font-weight: 500;
+				cursor: pointer;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				list-style: none;
+			}
+			details.cl-details summary::-webkit-details-marker {
+				display: none;
+			}
+			.details-body {
+				padding: 0 12px 12px;
+				border-top: 1px solid var(--border);
+				display: grid;
+				gap: 8px;
+				padding-top: 10px;
+			}
+
+			.kv-row {
+				display: flex;
+				justify-content: space-between;
+				gap: 12px;
+				font-size: 13px;
+			}
+			.kv-row span:first-child {
+				color: var(--muted-foreground);
+			}
+			.kv-row span:last-child {
+				text-align: right;
+				font-weight: 500;
+			}
+
+			/* Native <dialog> Bottom Sheet (modern-web-guidance: dialog & light-dismiss-a-dialog) */
+			dialog.sheet {
+				margin: auto 0 0 0;
+				width: 100%;
+				max-width: 100%;
+				max-height: 86dvh;
+				border: 0;
+				border-top: 1px solid var(--border);
+				border-radius: 18px 18px 0 0;
+				background: var(--popover);
+				color: var(--foreground);
+				box-shadow: var(--shadow-md);
+				padding: 0;
+			}
+
+			@media (min-width: 720px) {
+				body:not(.is-phone) dialog.sheet {
+					max-width: 390px;
+					margin: auto auto 16px auto;
+					border: 1px solid var(--border);
+					border-radius: 18px;
+				}
+			}
+
+			dialog.sheet[open] {
+				display: flex;
+				flex-direction: column;
+				animation: sheet-up var(--dur-3) var(--ease-out) both;
+			}
+
+			dialog:modal {
+				overscroll-behavior: contain;
+			}
+
+			dialog::backdrop {
+				background: var(--overlay);
+				backdrop-filter: blur(2px);
+				overflow: hidden;
+				overscroll-behavior: contain;
+			}
+
+			@keyframes sheet-up {
+				from {
+					opacity: 0;
+					transform: translateY(18px);
+				}
+			}
+
+			.sheet-handle {
+				width: 36px;
+				height: 4px;
+				border-radius: var(--radius-pill);
+				background: var(--input);
+				margin: 10px auto 2px;
+				flex: none;
+			}
+
+			.sheet-head {
+				padding: 10px 16px 12px;
+				border-bottom: 1px solid var(--border);
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+			}
+
+			.sheet-title {
+				font-size: 17px;
+				font-weight: 600;
+				line-height: 24px;
+			}
+
+			.sheet-body {
+				padding: 14px 16px max(18px, env(safe-area-inset-bottom, 0px));
+				overflow-y: auto;
+				display: grid;
+				gap: 12px;
+			}
+
+			.sheet-foot {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 8px;
+				padding-top: 4px;
+			}
+
+			/* Native Popover (modern-web-guidance: content-first-noise-reduction) */
+			[popover] {
+				margin: 0;
+				inset: auto;
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				background: var(--popover);
+				color: var(--foreground);
+				box-shadow: var(--shadow-md);
+				padding: 10px 12px;
+				max-width: min(320px, calc(100vw - 24px));
+				font-size: 13px;
+				line-height: 18px;
+			}
+
+			[popover]:is(:popover-open, .\:popover-open) {
+				display: block;
+			}
+
+			@supports not selector(:popover-open) {
+				[popover]:not(.\:popover-open) {
+					display: none;
+				}
+			}
+
+			/* Toast */
+			.toast {
+				position: fixed;
+				left: 50%;
+				bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+				transform: translateX(-50%);
+				z-index: 40;
+				width: min(358px, calc(100vw - 24px));
+				background: var(--popover);
+				color: var(--foreground);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-md);
+				padding: 10px 12px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				font-size: 13px;
+			}
+
+			.toast[hidden] {
+				display: none;
+			}
+
+			/* Switch */
+			.switch {
+				width: 42px;
+				height: 24px;
+				border-radius: var(--radius-pill);
+				background: var(--input);
+				padding: 2px;
+				display: inline-flex;
+				align-items: center;
+				transition: background-color var(--dur-2) var(--ease-out);
+				flex: none;
+			}
+			.switch-thumb {
+				width: 20px;
+				height: 20px;
+				border-radius: var(--radius-pill);
+				background: #ffffff;
+				box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+				transition: transform var(--dur-2) var(--ease-spring);
+			}
+			.switch[aria-checked='true'] {
+				background: var(--primary);
+			}
+			.switch[aria-checked='true'] .switch-thumb {
+				transform: translateX(18px);
+			}
+
+			/* Keep longer pages scrollable inside the desktop phone. */
+			.main-scroll > * {
+				flex-shrink: 0;
+			}
+			.main-scroll .list-row:focus-visible {
+				outline-offset: -3px;
+			}
+
+			.board-caption,
+			.board-phone-wrap {
+				max-width: 100%;
+			}
+			.auth-entry {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				text-align: start;
+				padding: 12px 14px;
+				border-radius: var(--radius-lg);
+				background: var(--primary-tint);
+				color: var(--primary);
+			}
+			.auth-entry:hover {
+				box-shadow: inset 0 0 0 1px var(--primary);
+			}
+			.auth-entry .list-row-sub {
+				color: var(--foreground);
+			}
+			.auth-entry .icon-lg {
+				width: 24px;
+				height: 24px;
+			}
+			.auth-entry strong {
+				font-weight: 600;
+			}
+			.auth-entry .badge {
+				background: var(--background);
+				color: var(--primary);
+			}
+			.sub-page {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+			.sub-page .icon-btn {
+				margin-inline-start: -10px;
+			}
+			#securityDetails {
+				display: grid;
+				gap: 14px;
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.security-copy {
+				font-size: 13px;
+				color: var(--muted-foreground);
+				line-height: 1.5;
+			}
+			.device-icon {
+				display: grid;
+				place-items: center;
+				width: 36px;
+				height: 36px;
+				flex: none;
+				border-radius: var(--radius-md);
+				background: var(--accent);
+				color: var(--muted-foreground);
+			}
+			.security-danger {
+				color: var(--destructive);
+			}
+			.security-good {
+				color: var(--success);
+			}
+			.auth-dialog {
+				border: 1px solid var(--border);
+				padding: 0;
+				background: var(--card);
+				color: var(--foreground);
+				border-radius: 20px;
+				box-shadow: var(--shadow-md);
+				width: min(390px, calc(100% - 24px));
+				max-width: none;
+				max-height: calc(100dvh - 32px);
+				overflow: auto;
+			}
+			.auth-dialog[open] {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.auth-panel {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				gap: 14px;
+				padding: 20px;
+				align-content: center;
+			}
+			.auth-panel .btn {
+				min-height: 48px;
+				white-space: normal;
+			}
+			.auth-panel .page-title {
+				font-size: 1.25rem;
+			}
+			.auth-panel .page-head {
+				color: var(--primary);
+				font-weight: 600;
+			}
+			.auth-panel .page-head .icon-btn {
+				margin-inline-end: -8px;
+			}
+			.auth-panel .status-inline {
+				color: inherit;
+				font-size: 13px;
+			}
+			.auth-panel .icon-btn {
+				width: 44px;
+				height: 44px;
+			}
+			.auth-context {
+				display: grid;
+				gap: 10px;
+				background: var(--sunken);
+				border-radius: var(--radius-lg);
+				padding: 12px;
+			}
+			.auth-context > div {
+				display: flex;
+				gap: 10px;
+				align-items: center;
+			}
+			.auth-context .icon-lg {
+				color: var(--muted-foreground);
+			}
+			.auth-panel form,
+			.task-form {
+				display: grid;
+				gap: 10px;
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.auth-panel .field {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.auth-panel .input {
+				text-align: center;
+				letter-spacing: 0.4em;
+				padding-inline-start: calc(12px + 0.4em);
+				font-size: 1.75rem;
+				line-height: 1.3;
+				font-weight: 600;
+			}
+			.auth-panel .input::placeholder {
+				color: var(--muted-foreground);
+			}
+			.auth-panel .input:focus {
+				border-color: var(--primary);
+				outline: 2px solid var(--primary-tint);
+			}
+			.input:is(:user-invalid, [aria-invalid='true']) {
+				border-color: var(--destructive);
+			}
+			.field-error {
+				color: var(--destructive);
+				font-size: 13px;
+			}
+			.field-error:empty {
+				display: none;
+			}
+			.pc-display {
+				text-align: center;
+				color: var(--primary);
+				background: var(--primary-tint);
+				border-radius: var(--radius-md);
+			}
+			.pc-display summary {
+				cursor: pointer;
+				font-weight: 500;
+				padding: 14px 6px;
+			}
+			.pc-display[open] .reveal-text,
+			.pc-display:not([open]) .hide-text {
+				display: none;
+			}
+			.pc-label {
+				display: none;
+			}
+			.pc-content {
+				display: grid;
+				gap: 12px;
+				justify-items: center;
+				padding: 0 16px 16px;
+			}
+			.pc-number {
+				font-size: 3rem;
+				line-height: 1.1;
+				font-weight: 600;
+				letter-spacing: 0.07em;
+			}
+			.pc-content p {
+				color: var(--foreground);
+			}
+			.pc-content .status-inline {
+				display: none;
+			}
+			.auth-result {
+				justify-items: center;
+				text-align: center;
+				padding-block: 28px;
+			}
+			.auth-result .btn {
+				width: 100%;
+			}
+			.result-mark {
+				display: grid;
+				place-items: center;
+				width: 60px;
+				height: 60px;
+				border-radius: 50%;
+				background: var(--accent);
+			}
+			.result-mark .icon-lg {
+				width: 30px;
+				height: 30px;
+			}
+			.auth-panel .btn-ghost {
+				min-height: 44px;
+			}
+			@media (min-width: 800px) {
+				.auth-dialog[data-pending][open] {
+					width: min(780px, calc(100% - 48px));
+				}
+				.auth-dialog[data-pending] .auth-panel {
+					grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+					padding: 24px;
+					column-gap: 48px;
+					row-gap: 16px;
+				}
+				.auth-dialog[data-pending] .auth-panel > :not(.pc-display) {
+					grid-column: 2;
+				}
+				.pc-display {
+					grid-column: 1;
+					grid-row: 1 / span 5;
+					margin: -24px;
+					display: grid;
+					align-content: center;
+					gap: 20px;
+					padding: 24px;
+					border-radius: 0;
+				}
+				.pc-display summary {
+					display: none;
+				}
+				.pc-label,
+				.pc-content .status-inline {
+					display: inline-flex;
+					align-items: center;
+					justify-content: center;
+					gap: 8px;
+				}
+				.pc-content {
+					gap: 20px;
+					padding: 0;
+				}
+				.pc-number {
+					font-size: 4rem;
+					border: 1px solid var(--border);
+					background: var(--card);
+					padding: 12px 20px;
+					border-radius: var(--radius-xl);
+				}
+			}
+			.task-row {
+				cursor: pointer;
+				justify-content: flex-start;
+				min-height: 62px;
+			}
+			.task-row input {
+				flex: none;
+				width: 21px;
+				height: 21px;
+				accent-color: var(--primary);
+				margin: 0;
+			}
+			.task-row:has(:checked) .list-row-title {
+				text-decoration: line-through;
+				color: var(--muted-foreground);
+			}
+			.task-row .list-row-title {
+				overflow-wrap: anywhere;
+			}
+			.task-form input {
+				min-width: 0;
+			}
+
+			/* Mobile tools share the existing Stille colours and touch targets. */
+			.tool-grid {
+				display: grid;
+				grid-template-columns: repeat(4, minmax(0, 1fr));
+				gap: 6px;
+			}
+			.tool-grid button {
+				display: grid;
+				justify-items: center;
+				align-content: start;
+				gap: 7px;
+				padding: 10px 2px 7px;
+				color: var(--foreground);
+				font-size: 12px;
+				font-weight: 500;
+				line-height: 1.25;
+				border-radius: var(--radius-lg);
+			}
+			.tool-grid button:hover,
+			.tool-grid button:focus-visible {
+				background: var(--accent);
+			}
+			.tool-grid .icon-lg {
+				color: var(--primary);
+				width: 40px;
+				height: 40px;
+				padding: 9px;
+				background: var(--primary-tint);
+				border-radius: 12px;
+			}
+			.push-setting {
+				min-height: 44px;
+			}
+			.push-setting .switch {
+				position: relative;
+			}
+			.push-setting .switch::after {
+				content: '';
+				position: absolute;
+				inset: -10px -3px;
+			}
+			.demo-columns {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 8px;
+			}
+			.demo-columns .btn,
+			.main-scroll .btn[data-tool] {
+				white-space: normal;
+				overflow-wrap: anywhere;
+				min-width: 0;
+				padding: 8px 10px;
+			}
+			.section-head .btn[data-tool] {
+				font-size: 13px;
+				color: var(--primary);
+			}
+			.demo-center {
+				text-align: center;
+			}
+			.demo-symbol {
+				margin: 12px auto 0;
+				width: 78px;
+				height: 78px;
+				display: grid;
+				place-items: center;
+				border-radius: 24px;
+				color: var(--primary);
+				background: var(--primary-tint);
+			}
+			.demo-symbol .icon-lg {
+				width: 42px;
+				height: 42px;
+				stroke-width: 1.4;
+			}
+			.recording {
+				background: var(--destructive-tint);
+				color: var(--destructive);
+				border-radius: 50%;
+			}
+			#recordTimer {
+				font-size: 24px;
+				line-height: 1.4;
+			}
+			#toolDialog[data-locked]::backdrop {
+				background: var(--sunken);
+			}
+			#toolDialog .edit-form .input {
+				letter-spacing: normal;
+				text-align: start;
+				font: inherit;
+				font-size: 16px;
+				padding: 10px 12px;
+				resize: vertical;
+				min-width: 0;
+			}
+			#toolDialog .edit-form .field {
+				min-width: 0;
+			}
+			#toolDialog .list-row-main,
+			.message-text {
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+			}
+			#toolDialog #demoCode {
+				letter-spacing: 0.15em;
+			}
+			#toolDialog .list-row-sub {
+				font-size: 14px;
+				line-height: 1.45;
+			}
+			#toolDialog .auth-panel {
+				gap: 16px;
+			}
+			#pushBanner:not([hidden]) {
+				position: fixed;
+				inset: max(12px, env(safe-area-inset-top)) auto auto 50%;
+				transform: translateX(-50%);
+				width: min(366px, calc(100% - 24px));
+				display: flex;
+				align-items: center;
+				z-index: 45;
+				background: var(--popover);
+				box-shadow: var(--shadow-md);
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				padding: 5px 6px;
+			}
+			#pushBanner .list-row {
+				border: 0;
+				border-radius: 12px;
+				color: var(--primary);
+			}
+			#pushBanner .list-row-sub {
+				color: var(--foreground);
+				font-size: 14px;
+				line-height: 1.4;
+			}
+			.demo-qr {
+				display: block;
+				background: white;
+				fill: #111;
+				width: min(185px, 100%);
+				margin: auto;
+				border-radius: 10px;
+				border: 1px solid var(--border);
+			}
+			.scan-stage {
+				display: grid;
+				place-items: center;
+				position: relative;
+				background: var(--sunken);
+				border-radius: var(--radius-xl);
+				min-height: 215px;
+				border: 1px solid var(--border);
+				padding: 26px;
+			}
+			.scan-stage::before {
+				content: '';
+				position: absolute;
+				inset: 12px;
+				border: 2px dashed var(--input);
+				border-radius: var(--radius-lg);
+			}
+			.scan-paper {
+				display: grid;
+				gap: 8px;
+				background: var(--card);
+				padding: 16px;
+				width: 165px;
+				border-radius: 4px;
+				border: 1px solid var(--border);
+				box-shadow: var(--shadow-md);
+				transform: rotate(-3deg);
+			}
+			.scan-paper small {
+				font-size: 11px;
+				color: var(--muted-foreground);
+			}
+			.paper-lines {
+				height: 34px;
+				background: repeating-linear-gradient(var(--border) 0 2px, transparent 2px 8px);
+				margin-block: 5px;
+			}
+			.paper-footer {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 6px;
+				color: var(--primary);
+				font-size: 12px;
+				border-top: 1px dashed var(--border);
+				padding-top: 9px;
+			}
+			.paper-footer .demo-qr {
+				width: 48px;
+				border-radius: 2px;
+				margin: 0;
+			}
+			.chat-feed {
+				display: grid;
+				align-content: start;
+				gap: 10px;
+				overflow: auto;
+				max-height: 45dvh;
+				grid-template-columns: minmax(0, 1fr);
+				padding: 2px;
+			}
+			.bubble {
+				display: grid;
+				gap: 5px;
+				justify-self: start;
+				max-width: 88%;
+				padding: 11px 14px;
+				border-radius: 15px 15px 15px 3px;
+				background: var(--sunken);
+			}
+			.bubble.mine {
+				justify-self: end;
+				border-radius: 15px 15px 3px 15px;
+				background: var(--primary-tint);
+			}
+			.bubble .section-head {
+				color: var(--primary);
+				font-size: 12px;
+				gap: 14px;
+			}
+			.bubble .security-copy {
+				font-size: 12px;
+			}
+			.chat-compose {
+				display: grid;
+				gap: 6px;
+			}
+			.chat-line {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) auto;
+				gap: 8px;
+			}
+			.chat-line .input {
+				min-width: 0;
+			}
+			@media (max-width: 365px) {
+				.tool-grid {
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+				}
+				.tool-grid button {
+					display: flex;
+					align-items: center;
+					gap: 5px;
+					padding: 4px;
+				}
+				.tool-grid .icon-lg {
+					width: 32px;
+					height: 32px;
+					padding: 6px;
+				}
+				.list-row {
+					padding-inline: 10px;
+					gap: 7px;
+				}
+				.demo-columns {
+					grid-template-columns: 1fr;
+				}
+			}
+
+			.btn[hidden] {
+				display: none;
+			}
+			@media (max-width: 359px) {
+				.auth-entry {
+					padding: 10px;
+					gap: 7px;
+				}
+				.auth-entry .icon-lg:last-child {
+					display: none;
+				}
+				.auth-panel {
+					padding: 14px;
+				}
+				.main-scroll {
+					padding-inline: 12px;
+				}
+				.section-head {
+					flex-wrap: wrap;
+				}
+				.tab-btn {
+					padding-inline: 0;
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					animation-duration: 0.01ms !important;
+					transition-duration: 0.01ms !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="studio-shell">
+			<!-- Desktop Presentation Controls (hidden in ?mode=phone or viewports <720px) -->
+			<header class="studio-bar" aria-label="Prototyp-Steuerung">
+				<div class="studio-brand">
+					<svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+						<path
+							d="M21.5 9.5a8.5 8.5 0 1 0 0 13"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="3.2"
+							stroke-linecap="round"
+						/>
+						<line x1="15" y1="16" x2="25" y2="10.5" stroke="currentColor" stroke-width="2.2" />
+						<circle cx="25" cy="10.5" r="3.4" fill="#f00016" />
+						<circle cx="15" cy="16" r="2.6" fill="currentColor" />
+					</svg>
+					<div>
+						<div class="studio-brand-title">CLinks Mobile App · Interaktiver Prototyp</div>
+						<div class="studio-brand-sub">390 × 844 px · Geist &amp; Stille Tokens · PowerSync Offline-First</div>
+					</div>
+				</div>
+
+				<div class="studio-controls">
+					<div class="segmented" role="group" aria-label="Ansicht">
+						<button type="button" data-studio-mode="single" aria-pressed="true">Einzelgerät</button>
+						<button type="button" data-studio-mode="board" aria-pressed="false">Alle Ansichten</button>
+					</div>
+					<div class="segmented" role="group" aria-label="Darstellung">
+						<button type="button" data-theme-choice="light dark" aria-pressed="true">System</button>
+						<button type="button" data-theme-choice="light" aria-pressed="false">Hell</button>
+						<button type="button" data-theme-choice="dark" aria-pressed="false">Dunkel</button>
+					</div>
+					<button type="button" class="btn btn-sm btn-outline" id="studioOfflineBtn">Offline simulieren</button>
+				</div>
+			</header>
+
+			<!-- Single Phone Viewport -->
+			<div class="device-stage">
+				<div class="phone-frame" id="phoneFrame">
+					<div class="app-root" id="appRoot">
+						<!-- Sticky Compact App Top Bar (<12% viewport height) -->
+						<header class="top-bar">
+							<div class="top-bar-left">
+								<button type="button" class="tenant-trigger" id="openTenantBtn" aria-label="Mandant wechseln">
+									<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+										<path
+											d="M21.5 9.5a8.5 8.5 0 1 0 0 13"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="3.2"
+											stroke-linecap="round"
+										/>
+										<line x1="15" y1="16" x2="25" y2="10.5" stroke="currentColor" stroke-width="2.2" />
+										<circle cx="25" cy="10.5" r="3.4" fill="#f00016" />
+										<circle cx="15" cy="16" r="2.6" fill="currentColor" />
+									</svg>
+									<span class="tenant-meta">
+										<span class="tenant-name" id="headerTenantName">Stille Spitex Seeland</span>
+										<span class="sync-line" id="headerSyncLine">
+											<span class="dot dot-success" id="headerSyncDot"></span>
+											<span id="headerSyncText">Abgeglichen</span>
+										</span>
+									</span>
+									<svg
+										class="icon"
+										style="width: 14px; height: 14px; color: var(--muted-foreground)"
+										viewBox="0 0 24 24"
+										aria-hidden="true"
+									>
+										<path d="m6 9 6 6 6-6" />
+									</svg>
+								</button>
+							</div>
+							<div class="top-bar-actions">
+								<button type="button" class="icon-btn" id="headerQuickBtn" aria-label="Schnell erfassen">
+									<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M12 5v14M5 12h14" />
+									</svg>
+								</button>
+								<button type="button" class="icon-btn" id="headerSearchBtn" aria-label="Kontakte durchsuchen">
+									<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+										<circle cx="11" cy="11" r="8" />
+										<path d="m21 21-4.3-4.3" />
+									</svg>
+								</button>
+								<button
+									type="button"
+									class="icon-btn"
+									id="alertBell"
+									data-go="alerts"
+									aria-label="Meldungen, 3 ungelesen"
+								>
+									<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+										<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+									</svg>
+									<span class="notif-dot" aria-hidden="true">3</span>
+								</button>
+							</div>
+						</header>
+
+						<!-- Main Content Container -->
+						<main class="main-scroll" id="mainContent"></main>
+
+						<!-- Persistent 5-Tab Bottom Bar -->
+						<nav class="tab-bar" aria-label="Hauptnavigation">
+							<button type="button" class="tab-btn" data-tab="start" aria-current="page">
+								<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+									<rect width="7" height="9" x="3" y="3" rx="1" />
+									<rect width="7" height="5" x="14" y="3" rx="1" />
+									<rect width="7" height="9" x="14" y="12" rx="1" />
+									<rect width="7" height="5" x="3" y="16" rx="1" />
+								</svg>
+								<span>Start</span>
+							</button>
+							<button type="button" class="tab-btn" data-tab="visits">
+								<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M8 2v4M16 2v4" />
+									<rect width="18" height="18" x="3" y="4" rx="2" />
+									<path d="M3 10h18" />
+								</svg>
+								<span>Einsätze</span>
+							</button>
+							<button type="button" class="tab-btn" data-tab="time">
+								<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+									<circle cx="12" cy="12" r="10" />
+									<polyline points="12 6 12 12 16 14" />
+								</svg>
+								<span>Zeit</span>
+							</button>
+							<button type="button" class="tab-btn" data-tab="contacts">
+								<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+									<circle cx="9" cy="7" r="4" />
+									<path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+									<path d="M16 3.13a4 4 0 0 1 0 7.75" />
+								</svg>
+								<span>Kontakte</span>
+							</button>
+							<button type="button" class="tab-btn" data-tab="more">
+								<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+									<line x1="4" x2="20" y1="12" y2="12" />
+									<line x1="4" x2="20" y1="6" y2="6" />
+									<line x1="4" x2="20" y1="18" y2="18" />
+								</svg>
+								<span>Mehr</span>
+							</button>
+						</nav>
+					</div>
+				</div>
+			</div>
+
+			<!-- 4-Screen Board View (?mode=board) -->
+			<section class="board-stage" aria-label="Mobile Bildschirmübersicht">
+				<div class="board-grid" id="boardGrid"></div>
+			</section>
+		</div>
+
+		<dialog class="auth-dialog" id="authDialog" aria-labelledby="authTitle"></dialog>
+		<!-- Native Popovers (modern-web-guidance: content-first-noise-reduction) -->
+		<dialog class="auth-dialog" id="toolDialog" aria-labelledby="toolTitle"></dialog>
+		<div id="pushBanner" role="status" hidden></div>
+		<div id="infoPopover" popover="auto" aria-label="Hilfetext">
+			<div id="infoPopoverText" style="max-width: 250px"></div>
+		</div>
+
+		<div id="careMenuPopover" popover="auto" aria-label="Weitere Aktionen">
+			<div style="display: grid; gap: 4px; min-width: 190px">
+				<button
+					type="button"
+					class="list-row"
+					style="min-height: 40px; padding: 6px 8px; border: 0; border-radius: 6px"
+					data-care-action="print"
+				>
+					<span>Pflegeplan drucken</span>
+				</button>
+				<button
+					type="button"
+					class="list-row"
+					style="min-height: 40px; padding: 6px 8px; border: 0; border-radius: 6px"
+					data-care-action="order"
+				>
+					<span>Verordnung prüfen</span>
+				</button>
+				<button
+					type="button"
+					class="list-row"
+					style="min-height: 40px; padding: 6px 8px; border: 0; border-radius: 6px"
+					data-care-action="handoff"
+				>
+					<span>Übergabe notieren</span>
+				</button>
+			</div>
+		</div>
+
+		<!-- Native Modal Bottom Sheets (<dialog closedby="any">) -->
+		<dialog class="sheet" id="vitalsSheet" closedby="any" aria-labelledby="vitalsSheetTitle">
+			<div class="sheet-handle" aria-hidden="true"></div>
+			<div class="sheet-head">
+				<h2 class="sheet-title" id="vitalsSheetTitle">Vitalwerte erfassen</h2>
+				<button type="button" class="icon-btn" data-close-dialog="vitalsSheet" aria-label="Schliessen">
+					<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M18 6 6 18M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+			<form class="sheet-body" id="vitalsForm">
+				<div class="card-sunken" style="flex-direction: row; justify-content: space-between; align-items: center">
+					<div>
+						<div style="font-weight: 600; font-size: 13px">Margrit Häfliger</div>
+						<div style="font-size: 12px; color: var(--muted-foreground)">Zielbereich BD ≤ 145/90 mmHg</div>
+					</div>
+					<span class="badge badge-warning">Überwacht</span>
+				</div>
+				<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+					<label class="field">
+						<span class="label">Systolisch (mmHg)</span>
+						<input class="input mono" type="number" name="sys" value="154" min="60" max="260" autofocus required />
+					</label>
+					<label class="field">
+						<span class="label">Diastolisch (mmHg)</span>
+						<input class="input mono" type="number" name="dia" value="92" min="40" max="150" required />
+					</label>
+				</div>
+				<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+					<label class="field">
+						<span class="label">Puls (/min)</span>
+						<input class="input mono" type="number" name="pulse" value="72" min="30" max="220" required />
+					</label>
+					<label class="field">
+						<span class="label">Blutzucker (mmol/L)</span>
+						<input class="input mono" type="number" step="0.1" name="glucose" value="6.1" min="1" max="35" />
+					</label>
+				</div>
+				<label class="field">
+					<span class="label">Bemerkung zum Einsatz</span>
+					<input class="input" type="text" name="note" value="Ruhemessung nach Medikamentengabe" />
+				</label>
+				<div class="sheet-foot">
+					<button type="button" class="btn btn-outline" data-close-dialog="vitalsSheet">Abbrechen</button>
+					<button type="submit" class="btn btn-primary">Wert speichern</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog class="sheet" id="tenantSheet" closedby="any" aria-labelledby="tenantSheetTitle">
+			<div class="sheet-handle" aria-hidden="true"></div>
+			<div class="sheet-head">
+				<h2 class="sheet-title" id="tenantSheetTitle">Mandant wechseln</h2>
+				<button type="button" class="icon-btn" data-close-dialog="tenantSheet" aria-label="Schliessen">
+					<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M18 6 6 18M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+			<div class="sheet-body" id="tenantSheetBody"></div>
+		</dialog>
+
+		<dialog class="sheet" id="contactSheet" closedby="any" aria-labelledby="contactSheetTitle">
+			<div class="sheet-handle" aria-hidden="true"></div>
+			<div class="sheet-head">
+				<h2 class="sheet-title" id="contactSheetTitle">Kontakt</h2>
+				<button type="button" class="icon-btn" data-close-dialog="contactSheet" aria-label="Schliessen">
+					<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M18 6 6 18M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+			<div class="sheet-body" id="contactSheetBody"></div>
+		</dialog>
+
+		<dialog class="sheet" id="quickSheet" closedby="any" aria-labelledby="quickSheetTitle">
+			<div class="sheet-handle" aria-hidden="true"></div>
+			<div class="sheet-head">
+				<h2 class="sheet-title" id="quickSheetTitle">Schnell erfassen</h2>
+				<button type="button" class="icon-btn" data-close-dialog="quickSheet" aria-label="Schliessen">
+					<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M18 6 6 18M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+			<div class="sheet-body">
+				<div class="list-group" id="quickTools"></div>
+				<div class="list-group">
+					<button type="button" class="list-row" data-quick-go="vitals">
+						<div class="list-row-main">
+							<span class="list-row-title">Vitalwerte erfassen</span>
+							<span class="list-row-sub">Direkt in der aktiven Klientenakte dokumentieren</span>
+						</div>
+						<span style="color: var(--primary); font-size: 13px; font-weight: 500">Öffnen</span>
+					</button>
+					<button type="button" class="list-row" data-quick-go="time">
+						<div class="list-row-main">
+							<span class="list-row-title">Zeitblock oder Pause buchen</span>
+							<span class="list-row-sub">Stempeluhr, Tour-Zeit oder Spesen (Parkieren)</span>
+						</div>
+						<span style="color: var(--primary); font-size: 13px; font-weight: 500">Öffnen</span>
+					</button>
+					<button type="button" class="list-row" data-quick-go="visits">
+						<div class="list-row-main">
+							<span class="list-row-title">Offenen Springer-Einsatz prüfen</span>
+							<span class="list-row-sub">1 offener Einsatz heute in 3250 Lyss</span>
+						</div>
+						<span style="color: var(--primary); font-size: 13px; font-weight: 500">Öffnen</span>
+					</button>
+				</div>
+			</div>
+		</dialog>
+
+		<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+			<span id="toastText"></span>
+			<button type="button" class="btn btn-sm btn-outline" id="toastUndoBtn" hidden>Rückgängig</button>
+		</div>
+
+		<script>
+			(function () {
+				var query = new URLSearchParams(location.search);
+				var modeParam = query.get('mode');
+				if (modeParam === 'phone') document.body.classList.add('is-phone');
+				if (modeParam === 'board') {
+					document.body.classList.add('is-board');
+					document.querySelectorAll('[data-studio-mode]').forEach(function (b) {
+						b.setAttribute('aria-pressed', String(b.dataset.studioMode === 'board'));
+					});
+				}
+
+				var initialScreen = query.get('screen') || 'start';
+				const toolScreens = ['security', 'tasks', 'chat', 'scanner', 'voice', 'alerts'];
+				const validScreens = ['start', 'visits', 'care', 'time', 'contacts', 'more', ...toolScreens];
+				const screenHistory = [];
+				if (validScreens.indexOf(initialScreen) === -1) initialScreen = 'start';
+
+				var state = {
+					screen: initialScreen,
+					tenant: query.get('tenant') === 'physio' ? 'physio' : 'spitex',
+					offline: query.get('offline') === '1',
+					pendingWrites: query.get('offline') === '1' ? 2 : 0,
+					visitsPeriod: 'day',
+					visitsDay: 2,
+					visitsFilter: 'all',
+					openShiftClaimed: false,
+					careTab: 'vitals',
+					timeTab: 'today',
+					clockStatus: 'working',
+					elapsedSec: 4 * 3600 + 23 * 60 + 18,
+					contactFilter: 'all',
+					contactQuery: '',
+					klvChecks: { klvA: true, klvB: true, klvC: false },
+					vitals: [
+						{ time: '14:10', sys: 162, dia: 96, pulse: 74, glucose: 6.4, note: 'Vor Nachmittagsmedikation' },
+						{ time: '08:15', sys: 148, dia: 88, pulse: 71, glucose: 5.9, note: 'Morgentour' },
+					],
+				};
+
+				var TENANTS = {
+					spitex: {
+						id: 'spitex',
+						name: 'Stille Spitex Seeland',
+						city: '3250 Lyss',
+						user: 'Fatma Yilmaz',
+						role: 'Pflegefachfrau HF · 80 %',
+						initials: 'FY',
+						streams: 41,
+					},
+					physio: {
+						id: 'physio',
+						name: 'Stille Physio',
+						city: '2502 Biel/Bienne',
+						user: 'Sandra Roth',
+						role: 'Physiotherapeutin · 90 %',
+						initials: 'SR',
+						streams: 39,
+					},
+				};
+
+				// Embedded de-CH labels from localization/product-catalog.json (ui.mobile_demo).
+				const copy = {
+					documents: 'Dokumente & Verträge',
+					finance: 'Finanzen & QR-Rechnungen',
+					bio: 'App-Sperre',
+					bio_choice: 'Mit Face ID oder Fingerabdruck entsperren',
+					bio_help: 'Wähle eine Entsperrmethode für die Demo. Es werden keine biometrischen Daten erfasst.',
+					finger: 'Fingerabdruck',
+					bio_on: 'App-Sperre aktiviert',
+					bio_off: 'App-Sperre deaktiviert',
+					disable: 'Sperre deaktivieren',
+					lock: 'Jetzt sperren',
+					locked: 'CLinks gesperrt',
+					unlock: 'Mit {method} entsperren',
+					try_fail: 'Fehlversuch simulieren',
+					not_recognised: 'Nicht erkannt. Versuche es erneut oder verwende den Demo-Code.',
+					demo_code: 'Demo-Code',
+					code_check: 'Code prüfen',
+					wrong_code: 'Der Code stimmt nicht. Prüfe den Demo-Code.',
+					demo_label: 'Simulation',
+					devices: 'Verknüpfte Handys',
+					pair: 'Handy verknüpfen',
+					pair_detail: 'QR-Code mit dem neuen Handy scannen',
+					pair_info: 'Öffne CLinks auf dem neuen Handy und scanne diesen Demo-Code. Die Kamera bleibt aus.',
+					scanned: 'Gerät erkannt',
+					trust: 'Verknüpfung bestätigen',
+					paired: 'Handy verknüpft',
+					lost: 'Gerät verloren?',
+					block: 'Gerät sperren',
+					block_note: 'Dieses Handy wird abgemeldet und kann keine Anmeldungen mehr bestätigen.',
+					blocked: 'Gerät gesperrt',
+					restore: 'Zugang wiederherstellen',
+					recovery_help:
+						'Gib den Code von der Demo-Notfallkarte ein. Danach kannst du ein Ersatzgerät verknüpfen. Das verlorene Gerät bleibt gesperrt.',
+					card_code: 'Demo-Notfallkarte',
+					recover_code: 'Wiederherstellungscode',
+					restored: 'Zugang wiederhergestellt',
+					network: 'Diese Aktion ist nur online verfügbar.',
+					alerts: 'Meldungen',
+					unread: 'Meldungen, {count} ungelesen',
+					mark_read: 'Alle als gelesen markieren',
+					push: 'Push-Mitteilungen',
+					push_intro: 'Teste, welche Hinweise auf dem Sperrbildschirm erscheinen. Die Demo bleibt in diesem Fenster.',
+					logins: 'Anmeldungen',
+					shifts: 'Einsätze',
+					test_login: 'Anmeldung simulieren',
+					test_shift: 'Einsatz simulieren',
+					login_alert: 'Neue Anmeldeanfrage',
+					shift_alert: 'Änderung im Einsatzplan',
+					push_off: 'Diese Art von Push-Mitteilung ist ausgeschaltet.',
+					alert_list: 'Posteingang',
+					now: 'Jetzt',
+					read: 'Gelesen',
+					dismiss: 'Ausblenden',
+					care_alert: 'Vitalwert prüfen',
+					bill_alert: 'Offene QR-Rechnung',
+					scan: 'Scanner',
+					scan_title: 'Dokumente scannen',
+					scan_help: 'Wähle eine Vorlage. Die Demo liest Beispieldaten ein und benötigt keine Kamera.',
+					doc: 'Dokument',
+					bill: 'QR-Rechnung',
+					sample_doc: 'Verordnung',
+					scan_demo: 'Scan simulieren',
+					rescan: 'Erneut scannen',
+					review: 'Scan prüfen',
+					filename: 'Dokumentname',
+					amount: 'Betrag in CHF',
+					recipient: 'Empfänger',
+					reference: 'Referenz',
+					amount_error: 'Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.',
+					required: 'Dieses Feld darf nicht leer sein.',
+					save_scan: 'Ablegen',
+					saved_scan: 'Scan abgelegt.',
+					saved: 'Ablage',
+					bill_note: 'Demo-Beleg. Es wird keine Zahlung ausgelöst.',
+					bill_review: 'Als geprüft markieren',
+					reviewed: 'Geprüft',
+					voice: 'Sprachnotiz',
+					voices: 'Sprachnotizen',
+					voice_info: 'Teste das Diktieren mit einem Beispiel. Das Mikrofon bleibt aus.',
+					record: 'Aufnahme simulieren',
+					recording: 'Demo-Aufnahme läuft',
+					stop: 'Stoppen und prüfen',
+					transcript: 'Transkript',
+					sample_note: 'Besuch abgeschlossen. Die Mappe liegt auf dem Küchentisch. Angehörige bitten um Rückruf.',
+					sample_physio: 'Die Übungsunterlagen wurden abgegeben. Den Folgetermin bitte telefonisch vereinbaren.',
+					save_note: 'In der Akte speichern',
+					note_saved: 'Sprachnotiz in der Akte gespeichert.',
+					discard: 'Verwerfen',
+					notes_empty: 'Noch keine Sprachnotizen in dieser Akte.',
+					chat: 'Teamchat',
+					chat_intro: 'Nachrichten und Einsatzübergaben',
+					chat_note: 'Demo-Chat · Nachrichten bleiben in diesem Fenster.',
+					greeting: 'Wer übernimmt heute die Übergabe?',
+					chat_sample: 'Die Mappe liegt im Büro bereit.',
+					chat_input: 'Nachricht ans Team',
+					send: 'Senden',
+					pending_send: 'Wartet auf Verbindung',
+					sent: 'Gesendet',
+					handoff: 'Einsatzübergabe',
+					handoffs: 'Übergaben',
+					new_handoff: 'Übergabe erstellen',
+					as_handoff: 'Als Übergabe vorbereiten',
+					handoff_text: 'Hinweis für den nächsten Dienst',
+					handoff_send: 'An Team übergeben',
+					handoff_to: 'Nächster Dienst',
+					late: 'Spätdienst',
+					early: 'Frühdienst',
+					night: 'Nachtdienst',
+					ack: 'Übernahme bestätigen',
+					ack_sim: 'Bestätigung simulieren',
+					acknowledged: 'Übernommen',
+					ack_wait: 'Bestätigung offen',
+					sample_handoff: 'Bitte vor dem nächsten Besuch im Büro die neue Mappe abholen.',
+					conversation: 'Nachrichten',
+					team: 'Team',
+					shortcuts: 'Schnellzugriff',
+					request: 'Anmeldung prüfen',
+					simulate: '2FA ausprobieren',
+					demo: '2FA-Demo',
+					demo_note: 'Simulation mit Beispieldaten. Beim Neuladen wird die Demo zurückgesetzt.',
+					security: 'Sicherheit',
+					overview: 'Zwei-Faktor-Anmeldung, Geräte und Verlauf',
+					approve: 'Anmeldung bestätigen',
+					reject: 'Nicht von mir – ablehnen',
+					instruction: 'Gib die Zahl vom PC nur ein, wenn du diese Anmeldung selbst gestartet hast.',
+					pc: 'Demo-PC',
+					reveal: 'Zahl am Demo-PC anzeigen',
+					hide: 'Zahl ausblenden',
+					prompt: 'Gib diese Zahl in der CLinks-App ein.',
+					waiting: 'Warte auf Bestätigung',
+					number: 'Zweistellige Zahl vom PC',
+					format: 'Gib genau zwei Ziffern ein.',
+					wrong: 'Diese Zahl stimmt nicht. Prüfe die Anzeige am PC.',
+					last: 'Diese Zahl stimmt nicht. Du hast noch einen Versuch.',
+					approved: 'Anmeldung bestätigt',
+					approved_note: 'Der Demo-PC ist jetzt unter «Sicherheit» als aktive Sitzung aufgeführt.',
+					denied: 'Anmeldung abgelehnt',
+					denied_note:
+						'Diese Anfrage wurde blockiert. Prüfe deine aktiven Sitzungen, wenn du die Anmeldung nicht kennst.',
+					expired: 'Anfrage abgelaufen',
+					expired_note: 'Die Zeit ist abgelaufen. Starte eine neue Anfrage für eine neue Zahl.',
+					failed: 'Drei Fehlversuche',
+					failed_note: 'Die Anfrage wurde beendet. Der Demo-PC wurde nicht angemeldet.',
+					retry: 'Neue Anfrage starten',
+					close: 'Schliessen',
+					offline: 'Für die Anmeldung und das Abmelden von Geräten brauchst du eine Verbindung.',
+					connect: 'Online verbinden',
+					previous: 'Zurück',
+					history: 'Letzte Aktivitäten',
+					empty_history: 'Noch keine Anfragen in dieser Demo.',
+					sessions: 'Aktive Sitzungen',
+					current: 'Dieses Gerät',
+					logout: 'Abmelden',
+					end: 'Sitzung beenden?',
+					ended: 'Sitzung beendet',
+					logout_note: 'Auf diesem Gerät ist danach eine neue Anmeldung nötig.',
+					cancel: 'Abbrechen',
+					tasks: 'Meine Aufgaben',
+					open: 'Offen',
+					done: 'Erledigt',
+					task_new: 'Neue Aufgabe',
+					task_add: 'Hinzufügen',
+					task_saved: 'Aufgabe hinzugefügt.',
+					task_invalid: 'Gib eine Aufgabe ein.',
+					task_empty: 'Keine offenen Aufgaben.',
+					task_none: 'Noch keine erledigten Aufgaben.',
+					task_done: 'Aufgabe erledigt.',
+					task_reopened: 'Aufgabe wieder geöffnet.',
+					pending: '{count} Änderungen warten auf den Abgleich.',
+					today: 'Heute',
+					tomorrow: 'Morgen',
+					friday: 'Freitag',
+					handover: 'Übergabe für den Spätdienst vorbereiten',
+					order: 'Verbandsmaterial nachbestellen',
+					call: 'Rückruf mit der Praxis vereinbaren',
+					tour: 'Tour für Freitag prüfen',
+					physio: 'Trainingsplan aktualisieren',
+					rooms: 'Behandlungsräume einteilen',
+					board_security: 'Geräte, 2FA und Verlauf',
+					board_tasks: 'Erfassen und abhaken',
+					board_contacts: 'Suche und Kontaktakte',
+					board_more: 'Profil und Module',
+				};
+				// Local demo only. No credentials, push messages or server sessions.
+				const icons = {
+					face: 'M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 9v1M16 9v1M12 9v4l-1 1M8 16q4 3 8 0',
+					finger: 'M3 9a9.5 9.5 0 0 1 18 0M3 14v-2M6 17q1-2 1-6a5 5 0 0 1 10 0q0 6-3 11M21 12q0 5-2 8M9 20q3-4 3-9',
+					lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+					bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21q2 2 4 0',
+					mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',
+					scan: 'M3 8V4h5M16 4h5v4M3 16v4h5M16 20h5v-4M2 12h20M7 9h10M7 15h6',
+					file: 'M14 2H5v20h14V7zM14 2v5h5M9 12h6M9 16h6',
+					chat: 'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
+					send: 'm3 3 19 9-19 9 3-9zM6 12h16',
+					shield: 'M12 22s8-3 8-11V5l-8-3-8 3v6c0 8 8 11 8 11Z M9 12l2 2 4-5',
+					pc: 'M4 4h16a2 2 0 0 1 2 2v10H2V6a2 2 0 0 1 2-2Z M12 16v4 M7 20h10',
+					phone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z M11 18h2',
+					user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+					next: 'm9 18 6-6-6-6',
+					back: 'm15 18-6-6 6-6',
+					close: 'M6 6l12 12M18 6 6 18',
+					check: 'm4 12 5 5L20 6',
+					clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',
+					tasks: 'M9 6h12M9 12h12M9 18h12M2 6l1 1 2-2M2 12l1 1 2-2M2 18l1 1 2-2',
+				};
+				function icon(name) {
+					return `<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+				}
+
+				// Inert demonstration QR payloads. No access or payment data.
+				const phoneQr =
+					'<svg class="demo-qr" viewBox="0 0 29 29" aria-hidden="true" shape-rendering="crispEdges"><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM19 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM19 17h1v1h-1zM22 17h1v1h-1zM24 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM4 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM24 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM22 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM15 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM24 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1z"/></svg>';
+				const billQr =
+					'<svg class="demo-qr" viewBox="0 0 29 29" aria-hidden="true" shape-rendering="crispEdges"><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM4 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM15 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM21 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM17 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM4 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM16 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM22 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1z"/></svg>';
+
+				// All new demo state is confined to the active account and this page load.
+				function mobileTools() {
+					return {
+						person: 'Margrit Häfliger',
+						phones: ['iPhone 14'],
+						blocked: [],
+						bio: null,
+						loginPush: true,
+						shiftPush: true,
+						inbox: [
+							{ type: 'shift', time: '14:10' },
+							{ type: 'care', time: '13:55' },
+							{ type: 'bill', time: '10:20' },
+						],
+						files: [{ bill: true, title: 'Medica Demo AG', amount: '245.80', ref: '2026-0003', time: '10:20' }],
+						notes: [],
+						scanBill: false,
+						chatDraft: '',
+						handoffDraft: '',
+						channel: 'messages',
+						messages: [
+							{ name: 'Daniel Moser', text: copy.greeting, time: '13:45' },
+							{ name: 'Lea Frei', text: copy.chat_sample, time: '13:52' },
+						],
+						handoffs: [{ name: 'Daniel Moser', text: copy.sample_handoff, shift: copy.late, time: '13:55' }],
+					};
+				}
+				const demoDialog = document.getElementById('toolDialog');
+				const sampleCodes = { unlock: '2468', recover: '581942' };
+				const now = () => new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+				function toolButton(action, label, style = 'outline', name = '') {
+					return `<button type="button" class="btn btn-${style}" data-tool="${action}">${name ? icon(name) : ''}${label}</button>`;
+				}
+				function toolLink(screen, name, title, description) {
+					return `<button type="button" class="list-row" data-go="${screen}">${icon(name)}${rowText(title, description)}${icon('next')}</button>`;
+				}
+				function actions(items) {
+					return `<div class="tool-grid" role="group" aria-label="${copy.shortcuts}">${items.map(([screen, name, title]) => `<button type="button" data-go="${screen}">${icon(name)}${title}</button>`).join('')}</div>`;
+				}
+				function shortcuts() {
+					return actions([
+						['chat', 'chat', copy.chat],
+						['scanner', 'scan', copy.scan],
+						['voice', 'mic', copy.voice],
+						['security', 'shield', copy.security],
+					]);
+				}
+				function toolPanel(title, body, { locked = false, focus = false } = {}) {
+					demoDialog.toggleAttribute('data-locked', locked);
+					demoDialog.innerHTML = `<div class="auth-panel">
+				 <div class="section-head"><h2 class="page-title" tabindex="-1" id="toolTitle" ${focus ? '' : 'autofocus'}>${title}</h2>
+				 ${locked ? '' : `<button class="icon-btn" type="button" data-tool="close" aria-label="${copy.close}">${icon('close')}</button>`}</div>
+				 ${body}</div>`;
+					if (!demoDialog.open) demoDialog.showModal();
+					else demoDialog.querySelector('[autofocus]')?.focus();
+					demoDialog.scrollTop = 0;
+				}
+				function finishTool(message) {
+					demoDialog.close();
+					render();
+					if (message) showToast(message);
+				}
+				demoDialog.addEventListener('close', () => {
+					if (demoDialog.open) return;
+					demoDialog.replaceChildren();
+					stopTimer();
+				});
+				demoDialog.addEventListener('cancel', (event) => {
+					if (demoDialog.hasAttribute('data-locked')) event.preventDefault();
+				});
+				function queueWrite(item) {
+					if (state.offline) {
+						state.pendingWrites++;
+						item.pending = true;
+					}
+					return item;
+				}
+				function syncTools() {
+					const w = workspace();
+					for (const item of [...w.messages, ...w.handoffs, ...w.files, ...w.notes]) item.pending = false;
+				}
+				function requireOnline() {
+					if (!state.offline) return true;
+					showToast(copy.network);
+					return false;
+				}
+				function securityTools() {
+					const w = workspace();
+					return `<div class="list-group">
+				 <button type="button" class="list-row" data-tool="bio">${icon('face')}${rowText(copy.bio, w.bio || copy.bio_choice)}${icon('next')}</button>
+				 ${w.bio ? `<button type="button" class="list-row" data-tool="lock">${icon('lock')}${copy.lock}${icon('next')}</button>` : ''}
+				 ${toolLink('alerts', 'bell', copy.push, copy.logins + ' · ' + copy.shifts)}
+				 </div>
+				 <div class="section-head"><h2 class="section-title">${copy.devices}</h2></div>
+				 <div class="list-group">
+				 ${w.phones
+						.map(
+							(name, i) => `<div class="list-row">${icon('phone')}${rowText(name, w.city)}
+				 <button class="btn btn-ghost security-danger" type="button" aria-label="${copy.lost} · ${name}" data-tool="lost" data-index="${i}">${copy.lost}</button></div>`,
+						)
+						.join('')}
+				 ${w.blocked.map((name) => `<div class="list-row security-danger">${icon('lock')}${rowText(name, copy.blocked)}</div>`).join('')}
+				 ${
+						w.recovery
+							? `<button type="button" class="list-row" data-tool="recover">${icon('shield')}${copy.restore}${icon('next')}</button>`
+							: `<button type="button" class="list-row" data-tool="pair">${icon('scan')}${rowText(copy.pair, copy.pair_detail)}${icon('next')}</button>`
+					}
+				 </div>`;
+				}
+				function showBio() {
+					toolPanel(
+						copy.bio,
+						`<p class="security-copy">${copy.bio_help}</p>
+				 ${toolButton('face', 'Face ID', 'outline', 'face')}${toolButton('finger', copy.finger, 'outline', 'finger')}
+				 ${workspace().bio ? toolButton('disable', copy.disable, 'ghost') : ''}`,
+					);
+				}
+				function codeForm(action, label) {
+					const code = sampleCodes[action];
+					return `<form method="dialog" data-entry="${action}" aria-labelledby="toolTitle" novalidate>
+				 <label class="label" for="demoCode">${label}</label>
+				 <input class="input mono" id="demoCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="${code.length}" required aria-describedby="codeHint">
+				 <div class="security-copy" id="codeHint">${copy.demo_code} · <strong class="mono">${code}</strong></div>
+				 <p role="alert" class="field-error" id="codeError"></p>
+				 <button type="submit" class="btn btn-primary">${copy.code_check}</button></form>`;
+				}
+				function lockDemo(failed = false) {
+					const method = workspace().bio;
+					toolPanel(
+						copy.locked,
+						`<div class="demo-symbol">${icon(method === 'Face ID' ? 'face' : 'finger')}</div>
+				 <p class="demo-center security-copy">${copy.demo_label} · ${method}</p>
+				 ${failed ? `<p role="alert" class="field-error">${copy.not_recognised}</p>` : ''}
+				 ${toolButton('unlock', copy.unlock.replace('{method}', method), 'primary')}
+				 ${failed ? codeForm('unlock', copy.demo_code) : toolButton('failed', copy.try_fail, 'ghost')}`,
+						{ locked: true },
+					);
+				}
+				function pairPhone() {
+					const w = workspace();
+					if (!requireOnline()) return;
+					const device = 'Pixel ' + (8 + w.phones.length + w.blocked.length);
+					toolPanel(
+						copy.pair,
+						`<p class="security-copy">${copy.pair_info}</p>${phoneQr}
+				 <div class="demo-center">${esc(TENANTS[state.tenant].name)} · ${device}</div>
+				 ${toolButton('paired-scan', copy.scan_demo, 'primary', 'scan')}`,
+					);
+					demoDialog.dataset.device = device;
+				}
+				function showLost(i) {
+					if (!requireOnline()) return;
+					const name = workspace().phones[i];
+					toolPanel(
+						copy.block,
+						`<div class="auth-context">${rowText(name, TENANTS[state.tenant].user)}</div>
+				 <p>${copy.block_note}</p>
+				 <button type="button" class="btn btn-outline security-danger" data-tool="block" data-index="${i}">${copy.block}</button>
+				 <button type="button" class="btn btn-ghost" data-tool="close" autofocus>${copy.cancel}</button>`,
+						{ focus: true },
+					);
+				}
+				function recover() {
+					if (!requireOnline()) return;
+					toolPanel(
+						copy.restore,
+						`<p class="security-copy">${copy.recovery_help}</p>
+				 <div class="auth-context">${icon('shield')}${copy.card_code}</div>
+				 ${codeForm('recover', copy.recover_code)}`,
+					);
+				}
+				function deviceAction(action, i) {
+					const w = workspace();
+					switch (action) {
+						case 'bio':
+							return showBio();
+						case 'face':
+						case 'finger':
+						case 'disable':
+							w.bio = action === 'disable' ? null : action === 'face' ? 'Face ID' : copy.finger;
+							recordActivity(w.bio ? copy.bio_on : copy.bio_off, copy.current);
+							return finishTool(w.bio ? copy.bio_on : copy.bio_off);
+						case 'lock':
+							return lockDemo();
+						case 'failed':
+							return lockDemo(true);
+						case 'unlock':
+							return demoDialog.close();
+						case 'pair':
+							return pairPhone();
+						case 'paired-scan':
+							return toolPanel(
+								copy.scanned,
+								`<div class="demo-symbol">${icon('phone')}</div><div class="auth-context">${rowText(demoDialog.dataset.device, TENANTS[state.tenant].user + ' · ' + w.city)}</div>${toolButton('trust', copy.trust, 'primary')}${toolButton('close', copy.cancel, 'ghost')}`,
+							);
+						case 'trust': {
+							const name = demoDialog.dataset.device;
+							w.phones.push(name);
+							recordActivity(w.recovery ? copy.restored : copy.paired, name);
+							const result = w.recovery ? copy.restored : copy.paired;
+							w.recovery = false;
+							return finishTool(result);
+						}
+						case 'lost':
+							return showLost(i);
+						case 'block': {
+							const [name] = w.phones.splice(i, 1);
+							w.blocked.push(name);
+							w.recovery = true;
+							recordActivity(copy.blocked, name);
+							render();
+							return toolPanel(
+								copy.blocked,
+								`<div class="auth-context">${rowText(name, copy.blocked)}</div>${toolButton('recover', copy.restore, 'primary')}`,
+							);
+						}
+						case 'recover':
+							return recover();
+					}
+				}
+				function alertTitle(type) {
+					return { login: copy.login_alert, shift: copy.shift_alert, bill: copy.bill_alert, care: copy.care_alert }[
+						type
+					];
+				}
+				function alertCount() {
+					return workspace().inbox.filter((item) => !item.read).length;
+				}
+				function updateBell() {
+					const count = alertCount(),
+						bell = document.getElementById('alertBell');
+					bell.setAttribute('aria-label', count ? copy.unread.replace('{count}', count) : copy.alerts);
+					bell.querySelector('span').textContent = count || '';
+					bell.querySelector('span').hidden = !count;
+				}
+				function noticeSummary(item) {
+					const latest = state.vitals[0];
+					const details = {
+						care: workspace().person + ' · ' + latest.sys + '/' + latest.dia,
+						shift: 'Peter Zaugg · 16:30',
+						bill: '2026-0003',
+						login: pcName,
+					};
+					return details[item.type] + ' · ' + item.time;
+				}
+				function renderAlerts() {
+					const w = workspace();
+					return `${subPageTitle(copy.alerts)}
+				 ${authEntry()}
+				 <div class="card">
+				 <h2 class="section-title">${copy.push}</h2>
+				 <p class="security-copy">${copy.push_intro}</p>
+				 ${['login', 'shift']
+						.map(
+							(kind) => `<div class="section-head push-setting">
+ <span id="${kind}Label">${kind === 'login' ? copy.logins : copy.shifts}</span>
+				 <button class="switch" type="button" role="switch" aria-labelledby="${kind}Label" aria-checked="${w[kind + 'Push']}" data-tool="toggle-push" data-kind="${kind}"><span class="switch-thumb"></span></button></div>`,
+						)
+						.join('')}
+				 <div class="demo-columns">${toolButton('login', copy.test_login)}${toolButton('shift', copy.test_shift)}</div></div>
+				 <div class="section-head"><h2 class="section-title">${copy.alert_list} · ${alertCount()}</h2>
+				 ${alertCount() ? toolButton('read', copy.mark_read, 'ghost') : ''}</div>
+				 <div class="list-group">${w.inbox
+						.map(
+							(item, i) => `<button type="button" class="list-row" data-tool="notice" data-index="${i}">
+				 ${icon({ login: 'shield', shift: 'clock', bill: 'scan', care: 'user' }[item.type])}
+				 ${rowText(alertTitle(item.type), noticeSummary(item) + (item.read ? ' · ' + copy.read : ''))}
+				 ${item.read ? '' : '<span class="dot dot-primary"></span>'}${icon('next')}</button>`,
+						)
+						.join('')}</div>`;
+				}
+				function pushDemo(kind) {
+					if (!requireOnline()) return;
+					const w = workspace();
+					if (!w[kind + 'Push']) return showToast(copy.push_off);
+					if (kind === 'login') w.inbox = w.inbox.filter((item) => item.type !== 'login');
+					w.inbox.unshift({ type: kind, time: now() });
+					render();
+					const banner = document.getElementById('pushBanner');
+					banner.innerHTML = `<button type="button" class="list-row" data-tool="notice" data-index="0">${icon('bell')}${rowText('CLinks · ' + copy.now, alertTitle(kind))}${icon('next')}</button>
+				 <button type="button" class="icon-btn" data-tool="dismiss" aria-label="${copy.dismiss}">${icon('close')}</button>`;
+					banner.hidden = false;
+				}
+				function openNotice(index) {
+					const item = workspace().inbox[index];
+					if (item.type === 'login' && !requireOnline()) return;
+					item.read = true;
+					hidePush();
+					if (item.type === 'login') {
+						workspace().inbox.splice(index, 1);
+						render();
+						startChallenge();
+						return;
+					}
+					if (item.type === 'bill') {
+						navigate('scanner');
+						return showFile(workspace().files.length - 1);
+					}
+					if (item.type === 'shift') {
+						state.visitsPeriod = 'day';
+						state.visitsDay = 2;
+						state.visitsFilter = 'open';
+						navigate('visits');
+						return;
+					}
+					state.careTab = 'vitals';
+					navigate('care');
+				}
+				function hidePush() {
+					const banner = document.getElementById('pushBanner');
+					banner.hidden = true;
+					banner.replaceChildren();
+				}
+
+				function samplePaper(bill) {
+					const w = workspace();
+					return `<div class="scan-stage"><div class="scan-paper">
+				 <strong>${bill ? copy.bill : copy.sample_doc}</strong>
+				 <small>${bill ? 'Medica Demo AG' : w.person}</small>
+				 <div class="paper-lines"></div>
+				 ${bill ? `<div class="paper-footer">${billQr}<strong class="mono">CHF 128.50</strong></div>` : `<div class="paper-footer">${icon('check')}<small>${copy.demo_label}</small></div>`}
+				 </div></div>`;
+				}
+				function renderScanner() {
+					const w = workspace();
+					return `${subPageTitle(copy.scan_title)}
+				 <div class="segmented full" role="group" aria-label="${copy.scan}">
+				 <button type="button" data-tool="document" aria-pressed="${!w.scanBill}">${copy.doc}</button>
+				 <button type="button" data-tool="invoice" aria-pressed="${w.scanBill}">${copy.bill}</button></div>
+				 ${samplePaper(w.scanBill)}
+				 <p class="security-copy">${copy.scan_help}</p>
+				 ${toolButton('scan', copy.scan_demo, 'primary', 'scan')}
+				 <h2 class="section-title">${copy.saved}</h2>
+				 <div class="list-group">${w.files
+						.map(
+							(file, i) => `<button class="list-row" type="button" data-tool="file" data-index="${i}">
+				 ${icon('file')}${rowText(file.title, (file.bill ? copy.bill + ' · CHF ' + file.amount : copy.doc) + ' · ' + (file.pending ? copy.pending_send : file.reviewed ? copy.reviewed : file.time))}
+				 ${icon('next')}</button>`,
+						)
+						.join('')}</div>`;
+				}
+				function field(name, label, value, multiline = false) {
+					const key = 'entry-' + name;
+					return `<div class="field"><label for="${key}" class="label">${label}</label>
+				 ${
+						multiline
+							? `<textarea class="input" rows="5" id="${key}" name="${name}" maxlength="600" required>${esc(value)}</textarea>`
+							: `<input class="input" type="text" id="${key}" name="${name}" maxlength="100" value="${esc(value)}" ${name === 'amount' ? 'inputmode="decimal"' : ''} required>`
+					}
+				 <p class="field-error" id="${key}-error" role="alert"></p></div>`;
+				}
+				function editPanel(heading, kind, body, label, secondary = '') {
+					toolPanel(
+						heading,
+						`<form class="edit-form" method="dialog" data-entry="${kind}" aria-labelledby="toolTitle" novalidate>
+				 ${body}<button class="btn btn-primary" type="submit">${label}</button>${secondary}</form>`,
+					);
+				}
+				function reviewScan() {
+					const w = workspace();
+					const body = w.scanBill
+						? field('title', copy.recipient, 'Medica Demo AG') +
+							field('amount', copy.amount, '128.50') +
+							field('ref', copy.reference, 'DEMO-2026-041') +
+							`<p class="security-copy">${copy.bill_note}</p>`
+						: field('title', copy.filename, copy.sample_doc + ' · ' + w.person);
+					editPanel(copy.review, 'scan', body, copy.save_scan, toolButton('close', copy.rescan, 'ghost'));
+				}
+				function showFile(i) {
+					const file = workspace().files[i];
+					const details = file.bill
+						? `${rowText(copy.recipient, file.title)}${rowText(copy.amount, file.amount)}${rowText(copy.reference, file.ref)}<p class="security-copy">${copy.bill_note}</p>`
+						: `${rowText(copy.filename, file.title)}${samplePaper(false)}`;
+					toolPanel(
+						file.bill ? copy.bill : copy.doc,
+						`${details}
+				 ${file.bill && !file.reviewed ? `<button class="btn btn-primary" type="button" data-tool="reviewed" data-index="${i}">${copy.bill_review}</button>` : `<p class="status-inline">${icon('check')}${file.reviewed ? copy.reviewed : copy.saved} · ${file.time}</p>`}`,
+					);
+				}
+				function saveScan(form) {
+					const { title, amount, ref } = form.elements;
+					const file = { title: title.value.trim(), bill: workspace().scanBill, time: now() };
+					if (file.bill) {
+						const value = amount.value.trim().replace(',', '.');
+						if (!/^[0-9]{1,8}(\.[0-9]{1,2})?$/.test(value) || Number(value) <= 0)
+							return invalidField(amount, 'entry-amount-error', copy.amount_error);
+						file.amount = Number(value).toFixed(2);
+						file.ref = ref.value.trim();
+					}
+					workspace().files.unshift(queueWrite(file));
+					finishTool(copy.saved_scan);
+				}
+
+				function renderVoice() {
+					const w = workspace();
+					return `${subPageTitle(copy.voices)}<div class="card">
+				 <div class="status-inline">${icon('user')}${w.person} · ${copy.today}</div>
+				 <p class="security-copy">${copy.voice_info}</p>
+				 ${toolButton('record', copy.record, 'primary', 'mic')}</div>
+				 <h2 class="section-title">${copy.saved} · ${w.notes.length}</h2>
+				 ${
+						w.notes
+							.map(
+								(note, i) => `<article class="card">
+				 <div class="section-head"><strong>${note.name}</strong><span class="security-copy">${note.pending ? copy.pending_send : note.time}</span></div>
+				 <p class="message-text">${esc(note.text)}</p>
+				 <button class="btn btn-outline" type="button" data-tool="from-note" data-index="${i}">${copy.as_handoff}</button></article>`,
+							)
+							.join('') || `<p class="security-copy">${copy.notes_empty}</p>`
+					}`;
+				}
+				let recordTimer;
+				function stopTimer() {
+					clearInterval(recordTimer);
+				}
+				function beginRecording() {
+					const start = Date.now();
+					toolPanel(
+						copy.voice,
+						`<div class="demo-symbol recording">${icon('mic')}</div>
+				 <p class="demo-center">${copy.recording}</p>
+				 <strong id="recordTimer" class="mono demo-center" role="timer">00:00</strong>
+				 <p class="security-copy">${copy.voice_info}</p>
+				 ${toolButton('stop', copy.stop, 'primary')}${toolButton('close', copy.discard, 'ghost')}`,
+					);
+					const timer = document.getElementById('recordTimer');
+					recordTimer = setInterval(() => {
+						timer.textContent = formatDuration(Math.floor((Date.now() - start) / 1000)).slice(-5);
+					}, 500);
+				}
+				function reviewNote() {
+					stopTimer();
+					const sample = state.tenant === 'spitex' ? copy.sample_note : copy.sample_physio;
+					editPanel(
+						copy.voice,
+						'voice',
+						`<strong>${workspace().person}</strong>${field('text', copy.transcript, sample, true)}`,
+						copy.save_note,
+						toolButton('close', copy.discard, 'ghost'),
+					);
+				}
+				function messageInfo(item) {
+					const status = item.pending ? copy.pending_send : item.mine ? copy.sent : '';
+					return `<div class="section-head"><strong>${esc(item.name)}</strong><span class="security-copy">${item.time}</span></div>
+				 <p class="message-text">${esc(item.text)}</p>${status ? `<span class="security-copy">${status}</span>` : ''}`;
+				}
+				function handoffCard(item, i) {
+					const status = item.ack ? copy.acknowledged + ' · ' + item.ack : copy.ack_wait;
+					return `<article class="card">
+				 <div class="section-head"><strong>${workspace().person}</strong><span class="badge badge-primary">${item.shift}</span></div>
+				 ${messageInfo(item)}<p class="status-inline">${icon(item.ack ? 'check' : 'clock')}${status}</p>
+				 ${item.ack || item.pending ? '' : `<button type="button" class="btn btn-outline" data-tool="ack" data-index="${i}">${item.mine ? copy.ack_sim : copy.ack}</button>`}
+				 </article>`;
+				}
+				function renderChat() {
+					const w = workspace(),
+						talk = w.channel === 'messages';
+					return `${subPageTitle(copy.chat)}
+				 <div class="segmented full" role="group" aria-label="${copy.team}">
+				 <button type="button" data-tool="messages" aria-pressed="${talk}">${copy.conversation}</button>
+				 <button type="button" data-tool="handoffs" aria-pressed="${!talk}">${copy.handoffs} · ${w.handoffs.filter((h) => !h.ack).length}</button></div>
+				 <p class="security-copy">${copy.chat_note}</p>
+				 ${
+						talk
+							? `<div class="chat-feed" role="log" aria-label="${copy.conversation}" tabindex="0">
+				 ${w.messages.map((m) => `<div class="bubble ${m.mine ? 'mine' : ''}">${messageInfo(m)}</div>`).join('')}</div>
+				 <form class="chat-compose" id="chatForm" method="post" aria-labelledby="chatLabel" novalidate>
+				 <label class="label" id="chatLabel" for="chatText">${copy.chat_input}</label>
+				 <div class="chat-line"><input class="input" id="chatText" name="message" type="text" required maxlength="600" enterkeyhint="send" value="${esc(w.chatDraft)}">
+				 <button type="submit" class="btn btn-primary" aria-label="${copy.send}">${icon('send')}</button></div>
+				 <p id="chatError" class="field-error" role="alert"></p></form>`
+							: toolButton('handoff', copy.new_handoff, 'primary', 'chat') + w.handoffs.map(handoffCard).join('')
+					}`;
+				}
+				function prepareHandoff(text) {
+					const w = workspace();
+					editPanel(
+						copy.handoff,
+						'handoff',
+						`<div class="status-inline">${icon('user')}${w.person}</div>
+				 <label class="field"><span class="label">${copy.handoff_to}</span>
+				 <select class="input" name="shift">${[copy.late, copy.night, copy.early].map((s) => `<option>${s}</option>`).join('')}</select></label>
+				 ${field('text', copy.handoff_text, text || w.handoffDraft, true)}
+				 <p class="security-copy">${copy.chat_note}</p>`,
+						copy.handoff_send,
+						toolButton('discard-handoff', copy.discard, 'ghost'),
+					);
+				}
+				function ownEntry(text) {
+					return queueWrite({ mine: true, name: TENANTS[state.tenant].user, text: text.trim(), time: now() });
+				}
+				document.getElementById('mainContent').addEventListener('submit', (event) => {
+					if (event.target.id !== 'chatForm') return;
+					event.preventDefault();
+					const input = event.target.elements.message;
+					if (!input.value.trim()) return invalidField(input, 'chatError', copy.required);
+					const w = workspace();
+					w.messages.push(ownEntry(input.value));
+					w.chatDraft = '';
+					render();
+					document.getElementById('chatText').focus();
+				});
+				demoDialog.addEventListener('submit', (event) => {
+					event.preventDefault();
+					const form = event.target,
+						kind = form.dataset.entry,
+						w = workspace();
+					if (kind === 'unlock' || kind === 'recover') {
+						const code = form.elements.code;
+						if (code.value !== sampleCodes[kind]) return invalidField(code, 'codeError', copy.wrong_code);
+						return kind === 'unlock' ? demoDialog.close() : pairPhone();
+					}
+					for (const input of form.querySelectorAll('[required]')) {
+						if (!input.value.trim()) return invalidField(input, input.id + '-error', copy.required);
+					}
+					if (kind === 'scan') return saveScan(form);
+					const entry = ownEntry(form.elements.text.value);
+					if (kind === 'voice') {
+						w.notes.unshift(entry);
+						return finishTool(copy.note_saved);
+					}
+					entry.shift = form.elements.shift.value;
+					w.handoffs.unshift(entry);
+					w.handoffDraft = '';
+					w.channel = 'handoffs';
+					demoDialog.close();
+					navigate('chat');
+				});
+				function handleTool(t) {
+					const w = workspace(),
+						action = t.dataset.tool,
+						i = Number(t.dataset.index);
+					switch (action) {
+						case 'back':
+							return navigate(screenHistory.pop() || 'more', true);
+						case 'close':
+							return demoDialog.close();
+						case 'toggle-push': {
+							const key = t.dataset.kind + 'Push';
+							w[key] = !w[key];
+							t.setAttribute('aria-checked', String(w[key]));
+							hidePush();
+							return;
+						}
+						case 'shift':
+						case 'login':
+							return pushDemo(action);
+						case 'notice':
+							return openNotice(i);
+						case 'dismiss':
+							return hidePush();
+						case 'read':
+							w.inbox.forEach((item) => (item.read = true));
+							hidePush();
+							return render();
+						case 'document':
+						case 'invoice':
+							w.scanBill = action === 'invoice';
+							render();
+							document.querySelector('[data-tool="' + action + '"]').focus();
+							return;
+						case 'bills':
+							w.scanBill = true;
+							return navigate('scanner');
+						case 'scan':
+							return reviewScan();
+						case 'file':
+							return showFile(i);
+						case 'reviewed':
+							w.files[i].reviewed = true;
+							queueWrite(w.files[i]);
+							return finishTool(copy.reviewed);
+						case 'view-notes':
+							return navigate('voice');
+						case 'record':
+							return beginRecording();
+						case 'stop':
+							return reviewNote();
+						case 'from-note':
+							return prepareHandoff(w.notes[i].text);
+						case 'messages':
+						case 'handoffs':
+							w.channel = action;
+							render();
+							document.querySelector('[data-tool="' + action + '"]').focus();
+							return;
+						case 'handoff':
+							return prepareHandoff();
+						case 'discard-handoff':
+							w.handoffDraft = '';
+							return demoDialog.close();
+						case 'ack': {
+							const item = w.handoffs[i];
+							if (item.mine && !requireOnline()) return;
+							item.ack = item.mine ? 'Lea Frei' : TENANTS[state.tenant].user;
+							queueWrite(item);
+							render();
+							return showToast(copy.acknowledged);
+						}
+						default:
+							return deviceAction(action, i);
+					}
+				}
+
+				const workspaces = {
+					spitex: demoWorkspace('Lyss', [
+						[copy.handover, copy.today],
+						[copy.order, copy.today],
+						[copy.call, copy.tomorrow],
+						[copy.tour, copy.friday],
+					]),
+					physio: demoWorkspace('Biel/Bienne', [
+						[copy.physio, copy.today],
+						[copy.rooms, copy.tomorrow],
+					]),
+				};
+				function demoWorkspace(city, items) {
+					return {
+						city,
+						...mobileTools(),
+						sessions: ['Safari · iPad'],
+						history: [],
+						tasks: items.map(([title, due]) => ({ title, due, done: false })),
+						completed: false,
+					};
+				}
+				function workspace() {
+					return workspaces[state.tenant];
+				}
+				const pcName = 'Chrome · Windows 11';
+				function rowText(title, sub) {
+					return `<span class="list-row-main"><span class="list-row-title">${esc(title)}</span><span class="list-row-sub">${esc(sub)}</span></span>`;
+				}
+				function subPageTitle(title) {
+					return `<div class="sub-page"><button type="button" class="icon-btn" data-tool="back" aria-label="${copy.previous}">${icon('back')}</button>
+						<h1 class="page-title" tabindex="-1">${title}</h1></div>`;
+				}
+				function authEntry() {
+					return `<button type="button" class="auth-entry" data-action="authenticate">${icon('shield')}
+						${rowText(copy.request, pcName + ' · ' + workspace().city)}
+						<span class="badge">${copy.demo}</span>${icon('next')}</button>`;
+				}
+				function recordActivity(title, device) {
+					workspace().history.unshift({ title, device, time: now() });
+				}
+				function renderSecurity() {
+					return `${subPageTitle(copy.security)}
+						<div class="card">
+						<div class="status-inline">${icon('shield')} ${esc(TENANTS[state.tenant].user)} · ${copy.demo}</div>
+						<p class="security-copy">${copy.demo_note}</p>
+						${
+							state.offline
+								? `<p class="security-copy">${copy.offline}</p><button type="button" class="btn btn-outline" data-action="toggle-offline">${copy.connect}</button>`
+								: `<button type="button" class="btn btn-primary" data-action="authenticate">${copy.simulate}</button>`
+						}
+						</div>
+						${securityTools()}<div id="securityDetails">${securityDetails()}</div>`;
+				}
+				function securityDetails() {
+					const { sessions, history, city } = workspace();
+					return `<h2 class="section-title">${copy.sessions}</h2>
+						<div class="list-group">
+						<div class="list-row"><span class="device-icon">${icon('phone')}</span>${rowText('CLinks Mobile', copy.current + ' · ' + city)}</div>
+						${sessions
+							.map(
+								(
+									device,
+									index,
+								) => `<div class="list-row"><span class="device-icon">${icon(device === pcName ? 'pc' : 'phone')}</span>
+						${rowText(device, city + ' · CH')}
+						${state.offline ? '' : `<button type="button" class="btn btn-ghost security-danger" data-logout="${index}" aria-label="${copy.logout} · ${device}">${copy.logout}</button>`}</div>`,
+							)
+							.join('')}
+						</div>
+						<h2 class="section-title">${copy.history}</h2>
+						${
+							history.length
+								? `<div class="list-group">${history.map((event) => `<div class="list-row">${rowText(event.title, event.device)}<time class="mono security-copy">${event.time}</time></div>`).join('')}</div>`
+								: `<p class="security-copy">${copy.empty_history}</p>`
+						}`;
+				}
+
+				const authDialog = document.getElementById('authDialog');
+				const desktop = matchMedia('(min-width:800px)');
+				let challenge = null;
+				let lastNumber = 0;
+				function showAuthPanel(html, variant = '') {
+					authDialog.innerHTML = `<div class="auth-panel ${variant}">${html}</div>`;
+					if (!authDialog.open) authDialog.showModal();
+					else authDialog.querySelector('[autofocus]')?.focus();
+					authDialog.scrollTop = 0;
+				}
+				function matchDesktop() {
+					const preview = authDialog.querySelector('details');
+					if (preview) preview.open = desktop.matches;
+				}
+				desktop.addEventListener('change', matchDesktop);
+				function startChallenge() {
+					if (state.offline) {
+						navigate('security');
+						return;
+					}
+					const account = TENANTS[state.tenant];
+					const previous = lastNumber;
+					do {
+						lastNumber = 10 + Math.floor(Math.random() * 90);
+					} while (lastNumber === previous);
+					challenge = { number: lastNumber, expires: Date.now() + 90000, attempts: 0 };
+					authDialog.setAttribute('data-pending', '');
+					showAuthPanel(`
+
+						<div class="page-head"><span class="status-inline">${icon('shield')} ${copy.demo}</span>
+						<button type="button" class="icon-btn" data-auth="close" aria-label="${copy.close}">${icon('close')}</button></div>
+						<h2 id="authTitle" class="page-title" tabindex="-1" autofocus>${copy.request}</h2>
+						<p>${copy.instruction}</p>
+						<div class="auth-context">
+						<div>${icon('user')}${rowText(account.user, account.name)}</div>
+						<div>${icon('pc')}${rowText(pcName, workspace().city + ' · CH')}
+						<span class="status-inline mono" role="timer">${icon('clock')}<span id="authTime">01:30</span></span></div></div>
+						<details class="pc-display" ${desktop.matches ? 'open' : ''}>
+						<summary><span class="reveal-text">${copy.reveal}</span><span class="hide-text">${copy.hide}</span></summary>
+						<div class="pc-label">${icon('pc')} ${copy.pc} · CLinks</div>
+						<div class="pc-content"><p>${copy.prompt}</p><strong class="pc-number mono">${challenge.number}</strong>
+						<span class="status-inline"><span class="dot dot-primary"></span>${copy.waiting}</span></div></details>
+						<form method="dialog" aria-labelledby="authTitle" id="numberForm" novalidate>
+						<div class="field"><label class="label" for="matchNumber">${copy.number}</label>
+						<input class="input mono" id="matchNumber" name="number" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" spellcheck="false" autocorrect="off" pattern="[0-9]{2}" required maxlength="2" placeholder="––">
+						<p class="field-error" role="alert" id="numberError"></p></div>
+						<button type="submit" class="btn btn-primary">${copy.approve}</button>
+						<button type="button" class="btn btn-ghost security-danger" data-auth="deny">${copy.reject}</button>
+						</form>`);
+					challenge.timer = setInterval(tickChallenge, 500);
+				}
+				function tickChallenge() {
+					if (!challenge || !authDialog.open) return;
+					const remaining = Math.ceil((challenge.expires - Date.now()) / 1000);
+					if (remaining <= 0) return finishChallenge('expired');
+					document.getElementById('authTime').textContent = formatDuration(remaining).slice(-5);
+				}
+				function clearChallenge() {
+					clearInterval(challenge?.timer);
+					challenge = null;
+					authDialog.removeAttribute('data-pending');
+				}
+				function finishChallenge(result) {
+					if (!challenge) return;
+					clearChallenge();
+					const approved = result === 'approved';
+					const retry = result === 'expired' || result === 'failed';
+					if (approved && !workspace().sessions.includes(pcName)) workspace().sessions.unshift(pcName);
+					recordActivity(copy[result], pcName);
+					if (state.screen === 'security') {
+						// Update the session list without replacing the button that opened the dialog.
+						const current = document.getElementById('securityDetails');
+						current.innerHTML = securityDetails();
+					}
+					const mark = approved ? 'check' : result === 'expired' ? 'clock' : 'close';
+					showAuthPanel(
+						`
+						<span class="result-mark ${approved ? 'security-good' : 'security-danger'}">${icon(mark)}</span>
+						<h2 id="authTitle" class="page-title" tabindex="-1" autofocus>${copy[result]}</h2>
+						<p class="security-copy">${copy[result + '_note']}</p>
+						<button class="btn btn-primary" type="button" data-auth="${retry ? 'retry' : 'security'}">${retry ? copy.retry : copy.security}</button>
+						<button class="btn btn-ghost" type="button" data-auth="close">${copy.close}</button>`,
+						'auth-result',
+					);
+				}
+				function confirmLogout(index) {
+					const device = workspace().sessions[index];
+					if (!device || state.offline) return;
+					showAuthPanel(`<h2 id="authTitle" class="page-title">${copy.end}</h2>
+						<div class="auth-context"><div>${icon(device === pcName ? 'pc' : 'phone')}${rowText(device, workspace().city + ' · CH')}</div></div>
+						<p>${copy.logout_note}</p>
+						<button type="button" class="btn btn-outline security-danger" data-end="${index}">${copy.logout}</button>
+						<button type="button" class="btn btn-ghost" data-auth="close" autofocus>${copy.cancel}</button>`);
+				}
+				authDialog.addEventListener('close', () => {
+					if (authDialog.open) return;
+					clearChallenge();
+					authDialog.replaceChildren();
+				});
+				authDialog.addEventListener('click', (event) => {
+					const button = event.target.closest('button');
+					if (!button) return;
+					if (button.dataset.end !== undefined && !state.offline) {
+						const [device] = workspace().sessions.splice(Number(button.dataset.end), 1);
+						recordActivity(copy.ended, device);
+						authDialog.close();
+						navigate('security');
+						showToast(copy.ended);
+					}
+					switch (button.dataset.auth) {
+						case 'close':
+							authDialog.close();
+							break;
+						case 'security':
+							authDialog.close();
+							navigate('security');
+							break;
+						case 'deny':
+							finishChallenge('denied');
+							break;
+						case 'retry':
+							startChallenge();
+							break;
+					}
+				});
+				function invalidField(field, errorId, message) {
+					const hint = field.id === 'demoCode' ? 'codeHint' : '';
+					const error = document.getElementById(errorId);
+					field.setAttribute('aria-invalid', 'true');
+					field.setAttribute('aria-describedby', [hint, errorId].filter(Boolean).join(' '));
+					error.textContent = message;
+					field.focus();
+					field.select();
+					field.oninput = () => {
+						field.removeAttribute('aria-invalid');
+						if (hint) field.setAttribute('aria-describedby', hint);
+						else field.removeAttribute('aria-describedby');
+						error.textContent = '';
+						field.oninput = null;
+					};
+				}
+				authDialog.addEventListener('submit', (event) => {
+					event.preventDefault();
+					if (!challenge || state.offline) return;
+					if (Date.now() >= challenge.expires) return finishChallenge('expired');
+					const field = event.target.elements.number;
+					if (!field.validity.valid) return invalidField(field, 'numberError', copy.format);
+					if (field.value === String(challenge.number)) return finishChallenge('approved');
+					challenge.attempts++;
+					if (challenge.attempts >= 3) return finishChallenge('failed');
+					invalidField(field, 'numberError', challenge.attempts === 2 ? copy.last : copy.wrong);
+				});
+
+				function openTaskCount() {
+					return workspace().tasks.filter((task) => !task.done).length;
+				}
+				function renderTasks() {
+					const { tasks, completed, draft = '' } = workspace();
+					const open = openTaskCount();
+					const rows = tasks
+						.map((task, index) =>
+							task.done !== completed
+								? ''
+								: `
+						<label class="list-row task-row">
+						<input type="checkbox" data-task="${index}" ${task.done ? 'checked' : ''}>
+						${rowText(task.title, task.due)}
+						</label>`,
+						)
+						.join('');
+					return `${subPageTitle(copy.tasks)}
+						<form id="taskForm" class="card task-form" aria-labelledby="newTask" method="post" novalidate>
+						<label class="label" id="newTask" for="taskTitle">${copy.task_new}</label>
+						<input class="input" id="taskTitle" name="task" value="${esc(draft)}" required maxlength="120" enterkeyhint="done">
+						<p class="field-error" id="taskError" role="alert"></p>
+						<button type="submit" class="btn btn-primary">${copy.task_add}</button></form>
+						<div class="segmented full" role="group" aria-label="${copy.tasks}">
+						<button type="button" data-completed="false" aria-pressed="${!completed}">${copy.open} · ${open}</button>
+						<button type="button" data-completed="true" aria-pressed="${completed}">${copy.done} · ${tasks.length - open}</button></div>
+						${rows ? `<div class="list-group">${rows}</div>` : `<p class="security-copy">${completed ? copy.task_none : copy.task_empty}</p>`}
+						${state.offline ? `<p class="security-copy">${pendingMessage()}</p>` : ''}`;
+				}
+				function pendingMessage() {
+					return copy.pending.replace('{count}', state.pendingWrites);
+				}
+				function changeTask(task) {
+					task.done = !task.done;
+					if (state.offline) state.pendingWrites++;
+					const queued = state.offline;
+					render();
+					document.querySelector('[data-completed][aria-pressed="true"]').focus({ preventScroll: true });
+					showToast(task.done ? copy.task_done : copy.task_reopened, () => {
+						task.done = !task.done;
+						if (queued && state.offline) state.pendingWrites--;
+					});
+				}
+				document.getElementById('mainContent').addEventListener('submit', (event) => {
+					if (event.target.id !== 'taskForm') return;
+					event.preventDefault();
+					const input = event.target.elements.task;
+					const title = input.value.trim();
+					if (!title) return invalidField(input, 'taskError', copy.task_invalid);
+					const w = workspace();
+					w.tasks.unshift({ title, due: copy.today, done: false });
+					w.draft = '';
+					w.completed = false;
+					if (state.offline) state.pendingWrites++;
+					render();
+					document.getElementById('taskTitle').focus();
+					showToast(copy.task_saved);
+				});
+				function navigate(screen, back = false) {
+					hidePush();
+					if (!toolScreens.includes(screen)) screenHistory.length = 0;
+					else if (!back && screen !== state.screen) screenHistory.push(state.screen);
+					state.screen = screen;
+					render();
+					const main = document.getElementById('mainContent');
+					main.scrollTop = 0;
+					if (document.body.classList.contains('is-phone') || window.innerWidth < 720) window.scrollTo(0, 0);
+					main.querySelector('h1[tabindex]')?.focus({ preventScroll: true });
+				}
+
+				var CONTACTS = [
+					{
+						id: 'c1',
+						name: 'Margrit Häfliger',
+						initials: 'MH',
+						roleKey: 'clients',
+						roleLabel: 'Klientin · KLV A/B',
+						address: 'Beundenweg 14, 3250 Lyss',
+						phone: '+41 32 384 19 40',
+						ahv: '756.4821.9034.12',
+						insurer: 'Helsana',
+						gp: 'Dr. med. Lukas Widmer, Lyss',
+						emergency: 'Claudia Häfliger (Tochter) · +41 79 412 55 10',
+						note: 'Schlüsselbox beim Hauseingang, Code bei der Leitung',
+					},
+					{
+						id: 'c2',
+						name: 'Anna Meier',
+						initials: 'AM',
+						roleKey: 'clients',
+						roleLabel: 'Klientin · KLV B',
+						address: 'Bahnhofstrasse 8, 2502 Biel/Bienne',
+						phone: '+41 32 322 41 08',
+						ahv: '756.3109.7745.88',
+						insurer: 'Visana',
+						gp: 'Hausarztpraxis Seeland',
+						emergency: 'Beat Meier (Sohn) · +41 79 305 18 22',
+						note: 'Möchte nicht vor 08:15 geweckt werden',
+					},
+					{
+						id: 'c3',
+						name: 'Walter Kunz',
+						initials: 'WK',
+						roleKey: 'clients',
+						roleLabel: 'Klient · KLV C',
+						address: 'Mettlenweg 3, 2560 Nidau',
+						phone: '+41 32 331 74 20',
+						ahv: '756.5512.3390.41',
+						insurer: 'CSS',
+						gp: 'Dr. med. Lukas Widmer, Lyss',
+						emergency: 'Elisabeth Kunz · +41 32 331 74 21',
+						note: 'Rollstuhl im Erdgeschoss',
+					},
+					{
+						id: 'c4',
+						name: 'Rosa Bühler',
+						initials: 'RB',
+						roleKey: 'clients',
+						roleLabel: 'Klientin · KLV B',
+						address: 'Dorfstrasse 22, 3270 Aarberg',
+						phone: '+41 32 392 16 05',
+						ahv: '756.7840.1182.63',
+						insurer: 'SWICA',
+						gp: 'Praxis am Stadtplatz Aarberg',
+						emergency: 'Marco Bühler · +41 78 640 90 12',
+						note: 'Kompressionsstrümpfe morgens',
+					},
+					{
+						id: 'c5',
+						name: 'Peter Zaugg',
+						initials: 'PZ',
+						roleKey: 'clients',
+						roleLabel: 'Klient · KLV B',
+						address: 'Schlossstrasse 5, 3250 Lyss',
+						phone: '+41 32 384 62 11',
+						ahv: '756.6094.2217.05',
+						insurer: 'Concordia',
+						gp: 'Hausarztpraxis Seeland',
+						emergency: 'Marlis Zaugg · +41 79 211 47 90',
+						note: 'Klingeln zweimal, Treppe 1. OG',
+					},
+					{
+						id: 'c6',
+						name: 'Daniel Moser',
+						initials: 'DM',
+						roleKey: 'team',
+						roleLabel: 'Team · Fachmann Gesundheit EFZ',
+						address: '3250 Lyss',
+						phone: '+41 79 512 30 44',
+						ahv: '—',
+						insurer: 'Internes Team',
+						gp: '—',
+						emergency: 'Einsatzleitung · +41 32 384 00 10',
+						note: 'Tour Nord · Springer heute 13:00–17:00',
+					},
+					{
+						id: 'c7',
+						name: 'Dr. med. Lukas Widmer',
+						initials: 'LW',
+						roleKey: 'doctors',
+						roleLabel: 'Zuweisende Ärzt:innen',
+						address: 'Hauptstrasse 19, 3250 Lyss',
+						phone: '+41 32 384 22 00',
+						ahv: 'GLN 7601000123456',
+						insurer: 'ZSR W448219',
+						gp: 'Hausarztpraxis Seeland',
+						emergency: 'Praxisempfang',
+						note: 'Verordnungen per HIN-Mail',
+					},
+					{
+						id: 'c8',
+						name: 'Helsana Versicherungen AG',
+						initials: 'HV',
+						roleKey: 'insurers',
+						roleLabel: 'Kostenträger',
+						address: 'Zürichstrasse 130, 8600 Dübendorf',
+						phone: '+41 844 80 81 82',
+						ahv: 'GLN 7601003000012',
+						insurer: 'Tiers garant / KLV',
+						gp: '—',
+						emergency: 'Leistungsabteilung',
+						note: 'Direktabrechnung KLV aktiv',
+					},
+				];
+
+				var DAYS = [
+					{ label: 'Mo', num: '14', count: 4 },
+					{ label: 'Di', num: '15', count: 5 },
+					{ label: 'Mi', num: '16', count: 5 },
+					{ label: 'Do', num: '17', count: 4 },
+					{ label: 'Fr', num: '18', count: 3 },
+					{ label: 'Sa', num: '19', count: 2 },
+					{ label: 'So', num: '20', count: 0 },
+				];
+
+				function esc(s) {
+					return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+				}
+
+				function formatDuration(sec) {
+					var h = String(Math.floor(sec / 3600)).padStart(2, '0');
+					var m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+					var s = String(sec % 60).padStart(2, '0');
+					return h + ':' + m + ':' + s;
+				}
+
+				function showToast(text, onUndo) {
+					var toast = document.getElementById('toast');
+					var toastText = document.getElementById('toastText');
+					var undoBtn = document.getElementById('toastUndoBtn');
+					toastText.textContent = text;
+					if (onUndo) {
+						undoBtn.hidden = false;
+						undoBtn.onclick = function () {
+							onUndo();
+							toast.hidden = true;
+							render();
+						};
+					} else {
+						undoBtn.hidden = true;
+					}
+					toast.hidden = false;
+					clearTimeout(showToast._t);
+					showToast._t = setTimeout(function () {
+						toast.hidden = true;
+					}, 3600);
+				}
+
+				/* Dark Mode Toggle (modern-web-guidance: dark-mode-toggle) */
+				function getMetaScheme() {
+					return document.querySelector('meta[name="color-scheme"]').content || 'light dark';
+				}
+
+				function setThemeChoice(value) {
+					var meta = document.querySelector('meta[name="color-scheme"]');
+					meta.content = value;
+					try {
+						if (value === 'light dark') {
+							localStorage.removeItem('color-scheme');
+						} else {
+							localStorage.setItem('color-scheme', value);
+						}
+					} catch (_) {}
+					syncThemeControls();
+					syncBoardIframes();
+				}
+
+				function syncThemeControls() {
+					var current = getMetaScheme();
+					document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+						btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === current));
+					});
+				}
+
+				window.addEventListener('storage', function (event) {
+					if (event.key === 'color-scheme') {
+						document.querySelector('meta[name="color-scheme"]').content = event.newValue || 'light dark';
+						syncThemeControls();
+					}
+				});
+
+				/* Popover Polyfill / Feature Detect (modern-web-guidance: content-first-noise-reduction) */
+				if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+					document.querySelectorAll('[popovertarget]').forEach(function (trigger) {
+						trigger.addEventListener('click', function () {
+							var target = document.getElementById(trigger.getAttribute('popovertarget'));
+							if (target) target.classList.toggle(':popover-open');
+						});
+					});
+				}
+
+				/* Dialog closedby="any" Fallback + returnValue reset (modern-web-guidance: dialog & light-dismiss-a-dialog) */
+				document.querySelectorAll('dialog.sheet').forEach(function (dialog) {
+					dialog.addEventListener('close', function () {
+						dialog.returnValue = '';
+					});
+				});
+
+				if (!('closedBy' in HTMLDialogElement.prototype)) {
+					var outside = function (e, dialog) {
+						var r = dialog.getBoundingClientRect();
+						return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+					};
+					document.querySelectorAll('dialog[closedby="any"]').forEach(function (dialog) {
+						var pressedOutside = false;
+						dialog.addEventListener('pointerdown', function (e) {
+							pressedOutside = outside(e, dialog);
+						});
+						dialog.addEventListener('pointerup', function (e) {
+							if (pressedOutside && outside(e, dialog)) dialog.close();
+						});
+					});
+				}
+
+				document.querySelectorAll('[data-close-dialog]').forEach(function (btn) {
+					btn.addEventListener('click', function () {
+						var dlg = document.getElementById(btn.dataset.closeDialog);
+						if (dlg) dlg.close('cancel');
+					});
+				});
+
+				function openSheet(id) {
+					var dlg = document.getElementById(id);
+					if (!dlg) return;
+					if (id === 'tenantSheet') renderTenantSheet();
+					if (id === 'quickSheet')
+						document.getElementById('quickTools').innerHTML =
+							toolLink('scanner', 'scan', copy.scan_title, copy.bill) +
+							toolLink('voice', 'mic', copy.voice, workspace().person) +
+							toolLink('chat', 'chat', copy.chat, copy.handoffs);
+					if (!dlg.open) dlg.showModal();
+				}
+
+				/* Render Functions */
+				function renderHeader() {
+					updateBell();
+					var t = TENANTS[state.tenant];
+					document.getElementById('headerTenantName').textContent = t.name;
+					var dot = document.getElementById('headerSyncDot');
+					var text = document.getElementById('headerSyncText');
+					if (state.offline) {
+						dot.className = 'dot dot-warning';
+						text.textContent = 'Offline · ' + state.pendingWrites + ' ausstehend';
+					} else {
+						dot.className = 'dot dot-success';
+						text.textContent = 'Abgeglichen';
+					}
+					document.querySelectorAll('.tab-btn').forEach(function (btn) {
+						var active =
+							btn.dataset.tab === state.screen ||
+							(state.screen === 'care' && btn.dataset.tab === 'visits') ||
+							(toolScreens.includes(state.screen) && btn.dataset.tab === 'more');
+						if (active) btn.setAttribute('aria-current', 'page');
+						else btn.removeAttribute('aria-current');
+					});
+					var offBtn = document.getElementById('studioOfflineBtn');
+					if (offBtn) {
+						offBtn.textContent = state.offline ? 'Online verbinden' : 'Offline simulieren';
+					}
+				}
+
+				function renderStart() {
+					var t = TENANTS[state.tenant];
+					var latest = state.vitals[0];
+					var bpOver = latest.sys > 145 || latest.dia > 90;
+					return (
+						authEntry() +
+						shortcuts() +
+						(state.offline
+							? '<div class="offline-banner">' +
+								'<svg class="icon" style="color: var(--warning); margin-top: 1px" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 5.2-2.7"/><path d="M10.7 5.1A15 15 0 0 1 22 8.8"/><path d="M12 20h.01"/></svg>' +
+								'<div><strong>Offline-Modus aktiv.</strong> ' +
+								pendingMessage() +
+								'</div>' +
+								'</div>'
+							: '') +
+						'<div class="card">' +
+						'<div class="section-head">' +
+						'<span class="status-inline"><span class="dot ' +
+						(state.clockStatus === 'working' ? 'dot-success' : 'dot-warning') +
+						'"></span>' +
+						(state.clockStatus === 'working' ? 'Eingestempelt · Tour Süd' : 'Pause läuft · Tour Süd') +
+						'</span>' +
+						'<span class="mono" style="font-size: 16px; font-weight: 600" id="startClockVal">' +
+						formatDuration(state.elapsedSec) +
+						'</span>' +
+						'</div>' +
+						'<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">' +
+						'<button type="button" class="btn btn-sm btn-outline" data-action="toggle-pause">' +
+						(state.clockStatus === 'working' ? 'Pause starten' : 'Weiterarbeiten') +
+						'</button>' +
+						'<button type="button" class="btn btn-sm btn-outline" data-go="time">Zeiterfassung</button>' +
+						'</div>' +
+						'</div>' +
+						'<div class="card">' +
+						'<div class="section-head">' +
+						'<span style="font-size: 12px; font-weight: 500; color: var(--muted-foreground)">Nächster Einsatz · 14:00–14:45</span>' +
+						(bpOver ? '<span class="badge badge-warning">BD über Grenzwert</span>' : '') +
+						'</div>' +
+						'<div>' +
+						'<h2 style="font-size: 17px; font-weight: 600; line-height: 24px">Margrit Häfliger</h2>' +
+						'<p style="font-size: 13px; color: var(--muted-foreground); margin-top: 2px">KLV B · Medikamente &amp; Blutzucker · Beundenweg 14, 3250 Lyss</p>' +
+						'</div>' +
+						'<div class="card-sunken" style="padding: 9px 11px; font-size: 12px; color: var(--muted-foreground)">' +
+						'Hinweis: Schlüsselbox beim Hauseingang, Code bei der Leitung' +
+						'</div>' +
+						'<div style="display: flex; gap: 8px">' +
+						'<button type="button" class="btn btn-primary" style="flex: 1" data-go="care">Einsatz öffnen</button>' +
+						'<button type="button" class="btn btn-outline" data-action="toast-route" aria-label="Route starten">Route</button>' +
+						'</div>' +
+						'</div>' +
+						'<div class="kpi-grid">' +
+						'<div class="kpi-tile"><span class="kpi-label">Einsätze</span><span class="kpi-val tnum">3 / 6</span></div>' +
+						'<div class="kpi-tile"><span class="kpi-label">Arbeitszeit</span><span class="kpi-val mono">4h 23m</span></div>' +
+						'<div class="kpi-tile"><span class="kpi-label">Offen</span><span class="kpi-val tnum">1 Tour</span></div>' +
+						'</div>' +
+						'<div class="section-head">' +
+						'<h2 class="section-title">Hinweise</h2>' +
+						'<span style="font-size: 12px; color: var(--muted-foreground)">' +
+						esc(t.user) +
+						'</span>' +
+						'</div>' +
+						'<div class="list-group">' +
+						`<button type="button" class="list-row" data-go="tasks">${icon('tasks')}${rowText(copy.tasks, copy.open + ' · ' + openTaskCount())}${icon('next')}</button>` +
+						'<button type="button" class="list-row" data-go="visits">' +
+						'<div class="list-row-main">' +
+						'<span class="list-row-title">Offener Einsatz: Peter Zaugg</span>' +
+						'<span class="list-row-sub">Heute 16:30–17:00 · 3250 Lyss · Übernahme möglich</span>' +
+						'</div>' +
+						'<span class="badge badge-warning">Offen</span>' +
+						'</button>' +
+						'<button type="button" class="list-row" data-go="care">' +
+						'<div class="list-row-main">' +
+						'<span class="list-row-title">Vitalwert prüfen: Margrit Häfliger</span>' +
+						'<span class="list-row-sub">Blutdruck ' +
+						latest.sys +
+						'/' +
+						latest.dia +
+						' mmHg · Grenze 145/90</span>' +
+						'</div>' +
+						'<span class="badge badge-destructive">Grenzwert</span>' +
+						'</button>' +
+						'<button type="button" class="list-row" data-go="time">' +
+						'<div class="list-row-main">' +
+						'<span class="list-row-title">Wochenfreigabe einreichen</span>' +
+						'<span class="list-row-sub">KW 51 · ArG-Pause erfüllt (45 Min.)</span>' +
+						'</div>' +
+						'<span style="font-size: 12px; color: var(--primary); font-weight: 500">Prüfen</span>' +
+						'</button>' +
+						'</div>'
+					);
+				}
+
+				function renderVisits() {
+					var visits = [
+						{
+							name: 'Anna Meier',
+							time: '08:15–09:00',
+							klv: 'KLV B · Grundpflege & Kompressionsstrümpfe',
+							addr: 'Bahnhofstrasse 8, 2502 Biel/Bienne',
+							status: 'done',
+							statusText: 'Erledigt',
+						},
+						{
+							name: 'Walter Kunz',
+							time: '10:30–11:15',
+							klv: 'KLV C · Mobilisation & Wundkontrolle',
+							addr: 'Mettlenweg 3, 2560 Nidau',
+							status: 'done',
+							statusText: 'Erledigt',
+						},
+						{
+							name: 'Margrit Häfliger',
+							time: '14:00–14:45',
+							klv: 'KLV B · Medikamente & Blutzucker',
+							addr: 'Beundenweg 14, 3250 Lyss',
+							status: 'active',
+							statusText: 'Nächster Einsatz',
+						},
+						{
+							name: 'Rosa Bühler',
+							time: '15:15–15:50',
+							klv: 'KLV B · Augentropfen & Messung',
+							addr: 'Dorfstrasse 22, 3270 Aarberg',
+							status: 'planned',
+							statusText: 'Geplant',
+						},
+					];
+
+					var openShift = {
+						name: 'Peter Zaugg',
+						time: '16:30–17:00',
+						klv: 'KLV B · Medikamente Abend',
+						addr: 'Schlossstrasse 5, 3250 Lyss',
+					};
+
+					var dayButtons = DAYS.map(function (d, idx) {
+						return (
+							'<button type="button" class="day-pill" data-visit-day="' +
+							idx +
+							'" aria-pressed="' +
+							(state.visitsDay === idx) +
+							'">' +
+							'<span>' +
+							d.label +
+							'</span>' +
+							'<strong class="tnum">' +
+							d.num +
+							'</strong>' +
+							'<span class="day-pill-dot" style="opacity:' +
+							(d.count > 0 ? '0.75' : '0') +
+							'"></span>' +
+							'</button>'
+						);
+					}).join('');
+
+					var listHtml = '';
+					if (state.visitsFilter !== 'open') {
+						listHtml += visits
+							.map(function (v) {
+								var dotClass = v.status === 'done' ? 'dot-success' : v.status === 'active' ? 'dot-primary' : '';
+								return (
+									'<div class="card">' +
+									'<div class="section-head">' +
+									'<strong style="font-size: 15px; font-weight: 600">' +
+									esc(v.name) +
+									'</strong>' +
+									'<span class="status-inline"><span class="dot ' +
+									dotClass +
+									'"></span>' +
+									esc(v.statusText) +
+									'</span>' +
+									'</div>' +
+									'<div style="font-size: 13px; color: var(--muted-foreground)">' +
+									'<span class="mono" style="color: var(--foreground); font-weight: 500">' +
+									v.time +
+									'</span> · ' +
+									esc(v.klv) +
+									'</div>' +
+									'<div style="font-size: 12px; color: var(--muted-foreground)">' +
+									esc(v.addr) +
+									'</div>' +
+									(v.status === 'active'
+										? '<button type="button" class="btn btn-primary btn-sm" data-go="care">Einsatz &amp; Vitalwerte öffnen</button>'
+										: '') +
+									'</div>'
+								);
+							})
+							.join('');
+					}
+
+					if (!state.openShiftClaimed) {
+						listHtml +=
+							'<div class="card-dashed">' +
+							'<div class="section-head">' +
+							'<strong style="font-size: 15px; font-weight: 600">' +
+							esc(openShift.name) +
+							'</strong>' +
+							'<span class="badge badge-warning">Offen · Springer</span>' +
+							'</div>' +
+							'<div style="font-size: 13px; color: var(--muted-foreground)">' +
+							'<span class="mono" style="color: var(--foreground); font-weight: 500">' +
+							openShift.time +
+							'</span> · ' +
+							esc(openShift.klv) +
+							'</div>' +
+							'<div style="font-size: 12px; color: var(--muted-foreground)">' +
+							esc(openShift.addr) +
+							'</div>' +
+							'<button type="button" class="btn btn-outline btn-sm" data-action="claim-shift">Einsatz übernehmen</button>' +
+							'</div>';
+					} else {
+						listHtml +=
+							'<div class="card">' +
+							'<div class="section-head">' +
+							'<strong style="font-size: 15px; font-weight: 600">' +
+							esc(openShift.name) +
+							'</strong>' +
+							'<span class="status-inline"><span class="dot dot-primary"></span>Übernommen</span>' +
+							'</div>' +
+							'<div style="font-size: 13px; color: var(--muted-foreground)">' +
+							'<span class="mono" style="color: var(--foreground); font-weight: 500">' +
+							openShift.time +
+							'</span> · ' +
+							esc(openShift.klv) +
+							'</div>' +
+							'</div>';
+					}
+
+					return (
+						'<div class="page-head">' +
+						'<div class="page-head-title">' +
+						'<h1 class="page-title">Meine Einsätze</h1>' +
+						'<button type="button" class="info-btn" data-info="Personenname steht immer zuerst. Orange gestrichelte Karten sind offene Springer-Einsätze." popovertarget="infoPopover" aria-label="Hilfe zu Einsätzen">' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>' +
+						'</button>' +
+						'</div>' +
+						'<div class="segmented" role="group" aria-label="Zeitraum">' +
+						'<button type="button" data-visits-period="day" aria-pressed="' +
+						(state.visitsPeriod === 'day') +
+						'">Tag</button>' +
+						'<button type="button" data-visits-period="week" aria-pressed="' +
+						(state.visitsPeriod === 'week') +
+						'">Woche</button>' +
+						'</div>' +
+						'</div>' +
+						'<div class="week-strip">' +
+						dayButtons +
+						'</div>' +
+						'<div class="chip-row">' +
+						'<button type="button" class="chip" data-visits-filter="all" aria-pressed="' +
+						(state.visitsFilter === 'all') +
+						'">Alle (5)</button>' +
+						'<button type="button" class="chip" data-visits-filter="open" aria-pressed="' +
+						(state.visitsFilter === 'open') +
+						'">Offen (' +
+						(state.openShiftClaimed ? '0' : '1') +
+						')</button>' +
+						'</div>' +
+						listHtml
+					);
+				}
+
+				function renderCare() {
+					var latest = state.vitals[0];
+					var bpOver = latest.sys > 145 || latest.dia > 90;
+
+					var subTabContent = '';
+					if (state.careTab === 'vitals') {
+						subTabContent =
+							'<div class="vitals-grid">' +
+							'<div class="vital-tile">' +
+							'<div class="section-head"><span class="kpi-label">Blutdruck</span>' +
+							(bpOver ? '<span class="badge badge-warning">Hoch</span>' : '') +
+							'</div>' +
+							'<div class="vital-value mono">' +
+							latest.sys +
+							'/' +
+							latest.dia +
+							' <span style="font-size: 12px; font-weight: 400; color: var(--muted-foreground)">mmHg</span></div>' +
+							'<div style="font-size: 11px; color: var(--muted-foreground)">Grenze ≤ 145/90 · ' +
+							latest.time +
+							'</div>' +
+							'</div>' +
+							'<div class="vital-tile">' +
+							'<span class="kpi-label">Puls</span>' +
+							'<div class="vital-value mono">' +
+							latest.pulse +
+							' <span style="font-size: 12px; font-weight: 400; color: var(--muted-foreground)">/min</span></div>' +
+							'<div style="font-size: 11px; color: var(--muted-foreground)">Regelmässig · ' +
+							latest.time +
+							'</div>' +
+							'</div>' +
+							'<div class="vital-tile">' +
+							'<span class="kpi-label">Blutzucker</span>' +
+							'<div class="vital-value mono">' +
+							latest.glucose +
+							' <span style="font-size: 12px; font-weight: 400; color: var(--muted-foreground)">mmol/L</span></div>' +
+							'<div style="font-size: 11px; color: var(--muted-foreground)">Ziel 4.5–8.0</div>' +
+							'</div>' +
+							'<div class="vital-tile">' +
+							'<span class="kpi-label">SpO₂ / Temp.</span>' +
+							'<div class="vital-value mono">97 % · 36.7°</div>' +
+							'<div style="font-size: 11px; color: var(--muted-foreground)">Stabil</div>' +
+							'</div>' +
+							'</div>' +
+							'<div class="card">' +
+							'<div class="section-head">' +
+							'<span class="section-title">Blutdruck-Verlauf (7 Tage)</span>' +
+							'<span class="mono" style="font-size: 12px; color: var(--muted-foreground)">mmHg</span>' +
+							'</div>' +
+							'<svg viewBox="0 0 320 94" style="width: 100%; height: 88px" aria-label="Blutdruck-Verlauf">' +
+							'<line x1="0" y1="30" x2="320" y2="30" stroke="var(--warning)" stroke-dasharray="4 4" stroke-width="1"/>' +
+							'<text x="4" y="25" fill="var(--warning)" font-size="10" font-family="var(--font-mono)">Grenze 145</text>' +
+							'<polyline fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="16,52 66,46 116,49 166,40 216,35 266,24 304,' +
+							(bpOver ? '18' : '28') +
+							'"/>' +
+							'<circle cx="16" cy="52" r="3" fill="var(--primary)"/>' +
+							'<circle cx="116" cy="49" r="3" fill="var(--primary)"/>' +
+							'<circle cx="216" cy="35" r="3" fill="var(--primary)"/>' +
+							'<circle cx="304" cy="' +
+							(bpOver ? '18' : '28') +
+							'" r="4" fill="' +
+							(bpOver ? 'var(--warning)' : 'var(--primary)') +
+							'"/>' +
+							'</svg>' +
+							'</div>' +
+							'<button type="button" class="btn btn-primary" data-open-sheet="vitalsSheet">Vitalwerte erfassen</button>';
+					} else if (state.careTab === 'visit') {
+						subTabContent =
+							'<div class="card">' +
+							'<div class="section-head"><span class="section-title">Leistungen (KLV)</span><span class="mono" style="font-size: 12px; color: var(--muted-foreground)">45 Min.</span></div>' +
+							'<label class="check-row ' +
+							(state.klvChecks.klvA ? 'is-done' : '') +
+							'"><input type="checkbox" data-klv="klvA" ' +
+							(state.klvChecks.klvA ? 'checked' : '') +
+							'/><span class="check-text">KLV A · Vitalzeichen &amp; Beratung (15 Min.)</span></label>' +
+							'<label class="check-row ' +
+							(state.klvChecks.klvB ? 'is-done' : '') +
+							'"><input type="checkbox" data-klv="klvB" ' +
+							(state.klvChecks.klvB ? 'checked' : '') +
+							'/><span class="check-text">KLV B · Medikamente richten &amp; BZ (20 Min.)</span></label>' +
+							'<label class="check-row ' +
+							(state.klvChecks.klvC ? 'is-done' : '') +
+							'"><input type="checkbox" data-klv="klvC" ' +
+							(state.klvChecks.klvC ? 'checked' : '') +
+							'/><span class="check-text">KLV C · Teilkörperpflege (10 Min.)</span></label>' +
+							'</div>' +
+							'<button type="button" class="btn btn-primary" data-action="finish-visit">Einsatz abschliessen</button>';
+					} else {
+						subTabContent =
+							'<div class="card">' +
+							'<div class="section-head"><span class="section-title">Aktuelle Medikation</span><span style="font-size: 12px; color: var(--muted-foreground)">Verordnung gültig bis 31.03.2027</span></div>' +
+							'<div class="kv-row"><span>Lisinopril 10 mg</span><span class="mono">1 – 0 – 0</span></div>' +
+							'<div class="kv-row"><span>Metformin 500 mg</span><span class="mono">1 – 0 – 1</span></div>' +
+							'<div class="kv-row"><span>Torasemid 5 mg</span><span class="mono">1 – 0 – 0</span></div>' +
+							'</div>' +
+							'<div class="card">' +
+							'<div class="section-head"><span class="section-title">Pflegebericht</span><span style="font-size: 12px; color: var(--muted-foreground)">Heute 08:25 · Daniel Moser</span></div>' +
+							'<p style="font-size: 13px; color: var(--muted-foreground)">Klientin gut ansprechbar, leichte Schwindelneigung beim Aufstehen; Nachkontrolle BD am Nachmittag empfohlen.</p>' +
+							'</div>';
+					}
+
+					return (
+						'<div class="page-head">' +
+						'<button type="button" class="btn btn-sm btn-ghost" style="padding-left: 4px" data-go="visits">' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>' +
+						'Einsätze</button>' +
+						'<div style="display: flex; gap: 6px">' +
+						'<button type="button" class="btn btn-sm btn-outline" data-action="toast-call">Anrufen</button>' +
+						'<button type="button" class="icon-btn" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px" popovertarget="careMenuPopover" aria-label="Weitere Aktionen">' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>' +
+						'</button>' +
+						'</div>' +
+						'</div>' +
+						'<div class="card">' +
+						'<div class="section-head">' +
+						'<div>' +
+						'<h1 class="page-title" style="font-size: 20px">Margrit Häfliger</h1>' +
+						'<div style="font-size: 12px; color: var(--muted-foreground)">*14.03.1938 (88 J.) · Helsana · Beundenweg 14, 3250 Lyss</div>' +
+						'</div>' +
+						'<div class="avatar">MH</div>' +
+						'</div>' +
+						'</div>' +
+						`<div class="demo-columns">${toolButton('view-notes', copy.voice + ' · ' + workspace().notes.length, 'outline', 'mic')}${toolButton('handoff', copy.handoff, 'outline', 'chat')}</div>` +
+						'<div class="segmented full" role="group" aria-label="Klientenakte">' +
+						'<button type="button" data-care-tab="visit" aria-pressed="' +
+						(state.careTab === 'visit') +
+						'">Einsatz</button>' +
+						'<button type="button" data-care-tab="vitals" aria-pressed="' +
+						(state.careTab === 'vitals') +
+						'">Vitalwerte</button>' +
+						'<button type="button" data-care-tab="meds" aria-pressed="' +
+						(state.careTab === 'meds') +
+						'">Medikation</button>' +
+						'</div>' +
+						subTabContent
+					);
+				}
+
+				function renderTime() {
+					var inner = '';
+					if (state.timeTab === 'accounts') {
+						inner =
+							'<div class="kpi-grid">' +
+							'<div class="kpi-tile"><span class="kpi-label">Überzeit</span><span class="kpi-val mono">+12h 30m</span></div>' +
+							'<div class="kpi-tile"><span class="kpi-label">Ferien</span><span class="kpi-val mono">18.5 T.</span></div>' +
+							'<div class="kpi-tile"><span class="kpi-label">Pensum</span><span class="kpi-val mono">80 %</span></div>' +
+							'</div>' +
+							'<div class="card">' +
+							'<div class="section-head"><span class="section-title">Zeitkonto 2026</span><span style="font-size: 12px; color: var(--muted-foreground)">Kanton BE</span></div>' +
+							'<div class="kv-row"><span>Sollzeit pro Tag</span><span class="mono">6h 43m (80 %)</span></div>' +
+							'<div class="kv-row"><span>Übertrag Vorjahr</span><span class="mono">+05h 20m</span></div>' +
+							'<div class="kv-row"><span>Ferienanspruch</span><span class="mono">25.0 Tage</span></div>' +
+							'<div class="kv-row"><span>Bezogene Ferien</span><span class="mono">6.5 Tage</span></div>' +
+							'</div>';
+					} else {
+						inner =
+							'<div class="card">' +
+							'<div class="section-head">' +
+							'<span class="status-inline"><span class="dot ' +
+							(state.clockStatus === 'working' ? 'dot-success' : 'dot-warning') +
+							'"></span>' +
+							(state.clockStatus === 'working' ? 'Eingestempelt · Tour Süd' : 'Pause aktiv') +
+							'</span>' +
+							'<span class="badge badge-neutral">ArG-Pause erfüllt</span>' +
+							'</div>' +
+							'<div class="mono" style="font-size: 30px; font-weight: 600; line-height: 36px; letter-spacing: -0.02em" id="timeBigClock">' +
+							formatDuration(state.elapsedSec) +
+							'</div>' +
+							'<div style="font-size: 12px; color: var(--muted-foreground)">Mittagspause 45 Min. erfasst (≥ 30 Min. nach ArG)</div>' +
+							'<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px">' +
+							'<button type="button" class="btn btn-outline" data-action="toggle-pause">' +
+							(state.clockStatus === 'working' ? 'Pause' : 'Weiter') +
+							'</button>' +
+							'<button type="button" class="btn btn-primary" data-action="clock-stop">Ausstempeln</button>' +
+							'</div>' +
+							'</div>' +
+							'<div class="section-head"><h2 class="section-title">Heutige Blöcke</h2><span class="mono" style="font-size: 12px; color: var(--muted-foreground)">Soll 06:43</span></div>' +
+							'<div class="list-group">' +
+							'<div class="list-row"><div class="list-row-main"><span class="list-row-title">Arbeit · Tour Süd</span><span class="list-row-sub mono">07:42 – 12:05</span></div><span class="mono" style="font-size: 13px; font-weight: 500">4h 23m</span></div>' +
+							'<div class="list-row"><div class="list-row-main"><span class="list-row-title">Pause (ArG)</span><span class="list-row-sub mono">12:05 – 12:50</span></div><span class="mono" style="font-size: 13px; color: var(--muted-foreground)">45m</span></div>' +
+							'<div class="list-row"><div class="list-row-main"><span class="list-row-title">Arbeit · Tour Süd</span><span class="list-row-sub mono">12:50 – läuft</span></div><span class="status-inline"><span class="dot dot-success"></span>Aktiv</span></div>' +
+							'</div>' +
+							'<div class="card-sunken" style="flex-direction: row; justify-content: space-between; align-items: center">' +
+							'<div><div style="font-weight: 500; font-size: 13px">Spesen · Parkgebühren Zentrum</div><div style="font-size: 12px; color: var(--muted-foreground)">Heute erfasst</div></div>' +
+							'<span class="mono" style="font-weight: 600; font-size: 13px">CHF 6.50</span>' +
+							'</div>';
+					}
+
+					return (
+						'<div class="page-head">' +
+						'<div class="page-head-title">' +
+						'<h1 class="page-title">Zeiterfassung</h1>' +
+						'<button type="button" class="info-btn" data-info="Stempeluhr, ArG-Pausenprüfung und Spesen werden mit der aktuellen Sollzeit abgeglichen." popovertarget="infoPopover" aria-label="Hilfe zu Zeiterfassung">' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>' +
+						'</button>' +
+						'</div>' +
+						'<div class="segmented" role="group" aria-label="Zeitansicht">' +
+						'<button type="button" data-time-tab="today" aria-pressed="' +
+						(state.timeTab === 'today') +
+						'">Heute</button>' +
+						'<button type="button" data-time-tab="accounts" aria-pressed="' +
+						(state.timeTab === 'accounts') +
+						'">Konten</button>' +
+						'</div>' +
+						'</div>' +
+						inner
+					);
+				}
+
+				function renderContacts() {
+					var q = state.contactQuery.trim().toLowerCase();
+					var filtered = CONTACTS.filter(function (c) {
+						var roleOk = state.contactFilter === 'all' || c.roleKey === state.contactFilter;
+						var textOk =
+							!q ||
+							c.name.toLowerCase().indexOf(q) !== -1 ||
+							c.address.toLowerCase().indexOf(q) !== -1 ||
+							c.roleLabel.toLowerCase().indexOf(q) !== -1;
+						return roleOk && textOk;
+					});
+
+					var chips = [
+						['all', 'Alle'],
+						['clients', 'Klient:innen'],
+						['team', 'Team'],
+						['doctors', 'Ärzt:innen'],
+						['insurers', 'Kassen'],
+					]
+						.map(function (item) {
+							return (
+								'<button type="button" class="chip" data-contact-filter="' +
+								item[0] +
+								'" aria-pressed="' +
+								(state.contactFilter === item[0]) +
+								'">' +
+								item[1] +
+								'</button>'
+							);
+						})
+						.join('');
+
+					var rows = filtered
+						.map(function (c) {
+							return (
+								'<button type="button" class="list-row" data-open-contact="' +
+								c.id +
+								'">' +
+								'<div class="avatar">' +
+								c.initials +
+								'</div>' +
+								'<div class="list-row-main">' +
+								'<span class="list-row-title">' +
+								esc(c.name) +
+								'</span>' +
+								'<span class="list-row-sub">' +
+								esc(c.roleLabel) +
+								' · ' +
+								esc(c.address) +
+								'</span>' +
+								'</div>' +
+								'<svg class="icon" style="color: var(--muted-foreground)" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
+								'</button>'
+							);
+						})
+						.join('');
+
+					return (
+						'<div class="page-head">' +
+						'<div class="page-head-title">' +
+						'<h1 class="page-title">Kontakte</h1>' +
+						'<button type="button" class="info-btn" data-info="PowerSync SQLite hält freigegebene Kontakte lokal bereit. Schreibgeschützte Felder erscheinen als reiner Text." popovertarget="infoPopover" aria-label="Hilfe zu Kontakten">' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>' +
+						'</button>' +
+						'</div>' +
+						'<span style="font-size: 12px; color: var(--muted-foreground)" class="tnum">' +
+						filtered.length +
+						' Einträge</span>' +
+						'</div>' +
+						(state.offline
+							? '<div class="offline-banner">' +
+								'<svg class="icon" style="color: var(--warning); margin-top: 1px" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 5.2-2.7"/><path d="M12 20h.01"/></svg>' +
+								'<div><strong>Lokaler Bestand aktiv (PowerSync).</strong> ' +
+								state.pendingWrites +
+								' ausstehende Änderungen warten auf Abgleich.</div>' +
+								'</div>'
+							: '') +
+						'<div class="input-search-wrap">' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>' +
+						'<input class="input" type="search" id="contactSearchInput" placeholder="Name, PLZ, Ort suchen…" value="' +
+						esc(state.contactQuery) +
+						'" aria-label="Kontakte durchsuchen" />' +
+						'</div>' +
+						'<div class="chip-row">' +
+						chips +
+						'</div>' +
+						'<div class="list-group">' +
+						(rows ||
+							'<div style="padding: 20px; text-align: center; color: var(--muted-foreground); font-size: 13px">Keine passenden Kontakte im lokalen Bestand.</div>') +
+						'</div>'
+					);
+				}
+
+				function renderMore() {
+					var t = TENANTS[state.tenant];
+					var currentScheme = getMetaScheme();
+					return (
+						'<div class="page-head">' +
+						'<h1 class="page-title">Mehr &amp; Profil</h1>' +
+						'<span style="font-size: 12px; color: var(--muted-foreground)">DE-CH</span>' +
+						'</div>' +
+						'<div class="card" style="flex-direction: row; align-items: center; gap: 12px">' +
+						'<div class="avatar" style="width: 42px; height: 42px; font-size: 14px">' +
+						t.initials +
+						'</div>' +
+						'<div style="min-width: 0; flex: 1">' +
+						'<div style="font-weight: 600; font-size: 15px">' +
+						esc(t.user) +
+						'</div>' +
+						'<div style="font-size: 12px; color: var(--muted-foreground)">' +
+						esc(t.role) +
+						'</div>' +
+						'</div>' +
+						'<span class="status-inline"><span class="dot dot-success"></span>2FA</span>' +
+						'</div>' +
+						'<div class="list-group">' +
+						toolLink('alerts', 'bell', copy.push, copy.logins + ' · ' + copy.shifts) +
+						`<button type="button" class="list-row" data-go="security">${icon('shield')}${rowText(copy.security, copy.overview)}${icon('next')}</button>` +
+						'<button type="button" class="list-row" data-open-sheet="tenantSheet">' +
+						'<div class="list-row-main"><span class="list-row-title">Mandant</span><span class="list-row-sub">' +
+						esc(t.name) +
+						' · ' +
+						esc(t.city) +
+						'</span></div>' +
+						'<span style="font-size: 13px; color: var(--primary); font-weight: 500">Wechseln</span>' +
+						'</button>' +
+						'<div class="list-row">' +
+						'<div class="list-row-main"><span class="list-row-title">PowerSync Offline-Modus</span><span class="list-row-sub">' +
+						t.streams +
+						' Streams (Rollenprofil) · ' +
+						(state.offline ? state.pendingWrites + ' ausstehend' : 'Verbunden') +
+						'</span></div>' +
+						'<button type="button" class="switch" role="switch" aria-checked="' +
+						state.offline +
+						'" aria-label="Offline-Modus umschalten" data-action="toggle-offline"><span class="switch-thumb"></span></button>' +
+						'</div>' +
+						'</div>' +
+						'<div class="section-head"><h2 class="section-title">Module</h2></div>' +
+						'<div class="list-group">' +
+						'<button type="button" class="list-row" data-go="tasks"><div class="list-row-main"><span class="list-row-title">Aufgaben (Planner)</span><span class="list-row-sub">' +
+						copy.open +
+						' · ' +
+						openTaskCount() +
+						'</span></div><svg class="icon" style="color: var(--muted-foreground)" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>' +
+						'<button type="button" class="list-row" data-action="toast-module" data-mod="Mail"><div class="list-row-main"><span class="list-row-title">Mail &amp; Vorlagen</span><span class="list-row-sub">2 ungelesen · HIN-sicher</span></div><svg class="icon" style="color: var(--muted-foreground)" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>' +
+						toolLink('chat', 'chat', copy.chat, copy.chat_intro) +
+						toolLink('voice', 'mic', copy.voices, workspace().person) +
+						toolLink('scanner', 'scan', copy.documents, copy.scan_title) +
+						`<button type="button" class="list-row" data-tool="bills">${icon('file')}${rowText(copy.finance, copy.saved + ' · ' + workspace().files.filter((f) => f.bill).length)}${icon('next')}</button>` +
+						'</div>' +
+						'<div class="section-head"><h2 class="section-title">Darstellung</h2></div>' +
+						'<div class="segmented full" role="group" aria-label="Farbschema">' +
+						'<button type="button" data-theme-choice="light dark" aria-pressed="' +
+						(currentScheme === 'light dark') +
+						'">System</button>' +
+						'<button type="button" data-theme-choice="light" aria-pressed="' +
+						(currentScheme === 'light') +
+						'">Hell</button>' +
+						'<button type="button" data-theme-choice="dark" aria-pressed="' +
+						(currentScheme === 'dark') +
+						'">Dunkel</button>' +
+						'</div>'
+					);
+				}
+
+				function renderTenantSheet() {
+					var body = document.getElementById('tenantSheetBody');
+					body.innerHTML =
+						(state.pendingWrites > 0
+							? '<div class="offline-banner">' +
+								'<svg class="icon" style="color: var(--warning); margin-top: 1px" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+								'<div><strong>Mandantenwechsel geschützt (#551).</strong> ' +
+								state.pendingWrites +
+								' ausstehende lokale Änderungen müssen vor dem Wechsel abgeglichen werden.</div>' +
+								'</div>'
+							: '') +
+						'<div class="list-group">' +
+						['spitex', 'physio']
+							.map(function (key) {
+								var item = TENANTS[key];
+								var active = state.tenant === key;
+								return (
+									'<button type="button" class="list-row" data-switch-tenant="' +
+									key +
+									'">' +
+									'<div class="list-row-main"><span class="list-row-title">' +
+									esc(item.name) +
+									'</span><span class="list-row-sub">' +
+									esc(item.city) +
+									' · ' +
+									esc(item.user) +
+									'</span></div>' +
+									(active
+										? '<span class="status-inline"><span class="dot dot-primary"></span>Aktiv</span>'
+										: '<span style="font-size: 13px; color: var(--primary); font-weight: 500">Öffnen</span>') +
+									'</button>'
+								);
+							})
+							.join('') +
+						'</div>';
+				}
+
+				function openContactDetail(id) {
+					var c = CONTACTS.find(function (item) {
+						return item.id === id;
+					});
+					if (!c) return;
+					document.getElementById('contactSheetTitle').textContent = c.name;
+					document.getElementById('contactSheetBody').innerHTML =
+						'<div class="card-sunken">' +
+						'<div style="font-size: 13px; font-weight: 600">' +
+						esc(c.roleLabel) +
+						'</div>' +
+						'<div style="font-size: 13px; color: var(--muted-foreground)">' +
+						esc(c.address) +
+						'</div>' +
+						'</div>' +
+						'<div class="card">' +
+						'<div class="kv-row"><span>Telefon</span><span class="mono">' +
+						esc(c.phone) +
+						'</span></div>' +
+						'<div class="kv-row"><span>Versicherung / ID</span><span class="mono">' +
+						esc(c.insurer) +
+						'</span></div>' +
+						'<div class="kv-row"><span>AHV / Kennung</span><span class="mono">' +
+						esc(c.ahv) +
+						'</span></div>' +
+						'</div>' +
+						'<details class="cl-details">' +
+						'<summary>Hausarzt, Notfall &amp; Hinweise' +
+						'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+						'</summary>' +
+						'<div class="details-body">' +
+						'<div class="kv-row"><span>Hausarzt</span><span>' +
+						esc(c.gp) +
+						'</span></div>' +
+						'<div class="kv-row"><span>Notfallkontakt</span><span>' +
+						esc(c.emergency) +
+						'</span></div>' +
+						'<div style="font-size: 12px; color: var(--muted-foreground)">' +
+						esc(c.note) +
+						'</div>' +
+						'</div>' +
+						'</details>';
+					openSheet('contactSheet');
+				}
+
+				function render() {
+					renderHeader();
+					var main = document.getElementById('mainContent');
+					if (state.screen === 'start') main.innerHTML = renderStart();
+					else if (state.screen === 'visits') main.innerHTML = renderVisits();
+					else if (state.screen === 'care') main.innerHTML = renderCare();
+					else if (state.screen === 'time') main.innerHTML = renderTime();
+					else if (state.screen === 'contacts') main.innerHTML = renderContacts();
+					else if (state.screen === 'security') main.innerHTML = renderSecurity();
+					else if (state.screen === 'tasks') main.innerHTML = renderTasks();
+					else if (state.screen === 'alerts') main.innerHTML = renderAlerts();
+					else if (state.screen === 'voice') main.innerHTML = renderVoice();
+					else if (state.screen === 'scanner') main.innerHTML = renderScanner();
+					else if (state.screen === 'chat') {
+						main.innerHTML = renderChat();
+						const log = main.querySelector('.chat-feed');
+						if (log) log.scrollTop = log.scrollHeight;
+					} else main.innerHTML = renderMore();
+					syncThemeControls();
+				}
+
+				function buildBoard() {
+					var grid = document.getElementById('boardGrid');
+					if (!grid) return;
+					var theme = getMetaScheme() === 'dark' ? 'dark' : 'light';
+					var panels = [
+						{ screen: 'start', title: '01 · Start', sub: 'Stempeluhr, nächster Einsatz, Hinweise' },
+						{ screen: 'visits', title: '02 · Einsätze', sub: 'Personenname zuerst, Springer-Karte' },
+						{ screen: 'care', title: '03 · Klientenakte', sub: 'Vitalwerte, Grenzwert, SVG-Verlauf' },
+						{ screen: 'time', title: '04 · Zeiterfassung', sub: 'Stempeluhr, ArG-Pause, Blöcke' },
+						{ screen: 'security', title: '05 · ' + copy.security, sub: copy.board_security },
+						{ screen: 'tasks', title: '06 · ' + copy.tasks, sub: copy.board_tasks },
+						{ screen: 'contacts', title: '07 · Kontakte', sub: copy.board_contacts },
+						{ screen: 'more', title: '08 · Mehr', sub: copy.board_more },
+						{ screen: 'alerts', title: '09 · ' + copy.alerts, sub: copy.push },
+						{ screen: 'scanner', title: '10 · ' + copy.scan, sub: copy.bill },
+						{ screen: 'voice', title: '11 · ' + copy.voices, sub: copy.transcript },
+						{ screen: 'chat', title: '12 · ' + copy.chat, sub: copy.handoffs },
+					];
+					grid.innerHTML = panels
+						.map(function (p) {
+							var src = location.pathname + '?mode=phone&screen=' + p.screen + '&theme=' + theme;
+							return (
+								'<div class="board-col">' +
+								'<div class="board-caption"><strong>' +
+								p.title +
+								'</strong><span>' +
+								p.sub +
+								'</span></div>' +
+								'<div class="board-phone-wrap"><iframe title="' +
+								p.title +
+								'" src="' +
+								src +
+								'"></iframe></div>' +
+								'</div>'
+							);
+						})
+						.join('');
+				}
+
+				function syncBoardIframes() {
+					if (document.body.classList.contains('is-board')) buildBoard();
+				}
+
+				/* Global Delegated Events */
+				document.addEventListener('click', function (e) {
+					var t = e.target.closest('button');
+					if (!t) return;
+
+					if (t.dataset.tool) return handleTool(t);
+					if (t.dataset.studioMode) {
+						var isBoard = t.dataset.studioMode === 'board';
+						document.body.classList.toggle('is-board', isBoard);
+						document.querySelectorAll('[data-studio-mode]').forEach(function (b) {
+							b.setAttribute('aria-pressed', String(b === t));
+						});
+						if (isBoard) buildBoard();
+						return;
+					}
+
+					if (t.dataset.themeChoice) {
+						setThemeChoice(t.dataset.themeChoice);
+						return;
+					}
+
+					if (t.dataset.action === 'authenticate') {
+						hidePush();
+						startChallenge();
+						return;
+					}
+					if (t.dataset.logout !== undefined) {
+						confirmLogout(Number(t.dataset.logout));
+						return;
+					}
+					if (t.dataset.completed !== undefined) {
+						workspace().completed = t.dataset.completed === 'true';
+						render();
+						document.querySelector('[data-completed][aria-pressed="true"]').focus({ preventScroll: true });
+						return;
+					}
+					if (t.dataset.tab || t.dataset.go) {
+						if (t.closest('#quickSheet')) document.getElementById('quickSheet').close();
+						navigate(t.dataset.tab || t.dataset.go);
+						return;
+					}
+					if (t.id === 'openTenantBtn') {
+						openSheet('tenantSheet');
+						return;
+					}
+					if (t.id === 'headerQuickBtn') {
+						openSheet('quickSheet');
+						return;
+					}
+					if (t.id === 'headerSearchBtn') {
+						navigate('contacts');
+						var input = document.getElementById('contactSearchInput');
+						if (input) input.focus();
+						return;
+					}
+
+					if (t.dataset.openSheet) {
+						openSheet(t.dataset.openSheet);
+						return;
+					}
+
+					if (t.dataset.quickGo) {
+						document.getElementById('quickSheet').close();
+						if (t.dataset.quickGo === 'vitals') {
+							state.screen = 'care';
+							state.careTab = 'vitals';
+							render();
+							openSheet('vitalsSheet');
+						} else {
+							state.screen = t.dataset.quickGo;
+							render();
+						}
+						return;
+					}
+
+					if (t.dataset.info) {
+						document.getElementById('infoPopoverText').textContent = t.dataset.info;
+						return;
+					}
+
+					if (t.dataset.visitsPeriod) {
+						state.visitsPeriod = t.dataset.visitsPeriod;
+						render();
+						return;
+					}
+
+					if (t.dataset.visitDay) {
+						state.visitsDay = Number(t.dataset.visitDay);
+						render();
+						return;
+					}
+
+					if (t.dataset.visitsFilter) {
+						state.visitsFilter = t.dataset.visitsFilter;
+						render();
+						return;
+					}
+
+					if (t.dataset.careTab) {
+						state.careTab = t.dataset.careTab;
+						render();
+						return;
+					}
+
+					if (t.dataset.timeTab) {
+						state.timeTab = t.dataset.timeTab;
+						render();
+						return;
+					}
+
+					if (t.dataset.contactFilter) {
+						state.contactFilter = t.dataset.contactFilter;
+						render();
+						return;
+					}
+
+					if (t.dataset.openContact) {
+						openContactDetail(t.dataset.openContact);
+						return;
+					}
+
+					if (t.dataset.switchTenant) {
+						if (state.pendingWrites > 0) {
+							showToast(pendingMessage());
+							return;
+						}
+						hidePush();
+						screenHistory.length = 0;
+						state.tenant = t.dataset.switchTenant;
+						document.getElementById('tenantSheet').close();
+						render();
+						showToast('Mandant gewechselt: ' + TENANTS[state.tenant].name);
+						return;
+					}
+
+					if (t.dataset.action === 'claim-shift') {
+						state.openShiftClaimed = true;
+						render();
+						showToast('Einsatz Peter Zaugg übernommen.', function () {
+							state.openShiftClaimed = false;
+						});
+						return;
+					}
+
+					if (t.dataset.action === 'toggle-pause') {
+						state.clockStatus = state.clockStatus === 'working' ? 'pause' : 'working';
+						render();
+						showToast(state.clockStatus === 'pause' ? 'Pause gestartet.' : 'Arbeitszeit fortgesetzt.');
+						return;
+					}
+
+					if (t.dataset.action === 'clock-stop') {
+						showToast('Tour Süd abgeschlossen (04:23 h).');
+						return;
+					}
+
+					if (t.dataset.action === 'finish-visit') {
+						showToast('Einsatz Margrit Häfliger abgeschlossen.', function () {});
+						return;
+					}
+
+					if (t.id === 'studioOfflineBtn' || t.dataset.action === 'toggle-offline') {
+						document.getElementById('toast').hidden = true;
+						hidePush();
+						state.offline = !state.offline;
+						if (!state.offline) syncTools();
+						state.pendingWrites = state.offline ? 2 : 0;
+						render();
+						return;
+					}
+
+					if (t.dataset.action === 'toast-route') {
+						showToast('Route nach Beundenweg 14, 3250 Lyss gestartet.');
+						return;
+					}
+
+					if (t.dataset.action === 'toast-call') {
+						showToast('Anruf an +41 32 384 19 40 (Margrit Häfliger).');
+						return;
+					}
+
+					if (t.dataset.action === 'toast-module') {
+						showToast(t.dataset.mod + ': im Desktop- & Tablet-Bereich verfügbar.');
+						return;
+					}
+
+					if (t.dataset.careAction) {
+						document.getElementById('careMenuPopover').hidePopover?.();
+						if (t.dataset.careAction === 'handoff') return prepareHandoff();
+						showToast('Aktion ausgeführt.');
+						return;
+					}
+				});
+
+				document.addEventListener('input', function (e) {
+					if (e.target.id === 'chatText') workspace().chatDraft = e.target.value;
+					if (e.target.form?.dataset.entry === 'handoff' && e.target.name === 'text')
+						workspace().handoffDraft = e.target.value;
+					if (e.target.id === 'taskTitle') workspace().draft = e.target.value;
+					if (e.target.id === 'contactSearchInput') {
+						state.contactQuery = e.target.value;
+						var pos = e.target.selectionStart;
+						render();
+						var nextInput = document.getElementById('contactSearchInput');
+						if (nextInput) {
+							nextInput.focus();
+							nextInput.setSelectionRange(pos, pos);
+						}
+					}
+				});
+
+				document.addEventListener('change', function (e) {
+					if (e.target.dataset.task !== undefined) changeTask(workspace().tasks[Number(e.target.dataset.task)]);
+					if (e.target.dataset && e.target.dataset.klv) {
+						state.klvChecks[e.target.dataset.klv] = e.target.checked;
+						render();
+					}
+				});
+
+				document.getElementById('vitalsForm').addEventListener('submit', function (e) {
+					e.preventDefault();
+					var data = new FormData(e.target);
+					var sys = Number(data.get('sys'));
+					var dia = Number(data.get('dia'));
+					var pulse = Number(data.get('pulse'));
+					var glucose = Number(data.get('glucose') || 6.1);
+					var note = String(data.get('note') || 'Messung erfasst');
+					state.vitals.unshift({
+						time: '14:28',
+						sys: sys,
+						dia: dia,
+						pulse: pulse,
+						glucose: glucose,
+						note: note,
+					});
+					const savedOffline = state.offline;
+					if (savedOffline) state.pendingWrites += 1;
+					document.getElementById('vitalsSheet').close('saved');
+					render();
+					showToast('Vitalwerte (' + sys + '/' + dia + ' mmHg) gespeichert.', function () {
+						state.vitals.shift();
+						if (savedOffline && state.offline) state.pendingWrites--;
+					});
+				});
+
+				/* Live Stempeluhr tick */
+				setInterval(function () {
+					if (state.clockStatus !== 'working') return;
+					state.elapsedSec += 1;
+					var val = formatDuration(state.elapsedSec);
+					var el1 = document.getElementById('startClockVal');
+					var el2 = document.getElementById('timeBigClock');
+					if (el1) el1.textContent = val;
+					if (el2) el2.textContent = val;
+				}, 1000);
+
+				render();
+				if (document.body.classList.contains('is-board')) {
+					buildBoard();
+				}
+
+				var sheetParam = query.get('sheet');
+				if (sheetParam === 'auth') startChallenge();
+				else if (sheetParam === 'vitals') openSheet('vitalsSheet');
+				else if (sheetParam === 'tenant') openSheet('tenantSheet');
+				else if (sheetParam === 'contact') openContactDetail('c1');
+				else if (sheetParam === 'quick') openSheet('quickSheet');
+			})();
+		</script>
+	</body>
+</html>

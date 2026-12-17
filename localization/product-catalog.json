@@ -1946,6 +1946,10 @@
         "de-CH": "Blutzucker",
         "en-US": "Blood glucose"
       },
+      "ui.ws.record.vital_oxygen": {
+        "de-CH": "Sauerstoffsättigung",
+        "en-US": "Oxygen saturation"
+      },
       "ui.ws.record.vital_note": {
         "de-CH": "Bemerkung",
         "en-US": "Note"
@@ -16237,6 +16241,1350 @@
       "ui.ws.media.storage.unknown": {
         "de-CH": "Unbekannt",
         "en-US": "Unknown"
+      },
+      "ui.mobile_demo.request": {
+        "de-CH": "Anmeldung prüfen",
+        "en-US": "Review sign-in"
+      },
+      "ui.mobile_demo.simulate": {
+        "de-CH": "2FA ausprobieren",
+        "en-US": "Try two-factor authentication"
+      },
+      "ui.mobile_demo.demo": {
+        "de-CH": "2FA-Demo",
+        "en-US": "2FA demo"
+      },
+      "ui.mobile_demo.demo_note": {
+        "de-CH": "Simulation mit Beispieldaten. Beim Neuladen wird die Demo zurückgesetzt.",
+        "en-US": "Simulation with sample data. Reloading resets the demo."
+      },
+      "ui.mobile_demo.security": {
+        "de-CH": "Sicherheit",
+        "en-US": "Security"
+      },
+      "ui.mobile_demo.overview": {
+        "de-CH": "Zwei-Faktor-Anmeldung, Geräte und Verlauf",
+        "en-US": "Two-factor sign-in, devices and history"
+      },
+      "ui.mobile_demo.approve": {
+        "de-CH": "Anmeldung bestätigen",
+        "en-US": "Approve sign-in"
+      },
+      "ui.mobile_demo.reject": {
+        "de-CH": "Nicht von mir – ablehnen",
+        "en-US": "Not me – deny"
+      },
+      "ui.mobile_demo.instruction": {
+        "de-CH": "Gib die Zahl vom PC nur ein, wenn du diese Anmeldung selbst gestartet hast.",
+        "en-US": "Only enter the number from the computer if you started this sign-in."
+      },
+      "ui.mobile_demo.pc": {
+        "de-CH": "Demo-PC",
+        "en-US": "Demo computer"
+      },
+      "ui.mobile_demo.reveal": {
+        "de-CH": "Zahl am Demo-PC anzeigen",
+        "en-US": "Show number on demo computer"
+      },
+      "ui.mobile_demo.hide": {
+        "de-CH": "Zahl ausblenden",
+        "en-US": "Hide number"
+      },
+      "ui.mobile_demo.prompt": {
+        "de-CH": "Gib diese Zahl in der CLinks-App ein.",
+        "en-US": "Enter this number in the CLinks app."
+      },
+      "ui.mobile_demo.waiting": {
+        "de-CH": "Warte auf Bestätigung",
+        "en-US": "Waiting for approval"
+      },
+      "ui.mobile_demo.number": {
+        "de-CH": "Zweistellige Zahl vom PC",
+        "en-US": "Two-digit number from the computer"
+      },
+      "ui.mobile_demo.format": {
+        "de-CH": "Gib genau zwei Ziffern ein.",
+        "en-US": "Enter exactly two digits."
+      },
+      "ui.mobile_demo.wrong": {
+        "de-CH": "Diese Zahl stimmt nicht. Prüfe die Anzeige am PC.",
+        "en-US": "That number does not match. Check the computer screen."
+      },
+      "ui.mobile_demo.last": {
+        "de-CH": "Diese Zahl stimmt nicht. Du hast noch einen Versuch.",
+        "en-US": "That number does not match. You have one attempt left."
+      },
+      "ui.mobile_demo.approved": {
+        "de-CH": "Anmeldung bestätigt",
+        "en-US": "Sign-in approved"
+      },
+      "ui.mobile_demo.approved_note": {
+        "de-CH": "Der Demo-PC ist jetzt unter «Sicherheit» als aktive Sitzung aufgeführt.",
+        "en-US": "The demo computer is now listed as an active session under Security."
+      },
+      "ui.mobile_demo.denied": {
+        "de-CH": "Anmeldung abgelehnt",
+        "en-US": "Sign-in denied"
+      },
+      "ui.mobile_demo.denied_note": {
+        "de-CH": "Diese Anfrage wurde blockiert. Prüfe deine aktiven Sitzungen, wenn du die Anmeldung nicht kennst.",
+        "en-US": "This request was blocked. Review your active sessions if you don’t recognise this sign-in."
+      },
+      "ui.mobile_demo.expired": {
+        "de-CH": "Anfrage abgelaufen",
+        "en-US": "Request expired"
+      },
+      "ui.mobile_demo.expired_note": {
+        "de-CH": "Die Zeit ist abgelaufen. Starte eine neue Anfrage für eine neue Zahl.",
+        "en-US": "Time is up. Start a new request for a new number."
+      },
+      "ui.mobile_demo.failed": {
+        "de-CH": "Drei Fehlversuche",
+        "en-US": "Three incorrect attempts"
+      },
+      "ui.mobile_demo.failed_note": {
+        "de-CH": "Die Anfrage wurde beendet. Der Demo-PC wurde nicht angemeldet.",
+        "en-US": "The request ended. The demo computer was not signed in."
+      },
+      "ui.mobile_demo.retry": {
+        "de-CH": "Neue Anfrage starten",
+        "en-US": "Start a new request"
+      },
+      "ui.mobile_demo.close": {
+        "de-CH": "Schliessen",
+        "en-US": "Close"
+      },
+      "ui.mobile_demo.offline": {
+        "de-CH": "Für die Anmeldung und das Abmelden von Geräten brauchst du eine Verbindung.",
+        "en-US": "You need a connection to sign in or sign out devices."
+      },
+      "ui.mobile_demo.connect": {
+        "de-CH": "Online verbinden",
+        "en-US": "Go online"
+      },
+      "ui.mobile_demo.previous": {
+        "de-CH": "Zurück",
+        "en-US": "Back"
+      },
+      "ui.mobile_demo.history": {
+        "de-CH": "Letzte Aktivitäten",
+        "en-US": "Recent activity"
+      },
+      "ui.mobile_demo.empty_history": {
+        "de-CH": "Noch keine Anfragen in dieser Demo.",
+        "en-US": "No requests in this demo yet."
+      },
+      "ui.mobile_demo.sessions": {
+        "de-CH": "Aktive Sitzungen",
+        "en-US": "Active sessions"
+      },
+      "ui.mobile_demo.current": {
+        "de-CH": "Dieses Gerät",
+        "en-US": "This device"
+      },
+      "ui.mobile_demo.logout": {
+        "de-CH": "Abmelden",
+        "en-US": "Sign out"
+      },
+      "ui.mobile_demo.end": {
+        "de-CH": "Sitzung beenden?",
+        "en-US": "End session?"
+      },
+      "ui.mobile_demo.ended": {
+        "de-CH": "Sitzung beendet",
+        "en-US": "Session ended"
+      },
+      "ui.mobile_demo.logout_note": {
+        "de-CH": "Auf diesem Gerät ist danach eine neue Anmeldung nötig.",
+        "en-US": "This device will require a new sign-in."
+      },
+      "ui.mobile_demo.cancel": {
+        "de-CH": "Abbrechen",
+        "en-US": "Cancel"
+      },
+      "ui.mobile_demo.tasks": {
+        "de-CH": "Meine Aufgaben",
+        "en-US": "My tasks"
+      },
+      "ui.mobile_demo.open": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.mobile_demo.done": {
+        "de-CH": "Erledigt",
+        "en-US": "Completed"
+      },
+      "ui.mobile_demo.task_new": {
+        "de-CH": "Neue Aufgabe",
+        "en-US": "New task"
+      },
+      "ui.mobile_demo.task_add": {
+        "de-CH": "Hinzufügen",
+        "en-US": "Add"
+      },
+      "ui.mobile_demo.task_saved": {
+        "de-CH": "Aufgabe hinzugefügt.",
+        "en-US": "Task added."
+      },
+      "ui.mobile_demo.task_invalid": {
+        "de-CH": "Gib eine Aufgabe ein.",
+        "en-US": "Enter a task."
+      },
+      "ui.mobile_demo.task_empty": {
+        "de-CH": "Keine offenen Aufgaben.",
+        "en-US": "No open tasks."
+      },
+      "ui.mobile_demo.task_none": {
+        "de-CH": "Noch keine erledigten Aufgaben.",
+        "en-US": "No completed tasks yet."
+      },
+      "ui.mobile_demo.task_done": {
+        "de-CH": "Aufgabe erledigt.",
+        "en-US": "Task completed."
+      },
+      "ui.mobile_demo.task_reopened": {
+        "de-CH": "Aufgabe wieder geöffnet.",
+        "en-US": "Task reopened."
+      },
+      "ui.mobile_demo.pending": {
+        "de-CH": "{count} Änderungen warten auf den Abgleich.",
+        "en-US": "{count} changes are waiting to sync."
+      },
+      "ui.mobile_demo.today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.mobile_demo.tomorrow": {
+        "de-CH": "Morgen",
+        "en-US": "Tomorrow"
+      },
+      "ui.mobile_demo.friday": {
+        "de-CH": "Freitag",
+        "en-US": "Friday"
+      },
+      "ui.mobile_demo.handover": {
+        "de-CH": "Übergabe für den Spätdienst vorbereiten",
+        "en-US": "Prepare handover for the late shift"
+      },
+      "ui.mobile_demo.order": {
+        "de-CH": "Verbandsmaterial nachbestellen",
+        "en-US": "Reorder dressings"
+      },
+      "ui.mobile_demo.call": {
+        "de-CH": "Rückruf mit der Praxis vereinbaren",
+        "en-US": "Arrange a call with the practice"
+      },
+      "ui.mobile_demo.tour": {
+        "de-CH": "Tour für Freitag prüfen",
+        "en-US": "Review Friday’s route"
+      },
+      "ui.mobile_demo.physio": {
+        "de-CH": "Trainingsplan aktualisieren",
+        "en-US": "Update exercise plan"
+      },
+      "ui.mobile_demo.rooms": {
+        "de-CH": "Behandlungsräume einteilen",
+        "en-US": "Assign treatment rooms"
+      },
+      "ui.mobile_demo.board_security": {
+        "de-CH": "Geräte, 2FA und Verlauf",
+        "en-US": "Devices, 2FA and history"
+      },
+      "ui.mobile_demo.board_tasks": {
+        "de-CH": "Erfassen und abhaken",
+        "en-US": "Create and complete tasks"
+      },
+      "ui.mobile_demo.board_contacts": {
+        "de-CH": "Suche und Kontaktakte",
+        "en-US": "Search and contact details"
+      },
+      "ui.mobile_demo.board_more": {
+        "de-CH": "Profil und Module",
+        "en-US": "Profile and modules"
+      },
+      "ui.mobile_demo.bio": {
+        "de-CH": "App-Sperre",
+        "en-US": "App lock"
+      },
+      "ui.mobile_demo.bio_choice": {
+        "de-CH": "Mit Face ID oder Fingerabdruck entsperren",
+        "en-US": "Unlock with Face ID or fingerprint"
+      },
+      "ui.mobile_demo.bio_help": {
+        "de-CH": "Wähle eine Entsperrmethode für die Demo. Es werden keine biometrischen Daten erfasst.",
+        "en-US": "Choose a demo unlock method. No biometric data is collected."
+      },
+      "ui.mobile_demo.finger": {
+        "de-CH": "Fingerabdruck",
+        "en-US": "Fingerprint"
+      },
+      "ui.mobile_demo.bio_on": {
+        "de-CH": "App-Sperre aktiviert",
+        "en-US": "App lock enabled"
+      },
+      "ui.mobile_demo.bio_off": {
+        "de-CH": "App-Sperre deaktiviert",
+        "en-US": "App lock disabled"
+      },
+      "ui.mobile_demo.disable": {
+        "de-CH": "Sperre deaktivieren",
+        "en-US": "Disable lock"
+      },
+      "ui.mobile_demo.lock": {
+        "de-CH": "Jetzt sperren",
+        "en-US": "Lock now"
+      },
+      "ui.mobile_demo.locked": {
+        "de-CH": "CLinks gesperrt",
+        "en-US": "CLinks locked"
+      },
+      "ui.mobile_demo.unlock": {
+        "de-CH": "Mit {method} entsperren",
+        "en-US": "Unlock with {method}"
+      },
+      "ui.mobile_demo.try_fail": {
+        "de-CH": "Fehlversuch simulieren",
+        "en-US": "Simulate failed attempt"
+      },
+      "ui.mobile_demo.not_recognised": {
+        "de-CH": "Nicht erkannt. Versuche es erneut oder verwende den Demo-Code.",
+        "en-US": "Not recognised. Try again or use the demo code."
+      },
+      "ui.mobile_demo.demo_code": {
+        "de-CH": "Demo-Code",
+        "en-US": "Demo code"
+      },
+      "ui.mobile_demo.code_check": {
+        "de-CH": "Code prüfen",
+        "en-US": "Check code"
+      },
+      "ui.mobile_demo.wrong_code": {
+        "de-CH": "Der Code stimmt nicht. Prüfe den Demo-Code.",
+        "en-US": "The code does not match. Check the demo code."
+      },
+      "ui.mobile_demo.demo_label": {
+        "de-CH": "Simulation",
+        "en-US": "Simulation"
+      },
+      "ui.mobile_demo.devices": {
+        "de-CH": "Verknüpfte Handys",
+        "en-US": "Linked phones"
+      },
+      "ui.mobile_demo.pair": {
+        "de-CH": "Handy verknüpfen",
+        "en-US": "Link phone"
+      },
+      "ui.mobile_demo.pair_detail": {
+        "de-CH": "QR-Code mit dem neuen Handy scannen",
+        "en-US": "Scan the QR code with the new phone"
+      },
+      "ui.mobile_demo.pair_info": {
+        "de-CH": "Öffne CLinks auf dem neuen Handy und scanne diesen Demo-Code. Die Kamera bleibt aus.",
+        "en-US": "Open CLinks on the new phone and scan this demo code. The camera stays off."
+      },
+      "ui.mobile_demo.scanned": {
+        "de-CH": "Gerät erkannt",
+        "en-US": "Device detected"
+      },
+      "ui.mobile_demo.trust": {
+        "de-CH": "Verknüpfung bestätigen",
+        "en-US": "Confirm pairing"
+      },
+      "ui.mobile_demo.paired": {
+        "de-CH": "Handy verknüpft",
+        "en-US": "Phone linked"
+      },
+      "ui.mobile_demo.lost": {
+        "de-CH": "Gerät verloren?",
+        "en-US": "Lost device?"
+      },
+      "ui.mobile_demo.block": {
+        "de-CH": "Gerät sperren",
+        "en-US": "Block device"
+      },
+      "ui.mobile_demo.block_note": {
+        "de-CH": "Dieses Handy wird abgemeldet und kann keine Anmeldungen mehr bestätigen.",
+        "en-US": "This phone will be signed out and can no longer approve sign-ins."
+      },
+      "ui.mobile_demo.blocked": {
+        "de-CH": "Gerät gesperrt",
+        "en-US": "Device blocked"
+      },
+      "ui.mobile_demo.restore": {
+        "de-CH": "Zugang wiederherstellen",
+        "en-US": "Recover access"
+      },
+      "ui.mobile_demo.recovery_help": {
+        "de-CH": "Gib den Code von der Demo-Notfallkarte ein. Danach kannst du ein Ersatzgerät verknüpfen. Das verlorene Gerät bleibt gesperrt.",
+        "en-US": "Enter the code from the demo recovery card. Then link a replacement. The lost device stays blocked."
+      },
+      "ui.mobile_demo.card_code": {
+        "de-CH": "Demo-Notfallkarte",
+        "en-US": "Demo recovery card"
+      },
+      "ui.mobile_demo.recover_code": {
+        "de-CH": "Wiederherstellungscode",
+        "en-US": "Recovery code"
+      },
+      "ui.mobile_demo.restored": {
+        "de-CH": "Zugang wiederhergestellt",
+        "en-US": "Access restored"
+      },
+      "ui.mobile_demo.network": {
+        "de-CH": "Diese Aktion ist nur online verfügbar.",
+        "en-US": "This action is only available online."
+      },
+      "ui.mobile_demo.alerts": {
+        "de-CH": "Meldungen",
+        "en-US": "Notifications"
+      },
+      "ui.mobile_demo.unread": {
+        "de-CH": "Meldungen, {count} ungelesen",
+        "en-US": "Notifications, {count} unread"
+      },
+      "ui.mobile_demo.mark_read": {
+        "de-CH": "Alle als gelesen markieren",
+        "en-US": "Mark all as read"
+      },
+      "ui.mobile_demo.push": {
+        "de-CH": "Push-Mitteilungen",
+        "en-US": "Push notifications"
+      },
+      "ui.mobile_demo.push_intro": {
+        "de-CH": "Teste, welche Hinweise auf dem Sperrbildschirm erscheinen. Die Demo bleibt in diesem Fenster.",
+        "en-US": "Test which alerts appear on the lock screen. The demo stays in this window."
+      },
+      "ui.mobile_demo.logins": {
+        "de-CH": "Anmeldungen",
+        "en-US": "Sign-ins"
+      },
+      "ui.mobile_demo.shifts": {
+        "de-CH": "Einsätze",
+        "en-US": "Visits"
+      },
+      "ui.mobile_demo.test_login": {
+        "de-CH": "Anmeldung simulieren",
+        "en-US": "Simulate sign-in"
+      },
+      "ui.mobile_demo.test_shift": {
+        "de-CH": "Einsatz simulieren",
+        "en-US": "Simulate visit"
+      },
+      "ui.mobile_demo.login_alert": {
+        "de-CH": "Neue Anmeldeanfrage",
+        "en-US": "New sign-in request"
+      },
+      "ui.mobile_demo.shift_alert": {
+        "de-CH": "Änderung im Einsatzplan",
+        "en-US": "Visit schedule updated"
+      },
+      "ui.mobile_demo.push_off": {
+        "de-CH": "Diese Art von Push-Mitteilung ist ausgeschaltet.",
+        "en-US": "This type of push notification is off."
+      },
+      "ui.mobile_demo.alert_list": {
+        "de-CH": "Posteingang",
+        "en-US": "Inbox"
+      },
+      "ui.mobile_demo.now": {
+        "de-CH": "Jetzt",
+        "en-US": "Now"
+      },
+      "ui.mobile_demo.read": {
+        "de-CH": "Gelesen",
+        "en-US": "Read"
+      },
+      "ui.mobile_demo.dismiss": {
+        "de-CH": "Ausblenden",
+        "en-US": "Dismiss"
+      },
+      "ui.mobile_demo.care_alert": {
+        "de-CH": "Vitalwert prüfen",
+        "en-US": "Review vital sign"
+      },
+      "ui.mobile_demo.bill_alert": {
+        "de-CH": "Offene QR-Rechnung",
+        "en-US": "Outstanding QR bill"
+      },
+      "ui.mobile_demo.scan": {
+        "de-CH": "Scanner",
+        "en-US": "Scanner"
+      },
+      "ui.mobile_demo.scan_title": {
+        "de-CH": "Dokumente scannen",
+        "en-US": "Scan documents"
+      },
+      "ui.mobile_demo.scan_help": {
+        "de-CH": "Wähle eine Vorlage. Die Demo liest Beispieldaten ein und benötigt keine Kamera.",
+        "en-US": "Choose a sample. The demo reads sample data without using the camera."
+      },
+      "ui.mobile_demo.doc": {
+        "de-CH": "Dokument",
+        "en-US": "Document"
+      },
+      "ui.mobile_demo.bill": {
+        "de-CH": "QR-Rechnung",
+        "en-US": "QR bill"
+      },
+      "ui.mobile_demo.sample_doc": {
+        "de-CH": "Verordnung",
+        "en-US": "Prescription"
+      },
+      "ui.mobile_demo.scan_demo": {
+        "de-CH": "Scan simulieren",
+        "en-US": "Simulate scan"
+      },
+      "ui.mobile_demo.rescan": {
+        "de-CH": "Erneut scannen",
+        "en-US": "Scan again"
+      },
+      "ui.mobile_demo.review": {
+        "de-CH": "Scan prüfen",
+        "en-US": "Review scan"
+      },
+      "ui.mobile_demo.filename": {
+        "de-CH": "Dokumentname",
+        "en-US": "Document name"
+      },
+      "ui.mobile_demo.amount": {
+        "de-CH": "Betrag in CHF",
+        "en-US": "Amount in CHF"
+      },
+      "ui.mobile_demo.recipient": {
+        "de-CH": "Empfänger",
+        "en-US": "Recipient"
+      },
+      "ui.mobile_demo.reference": {
+        "de-CH": "Referenz",
+        "en-US": "Reference"
+      },
+      "ui.mobile_demo.amount_error": {
+        "de-CH": "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
+        "en-US": "Enter a positive amount with at most two decimal places."
+      },
+      "ui.mobile_demo.required": {
+        "de-CH": "Dieses Feld darf nicht leer sein.",
+        "en-US": "This field cannot be empty."
+      },
+      "ui.mobile_demo.save_scan": {
+        "de-CH": "Ablegen",
+        "en-US": "File document"
+      },
+      "ui.mobile_demo.saved_scan": {
+        "de-CH": "Scan abgelegt.",
+        "en-US": "Scan filed."
+      },
+      "ui.mobile_demo.saved": {
+        "de-CH": "Ablage",
+        "en-US": "Filed documents"
+      },
+      "ui.mobile_demo.bill_note": {
+        "de-CH": "Demo-Beleg. Es wird keine Zahlung ausgelöst.",
+        "en-US": "Sample bill. No payment will be made."
+      },
+      "ui.mobile_demo.bill_review": {
+        "de-CH": "Als geprüft markieren",
+        "en-US": "Mark as reviewed"
+      },
+      "ui.mobile_demo.reviewed": {
+        "de-CH": "Geprüft",
+        "en-US": "Reviewed"
+      },
+      "ui.mobile_demo.voice": {
+        "de-CH": "Sprachnotiz",
+        "en-US": "Voice note"
+      },
+      "ui.mobile_demo.voices": {
+        "de-CH": "Sprachnotizen",
+        "en-US": "Voice notes"
+      },
+      "ui.mobile_demo.voice_info": {
+        "de-CH": "Teste das Diktieren mit einem Beispiel. Das Mikrofon bleibt aus.",
+        "en-US": "Try dictation with a sample. The microphone stays off."
+      },
+      "ui.mobile_demo.record": {
+        "de-CH": "Aufnahme simulieren",
+        "en-US": "Simulate recording"
+      },
+      "ui.mobile_demo.recording": {
+        "de-CH": "Demo-Aufnahme läuft",
+        "en-US": "Demo recording in progress"
+      },
+      "ui.mobile_demo.stop": {
+        "de-CH": "Stoppen und prüfen",
+        "en-US": "Stop and review"
+      },
+      "ui.mobile_demo.transcript": {
+        "de-CH": "Transkript",
+        "en-US": "Transcript"
+      },
+      "ui.mobile_demo.sample_note": {
+        "de-CH": "Besuch abgeschlossen. Die Mappe liegt auf dem Küchentisch. Angehörige bitten um Rückruf.",
+        "en-US": "Visit completed. The folder is on the kitchen table. The family would like a call back."
+      },
+      "ui.mobile_demo.sample_physio": {
+        "de-CH": "Die Übungsunterlagen wurden abgegeben. Den Folgetermin bitte telefonisch vereinbaren.",
+        "en-US": "Exercise sheets handed out. Please arrange the next appointment by phone."
+      },
+      "ui.mobile_demo.save_note": {
+        "de-CH": "In der Akte speichern",
+        "en-US": "Save to record"
+      },
+      "ui.mobile_demo.note_saved": {
+        "de-CH": "Sprachnotiz in der Akte gespeichert.",
+        "en-US": "Voice note saved to the record."
+      },
+      "ui.mobile_demo.discard": {
+        "de-CH": "Verwerfen",
+        "en-US": "Discard"
+      },
+      "ui.mobile_demo.notes_empty": {
+        "de-CH": "Noch keine Sprachnotizen in dieser Akte.",
+        "en-US": "No voice notes in this record yet."
+      },
+      "ui.mobile_demo.chat": {
+        "de-CH": "Teamchat",
+        "en-US": "Team chat"
+      },
+      "ui.mobile_demo.chat_intro": {
+        "de-CH": "Nachrichten und Einsatzübergaben",
+        "en-US": "Messages and visit handovers"
+      },
+      "ui.mobile_demo.chat_note": {
+        "de-CH": "Demo-Chat · Nachrichten bleiben in diesem Fenster.",
+        "en-US": "Demo chat · Messages stay in this window."
+      },
+      "ui.mobile_demo.greeting": {
+        "de-CH": "Wer übernimmt heute die Übergabe?",
+        "en-US": "Who can handle today’s handover?"
+      },
+      "ui.mobile_demo.chat_sample": {
+        "de-CH": "Die Mappe liegt im Büro bereit.",
+        "en-US": "The folder is ready at the office."
+      },
+      "ui.mobile_demo.chat_input": {
+        "de-CH": "Nachricht ans Team",
+        "en-US": "Message to the team"
+      },
+      "ui.mobile_demo.send": {
+        "de-CH": "Senden",
+        "en-US": "Send"
+      },
+      "ui.mobile_demo.pending_send": {
+        "de-CH": "Wartet auf Verbindung",
+        "en-US": "Waiting for connection"
+      },
+      "ui.mobile_demo.sent": {
+        "de-CH": "Gesendet",
+        "en-US": "Sent"
+      },
+      "ui.mobile_demo.handoff": {
+        "de-CH": "Einsatzübergabe",
+        "en-US": "Visit handover"
+      },
+      "ui.mobile_demo.handoffs": {
+        "de-CH": "Übergaben",
+        "en-US": "Handovers"
+      },
+      "ui.mobile_demo.new_handoff": {
+        "de-CH": "Übergabe erstellen",
+        "en-US": "Create handover"
+      },
+      "ui.mobile_demo.as_handoff": {
+        "de-CH": "Als Übergabe vorbereiten",
+        "en-US": "Prepare handover"
+      },
+      "ui.mobile_demo.handoff_text": {
+        "de-CH": "Hinweis für den nächsten Dienst",
+        "en-US": "Note for the next shift"
+      },
+      "ui.mobile_demo.handoff_send": {
+        "de-CH": "An Team übergeben",
+        "en-US": "Share with team"
+      },
+      "ui.mobile_demo.handoff_to": {
+        "de-CH": "Nächster Dienst",
+        "en-US": "Next shift"
+      },
+      "ui.mobile_demo.late": {
+        "de-CH": "Spätdienst",
+        "en-US": "Late shift"
+      },
+      "ui.mobile_demo.early": {
+        "de-CH": "Frühdienst",
+        "en-US": "Early shift"
+      },
+      "ui.mobile_demo.night": {
+        "de-CH": "Nachtdienst",
+        "en-US": "Night shift"
+      },
+      "ui.mobile_demo.ack": {
+        "de-CH": "Übernahme bestätigen",
+        "en-US": "Acknowledge handover"
+      },
+      "ui.mobile_demo.ack_sim": {
+        "de-CH": "Bestätigung simulieren",
+        "en-US": "Simulate acknowledgement"
+      },
+      "ui.mobile_demo.acknowledged": {
+        "de-CH": "Übernommen",
+        "en-US": "Acknowledged"
+      },
+      "ui.mobile_demo.ack_wait": {
+        "de-CH": "Bestätigung offen",
+        "en-US": "Awaiting acknowledgement"
+      },
+      "ui.mobile_demo.sample_handoff": {
+        "de-CH": "Bitte vor dem nächsten Besuch im Büro die neue Mappe abholen.",
+        "en-US": "Please pick up the new folder from the office before the next visit."
+      },
+      "ui.mobile_demo.conversation": {
+        "de-CH": "Nachrichten",
+        "en-US": "Messages"
+      },
+      "ui.mobile_demo.team": {
+        "de-CH": "Team",
+        "en-US": "Team"
+      },
+      "ui.mobile_demo.shortcuts": {
+        "de-CH": "Schnellzugriff",
+        "en-US": "Shortcuts"
+      },
+      "ui.mobile_demo.documents": {
+        "de-CH": "Dokumente & Verträge",
+        "en-US": "Documents & contracts"
+      },
+      "ui.mobile_demo.finance": {
+        "de-CH": "Finanzen & QR-Rechnungen",
+        "en-US": "Finance & QR bills"
+      },
+      "ui.mobile.start": {
+        "de-CH": "Start",
+        "en-US": "Home"
+      },
+      "ui.mobile.visits": {
+        "de-CH": "Einsätze",
+        "en-US": "Visits"
+      },
+      "ui.mobile.appointments": {
+        "de-CH": "Termine",
+        "en-US": "Schedule"
+      },
+      "ui.mobile.time": {
+        "de-CH": "Zeit",
+        "en-US": "Time"
+      },
+      "ui.mobile.contacts": {
+        "de-CH": "Kontakte",
+        "en-US": "Contacts"
+      },
+      "ui.mobile.more": {
+        "de-CH": "Mehr",
+        "en-US": "More"
+      },
+      "ui.mobile.today": {
+        "de-CH": "Heute",
+        "en-US": "Today"
+      },
+      "ui.mobile.next": {
+        "de-CH": "Nächster Einsatz",
+        "en-US": "Next visit"
+      },
+      "ui.mobile.next_meeting": {
+        "de-CH": "Nächster Termin",
+        "en-US": "Next appointment"
+      },
+      "ui.mobile.none": {
+        "de-CH": "Für heute ist nichts mehr geplant.",
+        "en-US": "Nothing else scheduled today."
+      },
+      "ui.mobile.open": {
+        "de-CH": "Öffnen",
+        "en-US": "Open"
+      },
+      "ui.mobile.all": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.mobile.done": {
+        "de-CH": "Erledigt",
+        "en-US": "Done"
+      },
+      "ui.mobile.pending": {
+        "de-CH": "Offen",
+        "en-US": "Open"
+      },
+      "ui.mobile.progress": {
+        "de-CH": "Fortschritt",
+        "en-US": "Progress"
+      },
+      "ui.mobile.shift": {
+        "de-CH": "Arbeitszeit",
+        "en-US": "Working time"
+      },
+      "ui.mobile.pause": {
+        "de-CH": "Pause",
+        "en-US": "Break"
+      },
+      "ui.mobile.resume": {
+        "de-CH": "Fortsetzen",
+        "en-US": "Resume"
+      },
+      "ui.mobile.clock_in": {
+        "de-CH": "Einstempeln",
+        "en-US": "Clock in"
+      },
+      "ui.mobile.clock_out": {
+        "de-CH": "Ausstempeln",
+        "en-US": "Clock out"
+      },
+      "ui.mobile.hours": {
+        "de-CH": "Ist / Soll",
+        "en-US": "Actual / target"
+      },
+      "ui.mobile.accounts": {
+        "de-CH": "Konten",
+        "en-US": "Balances"
+      },
+      "ui.mobile.vacation": {
+        "de-CH": "Ferienanspruch (Tage)",
+        "en-US": "Vacation allowance (days)"
+      },
+      "ui.mobile.overtime": {
+        "de-CH": "Übertrag",
+        "en-US": "Carryover"
+      },
+      "ui.mobile.submit": {
+        "de-CH": "Woche einreichen",
+        "en-US": "Submit week"
+      },
+      "ui.mobile.submitted": {
+        "de-CH": "Woche eingereicht",
+        "en-US": "Week submitted"
+      },
+      "ui.mobile.quick": {
+        "de-CH": "Schnellzugriff",
+        "en-US": "Shortcuts"
+      },
+      "ui.mobile.action": {
+        "de-CH": "Handlungsbedarf",
+        "en-US": "Needs attention"
+      },
+      "ui.mobile.nothing": {
+        "de-CH": "Alles erledigt",
+        "en-US": "All caught up"
+      },
+      "ui.mobile.chat": {
+        "de-CH": "Teamchat",
+        "en-US": "Team chat"
+      },
+      "ui.mobile.handoff": {
+        "de-CH": "Übergabe",
+        "en-US": "Handover"
+      },
+      "ui.mobile.handoffs": {
+        "de-CH": "Übergaben",
+        "en-US": "Handovers"
+      },
+      "ui.mobile.scanner": {
+        "de-CH": "Scanner",
+        "en-US": "Scanner"
+      },
+      "ui.mobile.dictate": {
+        "de-CH": "Diktieren",
+        "en-US": "Dictate"
+      },
+      "ui.mobile.voice": {
+        "de-CH": "Sprachnotiz",
+        "en-US": "Voice note"
+      },
+      "ui.mobile.tasks": {
+        "de-CH": "Aufgaben",
+        "en-US": "Tasks"
+      },
+      "ui.mobile.task": {
+        "de-CH": "Neue Aufgabe",
+        "en-US": "New task"
+      },
+      "ui.mobile.save": {
+        "de-CH": "Speichern",
+        "en-US": "Save"
+      },
+      "ui.mobile.cancel": {
+        "de-CH": "Abbrechen",
+        "en-US": "Cancel"
+      },
+      "ui.mobile.close": {
+        "de-CH": "Schliessen",
+        "en-US": "Close"
+      },
+      "ui.mobile.back": {
+        "de-CH": "Zurück",
+        "en-US": "Back"
+      },
+      "ui.mobile.title": {
+        "de-CH": "Titel",
+        "en-US": "Title"
+      },
+      "ui.mobile.text": {
+        "de-CH": "Text",
+        "en-US": "Text"
+      },
+      "ui.mobile.due": {
+        "de-CH": "Fällig am",
+        "en-US": "Due date"
+      },
+      "ui.mobile.assign": {
+        "de-CH": "Zuweisen",
+        "en-US": "Assign"
+      },
+      "ui.mobile.me": {
+        "de-CH": "Mir zuweisen",
+        "en-US": "Assign to me"
+      },
+      "ui.mobile.search": {
+        "de-CH": "Suchen",
+        "en-US": "Search"
+      },
+      "ui.mobile.team": {
+        "de-CH": "Team",
+        "en-US": "Team"
+      },
+      "ui.mobile.clients": {
+        "de-CH": "Klientinnen und Klienten",
+        "en-US": "Clients"
+      },
+      "ui.mobile.doctors": {
+        "de-CH": "Zuweisende",
+        "en-US": "Referrers"
+      },
+      "ui.mobile.insurers": {
+        "de-CH": "Versicherer",
+        "en-US": "Insurers"
+      },
+      "ui.mobile.day": {
+        "de-CH": "Tag",
+        "en-US": "Day"
+      },
+      "ui.mobile.week": {
+        "de-CH": "Woche",
+        "en-US": "Week"
+      },
+      "ui.mobile.details": {
+        "de-CH": "Details",
+        "en-US": "Details"
+      },
+      "ui.mobile.route": {
+        "de-CH": "Route",
+        "en-US": "Directions"
+      },
+      "ui.mobile.phone": {
+        "de-CH": "Anrufen",
+        "en-US": "Call"
+      },
+      "ui.mobile.vitals": {
+        "de-CH": "Vitalwerte",
+        "en-US": "Vitals"
+      },
+      "ui.mobile.service": {
+        "de-CH": "Leistungen",
+        "en-US": "Services"
+      },
+      "ui.mobile.medicine": {
+        "de-CH": "Medikation",
+        "en-US": "Medication"
+      },
+      "ui.mobile.reports": {
+        "de-CH": "Berichte",
+        "en-US": "Reports"
+      },
+      "ui.mobile.note": {
+        "de-CH": "Notiz",
+        "en-US": "Note"
+      },
+      "ui.mobile.record": {
+        "de-CH": "Erfassen",
+        "en-US": "Add"
+      },
+      "ui.mobile.complete": {
+        "de-CH": "Einsatz abschliessen",
+        "en-US": "Complete visit"
+      },
+      "ui.mobile.bp": {
+        "de-CH": "Blutdruck",
+        "en-US": "Blood pressure"
+      },
+      "ui.mobile.pulse": {
+        "de-CH": "Puls",
+        "en-US": "Pulse"
+      },
+      "ui.mobile.glucose": {
+        "de-CH": "Blutzucker (mmol/l)",
+        "en-US": "Glucose (mmol/L)"
+      },
+      "ui.mobile.temp": {
+        "de-CH": "Temperatur (°C)",
+        "en-US": "Temperature (°C)"
+      },
+      "ui.mobile.sys": {
+        "de-CH": "Systolisch",
+        "en-US": "Systolic"
+      },
+      "ui.mobile.dia": {
+        "de-CH": "Diastolisch",
+        "en-US": "Diastolic"
+      },
+      "ui.mobile.seven": {
+        "de-CH": "Systolisch · 7 Tage",
+        "en-US": "Systolic · 7 days"
+      },
+      "ui.mobile.minutes": {
+        "de-CH": "Minuten",
+        "en-US": "Minutes"
+      },
+      "ui.mobile.activity": {
+        "de-CH": "Tätigkeit",
+        "en-US": "Activity"
+      },
+      "ui.mobile.empty": {
+        "de-CH": "Keine Einträge",
+        "en-US": "No entries"
+      },
+      "ui.mobile.new": {
+        "de-CH": "Neu erfassen",
+        "en-US": "Add"
+      },
+      "ui.mobile.messages": {
+        "de-CH": "Meldungen",
+        "en-US": "Notifications"
+      },
+      "ui.mobile.sync": {
+        "de-CH": "Synchronisation",
+        "en-US": "Sync"
+      },
+      "ui.mobile.online": {
+        "de-CH": "Verbunden",
+        "en-US": "Connected"
+      },
+      "ui.mobile.cached": {
+        "de-CH": "Offline",
+        "en-US": "Offline"
+      },
+      "ui.mobile.waiting": {
+        "de-CH": "Ausstehende Änderungen",
+        "en-US": "Pending changes"
+      },
+      "ui.mobile.conflict": {
+        "de-CH": "Änderung abgelehnt. Eingaben und Berechtigungen prüfen.",
+        "en-US": "Change rejected. Check your input and access rights."
+      },
+      "ui.mobile.retry": {
+        "de-CH": "Erneut versuchen",
+        "en-US": "Try again"
+      },
+      "ui.mobile.change": {
+        "de-CH": "Mandant wechseln",
+        "en-US": "Switch workspace"
+      },
+      "ui.mobile.theme": {
+        "de-CH": "Darstellung",
+        "en-US": "Appearance"
+      },
+      "ui.mobile.system": {
+        "de-CH": "System",
+        "en-US": "System"
+      },
+      "ui.mobile.light": {
+        "de-CH": "Hell",
+        "en-US": "Light"
+      },
+      "ui.mobile.dark": {
+        "de-CH": "Dunkel",
+        "en-US": "Dark"
+      },
+      "ui.mobile.security": {
+        "de-CH": "Geräte und Sicherheit",
+        "en-US": "Devices and security"
+      },
+      "ui.mobile.unlock": {
+        "de-CH": "CLinks entsperren",
+        "en-US": "Unlock CLinks"
+      },
+      "ui.mobile.lock": {
+        "de-CH": "App sperren",
+        "en-US": "Lock app"
+      },
+      "ui.mobile.expired": {
+        "de-CH": "Offline-Zugriff abgelaufen. Bitte erneut verbinden.",
+        "en-US": "Offline access expired. Please reconnect."
+      },
+      "ui.mobile.invalid": {
+        "de-CH": "Bitte prüfe deine Eingaben.",
+        "en-US": "Check your entries."
+      },
+      "ui.mobile.access": {
+        "de-CH": "Keine Berechtigung",
+        "en-US": "Access denied"
+      },
+      "ui.mobile.choose": {
+        "de-CH": "Auswählen",
+        "en-US": "Select"
+      },
+      "ui.mobile.date": {
+        "de-CH": "Datum",
+        "en-US": "Date"
+      },
+      "ui.mobile.confirm": {
+        "de-CH": "Bestätigen",
+        "en-US": "Confirm"
+      },
+      "ui.mobile.status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.mobile.signout_pending": {
+        "de-CH": "Es gibt noch ausstehende Änderungen. Vor dem Abmelden synchronisieren.",
+        "en-US": "Sync your pending changes before signing out."
+      },
+      "ui.mobile.oxygen": {
+        "de-CH": "Sauerstoffsättigung (%)",
+        "en-US": "Oxygen saturation (%)"
+      },
+      "ui.mobile.doses": {
+        "de-CH": "Morgens / mittags / abends / nachts",
+        "en-US": "Morning / noon / evening / night"
+      },
+      "ui.mobile.document": {
+        "de-CH": "Dokument scannen",
+        "en-US": "Scan document"
+      },
+      "ui.mobile.bill": {
+        "de-CH": "QR-Rechnung",
+        "en-US": "QR bill"
+      },
+      "ui.mobile.receipt": {
+        "de-CH": "Spesenbeleg",
+        "en-US": "Expense receipt"
+      },
+      "ui.mobile.vcard": {
+        "de-CH": "Kontakt-QR",
+        "en-US": "Contact QR"
+      },
+      "ui.mobile.qr": {
+        "de-CH": "QR-Code scannen",
+        "en-US": "Scan QR code"
+      },
+      "ui.mobile.amount": {
+        "de-CH": "Betrag (CHF)",
+        "en-US": "Amount (CHF)"
+      },
+      "ui.mobile.vendor": {
+        "de-CH": "Lieferant",
+        "en-US": "Supplier"
+      },
+      "ui.mobile.too_large": {
+        "de-CH": "PDF zu gross. Bitte weniger Seiten aufnehmen (max. 1 MB).",
+        "en-US": "PDF too large. Scan fewer pages (max. 1 MB)."
+      },
+      "ui.mobile.no_payment": {
+        "de-CH": "Als offene Ausgabe erfassen. Es wird keine Zahlung ausgelöst.",
+        "en-US": "Record an open expense. No payment will be made."
+      },
+      "ui.mobile.duplicate": {
+        "de-CH": "Diese Referenz ist bereits erfasst.",
+        "en-US": "This reference has already been recorded."
+      },
+      "ui.mobile.review": {
+        "de-CH": "Eingaben prüfen",
+        "en-US": "Review entries"
+      },
+      "ui.mobile.permission": {
+        "de-CH": "Zugriff auf Kamera oder Mikrofon nicht möglich.",
+        "en-US": "Camera or microphone unavailable."
+      },
+      "ui.mobile.local": {
+        "de-CH": "Verarbeitung auf diesem Gerät. Gespeichert wird nur der bestätigte Text.",
+        "en-US": "Processed on this device. Only confirmed text is saved."
+      },
+      "ui.mobile.speech": {
+        "de-CH": "Sprachmodell laden",
+        "en-US": "Download speech model"
+      },
+      "ui.mobile.correction": {
+        "de-CH": "KI-Korrektur laden",
+        "en-US": "Download AI proofreader"
+      },
+      "ui.mobile.correct": {
+        "de-CH": "Sprache korrigieren",
+        "en-US": "Proofread"
+      },
+      "ui.mobile.proposal": {
+        "de-CH": "Korrekturvorschlag",
+        "en-US": "Suggested correction"
+      },
+      "ui.mobile.review_text": {
+        "de-CH": "Namen, Zahlen, Arzneimittel und Verneinungen prüfen.",
+        "en-US": "Check names, numbers, medicines and negations."
+      },
+      "ui.mobile.blocked": {
+        "de-CH": "Wichtige Angaben wurden verändert. Bitte selbst korrigieren.",
+        "en-US": "Important details changed. Please correct manually."
+      },
+      "ui.mobile.unavailable": {
+        "de-CH": "Modell nicht verfügbar. Du kannst den Text direkt bearbeiten.",
+        "en-US": "Model unavailable. You can edit the text directly."
+      },
+      "ui.mobile.remove": {
+        "de-CH": "Modelle löschen",
+        "en-US": "Remove models"
+      },
+      "ui.mobile.stop": {
+        "de-CH": "Aufnahme beenden",
+        "en-US": "Stop recording"
+      },
+      "ui.mobile.pair": {
+        "de-CH": "Gerät verknüpfen",
+        "en-US": "Link device"
+      },
+      "ui.mobile.sessions": {
+        "de-CH": "Sitzungen",
+        "en-US": "Sessions"
+      },
+      "ui.mobile.block": {
+        "de-CH": "Sperren",
+        "en-US": "Revoke"
+      },
+      "ui.mobile.number": {
+        "de-CH": "Zweistellige Zahl vom Computer",
+        "en-US": "Two digits from your computer"
+      },
+      "ui.mobile.reject": {
+        "de-CH": "Ablehnen",
+        "en-US": "Reject"
+      },
+      "ui.mobile.login": {
+        "de-CH": "Anmeldeanfrage",
+        "en-US": "Sign-in request"
+      },
+      "ui.mobile.activate": {
+        "de-CH": "Codes gesichert und Gerät aktivieren",
+        "en-US": "I saved the codes, activate device"
+      },
+      "ui.mobile.finish_pair": {
+        "de-CH": "Gerätekopplung abschliessen",
+        "en-US": "Finish pairing device"
+      },
+      "ui.mobile.extra": {
+        "de-CH": "Zusätzliche Leistung",
+        "en-US": "Additional service"
+      },
+      "ui.mobile.newest": {
+        "de-CH": "Neueste Nachrichten",
+        "en-US": "Latest messages"
+      },
+      "ui.mobile.older": {
+        "de-CH": "Ältere Nachrichten",
+        "en-US": "Older messages"
+      },
+      "ui.mobile.recover": {
+        "de-CH": "Notfallcodes sicher aufbewahren",
+        "en-US": "Keep recovery codes safe"
+      },
+      "ui.mobile.send": {
+        "de-CH": "Senden",
+        "en-US": "Send"
+      },
+      "ui.mobile.message": {
+        "de-CH": "Nachricht",
+        "en-US": "Message"
+      },
+      "ui.mobile.recipient": {
+        "de-CH": "Empfänger",
+        "en-US": "Recipient"
+      },
+      "ui.mobile.pair_pending": {
+        "de-CH": "QR-Code gescannt. Schliesse die Kopplung auf dem Handy ab. Ein neuer QR-Code bricht diesen Vorgang ab.",
+        "en-US": "QR code scanned. Finish pairing on your phone. A new QR code cancels this attempt."
+      },
+      "ui.mobile.pair_help": {
+        "de-CH": "CLinks-App öffnen und diesen QR-Code unter Geräte und Sicherheit scannen.",
+        "en-US": "Open Devices and security in the CLinks app and scan this QR code."
+      },
+      "ui.mobile.wait": {
+        "de-CH": "Gib diese Zahl in der CLinks-App ein und bestätige die Anmeldung.",
+        "en-US": "Enter this number in the CLinks app and approve sign-in."
+      },
+      "ui.mobile.use_phone": {
+        "de-CH": "Mit CLinks-App bestätigen",
+        "en-US": "Approve with CLinks"
+      },
+      "ui.mobile.denied": {
+        "de-CH": "Anfrage abgelehnt oder abgelaufen.",
+        "en-US": "Request denied or expired."
+      },
+      "ui.mobile.invalid_number": {
+        "de-CH": "Zahl falsch oder Anfrage abgelaufen.",
+        "en-US": "Incorrect number or expired request."
+      },
+      "ui.mobile.backup": {
+        "de-CH": "Authenticator- oder Notfallcode",
+        "en-US": "Authenticator or recovery code"
+      },
+      "ui.mobile.reply": {
+        "de-CH": "Antworten",
+        "en-US": "Reply"
+      },
+      "ui.mobile.direct": {
+        "de-CH": "Direktnachricht",
+        "en-US": "Direct message"
+      },
+      "ui.mobile.discard": {
+        "de-CH": "Verwerfen",
+        "en-US": "Discard"
+      },
+      "ui.mobile.discard_change": {
+        "de-CH": "Diese abgelehnte Änderung unwiderruflich vom Gerät löschen?",
+        "en-US": "Permanently delete this rejected change from this device?"
+      },
+      "ui.mobile.push_login": {
+        "de-CH": "Anmeldeanfragen",
+        "en-US": "Sign-in requests"
+      },
+      "ui.mobile.push_activity": {
+        "de-CH": "Teamchat und Mitteilungen",
+        "en-US": "Team chat and notifications"
+      },
+      "ui.mobile.push_hint": {
+        "de-CH": "Hinweise ohne Namen und Inhalte auf diesem Gerät erhalten.",
+        "en-US": "Receive alerts without names or content on this device."
+      },
+      "ui.mobile.push_missing": {
+        "de-CH": "Push ist für diese Installation nicht eingerichtet.",
+        "en-US": "Push is unavailable for this installation."
+      },
+      "ui.mobile.push_request": {
+        "de-CH": "Bitte prüfe die neue Anmeldeanfrage in CLinks.",
+        "en-US": "Review a new sign-in request in CLinks."
+      },
+      "ui.mobile.push_update": {
+        "de-CH": "In CLinks gibt es Neuigkeiten.",
+        "en-US": "There is an update in CLinks."
+      },
+      "ui.mobile.claim": {
+        "de-CH": "Einsatz übernehmen",
+        "en-US": "Take visit"
+      },
+      "ui.mobile.claimed": {
+        "de-CH": "Einsatz übernommen",
+        "en-US": "Visit accepted"
+      },
+      "ui.mobile.unassigned": {
+        "de-CH": "Unbesetzt",
+        "en-US": "Unassigned"
+      },
+      "ui.mobile.klv": {
+        "de-CH": "KLV {category}",
+        "en-US": "KLV {category}"
       }
     }
   }

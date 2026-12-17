@@ -1,3 +1,4 @@
+import { requestPhone } from './phone.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { setScope, type Tx } from '@clinks/db/scope';
 import type { SignInResponse } from '@clinks/contracts/auth';
@@ -5,7 +6,7 @@ import { encodeBase32UpperCaseNoPadding } from '@oslojs/encoding';
 import { createTOTPKeyURI, verifyHOTP } from '@oslojs/otp';
 import { sql } from 'kysely';
 import { randomBytes } from 'node:crypto';
-import { hashSecret, recoveryCode, sameBytes, uuid } from '../crypto.ts';
+import { hashSecret, randomToken, recoveryCode, sameBytes, uuid } from '../crypto.ts';
 import { ApiError, invalidCredentials } from '../errors.ts';
 import { translate } from '../i18n.ts';
 import { hashPassword, unknownUserHash, verifyPassword } from '../passwords.ts';
@@ -109,12 +110,20 @@ export class AuthService {
 					status: 'verify_email' as const,
 					challenge: await issueCode(tx, { purpose: 'verify_email', userId: account.id, now: now() }),
 				};
+			const phone = await tx
+				.selectFrom('auth.phoneDevices')
+				.select('revokedAt')
+				.where('userId', '=', account.id)
+				.execute();
 			if (
-				credentials.totpEnabledAt &&
+				(credentials.totpEnabledAt || phone.length > 0) &&
 				(user.globalRole !== null || !(await this.#regularLoginMfaPaused(tx, account.id)))
 			) {
 				const challenge = await issueCode(tx, { purpose: 'two_factor', userId: account.id, now: now() });
-				return { status: 'two_factor' as const, challengeId: challenge.id };
+				const match = phone.some((d) => !d.revokedAt)
+					? await requestPhone(tx, account.id, challenge.id, now(), caller.device)
+					: undefined;
+				return { status: 'two_factor' as const, challengeId: challenge.id, ...(match ? { phone: match } : {}) };
 			}
 			return this.#signedIn(tx, account.id, caller);
 		});
@@ -139,6 +148,84 @@ export class AuthService {
 		return !platformMembership;
 	}
 
+	async makePhoneLink(claims: AccessClaims, input: { password: string; code?: string }) {
+		await this.#limit('phone:start:' + claims.sub, 5);
+		return this.#services.db.transaction().execute(async (tx) => {
+			const cred = await lockCredentials(tx, claims.sub);
+			if (!(await verifyPassword(cred.passwordHash, input.password)))
+				throw new ApiError(400, 'error.ws.wrong_password');
+			if (
+				(cred.totpEnabledAt ||
+					(await tx
+						.selectFrom('auth.phoneDevices')
+						.select('id')
+						.where('userId', '=', claims.sub)
+						.where('revokedAt', 'is', null)
+						.executeTakeFirst())) &&
+				(!input.code || !(await this.#checkSecondFactor(tx, cred, input.code)))
+			)
+				throw new ApiError(400, 'error.ws.invalid_code');
+			const token = randomToken();
+			await tx.deleteFrom('auth.phoneLinks').where('userId', '=', claims.sub).execute();
+			await tx
+				.insertInto('auth.phoneLinks')
+				.values({
+					id: uuid(),
+					userId: claims.sub,
+					tokenHash: hashSecret(token),
+					expiresAt: new Date(this.#services.now().getTime() + 120000),
+				})
+				.execute();
+			return { token };
+		});
+	}
+	async revokePhone(claims: AccessClaims, id: string, caller: Caller) {
+		return this.#services.db.transaction().execute(async (tx) => {
+			await lockCredentials(tx, claims.sub);
+			const device = await tx
+				.updateTable('auth.phoneDevices')
+				.set({ revokedAt: this.#services.now() })
+				.where('id', '=', id)
+				.where('userId', '=', claims.sub)
+				.where('revokedAt', 'is', null)
+				.returning('familyId')
+				.executeTakeFirst();
+			if (!device) throw new ApiError(404, 'error.ws.not_found');
+			await this.#sessions.revokeFamily(claims.sub, device.familyId, tx);
+			await tx.deleteFrom('auth.phoneLinks').where('userId', '=', claims.sub).execute();
+			await tx
+				.updateTable('auth.oneTimeTokens')
+				.set({ usedAt: this.#services.now() })
+				.where('userId', '=', claims.sub)
+				.where('purpose', '=', 'two_factor')
+				.where('usedAt', 'is', null)
+				.execute();
+			await audit(tx, { actorId: claims.sub, action: 'auth.phone_revoked', target: id }, caller);
+		});
+	}
+	async pollPhone(input: { challengeId: string; secret: string }, caller: Caller) {
+		await this.#limit('phone:poll:' + caller.ip, 300);
+		const denied = { status: 'denied' as const };
+		return this.#services.db.transaction().execute(async (tx) => {
+			const request = await tx
+				.selectFrom('auth.phoneRequests')
+				.selectAll()
+				.where('id', '=', input.challengeId)
+				.executeTakeFirst();
+			if (
+				!request ||
+				!sameBytes(request.browserHash, hashSecret(input.secret)) ||
+				request.expiresAt <= this.#services.now() ||
+				request.state === 'denied'
+			)
+				return denied;
+			if (request.state === 'pending') return { status: 'pending' as const };
+			await lockCredentials(tx, request.userId);
+			if (request.expiresAt <= this.#services.now() || !(await useUp(tx, input.challengeId, this.#services.now())))
+				return denied;
+			return this.#signedIn(tx, request.userId, caller, true);
+		});
+	}
 	async confirmTwoFactor(input: { challengeId: string; code: string }, caller: Caller): Promise<OpenedSession> {
 		await this.#limit(`two-factor:ip:${caller.ip}`, 20);
 		const challenge = await openChallenge(this.#services.db, input.challengeId, this.#services.now());
@@ -181,7 +268,11 @@ export class AuthService {
 				.where('usedAt', 'is', null)
 				.execute();
 			// Accounts with an enrolled factor must now complete their normal sign-in flow.
-			if (credentials.totpEnabledAt) return { status: 'requires_sign_in' as const };
+			if (
+				credentials.totpEnabledAt ||
+				(await tx.selectFrom('auth.phoneDevices').select('id').where('userId', '=', userId).executeTakeFirst())
+			)
+				return { status: 'requires_sign_in' as const };
 			return this.#signedIn(tx, userId, caller);
 		});
 		if (outcome.status === 'invalid') throw new ApiError(400, 'error.ws.invalid_code');
@@ -339,6 +430,15 @@ export class AuthService {
 			const credentials = await lockCredentials(tx, claims.sub);
 			if (!(await verifyPassword(credentials.passwordHash, input.password)))
 				throw new ApiError(400, 'error.ws.wrong_password', { password: 'error.ws.wrong_password' });
+			if (
+				await tx
+					.selectFrom('auth.phoneDevices')
+					.select('id')
+					.where('userId', '=', claims.sub)
+					.where('revokedAt', 'is', null)
+					.executeTakeFirst()
+			)
+				throw new ApiError(409, 'error.two_factor_enabled');
 			if (await twoFactorRequiredOf(tx, claims.sub)) throw new ApiError(409, 'error.two_factor_required');
 			if (!(await this.#checkSecondFactor(tx, credentials, input.code)))
 				throw new ApiError(400, 'error.ws.invalid_code', { code: 'error.ws.invalid_code' });
@@ -348,6 +448,10 @@ export class AuthService {
 				.where('userId', '=', claims.sub)
 				.execute();
 			await tx.deleteFrom('auth.recoveryCodes').where('userId', '=', claims.sub).execute();
+			// Once explicit disablement succeeded, a previously revoked phone must
+			// not prompt for a recovery code that was just removed.
+			await tx.deleteFrom('auth.phoneDevices').where('userId', '=', claims.sub).execute();
+			await tx.deleteFrom('auth.phoneLinks').where('userId', '=', claims.sub).execute();
 			await audit(tx, { action: 'auth.two_factor_disabled', actorId: claims.sub }, caller);
 		});
 	}
@@ -383,9 +487,10 @@ export class AuthService {
 		code: string,
 	): Promise<boolean> {
 		const userId = credentials.userId;
-		if (!credentials.totpSecret || !credentials.totpEnabledAt) return false;
+
 		const trimmed = code.trim();
 		if (/^[0-9]{6}$/.test(trimmed)) {
+			if (!credentials.totpSecret || !credentials.totpEnabledAt) return false;
 			const secret = await this.#decodeTotpSecret(userId, credentials.totpSecret);
 			const step = matchingTotpStep(secret, trimmed, this.#services.now());
 			if (step === null) return false;

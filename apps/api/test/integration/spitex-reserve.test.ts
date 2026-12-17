@@ -208,3 +208,23 @@ it('limits a released visit to its confirmed nurse and reopens the queue when th
 	expect(await visible(backup.id)).toEqual([{ id }]);
 	expect(await notices(backup.id)).toHaveLength(1);
 });
+
+it('claims an unassigned visit exactly once and respects the first reserve candidate', async () => {
+	const url = await visit();
+	const claim = (revision: number, token = planner.token) => call('POST', url + '/claim', { revision }, token);
+	expect((await claim(1, first.token)).status).toBe(403);
+	expect((await claim(1, outsider.token)).status).toBe(404);
+	expect((await call('PUT', url, { revision: 1, userIds: [first.id] })).status).toBe(200);
+	expect((await claim(2)).status).toBe(409);
+	expect((await call('PUT', url, { revision: 2, userIds: [] })).status).toBe(200);
+	expect((await claim(1)).status).toBe(409);
+	const result = await Promise.all([claim(3), claim(3)]);
+	expect(result.map((r) => r.status).sort()).toEqual([200, 409]);
+	const { assigneeId } = await api.owner
+		.selectFrom('appointments')
+		.select('assigneeId')
+		.where('id', '=', url.split('/')[3])
+		.executeTakeFirstOrThrow();
+	const me = await planner.browser.call('GET', '/me', { token: planner.token });
+	expect(assigneeId).toBe(me.body.user.id);
+});

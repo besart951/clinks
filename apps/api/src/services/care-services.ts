@@ -1,5 +1,6 @@
 import {
 	isKlvCategory,
+	orderOn,
 	monthSummary,
 	needsReason,
 	type CareOrderItem,
@@ -25,8 +26,10 @@ async function visitMonth(tx: Tx, appointmentId: unknown, timeZone: string) {
 		kind: string;
 		published: boolean;
 		month: string;
+		day: string;
 	}>`
 		SELECT party_id, assignee_id, kind, published,
+			to_char(starts_at AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
 			to_char(date_trunc('month', starts_at AT TIME ZONE ${timeZone}), 'YYYY-MM-DD') AS month
 		FROM appointments WHERE id = ${appointmentId}`.execute(tx);
 	return row.rows[0];
@@ -54,7 +57,7 @@ export async function careWrite(
 	check: RoleCheck,
 	scope: { userId: string; timeZone: string },
 	rows: { stored: Fields | null; merged: Fields },
-): Promise<'decide' | undefined> {
+): Promise<'decide' | 'outside' | undefined> {
 	const { userId, timeZone } = scope;
 	const { stored, merged } = rows;
 	if (table === 'care_months') {
@@ -76,6 +79,13 @@ export async function careWrite(
 			throw new ApiError(400, 'error.validation', { appointmentId: 'error.validation' });
 		if (!planner && (visit.assigneeId !== userId || !visit.published)) throw forbidden();
 		if (await monthClosed(tx, candidate.partyId, visit.month)) throw new ApiError(409, 'error.ws.care.month_closed');
+		// An explicit extra remains an extra even if its name matches an ordered item.
+		if (candidate === merged && merged.outsideOrder === false) {
+			const orders = await ordersFor(tx, visit.partyId);
+			const order = orderOn(orders, visit.partyId as PartyId, visit.day);
+			if (!order?.items.some((item) => item.category === merged.category && item.activity === merged.activity))
+				return 'outside';
+		}
 	}
 	return undefined;
 }
@@ -83,18 +93,7 @@ export async function careWrite(
 async function requireReason(tx: Tx, month: Fields, timeZone: string) {
 	if (typeof month.reason === 'string' && month.reason.trim()) return;
 	const partyId = String(month.partyId);
-	const orders = (
-		await tx
-			.selectFrom('care_orders')
-			.select(['validFrom', 'validUntil', 'items'])
-			.where('partyId', '=', partyId)
-			.execute()
-	).map((o) => ({
-		partyId: partyId as PartyId,
-		validFrom: String(o.validFrom),
-		validUntil: String(o.validUntil),
-		items: o.items as CareOrderItem[],
-	}));
+	const orders = await ordersFor(tx, partyId);
 	const rows = await sql<{ appointmentId: string; category: string; minutes: number; date: string }>`
 		SELECT s.appointment_id AS "appointmentId", s.category, s.minutes,
 			to_char(a.starts_at AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS "date"
@@ -107,4 +106,19 @@ async function requireReason(tx: Tx, month: Fields, timeZone: string) {
 	const [summary] = monthSummary(orders, services, dates, String(month.month));
 	if (summary && needsReason(summary))
 		throw new ApiError(422, 'error.ws.care.reason_required', { reason: 'error.ws.care.reason_required' });
+}
+
+async function ordersFor(tx: Tx, partyId: string) {
+	return (
+		await tx
+			.selectFrom('care_orders')
+			.select(['validFrom', 'validUntil', 'items'])
+			.where('partyId', '=', partyId)
+			.execute()
+	).map((o) => ({
+		partyId: partyId as PartyId,
+		validFrom: String(o.validFrom),
+		validUntil: String(o.validUntil),
+		items: o.items as CareOrderItem[],
+	}));
 }

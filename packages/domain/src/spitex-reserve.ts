@@ -15,7 +15,7 @@ interface ReserveSnapshot {
 
 export type ReserveCommand =
 	| { action: 'save'; revision: number; userIds: readonly string[] }
-	| { action: 'confirm' | 'decline'; revision: number; userId: string };
+	| { action: 'confirm' | 'decline' | 'claim'; revision: number; userId: string };
 
 type ReserveChange =
 	| { ok: false; reason: 'conflict' | 'invalid' }
@@ -66,6 +66,13 @@ export function changeReserve(current: ReserveSnapshot, command: ReserveCommand)
 			reserveState: ids.length ? 'open' : emptyState,
 			candidates: ids.map((userId) => ({ userId, status: declined.has(userId) ? 'declined' : 'pending' })),
 		};
+	}
+	// A planner may take an unassigned visit, but must respect the existing queue.
+	if (command.action === 'claim') {
+		if (assigneeId || current.revision !== command.revision) return conflict;
+		if (!current.eligibleUserIds.includes(command.userId)) return invalid;
+		if (candidates.length) return changeReserve(current, { ...command, action: 'confirm' });
+		return { ok: true, changed: true, assigneeId: command.userId, reserveState: null, candidates: [] };
 	}
 	const resultStatus = command.action === 'confirm' ? 'confirmed' : 'declined';
 	const candidate = candidates.find((c) => c.userId === command.userId);

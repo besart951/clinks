@@ -53,6 +53,7 @@ export const vitalLabels = {
 	weightGrams: 'ui.ws.record.vital_weight',
 	temperatureTenths: 'ui.ws.record.vital_temperature',
 	glucoseTenths: 'ui.ws.record.vital_glucose',
+	spo2: 'ui.ws.record.vital_oxygen',
 } as const satisfies Record<VitalField, string>;
 
 /** How a value is typed and shown: whole units, or a decimal the database keeps as an integer. */
@@ -63,6 +64,7 @@ const vitalScale = {
 	weightGrams: { factor: 1000, unit: 'kg' },
 	temperatureTenths: { factor: 10, unit: '°C' },
 	glucoseTenths: { factor: 10, unit: 'mmol/l' },
+	spo2: { factor: 1, unit: '%' },
 } as const satisfies Record<VitalField, { factor: number; unit: string }>;
 
 export function vitalUnit(field: VitalField) {
@@ -74,6 +76,7 @@ export function parseVital(field: VitalField, text: string): number | null {
 	const trimmed = text.trim().replace(',', '.');
 	if (!trimmed) return null;
 	const value = Number(trimmed);
+	if (field === 'spo2' && (!Number.isInteger(value) || value < 1 || value > 100)) return Number.NaN;
 	return Number.isFinite(value) ? Math.round(value * vitalScale[field].factor) : Number.NaN;
 }
 
@@ -191,7 +194,7 @@ export class CareRecord {
 		for (const vital of this.vitals)
 			for (const field of vitalFields) {
 				const value = vital[field];
-				if (value !== null && !latest[field]) latest[field] = { value, at: vital.measuredAt };
+				if (value != null && !latest[field]) latest[field] = { value, at: vital.measuredAt };
 			}
 		return latest;
 	}

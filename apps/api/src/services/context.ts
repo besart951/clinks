@@ -34,6 +34,7 @@ export interface Services {
 			Pick<
 				Config,
 				| 'AUTH_REGULAR_LOGIN_MFA_PAUSED'
+				| 'FCM_SERVICE_ACCOUNT'
 				| 'MAIL_FROM'
 				| 'STORAGE_ALLOW_INTERNAL'
 				| 'MAIL_SPF_INCLUDE'
