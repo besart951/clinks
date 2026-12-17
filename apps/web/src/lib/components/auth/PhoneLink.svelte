@@ -112,9 +112,10 @@
 			{workspace.t('ui.mobile.close')}
 		</Button>
 	{:else}
-		<form onsubmit={submit} class="mt-3 space-y-3">
+		<form method="post" aria-label={workspace.t('ui.mobile.pair')} onsubmit={submit} class="mt-3 space-y-3">
 			<label class="block">
 				{workspace.t('ui.password')}<Input
+					name="password"
 					type="password"
 					autocomplete="current-password"
 					required
@@ -124,6 +125,9 @@
 			{#if workspace.session.user?.twoFactorEnabled}
 				<label class="block">
 					{workspace.t('ui.mobile.backup')}<Input
+						name="code"
+						autocapitalize="none"
+						spellcheck={false}
 						autocomplete="one-time-code"
 						required
 						maxlength={20}

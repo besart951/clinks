@@ -27,6 +27,8 @@
 >
 	<summary class="cursor-pointer font-medium">{workspace.t('ui.mobile.chat')}</summary>
 	<form
+		method="post"
+		aria-label={workspace.t('ui.mobile.chat')}
 		class="my-3 space-y-2"
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -53,8 +55,10 @@
 				</Button>
 			</div>
 		{:else}<p>{workspace.t('ui.mobile.team')}</p>{/if}
+		<label for="team-message" class="block text-sm font-medium">{workspace.t('ui.mobile.message')}</label>
 		<Textarea
-			aria-label={workspace.t('ui.mobile.message')}
+			id="team-message"
+			name="message"
 			bind:value={model.draft}
 			maxlength={4000}
 			required

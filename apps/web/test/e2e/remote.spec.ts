@@ -1480,7 +1480,8 @@ test(
 	{ tag: '@shell' },
 	async ({ page }) => {
 		const email = `chat-${newId<string>()}@example.ch`;
-		await signUpAndOnboard(page, email, 'Team Bern');
+		await physiotherapyTenant(email, 'Team Bern');
+		await signInOnDevice(page, email);
 		const entries = Array.from({ length: 101 }, (_, index) => ({
 			id: newId<string>(),
 			body: `Mitteilung ${index + 1} · ${'W'.repeat(80)}`,
@@ -1522,7 +1523,9 @@ test(
 	'shows a pending phone until activation on desktop and mobile',
 	{ tag: ['@auth', '@settings'] },
 	async ({ page }) => {
-		await signUpAndOnboard(page, `phone-link-${newId<string>()}@example.ch`, 'Praxis Biel');
+		const email = `phone-link-${newId<string>()}@example.ch`;
+		await physiotherapyTenant(email, 'Praxis Biel');
+		await signInOnDevice(page, email);
 		let stage = 'idle';
 		const phone = { id: newId<string>(), label: 'Android Testgerät', current: false };
 		await page.route('**/me/phones', (route) =>
