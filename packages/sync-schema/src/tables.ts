@@ -740,6 +740,8 @@ export const syncedTables = {
 			{ column: 'starts_on', field: 'startsOn', type: 'date' },
 			{ column: 'ends_on', field: 'endsOn', type: 'date' },
 			{ column: 'weekdays', field: 'weekdays', type: 'json' },
+			{ column: 'interval_days', field: 'intervalDays', type: 'integer', nullable: true },
+			{ column: 'interval_weeks', field: 'intervalWeeks', type: 'integer', nullable: true },
 			text('start_time', 'startTime'),
 			{ column: 'duration_minutes', field: 'durationMinutes', type: 'integer' },
 			{ column: 'arrival_window', field: 'arrivalWindow', type: 'json', nullable: true },
@@ -796,6 +798,7 @@ export function isSyncedTable(name: string): name is SyncedTableName {
 
 /** Projections used by the directory and activity feed. The upload endpoint only accepts syncedTables. */
 export const readOnlyColumns = {
+	sync_access: ['tenant_id', 'read_permissions'],
 	audit: ['tenant_id', 'actor_id', 'action', 'target', 'created_at'],
 	users: ['first_name', 'last_name', 'email', 'avatar_color'],
 	memberships: ['tenant_id', 'user_id', 'job_title'],
@@ -894,6 +897,7 @@ export type LocalRecordTableName = keyof typeof localRecordTables;
 export type LocalTableName = LocalRecordTableName | keyof typeof readOnlyColumns;
 export const localTableNames: LocalTableName[] = [
 	...(Object.keys(localRecordTables) as LocalRecordTableName[]),
+	'sync_access',
 	'audit',
 	'users',
 	'memberships',

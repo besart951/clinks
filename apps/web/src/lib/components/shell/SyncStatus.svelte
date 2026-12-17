@@ -9,14 +9,18 @@
 	const sync = workspace.sync;
 
 	// With the real backend the synced database reports; on the mock the simulated network does.
-	const offline = $derived(sync ? !sync.connected : network.offline);
+	const offline = $derived(network.offline || (sync !== null && !sync.connected));
 	const pending = $derived(sync?.pendingWrites ?? 0);
 	const busy = $derived(sync ? sync.uploading || sync.downloading || pending > 0 : network.pending > 0);
 	const label = $derived(offline ? 'ui.ws.sync.offline' : busy ? 'ui.ws.sync.syncing' : 'ui.ws.sync.saved');
 	const details = $derived(
 		[
 			workspace.t(label),
-			pending > 0 ? workspace.t('ui.ws.sync.pending', { count: pending }) : '',
+			pending === 1
+				? workspace.t('ui.ws.sync.single_pending')
+				: pending > 0
+					? workspace.t('ui.ws.sync.pending', { count: pending })
+					: '',
 			sync?.lastSyncedAt
 				? workspace.t('ui.ws.sync.last', { time: workspace.i18n.time(sync.lastSyncedAt.toISOString()) })
 				: '',

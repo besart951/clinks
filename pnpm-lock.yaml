@@ -672,6 +672,12 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  tools/sync-load:
+    devDependencies:
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+
 packages:
 
   '@asteasolutions/zod-to-openapi@9.1.0':

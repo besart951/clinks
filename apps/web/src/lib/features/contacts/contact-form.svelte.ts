@@ -10,6 +10,8 @@ import { rolesOf, saveRoles, visibleRoles } from './contact-roles.ts';
 
 /** Create or edit one contact; field errors come back localized. */
 export class ContactFormModel {
+	/** The list that started creation determines the role needed to find the record there. */
+	careRole = $state<'patient' | 'client' | null>(null);
 	value = $state<PartyFormValue>(emptyPartyForm());
 	/** The contact's roles the caller sees; saving changes only those they may set. */
 	roles = $state<PartyRole[]>([]);
@@ -33,13 +35,14 @@ export class ContactFormModel {
 
 	/** The roles the form offers: the ones the caller sees. */
 	get offeredRoles(): PartyRole[] {
-		return visibleRoles(this.#workspace);
+		return visibleRoles(this.#workspace).filter((role) => role !== this.careRole);
 	}
 
-	start(contact: PartyView | null, preset: Partial<PartyFormValue> = {}, roles: readonly PartyRole[] = []) {
+	start(contact: PartyView | null, preset: Partial<PartyFormValue> = {}, careRole: 'patient' | 'client' | null = null) {
 		this.#original = contact;
 		this.value = contact ? partyFormOf(contact) : { ...emptyPartyForm(), ...preset };
-		this.roles = contact ? rolesOf(contact) : [...roles];
+		this.careRole = contact ? null : careRole;
+		this.roles = contact ? rolesOf(contact) : careRole ? [careRole] : [];
 		this.#initial = JSON.stringify([this.value, this.roles]);
 		this.fields = {};
 		void loadLabelCatalog(this.#workspace).then((catalog) => (this.catalog = catalog));

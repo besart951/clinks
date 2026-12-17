@@ -6,10 +6,9 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import { ContactFormModel } from '#lib/features/contacts/contact-form.svelte';
 	import type { Party } from '@clinks/domain/party';
-	import type { PartyRole } from '@clinks/domain/party-roles';
 	import type { PartyView } from '#lib/data/parties';
 	import type { PartyFormValue } from '#lib/data/party-writes';
 	import { isPartyKind } from '@clinks/domain/party';
@@ -24,26 +23,22 @@
 	let open = $state(false);
 
 	/** Opens the sheet to create a contact (`null`) or edit an existing one. */
-	export function show(contact: PartyView | null, preset: Partial<PartyFormValue> = {}, roles: PartyRole[] = []) {
-		form.start(contact, preset, roles);
+	export function show(
+		contact: PartyView | null,
+		preset: Partial<PartyFormValue> = {},
+		careRole: 'patient' | 'client' | null = null,
+	) {
+		form.start(contact, preset, careRole);
 		open = true;
 	}
 
 	function requestClose(next: boolean) {
-		if (next) return;
+		if (next || form.busy) return;
 		if (!form.dirty) {
 			open = false;
 			return;
 		}
-		confirm = {
-			title: workspace.t('ui.ws.unsaved.title'),
-			description: workspace.t('ui.ws.unsaved.text'),
-			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
-			destructive: true,
-			onConfirm: () => {
-				open = false;
-			},
-		};
+		confirm = confirmDiscard(workspace, () => (open = false));
 	}
 
 	async function submit(event: SubmitEvent) {
@@ -61,17 +56,21 @@
 	}
 </script>
 
-<Sheet.Root {open} onOpenChange={requestClose}>
+<Sheet.Root bind:open={() => open, requestClose}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-lg">
 		<Sheet.Header>
 			<Sheet.Title>
-				{form.editing ? workspace.t('ui.ws.contacts.edit') : workspace.t('ui.ws.command.new_contact')}
+				{#if form.careRole === 'patient'}{workspace.t('ui.ws.physio.new_patient')}
+				{:else if form.careRole === 'client'}{workspace.t('ui.ws.spitex.new_client')}
+				{:else}{form.editing ? workspace.t('ui.ws.contacts.edit') : workspace.t('ui.ws.command.new_contact')}{/if}
 			</Sheet.Title>
-			<Sheet.Description>{workspace.t('ui.ws.contacts.form_text')}</Sheet.Description>
+			<Sheet.Description>
+				{workspace.t(form.careRole ? 'ui.ws.contacts.care_create' : 'ui.ws.contacts.form_text')}
+			</Sheet.Description>
 		</Sheet.Header>
 		<form id="contact-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
 			<!-- A person stays a person: the kind is chosen once, with the new contact. -->
-			{#if !form.editing}
+			{#if !form.editing && !form.careRole}
 				<Tabs.Root value={form.value.kind} onValueChange={(kind) => isPartyKind(kind) && (form.value.kind = kind)}>
 					<Tabs.List class="w-full">
 						<Tabs.Trigger value="person">{workspace.t('ui.ws.contacts.kind_person')}</Tabs.Trigger>

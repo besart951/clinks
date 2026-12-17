@@ -39,7 +39,13 @@
 	}
 </script>
 
-<TaskSheet bind:this={sheet} contacts={model.resource.data?.contacts ?? []} {people} onClose={onclose} />
+<TaskSheet
+	bind:this={sheet}
+	contacts={model.resource.data?.contacts ?? []}
+	{people}
+	onClose={onclose}
+	onSaved={(task) => model.created(task)}
+/>
 
 {#if selected}
 	<TaskWindow bind:this={taskWindow} id={selected} onClose={() => (selected = null)} {onreserve} />

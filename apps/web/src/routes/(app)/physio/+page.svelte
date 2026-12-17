@@ -14,6 +14,7 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import { PatientsModel, birthdayOf, type PatientRow } from '#lib/features/physio/physio.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
@@ -23,11 +24,11 @@
 
 	const workspace = useWorkspace();
 	const model = new PatientsModel(workspace);
-	const canWrite = $derived(workspace.session.can('physio.write') && workspace.session.can('contacts.write'));
+	const canWrite = $derived(canSetRole(workspace, 'patient') && workspace.session.can('contacts.write'));
 	let sheet: ContactFormSheet;
 	onMount(() => {
 		const stop = model.resource.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && sheet.show(null, {}, ['patient']));
+		const stopShortcut = workspace.registerNewAction(() => canWrite && sheet.show(null, {}, 'patient'));
 		return () => {
 			stop();
 			stopShortcut();
@@ -85,7 +86,7 @@
 	<PageHeader title={workspace.t('ui.ws.physio.patients')} about={workspace.t('ui.ws.physio.patients_text')}>
 		{#snippet actions()}
 			<Button variant="outline" href={href('/calendar?view=resources')}>{workspace.t('ui.ws.physio.agenda')}</Button>
-			{#if canWrite}<Button onclick={() => sheet.show(null, {}, ['patient'])} aria-keyshortcuts="N">
+			{#if canWrite}<Button onclick={() => sheet.show(null, {}, 'patient')} aria-keyshortcuts="N">
 					<Plus class="size-4" />{workspace.t('ui.ws.physio.new_patient')}
 				</Button>{/if}
 		{/snippet}

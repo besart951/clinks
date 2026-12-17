@@ -8,7 +8,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** What the task is: title, description and checklist. Shared by the task page and the new-task sheet. */
-	let { form, rows = 4 }: { form: TaskFormModel; rows?: number } = $props();
+	let { form }: { form: TaskFormModel } = $props();
 	const workspace = useWorkspace();
 	const doneItems = $derived(form.value.checklist.filter((item) => item.done).length);
 </script>
@@ -22,7 +22,7 @@
 		id="t-description"
 		label={workspace.t('ui.ws.planner.description')}
 	>
-		<Textarea id="t-description" {rows} bind:value={form.value.description} />
+		<Textarea id="t-description" rows={4} bind:value={form.value.description} />
 	</FormField>
 {/if}
 {#if form.shows('checklist')}

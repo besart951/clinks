@@ -22,6 +22,8 @@ function offlineKey(doc: StoredDocument) {
 }
 
 export type RemovedFile = { id: string; name: string };
+export type CommittedVersion = Pick<DocumentVersion, 'id' | 'mimeType' | 'size'>;
+
 export class DocumentFiles {
 	readonly #trash = new Map<string, StoredDocument>();
 	usage() {
@@ -112,8 +114,13 @@ export class DocumentFiles {
 	versions(doc: StoredDocument) {
 		return this.#client!.request<DocumentVersion[]>('GET', `/documents/${doc.id}/versions`);
 	}
-	async restore(doc: StoredDocument, id: string) {
-		await this.#client!.request('POST', `/documents/${doc.id}/versions/${newId()}/commit`, { restoreFrom: id });
+	async restore(doc: StoredDocument, source: DocumentVersion) {
+		const { id } = await this.#client!.request<{ id: string }>(
+			'POST',
+			`/documents/${doc.id}/versions/${newId()}/commit`,
+			{ restoreFrom: source.id },
+		);
+		return { id, size: source.size, mimeType: source.mimeType };
 	}
 	async replace(doc: StoredDocument, file: File, report: Report = () => {}) {
 		if (file.size > maxDocumentBytes) throw new ApiError('validation', this.#t('error.ws.file_too_large'));
@@ -141,5 +148,6 @@ export class DocumentFiles {
 					);
 		}, report);
 		report({ stage: 'saved' });
+		return { id, size: file.size, mimeType };
 	}
 }

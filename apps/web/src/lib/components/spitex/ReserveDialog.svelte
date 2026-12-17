@@ -11,7 +11,7 @@
 	import { VisitReserveModel } from '#lib/features/spitex/reserve.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import SearchPicker from '../common/SearchPicker.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
+	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '../common/ConfirmDialog.svelte';
 
 	let { visit, people, close }: { visit: Appointment; people: Person[]; close: () => void } = $props();
 	const workspace = useWorkspace();
@@ -45,13 +45,7 @@
 	function closeDialog(open: boolean) {
 		if (open || model.busy) return;
 		if (!model.dirty) return close();
-		confirmation = {
-			title: workspace.t('ui.ws.unsaved.title'),
-			description: workspace.t('ui.ws.unsaved.text'),
-			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
-			destructive: true,
-			onConfirm: close,
-		};
+		confirmation = confirmDiscard(workspace, close);
 	}
 	async function move(id: string, offset: number) {
 		model.move(id, offset);
@@ -88,7 +82,7 @@
 	}
 </script>
 
-<Dialog.Root open onOpenChange={closeDialog}>
+<Dialog.Root bind:open={() => true, closeDialog}>
 	<Dialog.Content
 		closeLabel={workspace.t('ui.ws.close')}
 		class="inset-0 m-auto flex h-fit max-h-[calc(100dvh_-_2rem)] min-w-0 translate-x-0 translate-y-0 flex-col overflow-clip sm:max-w-lg"

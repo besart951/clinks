@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, vi } from 'vitest';
 import type { AbstractPowerSyncDatabase } from '@powersync/web';
-import type { TenantId } from '@clinks/domain/ids';
+import type { TenantId, UserId } from '@clinks/domain/ids';
 import { ApiClient } from '../src/lib/data/api-client.ts';
 import { WorkspaceCache, emptySnapshot } from '../src/lib/data/database.ts';
 import { ApiError } from '../src/lib/data/api-error.ts';
@@ -231,6 +231,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		const client = {
 			localError: (key: string) => new ApiError('validation', key),
 			request: vi.fn(async (_method: string, path: string) => {
+				if (path === '/me') return { user: { id: 'member' }, tenantId: null, tenants: [], roles: [], memberships: [] };
 				if (path === '/tenants') return { tenantId: 'tenant-new' as TenantId };
 				return { accessToken: 'tok', expiresAt: new Date(Date.now() + 60_000).toISOString() };
 			}),
@@ -242,6 +243,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 			clear: async () => void syncCalls.push('clear'),
 			connect: async () => void syncCalls.push('connect'),
 			reconnect: async () => void syncCalls.push('reconnect'),
+			updateScope: async () => {},
 			insert: async () => {},
 			reportImportError: vi.fn(),
 		} as unknown as SyncEngine;
@@ -268,6 +270,36 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		syncCalls.length = 0;
 		await gateway.switchTenant('tenant-b' as TenantId);
 		assert.deepEqual(syncCalls, ['clear', 'connect']);
+	});
+
+	it('keeps the pending queue bound to its offline tenant even before refresh succeeds', async () => {
+		const { gateway, client, syncCalls } = gatewaySetup(1);
+		client.refresh = vi.fn().mockRejectedValue(new ApiError('validation', 'offline'));
+		await assert.rejects(
+			gateway.resume({
+				userId: 'offline-user' as UserId,
+				tenantId: 'tenant-a' as TenantId,
+				impersonatorId: null,
+				verified: true,
+			}),
+			/offline/,
+		);
+		await assert.rejects(gateway.switchTenant('tenant-b' as TenantId), /switch_pending/);
+		assert.deepEqual(syncCalls, []);
+		assert.equal(vi.mocked(client.request).mock.calls.length, 0);
+	});
+
+	it('does not reassign pending SQLite writes when the account loses its tenant', async () => {
+		const { gateway, client, syncCalls, setPending } = gatewaySetup();
+		await gateway.switchTenant('tenant-a' as TenantId);
+		setPending(1);
+		await gateway.loadAccount();
+		await assert.rejects(gateway.switchTenant('tenant-b' as TenantId), /switch_pending/);
+		assert.equal(vi.mocked(client.request).mock.calls.length, 2);
+		assert.deepEqual(syncCalls, ['reconnect']);
+		setPending(0);
+		await gateway.switchTenant('tenant-b' as TenantId);
+		assert.deepEqual(syncCalls, ['reconnect', 'clear', 'connect']);
 	});
 
 	it('blocks switching tenants when local writes are pending', async () => {

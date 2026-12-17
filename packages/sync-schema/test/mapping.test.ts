@@ -26,6 +26,21 @@ describe('row mapping', () => {
 		assert.deepEqual(rowToRecord('parties', row), record);
 	});
 
+	it('uploads and clears a visit interval together with its weekday selection', () => {
+		for (const fields of [
+			{ intervalDays: 8, intervalWeeks: null, weekdays: [] },
+			{ intervalDays: null, intervalWeeks: 3, weekdays: [1, 3] },
+		]) {
+			const row = recordToRow('spitex_visit_needs', fields);
+			assert.deepEqual(row, {
+				interval_days: fields.intervalDays,
+				interval_weeks: fields.intervalWeeks,
+				weekdays: JSON.stringify(fields.weekdays),
+			});
+			assert.deepEqual(uploadToFields('spitex_visit_needs', row), { fields, unknown: [] });
+		}
+	});
+
 	it('maps renamed columns and leaves out fields the table does not sync', () => {
 		const row = recordToRow('appointments', { start: 'a', end: 'b', somethingLocal: 1 });
 		assert.deepEqual(row, { starts_at: 'a', ends_at: 'b' });

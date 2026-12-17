@@ -11,20 +11,11 @@
 	import { taskStatuses } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	/**
-	 * How the task is handled: status, priority, due date, assignees, contact and labels. `narrow` stacks the
-	 * three short fields for a side column.
-	 */
-	let {
-		form,
-		people,
-		contacts,
-		narrow = false,
-	}: { form: TaskFormModel; people: PeopleDirectory; contacts: PartyView[]; narrow?: boolean } = $props();
+	let { form, people, contacts }: { form: TaskFormModel; people: PeopleDirectory; contacts: PartyView[] } = $props();
 	const workspace = useWorkspace();
 </script>
 
-<div class="grid gap-3 {narrow ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}">
+<div class="grid grid-cols-2 gap-3">
 	<FormField id="t-status" label={workspace.t('ui.ws.status')}>
 		<Choice
 			id="t-status"
@@ -42,7 +33,7 @@
 			}))}
 		/>
 	</FormField>
-	<div class={narrow ? 'col-span-2' : ''}>
+	<div class="col-span-2">
 		<FormField id="t-due" label={workspace.t('ui.ws.planner.due')}>
 			<Input
 				id="t-due"

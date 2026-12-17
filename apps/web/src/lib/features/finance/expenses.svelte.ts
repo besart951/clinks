@@ -32,6 +32,8 @@ export class ExpensesModel {
 	receipt = $state<File | null>(null);
 	fields = $state<{ [field: string]: string }>({});
 	busy = $state(false);
+	#initial = '';
+	#hiddenId = $state<Expense['id'] | null>(null);
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
@@ -41,11 +43,31 @@ export class ExpensesModel {
 		);
 	}
 
+	#matches(expense: Expense) {
+		return (!this.status || expense.status === this.status) && (!this.category || expense.category === this.category);
+	}
+
 	get rows(): Expense[] {
-		return (this.resource.data ?? []).filter(
-			(expense) =>
-				(!this.status || expense.status === this.status) && (!this.category || expense.category === this.category),
-		);
+		return (this.resource.data ?? []).filter((expense) => this.#matches(expense));
+	}
+
+	get hiddenExpense() {
+		if (!this.#hiddenId) return;
+		return this.resource.data?.find((expense) => expense.id === this.#hiddenId && !this.#matches(expense));
+	}
+
+	dismissNotice() {
+		this.#hiddenId = null;
+	}
+
+	resetFilters() {
+		this.status = '';
+		this.category = '';
+		this.#hiddenId = null;
+	}
+
+	get dirty() {
+		return !!this.receipt || this.#initial !== JSON.stringify([this.value, this.amount]);
 	}
 
 	get total() {
@@ -56,6 +78,7 @@ export class ExpensesModel {
 		this.editing = expense;
 		this.value = expense ? structuredClone($state.snapshot(expense)) : emptyExpense();
 		this.amount = expense ? expense.amount : null;
+		this.#initial = JSON.stringify([this.value, this.amount]);
 		this.receipt = null;
 		this.fields = {};
 	}
@@ -65,6 +88,7 @@ export class ExpensesModel {
 	}
 
 	async save(): Promise<boolean> {
+		if (this.busy) return false;
 		this.busy = true;
 		this.fields = {};
 		const api = this.#workspace.api;
@@ -81,6 +105,7 @@ export class ExpensesModel {
 				const document = await api.documents.get(draft.receiptId);
 				await api.documents.update(document.id, document.revision, { targets: [{ kind: 'expense', id: saved.id }] });
 			}
+			this.#hiddenId = this.#matches(saved) ? null : saved.id;
 			toast.success(this.#workspace.t('ui.ws.expense.saved'));
 			return true;
 		} catch (error) {
@@ -93,10 +118,11 @@ export class ExpensesModel {
 	}
 
 	async book(expense: Expense) {
-		await this.#workspace.run(
+		const saved = await this.#workspace.run(
 			() => this.#workspace.api.expenses.update(expense.id, expense.revision, { status: 'booked' }),
 			{ success: 'ui.ws.expense.booked' },
 		);
+		if (saved) this.#hiddenId = this.#matches(saved) ? null : saved.id;
 	}
 
 	async remove(expense: Expense) {

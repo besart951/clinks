@@ -1,3 +1,4 @@
+import { openSidebar, remoteSyncTests } from './remote-sync.ts';
 import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
@@ -125,11 +126,15 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await expect(page).toHaveURL(/#\/dashboard/);
 }
 
-async function signInOnDevice(page: Page, email: string) {
+async function submitLogin(page: Page, email: string) {
 	await page.goto('/#/login');
 	await page.getByLabel('E-Mail-Adresse').fill(email);
 	await page.getByLabel('Passwort', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
+}
+
+async function signInOnDevice(page: Page, email: string) {
+	await submitLogin(page, email);
 	await expect(page).toHaveURL(/#\/dashboard/);
 }
 
@@ -141,8 +146,8 @@ async function secondDevice(browser: Browser, email: string): Promise<Page> {
 }
 
 async function openNewContact(page: Page) {
-	await page.goto('/#/contacts?new=1');
-	await expect(page.getByLabel('Vorname')).toBeVisible();
+	await page.getByRole('main').getByRole('button', { name: 'Neuer Kontakt', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Neuer Kontakt' }).getByLabel('Vorname')).toBeVisible();
 }
 
 async function saveContact(page: Page, firstName: string, lastName: string) {
@@ -257,10 +262,11 @@ test(
 		const email = `sync-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Sync Praxis');
 
-		// Demo contacts were written locally and uploaded.
+		// Wait for contact links inside the directory before starting the next action.
 		await page.goto('/#/contacts');
 		await expect(
 			page
+				.getByRole('main')
 				.getByRole('link')
 				.filter({ hasText: /\w+ \w+/ })
 				.first(),
@@ -298,10 +304,12 @@ test(
 		});
 
 		// A previously loaded PWA can restart offline with its pending SQLite transaction.
+		await page.getByRole('main').getByRole('link', { name: 'Kontakte', exact: true }).click();
 		await openNewContact(page);
 		await context.setOffline(true);
 		await saveContact(page, 'Otto', 'Offline');
-		// The contact waits as two writes: the party and its profile.
+		// The party and its profile wait for upload. On phones the status lives in the drawer.
+		await openSidebar(page);
 		await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
 		await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 		await page.reload();
@@ -325,33 +333,51 @@ test(
 		const file = page.locator('input[type=file]');
 		await expect(file).toBeAttached();
 		await context.setOffline(true);
+		const original = 'Termin bestätigt';
 		await file.setInputFiles({
 			name: 'Besuchsbericht.txt',
 			mimeType: 'text/plain',
-			buffer: Buffer.from('Termin bestätigt'),
+			buffer: Buffer.from(original),
 		});
 		await expect(page.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible();
 		await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toHaveCount(0);
 		await context.setOffline(false);
-		await expect(laptop.getByText('Besuchsbericht.txt', { exact: true })).toBeVisible({ timeout: 30_000 });
-		// A click marks the file, a double click opens it.
-		await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
-		await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
+		const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
+		const dialog = laptop.getByRole('dialog');
+		// Only the first upload needs to reach this device. Reopen after each commit without waiting for sync.
+		await expect(row).toBeVisible({ timeout: 30000 });
+		async function openVersion(content: string) {
+			await row.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
+			await expect(dialog.getByText(content, { exact: true })).toBeVisible();
+		}
+		await openVersion(original);
 		if (process.env.TEST_VERSIONED_FILES) {
 			await laptop.keyboard.press('Escape');
-			const row = laptop.getByRole('listitem').filter({ hasText: 'Besuchsbericht.txt' });
 			await row.click({ button: 'right' });
 			await laptop.getByRole('menuitem', { name: 'Versionen' }).click();
+			const revision = 'Zweite Version';
 			await laptop
 				.getByLabel('Neue Version hochladen')
-				.setInputFiles({ name: 'revision.txt', mimeType: 'text/plain', buffer: Buffer.from('Zweite Version') });
-			const dialog = laptop.getByRole('dialog');
+				.setInputFiles({ name: 'revision.txt', mimeType: 'text/plain', buffer: Buffer.from(revision) });
 			await expect(dialog.getByRole('listitem')).toHaveCount(2);
+			await laptop.keyboard.press('Escape');
+			await openVersion(revision);
+			await dialog.getByRole('button', { name: 'Versionen' }).click();
+			const restored = laptop.waitForResponse(
+				(response) => response.url().endsWith('/commit') && response.request().method() === 'POST',
+			);
 			await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
+			const { id } = (await (await restored).json()) as { id: string };
 			await expect(dialog.getByRole('listitem')).toHaveCount(3);
 			await laptop.keyboard.press('Escape');
-			await laptop.getByText('Besuchsbericht.txt', { exact: true }).dblclick();
-			await expect(laptop.getByText('Termin bestätigt', { exact: true })).toBeVisible();
+			const preview = laptop.waitForRequest(
+				(request) => request.method() === 'GET' && request.url().endsWith('/download'),
+			);
+			await openVersion(original);
+			expect((await preview).url()).toContain('/versions/' + id + '/download');
+			const download = laptop.waitForEvent('download');
+			await dialog.getByRole('button', { name: 'Herunterladen' }).click();
+			expect(readFileSync(await (await download).path(), 'utf8')).toBe(original);
 		}
 	},
 );
@@ -1255,13 +1281,26 @@ for (const width of [1440, 390]) {
 				await dialog.getByLabel('Neue Version hochladen').setInputFiles(text('Neu.txt', 'Mittwoch 16 Uhr'));
 				await expect(dialog.getByRole('listitem')).toHaveCount(2, { timeout: 12000 });
 				await shot('versions');
+				// Both revisions are 15 bytes. Check the content on first open, not just a size or version count.
+				async function reopen(expected: string) {
+					if (tap) {
+						await dialog.getByRole('button', { name: 'Schliessen', exact: true }).tap();
+						await first.tap();
+					} else {
+						await page.keyboard.press('Escape');
+						await first.dblclick();
+					}
+					await expect(dialog.getByText(expected, { exact: true })).toBeVisible();
+				}
+				await reopen('Mittwoch 16 Uhr');
+				await dialog.getByRole('button', { name: 'Versionen' }).click();
 				await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
 				await expect(dialog.getByRole('listitem')).toHaveCount(3);
-				await page.keyboard.press('Escape');
-				if (tap) {
-					await first.tap();
-					await dialog.getByRole('button', { name: 'Löschen' }).tap();
-				} else {
+				await reopen('Dienstag 10 Uhr');
+				await shot('restored');
+				if (tap) await dialog.getByRole('button', { name: 'Löschen' }).tap();
+				else {
+					await page.keyboard.press('Escape');
 					await first.click({ button: 'right' });
 					await page.getByRole('menuitem', { name: 'Löschen' }).click();
 				}
@@ -1403,3 +1442,11 @@ test(
 		await expect(page.getByRole('link', { name: 'Sina Synchron' })).toBeVisible({ timeout: 20_000 });
 	},
 );
+remoteSyncTests({
+	api,
+	owner: () => (practiceOwner ??= registerPracticeOwner()),
+	partyOps,
+	mailFor,
+	password,
+	submitLogin,
+});

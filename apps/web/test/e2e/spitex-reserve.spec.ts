@@ -22,6 +22,12 @@ test(
 			await dialog.getByRole('combobox', { name: 'Person hinzufügen' }).click();
 			await page.getByRole('option', { name: new RegExp(name) }).click();
 		}
+		await page.keyboard.press('Escape');
+		await page
+			.getByRole('dialog', { name: 'Änderungen verwerfen?' })
+			.getByRole('button', { name: 'Abbrechen' })
+			.click();
+		await expect(dialog.getByRole('listitem').first()).toContainText('Daniel Moser');
 		for (const [width, height] of [
 			[1440, 900],
 			[390, 844],

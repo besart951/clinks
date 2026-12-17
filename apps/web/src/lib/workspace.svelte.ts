@@ -109,6 +109,13 @@ export class Workspace {
 			locale: () => this.i18n.locale,
 			localize,
 			caller,
+			refreshSession: (reload) => {
+				if (this.session.status !== 'authenticated') return;
+				void this.run(async () => {
+					await reload();
+					await this.session.refresh();
+				});
+			},
 			context,
 		});
 		this.db = backend.db;
