@@ -111,6 +111,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Spitex · Offene Monatsabschlüsse und ausstehende Begründungen vor den aufklappbaren KLV-Kategorien anzeigen. [#595](https://github.com/besart951/clinks/issues/595)
 - [x] [Betriebsgrenzen der Synchronisation](docs/ops/sync-betrieb.md) für debi, lokale Rücknahme des Rollenprofils und Entscheid für TypeScript. [#555](https://github.com/besart951/clinks/issues/555)
 - [x] Webdesign · Dialog mit ungültiger PLZ in beiden Themes auf Kontrast, Fokus und Bildabweichungen prüfen. [#584](https://github.com/besart951/clinks/issues/584)
+- [x] Merkmalgruppen und Tarifpositionen durchsuchen und vollständige Gruppen per Tastatur sortieren. [#607](https://github.com/besart951/clinks/issues/607)
 - [x] [Kapazität der Synchronisation](docs/ops/sync-kapazitaet.md) unter gemischter Last und bei gleichzeitiger Wiederverbindung mit festen Abbruchkriterien prüfen. [#554](https://github.com/besart951/clinks/issues/554)
 - [x] Physio · Hinweis und Liste auf dieselben Personen mit geplantem Termin eingrenzen. [#596](https://github.com/besart951/clinks/issues/596)
 - [x] [PostgreSQL-Kosten der Synchronisation](docs/ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)

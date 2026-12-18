@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -28,6 +29,18 @@
 	let kind = $state<'single' | 'multiple'>('single');
 	let role = $state<PartyRole | ''>('');
 	let creating = $state(false);
+	let search = $state('');
+	const query = $derived(search.trim().toLowerCase());
+	// Show the entire group for a match. Removing individual rows would change the order used by the grip.
+	const matches = $derived(
+		model.groups.filter(
+			(group) =>
+				group.name.toLowerCase().includes(query) ||
+				group.options.some(
+					(option) => (model.showArchived || !option.archived) && option.name.toLowerCase().includes(query),
+				),
+		),
+	);
 
 	async function addGroup(event: SubmitEvent) {
 		event.preventDefault();
@@ -69,13 +82,19 @@
 				{/snippet}
 			</EmptyState>
 		{/snippet}
-		<div class="mb-4 flex items-center justify-end gap-3 pe-3">
-			<Label for="labels-archived">{workspace.t('ui.ws.labels.show_archived')}</Label>
-			<Switch id="labels-archived" bind:checked={model.showArchived} />
+		<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+			<SearchInput bind:value={search} label={workspace.t('ui.ws.labels.search')} class="w-full sm:w-72" />
+			<div class="ms-auto flex items-center gap-3 pe-1">
+				<Label for="labels-archived">{workspace.t('ui.ws.labels.show_archived')}</Label>
+				<Switch id="labels-archived" bind:checked={model.showArchived} />
+			</div>
 		</div>
-		<div class="grid items-start gap-4 xl:grid-cols-2">
-			{#each model.groups as group (group.id)}
+		<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start gap-3">
+			{#each matches as group (group.id)}
 				<LabelGroupCard {model} {group} groups={model.groups} />
+			{:else}<p class="text-muted-foreground col-span-full py-4 text-sm" role="status">
+					{workspace.t('ui.ws.command.empty')}
+				</p>
 			{/each}
 		</div>
 	</AsyncView>

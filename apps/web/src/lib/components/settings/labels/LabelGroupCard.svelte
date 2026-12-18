@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Tags from '@lucide/svelte/icons/tags';
+
 	import { tick } from 'svelte';
 	import Archive from '@lucide/svelte/icons/archive';
 	import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
@@ -83,9 +85,16 @@
 	}
 </script>
 
-<section class="bg-card rounded-xl border" aria-label={group.name} class:opacity-60={group.archived}>
-	<header class="flex flex-wrap items-center gap-2 border-b p-3">
-		<h3 class="min-w-0 flex-1 font-medium">
+<section
+	class="bg-card min-w-0 rounded-[var(--detail-radius)] border"
+	aria-label={group.name}
+	class:opacity-60={group.archived}
+>
+	<header class="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+		<h3
+			class="flex min-w-0 flex-1 items-center gap-1.5 text-[length:var(--detail-title)] font-semibold [overflow-wrap:anywhere]"
+		>
+			<Tags aria-hidden="true" class="size-4 shrink-0" />
 			<InlineCell
 				cell={{ value: group.name, label: workspace.t('ui.ws.labels.group_name'), maxlength: 80 }}
 				onsave={(value) => rename(value, (name) => model.updateGroup(group, { name }), group.name)}

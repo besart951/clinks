@@ -1706,6 +1706,10 @@
         "de-CH": "Die ZSR-Nummer hat einen Buchstaben und sechs Ziffern.",
         "en-US": "A ZSR number has a letter and six digits."
       },
+      "ui.ws.tariff_settings.search": {
+        "de-CH": "Code oder Tarif suchen",
+        "en-US": "Search by code or tariff"
+      },
       "ui.ws.tariff_settings.catalog": {
         "de-CH": "Tarifstruktur Physiotherapie 2026",
         "en-US": "Physiotherapy tariff structure 2026"
@@ -11745,6 +11749,10 @@
       "ui.ws.labels.show_archived": {
         "de-CH": "Archivierte zeigen",
         "en-US": "Show archived"
+      },
+      "ui.ws.labels.search": {
+        "de-CH": "Gruppe oder Wert suchen",
+        "en-US": "Search by group or value"
       },
       "ui.ws.labels.new_group": {
         "de-CH": "Neue Gruppe",
