@@ -412,10 +412,13 @@ describe('parties', () => {
 		const records = demoRecords(env.contracts);
 		const templates = demoTemplates(env.contracts);
 		await templates.seed();
-		const template = (await templates.list('physio'))[0];
+		const template = (await templates.list('physio')).find(
+			(t) => t.starterKey === 'physio-treatment-v2' && t.locale === 'de-CH',
+		)!;
 		const version = (await templates.get(template.id)).version!;
 		const { id } = await records.issue({
 			templateId: template.id,
+			terms: { 'booking.cancellationHours': '18' },
 			partyId: source,
 			requestId: crypto.randomUUID(),
 			delivery: 'email',

@@ -2,7 +2,7 @@ import type { Selectable } from 'kysely';
 import type { Database } from '@clinks/db/schema';
 import type { Tx } from '@clinks/db/scope';
 import { sanitizeBasePdf } from '@clinks/contract-pdf';
-import type { TemplateInput, VersionInput } from '@clinks/contracts/contracts';
+import type { StarterSelection, TemplateInput, VersionInput } from '@clinks/contracts/contracts';
 import {
 	bookingContractSigner,
 	contractScopeAccess,
@@ -28,6 +28,7 @@ function selectTemplates(tx: Tx) {
 			't.scope',
 			't.kind',
 			't.title',
+			't.starterKey',
 			't.description',
 			't.locale',
 			't.signingOrder',
@@ -67,7 +68,11 @@ export async function templateDetail(tx: Tx, id: string) {
 				.where('id', '=', row.currentVersionId)
 				.executeTakeFirst()
 		: null;
-	return { ...row, version: v ? versionDto(v) : null };
+	const booking =
+		row.scope === 'physio'
+			? await tx.selectFrom('bookingSettings').select('cancellationCutoffHours').executeTakeFirst()
+			: undefined;
+	return { ...row, cancellationHours: booking?.cancellationCutoffHours, version: v ? versionDto(v) : null };
 }
 export async function createTemplate(tx: Tx, scope: MemberScope, input: TemplateInput) {
 	await requireWrite(tx, scope, input.scope);
@@ -183,7 +188,7 @@ export async function addVersion(
 		.set({ currentVersionId: v.id, updatedAt: services.now(), revision: row.revision + 1 })
 		.where('id', '=', id)
 		.execute();
-	if (!bookingContractSigner(v.signerRoles)) await detachBookingTemplate(tx, scope.tenantId, id);
+	if (!bookingContractSigner(v.signerRoles, v.documentJson)) await detachBookingTemplate(tx, scope.tenantId, id);
 	return versionDto(v);
 }
 export async function getBasePdf(tx: Tx, services: Services, templateId: string, versionId: string) {
@@ -210,21 +215,22 @@ async function writableScopes(tx: Tx, scope: MemberScope) {
 export async function requireTemplateEditor(tx: Tx, scope: MemberScope) {
 	if (!(await writableScopes(tx, scope)).length) throw forbidden();
 }
-export async function seedTemplates(tx: Tx, scope: MemberScope) {
+export async function seedTemplates(tx: Tx, scope: MemberScope, selection?: StarterSelection) {
 	await lockKey(tx, 'contract-starters:' + scope.tenantId);
 	const rights = await writableScopes(tx, scope);
 	if (!rights.length) throw forbidden();
+	const existing = await tx
+		.selectFrom('contractTemplates')
+		.select(['starterKey', 'locale'])
+		.where('starterKey', 'is not', null)
+		.execute();
+	const installed = new Set(existing.map((t) => t.starterKey + ':' + t.locale));
 	let created = 0;
 	for (const starter of contractStarterTemplates) {
+		if (selection && (starter.locale !== selection.locale || !selection.keys.includes(starter.key))) continue;
 		const access = contractScopeAccess[starter.scope];
 		if (!rights.includes(access)) continue;
-		const exists = await tx
-			.selectFrom('contractTemplates')
-			.select('id')
-			.where('starterKey', '=', starter.key)
-			.where('locale', '=', starter.locale)
-			.executeTakeFirst();
-		if (exists) continue;
+		if (installed.has(starter.key + ':' + starter.locale)) continue;
 		const id = uuid(),
 			version = uuid();
 		await tx

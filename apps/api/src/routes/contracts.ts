@@ -259,13 +259,28 @@ export function registerContractRoutes(app: Router, me: Router, { services, call
 			{
 				method: 'post',
 				path: '/contracts/templates/seed-starter',
+				request: {
+					query: z.object({
+						locale: dto.starterSelection.shape.locale.optional(),
+						keys: z.string().max(4096).optional(),
+					}),
+				},
 				tags,
 				responses: { 200: json(z.object({ created: z.int() })) },
 			},
 			true,
 		),
 		async (c) => {
-			return c.json(await workspace(services, c.var.claims, (tx, scope) => templates.seedTemplates(tx, scope)), 200);
+			const { locale, keys } = c.req.valid('query');
+			const selection =
+				keys === undefined && locale === undefined
+					? undefined
+					: dto.starterSelection.safeParse({ locale, keys: keys?.split(',') });
+			if (selection && !selection.success) throw invalid();
+			return c.json(
+				await workspace(services, c.var.claims, (tx, scope) => templates.seedTemplates(tx, scope, selection?.data)),
+				200,
+			);
 		},
 	);
 	me.openapi(
