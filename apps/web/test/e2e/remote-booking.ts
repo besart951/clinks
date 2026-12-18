@@ -261,7 +261,14 @@ export function remoteBookingTests(f: Fixtures) {
 					const url = await libraryLink.getAttribute('href');
 					expect(url).toMatch(/#\/library\/[^/]+\/physio$/u);
 					await expect.poll(async () => Number(await page.locator('iframe').getAttribute('height'))).not.toBe(700);
+					// A desktop host can embed the entire booking journey in a narrow column.
+					await page.setViewportSize({ width: 1260, height: 880 });
+					await page.locator('iframe').evaluate((frame) => (frame.style.width = '320px'));
+					await expect(widget.locator('aside details')).toHaveJSProperty('open', false);
 					await widget.getByRole('button', { name: 'Weiter', exact: true }).click();
+					await accessibleCalendar(widget);
+					expect(await widget.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+					await page.locator('iframe').evaluate((frame) => frame.style.removeProperty('width'));
 					for (const [width, height] of [
 						[1440, 900],
 						[390, 844],

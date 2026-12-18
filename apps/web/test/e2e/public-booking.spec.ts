@@ -179,3 +179,35 @@ test('builds a recurring series or a basket and changes an appointment', { tag: 
 	await page.getByRole('button', { name: 'Absage bestätigen' }).click();
 	await expect(page.getByText('Abgesagt', { exact: true })).toHaveCount(2);
 });
+
+test(
+	'respects practice branding and changes the booking summary with its available width',
+	{ tag: '@booking' },
+	async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.clock.install({ time: new Date('2026-11-23T07:00:00Z') });
+		await page.goto('/#/book/demo-physio');
+		const main = page.getByRole('main');
+		await expect(main.locator('.guest-head')).toHaveCSS('border-bottom-color', 'rgb(23, 100, 75)');
+		await expect(main).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+		await expect(main.getByRole('heading', { name: 'Behandlung' })).toBeVisible();
+		const summary = main.locator('aside details');
+		await expect(summary).toHaveJSProperty('open', true);
+		await page.setViewportSize({ width: 320, height: 740 });
+		await expect(summary).toHaveJSProperty('open', false);
+		await summary.locator('summary').press('Enter');
+		await expect(summary).toHaveJSProperty('open', true);
+		await page.emulateMedia({ colorScheme: 'light' });
+		await expect(main).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+		await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+		await first(page);
+		for (const width of [280, 320, 375, 390, 768, 1024]) {
+			await page.setViewportSize({ width, height: 760 });
+			const days = main.locator('[data-date]');
+			await expect(days.first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+			expect((await days.first().boundingBox())!.width).toBeGreaterThanOrEqual(width < 320 ? 36 : 44);
+		}
+	},
+);

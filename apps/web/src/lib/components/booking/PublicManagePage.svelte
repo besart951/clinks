@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+
 	import { onMount, tick } from 'svelte';
 	import { publicBookingRepository } from '#lib/data/public-booking-adapter';
 	import { BookingRequestError, type PublicBookingRepository } from '#lib/data/public-booking';
@@ -103,8 +105,14 @@
 			{lang.t('ui.ws.booking.loading')}
 		</p>{/if}
 	{#if data}<div class="booking-form">
-			{#each data.appointments as a (a.appointmentId)}<article class="grid gap-2 rounded-lg border p-3">
-					<h2>{lang.day(a.startsAt)} · {lang.time(a.startsAt)} – {lang.time(a.endsAt)}</h2>
+			{#each data.appointments as a (a.appointmentId)}<article class="guest-panel grid grid-cols-1 gap-2">
+					<h2 class="booking-heading">
+						<CalendarDays class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><span
+							class="min-w-0 flex-1"
+						>
+							{lang.day(a.startsAt)} <span class="inline-block">· {lang.time(a.startsAt)} – {lang.time(a.endsAt)}</span>
+						</span>
+					</h2>
 					<p>{lang.t('ui.ws.booking.status.' + a.status)}</p>
 					{#if a.status !== 'cancelled'}<p>
 							{lang.t('ui.ws.booking.cutoff_at')}
