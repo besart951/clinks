@@ -608,6 +608,20 @@ test('shows one board column at a time on a phone', { tag: '@planner' }, async (
 	await columns.getByRole('button', { name: /^In Arbeit/ }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'In Arbeit' })).toBeInViewport();
 	await expect(columns.getByRole('button', { name: /^In Arbeit/ })).toHaveAttribute('aria-pressed', 'true');
+	const selected = page
+		.getByRole('heading', { level: 2, name: 'In Arbeit' })
+		.locator('xpath=ancestor::*[@data-column]');
+	await expect
+		.poll(() =>
+			selected.evaluate((node) =>
+				Math.abs(node.getBoundingClientRect().left + node.clientWidth / 2 - window.innerWidth / 2),
+			),
+		)
+		.toBeLessThan(3);
+	await expect.poll(() => selected.evaluate((node) => node.clientWidth)).toBeGreaterThan(340);
+	await page.getByRole('button', { name: 'Filter', exact: true }).last().click();
+	await expect(page.getByRole('dialog').getByText('Alle Prioritäten')).toBeVisible();
+	await page.keyboard.press('Escape');
 	// By the due date, the tasks are a list by day: seven narrow columns would not fit the titles.
 	await page.getByRole('tab', { name: 'Liste' }).click();
 	await page
