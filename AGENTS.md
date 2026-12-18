@@ -188,6 +188,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Zeiterfassung · Stempeluhr, Tageszeiten mit ArG-Pausenhinweis, Wochenabgabe und Team-Freigabe. [#312](https://github.com/besart951/clinks/issues/312)
 - [x] Zeiterfassung · Freigeben im Team-Tab als beschrifteter Button statt Haken-Quadrat. [#314](https://github.com/besart951/clinks/issues/314)
 - [x] Zeiterfassung · Team-Freigabe in festen Spalten (Ist/Saldo, Status, Aktionen) mit Spaltenköpfen. [#316](https://github.com/besart951/clinks/issues/316)
+- [x] Anmeldung und Registrierung · Kontrastreiche Zugangskarte mit Passwortanzeige und fokussierten Feldfehlern, Demo-Konten bei Bedarf. [#627](https://github.com/besart951/clinks/issues/627)
 - [x] Zeiterfassung · Tagesdetails einer Person als Seitenleiste mit Freigeben und Zurückgeben. [#320](https://github.com/besart951/clinks/issues/320)
 - [x] Zeiterfassung · Konten mit Überzeit-Saldo, Ferien, Feiertagen des Arbeitskantons und Lohnexport als CSV. [#322](https://github.com/besart951/clinks/issues/322)
 - [x] Auswertungen · Umsatz, Debitoren nach Alter, Auslastung pro Person, nicht verrechnete Termine und Überfällige mit XLSX-Export. [#323](https://github.com/besart951/clinks/issues/323)

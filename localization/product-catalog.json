@@ -2642,6 +2642,14 @@
         "de-CH": "Spitex",
         "en-US": "Home care"
       },
+      "ui.ws.auth.password_hint": {
+        "de-CH": "Mindestens {min} Zeichen.",
+        "en-US": "At least {min} characters."
+      },
+      "ui.ws.auth.brand": {
+        "de-CH": "CLinks Workspace",
+        "en-US": "CLinks Workspace"
+      },
       "ui.ws.auth.demo_title": {
         "de-CH": "Demo-Zugänge",
         "en-US": "Demo accounts"

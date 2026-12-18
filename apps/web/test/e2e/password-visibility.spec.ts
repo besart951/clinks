@@ -17,3 +17,55 @@ test('shows and hides the entered password without submitting the form', { tag: 
 	await expect(toggle).toHaveText('Passwort anzeigen');
 	await expect(page).toHaveURL(/#\/login$/);
 });
+
+test(
+	'keeps the first invalid sign-in and registration field in view and describes the terms error',
+	{ tag: '@auth' },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 658 });
+		await page.goto('/#/login');
+		const email = page.getByLabel('E-Mail-Adresse');
+		const password = page.getByLabel('Passwort', { exact: true });
+		await expect(email).toHaveAttribute('autocomplete', 'username');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		await expect(email).toBeFocused();
+		await expect(email).toHaveAttribute('aria-invalid', 'true');
+		await email.fill('lea@example.org');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		await expect(password).toBeFocused();
+		await page.getByRole('link', { name: 'Konto erstellen' }).click();
+		await expect(password).toHaveAttribute('minlength', process.env.VITE_API_URL ? '10' : '8');
+		await expect(
+			page.getByText(process.env.VITE_API_URL ? 'Mindestens 10 Zeichen.' : 'Mindestens 8 Zeichen.'),
+		).toBeVisible();
+		await page.getByRole('button', { name: 'Konto erstellen' }).click();
+		await expect(page.getByLabel('Vorname')).toBeFocused();
+		await page.getByLabel('Vorname').fill('Lea');
+		await page.getByLabel('Nachname').fill('Beispiel');
+		await email.fill('lea@example.org');
+		await password.fill('PasswortBeispiel2026!');
+		await page.getByRole('button', { name: 'Konto erstellen' }).click();
+		const terms = page.getByRole('checkbox');
+		await expect(terms).toBeFocused();
+		await expect(terms).toHaveAccessibleDescription(/Bitte akzeptiere/);
+		await expect(terms).toBeInViewport();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	},
+);
+test(
+	'reveals demo accounts with the keyboard and fills credentials without submitting',
+	{ tag: '@auth' },
+	async ({ page }) => {
+		test.skip(!!process.env.VITE_API_URL, 'Demo only');
+		await page.goto('/#/login');
+		await page.setViewportSize({ width: 320, height: 600 });
+		const account = page.getByRole('button', { name: /sandra.roth@stille.ch/ });
+		await expect(account).toBeHidden();
+		await page.getByText('Demo-Zugänge', { exact: true }).press('Enter');
+		await account.click();
+		await expect(page.getByLabel('E-Mail-Adresse')).toBeFocused();
+		await expect(page.getByLabel('E-Mail-Adresse')).toHaveValue('sandra.roth@stille.ch');
+		await expect(page.getByLabel('Passwort', { exact: true })).toHaveAttribute('type', 'password');
+		await expect(page).toHaveURL(/#\/login$/);
+	},
+);
