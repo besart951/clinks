@@ -105,6 +105,9 @@ test('the client file shows the order and lets planners edit it', { tag: '@spite
 	await page.goto('/#/spitex/services');
 	await page.getByRole('region', { name: 'Leistungen pro Klientin' }).getByRole('link').first().click();
 	await expect(page.getByRole('heading', { name: 'Ärztliche Verordnung' })).toBeVisible();
+	await expect(page.locator('[data-detail-card]').first()).toHaveAttribute('data-section', 'client.order');
+	await expect(page.locator('[data-detail-card]').nth(1)).toHaveAttribute('data-section', 'client.master');
+	await expect(page.locator('[data-detail-card]').nth(2)).toHaveAttribute('data-section', 'client.insurance');
 	await page.getByRole('button', { name: 'Verordnung bearbeiten' }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel('Diagnosen').fill('Herzinsuffizienz, Hypertonie');

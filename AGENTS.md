@@ -137,6 +137,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.
 - [x] Parallelbetrieb von zwei isolierten Runnern auf zep und stabile Konfigurationspfade für PowerSync.
 - [x] Dokumente direkt oder bei Bedarf über die API übertragen, mit Fortschritt, Duplikatprüfung, Mandantenlimit und Papierkorb. [#542](https://github.com/besart951/clinks/issues/542)
+- [x] Klientenakte · Einsatz und Zugang im Überblick, Verordnung und Stammdaten vor Planung und Pflegebericht. [#588](https://github.com/besart951/clinks/issues/588)
 - [x] Rücksicherung mit den ursprünglichen PostgreSQL-Rollen, überprüften Mitgliedschaften und Migrationen auf einem isolierten Prüfcluster. [#540](https://github.com/besart951/clinks/issues/540)
 - [x] Physio · Kompakte Übersicht mit Verordnungsaktion und offenen Rechnungsbeträgen für Berechtigte. [#589](https://github.com/besart951/clinks/issues/589)
 - [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.

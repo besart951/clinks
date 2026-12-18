@@ -5,7 +5,8 @@
 	import type { PartyId } from '@clinks/domain/ids';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { CareOrders, klvCategoryLabels, type CareOrderInput } from '#lib/features/care/care-services.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -27,9 +28,16 @@
 	}
 </script>
 
-<SideCard
-	card={{ title: workspace.t('ui.ws.care.order_title'), addLabel: workspace.t('ui.ws.care.order_new') }}
-	onadd={model.canWrite && !order ? () => (editing = true) : undefined}
+<AccordionSection
+	section={{
+		id: 'client.order',
+		title: workspace.t('ui.ws.care.order_title'),
+		icon: ClipboardList,
+		add:
+			model.canWrite && !order
+				? { label: workspace.t('ui.ws.care.order_new'), onadd: () => (editing = true) }
+				: undefined,
+	}}
 >
 	{#if order}
 		<div class="grid gap-1 text-[13px]">
@@ -73,7 +81,7 @@
 	{:else}
 		<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.care.order_none')}</p>
 	{/if}
-</SideCard>
+</AccordionSection>
 
 <Sheet.Root bind:open={editing}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full data-[side=right]:sm:max-w-lg">
