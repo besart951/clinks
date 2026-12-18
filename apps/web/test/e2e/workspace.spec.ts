@@ -2356,6 +2356,20 @@ test(
 );
 
 test(
+	'does not offer an action for missing invoice and file links',
+	{ tag: ['@finance', '@documents'] },
+	async ({ page }) => {
+		for (const route of ['invoice-link', 'share']) {
+			await page.goto('/#/' + route + '/unavailable');
+			await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
+			await expect(page.getByRole('alert')).toContainText('Dieser Link');
+			await expect(page.getByRole('form')).toHaveCount(0);
+			await expect(page.getByRole('button', { name: /Vorschau|herunterladen/i })).toHaveCount(0);
+		}
+	},
+);
+
+test(
 	'finds a file by its text and shares it by a link that works without an account',
 	{ tag: '@documents' },
 	async ({ page }) => {
@@ -2986,17 +3000,3 @@ test('discards a recurring visit preview when cancelled', { tag: ['@calendar', '
 	await expect(section.getByLabel('Abstand')).toHaveCount(0);
 	await expect(section.getByLabel('Tätigkeit')).not.toHaveValue('Entwurf');
 });
-
-test(
-	'does not offer an action for missing invoice and file links',
-	{ tag: ['@finance', '@documents'] },
-	async ({ page }) => {
-		for (const route of ['invoice-link', 'share']) {
-			await page.goto('/#/' + route + '/unavailable');
-			await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
-			await expect(page.getByRole('alert')).toContainText('Dieser Link');
-			await expect(page.getByRole('form')).toHaveCount(0);
-			await expect(page.getByRole('button', { name: /Vorschau|herunterladen/i })).toHaveCount(0);
-		}
-	},
-);
