@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Library from '@lucide/svelte/icons/library';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+
 	import { untrack } from 'svelte';
 	import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 	import type { ContractScope } from '@clinks/domain/contracts';
@@ -62,7 +65,9 @@
 >
 	<D.Content class="max-h-[92dvh] min-w-0 overflow-y-auto sm:max-w-2xl" closeLabel={workspace.t('ui.ws.close')}>
 		<D.Header>
-			<D.Title>{workspace.t('ui.ws.contract.library')}</D.Title>
+			<D.Title class="flex items-center gap-2">
+				<Library aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.contract.library')}
+			</D.Title>
 			<D.Description>{workspace.t('ui.ws.contract.library_note')}</D.Description>
 		</D.Header>
 		<form class="grid min-w-0 gap-3" onsubmit={adopt}>
@@ -114,12 +119,15 @@
 							</label>
 							<button
 								type="button"
-								class="min-h-9 cursor-pointer text-xs text-muted-foreground underline underline-offset-4"
+								class="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md px-1 text-xs font-medium hover:bg-accent aria-expanded:bg-accent pointer-coarse:min-h-11"
 								aria-expanded={preview === draft.key}
 								aria-controls={preview === draft.key ? uid + 'preview' + draft.key : undefined}
 								onclick={() => (preview = preview === draft.key ? '' : draft.key)}
 							>
-								{workspace.t('ui.ws.contract.preview')} · {workspace.t('ui.ws.contract.version', {
+								<ChevronDown
+									aria-hidden="true"
+									class="size-3.5 shrink-0 {preview === draft.key ? 'rotate-180' : ''}"
+								/>{workspace.t('ui.ws.contract.preview')} · {workspace.t('ui.ws.contract.version', {
 									number: draft.edition,
 								})}<span class="sr-only"> {draft.title}</span>
 							</button>
@@ -147,8 +155,8 @@
 					</div>
 				{/each}
 			</fieldset>
-			{#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
 			<div class="sticky -bottom-4 flex min-w-0 flex-wrap justify-end gap-2 border-t bg-background py-3">
+				{#if error}<p role="alert" class="basis-full text-sm text-destructive">{error}</p>{/if}
 				{#if drafts.some((t) => t.recommended)}
 					<Button
 						type="button"
