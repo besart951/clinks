@@ -142,20 +142,52 @@ test('shows the year’s accounts and exports a month for payroll', { tag: '@tim
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('opens a tapped day in a sheet on a phone', { tag: '@time' }, async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	await signIn(page);
-	await page.goto('/#/time');
-	// The week stays on screen; the day's detail is not appended below it.
-	const week = page.getByRole('region', { name: /^KW \d+/ });
-	await expect(week).toBeVisible();
-	await expect(page.getByRole('combobox', { name: 'Tagesart' })).toHaveCount(0);
-	await week.getByRole('button', { name: /^Di/ }).click();
-	const sheet = page.getByRole('dialog', { name: /^Dienstag/ });
-	await expect(sheet.getByRole('combobox', { name: 'Tagesart' })).toBeVisible();
-	await expect(sheet.getByRole('button', { name: 'Zeitblock nachtragen' })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-	await page.keyboard.press('Escape');
-	await expect(sheet).toHaveCount(0);
-	await expect(week.getByRole('button', { name: /^Di/ })).toBeFocused();
-});
+for (const width of [320, 390, 768]) {
+	test('opens the day directly in its week row at ' + width + 'px', { tag: '@time' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page);
+		await page.goto('/#/time');
+		const week = page.getByRole('region', { name: /^KW \d+/ });
+		const day = (prefix: RegExp) => week.getByRole('button', { name: prefix }).first();
+		const tue = day(/^Di/);
+		const wed = day(/^Mi/);
+		const type = page.getByRole('combobox', { name: 'Tagesart' });
+		await expect(type).toHaveCount(0);
+		await tue.click();
+		const detail = week.getByRole('region', { name: /^Dienstag/ });
+		await expect(detail.getByRole('combobox', { name: 'Tagesart' })).toBeVisible();
+		await expect(detail.getByRole('button', { name: 'Zeitblock nachtragen' })).toBeVisible();
+		await expect(tue).toHaveAttribute('aria-expanded', 'true');
+		expect(await tue.evaluate((el) => el.nextElementSibling?.id === el.getAttribute('aria-controls'))).toBe(true);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+		await type.focus();
+		await page.keyboard.press('Escape');
+		await expect(detail).toHaveCount(0);
+		await expect(tue).toBeFocused();
+		await page.keyboard.press('Enter');
+		await wed.click();
+		await expect(tue).toHaveAttribute('aria-expanded', 'false');
+		await expect(wed).toHaveAttribute('aria-expanded', 'true');
+		await expect(type).toHaveCount(1);
+		await week.getByRole('button', { name: 'Heute', exact: true }).click();
+		await expect(day(/^Mo/)).toBeFocused();
+		await week.getByRole('button', { name: 'Vorherige Woche' }).click();
+		await expect(type).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Einstempeln' })).toBeVisible();
+	});
+}
+
+test(
+	'shows personal time accounts without team approval controls to care workers',
+	{ tag: ['@time', '@spitex'] },
+	async ({ page }) => {
+		await signIn(page, 'daniel.moser@spitex-seeland.ch');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/time');
+		await expect(page.getByRole('button', { name: 'Einstempeln' })).toBeVisible();
+		await page.getByRole('radio', { name: 'Konten' }).click();
+		await expect(page.getByRole('heading', { name: 'Feiertage' })).toBeVisible();
+		await expect(page.getByRole('radio', { name: /^Team/ })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /Lohnexport|freigeben/ })).toHaveCount(0);
+	},
+);

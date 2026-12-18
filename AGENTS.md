@@ -176,6 +176,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Feinschliff aus dem Seitendurchgang: Felder auf dem Handy mit Label über dem Wert, Abo-Knöpfe auf einer Höhe, Aktivitätsfilter paarweise, Passwortformular mit eigener Knopfzeile, lesbare Demo-Mails. [#275](https://github.com/besart951/clinks/issues/275)
 - [x] Dokumente: Versionen, Kontaktverknüpfung und Namensdialog als eigene Komponenten; die Seite hält noch 8 Zustandsfelder. [#282](https://github.com/besart951/clinks/issues/282)
 - [x] Verträge: Vorlagen als Karten mit Vorschau der ersten Zeilen (Liste und «Vertrag erstellen»), Kopier-Icon im Feld des Unterschriftslinks, «Erinnern» und «Link widerrufen» als Icon-Knöpfe. [#285](https://github.com/besart951/clinks/issues/285)
+- [x] Mobile Zeiterfassung mit aufklappbaren Tagesdetails direkt unter der gewählten Wochenzeile und Rückkehr per Escape. [#622](https://github.com/besart951/clinks/issues/622)
 - [x] Skeletons erscheinen erst nach 300 ms und blenden dann ein; schnelle Antworten zeigen keine Ladeanzeige. [#287](https://github.com/besart951/clinks/issues/287)
 - [x] Ein sichtbar gewordenes Skeleton bleibt mindestens 400 ms stehen; Antworten unter 300 ms erscheinen ohne Wartezeit. [#289](https://github.com/besart951/clinks/issues/289)
 - [x] Planner: Das Aufgabenfenster sperrt die Seite auf dem Desktop nicht mehr; angedockt ist die Breite verstellbar und das Board rückt zur Seite. [#293](https://github.com/besart951/clinks/issues/293)
