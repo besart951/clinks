@@ -92,7 +92,7 @@
 	}
 </script>
 
-<section class="mb-5 min-w-0 space-y-3 rounded-xl border p-4" aria-labelledby="visit-needs-title">
+<section class="bg-card min-w-0 space-y-3 rounded-xl border p-3" aria-labelledby="visit-needs-title">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 id="visit-needs-title" class="font-heading font-medium">{workspace.t('ui.ws.spitex.planning')}</h2>
 		{#if canPlan && !editing}<Button size="sm" variant="outline" onclick={() => start(null)}>
