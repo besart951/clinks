@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import History from '@lucide/svelte/icons/history';
+	import Bell from '@lucide/svelte/icons/bell';
+
 	import { headingOf, isPendingAppointment } from '#lib/features/calendar/appointment-heading';
 	import { taskBoardPath } from '#lib/features/calendar/calendar-views';
 	import { onMount } from 'svelte';
@@ -98,7 +102,11 @@
 			{@const remaining = data.setup.filter((step) => !step.done)}
 			<Card.Root class="mb-4 gap-3">
 				<Card.Header>
-					<Card.Title>{workspace.t('ui.ws.setup.title')}</Card.Title>
+					<Card.Title>
+						<h2 class="flex items-center gap-2 text-sm font-semibold">
+							<ListChecks class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.setup.title')}
+						</h2>
+					</Card.Title>
 					{#if remaining.length > 1}<Card.Description>
 							{workspace.t('ui.ws.setup.progress', { done: doneSteps, total: data.setup.length })}
 						</Card.Description>{/if}
@@ -218,7 +226,8 @@
 			{#if agendaPath}
 				<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
 					<header class="flex flex-wrap items-center gap-2">
-						<h2 class="text-sm font-semibold">
+						<h2 class="flex items-center gap-2 text-sm font-semibold">
+							<CalendarDays class="size-4 shrink-0" aria-hidden="true" />
 							{workspace.t(
 								data.appointmentsToday.length ? 'ui.ws.dashboard.agenda' : 'ui.ws.dashboard.no_appointments',
 							)}
@@ -240,7 +249,7 @@
 									appointment,
 									appointment.partyId ? data.names.get(appointment.partyId) : null,
 								)}
-								{@const past = appointment.end < now}
+								{@const detail = heading.detail || appointment.location}
 								{#if appointment.start > now && (index === 0 || data.appointmentsToday[index - 1].start <= now)}
 									<li
 										class="relative my-1 ml-14 h-px bg-[var(--destructive)]"
@@ -251,35 +260,35 @@
 								{/if}
 								<li class="rise" style:--i={index}>
 									<a
-										class="hover:bg-accent grid grid-cols-[3.5rem_3px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-2 {past
-											? 'opacity-60'
-											: ''}"
+										class="hover:bg-accent grid grid-cols-[3rem_3px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-md px-1 py-2 text-sm leading-snug sm:grid-cols-[3.5rem_3px_minmax(0,1fr)_auto] sm:gap-x-3"
 										href={href(
 											agendaPath === '/calendar'
 												? `/calendar?date=${today()}&appointment=${appointment.id}`
 												: agendaPath,
 										)}
 									>
-										<span class="grid text-[13px] leading-tight">
-											<b class="font-semibold tabular-nums">{workspace.i18n.time(appointment.start)}</b><span
-												class="text-muted-foreground text-xs"
-											>
+										<span class="row-span-2 grid text-[13px] leading-tight">
+											<b class="font-semibold tabular-nums">{workspace.i18n.time(appointment.start)}</b>
+											<span class="text-foreground/80 text-xs">
 												{minutesBetween(appointment.start, appointment.end)} min
 											</span>
 										</span>
-										<span class="h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}></span>
-										<span class="grid min-w-0 text-sm leading-tight">
-											<span class="truncate">{heading.name}</span>
-											<span class="text-muted-foreground flex items-center gap-1.5 truncate text-[13px]">
-												<span class="size-1.5 shrink-0 rounded-full" style:background={statusColor[appointment.status]}
-												></span>{heading.detail ||
-													appointment.location ||
-													workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
-											</span>
+										<span class="row-span-2 h-9 rounded-full opacity-60" style:background={kindColor[appointment.kind]}
+										></span>
+										<span class="min-w-0 wrap-anywhere {appointment.end < now ? 'font-normal' : 'font-medium'}">
+											{heading.name}
 										</span>
-										<span class="text-muted-foreground text-xs">
+										<span class="text-foreground/80 flex items-center gap-1.5 text-xs">
+											<span
+												class="size-1.5 shrink-0 rounded-full"
+												aria-hidden="true"
+												style:background={statusColor[appointment.status]}
+											></span>
 											{workspace.t(`ui.ws.appointment.status.${appointment.status}`)}
 										</span>
+										{#if detail}
+											<span class="col-span-2 col-start-3 text-foreground/80 text-[13px] wrap-anywhere">{detail}</span>
+										{/if}
 									</a>
 								</li>
 							{/each}
@@ -298,7 +307,7 @@
 
 			<!-- One line per kind («Überfällige Rechnungen: 7»), each leading to the list filtered to them; none, no card. -->
 			{#if data.hints.length > 0}
-				<SideCard card={{ title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
+				<SideCard card={{ icon: Bell, title: workspace.t('ui.ws.dashboard.hints'), count: data.hints.length }}>
 					<div class="grid">
 						{#each groupHints(data.hints) as group (group.kind)}
 							{@const Icon = hintIcons[group.kind]}
@@ -320,6 +329,7 @@
 			{#if session.hasModule('planner') && session.can('planner.read') && data.myTasks.length > 0}
 				<SideCard
 					card={{
+						icon: SquareKanban,
 						title: workspace.t('ui.ws.dashboard.my_tasks'),
 						count: data.myTasks.length,
 						addLabel: workspace.t('ui.ws.command.new_task'),
@@ -353,7 +363,9 @@
 						: 'lg:col-span-2'}"
 				>
 					<header class="mb-2 flex items-center gap-2">
-						<h2 class="text-sm font-semibold">{workspace.t('ui.ws.dashboard.recent_activity')}</h2>
+						<h2 class="flex items-center gap-2 text-sm font-semibold">
+							<History class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.dashboard.recent_activity')}
+						</h2>
 						<Button variant="ghost" size="sm" class="ml-auto" href={href('/activity')}>
 							{workspace.t('ui.ws.notifications.show_all')}<ChevronRight class="size-4" />
 						</Button>

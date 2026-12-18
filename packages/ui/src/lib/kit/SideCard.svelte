@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	export interface SideCardSpec {
 		title: string;
+		icon?: typeof import('@lucide/svelte/icons/plus').default;
 		count?: string | number;
 		/** Accessible label of the "+" button; the button only shows with onadd. */
 		addLabel?: string;
@@ -18,7 +19,9 @@
 	class="bg-card text-card-foreground flex min-w-0 flex-col gap-2 rounded-xl border p-4 shadow-[var(--shadow-sm)]"
 >
 	<header class="mb-1 flex items-center gap-2">
-		<h2 class="text-sm font-semibold">{card.title}</h2>
+		<h2 class="flex items-center gap-2 text-sm font-semibold">
+			{#if card.icon}<card.icon class="size-4 shrink-0" aria-hidden="true" />{/if}{card.title}
+		</h2>
 		{#if card.count !== undefined}<span class="text-muted-foreground text-sm tabular-nums">{card.count}</span>{/if}
 		{#if onadd}
 			<button
