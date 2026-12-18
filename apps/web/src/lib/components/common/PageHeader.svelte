@@ -24,9 +24,9 @@
 	primary action, «⋯»). They wrap below on a narrow screen.
 -->
 <header class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-	<div class="min-w-0 flex-1">
+	<div class="min-w-0 flex-auto">
 		<div class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2">
-			<h1 class="truncate text-lg leading-8 font-semibold tracking-tight">{title}</h1>
+			<h1 class="min-w-0 text-lg [overflow-wrap:anywhere] leading-8 font-semibold tracking-tight">{title}</h1>
 			{#if about}<Toggletip label={workspace.t('ui.ws.help.about', { topic: title })}>
 					<span class="whitespace-pre-line">{about}</span>
 				</Toggletip>{/if}
@@ -34,6 +34,6 @@
 		</div>
 	</div>
 	{#if actions}
-		<div class="flex flex-wrap items-center gap-2">{@render actions()}</div>
+		<div class="flex max-w-full flex-wrap items-center gap-2">{@render actions()}</div>
 	{/if}
 </header>

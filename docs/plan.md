@@ -8,6 +8,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
 - [x] [Webinventar](design-system/web-inventar.md) mit Zuständigkeiten für 72 Routen, Widget und Dialoge. [#579](https://github.com/besart951/clinks/issues/579)
 - [x] [Mobile App](../apps/mobile/README.md) mit Tagesübersicht, Einsatzakte, Zeit, Aufgaben, Scan, lokalem Diktat, Teamchat, Gerätefreigabe und optionalem Push. [#567](https://github.com/besart951/clinks/issues/567)
+- [x] Webdesign · Seitenüberschriften umbrechen und Platz für Schliessen und Dialogaktionen sichern. [#583](https://github.com/besart951/clinks/issues/583)
 - [x] Mobile App nach SOLID aufgeteilt, Gerätekopplung mit Bestätigung, Push-Wiederanmeldung ohne Verlust, Chatverlauf pro Unterhaltung, Sollzeitabgleich und Verordnungsprüfung mit Regressionstests. [#567](https://github.com/besart951/clinks/issues/567)
 - [x] Kalender · Parallele Termine in engen Wochenspalten mit Uhrzeit, Namen und Zuständigkeit zur Auswahl öffnen. [#586](https://github.com/besart951/clinks/issues/586)
 - [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.
