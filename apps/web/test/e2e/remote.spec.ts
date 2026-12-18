@@ -250,7 +250,25 @@ test(
 			await page.getByRole('button', { name: 'Link senden' }).click();
 			await expect(page.getByText('Öffne den Link darin', { exact: false })).toBeVisible();
 			await expect(page.getByLabel('Code', { exact: true })).toHaveCount(0);
-			expect(await mailFor(email, /Passwort/i)).toContain('token=');
+			const resetToken = /token=([A-Za-z0-9_%-]+)/.exec(await mailFor(email, /Passwort/i))?.[1];
+			if (!resetToken) throw new Error('Missing password reset link');
+			const link = '/#/forgot-password?token=' + resetToken;
+			await page.setViewportSize({ width: 320, height: 750 });
+			await page.goto(link);
+			const field = page.getByLabel('Neues Passwort', { exact: true });
+			const save = page.getByRole('button', { name: 'Passwort setzen' });
+			await field.fill('NeuesBeispiel-123!');
+			await save.click();
+			await expect(page.getByRole('status').filter({ hasText: 'Dein Passwort wurde geändert' })).toBeVisible();
+			await page.reload();
+			await field.fill('NochEinBeispiel-456!');
+			await save.click();
+			const retry = page.getByRole('button', { name: 'Neuen Link anfordern' });
+			await expect(retry).toBeFocused();
+			await expect(field).toHaveCount(0);
+			await retry.click();
+			await expect(page.getByLabel('E-Mail-Adresse')).toBeFocused();
+			await expect(page).toHaveURL(/#\/forgot-password$/);
 		});
 	},
 );

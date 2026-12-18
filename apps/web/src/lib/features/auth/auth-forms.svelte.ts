@@ -1,3 +1,4 @@
+import { ApiError } from '../../data/api-error.ts';
 import type { Session } from '../../session/session.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -14,6 +15,7 @@ export function landingPath(session: Session): string {
 /** The sending state each sign-in form owns: whether it is busy, the error and the errors per field. */
 class Submission {
 	busy = $state(false);
+	serverCode = $state<string>();
 	error = $state('');
 	fields = $state<{ [field: string]: string }>({});
 	#workspace: Workspace;
@@ -30,12 +32,14 @@ class Submission {
 
 	async run(action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
+		this.serverCode = undefined;
 		this.error = '';
 		this.fields = {};
 		try {
 			await action();
 			return true;
 		} catch (error) {
+			this.serverCode = error instanceof ApiError ? error.serverCode : undefined;
 			this.error = this.#workspace.message(error);
 			this.fields = this.#workspace.fieldErrors(error);
 			return false;
@@ -192,6 +196,9 @@ export class PasswordResetForm {
 		return this.#submission.fields;
 	}
 
+	get invalidLink() {
+		return this.fromLink && this.#submission.serverCode === 'error.reset_link_invalid';
+	}
 	request() {
 		return this.#submission.run(async () => {
 			await this.#workspace.auth.requestPasswordReset(this.email);
@@ -202,6 +209,8 @@ export class PasswordResetForm {
 	reset() {
 		return this.#submission.run(async () => {
 			await this.#workspace.auth.resetPassword({ email: this.email, token: this.code, password: this.password });
+			this.code = '';
+			this.password = '';
 			this.step = 'done';
 		});
 	}

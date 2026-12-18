@@ -2770,6 +2770,10 @@
         "de-CH": "Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.",
         "en-US": "We’ll email you a link to set a new password."
       },
+      "ui.ws.auth.another_link": {
+        "de-CH": "Neuen Link anfordern",
+        "en-US": "Request a new link"
+      },
       "ui.ws.auth.send_reset_link": {
         "de-CH": "Link senden",
         "en-US": "Send link"
@@ -7654,6 +7658,10 @@
         "de-CH": "E-Mail-Adressen",
         "en-US": "Email addresses"
       },
+      "ui.ws.onboarding.address_examples": {
+        "de-CH": "sandra@praxis.example, marco@praxis.example",
+        "en-US": "sandra@practice.example, marco@practice.example"
+      },
       "ui.ws.onboarding.invites_hint": {
         "de-CH": "Getrennt durch Komma oder Zeilenumbruch. Alle erhalten die Rolle Benutzer.",
         "en-US": "Separated by comma or line break. Everyone gets the User role."
@@ -7677,6 +7685,10 @@
       "ui.ws.onboarding.create": {
         "de-CH": "Arbeitsbereich erstellen",
         "en-US": "Create workspace"
+      },
+      "ui.ws.invitation.new_link": {
+        "de-CH": "Bitte die Person, die dich eingeladen hat, um einen neuen Link.",
+        "en-US": "Ask the person who invited you for a new link."
       },
       "ui.ws.invitation.text": {
         "de-CH": "Du wurdest in «{tenant}» als {role} eingeladen.",
