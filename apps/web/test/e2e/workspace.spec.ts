@@ -254,12 +254,20 @@ test(
 		await page.getByLabel('Postleitzahl').fill('0000');
 		await page.getByRole('button', { name: 'PDF herunterladen' }).click();
 		await expect(page.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
+		const preview = page.getByRole('button', { name: 'Vorschau', exact: true });
+		await preview.click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByLabel('Postleitzahl')).toHaveAttribute('aria-invalid', 'true');
 		await page.getByLabel('Postleitzahl').fill(zip);
+		await preview.press('Enter');
+		await expect(page.getByRole('dialog').locator('canvas')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeFocused();
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'PDF herunterladen' }).click();
 		expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
 		await page.goBack();
-		await expect(page.getByText(/^Geöffnet am .* \(1×\)$/)).toBeVisible();
+		await expect(page.getByText(/^Geöffnet am .* \(2×\)$/)).toBeVisible();
 
 		// In the demo the mail lands in Mail › Gesendet, without amount or service.
 		await page.goto('/#/mail');
@@ -2372,9 +2380,23 @@ test(
 
 		await page.goto(link.slice(link.indexOf('#') - 1).replace(/^\//, '/'));
 		await expect(page.getByRole('heading', { name: 'Mietvertrag Praxis.txt' })).toBeVisible();
+		await page.setViewportSize({ width: 320, height: 760 });
+		const preview = page.getByRole('button', { name: 'Vorschau', exact: true });
+		await preview.press('Enter');
+		await expect(page.getByRole('dialog')).toContainText('Laufzeit bis 2029');
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeFocused();
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Herunterladen' }).click();
 		expect((await download).suggestedFilename()).toBe('Mietvertrag Praxis.txt');
+		// The original URL may still be open, but the next action must validate access again.
+		const now = await page.evaluate(() => Date.now());
+		await page.clock.setFixedTime(new Date(now + 8 * 86400000));
+		await preview.click();
+		await expect(page.getByRole('alert')).toContainText('Dieser Link gilt nicht mehr');
+		await expect(page.getByRole('main')).not.toContainText('Mietvertrag Praxis');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Herunterladen' })).toHaveCount(0);
 	},
 );
 
@@ -2964,3 +2986,17 @@ test('discards a recurring visit preview when cancelled', { tag: ['@calendar', '
 	await expect(section.getByLabel('Abstand')).toHaveCount(0);
 	await expect(section.getByLabel('Tätigkeit')).not.toHaveValue('Entwurf');
 });
+
+test(
+	'does not offer an action for missing invoice and file links',
+	{ tag: ['@finance', '@documents'] },
+	async ({ page }) => {
+		for (const route of ['invoice-link', 'share']) {
+			await page.goto('/#/' + route + '/unavailable');
+			await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
+			await expect(page.getByRole('alert')).toContainText('Dieser Link');
+			await expect(page.getByRole('form')).toHaveCount(0);
+			await expect(page.getByRole('button', { name: /Vorschau|herunterladen/i })).toHaveCount(0);
+		}
+	},
+);

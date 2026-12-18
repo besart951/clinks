@@ -4,7 +4,6 @@ import type { InvoiceSend } from '@clinks/domain/invoices';
 import type { ApiClient } from './api-client.ts';
 import { bytesOf } from './data-url.ts';
 import { ApiError } from './api-error.ts';
-import type { FileStore } from '../platform/types.ts';
 
 /** The calls behind sending invoices: `remoteInvoiceSends` on the API, `MockInvoiceSends` in the demo. */
 export interface InvoiceSendsPort {
@@ -33,11 +32,11 @@ export function remoteInvoiceSends(client: ApiClient): InvoiceSendsPort {
 /** Sending invoices by e-mail and the recipient's secure link, whichever backend answers. */
 export class InvoiceDelivery {
 	readonly #port: InvoiceSendsPort;
-	readonly #files: FileStore;
+
 	readonly #t: (key: string) => string;
-	constructor(port: InvoiceSendsPort, files: FileStore, t: (key: string) => string) {
+	constructor(port: InvoiceSendsPort, t: (key: string) => string) {
 		this.#port = port;
-		this.#files = files;
+
 		this.#t = t;
 	}
 
@@ -62,13 +61,12 @@ export class InvoiceDelivery {
 		return this.#port.linkDetails(token);
 	}
 
-	/** Opens the file behind a secure link with the postcode and saves it on the device. */
+	/** Every preview and download requires a separate, postcode-verified access. */
 	async open(token: string, postcode: string) {
 		const file = await this.#port.open(token, postcode);
 		const bytes = await bytesOf(file.url).catch(() => {
 			throw new ApiError('offline', this.#t('error.ws.offline'));
 		});
-		this.#files.save(new File([new Uint8Array(bytes)], file.name, { type: 'application/pdf' }), file.name);
-		return file.name;
+		return new File([new Uint8Array(bytes)], file.name, { type: 'application/pdf' });
 	}
 }
