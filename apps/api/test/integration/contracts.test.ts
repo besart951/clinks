@@ -282,6 +282,33 @@ it('withholds contract content before OTP, limits guesses and resends, and keeps
 	assert.equal((await call('GET', path)).status, 404);
 	assert.equal((await call('GET', '/contracts/' + issued.id)).body.declineReason, 'Test');
 });
+it('imports a selected edition only once and freezes issuer terms without permitting identity overrides', async () => {
+	const url = '/contracts/templates/seed-starter?locale=de-CH&keys=physio-appointments';
+	assert.equal((await call('POST', url, undefined, reader.token)).status, 403);
+	assert.equal((await call('POST', url)).body.created, 1);
+	assert.equal((await call('POST', url)).body.created, 0);
+	const list = await call('GET', '/contracts/templates?scope=physio');
+	const matches = list.body.filter((t: { starterKey?: string }) => t.starterKey === 'physio-appointments');
+	assert.equal(matches.length, 1);
+	const id = matches[0].id;
+	const request = {
+		templateId: id,
+		partyId: party,
+		delivery: 'link',
+		signers: [{ roleKey: 'recipient', signerName: 'Lea', partyId: party }],
+	};
+	const terms = { 'terms.price': 'CHF 136', 'terms.contact': 'Praxis Bern', 'booking.cancellationHours': '36' };
+	for (const bad of [{}, { ...terms, 'practice.name': 'Fake' }, { ...terms, 'booking.cancellationHours': '200' }]) {
+		const response = await call('POST', '/contracts', { ...request, requestId: uuid(), terms: bad });
+		assert.equal(response.status, 400, JSON.stringify(response.body));
+	}
+	const record = await issue(id, [{ ...patient, key: 'recipient' }], { terms });
+	const view = await call('GET', signPath(record.links[0].url));
+	const snapshot = JSON.stringify(view.body.documentJson);
+	assert.match(snapshot, /CHF 136/);
+	assert.match(snapshot, /Praxis Bern/);
+	assert.doesNotMatch(snapshot, /placeholder|terms.price/);
+});
 it('archives templates and seeds editable starters idempotently; revocation invalidates open links', async () => {
 	assert.ok((await call('POST', '/contracts/templates/seed-starter')).body.created >= 2);
 	assert.equal((await call('POST', '/contracts/templates/seed-starter')).body.created, 0);

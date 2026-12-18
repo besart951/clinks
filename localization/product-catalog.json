@@ -13494,6 +13494,202 @@
         "de-CH": "Version {number}",
         "en-US": "Version {number}"
       },
+      "ui.ws.contract.ph_booking_cancellationhours": {
+        "de-CH": "Absagefrist in Stunden",
+        "en-US": "Cancellation notice in hours"
+      },
+      "ui.ws.contract.ph_group_terms": {
+        "de-CH": "Beim Ausstellen ausfüllen",
+        "en-US": "Complete before issuing"
+      },
+      "ui.ws.contract.library": {
+        "de-CH": "Vorlagenbibliothek",
+        "en-US": "Template library"
+      },
+      "ui.ws.contract.review_terms": {
+        "de-CH": "Angaben zum Vertrag",
+        "en-US": "Terms for this document"
+      },
+      "ui.ws.contract.terms_required": {
+        "de-CH": "Alle Angaben sind erforderlich. Sie gelten nur für diesen Vertrag.",
+        "en-US": "All fields are required and apply only to this document."
+      },
+      "ui.ws.contract.library_note": {
+        "de-CH": "Muster vor dem Einsatz an die Organisation und den Kanton anpassen und rechtlich prüfen lassen. Bestehende Vorlagen bleiben unverändert.",
+        "en-US": "Adapt these samples to the organization and canton and obtain legal review before use. Existing templates stay unchanged."
+      },
+      "ui.ws.contract.adopt": {
+        "de-CH": "Auswahl übernehmen",
+        "en-US": "Add selected templates"
+      },
+      "ui.ws.contract.package": {
+        "de-CH": "Aufnahmepaket",
+        "en-US": "Intake package"
+      },
+      "ui.ws.contract.package_hr": {
+        "de-CH": "Eintrittspaket",
+        "en-US": "Onboarding package"
+      },
+      "ui.ws.contract.library_done": {
+        "de-CH": "Neue Vorlagen übernommen: {count}",
+        "en-US": "New templates added: {count}"
+      },
+      "ui.ws.contract.library_exists": {
+        "de-CH": "Diese Vorlagen wurden bereits übernommen. Eigene Änderungen bleiben erhalten.",
+        "en-US": "These templates were already added. Your edits are preserved."
+      },
+      "ui.ws.contract.language": {
+        "de-CH": "Vorlagensprache",
+        "en-US": "Template language"
+      },
+      "ui.ws.contract.language_de": {
+        "de-CH": "Deutsch (Schweiz)",
+        "en-US": "German (Switzerland)"
+      },
+      "ui.ws.contract.language_en": {
+        "de-CH": "Englisch",
+        "en-US": "English"
+      },
+      "ui.ws.contract.select_template": {
+        "de-CH": "Mindestens eine Vorlage wählen.",
+        "en-US": "Choose at least one template."
+      },
+      "ui.ws.contract.preview_terms": {
+        "de-CH": "Vertragsangaben prüfen",
+        "en-US": "Review contract terms"
+      },
+      "ui.ws.contract.representative": {
+        "de-CH": "Trage die geprüfte Vertretung als unterzeichnende Person ein.",
+        "en-US": "Enter the verified representative as the signer."
+      },
+      "ui.ws.contract.terms_check": {
+        "de-CH": "Prüfe die Vertragsangaben und ergänze alle Platzhalter.",
+        "en-US": "Review the terms and complete every placeholder."
+      },
+      "ui.ws.contract.package_next": {
+        "de-CH": "Nächstes Dokument prüfen",
+        "en-US": "Review next document"
+      },
+      "ui.ws.contract.package_info": {
+        "de-CH": "Jedes Dokument wird einzeln geprüft und freigegeben.",
+        "en-US": "Each document is reviewed and issued separately."
+      },
+      "ui.ws.contract.ph_care_startdate": {
+        "de-CH": "Beginn der Einsätze",
+        "en-US": "Start of visits"
+      },
+      "ui.ws.contract.ph_care_referenceperson": {
+        "de-CH": "Bezugsperson der Spitex",
+        "en-US": "Named care contact"
+      },
+      "ui.ws.contract.ph_care_patientcontribution": {
+        "de-CH": "Abgeklärter Eigenanteil in CHF und Bezugszeitraum",
+        "en-US": "Assessed contribution in CHF and period"
+      },
+      "ui.ws.contract.ph_pricing_hourlyrate": {
+        "de-CH": "Stundenansatz in CHF",
+        "en-US": "Hourly rate in CHF"
+      },
+      "ui.ws.contract.ph_physio_referringdoctor": {
+        "de-CH": "Zuweisende Praxis oder Fachperson",
+        "en-US": "Referring practice or professional"
+      },
+      "ui.ws.contract.ph_employee_workload": {
+        "de-CH": "Pensum und Wochenstunden",
+        "en-US": "Work percentage and weekly hours"
+      },
+      "ui.ws.contract.ph_terms_contact": {
+        "de-CH": "Kontakt für Rückfragen oder Widerruf",
+        "en-US": "Contact for questions or withdrawal"
+      },
+      "ui.ws.contract.ph_terms_duration": {
+        "de-CH": "Beginn und Ende oder Endereignis",
+        "en-US": "Start and end date or ending event"
+      },
+      "ui.ws.contract.ph_terms_price": {
+        "de-CH": "Beträge in CHF und Berechnungsgrundlage",
+        "en-US": "Amounts in CHF and calculation basis"
+      },
+      "ui.ws.contract.ph_terms_payment": {
+        "de-CH": "Zahlungsbedingungen und Fristen",
+        "en-US": "Payment terms and deadlines"
+      },
+      "ui.ws.contract.ph_terms_schedule": {
+        "de-CH": "Ort, Zeiten und Häufigkeit",
+        "en-US": "Place, times and frequency"
+      },
+      "ui.ws.contract.ph_terms_access": {
+        "de-CH": "Zugang und Vorgehen",
+        "en-US": "Access arrangements and procedure"
+      },
+      "ui.ws.contract.ph_terms_services": {
+        "de-CH": "Aufgaben und Leistungsumfang",
+        "en-US": "Duties and scope of services"
+      },
+      "ui.ws.contract.ph_terms_emergency": {
+        "de-CH": "Meldeweg und Zuständigkeiten",
+        "en-US": "Reporting procedure and responsibilities"
+      },
+      "ui.ws.contract.ph_terms_minimum": {
+        "de-CH": "Mindestumfang und Zusatzbedingungen",
+        "en-US": "Minimum commitment and additional conditions"
+      },
+      "ui.ws.contract.ph_terms_inventory": {
+        "de-CH": "Gegenstände, Anzahl und Kennzeichnung",
+        "en-US": "Items, quantities and identifying details"
+      },
+      "ui.ws.contract.ph_terms_handover": {
+        "de-CH": "Übergabedatum, Zustand und Protokoll",
+        "en-US": "Handover date, condition and record"
+      },
+      "ui.ws.contract.ph_terms_return": {
+        "de-CH": "Rückgabe an wen, wann und wo",
+        "en-US": "Return to whom, when and where"
+      },
+      "ui.ws.contract.ph_terms_recipients": {
+        "de-CH": "Berechtigte Personen oder Stellen",
+        "en-US": "Authorized people or organizations"
+      },
+      "ui.ws.contract.ph_terms_purpose": {
+        "de-CH": "Zweck und Umfang der Erlaubnis",
+        "en-US": "Purpose and scope of permission"
+      },
+      "ui.ws.contract.ph_terms_data": {
+        "de-CH": "Zulässige Daten und Grenzen",
+        "en-US": "Permitted data and limits"
+      },
+      "ui.ws.contract.ph_terms_channel": {
+        "de-CH": "Übermittlungsweg und Ziel",
+        "en-US": "Communication channel and destination"
+      },
+      "ui.ws.contract.ph_terms_representative": {
+        "de-CH": "Vertretung, Funktion und Kontakt",
+        "en-US": "Representative, capacity and contact"
+      },
+      "ui.ws.contract.ph_terms_plan": {
+        "de-CH": "Referenz, Ziele und Stand des Plans",
+        "en-US": "Plan reference, goals and version"
+      },
+      "ui.ws.contract.ph_terms_limit": {
+        "de-CH": "Höchstbetrag in CHF und Zeitraum",
+        "en-US": "Maximum amount in CHF and period"
+      },
+      "ui.ws.contract.ph_terms_coverage": {
+        "de-CH": "Deckung und geltende Bedingungen",
+        "en-US": "Coverage and applicable terms"
+      },
+      "ui.ws.contract.ph_terms_termination": {
+        "de-CH": "Laufzeit und Beendigungsregeln",
+        "en-US": "Term and termination rules"
+      },
+      "ui.ws.contract.ph_terms_retention": {
+        "de-CH": "Speicherort, Aufbewahrung und Löschung",
+        "en-US": "Storage, retention and deletion"
+      },
+      "ui.ws.contract.ph_terms_transfer": {
+        "de-CH": "Auslandbezug, Länder und Garantien",
+        "en-US": "Cross-border processing, countries and safeguards"
+      },
       "ui.ws.contract.seed": {
         "de-CH": "Branchen-Vorlagen anlegen",
         "en-US": "Create starter templates"

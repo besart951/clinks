@@ -1,3 +1,4 @@
+import { DemoBookingStore } from '../booking-state.ts';
 import { contractScopes } from '@clinks/domain/contracts';
 import { newId } from '@clinks/domain/ids';
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
@@ -33,9 +34,16 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 				.templates.filter(
 					(r) => r.tenantId === tenantId && !r.archived && store.can(r.scope, 'read') && (!scope || r.scope === scope),
 				)
-				.map((r) => templateDto.parse(r));
+				.map((r) => templateDto.parse({ ...r, starterKey: r.seed?.split(':')[0] }));
 		},
-		get: async (id) => templateDetail.parse(store.template(store.read(), id, 'read')),
+		get: async (id) => {
+			const t = store.template(store.read(), id, 'read');
+			const cancellationHours =
+				t.scope === 'physio'
+					? new DemoBookingStore(store.storage).read(t.tenantId)?.settings.cancellationCutoffHours
+					: undefined;
+			return templateDetail.parse({ ...t, starterKey: t.seed?.split(':')[0], cancellationHours });
+		},
 		create: async (input) => {
 			const data = store.read(),
 				{ tenantId } = store.caller();
@@ -134,11 +142,13 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 			if (!contractScopes.some((s) => store.can(s, 'write'))) throw store.error('forbidden');
 			return (await import('@clinks/contract-pdf/word')).importDocxToTiptap(new Uint8Array(await file.arrayBuffer()));
 		},
-		seed: async () => {
+		seed: async (selection) => {
+			let created = 0;
 			const { tenantId } = store.caller();
 			const state = store.read();
 			if (!contractScopes.some((s) => store.can(s, 'write'))) throw store.error('forbidden');
 			for (const starter of contractStarterTemplates) {
+				if (selection && (starter.locale !== selection.locale || !selection.keys.includes(starter.key))) continue;
 				const seed = starter.key + ':' + starter.locale;
 				if (
 					!store.can(starter.scope, 'write') ||
@@ -154,6 +164,7 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 					basePdfPageCount: null,
 					basePdfSha256: null,
 				});
+				created++;
 				state.templates.push({
 					...templateInput.parse({ ...starter, kind: 'editor' }),
 					id,
@@ -168,6 +179,7 @@ export function demoTemplates(store: ContractDemoStore): ContractRepos['contract
 				});
 			}
 			store.write(state);
+			return { created };
 		},
 	};
 	return api;
