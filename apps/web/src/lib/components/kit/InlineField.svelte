@@ -289,20 +289,6 @@
 						/>{/if}
 				</button>
 			{/if}
-			{#if filled && field.contactLink}
-				{@const link = field.contactLink}
-				<a
-					class="text-muted-foreground hover:text-foreground grid size-7 shrink-0 place-items-center rounded-md"
-					href={link.href}
-					target={link.website ? '_blank' : undefined}
-					rel="noopener noreferrer"
-					aria-label={link.website
-						? workspace.t('ui.ws.contact_point.open_website', { url: field.value })
-						: workspace.t('ui.ws.contact_detail.call')}
-				>
-					{#if link.website}<ExternalLink class="size-4" />{:else}<Phone class="size-4" />{/if}
-				</a>
-			{/if}
 			{#if filled && masked}
 				<button
 					type="button"
@@ -340,6 +326,19 @@
 		{:else if field.place}
 			<!-- Beside the value, not inside it: the value is itself a button that starts editing. -->
 			<MapLink place={field.place} />
+		{:else if filled && field.contactLink}
+			{@const link = field.contactLink}
+			<a
+				class="text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md"
+				href={link.href}
+				target={link.website ? '_blank' : undefined}
+				rel="noopener noreferrer"
+				aria-label={link.website
+					? workspace.t('ui.ws.contact_point.open_website', { url: field.value })
+					: workspace.t('ui.ws.contact_detail.call')}
+			>
+				{#if link.website}<ExternalLink class="size-3.5" />{:else}<Phone class="size-3.5" />{/if}
+			</a>
 		{:else if field.mail}
 			<MailLink address={field.mail} />
 		{:else}<span></span>{/if}

@@ -103,3 +103,62 @@ test(
 		await expect(master.getByText('Rainweg 1', { exact: true })).toBeHidden();
 	},
 );
+
+test('restores the compact card and its accessible heading after reload', { tag: '@contacts' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Nicole Weber');
+	await page.getByRole('link', { name: 'Nicole Weber', exact: true }).click();
+	const card = page.getByRole('region', { name: 'Stammdaten', exact: true });
+	const toggle = card.getByRole('heading', { level: 2 }).getByRole('button');
+	await expect(card).toHaveAttribute('data-detail-card', '');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(card.locator('[inert]')).toHaveCount(1);
+	await toggle.click();
+	await expect(card.getByRole('button', { name: 'Nicole', exact: true })).toBeVisible();
+});
+
+test('aligns contact actions with the value and each other', { tag: ['@contacts', '@layout'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Nicole Weber');
+	await page.getByRole('link', { name: 'Nicole Weber', exact: true }).click();
+	const rows = page
+		.getByRole('region', { name: 'Kontaktpunkte' })
+		.locator('li')
+		.filter({ has: page.locator('[data-inline-field]') });
+	await expect(rows).toHaveCount(2);
+	for (const width of [390, 320, 768, 1024, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect
+			.poll(() =>
+				rows.evaluateAll((items) => {
+					const center = (element: Element) => {
+						const rect = element.getBoundingClientRect();
+						return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+					};
+					const icons = items.map((item) => {
+						const field = item.querySelector('[data-inline-field]')!;
+						return {
+							channel: center(field.querySelector(':scope > :last-child > svg')!),
+							menu: center(item.querySelector('[aria-haspopup="menu"]')!),
+							value: center(field.querySelector('[data-inline-start]')!),
+						};
+					});
+					return Math.max(
+						...icons.flatMap(({ channel, menu, value }) => [
+							Math.abs(channel.x - icons[0]!.channel.x),
+							Math.abs(menu.x - icons[0]!.menu.x),
+							Math.abs(channel.y - value.y),
+							Math.abs(menu.y - value.y),
+						]),
+					);
+				}),
+			)
+			.toBeLessThanOrEqual(1);
+	}
+});
