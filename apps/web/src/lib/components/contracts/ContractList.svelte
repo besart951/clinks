@@ -17,7 +17,8 @@
 	let { filters, recipient }: { filters: ContractFilters; recipient?: Recipient } = $props();
 	const workspace = useWorkspace(),
 		model = untrack(() => new ContractListModel(workspace, filters));
-	let creating = $state(false),
+	let pending = $state<string[]>([]),
+		creating = $state(false),
 		expanded = $state(''),
 		kioskUrl = $state('');
 	const detail = new Resource(workspace.db, [], () => workspace.contractsRepo.get(expanded));
@@ -37,7 +38,8 @@
 		void model.list.reload(true);
 		if (expanded) void detail.reload();
 	}
-	async function issued(result: { id: string; links: { url: string }[] }, kiosk: boolean) {
+	async function issued(result: { id: string; links: { url: string }[] }, kiosk: boolean, remaining: string[]) {
+		pending = remaining;
 		creating = false;
 		await model.list.reload(true);
 		expand(result.id);
@@ -51,10 +53,16 @@
 				class="min-h-11"
 				variant="outline"
 				disabled={model.list.status !== 'ready'}
-				onclick={() => (creating = true)}
+				onclick={() => {
+					pending = [];
+					creating = true;
+				}}
 			>
 				{workspace.t('ui.ws.contract.new')}
 			</Button>
+			{#if pending.length}<Button variant="outline" class="min-h-11" onclick={() => (creating = true)}>
+					{workspace.t('ui.ws.contract.package_next')} ({pending.length})
+				</Button>{/if}
 			<a
 				class="inline-flex min-h-11 items-center px-2 text-sm underline"
 				href={href('/contracts?tab=templates&scope=' + filters.scope)}
@@ -128,7 +136,7 @@
 	</AsyncView>
 	{#if creating && filters.scope && recipient}<IssueWizard
 			scope={filters.scope}
-			{recipient}
+			recipient={{ ...recipient, pending }}
 			close={() => (creating = false)}
 			{issued}
 		/>{/if}

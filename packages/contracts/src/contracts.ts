@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
 	contractScopes,
+	contractTerms,
 	contractTemplateKinds,
 	contractFieldTypes,
 	signingOrders,
@@ -155,11 +156,14 @@ export const templatePatch = templateInput
 	.omit({ scope: true, kind: true, requestId: true })
 	.partial()
 	.extend({ revision: z.int().positive(), archived: z.boolean().optional() });
+export const starterSelection = z.object({ locale, keys: z.array(key).min(1).max(64) });
+export type StarterSelection = z.infer<typeof starterSelection>;
 export const templateDto = templateInput.omit({ requestId: true }).extend({
 	id,
 	revision: z.int(),
 	currentVersionId: id.nullable(),
 	currentVersionNumber: z.int().nullable(),
+	starterKey: z.string().nullable().optional(),
 	archived: z.boolean(),
 });
 export const versionDto = z.object({
@@ -172,7 +176,10 @@ export const versionDto = z.object({
 	basePdfPageCount: z.int().nullable(),
 	basePdfSha256: z.string().nullable(),
 });
-export const templateDetail = templateDto.extend({ version: versionDto.nullable() });
+export const templateDetail = templateDto.extend({
+	cancellationHours: z.int().optional(),
+	version: versionDto.nullable(),
+});
 export const issueSigner = z.object({
 	roleKey: key,
 	signerName: title,
@@ -196,6 +203,7 @@ export const issueContract = z.object({
 	templateId: id,
 	partyId: id,
 	documentJsonOverride: documentJson.optional(),
+	terms: z.partialRecord(z.enum(contractTerms), z.string().trim().min(1).max(1000)).optional(),
 	delivery: z.enum(['email', 'link', 'kiosk']),
 	signers: z.array(issueSigner).min(1).max(20),
 	practiceSignature: practiceSignature.optional(),
