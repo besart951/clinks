@@ -11410,6 +11410,10 @@
         "de-CH": "Eigene Rolle",
         "en-US": "Own role"
       },
+      "ui.ws.roles.about_label": {
+        "de-CH": "Beschreibung der Rolle",
+        "en-US": "Role description"
+      },
       "ui.ws.roles.about_administrator": {
         "de-CH": "Darf alles, auch Abo, Team und Rollen. Geschützt.",
         "en-US": "May do everything, including billing, team and roles. Protected."

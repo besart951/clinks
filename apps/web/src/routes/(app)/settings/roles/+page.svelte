@@ -87,7 +87,7 @@
 			{#if model.view === 'matrix'}
 				<div class="max-md:hidden"><RoleMatrix {model} roles={available} onopen={open} /></div>
 			{/if}
-			<div class="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] {model.view === 'matrix' ? 'md:hidden' : ''}">
+			<div class="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] {model.view === 'matrix' ? 'md:hidden' : ''}">
 				<!-- Wide screens: the roles in a list beside; narrower ones: a choice above the role. -->
 				<aside class="max-lg:hidden"><RoleList {model} roles={data.roles} {selected} onselect={open} /></aside>
 				{#if selected}<div class="lg:hidden">

@@ -3,6 +3,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Label } from '@clinks/ui/components/ui/label';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import RightControl from './RightControl.svelte';
 	import RightLevel from '../RightLevel.svelte';
@@ -16,6 +18,10 @@
 	/** A new role, or a role of the workspace's own; protected roles only show their rights. */
 	const editable = $derived(role === null || model.editable(role));
 	const label = (area: RightArea) => workspace.t(`ui.ws.roles.area_${area.area}`);
+	let expanded = $state(false);
+	const activeFilters = $derived(
+		Number(model.onlyActive) + Number(model.group !== null) + Number(!!model.rightSearch.trim()),
+	);
 	const quick = [
 		{ level: 'none', key: 'ui.ws.roles.group_none' },
 		{ level: 'read', key: 'ui.ws.roles.group_read' },
@@ -24,42 +30,57 @@
 </script>
 
 <div class="space-y-3">
-	<div class="flex flex-wrap items-center gap-2">
-		<SearchInput
-			bind:value={model.rightSearch}
-			label={workspace.t('ui.ws.roles.search_rights')}
-			class="min-w-48 flex-1"
-		/>
-		<div class="flex items-center gap-2 rounded-md border px-2.5 py-1.5">
-			<Switch id="only-active" bind:checked={model.onlyActive} />
-			<Label for="only-active" class="text-xs">{workspace.t('ui.ws.roles.only_active')}</Label>
+	<Button
+		type="button"
+		class="lg:hidden"
+		variant="outline"
+		size="sm"
+		aria-expanded={expanded}
+		aria-controls="rights-filters"
+		onclick={() => (expanded = !expanded)}
+	>
+		<SlidersHorizontal class="size-4" />{activeFilters
+			? workspace.t('ui.ws.filter.button_active', { count: activeFilters })
+			: workspace.t('ui.ws.filter.button')}
+	</Button>
+	<div id="rights-filters" class="space-y-2 {expanded ? '' : 'max-lg:hidden'}">
+		<div class="flex flex-wrap items-center gap-2">
+			<SearchInput
+				bind:value={model.rightSearch}
+				label={workspace.t('ui.ws.roles.search_rights')}
+				class="min-w-48 flex-1"
+			/>
+			<div class="flex items-center gap-2 rounded-md border px-2.5 py-1.5">
+				<Switch id="only-active" bind:checked={model.onlyActive} />
+				<Label for="only-active" class="text-xs">{workspace.t('ui.ws.roles.only_active')}</Label>
+			</div>
 		</div>
-	</div>
-	<div class="flex flex-wrap gap-1.5" role="group" aria-label={workspace.t('ui.ws.roles.sections')}>
-		<Button
-			size="xs"
-			variant={model.group === null ? 'default' : 'outline'}
-			aria-pressed={model.group === null}
-			onclick={() => (model.group = null)}
-		>
-			{workspace.t('ui.ws.roles.all_sections')}
-		</Button>
-		{#each model.groups as group (group.product)}
+		<div class="flex flex-wrap gap-1.5" role="group" aria-label={workspace.t('ui.ws.roles.sections')}>
 			<Button
 				size="xs"
-				variant={model.group === group.product ? 'default' : 'outline'}
-				aria-pressed={model.group === group.product}
-				onclick={() => (model.group = group.product)}
+				variant={model.group === null ? 'default' : 'outline'}
+				aria-pressed={model.group === null}
+				onclick={() => (model.group = null)}
 			>
-				{workspace.t(`ui.ws.roles.group_${group.product}`)}
+				{workspace.t('ui.ws.roles.all_sections')}
 			</Button>
-		{/each}
+			{#each model.groups as group (group.product)}
+				<Button
+					size="xs"
+					variant={model.group === group.product ? 'default' : 'outline'}
+					aria-pressed={model.group === group.product}
+					onclick={() => (model.group = group.product)}
+				>
+					{workspace.t(`ui.ws.roles.group_${group.product}`)}
+				</Button>
+			{/each}
+		</div>
 	</div>
-
 	{#each model.shownGroups(role, label) as group (group.product)}
 		{@const all = model.groups.find((candidate) => candidate.product === group.product)!.areas}
 		<section class="bg-card overflow-hidden rounded-xl border" aria-labelledby="rights-{group.product}">
-			<header class="bg-muted/40 flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+			<header class="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+				<ShieldCheck class="text-muted-foreground size-4" />
 				<h3 id="rights-{group.product}" class="text-sm font-semibold">
 					{workspace.t(`ui.ws.roles.group_${group.product}`)}
 				</h3>
@@ -87,7 +108,7 @@
 			</header>
 			<ul class="divide-y">
 				{#each group.areas as area (area.area)}
-					<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
 						<div class="min-w-0 flex-1">
 							<p class="text-sm font-medium">{label(area)}</p>
 							<p class="text-muted-foreground text-xs">{workspace.t(`ui.ws.roles.area_hint_${area.area}`)}</p>
