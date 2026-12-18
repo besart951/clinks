@@ -18,6 +18,7 @@
 
 <script lang="ts">
 	import AddFieldMenu from './AddFieldMenu.svelte';
+	import { inlineNavigation } from './inline-navigation';
 	import InlineField from './InlineField.svelte';
 
 	let {
@@ -66,7 +67,11 @@
 </script>
 
 <!-- The rows lay themselves out by this list's width (see `InlineField`). -->
-<div data-attributes class="@container grid">
+<div
+	{@attach (node) => (node.closest('[data-inline-sheet]') ? undefined : inlineNavigation(node))}
+	data-attributes
+	class="@container grid"
+>
 	{#each visible as field (field.key)}
 		<InlineField
 			field={{ ...field, mode: modeOf(field) }}
