@@ -88,6 +88,7 @@ async function recipient(page: Page, otp: boolean) {
 }
 for (const [width, height] of [
 	[1440, 900],
+	[844, 390],
 	[390, 844],
 	[320, 700],
 ]) {
@@ -163,3 +164,47 @@ test('a recipient can decline and explain a correction', { tag: '@contracts' }, 
 		await page.evaluate(() => JSON.parse(localStorage.getItem('clinks.demo.contracts.v1')!).contracts[0].declineReason),
 	).toBe('Bitte Schreibweise prüfen.');
 });
+
+test(
+	'keeps ink and keyboard access across rotation and clears an expired signature',
+	{ tag: '@contracts' },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.clock.install();
+		await recipient(page, false);
+		const trigger = page.getByRole('button', { name: 'Unterschrift Behandlung', exact: false });
+		await trigger.press('Enter');
+		const modal = page.getByRole('dialog', { name: 'Unterschrift Behandlung' });
+		const pad = modal.locator('canvas');
+		const b = (await pad.boundingBox())!;
+		await page.mouse.move(b.x + 10, b.y + 10);
+		await page.mouse.down();
+		await page.mouse.move(b.x + 70, b.y + 50, { steps: 10 });
+		await page.mouse.up();
+		const ink = () => pad.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+		const original = await ink();
+		for (const [width, height] of [
+			[844, 390],
+			[667, 320],
+			[390, 844],
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(modal).toBeInViewport({ ratio: 1 });
+			expect(
+				await modal.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1),
+			).toBe(true);
+			await expect(modal.getByRole('button', { name: 'Unterschrift übernehmen' })).toBeInViewport({ ratio: 1 });
+			await expect.poll(ink).toBe(original);
+		}
+		await modal.getByRole('button', { name: 'Unterschrift übernehmen' }).click();
+		await expect(trigger).toBeFocused();
+		await trigger.press('Enter');
+		await expect(modal).toBeVisible();
+		await page.clock.fastForward(61 * 60 * 1000);
+		await expect(page.getByRole('heading', { name: /Unterschriftslink ist abgelaufen/ })).toBeVisible();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.locator('canvas')).toHaveCount(0);
+		await expect(page.getByRole('main')).not.toContainText('Testperson');
+		await expect(page.getByRole('button', { name: 'Verbindlich unterschreiben' })).toHaveCount(0);
+	},
+);

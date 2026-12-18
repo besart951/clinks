@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Clock3 from '@lucide/svelte/icons/clock-3';
+
 	import FieldInput from './FieldInput.svelte';
 	import type { GuestSigning } from '#lib/features/contracts/guest-signing.svelte';
 	import type { ContractFieldDefinition } from '@clinks/domain/contracts';
@@ -9,8 +12,11 @@
 </script>
 
 <div class="guest-field" class:mine={own} data-sign-field={field.id}>
-	<small>
-		{own ? '✎' : '◷'}
+	<small class="flex items-center gap-1.5 font-medium leading-5">
+		{#if own}<Pencil class="size-3.5 shrink-0" aria-hidden="true" />{:else}<Clock3
+				class="size-3.5 shrink-0"
+				aria-hidden="true"
+			/>{/if}
 		{role?.roleLabel ?? field.roleKey}{field.required ? ' · ' + m.lang.t('ui.ws.guest_sign.required') : ''}
 	</small>
 	{#if own}
