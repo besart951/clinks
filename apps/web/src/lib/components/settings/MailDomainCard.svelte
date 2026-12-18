@@ -14,7 +14,7 @@
 	const tone = { pending: 'neutral', verified: 'success', failing: 'danger' } as const;
 </script>
 
-<article class="space-y-3 rounded-lg border p-4" aria-labelledby="domain-{domain.id}">
+<article class="space-y-2 border-b pb-3" aria-labelledby="domain-{domain.id}">
 	<header class="flex flex-wrap items-center gap-2">
 		<h3 id="domain-{domain.id}" class="font-medium break-all">{domain.domain}</h3>
 		<span class="text-muted-foreground text-xs">{workspace.t(`ui.ws.mail_settings.purpose_${domain.purpose}`)}</span>
@@ -32,7 +32,7 @@
 	<ul class="space-y-2" aria-label={workspace.t('ui.ws.mail_settings.records', { domain: domain.domain })}>
 		{#each domain.records as record (record.record)}
 			<li class="bg-muted/40 grid gap-1 rounded-md p-3 text-sm">
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2">
 					{#if record.ok === true}<CircleCheck class="size-4 text-emerald-600" aria-hidden="true" />
 					{:else if record.ok === false}<CircleX class="text-destructive size-4" aria-hidden="true" />
 					{:else}<CircleDashed class="text-muted-foreground size-4" aria-hidden="true" />{/if}
@@ -46,7 +46,7 @@
 								: workspace.t('ui.ws.mail_settings.record_unchecked')}
 					</span>
 				</div>
-				<dl class="grid gap-1 sm:grid-cols-[6rem_minmax(0,1fr)]">
+				<dl class="grid gap-1 @md:grid-cols-[6rem_minmax(0,1fr)]">
 					<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.mail_settings.host')}</dt>
 					<dd class="flex min-w-0 items-start gap-1">
 						<code class="min-w-0 font-mono text-xs break-all">{record.host}</code>

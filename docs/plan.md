@@ -17,6 +17,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Zeit am Handy direkt über der Liste erfassen, Entwurf beim Umklappen und beim Breitenwechsel erhalten. [#587](https://github.com/besart951/clinks/issues/587)
 - [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App.
 - [x] Spitex · Offene Einsätze auch bei eingeklappter Liste zählen und Zuweisung am Handy freihalten. [#591](https://github.com/besart951/clinks/issues/591)
+- [x] E-Mail-Einstellungen mit kompaktem Versandstatus, offenen Domainprüfungen und direkten Aktionen je Bereich. [#605](https://github.com/besart951/clinks/issues/605)
 - [x] [Mobiler Prototyp](prototypes/clinks-mobile-app.html) mit simuliertem 2FA-Zahlenabgleich, App-Sperre, Gerätekopplung und Wiederherstellung, Push-Mitteilungen, Sitzungen, Aufgaben, Dokumenten- und QR-Scan, Sprachnotizen und Teamchat mit Einsatzübergabe.
 - [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
 - [x] Spitex · Nächsten Einsatz vor Adresse und weitere Merkmale aufklappbar anzeigen. [#593](https://github.com/besart951/clinks/issues/593)

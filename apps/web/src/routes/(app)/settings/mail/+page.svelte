@@ -3,7 +3,9 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Info from '@lucide/svelte/icons/info';
 	import * as Alert from '@clinks/ui/components/ui/alert';
-	import * as Card from '@clinks/ui/components/ui/card';
+	import MailSettingsCard from '#lib/components/settings/MailSettingsCard.svelte';
+	import Globe from '@lucide/svelte/icons/globe';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -79,67 +81,66 @@
 	<PageHeader title={workspace.t('ui.ws.settings.mail')} about={workspace.t('ui.ws.mail_settings.text')} />
 	<AsyncView resource={model.resource}>
 		{#snippet children({ settings, members })}
-			<div class="@container space-y-6">
-				<MailOverview
-					{settings}
-					appointments={appointments.loaded ? appointments.value : null}
-					forms={newsletter ? (newsletter.resource.data?.length ?? 0) : null}
-				/>
-				<nav aria-label={workspace.t('ui.ws.mail_settings.nav')} class="-mt-2 flex flex-wrap gap-1">
-					{#each sections as section (section.id)}
-						<a
-							href={href('/settings/mail')}
-							class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center rounded-md px-2.5 text-sm font-medium focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
-							onclick={(event) => goTo(event, section.id)}
-						>
-							{workspace.t(section.label)}
-						</a>
-					{/each}
-				</nav>
+			<div class="@container grid min-w-0 gap-3">
+				<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+					<MailOverview {settings} />
+					<nav aria-label={workspace.t('ui.ws.mail_settings.nav')} class="flex flex-wrap gap-1">
+						{#each sections as section (section.id)}
+							<a
+								href={href('/settings/mail')}
+								class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center rounded-md px-1.5 text-[13px] font-medium focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
+								onclick={(event) => goTo(event, section.id)}
+							>
+								{workspace.t(section.label)}
+							</a>
+						{/each}
+					</nav>
+				</div>
 				{#if !settings.relay}
 					<Alert.Root class="border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200">
 						<Info class="size-4" />
 						<Alert.Description class="text-inherit">{workspace.t('ui.ws.mail_settings.no_relay')}</Alert.Description>
 					</Alert.Root>
 				{:else if model.demo}
-					<Alert.Root>
-						<Info class="size-4" />
-						<Alert.Description>{workspace.t('ui.ws.mail_settings.demo')}</Alert.Description>
-					</Alert.Root>
+					<p class="text-muted-foreground flex items-start gap-2 text-xs leading-relaxed">
+						<Info class="mt-0.5 size-3.5 shrink-0" />{workspace.t('ui.ws.mail_settings.demo')}
+					</p>
 				{/if}
-				<Card.Root id="mail-domains" class="scroll-mt-4">
-					<Card.Header>
-						<Card.Title><h2>{workspace.t('ui.ws.mail_settings.domains')}</h2></Card.Title>
-						<Card.Description>{workspace.t('ui.ws.mail_settings.domains_text')}</Card.Description>
-					</Card.Header>
-					<Card.Content class="@container space-y-4">
-						{#each settings.domains as domain (domain.id)}
-							<MailDomainCard {domain} {model} />
-						{/each}
-						<form class="grid gap-3 @xl:grid-cols-[minmax(0,1fr)_14rem_auto] @xl:items-end" onsubmit={addDomain}>
-							<FormField
-								id="md-domain"
-								label={workspace.t('ui.ws.mail_settings.domain')}
-								error={model.domainError || undefined}
-							>
-								<Input id="md-domain" placeholder="praxis.ch" autocomplete="off" required bind:value={model.domain} />
-							</FormField>
-							<FormField id="md-purpose" label={workspace.t('ui.ws.mail_settings.purpose')}>
-								<Choice
-									id="md-purpose"
-									bind:value={model.purpose}
-									options={(['business', 'newsletter'] as const).map((purpose) => ({
-										value: purpose,
-										label: workspace.t(`ui.ws.mail_settings.purpose_${purpose}`),
-									}))}
-								/>
-							</FormField>
-							<Button type="submit" class="min-h-9 pointer-coarse:min-h-11" disabled={model.busy}>
-								<Plus class="size-4" />{workspace.t('ui.ws.mail_settings.add_domain')}
-							</Button>
-						</form>
-					</Card.Content>
-				</Card.Root>
+				<MailSettingsCard
+					section={{
+						id: 'mail-domains',
+						icon: Globe,
+						title: workspace.t('ui.ws.mail_settings.domains'),
+						description: workspace.t('ui.ws.mail_settings.domains_text'),
+					}}
+					status={settings.domains.length}
+				>
+					{#each settings.domains as domain (domain.id)}
+						<MailDomainCard {domain} {model} />
+					{/each}
+					<form class="grid gap-3 @xl:grid-cols-[minmax(0,1fr)_14rem_auto] @xl:items-end" onsubmit={addDomain}>
+						<FormField
+							id="md-domain"
+							label={workspace.t('ui.ws.mail_settings.domain')}
+							error={model.domainError || undefined}
+						>
+							<Input id="md-domain" placeholder="praxis.ch" autocomplete="off" required bind:value={model.domain} />
+						</FormField>
+						<FormField id="md-purpose" label={workspace.t('ui.ws.mail_settings.purpose')}>
+							<Choice
+								id="md-purpose"
+								bind:value={model.purpose}
+								options={(['business', 'newsletter'] as const).map((purpose) => ({
+									value: purpose,
+									label: workspace.t(`ui.ws.mail_settings.purpose_${purpose}`),
+								}))}
+							/>
+						</FormField>
+						<Button type="submit" class="min-h-9 pointer-coarse:min-h-11" disabled={model.busy}>
+							<Plus class="size-4" />{workspace.t('ui.ws.mail_settings.add_domain')}
+						</Button>
+					</form>
+				</MailSettingsCard>
 				<MailFilingCard {model} address={settings.filingAddress} />
 				<MailSendersCard {model} senders={settings.senders} />
 				<AppointmentMailCard model={appointments} sender={sender(settings)} />

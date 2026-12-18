@@ -361,12 +361,15 @@ test(
 		await page.getByRole('button', { name: 'Domain hinzufügen' }).click();
 		const domain = page.getByRole('article', { name: 'praxis-sonne.ch' });
 		await expect(domain.getByText('Ausstehend')).toBeVisible();
+		const pending = page.getByText('Ausstehend · 1');
+		await expect(pending).toBeVisible();
 		const records = domain.getByRole('list', { name: 'DNS-Einträge für praxis-sonne.ch' });
 		await expect(records.getByRole('listitem')).toHaveCount(3);
 		await expect(records).toContainText('v=spf1 include:_spf.clinks.ch ~all');
 		await expect(records).toContainText(/clinks-\w+\._domainkey\.praxis-sonne\.ch/);
 		await domain.getByRole('button', { name: 'Prüfen' }).click();
 		await expect(domain.getByText('Bestätigt')).toBeVisible();
+		await expect(pending).toBeHidden();
 
 		await page.getByRole('button', { name: 'Geschäftsabsender' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Geschäftsabsender' });
