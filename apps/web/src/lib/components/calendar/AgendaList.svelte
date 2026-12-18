@@ -16,10 +16,12 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
+		anchor,
 		days,
 		handlers,
 		ontask,
 	}: {
+		anchor?: CalendarDate;
 		days: readonly { date: CalendarDate; appointments: Appointment[]; tasks?: readonly Task[] }[];
 		handlers: Pick<GridHandlers, 'label' | 'detail' | 'open' | 'color' | 'assignee'>;
 		ontask?: (task: Task) => void;
@@ -55,8 +57,12 @@
 		{#each shown as day (day.date)}
 			<section aria-labelledby="agenda-{day.date}">
 				<h3
+					aria-current={day.date === anchor ? 'true' : undefined}
 					id="agenda-{day.date}"
-					class="mb-2 flex items-baseline gap-2 text-sm font-semibold {day.date === today() ? 'text-primary' : ''}"
+					class="mb-2 flex aria-current:border-s-2 aria-current:border-primary aria-current:ps-2 items-baseline gap-2 text-sm font-semibold {day.date ===
+					today()
+						? 'text-primary'
+						: ''}"
 				>
 					{workspace.i18n.format(day.date, { weekday: 'long', day: 'numeric', month: 'long' })}
 					{#if day.date === today()}<span class="text-xs font-medium">{workspace.t('ui.ws.calendar.today')}</span>{/if}
@@ -107,7 +113,9 @@
 							>
 								<span class="text-sm leading-tight tabular-nums">
 									<b class="block font-semibold {cancelled ? 'line-through' : ''}">
-										{workspace.i18n.time(appointment.start)}
+										{workspace.i18n.time(appointment.start)}<span class="sr-only">
+											–{workspace.i18n.time(appointment.end)}
+										</span>
 									</b>
 									<span class="text-muted-foreground block text-xs">
 										{minutesBetween(appointment.start, appointment.end)} min

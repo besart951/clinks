@@ -82,12 +82,12 @@
 	{#if model.display === 'board'}
 		<AppointmentBoard {model} {handlers} open={access.kinds.includes('spitex')} />
 	{:else if page.listing}
-		<AgendaList days={page.agenda} {handlers} ontask={(task) => page.openTask(task)} />
+		<AgendaList anchor={model.anchor} days={page.agenda} {handlers} ontask={(task) => page.openTask(task)} />
 	{:else if page.month}
 		<MonthGrid
 			bind:selectedId={selection.selectedId}
 			days={period.shownDays}
-			month={model.anchor.slice(0, 7)}
+			anchor={model.anchor}
 			handlers={{
 				appointmentsOn: (date) => model.on(date),
 				color: handlers.color,

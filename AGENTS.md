@@ -113,6 +113,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] [Rollenabhängige Sync-Abos](docs/ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)
 - [x] [Aufgaben, Kontakte und Mandantenwechsel](docs/ops/ablaufpruefung-551.md) auf Desktop und Handy geprüft. Neue Karten sichtbar machen, gelöschte Akten schliessen und ausstehende Änderungen nach Offline-Neuladen schützen. [#551](https://github.com/besart951/clinks/issues/551)
 - [x] [Datenbedarf für die Synchronisation](docs/ops/sync-bedarf.md) pro Rolle, Modul und Offline-Ablauf mit Abgleich gegen die PowerSync-Regeln. [#550](https://github.com/besart951/clinks/issues/550)
+- [x] Gewähltes Datum in Monatsraster und Liste markieren und Terminzeiten mit Ende vorlesen. [#597](https://github.com/besart951/clinks/issues/597)
 - [x] Isolierter Lasttest mit 100 Sitzungen, zwei PowerSync-Profilen und Ressourcenmessung je Dienst. [#549](https://github.com/besart951/clinks/issues/549)
 - [x] Videothek · Speicherwahl für neue Uploads je Mandant und Fachbereich und geprüfte Einzelkopien zwischen PostgreSQL und S3. [#262](https://github.com/besart951/clinks/issues/262)
 - [x] CI prüft die Einsatzübergabe zur Zeit der Demodaten und wartet für Migrationen auf PostgreSQL über TCP (#529).
