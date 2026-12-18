@@ -24,6 +24,7 @@
 	const model = new CareMonths(workspace);
 	const monthLabel = $derived(workspace.i18n.format(model.month, { month: 'long', year: 'numeric' }));
 	const total = $derived(model.totals.reduce((sum, row) => sum + row.amount, 0));
+	const reasons = $derived(model.rows.filter((row) => !row.closed && row.needsReason).length);
 	let closing = $state<ClientMonthRow[] | null>(null);
 	onMount(() => model.resource.connect());
 </script>
@@ -50,17 +51,7 @@
 			description={workspace.t('ui.ws.care.empty_text')}
 		/>
 	{:else}
-		<StatGroup label={workspace.t('ui.ws.care.key_figures')} max={5}>
-			{#each model.totals as row (row.category)}
-				<StatTile
-					stat={{
-						label: workspace.t(klvCategoryLabels[row.category]),
-						value: workspace.t('ui.ws.care.hours', { hours: hours(row.minutes) }),
-						sub: workspace.i18n.money(row.amount),
-					}}
-				/>
-			{/each}
-			<StatTile stat={{ label: workspace.t('ui.ws.care.kpi_amount'), value: workspace.i18n.money(total) }} />
+		<StatGroup label={workspace.t('ui.ws.care.key_figures')} max={3}>
 			<StatTile
 				stat={{
 					label: workspace.t('ui.ws.care.kpi_open'),
@@ -68,7 +59,29 @@
 					tone: model.open > 0 ? 'warning' : 'default',
 				}}
 			/>
+			<StatTile
+				stat={{
+					label: workspace.t('ui.ws.care.needs_reason'),
+					value: String(reasons),
+					tone: reasons ? 'warning' : 'default',
+				}}
+			/>
+			<StatTile stat={{ label: workspace.t('ui.ws.care.kpi_amount'), value: workspace.i18n.money(total) }} />
 		</StatGroup>
+		<details class="bg-card mb-3 rounded-xl border px-3 text-sm">
+			<summary class="cursor-pointer py-2.5 font-medium">{workspace.t('ui.ws.care.categories_summary')}</summary>
+			<StatGroup label={workspace.t('ui.ws.care.categories_summary')} max={3}>
+				{#each model.totals as row (row.category)}
+					<StatTile
+						stat={{
+							label: workspace.t(klvCategoryLabels[row.category]),
+							value: workspace.t('ui.ws.care.hours', { hours: hours(row.minutes) }),
+							sub: workspace.i18n.money(row.amount),
+						}}
+					/>
+				{/each}
+			</StatGroup>
+		</details>
 		<CareMonthTable
 			rows={model.rows}
 			actions={{

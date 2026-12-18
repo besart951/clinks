@@ -16242,6 +16242,10 @@
         "de-CH": "Kennzahlen",
         "en-US": "Key figures"
       },
+      "ui.ws.care.categories_summary": {
+        "de-CH": "Stunden und Beträge je KLV-Kategorie",
+        "en-US": "Hours and amounts by KLV category"
+      },
       "ui.ws.care.key_figures": {
         "de-CH": "Leistungen des Monats",
         "en-US": "Services this month"

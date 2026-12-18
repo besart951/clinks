@@ -1,0 +1,21 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
+test.skip(!!process.env.VITE_API_URL, 'Uses seeded Spitex data.');
+test('keeps month selection intact while consulting KLV categories', { tag: '@spitex' }, async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await expect(page.getByText('Stille Spitex Seeland').first()).toBeVisible();
+	await page.goto('/#/spitex/services');
+	await page.setViewportSize({ width: 390, height: 844 });
+	const group = page.getByLabel('Leistungen des Monats', { exact: true });
+	await expect(group.getByRole('term')).toHaveText(['Noch offen', 'Begründung nötig', 'Zulasten Krankenkasse']);
+	const pick = page.getByRole('checkbox', { name: /^Alle offenen auswählen/ });
+	await pick.click();
+	const summary = page.locator('main summary').filter({ hasText: 'KLV-Kategorie' });
+	await summary.click();
+	await expect(page.getByText('c · Grundpflege', { exact: true }).first()).toBeVisible();
+	await summary.press('Enter');
+	await expect(pick).toBeChecked();
+	await expect(pick).toBeInViewport();
+});
