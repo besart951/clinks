@@ -66,7 +66,7 @@
 </script>
 
 <!-- The rows lay themselves out by this list's width (see `InlineField`). -->
-<div class="@container grid">
+<div data-attributes class="@container grid">
 	{#each visible as field (field.key)}
 		<InlineField
 			field={{ ...field, mode: modeOf(field) }}

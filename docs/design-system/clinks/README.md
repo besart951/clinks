@@ -10,6 +10,17 @@ CLinks is a minimal, shadcn-style system built on Stille: a neutral palette, Gei
 - **No decoration.** No gradients, coloured card borders, emoji or filler illustrations.
 - **One component per pattern.** Apps use the shared building block; an app component only wraps it to supply its texts.
 
+## Compact detail pages
+
+Use the contact detail view as the reference for new or redesigned record pages. Apply the pattern to the parts a page needs.
+
+- Keep the header short. Show the identity, essential context and one primary action. Group related fields in collapsible cards with an outline icon, a clear title and a thin divider. Remember open sections through the existing preferences.
+- In dark mode use a black canvas, neutral charcoal cards (`#141414`), fine borders (`#333333`) and a neutral hover surface (`#262626`). Reserve blue for the primary action and keyboard focus. Keep status colours meaningful. Use the light theme tokens in light mode.
+- On desktop use a broad main column and a narrower sidebar for appointments and activity. Align field values across cards. On phones put the most frequent actions first, followed by upcoming events and compact two-column details. Stack fields when space runs out.
+- Clicking an editable value starts an inline edit. Show the pencil on hover and focus, always on touch. Show copy just before the pencil for frequently reused values when authorised. Use separate buttons for calling, composing mail and opening destinations. Protect masked data and never echo it in feedback.
+- Save on Enter, blur and Tab. Keep Tab within a grouped address until the final part. Escape cancels. Keep invalid drafts with a message. Preserve the next click and never steal focus when a save finishes.
+- Check populated cards and open editors at 320, 390 and 1440 px with both themes. Verify role restrictions, long values and keyboard navigation. Use `AccordionSection`, `InlineField` and the platform clipboard service.
+
 ## Content and tone
 
 - Swiss German (`de-CH`) first, English second; every string comes from the catalogs. Swiss spelling: *ss*, never *ß*.

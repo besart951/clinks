@@ -3,7 +3,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import SideCard from '#lib/components/contacts/ContactSideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import OptionCards from '#lib/components/common/OptionCards.svelte';
@@ -44,7 +44,7 @@
 	</li>
 {/snippet}
 
-<SideCard card={{ title: workspace.t('ui.ws.newsletter.title') }}>
+<SideCard id="contact.newsletter" card={{ title: workspace.t('ui.ws.newsletter.title') }}>
 	<div class="flex flex-wrap items-center gap-2">
 		<StatusBadge tone={newsletterTone[status]} label={workspace.t(`ui.ws.newsletter.status.${status}`)} />
 		{#if active && status === 'subscribed'}

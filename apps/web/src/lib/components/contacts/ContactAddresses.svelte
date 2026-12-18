@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { formatAddress } from '@clinks/domain/address';
+	import { contactableSources } from '@clinks/domain/party-contactable';
+	import { addressField, readAddress } from '#lib/features/contacts/contact-fields';
+	import { postalLines, formatAddress } from '@clinks/domain/address';
 	import { addressContexts, isAddressContext, toAddress } from '@clinks/domain/party-addresses';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AddressFields from '#lib/components/common/AddressFields.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import MapLink from '#lib/components/common/MapLink.svelte';
+	import InlineField from '#lib/components/kit/InlineField.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import {
 		addressContextLabels,
@@ -18,7 +20,7 @@
 	import ContactEntryActions from './ContactEntryActions.svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
 	import ContactEntryDetails from './ContactEntryDetails.svelte';
-	import ContactEntryRow from './ContactEntryRow.svelte';
+
 	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
 
 	/** Every address of a contact, each for what it is used: where they live, where the bill or the staff go. */
@@ -35,6 +37,11 @@
 		() => parties,
 	);
 	const editor = model.editor;
+	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
+	const rows = $derived(model.rows);
+	const main = $derived(contactableSources(contact.aggregate, 'general').address);
+	const primary = $derived(rows.find((row) => row.entry.id === main?.id));
+	const others = $derived(rows.filter((row) => row !== primary));
 	const uid = $props.id();
 	const addId = `${uid}-add`;
 	// Opened from «Feld hinzufügen»: the section mounts with its add form open.
@@ -100,42 +107,53 @@
 	</ContactEntryForm>
 {/snippet}
 
-{#if model.rows.length > 0}
-	<ul class="divide-y">
-		{#each model.rows as row (row.entry.id)}
-			{@const address = row.entry}
-			{@const place = formatAddress(toAddress(address))}
-			{@const menuId = `${uid}-${address.id}`}
-			<li class="px-1 py-1.5 text-sm">
-				{#if editor.target === address.id}
-					{@render form(menuId)}
-				{:else}
-					<ContactEntryRow>
-						{#snippet value()}
-							{place}
-							{#if place}<MapLink {place} />{/if}
-						{/snippet}
-						{#snippet caption()}{captionOf(row)}{/snippet}
-						{#snippet actions()}
-							{#if !readonly}
-								<ContactEntryActions
-									id={menuId}
-									name={place}
-									actions={{
-										edit: () => model.edit(address),
-										makeMain: row.promotable ? () => model.makeMain(address) : undefined,
-										remove: () => model.remove(address),
-									}}
-								/>
-							{/if}
-						{/snippet}
-					</ContactEntryRow>
-				{/if}
-			</li>
-		{/each}
-	</ul>
-{/if}
-
+{#snippet addressRow(row: AddressRow)}
+	{@const address = row.entry}
+	{@const place = formatAddress(toAddress(address))}
+	{@const menuId = uid + '-' + address.id}
+	{#if editor.target === address.id}
+		{@render form(menuId)}
+	{:else}
+		{@const spec = addressField(toAddress(address), text)}
+		<div class="flex items-center gap-1">
+			<div class="@container min-w-0 flex-1">
+				<InlineField
+					field={{
+						...spec,
+						label: spec.label + ' · ' + captionOf(row),
+						mode: readonly ? 'readonly' : 'edit',
+						copyValue: () => postalLines(toAddress(address)).join('\n'),
+						validate: (value) => spec.validate?.(value) ?? model.valueError(address, readAddress(value)),
+					}}
+					onsave={(value) => model.saveValue(address, readAddress(value))}
+				/>
+			</div>
+			{#if !readonly}
+				<ContactEntryActions
+					id={menuId}
+					name={place}
+					actions={{
+						edit: () => model.edit(address),
+						makeMain: row.promotable ? () => model.makeMain(address) : undefined,
+						remove: () => model.remove(address),
+					}}
+				/>
+			{/if}
+		</div>{/if}
+{/snippet}
+<div class="mt-1 border-t pt-1">
+	{#if primary}<ul><li>{@render addressRow(primary)}</li></ul>{/if}
+	{#if others.length}
+		<details>
+			<summary class="text-muted-foreground hover:text-foreground cursor-pointer py-2 text-[13px]">
+				{workspace.t('ui.ws.contact_detail.more_addresses', { count: others.length })}
+			</summary>
+			<ul>
+				{#each others as row (row.entry.id)}<li>{@render addressRow(row)}</li>{/each}
+			</ul>
+		</details>
+	{/if}
+</div>
 {#if !readonly}
 	{#if editor.target === 'new'}
 		<div class="mt-2 px-1">{@render form(addId)}</div>

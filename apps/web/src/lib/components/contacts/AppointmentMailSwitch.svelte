@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Switch } from '@clinks/ui/components/ui/switch';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import SideCard from '#lib/components/contacts/ContactSideCard.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -18,7 +18,7 @@
 	}
 </script>
 
-<SideCard card={{ title: workspace.t('ui.ws.appointment_mail.contact_title') }}>
+<SideCard id="contact.reminders" card={{ title: workspace.t('ui.ws.appointment_mail.contact_title') }}>
 	<label class="flex items-start gap-3 text-[13px]">
 		<Switch
 			checked={contact.party.reminders}

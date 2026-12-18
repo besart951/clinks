@@ -2,6 +2,7 @@
 	export interface SectionSpec {
 		/** Stable id; the open state is remembered per browser under it. */
 		id: string;
+		icon?: typeof ChevronDown;
 		title: string;
 		/** Muted summary after the title: a count, the insurance model … */
 		count?: string | number;
@@ -45,27 +46,35 @@
 	}
 </script>
 
-<section class="reveal-scope border-b" data-open={open ? '' : undefined}>
-	<div class="flex flex-wrap items-center gap-1">
-		<button
-			type="button"
-			class="hover:text-foreground flex min-h-12 min-w-0 flex-auto items-center gap-2 rounded-md px-1 text-left text-[13px] font-semibold"
-			aria-expanded={open}
-			aria-controls={contentId}
-			onclick={toggle}
-		>
-			<ChevronDown
-				class="text-muted-foreground size-4 transition-transform duration-300 ease-[var(--ease-out)] {open
-					? ''
-					: '-rotate-90'}"
-			/>
-			<span class="min-w-0 [overflow-wrap:anywhere]">{section.title}</span>
-			{#if section.count !== undefined && section.count !== ''}<span
-					class="text-muted-foreground font-normal tabular-nums"
-				>
-					{section.count}
-				</span>{/if}
-		</button>
+<section
+	aria-label={section.icon ? section.title : undefined}
+	data-section={section.id}
+	class="reveal-scope border-b"
+	data-open={open ? '' : undefined}
+>
+	<div data-section-heading class="flex flex-wrap items-center gap-1">
+		<svelte:element this={section.icon ? 'h2' : 'div'} class={section.icon ? 'flex min-w-0 flex-auto' : 'contents'}>
+			<button
+				type="button"
+				class="hover:text-foreground flex min-h-12 min-w-0 flex-auto items-center gap-2 rounded-md px-1 text-left text-[13px] font-semibold"
+				aria-expanded={open}
+				aria-controls={contentId}
+				onclick={toggle}
+			>
+				{#if section.icon}{@const Icon = section.icon}<Icon class="size-4 shrink-0" />{/if}
+				<ChevronDown
+					class="text-muted-foreground size-4 {section.icon
+						? 'order-last'
+						: ''} transition-transform duration-300 ease-[var(--ease-out)] {open ? '' : '-rotate-90'}"
+				/>
+				<span class="min-w-0 [overflow-wrap:anywhere]">{section.title}</span>
+				{#if section.count !== undefined && section.count !== ''}<span
+						class="text-muted-foreground font-normal tabular-nums"
+					>
+						{section.count}
+					</span>{/if}
+			</button>
+		</svelte:element>
 		{#if tools}<span class="reveal ms-auto flex max-w-full flex-wrap items-center gap-1">{@render tools()}</span>{/if}
 		{#if section.add}<button
 				type="button"
@@ -88,6 +97,7 @@
 		<!-- Clips for the open/close animation, but 4px wider than the content, so focus rings stay whole. -->
 		<div class="-mx-1 -mt-1 overflow-hidden px-1 pt-1">
 			<div
+				data-section-body
 				class="pb-3 transition-[opacity,transform] duration-300 ease-[var(--ease-out)] {open
 					? 'translate-y-0 opacity-100 delay-75'
 					: '-translate-y-1 opacity-0'}"

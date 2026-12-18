@@ -1,10 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import type { RoleCheck } from '@clinks/domain/party-roles';
+import { careAccess } from '../src/lib/features/contacts/care-access.ts';
 import { contactFacetSections } from '../src/lib/features/contacts/party-facets.ts';
 
 const read: RoleCheck = { booked: () => true, grants: (p) => ['finance.read', 'contacts.read'].includes(p) };
 const t = (key: string) => key;
 describe('contact role sections', () => {
+	it('keeps the access to two care dossiers separate', () => {
+		const roles = ['client', 'patient'] as const;
+		const mixed: RoleCheck = {
+			booked: () => true,
+			grants: (p) => ['spitex.read', 'physio.read', 'physio.write'].includes(p),
+		};
+		expect(careAccess(roles, 'client', mixed)).toBe('readonly');
+		expect(careAccess(roles, 'patient', mixed)).toBe('edit');
+		expect(careAccess(roles, 'patient', read)).toBe('hidden');
+		expect(careAccess(['patient'], 'client', mixed)).toBe('hidden');
+		expect(careAccess(roles, 'client', { ...mixed, booked: () => false })).toBe('hidden');
+	});
 	it('gates each section by role, module, read and write rights', () => {
 		const sections = contactFacetSections(['employee', 'supplier', 'referrer'], {}, read, [], t);
 		expect(sections.map((s) => [s.facet, s.mode])).toEqual([
