@@ -10,6 +10,12 @@ const sourceGroup = {
 	party: 'ui.ws.contract.ph_group_party',
 	issuer: 'ui.ws.contract.ph_group_contract',
 	issue: 'ui.ws.contract.ph_group_contract',
+	care: 'ui.ws.contract.ph_group_terms',
+	employee: 'ui.ws.contract.ph_group_terms',
+	booking: 'ui.ws.contract.ph_group_terms',
+	physio: 'ui.ws.contract.ph_group_terms',
+	pricing: 'ui.ws.contract.ph_group_terms',
+	terms: 'ui.ws.contract.ph_group_terms',
 } as const satisfies Record<Source, string>;
 
 /** The placeholder menu: practice, person, contract — in the order of `contractPlaceholders`. */
