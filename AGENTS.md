@@ -127,6 +127,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] CI prüft die Einsatzübergabe zur Zeit der Demodaten und wartet für Migrationen auf PostgreSQL über TCP (#529).
 
 - [x] Rechnungssuche vom Listenende erreichen, Namen in kurzen Terminen priorisieren und bei einer Zugriffssperre Rolle und Abgleich lokal anzeigen. [#538](https://github.com/besart951/clinks/issues/538)
+- [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
 - [x] Schlankes Deployment für codelinks.clinks.ch mit gemeinsamem Caddy, isoliertem Einweg-Runner auf zep und eigenen Ressourcenlimits, Sicherungen und Rücknahme auf debi. [#536](https://github.com/besart951/clinks/issues/536)
 - [x] Nachprüfung mit Playwright und Android-Emulator. Datum und Zeit beim Bearbeiten zuerst, ganze Tage mit Wochensteuerung, erkennbare Filter, vier sichtbare Finanzansichten und Rollenprüfung nach Mandantenwechsel. Flutter synchronisiert mit der aktiven Mandantensitzung und unterscheidet den ersten Abgleich von einem leeren Verzeichnis. [#534](https://github.com/besart951/clinks/issues/534)
