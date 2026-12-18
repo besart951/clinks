@@ -8242,6 +8242,14 @@
         "de-CH": "Wer Zugriff auf die Einstellungen hat, kann die IBAN hinterlegen.",
         "en-US": "Anyone with access to the settings can add the IBAN."
       },
+      "ui.ws.invoice.more_suggestions": {
+        "de-CH": "Weitere Vorschläge ({count})",
+        "en-US": "More suggestions ({count})"
+      },
+      "ui.ws.invoice.fewer_suggestions": {
+        "de-CH": "Weniger Vorschläge",
+        "en-US": "Fewer suggestions"
+      },
       "ui.ws.invoice.suggestions": {
         "de-CH": "Vorschläge",
         "en-US": "Suggestions"

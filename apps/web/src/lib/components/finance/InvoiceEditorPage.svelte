@@ -1,4 +1,8 @@
 <script lang="ts">
+	import FileText from '@lucide/svelte/icons/file-text';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
+
 	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { onMount, tick } from 'svelte';
 	import Eye from '@lucide/svelte/icons/eye';
@@ -36,7 +40,7 @@
 	const model = new InvoiceEditorModel(workspace, id, { partyId, appointmentId });
 	/** A numbered invoice can be paid once an IBAN or a QR-IBAN is on file. */
 	const payable = $derived(!workspace.session.tenant || paymentDetails(workspace.session.tenant, '1') !== null);
-	const heading = 'text-muted-foreground text-xs font-semibold tracking-wider uppercase';
+	const heading = 'flex items-center gap-2 text-sm font-semibold';
 	onMount(() => {
 		const stops = [model.resource.connect(), model.physio.resource.connect()];
 		return () => stops.forEach((stop) => stop());
@@ -130,8 +134,13 @@
 					>
 						{#if !payable}<InvoiceAccountHint />{/if}
 
-						<section class="bg-card grid gap-3 rounded-xl border p-4" aria-labelledby="inv-edit-title">
-							<h2 id="inv-edit-title" class={heading}>{workspace.t('ui.ws.invoice.edit_panel')}</h2>
+						<section
+							class="bg-card grid gap-3 rounded-[var(--detail-radius)] border p-3"
+							aria-labelledby="inv-edit-title"
+						>
+							<h2 id="inv-edit-title" class={heading}>
+								<FileText class="size-4" aria-hidden="true" />{workspace.t('ui.ws.invoice.edit_panel')}
+							</h2>
 							<FormField id="inv-contact" label={workspace.t('ui.ws.finance.recipient')} error={model.fields.partyId}>
 								<ContactPicker
 									id="inv-contact"
@@ -206,8 +215,13 @@
 						<InvoiceLines {model} />
 
 						{#if model.partyId && model.unbilled.length > 0}
-							<section class="bg-card grid gap-2 rounded-xl border p-4" aria-labelledby="inv-unbilled-title">
-								<h2 id="inv-unbilled-title" class={heading}>{workspace.t('ui.ws.finance.unbilled')}</h2>
+							<section
+								class="bg-card grid gap-2 rounded-[var(--detail-radius)] border p-3"
+								aria-labelledby="inv-unbilled-title"
+							>
+								<h2 id="inv-unbilled-title" class={heading}>
+									<CalendarDays class="size-4" aria-hidden="true" />{workspace.t('ui.ws.finance.unbilled')}
+								</h2>
 								<p class="text-muted-foreground text-xs leading-relaxed">
 									{workspace.t('ui.ws.finance.unbilled_text')}
 								</p>
@@ -233,8 +247,13 @@
 						{/if}
 
 						<!-- The heading is the field's visible label. -->
-						<section class="bg-card grid gap-2 rounded-xl border p-4" aria-labelledby="inv-notes-label">
-							<h2 id="inv-notes-label" class={heading}>{workspace.t('ui.ws.finance.notes')}</h2>
+						<section
+							class="bg-card grid gap-2 rounded-[var(--detail-radius)] border p-3"
+							aria-labelledby="inv-notes-label"
+						>
+							<h2 id="inv-notes-label" class={heading}>
+								<NotebookPen class="size-4" aria-hidden="true" />{workspace.t('ui.ws.finance.notes')}
+							</h2>
 							<Textarea
 								id="inv-notes"
 								rows={3}
