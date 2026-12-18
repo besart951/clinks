@@ -1,4 +1,8 @@
 <script lang="ts">
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+
+	import Users from '@lucide/svelte/icons/users';
+
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import type { Insights } from '#lib/features/insights/insights.svelte';
@@ -19,7 +23,9 @@
 	<!-- On a phone a table keeps its columns and scrolls in its region; the fading edge says there is more. -->
 	<section class="@container grid min-w-0 gap-3">
 		<div class="flex flex-wrap items-baseline gap-x-3">
-			<h2 id="insights-team" class="text-base font-semibold">{workspace.t('ui.ws.insights.utilization_title')}</h2>
+			<h2 id="insights-team" class="flex items-center gap-2 text-sm font-semibold">
+				<Users aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.insights.utilization_title')}
+			</h2>
 			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.insights.utilization_hint')}</p>
 		</div>
 		{#if team.length}
@@ -78,7 +84,9 @@
 {/if}
 
 <section class="@container grid min-w-0 gap-3">
-	<h2 id="insights-overdue" class="text-base font-semibold">{workspace.t('ui.ws.insights.overdue_title')}</h2>
+	<h2 id="insights-overdue" class="flex items-center gap-2 text-sm font-semibold">
+		<CalendarClock aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.insights.overdue_title')}
+	</h2>
 	{#if late.length}
 		<!-- Focusable so keyboard users can scroll a wide table. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

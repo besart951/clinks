@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
@@ -36,3 +37,36 @@ test(
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 	},
 );
+
+test('reads and exports the selected year on a narrow phone', { tag: ['@finance', '@insights'] }, async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 320, height: 844 });
+	await page.goto('/#/finance/reports');
+	await page.getByText('Werte als Tabelle').click();
+	const table = page.getByRole('table', { name: 'Letzte 12 Monate' });
+	await expect(table.getByRole('row')).toHaveCount(13);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+	await page.getByRole('main').getByRole('link', { name: 'Auswertungen' }).click();
+	const owed = page.locator('dl[aria-label="Kennzahlen"] > div').filter({ hasText: 'Offene Debitoren' });
+	const value = owed.locator('dd').first();
+	await expect(value).toContainText('CHF');
+	await page.evaluate(() => document.fonts.ready);
+	expect(await value.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
+	expect(
+		await owed
+			.locator('dd')
+			.last()
+			.evaluate((el) => el.scrollWidth <= el.clientWidth),
+	).toBe(true);
+	await page.getByRole('radio', { name: 'Jahr' }).click();
+	await page.getByRole('button', { name: 'Vorheriger Zeitraum' }).click();
+	const year = await page.getByRole('main').locator('p[aria-live="polite"]').innerText();
+	expect(year).toMatch(/^\d{4}$/);
+	const pending = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export', exact: true }).click();
+	const file = await pending;
+	expect(file.suggestedFilename()).toBe('Auswertungen-' + year + '-01-01.xlsx');
+	const xlsx = await readFile(await file.path());
+	expect(xlsx.subarray(0, 2).toString()).toBe('PK');
+	expect(xlsx.includes('xl/worksheets/sheet4.xml')).toBe(true);
+});

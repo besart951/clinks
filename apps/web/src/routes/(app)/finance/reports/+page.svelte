@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import ReceiptText from '@lucide/svelte/icons/receipt-text';
+	import ChartBar from '@lucide/svelte/icons/chart-bar';
+
 	import MonthlyChart from '#lib/components/finance/MonthlyChart.svelte';
 	import { href } from '#lib/navigation';
 	import { onMount } from 'svelte';
@@ -65,8 +69,12 @@
 			<div class="grid gap-6 lg:grid-cols-3">
 				<Card.Root class="lg:col-span-2">
 					<Card.Header>
-						<Card.Title>{workspace.t('ui.ws.report.monthly')}</Card.Title>
-						<Card.Description class="flex gap-4">
+						<Card.Title>
+							<h2 class="flex items-center gap-2 text-sm font-semibold">
+								<ChartColumn aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.report.monthly')}
+							</h2>
+						</Card.Title>
+						<Card.Description class="flex flex-wrap gap-x-4 gap-y-1">
 							<span class="flex items-center gap-1.5">
 								<span class="size-2.5 rounded-sm bg-teal-600"></span>{workspace.t('ui.ws.report.payments_received')}
 							</span><span class="flex items-center gap-1.5">
@@ -81,22 +89,24 @@
 							<summary class="text-muted-foreground cursor-pointer text-sm">
 								{workspace.t('ui.ws.report.show_values')}
 							</summary>
-							<table class="mt-2 w-full text-sm tabular-nums">
+							<table class="mt-2 w-full text-xs tabular-nums sm:text-sm">
 								<caption class="sr-only">{workspace.t('ui.ws.report.monthly')}</caption>
 								<thead class="text-muted-foreground text-xs">
 									<tr>
 										<th scope="col" class="py-1 text-left font-medium">{workspace.t('ui.ws.calendar.view_month')}</th>
-										<th scope="col" class="py-1 text-right font-medium">
+										<th scope="col" class="py-1 pl-1 text-right font-medium wrap-anywhere">
 											{workspace.t('ui.ws.report.payments_received')}
 										</th>
-										<th scope="col" class="py-1 text-right font-medium">{workspace.t('ui.ws.finance.expenses')}</th>
+										<th scope="col" class="py-1 pl-1 text-right font-medium wrap-anywhere">
+											{workspace.t('ui.ws.finance.expenses')}
+										</th>
 									</tr>
 								</thead>
 								<tbody class="divide-y">
 									{#each report.months as month (month.month)}<tr>
 											<th scope="row" class="py-1 text-left font-normal">{monthLabel(month.month)}</th>
-											<td class="py-1 text-right">{workspace.i18n.money(month.revenue)}</td>
-											<td class="py-1 text-right">{workspace.i18n.money(month.expenses)}</td>
+											<td class="py-1 pl-1 text-right">{workspace.i18n.money(month.revenue)}</td>
+											<td class="py-1 pl-1 text-right">{workspace.i18n.money(month.expenses)}</td>
 										</tr>{/each}
 								</tbody>
 							</table>
@@ -106,7 +116,10 @@
 				<Card.Root>
 					<Card.Header>
 						<Card.Title>
-							{workspace.t('ui.ws.report.vat', { quarter: report.quarter.label })}
+							<h2 class="flex items-center gap-2 text-sm font-semibold">
+								<ReceiptText aria-hidden="true" class="size-4 shrink-0" />
+								{workspace.t('ui.ws.report.vat', { quarter: report.quarter.label })}
+							</h2>
 						</Card.Title><Card.Description>{workspace.t('ui.ws.report.vat_text')}</Card.Description>
 					</Card.Header>
 					<Card.Content>
@@ -130,14 +143,22 @@
 					</Card.Content>
 				</Card.Root>
 				<Card.Root class="lg:col-span-2">
-					<Card.Header><Card.Title>{workspace.t('ui.ws.report.categories')}</Card.Title></Card.Header>
+					<Card.Header>
+						<Card.Title>
+							<h2 class="flex items-center gap-2 text-sm font-semibold">
+								<ChartBar aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.report.categories')}
+							</h2>
+						</Card.Title>
+					</Card.Header>
 					<Card.Content>
 						{@const top = Math.max(...report.categories.map((entry) => entry.amount), 1)}
 						<ul class="space-y-2 text-sm">
 							{#each report.categories as entry (entry.category)}
-								<li class="grid grid-cols-[8rem_1fr_6rem] items-center gap-3">
+								<li
+									class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[8rem_1fr_6rem]"
+								>
 									<span>{workspace.t(`ui.ws.expense.category_${entry.category}`)}</span>
-									<span class="bg-muted h-2 rounded-full">
+									<span class="bg-muted col-span-2 row-start-2 h-2 rounded-full sm:col-span-1 sm:row-auto">
 										<span class="block h-2 rounded-full bg-zinc-500" style:width="{(entry.amount / top) * 100}%"></span>
 									</span>
 									<span class="text-right tabular-nums">{workspace.i18n.money(entry.amount)}</span>
