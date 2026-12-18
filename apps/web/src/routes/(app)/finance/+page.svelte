@@ -62,23 +62,56 @@
 </script>
 
 {#snippet numberCell(row: InvoiceListRow)}
-	<a
-		class="font-medium hover:underline"
-		href={href(`/finance/invoices/${row.invoice.id}`)}
-		onclick={(event) => event.stopPropagation()}
-	>
-		{#if row.contact?.name}<span class="block [overflow-wrap:anywhere] @[40rem]:hidden">{row.contact.name}</span>{/if}
-		<span class="@max-[40rem]:text-muted-foreground @max-[40rem]:text-xs">
-			{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
-		</span>
-	</a>
+	{@const outstanding = row.totals.balance > 0 && row.status !== 'draft' && row.status !== 'cancelled'}
+	<div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+		<a
+			class="font-medium hover:underline"
+			href={href(`/finance/invoices/${row.invoice.id}`)}
+			onclick={(event) => event.stopPropagation()}
+		>
+			{#if row.contact?.name}<span class="block [overflow-wrap:anywhere] @[40rem]:hidden">{row.contact.name}</span>{/if}
+			<span class="@max-[40rem]:text-muted-foreground @max-[40rem]:text-xs">
+				{row.invoice.number || workspace.t('ui.ws.invoice.awaiting_number')}
+			</span>
+		</a>
+		<div class="ms-auto grid gap-0.5 text-end tabular-nums @[40rem]:hidden">
+			<span class="text-muted-foreground text-xs">
+				{workspace.t(outstanding && row.status !== 'open' ? 'ui.ws.finance.balance' : 'ui.ws.invoice.amount')}
+			</span>
+			<strong class="text-sm font-semibold">
+				{workspace.i18n.money(outstanding ? row.totals.balance : row.totals.gross)}
+			</strong>
+		</div>
+	</div>
+	{#if outstanding}
+		<div class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs @[40rem]:hidden">
+			<span>
+				<span class="text-muted-foreground">{workspace.t('ui.ws.finance.due_date')}</span>
+				{@render dueCell(row)}
+			</span>
+			{#if row.totals.balance !== row.totals.gross}
+				<span class="text-muted-foreground">
+					{workspace.t('ui.ws.invoice.total')} · {workspace.i18n.money(row.totals.gross)}
+				</span>
+			{/if}
+		</div>
+	{/if}
 {/snippet}
-{#snippet contactCell(row: InvoiceListRow)}<span class="block max-w-48 truncate">
+{#snippet contactCell(row: InvoiceListRow)}<span class="block max-w-48 [overflow-wrap:anywhere]">
 		{row.contact?.name ?? '—'}
 	</span>{/snippet}
 {#snippet issuedCell(row: InvoiceListRow)}{workspace.i18n.date(row.invoice.issueDate)}{/snippet}
-{#snippet dueCell(row: InvoiceListRow)}{workspace.i18n.date(row.invoice.dueDate)}{/snippet}
-{#snippet amountCell(row: InvoiceListRow)}<span class="tabular-nums">
+{#snippet dueCell(row: InvoiceListRow)}
+	<time
+		datetime={row.invoice.dueDate}
+		class="whitespace-nowrap font-medium tabular-nums {row.status === 'overdue' || row.reminderDue
+			? 'text-destructive'
+			: ''}"
+	>
+		{workspace.i18n.date(row.invoice.dueDate)}
+	</time>
+{/snippet}
+{#snippet amountCell(row: InvoiceListRow)}<span class="whitespace-nowrap font-semibold tabular-nums">
 		{workspace.i18n.money(row.totals.gross)}
 	</span>{/snippet}
 {#snippet balanceCell(row: InvoiceListRow)}
@@ -106,21 +139,23 @@
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{@const summary = model.summary}
-		<StatGroup label={workspace.t('ui.ws.finance.key_figures')} max={3}>
-			<StatTile
-				stat={{ label: workspace.t('ui.ws.finance.open_receivables'), value: workspace.i18n.money(summary.open) }}
-			/>
-			<StatTile
-				stat={{
-					label: workspace.t('ui.ws.finance.overdue'),
-					value: workspace.i18n.money(summary.overdue),
-					tone: summary.overdue > 0 ? 'danger' : 'default',
-				}}
-			/>
-			{#if summary.drafts > 0}
-				<StatTile stat={{ label: workspace.t('ui.ws.finance.drafts'), value: String(summary.drafts) }} />
-			{/if}
-		</StatGroup>
+		<div class="invoice-figures">
+			<StatGroup label={workspace.t('ui.ws.finance.key_figures')} max={3}>
+				<StatTile
+					stat={{ label: workspace.t('ui.ws.finance.open_receivables'), value: workspace.i18n.money(summary.open) }}
+				/>
+				<StatTile
+					stat={{
+						label: workspace.t('ui.ws.finance.overdue'),
+						value: workspace.i18n.money(summary.overdue),
+						tone: summary.overdue > 0 ? 'danger' : 'default',
+					}}
+				/>
+				{#if summary.drafts > 0}
+					<StatTile stat={{ label: workspace.t('ui.ws.finance.drafts'), value: String(summary.drafts) }} />
+				{/if}
+			</StatGroup>
+		</div>
 		{#if summary.reminders > 0 && model.status !== reminderDueFilter}
 			<div
 				class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
@@ -174,15 +209,11 @@
 					{ id: 'number', label: workspace.t('ui.ws.finance.number'), kind: 'primary', cell: numberCell },
 					{ id: 'contact', card: false, label: workspace.t('ui.ws.calendar.contact'), cell: contactCell },
 					{ id: 'issued', card: false, label: workspace.t('ui.ws.finance.issue_date'), from: 'md', cell: issuedCell },
-					{ id: 'due', label: workspace.t('ui.ws.finance.due_date'), from: 'md', cell: dueCell },
-					{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), align: 'end', cell: amountCell },
+					{ id: 'due', card: false, label: workspace.t('ui.ws.finance.due_date'), from: 'md', cell: dueCell },
+					{ id: 'amount', card: false, label: workspace.t('ui.ws.invoice.amount'), align: 'end', cell: amountCell },
 					{
 						id: 'balance',
-						empty: (row) =>
-							row.totals.balance <= 0 ||
-							row.totals.balance === row.totals.gross ||
-							row.status === 'draft' ||
-							row.status === 'cancelled',
+						card: false,
 						label: workspace.t('ui.ws.finance.balance'),
 						align: 'end',
 						from: 'lg',
@@ -202,3 +233,23 @@
 		{/if}
 	</AsyncView>
 </ModuleGate>
+
+<style>
+	@container (width < 21rem) {
+		.invoice-figures :global(.stat-group dl) {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.375rem;
+		}
+		.invoice-figures :global(.stat-group dl > div) {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			padding-block: 0.375rem;
+			gap: 0.25rem;
+		}
+		.invoice-figures :global(.stat-group dd) {
+			font-size: 1rem;
+		}
+	}
+</style>
