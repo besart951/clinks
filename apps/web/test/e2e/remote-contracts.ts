@@ -56,10 +56,12 @@ async function saveTemplate(page: Page, title: string) {
 	await page.getByRole('button', { name: 'Vorlagen', exact: true }).click();
 	await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();
 }
-async function issueFromChart(page: Page, partyId: string, recipient: string, withPractice: boolean) {
+async function issueFromChart(page: Page, partyId: string, recipient: string, title: string, withPractice: boolean) {
 	await page.goto('/#/physio/' + partyId);
 	await page.getByRole('button', { name: 'Vertrag erstellen', exact: true }).click();
 	const wizard = page.getByRole('dialog', { name: 'Vertrag erstellen' });
+	await expect(wizard.getByRole('radio', { name: 'Behandlungsvertrag', exact: true })).toBeVisible();
+	await wizard.getByText(title, { exact: true }).click();
 	await wizard.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await wizard
 		.getByRole('group', { name: 'Empfänger:in', exact: true })
@@ -204,7 +206,7 @@ export function remoteContractTests(f: Fixture) {
 			await office.getByRole('tab', { name: 'Layout & Versand' }).click();
 			await office.getByRole('switch', { name: 'E-Mail-Code verlangen' }).click();
 			await saveTemplate(office, title);
-			const data = await issueFromChart(office, who.partyId, who.recipient, true);
+			const data = await issueFromChart(office, who.partyId, who.recipient, title, true);
 			const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
 			try {
 				await guest.goto(data.link);
@@ -266,7 +268,7 @@ export function remoteContractTests(f: Fixture) {
 			await office.getByRole('tab', { name: 'Felder' }).click();
 			await office.getByRole('button', { name: 'Datum', exact: true }).click();
 			await saveTemplate(office, title);
-			const data = await issueFromChart(office, who.partyId, who.recipient, false);
+			const data = await issueFromChart(office, who.partyId, who.recipient, title, false);
 			const guest = await browser.newPage();
 			try {
 				// An unreadable overlay must never allow a guest to sign unseen pages.

@@ -9,7 +9,8 @@ export async function signBookingContract(page: Page, url: string) {
 	const data = (await (await response).json()) as PublicContract;
 	expect(data.state).toBe('ready');
 	if (data.state !== 'ready') throw new Error('The verified booking did not expose the expected signer');
-	await expect(page.getByRole('heading', { name: data.title, exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: data.title, exact: true })).toBeVisible();
+	await expect(page.locator('.sign-paper')).toContainText('0 Stunden');
 	const own = data.fields.filter((f) => f.roleKey === data.roleKey && f.required);
 	for (const field of own) {
 		const group = page.locator('[data-sign-field="' + field.id + '"]');
