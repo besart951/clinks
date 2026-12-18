@@ -456,6 +456,10 @@ test('shows an appointment in a sheet on a tap and opens it from there', { tag: 
 	).toBeLessThanOrEqual(1);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await date.fill('2026-11-24');
+	// A newly inserted conflict warning must leave both time inputs usable.
+	await expect(editor.getByRole('alert').filter({ hasText: 'Überschneidung' })).toBeVisible();
+	await expect(start).toBeVisible();
+	await expect(end).toBeVisible();
 	await start.fill('14:05');
 	await start.blur();
 	await expect(editor.getByText(/24. November 2026/)).toContainText('14:05');

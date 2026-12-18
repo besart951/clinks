@@ -171,6 +171,7 @@ test(
 		await signIn(page);
 		await page.getByRole('button', { name: 'Neuer Termin' }).click();
 		const sheet = page.getByRole('dialog');
+		await expect(sheet.locator('#a-date')).toBeFocused();
 		await sheet.getByLabel('Titel').fill('Rückruf Versicherung');
 		await sheet.getByRole('button', { name: 'Speichern' }).click();
 		await expect(sheet).toBeHidden();
@@ -2949,4 +2950,17 @@ test.describe('öffentlicher Einstieg', () => {
 			}
 		},
 	);
+});
+
+test('discards a recurring visit preview when cancelled', { tag: ['@calendar', '@spitex'] }, async ({ page }) => {
+	const section = await openVisitNeed(page);
+	await section.getByLabel('Tätigkeit').fill('Entwurf');
+	const repeat = section.getByRole('switch', { name: 'Wiederholen' });
+	await repeat.click();
+	await expect(section.getByRole('status')).toBeVisible();
+	await section.getByRole('button', { name: 'Abbrechen' }).click();
+	await section.getByRole('button', { name: 'Einsatz planen', exact: true }).click();
+	await expect(repeat).not.toBeChecked();
+	await expect(section.getByLabel('Abstand')).toHaveCount(0);
+	await expect(section.getByLabel('Tätigkeit')).not.toHaveValue('Entwurf');
 });
