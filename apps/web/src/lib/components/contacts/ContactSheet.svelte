@@ -57,29 +57,6 @@
 		margin-block: 0.25rem 1rem;
 		gap: 0.75rem;
 	}
-	.contact-sheet :global([data-section]) {
-		border: 1px solid var(--border);
-		background: var(--card);
-		border-radius: 0.7rem;
-		min-width: 0;
-	}
-	.contact-sheet :global([data-section] > [data-section-heading]) {
-		padding: 0.25rem 0.75rem;
-	}
-	.contact-sheet :global([data-section][data-open] > [data-section-heading]) {
-		border-bottom: 1px solid var(--border);
-	}
-	.contact-sheet :global([data-section] > [data-section-heading] > h2 > button[aria-expanded]) {
-		min-height: 2.2rem;
-		font-size: 0.925rem;
-		letter-spacing: -0.01em;
-	}
-	.contact-sheet :global([data-section] > div[id]) {
-		padding-inline: 0.85rem;
-	}
-	.contact-sheet :global([data-section] [data-section-body]) {
-		padding-block: 0.5rem;
-	}
 	.contact-sheet :global([data-section='contact.insurance'] > [data-section-heading] > .reveal) {
 		opacity: 1;
 		visibility: visible;
@@ -100,9 +77,6 @@
 		min-width: 0;
 	}
 	@media (max-width: 26rem) {
-		.contact-sheet :global([data-section] > div[id]) {
-			padding-inline: 0.55rem;
-		}
 		.contact-sheet :global([data-section='contact.master'] [data-attributes]) {
 			column-gap: 0.25rem;
 		}

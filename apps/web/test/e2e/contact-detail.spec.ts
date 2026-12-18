@@ -103,3 +103,21 @@ test(
 		await expect(master.getByText('Rainweg 1', { exact: true })).toBeHidden();
 	},
 );
+
+test('restores the compact card and its accessible heading after reload', { tag: '@contacts' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Nicole Weber');
+	await page.getByRole('link', { name: 'Nicole Weber', exact: true }).click();
+	const card = page.getByRole('region', { name: 'Stammdaten', exact: true });
+	const toggle = card.getByRole('heading', { level: 2 }).getByRole('button');
+	await expect(card).toHaveAttribute('data-detail-card', '');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(card.locator('[inert]')).toHaveCount(1);
+	await toggle.click();
+	await expect(card.getByRole('button', { name: 'Nicole', exact: true })).toBeVisible();
+});

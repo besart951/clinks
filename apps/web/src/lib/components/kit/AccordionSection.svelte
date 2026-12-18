@@ -49,6 +49,7 @@
 <section
 	aria-label={section.icon ? section.title : undefined}
 	data-section={section.id}
+	data-detail-card={section.icon ? '' : undefined}
 	class="reveal-scope border-b"
 	data-open={open ? '' : undefined}
 >
@@ -107,3 +108,35 @@
 		</div>
 	</div>
 </section>
+
+<style>
+	section[data-detail-card] {
+		border: 1px solid var(--border);
+		background: var(--card);
+		border-radius: var(--detail-radius);
+		min-width: 0;
+	}
+	section[data-detail-card] > [data-section-heading] {
+		padding: 0.25rem var(--detail-gap);
+	}
+	section[data-detail-card][data-open] > [data-section-heading] {
+		border-bottom: 1px solid var(--border);
+	}
+	section[data-detail-card] > [data-section-heading] button[aria-expanded] {
+		min-height: 2.2rem;
+		font-size: var(--detail-title);
+		letter-spacing: -0.01em;
+	}
+	section[data-detail-card] > div[id] {
+		padding-inline: 0.85rem;
+	}
+	section[data-detail-card] [data-section-body] {
+		padding-block: 0.5rem;
+	}
+
+	@media (max-width: 26rem) {
+		section[data-detail-card] > div[id] {
+			padding-inline: 0.55rem;
+		}
+	}
+</style>
