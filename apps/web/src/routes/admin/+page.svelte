@@ -41,7 +41,7 @@
 		<span class="bg-foreground text-background grid size-8 shrink-0 place-items-center rounded-lg">
 			<Link2 class="size-4" />
 		</span>
-		<span class="font-semibold">{workspace.t('ui.ws.admin.title')}</span>
+		<h1 class="font-semibold">{workspace.t('ui.ws.admin.title')}</h1>
 		<Badge variant="secondary" class="hidden sm:inline-flex">{workspace.t('ui.super_administrator')}</Badge>
 	</div>
 	<div class="ms-auto flex items-center gap-2">
@@ -49,7 +49,7 @@
 		<Button variant="outline" size="sm" onclick={signOut}>{workspace.t('ui.sign_out')}</Button>
 	</div>
 </header>
-<main class="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+<main class="mx-auto max-w-6xl space-y-3 p-3 sm:p-5">
 	{#if ready && !session.isSuperAdministrator}
 		<Forbidden />
 	{:else if ready}

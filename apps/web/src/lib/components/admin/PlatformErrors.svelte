@@ -3,6 +3,8 @@
 	version, the most recent first. The stack opens under the message.
 -->
 <script lang="ts">
+	import Activity from '@lucide/svelte/icons/activity';
+
 	import { onMount } from 'svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -28,26 +30,32 @@
 {#snippet fault(row: ClientErrorGroup)}
 	{#if row.stack}
 		<details class="min-w-0">
-			<summary class="cursor-pointer font-medium break-words">{row.message}</summary>
-			<pre class="bg-muted mt-2 max-h-60 overflow-auto rounded-md p-2 text-xs whitespace-pre-wrap">{row.stack}</pre>
+			<summary class="cursor-pointer font-medium [overflow-wrap:anywhere]">{row.message}</summary>
+			<pre
+				class="bg-muted mt-2 max-h-60 overflow-auto rounded-md p-2 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{row.stack}</pre>
 		</details>
 	{:else}
-		<span class="font-medium break-words">{row.message}</span>
+		<span class="font-medium [overflow-wrap:anywhere]">{row.message}</span>
 	{/if}
 {/snippet}
-{#snippet path(row: ClientErrorGroup)}<span class="font-mono text-xs">{row.path}</span>{/snippet}
-{#snippet version(row: ClientErrorGroup)}<span class="font-mono text-xs">{row.version}</span>{/snippet}
+{#snippet path(row: ClientErrorGroup)}<span class="font-mono text-xs [overflow-wrap:anywhere]">
+		{row.path}
+	</span>{/snippet}
+{#snippet version(row: ClientErrorGroup)}<span class="font-mono text-xs [overflow-wrap:anywhere]">
+		{row.version}
+	</span>{/snippet}
 {#snippet count(row: ClientErrorGroup)}<span class="tabular-nums">{row.count}</span>{/snippet}
 {#snippet lastSeen(row: ClientErrorGroup)}
 	<time datetime={row.lastSeenAt} class="whitespace-nowrap">{workspace.i18n.dateTime(row.lastSeenAt)}</time>
 {/snippet}
 
-<section class="space-y-3" aria-labelledby="platform-errors">
+<section class="bg-card min-w-0 space-y-3 rounded-[var(--detail-radius)] border p-3" aria-labelledby="platform-errors">
 	<div>
-		<h2 id="platform-errors" class="text-lg leading-8 font-semibold tracking-tight">
+		<h2 id="platform-errors" class="flex items-center gap-2 text-sm leading-8 font-semibold">
+			<Activity class="size-4" aria-hidden="true" />
 			{workspace.t('ui.ws.admin.errors.title')}
 		</h2>
-		<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.admin.errors.text')}</p>
+		<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.admin.errors.text')}</p>
 	</div>
 	<AsyncView {resource}>
 		{#snippet children(groups)}

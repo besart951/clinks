@@ -7754,6 +7754,18 @@
         "de-CH": "Feature-Flag gespeichert",
         "en-US": "Feature flag saved"
       },
+      "ui.ws.admin.support_confirm": {
+        "de-CH": "Möchtest du «{tenant}» mit den Rechten eines Mitglieds für den Support öffnen?",
+        "en-US": "Open {tenant} with the permissions of a member for support?"
+      },
+      "ui.ws.admin.usage": {
+        "de-CH": "Nutzung",
+        "en-US": "Usage"
+      },
+      "ui.ws.admin.features": {
+        "de-CH": "Funktionen",
+        "en-US": "Features"
+      },
       "ui.ws.admin.impersonate": {
         "de-CH": "Als Admin ansehen",
         "en-US": "View as admin"
