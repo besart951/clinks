@@ -21,6 +21,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
 - [x] [CRUD-Abläufe auf Windows und Mobilgeräten](ops/crud-ablaufpruefung.md) mit Entwurfsschutz, passenden Rollen und auffindbaren Ausgaben. [#564](https://github.com/besart951/clinks/issues/564)
 - [x] [Betriebsgrenzen der Synchronisation](ops/sync-betrieb.md) für debi, lokale Rücknahme des Rollenprofils und Entscheid für TypeScript. [#555](https://github.com/besart951/clinks/issues/555)
+- [x] Webdesign · Dialog mit ungültiger PLZ in beiden Themes auf Kontrast, Fokus und Bildabweichungen prüfen. [#584](https://github.com/besart951/clinks/issues/584)
 - [x] [Kapazität der Synchronisation](ops/sync-kapazitaet.md) unter gemischter Last und bei gleichzeitiger Wiederverbindung mit festen Abbruchkriterien prüfen. [#554](https://github.com/besart951/clinks/issues/554)
 - [x] [PostgreSQL-Kosten der Synchronisation](ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
 - [x] [Rollenabhängige Sync-Abos](ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)
