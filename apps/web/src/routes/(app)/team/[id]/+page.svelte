@@ -8,13 +8,13 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Mail from '@lucide/svelte/icons/mail';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
 	import CalendarToolbar from '#lib/components/calendar/CalendarToolbar.svelte';
-	import MailLink from '#lib/components/common/MailLink.svelte';
+
 	import { useWriteMail } from '#lib/features/mail/write-mail.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { PersonDetailModel } from '#lib/features/team/person-detail.svelte';
@@ -64,13 +64,43 @@
 	</DetailHeader>
 
 	<AsyncView resource={model.resource} skeleton="detail">
-		<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-			<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
-				<section class="bg-card grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border p-5 shadow-[var(--shadow-sm)]">
-					<header class="flex flex-wrap items-center gap-2">
-						<h2 class="text-sm font-semibold">{workspace.t('ui.ws.person.appointments')}</h2>
-					</header>
+		<div class="grid grid-cols-[minmax(0,1fr)] items-start max-w-5xl">
+			<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+				<AccordionSection
+					section={{
+						id: 'person.appointments',
+						title: workspace.t('ui.ws.person.appointments'),
+						icon: CalendarDays,
+						count: model.resource.data?.appointments.length,
+					}}
+				>
 					<CalendarToolbar period={model.period} />
+					<details class="mb-3 rounded-md bg-muted/50 px-3 text-sm">
+						<summary class="cursor-pointer py-2">
+							<span class="font-medium">{workspace.t('ui.ws.person.load')}</span>
+							<span class="ms-2 text-muted-foreground tabular-nums">
+								{workspace.t('ui.ws.person.load_total', { time: minutesToTime(weekMinutes) })}
+							</span>
+						</summary>
+						<ul class="grid gap-1.5 pb-3">
+							{#each model.days as day (day)}
+								{@const minutes = model.minutesOn(day)}
+								<li class="grid grid-cols-[2.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs">
+									<span class="text-muted-foreground">{workspace.i18n.format(day, { weekday: 'short' })}</span>
+									<span class="bg-muted h-2 overflow-hidden rounded-full" aria-hidden="true">
+										<span
+											class="block h-full rounded-full"
+											style:width="{Math.min(100, (minutes / fullDay) * 100)}%"
+											style:background-color={minutes > fullDay ? 'var(--destructive)' : person.avatarColor}
+										></span>
+									</span>
+									<span class="text-right tabular-nums {minutes > fullDay ? 'text-destructive font-medium' : ''}">
+										{minutes ? minutesToTime(minutes) : '–'}
+									</span>
+								</li>
+							{/each}
+						</ul>
+					</details>
 					{#if (model.resource.data?.appointments.length ?? 0) === 0}
 						<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.person.no_appointments')}</p>
 					{:else}
@@ -85,7 +115,7 @@
 										{#each rows as appointment (appointment.id)}
 											<li>
 												<a
-													class="hover:bg-accent grid h-9 grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 text-[13px]"
+													class="hover:bg-accent grid min-h-9 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-md px-1 py-2 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] text-[13px]"
 													href={href(
 														`/calendar?date=${toCalendarDate(appointment.start)}&appointment=${appointment.id}`,
 													)}
@@ -93,8 +123,12 @@
 													<span class="text-muted-foreground tabular-nums">
 														{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(appointment.end)}
 													</span>
-													<span class="truncate font-medium">{appointment.title}</span>
-													<span class="text-muted-foreground truncate text-xs">
+													<span
+														class="col-span-2 row-start-2 font-medium [overflow-wrap:anywhere] sm:col-span-1 sm:row-start-auto"
+													>
+														{appointment.title}
+													</span>
+													<span class="text-muted-foreground text-end text-xs [overflow-wrap:anywhere]">
 														{serviceLabel(workspace, appointment) ??
 															workspace.t(`ui.ws.calendar.kind_${appointment.kind}`)}
 													</span>
@@ -106,7 +140,7 @@
 							{/if}
 						{/each}
 					{/if}
-				</section>
+				</AccordionSection>
 				{#if workspace.session.can('planner.read') && workspace.session.hasModule('planner')}
 					<section class="bg-card grid grid-cols-[minmax(0,1fr)] gap-2 rounded-xl border p-5 shadow-[var(--shadow-sm)]">
 						<h2 class="text-sm font-semibold">
@@ -144,34 +178,6 @@
 							/>{/key}
 					</section>{/if}
 			</div>
-			<aside class="grid min-w-0 gap-4 lg:sticky lg:top-4">
-				<SideCard card={{ title: workspace.t('ui.ws.person.load') }}>
-					<p class="text-muted-foreground text-xs">
-						{workspace.t('ui.ws.person.load_total', { time: minutesToTime(weekMinutes) })}
-					</p>
-					<ul class="grid gap-1.5">
-						{#each model.days as day (day)}
-							{@const minutes = model.minutesOn(day)}
-							<li class="grid grid-cols-[2.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs">
-								<span class="text-muted-foreground">{workspace.i18n.format(day, { weekday: 'short' })}</span>
-								<span class="bg-muted h-2 overflow-hidden rounded-full" aria-hidden="true">
-									<span
-										class="block h-full rounded-full"
-										style:width="{Math.min(100, (minutes / fullDay) * 100)}%"
-										style:background-color={minutes > fullDay ? 'var(--destructive)' : person.avatarColor}
-									></span>
-								</span>
-								<span class="text-right tabular-nums {minutes > fullDay ? 'text-destructive font-medium' : ''}">
-									{minutes ? minutesToTime(minutes) : '–'}
-								</span>
-							</li>
-						{/each}
-					</ul>
-				</SideCard>
-				<SideCard card={{ title: workspace.t('ui.ws.person.contact') }}>
-					<span class="flex items-center gap-1 text-sm">{person.email}<MailLink address={person.email} /></span>
-				</SideCard>
-			</aside>
 		</div>
 	</AsyncView>
 {:else if people.people.length > 0}
