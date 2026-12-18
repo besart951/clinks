@@ -730,9 +730,11 @@ test.describe('touch planning', () => {
 		await page.goto('/#/spitex');
 		const hide = page.getByRole('button', { name: 'Offene Einsätze ausblenden' });
 		await expect(hide).toHaveCSS('opacity', '1');
+		const count = await page.locator('[data-open-count]').innerText();
 		await hide.tap();
 		const show = page.getByRole('button', { name: 'Offene Einsätze einblenden' });
 		await expect(show).toHaveCSS('opacity', '1');
+		await expect(show).toContainText(count);
 		await show.tap();
 		await expect(hide).toHaveAttribute('aria-expanded', 'true');
 		await expect(page.getByText('Offene Einsätze', { exact: true }).first()).toBeVisible();
