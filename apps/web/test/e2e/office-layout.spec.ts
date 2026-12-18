@@ -858,7 +858,10 @@ for (const width of [1440, 390]) {
 			// The hint stands above the list; a click shows exactly these patients.
 			const hint = page.getByRole('button', { name: /brauchen eine neue Verordnung/ });
 			await expect(hint).toBeVisible();
+			const count = Number((await hint.innerText()).match(/\d+/)?.[0]);
 			await hint.click();
+			await expect(page.locator('main tbody tr')).toHaveCount(count);
+			await expect(page.locator('main tbody time')).toHaveCount(count);
 			await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
 			const patients = page.getByRole('region', { name: 'Patient:innen' });
 			await expect(

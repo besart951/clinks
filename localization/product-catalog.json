@@ -6138,6 +6138,10 @@
         "de-CH": "Name, Versicherung, Telefon …",
         "en-US": "Name, insurer, phone …"
       },
+      "ui.ws.physio.scheduled_alerts": {
+        "de-CH": "Mit Hinweis und geplantem Termin",
+        "en-US": "With an alert and a scheduled appointment"
+      },
       "ui.ws.physio.with_alerts": {
         "de-CH": "Mit Hinweis",
         "en-US": "With alert"
