@@ -29,7 +29,7 @@
 				: ''}"
 		>
 			<PersonAvatar person={actor} size="sm" />
-			<div class="min-w-0 flex-1">
+			<div class="min-w-0 flex-1 wrap-anywhere">
 				<p>
 					<span class="font-medium">{actor.name}</span>
 					{workspace.t(auditKey(entry), { target: entry.target.label, action: entry.action })}

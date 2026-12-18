@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import * as Card from '@clinks/ui/components/ui/card';
+	import History from '@lucide/svelte/icons/history';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -27,6 +28,12 @@
 		custom: 'ui.ws.activity.period_custom',
 	} satisfies Record<ActivityPeriod, ProductTranslationKey>;
 	const people = new PeopleDirectory(workspace);
+	const hasFilter = $derived(Boolean(model.search.trim() || model.actor || model.kind || model.period !== 'all'));
+	function resetFilters() {
+		model.actor = '';
+		model.kind = '';
+		model.choosePeriod('all');
+	}
 	onMount(() => {
 		return model.resource.connect();
 	});
@@ -40,11 +47,7 @@
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.activity.search')}
 		active={[model.actor, model.kind, model.period !== 'all'].filter(Boolean).length}
-		onreset={() => {
-			model.actor = '';
-			model.kind = '';
-			model.choosePeriod('all');
-		}}
+		onreset={resetFilters}
 	>
 		{#snippet filters()}
 			<FilterField label={workspace.t('ui.ws.activity.who')}>
@@ -93,11 +96,29 @@
 		{/snippet}
 	</FilterBar>
 	<AsyncView resource={model.resource}>
-		<Card.Root>
-			<Card.Content>
-				{#if model.visible.length === 0}<p class="text-muted-foreground py-6 text-center text-sm">
-						{workspace.t('ui.ws.activity.empty')}
-					</p>{:else}<ActivityFeed entries={model.visible} actors={people.byId} />{/if}
+		<section class="bg-card rounded-[var(--detail-radius)] border" aria-labelledby="activity-log">
+			<h2 id="activity-log" class="flex items-center gap-2 border-b px-3 py-2 text-sm font-semibold">
+				<History class="text-muted-foreground size-4" aria-hidden="true" />{workspace.t('ui.ws.record.history')}
+				<span class="text-muted-foreground text-xs font-normal tabular-nums">
+					{workspace.i18n.number(model.filtered.length)}
+				</span>
+			</h2>
+			<div class="p-3">
+				{#if model.visible.length === 0}<div class="grid justify-items-center gap-3 py-6 text-center">
+						<p role="status" class="text-muted-foreground text-sm">
+							{workspace.t(hasFilter ? 'ui.ws.activity.no_matches' : 'ui.ws.activity.empty')}
+						</p>
+						{#if hasFilter}<Button
+								variant="outline"
+								size="sm"
+								onclick={() => {
+									model.search = '';
+									resetFilters();
+								}}
+							>
+								{workspace.t('ui.ws.filter.reset')}
+							</Button>{/if}
+					</div>{:else}<ActivityFeed entries={model.visible} actors={people.byId} />{/if}
 				{#if model.filtered.length > model.visible.length}<Button
 						variant="outline"
 						class="mt-4 w-full"
@@ -105,7 +126,7 @@
 					>
 						{workspace.t('ui.load_more')}
 					</Button>{/if}
-			</Card.Content>
-		</Card.Root>
+			</div>
+		</section>
 	</AsyncView>
 </ModuleGate>
