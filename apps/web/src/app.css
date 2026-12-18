@@ -8,6 +8,9 @@
 /* Palette, type and motion of the CLinks module artefacts (Stille Physio, Spitex, FinanzLink, MailLink, PlanerLink). */
 :root {
 	--radius: 0.625rem;
+	--detail-gap: 0.75rem;
+	--detail-title: 0.925rem;
+	--detail-radius: 0.7rem;
 	--background: #fff;
 	--foreground: #09090b;
 	--sunken: #f6f6f8;
@@ -50,34 +53,34 @@
 }
 
 .dark {
-	--background: #09090b;
+	--background: #000;
 	--foreground: #fafafa;
-	--sunken: #0e0e10;
-	--card: #18181b;
+	--sunken: #0e0e0e;
+	--card: #141414;
 	--card-foreground: #fafafa;
-	--popover: #1e1e22;
+	--popover: #1e1e1e;
 	--popover-foreground: #fafafa;
 	--primary: #87b1fd;
 	--primary-foreground: #11161d;
-	--secondary: #2a2a2f;
+	--secondary: #262626;
 	--secondary-foreground: #fafafa;
-	--muted: #2a2a2f;
-	--muted-foreground: #a1a1aa;
-	--accent: #232327;
+	--muted: #262626;
+	--muted-foreground: #b5b5b5;
+	--accent: #262626;
 	--accent-foreground: #fafafa;
 	--destructive: #f87171;
 	--destructive-foreground: #09090b;
 	--success: #4ade80;
 	--warning: #fbbf24;
-	--border: #323238;
-	--input: #4a4a52;
-	--field: #121214;
+	--border: #333;
+	--input: #757575;
+	--field: #090909;
 	--ring: #87b1fd;
-	--sidebar: #0e0e10;
+	--sidebar: #0e0e0e;
 	--sidebar-foreground: #fafafa;
-	--sidebar-accent: #232327;
+	--sidebar-accent: #262626;
 	--sidebar-accent-foreground: #fafafa;
-	--sidebar-border: #323238;
+	--sidebar-border: #333;
 	--label-gray: #a1a1aa;
 	--label-blue: #60a5fa;
 	--label-green: #4ade80;
