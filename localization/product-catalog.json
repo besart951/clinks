@@ -4894,6 +4894,10 @@
         "de-CH": "Die Nachricht ist noch nicht gesendet. Soll sie als Entwurf gespeichert werden?",
         "en-US": "The message is not sent yet. Save it as a draft?"
       },
+      "ui.ws.mail.save_draft_short": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
       "ui.ws.mail.save_draft": {
         "de-CH": "Als Entwurf speichern",
         "en-US": "Save as draft"

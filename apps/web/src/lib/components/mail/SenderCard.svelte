@@ -18,12 +18,12 @@
 
 <HoverCard.Root openDelay={400} closeDelay={100} onOpenChange={(open) => open && void model?.load()}>
 	<HoverCard.Trigger
-		class="font-medium underline-offset-2 hover:underline"
+		class="min-w-0 font-medium wrap-anywhere underline-offset-2 hover:underline"
 		href={contact ? href(`/contacts/${contact.id}`) : undefined}
 	>
 		{name || address}
 	</HoverCard.Trigger>
-	<HoverCard.Content class="w-72" side="bottom" align="start">
+	<HoverCard.Content class="max-w-[calc(100vw-2rem)] w-72 wrap-anywhere" side="bottom" align="start">
 		<div
 			class="space-y-3 text-sm"
 			role="group"

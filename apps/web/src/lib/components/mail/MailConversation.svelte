@@ -1,4 +1,7 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import MailOpen from '@lucide/svelte/icons/mail-open';
+
 	import type { MailMessage } from '@clinks/domain/mail';
 	import type { PartyView } from '#lib/data/parties';
 	import SenderCard from './SenderCard.svelte';
@@ -14,21 +17,26 @@
 </script>
 
 {#snippet head(mail: MailMessage)}
-	<span class="flex flex-wrap items-baseline gap-x-2 text-sm">
+	<span class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
 		<SenderCard name={mail.fromName} address={mail.from} contact={contactFor(mail)} />
-		<span class="text-muted-foreground">&lt;{mail.from}&gt;</span>
-		<span class="text-muted-foreground ms-auto text-xs">{workspace.i18n.dateTime(mail.sentAt)}</span>
+		{#if mail.fromName}<span class="text-muted-foreground min-w-0 text-xs">{mail.from}</span>{/if}
+		<time datetime={mail.sentAt} class="text-muted-foreground text-xs tabular-nums sm:ms-auto">
+			{workspace.i18n.dateTime(mail.sentAt)}
+		</time>
 	</span>
 {/snippet}
 
-<ol class="space-y-3">
+<ol class="space-y-3 wrap-anywhere">
 	{#each mails as mail, index (mail.id)}
 		<li>
 			{#if index < mails.length - 1}
-				<details class="group rounded-lg border">
-					<summary class="hover:bg-muted/60 cursor-pointer list-none rounded-lg px-3 py-2">
+				<details class="group bg-card rounded-[var(--detail-radius)] border">
+					<summary
+						class="hover:bg-muted/60 focus-visible:ring-ring grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 focus-visible:ring-2"
+					>
 						{@render head(mail)}
-						<span class="text-muted-foreground block truncate text-xs group-open:hidden">
+						<ChevronDown class="text-muted-foreground size-4 group-open:rotate-180" aria-hidden="true" />
+						<span class="text-muted-foreground col-span-full block truncate text-xs group-open:hidden">
 							{mail.body.replace(/\s+/g, ' ').slice(0, 120)}
 						</span>
 					</summary>
@@ -38,13 +46,18 @@
 					</div>
 				</details>
 			{:else}
-				<article class="space-y-2" aria-label={mail.fromName || mail.from}>
-					{@render head(mail)}
-					<p class="text-muted-foreground text-xs">
-						{workspace.t('ui.ws.mail.to')}: {mail.to.join(', ')}
-						<DeliveryNote delivery={mail.delivery} />
-					</p>
-					<p class="text-sm leading-relaxed whitespace-pre-wrap">{mail.body}</p>
+				<article class="bg-card rounded-[var(--detail-radius)] border" aria-label={mail.fromName || mail.from}>
+					<header class="flex items-start gap-2 border-b px-3 py-2">
+						<MailOpen class="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
+						<div class="min-w-0 flex-1 space-y-1">
+							{@render head(mail)}
+							<p class="text-muted-foreground text-xs">
+								{workspace.t('ui.ws.mail.to')}: {mail.to.join(', ')}
+								<DeliveryNote delivery={mail.delivery} />
+							</p>
+						</div>
+					</header>
+					<p class="p-3 text-sm leading-relaxed whitespace-pre-wrap">{mail.body}</p>
 				</article>
 			{/if}
 		</li>

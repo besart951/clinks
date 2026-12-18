@@ -128,7 +128,7 @@
 					{#if inline.length > 0}
 						<!-- Shown on hover and while a part of the row has focus; touch screens swipe instead. -->
 						<div
-							class="bg-muted absolute end-0 hidden items-center gap-0.5 ps-2 pe-2 group-focus-within/row:flex group-hover/row:flex [@media(hover:none)]:!hidden {tiles
+							class="bg-muted pointer-events-none absolute end-0 hidden items-center gap-0.5 px-1 sm:px-2 group-focus-within/row:flex group-hover/row:flex [@media(hover:none)]:!hidden {tiles
 								? 'end-1 top-1 rounded-md py-0.5 shadow-xs'
 								: 'inset-y-0'}"
 						>
@@ -137,7 +137,7 @@
 								{@const pressed = action.pressed?.([item])}
 								<button
 									type="button"
-									class="hover:bg-background text-muted-foreground hover:text-foreground grid size-7 place-items-center rounded-md {action.destructive
+									class="pointer-events-auto hover:bg-background text-muted-foreground hover:text-foreground grid size-7 place-items-center rounded-md {action.destructive
 										? 'hover:text-destructive'
 										: ''}"
 									aria-label={action.label([item])}

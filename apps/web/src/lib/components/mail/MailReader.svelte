@@ -79,7 +79,7 @@
 		</Button>
 	{/each}
 </div>
-<div class="space-y-4 p-5 pb-28 lg:pb-5">
+<div class="min-w-0 space-y-3 p-3 pb-28 wrap-anywhere sm:p-5 sm:pb-28 lg:pb-5">
 	<header class="space-y-1">
 		<h2 class="text-lg font-semibold">{threadSubject(mail.subject) || workspace.t('ui.ws.mail.no_subject')}</h2>
 		<p class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
@@ -87,10 +87,10 @@
 					{workspace.t('ui.ws.mail.in_conversation', { count: conversation.length })}
 				</span>{/if}
 			{#if contact}<a
-					class="bg-muted text-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 hover:underline"
+					class="bg-muted text-foreground inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 hover:underline"
 					href={href(`/contacts/${contact.id}`)}
 				>
-					<UserRound class="size-3" />{contact.name}
+					<UserRound class="size-3 shrink-0" />{contact.name}
 				</a>{/if}
 		</p>
 	</header>

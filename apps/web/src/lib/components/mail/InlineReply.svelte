@@ -39,6 +39,7 @@
 	</label>
 	<Textarea
 		id="inline-reply"
+		class="scroll-mb-36 lg:scroll-mb-4"
 		bind:ref={field}
 		bind:value={form.body}
 		rows={form.body ? 6 : 2}
@@ -50,7 +51,7 @@
 			}
 		}}
 	/>
-	<div class="flex items-center gap-2">
+	<div class="flex flex-wrap items-center gap-2">
 		<Button type="submit" size="sm" disabled={form.busy || !form.body.trim()} aria-keyshortcuts="Control+Enter">
 			<Send class="size-4" />{workspace.t('ui.ws.mail.send')}
 		</Button>
