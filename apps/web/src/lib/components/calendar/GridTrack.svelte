@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
 	import { layoutDay } from '@clinks/domain/layout';
+	import { weekGroups } from '#lib/features/calendar/week-groups';
+	import WeekGroup from './WeekGroup.svelte';
 	import GridBlock from './GridBlock.svelte';
 	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { clock } from '#lib/features/calendar/grid-scale.svelte';
@@ -16,6 +18,9 @@
 	const workspace = useWorkspace();
 	const scale = $derived(grid.scale);
 	const horizontal = $derived(scale.horizontal);
+	let width = $state(0);
+	const slots = $derived(layoutDay(column.appointments, dayStartMinutes, dayEndMinutes));
+	const groups = $derived(weekGroups(slots, column.day && !horizontal && scale.width < 640 ? width : 0));
 	const arrival = $derived(grid.arrival?.date === column.date ? grid.arrival : null);
 	const arrivalBand = $derived(arrival && scale.span(arrival.from, arrival.to));
 	const dragging = $derived(grid.selection.dragging);
@@ -39,6 +44,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
 	data-grid-column
+	bind:clientWidth={width}
 	class="relative {horizontal ? 'border-t' : 'border-l'} {grid.editable ? 'cursor-copy' : ''}"
 	style:height={horizontal ? `${column.size ?? 64}px` : `${scale.length}px`}
 	style:width={horizontal ? `${scale.length}px` : undefined}
@@ -118,8 +124,12 @@
 			{#if grid.outside}<span class="block font-medium">{workspace.t('ui.ws.spitex.drop_outside')}</span>{/if}
 		</div>
 	{/if}
-	{#each layoutDay(column.appointments, dayStartMinutes, dayEndMinutes) as item (item.appointment.id)}
-		<GridBlock {grid} {column} {item} />
+	{#each groups as group (group.items[0]!.appointment.id)}
+		{#if group.items.length > 1}<WeekGroup {grid} {column} {group} />{:else}<GridBlock
+				{grid}
+				{column}
+				item={group.items[0]!}
+			/>{/if}
 	{/each}
 </div>
 

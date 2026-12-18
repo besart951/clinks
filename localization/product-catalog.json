@@ -9258,6 +9258,10 @@
         "de-CH": "1 Termin",
         "en-US": "1 appointment"
       },
+      "ui.ws.calendar.show_separate": {
+        "de-CH": "Termine einzeln im Raster zeigen",
+        "en-US": "Show appointments separately in the grid"
+      },
       "ui.ws.calendar.appointment_count": {
         "de-CH": "{count} Termine",
         "en-US": "{count} appointments"
