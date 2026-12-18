@@ -112,10 +112,10 @@
 		flex-shrink: 0;
 	}
 	@media (max-width: 22rem) {
-		.contact-sheet :global([data-inline-field] > div:has([data-inline-start])) {
+		.contact-sheet :global([data-inline-field]:not([data-section='contact.points'] *) > div:has([data-inline-start])) {
 			flex-wrap: wrap;
 		}
-		.contact-sheet :global([data-inline-field] [data-inline-start]) {
+		.contact-sheet :global([data-inline-field]:not([data-section='contact.points'] *) [data-inline-start]) {
 			flex-basis: 6rem;
 		}
 	}

@@ -145,8 +145,10 @@
 				{#if editor.target === point.id}
 					{@render form(menuId)}
 				{:else}
-					<div class="flex items-center gap-1">
-						<div class="@container min-w-0 flex-1">
+					<div class="@container">
+						<div
+							class="point grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center @sm:grid-rows-[auto]"
+						>
 							<InlineField
 								field={{
 									key: point.id,
@@ -162,18 +164,20 @@
 								}}
 								onsave={(value) => model.saveValue(point, value)}
 							/>
+							{#if !readonly}
+								<div class="col-start-2 row-start-2 @sm:row-start-1">
+									<ContactEntryActions
+										id={menuId}
+										name={point.value}
+										actions={{
+											edit: () => model.edit(point),
+											makeMain: row.promotable ? () => model.makeMain(point) : undefined,
+											remove: () => model.remove(point),
+										}}
+									/>
+								</div>
+							{/if}
 						</div>
-						{#if !readonly}
-							<ContactEntryActions
-								id={menuId}
-								name={point.value}
-								actions={{
-									edit: () => model.edit(point),
-									makeMain: row.promotable ? () => model.makeMain(point) : undefined,
-									remove: () => model.remove(point),
-								}}
-							/>
-						{/if}
 					</div>
 				{/if}
 			</li>
@@ -190,3 +194,12 @@
 		</Button>
 	{/if}
 {/if}
+
+<style>
+	/* The menu shares the value row even when a long caption wraps above it. */
+	.point > :global([data-inline-field]) {
+		grid-row: 1 / -1;
+		grid-template-rows: subgrid;
+		min-width: 0;
+	}
+</style>
