@@ -63,9 +63,13 @@
 </script>
 
 <form class="@container grid gap-4" onsubmit={submit}>
-	<div class="grid grid-cols-2 gap-3 @lg:grid-cols-3">
+	<div class="grid grid-cols-2 items-end gap-3 @lg:grid-cols-3">
 		{#each vitalFields as field (field)}
-			<FormField id="{uid}-{field}" label="{workspace.t(vitalLabels[field])} ({vitalUnit(field)})">
+			<FormField
+				class={field === 'spo2' ? 'col-span-full' : 'min-w-0 [overflow-wrap:anywhere]'}
+				id="{uid}-{field}"
+				label="{workspace.t(vitalLabels[field])} ({vitalUnit(field)})"
+			>
 				<Input
 					id="{uid}-{field}"
 					inputmode={decimals.has(field) ? 'decimal' : 'numeric'}

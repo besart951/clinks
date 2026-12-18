@@ -27,6 +27,9 @@ test('planners keep the medication plan in the client file', { tag: '@spitex' },
 		.click();
 	await page.getByRole('radio', { name: 'Pflege' }).click();
 	await expect(page.getByRole('heading', { name: 'Medikation' })).toBeVisible();
+	const toggle = page.getByRole('button', { name: /^Medikation/ });
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await shot(page, `record-${page.viewportSize()!.width}`);
 
 	await page.getByRole('button', { name: 'Medikament hinzufügen' }).click();
@@ -36,10 +39,17 @@ test('planners keep the medication plan in the client file', { tag: '@spitex' },
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect(sheet).toBeHidden();
 	const plan = page.getByRole('region', { name: 'Medikation' });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(plan.getByRole('rowheader', { name: /Amlodipin 5 mg/ })).toBeVisible();
+	await page.setViewportSize({ width: 320, height: 844 });
+	await expect(page.getByRole('heading', { name: 'Pflegeplanung' })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
 	// Stopped, it moves under «Abgesetzt» and appears in the history.
-	await plan.getByRole('button', { name: 'Amlodipin 5 mg bearbeiten' }).click();
+	const edit = plan.getByRole('button', { name: 'Amlodipin 5 mg bearbeiten' });
+	await edit.scrollIntoViewIfNeeded();
+	await expect(edit).toBeInViewport({ ratio: 1 });
+	await edit.click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Absetzen' }).click();
 	await expect(plan.getByRole('rowheader', { name: /Amlodipin 5 mg/ })).toBeHidden();
 	await expect(page.getByText('Medikament abgesetzt').first()).toBeVisible();

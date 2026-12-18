@@ -5,7 +5,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import Bandage from '@lucide/svelte/icons/bandage';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import type { CareRecord, WoundView } from '#lib/features/care/care-record.svelte';
@@ -41,15 +42,16 @@
 	}
 </script>
 
-<SideCard
-	card={{
+<AccordionSection
+	section={{
+		id: 'care.wounds',
+		icon: Bandage,
 		title: workspace.t('ui.ws.record.wounds'),
 		count: model.wounds.length,
-		addLabel: workspace.t('ui.ws.record.wound_new'),
+		add: model.canWrite ? { label: workspace.t('ui.ws.record.wound_new'), onadd: () => (creating = true) } : undefined,
 	}}
-	onadd={model.canWrite ? () => (creating = true) : undefined}
 >
-	<ul class="grid gap-3">
+	<ul class="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
 		{#each model.wounds as view (view.wound.id)}
 			{@const latest = view.entries[0]}
 			{@const change = trend(view)}
@@ -111,7 +113,7 @@
 			<li class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.record.wounds_none')}</li>
 		{/each}
 	</ul>
-</SideCard>
+</AccordionSection>
 
 <Dialog.Root open={adding !== null} onOpenChange={(value) => !value && (adding = null)}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
