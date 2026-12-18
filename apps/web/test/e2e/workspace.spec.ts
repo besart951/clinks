@@ -2964,3 +2964,31 @@ test('discards a recurring visit preview when cancelled', { tag: ['@calendar', '
 	await expect(section.getByLabel('Abstand')).toHaveCount(0);
 	await expect(section.getByLabel('Tätigkeit')).not.toHaveValue('Entwurf');
 });
+
+test(
+	'a phone shows the invoice summary before the unchanged document and opens payment',
+	{ tag: '@finance' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/finance');
+		await page.getByRole('button', { name: 'Anzeigen', exact: true }).click();
+		await page.getByRole('table').getByRole('link').first().click();
+		const summary = page
+			.getByRole('heading', { name: 'Übersicht', exact: true })
+			.locator('xpath=ancestor::*[@data-slot="card"]');
+		await expect(summary.getByRole('link')).toBeVisible();
+		await expect(summary.locator('time')).toHaveAttribute('datetime', /^\d{4}-/);
+		await expect(summary.getByText('Offen', { exact: true })).toBeVisible();
+		const document = page.locator('.invoice-document');
+		await expect(document).toBeVisible();
+		expect((await summary.boundingBox())!.y).toBeLessThan((await document.boundingBox())!.y);
+		await page.getByRole('button', { name: 'Zahlung erfassen', exact: true }).click();
+		await expect(
+			page.getByRole('dialog', { name: 'Zahlung erfassen' }).getByLabel('Zahlungsbetrag (CHF)'),
+		).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Senden', exact: true }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+	},
+);

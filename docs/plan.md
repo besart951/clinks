@@ -36,6 +36,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Gewähltes Datum in Monatsraster und Liste markieren und Terminzeiten mit Ende vorlesen. [#597](https://github.com/besart951/clinks/issues/597)
 - [x] Isolierter Lasttest mit 100 Sitzungen, zwei PowerSync-Profilen und Ressourcenmessung je Dienst. [#549](https://github.com/besart951/clinks/issues/549)
 - [x] Terminzeit und Konflikte zu Beginn des Dialogs, Abbruch und Neustart der Einsatzserie geprüft. [#598](https://github.com/besart951/clinks/issues/598)
+- [x] Rechnungsdetail auf dem Handy mit Empfänger, Fälligkeit und offenem Betrag vor der Originalvorschau. [#612](https://github.com/besart951/clinks/issues/612)
 - [x] Rechnungssuche vom Listenende erreichen, Namen in kurzen Terminen priorisieren und bei einer Zugriffssperre Rolle und Abgleich lokal anzeigen. [#538](https://github.com/besart951/clinks/issues/538)
 - [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
