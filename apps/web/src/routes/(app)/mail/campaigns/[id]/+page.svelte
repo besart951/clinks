@@ -1,4 +1,12 @@
 <script lang="ts">
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import PencilLine from '@lucide/svelte/icons/pencil-line';
+	import Eye from '@lucide/svelte/icons/eye';
+	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+	import UserCheck from '@lucide/svelte/icons/user-check';
+	import Send from '@lucide/svelte/icons/send';
+	import Users from '@lucide/svelte/icons/users';
+
 	import LabelChecklist from '#lib/components/contacts/LabelChecklist.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -6,7 +14,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import CircleX from '@lucide/svelte/icons/circle-x';
-	import * as Card from '@clinks/ui/components/ui/card';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -57,9 +65,9 @@
 			>
 				<ChevronLeft class="size-4" />{workspace.t('ui.ws.campaign.title')}
 			</a>
-			<header class="mt-2 mb-4 flex flex-wrap items-start gap-4">
+			<header class="mt-1 mb-3 flex flex-wrap items-start gap-2 wrap-anywhere">
 				<div class="grid min-w-56 flex-1 gap-1.5">
-					<h1 class="text-[30px] leading-9 font-semibold tracking-tight">{model.value.name}</h1>
+					<h1 class="text-xl font-semibold tracking-tight sm:text-2xl">{model.value.name}</h1>
 					<div class="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]">
 						<StatusBadge
 							tone={campaignTone[campaign.status]}
@@ -80,7 +88,10 @@
 						</Button>{/if}
 					{#if campaign.status === 'draft' && model.editable}<Button
 							disabled={model.busy}
-							onclick={() => model.step('review')}
+							onclick={() => {
+								if (model.checks.some((check) => check.level === 'error')) tab = 'review';
+								void model.step('review');
+							}}
 						>
 							{workspace.t('ui.ws.campaign.submit_review')}
 						</Button>{/if}
@@ -91,7 +102,7 @@
 					{/if}
 				</div>
 			</header>
-			<div class="mb-4">
+			<div class="mb-4 max-md:sr-only">
 				<Stepper
 					steps={campaignStatuses.map((status, index) => ({
 						label: workspace.t(`ui.ws.campaign.status.${status}`),
@@ -142,8 +153,8 @@
 			/>
 
 			{#if tab === 'content'}
-				<div class="grid gap-6 xl:grid-cols-[1fr_24rem]">
-					<div class="space-y-6">
+				<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+					<div class="min-w-0 space-y-3">
 						{#if model.healthData}
 							<p
 								class="bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-lg border px-3 py-2 text-[13px]"
@@ -153,89 +164,90 @@
 								{workspace.t('ui.ws.campaign.health_notice')}
 							</p>
 						{/if}
-						<Card.Root>
-							<Card.Content class="space-y-4">
-								<fieldset disabled={!model.editable} class="space-y-4">
-									<FormField id="cp-name" label={workspace.t('ui.ws.campaign.name')}>
-										<Input id="cp-name" bind:value={model.value.name} />
-									</FormField>
-									<div class="space-y-1.5" role="group" aria-labelledby="cp-audience">
-										<p id="cp-audience" class="text-sm font-medium">{workspace.t('ui.ws.campaign.audience')}</p>
-										<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.audience_hint')}</p>
-										<div class="max-h-64 overflow-y-auto rounded-lg border p-2">
-											<LabelChecklist
-												{catalog}
-												bind:value={model.value.audienceLabels}
-												count={(id) => model.audienceCount(id)}
-												disabled={!model.editable}
-											/>
-										</div>
+						<AccordionSection
+							section={{ id: 'campaign-content', icon: PencilLine, title: workspace.t('ui.ws.campaign.tab_content') }}
+						>
+							<fieldset disabled={!model.editable} class="space-y-4">
+								<FormField id="cp-name" label={workspace.t('ui.ws.campaign.name')}>
+									<Input id="cp-name" bind:value={model.value.name} />
+								</FormField>
+								<div class="space-y-1.5" role="group" aria-labelledby="cp-audience">
+									<p id="cp-audience" class="text-sm font-medium">{workspace.t('ui.ws.campaign.audience')}</p>
+									<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.audience_hint')}</p>
+									<div class="max-h-64 overflow-y-auto rounded-lg border p-2">
+										<LabelChecklist
+											{catalog}
+											bind:value={model.value.audienceLabels}
+											count={(id) => model.audienceCount(id)}
+											disabled={!model.editable}
+										/>
 									</div>
-									<FormField
-										id="cp-subject"
-										label={workspace.t('ui.ws.mail.subject')}
-										hint={workspace.t('ui.ws.campaign.length', { count: model.value.subject.length })}
-									>
-										<Input id="cp-subject" bind:value={model.value.subject} />
-									</FormField>
-									<FormField
-										id="cp-preview"
-										label={workspace.t('ui.ws.campaign.preview_text')}
-										hint={workspace.t('ui.ws.campaign.preview_hint')}
-									>
-										<Input id="cp-preview" bind:value={model.value.previewText} />
-									</FormField>
-									<FormField id="cp-body" label={workspace.t('ui.ws.mail.message')}>
-										<div class="space-y-2">
-											<div class="flex flex-wrap gap-1">
-												{#each placeholders as placeholder (placeholder)}<Button
-														type="button"
-														variant="outline"
-														size="xs"
-														onclick={() => insert(placeholder)}
-													>
-														{`{${placeholder}}`}
-													</Button>{/each}
-											</div>
-											<Textarea id="cp-body" rows={12} bind:value={model.value.body} class="font-mono text-sm" />
+								</div>
+								<FormField
+									id="cp-subject"
+									label={workspace.t('ui.ws.mail.subject')}
+									hint={workspace.t('ui.ws.campaign.length', { count: model.value.subject.length })}
+								>
+									<Input id="cp-subject" bind:value={model.value.subject} />
+								</FormField>
+								<FormField
+									id="cp-preview"
+									label={workspace.t('ui.ws.campaign.preview_text')}
+									hint={workspace.t('ui.ws.campaign.preview_hint')}
+								>
+									<Input id="cp-preview" bind:value={model.value.previewText} />
+								</FormField>
+								<FormField id="cp-body" label={workspace.t('ui.ws.mail.message')}>
+									<div class="space-y-2">
+										<div class="flex flex-wrap gap-1">
+											{#each placeholders as placeholder (placeholder)}<Button
+													type="button"
+													variant="outline"
+													size="xs"
+													onclick={() => insert(placeholder)}
+												>
+													{`{${placeholder}}`}
+												</Button>{/each}
 										</div>
-									</FormField>
-								</fieldset>
-							</Card.Content>
-						</Card.Root>
+										<Textarea id="cp-body" rows={12} bind:value={model.value.body} class="font-mono text-sm" />
+									</div>
+								</FormField>
+							</fieldset>
+						</AccordionSection>
 					</div>
 
-					<div class="space-y-6">
-						<Card.Root>
-							<Card.Header>
-								<Card.Title>{workspace.t('ui.ws.campaign.preview')}</Card.Title>
-								<Card.Description>
-									{sample
-										? workspace.t('ui.ws.campaign.preview_for', { email: sample.email })
-										: workspace.t('ui.ws.campaign.preview_sample')}
-								</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								<div class="bg-muted/40 space-y-2 rounded-lg border p-4 text-sm">
-									<p class="font-semibold">
-										{fillPlaceholders(model.value.subject, sample, company) || workspace.t('ui.ws.mail.no_subject')}
-									</p>
-									<p class="text-muted-foreground text-xs">{model.value.previewText}</p>
-									<hr />
-									<p class="whitespace-pre-wrap">{fillPlaceholders(model.value.body, sample, company)}</p>
-									<p class="text-muted-foreground border-t pt-2 text-[11px]">
-										{workspace.t('ui.ws.campaign.footer', { company })}
-									</p>
-								</div>
-							</Card.Content>
-						</Card.Root>
+					<div class="min-w-0 space-y-3">
+						<AccordionSection
+							section={{ id: 'campaign-preview', icon: Eye, title: workspace.t('ui.ws.campaign.preview') }}
+						>
+							<p class="text-muted-foreground mb-2 text-xs wrap-anywhere">
+								{sample
+									? workspace.t('ui.ws.campaign.preview_for', { email: sample.email })
+									: workspace.t('ui.ws.campaign.preview_sample')}
+							</p>
+							<div class="space-y-2 text-sm wrap-anywhere">
+								<p class="font-semibold">
+									{fillPlaceholders(model.value.subject, sample, company) || workspace.t('ui.ws.mail.no_subject')}
+								</p>
+								<p class="text-muted-foreground text-xs">{model.value.previewText}</p>
+								<hr />
+								<p class="whitespace-pre-wrap">{fillPlaceholders(model.value.body, sample, company)}</p>
+								<p class="text-muted-foreground border-t pt-2 text-[11px]">
+									{workspace.t('ui.ws.campaign.footer', { company })}
+								</p>
+							</div>
+						</AccordionSection>
 					</div>
 				</div>
 			{:else if tab === 'review'}
-				<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-					<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
-						<header class="mb-2 flex items-center gap-2">
-							<h2 class="text-sm font-semibold">{workspace.t('ui.ws.campaign.checks')}</h2>
+				<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+					<section class="bg-card min-w-0 rounded-[var(--detail-radius)] border p-3 wrap-anywhere">
+						<header class="mb-2 flex flex-wrap items-center gap-2">
+							<h2 class="flex items-center gap-2 text-sm font-semibold">
+								<ClipboardCheck class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />{workspace.t(
+									'ui.ws.campaign.checks',
+								)}
+							</h2>
 							<span class="text-muted-foreground text-[13px]">
 								{workspace.t('ui.ws.campaign.checks_of', { done: okChecks, total: model.checks.length })}
 							</span>
@@ -274,11 +286,12 @@
 							{/each}
 						</ul>
 					</section>
-					<div class="grid gap-4">
+					<div class="grid grid-cols-1 gap-4">
 						{#if campaign.status === 'approved' && workspace.session.can('mail.write')}
-							<Card.Root>
-								<Card.Header><Card.Title>{workspace.t('ui.ws.campaign.sending')}</Card.Title></Card.Header>
-								<Card.Content class="space-y-3">
+							<AccordionSection
+								section={{ id: 'campaign-send', icon: Send, title: workspace.t('ui.ws.campaign.sending') }}
+							>
+								<div class="space-y-3">
 									<p class="text-muted-foreground text-[13px]">
 										{workspace.t('ui.ws.campaign.audience_now', { count: audience.count })}
 										{#if audience.suppressed > 0}
@@ -286,10 +299,14 @@
 										{/if}
 									</p>
 									<FormField id="cp-schedule" label={workspace.t('ui.ws.campaign.schedule_at')}>
-										<Input id="cp-schedule" type="datetime-local" bind:value={model.scheduleAt} />
+										<Input id="cp-schedule" type="datetime-local" required bind:value={model.scheduleAt} />
 									</FormField>
 									<div class="flex flex-wrap gap-2">
-										<Button variant="outline" disabled={model.busy} onclick={() => model.schedule(false)}>
+										<Button
+											variant="outline"
+											disabled={model.busy || !model.scheduleAt || audience.count === 0}
+											onclick={() => model.schedule(false)}
+										>
 											{workspace.t('ui.ws.campaign.schedule')}
 										</Button>
 										<Button disabled={model.busy || audience.count === 0} onclick={() => model.schedule(true)}>
@@ -299,12 +316,16 @@
 											{workspace.t('ui.ws.campaign.send_test')}
 										</Button>
 									</div>
-								</Card.Content>
-							</Card.Root>
+								</div>
+							</AccordionSection>
 						{/if}
-						<section class="bg-card rounded-xl border p-4 shadow-[var(--shadow-sm)]">
-							<h2 class="mb-2 text-sm font-semibold">{workspace.t('ui.ws.campaign.responsibility')}</h2>
-							<dl class="grid grid-cols-[8rem_1fr] gap-y-1.5 text-[13px]">
+						<section class="bg-card min-w-0 rounded-[var(--detail-radius)] border p-3 wrap-anywhere">
+							<h2 class="mb-2 flex items-center gap-2 border-b pb-2 text-sm font-semibold">
+								<UserCheck class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />{workspace.t(
+									'ui.ws.campaign.responsibility',
+								)}
+							</h2>
+							<dl class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 text-[13px]">
 								<dt class="text-muted-foreground">{workspace.t('ui.ws.campaign.approved_by')}</dt>
 								<dd>{people.get(campaign.approvedBy)?.name ?? '—'}</dd>
 								<dt class="text-muted-foreground">{workspace.t('ui.ws.campaign.scheduled_label')}</dt>
@@ -314,19 +335,30 @@
 					</div>
 				</div>
 			{:else if tab === 'recipients'}
-				<section class="bg-card rounded-xl border shadow-[var(--shadow-sm)]">
+				<section class="bg-card min-w-0 rounded-[var(--detail-radius)] border">
+					<h2 class="flex items-center gap-2 border-b px-3 py-2 text-sm font-semibold">
+						<Users class="text-muted-foreground size-4" aria-hidden="true" />{workspace.t(
+							'ui.ws.campaign.tab_recipients',
+						)}
+					</h2>
 					<ul class="divide-y">
 						{#each model.recipients as recipient, index (recipient.id)}
-							<li class="rise flex items-center gap-3 px-4 py-2 text-sm" style:--i={Math.min(index, 20)}>
+							<li class="rise flex items-center gap-2 px-3 py-2 text-sm" style:--i={Math.min(index, 20)}>
 								<Initials name={recipient.displayName} />
-								<a class="flex-1 truncate font-medium hover:underline" href={href(`/contacts/${recipient.id}`)}>
-									{recipient.displayName}
-								</a>
-								<span class="text-muted-foreground truncate">{recipient.email}</span>
+								<div class="grid min-w-0 flex-1 gap-x-3 wrap-anywhere sm:grid-cols-2">
+									<a class="font-medium hover:underline" href={href(`/contacts/${recipient.id}`)}>
+										{recipient.displayName}
+									</a>
+									<span class="text-muted-foreground text-xs sm:text-end sm:text-sm">{recipient.email}</span>
+								</div>
 							</li>
 						{:else}
 							<li class="text-muted-foreground px-4 py-8 text-center text-sm">
-								{workspace.t('ui.ws.campaign.choose_audience')}
+								{workspace.t(
+									model.value.audienceLabels.length
+										? 'ui.ws.campaign.check_no_recipients'
+										: 'ui.ws.campaign.choose_audience',
+								)}
 							</li>
 						{/each}
 					</ul>
@@ -344,7 +376,7 @@
 				{#if workspace.demo && model.recipients[0]}
 					{@const demo = workspace.demo}
 					<a
-						class="text-primary mt-2 inline-block text-[13px] underline-offset-2 hover:underline"
+						class="text-primary mt-2 inline-block text-[13px] wrap-anywhere underline-offset-2 hover:underline"
 						href={href(
 							`/unsubscribe/${demo.unsubscribeToken(model.recipients[0].id, campaign.id, model.recipients[0].email)}`,
 						)}

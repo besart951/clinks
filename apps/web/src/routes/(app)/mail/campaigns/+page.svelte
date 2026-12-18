@@ -59,15 +59,18 @@
 			/>
 		{/snippet}
 		{#snippet children(campaigns)}
-			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{#each campaigns as campaign (campaign.id)}
-					<Card.Root class="hover:border-foreground/20 transition-colors">
-						<Card.Header>
-							<Card.Title>
+					<Card.Root
+						class="hover:border-foreground/30 min-w-0 gap-3 rounded-[var(--detail-radius)] py-3 transition-colors"
+					>
+						<Card.Header class="gap-1 border-b px-3 pb-2 wrap-anywhere">
+							<Card.Title class="flex min-w-0 items-center gap-2">
+								<Megaphone class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
 								<a class="hover:underline" href={href(`/mail/campaigns/${campaign.id}`)}>{campaign.name}</a>
 							</Card.Title>
 							<!-- Whom it goes to and when, not the subject again: it usually repeats the name. -->
-							<Card.Description class="truncate">
+							<Card.Description class="col-span-full wrap-anywhere">
 								{campaign.status === 'sent' && campaign.sentAt
 									? workspace.t('ui.ws.campaign.subtitle', {
 											audience: model.audienceOf(campaign),
@@ -107,7 +110,7 @@
 									/>{/if}
 							</Card.Action>
 						</Card.Header>
-						<Card.Content class="space-y-3 text-sm">
+						<Card.Content class="space-y-3 px-3 text-sm wrap-anywhere">
 							{#if campaign.status === 'sent'}
 								<dl class="grid grid-cols-3 gap-2 text-center">
 									<div>
@@ -124,7 +127,9 @@
 									</div>
 								</dl>
 							{:else}
-								<p class="text-muted-foreground truncate">{campaign.subject || workspace.t('ui.ws.mail.no_subject')}</p>
+								<p class="text-muted-foreground line-clamp-2">
+									{campaign.subject || workspace.t('ui.ws.mail.no_subject')}
+								</p>
 							{/if}
 						</Card.Content>
 					</Card.Root>
