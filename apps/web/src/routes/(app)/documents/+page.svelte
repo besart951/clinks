@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Files from '@lucide/svelte/icons/files';
+
 	import DocumentTransfers from '#lib/components/documents/DocumentTransfers.svelte';
 	import DocumentFiles from '#lib/components/documents/DocumentFiles.svelte';
 	import DocumentFolderTiles from '#lib/components/documents/DocumentFolderTiles.svelte';
@@ -209,9 +211,9 @@
 
 	<DocumentTransfers uploads={model.uploads} />
 	<AsyncView resource={model.resource}>
-		<div class="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-			<aside class="hidden gap-4 lg:sticky lg:top-4 lg:grid">
-				<div class="bg-card grid gap-4 rounded-xl border p-2.5">
+		<div class="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+			<aside class="hidden min-w-0 grid-cols-1 gap-4 lg:sticky lg:top-4 lg:grid">
+				<div class="bg-card grid min-w-0 grid-cols-1 gap-4 rounded-xl border p-2.5">
 					<nav aria-labelledby="docs-quick">
 						<h2 id="docs-quick" class="{heading} pb-1.5">{workspace.t('ui.ws.documents.quick_access')}</h2>
 						{#each shortcuts as entry (entry.key)}
@@ -247,10 +249,13 @@
 				</div>
 				<DocumentStorage {model} />
 			</aside>
-			<div class="grid min-w-0 gap-5">
-				<div class="bg-card grid gap-3 rounded-xl border p-3 sm:p-3.5">
+			<div class="grid min-w-0 grid-cols-1 gap-4">
+				<div class="bg-card grid min-w-0 grid-cols-1 gap-3 rounded-xl border p-3 sm:p-3.5">
 					<div class="flex flex-wrap items-center gap-2">
-						<nav aria-label={workspace.t('ui.ws.documents.path')} class="flex flex-wrap items-center gap-1 text-sm">
+						<nav
+							aria-label={workspace.t('ui.ws.documents.path')}
+							class="flex min-w-0 flex-wrap items-center gap-1 text-sm"
+						>
 							<!-- Each step of the path takes dropped files and folders, to move them up quickly. -->
 							<button
 								class="rounded px-1 hover:underline {model.folderId === null && !model.shortcut
@@ -272,7 +277,8 @@
 							{#each model.path as folder (folder.id)}
 								<ChevronRight class="text-muted-foreground size-3.5" />
 								<button
-									class="rounded px-1 hover:underline {folder.id === model.folderId
+									class="min-w-0 max-w-full rounded px-1 text-start wrap-anywhere hover:underline {folder.id ===
+									model.folderId
 										? 'font-semibold'
 										: ''} {overCrumb === folder.id ? 'bg-primary/10 ring-primary/40 ring-1' : ''}"
 									onclick={() => model.open(folder.id)}
@@ -328,16 +334,19 @@
 					ondragleave={() => (dragging = false)}
 					ondrop={drop}
 				>
-					{#if model.tiles.length > 0}<h2 class={heading}>{workspace.t('ui.ws.documents.folders_heading')}</h2>{/if}
-					<DocumentFolderTiles
-						{model}
-						rename={(folder) =>
-							nameDialog.ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) =>
-								model.renameFolder(folder, name),
-							)}
-						remove={deleteFolder}
-					/>
-					<h2 class={heading}>{workspace.t('ui.ws.documents.files_heading')}</h2>
+					{#key model.folderId}
+						<DocumentFolderTiles
+							{model}
+							rename={(folder) =>
+								nameDialog.ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) =>
+									model.renameFolder(folder, name),
+								)}
+							remove={deleteFolder}
+						/>
+					{/key}
+					<h2 class="flex items-center gap-2 text-sm font-semibold">
+						<Files class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.documents.files_heading')}
+					</h2>
 					<DocumentFiles {model} {list} {showPreview} />
 					{#if canWrite}
 						<button
