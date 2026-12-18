@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { contractStarterTemplates } from '@clinks/domain/contract-starters';
+	import { templatesWithDefaults } from '#lib/features/contracts/default-templates';
 	import { onMount } from 'svelte';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -35,7 +36,7 @@
 		start: (how: StudioStart) => void;
 	} = $props();
 	const workspace = useWorkspace();
-	const list = new Resource(workspace.db, [], () => workspace.contractTemplatesRepo.list(scope));
+	const list = new Resource(workspace.db, [], () => templatesWithDefaults(workspace, scope));
 	const writable = $derived(
 		contractAreas(workspace.session, 'write').some((a) => a !== 'finance' && (!scope || a === scope)),
 	);

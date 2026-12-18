@@ -8,6 +8,8 @@ Die Vorlagen stehen als Tabelle mit Suche und Bereichsfilter. **Neue Vorlage** f
 
 ## Vorlagenbibliothek
 
+Beim Öffnen von **Verträge & Vorlagen → Vorlagen** oder **Vertrag erstellen** ergänzt CLinks fehlende Muster für Spitex, Physio und Personal in der aktiven Sprache. Es berücksichtigt den gewählten Bereich und die Schreibrechte. Eigene Vorlagen erscheinen zuerst. Archivierte Muster bleiben archiviert. Die allgemeine Auftragsbestätigung bleibt optional.
+
 Unter **Verträge & Vorlagen → Vorlagen → Vorlagenbibliothek** Bereich und Sprache wählen, den Mustertext in der Vorschau prüfen und die gewünschten Vorlagen übernehmen. Die Bibliothek ist auch bei vorhandenen Vorlagen erreichbar. Sie enthält je eine Ausgabe auf Deutsch (Schweiz) und Englisch. Die Organisation bearbeitet ihre eigene Kopie im Vorlagenstudio. Ein erneuter Import derselben Ausgabe überschreibt weder Änderungen noch die Archivierung. Die früheren Kurzvorlagen bleiben als separate Dokumente erhalten.
 
 | Bereich                 | Enthaltene Muster                                                                                                                                                                                                                  |

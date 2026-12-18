@@ -242,7 +242,7 @@ test(
 	{ tag: '@contracts' },
 	async ({ page }) => {
 		await signIn(page);
-		await page.goto('/#/contracts?tab=templates');
+		await page.goto('/#/contracts?tab=templates&scope=general');
 		await page.getByRole('button', { name: 'Branchen-Vorlagen anlegen' }).click();
 		await page.getByText('Auftragsbestätigung', { exact: true }).first().click();
 		const signer = page.getByRole('tabpanel').getByRole('listitem').first();

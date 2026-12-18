@@ -1,5 +1,6 @@
 import { requiredContractTerms, completeContractTerms, type ContractTerms } from '@clinks/domain/contracts';
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
+import { templatesWithDefaults } from './default-templates.ts';
 import { newId } from '@clinks/domain/ids';
 import type {
 	ContractDocument,
@@ -19,6 +20,7 @@ export class IssueModel {
 	templates = $state.raw<TemplateDto[]>([]);
 	template = $state.raw<TemplateDetail | null>(null);
 	working = $state(false);
+	loading = $state(true);
 	error = $state('');
 	templateId = $state('');
 	signers = $state<IssueRequest['signers']>([]);
@@ -87,16 +89,17 @@ export class IssueModel {
 		});
 	}
 	async start(pending?: string[]) {
+		this.loading = true;
 		try {
-			this.templates = (await this.workspace.contractTemplatesRepo.list(this.scope)).filter(
-				(t) => !!t.currentVersionId,
-			);
+			this.templates = (await templatesWithDefaults(this.workspace, this.scope)).filter((t) => !!t.currentVersionId);
 			if (pending?.length) {
 				this.batch = pending.filter((id) => this.templates.some((t) => t.id === id));
 				await this.review();
 			} else if (this.templates.length === 1) await this.select(this.templates[0].id);
 		} catch (e) {
 			this.error = this.workspace.message(e);
+		} finally {
+			this.loading = false;
 		}
 	}
 	async select(id: string) {

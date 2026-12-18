@@ -94,7 +94,9 @@
 				{:else}
 					<TemplatePicker templates={m.templates} value={m.templateId} onchange={(id) => void m.select(id)} />
 				{/if}
-				{#if !m.templates.length && scope !== 'finance'}<p>{workspace.t('ui.ws.contract.templates_empty')}</p>
+				{#if !m.loading && !m.templates.length && scope !== 'finance'}<p>
+						{workspace.t('ui.ws.contract.templates_empty')}
+					</p>
 					<Button type="button" variant="outline" class="min-h-11" onclick={() => void m.install()}>
 						{workspace.t('ui.ws.contract.seed')}
 					</Button>{/if}

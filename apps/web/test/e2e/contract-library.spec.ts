@@ -27,6 +27,11 @@ for (const [width, height] of [
 				await expect(workspace).toContainText(tenant);
 				await page.setViewportSize({ width, height });
 				await page.goto('/#/contracts?tab=templates&scope=' + scope);
+				const title = scope === 'spitex' ? 'Pflegevertrag' : 'Behandlungsvertrag';
+				await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
+				await expect(page.locator('tbody tr')).toHaveCount(17);
+				await expect.poll(() => layoutProblems(page)).toEqual([]);
+				await page.screenshot({ path: test.info().outputPath('templates-' + scope + '-' + width + '.png') });
 				await page.getByRole('button', { name: 'Vorlagenbibliothek' }).click();
 			}
 			async function check() {
@@ -47,6 +52,7 @@ for (const [width, height] of [
 			await dialog.getByRole('button', { name: /Auswahl übernehmen/ }).click();
 			await expect(dialog).toHaveCount(0);
 			await expect(page.getByRole('button', { name: 'Behandlungsvertrag', exact: true })).toBeVisible();
+			await expect(page.locator('tbody tr')).toHaveCount(17);
 			await page.goto('/#/physio');
 			await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
 			const section = page.locator('[id="section-patient.contracts"]');
@@ -77,3 +83,27 @@ for (const [width, height] of [
 		},
 	);
 }
+
+test(
+	'installs defaults from a chart and keeps archived starters out of the next visit',
+	{ tag: ['@contracts', '@physio'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/physio');
+		await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
+		const section = page.locator('[id="section-patient.contracts"]');
+		await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
+		await expect(
+			page.getByRole('dialog').getByRole('radio', { name: 'Behandlungsvertrag', exact: true }),
+		).toBeVisible();
+		await page.goto('/#/contracts?tab=templates&scope=physio');
+		await expect(page.locator('tbody tr')).toHaveCount(17);
+		await page.getByRole('button', { name: 'Aktionen für «Behandlungsvertrag»' }).click();
+		await page.getByRole('menuitem', { name: 'Vorlage löschen' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Vorlage löschen' }).click();
+		await expect(page.locator('tbody tr')).toHaveCount(16);
+		await page.reload();
+		await expect(page.locator('tbody tr')).toHaveCount(16);
+		await expect(page.getByRole('button', { name: 'Behandlungsvertrag', exact: true })).toHaveCount(0);
+	},
+);
