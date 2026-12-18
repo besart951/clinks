@@ -348,6 +348,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Finanzen: negative Beträge als «− CHF 244.54», MWST-Guthaben benannt, Titel der neuen Rechnung in normaler Schrift, Bemerkungsfeld beschriftet. [#273](https://github.com/besart951/clinks/issues/273)
 - [x] Dokumente: Die Dateiliste richtet sich nach ihrer eigenen Breite (Container-Abfragen), die Vorschau belegt ihre Spalte nur bei markierter Datei, Ordnerkacheln behalten eine Mindestbreite. [#272](https://github.com/besart951/clinks/issues/272)
 - [x] Einstellungen › Firma: Mahnwesen pro Stufe gegliedert, Labels brechen um statt abzuschneiden, leere Felder nennen den Standard («Standardtext», «Person, die sendet»). [#271](https://github.com/besart951/clinks/issues/271)
+- [x] Navigation und globale Suche mit ausgerichteten Symbolen, eindeutiger Arbeitsbereichsauswahl und geprüftem Fokusrücksprung. [#620](https://github.com/besart951/clinks/issues/620)
 - [x] Konto-API nach Fähigkeiten: Abo in der App, Konto löschen und Plattform-Backoffice gibt es nur, wo ein Backend sie ausführt; der Server-Build verweist für das Löschen an den Support. Die Demo-Konto-API liegt in `demo/`, der Fehlertyp heisst `ApiError`. [#270](https://github.com/besart951/clinks/issues/270)
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
 - [x] Gemeinsamer PDF-Renderer für A4-Verträge, PDF-Formularfelder und Unterschriftsnachweise mit Word-Import. [#204](https://github.com/besart951/clinks/issues/204)
