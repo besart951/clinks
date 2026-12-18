@@ -3,6 +3,7 @@
 	may write the file adds today's note here; notes are never changed afterwards.
 -->
 <script lang="ts">
+	import Notebook from '@lucide/svelte/icons/notebook';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import type { PartyId } from '@clinks/domain/ids';
@@ -35,7 +36,12 @@
 </script>
 
 <AccordionSection
-	section={{ id: 'patient.notes', title: workspace.t('ui.ws.physio.progress_notes'), count: notes.length }}
+	section={{
+		id: 'patient.notes',
+		icon: Notebook,
+		title: workspace.t('ui.ws.physio.progress_notes'),
+		count: notes.length,
+	}}
 >
 	{#snippet tools()}
 		{#if canWrite && !composing}<Button variant="ghost" size="sm" onclick={() => (composing = true)}>
