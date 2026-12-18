@@ -174,24 +174,26 @@
 	{:else}
 		<form id="appointment-form" class="px-6 py-5" onsubmit={submit} novalidate>
 			<fieldset disabled={form.busy} class="grid gap-5">
-				<AppointmentTimeFields {form} />
-				{#if conflicts.length > 0 || form.outsideWindow}
-					<Alert.Root class="border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200" role="alert">
-						<TriangleAlert />
-						<Alert.Description class="text-current">
-							{#each conflicts as conflict (conflict.id)}
-								<p>
-									{workspace.t('ui.ws.calendar.conflict', {
-										title: conflict.title,
-										from: workspace.i18n.time(conflict.start),
-										to: workspace.i18n.time(conflict.end),
-									})}
-								</p>
-							{/each}
-							{#if form.outsideWindow}<p>{workspace.t('ui.ws.spitex.outside_window')}</p>{/if}
-						</Alert.Description>
-					</Alert.Root>
-				{/if}
+				<div class="grid min-w-0 gap-3">
+					<AppointmentTimeFields {form} />
+					{#if conflicts.length > 0 || form.outsideWindow}
+						<Alert.Root class="border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200" role="alert">
+							<TriangleAlert />
+							<Alert.Description class="text-current">
+								{#each conflicts as conflict (conflict.id)}
+									<p>
+										{workspace.t('ui.ws.calendar.conflict', {
+											title: conflict.title,
+											from: workspace.i18n.time(conflict.start),
+											to: workspace.i18n.time(conflict.end),
+										})}
+									</p>
+								{/each}
+								{#if form.outsideWindow}<p>{workspace.t('ui.ws.spitex.outside_window')}</p>{/if}
+							</Alert.Description>
+						</Alert.Root>
+					{/if}
+				</div>
 				<AppointmentRow icon={Tag}>
 					<ToggleChoice
 						choice={{
