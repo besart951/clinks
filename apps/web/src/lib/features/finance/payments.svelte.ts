@@ -45,6 +45,7 @@ export class PaymentsModel {
 	async upload(file: File | undefined) {
 		if (!file || this.busy) return;
 		this.busy = true;
+		this.result = null;
 		try {
 			const content = await file.text();
 			const result = await this.#workspace.run(() => this.#workspace.bankImports.import({ name: file.name, content }));

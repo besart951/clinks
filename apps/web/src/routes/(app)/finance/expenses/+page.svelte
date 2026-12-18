@@ -88,7 +88,7 @@
 		<Choice
 			bind:value={model.status}
 			onchange={() => model.dismissNotice()}
-			class="w-40"
+			class="w-full sm:w-40"
 			label={workspace.t('ui.ws.status')}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
@@ -99,7 +99,7 @@
 		<Choice
 			bind:value={model.category}
 			onchange={() => model.dismissNotice()}
-			class="w-48"
+			class="w-full sm:w-48"
 			label={workspace.t('ui.ws.expense.category')}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.expense.all_categories') },
@@ -114,7 +114,9 @@
 				{workspace.t('ui.ws.filter.reset')}
 			</Button>
 		{/if}
-		<p class="ml-auto text-sm">{workspace.t('ui.ws.expense.total', { amount: workspace.i18n.money(model.total) })}</p>
+		<p class="ml-auto text-sm font-semibold tabular-nums">
+			{workspace.t('ui.ws.expense.total', { amount: workspace.i18n.money(model.total) })}
+		</p>
 	</div>
 	<AsyncView resource={model.resource}>
 		{@const hidden = model.hiddenExpense}
@@ -133,7 +135,7 @@
 				title={workspace.t(model.status || model.category ? 'ui.ws.expense.no_matches' : 'ui.ws.expense.empty')}
 			/>
 		{:else}
-			<div class="rounded-xl border">
+			<div class="bg-card rounded-[var(--detail-radius)] border">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
@@ -162,7 +164,7 @@
 									{:else}
 										<p class="font-medium wrap-anywhere">{expense.description}</p>
 									{/if}
-									<p class="text-muted-foreground text-xs">
+									<p class="text-muted-foreground mt-0.5 text-xs wrap-anywhere">
 										<span class="sm:hidden">
 											{workspace.i18n.date(expense.date)}{expense.supplier ? ' · ' : ''}
 										</span>{expense.supplier}
@@ -171,7 +173,7 @@
 								<Table.Cell class="hidden md:table-cell">
 									{workspace.t(`ui.ws.expense.category_${expense.category}`)}
 								</Table.Cell>
-								<Table.Cell class="text-right tabular-nums">
+								<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums">
 									{workspace.i18n.money(expense.amount)}
 									<span class="mt-1 block sm:hidden">
 										<StatusBadge
@@ -246,7 +248,7 @@
 			<Sheet.Title>{model.editing ? workspace.t('ui.ws.expense.edit') : workspace.t('ui.ws.expense.new')}</Sheet.Title>
 		</Sheet.Header>
 		<form id="expense-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
 				<FormField id="e-date" label={workspace.t('ui.ws.calendar.date')} error={model.fields.date}>
 					<Input id="e-date" type="date" aria-invalid={!!model.fields.date} bind:value={model.value.date} />
 				</FormField>
@@ -260,7 +262,7 @@
 			<FormField id="e-supplier" label={workspace.t('ui.ws.expense.supplier')}>
 				<Input id="e-supplier" bind:value={model.value.supplier} />
 			</FormField>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
 				<FormField id="e-category" label={workspace.t('ui.ws.expense.category')}>
 					<Choice
 						id="e-category"

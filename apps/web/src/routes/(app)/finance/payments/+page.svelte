@@ -1,4 +1,6 @@
 <script lang="ts">
+	import History from '@lucide/svelte/icons/history';
+
 	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import { onMount } from 'svelte';
 	import Upload from '@lucide/svelte/icons/upload';
@@ -45,13 +47,15 @@
 	<FinanceNav />
 	<AsyncView resource={model.resource}>
 		{#snippet children({ imports, entries, invoices })}
-			<div class="grid gap-6 xl:grid-cols-[1fr_24rem]">
-				<div class="space-y-6">
+			<div class="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+				<div class="min-w-0 space-y-3">
 					{#if canWrite}
-						<Card.Root>
+						<Card.Root size="sm" class="min-w-0 rounded-[var(--detail-radius)] border ring-0">
 							<Card.Header>
 								<Card.Title class="flex items-center gap-1">
-									<h2>{workspace.t('ui.ws.payments.import')}</h2>
+									<h2 class="flex items-center gap-2 text-sm font-semibold">
+										<Upload class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.payments.import')}
+									</h2>
 									<Toggletip label={workspace.t('ui.ws.help.about', { topic: workspace.t('ui.ws.payments.import') })}>
 										{workspace.t('ui.ws.payments.import_text')}
 									</Toggletip>
@@ -71,7 +75,7 @@
 								<Button onclick={() => input?.click()} disabled={model.busy}>
 									<Upload class="size-4" />{workspace.t('ui.ws.payments.choose_file')}
 								</Button>
-								<div role="status" aria-live="polite">
+								<div class="wrap-anywhere" role="status" aria-live="polite">
 									{#if model.result}
 										<p class="flex items-start gap-2 text-sm">
 											<CircleCheck class="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
@@ -91,9 +95,13 @@
 							</Card.Content>
 						</Card.Root>
 					{/if}
-					<Card.Root>
+					<Card.Root size="sm" class="min-w-0 rounded-[var(--detail-radius)] border ring-0">
 						<Card.Header>
-							<Card.Title><h2>{workspace.t('ui.ws.payments.open')}</h2></Card.Title>
+							<Card.Title>
+								<h2 class="flex items-center gap-2 text-sm font-semibold">
+									<Landmark class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.payments.open')}
+								</h2>
+							</Card.Title>
 							<Card.Description>{workspace.t('ui.ws.payments.open_text')}</Card.Description>
 						</Card.Header>
 						<Card.Content>
@@ -104,16 +112,16 @@
 									{#each entries as entry (entry.id)}
 										<li class="space-y-3 py-4 first:pt-0 last:pb-0">
 											<div class="flex flex-wrap items-baseline justify-between gap-2">
-												<p class="font-medium break-words">
+												<p class="font-medium wrap-anywhere">
 													{entry.debtor || workspace.t('ui.ws.payments.unknown_payer')}
 												</p>
-												<p class="font-semibold tabular-nums">
+												<p class="font-semibold whitespace-nowrap tabular-nums">
 													{entry.currency === 'CHF'
 														? workspace.i18n.money(entry.amount)
 														: `${entry.currency} ${(entry.amount / 100).toFixed(2)}`}
 												</p>
 											</div>
-											<p class="text-muted-foreground text-sm break-words">{details(entry)}</p>
+											<p class="text-muted-foreground text-sm wrap-anywhere">{details(entry)}</p>
 											{#if canWrite}
 												{#if entry.suggestions.length > 0}
 													<div class="flex flex-wrap gap-2">
@@ -121,6 +129,7 @@
 															<Button
 																size="sm"
 																variant="outline"
+																class="h-auto min-h-9 w-full max-w-full justify-start text-left whitespace-normal wrap-anywhere sm:w-auto"
 																onclick={() => model.assign(entry, suggestion.invoiceId)}
 															>
 																{workspace.t('ui.ws.payments.book_to', {
@@ -135,7 +144,7 @@
 												<div class="flex flex-wrap items-center gap-2">
 													<Choice
 														searchable
-														class="w-full sm:w-80"
+														class="w-full max-w-full sm:w-80"
 														size="sm"
 														label={workspace.t('ui.ws.payments.other_invoice')}
 														placeholder={workspace.t('ui.ws.payments.other_invoice')}
@@ -154,8 +163,14 @@
 						</Card.Content>
 					</Card.Root>
 				</div>
-				<Card.Root class="self-start">
-					<Card.Header><Card.Title><h2>{workspace.t('ui.ws.payments.history')}</h2></Card.Title></Card.Header>
+				<Card.Root size="sm" class="min-w-0 self-start rounded-[var(--detail-radius)] border ring-0">
+					<Card.Header>
+						<Card.Title>
+							<h2 class="flex items-center gap-2 text-sm font-semibold">
+								<History class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.payments.history')}
+							</h2>
+						</Card.Title>
+					</Card.Header>
 					<Card.Content>
 						{#if imports.length === 0}
 							<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.payments.no_imports')}</p>
@@ -170,8 +185,8 @@
 								<Table.Body>
 									{#each imports as item (item.id)}
 										<Table.Row>
-											<Table.Cell class="max-w-48">
-												<span class="block truncate" title={item.fileName}>{item.fileName}</span>
+											<Table.Cell class="max-w-48 whitespace-normal wrap-anywhere">
+												<span class="block font-medium">{item.fileName}</span>
 												<span class="text-muted-foreground block text-xs">
 													{workspace.i18n.date(item.importedAt)} · {item.kind} · {item.importedBy}
 												</span>
