@@ -51,9 +51,13 @@ export function remoteContractRepos(client: ApiClient) {
 				data.set('file', file);
 				return client.request<z.infer<typeof schema.docxResult>>('POST', '/contracts/templates/import-docx', data);
 			},
-			seed: async () => {
-				await client.request('POST', '/contracts/templates/seed-starter', {});
-			},
+			seed: (selection?: schema.StarterSelection) =>
+				client.request<{ created: number }>(
+					'POST',
+					'/contracts/templates/seed-starter' +
+						(selection ? '?' + new URLSearchParams({ locale: selection.locale, keys: selection.keys.join(',') }) : ''),
+					{},
+				),
 		},
 		contractsRepo: {
 			list: (filters: ContractFilters) => client.request<schema.ContractDto[]>('GET', '/contracts' + query(filters)),

@@ -98,7 +98,11 @@ const areas: Area[] = [
 	{ tag: 'planner', account: 'admin', steps: [page('/calendar?view=board&types=tasks')] },
 	{ tag: 'mail', account: 'admin', steps: ['/mail', '/mail/campaigns', '/mail/templates'].map(page) },
 	{ tag: 'documents', account: 'admin', steps: [page('/documents')] },
-	{ tag: 'contracts', account: 'admin', steps: [page('/contracts')] },
+	{
+		tag: 'contracts',
+		account: 'admin',
+		steps: [page('/contracts'), dialog('/contracts?tab=templates', 'Vorlagenbibliothek')],
+	},
 	{
 		tag: 'finance',
 		account: 'admin',

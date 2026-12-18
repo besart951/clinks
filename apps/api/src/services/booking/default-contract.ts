@@ -6,13 +6,15 @@ export async function bookingTemplateOptions(tx: Tx) {
 	const templates = await tx
 		.selectFrom('contractTemplates as t')
 		.innerJoin('contractTemplateVersions as v', 'v.id', 't.currentVersionId')
-		.select(['t.id', 't.title', 'v.signerRoles'])
+		.select(['t.id', 't.title', 'v.signerRoles', 'v.documentJson'])
 		.where('t.scope', '=', 'physio')
 		.where('t.archived', '=', false)
 		.orderBy('t.title')
 		.orderBy('t.id')
 		.execute();
-	return templates.filter((t) => bookingContractSigner(t.signerRoles)).map(({ id, title }) => ({ id, title }));
+	return templates
+		.filter((t) => bookingContractSigner(t.signerRoles, t.documentJson))
+		.map(({ id, title }) => ({ id, title }));
 }
 
 export async function bookingTemplateSigner(tx: Tx, id: string) {
@@ -28,11 +30,11 @@ export async function bookingTemplateSigner(tx: Tx, id: string) {
 	if (!template?.currentVersionId) return null;
 	const version = await tx
 		.selectFrom('contractTemplateVersions')
-		.select('signerRoles')
+		.select(['signerRoles', 'documentJson'])
 		.where('id', '=', template.currentVersionId)
 		.where('templateId', '=', id)
 		.executeTakeFirst();
-	return version ? bookingContractSigner(version.signerRoles) : null;
+	return version ? bookingContractSigner(version.signerRoles, version.documentJson) : null;
 }
 
 export async function detachBookingTemplate(

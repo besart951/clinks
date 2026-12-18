@@ -1,6 +1,6 @@
 import { demoPlaceholderContext } from './context.ts';
 import { newId } from '@clinks/domain/ids';
-import { resolveContractPlaceholders } from '@clinks/domain/contracts';
+import { completeContractTerms, resolveContractPlaceholders } from '@clinks/domain/contracts';
 import { contractDto, contractDetail, issueContract } from '@clinks/contracts/contracts';
 import type { ContractRepos, IssueRequest } from '../../data/contracts/repositories.ts';
 import { type MockRecord, ContractDemoStore, audit, token } from './store.ts';
@@ -23,6 +23,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 		const id = store.receipt(s, 'issue', input.requestId, JSON.stringify(parsed), () => {
 			const now = new Date();
 			const document = input.documentJsonOverride ?? v.documentJson;
+			if (!completeContractTerms(document, parsed.terms)) throw store.error('validation');
 			const record: MockRecord = {
 				id: newId(),
 				tenantId,
@@ -42,7 +43,10 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 				expiresAt: new Date(now.getTime() + t.defaultExpiryHours * 3600000).toISOString(),
 				fields: v.fields,
 				documentJson: document
-					? resolveContractPlaceholders(document, demoPlaceholderContext(store, practice, party.id, t.scope, now))
+					? resolveContractPlaceholders(document, {
+							...demoPlaceholderContext(store, practice, party.id, t.scope, now),
+							...parsed.terms,
+						})
 					: null,
 				order: t.signingOrder,
 				roles: v.signerRoles,
