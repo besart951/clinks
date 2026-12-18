@@ -766,6 +766,9 @@ for (const width of [1440, 390]) {
 			await signIn(page);
 			await page.goto('/#/settings/team');
 			const sandra = page.getByRole('row').filter({ hasText: 'Sandra Roth' });
+			await page.getByRole('button', { name: /Offene Einladungen [0-9]+/ }).click();
+			await expect(page.getByRole('heading', { name: /Offene Einladungen/ })).toBeFocused();
+			await expect(sandra.locator('[data-mobile-role]')).toHaveCount(width < 640 ? 1 : 0);
 			if (width >= 768) {
 				// No permanent inputs: the function is text until it is clicked.
 				await expect(sandra.getByRole('textbox')).toHaveCount(0);

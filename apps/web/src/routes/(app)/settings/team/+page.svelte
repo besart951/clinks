@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import { onMount } from 'svelte';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -34,6 +35,8 @@
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
+	const wideTeam = new MediaQuery('min-width:40rem');
+	let pending: HTMLHeadingElement;
 	const workspace = useWorkspace();
 	const model = new TeamModel(workspace);
 	const targets = new TargetTimes(workspace);
@@ -90,9 +93,15 @@
 			{@const active = (model.resource.data?.members ?? []).filter(
 				(member) => member.membership.status === 'active',
 			).length}
-			<p class="text-muted-foreground mb-3 text-sm">
-				{workspace.t('ui.ws.team.seats', { used: active, total: seats })}
-			</p>
+			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+				<p class="text-muted-foreground text-sm">
+					{workspace.t('ui.ws.team.seats', { used: active, total: seats })}
+				</p>
+				<Button variant="outline" size="sm" onclick={() => pending.focus()}>
+					<MailOpen class="size-4" />{workspace.t('ui.ws.team.pending')}
+					<span class="bg-muted rounded px-1.5 tabular-nums">{invitations.length}</span>
+				</Button>
+			</div>
 			<SearchInput bind:value={model.search} label={workspace.t('ui.ws.team.search')} class="mb-3 w-full sm:w-72" />
 			<div class="mb-6 rounded-xl border">
 				<Table.Root>
@@ -100,7 +109,9 @@
 						<Table.Row>
 							<Table.Head>{workspace.t('ui.ws.contacts.name')}</Table.Head><Table.Head class="hidden md:table-cell">
 								{workspace.t('ui.ws.team.job_title')}
-							</Table.Head><Table.Head>{workspace.t('ui.role')}</Table.Head><Table.Head class="hidden lg:table-cell">
+							</Table.Head>{#if wideTeam.current}<Table.Head>{workspace.t('ui.role')}</Table.Head>{/if}<Table.Head
+								class="hidden lg:table-cell"
+							>
 								{workspace.t('ui.ws.target.column')}
 							</Table.Head><Table.Head class="hidden xl:table-cell">
 								{workspace.t('ui.ws.team.last_sign_in')}
@@ -112,6 +123,19 @@
 					<Table.Body>
 						{#each model.members as member (member.membership.id)}
 							{@const isMe = member.user.id === workspace.session.user?.id}
+							{@const roleAccess = model.roleAccess(member)}
+							{#snippet memberRole()}
+								{#if roleAccess.mode === 'edit'}<Choice
+										class="w-40 max-w-full"
+										size="sm"
+										value={member.role.id}
+										label={workspace.t('ui.role')}
+										options={model
+											.assignableRoles(member.role.id)
+											.map((role) => ({ value: role.id, label: role.name }))}
+										onchange={(value) => model.changeRole(member.membership.id, value as RoleId)}
+									/>{:else}<ReadonlyValue value={member.role.name} reason={roleAccess.reason} />{/if}
+							{/snippet}
 							<Table.Row class={member.membership.status === 'inactive' ? 'opacity-60' : ''}>
 								<Table.Cell>
 									<div class="flex min-w-0 items-center gap-2">
@@ -129,15 +153,18 @@
 													{member.user.firstName}
 													{member.user.lastName}
 												</a>{#if isMe}
-													<span class="text-muted-foreground text-xs">({workspace.t('ui.ws.team.you')})</span>{/if}
+													<span class="text-muted-foreground ms-1 text-xs">({workspace.t('ui.ws.team.you')})</span>{/if}
 											</p>
 											<!-- On a phone the function stands under the name, where its column is folded away. -->
 											{#if member.membership.jobTitle}<p class="text-muted-foreground truncate text-xs md:hidden">
 													{member.membership.jobTitle}
 												</p>{/if}
-											<p class="text-muted-foreground max-w-[9rem] truncate text-xs sm:max-w-none">
+											<p class="text-muted-foreground text-xs whitespace-normal wrap-anywhere sm:whitespace-nowrap">
 												{member.user.email}
 											</p>
+											{#if !wideTeam.current}<div class="mt-1 text-xs" data-mobile-role>
+													{@render memberRole()}
+												</div>{/if}
 										</div>
 									</div>
 								</Table.Cell>
@@ -152,19 +179,7 @@
 										onsave={(value) => model.setJobTitle(member.membership.id, value)}
 									/>
 								</Table.Cell>
-								<Table.Cell>
-									{@const roleAccess = model.roleAccess(member)}
-									{#if roleAccess.mode === 'edit'}<Choice
-											class="w-32 sm:w-40"
-											size="sm"
-											value={member.role.id}
-											label={workspace.t('ui.role')}
-											options={model
-												.assignableRoles(member.role.id)
-												.map((role) => ({ value: role.id, label: role.name }))}
-											onchange={(value) => model.changeRole(member.membership.id, value as RoleId)}
-										/>{:else}<ReadonlyValue value={member.role.name} reason={roleAccess.reason} />{/if}
-								</Table.Cell>
+								{#if wideTeam.current}<Table.Cell>{@render memberRole()}</Table.Cell>{/if}
 								<Table.Cell class="hidden text-xs lg:table-cell">
 									{@const target = targets.of({ id: member.user.id, name: fullName(member) })}
 									<TargetTimeValue
@@ -220,7 +235,14 @@
 			<TeamHistory {model} />
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>{workspace.t('ui.ws.team.pending')}</Card.Title><Card.Description>
+					<h2
+						tabindex="-1"
+						bind:this={pending}
+						class="scroll-mt-20 rounded text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{workspace.t('ui.ws.team.pending')} · {invitations.length}
+					</h2>
+					<Card.Description>
 						{workspace.t('ui.ws.team.pending_text')}
 					</Card.Description>
 				</Card.Header>
