@@ -132,6 +132,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Schlankes Deployment für codelinks.clinks.ch mit gemeinsamem Caddy, isoliertem Einweg-Runner auf zep und eigenen Ressourcenlimits, Sicherungen und Rücknahme auf debi. [#536](https://github.com/besart951/clinks/issues/536)
 - [x] Teamliste · Rolle unter dem Namen und direkter Sprung zu offenen Einladungen mit Anzahl. [#602](https://github.com/besart951/clinks/issues/602)
 - [x] Nachprüfung mit Playwright und Android-Emulator. Datum und Zeit beim Bearbeiten zuerst, ganze Tage mit Wochensteuerung, erkennbare Filter, vier sichtbare Finanzansichten und Rollenprüfung nach Mandantenwechsel. Flutter synchronisiert mit der aktiven Mandantensitzung und unterscheidet den ersten Abgleich von einem leeren Verzeichnis. [#534](https://github.com/besart951/clinks/issues/534)
+- [x] Rollen · Geschützten Zugriff im Kopf anzeigen und aktive Rechtefilter mobil bündeln. [#601](https://github.com/besart951/clinks/issues/601)
 - [x] Playwright-Rundgang auf Desktop und Handy. Praxiserstellung in der Demo repariert, Passwortwechsel geführt, Rollenentwürfe geklärt und Start, Kontakte, Kalender sowie Rechnungen übersichtlicher dargestellt. [#532](https://github.com/besart951/clinks/issues/532)
 - [x] Gemeinsame Landingpage und getrennte Anwendungen unter `www.clinks.ch` und `codelinks.clinks.ch` auf debi.
 - [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.

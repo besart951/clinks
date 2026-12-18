@@ -52,7 +52,7 @@
 	}
 </script>
 
-<form id="role-form" class="min-w-0 space-y-4" onsubmit={save} novalidate>
+<form id="role-form" class="min-w-0 space-y-2 lg:space-y-4" onsubmit={save} novalidate>
 	<header class="space-y-2">
 		<div class="flex flex-wrap items-end gap-3">
 			<div class="min-w-0 flex-1">
@@ -112,7 +112,13 @@
 					? workspace.t('ui.ws.roles.template', { product: workspace.t(`ui.ws.roles.group_${product}`) })
 					: workspace.t(`ui.ws.roles.kind_${section}`)}
 			</span>
-			<span class="text-muted-foreground">{about}</span>
+			{#if shown && !model.editable(shown)}<span class="text-muted-foreground text-xs font-medium">
+					{workspace.t('ui.ws.access.view_only')}
+				</span>{/if}
+			<span class="text-muted-foreground hidden lg:inline">{about}</span>
+			<span class="lg:hidden">
+				<Toggletip label={workspace.t('ui.ws.roles.about_label')}>{about}</Toggletip>
+			</span>
 		</p>
 		{#if dormant.length > 0}<p class="text-xs text-amber-700 dark:text-amber-400">
 				{workspace.t('ui.ws.roles.dormant', {
