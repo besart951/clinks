@@ -265,11 +265,16 @@
 	</CalendarToolbar>
 
 	<AsyncView resource={model.resource} skeleton="detail">
-		<VisitBoard>
+		<VisitBoard count={model.open.length}>
 			{#snippet visits(toggleControl)}
-				<Card.Root class="group/open h-fit">
+				<Card.Root size="sm" class="group/open h-fit">
 					<Card.Header>
-						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
+						<Card.Title class="flex flex-wrap items-center gap-1.5">
+							<span>{workspace.t('ui.ws.spitex.open_visits')}</span>
+							<span data-open-count class="bg-muted text-muted-foreground rounded-md px-1.5 text-xs tabular-nums">
+								{model.open.length}
+							</span>
+						</Card.Title>
 						<Card.Action class="flex items-center">
 							{#if canWrite}
 								<ClientPicker
@@ -307,7 +312,7 @@
 				{#if !wide.current}
 					{#if canWrite && model.open.length > 0}<Button
 							variant="outline"
-							class="mb-3 min-h-11 w-full"
+							class="mb-2 min-h-11 w-full"
 							disabled={model.assignableOpen.length === 0}
 							onclick={() => model.autoAssign(shown)}
 						>
