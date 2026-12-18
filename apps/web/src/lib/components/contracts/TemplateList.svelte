@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 	import { onMount } from 'svelte';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -11,6 +12,7 @@
 	import AsyncView from '../common/AsyncView.svelte';
 	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
 	import NewTemplateDialog from './NewTemplateDialog.svelte';
+	import StarterLibrary from './StarterLibrary.svelte';
 	import TemplatePreview from './TemplatePreview.svelte';
 	import type { ListView } from '../common/ViewToggle.svelte';
 	import type { TemplateDto } from '@clinks/contracts/contracts';
@@ -34,8 +36,12 @@
 	} = $props();
 	const workspace = useWorkspace();
 	const list = new Resource(workspace.db, [], () => workspace.contractTemplatesRepo.list(scope));
-	const writable = $derived(contractAreas(workspace.session, 'write').length > 0);
-	let busy = $state(false),
+	const writable = $derived(
+		contractAreas(workspace.session, 'write').some((a) => a !== 'finance' && (!scope || a === scope)),
+	);
+	let library = $state(false),
+		added = $state<number | null>(null),
+		busy = $state(false),
 		confirm = $state<ConfirmRequest | null>(null);
 	onMount(() => list.connect());
 	const shown = $derived(
@@ -45,7 +51,11 @@
 		if (busy) return;
 		busy = true;
 		try {
-			await workspace.run(() => workspace.contractTemplatesRepo.seed());
+			const locale = workspace.i18n.locale === 'de-CH' ? 'de-CH' : 'en-US';
+			const keys = contractStarterTemplates
+				.filter((t) => t.locale === locale && (!scope || t.scope === scope))
+				.map((t) => t.key);
+			if (keys.length) await workspace.run(() => workspace.contractTemplatesRepo.seed({ keys, locale }));
 			await list.reload();
 		} finally {
 			busy = false;
@@ -89,6 +99,32 @@
 	</DropdownMenu.Root>
 {/snippet}
 
+{#if writable}
+	<div class="flex flex-wrap items-center gap-2">
+		<Button
+			variant="outline"
+			class="min-h-11"
+			onclick={() => {
+				added = null;
+				library = true;
+			}}
+		>
+			{workspace.t('ui.ws.contract.library')}
+		</Button>
+		{#if added !== null}<span role="status" class="text-muted-foreground text-sm">
+				{workspace.t(added ? 'ui.ws.contract.library_done' : 'ui.ws.contract.library_exists', { count: added })}
+			</span>{/if}
+	</div>
+	{#if library}<StarterLibrary
+			{scope}
+			close={() => (library = false)}
+			added={(count) => {
+				added = count;
+				library = false;
+				void list.reload();
+			}}
+		/>{/if}
+{/if}
 <AsyncView resource={list}>
 	{#snippet children(rows)}
 		{#if rows.length === 0}
@@ -145,7 +181,7 @@
 					<Table.Body>
 						{#each shown as t (t.id)}{@const editable = canAccessContracts(workspace.session, t.scope, 'write')}
 							<Table.Row class="group">
-								<Table.Cell class="font-medium [overflow-wrap:anywhere]">
+								<Table.Cell class="font-medium whitespace-normal [overflow-wrap:anywhere]">
 									{#if editable}<button
 											type="button"
 											class="min-h-9 text-left hover:underline"

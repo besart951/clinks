@@ -1,5 +1,7 @@
 import type { Tx } from '@clinks/db/scope';
 import {
+	completeContractTerms,
+	requiredContractTerms,
 	resolveContractPlaceholders,
 	type ContractPlaceholderContext,
 	type ContractScope,
@@ -142,7 +144,17 @@ export async function issueContractFromTemplate(
 	const now = services.now(),
 		c = await context(tx, scope.tenantId, input.partyId, scope.userId, template.scope, now);
 	const doc = input.documentJsonOverride ?? version.documentJson;
-	const resolved = doc ? resolveContractPlaceholders(doc, c.values) : null;
+	const terms = { ...input.terms };
+	if (booking && requiredContractTerms(doc).includes('booking.cancellationHours')) {
+		const config = await tx
+			.selectFrom('bookingSettings')
+			.select('cancellationCutoffHours')
+			.where('tenantId', '=', scope.tenantId)
+			.executeTakeFirstOrThrow();
+		terms['booking.cancellationHours'] = String(config.cancellationCutoffHours);
+	}
+	if (!completeContractTerms(doc, terms)) throw invalid();
+	const resolved = doc ? resolveContractPlaceholders(doc, { ...c.values, ...terms }) : null;
 	const snapshotJson = resolved
 		? { ...resolved, attrs: { ...resolved.attrs, practiceName: c.practice, patientName: c.patient } }
 		: null;

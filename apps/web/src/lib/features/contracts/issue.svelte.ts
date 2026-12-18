@@ -1,3 +1,5 @@
+import { requiredContractTerms, completeContractTerms, type ContractTerms } from '@clinks/domain/contracts';
+import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 import { newId } from '@clinks/domain/ids';
 import type {
 	ContractDocument,
@@ -12,6 +14,8 @@ import type { TemplateDetail, IssueRequest, Signature } from '#lib/data/contract
 export type Recipient = { id: string; name: string; email?: string | null };
 export class IssueModel {
 	step = $state(1);
+	terms = $state<ContractTerms>({});
+	batch = $state<string[] | null>(null);
 	templates = $state.raw<TemplateDto[]>([]);
 	template = $state.raw<TemplateDetail | null>(null);
 	working = $state(false);
@@ -32,12 +36,65 @@ export class IssueModel {
 		readonly scope: ContractScope,
 		readonly recipient: Recipient,
 	) {}
-	async start() {
+	termKeys = $derived(requiredContractTerms(this.document));
+	get values(): ContractTerms {
+		return Object.fromEntries(this.termKeys.map((k) => [k, this.terms[k]?.trim() ?? '']));
+	}
+	checkTerms() {
+		if (completeContractTerms(this.document, this.values)) {
+			this.error = '';
+			return true;
+		}
+		this.error = this.workspace.t('ui.ws.contract.terms_check');
+		this.step = 2;
+		return false;
+	}
+	togglePackage() {
+		if (this.batch) {
+			this.batch = null;
+			return;
+		}
+		const locale = this.workspace.i18n.locale;
+		const recommended = contractStarterTemplates.filter(
+			(t) => t.scope === this.scope && t.recommended && t.locale === locale,
+		);
+		this.batch = recommended.flatMap((t) =>
+			this.templates.filter((r) => r.locale === locale && r.starterKey === t.key).map((r) => r.id),
+		);
+	}
+	async review() {
+		if (this.batch) {
+			if (!this.batch.length) {
+				this.error = this.workspace.t('ui.ws.contract.select_template');
+				return;
+			}
+			if (this.templateId !== this.batch[0] || !this.template) await this.select(this.batch[0]);
+		}
+		if (this.template) {
+			this.error = '';
+			this.step = 2;
+		}
+	}
+	async install() {
+		const locale = this.workspace.i18n.locale === 'de-CH' ? 'de-CH' : 'en-US';
+		const keys = contractStarterTemplates
+			.filter((t) => t.scope === this.scope && t.locale === locale)
+			.map((t) => t.key);
+		if (!keys.length) return;
+		await this.workspace.run(async () => {
+			await this.workspace.contractTemplatesRepo.seed({ keys, locale });
+			await this.start();
+		});
+	}
+	async start(pending?: string[]) {
 		try {
 			this.templates = (await this.workspace.contractTemplatesRepo.list(this.scope)).filter(
 				(t) => !!t.currentVersionId,
 			);
-			if (this.templates.length === 1) await this.select(this.templates[0].id);
+			if (pending?.length) {
+				this.batch = pending.filter((id) => this.templates.some((t) => t.id === id));
+				await this.review();
+			} else if (this.templates.length === 1) await this.select(this.templates[0].id);
 		} catch (e) {
 			this.error = this.workspace.message(e);
 		}
@@ -52,9 +109,13 @@ export class IssueModel {
 			const t = await this.workspace.contractTemplatesRepo.get(id);
 			if (seq !== this.seq) return;
 			this.template = t;
+			this.terms =
+				t.cancellationHours === undefined ? {} : { 'booking.cancellationHours': String(t.cancellationHours) };
+			this.place = '';
+			this.useSaved = false;
 			this.document = t.version?.documentJson ? structuredClone(t.version.documentJson) : null;
 			this.signers = (t.version?.signerRoles ?? []).map((r, i, all) => {
-				const primary = i === all.findIndex((x) => x.kind === 'external');
+				const primary = r.key !== 'representative' && i === all.findIndex((x) => x.kind === 'external');
 				return {
 					roleKey: r.key,
 					signerName: r.kind === 'practice' ? this.workspace.session.displayName : primary ? this.recipient.name : '',
@@ -83,7 +144,7 @@ export class IssueModel {
 		return this.template?.version?.signerRoles.find((r) => r.key === key) as ContractSignerRole;
 	}
 	async issue() {
-		if (this.working || !this.template) return;
+		if (this.working || !this.template || !this.checkTerms()) return;
 		this.error = '';
 		this.working = true;
 		try {
@@ -110,6 +171,7 @@ export class IssueModel {
 				partyId: this.recipient.id,
 				delivery: this.delivery,
 				linkDocument: false,
+				...(this.termKeys.length ? { terms: this.values } : {}),
 				signers,
 				...(this.template.kind === 'editor' && this.document
 					? { documentJsonOverride: $state.snapshot(this.document) }

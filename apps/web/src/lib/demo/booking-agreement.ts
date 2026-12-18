@@ -1,3 +1,4 @@
+import { requiredContractTerms } from '@clinks/domain/contracts';
 import type { TenantId, UserId } from '@clinks/domain/ids';
 import { publicDemoStore } from './contracts/public.ts';
 import { demoRecords } from './contracts/records.ts';
@@ -11,6 +12,7 @@ export interface BookingAgreementInput {
 	requestId: string;
 	email: string;
 	practiceName: string;
+	cancellationHours: number;
 }
 /** Called by the verified mock hold flow only. The remote build uses the transactional server issuer. */
 export async function issueBookingAgreement(input: BookingAgreementInput): Promise<string | null> {
@@ -28,6 +30,9 @@ export async function issueBookingAgreement(input: BookingAgreementInput): Promi
 	if (!role) return null;
 	const created = await demoRecords(store).issue({
 		requestId: input.requestId,
+		terms: requiredContractTerms(template?.version?.documentJson).includes('booking.cancellationHours')
+			? { 'booking.cancellationHours': String(input.cancellationHours) }
+			: undefined,
 		partyId: input.patientId,
 		templateId: input.templateId,
 		delivery: 'link',

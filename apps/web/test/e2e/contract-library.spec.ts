@@ -1,0 +1,79 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
+import { layoutProblems } from './layout-probe.ts';
+test.skip(!!process.env.VITE_API_URL, 'Uses the synthetic practice.');
+for (const [width, height] of [
+	[1440, 900],
+	[390, 844],
+	[320, 700],
+	[844, 390],
+]) {
+	test(
+		'previews a nursing contract and prepares a physiotherapy intake package at ' + width,
+		{ tag: ['@contracts', '@spitex', '@physio'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await signIn(page);
+			const dialog = page.getByRole('dialog');
+			async function open(scope: string) {
+				await page.setViewportSize({ width: 1440, height: 900 });
+				const workspace = page.getByRole('button', { name: 'Arbeitsbereich' });
+				const expand = page.getByRole('button', { name: 'Navigation ausklappen' });
+				await expect(workspace.or(expand).first()).toBeVisible();
+				if (await expand.isVisible()) await expand.click();
+				await workspace.click();
+				const tenant = scope === 'spitex' ? 'Stille Spitex Seeland' : 'Stille Physio';
+				await page.getByRole('menuitem', { name: tenant, exact: true }).click();
+				await expect(workspace).toContainText(tenant);
+				await page.setViewportSize({ width, height });
+				await page.goto('/#/contracts?tab=templates&scope=' + scope);
+				await page.getByRole('button', { name: 'Vorlagenbibliothek' }).click();
+			}
+			async function check() {
+				await expect.poll(() => layoutProblems(page)).toEqual([]);
+				expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
+			}
+			await open('spitex');
+			await dialog.getByRole('button', { name: /Vorschau.*Pflegevertrag/ }).click();
+			await expect(dialog.getByText(/Franchise und Selbstbehalt/)).toBeVisible();
+			await check();
+			await page.screenshot({ path: test.info().outputPath('spitex-' + width + '.png') });
+			await page.keyboard.press('Escape');
+			await expect(dialog).toHaveCount(0);
+			await open('physio');
+			await dialog.getByRole('button', { name: 'Aufnahmepaket' }).click();
+			await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(2);
+			await expect(dialog.getByRole('checkbox', { name: /Informationsaustausch/ })).not.toBeChecked();
+			await dialog.getByRole('button', { name: /Auswahl übernehmen/ }).click();
+			await expect(dialog).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Behandlungsvertrag', exact: true })).toBeVisible();
+			await page.goto('/#/physio');
+			await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
+			const section = page.locator('[id="section-patient.contracts"]');
+			await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
+			await dialog.getByRole('button', { name: 'Aufnahmepaket' }).click();
+			await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(2);
+			const next = dialog.getByRole('button', { name: 'Weiter' });
+			await next.click();
+			const hours = dialog.getByRole('spinbutton', { name: /Absagefrist/ });
+			await hours.fill('200');
+			await next.click();
+			await expect(hours).toBeFocused();
+			await hours.fill('36');
+			await check();
+			await page.screenshot({ path: test.info().outputPath('physio-' + width + '.png') });
+			await next.click();
+			await expect(dialog.getByText('36', { exact: true })).toBeVisible();
+			await dialog.getByRole('button', { name: 'Zur Unterschrift freigeben' }).click();
+			const link = section.getByRole('textbox', { name: /Unterschriftslink/ });
+			await expect(link).toHaveValue(/contract-sign/);
+			const url = await link.inputValue();
+			await section.getByRole('button', { name: /Nächstes Dokument/ }).click();
+			await expect(dialog.getByRole('heading', { name: 'Datenschutzinformation' })).toBeVisible();
+			await check();
+			await page.goto(url);
+			await expect(page.locator('.sign-paper')).toContainText('36 Stunden');
+			await expect(page.locator('.sign-paper')).not.toContainText('{{');
+		},
+	);
+}

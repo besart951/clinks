@@ -59,7 +59,8 @@ export type ContractSignerRole = {
 };
 
 /** An online booking supplies the patient's verified identity for exactly one required external signer. */
-export function bookingContractSigner(roles: readonly ContractSignerRole[]) {
+export function bookingContractSigner(roles: readonly ContractSignerRole[], document?: ContractDocument | null) {
+	if (requiredContractTerms(document).some((key) => key !== 'booking.cancellationHours')) return null;
 	const required = roles.filter((role) => role.required);
 	return required.length === 1 && required[0].kind === 'external' ? required[0] : null;
 }
@@ -128,6 +129,41 @@ export type ContractAuditEvent = {
 	eventType: ContractEventType;
 	createdAt: string;
 };
+// Only these terms come from the issuer. Identity and practice data stay server-owned.
+export const contractTerms = [
+	'booking.cancellationHours',
+	'care.startDate',
+	'care.referencePerson',
+	'care.patientContribution',
+	'pricing.hourlyRate',
+	'physio.referringDoctor',
+	'employee.workload',
+	'terms.contact',
+	'terms.duration',
+	'terms.price',
+	'terms.payment',
+	'terms.schedule',
+	'terms.access',
+	'terms.services',
+	'terms.emergency',
+	'terms.minimum',
+	'terms.inventory',
+	'terms.handover',
+	'terms.return',
+	'terms.recipients',
+	'terms.purpose',
+	'terms.data',
+	'terms.channel',
+	'terms.representative',
+	'terms.plan',
+	'terms.limit',
+	'terms.coverage',
+	'terms.termination',
+	'terms.retention',
+	'terms.transfer',
+] as const;
+export type ContractTerm = (typeof contractTerms)[number];
+export type ContractTerms = Partial<Record<ContractTerm, string>>;
 export const contractPlaceholders = [
 	'practice.name',
 	'practice.address',
@@ -145,8 +181,34 @@ export const contractPlaceholders = [
 	'party.insurer',
 	'issuer.name',
 	'issue.date',
+	...contractTerms,
 ] as const;
 export type ContractPlaceholderContext = Partial<Record<(typeof contractPlaceholders)[number], string>>;
+export function requiredContractTerms(document?: ContractDocument | null): ContractTerm[] {
+	const keys = new Set<ContractTerm>();
+	function collect(node: ContractDocumentNode) {
+		if (node.type === 'placeholder') {
+			const term = contractTerms.find((key) => key === node.attrs?.key);
+			if (term) keys.add(term);
+		}
+		for (const child of node.content ?? []) collect(child);
+	}
+	if (document) collect(linkContractPlaceholders(document));
+	return [...keys];
+}
+export function completeContractTerms(document: ContractDocument | null | undefined, values: ContractTerms = {}) {
+	const keys = requiredContractTerms(document);
+	return (
+		keys.length === Object.keys(values).length &&
+		keys.every((key) => {
+			const value = values[key]?.trim();
+			if (key === 'booking.cancellationHours')
+				return !!value && /^(0|[1-9][0-9]{0,2})$/u.test(value) && Number(value) <= 168;
+			if (key === 'pricing.hourlyRate') return !!value && /^[0-9]{1,6}([.,][0-9]{1,2})?$/u.test(value);
+			return !!value && !value.includes('{{') && value.length <= 1000;
+		})
+	);
+}
 function placeholderValue(key: string, context: ContractPlaceholderContext): string | undefined {
 	const supported = contractPlaceholders.find((value) => value === key);
 	return supported ? (context[supported] ?? '') : undefined;
@@ -166,7 +228,10 @@ export function resolveContractPlaceholders(
 		if (node.type === 'text' && node.text !== undefined)
 			return {
 				...node,
-				text: node.text.replace(/\{\{([\w.]+)\}\}/gu, (match, key: string) => placeholderValue(key, context) ?? match),
+				text: node.text.replace(
+					/\{\{\s*([\w.]+)\s*\}\}/gu,
+					(match, key: string) => placeholderValue(key, context) ?? match,
+				),
 			};
 		return node.content
 			? { ...node, content: node.content.map(resolve).filter((child) => child.type !== 'text' || child.text) }

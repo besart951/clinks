@@ -2,6 +2,7 @@ import { receiptUncertain } from '#lib/data/contracts/repositories';
 import { contractLogo } from '#lib/data/contracts/logo';
 import { newId } from '@clinks/domain/ids';
 import {
+	requiredContractTerms,
 	contractTextDocument,
 	linkContractPlaceholders,
 	resolveContractPlaceholders,
@@ -13,6 +14,7 @@ import {
 import { templateInput, versionInput, type TemplateInput, type VersionInput } from '@clinks/contracts/contracts';
 import type { Workspace } from '#lib/workspace.svelte';
 import type { TemplateDetail } from '#lib/data/contracts/repositories';
+import { placeholderLabel } from './placeholders';
 import { fieldLabel } from './access';
 import { newOverlay } from './overlay';
 /** The inspector's tabs beside the document. */
@@ -185,6 +187,8 @@ export class Studio {
 			'issuer.name': this.workspace.session.displayName,
 			'issue.date': this.workspace.i18n.date(new Date().toISOString()),
 		};
+		for (const key of requiredContractTerms(this.version.documentJson))
+			context[key] = '[' + placeholderLabel(this.workspace.t.bind(this.workspace), key) + ']';
 		return resolveContractPlaceholders(this.version.documentJson ?? contractTextDocument(''), context);
 	}
 	async preview(): Promise<Blob> {
