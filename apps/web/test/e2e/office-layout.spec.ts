@@ -1189,6 +1189,8 @@ for (const width of [1440, 390]) {
 				.locator('details')
 				.filter({ has: page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }) });
 			await expect(own).not.toHaveAttribute('open');
+			await expect(page.getByText('Maximal 1 MB pro Datei', { exact: true })).toBeVisible();
+			await expect(page.getByRole('progressbar')).toHaveCount(0);
 			await own.locator('summary').click();
 			expect(await own.getByRole('radio').count()).toBeGreaterThanOrEqual(3);
 			await own.getByRole('radio').first().check();

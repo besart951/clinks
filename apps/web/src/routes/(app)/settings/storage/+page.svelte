@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
+	import HardDrive from '@lucide/svelte/icons/hard-drive';
+	import Cable from '@lucide/svelte/icons/cable';
+
 	import { onMount, tick } from 'svelte';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 	import Info from '@lucide/svelte/icons/info';
@@ -16,7 +20,11 @@
 
 	const workspace = useWorkspace();
 	const model = new StorageSettingsModel(workspace);
-	onMount(() => void model.load());
+	const size = (bytes: number) => formatStorage(bytes, (n) => workspace.i18n.number(n));
+	onMount(() => {
+		void model.load();
+		return model.capacity?.connect();
+	});
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
@@ -44,19 +52,44 @@
 			</Button>
 		</Alert.Root>
 	{:else}
-		<form class="space-y-4" aria-labelledby="storage-title" onsubmit={save} novalidate>
-			<Card.Root>
+		<form class="grid min-w-0 gap-3" aria-labelledby="storage-title" onsubmit={save} novalidate>
+			<Card.Root size="sm" class="rounded-[var(--detail-radius)] border ring-0">
 				<Card.Header>
-					<Card.Title id="storage-title">{workspace.t('ui.ws.storage.location')}</Card.Title>
+					<Card.Title id="storage-title">
+						<h2 class="flex items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+							<HardDrive class="size-4" aria-hidden="true" />{workspace.t('ui.ws.storage.location')}
+						</h2>
+					</Card.Title>
 					<Card.Description>{workspace.t('ui.ws.storage.location_text')}</Card.Description>
 				</Card.Header>
-				<Card.Content><StorageProviderPicker {model} /></Card.Content>
+				<Card.Content class="grid min-w-0 gap-3">
+					<StorageProviderPicker {model} />
+					<div class="grid min-w-0 gap-1 border-t pt-3 text-xs">
+						{#if model.capacity?.data}
+							{@const capacity = model.capacity.data}
+							<p class="font-medium tabular-nums">
+								{workspace.t('ui.ws.documents.capacity', { used: size(capacity.used), limit: size(capacity.limit) })}
+							</p>
+							<progress
+								aria-label={workspace.t('ui.ws.documents.storage')}
+								max={Math.max(1, capacity.limit)}
+								value={capacity.used}
+								class="h-2 w-full accent-primary"
+							></progress>
+							<p class="text-muted-foreground">{workspace.t('ui.ws.documents.capacity_note')}</p>
+						{:else}<p class="text-muted-foreground">{workspace.t('ui.ws.documents.file_limit')}</p>{/if}
+					</div>
+				</Card.Content>
 			</Card.Root>
 
 			{#if model.provider !== 'clinks'}
-				<Card.Root>
+				<Card.Root size="sm" class="rounded-[var(--detail-radius)] border ring-0">
 					<Card.Header>
-						<Card.Title>{workspace.t('ui.ws.storage.connection')}</Card.Title>
+						<Card.Title>
+							<h2 class="flex items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+								<Cable class="size-4" aria-hidden="true" />{workspace.t('ui.ws.storage.connection')}
+							</h2>
+						</Card.Title>
 						<Card.Description>{workspace.t(`ui.ws.storage.connection_${model.provider}`)}</Card.Description>
 					</Card.Header>
 					<Card.Content class="space-y-4">

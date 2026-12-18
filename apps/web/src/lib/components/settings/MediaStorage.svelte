@@ -2,7 +2,9 @@
 	import { onMount } from 'svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { StorageInventory, StorageTarget } from '@clinks/contracts/media-settings';
-	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import Database from '@lucide/svelte/icons/database';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -65,19 +67,19 @@
 	});
 </script>
 
-<SettingsCard card={{ title: t('title') }}>
+<AccordionSection section={{ id: 'media.storage.' + scope, icon: Database, title: t('title') }}>
 	<div class="grid min-w-0 gap-4 text-sm">
 		{#if error}<p role="alert" class="text-destructive">{error}</p>{/if}
 		{#if data}
-			<div class="grid gap-3 sm:grid-cols-2">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
 				{#each targets as target (target)}
 					{@const stats = usage(target)}
-					<div class="grid content-start gap-2 rounded-lg border p-3">
+					<div class="bg-muted/40 grid min-w-0 content-start gap-2 rounded-lg border p-3 [overflow-wrap:anywhere]">
 						<h3 class="font-medium">{label(target)}</h3>
 						{#if data.available[target]}
 							<p class="text-muted-foreground">{t('versions')} · {stats.count} · {bytes(stats.size)}</p>
 						{:else}<p class="text-muted-foreground">{t('unavailable')}</p>{/if}
-						{#if data.active === target}<p class="text-primary">{t('active')}</p>
+						{#if data.active === target}<p class="text-foreground text-xs font-semibold">{t('active')}</p>
 						{:else if data.available[target]}
 							{#if pending === target}
 								<p>{t('notice')}</p>
@@ -187,4 +189,4 @@
 			{t('refresh')}
 		</Button>
 	</div>
-</SettingsCard>
+</AccordionSection>
