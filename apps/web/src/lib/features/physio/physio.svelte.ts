@@ -79,7 +79,7 @@ export interface PatientRow {
 export class PatientsModel {
 	readonly resource: Resource<PatientRow[]>;
 	search = $state('');
-	filter = $state<'all' | 'alerts' | 'week'>('all');
+	filter = $state<'all' | 'alerts' | 'scheduledAlerts' | 'week'>('all');
 
 	constructor(workspace: Workspace) {
 		this.resource = new Resource(
@@ -118,20 +118,26 @@ export class PatientsModel {
 		);
 	}
 
-	get rows(): PatientRow[] {
+	get matchingPatients() {
 		const query = this.search.trim().toLowerCase();
+		return (this.resource.data ?? []).filter(
+			(row) =>
+				!query ||
+				`${row.patient.name} ${row.insurer} ${row.patient.contactable.phone ?? ''}`.toLowerCase().includes(query),
+		);
+	}
+	get scheduledAlerts() {
+		return this.matchingPatients.filter((row) => row.alert !== null && row.next !== null);
+	}
+	get rows(): PatientRow[] {
 		const weekEnd = addDays(today(), 7);
-		return (this.resource.data ?? [])
-			.filter(
-				(row) =>
-					!query ||
-					`${row.patient.name} ${row.insurer} ${row.patient.contactable.phone ?? ''}`.toLowerCase().includes(query),
-			)
-			.filter(
-				(row) =>
-					this.filter === 'all' ||
-					(this.filter === 'alerts' ? row.alert !== null : row.next !== null && row.next.start.slice(0, 10) <= weekEnd),
-			)
+		const rows = this.filter === 'scheduledAlerts' ? this.scheduledAlerts : this.matchingPatients;
+		return rows
+			.filter((row) => {
+				if (this.filter === 'alerts') return row.alert !== null;
+				if (this.filter === 'week') return row.next !== null && row.next.start.slice(0, 10) <= weekEnd;
+				return true;
+			})
 			.sort((left, right) => byPartyName(left.patient, right.patient));
 	}
 }

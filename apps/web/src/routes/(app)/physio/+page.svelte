@@ -53,7 +53,11 @@
 	</span>
 {/snippet}
 {#snippet insurerCell(row: PatientRow)}{row.insurer || '—'}{/snippet}
-{#snippet nextCell(row: PatientRow)}{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}{/snippet}
+{#snippet nextCell(row: PatientRow)}
+	{#if row.next}<time class="font-semibold tabular-nums" datetime={row.next.start}>
+			{workspace.i18n.dateTime(row.next.start)}
+		</time>{:else}—{/if}
+{/snippet}
 {#snippet prescriptionCell(row: PatientRow)}
 	{#if row.progress}
 		{@const progress = row.progress}
@@ -92,11 +96,11 @@
 		{/snippet}
 	</PageHeader>
 	<!-- What needs doing first: a click shows exactly these patients. -->
-	{@const alerts = (model.resource.data ?? []).filter((row) => row.alert && row.next).length}
-	{#if alerts > 0 && model.filter !== 'alerts'}<button
+	{@const alerts = model.scheduledAlerts.length}
+	{#if alerts > 0 && model.filter === 'all'}<button
 			type="button"
 			class="mb-3 flex w-full items-center gap-2 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-start text-sm"
-			onclick={() => (model.filter = 'alerts')}
+			onclick={() => (model.filter = 'scheduledAlerts')}
 		>
 			<TriangleAlert class="size-4 shrink-0 text-[var(--warning)]" />{workspace.t('ui.ws.physio.alerts_hint', {
 				count: alerts,
@@ -116,11 +120,13 @@
 					label={workspace.t('ui.ws.physio.show')}
 					options={[
 						{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
+						{ value: 'scheduledAlerts', label: workspace.t('ui.ws.physio.scheduled_alerts') },
 						{ value: 'alerts', label: workspace.t('ui.ws.physio.with_alerts') },
 						{ value: 'week', label: workspace.t('ui.ws.physio.this_week') },
 					]}
 					onchange={(value) => {
-						if (value === 'all' || value === 'alerts' || value === 'week') model.filter = value;
+						if (value === 'scheduledAlerts' || value === 'all' || value === 'alerts' || value === 'week')
+							model.filter = value;
 					}}
 				/>
 			</FilterField>
@@ -135,8 +141,8 @@
 			onrowclick={(row) => navigate(`/physio/${row.patient.id}`)}
 			columns={[
 				{ id: 'patient', label: workspace.t('ui.ws.physio.patient'), kind: 'primary', cell: patientCell },
-				{ id: 'insurer', label: workspace.t('ui.ws.field.insurer'), from: 'md', cell: insurerCell },
 				{ id: 'next', label: workspace.t('ui.ws.physio.next_appointment'), cell: nextCell },
+				{ id: 'insurer', label: workspace.t('ui.ws.field.insurer'), from: 'md', cell: insurerCell },
 				{ id: 'prescription', label: workspace.t('ui.ws.physio.prescription'), from: 'lg', cell: prescriptionCell },
 				{
 					id: 'alerts',
