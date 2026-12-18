@@ -24,6 +24,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] [PostgreSQL-Kosten der Synchronisation](ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
 - [x] [Rollenabhängige Sync-Abos](ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)
 - [x] [Aufgaben, Kontakte und Mandantenwechsel](ops/ablaufpruefung-551.md) auf Desktop und Handy geprüft. Neue Karten sichtbar machen, gelöschte Akten schliessen und ausstehende Änderungen nach Offline-Neuladen schützen. [#551](https://github.com/besart951/clinks/issues/551)
+- [x] Statusspalten auf dem Handy in voller Breite, Aufgabenfilter hinter der gemeinsamen Filtertaste. [#599](https://github.com/besart951/clinks/issues/599)
 - [x] [Datenbedarf für die Synchronisation](ops/sync-bedarf.md) pro Rolle, Modul und Offline-Ablauf mit Abgleich gegen die PowerSync-Regeln. [#550](https://github.com/besart951/clinks/issues/550)
 - [x] Isolierter Lasttest mit 100 Sitzungen, zwei PowerSync-Profilen und Ressourcenmessung je Dienst. [#549](https://github.com/besart951/clinks/issues/549)
 - [x] Rechnungssuche vom Listenende erreichen, Namen in kurzen Terminen priorisieren und bei einer Zugriffssperre Rolle und Abgleich lokal anzeigen. [#538](https://github.com/besart951/clinks/issues/538)

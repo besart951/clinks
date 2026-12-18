@@ -102,7 +102,7 @@
 		return board.querySelector<HTMLElement>('[data-column]')?.offsetWidth ?? board.clientWidth;
 	}
 	function showColumn(index: number) {
-		board.scrollTo({ left: index * (columnWidth() + 12), behavior: 'smooth' });
+		board.scrollTo({ left: index * (columnWidth() + 12) });
 	}
 	let chips = $state<HTMLElement>();
 	function followScroll() {
@@ -160,7 +160,7 @@
 	bind:this={board}
 	data-board
 	onscroll={followScroll}
-	class="-mx-1 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-1 pt-1 pb-4 md:snap-none"
+	class="-mx-1 flex snap-x snap-mandatory scroll-px-1 motion-safe:scroll-smooth items-start gap-3 overflow-x-auto px-1 pt-1 pb-4 md:snap-none"
 	{@attach (node) => drag.attach(node)}
 >
 	{#each model.columns as column (column.status)}
@@ -168,7 +168,7 @@
 		<section
 			data-column={column.status}
 			aria-labelledby="column-{column.status}"
-			class="group/column flex w-[88%] shrink-0 snap-start flex-col gap-2 rounded-xl p-2 sm:w-[272px] transition-colors duration-200 {drag
+			class="group/column flex w-full shrink-0 snap-start flex-col gap-2 rounded-xl p-2 md:w-[272px] transition-colors duration-200 {drag
 				.target?.status === column.status && drag.liftedId
 				? 'bg-muted ring-border ring-1 ring-inset'
 				: 'bg-muted/40'}"
