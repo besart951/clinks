@@ -51,3 +51,15 @@ Open the changed flow from the same entry point a user takes. A profile page can
 - Open a new record, a populated record and a read-only record. Show required fields, existing values and validation errors on entry. Offer empty optional inputs through “Feld hinzufügen” and keep related inputs, such as the parts of an address, together.
 - For a list of records, show the existing rows and a named action such as “Beziehung hinzufügen”. Open one editor when requested. Check that adding, cancelling and saving are keyboard accessible, and that focus returns to a useful control.
 - Verify that revealing or dismissing an empty input preserves saved values. On a phone, open the menu and its longest option, then reach the field, its error and the save action.
+
+## Reproduzierbarer Dialogvergleich
+
+`visual-contrast.spec.ts` öffnet die Kontakterfassung mit einer ungültigen PLZ im Demo-Arbeitsbereich. Bei 390 und 1440 px in beiden Themes prüft der Test den Fehlerfokus und den Textkontrast von Beschriftung, Fehlermeldung und Speichern. Die Prüfung gilt für deckende sRGB-Farben auf einfarbigen Flächen. Der normale Testlauf hängt die Bilder als Testanhänge an. Die bestehende Ladeprüfung in `mobile.spec.ts` prüft die verzögerte Anzeige bei langsamen Antworten.
+
+Für den Pixelvergleich unter Linux mit dem im Projekt fixierten Playwright-Chromium in `apps/web` ausführen.
+
+```sh
+CLINKS_VISUAL=1 PLAYWRIGHT_CHANNEL=chromium pnpm exec playwright test visual-contrast.spec.ts
+```
+
+Gleiche Browser-, Schrift- und Betriebssystemversionen verwenden. Die Grenze beträgt 0,1 Prozent abweichende Pixel. Referenzbilder nur bei einer beabsichtigten Änderung mit `--update-snapshots` neu erstellen und die Unterschiede im PR prüfen.
