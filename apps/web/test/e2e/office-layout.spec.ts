@@ -1879,3 +1879,32 @@ test('opens a newly created task without discarding the board search', { tag: '@
 	await expect(search).toHaveValue('Hygiene');
 	await expect(page.getByRole('button', { name: title, exact: true })).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+	test('preserves the chosen calendar date and filter at ' + width + 'px', { tag: '@calendar' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await signIn(page);
+		await page.goto('/#/calendar?view=calendar&unit=month&date=2026-11-24&types=appointments');
+		const date = page.locator('button[aria-current="true"]').filter({ hasText: /^24$/ });
+		await expect(date).toBeVisible();
+		if (width === 390)
+			await date
+				.locator('..')
+				.getByRole('button', { name: /Termin/ })
+				.click();
+		else await date.click();
+		await expect(page).toHaveURL(/unit=day/);
+		await page.getByRole('tab', { name: 'Liste', exact: true }).click();
+		await expect(page).toHaveURL(/view=list/);
+		await expect(page).toHaveURL(/date=2026-11-24/);
+		await expect(page).toHaveURL(/types=appointments/);
+		await page
+			.getByRole('group', { name: 'Zeitraum' })
+			.filter({ visible: true })
+			.getByRole('button', { name: 'Monat' })
+			.click();
+		await expect(page).toHaveURL(/unit=month/);
+		await expect(page).toHaveURL(/date=2026-11-24/);
+		await expect(page).toHaveURL(/types=appointments/);
+	});
+}

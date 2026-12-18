@@ -25,12 +25,12 @@
 	/** `days` are the weeks of the month without hidden weekdays, so each row has as many days as there are columns. */
 	let {
 		days,
-		month,
+		anchor,
 		handlers,
 		selectedId = $bindable(null),
 	}: {
 		days: CalendarDate[];
-		month: string;
+		anchor: CalendarDate;
 		handlers: MonthHandlers;
 		/** The marked appointment, as in the time grid: a click marks it, a double click opens it. */
 		selectedId?: string | null;
@@ -78,21 +78,38 @@
 		{#each days as day (day)}
 			{@const items = handlers.appointmentsOn(day)}
 			<div
-				class="min-h-28 border-r border-b p-1.5 text-xs {day.slice(0, 7) !== month
+				class="@container min-h-16 border-r border-b px-0.5 py-1 md:min-h-28 md:p-1.5 text-xs {day.slice(0, 7) !==
+				anchor.slice(0, 7)
 					? 'bg-muted/40 text-muted-foreground'
 					: ''} {isoWeekday(day) >= 6 ? 'bg-muted/20' : ''}"
 			>
 				<button
-					class="mb-1 grid size-6 place-items-center rounded-full hover:bg-muted {day === today()
+					class="mx-auto @[6rem]:mx-0 mb-1 grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
+					today()
 						? 'bg-primary text-primary-foreground hover:bg-primary'
 						: ''}"
 					onclick={() => handlers.day(day)}
+					aria-current={day === anchor ? 'true' : undefined}
 					aria-label={workspace.i18n.date(day)}
 				>
 					{Number(day.slice(8))}
 				</button>
 				{#if handlers.allDay}<div class="mb-1">{@render handlers.allDay(day)}</div>{/if}
-				<ul class="space-y-0.5">
+				{#if items.length}
+					<button
+						type="button"
+						class="mx-auto flex h-7 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
+						aria-label={workspace.i18n.date(day) +
+							' · ' +
+							(items.length === 1
+								? workspace.t('ui.ws.calendar.appointment_count_one')
+								: workspace.t('ui.ws.calendar.appointment_count', { count: items.length }))}
+						onclick={() => handlers.day(day)}
+					>
+						<span aria-hidden="true" class="size-1.5 rounded-full bg-primary"></span>{items.length}
+					</button>
+				{/if}
+				<ul class="hidden space-y-0.5 @[6rem]:block">
 					{#each items.slice(0, 3) as appointment (appointment.id)}
 						<li>
 							<button
@@ -108,8 +125,16 @@
 							>
 								<span class="size-1.5 shrink-0 rounded-full" style:background-color={handlers.color(appointment)}
 								></span>
-								<span class="tabular-nums">{workspace.i18n.time(appointment.start)}</span>
-								<span class="truncate">{handlers.label?.(appointment) ?? appointment.title}</span>
+								<span class="shrink-0 tabular-nums">
+									{workspace.i18n.time(appointment.start)}<span class="sr-only">
+										–{workspace.i18n.time(appointment.end)}
+									</span>
+								</span>
+								<span class="truncate font-medium" class:line-through={appointment.status === 'cancelled'}>
+									{#if appointment.status === 'cancelled'}<span class="sr-only">
+											{workspace.t('ui.ws.appointment.status.cancelled')}
+										</span>{/if}{handlers.label?.(appointment) ?? appointment.title}
+								</span>
 							</button>
 						</li>
 					{/each}
