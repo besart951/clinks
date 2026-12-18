@@ -214,6 +214,7 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 			if (s.settings.defaultContractTemplateId && s.settings.approvalMode === 'instant') {
 				const { issueBookingAgreement } = await import('./booking-agreement.ts');
 				contractSignUrl = await issueBookingAgreement({
+					cancellationHours: s.settings.cancellationCutoffHours,
 					tenantId: h.tenant,
 					templateId: s.settings.defaultContractTemplateId,
 					patientId: patient.partyId,
