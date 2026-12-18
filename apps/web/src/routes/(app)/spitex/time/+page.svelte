@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Clock from '@lucide/svelte/icons/clock';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as Table from '@clinks/ui/components/ui/table';
@@ -15,6 +17,7 @@
 	import { minutesToTime } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
+	let expanded = $state(false);
 	const workspace = useWorkspace();
 	const model = new TimeTrackingModel(workspace);
 	const people = new PeopleDirectory(workspace);
@@ -34,10 +37,41 @@
 <ModuleGate module="spitex" permission="spitex.read">
 	<PageHeader title={workspace.t('ui.ws.module.spitex')} />
 	<SpitexNav />
-	<div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+	<div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+		{#if canWrite}
+			<Button
+				class="w-full lg:hidden"
+				aria-expanded={expanded}
+				aria-controls="time-entry"
+				onclick={() => (expanded = !expanded)}
+			>
+				<Plus aria-hidden="true" class={expanded ? 'rotate-45' : ''} />{workspace.t('ui.ws.spitex.record_time')}
+			</Button>
+			<Card.Root id="time-entry" class={['h-fit min-w-0 lg:col-start-2 lg:row-start-1 lg:flex', !expanded && 'hidden']}>
+				<Card.Header class="hidden lg:grid">
+					<Card.Title class="flex items-center gap-2">
+						<Clock class="size-4" aria-hidden="true" />{workspace.t('ui.ws.spitex.record_time')}
+					</Card.Title>
+				</Card.Header>
+				<Card.Content>
+					<form aria-label={workspace.t('ui.ws.spitex.record_time')} class="space-y-3" onsubmit={submit}>
+						<FormField id="te-date" label={workspace.t('ui.ws.calendar.date')}>
+							<Input id="te-date" type="date" bind:value={model.date} />
+						</FormField>
+						<FormField id="te-minutes" label={workspace.t('ui.ws.spitex.minutes')}>
+							<Input id="te-minutes" type="number" min="0" step="15" bind:value={model.minutes} />
+						</FormField>
+						<FormField id="te-description" label={workspace.t('ui.ws.planner.description')}>
+							<Input id="te-description" bind:value={model.description} />
+						</FormField>
+						<Button type="submit" class="w-full">{workspace.t('ui.save')}</Button>
+					</form>
+				</Card.Content>
+			</Card.Root>
+		{/if}
 		<AsyncView resource={model.resource}>
 			{#snippet children({ entries })}
-				<div class="rounded-xl border">
+				<div class="bg-card min-w-0 rounded-xl border lg:col-start-1 lg:row-start-1">
 					<Table.Root>
 						<Table.Header>
 							<Table.Row>
@@ -55,9 +89,9 @@
 							</Table.Row>
 						</Table.Header>
 						<Table.Body>
-							{#each entries as entry (entry.id)}
+							{#each entries as entry, index (entry.id)}
 								{@const planned = model.plannedMinutes(entry.userId, entry.date)}
-								<Table.Row>
+								<Table.Row class={index && entries[index - 1]?.date !== entry.date ? 'border-t-2' : ''}>
 									<Table.Cell>{workspace.i18n.date(entry.date)}</Table.Cell>
 									<Table.Cell>{people.get(entry.userId)?.name ?? '—'}</Table.Cell>
 									<Table.Cell class="text-right tabular-nums">{minutesToTime(entry.minutes)}</Table.Cell>
@@ -82,24 +116,5 @@
 				</div>
 			{/snippet}
 		</AsyncView>
-		{#if canWrite}
-			<Card.Root class="h-fit">
-				<Card.Header><Card.Title>{workspace.t('ui.ws.spitex.record_time')}</Card.Title></Card.Header>
-				<Card.Content>
-					<form class="space-y-3" onsubmit={submit}>
-						<FormField id="te-date" label={workspace.t('ui.ws.calendar.date')}>
-							<Input id="te-date" type="date" bind:value={model.date} />
-						</FormField>
-						<FormField id="te-minutes" label={workspace.t('ui.ws.spitex.minutes')}>
-							<Input id="te-minutes" type="number" min="0" step="15" bind:value={model.minutes} />
-						</FormField>
-						<FormField id="te-description" label={workspace.t('ui.ws.planner.description')}>
-							<Input id="te-description" bind:value={model.description} />
-						</FormField>
-						<Button type="submit" class="w-full">{workspace.t('ui.save')}</Button>
-					</form>
-				</Card.Content>
-			</Card.Root>
-		{/if}
 	</div>
 </ModuleGate>
