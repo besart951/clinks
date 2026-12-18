@@ -1070,7 +1070,7 @@ for (const width of [1440, 390]) {
 		await page.reload();
 		await expect(personal.getByRole('switch', { name: 'Per E-Mail' })).not.toHaveAttribute('aria-checked', was!);
 		// The details come first; no empty section above them.
-		const titles = await personal.locator('[data-slot="card-title"]').allTextContents();
+		const titles = (await personal.getByRole('heading', { level: 2 }).allTextContents()).map((title) => title.trim());
 		expect(titles[0]).toBe('Persönliche Angaben');
 		expect(titles.indexOf('Benachrichtigungen')).toBe(1);
 		expect(titles.indexOf('Meine Unterschrift')).toBeGreaterThan(1);
@@ -1914,3 +1914,32 @@ for (const width of [390, 1440]) {
 		await expect(page).toHaveURL(/types=appointments/);
 	});
 }
+
+test(
+	'keeps security validation with the open profile control and cancels the privacy dialog',
+	{ tag: ['@auth', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 320, height: 844 });
+		await page.goto('/#/settings/profile');
+		const security = page.getByRole('region', { name: 'Sicherheit' });
+		await security.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await security.getByLabel('Aktuelles Passwort', { exact: true }).fill('wrong-demo');
+		await security.getByLabel('Neues Passwort', { exact: true }).fill('invalid');
+		await security.getByRole('button', { name: 'Neues Passwort speichern' }).click();
+		await expect(security.getByText('Das Passwort ist falsch.')).toBeVisible();
+		await security.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await security.getByRole('button', { name: 'Aktivieren', exact: true }).click();
+		await security.getByLabel('Code', { exact: true }).fill('000000');
+		await security.getByRole('button', { name: 'Bestätigen' }).click();
+		await expect(security.getByText('Der Code ist ungültig.')).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+		await security.getByRole('button', { name: 'Abbrechen' }).click();
+		await page.goto('/#/settings/privacy');
+		await expect(page.getByRole('region', { name: 'Datenhaltung' })).toBeVisible();
+		await page.getByRole('button', { name: 'Konto endgültig löschen' }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toBeHidden();
+	},
+);

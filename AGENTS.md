@@ -98,6 +98,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] [Webinventar](docs/design-system/web-inventar.md) mit Zuständigkeiten für 72 Routen, Widget und Dialoge. [#579](https://github.com/besart951/clinks/issues/579)
 - [x] [Mobile App](apps/mobile/README.md) mit Tagesübersicht, Einsatzakte, Zeit, Aufgaben, Scan, lokalem Diktat, Teamchat, Gerätefreigabe und optionalem Push. [#567](https://github.com/besart951/clinks/issues/567)
 - [x] Webdesign · Seitenüberschriften umbrechen und Platz für Schliessen und Dialogaktionen sichern. [#583](https://github.com/besart951/clinks/issues/583)
+- [x] Profil und Datenschutz mit kompakter Gruppierung und geprüften Fehlermeldungen für Passwort und Zwei-Faktor-Anmeldung. [#604](https://github.com/besart951/clinks/issues/604)
 - [x] Mobile App nach SOLID aufgeteilt, Gerätekopplung mit Bestätigung, Push-Wiederanmeldung ohne Verlust, Chatverlauf pro Unterhaltung, Sollzeitabgleich und Verordnungsprüfung mit Regressionstests. [#567](https://github.com/besart951/clinks/issues/567)
 - [x] Kalender · Parallele Termine in engen Wochenspalten mit Uhrzeit, Namen und Zuständigkeit zur Auswahl öffnen. [#586](https://github.com/besart951/clinks/issues/586)
 - [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.

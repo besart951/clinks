@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import * as Card from '@clinks/ui/components/ui/card';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import PenLine from '@lucide/svelte/icons/pen-line';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { Signature } from '#lib/data/contracts/repositories';
@@ -29,8 +31,8 @@
 	}
 </script>
 
-<Card.Root>
-	<Card.Header><Card.Title>{workspace.t('ui.ws.contract.signature')}</Card.Title></Card.Header><Card.Content>
+<AccordionSection section={{ id: 'profile.signature', icon: PenLine, title: workspace.t('ui.ws.contract.signature') }}>
+	<div>
 		<AsyncView resource={signature}>
 			{#snippet children(value)}<div class="flex flex-wrap items-center gap-2">
 					<SignatureEntry
@@ -43,5 +45,5 @@
 						</Button>{/if}
 				</div>{/snippet}
 		</AsyncView>
-	</Card.Content>
-</Card.Root>
+	</div>
+</AccordionSection>
