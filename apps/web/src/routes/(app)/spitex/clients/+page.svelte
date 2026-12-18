@@ -55,7 +55,7 @@
 	<span class="flex items-center gap-2.5">
 		<Initials name={row.client.name} /><span class="grid min-w-0">
 			<a
-				class="font-medium hover:underline"
+				class="font-semibold [overflow-wrap:anywhere] hover:underline"
 				href={href(`/spitex/clients/${row.client.id}`)}
 				onclick={(event) => event.stopPropagation()}
 			>
@@ -64,17 +64,40 @@
 		</span>
 	</span>
 {/snippet}
-{#snippet addressCell(row: ClientRow)}
-	{@const address = row.client.care.address}
-	{address ? `${streetLine(address)}, ${address.city}` : ''}
-	{#if model.catalog && row.client.party.labels.length > 0}
-		<span class="mt-1 flex flex-wrap gap-1">
-			{#each namedLabels(model.catalog, row.client.party.labels) as label (label.id)}<LabelChip {label} />{/each}
-		</span>
+{#snippet labels(row: ClientRow)}
+	{@const values = model.catalog ? namedLabels(model.catalog, row.client.party.labels) : []}
+	{#if values.length}
+		<div class="mt-1 flex flex-wrap items-start gap-1 text-xs">
+			<LabelChip label={values[0]!} />
+			{#if values.length > 1}
+				<details class="group min-w-0 open:basis-full">
+					<summary
+						class="text-muted-foreground hover:text-foreground cursor-pointer rounded px-1 leading-6"
+						onclick={(event) => event.stopPropagation()}
+					>
+						{workspace.t('ui.ws.labels.title')} (+{values.length - 1})
+					</summary>
+					<div class="mt-1 flex flex-wrap gap-1">
+						{#each values.slice(1) as label (label.id)}<LabelChip {label} />{/each}
+					</div>
+				</details>
+			{/if}
+		</div>
 	{/if}
 {/snippet}
+{#snippet addressCell(row: ClientRow)}
+	{@const address = row.client.care.address}
+	{#if address}<span class="text-muted-foreground [overflow-wrap:anywhere]">
+			{streetLine(address)}, {address.city}
+		</span>{/if}
+	{@render labels(row)}
+{/snippet}
 {#snippet statusCell(row: ClientRow)}<ClientStatusBadge status={row.status} />{/snippet}
-{#snippet nextCell(row: ClientRow)}{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}{/snippet}
+{#snippet nextCell(row: ClientRow)}
+	{#if row.next}<time class="font-medium tabular-nums" datetime={row.next.start}>
+			{workspace.i18n.dateTime(row.next.start)}
+		</time>{:else}—{/if}
+{/snippet}
 {#snippet weekCell(row: ClientRow)}
 	<span class="flex items-center gap-3">
 		<span class="flex gap-[3px]" aria-hidden="true">
@@ -127,39 +150,21 @@
 			<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 				{#each model.rows as row (row.client.id)}
 					{@const address = row.client.care.address}
-					<li>
-						<a
-							class="bg-card hover:border-foreground/30 focus-visible:ring-ring/50 flex h-full flex-col gap-3 rounded-xl border p-4 shadow-[var(--shadow-sm)] transition-colors outline-none focus-visible:ring-3"
-							href={href(`/spitex/clients/${row.client.id}`)}
-						>
-							<span class="flex items-center gap-2.5">
+					<li class="bg-card hover:border-foreground/30 flex min-w-0 flex-col gap-2 rounded-xl border p-3">
+						<a class="flex flex-1 flex-col gap-2 rounded-md" href={href(`/spitex/clients/${row.client.id}`)}>
+							<span class="flex flex-wrap items-center gap-2">
 								<Initials name={row.client.name} />
-								<span class="grid min-w-0">
-									<span class="flex items-center gap-2">
-										<span class="truncate font-medium">{row.client.name}</span>
-										<ClientStatusBadge status={row.status} />
-									</span>
-								</span>
+								<span class="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{row.client.name}</span>
+								<ClientStatusBadge status={row.status} />
 							</span>
-							<span class="text-muted-foreground grid gap-1.5 text-xs">
-								<span class="flex items-center gap-2">
-									<MapPin class="size-3.5 shrink-0" />
-									<span class="truncate">{address ? `${streetLine(address)}, ${address.city}` : ''}</span>
-								</span>
-								<span class="flex items-center gap-2">
-									<CalendarClock class="size-3.5 shrink-0" />
-									<span class="text-foreground">
-										{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}
-									</span>
-								</span>
+							<span class="flex items-center gap-2 text-sm">
+								<CalendarClock class="size-4 shrink-0" />
+								<span class="sr-only">{workspace.t('ui.ws.spitex.next_visit')}</span>
+								{@render nextCell(row)}
 							</span>
-							{#if model.catalog && row.client.party.labels.length > 0}
-								<span class="flex flex-wrap gap-1">
-									{#each namedLabels(model.catalog, row.client.party.labels) as label (label.id)}<LabelChip
-											{label}
-										/>{/each}
-								</span>
-							{/if}
+							{#if address}<span class="text-muted-foreground flex items-center gap-2 text-xs [overflow-wrap:anywhere]">
+									<MapPin class="size-4 shrink-0" />{streetLine(address)}, {address.city}
+								</span>{/if}
 							<span class="mt-auto flex items-center gap-3 border-t pt-3 text-xs">
 								<span class="text-muted-foreground">{workspace.t('ui.ws.spitex.last_week')}</span>
 								<span class="ms-auto flex gap-[3px]" aria-hidden="true">
@@ -170,6 +175,7 @@
 								<span class="tabular-nums">{visitCount(workspace, row.perWeek)}</span>
 							</span>
 						</a>
+						{@render labels(row)}
 					</li>
 				{/each}
 			</ul>
@@ -181,6 +187,7 @@
 				onrowclick={(row) => navigate(`/spitex/clients/${row.client.id}`)}
 				columns={[
 					{ id: 'name', label: workspace.t('ui.ws.contacts.name'), kind: 'primary', cell: nameCell },
+					{ id: 'next', label: workspace.t('ui.ws.spitex.next_visit'), cell: nextCell },
 					{ id: 'address', label: workspace.t('ui.ws.contacts.address'), from: 'md', cell: addressCell },
 					{
 						id: 'status',
@@ -189,7 +196,7 @@
 						cell: statusCell,
 						empty: (row) => row.status === 'active',
 					},
-					{ id: 'next', label: workspace.t('ui.ws.spitex.next_visit'), cell: nextCell },
+
 					{ id: 'week', label: workspace.t('ui.ws.spitex.last_week'), from: 'lg', cell: weekCell },
 				]}
 			/>
