@@ -76,6 +76,25 @@ describe('inline editor', () => {
 		assert.equal(failing.editing, true);
 	});
 
+	it('does not discard a later draft or write twice while saving', async () => {
+		const write = Promise.withResolvers<boolean>();
+		const writes: string[] = [];
+		const editor = new InlineEditor((value) => {
+			writes.push(value);
+			return write.promise;
+		});
+		editor.start('A');
+		editor.draft = 'B';
+		const first = editor.commit();
+		assert.equal(await editor.commit(), false);
+		editor.draft = 'C';
+		write.resolve(true);
+		assert.equal(await first, false);
+		assert.equal(editor.editing, true);
+		assert.equal(editor.draft, 'C');
+		assert.equal(await editor.commit(), true);
+		assert.deepEqual(writes, ['B', 'C']);
+	});
 	it('restores the original on Escape', () => {
 		const editor = new InlineEditor(() => true);
 		editor.start('Bern');

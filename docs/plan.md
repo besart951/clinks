@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Kompakte Kontaktdetails mit aufklappbaren Karten, direkter Bearbeitung, Kopieren und rollenabhängiger Versicherung. [#574](https://github.com/besart951/clinks/issues/574)
 - [x] Vertragsbibliothek für Spitex und Physio mit zweisprachigen Mustern, Aufnahmepaketen, Personalvorlagen und geprüften Angaben beim Ausstellen. [#573](https://github.com/besart951/clinks/issues/573)
 - [x] Webdesign · Neutrale Flächen und besser lesbare Begleittexte im Dunkelmodus. [#580](https://github.com/besart951/clinks/issues/580)
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)

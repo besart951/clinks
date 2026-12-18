@@ -12022,6 +12022,30 @@
         "de-CH": "Arbeitsverhältnis entfernt",
         "en-US": "Work relationship removed"
       },
+      "ui.ws.contact_detail.copy": {
+        "de-CH": "«{field}» kopieren",
+        "en-US": "Copy {field}"
+      },
+      "ui.ws.contact_detail.copied": {
+        "de-CH": "Kopiert",
+        "en-US": "Copied"
+      },
+      "ui.ws.contact_detail.more_addresses": {
+        "de-CH": "Weitere Adressen ({count})",
+        "en-US": "Other addresses ({count})"
+      },
+      "ui.ws.contact_detail.insurance": {
+        "de-CH": "Versicherung & Abrechnung",
+        "en-US": "Insurance & billing"
+      },
+      "ui.ws.contact_detail.call": {
+        "de-CH": "Anrufen",
+        "en-US": "Call"
+      },
+      "ui.ws.contact_detail.copy_error": {
+        "de-CH": "Kopieren fehlgeschlagen",
+        "en-US": "Copy failed"
+      },
       "ui.ws.contact_point.title": {
         "de-CH": "Kontaktpunkte",
         "en-US": "Contact points"

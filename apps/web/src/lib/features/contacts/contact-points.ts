@@ -113,6 +113,12 @@ export class ContactPointsModel {
 		return contactPointRows(this.#contact(), this.#parties());
 	}
 
+	valueError(point: PartyContactPoint, value: string) {
+		return this.#check({ ...point, value }).value ?? null;
+	}
+	saveValue(point: PartyContactPoint, value: string) {
+		return this.#save({ ...point, value }, point.id);
+	}
 	edit(point: PartyContactPoint) {
 		this.editor.edit(point.id, {
 			channel: point.channel,
