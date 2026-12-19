@@ -1,4 +1,4 @@
-import { openSidebar, remoteSyncTests } from './remote-sync.ts';
+import { acceptInvitation, openSidebar, remoteSyncTests } from './remote-sync.ts';
 import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
@@ -738,7 +738,7 @@ async function registerPracticeOwner() {
 	return verified.accessToken;
 }
 
-async function physiotherapyTenant(email: string, name: string) {
+async function practiceInvitation(email: string, name: string) {
 	// Each scenario gets an independent practice and clinician from one verified provisioner.
 	const owner = await (practiceOwner ??= registerPracticeOwner());
 	const tenant = await api<{ tenantId: string }>('POST', '/tenants', {
@@ -755,6 +755,11 @@ async function physiotherapyTenant(email: string, name: string) {
 	await api('POST', '/tenant/invitations', { token: accessToken, body: { email, roleId: admin.id } });
 	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, /Einladung/))?.[1];
 	if (!invitation) throw new Error('Practice invitation is missing its acceptance link');
+	return invitation;
+}
+
+async function physiotherapyTenant(email: string, name: string) {
+	const invitation = await practiceInvitation(email, name);
 	const accepted = await api<{ session: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
 		body: { firstName: 'Fritz', lastName: 'Finanz', password },
 	});
@@ -1039,8 +1044,7 @@ test(
 	{ tag: ['@physio', '@contracts', '@sync'] },
 	async ({ page }) => {
 		const email = `patient-sync-${newId()}@example.ch`;
-		await physiotherapyTenant(email, 'Praxis Synchronisation');
-		await signInOnDevice(page, email);
+		await acceptInvitation(page, await practiceInvitation(email, 'Praxis Synchronisation'), password);
 		await page.goto('/#/physio');
 		await page.getByRole('button', { name: 'Neue:r Patient:in' }).click();
 
@@ -1590,8 +1594,7 @@ test(
 	{ tag: '@shell' },
 	async ({ page }) => {
 		const email = `chat-${newId<string>()}@example.ch`;
-		await physiotherapyTenant(email, 'Team Bern');
-		await signInOnDevice(page, email);
+		await acceptInvitation(page, await practiceInvitation(email, 'Team Bern'), password);
 		const entries = Array.from({ length: 101 }, (_, index) => ({
 			id: newId<string>(),
 			body: `Mitteilung ${index + 1} · ${'W'.repeat(80)}`,
@@ -1634,8 +1637,7 @@ test(
 	{ tag: ['@auth', '@settings'] },
 	async ({ page }) => {
 		const email = `phone-link-${newId<string>()}@example.ch`;
-		await physiotherapyTenant(email, 'Praxis Biel');
-		await signInOnDevice(page, email);
+		await acceptInvitation(page, await practiceInvitation(email, 'Praxis Biel'), password);
 		let stage = 'idle';
 		const phone = { id: newId<string>(), label: 'Android Testgerät', current: false };
 		await page.route('**/me/phones', (route) =>

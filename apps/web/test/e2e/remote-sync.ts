@@ -22,15 +22,19 @@ const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar
 
 type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
 
+/** The acceptance response already signs this device in. Avoid a redundant password login. */
+export async function acceptInvitation(page: Page, invitation: string, password: string) {
+	await page.goto('/#/invitation/' + invitation);
+	await page.getByLabel('Vorname').fill('Elena');
+	await page.getByLabel('Nachname').fill('Team');
+	await page.getByLabel('Passwort', { exact: true }).fill(password);
+	await page.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(page).toHaveURL(/#\/dashboard/, synced);
+}
+
 async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
 	if (page) {
-		// Accept on this device. The invitation already signs in a new member.
-		await page.goto('/#/invitation/' + invitation);
-		await page.getByLabel('Vorname').fill('Elena');
-		await page.getByLabel('Nachname').fill('Team');
-		await page.getByLabel('Passwort', { exact: true }).fill(setup.password);
-		await page.getByRole('button', { name: 'Einladung annehmen' }).click();
-		await expect(page).toHaveURL(/#\/dashboard/, synced);
+		await acceptInvitation(page, invitation, setup.password);
 		return;
 	}
 	const accepted = await setup.api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
