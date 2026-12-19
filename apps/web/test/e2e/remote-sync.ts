@@ -20,7 +20,7 @@ const services = '/#/spitex/services';
 const synced = { timeout: 30_000 };
 const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
 
-type Invitee = { member?: string; page?: Page; writeNotes?: boolean; plan?: boolean };
+type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
 
 async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
 	if (page) {
@@ -40,8 +40,7 @@ async function joinTeam(setup: Setup, invitation: string, { member, page }: Invi
 	return accepted.session?.accessToken;
 }
 
-async function prepare(setup: Setup, email: string, name: string, client: string, invitee: Invitee = {}) {
-	const { api, owner, partyOps, mailFor } = setup;
+async function spitexTenant({ api, owner }: Setup, name: string) {
 	const admin = await owner();
 	const { tenantId } = await api<{ tenantId: string }>('POST', '/tenants', {
 		token: admin,
@@ -51,17 +50,19 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		token: admin,
 		body: { tenantId },
 	});
-	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
+	const { user } = await api<{ user: { id: string; email: string } }>('GET', '/me', { token });
+	return { tenantId, token, user };
+}
+
+async function prepare(setup: Setup, email: string, name: string, client: string, invitee: Invitee = {}) {
+	const { api, partyOps, mailFor } = setup;
+	const { tenantId, token, user } = await spitexTenant(setup, name);
 	const role = await api<{ id: string }>('POST', '/tenant/roles', {
 		token,
 		body: {
 			id: null,
 			name: 'Einsatzbüro',
-			permissions: invitee.plan
-				? [...permissions, 'calendar.write', 'spitex.write', 'spitex.release']
-				: invitee.writeNotes
-					? [...permissions, 'spitex.write']
-					: permissions,
+			permissions: invitee.writeNotes ? [...permissions, 'spitex.write'] : permissions,
 		},
 	});
 	async function invite(address: string, roleId: string, person: Invitee) {
@@ -132,8 +133,6 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		},
 	]);
 	return {
-		token,
-		ownerId: user.id,
 		party,
 		write,
 		tenantId,
@@ -258,13 +257,15 @@ export function remoteSyncTests(setup: Setup) {
 		{ tag: ['@spitex', '@time', '@calendar', '@sync'] },
 		async ({ page }) => {
 			test.setTimeout(120000);
-			const { token, ownerId: userId } = await prepare(
-				setup,
-				'hours-' + newId() + '@example.ch',
-				'Spitex Linde',
-				'Wald',
-				{ page, plan: true },
-			);
+			// Compare the app with a concurrent API save in an isolated practice. No new invitation is needed.
+			const name = 'Spitex Linde';
+			const { token, user } = await spitexTenant(setup, name);
+			const userId = user.id;
+			await setup.submitLogin(page, user.email);
+			await expect(page).toHaveURL(/#\/dashboard/, synced);
+			await openSidebar(page);
+			const selector = page.getByRole('button', { name: 'Arbeitsbereich', exact: true });
+			if (!(await selector.innerText()).includes(name)) await switchTo(page, name);
 			const weekStart = '2026-11-23';
 			const save = (revision: number, startMinute: number) =>
 				setup.api('PUT', '/spitex/capacity', {
