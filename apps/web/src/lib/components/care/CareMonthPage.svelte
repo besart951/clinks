@@ -3,6 +3,8 @@
 	import StatGroup from '#lib/components/common/StatGroup.svelte';
 	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
+	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
+	import { canExportMonth, exportMonth, type MonthFilter } from '#lib/features/care/month-export';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
@@ -23,7 +25,7 @@
 	/** Spitex › Leistungen: the month's recorded minutes per KLV category and per client, closed client by client. */
 	const workspace = useWorkspace();
 	const uid = $props.id();
-	let filter = $state<'all' | 'open' | 'closed'>('all');
+	let filter = $state<MonthFilter>('all');
 	const hours = (minutes: number) => careHours(workspace.i18n.locale, minutes);
 	const model = new CareMonths(workspace);
 	const monthLabel = $derived(workspace.i18n.format(model.month, { month: 'long', year: 'numeric' }));
@@ -34,6 +36,14 @@
 		model.rows.filter((row) => filter === 'all' || (filter === 'open' ? !row.closed : !!row.closed)),
 	);
 	const subtotal = $derived(visible.reduce((sum, row) => sum + row.amount, 0));
+
+	const report = $derived({
+		ready: model.resource.status === 'ready',
+		month: model.month,
+		filter,
+		rows: visible,
+		amount: filter === 'all' ? total : subtotal,
+	});
 
 	async function close(rows: ClientMonthRow[], reason: string) {
 		const pending = new Map(visible.filter((row) => !row.closed).map((row) => [row.partyId, row]));
@@ -69,23 +79,38 @@
 		</Button>
 	</div>
 	{#if model.rows.length}
-		<ToggleChoice
-			choice={{
-				id: uid + '-close',
-				label: workspace.t('ui.ws.care.close_filter'),
-				look: 'segmented',
-				quiet: true,
-				options: [
-					{ value: 'all', label: workspace.t('ui.ws.care.all_clients') },
-					{ value: 'open', label: workspace.t('ui.ws.care.status_open') },
-					{ value: 'closed', label: workspace.t('ui.ws.care.status_closed') },
-				],
-			}}
-			value={filter}
-			onchange={(value) => {
-				if (value === 'open' || value === 'closed' || value === 'all') filter = value;
-			}}
-		/>
+		<div class="flex min-w-0 flex-wrap items-center gap-2 max-sm:[&_[role=radio]]:px-3">
+			<ToggleChoice
+				choice={{
+					id: uid + '-close',
+					label: workspace.t('ui.ws.care.close_filter'),
+					look: 'segmented',
+					quiet: true,
+					options: [
+						{ value: 'all', label: workspace.t('ui.ws.care.all_clients') },
+						{ value: 'open', label: workspace.t('ui.ws.care.status_open') },
+						{ value: 'closed', label: workspace.t('ui.ws.care.status_closed') },
+					],
+				}}
+				value={filter}
+				onchange={(value) => {
+					if (value === 'open' || value === 'closed' || value === 'all') filter = value;
+				}}
+			/>
+			{#if canExportMonth(workspace, report)}
+				<Button
+					variant="outline"
+					size="sm"
+					class="size-9 p-0 sm:w-auto sm:px-3 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+					aria-label={workspace.t('ui.ws.care.export_label')}
+					title={workspace.t('ui.ws.care.export_label')}
+					onclick={() => workspace.run(async () => exportMonth(workspace, report))}
+				>
+					<FileSpreadsheet class="size-4" aria-hidden="true" />
+					<span class="hidden sm:inline">{workspace.t('ui.ws.care.export_format')}</span>
+				</Button>
+			{/if}
+		</div>
 	{/if}
 </div>
 
