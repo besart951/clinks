@@ -1460,3 +1460,51 @@ it('keeps a report reminder private even within a tenant and after an assignment
 	assert.deepEqual(await read(tenantA, alice), []);
 	assert.deepEqual(await read(tenantA, bob), []);
 });
+
+it('isolates Spitex work windows by team and tenant and rejects writing for a foreign member', async () => {
+	const id = randomUUID();
+	const entry = { id, tenantId: tenantA, userId: alice, weekStart: '2026-11-23', windows: '[]' };
+	const withAlice = { userId: alice, tenantId: tenantA };
+	await inScope(app, withAlice, (tx) => tx.insertInto('spitexWorkWindows').values(entry).execute());
+	for (const scope of [
+		{ userId: bob, tenantId: tenantB },
+		{ userId: bob, tenantId: tenantA },
+	]) {
+		await inScope(app, scope, async (tx) => {
+			assert.deepEqual(await tx.selectFrom('spitexWorkWindows').select('id').where('id', '=', id).execute(), []);
+			const change = await tx
+				.updateTable('spitexWorkWindows')
+				.set({ revision: 2 })
+				.where('id', '=', id)
+				.executeTakeFirstOrThrow();
+			assert.equal(change.numUpdatedRows, 0n);
+		});
+		await assert.rejects(
+			inScope(app, scope, (tx) =>
+				tx
+					.insertInto('spitexWorkWindows')
+					.values({ ...entry, id: randomUUID(), weekStart: '2026-11-30' })
+					.execute(),
+			),
+			/row-level security/,
+		);
+	}
+	await assert.rejects(
+		inScope(app, withAlice, (tx) =>
+			tx
+				.insertInto('spitexWorkWindows')
+				.values({ ...entry, id: randomUUID(), userId: bob })
+				.execute(),
+		),
+		/foreign key/,
+	);
+	await assert.rejects(
+		inScope(app, withAlice, (tx) =>
+			tx
+				.insertInto('spitexWorkWindows')
+				.values({ ...entry, id: randomUUID(), weekStart: '2026-11-24' })
+				.execute(),
+		),
+		/check constraint/,
+	);
+});

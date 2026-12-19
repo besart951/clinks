@@ -1,4 +1,5 @@
 import { demoOrderNotices } from './order-notices.ts';
+import { demoCapacity } from './spitex-capacity.ts';
 import { mockDatabase } from '../data/database.ts';
 import { eligibleDemoAgreement } from './contracts/booking-templates.ts';
 import { WorkspaceApi } from '../data/workspace-api.ts';
@@ -65,6 +66,7 @@ export function createDemoBackend(core: BackendCore): Backend {
 		mediaAssignments: mockPlanDesk(db, context),
 		mediaSettings: demoMediaSettings(db, context),
 		orderNotices: demoOrderNotices(db, context),
+		capacity: demoCapacity(db, context),
 		visitReserves: demoVisitReserve(db, context),
 		booking: demoBookingAdmin(db, context, new DemoBookingStore(storage), templates),
 		mailSettings: tables.mailSettings,

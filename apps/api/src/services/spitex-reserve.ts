@@ -12,7 +12,7 @@ import { activeRole } from './permissions.ts';
 import { changeWindow, recordPlanNotices } from './plan-notices.ts';
 
 /** Only real, currently entitled team members can take a visit. An operator account is never a substitute. */
-async function eligibleTeam(tx: Tx, tenantId: string) {
+export async function eligibleTeam(tx: Tx, tenantId: string) {
 	const rows = await tx
 		.selectFrom('memberships')
 		.innerJoin('syncAccess', 'syncAccess.id', 'memberships.id')

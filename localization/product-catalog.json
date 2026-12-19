@@ -11954,6 +11954,154 @@
         "de-CH": "Weitere Optionen",
         "en-US": "More options"
       },
+      "ui.ws.capacity.heading": {
+        "de-CH": "Kapazität",
+        "en-US": "Capacity"
+      },
+      "ui.ws.capacity.visits": {
+        "de-CH": "Einsatzzeit",
+        "en-US": "Visit hours"
+      },
+      "ui.ws.capacity.view": {
+        "de-CH": "Ansicht der Auslastung",
+        "en-US": "Workload view"
+      },
+      "ui.ws.capacity.period": {
+        "de-CH": "Zeitraum der Kapazität",
+        "en-US": "Capacity period"
+      },
+      "ui.ws.capacity.intro": {
+        "de-CH": "Soll, Belegung und freie Zeiten in Stunden und Minuten",
+        "en-US": "Target, bookings and free time in hours and minutes"
+      },
+      "ui.ws.capacity.planned": {
+        "de-CH": "Verplant",
+        "en-US": "Booked"
+      },
+      "ui.ws.capacity.rest": {
+        "de-CH": "Rest",
+        "en-US": "Remaining"
+      },
+      "ui.ws.capacity.busy": {
+        "de-CH": "Belegt",
+        "en-US": "Busy"
+      },
+      "ui.ws.capacity.free": {
+        "de-CH": "Freie Zeiten",
+        "en-US": "Free slots"
+      },
+      "ui.ws.capacity.note": {
+        "de-CH": "Die Restzeit ergibt sich aus Soll minus allen Terminen. Nur bestätigte Arbeitsfenster zeigen freie Zeiten.",
+        "en-US": "Remaining time is the target less all bookings. Only confirmed working hours show free slots."
+      },
+      "ui.ws.capacity.empty": {
+        "de-CH": "Keine aktiven Mitarbeitenden in dieser Auswahl.",
+        "en-US": "No active staff in this selection."
+      },
+      "ui.ws.capacity.unknown": {
+        "de-CH": "Arbeitsfenster ungeklärt",
+        "en-US": "Working hours unknown"
+      },
+      "ui.ws.capacity.half": {
+        "de-CH": "Halber Tag gesperrt · Uhrzeit ungeklärt",
+        "en-US": "Half day unavailable · time unknown"
+      },
+      "ui.ws.capacity.unavailable": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Unavailable"
+      },
+      "ui.ws.capacity.none": {
+        "de-CH": "Keine freie Zeit",
+        "en-US": "No free slots"
+      },
+      "ui.ws.capacity.no_target": {
+        "de-CH": "Soll fehlt",
+        "en-US": "No target"
+      },
+      "ui.ws.capacity.overlap": {
+        "de-CH": "Überschneidung",
+        "en-US": "Overlap"
+      },
+      "ui.ws.capacity.over": {
+        "de-CH": "Überplant",
+        "en-US": "Overbooked"
+      },
+      "ui.ws.capacity.windows": {
+        "de-CH": "Arbeitsfenster",
+        "en-US": "Working hours"
+      },
+      "ui.ws.capacity.edit": {
+        "de-CH": "Arbeitsfenster für {name} bearbeiten",
+        "en-US": "Edit working hours for {name}"
+      },
+      "ui.ws.capacity.add": {
+        "de-CH": "Zeitfenster am {day} hinzufügen",
+        "en-US": "Add a time slot on {day}"
+      },
+      "ui.ws.capacity.remove": {
+        "de-CH": "Zeitfenster {n} am {day} entfernen",
+        "en-US": "Remove time slot {n} on {day}"
+      },
+      "ui.ws.capacity.start": {
+        "de-CH": "Von · {day}, Beginn {n}",
+        "en-US": "From · {day}, start {n}"
+      },
+      "ui.ws.capacity.end": {
+        "de-CH": "Bis · {day}, Ende {n}",
+        "en-US": "To · {day}, end {n}"
+      },
+      "ui.ws.capacity.copy": {
+        "de-CH": "Vorwoche übernehmen",
+        "en-US": "Copy previous week"
+      },
+      "ui.ws.capacity.copy_help": {
+        "de-CH": "Ergänzt leere Tage. Bestehende Zeiten bleiben erhalten.",
+        "en-US": "Fills empty days and keeps existing times."
+      },
+      "ui.ws.capacity.copied": {
+        "de-CH": "Vorwoche ergänzt. Bitte Zeiten prüfen und speichern.",
+        "en-US": "Previous week added. Check and save the times."
+      },
+      "ui.ws.capacity.no_copy": {
+        "de-CH": "Keine weiteren Zeiten aus der Vorwoche verfügbar.",
+        "en-US": "No additional hours available from the previous week."
+      },
+      "ui.ws.capacity.invalid": {
+        "de-CH": "Bitte pro Tag gültige Zeiten ohne Überschneidung eintragen. 00:00 als Endzeit bedeutet Mitternacht.",
+        "en-US": "Enter valid, non-overlapping times for each day. An end time of 00:00 means midnight."
+      },
+      "ui.ws.capacity.saved": {
+        "de-CH": "Arbeitsfenster gespeichert.",
+        "en-US": "Working hours saved."
+      },
+      "ui.ws.capacity.limit": {
+        "de-CH": "Die Zeiten gelten nur für diese Woche. Leere Tage bleiben ungeklärt. Abwesenheiten haben Vorrang.",
+        "en-US": "Hours apply to this week only. Empty days stay unconfirmed. Time off takes precedence."
+      },
+      "ui.ws.capacity.offline": {
+        "de-CH": "Die Verfügbarkeit kann erst nach dem Abgleich geprüft werden.",
+        "en-US": "Availability can be checked once syncing is complete."
+      },
+      "ui.ws.capacity.conflict": {
+        "de-CH": "Diese Woche wurde inzwischen geändert. Bitte die aktuellen Zeiten neu laden.",
+        "en-US": "This week has changed. Reload the current hours."
+      },
+      "ui.ws.capacity.reload": {
+        "de-CH": "Aktuelle Zeiten laden",
+        "en-US": "Load current hours"
+      },
+      "ui.ws.capacity.week_dates": {
+        "de-CH": "{from} bis {to}",
+        "en-US": "{from} to {to}"
+      },
+      "ui.ws.capacity.weekday": {
+        "de-CH": "Tag der ausgewählten Woche",
+        "en-US": "Day of the selected week"
+      },
+      "ui.ws.capacity.limit_count": {
+        "de-CH": "Maximal 70 Zeitfenster pro Woche.",
+        "en-US": "Up to 70 time slots per week."
+      },
       "ui.ws.spitex.week_load_button": {
         "de-CH": "Wochenauslastung",
         "en-US": "Week load"

@@ -53,6 +53,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Monat und Statusfilter als Excel-Datei mit KLV-Minuten, Beträgen und ausgewiesener Rundungsdifferenz für die Leitung. [#666](https://github.com/besart951/clinks/issues/666)
 - [x] Auswertungen · Fakturierten Umsatz anhand eindeutiger Klientenbezüge und Belege aufschlüsseln, Ungeklärtes gesondert zählen. [#682](https://github.com/besart951/clinks/issues/682)
 - [x] Spitex · Excel vergleicht Anzahl und geplante Minuten pro Person mit denselben Einsätzen wie das Detailblatt. [#678](https://github.com/besart951/clinks/issues/678)
+- [x] Spitex · Einsatzzeit, Soll und Rest für Tag und Woche vergleichen. Bestätigte Arbeitsfenster, Zeitlücken und Überschneidungen je Person anzeigen und die Vorwoche auf Wunsch übernehmen. [#688](https://github.com/besart951/clinks/issues/688)
 - [x] Spitex · Restminuten pro KLV-Kategorie und insgesamt mit Überzug und fehlender Verordnung in den Monatsleistungen. [#661](https://github.com/besart951/clinks/issues/661)
 - [x] KLV-Verbrauch mit beschrifteten Balken je Kategorie, begrenzter Länge bei Überzug und Text bei fehlendem Soll. [#662](https://github.com/besart951/clinks/issues/662)
 - [x] Spitex · In der Monatsliste den dringendsten KLV-Hinweis zeigen, im Detail die Stufen 80, 90, 100 Prozent und den Überzug je Kategorie kennzeichnen. [#663](https://github.com/besart951/clinks/issues/663)
