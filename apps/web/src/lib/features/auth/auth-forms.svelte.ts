@@ -1,3 +1,4 @@
+import { ApiError } from '../../data/api-error.ts';
 import type { Session } from '../../session/session.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -11,12 +12,35 @@ export function landingPath(session: Session): string {
 	return '/dashboard';
 }
 
+// Re-render only known account errors when the language changes. Keep other server messages intact.
+export function authMessage(workspace: Workspace, failure: unknown): string {
+	if (failure instanceof ApiError) {
+		const key = failure.serverCode;
+		switch (key) {
+			case 'error.invalid_credentials':
+			case 'error.invitation_expired':
+			case 'error.invitation_invalid':
+			case 'error.ws.invalid_code':
+			case 'error.reset_link_invalid':
+			case 'error.unauthorized':
+			case 'error.rate_limited':
+				return workspace.t(key);
+		}
+	}
+	return workspace.message(failure);
+}
+
 /** The sending state each sign-in form owns: whether it is busy, the error and the errors per field. */
 class Submission {
 	busy = $state(false);
-	error = $state('');
-	fields = $state<{ [field: string]: string }>({});
 	#workspace: Workspace;
+	#result = $state.raw<{ failure?: unknown }>({});
+	serverCode = $derived(this.#result.failure instanceof ApiError ? this.#result.failure.serverCode : undefined);
+	error = $derived.by(() => ('failure' in this.#result ? authMessage(this.#workspace, this.#result.failure) : ''));
+	fields = $derived.by((): Record<string, string> => {
+		const fields = 'failure' in this.#result ? this.#workspace.fieldErrors(this.#result.failure) : {};
+		return this.serverCode === 'error.ws.invalid_code' && fields.code ? { ...fields, code: this.error } : fields;
+	});
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
@@ -24,14 +48,12 @@ class Submission {
 
 	async run(action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
-		this.error = '';
-		this.fields = {};
+		this.#result = {};
 		try {
 			await action();
 			return true;
 		} catch (error) {
-			this.error = this.#workspace.message(error);
-			this.fields = this.#workspace.fieldErrors(error);
+			this.#result = { failure: error };
 			return false;
 		} finally {
 			this.busy = false;
@@ -128,47 +150,72 @@ export class SignupForm {
 	}
 }
 
-export class CodeForm {
-	#submission: Submission;
-	code = $state('');
-	#confirm: (code: string) => Promise<void>;
+abstract class CodeEntry {
+	protected readonly submission: Submission;
+	#code = $state('');
+	#edited = $state(false);
 
-	constructor(workspace: Workspace, confirm: (code: string) => Promise<void>) {
-		this.#submission = new Submission(workspace);
-		this.#confirm = confirm;
+	constructor(workspace: Workspace) {
+		this.submission = new Submission(workspace);
+	}
+
+	get code() {
+		return this.#code;
+	}
+
+	set code(value: string) {
+		if (this.#code === value) return;
+		this.#code = value;
+		this.#edited = true;
+	}
+
+	// A rejection, including one that arrived late, only applies to the submitted code.
+	get #staleCodeError() {
+		return this.#edited && this.submission.serverCode === 'error.ws.invalid_code';
 	}
 
 	get busy() {
-		return this.#submission.busy;
+		return this.submission.busy;
 	}
 
 	get error() {
-		return this.#submission.error;
+		return this.#staleCodeError ? '' : this.submission.error;
 	}
 
-	get fields() {
-		return this.#submission.fields;
+	get fields(): Record<string, string> {
+		return this.#staleCodeError ? {} : this.submission.fields;
 	}
 
-	submit() {
-		return this.#submission.run(() => this.#confirm(this.code));
+	protected submitCode(confirm: (code: string) => Promise<void>) {
+		this.#edited = false;
+		return this.submission.run(() => confirm(this.code));
 	}
 }
 
-export class PasswordResetForm {
+export class CodeForm extends CodeEntry {
+	#confirm: (code: string) => Promise<void>;
+
+	constructor(workspace: Workspace, confirm: (code: string) => Promise<void>) {
+		super(workspace);
+		this.#confirm = confirm;
+	}
+
+	submit() {
+		return this.submitCode(this.#confirm);
+	}
+}
+
+export class PasswordResetForm extends CodeEntry {
 	#workspace: Workspace;
-	#submission: Submission;
 	step = $state<'request' | 'sent' | 'reset' | 'done'>('request');
 	email = $state('');
-	/** The demo code, or the token from the link in the reset mail. */
-	code = $state('');
 	password = $state('');
 	/** Opened from the mail link: the token is known, only the new password is missing. */
 	fromLink = $state(false);
 
 	constructor(workspace: Workspace, linkToken: string | null = null) {
+		super(workspace);
 		this.#workspace = workspace;
-		this.#submission = new Submission(workspace);
 		if (!linkToken) this.email = takeAuthEmail(workspace);
 		if (linkToken) {
 			this.code = linkToken;
@@ -177,28 +224,22 @@ export class PasswordResetForm {
 		}
 	}
 
-	get busy() {
-		return this.#submission.busy;
-	}
-
-	get error() {
-		return this.#submission.error;
-	}
-
-	get fields() {
-		return this.#submission.fields;
+	get invalidLink() {
+		return this.fromLink && this.submission.serverCode === 'error.reset_link_invalid';
 	}
 
 	request() {
-		return this.#submission.run(async () => {
+		return this.submission.run(async () => {
 			await this.#workspace.auth.requestPasswordReset(this.email);
 			this.step = 'sent';
 		});
 	}
 
 	reset() {
-		return this.#submission.run(async () => {
-			await this.#workspace.auth.resetPassword({ email: this.email, token: this.code, password: this.password });
+		return this.submitCode(async (token) => {
+			await this.#workspace.auth.resetPassword({ email: this.email, token, password: this.password });
+			this.code = '';
+			this.password = '';
 			this.step = 'done';
 		});
 	}

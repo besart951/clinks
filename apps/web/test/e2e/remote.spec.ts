@@ -170,9 +170,11 @@ test(
 				json: verified ? { status: 'two_factor', challengeId: newId() } : { status: 'verify_email', verificationId },
 			}),
 		);
-		await page.route('**/auth/verify-email', (route) => {
+		const delayed = Promise.withResolvers<void>();
+		await page.route('**/auth/verify-email', async (route) => {
 			const input = route.request().postDataJSON();
 			expect(input.verificationId).toBe(verificationId);
+			if (input.code === '111111') await delayed.promise;
 			verified = input.code === '654321';
 			return route.fulfill(
 				verified
@@ -193,10 +195,27 @@ test(
 		const code = page.getByLabel('Code');
 		await code.fill('000000');
 		await page.getByRole('button', { name: 'Bestätigen' }).click();
-		await expect(page.getByText('Code invalid.')).toBeVisible();
+		await expect(page.getByText('Der Code ist ungültig.', { exact: true })).toBeVisible();
+		await expect(code).toHaveAccessibleDescription('Der Code ist ungültig.');
+		await expect(code).toBeFocused();
+		await expect(code).toHaveValue('000000');
 		await expect(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeVisible();
-		await code.fill('654321');
-		await page.getByRole('button', { name: 'Bestätigen' }).click();
+		await code.fill('111111');
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(code).not.toHaveAttribute('aria-describedby', 'code-error');
+		const confirm = page.getByRole('button', { name: 'Bestätigen' });
+		await confirm.click();
+		try {
+			await expect(confirm).toBeDisabled();
+			await code.fill('654321');
+		} finally {
+			delayed.resolve();
+		}
+		await expect(confirm).toBeEnabled();
+		await expect(code).toHaveValue('654321');
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(page.getByText('Der Code ist ungültig.')).toHaveCount(0);
+		await confirm.click();
 		await expect(code).toHaveCount(0);
 		await page.getByRole('link', { name: 'Anmelden' }).click();
 		await signIn();
@@ -250,7 +269,25 @@ test(
 			await page.getByRole('button', { name: 'Link senden' }).click();
 			await expect(page.getByText('Öffne den Link darin', { exact: false })).toBeVisible();
 			await expect(page.getByLabel('Code', { exact: true })).toHaveCount(0);
-			expect(await mailFor(email, /Passwort/i)).toContain('token=');
+			const resetToken = /token=([A-Za-z0-9_%-]+)/.exec(await mailFor(email, /Passwort/i))?.[1];
+			if (!resetToken) throw new Error('Missing password reset link');
+			const link = '/#/forgot-password?token=' + resetToken;
+			await page.setViewportSize({ width: 320, height: 750 });
+			await page.goto(link);
+			const field = page.getByLabel('Neues Passwort', { exact: true });
+			const save = page.getByRole('button', { name: 'Passwort setzen' });
+			await field.fill('NeuesBeispiel-123!');
+			await save.click();
+			await expect(page.getByRole('status').filter({ hasText: 'Dein Passwort wurde geändert' })).toBeVisible();
+			await page.reload();
+			await field.fill('NochEinBeispiel-456!');
+			await save.click();
+			const retry = page.getByRole('button', { name: 'Neuen Link anfordern' });
+			await expect(retry).toBeFocused();
+			await expect(field).toHaveCount(0);
+			await retry.click();
+			await expect(page.getByLabel('E-Mail-Adresse')).toBeFocused();
+			await expect(page).toHaveURL(/#\/forgot-password$/);
 		});
 	},
 );

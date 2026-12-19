@@ -13,7 +13,11 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!(await form.submit())) return;
+		if (form.busy) return;
+		if (!(await form.submit())) {
+			document.getElementById('code')?.focus();
+			return;
+		}
 		needsSignIn = workspace.session.status === 'anonymous';
 		if (!needsSignIn) await navigate(landingPath(workspace.session));
 	}
@@ -39,11 +43,14 @@
 			>
 				<Input
 					id="code"
+					name="code"
+					class="h-10 font-mono text-base tracking-widest tabular-nums"
 					inputmode="numeric"
 					autocomplete="one-time-code"
 					maxlength={6}
 					bind:value={form.code}
 					aria-invalid={!!form.error}
+					aria-describedby={form.error ? 'code-error' : workspace.auth.remote ? undefined : 'code-hint'}
 				/>
 			</FormField>
 			<Button type="submit" class="w-full" disabled={form.busy}>{workspace.t('ui.ws.auth.verify_submit')}</Button>
