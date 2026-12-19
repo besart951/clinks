@@ -7,6 +7,7 @@
 
 	export interface Stat {
 		label: string;
+		linkLabel?: string;
 		value: string;
 		/** A small denominator after the value, e.g. «/7». */
 		of?: string;
@@ -18,6 +19,7 @@
 </script>
 
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { href as link } from '#lib/navigation';
 
 	let { stat, href }: { stat: Stat; href?: string } = $props();
@@ -42,11 +44,16 @@
 		>
 			{stat.label}
 		</span>
+		{#if href && stat.linkLabel}<ChevronRight aria-hidden="true" class="ms-auto size-3.5 shrink-0" />{/if}
 	</dt>
 	<dd
 		class="min-w-0 wrap-anywhere text-base @min-[8.5rem]/stat:text-xl leading-7 font-semibold tracking-tight tabular-nums"
 	>
-		{#if href}<a href={link(href)} class="outline-none after:absolute after:inset-0 after:rounded-xl">
+		{#if href}<a
+				href={link(href)}
+				aria-label={stat.linkLabel}
+				class="outline-none after:absolute after:inset-0 after:rounded-xl"
+			>
 				{stat.value}
 			</a>{:else}{stat.value}{/if}{#if stat.of}<span class="text-muted-foreground text-sm font-normal">
 				{stat.of}

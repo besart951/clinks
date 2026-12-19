@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { calendarDatesIn } from '../src/spitex-release.ts';
 import { effectiveStatus } from '../src/money.ts';
 import { revenueByClient } from '../src/client-revenue.ts';
 import { appointmentCharge } from '../src/billing-rates.ts';
@@ -15,6 +16,8 @@ import {
 	revenue,
 	revenueSeries,
 	shiftPeriod,
+	unbilledAppointments,
+	estimatedAmount,
 	unbilled,
 	utilization,
 } from '../src/insights.ts';
@@ -249,6 +252,22 @@ describe('insights', () => {
 		});
 	});
 
+	it('uses the tenant day and the same cut-off for the total, estimate and individual appointments', () => {
+		const dateOf = calendarDatesIn('Europe/Zurich');
+		const visit = appointment({ start: '2026-10-31T23:15:00.000Z', end: '2026-11-01T00:15:00.000Z' });
+		const now = new Date(visit.end);
+		const rows = [
+			visit,
+			appointment({ ...visit, partyId: null }),
+			appointment({ ...visit, end: '2026-11-01T00:15:01.000Z' }),
+			appointment({ ...visit, billedInvoiceId: 'i' as Invoice['id'] }),
+		];
+		expect(unbilledAppointments(rows, now)).toEqual([visit]);
+		expect(unbilled(rows, now, dateOf)).toEqual({ count: 1, oldest: '2026-11-01', estimate: estimatedAmount(visit) });
+		const worked = new Map([[visit.assigneeId!, 120]]);
+		expect(utilization([visit], worked, periodRange('month', '2026-11-02'), now, dateOf)[0].ratio).toBe(0.5);
+		expect(utilization([visit], worked, periodRange('month', '2026-10-31'), now, dateOf)[0].care).toBe(0);
+	});
 	it('puts care time against worked time per person', () => {
 		const u1 = 'u1' as UserId,
 			u2 = 'u2' as UserId;

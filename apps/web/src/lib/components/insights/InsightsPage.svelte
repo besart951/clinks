@@ -11,7 +11,8 @@
 	import { insightPeriods } from '@clinks/domain/insights';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import { figures } from '#lib/features/insights/figures';
+	import InsightDetail from './InsightDetail.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import RevenueComparison from './RevenueComparison.svelte';
 	import ClientRevenue from './ClientRevenue.svelte';
@@ -27,44 +28,32 @@
 	onMount(() => model.day.connect());
 
 	const revenue = $derived(model.revenue);
-	const revenueContext = $derived.by(() => {
-		if (revenue.comparison?.provisional)
-			return workspace.t('ui.ws.insights.provisional', { date: workspace.i18n.date(model.day.value) });
-		if (revenue.change === null) return undefined;
-		return workspace.t('ui.ws.insights.kpi_change', {
-			change: (revenue.change > 0 ? '+' : '') + percent(revenue.change),
-		});
-	});
+	const cards = $derived(figures(model, workspace));
+	const selected = $derived(cards.find((c) => c.key === model.detail));
 	const series = $derived(model.series);
 	const peak = $derived(Math.max(1, ...series.map((p) => p.amount)));
 	const receivables = $derived(model.receivables);
 	const owed = $derived(receivables.reduce((sum, b) => sum + b.amount, 0));
-	const unbilled = $derived(model.unbilled);
-	const team = $derived(model.utilization);
-	const average = $derived.by(() => {
-		const known = team.filter((row) => row.worked > 0);
-		const care = known.reduce((sum, row) => sum + row.care, 0);
-		const worked = known.reduce((sum, row) => sum + row.worked, 0);
-		return worked ? care / worked : null;
-	});
 	const ageTone = ['bg-foreground', 'bg-muted-foreground', 'bg-amber-600'];
-	const percent = (value: number) => workspace.i18n.percent(Math.round(value * 100) * 100);
 </script>
 
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
 		<div class="grid gap-1">
 			<h1 class="text-lg leading-8 font-semibold tracking-tight">{workspace.t('ui.ws.insights.title')}</h1>
-			<!-- How the practice runs; the bookkeeping (payments, expenses, VAT) is in Finanzen › Buchhaltung. -->
-			<p class="text-muted-foreground text-sm">
-				{workspace.t('ui.ws.insights.scope')}
-				<a
-					class="text-foreground inline-flex min-h-6 items-center underline underline-offset-4"
-					href={href('/finance/reports')}
-				>
-					{workspace.t('ui.ws.insights.to_bookkeeping')}
-				</a>
-			</p>
+			{#if model.access.finance}
+				<p class="text-muted-foreground max-w-2xl text-sm">
+					{workspace.t('ui.ws.insights.draft_help')}
+					<a
+						class="text-foreground inline-flex min-h-6 items-center underline underline-offset-4"
+						href={href('/finance/reports')}
+					>
+						{workspace.t('ui.ws.insights.to_bookkeeping')}
+					</a>
+				</p>
+			{:else}
+				<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.insights.team_scope')}</p>
+			{/if}
 		</div>
 		<div class="ms-auto flex flex-wrap items-center gap-2">
 			<ToggleChoice
@@ -76,7 +65,7 @@
 					options: insightPeriods.map((kind) => ({ value: kind, label: workspace.t(periodLabels[kind]) })),
 				}}
 				value={model.kind}
-				onchange={(value) => (model.kind = insightPeriods.find((kind) => kind === value) ?? 'month')}
+				onchange={(value) => model.period(insightPeriods.find((kind) => kind === value) ?? 'month')}
 			/>
 			<div class="flex items-center gap-1">
 				<Button
@@ -97,77 +86,32 @@
 					<ChevronRight />
 				</Button>
 			</div>
-			<Button variant="outline" onclick={() => model.download()}>
+			<Button variant="outline" disabled={model.resource.status !== 'ready'} onclick={() => model.download()}>
 				<Download />{workspace.t('ui.ws.insights.export')}
 			</Button>
 		</div>
 	</header>
 
 	<AsyncView resource={model.resource}>
-		{#snippet children({ invoices })}
-			{#if invoices.length === 0}
-				<EmptyState
-					icon={ChartColumn}
-					title={workspace.t('ui.ws.insights.empty')}
-					description={workspace.t('ui.ws.insights.empty_text')}
-				/>
-			{:else}
-				<StatGroup
-					label={workspace.t('ui.ws.insights.key_figures')}
-					wide={[revenue.current, owed].some((n) => workspace.i18n.money(n).length > 12)}
-				>
+		{#if selected}
+			{#key selected.key}<InsightDetail {model} figure={selected} />{/key}
+		{:else}
+			<StatGroup
+				label={workspace.t('ui.ws.insights.key_figures')}
+				wide={cards.some((c) => c.value.length > 12)}
+				max={cards.length === 3 ? 3 : 4}
+			>
+				{#each cards as card (card.key)}
 					<StatTile
 						stat={{
-							label: workspace.t('ui.ws.insights.kpi_revenue'),
-							value: workspace.i18n.money(revenue.current),
-							sub: revenueContext,
-							tone: revenue.change !== null && revenue.change < 0 ? 'warning' : 'default',
+							...card,
+							linkLabel: workspace.t('ui.ws.insights.view_value', { name: card.label, value: card.value }),
 						}}
+						href={model.path(card.key)}
 					/>
-					<StatTile
-						stat={{
-							label: workspace.t('ui.ws.insights.kpi_owed'),
-							value: workspace.i18n.money(owed),
-							sub: workspace.t('ui.ws.insights.kpi_owed_hint', {
-								count: receivables.reduce((sum, b) => sum + b.count, 0),
-								late: receivables[2].count,
-							}),
-						}}
-					/>
-					{#if model.showsTeam}
-						<StatTile
-							stat={{
-								label: workspace.t('ui.ws.insights.kpi_utilization'),
-								value: average === null ? '–' : percent(average),
-								sub: workspace.t('ui.ws.insights.kpi_utilization_hint'),
-							}}
-						/>
-					{:else}
-						<StatTile
-							stat={{
-								label: workspace.t('ui.ws.insights.kpi_overdue'),
-								value: String(model.overdue.length),
-								tone: model.overdue.length > 0 ? 'danger' : 'default',
-							}}
-						/>
-					{/if}
-					{#if model.showsAppointments}<StatTile
-							stat={{
-								label: workspace.t('ui.ws.insights.kpi_unbilled'),
-								value: workspace.t('ui.ws.insights.kpi_unbilled_value', { count: unbilled.count }),
-								sub: unbilled.count
-									? workspace.t('ui.ws.insights.kpi_unbilled_hint', {
-											amount: workspace.i18n.money(unbilled.estimate),
-											date: unbilled.oldest
-												? workspace.i18n.format(unbilled.oldest, { day: 'numeric', month: 'long' })
-												: '',
-										})
-									: undefined,
-							}}
-						/>
-					{/if}
-				</StatGroup>
-
+				{/each}
+			</StatGroup>
+			{#if model.access.finance && model.hasInvoices}
 				<div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 					<section
 						class="@container/series grid min-w-0 grid-cols-1 content-start gap-4"
@@ -250,7 +194,9 @@
 									<span class="text-muted-foreground tabular-nums">
 										{workspace.t('ui.ws.insights.invoices_count', { count: bucket.count })}
 									</span>
-									<span class="min-w-24 text-end font-medium tabular-nums">{workspace.i18n.money(bucket.amount)}</span>
+									<span class="min-w-24 text-end font-medium tabular-nums">
+										{workspace.i18n.money(bucket.amount)}
+									</span>
 								</li>
 							{/each}
 						</ul>
@@ -258,8 +204,8 @@
 				</div>
 
 				<ClientRevenue {model} />
-				<InsightsTables {model} />
 			{/if}
-		{/snippet}
+			<InsightsTables {model} />
+		{/if}
 	</AsyncView>
 </div>

@@ -52,6 +52,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)
 - [x] Monat und Statusfilter als Excel-Datei mit KLV-Minuten, Beträgen und ausgewiesener Rundungsdifferenz für die Leitung. [#666](https://github.com/besart951/clinks/issues/666)
 - [x] Auswertungen · Fakturierten Umsatz anhand eindeutiger Klientenbezüge und Belege aufschlüsseln, Ungeklärtes gesondert zählen. [#682](https://github.com/besart951/clinks/issues/682)
+- [x] Auswertungen · Leitungsübersicht ab Start mit rollenabhängigen Detailansichten für Umsatz, offene Forderungen, Auslastung und unverrechnete Termine. Zeitraum und Stichtag bleiben nachvollziehbar. [#684](https://github.com/besart951/clinks/issues/684)
 - [x] Spitex · Excel vergleicht Anzahl und geplante Minuten pro Person mit denselben Einsätzen wie das Detailblatt. [#678](https://github.com/besart951/clinks/issues/678)
 - [x] Spitex · Restminuten pro KLV-Kategorie und insgesamt mit Überzug und fehlender Verordnung in den Monatsleistungen. [#661](https://github.com/besart951/clinks/issues/661)
 - [x] KLV-Verbrauch mit beschrifteten Balken je Kategorie, begrenzter Länge bei Überzug und Text bei fehlendem Soll. [#662](https://github.com/besart951/clinks/issues/662)

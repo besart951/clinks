@@ -142,7 +142,17 @@ const areas: Area[] = [
 			page('/finance/invoices/new'),
 		],
 	},
-	{ tag: 'insights', account: 'admin', steps: [page('/insights')] },
+	{
+		tag: 'insights',
+		account: 'admin',
+		steps: [
+			page('/insights'),
+			page('/insights?detail=revenue'),
+			page('/insights?detail=owed'),
+			page('/insights?detail=unbilled'),
+			page('/insights?detail=team'),
+		],
+	},
 	{ tag: 'time', account: 'admin', steps: [page('/time')] },
 	{ tag: 'physio', account: 'admin', steps: [page('/physio'), record('/physio', '/physio/')] },
 	{ tag: 'media', account: 'admin', steps: [page('/media/physio'), page('/media/physio/offers')] },
