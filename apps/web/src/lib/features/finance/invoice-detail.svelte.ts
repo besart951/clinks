@@ -1,4 +1,6 @@
 import { today } from '@clinks/domain/dates';
+import { TenantDay } from '../../state/tenant-day.svelte.ts';
+import { daysOverdue, compareDelays, outstandingBalance } from '@clinks/domain/insights';
 import type { InvoiceId, PartyId } from '@clinks/domain/ids';
 import { effectiveStatus, invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
 import { defaultInvoiceSettings, nextReminder } from '@clinks/domain/invoicing';
@@ -10,11 +12,13 @@ import type { Workspace } from '../../workspace.svelte.ts';
 
 /** One invoice with its payments and the actions along its life cycle. */
 export class InvoiceDetailModel {
+	readonly day: TenantDay;
 	readonly resource: Resource<{ invoice: Invoice; contact: PartyView | null }>;
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace, id: InvoiceId) {
 		this.#workspace = workspace;
+		this.day = new TenantDay(workspace.session);
 		this.resource = new Resource(workspace.db, ['invoices', ...partyTableNames], async () => {
 			const invoice = await workspace.api.invoices.get(id);
 			const contact = await loadPartyView(workspace, invoice.partyId).catch(() => null);
@@ -23,7 +27,7 @@ export class InvoiceDetailModel {
 	}
 
 	get status() {
-		return this.resource.data ? effectiveStatus(this.resource.data.invoice, today()) : 'draft';
+		return this.resource.data ? effectiveStatus(this.resource.data.invoice, this.day.value) : 'draft';
 	}
 
 	get totals() {
@@ -34,7 +38,7 @@ export class InvoiceDetailModel {
 	get nextReminder() {
 		const invoice = this.resource.data?.invoice;
 		const settings = this.#workspace.session.tenant?.invoiceSettings ?? defaultInvoiceSettings;
-		return invoice ? nextReminder(invoice, settings, today()) : null;
+		return invoice ? nextReminder(invoice, settings, this.day.value) : null;
 	}
 
 	issue() {
@@ -106,9 +110,32 @@ export interface InvoiceListRow {
 	status: ReturnType<typeof effectiveStatus>;
 	totals: ReturnType<typeof invoiceTotals>;
 	reminderDue: boolean;
+	days: number;
 }
 
+export const invoiceSorts = ['number_desc', 'number_asc', 'longest', 'shortest'] as const;
+export type InvoiceSort = (typeof invoiceSorts)[number];
+
 export class InvoiceListModel {
+	sort = $state<InvoiceSort>('number_desc');
+	get byDelay() {
+		return this.sort === 'longest' || this.sort === 'shortest';
+	}
+	get descending() {
+		return this.sort === 'number_desc' || this.sort === 'longest';
+	}
+	chooseSort(value: string) {
+		const option = invoiceSorts.find((key) => key === value);
+		if (option) this.sort = option;
+	}
+	toggleDelay() {
+		this.sort = this.sort === 'longest' ? 'shortest' : 'longest';
+	}
+	toggleNumber() {
+		this.sort = this.sort === 'number_desc' ? 'number_asc' : 'number_desc';
+	}
+
+	readonly day: TenantDay;
 	readonly resource: Resource<{ invoices: Invoice[]; contacts: Map<PartyId, PartyView> }>;
 	status = $state<string>('');
 	search = $state('');
@@ -116,6 +143,7 @@ export class InvoiceListModel {
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
+		this.day = new TenantDay(workspace.session);
 		this.resource = new Resource(workspace.db, ['invoices', ...partyTableNames], async () => {
 			const [invoices, contacts] = await Promise.all([
 				workspace.api.invoices.list(),
@@ -135,16 +163,17 @@ export class InvoiceListModel {
 		return [contact.name, ...employers].join(' ');
 	}
 
-	get rows(): InvoiceListRow[] {
+	readonly rows = $derived.by((): InvoiceListRow[] => {
 		const data = this.resource.data;
 		if (!data) return [];
 		const query = this.search.trim().toLowerCase();
-		const day = today();
+		const day = this.day.value;
 		return data.invoices
 			.map((invoice) => ({
 				invoice,
 				contact: data.contacts.get(invoice.partyId) ?? null,
 				status: effectiveStatus(invoice, day),
+				days: daysOverdue(invoice, day),
 				totals: invoiceTotals(invoice),
 				reminderDue: nextReminder(invoice, this.#settings, day)?.due === true,
 			}))
@@ -153,24 +182,26 @@ export class InvoiceListModel {
 					(!this.status ||
 						row.status === this.status ||
 						(this.status === reminderDueFilter && row.reminderDue) ||
-						(this.status === lateFilter && (row.status === 'overdue' || row.status === 'reminded'))) &&
+						(this.status === lateFilter && row.days > 0)) &&
 					(!query || `${row.invoice.number} ${this.#names(row.contact)}`.toLowerCase().includes(query)),
 			)
-			.sort((left, right) => right.invoice.number.localeCompare(left.invoice.number));
-	}
+			.sort((left, right) => {
+				if (this.byDelay) return compareDelays(left, right, this.descending);
+				const number = left.invoice.number.localeCompare(right.invoice.number);
+				return (this.descending ? -number : number) || left.invoice.id.localeCompare(right.invoice.id);
+			});
+	});
 
 	get summary() {
 		const rows = this.resource.data ? this.rows : [];
 		const all = this.resource.data?.invoices ?? [];
-		const day = today();
-		const open = all.filter((invoice) =>
-			['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, day)),
-		);
+		const day = this.day.value;
+		const open = all.filter((invoice) => outstandingBalance(invoice) > 0);
 		return {
 			count: rows.length,
 			open: open.reduce((sum, invoice) => sum + invoiceTotals(invoice).balance, 0),
 			overdue: open
-				.filter((invoice) => ['overdue', 'reminded'].includes(effectiveStatus(invoice, day)))
+				.filter((invoice) => daysOverdue(invoice, day) > 0)
 				.reduce((sum, invoice) => sum + invoiceTotals(invoice).balance, 0),
 			drafts: all.filter((invoice) => invoice.status === 'draft').length,
 			reminders: all.filter((invoice) => nextReminder(invoice, this.#settings, day)?.due).length,

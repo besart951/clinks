@@ -1,3 +1,4 @@
+import { TenantDay } from '../../state/tenant-day.svelte.ts';
 import { addDays, isoWeek, today } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
 import {
@@ -51,12 +52,14 @@ type InsightData = {
  */
 export class Insights {
 	readonly resource: Resource<InsightData>;
+	readonly day: TenantDay;
 	kind = $state<InsightPeriod>('month');
 	anchor = $state<CalendarDate>(today());
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
+		this.day = new TenantDay(workspace.session);
 		const { api, session } = workspace;
 		const team = session.can('time.approve');
 		this.resource = new Resource(
@@ -101,11 +104,11 @@ export class Insights {
 	}
 
 	get receivables() {
-		return receivablesByAge(this.#invoices, today());
+		return receivablesByAge(this.#invoices, this.day.value);
 	}
 
 	get overdue() {
-		return overdue(this.#invoices, today()).map((row) => ({
+		return overdue(this.#invoices, this.day.value).map((row) => ({
 			...row,
 			name: this.resource.data?.names.get(row.invoice.partyId) ?? '',
 		}));

@@ -1,6 +1,8 @@
 import { today } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
-import { effectiveStatus } from '@clinks/domain/money';
+import { daysOverdue } from '@clinks/domain/insights';
+import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { tenantZone } from '../../state/tenant-day.svelte.ts';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { Invoice } from '@clinks/domain/invoices';
 import type { MailMessage } from '@clinks/domain/mail';
@@ -22,14 +24,18 @@ export interface BadgeSources {
 }
 
 /** Counts shown next to the sidebar entries, keyed by navigation path. */
-export function badgeCounts(sources: BadgeSources, userId: UserId | null, now: Date): { [path: string]: NavBadge } {
+export function badgeCounts(
+	sources: BadgeSources,
+	userId: UserId | null,
+	now: Date,
+	timeZone?: string,
+): { [path: string]: NavBadge } {
 	const day = today(now);
 	const timestamp = now.toISOString();
 	const mine = sources.tasks.filter((task) => task.status !== 'done' && userId && task.assigneeIds.includes(userId));
 	const lateTasks = mine.filter((task) => task.dueDate !== null && task.dueDate < day).length;
-	const overdue = sources.invoices.filter((invoice) =>
-		['overdue', 'reminded'].includes(effectiveStatus(invoice, day)),
-	).length;
+	const on = timeZone ? calendarDateIn(now.toISOString(), timeZone) : day;
+	const overdue = sources.invoices.filter((invoice) => daysOverdue(invoice, on) > 0).length;
 	const unbilled = new Set(
 		sources.appointments
 			.filter((entry) => entry.kind === 'physio' && entry.status === 'done' && entry.billedInvoiceId === null)
@@ -73,7 +79,12 @@ export class NavBadges {
 				optional(enabled('finance', 'finance.read'), () => api.invoices.list()),
 				optional(session.can('calendar.read'), () => api.appointments.list()),
 			]);
-			return badgeCounts({ tasks, mails, invoices, appointments }, session.user?.id ?? null, new Date());
+			return badgeCounts(
+				{ tasks, mails, invoices, appointments },
+				session.user?.id ?? null,
+				new Date(),
+				tenantZone(session),
+			);
 		});
 	}
 

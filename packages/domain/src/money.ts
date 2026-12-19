@@ -50,6 +50,7 @@ export function effectiveStatus(invoice: Invoice, on: CalendarDate): InvoiceStat
 	if (invoice.status === 'draft' || invoice.status === 'cancelled') return invoice.status;
 	const totals = invoiceTotals(invoice);
 	if (totals.balance <= 0) return 'paid';
+	if (invoice.kind === 'credit_note') return totals.paid > 0 ? 'partially_paid' : 'open';
 	if (invoice.reminderLevel > 0) return 'reminded';
 	if (daysBetween(invoice.dueDate, on) > 0) return 'overdue';
 	return totals.paid > 0 ? 'partially_paid' : 'open';
