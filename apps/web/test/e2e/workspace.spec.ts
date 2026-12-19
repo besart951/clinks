@@ -2,6 +2,7 @@ import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
+import { linkAttempts } from '@clinks/domain/invoicing';
 import { qrReference } from '@clinks/domain/qr-bill';
 import {
 	selectNewsletterAddress,
@@ -254,12 +255,38 @@ test(
 		await page.getByLabel('Postleitzahl').fill('0000');
 		await page.getByRole('button', { name: 'PDF herunterladen' }).click();
 		await expect(page.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
+		const postcode = page.locator('#link-postcode');
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(postcode).toHaveAccessibleDescription('The postcode does not match.');
+		await expect(postcode).toHaveValue('0000');
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(postcode).toHaveAccessibleDescription('Die Postleitzahl stimmt nicht.');
+		const preview = page.getByRole('button', { name: 'Vorschau', exact: true });
+		// Switching languages must not consume a single attempt. The last permitted one still succeeds.
+		for (let attempt = 1; attempt < linkAttempts - 1; attempt++) {
+			await preview.click();
+			await expect(postcode).toHaveAccessibleDescription('Die Postleitzahl stimmt nicht.');
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+		}
+		await expect(postcode).toHaveAttribute('aria-invalid', 'true');
 		await page.getByLabel('Postleitzahl').fill(zip);
+		await preview.press('Enter');
+		await expect(page.getByRole('dialog').locator('canvas')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeFocused();
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'PDF herunterladen' }).click();
 		expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
 		await page.goBack();
-		await expect(page.getByText(/^Geöffnet am .* \(1×\)$/)).toBeVisible();
+		await expect(page.getByText(/^Geöffnet am .* \(2×\)$/)).toBeVisible();
 
 		// In the demo the mail lands in Mail › Gesendet, without amount or service.
 		await page.goto('/#/mail');
@@ -2379,6 +2406,34 @@ test(
 );
 
 test(
+	'does not offer an action for missing invoice and file links',
+	{ tag: ['@finance', '@documents'] },
+	async ({ page }) => {
+		for (const route of ['invoice-link', 'share']) {
+			await page.goto('/#/' + route + '/unavailable');
+			await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
+			await expect(page.getByRole('alert')).toContainText('Dieser Link');
+			await expect(page.getByRole('form')).toHaveCount(0);
+			await expect(page.getByRole('button', { name: /Vorschau|herunterladen/i })).toHaveCount(0);
+			await page
+				.getByRole('button', { name: /^Sprachen/ })
+				.first()
+				.click();
+			await page.getByRole('menuitemradio', { name: 'English' }).click();
+			await expect(page.getByRole('alert')).toContainText(
+				route === 'share' ? 'This link no longer works' : 'This link is invalid or has expired',
+			);
+			await page
+				.getByRole('button', { name: /^Languages/ })
+				.first()
+				.click();
+			await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+			await expect(page.getByRole('alert')).toContainText('Dieser Link');
+		}
+	},
+);
+
+test(
 	'finds a file by its text and shares it by a link that works without an account',
 	{ tag: '@documents' },
 	async ({ page }) => {
@@ -2403,9 +2458,23 @@ test(
 
 		await page.goto(link.slice(link.indexOf('#') - 1).replace(/^\//, '/'));
 		await expect(page.getByRole('heading', { name: 'Mietvertrag Praxis.txt' })).toBeVisible();
+		await page.setViewportSize({ width: 320, height: 760 });
+		const preview = page.getByRole('button', { name: 'Vorschau', exact: true });
+		await preview.press('Enter');
+		await expect(page.getByRole('dialog')).toContainText('Laufzeit bis 2029');
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeFocused();
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Herunterladen' }).click();
 		expect((await download).suggestedFilename()).toBe('Mietvertrag Praxis.txt');
+		// The original URL may still be open, but the next action must validate access again.
+		const now = await page.evaluate(() => Date.now());
+		await page.clock.setFixedTime(new Date(now + 8 * 86400000));
+		await preview.click();
+		await expect(page.getByRole('alert')).toContainText('Dieser Link gilt nicht mehr');
+		await expect(page.getByRole('main')).not.toContainText('Mietvertrag Praxis');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Herunterladen' })).toHaveCount(0);
 	},
 );
 

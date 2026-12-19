@@ -146,7 +146,7 @@ export class Workspace {
 		this.partyMerge = backend.partyMerge;
 		this.documentFiles = new DocumentFiles(backend.remote, platform, localize);
 		this.invoiceFiles = new InvoiceFiles(backend.invoicePdfUrl, platform.files, localize);
-		this.invoiceDelivery = new InvoiceDelivery(backend.invoiceSends, platform.files, localize);
+		this.invoiceDelivery = new InvoiceDelivery(backend.invoiceSends, localize);
 		this.session = new Session(this.account, this.auth, platform.secure, async (tenantIds) => {
 			await Promise.all([platform.offline.clear(), platform.inbox.clear()]);
 			platform.clearAccountPreferences();

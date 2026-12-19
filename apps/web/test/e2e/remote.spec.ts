@@ -758,6 +758,44 @@ async function physiotherapyTenant(email: string, name: string) {
 	return accepted.session.accessToken;
 }
 
+test('checks the public file grant again after previewing a document', { tag: '@documents' }, async ({ page }) => {
+	const token = await physiotherapyTenant('document-' + newId<string>() + '@example.ch', 'Praxis Text');
+	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
+	const id = newId<string>();
+	await api('POST', '/sync/write', {
+		token,
+		body: {
+			ops: [
+				{
+					op: 'PUT',
+					table: 'documents',
+					id,
+					data: {
+						name: 'Bericht.txt',
+						mime_type: 'text/plain',
+						size: 7,
+						data_url: 'data:text/plain;base64,QmVyaWNodA==',
+						targets: '[]',
+						uploaded_by: user.id,
+					},
+				},
+			],
+		},
+	});
+	const grant = await api<{ url: string; id: string }>('POST', '/documents/' + id + '/shares', {
+		token,
+		body: { days: 7 },
+	});
+	await page.goto('/' + new URL(grant.url).hash);
+	await page.getByRole('button', { name: 'Vorschau', exact: true }).click();
+	await expect(page.getByRole('dialog').locator('pre')).toHaveText('Bericht');
+	await page.keyboard.press('Escape');
+	await api('DELETE', '/document-shares/' + grant.id, { token });
+	await page.getByRole('button', { name: 'Herunterladen' }).click();
+	await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
+	await expect(page.getByRole('main')).not.toContainText('Bericht.txt');
+});
+
 test(
 	'sends an invoice as a secure link the recipient opens, and books its payment from a camt.054',
 	{ tag: ['@finance', '@mail'] },
@@ -832,6 +870,11 @@ test(
 				await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
 				await expect(guest.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
 				await guest.getByLabel('Postleitzahl').fill('3250');
+				const preview = guest.getByRole('button', { name: 'Vorschau', exact: true });
+				await preview.press('Enter');
+				await expect(guest.getByRole('dialog').locator('canvas')).toBeVisible();
+				await guest.keyboard.press('Escape');
+				await expect(preview).toBeFocused();
 				const download = guest.waitForEvent('download');
 				await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
 				expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
@@ -870,7 +913,7 @@ test(
 		const response = await log;
 		expect(response.status()).toBe(200);
 		expect(await response.json()).toEqual(
-			expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 1 })]),
+			expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 2 })]),
 		);
 		await expect(office.getByText('Bezahlt', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
 		await expect(office.getByText(/^Geöffnet am /)).toBeVisible();
