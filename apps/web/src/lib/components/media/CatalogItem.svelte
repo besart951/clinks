@@ -12,6 +12,7 @@
 	import type { CatalogDetail } from '@clinks/contracts/media-catalog';
 	import type { EditorialKind } from '@clinks/contracts/media-editorial';
 	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaDuration from './MediaDuration.svelte';
 	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { publicMediaRepository, type CatalogRepo } from '#lib/data/media-catalog';
 	import MediaPlayer from './MediaPlayer.svelte';
@@ -74,7 +75,8 @@
 				</span>
 			</h1>
 			<p class="border-b pb-3 text-sm text-muted-foreground">
-				{t('ui.ws.editorial.' + kind)} · {detail.language} · {Math.ceil(detail.durationSeconds / 60)} min
+				{t('ui.ws.editorial.' + kind)} · {detail.language}
+				<MediaDuration seconds={detail.durationSeconds} />
 			</p>
 			{#if detail.instructions && (kind === 'playlist' || active !== 'full')}<p class="whitespace-pre-line break-words">
 					{detail.instructions}

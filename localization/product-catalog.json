@@ -16546,6 +16546,14 @@
         "de-CH": "Untertitel",
         "en-US": "Captions"
       },
+      "ui.ws.videos.runtime_minutes": {
+        "de-CH": "Laufzeit in Minuten und Sekunden",
+        "en-US": "Duration in minutes and seconds"
+      },
+      "ui.ws.videos.runtime_hours": {
+        "de-CH": "Laufzeit in Stunden, Minuten und Sekunden",
+        "en-US": "Duration in hours, minutes and seconds"
+      },
       "ui.ws.videos.library": {
         "de-CH": "Videothek",
         "en-US": "Video library"

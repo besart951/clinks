@@ -43,10 +43,17 @@ test(
 			return tab;
 		}
 		const guest = await isolatedGuest(new URL('/' + catalogUrl, page.url()).href);
+		const card = guest.getByRole('link', { name: /Beweglichkeit/ });
+		await expect(card.locator('time')).toHaveAttribute('datetime', 'PT62S');
+		await expect(card.locator('time')).toContainText('01:02');
 		await guest.getByRole('combobox', { name: 'Sprache', exact: true }).selectOption('en-US');
 		await guest.getByRole('link', { name: /Beweglichkeit/ }).click();
 		await expect(guest).toHaveURL(/#\/library\/[^/]+\/physio\/video\/[^/]+$/u);
 		const link = guest.url();
+		const runtime = guest.locator('article time');
+		await expect(runtime).toHaveAttribute('datetime', 'PT62S');
+		await expect(runtime).toContainText('Duration');
+		await expect(runtime).toContainText('01:02');
 		await expect(guest.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 		await expect(guest.getByRole('main')).toHaveAttribute('lang', 'en-US');
 		await guest.getByRole('link', { name: 'Video library', exact: true }).click();
@@ -59,6 +66,8 @@ test(
 		const title = (await guest.getByRole('heading', { level: 1 }).innerText()).trim();
 		await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
 		await expect(guest.locator('video')).toBeVisible();
+		await expect(runtime).toContainText('Laufzeit');
+		await expect(runtime).toContainText('01:02');
 		await expect(guest.getByRole('button', { name: 'Wiedergabe starten', exact: true })).toHaveCount(0);
 		await expect(guest.getByText(title, { exact: true })).toHaveCount(1);
 		for (const width of [320, 1440]) {
@@ -95,10 +104,10 @@ test('catalog filters and pagination stay usable on desktop and small phones', {
 		({ tenant, category }) => {
 			const entries = Array.from({ length: 38 }, (_, i) => ({
 				id: '018dd182-0f11-711c-85b3-' + String(i + 100).padStart(12, '0'),
-				kind: 'video',
+				kind: i === 2 ? 'playlist' : 'video',
 				title: 'Bewegung ' + String(i).padStart(2, '0') + ' – Anleitung für zu Hause mit einfachen Hilfsmitteln',
 				language: i % 2 ? 'fr-CH' : 'de-CH',
-				durationSeconds: 120,
+				durationSeconds: [4, 62, 3667, 0][i] ?? 120,
 				free: false,
 				poster: false,
 				instructions: '',
@@ -126,7 +135,13 @@ test('catalog filters and pagination stay usable on desktop and small phones', {
 		{ tenant, category },
 	);
 	await page.goto('/#/library/' + tenant + '/physio');
-	await expect(page.getByRole('link', { name: /Bewegung 00/ })).toBeVisible();
+	const clip = page.getByRole('link', { name: /Bewegung 00/ });
+	await expect(clip.locator('time')).toContainText('00:04');
+	const program = page.getByRole('link', { name: /Bewegung 02/ });
+	await expect(program.locator('time')).toContainText('1:01:07');
+	const unknown = page.getByRole('link', { name: /Bewegung 03/ });
+	await expect(unknown).toBeVisible();
+	await expect(unknown.locator('time')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Weitere Ergebnisse' }).click();
 	await expect(page.getByRole('link', { name: /Bewegung 24/ })).toBeVisible();
 	await page.getByLabel('Videos und Playlists suchen').fill('31');

@@ -172,9 +172,16 @@ try {
 	const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
 	await guest.goto(origin + '/#/book/synthetic-praxis');
 	await guest.getByRole('link', { name: 'Videothek' }).click();
-	await guest.getByRole('link', { name: /Zweite Anleitung/ }).click();
+	const clipCard = guest.getByRole('link', { name: /Zweite Anleitung/ });
+	await expect(clipCard.locator('time')).toContainText('00:04');
+	await clipCard.click();
+	const runtime = guest.locator('article time');
+	await expect(runtime).toContainText('00:04');
+	await expect(runtime).toHaveAttribute('datetime', 'PT4S');
 	await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
 	await expect.poll(() => guest.locator('video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
+	expect(await guest.locator('video').evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(4, 1);
+	await expect(runtime).toBeVisible();
 	await guest.screenshot({ path: join(output, 'physio-guest.png') });
 	await guest.close();
 	const fingerprints = await pilot.restore();

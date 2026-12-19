@@ -218,6 +218,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Geschützte Wiedergabe mit erneut geprüften HLS-Abrufen, Untertiteln und Positionsübernahme. Geräteabnahme siehe #229.
 - [x] Videothek je Mandant und Fachbereich mit versionierten Einstellungen und archivierbaren Filterkategorien konfigurieren (#225).
 - [x] Öffentliche Videotheken, Buchungseinstieg, kostenlose Wiedergabe und eigenständige Angebotsseite für Physio und Spitex (#230).
+- [x] Videothek · Laufzeit von Videos und Playlists im öffentlichen Katalog und beim Öffnen sekundengenau anzeigen. [#772](https://github.com/besart951/clinks/issues/772)
 - [x] Videos und Playlists fachübergreifend redigieren, unveränderlich veröffentlichen und bei Bedarf für alle Fassungen sperren (#227).
 - [x] Geordnete Springer-Liste im Spitex-Kalender mit Übernahme, Absage und rollenabhängiger Sichtbarkeit.
 - [x] Spitex-Feldzuordnung, isolierte Importprobe und gezielte Rücknahme für den [Transfer aus Besmir](docs/ops/besmir-transfer.md).
