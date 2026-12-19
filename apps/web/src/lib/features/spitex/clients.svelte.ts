@@ -1,3 +1,6 @@
+import { orderReview, type OrderReview } from '@clinks/domain/care-order-window';
+import type { CareOrder } from '@clinks/domain/care-services';
+import { TenantDay } from '../../state/tenant-day.svelte.ts';
 import { today, toCalendarDate } from '@clinks/domain/dates';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { Appointment } from '@clinks/domain/appointments';
@@ -28,8 +31,19 @@ export interface ClientRow {
 	weekdays: boolean[];
 }
 
+export const orderFilters = ['all', 'expiring', 'expired', 'missing'] as const;
+export type OrderFilter = (typeof orderFilters)[number];
+
 export class ClientsModel {
-	readonly resource: Resource<{ rows: ClientRow[]; catalog: LabelCatalog }>;
+	readonly #workspace: Workspace;
+	readonly #today: TenantDay;
+	orderFilter = $state<OrderFilter>('all');
+	readonly resource: Resource<{
+		rows: ClientRow[];
+		catalog: LabelCatalog;
+		orders: Map<PartyId, CareOrder[]>;
+		tenantId: Workspace['session']['tenantId'];
+	}>;
 	search = $state('');
 	/** One status, or `current` for everyone but the ended clients. */
 	status = $state<ClientStatus | 'current'>('current');
@@ -38,14 +52,20 @@ export class ClientsModel {
 	withoutNextVisit = $state(false);
 
 	constructor(workspace: Workspace) {
+		this.#workspace = workspace;
+		this.#today = new TenantDay(workspace.session);
 		this.resource = new Resource(
 			workspace.db,
-			[...partyTableNames, 'appointments', 'labelGroups', 'labels'],
+			[...partyTableNames, 'appointments', 'labelGroups', 'labels', 'careOrders'],
 			async () => {
-				const [clients, visits, catalog] = await Promise.all([
+				const { tenantId } = workspace.session;
+				const [clients, visits, catalog, periods] = await Promise.all([
 					partiesWithRole(workspace, 'client'),
 					workspace.api.appointments.list((row) => row.kind === 'spitex' && row.status !== 'cancelled'),
 					loadLabelCatalog(workspace),
+					workspace.session.can('spitex.read') && tenantId
+						? workspace.api.careOrders.list((o) => o.tenantId === tenantId)
+						: [],
 				]);
 				const now = new Date().toISOString();
 				const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -61,10 +81,49 @@ export class ClientsModel {
 						weekdays: visitWeekdays(own.filter((visit) => visit.start >= weekAgo && visit.start < now)),
 					};
 				});
-				return { rows, catalog };
+				const orders = new Map<PartyId, CareOrder[]>();
+				for (const order of periods) {
+					const group = orders.get(order.partyId);
+					if (group) group.push(order);
+					else orders.set(order.partyId, [order]);
+				}
+				return { rows, catalog, orders, tenantId };
 			},
 		);
 	}
+
+	connect() {
+		const stopClock = this.#today.connect();
+		const stopData = this.resource.connect();
+		return () => {
+			stopData();
+			stopClock();
+		};
+	}
+
+	get ordersReady() {
+		const { session, sync } = this.#workspace;
+		return (
+			!!session.tenantId &&
+			session.can('spitex.read') &&
+			this.resource.status === 'ready' &&
+			this.resource.data?.tenantId === session.tenantId &&
+			(!sync || !!sync.lastSyncedAt)
+		);
+	}
+
+	/** Evaluate only when the filter is requested. Do not classify a partial sync. */
+	readonly reviews = $derived.by(() => {
+		const output = new Map<PartyId, OrderReview>();
+		const data = this.resource.data;
+		if (this.orderFilter === 'all' || !data || !this.ordersReady) return output;
+		for (const { client, status } of data.rows) {
+			if (status !== 'active') continue;
+			const item = orderReview(data.orders.get(client.id) ?? [], client.id, this.#today.value);
+			if (item?.kind === this.orderFilter) output.set(client.id, item);
+		}
+		return output;
+	});
 
 	get catalog(): LabelCatalog | null {
 		return this.resource.data?.catalog ?? null;
@@ -72,16 +131,22 @@ export class ClientsModel {
 
 	readonly #matching = $derived.by(() => {
 		const query = this.search.trim().toLowerCase();
+		const filtered = this.orderFilter !== 'all' && this.ordersReady;
+		const orderEnd = (row: ClientRow) => this.reviews.get(row.client.id)?.status.order?.validUntil ?? '';
 		const byId = this.catalog?.byId;
 		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
 		return (this.resource.data?.rows ?? [])
 			.filter(
 				(row) =>
+					(!filtered || this.reviews.has(row.client.id)) &&
 					(this.status === 'current' ? row.status !== 'ended' : row.status === this.status) &&
 					(this.labels.length === 0 || matchesLabels(row.client.party.labels, this.labels, groupOf)) &&
 					(!query || `${row.client.name} ${row.client.care.address?.city ?? ''}`.toLowerCase().includes(query)),
 			)
-			.sort((left, right) => byPartyName(left.client, right.client));
+			.sort(
+				(left, right) =>
+					(filtered ? orderEnd(left).localeCompare(orderEnd(right)) : 0) || byPartyName(left.client, right.client),
+			);
 	});
 
 	readonly unplanned = $derived(this.#matching.filter((row) => row.status === 'active' && row.next === null));

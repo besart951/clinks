@@ -870,6 +870,58 @@
         "de-CH": "Der Monat ist abgeschlossen. Änderungen sind erst nach der Wiedereröffnung durch die Leitung möglich.",
         "en-US": "The month is closed. Changes are possible once the lead reopens it."
       },
+      "ui.ws.care.review_filter": {
+        "de-CH": "Verordnung (aktive Fälle)",
+        "en-US": "Order (active clients)"
+      },
+      "ui.ws.care.review_all": {
+        "de-CH": "Alle Verordnungen",
+        "en-US": "All orders"
+      },
+      "ui.ws.care.review_expiring": {
+        "de-CH": "Endet innert 30 Tagen",
+        "en-US": "Ends within 30 days"
+      },
+      "ui.ws.care.review_expired": {
+        "de-CH": "Abgelaufen",
+        "en-US": "Expired"
+      },
+      "ui.ws.care.review_missing": {
+        "de-CH": "Ohne Verordnung",
+        "en-US": "No order"
+      },
+      "ui.ws.care.review_count": {
+        "de-CH": "{filter} · {count} aktive Fälle",
+        "en-US": "{filter} · {count} active clients"
+      },
+      "ui.ws.care.review_one": {
+        "de-CH": "{filter} · 1 aktiver Fall",
+        "en-US": "{filter} · 1 active client"
+      },
+      "ui.ws.care.review_empty": {
+        "de-CH": "Keine Treffer. Ändere die Suche oder entferne den Verordnungsfilter.",
+        "en-US": "No matches. Change the search or clear the order filter."
+      },
+      "ui.ws.care.review_reset": {
+        "de-CH": "Verordnungsfilter entfernen",
+        "en-US": "Clear order filter"
+      },
+      "ui.ws.care.review_continuous": {
+        "de-CH": "Nahtlos ab {date}",
+        "en-US": "Continuous from {date}"
+      },
+      "ui.ws.care.review_gap": {
+        "de-CH": "Lücke von {days} Tagen bis {date}",
+        "en-US": "{days}-day gap until {date}"
+      },
+      "ui.ws.care.review_gap_one": {
+        "de-CH": "1 Tag Lücke bis {date}",
+        "en-US": "1-day gap until {date}"
+      },
+      "ui.ws.care.review_end": {
+        "de-CH": "Ende {date}",
+        "en-US": "End date {date}"
+      },
       "ui.ws.care.order_title": {
         "de-CH": "Ärztliche Verordnung",
         "en-US": "Physician's order"

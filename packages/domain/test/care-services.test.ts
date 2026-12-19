@@ -1,4 +1,4 @@
-import { orderWindow } from '../src/care-order-window.ts';
+import { orderReview, orderWindow } from '../src/care-order-window.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	billableMinutes,
@@ -209,5 +209,46 @@ describe('monthly allowances by local visit day', () => {
 		const orders = [period('2026-11-15', '2026-11-15', 100)];
 		expect(needsReason(november(orders, ['15'], 101))).toBe(false);
 		expect(needsReason(november(orders, ['15'], 106))).toBe(true);
+	});
+});
+
+describe('active client renewal list', () => {
+	const day = '2026-11-23';
+	const ends = (validUntil: string) => order({ validUntil });
+	it.each([
+		['2026-11-22', 'expired'],
+		['2026-11-23', 'expiring'],
+		['2026-11-24', 'expiring'],
+		['2026-12-23', 'expiring'],
+		['2026-12-24', null],
+	] as const)('selects bounds ending %s', (until, kind) => {
+		expect(orderReview([ends(until)], party, day)?.kind ?? null).toBe(kind);
+	});
+	it('distinguishes a continuous period, a later start, a gap in progress and someone without a history', () => {
+		const older = ends('2026-11-20');
+		const last = ends(day);
+		const next = order({ id: 'o2' as CareOrder['id'], validFrom: '2026-11-24' });
+		const delayed = order({ id: 'o3' as CareOrder['id'], validFrom: '2026-11-28' });
+		expect(orderReview([older, delayed, next, last], party, day)).toMatchObject({ kind: 'expiring', next, gapDays: 0 });
+		expect(orderReview([delayed, last], party, day)).toMatchObject({ kind: 'expiring', next: delayed, gapDays: 4 });
+		expect(orderReview([older, delayed, last], party, '2026-11-26')).toMatchObject({
+			kind: 'expired',
+			status: { order: last },
+			next: delayed,
+			gapDays: 4,
+		});
+		expect(orderReview([delayed], party, day)).toBeNull();
+		expect(orderReview([delayed], 'other' as PartyId, day)).toMatchObject({ kind: 'missing' });
+		expect(orderReview([next, last], party, '2026-11-24')).toBeNull();
+	});
+	it('uses the actual order on the next day, including subsequent coverage by an older order', () => {
+		const older = order({ validFrom: '2026-01-01' });
+		const end = ends(day);
+		expect(orderReview([end, older], party, day)).toMatchObject({ kind: 'expiring', next: older, gapDays: 0 });
+		expect(orderReview([end, { ...older, partyId: 'other' as PartyId }], party, day)).toMatchObject({
+			kind: 'expiring',
+			next: null,
+			gapDays: null,
+		});
 	});
 });

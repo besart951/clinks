@@ -25,7 +25,11 @@
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import { ClientsModel, type ClientRow } from '#lib/features/spitex/clients.svelte';
+	import { beforeNavigate, afterNavigate } from '$app/navigation';
+	import X from '@lucide/svelte/icons/x';
+	import CareOrderReview from '#lib/components/care/CareOrderReview.svelte';
+	import { leaveList, resumeList } from '#lib/features/spitex/client-return';
+	import { ClientsModel, orderFilters, type ClientRow } from '#lib/features/spitex/clients.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -34,11 +38,37 @@
 	const model = new ClientsModel(workspace);
 	const canWrite = $derived(workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let sheet: ContactFormSheet;
-	onMount(() => model.resource.connect());
+	onMount(() => model.connect());
 	const planReady = $derived(model.resource.status === 'ready' && (!workspace.sync || !!workspace.sync.lastSyncedAt));
 
 	let view = $state<ListView>(routeQuery(page.url).get('view') === 'cards' ? 'cards' : 'table');
 
+	beforeNavigate(({ to }) => leaveList(workspace, model, view, to?.url));
+	afterNavigate(({ from }) => {
+		const saved = resumeList(workspace, from?.url);
+		if (!saved) return;
+		Object.assign(model, saved.filters);
+		view = saved.view;
+	});
+	const reviewing = $derived(model.ordersReady && model.orderFilter !== 'all');
+	// Let modified clicks open a real link. An ordinary click or Enter must use
+	// the same router transition as the row, so a file has one return destination.
+	function openFile(row: ClientRow, event?: MouseEvent) {
+		if (event) {
+			event.stopPropagation();
+			if (
+				event.defaultPrevented ||
+				event.ctrlKey ||
+				event.metaKey ||
+				event.shiftKey ||
+				event.altKey ||
+				event.button !== 0
+			)
+				return;
+			event.preventDefault();
+		}
+		void navigate(`/spitex/clients/${row.client.id}`);
+	}
 	function changeView(next: ListView) {
 		view = next;
 		void setQuery(page.url, { view: next === 'cards' ? next : null });
@@ -53,13 +83,17 @@
 			<p class="whitespace-pre-wrap">{row.client.party.notes}</p>
 		</Toggletip>{/if}
 {/snippet}
+{#snippet orderStatus(row: ClientRow)}
+	{@const review = model.reviews.get(row.client.id)}
+	{#if review}<CareOrderReview {review} />{/if}
+{/snippet}
 {#snippet nameCell(row: ClientRow)}
 	<span class="flex items-center gap-2.5">
 		<Initials name={row.client.name} /><span class="grid min-w-0">
 			<a
 				class="min-h-6 content-center font-semibold [overflow-wrap:anywhere] hover:underline"
 				href={href(`/spitex/clients/${row.client.id}`)}
-				onclick={(event) => event.stopPropagation()}
+				onclick={(event) => openFile(row, event)}
 			>
 				{row.client.name}
 			</a>{@render note(row)}
@@ -101,7 +135,7 @@
 		</time>{:else}—{/if}
 {/snippet}
 {#snippet weekCell(row: ClientRow)}
-	<span class="flex items-center gap-3">
+	<span class="flex items-center gap-3 whitespace-nowrap">
 		<span class="flex gap-[3px]" aria-hidden="true">
 			{#each row.weekdays as visited, day (day)}<span
 					class="size-[5px] rounded-full {visited ? 'bg-foreground' : 'bg-border'}"
@@ -122,11 +156,15 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.contacts.search')}
-		active={(model.status === 'current' ? 0 : 1) + (model.labels.length > 0 ? 1 : 0) + Number(model.withoutNextVisit)}
+		active={(model.status === 'current' ? 0 : 1) +
+			(model.labels.length > 0 ? 1 : 0) +
+			Number(model.withoutNextVisit) +
+			Number(reviewing)}
 		onreset={() => {
 			model.status = 'current';
 			model.labels = [];
 			model.withoutNextVisit = false;
+			model.orderFilter = 'all';
 		}}
 	>
 		{#snippet filters()}
@@ -140,6 +178,15 @@
 					]}
 				/>
 			</FilterField>
+			{#if model.ordersReady}
+				<FilterField label={workspace.t('ui.ws.care.review_filter')}>
+					<Choice
+						label={workspace.t('ui.ws.care.review_filter')}
+						bind:value={model.orderFilter}
+						options={orderFilters.map((value) => ({ value, label: workspace.t(`ui.ws.care.review_${value}`) }))}
+					/>
+				</FilterField>
+			{/if}
 			{#if model.catalog && hasLabels(model.catalog)}
 				<FilterField label={workspace.t('ui.ws.labels.title')}>
 					<LabelChecklist catalog={model.catalog} bind:value={model.labels} />
@@ -159,8 +206,31 @@
 		{/if}
 		<div class="ms-auto"><ViewToggle {view} onchange={changeView} /></div>
 	</FilterBar>
+	{#if reviewing}
+		<div class="mb-3 flex min-w-0 items-center gap-1 text-sm">
+			<span class="min-w-0 wrap-anywhere" role="status">
+				{workspace.t(model.rows.length === 1 ? 'ui.ws.care.review_one' : 'ui.ws.care.review_count', {
+					count: model.rows.length,
+					filter: workspace.t(`ui.ws.care.review_${model.orderFilter}`),
+				})}
+			</span>
+			<Button
+				class="touch-target"
+				size="icon-sm"
+				variant="ghost"
+				aria-label={workspace.t('ui.ws.care.review_reset')}
+				onclick={() => (model.orderFilter = 'all')}
+			>
+				<X class="size-4" aria-hidden="true" />
+			</Button>
+		</div>
+	{/if}
 	<AsyncView resource={model.resource} skeleton={view === 'cards' ? 'cards' : 'list'}>
-		{#if model.withoutNextVisit && !model.rows.length}
+		{#if reviewing && !model.rows.length}
+			<p class="text-muted-foreground rounded-xl border px-4 py-6 text-center text-sm">
+				{workspace.t('ui.ws.care.review_empty')}
+			</p>
+		{:else if model.withoutNextVisit && !model.rows.length}
 			<p role="status" class="text-muted-foreground py-6 text-center text-sm">
 				{workspace.t('ui.ws.spitex.no_unplanned_clients')}
 			</p>
@@ -175,6 +245,7 @@
 								<span class="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{row.client.name}</span>
 								<ClientStatusBadge status={row.status} />
 							</span>
+							{@render orderStatus(row)}
 							<span class="flex items-center gap-2 text-sm">
 								<CalendarClock class="size-4 shrink-0" />
 								<span class="sr-only">{workspace.t('ui.ws.spitex.next_visit')}</span>
@@ -202,18 +273,33 @@
 				rows={model.rows}
 				key={(row) => row.client.id}
 				label={workspace.t('ui.ws.spitex.clients')}
-				onrowclick={(row) => navigate(`/spitex/clients/${row.client.id}`)}
+				onrowclick={openFile}
 				columns={[
 					{ id: 'name', label: workspace.t('ui.ws.contacts.name'), kind: 'primary', cell: nameCell },
+					...(reviewing
+						? [
+								{
+									id: 'order',
+									label: workspace.t('ui.ws.care.order_title'),
+									kind: 'warning' as const,
+									cell: orderStatus,
+									sort: model.orderFilter === 'missing' ? undefined : ('ascending' as const),
+								},
+							]
+						: []),
 					{ id: 'next', label: workspace.t('ui.ws.spitex.next_visit'), cell: nextCell },
 					{ id: 'address', label: workspace.t('ui.ws.contacts.address'), from: 'md', cell: addressCell },
-					{
-						id: 'status',
-						label: workspace.t('ui.ws.client_status.title'),
-						kind: 'warning',
-						cell: statusCell,
-						empty: (row) => row.status === 'active',
-					},
+					...(reviewing
+						? []
+						: [
+								{
+									id: 'status',
+									label: workspace.t('ui.ws.client_status.title'),
+									kind: 'warning' as const,
+									cell: statusCell,
+									empty: (row: ClientRow) => row.status === 'active',
+								},
+							]),
 
 					{ id: 'week', label: workspace.t('ui.ws.spitex.last_week'), from: 'lg', cell: weekCell },
 				]}
