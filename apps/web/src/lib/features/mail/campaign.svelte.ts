@@ -127,19 +127,28 @@ export class CampaignEditorModel {
 			toast.error(this.#workspace.t('ui.ws.campaign.fix_errors'));
 			return;
 		}
-		if (this.dirty && !(await this.save())) return;
+		const { session, api } = this.#workspace;
+		const actor = session.callerId();
+		const tenant = session.tenantId;
+		const sameSession = () => actor === session.callerId() && tenant === session.tenantId;
+		if (this.dirty && (!(await this.save()) || !sameSession())) return;
 		const done = await this.#run(
 			() => this.#workspace.campaignWorkflow.step(campaign.id, step),
 			`ui.ws.campaign.step_${step}`,
 		);
-		if (done && step === 'review') {
-			const people = await this.#workspace.api.people();
-			await this.#workspace.api.notify(
+		if (!done || step !== 'review' || !sameSession()) return;
+		try {
+			const people = await api.people();
+			if (!sameSession()) return;
+			await api.notify(
 				people.map((person) => person.id),
 				'system',
 				{ key: 'ui.ws.notification.campaign_review', params: { target: campaign.name } },
 				`/mail/campaigns/${campaign.id}`,
 			);
+		} catch (error) {
+			// Submission already succeeded. Only report delivery errors to the original session.
+			if (sameSession()) toast.error(this.#workspace.message(error));
 		}
 	}
 

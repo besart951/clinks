@@ -105,6 +105,26 @@ describe('mock API', () => {
 		env = setup();
 	});
 
+	it.each(['account', 'tenant'])('stops a notification batch after a change of %s', async (change) => {
+		const user = env.as('besi@stille.ch', 'Stille Physio');
+		const people = (await env.api.people()).map(({ id }) => id).filter((id) => id !== user.id);
+		expect(people.length).toBeGreaterThan(1);
+		const create = env.api.notifications.create.bind(env.api.notifications);
+		const sent = vi.spyOn(env.api.notifications, 'create').mockImplementationOnce(async (...args) => {
+			const result = await create(...args);
+			if (change === 'tenant') env.as('besi@stille.ch', 'Stille Spitex Seeland');
+			else env.as('nicole.weber@stille.ch', 'Stille Physio');
+			return result;
+		});
+		await env.api.notify(
+			people,
+			'system',
+			{ key: 'ui.ws.notification.campaign_review', params: { target: 'Test' } },
+			'/mail/campaigns',
+		);
+		expect(sent).toHaveBeenCalledTimes(1);
+	});
+
 	it('waits for the fallback workspace if the active membership disappears during refresh', async () => {
 		const gateway: AuthGateway = new MockAuthGateway(env.account, localize);
 		const selection = vi.spyOn(gateway, 'switchTenant');
