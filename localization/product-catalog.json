@@ -758,6 +758,50 @@
         "de-CH": "Fehlende Leistungsnachweise",
         "en-US": "Missing service records"
       },
+      "ui.ws.care.missing_reports": {
+        "de-CH": "Einsätze ohne Pflegebericht",
+        "en-US": "Visits without a care report"
+      },
+      "ui.ws.care.no_missing_reports": {
+        "de-CH": "Alle Pflegeeinsätze in dieser Auswahl haben einen Bericht.",
+        "en-US": "All care visits in this selection have a report."
+      },
+      "ui.ws.care.unclear_report": {
+        "de-CH": "Zuordnung unklar",
+        "en-US": "Unclear link"
+      },
+      "ui.ws.care.unclear_hint": {
+        "de-CH": "Es gibt einen Eintrag vom selben Tag ohne Einsatzbezug. Prüfe den Verlauf vor dem Nachtragen.",
+        "en-US": "There is an unlinked note on the same day. Check the history before adding a report."
+      },
+      "ui.ws.care.report_assignee": {
+        "de-CH": "Zuständig · {name}",
+        "en-US": "Assigned to · {name}"
+      },
+      "ui.ws.care.no_assignee": {
+        "de-CH": "Niemand zugeteilt",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.care.add_report": {
+        "de-CH": "Bericht erfassen",
+        "en-US": "Add report"
+      },
+      "ui.ws.care.view_visit": {
+        "de-CH": "Einsatz ansehen",
+        "en-US": "View visit"
+      },
+      "ui.ws.care.save_report": {
+        "de-CH": "Bericht speichern",
+        "en-US": "Save report"
+      },
+      "ui.ws.care.report_hint": {
+        "de-CH": "Der Bericht bleibt nach dem Speichern unveränderlich.",
+        "en-US": "This report cannot be changed once saved."
+      },
+      "ui.ws.care.report_stale": {
+        "de-CH": "Der Einsatz wurde geändert oder hat bereits einen Bericht.",
+        "en-US": "This visit has changed or already has a report."
+      },
       "ui.ws.care.no_missing_services": {
         "de-CH": "In dieser Auswahl fehlen keine Leistungsnachweise.",
         "en-US": "No service records are missing in this selection."

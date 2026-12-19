@@ -19,6 +19,8 @@
 	import CareMonthClose from './CareMonthClose.svelte';
 	import CareMonthTable from './CareMonthTable.svelte';
 	import MissingServices from './MissingServices.svelte';
+	import MissingReports from './MissingReports.svelte';
+	import { mayReviewReports } from '#lib/features/care/visit-reports.svelte';
 
 	/** Spitex › Leistungen: the month's recorded minutes per KLV category and per client, closed client by client. */
 	const workspace = useWorkspace();
@@ -110,8 +112,9 @@
 {/snippet}
 
 <AsyncView resource={model.resource} skeleton="list">
-	{#if workspace.session.can('spitex.read') && (!workspace.sync || workspace.sync.lastSyncedAt)}
+	{#if mayReviewReports(workspace.session.can('spitex.read'), workspace.sync)}
 		{#key model.month}
+			<MissingReports {model} filter={model.rows.length ? filter : 'all'} {monthLabel} />
 			<MissingServices {model} filter={model.rows.length ? filter : 'all'} {monthLabel} />
 		{/key}
 	{/if}

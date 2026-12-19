@@ -111,6 +111,63 @@ const order = (id = uuid()) => ({
 });
 
 describe('Spitex services per visit', () => {
+	it('links an immutable care report only to a Spitex visit of that tenant and client', async () => {
+		const another = uuid();
+		const foreign = await api.administrator('care-report@example.ch', 'Andere Spitex');
+		const external = uuid();
+		await api.owner
+			.insertInto('parties')
+			.values([
+				{ id: another, tenantId: admin.tenantId, kind: 'person', displayName: 'Andere Person' },
+				{ id: external, tenantId: foreign.tenantId, kind: 'person', displayName: 'Extern' },
+			])
+			.execute();
+		const outside = visit(uuid(), '2026-11-20T08:00:00Z', external);
+		const physio = visit(uuid(), '2026-11-20T08:00:00Z');
+		assert.equal(
+			(await write(foreign.token, [{ ...outside, data: { ...outside.data, assignee_id: null } }])).status,
+			200,
+		);
+		assert.equal((await write(admin.token, [{ ...physio, data: { ...physio.data, kind: 'physio' } }])).status, 200);
+		const record = {
+			op: 'PUT',
+			table: 'spitex_notes',
+			id: uuid(),
+			data: {
+				kind: 'spitex',
+				party_id: client,
+				appointment_id: ownVisit,
+				date: '2026-11-10',
+				author_id: adminId,
+				subjective: '',
+				objective: '',
+				assessment: 'Befinden stabil',
+				plan: '',
+			},
+		};
+		for (const change of [{ party_id: another }, { appointment_id: outside.id }, { appointment_id: physio.id }]) {
+			assert.equal((await write(admin.token, [{ ...record, data: { ...record.data, ...change } }])).status, 400);
+		}
+		assert.equal(
+			(await write(staff.token, [{ ...record, data: { ...record.data, author_id: staff.id } }])).status,
+			403,
+		);
+		assert.equal((await write(admin.token, [record])).status, 200);
+		assert.equal((await write(admin.token, [record])).status, 200);
+		assert.equal(
+			(await write(admin.token, [{ ...record, data: { ...record.data, assessment: 'Änderung' } }])).status,
+			403,
+		);
+		assert.equal((await write(admin.token, [{ op: 'DELETE', table: record.table, id: record.id }])).status, 403);
+		const saved = await api.owner
+			.selectFrom('spitex_notes')
+			.selectAll()
+			.where('id', '=', record.id)
+			.executeTakeFirstOrThrow();
+		assert.equal(saved.appointmentId, ownVisit);
+		assert.equal(saved.assessment, record.data.assessment);
+	});
+
 	it('lets staff record services of their own released visit only', async () => {
 		const first = await write(staff.token, [service(ownVisit, staff.id)]);
 		assert.equal(first.status, 200, JSON.stringify(first.body));

@@ -1,3 +1,4 @@
+import { VisitReports, mayReviewReports } from '../src/lib/features/care/visit-reports.svelte.ts';
 import { CareMonths, VisitServices } from '../src/lib/features/care/care-services.svelte.ts';
 import { saveContactFacet } from '../src/lib/features/contacts/party-facets.ts';
 import assert from 'node:assert/strict';
@@ -146,6 +147,47 @@ describe('mock API', () => {
 			});
 		},
 	);
+
+	it('waits for full report access, the initial sync and the actual notes before showing gaps', async () => {
+		expect(mayReviewReports(true, null)).toBe(true);
+		expect(mayReviewReports(true, { lastSyncedAt: null })).toBe(false);
+		expect(mayReviewReports(false, { lastSyncedAt: new Date() })).toBe(false);
+		const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		const { db, api, context } = env;
+		const tenant = db.table('tenants').find((t) => t.id === context.tenantId())!;
+		const line = db.table('visitServices').find((s) => s.tenantId === tenant.id)!;
+		const visit = db.table('appointments').find((a) => a.id === line.appointmentId)!;
+		db.replace('appointments', [{ ...visit, start: '2026-10-31T23:20:00Z' }]);
+		db.replace('notes', []);
+		const workspace = { db, api, session: { tenant, user, can: context.can } };
+		const months = new CareMonths(workspace);
+		months.month = '2026-11-01';
+		await months.resource.reload();
+		expect(months.missing).toHaveLength(0);
+		const reports = new VisitReports(workspace, months);
+		expect(reports.rows).toHaveLength(0);
+		const disconnect = reports.source.connect();
+		try {
+			await expect.poll(() => reports.rows.length).toBe(1);
+			const [entry] = reports.rows;
+			expect(await reports.append(entry, '    ')).toBe(false);
+			expect(await reports.append(entry, '  Stabil  ')).toBe(true);
+			await expect.poll(() => reports.rows.length).toBe(0);
+			const [saved] = db.table('notes');
+			expect(saved).toMatchObject({
+				kind: 'spitex',
+				partyId: visit.partyId,
+				appointmentId: visit.id,
+				authorId: user.id,
+				date: '2026-11-01',
+				assessment: 'Stabil',
+			});
+			expect(await reports.append(entry, 'Duplicate')).toBe(false);
+			expect(months.missing).toHaveLength(0);
+		} finally {
+			disconnect();
+		}
+	});
 
 	it('recomputes missing records on sync, removal and month closure even without a billing row', async () => {
 		const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');

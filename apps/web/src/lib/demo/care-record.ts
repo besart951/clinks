@@ -42,6 +42,14 @@ export function careRecordRules(db: WorkspaceCache, context: RequestContext) {
 		},
 	};
 	return {
+		spitex_notes: {
+			label: (row) => row.date,
+			check: (_before, row) => {
+				if (!row.appointmentId) return;
+				const linked = visit(row.appointmentId);
+				if (!linked || linked.kind !== 'spitex' || linked.partyId !== row.partyId) throw invalid('appointmentId');
+			},
+		} satisfies DemoRules<'spitex_notes'>,
 		care_goals: { visible, label: (row) => row.title } satisfies DemoRules<'care_goals'>,
 		medications: { visible, label: (row) => row.name } satisfies DemoRules<'medications'>,
 		vital_limits: { visible, label: (row) => partyName(row.partyId) } satisfies DemoRules<'vital_limits'>,

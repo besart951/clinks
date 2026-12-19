@@ -38,7 +38,7 @@ import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import { careTables, careWrite } from './care-services.ts';
-import { careRecordWrite } from './care-record.ts';
+import { careRecordWrite, checkVisit } from './care-record.ts';
 import { PlanWrites } from './plan-writes.ts';
 import { InvoiceArchive } from './invoice-archive.ts';
 import type { Caller, Services } from './context.ts';
@@ -757,6 +757,9 @@ async function checkReferences(
 	for (const link of links) add(targets[link.kind], link.id);
 	if (references.size === 0) return;
 	await asTenantSystem(tx, scope, async () => {
+		// The appointment FK alone cannot distinguish another client's visit or a Physio appointment.
+		if (table === 'spitex_notes' && fields.appointmentId != null)
+			await checkVisit(tx, fields, { planner: true, userId: scope.userId });
 		for (const [target, ids] of references) {
 			const rows =
 				target === 'users'
