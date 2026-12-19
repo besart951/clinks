@@ -112,6 +112,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
 - [x] Spitex-Startseite mit gut lesbaren Einsatzdetails, einheitlichen Kartentiteln und dauerhaft ausblendbarer Einrichtung. [#619](https://github.com/besart951/clinks/issues/619)
 - [x] Start · Offene Spitex-Abrechnung je Klient mit Anzahl und direktem Aufruf der erledigten Einsätze für berechtigte Personen. [#680](https://github.com/besart951/clinks/issues/680)
+- [x] Spitex · Einsätze pro Klient und Zeitraum mit Nachweisen und Monatsstatus prüfen, im Entwurf übernehmen und gegen Doppelverrechnung schützen. [#681](https://github.com/besart951/clinks/issues/681)
 
 ## Goal and guardrails
 

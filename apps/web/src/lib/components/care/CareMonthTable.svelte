@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canReviewVisits, visitReviewPath } from '#lib/features/finance/unbilled-visits';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { PartyId } from '@clinks/domain/ids';
 	import CareBudget from './CareBudget.svelte';
@@ -140,6 +141,14 @@
 {/snippet}
 
 {#snippet state(row: ClientMonthRow)}
+	{#if canReviewVisits(workspace.session)}
+		<a
+			class="text-primary inline-flex min-h-10 items-center text-sm hover:underline"
+			href={href(visitReviewPath(row.partyId, row.month))}
+		>
+			{workspace.t('ui.ws.visit_billing.review')}
+		</a>
+	{/if}
 	{#if row.closed}
 		<span class="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
 			<CircleCheck class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{workspace.t(

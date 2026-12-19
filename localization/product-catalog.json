@@ -1494,6 +1494,10 @@
         "de-CH": "Auslastung",
         "en-US": "Utilization"
       },
+      "error.ws.invoice.visit_unavailable": {
+        "de-CH": "Ein Einsatz ist bereits zugeordnet oder nicht mehr abrechenbar. Bitte die Auswahl erneut prüfen.",
+        "en-US": "A visit is already linked or can no longer be billed. Please review the selection."
+      },
       "error.ws.physio.line_amount": {
         "de-CH": "Eine Tarifposition stimmt nicht mit dem Tarif überein: Ziffer, Taxpunkte oder Betrag sind falsch.",
         "en-US": "A tariff line does not match the tariff: code, points or amount are wrong."
@@ -8413,6 +8417,54 @@
       "ui.ws.dashboard.group_visit": {
         "de-CH": "Einsätze ohne Zuteilung: {count}",
         "en-US": "Unassigned visits: {count}"
+      },
+      "ui.ws.visit_billing.review": {
+        "de-CH": "Einsätze prüfen",
+        "en-US": "Review visits"
+      },
+      "ui.ws.visit_billing.minutes": {
+        "de-CH": "{minutes} Min.",
+        "en-US": "{minutes} min"
+      },
+      "ui.ws.visit_billing.ready": {
+        "de-CH": "Abrechenbar",
+        "en-US": "Available to bill"
+      },
+      "ui.ws.visit_billing.missing": {
+        "de-CH": "Leistungsnachweis fehlt",
+        "en-US": "Missing service record"
+      },
+      "ui.ws.visit_billing.linked": {
+        "de-CH": "Bereits zugeordnet",
+        "en-US": "Already linked"
+      },
+      "ui.ws.visit_billing.open": {
+        "de-CH": "Monat offen",
+        "en-US": "Month open"
+      },
+      "ui.ws.visit_billing.closed": {
+        "de-CH": "Monat abgeschlossen",
+        "en-US": "Month closed"
+      },
+      "ui.ws.visit_billing.estimate": {
+        "de-CH": "Schätzung {amount}",
+        "en-US": "Estimate {amount}"
+      },
+      "ui.ws.visit_billing.about": {
+        "de-CH": "Wie entstehen Minuten und Preis?",
+        "en-US": "How are minutes and prices calculated?"
+      },
+      "ui.ws.visit_billing.explain": {
+        "de-CH": "Die Minuten stammen aus den Leistungsnachweisen. Der geschätzte Preis basiert auf der Einsatzdauer. Prüfe ihn im Entwurf, bevor du die Rechnung stellst.",
+        "en-US": "Minutes come from service records. The estimated price is based on visit duration. Review it in the draft before issuing the invoice."
+      },
+      "ui.ws.visit_billing.total": {
+        "de-CH": "Abrechenbar · {count} · {minutes} Min.",
+        "en-US": "Available to bill · {count} · {minutes} min"
+      },
+      "ui.ws.visit_billing.take": {
+        "de-CH": "Entwurf prüfen ({count})",
+        "en-US": "Review draft ({count})"
       },
       "ui.ws.dashboard.visits_to_bill": {
         "de-CH": "Noch zu verrechnen · {visits}",

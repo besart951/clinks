@@ -25,6 +25,20 @@ async function openOffice(page: Page) {
 			visit.status = index === 2 ? 'cancelled' : index === 3 ? 'planned' : 'done';
 			visit.billedInvoiceId = index === 4 ? invoice.id : null;
 		}
+		const sample = db.visitServices.find((s) => s.tenantId === id)!;
+		db.visitServices = db.visitServices.filter(
+			(s) => s.appointmentId !== visits[0].id && s.appointmentId !== visits[1].id,
+		);
+		for (const [index, activity] of ['Pflege', 'Beratung', 'Kontrolle'].entries()) {
+			db.visitServices.push({
+				...sample,
+				id: ('019acaa0-7bb9-7c41-b6aa-e28aabfa40b' + index) as typeof sample.id,
+				appointmentId: visits[0].id,
+				partyId: visits[0].partyId!,
+				minutes: 10,
+				activity,
+			});
+		}
 		localStorage.setItem(key, JSON.stringify(db));
 		return {
 			first: visits[0].id,
@@ -51,7 +65,7 @@ for (const width of [1440, 390]) {
 			const { group, fixture } = await openOffice(page);
 			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
 			await group.locator('summary').press('Enter');
-			const links = group.getByRole('link');
+			const links = group.getByRole('list').getByRole('link');
 			await expect(links).toHaveCount(2);
 			await expect(links.first()).toHaveAttribute('href', new RegExp('appointment=' + fixture.first));
 			await expect(links.last()).toHaveAttribute('href', new RegExp('appointment=' + fixture.second));
@@ -101,3 +115,62 @@ test('updates the count after a link and unlink and hides it across tenants and 
 	await expect(group).toHaveCount(0);
 	await expect(page.getByText(/Noch zu verrechnen/)).toHaveCount(0);
 });
+
+for (const width of [1440, 390]) {
+	test(
+		`reviews a visit before saving, reserves it once and links to the draft at ${width}`,
+		{ tag },
+		async ({ page }) => {
+			const { group, fixture } = await openOffice(page);
+			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+			await group.locator('summary').click();
+			await group.getByRole('link', { name: 'Einsätze prüfen' }).click();
+			await expect(page).toHaveURL(/visits=1/);
+			const path = page.url();
+			const view = page.getByRole('main');
+			await expect(view.getByText('Abrechenbar · 1 Einsatz · 30 Min.')).toBeVisible();
+			await expect(view.getByText(/Leistungsnachweis fehlt/)).toBeVisible();
+			await expect(view.getByText(/Bereits zugeordnet/)).toBeVisible();
+			await expect(view.getByRole('checkbox')).toHaveCount(1);
+			await view.getByRole('button', { name: 'Wie entstehen Minuten und Preis?' }).click();
+			await expect(page.getByText(/Der geschätzte Preis/)).toBeVisible();
+			await page.keyboard.press('Escape');
+			await view.getByLabel('Von', { exact: true }).fill('2026-11-12');
+			await expect(view.getByRole('checkbox')).toHaveCount(0);
+			await view.getByLabel('Von', { exact: true }).fill('');
+			await expect(view.getByRole('checkbox')).toHaveCount(1);
+			const select = async () => {
+				await view.getByRole('checkbox').click();
+				await view.getByRole('button', { name: 'Entwurf prüfen (1)' }).click();
+				await expect(view.getByRole('heading', { name: 'Neuer Entwurf' })).toBeVisible();
+			};
+			await select();
+			await page.goto('/#/dashboard');
+			await expect(group.locator('summary')).toContainText('2 Einsätze');
+			expect(
+				await page.evaluate(() => JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!).invoices.length),
+			).toBe(fixture.invoices);
+			await page.goto(path);
+			await select();
+			await view
+				.getByRole('button', { name: width === 390 ? 'Entwurf' : 'Als Entwurf speichern', exact: true })
+				.click();
+			await expect(page).toHaveURL(/#\/finance\/invoices\/[a-f0-9-]+$/);
+			const id = page.url().split('/').at(-1);
+			const saved = await page.evaluate(
+				(id) =>
+					(JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!) as Snapshot).invoices.find(
+						(row) => row.id === id,
+					),
+				id,
+			);
+			expect(saved).toMatchObject({ status: 'draft', appointmentIds: [fixture.first] });
+			expect(saved?.lines).toHaveLength(1);
+			await page.goto(path);
+			await expect(view.locator(`a[href="#/finance/invoices/${id}"]`)).toContainText('Entwurf');
+			await expect(view.getByRole('checkbox')).toHaveCount(0);
+			await page.goto('/#/dashboard');
+			await expect(group.locator('summary')).toContainText('1 Einsatz');
+		},
+	);
+}

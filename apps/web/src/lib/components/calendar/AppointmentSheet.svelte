@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canReviewVisits, visitReviewPath } from '#lib/features/finance/unbilled-visits';
 	import ReserveDialog from '../spitex/ReserveDialog.svelte';
 	import AppointmentTimeFields from './AppointmentTimeFields.svelte';
 	import AppointmentLocation from './AppointmentLocation.svelte';
@@ -331,13 +332,18 @@
 			{#if contact}<Button variant="outline" size="sm" href={href(`/contacts/${contact.id}`)}>
 					<UserRound class="size-4" />{contact.name}
 				</Button>{/if}
-			{#if contact && session.hasModule('finance') && session.can('finance.write') && !form.original.billedInvoiceId}
+			{#if contact && session.hasModule('finance') && session.can('finance.write') && !form.original.billedInvoiceId && (form.original.kind !== 'spitex' || canReviewVisits(session))}
 				<Button
 					variant="outline"
 					size="sm"
 					disabled={form.dirty}
 					title={form.dirty ? workspace.t('ui.ws.calendar.save_before_bill') : undefined}
-					onclick={() => navigate(`/finance/invoices/new?appointment=${form.original?.id}`)}
+					onclick={() =>
+						navigate(
+							form.original?.kind === 'spitex' && form.original.partyId
+								? visitReviewPath(form.original.partyId)
+								: `/finance/invoices/new?appointment=${form.original?.id}`,
+						)}
 				>
 					<ReceiptText class="size-4" />{workspace.t('ui.ws.calendar.bill')}
 				</Button>

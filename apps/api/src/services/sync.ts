@@ -1,4 +1,5 @@
 import { assertPhysioIssuable } from './physio-billing.ts';
+import { checkVisitBilling, checkVisitInvoiceLink } from './visit-billing.ts';
 import { invoiceFromRow } from './invoice-rows.ts';
 import { tariffLineValid } from '@clinks/domain/physio-billing';
 import type { InvoiceLine } from '@clinks/domain/invoices';
@@ -137,7 +138,7 @@ export class SyncService {
 				}
 				const action = await this.#apply(
 					tx,
-					{ tenantId, userId: claims.sub, plan },
+					{ tenantId, userId: claims.sub, plan, roleCheck },
 					table,
 					careDecision === 'outside' ? { ...op, data: { ...op.data, outside_order: true } } : op,
 					mode === 'import' ? deferred : null,
@@ -177,7 +178,7 @@ export class SyncService {
 
 	async #apply(
 		tx: Tx,
-		scope: { tenantId: string; userId: string; plan: PlanWrites },
+		scope: { tenantId: string; userId: string; plan: PlanWrites; roleCheck: RoleCheck },
 		table: SyncedTableName,
 		op: SyncWriteRequest['ops'][number],
 		deferred: { table: SyncedTableName; fields: Fields }[] | null,
@@ -207,6 +208,16 @@ export class SyncService {
 		if (check === 'skip') return null;
 		if (deferred) deferred.push({ table, fields });
 		else await checkReferences(tx, { tenantId: scope.tenantId, userId: scope.userId }, table, fields);
+		if (!deferred && table === 'invoices' && (!existing || stored.status === 'draft' || stored.status === 'cancelled'))
+			await checkVisitBilling(tx, scope.roleCheck, op.id, merged);
+		if (
+			!deferred &&
+			table === 'appointments' &&
+			merged.kind === 'spitex' &&
+			merged.billedInvoiceId !== stored.billedInvoiceId &&
+			(merged.billedInvoiceId || stored.billedInvoiceId)
+		)
+			await checkVisitInvoiceLink(tx, scope.roleCheck, op.id, merged);
 		if (table === 'parties' && Array.isArray(fields.labels))
 			await checkLabels(tx, op.id, (existing?.labels ?? []) as LabelId[], fields.labels as LabelId[]);
 		if (table === 'campaigns' && Array.isArray(fields.audienceLabels))

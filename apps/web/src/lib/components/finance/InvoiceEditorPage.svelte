@@ -34,10 +34,16 @@
 		id = null,
 		partyId = null,
 		appointmentId = null,
-	}: { id?: InvoiceId | null; partyId?: PartyId | null; appointmentId?: AppointmentId | null } = $props();
+		visits = [],
+	}: {
+		id?: InvoiceId | null;
+		partyId?: PartyId | null;
+		appointmentId?: AppointmentId | null;
+		visits?: AppointmentId[];
+	} = $props();
 	const workspace = useWorkspace();
 	// svelte-ignore state_referenced_locally
-	const model = new InvoiceEditorModel(workspace, id, { partyId, appointmentId });
+	const model = new InvoiceEditorModel(workspace, id, { partyId, appointmentId, visits });
 	/** A numbered invoice can be paid once an IBAN or a QR-IBAN is on file. */
 	const payable = $derived(!workspace.session.tenant || paymentDetails(workspace.session.tenant, '1') !== null);
 	const heading = 'flex items-center gap-2 text-sm font-semibold';
