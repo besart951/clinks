@@ -88,7 +88,11 @@
 								<dd>{latest.material}</dd>{/if}
 							{#if latest.changeEveryDays}
 								<dt class="text-muted-foreground">{workspace.t('ui.ws.record.wound_change')}</dt>
-								<dd>{workspace.t('ui.ws.record.wound_every_days', { count: latest.changeEveryDays })}</dd>
+								<dd>
+									{latest.changeEveryDays === 1
+										? workspace.t('ui.ws.spitex.daily')
+										: workspace.t('ui.ws.record.wound_every_days', { count: latest.changeEveryDays })}
+								</dd>
 							{/if}
 						</dl>
 					</div>

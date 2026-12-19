@@ -55,7 +55,7 @@
 </script>
 
 <form class="grid gap-3" onsubmit={submit}>
-	<div class="grid grid-cols-3 gap-3">
+	<div class="grid grid-cols-3 items-end gap-3">
 		<FormField id="{uid}-length" label={workspace.t('ui.ws.record.wound_length')}>
 			<Input id="{uid}-length" inputmode="numeric" class="h-11" bind:value={length} />
 		</FormField>

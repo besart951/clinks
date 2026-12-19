@@ -17,7 +17,7 @@ async function spitex(page: Page) {
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 }
 
-test('planners keep the medication plan in the client file', { tag: '@spitex' }, async ({ page }) => {
+async function openClientRecord(page: Page) {
 	await signIn(page);
 	await spitex(page);
 	await page.goto('/#/spitex/clients');
@@ -26,6 +26,51 @@ test('planners keep the medication plan in the client file', { tag: '@spitex' },
 		.first()
 		.click();
 	await page.getByRole('radio', { name: 'Pflege' }).click();
+}
+
+test('lines up dressing measurements and shows the saved change interval', { tag: '@spitex' }, async ({ page }) => {
+	await openClientRecord(page);
+	await page.getByRole('button', { name: 'Wunde erfassen' }).click();
+	const form = page.getByRole('dialog');
+	await form.getByLabel('Lage', { exact: true }).fill('Unterschenkel links');
+	await form.getByLabel('Art', { exact: true }).fill('Schürfung');
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	const open = page.getByRole('button', { name: 'Verbandwechsel erfassen' });
+	await open.click();
+	const length = form.getByLabel('Länge (mm)', { exact: true });
+	const widthMm = form.getByLabel('Breite (mm)', { exact: true });
+	const interval = form.getByLabel('Wechsel alle (Tage)', { exact: true });
+	await length.fill('14');
+	await widthMm.fill('8');
+	await interval.fill('1');
+	for (const width of [1440, 390, 320]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect
+			.poll(
+				async () => {
+					const tops = await Promise.all(
+						[length, widthMm, interval].map((field) => field.evaluate((el) => el.getBoundingClientRect().top)),
+					);
+					return Math.max(...tops) - Math.min(...tops);
+				},
+				{ message: 'Measurement inputs should share a row at ' + width + ' px' },
+			)
+			.toBeLessThanOrEqual(1);
+	}
+	const save = form.getByRole('button', { name: 'Eintrag speichern' });
+	await save.click();
+	const wounds = page.getByRole('region', { name: 'Wunddokumentation' });
+	await expect(wounds).toContainText('14 × 8 mm');
+	await expect(wounds).toContainText('Täglich');
+	await open.click();
+	await expect(interval).toHaveValue('1');
+	await interval.fill('3');
+	await save.click();
+	await expect(wounds).toContainText('alle 3 Tage');
+});
+
+test('planners keep the medication plan in the client file', { tag: '@spitex' }, async ({ page }) => {
+	await openClientRecord(page);
 	await expect(page.getByRole('heading', { name: 'Medikation' })).toBeVisible();
 	const toggle = page.getByRole('button', { name: /^Medikation/ });
 	await toggle.click();
