@@ -6,7 +6,7 @@ import {
 	type CareOrderItem,
 	type KlvCategory,
 } from '@clinks/domain/care-services';
-import type { AppointmentId, PartyId } from '@clinks/domain/ids';
+import type { AppointmentId, CareOrderId, PartyId } from '@clinks/domain/ids';
 import type { RoleCheck } from '@clinks/domain/party-roles';
 import type { Tx } from '@clinks/db/scope';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
@@ -47,8 +47,8 @@ async function monthClosed(tx: Tx, partyId: unknown, month: string) {
 
 /**
  * Services of a visit: staff record only their own released visit's, planners (`spitex.write`) any; the client is the
- * visit's, and nothing changes in a month that is closed. A closed month needs a reason when the services exceed
- * the order by more than five percent. Returns 'decide' when a month is closed, so the caller records who did.
+ * visit's, and nothing changes in a month that is closed. A close needs a reason for uncovered visits or a total
+ * exceeding the ordered minutes by more than five percent. Returns 'decide' when a month is closed, so the caller records who did.
  */
 export async function careWrite(
 	tx: Tx,
@@ -112,10 +112,11 @@ async function ordersFor(tx: Tx, partyId: string) {
 	return (
 		await tx
 			.selectFrom('care_orders')
-			.select(['validFrom', 'validUntil', 'items'])
+			.select(['id', 'validFrom', 'validUntil', 'items'])
 			.where('partyId', '=', partyId)
 			.execute()
 	).map((o) => ({
+		id: o.id as CareOrderId,
 		partyId: partyId as PartyId,
 		validFrom: String(o.validFrom),
 		validUntil: String(o.validUntil),

@@ -80,6 +80,14 @@
 	</span>
 {/snippet}
 
+{#snippet gap(row: ClientMonthRow)}
+	{#if row.uncoveredVisits > 0 && row.uncoveredVisits < row.visits}
+		<span class="block text-xs font-medium text-amber-800 dark:text-amber-300">
+			{workspace.t('ui.ws.care.missing_coverage', { count: row.uncoveredVisits, total: row.visits })}
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet pick(row: ClientMonthRow)}
 	<Checkbox
 		class="pointer-coarse:size-5"
@@ -161,6 +169,7 @@
 							</td>{/if}
 						<th scope="row" class="min-w-28 px-4 py-3 text-left font-medium wrap-anywhere">
 							<a class="hover:underline" href={href(`/spitex/clients/${row.partyId}`)}>{row.name}</a>
+							{@render gap(row)}
 						</th>
 						<td class="px-3 py-3 text-right tabular-nums">{row.visits}</td>
 						<td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">{@render split(row, 'ordered')}</td>
@@ -202,6 +211,7 @@
 						</a>
 						<span class="shrink-0 text-sm tabular-nums">{workspace.i18n.money(row.amount)}</span>
 					</div>
+					{@render gap(row)}
 					<p class="text-muted-foreground text-sm tabular-nums">
 						{workspace.t('ui.ws.care.card_line', {
 							ordered: hours(sum(row.ordered)),

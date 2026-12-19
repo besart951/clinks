@@ -180,3 +180,47 @@ test(
 		await expect(table).toHaveCount(0);
 	},
 );
+
+test('checks each service day, including visits without coverage', { tag: '@spitex' }, async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex/services');
+	const table = page.getByRole('region', { name: 'Leistungen pro Klientin' });
+	await expect(table).toBeVisible();
+	await page.evaluate(() => {
+		const key = 'clinks.workspace.database.v2';
+		const db = JSON.parse(localStorage.getItem(key)!);
+		const { id } = db.tenants.find((t: { name: string }) => t.name === 'Stille Spitex Seeland');
+		const people = ['Aline Baumann', 'Bruno Keller', 'Clara Frei'];
+		const orders = db.careOrders.filter((o: { tenantId: string }) => o.tenantId === id).slice(0, 3);
+		for (const [index, order] of orders.entries()) {
+			db.parties.find((p: { id: string }) => p.id === order.partyId).displayName = people[index];
+			const services = db.visitServices.filter((s: { partyId: string }) => s.partyId === order.partyId);
+			db.visitServices = db.visitServices.filter((s: { partyId: string }) => s.partyId !== order.partyId);
+			const active = index !== 1;
+			order.validFrom = active ? '2026-11-10' : '2026-12-01';
+			order.validUntil = active ? '2026-11-20' : '2026-12-31';
+			order.items = [{ id: 'med', category: 'b', activity: 'Medikamente', minutesPerMonth: 60 }];
+			for (const [n, service] of services.slice(0, index === 2 ? 2 : 1).entries()) {
+				const visit = db.appointments.find((a: { id: string }) => a.id === service.appointmentId);
+				visit.start = n ? '2026-11-21T09:00:00Z' : '2026-11-15T09:00:00Z';
+				visit.end = n ? '2026-11-21T09:20:00Z' : '2026-11-15T09:20:00Z';
+				db.visitServices.push({
+					...service,
+					category: 'b',
+					activity: 'Medikamente',
+					minutes: 20,
+					outsideOrder: !active || n > 0,
+				});
+			}
+		}
+		localStorage.setItem(key, JSON.stringify(db));
+	});
+	await page.reload();
+	const client = (name: string) =>
+		table.locator('tr:visible,li:visible').filter({ has: page.getByRole('link', { name }) });
+	await expect(client('Aline Baumann')).toContainText('Offen');
+	await expect(client('Bruno Keller')).toContainText('Ohne Verordnung');
+	await expect(client('Clara Frei')).toContainText('Ohne Verordnung bei 1 von 2 Einsätzen');
+});

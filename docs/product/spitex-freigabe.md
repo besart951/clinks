@@ -73,3 +73,19 @@ Für den Gesamttransfer nach Homecare24 gilt der [Betriebsablauf mit isolierter 
 3. Bereits geplante Termine mit ihrer eigenen UUID, tatsächlichen Zeiten und bestätigter Bedarfs-ID übernehmen. Bei einem Snapshot über `/sync/import` werden aus Bedarfen keine zusätzlichen Termine generiert. Termine ohne bestätigte Zuordnung bleiben in der Ausnahmeliste. Bedarfe ohne bestätigte Planungsparameter bleiben zunächst im Importentwurf.
 4. Vor dem Entfernen eines importierten Tätigkeitsvermerks am Kontakt die tatsächlich zugeordneten Zieltermine prüfen. Ausschliesslich den exakt übernommenen Textabschnitt entfernen. Bei fehlendem Beleg bleiben die Angaben im geschützten Zwischenstand.
 5. Erst nach dem Stichtag einen neuen Zeitraum explizit planen. Vor dem Commit UUIDs und Mengen vergleichen; eine Wiederholung desselben Imports darf die Zahl der Einsätze nicht erhöhen.
+
+## Monatsabschluss und Verordnungen
+
+Für jeden Einsatz mit erfassten Leistungen gilt der Kalendertag des Beginns in der Zeitzone des Mandanten.
+Der erste und der letzte Gültigkeitstag zählen mit. Bei einer Überschneidung gilt die Verordnung mit dem
+späteren Beginn. Bei gleichem Beginn entscheidet die höhere UUIDv7, damit App und Server dieselbe Fassung wählen.
+
+Jede so verwendete Verordnung zählt pro Person und Monat einmal mit ihrem vollen Monatskontingent. Bei 60 Minuten
+B bis zum 15. November und 120 Minuten B ab dem 16. November ergibt das 180 Minuten B, falls in beiden Zeiträumen
+Leistungen erfasst wurden. Bei Einsätzen nur in der zweiten Hälfte sind es 120 Minuten. Eine erst im Dezember
+gültige Verordnung zählt im November nie.
+
+Die anrechenbaren Minuten werden je Einsatz und Kategorie zusammengezählt und einmal auf fünf Minuten aufgerundet,
+mindestens auf zehn Minuten bei erbrachter Leistung. Liegt die Summe mehr als fünf Prozent über dem Monatssoll
+oder fehlt an einem Einsatztag die Verordnung, braucht es beim Abschluss eine Begründung. Der gespeicherte
+Abschluss bleibt bestehen, bis eine berechtigte Person ihn wieder öffnet.
