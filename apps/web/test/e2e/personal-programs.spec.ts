@@ -164,6 +164,7 @@ test(
 		await expect(note).toBeFocused();
 		await expect(note).toBeInViewport({ ratio: 1 });
 		await note.fill('Bitte vor der nächsten Teamsitzung anschauen. '.repeat(6));
+		await expect(note).toBeInViewport({ ratio: 1 });
 		for (const [width, height] of [
 			[844, 390],
 			[320, 700],
@@ -173,6 +174,8 @@ test(
 			await page.setViewportSize({ width, height });
 			await expect(cancel).toBeInViewport({ ratio: 1 });
 			await expect(confirm).toBeInViewport({ ratio: 1 });
+			await expect(note).toBeFocused();
+			await expect(note).toBeInViewport({ ratio: 1 });
 		}
 		await page.setViewportSize({ width: 844, height: 390 });
 		await note.focus();
