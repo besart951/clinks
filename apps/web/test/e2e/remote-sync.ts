@@ -255,6 +255,18 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 	await expect(message).toHaveCount(0);
 }
 
+async function openPlanningOffice(page: Page, setup: Setup, name: string) {
+	const { token, user } = await spitexTenant(setup, name);
+
+	await setup.submitLogin(page, user.email);
+	await expect(page).toHaveURL(/#\/dashboard/, synced);
+	await openSidebar(page);
+	const selector = page.getByRole('button', { name: 'Arbeitsbereich', exact: true });
+	if (!(await selector.innerText()).includes(name)) await switchTo(page, name);
+
+	return { token, user };
+}
+
 export function remoteSyncTests(setup: Setup) {
 	test(
 		'refreshes a conflicted Spitex work week without losing it on a failed reload',
@@ -263,13 +275,8 @@ export function remoteSyncTests(setup: Setup) {
 			test.setTimeout(120000);
 			// Compare the app with a concurrent API save in an isolated practice. No new invitation is needed.
 			const name = 'Spitex Linde';
-			const { token, user } = await spitexTenant(setup, name);
+			const { token, user } = await openPlanningOffice(page, setup, name);
 			const userId = user.id;
-			await setup.submitLogin(page, user.email);
-			await expect(page).toHaveURL(/#\/dashboard/, synced);
-			await openSidebar(page);
-			const selector = page.getByRole('button', { name: 'Arbeitsbereich', exact: true });
-			if (!(await selector.innerText()).includes(name)) await switchTo(page, name);
 			const weekStart = '2026-11-23';
 			const save = (revision: number, startMinute: number) =>
 				setup.api('PUT', '/spitex/capacity', {
@@ -313,6 +320,84 @@ export function remoteSyncTests(setup: Setup) {
 			await submit.click();
 			await expect(form).toHaveCount(0);
 			await expect(card).toContainText('07:45–17:00');
+		},
+	);
+	test(
+		'checks for a concurrent booking and drops the choice when the planner goes offline',
+		{ tag: ['@spitex', '@calendar', '@sync'] },
+		async ({ page, context }) => {
+			test.setTimeout(120000);
+			const { token, user } = await openPlanningOffice(page, setup, 'Spitex Weide');
+			const weekStart = '2026-11-23';
+			const [visit, conflict] = [newId<string>(), newId<string>()];
+			const path = '/spitex/visits/' + visit + '/suggestions';
+			const write = (ops: unknown[]) => setup.api('POST', '/sync/write', { token, body: { ops } });
+			const data = {
+				title: 'Hausbesuch',
+				kind: 'spitex',
+				status: 'planned',
+				party_id: null,
+				assignee_id: null,
+				starts_at: weekStart + 'T09:00:00.000Z',
+				ends_at: weekStart + 'T10:00:00.000Z',
+				location: '',
+				notes: '',
+				service: 'basic_care',
+			};
+			await setup.api('PUT', '/spitex/capacity', {
+				token,
+				body: {
+					weekStart,
+					userId: user.id,
+					revision: 0,
+					windows: [{ weekday: 1, startMinute: 480, endMinute: 1020 }],
+				},
+			});
+			await write([{ op: 'PUT', table: 'appointments', id: visit, data }]);
+			const replies: number[] = [];
+			page.on('response', (r) => {
+				if (r.url().endsWith(path) && r.request().method() === 'POST') replies.push(r.status());
+			});
+			await page.goto('/#/spitex?date=' + weekStart);
+			const suggestions = page.getByRole('button', { name: /^Vorschläge für/ });
+			const dialog = page.getByRole('dialog', { name: 'Wer kann übernehmen?' });
+			const person = dialog.getByRole('radio', { name: 'Praxis Einrichtung' });
+			const confirm = dialog.getByRole('button', { name: 'Zuweisen' });
+			const reload = dialog.getByRole('button', { name: 'Vorschläge neu laden' });
+			await expect(suggestions).toBeVisible(synced);
+			await suggestions.click();
+			await person.check();
+			await write([
+				{
+					op: 'PUT',
+					table: 'appointments',
+					id: conflict,
+					data: { ...data, assignee_id: user.id, title: 'Parallel geplant' },
+				},
+			]);
+			await confirm.click();
+			await expect(dialog.getByRole('alert')).toContainText('Verfügbarkeit hat sich geändert');
+			await reload.click();
+			await expect(dialog).toContainText('Kein Vorschlag für diese Zeit');
+			await expect(person).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await expect(dialog).toBeHidden();
+			await write([{ op: 'PATCH', table: 'appointments', id: conflict, data: { status: 'cancelled' } }]);
+			await suggestions.click();
+			await person.check();
+			await context.setOffline(true);
+			await expect(dialog.getByRole('alert')).toContainText('online');
+			await expect(confirm).toHaveCount(0);
+			await context.setOffline(false);
+			await expect(reload).toBeEnabled(synced);
+			await reload.click();
+			await expect(person).toBeVisible(synced);
+			await expect(person).not.toBeChecked();
+			await person.check();
+			await confirm.click();
+			await expect(dialog).toBeHidden(synced);
+			await expect(suggestions).toHaveCount(0, synced);
+			expect(replies).toEqual([409, 200]);
 		},
 	);
 	test(

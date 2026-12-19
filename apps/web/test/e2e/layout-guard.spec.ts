@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
+import { suggestionFixture } from './suggestion-fixture.ts';
 import { layoutProblems } from './layout-probe.ts';
 
 /**
@@ -214,6 +215,14 @@ const areas: Area[] = [
 			page('/spitex/clients'),
 			missingService,
 			workWindows,
+			{
+				name: '/spitex › suggested staff for an open visit',
+				async open(tab) {
+					const { dialog } = await suggestionFixture(tab);
+					await expect(dialog.getByRole('radio')).toHaveCount(2);
+					await dialog.getByRole('radio').last().check();
+				},
+			},
 		],
 	},
 	{

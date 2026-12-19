@@ -13,7 +13,8 @@ import { withPermission } from '../permissions.ts';
 import type { AccessClaims } from '../../tokens.ts';
 import type { Services, Caller } from '../context.ts';
 
-import { bookingConflict, reserveStaff, selectSlot } from './holds.ts';
+import { reserveStaff } from '../staff-lock.ts';
+import { bookingConflict, selectSlot } from './holds.ts';
 import { sendOutcome, visitSummary, publicBookingLink, type Visit } from './messages.ts';
 
 async function withLink<T>(

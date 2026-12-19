@@ -96,6 +96,8 @@ describe('the access log of a device', () => {
 	});
 
 	it('has its own line in the activity log', () => {
+		assert.equal(auditKey({ action: 'spitex.reserve.claim' }), 'ui.ws.audit.spitex.reserve.claim');
+		assert.equal(auditKey({ action: 'spitex.windows.updated' }), 'ui.ws.audit.spitex.windows.updated');
 		assert.equal(auditKey({ action: 'party.opened' }), 'ui.ws.audit.party.opened');
 		assert.equal(auditKey({ action: 'tenant.two_factor_required' }), 'ui.ws.audit.tenant.two_factor_required');
 	});

@@ -11,17 +11,20 @@ import {
 } from '@clinks/contracts/booking';
 import { webLink, publicRoutes } from '@clinks/contracts/public-links';
 import { browserStorage, StoragePreferences } from '../platform/web-storage.ts';
-import { DemoBookingStore, newDemoBookingState, starterTypes, type DemoBookingState } from './booking-state.ts';
+import {
+	type HeldSlots,
+	publicBookingKey,
+	DemoBookingStore,
+	newDemoBookingState,
+	starterTypes,
+	type DemoBookingState,
+} from './booking-state.ts';
 import { BookingRequestError, type PublicBookingRepository, type PublicLanguage } from '../data/public-booking.ts';
 
-type Hold = {
+type Hold = HeldSlots & {
 	patient: HoldInput;
 	id: string;
-	tenant: string;
-	typeId: string;
-	slots: PublicTimeSlot[];
 	email: string;
-	expires: number;
 	attempts: number;
 	sent: number;
 	resends: number;
@@ -42,15 +45,15 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 	const storage = browserStorage();
 	const db = new StoragePreferences(storage);
 	const store = new DemoBookingStore(storage);
-	const cache = 'clinks.demo.public-booking.v1';
+
 	function reject(status: number, key = 'error.validation'): never {
 		throw new BookingRequestError(status, lang.t(key), key);
 	}
 	function data(): Bookings {
-		return db.read<Bookings>(cache, { holds: [], bookings: [] });
+		return db.read<Bookings>(publicBookingKey, { holds: [], bookings: [] });
 	}
 	function save(d: Bookings) {
-		db.write(cache, d);
+		db.write(publicBookingKey, d);
 	}
 	function practice(key: string) {
 		if (key === 'demo-physio' && !store.read(demoTenant)) {
