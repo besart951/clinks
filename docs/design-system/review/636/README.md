@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Wochentage und Zähler | [320 px](vorher320.png) · [390 px](vorher390.png) · [1440 px](vorher1440.png) | [320 px](nachher320.png) · [390 px](nachher390.png) · [1440 px](nachher1440.png) |
 | Terminvorschau | [320 px](Vorschau-vorher320.png) · [390 px](Vorschau-vorher390.png) · [1440 px](Vorschau-vorher1440.png) | [320 px](Vorschau-nachher320.png) · [390 px](Vorschau-nachher390.png) · [1440 px](Vorschau-nachher1440.png) |
+| Erklärung zur eigenen Sollzeit | [320 px](Sollzeit-vorher320.png) · [390 px](Sollzeit-vorher390.png) · [1440 px](Sollzeit-vorher1440.png) | [320 px](Sollzeit-nachher320.png) · [390 px](Sollzeit-nachher390.png) · [1440 px](Sollzeit-nachher1440.png) |
+| Einheit bei ausgeschalteter Erinnerung | [390 px](Einheit-vorher390.png) · [1440 px](Einheit-vorher1440.png) | [390 px](Einheit-nachher390.png) · [1440 px](Einheit-nachher1440.png) |
 
 Weitere Ansichten zeigen den [geöffneten Tag](offen390.png) und die [Wochenwahl](Vorschau-offen390.png).
 
@@ -23,8 +25,11 @@ Mit den Beispieldaten von Stille Physio den November 2026 öffnen. Am 24. Novemb
 | Aufgaben | In der Ansicht «In Arbeit» mit Tab eine Karte wählen, mit Alt und Pfeil nach links verschieben. Der Fokus folgt in die sichtbare Zielspalte. Wieder am Desktop sind alle Spalten erreichbar. |
 | Suche | Mit Strg und K öffnen, «Anna» eingeben. Das Suchfeld verweist auf die sichtbare Ergebnisliste und bei der Pfeilnavigation auf den aktiven Treffer. Escape schliesst den Dialog. |
 | Meldungen | Das gewählte Farbschema gilt auch für die Rückmeldung. Die Schaltfläche zum Schliessen hat am Desktop 24 und bei grobem Zeiger 32 CSS-Pixel Kantenlänge. |
+| Wochenauslastung | Über «Weitere Optionen» die Wochenauslastung im Spitex-Teamplan öffnen. Der Hinweis neben der eigenen Sollzeit bricht selbst in der einzeiligen Tabellenzelle vollständig um. Escape schliesst den Hinweis. Die Tabelle bleibt geöffnet. Verschwindet das zugehörige Symbol nach einem Grössenwechsel aus dem Bild, schliesst sich der Hinweis ebenfalls. |
+| E-Mail | Bei ausgeschalteten Erinnerungen bleibt die Einheit «Std.» auf der hellen und dunklen Fläche lesbar. Die Messung verlangt mindestens 4,5 zu 1. |
+| Demodaten | Bei 720 × 450 px passt das Entwicklermenü in den sichtbaren Bereich. Die Rückfrage zum Zurücksetzen lässt sich abbrechen. |
 
-Die fünf Regressionstests stehen in [accessible-interactions.spec.ts](../../../../apps/web/test/e2e/accessible-interactions.spec.ts). Lokal mit `pnpm --filter @clinks/web exec playwright test accessible-interactions.spec.ts` ausführen.
+Sieben neue Tests zur Bedienung stehen in [accessible-interactions.spec.ts](../../../../apps/web/test/e2e/accessible-interactions.spec.ts). Zwei Fälle in [visual-contrast.spec.ts](../../../../apps/web/test/e2e/visual-contrast.spec.ts) prüfen die Stundenangabe. Lokal mit `pnpm --filter @clinks/web exec playwright test accessible-interactions.spec.ts visual-contrast.spec.ts` ausführen.
 
 ## Prüfung der automatischen Hinweise
 

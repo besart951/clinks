@@ -159,3 +159,61 @@ test('keeps all six calendar weeks visible with large appointment targets', { ta
 	await more.click();
 	await expect(page.locator('[data-grid-column]').first()).toBeVisible();
 });
+
+test(
+	'keeps the demo panel inside a short viewport before and after cancelling a reset',
+	{ tag: '@shell' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 720, height: 450 });
+		await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
+		await page.getByRole('button', { name: 'Entwicklermenü' }).click();
+		const panel = page.locator('[data-slot=popover-content]').filter({ hasText: 'Offline simulieren' });
+		await expect(panel).toBeInViewport({ ratio: 0.99 });
+		const reset = panel.getByRole('button', { name: 'Demo-Daten zurücksetzen' });
+		await reset.click();
+		const confirm = page.getByRole('dialog', { name: 'Demo-Daten zurücksetzen?', exact: true });
+		await expect(confirm).toBeInViewport({ ratio: 0.99 });
+		await confirm.getByRole('button', { name: 'Abbrechen' }).click();
+		await expect(confirm).toBeHidden();
+		await expect(panel).toBeInViewport({ ratio: 0.99 });
+		await expect(reset).toBeInViewport({ ratio: 0.95 });
+	},
+);
+
+test('wraps the access explanation inside the weekly workload table', { tag: '@spitex' }, async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await signIn(page);
+	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+	await page.goto('/#/spitex');
+	await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+	await page.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
+	const load = page.getByRole('dialog', { name: /Auslastung der Woche/ });
+	const region = load.getByRole('region');
+	await region.focus();
+	await expect(region).toBeFocused();
+	const explain = load.locator('button[popovertarget]').first();
+	const tip = load.getByRole('tooltip').filter({ hasText: /eigene Rolle/ });
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844],
+		[320, 700],
+	]) {
+		await page.setViewportSize({ width, height });
+		await explain.click();
+		await expect(tip).toBeVisible();
+		await expect(tip).toBeInViewport({ ratio: 0.99 });
+		expect(
+			await tip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1),
+		).toBe(true);
+		if (width === 1440) {
+			await page.setViewportSize({ width: 320, height: 700 });
+			await expect(explain).not.toBeInViewport();
+		} else {
+			await page.keyboard.press('Escape');
+		}
+		await expect(tip).toBeHidden();
+		await expect(load).toBeVisible();
+	}
+});

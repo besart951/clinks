@@ -155,7 +155,7 @@
 	>
 		{#snippet chip(column)}
 			{workspace.t(`ui.ws.task.status.${column.status}`)}
-			<span class="tabular-nums opacity-70">{column.tasks.length}</span>
+			<span class="tabular-nums">{column.tasks.length}</span>
 		{/snippet}
 	</ChipChoice>
 </div>

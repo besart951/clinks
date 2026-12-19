@@ -49,7 +49,8 @@
 	<Popover.Content
 		align="start"
 		side="top"
-		class="max-h-[80dvh] w-80 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto"
+		collisionPadding={8}
+		class="max-h-[min(80dvh,var(--bits-popover-content-available-height))] w-80 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto"
 	>
 		<div>
 			<p class="font-medium">{workspace.t('ui.ws.dev.title')}</p>

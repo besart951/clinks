@@ -25,6 +25,25 @@ async function contrast(node: Locator) {
 }
 
 for (const theme of ['dark', 'light']) {
+	test(
+		`keeps the reminder unit legible beside a disabled input in ${theme}`,
+		{ tag: ['@layout', '@settings', '@mail'] },
+		async ({ page }) => {
+			await signIn(page);
+			if (theme === 'dark') await page.getByText('Dunkel', { exact: true }).first().click();
+			await page.goto('/#/settings/mail');
+			const field = page.locator('[data-slot=input-group]').filter({ hasText: 'Std.' });
+			const unit = field.getByText('Std.', { exact: true });
+			await expect(unit).toHaveCount(1);
+			for (const width of [1440, 390]) {
+				await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+				await expect(field.getByRole('spinbutton')).toBeDisabled();
+				await expect(unit).toBeVisible();
+				await expect.poll(() => contrast(unit)).toBeGreaterThanOrEqual(4.5);
+			}
+		},
+	);
+
 	for (const width of [390, 1440]) {
 		test(
 			`checks form contrast and validation in ${theme} at ${width}px`,

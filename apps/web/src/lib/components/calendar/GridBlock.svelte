@@ -30,8 +30,8 @@
 	const name = $derived(handlers.label?.(appointment) ?? appointment.title);
 	const detail = $derived(handlers.detail?.(appointment) ?? null);
 	const marked = $derived(selection.selectedId === appointment.id);
-	/** The block's own ink: its colour darkened (lightened in dark mode) towards the text, so it stays legible. */
-	const ink = $derived(`color-mix(in oklab, ${color} 72%, var(--foreground))`);
+	/** The edge keeps the person's colour. Mix the time towards the text even for very pale or dark avatars. */
+	const ink = $derived(`color-mix(in oklab, ${color} 40%, var(--foreground))`);
 	const box = $derived(
 		scale.place(
 			live ? live.start - dayStartMinutes : item.top,

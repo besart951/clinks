@@ -28,7 +28,8 @@
 			</Sheet.Title>
 			<Sheet.Description>{workspace.t('ui.ws.spitex.week_load')}</Sheet.Description>
 		</Sheet.Header>
-		<div class="overflow-x-auto px-4">
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (The week can be scrolled even with read-only access.) -->
+		<div class="overflow-x-auto px-4" role="region" aria-label={workspace.t('ui.ws.spitex.week_load')} tabindex="0">
 			<table class="w-full text-sm tabular-nums">
 				<caption class="sr-only">{workspace.t('ui.ws.spitex.week_load')}</caption>
 				<thead>
@@ -64,7 +65,7 @@
 									overloadMinutes
 										? 'text-destructive font-semibold'
 										: minutes === 0
-											? 'text-muted-foreground/60'
+											? 'text-muted-foreground'
 											: ''}"
 								>
 									{minutes ? workHours(minutes) : '–'}

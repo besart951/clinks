@@ -122,7 +122,7 @@
 	>
 		{#snippet chip(column)}
 			{columnLabel(column.status)}
-			<span class="tabular-nums opacity-70">{column.appointments.length}</span>
+			<span class="tabular-nums">{column.appointments.length}</span>
 		{/snippet}
 	</ChipChoice>
 </div>
