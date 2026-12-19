@@ -11,7 +11,12 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import * as Card from '@clinks/ui/components/ui/card';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import Bell from '@lucide/svelte/icons/bell';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Switch } from '@clinks/ui/components/ui/switch';
@@ -69,12 +74,13 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.profile')} · CLinks</title></svelte:head>
 
 <PageHeader title={workspace.t('ui.ws.settings.profile')} about={workspace.t('ui.ws.settings.profile_text')} />
-<div class="space-y-6">
+<div class="grid min-w-0 gap-3">
 	<!-- Each value saves on its own (Enter, blur or the switch), with «Rückgängig» in the confirmation. -->
-	<Card.Root>
-		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.personal')}</Card.Title></Card.Header>
-		<Card.Content class="grid gap-4">
-			<div class="flex items-center gap-4">
+	<AccordionSection
+		section={{ id: 'profile.personal', icon: UserRound, title: workspace.t('ui.ws.settings.personal') }}
+	>
+		<div class="grid gap-2">
+			<div class="flex flex-wrap items-center gap-3">
 				<PersonAvatar
 					person={{
 						name: `${model.firstName} ${model.lastName}`,
@@ -101,12 +107,13 @@
 				onsave={(field, value) => model.saveField(field, value)}
 			/>
 			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.settings.mail_signature_hint')}</p>
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</AccordionSection>
 
-	<Card.Root>
-		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.notifications')}</Card.Title></Card.Header>
-		<Card.Content class="grid gap-3">
+	<AccordionSection
+		section={{ id: 'profile.notifications', icon: Bell, title: workspace.t('ui.ws.settings.notifications') }}
+	>
+		<div class="grid gap-3">
 			<div class="flex items-center justify-between gap-4">
 				<Label for="n-app">{workspace.t('ui.ws.settings.notify_in_app')}</Label><Switch
 					id="n-app"
@@ -146,12 +153,11 @@
 			{#if model.preferences.push && workspace.session.hasModule('mail') && workspace.session.can('mail.read')}
 				<MailAlertsCard />
 			{/if}
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</AccordionSection>
 
-	<Card.Root>
-		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.display')}</Card.Title></Card.Header>
-		<Card.Content class="grid gap-4 sm:grid-cols-2">
+	<AccordionSection section={{ id: 'profile.display', icon: Monitor, title: workspace.t('ui.ws.settings.display') }}>
+		<div class="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
 			<FormField id="pf-locale" label={workspace.t('ui.ws.settings.language')}>
 				<LocalePicker look="full" id="pf-locale" />
 			</FormField>
@@ -179,24 +185,27 @@
 					/>
 				</FormField>
 			{/if}
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</AccordionSection>
 
 	<!-- Kept for documents to sign; one's employment contracts only when there are any. -->
 	{#key [workspace.session.tenantId, workspace.session.user?.id].join('/')}
 		<ProfileSignature />
 		<div class="employment">
-			<Card.Root>
-				<Card.Header><Card.Title>{workspace.t('ui.ws.contract.my_employment')}</Card.Title></Card.Header><Card.Content>
+			<AccordionSection
+				section={{ id: 'profile.my_employment', icon: FileText, title: workspace.t('ui.ws.contract.my_employment') }}
+			>
+				<div>
 					<ContractList filters={{ scope: 'hr', mine: true }} />
-				</Card.Content>
-			</Card.Root>
+				</div>
+			</AccordionSection>
 		</div>
 	{/key}
 
-	<Card.Root>
-		<Card.Header><Card.Title>{workspace.t('ui.ws.settings.security')}</Card.Title></Card.Header>
-		<Card.Content class="space-y-6">
+	<AccordionSection
+		section={{ id: 'profile.security', icon: ShieldCheck, title: workspace.t('ui.ws.settings.security') }}
+	>
+		<div class="grid min-w-0 gap-3">
 			<!-- The password opens on demand; two fields and one button, saved together. -->
 			<details class="group" bind:open={passwordOpen}>
 				<summary
@@ -248,7 +257,7 @@
 				</div>
 				{#if workspace.auth.linkPhone}<PhoneLink />{/if}
 				{#if model.recoveryCodes.length}<p>{workspace.t('ui.ws.settings.recovery_codes')}</p>
-					<pre>{model.recoveryCodes.join('\n')}</pre>{/if}
+					<pre class="whitespace-pre-wrap [overflow-wrap:anywhere]">{model.recoveryCodes.join('\n')}</pre>{/if}
 				{#if enabling}
 					<form
 						class="bg-muted/50 flex flex-wrap items-end gap-3 rounded-lg border p-3"
@@ -256,7 +265,7 @@
 						novalidate
 					>
 						{#if !user?.twoFactorEnabled}
-							<p class="text-sm sm:basis-full">
+							<p class="min-w-0 basis-full text-sm [overflow-wrap:anywhere]">
 								{workspace.remote ? model.twoFactorSecret : workspace.t('ui.ws.settings.two_factor_setup')}
 							</p>
 						{:else if workspace.remote}
@@ -302,9 +311,9 @@
 				<p class="font-medium">{workspace.t('ui.ws.settings.sessions')}</p>
 				<ul class="divide-y rounded-lg border">
 					{#each model.sessions.data ?? [] as session, index (session.id)}
-						<li class="flex items-center gap-3 px-3 py-2 text-sm">
+						<li class="flex flex-wrap items-center gap-2 px-2 py-2 text-sm">
 							<Monitor class="text-muted-foreground size-4" />
-							<div class="flex-1">
+							<div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
 								<p>{session.device}</p>
 								<p class="text-muted-foreground text-xs">
 									{session.location} · {workspace.i18n.relative(session.lastActiveAt)}
@@ -319,8 +328,8 @@
 					{/each}
 				</ul>
 			</div>
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</AccordionSection>
 </div>
 
 <style>
