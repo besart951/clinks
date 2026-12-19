@@ -185,9 +185,12 @@ export class WorkspaceApi {
 		message: AppNotification['message'],
 		href: string,
 	): Promise<void> {
+		// A batch can outlive a sign-out or a workspace switch between two writes.
+		const tenant = this.#context.tenantId();
+		const actor = this.#context.actorId();
 		for (const userId of new Set(userIds)) {
-			if (userId !== this.#context.actorId())
-				await this.notifications.create({ userId, kind, message, href, read: false });
+			if (actor !== this.#context.actorId() || tenant !== this.#context.tenantId()) return;
+			if (userId !== actor) await this.notifications.create({ userId, kind, message, href, read: false });
 		}
 	}
 

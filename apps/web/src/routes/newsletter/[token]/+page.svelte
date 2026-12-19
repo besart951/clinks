@@ -1,4 +1,8 @@
 <script lang="ts">
+	import Clock3 from '@lucide/svelte/icons/clock-3';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import Link2Off from '@lucide/svelte/icons/link-2-off';
+
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Newspaper from '@lucide/svelte/icons/newspaper';
@@ -26,28 +30,44 @@
 </script>
 
 <PublicCard
-	icon={model.sent ? MailCheck : Newspaper}
-	title={model.sent ? workspace.t('ui.ws.newsletter_public.check_mail') : (model.form?.title ?? 'CLinks')}
-	description={model.sent
-		? workspace.t('ui.ws.newsletter_public.check_mail_text', { email: model.value.email })
-		: model.form
-			? model.form.intro || workspace.t('ui.ws.newsletter_public.intro', { tenant: model.form.tenantName })
-			: ''}
+	icon={model.fatal ? Link2Off : model.sent ? MailCheck : Newspaper}
+	title={model.fatal
+		? workspace.t('ui.ws.newsletter_forms.title')
+		: model.sent
+			? workspace.t('ui.ws.newsletter_public.check_mail')
+			: (model.form?.title ?? 'CLinks')}
+	description={model.fatal
+		? ''
+		: model.sent
+			? workspace.t('ui.ws.newsletter_public.check_mail_text', { email: model.value.email })
+			: model.form
+				? model.form.intro || workspace.t('ui.ws.newsletter_public.intro', { tenant: model.form.tenantName })
+				: ''}
 >
 	{#if model.fatal}
 		<Alert.Root variant="destructive"><Alert.Description>{model.fatal}</Alert.Description></Alert.Root>
 	{:else if !model.form}
 		<SkeletonRows rows={3} />
 	{:else if model.sent}
-		<p class="text-muted-foreground text-sm" role="status">{workspace.t('ui.ws.newsletter_public.expires')}</p>
+		<p class="flex items-start gap-2 text-sm" role="status">
+			<Clock3 aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />{workspace.t(
+				'ui.ws.newsletter_public.expires',
+			)}
+		</p>
 		{#if model.demoLink}
-			<a class="text-primary text-sm underline-offset-2 hover:underline" href={href(model.demoLink)}>
+			<a
+				class="inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+				href={href(model.demoLink)}
+			>
 				{workspace.t('ui.ws.newsletter_public.demo_link')}
 			</a>
 		{/if}
 	{:else}
-		<form class="space-y-4" onsubmit={submit}>
-			<div class="grid gap-4 sm:grid-cols-2">
+		<form class="grid grid-cols-1 gap-3 [&_input]:min-h-11" onsubmit={submit} aria-busy={model.busy}>
+			{#if model.fields.form}<Alert.Root variant="destructive">
+					<Alert.Description>{model.fields.form}</Alert.Description>
+				</Alert.Root>{/if}
+			<div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
 				<FormField
 					id="nl-first"
 					label={workspace.t('ui.ws.newsletter_public.first_name')}
@@ -76,22 +96,28 @@
 				<label for="nl-website">Website</label>
 				<input id="nl-website" tabindex="-1" autocomplete="off" bind:value={model.value.website} />
 			</div>
-			<label class="flex items-start gap-2 text-sm">
+			<label
+				class="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm has-aria-invalid:border-destructive"
+			>
 				<Checkbox
 					bind:checked={model.agreed}
-					class="mt-0.5"
+					onCheckedChange={(checked) => {
+						if (checked) delete model.fields.consent;
+					}}
+					class="mt-0.5 size-5"
 					aria-invalid={model.fields.consent ? 'true' : undefined}
 					aria-describedby={model.fields.consent ? 'nl-consent-error' : undefined}
 				/>
 				<span>{model.form.consentText}</span>
 			</label>
-			{#if model.fields.consent}<p id="nl-consent-error" class="text-destructive text-sm">
+			{#if model.fields.consent}<p role="alert" id="nl-consent-error" class="text-destructive text-sm">
 					{model.fields.consent}
 				</p>{/if}
-			<Button type="submit" class="w-full" disabled={model.busy}>
+			<Button type="submit" class="min-h-11 w-full" disabled={model.busy}>
 				{workspace.t('ui.ws.newsletter_public.submit')}
 			</Button>
-			<p class="text-muted-foreground text-xs">
+			<p class="text-muted-foreground flex items-start gap-2 border-t pt-3 text-xs leading-5">
+				<ShieldCheck aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
 				{workspace.t('ui.ws.newsletter_public.privacy', { tenant: model.form.tenantName })}
 			</p>
 		</form>

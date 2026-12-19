@@ -475,6 +475,43 @@ test(
 );
 
 test(
+	'a seven-day newsletter link cannot create a contact after expiry',
+	{ tag: ['@mail', '@contacts'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/mail');
+		await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Anmeldeformular' });
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect(dialog).toBeHidden();
+		const url = await page.locator('a[href*="/newsletter/"]').first().getAttribute('href');
+		await page.goto(url!);
+		await page.getByLabel('Vorname').fill('Melanie');
+		await page.getByLabel('Nachname').fill('Musterablauf');
+		await page.getByRole('textbox', { name: 'E-Mail' }).fill('ablauf-newsletter@example.invalid');
+		await page.getByRole('checkbox').check();
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		const confirm = page.getByRole('link', { name: /Bestätigungslink öffnen/ });
+		await expect(confirm).toBeVisible();
+		const now = await page.evaluate(() => Date.now());
+		await page.clock.setFixedTime(new Date(now + 7 * 86_400_000));
+		await page.setViewportSize({ width: 320, height: 780 });
+		await confirm.click();
+		await expect(page.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
+		await expect(page.getByText(/über das Formular erneut an/)).toBeVisible();
+		await expect(page.getByRole('main')).not.toContainText('ablauf-newsletter');
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/#/contacts');
+		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Musterablauf');
+		await expect(page.getByRole('link', { name: 'Melanie Musterablauf' })).toHaveCount(0);
+		await page.goto('/#/unsubscribe/unknown');
+		await expect(page.getByRole('alert')).toContainText('Abmeldelink nicht verfügbar');
+		await expect(page.getByRole('alert')).toContainText('neuesten Newsletter');
+		await expect(page.getByRole('button', { name: 'Abmelden', exact: true })).toHaveCount(0);
+	},
+);
+
+test(
 	'signs up for the newsletter with double opt-in, sends a campaign with a second approver and unsubscribes',
 	{ tag: ['@mail', '@contacts'] },
 	async ({ page }) => {
@@ -496,7 +533,8 @@ test(
 		await page.getByRole('textbox', { name: 'E-Mail' }).fill(email);
 		await page.getByRole('button', { name: 'Anmelden' }).click();
 		await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toBeVisible();
-		await page.getByRole('checkbox').check();
+		await page.getByRole('checkbox').press('Space');
+		await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Anmelden' }).click();
 		await expect(page.getByRole('heading', { name: 'Bitte bestätigen Sie die Mail' })).toBeVisible();
 		const previousSize = page.viewportSize()!;
@@ -512,6 +550,10 @@ test(
 		await page.getByRole('link', { name: /Bestätigungslink öffnen/ }).click();
 		await expect(page.getByText(/Danke! Sie erhalten ab jetzt den Newsletter von Stille Physio/)).toBeVisible();
 
+		await expect(page.getByRole('heading', { name: 'Anmeldung bestätigt' })).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
+		await expect(page.getByText(/ist nichts weiter nötig/)).toBeVisible();
 		await page.goto('/#/contacts');
 		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Mia Sommer');
 		await page.getByRole('link', { name: 'Mia Sommer' }).first().click();
@@ -554,6 +596,9 @@ test(
 		await page.getByLabel(/Möchten Sie uns sagen, warum/).fill('Zu viele Mails');
 		await page.getByRole('button', { name: 'Senden' }).click();
 		await expect(page.getByText('Danke für Ihre Rückmeldung.')).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Sie sind abgemeldet' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Abmelden', exact: true })).toHaveCount(0);
 	},
 );
 

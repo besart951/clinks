@@ -10611,8 +10611,8 @@
         "en-US": "We sent a confirmation link to {email}."
       },
       "ui.ws.newsletter_public.expires": {
-        "de-CH": "Erst mit dem Klick auf den Link sind Sie angemeldet. Der Link gilt 7 Tage; ohne Bestätigung wird die Anfrage gelöscht.",
-        "en-US": "You are signed up only once you click the link. It is valid for 7 days; without confirmation the request is deleted."
+        "de-CH": "Bestätigen Sie die Anmeldung innerhalb von 7 Tagen. Ohne Bestätigung wird die Anfrage gelöscht.",
+        "en-US": "Confirm within 7 days to sign up. Unconfirmed requests are deleted."
       },
       "ui.ws.newsletter_public.demo_link": {
         "de-CH": "Bestätigungslink öffnen (Demo: es wird keine Mail verschickt)",
@@ -10621,6 +10621,30 @@
       "ui.ws.newsletter_public.confirm_title": {
         "de-CH": "Anmeldung bestätigen",
         "en-US": "Confirm sign-up"
+      },
+      "ui.ws.newsletter_public.complete": {
+        "de-CH": "Anmeldung bestätigt",
+        "en-US": "Sign-up confirmed"
+      },
+      "ui.ws.newsletter_public.inactive": {
+        "de-CH": "Bestätigungslink nicht mehr gültig",
+        "en-US": "Confirmation link no longer valid"
+      },
+      "ui.ws.newsletter_public.inactive_help": {
+        "de-CH": "Haben Sie die Anmeldung bereits bestätigt, ist nichts weiter nötig. Andernfalls melden Sie sich bitte über das Formular erneut an.",
+        "en-US": "If you already confirmed your sign-up, no further action is needed. Otherwise, please use the form to sign up again."
+      },
+      "ui.ws.newsletter_public.inactive_unsubscribe": {
+        "de-CH": "Abmeldelink nicht verfügbar",
+        "en-US": "Unsubscribe link unavailable"
+      },
+      "ui.ws.newsletter_public.unsubscribe_help": {
+        "de-CH": "Öffnen Sie den Abmeldelink im neuesten Newsletter oder wenden Sie sich an den Absender.",
+        "en-US": "Open the unsubscribe link in the latest newsletter or contact the sender."
+      },
+      "ui.ws.newsletter_public.retry": {
+        "de-CH": "Erneut versuchen",
+        "en-US": "Try again"
       },
       "ui.ws.newsletter_public.confirmed": {
         "de-CH": "Danke! Sie erhalten ab jetzt den Newsletter von {tenant}.",

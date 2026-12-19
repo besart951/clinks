@@ -1,4 +1,5 @@
 import type { PublicFormView, SignUpInput, UnsubscribeView } from '@clinks/contracts/newsletter';
+import { ApiError } from '../../data/api-error.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** The public sign-up page of a form: fields, then «Bitte bestätigen Sie die Mail». */
@@ -29,6 +30,7 @@ export class SignUpModel {
 	}
 
 	async submit() {
+		if (this.busy || this.sent) return;
 		this.fields = this.agreed ? {} : { consent: this.#workspace.t('error.ws.newsletter_consent_required') };
 		if (!this.agreed) return;
 		this.busy = true;
@@ -38,7 +40,11 @@ export class SignUpModel {
 			this.sent = true;
 		} catch (error) {
 			this.fields = this.#workspace.fieldErrors(error);
-			if (Object.keys(this.fields).length === 0) this.fatal = this.#workspace.message(error);
+			if (Object.keys(this.fields).length === 0) {
+				const message = this.#workspace.message(error);
+				if (error instanceof ApiError && error.code === 'not_found') this.fatal = message;
+				else this.fields = { form: message };
+			}
 		} finally {
 			this.busy = false;
 		}
@@ -52,6 +58,8 @@ export class UnsubscribeModel {
 	busy = $state(false);
 	reason = $state('');
 	thanked = $state(false);
+	inactive = $state(false);
+	error = $state('');
 	readonly #workspace: Workspace;
 	readonly #token: string;
 
@@ -64,6 +72,7 @@ export class UnsubscribeModel {
 		try {
 			this.view = await this.#workspace.newsletterConsents.unsubscribeView(this.#token);
 		} catch (error) {
+			this.inactive = error instanceof ApiError && error.code === 'not_found';
 			this.fatal = this.#workspace.message(error);
 		}
 	}
@@ -83,11 +92,16 @@ export class UnsubscribeModel {
 	}
 
 	async #busy(work: () => Promise<void>) {
+		if (this.busy) return;
+		this.error = '';
 		this.busy = true;
 		try {
 			await work();
 		} catch (error) {
-			this.fatal = this.#workspace.message(error);
+			if (error instanceof ApiError && error.code === 'not_found') {
+				this.inactive = true;
+				this.fatal = this.#workspace.message(error);
+			} else this.error = this.#workspace.message(error);
 		} finally {
 			this.busy = false;
 		}

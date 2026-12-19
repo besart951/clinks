@@ -901,6 +901,9 @@ test(
 		const optin = await mailFor(reader, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Rundbrief/);
 		await visitor.goto(/(\/#\/newsletter\/confirm\/[A-Za-z0-9_%-]+)/.exec(optin)![1]);
 		await expect(visitor.getByText(/Danke! Sie erhalten ab jetzt den Newsletter/)).toBeVisible();
+		await visitor.reload();
+		await expect(visitor.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
+		await expect(visitor.getByText(/ist nichts weiter nötig/)).toBeVisible();
 
 		await page.goto('/#/contacts');
 		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Rita Leser');

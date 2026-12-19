@@ -223,7 +223,10 @@ export class MockNewsletterForms {
 			const index = requests.findIndex((row) => row.token === token);
 			const request = requests[index];
 			const form = request && this.#db.table('newsletterForms').find((row) => row.id === request.formId);
-			if (!request || !form) throw mockError(this.#context, 'not_found', 'error.ws.newsletter_link_invalid');
+			// Match the seven-day newsletter_optin lifetime in the API.
+			const expiresAt = request ? Date.parse(request.createdAt) + 7 * 86_400_000 : 0;
+			if (!request || !form || !Number.isFinite(expiresAt) || expiresAt <= Date.now())
+				throw mockError(this.#context, 'not_found', 'error.ws.newsletter_link_invalid');
 			requests.splice(index, 1);
 			const byEmail = partyEmailMap(this.#db, request.tenantId);
 			let party = byEmail.get(request.email.toLowerCase());
