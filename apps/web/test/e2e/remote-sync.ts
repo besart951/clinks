@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { expect, test, type Page } from '@playwright/test';
+import { addDays } from '@clinks/domain/dates';
+import { calendarDateIn } from '@clinks/domain/spitex-release';
 import { newId } from '@clinks/domain/ids';
 
 type Api = <T>(method: string, path: string, options?: { token?: string; body?: unknown }) => Promise<T>;
@@ -102,6 +104,8 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		},
 	]);
 	return {
+		party,
+		write,
 		tenantId,
 		member: accepted.session?.accessToken,
 		changeRole: (granted: boolean) =>
@@ -212,6 +216,54 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 }
 
 export function remoteSyncTests(setup: Setup) {
+	test(
+		'updates the open read-only order after an offline gap',
+		{ tag: ['@sync', '@spitex'] },
+		async ({ page, context }) => {
+			test.setTimeout(120000);
+			const email = `order-${newId()}@example.ch`;
+			const { party, write } = await prepare(setup, email, 'Spitex Seeblick', 'Bach');
+			// Keep a single Zurich calendar day even when CI runs across local midnight.
+			const now = new Date();
+			const today = calendarDateIn(now.toISOString(), 'Europe/Zurich');
+			await page.clock.setFixedTime(now);
+			await setup.submitLogin(page, email);
+			await expect(page).toHaveURL(/#\/dashboard/, synced);
+			await page.goto('/#/spitex/clients/' + party);
+			const card = page.locator('[data-section="client.order"]');
+			await expect(card).toContainText('Keine Verordnung erfasst.', synced);
+			const id = newId();
+			await write([
+				{
+					op: 'PUT',
+					table: 'care_orders',
+					id,
+					data: {
+						party_id: party,
+						doctor: 'Dr. Beispiel',
+						referrer_party_id: null,
+						diagnoses: '',
+						assessed_on: null,
+						valid_from: addDays(today, -2),
+						valid_until: today,
+						items: [{ id: newId(), category: 'b', activity: 'Medikamente', minutesPerMonth: 120 }],
+					},
+				},
+			]);
+			await expect(card).toContainText('Heute letzter gültiger Tag', synced);
+			await context.setOffline(true);
+			try {
+				await write([{ op: 'PATCH', table: 'care_orders', id, data: { valid_until: addDays(today, 1) } }]);
+				await expect(card).toContainText('Heute letzter gültiger Tag');
+			} finally {
+				await context.setOffline(false);
+			}
+			await expect(card).toContainText('Noch 1 Tag', synced);
+			await expect(card).toContainText(addDays(today, 1).split('-').reverse().join('.'));
+			await expect(card.getByRole('button', { name: /Verordnung (bearbeiten|erfassen)/ })).toHaveCount(0);
+		},
+	);
+
 	for (const width of [1440, 390]) {
 		test.describe('workspace transitions ' + width, () => {
 			test.use({

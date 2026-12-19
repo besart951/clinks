@@ -8,6 +8,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Pflegeakte mit fünf einheitlichen Detailkarten und rollenabhängigen Aktionen im Kartenkopf. [#594](https://github.com/besart951/clinks/issues/594)
 - [x] Vertragsbibliothek für Spitex und Physio mit zweisprachigen Mustern, Aufnahmepaketen, Personalvorlagen und geprüften Angaben beim Ausstellen. [#573](https://github.com/besart951/clinks/issues/573)
 - [x] Spitex · Verordnungen je lokalem Einsatztag prüfen, jedes genutzte Monatskontingent einmal zählen und Lücken beim Abschluss ausweisen. [#658](https://github.com/besart951/clinks/issues/658)
+- [x] Spitex · Resttage, letzte Gültigkeit, künftige und abgelaufene Verordnungen in der Klientenakte mit Tageswechsel in Mandantenzeit. [#659](https://github.com/besart951/clinks/issues/659)
 - [x] Webdesign · Neutrale Flächen und besser lesbare Begleittexte im Dunkelmodus. [#580](https://github.com/besart951/clinks/issues/580)
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
 - [x] Firmeneinstellungen mit ausgewogenen Detailkarten und Kopieren für MWST-Nummer, IBAN und QR-IBAN. [#603](https://github.com/besart951/clinks/issues/603)
