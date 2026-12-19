@@ -1014,6 +1014,10 @@
         "de-CH": "{count} Min. ohne Soll",
         "en-US": "{count} min unallocated"
       },
+      "ui.ws.care.usage_value": {
+        "de-CH": "{minutes} · {percent}",
+        "en-US": "{minutes} · {percent}"
+      },
       "ui.ws.care.balance_usage": {
         "de-CH": "{used} von {ordered} Min.",
         "en-US": "{used} of {ordered} min"
