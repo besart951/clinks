@@ -368,7 +368,44 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 				after: (before, after) => archive.invoiceChanged(before, after),
 			},
 			expenses: { label: (row) => row.description },
-			tasks: { label: (row) => row.title },
+			tasks: {
+				label: (row) => row.title,
+				visible: (row) =>
+					!row.reportVisitId ||
+					(row.reportRecipientId === context.actorId() &&
+						context.booked('spitex') &&
+						context.can('spitex.read') &&
+						context.can('calendar.read') &&
+						db
+							.table('appointments')
+							.some(
+								(visit) =>
+									visit.tenantId === row.tenantId &&
+									visit.kind === 'spitex' &&
+									visit.id === row.reportVisitId &&
+									visit.assigneeId === context.actorId(),
+							)),
+				keeps: (row) => (row.reportVisitId ? mockError(context, 'forbidden', 'error.forbidden') : null),
+				check: (before, after) => {
+					if (
+						(before?.reportVisitId ?? null) !== (after.reportVisitId ?? null) ||
+						(before?.reportRecipientId ?? null) !== (after.reportRecipientId ?? null)
+					)
+						throw mockError(context, 'forbidden', 'error.forbidden');
+					if (
+						before?.reportVisitId &&
+						(after.title !== before.title ||
+							after.description ||
+							after.partyId ||
+							after.checklist.length ||
+							after.labels.length ||
+							after.assigneeIds.length !== 1 ||
+							after.assigneeIds[0] !== before.reportRecipientId ||
+							(before.status === 'done' && after.status !== 'done'))
+					)
+						throw mockError(context, 'forbidden', 'error.forbidden');
+				},
+			},
 			mails: { label: (row) => row.subject },
 			campaigns: { label: (row) => row.name },
 			prescriptions: { label: (row) => row.diagnosis },

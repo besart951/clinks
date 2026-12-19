@@ -1,3 +1,4 @@
+import { startReportTasks } from './services/report-tasks.ts';
 import { startPush } from './services/push.ts';
 import Stripe from 'stripe';
 import { loadMediaPayments } from './services/media/stripe-sandbox.ts';
@@ -65,6 +66,7 @@ const services: Services = {
 };
 const app = createApp({ services, config });
 const pushTimer = startPush(services);
+const reportTimer = config.REPORT_TASK_WORKER ? startReportTasks(services) : undefined;
 const mailWorker = new MailWorker(services, { ratePerSecond: config.MAIL_RATE_PER_SECOND });
 if (config.MAIL_WORKER) mailWorker.start();
 const inboundSource = config.INBOUND_IMAP_URL
@@ -152,6 +154,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 		closing = true;
 		clearInterval(pruneTimer);
 		clearInterval(pushTimer);
+		clearInterval(reportTimer);
 		mailWorker.stop();
 		clearInterval(inboundTimer);
 		clearInterval(scheduleTimer);

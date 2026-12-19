@@ -137,6 +137,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Finanzen · Verzugstage nach offenem Betrag im Mandanten berechnen, sortieren und nach dem Öffnen eines Belegs zur gefilterten Auswahl zurückkehren. Gutschriften von Forderungen und Mahnungen ausnehmen. [#679](https://github.com/besart951/clinks/issues/679)
 - [x] Zeiterfassung · Fehlende Arbeitszeiten und offene Stempelungen pro Woche und Person prüfen, direkt zum Tag springen und halbe Abwesenheitstage ergänzen. [#671](https://github.com/besart951/clinks/issues/671)
 - [x] Spitex · Erledigte Pflegeeinsätze ohne verknüpften Bericht prüfen, unklare Zuordnungen erkennen und den Bericht direkt am Einsatz nachtragen. [#670](https://github.com/besart951/clinks/issues/670)
+- [x] Spitex · Nach 24 Stunden eine private Aufgabe für einen eindeutig fehlenden Pflegebericht anlegen, bei Wechsel neu zuweisen und nach Bericht oder Storno schliessen. [#687](https://github.com/besart951/clinks/issues/687)
 - [x] Spitex · Beobachtung, Massnahme und Verlauf am Cursor in Pflegeberichte einfügen, im Entwurf korrigieren und erst beim Speichern übernehmen. [#675](https://github.com/besart951/clinks/issues/675)
 - [x] Spitex · Erledigte KLV-Einsätze ohne Leistungsnachweis im gewählten Monat finden und offene Nachweise direkt erfassen. [#669](https://github.com/besart951/clinks/issues/669)
 - [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)

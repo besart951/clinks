@@ -56,7 +56,15 @@ describe('PowerSync demand contract', () => {
 				}
 				for (const [, right] of checks) gates.add(right);
 			}
-			assert.deepEqual(gates, new Set(rights), name);
+			if (name === 'tasks') {
+				assert.equal(queries.length, 2);
+				assert.match(queries[0], /report_visit_id IS NULL/);
+				assert.match(queries[1], /report_recipient_id = auth.user_id\(\)/);
+				assert.match(queries[1], /a.assignee_id = auth.user_id\(\)/);
+				for (const right of ['calendar.read', 'spitex.read', 'planner.read'])
+					assert(queries[1].includes("'" + right + "' IN s.read_permissions"));
+			}
+			assert.deepEqual(gates, new Set(name === 'tasks' ? [...rights, 'calendar.read', 'spitex.read'] : rights), name);
 			const table = Object.entries(syncedTables).find(([table]) => table === name)?.[1];
 			if (table?.read) assert(gates.has(table.read), name);
 			assert.deepEqual(outputs, new Set(projections[name] ?? [name]), name);

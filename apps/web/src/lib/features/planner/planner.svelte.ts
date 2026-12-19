@@ -96,6 +96,7 @@ export class PlannerModel {
 	 * task changed column.
 	 */
 	async moveTo(task: Task, status: TaskStatus, index: number, announce = true) {
+		if (task.reportVisitId && task.status === 'done' && status !== 'done') return;
 		const from = { status: task.status, index: this.column(task.status).findIndex((row) => row.id === task.id) };
 		const changes = this.#placement(task, status, index);
 		if (changes.every((change) => this.#unchanged(change))) return;
@@ -104,12 +105,13 @@ export class PlannerModel {
 		const result = await this.#workspace.run(() => this.#save(changes), {
 			success: moved ? 'ui.ws.planner.moved_to' : undefined,
 			successParams: { column: this.#workspace.t(`ui.ws.task.status.${status}`) },
-			undo: moved
-				? async () => {
-						const current = this.find(task.id);
-						if (current) await this.moveTo(current, from.status, from.index, false);
-					}
-				: undefined,
+			undo:
+				moved && !(task.reportVisitId && status === 'done')
+					? async () => {
+							const current = this.find(task.id);
+							if (current) await this.moveTo(current, from.status, from.index, false);
+						}
+					: undefined,
 		});
 		if (result === null) void this.resource.reload(true);
 	}
@@ -184,6 +186,7 @@ export class PlannerModel {
 	}
 
 	async toggleDone(task: Task) {
+		if (task.reportVisitId && task.status === 'done') return;
 		const status: TaskStatus = task.status === 'done' ? 'todo' : 'done';
 		await this.#workspace.run(() => this.#workspace.api.tasks.update(task.id, task.revision, { status }), {
 			success: status === 'done' ? 'ui.ws.planner.completed' : 'ui.ws.planner.reopened',

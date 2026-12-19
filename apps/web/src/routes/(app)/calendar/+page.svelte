@@ -32,6 +32,7 @@
 	import { CalendarPage } from '#lib/features/calendar/calendar-page.svelte';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import { densities } from '#lib/features/calendar/zoom.svelte';
+	import { provideVisitPanel } from '#lib/features/calendar/visit-panel';
 	import { setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -40,6 +41,7 @@
 	let taskLayer = $state<TaskLayer>();
 	let plan = $state<TourPlan>();
 	let own = $state<OwnVisits>();
+	provideVisitPanel((visit) => sheet?.show(visit));
 	const page = new CalendarPage(workspace, route, {
 		show: (appointment, draft) => sheet?.show(appointment, draft),
 		newVisit: () => plan?.createVisit(),

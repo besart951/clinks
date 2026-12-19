@@ -13,6 +13,7 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import TaskMainFields from '#lib/components/planner/TaskMainFields.svelte';
 	import TaskMetaFields from '#lib/components/planner/TaskMetaFields.svelte';
+	import ReportTask from './ReportTask.svelte';
 	import TaskValues from '#lib/components/planner/TaskValues.svelte';
 	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import { fieldMode } from '@clinks/domain/field-mode';
@@ -91,7 +92,9 @@
 <ModuleGate module="planner" permission="planner.read">
 	<div class="@container/task">
 		<AsyncView {resource} skeleton="detail">
-			{#if form.original}
+			{#if resource.data?.task.reportVisitId}
+				<ReportTask task={resource.data.task} {onClose} />
+			{:else if form.original}
 				{@const task = form.original}
 				<DetailHeader
 					header={{

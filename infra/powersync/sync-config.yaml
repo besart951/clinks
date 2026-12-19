@@ -644,12 +644,22 @@ streams:
 
   tasks:
     auto_subscribe: true
-    query: |
-      SELECT * FROM tasks WHERE tenant_id IN (
-        SELECT tenant_id FROM sync_access
-        WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
-          AND 'planner.read' IN read_permissions
-      )
+    queries:
+      - |
+        SELECT * FROM tasks WHERE report_visit_id IS NULL AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'planner.read' IN read_permissions
+        )
+      - |
+        SELECT * FROM tasks WHERE report_recipient_id = auth.user_id()
+          AND tenant_id = auth.parameter('tenant_id') AND report_visit_id IN (
+            SELECT a.id FROM appointments a INNER JOIN sync_access s ON s.tenant_id = a.tenant_id
+            WHERE a.kind = 'spitex' AND a.assignee_id = auth.user_id()
+              AND s.user_id = auth.user_id() AND s.tenant_id = auth.parameter('tenant_id')
+              AND 'planner.read' IN s.read_permissions AND 'calendar.read' IN s.read_permissions
+              AND 'spitex.read' IN s.read_permissions
+          )
 
   contact_comments:
     auto_subscribe: true

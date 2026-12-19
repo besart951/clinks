@@ -13,6 +13,7 @@ import { startApi, type Api } from './harness.ts';
 const withoutTenant = [
 	// Reminders due across workspaces: ids only, like the mail queue.
 	'auth.appointment_reminders',
+	'auth.report_task_checks',
 	// Campaigns due to go out across workspaces: ids only, like the mail queue.
 	'auth.campaign_queue',
 	// The web app's error reports: no tenant, no user; read by super administrators only.

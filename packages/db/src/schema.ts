@@ -759,6 +759,7 @@ export interface Database extends MediaViewerTables {
 		tenantId: string;
 		checkedAt: Defaulted<Date>;
 	};
+	'auth.reportTaskChecks': { appointmentId: string; tenantId: string; dueAt: Date };
 	'auth.appointmentReminders': {
 		appointmentId: string;
 		tenantId: string;
@@ -869,6 +870,8 @@ export interface Database extends MediaViewerTables {
 		status: string;
 	};
 	tasks: SyncedRow & {
+		reportVisitId: Defaulted<string | null>;
+		reportRecipientId: Defaulted<string | null>;
 		title: string;
 		description: string;
 		status: string;
