@@ -135,24 +135,31 @@
 				title={workspace.t(model.status || model.category ? 'ui.ws.expense.no_matches' : 'ui.ws.expense.empty')}
 			/>
 		{:else}
-			<div class="bg-card rounded-[var(--detail-radius)] border">
+			<div class="@container bg-card rounded-[var(--detail-radius)] border">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.calendar.date')}</Table.Head>
-							<Table.Head>{workspace.t('ui.ws.planner.description')}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.expense.category')}</Table.Head>
-							<Table.Head class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
-							<Table.Head class="hidden text-right lg:table-cell">{workspace.t('ui.ws.expense.input_vat')}</Table.Head>
-							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
-							<Table.Head class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
+							<Table.Head scope="col" class="hidden @[34rem]:table-cell">
+								{workspace.t('ui.ws.calendar.date')}
+							</Table.Head>
+							<Table.Head scope="col">{workspace.t('ui.ws.planner.description')}</Table.Head>
+							<Table.Head scope="col" class="hidden @[40rem]:table-cell">
+								{workspace.t('ui.ws.expense.category')}
+							</Table.Head>
+							<Table.Head scope="col" class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
+							<Table.Head scope="col" class="hidden text-right @[48rem]:table-cell">
+								{workspace.t('ui.ws.expense.input_vat')}
+							</Table.Head>
+							<Table.Head scope="col" class="hidden @[34rem]:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
+							<Table.Head scope="col" class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
 						{#each model.rows as expense (expense.id)}
+							{@const category = workspace.t(`ui.ws.expense.category_${expense.category}`)}
 							<Table.Row>
-								<Table.Cell class="hidden sm:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
-								<Table.Cell class="whitespace-normal">
+								<Table.Cell class="hidden @[34rem]:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
+								<Table.Cell class="whitespace-normal @max-[22rem]:pe-0">
 									{#if canWrite}
 										<button
 											id={'expense-' + expense.id}
@@ -164,28 +171,29 @@
 									{:else}
 										<p class="font-medium wrap-anywhere">{expense.description}</p>
 									{/if}
-									<p class="text-muted-foreground mt-0.5 text-xs wrap-anywhere">
-										<span class="sm:hidden">
-											{workspace.i18n.date(expense.date)}{expense.supplier ? ' · ' : ''}
-										</span>{expense.supplier}
+									<p class="text-muted-foreground mt-0.5 text-xs text-pretty wrap-anywhere">
+										<span class="@[34rem]:hidden">{workspace.i18n.date(expense.date)} · </span>
+										<span class="@[40rem]:hidden">
+											<span>{category}</span>{#if expense.supplier}<span class="hidden @[28rem]:inline"> · </span>{/if}
+										</span>{#if expense.supplier}<span class="block @[28rem]:inline">{expense.supplier}</span>{/if}
 									</p>
 								</Table.Cell>
-								<Table.Cell class="hidden md:table-cell">
-									{workspace.t(`ui.ws.expense.category_${expense.category}`)}
+								<Table.Cell class="hidden @[40rem]:table-cell">
+									{category}
 								</Table.Cell>
-								<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums">
+								<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums @max-[22rem]:px-1">
 									{workspace.i18n.money(expense.amount)}
-									<span class="mt-1 block sm:hidden">
+									<span class="mt-1 block @[34rem]:hidden">
 										<StatusBadge
 											tone={expense.status === 'booked' ? null : 'warning'}
 											label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 										/>
 									</span>
 								</Table.Cell>
-								<Table.Cell class="text-muted-foreground hidden text-right tabular-nums lg:table-cell">
+								<Table.Cell class="text-muted-foreground hidden text-right tabular-nums @[48rem]:table-cell">
 									{workspace.i18n.money(vatFromGross(expense.amount, expense.vatRate))}
 								</Table.Cell>
-								<Table.Cell class="hidden sm:table-cell">
+								<Table.Cell class="hidden @[34rem]:table-cell">
 									<StatusBadge
 										tone={expense.status === 'booked' ? null : 'warning'}
 										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}

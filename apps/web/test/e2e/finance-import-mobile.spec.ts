@@ -69,3 +69,41 @@ test('expense form keeps negative amounts editable after a validation error', { 
 		page.getByRole('row').filter({ hasText: 'Material' }).filter({ hasText: '20.50' }).first(),
 	).toBeVisible();
 });
+test('expense actions fit the table with either sidebar width', { tag: '@finance' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance/expenses');
+	const table = page.getByRole('main').getByRole('table');
+	const row = table.getByRole('row').filter({ hasText: 'Miete Praxisräume' }).first();
+	const actions = row.getByRole('button', { name: 'Aktionen für «Miete Praxisräume»' });
+	await expect(actions).toBeVisible();
+
+	const checkWidth = async () => {
+		await expect
+			.poll(() => table.evaluate((element) => element.parentElement!.scrollWidth - element.parentElement!.clientWidth))
+			.toBeLessThanOrEqual(1);
+		await expect(actions).toBeInViewport({ ratio: 1 });
+		await expect(row).toContainText('Miete Praxisräume');
+	};
+	await page.setViewportSize({ width: 768, height: 900 });
+	await expect(page.getByRole('button', { name: 'Navigation einklappen' })).toBeVisible();
+	await checkWidth();
+	await expect(table.getByRole('columnheader', { name: 'Kategorie' })).toBeHidden();
+	await expect(row.getByText('Miete', { exact: true }).filter({ visible: true })).toBeVisible();
+	await actions.press('Enter');
+	await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+	await expect(page.getByRole('dialog', { name: 'Ausgabe bearbeiten' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Navigation einklappen' }).click();
+	await expect(table.getByRole('columnheader', { name: 'Kategorie' })).toBeVisible();
+	await checkWidth();
+	await actions.click();
+	await expect(page.getByRole('menuitem', { name: 'Bearbeiten' })).toBeInViewport();
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Navigation ausklappen' }).click();
+	await expect(table.getByRole('columnheader', { name: 'Kategorie' })).toBeHidden();
+	for (const width of [820, 1024, 720, 390, 320]) {
+		await page.setViewportSize({ width, height: 900 });
+		await checkWidth();
+	}
+});
