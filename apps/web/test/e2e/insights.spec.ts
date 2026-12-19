@@ -70,3 +70,36 @@ test('reads and exports the selected year on a narrow phone', { tag: ['@finance'
 	expect(xlsx.subarray(0, 2).toString()).toBe('PK');
 	expect(xlsx.includes('xl/worksheets/sheet4.xml')).toBe(true);
 });
+test(
+	'keeps hours, amounts and reminder levels visible in narrow insights',
+	{ tag: ['@insights', '@finance'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/#/insights');
+		const team = page.getByRole('region', { name: 'Auslastung pro Person' });
+		const overdue = page.getByRole('region', { name: 'Überfällig' });
+		const invoice = overdue.getByRole('link').first();
+		await expect(invoice).toBeVisible();
+		const number = (await invoice.innerText()).trim();
+		const cells = async () =>
+			[
+				...(await team.locator('tbody tr').first().locator('th,td').allInnerTexts()),
+				...(await overdue.locator('tbody tr').first().locator('th,td').allInnerTexts()),
+			].map((item) => item.replace(/\s+/g, ' ').trim());
+		const wide = await cells();
+		expect(wide.join(' ')).toContain('CHF');
+		for (const width of [768, 900, 720, 390, 320]) {
+			await page.setViewportSize({ width, height: 900 });
+			for (const region of [team, overdue]) {
+				await expect.poll(() => region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+				await expect(region.locator('tbody tr').first().locator('td').last()).toBeVisible();
+				await expect(region).toHaveCSS('mask-image', 'none');
+			}
+			expect(await cells()).toEqual(wide);
+		}
+		await invoice.press('Enter');
+		await expect(page).toHaveURL(/#\/finance\/invoices\//);
+		await expect(page.getByText(number).first()).toBeVisible();
+	},
+);
