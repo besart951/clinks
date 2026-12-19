@@ -194,6 +194,7 @@ test data, correct findings and review the updated images before submitting the 
 
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
 - [x] Spitex-Startseite mit gut lesbaren Einsatzdetails, einheitlichen Kartentiteln und dauerhaft ausblendbarer Einrichtung. [#619](https://github.com/besart951/clinks/issues/619)
+- [x] Start · Offene Spitex-Abrechnung je Klient mit Anzahl und direktem Aufruf der erledigten Einsätze für berechtigte Personen. [#680](https://github.com/besart951/clinks/issues/680)
 
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
 - [x] Reproduzierbarer HLS-Vergleichsversuch für Physio und Spitex. Die Abnahme auf physischem iPad und die Schweizer Anbieternachweise sind offen (#223).

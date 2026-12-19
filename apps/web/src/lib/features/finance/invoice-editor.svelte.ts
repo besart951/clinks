@@ -1,3 +1,4 @@
+import { invoiceCandidate } from './unbilled-visits.ts';
 import { invoiceSuggestions, type LineSuggestion } from './invoice-suggestions.ts';
 import { toast } from 'svelte-sonner';
 import { appointmentCharge, physioPrices } from '@clinks/domain/billing-rates';
@@ -69,9 +70,7 @@ export class InvoiceEditorModel {
 				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 				workspace.api.invoices.list(),
 				workspace.session.can('calendar.read')
-					? workspace.api.appointments.list(
-							(row) => row.billedInvoiceId === null && row.partyId !== null && row.status !== 'cancelled',
-						)
+					? workspace.api.appointments.list(invoiceCandidate)
 					: Promise.resolve([]),
 				id ? workspace.api.invoices.get(id) : Promise.resolve(null),
 			]);
