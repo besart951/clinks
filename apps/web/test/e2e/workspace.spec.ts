@@ -2417,6 +2417,49 @@ for (const width of [390, 1440]) {
 	});
 }
 
+// «Teilen → CLinks»: the service worker stores the files before opening the page.
+async function receiveSharedFiles(page: Page, names: string[]) {
+	await page.evaluate(async (files) => {
+		const cache = await caches.open('clinks-shared-files');
+		for (const name of files) {
+			await cache.put(
+				new URL('shared/' + name, location.href).href,
+				new Response(name, { headers: { 'content-type': 'text/plain', 'x-file-name': encodeURIComponent(name) } }),
+			);
+		}
+	}, names);
+	await page.goto('/#/documents?shared=1');
+	return page.getByRole('dialog', { name: 'In CLinks speichern' });
+}
+
+test('receives multiple files from another app on a phone', { tag: ['@documents', '@sync'] }, async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await signIn(page);
+	const names = Array.from({ length: 6 }, (_, index) => 'Überweisung-' + 'Befund'.repeat(9) + '-' + index + '.txt');
+	const shared = await receiveSharedFiles(page, names);
+	await expect(shared).toHaveAccessibleDescription('6 Dateien wurden mit CLinks geteilt. Wähle den Ordner dafür.');
+	const items = shared.getByRole('listitem');
+	await expect(items).toHaveCount(names.length);
+	for (const name of names) {
+		const label = shared.getByText(name, { exact: true });
+		expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(
+			true,
+		);
+	}
+	const list = shared.getByRole('region', { name: 'Dateien' });
+	await expect(list).toHaveAttribute('tabindex', '0');
+	await list.press('End');
+	await expect(items.last()).toBeInViewport({ ratio: 0.95 });
+	const folder = shared.getByRole('combobox', { name: 'Ordner' });
+	await page.keyboard.press('Tab');
+	await expect(folder).toBeFocused();
+	await folder.click();
+	await page.getByRole('option', { name: 'Verträge' }).click();
+	await expect(folder).toContainText('Verträge');
+	await shared.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(shared).toBeHidden();
+});
+
 test(
 	'scans two pages into one PDF, takes files shared into CLinks and keeps a folder offline',
 	{ tag: ['@documents', '@sync'] },
@@ -2444,17 +2487,10 @@ test(
 		await expect(preview.locator('figure[aria-busy="false"] canvas')).toBeVisible();
 		await page.keyboard.press('Escape');
 
-		// «Teilen → CLinks»: the service worker leaves the file in the shared-files cache and opens the page.
-		await page.evaluate(async () => {
-			const cache = await caches.open('clinks-shared-files');
-			await cache.put(
-				new URL('shared/test', location.href).href,
-				new Response('Laborwerte', { headers: { 'content-type': 'text/plain', 'x-file-name': 'Labor.txt' } }),
-			);
-		});
-		await page.goto('/#/documents?shared=1');
-		const shared = page.getByRole('dialog', { name: 'In CLinks speichern' });
+		const shared = await receiveSharedFiles(page, ['Labor.txt']);
+		await expect(shared).toHaveAccessibleDescription('Eine Datei wurde mit CLinks geteilt. Wähle den Ordner dafür.');
 		await expect(shared).toContainText('Labor.txt');
+		await expect(shared.getByRole('region', { name: 'Dateien' })).not.toHaveAttribute('tabindex', '0');
 		await shared.getByRole('button', { name: 'Speichern' }).click();
 		const panel = page.getByRole('region', { name: 'Upload-Details' });
 		await expect(panel).toContainText('1 von 1 gespeichert');
