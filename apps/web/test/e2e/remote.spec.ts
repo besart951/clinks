@@ -1097,8 +1097,28 @@ test(
 		let downloads = 0;
 		page.on('download', () => downloads++);
 		const preview = page.getByRole('button', { name: 'PDF-Vorschau', exact: true });
-		for (const width of [390, 1440]) {
-			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+		// A signed row must leave its title and status readable alongside both PDF actions, even in a narrow file.
+		const summary = page.getByRole('button', { name: /^Therapievertrag/ });
+		for (const width of [320, 390, 1440]) {
+			await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+			await expect(summary).toBeVisible();
+			await expect
+				.poll(() =>
+					summary.evaluate((button) => {
+						const row = button.closest('li');
+						if (!row || button.scrollWidth > button.clientWidth + 1) return false;
+						const title = button.getBoundingClientRect();
+						const actions = [...row.querySelectorAll('button')].filter((action) => action !== button);
+						return (
+							actions.length === 2 &&
+							actions.every((action) => {
+								const box = action.getBoundingClientRect();
+								return box.right <= innerWidth && box.left >= 0 && (box.top >= title.bottom || box.left >= title.right);
+							})
+						);
+					}),
+				)
+				.toBe(true);
 			await preview.click();
 			const dialog = page.getByRole('dialog', { name: 'Therapievertrag' });
 			await expect(dialog.getByRole('figure', { name: /Seite 1 von/ })).toBeVisible();
