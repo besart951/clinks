@@ -18,6 +18,7 @@
 	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
 	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import { sectionEntry } from '#lib/features/spitex/client-section';
 	import { navigate, routeQuery } from '#lib/navigation';
 	import RowActions from '#lib/components/common/RowActions.svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
@@ -228,7 +229,10 @@
 			{#if tab === 'care'}
 				{#key client.id}<CareRecordPanel client={{ id: client.id, name: client.name }} />{/key}
 			{:else}
-				<div class="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+				<div
+					{@attach sectionEntry(routeQuery(page.url).get('section'))}
+					class="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]"
+				>
 					<div class="grid min-w-0 gap-3">
 						{#key client.id}<CareOrderCard partyId={client.id} />{/key}
 						<AccordionSection

@@ -41,8 +41,8 @@ export function insuranceFields(view: PartyView, facet: CareFacet, text: FieldTe
 		{
 			key: 'insuranceNumber',
 			label: text.t('ui.ws.field.insurance_number'),
-			value: details?.insuranceNumber ?? '',
-			copyValue: () => details?.insuranceNumber,
+			value: details?.insuranceNumber.trim() ?? '',
+			copyValue: () => details?.insuranceNumber.trim(),
 			mono: true,
 		},
 		{

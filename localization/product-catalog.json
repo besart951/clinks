@@ -8606,6 +8606,26 @@
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"
       },
+      "ui.ws.client_check.insurance": {
+        "de-CH": "Fehlende Versicherungsangaben",
+        "en-US": "Missing insurance details"
+      },
+      "ui.ws.client_check.missing": {
+        "de-CH": "Offen",
+        "en-US": "Missing"
+      },
+      "ui.ws.client_check.open": {
+        "de-CH": "{label} bei {name} öffnen",
+        "en-US": "Open {label} for {name}"
+      },
+      "ui.ws.client_check.remove": {
+        "de-CH": "Versicherungsfilter entfernen",
+        "en-US": "Remove insurance filter"
+      },
+      "ui.ws.client_check.no_match": {
+        "de-CH": "Keine Treffer. Ändere die Suche oder entferne den Versicherungsfilter.",
+        "en-US": "No matches. Change the search or remove the insurance filter."
+      },
       "ui.ws.field.insurance_number": {
         "de-CH": "Versichertennummer",
         "en-US": "Insurance number"
