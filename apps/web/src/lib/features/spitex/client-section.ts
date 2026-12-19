@@ -13,7 +13,7 @@ export function focusClientSection(root: HTMLElement, section: ClientSection) {
 
 export function sectionEntry(section: string | null) {
 	return (root: HTMLElement) => {
-		if (section !== 'insurance' && section !== 'links') return;
+		if (section !== 'insurance' && section !== 'links' && section !== 'order') return;
 		// Wait for the router to finish its own focus and scroll restoration.
 		const frame = requestAnimationFrame(() => focusClientSection(root, section));
 		return () => cancelAnimationFrame(frame);

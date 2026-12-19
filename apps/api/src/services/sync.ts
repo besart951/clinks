@@ -5,6 +5,7 @@ import { tariffLineValid } from '@clinks/domain/physio-billing';
 import type { InvoiceLine } from '@clinks/domain/invoices';
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
+import { orderNoticeKey } from '@clinks/domain/order-notice';
 import { coreModules } from '@clinks/domain/modules';
 import { startOfWeek } from '@clinks/domain/dates';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
@@ -316,6 +317,13 @@ export class SyncService {
 			table === 'notifications' &&
 			existing &&
 			Object.keys(fields).some((key) => key !== 'read' && fields[key] !== dbToFields(table, existing)[key])
+		)
+			throw forbidden();
+		// Only the tenant review can create a renewal notice. Recipients can still sync read receipts.
+		if (
+			table === 'notifications' &&
+			!existing &&
+			workspaceSchemas.notifications.parse(merged).message.key === orderNoticeKey
 		)
 			throw forbidden();
 		// Tariff lines are recomputed: a known code, its points and points × value rounded to 5 Rappen.

@@ -755,6 +755,14 @@ export interface Database extends MediaViewerTables {
 		queuedAt: Defaulted<Date>;
 		lockedUntil: Date | null;
 	};
+	'auth.orderReviewQueue': { tenantId: string; checkAfter: Timestamp };
+	'auth.orderNotices': SyncedRow & {
+		userId: string;
+		orderId: string;
+		validUntil: string;
+		threshold: number;
+		retiredAt: Date | null;
+	};
 	'auth.mailRetention': {
 		tenantId: string;
 		checkedAt: Defaulted<Date>;

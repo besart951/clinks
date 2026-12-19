@@ -74,14 +74,15 @@ export function billableMinutes(minutes: number): number {
 	return Math.max(10, Math.ceil(minutes / 5) * 5);
 }
 
-export type OrderPeriod = Pick<CareOrder, 'id' | 'partyId' | 'validFrom' | 'validUntil' | 'items'>;
+export type OrderDates = Pick<CareOrder, 'id' | 'partyId' | 'validFrom' | 'validUntil'>;
+export type OrderPeriod = OrderDates & Pick<CareOrder, 'items'>;
 export type ServiceMinutes = Pick<VisitService, 'appointmentId' | 'partyId' | 'category' | 'minutes'>;
 
 /**
  * The latest start wins on overlapping days, including both endpoints. Equal starts use the higher
  * UUIDv7 so database, demo and synced clients agree even when their input order differs.
  */
-export function orderOn<Order extends OrderPeriod>(
+export function orderOn<Order extends OrderDates>(
 	orders: readonly Order[],
 	partyId: PartyId,
 	date: CalendarDate,

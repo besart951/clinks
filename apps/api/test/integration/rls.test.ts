@@ -24,6 +24,8 @@ const withoutTenant = [
 	'auth.mail_queue',
 	// Workspaces with outbox mail, for the daily retention run: ids only.
 	'auth.mail_retention',
+	// Only tenant IDs and the next review time. Order and recipient keys have forced tenant RLS.
+	'auth.order_review_queue',
 	// Filing addresses by their random local part: read before the workspace is known.
 	'auth.mail_inbound_addresses',
 	'auth.one_time_tokens',
