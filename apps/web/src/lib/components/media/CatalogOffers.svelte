@@ -8,10 +8,11 @@
 	import type { ViewerContext, ViewerSummary } from '@clinks/contracts/media-viewer';
 	import type { PublicOffer } from '@clinks/contracts/media-offers';
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
-	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { mediaViewerRepository } from '#lib/data/media-viewer';
 	import { publicOffers, startMediaCheckout } from '#lib/data/media-shop';
-	const lang = new PublicBookingLocale(),
+	const lang = useMediaLanguage(),
 		t = lang.t;
 	let { ctx }: { ctx: ViewerContext } = $props();
 	let offers = $state<PublicOffer[] | null>(null),
@@ -50,14 +51,18 @@
 	<title>{t('ui.ws.videos.offers')} · CLinks</title><meta name="referrer" content="no-referrer" />
 </svelte:head>
 <main
+	lang={lang.locale}
 	class="mx-auto grid min-w-0 max-w-3xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
-	<a
-		class="inline-flex w-fit items-center gap-2 text-sm underline underline-offset-4"
-		href={routeHash(publicRoutes.mediaCatalog(ctx.tenantId, ctx.scope))}
-	>
-		<ArrowLeft aria-hidden="true" class="size-4 shrink-0" />{t('ui.ws.videos.library')}
-	</a>
+	<header class="flex flex-wrap items-center justify-between gap-2">
+		<a
+			class="inline-flex w-fit items-center gap-2 text-sm underline underline-offset-4"
+			href={routeHash(publicRoutes.mediaCatalog(ctx.tenantId, ctx.scope))}
+		>
+			<ArrowLeft aria-hidden="true" class="size-4 shrink-0" />{t('ui.ws.videos.library')}
+		</a>
+		<MediaLanguage />
+	</header>
 	<h1 class="text-xl font-semibold sm:text-2xl">{t('ui.ws.videos.offers')}</h1>
 	{#if error}<p role="alert">{t('ui.ws.videos.unavailable')}</p>
 		<Button variant="outline" onclick={load}>{t('ui.ws.media.reload')}</Button>

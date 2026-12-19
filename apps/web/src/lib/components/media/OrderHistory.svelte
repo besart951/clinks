@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { billingKey } from '#lib/features/media/billing';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -42,13 +43,17 @@
 </script>
 
 <main
+	lang={lang.locale}
 	class="mx-auto max-w-2xl space-y-4 px-3 py-5 wrap-anywhere sm:px-5 sm:py-7 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
 	<header class="flex flex-wrap items-center justify-between gap-3">
 		<h1 class="text-xl font-semibold sm:text-2xl">{lang.t('ui.ws.media_orders.title')}</h1>
-		{#if !signedOut}<Button variant="outline" disabled={busy} onclick={() => load()}>
-				<RefreshCw aria-hidden="true" />{lang.t('ui.ws.offers.reload')}
-			</Button>{/if}
+		<div class="flex flex-wrap items-center gap-2">
+			<MediaLanguage />
+			{#if !signedOut}<Button variant="outline" disabled={busy} onclick={() => load()}>
+					<RefreshCw aria-hidden="true" />{lang.t('ui.ws.offers.reload')}
+				</Button>{/if}
+		</div>
 	</header>
 	{#if signedOut}<Button href={href(publicRoutes.mediaViewer(ctx.tenantId, ctx.scope))}>
 			{lang.t('ui.ws.media_orders.signin')}

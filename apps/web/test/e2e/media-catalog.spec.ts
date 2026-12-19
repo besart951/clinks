@@ -19,6 +19,18 @@ test(
 		await page.getByRole('switch', { name: 'Im öffentlichen Katalog auffindbar' }).check();
 		await page.getByRole('switch', { name: 'Kostenlose Vollwiedergabe erlauben' }).check();
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByText('Version saved', { exact: true })).toBeVisible();
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
 		await page.getByRole('button', { name: 'Fassung veröffentlichen' }).click();
 		await expect(page.getByRole('button', { name: 'Fachlich sperren' })).toBeVisible();
 		async function isolatedGuest(url: string) {
@@ -31,9 +43,19 @@ test(
 			return tab;
 		}
 		const guest = await isolatedGuest(new URL('/' + catalogUrl, page.url()).href);
+		await guest.getByRole('combobox', { name: 'Sprache', exact: true }).selectOption('en-US');
 		await guest.getByRole('link', { name: /Beweglichkeit/ }).click();
 		await expect(guest).toHaveURL(/#\/library\/[^/]+\/physio\/video\/[^/]+$/u);
 		const link = guest.url();
+		await expect(guest.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+		await expect(guest.getByRole('main')).toHaveAttribute('lang', 'en-US');
+		await guest.getByRole('link', { name: 'Video library', exact: true }).click();
+		await expect(guest.getByRole('combobox', { name: 'Language', exact: true })).toHaveValue('en-US');
+		await expect(guest.getByRole('combobox', { name: 'Video language', exact: true })).toHaveValue('');
+		await guest.getByRole('link', { name: /Beweglichkeit/ }).click();
+		await expect(guest).toHaveURL(link);
+		await guest.getByRole('combobox', { name: 'Language', exact: true }).selectOption('de-CH');
+		await expect(guest).toHaveURL(link);
 		const title = (await guest.getByRole('heading', { level: 1 }).innerText()).trim();
 		await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
 		await expect(guest.locator('video')).toBeVisible();
@@ -46,6 +68,11 @@ test(
 		}
 		const media = guest.locator('video');
 		await expect(media).toHaveAccessibleName(title);
+		const playing = await media.elementHandle();
+		await guest.getByRole('combobox', { name: 'Sprache', exact: true }).selectOption('en-US');
+		await expect(guest.getByRole('link', { name: 'Video library', exact: true })).toBeVisible();
+		expect(await playing.evaluate((video) => video.isConnected)).toBe(true);
+		await expect(guest).toHaveURL(link);
 		await media.evaluate(async (n: HTMLVideoElement) => {
 			n.muted = true;
 			await n.play();

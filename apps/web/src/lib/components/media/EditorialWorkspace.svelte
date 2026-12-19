@@ -27,7 +27,7 @@
 	let index = $state<EditorialIndex | null>(null),
 		selection = $state<{ id: string; kind: EditorialKind; draft: EditorialDetails; key: string } | null>(null);
 	let error = $state(''),
-		notice = $state(''),
+		saved = $state(false),
 		busy = $state(false);
 	const canEdit = $derived(workspace.session.can(mediaPermission(scope, 'edit')));
 	let record = $state<EditorialRecord | null>(null);
@@ -52,7 +52,7 @@
 		selectedRequest++;
 		record = row;
 		selection = { kind, id, draft, key: newId<string>() };
-		notice = '';
+		saved = false;
 	}
 
 	async function read(kind: EditorialKind, id: string, next: (r: EditorialRecord) => void) {
@@ -81,7 +81,7 @@
 	async function done(r: EditorialRecord) {
 		await load();
 		select(r.kind, r.id, r.draft, r);
-		notice = workspace.t('ui.ws.editorial.saved');
+		saved = true;
 	}
 	onMount(() => {
 		void load();
@@ -206,7 +206,7 @@
 				{#key selection.key}<EditorialForm
 						entry={{ scope, kind: selection.kind, id: selection.id, initial: selection.draft, record }}
 						{index}
-						{notice}
+						notice={saved ? workspace.t('ui.ws.editorial.saved') : ''}
 						{done}
 					/>{/key}
 			{:else}<EmptyState

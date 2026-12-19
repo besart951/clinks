@@ -1,10 +1,9 @@
 import { viewerContext, type ViewerPortal } from '@clinks/contracts/media-viewer';
 import { mediaViewerRepository, type MediaViewerRepository } from '#lib/data/media-viewer';
 import { forgetMediaCheckouts } from '#lib/data/media-shop';
-import { PublicBookingLocale } from '../booking/public-locale.svelte';
+import type { PublicBookingLocale } from '../booking/public-locale.svelte';
 
 export class ViewerAccessForm {
-	readonly lang = new PublicBookingLocale();
 	viewer = $state<ViewerPortal | null>(null);
 	challenge = $state('');
 	email = $state('');
@@ -14,6 +13,7 @@ export class ViewerAccessForm {
 	ready = $state(false);
 	repo!: MediaViewerRepository;
 	constructor(
+		readonly lang: PublicBookingLocale,
 		readonly tenantId: string,
 		readonly scope: string,
 		readonly invitation?: string,

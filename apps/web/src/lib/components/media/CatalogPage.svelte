@@ -14,10 +14,11 @@
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { CatalogPage } from '@clinks/contracts/media-catalog';
-	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { publicMediaRepository, catalogPoster } from '#lib/data/media-catalog';
 	let { tenantId, scope }: { tenantId: string; scope: MediaScope } = $props();
-	const lang = new PublicBookingLocale(),
+	const lang = useMediaLanguage(),
 		t = lang.t;
 	let catalog = $state<CatalogPage | null>(null),
 		error = $state(false),
@@ -61,7 +62,10 @@
 		content="no-referrer"
 	/>
 </svelte:head>
-<main class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-5 wrap-anywhere sm:px-6 sm:py-7">
+<main
+	lang={lang.locale}
+	class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-5 wrap-anywhere sm:px-6 sm:py-7"
+>
 	<header class="flex flex-wrap items-center justify-between gap-3">
 		<div class="min-w-0 flex-[1_1_10rem]">
 			<p class="break-words text-sm text-muted-foreground">{catalog?.practice ?? ''}</p>
@@ -69,13 +73,7 @@
 				{catalog?.name || t('ui.ws.videos.library')}
 			</h1>
 		</div>
-		<select
-			class="min-h-11 rounded-lg border bg-card p-2 text-sm"
-			aria-label={t('ui.ws.booking.language')}
-			bind:value={lang.locale}
-		>
-			<option value="de-CH">Deutsch</option><option value="en-US">English</option>
-		</select>
+		<MediaLanguage />
 	</header>
 	{#if catalog}<nav
 			class="flex flex-wrap gap-2 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
@@ -123,7 +121,7 @@
 					/>
 				</div>{/if}
 			{#if catalog.languages.length}<label class="grid gap-1 text-sm">
-					{t('ui.ws.editorial.language')}<select
+					{t('ui.media.upload.language')}<select
 						class="min-w-0 rounded-md border bg-background p-2"
 						bind:value={language}
 						onchange={() => {

@@ -11,12 +11,13 @@
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { CatalogDetail } from '@clinks/contracts/media-catalog';
 	import type { EditorialKind } from '@clinks/contracts/media-editorial';
-	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { publicMediaRepository, type CatalogRepo } from '#lib/data/media-catalog';
 	import MediaPlayer from './MediaPlayer.svelte';
 	let { tenantId, scope, kind, id }: { tenantId: string; scope: MediaScope; kind: EditorialKind; id: string } =
 		$props();
-	const lang = new PublicBookingLocale(),
+	const lang = useMediaLanguage(),
 		t = lang.t;
 	let detail = $state<CatalogDetail | null>(null),
 		repo: CatalogRepo,
@@ -48,14 +49,18 @@
 	<title>{detail?.title ?? t('ui.ws.videos.library')} · CLinks</title><meta name="referrer" content="no-referrer" />
 </svelte:head>
 <main
+	lang={lang.locale}
 	class="mx-auto grid min-w-0 max-w-3xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
-	<a
-		class="inline-flex w-fit items-center gap-2 text-sm underline underline-offset-4"
-		href={routeHash(publicRoutes.mediaCatalog(tenantId, scope))}
-	>
-		<ArrowLeft aria-hidden="true" class="size-4 shrink-0" />{t('ui.ws.videos.library')}
-	</a>
+	<header class="flex flex-wrap items-center justify-between gap-2">
+		<a
+			class="inline-flex w-fit items-center gap-2 text-sm underline underline-offset-4"
+			href={routeHash(publicRoutes.mediaCatalog(tenantId, scope))}
+		>
+			<ArrowLeft aria-hidden="true" class="size-4 shrink-0" />{t('ui.ws.videos.library')}
+		</a>
+		<MediaLanguage />
+	</header>
 	{#if detail}
 		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
 			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold leading-snug sm:text-2xl">

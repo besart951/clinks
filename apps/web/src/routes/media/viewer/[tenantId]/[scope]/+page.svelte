@@ -1,4 +1,6 @@
 <script lang="ts">
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -14,6 +16,7 @@
 	const form = untrack(
 		() =>
 			new ViewerAccessForm(
+				useMediaLanguage(),
 				page.params.tenantId ?? '',
 				page.params.scope ?? '',
 				routeQuery(page.url).get('invitation') ?? undefined,
@@ -29,6 +32,7 @@
 </script>
 
 <main
+	lang={form.lang.locale}
 	class={['mx-auto w-full min-w-0 px-3 py-5 wrap-anywhere sm:px-5 sm:py-8', form.viewer ? 'max-w-4xl' : 'max-w-lg']}
 >
 	<div
@@ -37,10 +41,13 @@
 			!form.viewer && 'rounded-(--detail-radius) border bg-card p-4 sm:p-5',
 		]}
 	>
-		<h1 class="flex items-start gap-2 border-b pb-3 text-xl font-semibold">
-			<LibraryBig aria-hidden="true" class="mt-1 size-5 text-muted-foreground shrink-0" />
-			{t(form.scope === 'spitex' ? 'ui.ws.media_viewer.training' : 'ui.ws.media_viewer.exercises')}
-		</h1>
+		<header class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold">
+				<LibraryBig aria-hidden="true" class="mt-1 size-5 text-muted-foreground shrink-0" />
+				{t(form.scope === 'spitex' ? 'ui.ws.media_viewer.training' : 'ui.ws.media_viewer.exercises')}
+			</h1>
+			<MediaLanguage />
+		</header>
 		{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 		{#if form.viewer}
 			<p role="status" class="flex items-center gap-2 text-sm text-muted-foreground">
