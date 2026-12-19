@@ -6,6 +6,7 @@ import {
 	rangeWeeks,
 	reportRange,
 	reportVisits,
+	visitTotals,
 } from '../src/spitex-report.ts';
 import type { Appointment } from '../src/appointments.ts';
 
@@ -32,6 +33,27 @@ describe('Spitex printouts', () => {
 		const week = reportRange('week', '2026-11-25');
 		expect(reportVisits(visits, week, new Set(['fatma'])).map((entry) => entry.id)).toEqual(['a']);
 		expect(reportVisits(visits, week, null).map((entry) => entry.id)).toEqual(['a', 'b', 'd']);
+	});
+
+	it('counts one current state per ID before applying scope and date, including cancellations', () => {
+		const original = { ...visit('a', 'fatma', '2026-11-25T08:00:00', '2026-11-25T09:30:00'), revision: 1 };
+		const cancelled = { ...original, status: 'cancelled' as const, revision: 2 };
+		const moved = { ...original, start: '2026-11-26T08:00:00', end: '2026-11-26T09:00:00', revision: 3 };
+		const day = reportRange('day', '2026-11-25');
+		expect(reportVisits([cancelled, original], day, null)).toEqual([]);
+		expect(reportVisits([original, cancelled, moved], day, null)).toEqual([]);
+		expect(reportVisits([moved, cancelled], reportRange('week', day.from), null)).toEqual([moved]);
+		const other = visit('b', 'ruth', original.start, original.end);
+		const open = visit('c', null, original.start, original.end);
+		const rows = reportVisits([original, original, other, open, open], day, null);
+		expect(rows).toHaveLength(3);
+		const totals = visitTotals(rows, [original.assigneeId!, other.assigneeId!]);
+		expect([...totals]).toEqual([
+			['fatma', { count: 1, minutes: 90 }],
+			['ruth', { count: 1, minutes: 90 }],
+			[null, { count: 1, minutes: 90 }],
+		]);
+		expect([...visitTotals([original], [other.assigneeId!])][0]).toEqual(['ruth', { count: 0, minutes: 0 }]);
 	});
 
 	it('sums the hours per day, and per calendar week for a month', () => {

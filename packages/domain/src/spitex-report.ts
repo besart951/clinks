@@ -8,6 +8,7 @@ import {
 	toCalendarDate,
 	weekDays,
 } from './dates.ts';
+import type { UserId } from './ids.ts';
 import type { Appointment } from './appointments.ts';
 import type { CalendarDate } from './records.ts';
 
@@ -45,7 +46,15 @@ export function reportVisits(
 	range: Pick<ReportRange, 'from' | 'to'>,
 	people: ReadonlySet<string> | null,
 ): Appointment[] {
-	return visits
+	// Apply the latest state before filtering. Moving or cancelling a visit must also
+	// remove its earlier version from a partial export.
+	const latest = new Map<Appointment['id'], Appointment>();
+	for (const visit of visits) {
+		const old = latest.get(visit.id);
+		if (!old || visit.revision > old.revision || (visit.revision === old.revision && visit.status === 'cancelled'))
+			latest.set(visit.id, visit);
+	}
+	return [...latest.values()]
 		.filter((visit) => {
 			const date = toCalendarDate(visit.start);
 			if (visit.kind !== 'spitex' || visit.status === 'cancelled' || date < range.from || date > range.to) return false;
@@ -55,6 +64,20 @@ export function reportVisits(
 			(left, right) =>
 				left.start.localeCompare(right.start) || (left.assigneeId ?? '').localeCompare(right.assigneeId ?? ''),
 		);
+}
+
+/** The very same visits as the detail sheet. Leave selected staff with no visits at zero.
+ * Null is its own row when the full plan contains open visits. */
+export function visitTotals(visits: readonly Appointment[], staff: readonly UserId[]) {
+	const totals = new Map<UserId | null, { count: number; minutes: number }>();
+	for (const id of staff) totals.set(id, { count: 0, minutes: 0 });
+	for (const visit of visits) {
+		const row = totals.get(visit.assigneeId) ?? { count: 0, minutes: 0 };
+		row.count++;
+		row.minutes += minutesBetween(visit.start, visit.end);
+		totals.set(visit.assigneeId, row);
+	}
+	return totals;
 }
 
 /** Columns of the hours: the days of a day or a week; the calendar weeks of a month, so the page stays readable. */

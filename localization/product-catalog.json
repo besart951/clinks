@@ -6819,8 +6819,8 @@
         "en-US": "Print / export"
       },
       "ui.ws.spitex.report.text": {
-        "de-CH": "Wähle die Vorlage, den Zeitraum und die Personen. Das PDF ist zum Drucken, die Excel-Tabelle zum Filtern und Weiterrechnen.",
-        "en-US": "Choose the layout, the period and the people. The PDF is for printing, the Excel table for filtering and further calculation."
+        "de-CH": "Das PDF folgt der gewählten Vorlage. Excel zeigt alle gewählten Einsätze sowie Anzahl und Minuten pro Person.",
+        "en-US": "The PDF uses the selected layout. Excel lists the selected visits and compares visit counts and minutes per person."
       },
       "ui.ws.spitex.report.template_label": {
         "de-CH": "Vorlage",
@@ -6925,6 +6925,34 @@
       "ui.ws.spitex.report.between": {
         "de-CH": "zwischen {from} und {to}",
         "en-US": "between {from} and {to}"
+      },
+      "ui.ws.spitex.report.comparison": {
+        "de-CH": "Vergleich pro Person",
+        "en-US": "Staff comparison"
+      },
+      "ui.ws.spitex.report.minutes_planned": {
+        "de-CH": "Geplante Minuten",
+        "en-US": "Planned minutes"
+      },
+      "ui.ws.spitex.report.unknown": {
+        "de-CH": "Ehemalige oder unbekannte Person",
+        "en-US": "Former or unknown staff member"
+      },
+      "ui.ws.spitex.report.selected": {
+        "de-CH": "{count} von {total} ausgewählt",
+        "en-US": "{count} of {total} selected"
+      },
+      "ui.ws.spitex.report.publication": {
+        "de-CH": "Wochenplan",
+        "en-US": "Weekly plan"
+      },
+      "ui.ws.spitex.report.published": {
+        "de-CH": "Freigegeben",
+        "en-US": "Released"
+      },
+      "ui.ws.spitex.report.unpublished": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
       },
       "ui.ws.spitex.report.sheet": {
         "de-CH": "Einsätze",
