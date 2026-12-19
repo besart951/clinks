@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Library from '@lucide/svelte/icons/library';
+	import FileText from '@lucide/svelte/icons/file-text';
+
 	import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 	import { templatesWithDefaults } from '#lib/features/contracts/default-templates';
 	import { onMount } from 'svelte';
@@ -83,7 +86,7 @@
 					{...props}
 					variant="ghost"
 					size="icon"
-					class="size-8 {reveal}"
+					class="size-8 max-sm:opacity-100 pointer-coarse:size-11 {reveal}"
 					aria-label={workspace.t('ui.ws.contract.actions_for', { title: t.title })}
 				>
 					<Ellipsis class="size-4" aria-hidden="true" />
@@ -110,7 +113,7 @@
 				library = true;
 			}}
 		>
-			{workspace.t('ui.ws.contract.library')}
+			<Library class="size-4" aria-hidden="true" />{workspace.t('ui.ws.contract.library')}
 		</Button>
 		{#if added !== null}<span role="status" class="text-muted-foreground text-sm">
 				{workspace.t(added ? 'ui.ws.contract.library_done' : 'ui.ws.contract.library_exists', { count: added })}
@@ -168,12 +171,18 @@
 				{/each}
 			</ul>
 		{:else}
-			<div class="overflow-x-auto rounded-lg border bg-card">
+			<div class="overflow-x-auto rounded-[var(--detail-radius)] border bg-card">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head>{workspace.t('ui.ws.contract.name')}</Table.Head>
-							<Table.Head>{workspace.t('ui.ws.contract.scope')}</Table.Head>
+							<Table.Head>
+								<span class="flex items-center gap-2">
+									<FileText class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.contract.name')}
+								</span>
+							</Table.Head>
+							{#if !scope}<Table.Head class="hidden sm:table-cell">
+									{workspace.t('ui.ws.contract.scope')}
+								</Table.Head>{/if}
 							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.contract.format_kind')}</Table.Head>
 							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.contract.version_head')}</Table.Head>
 							<Table.Head class="w-12"><span class="sr-only">{workspace.t('ui.ws.more_actions')}</span></Table.Head>
@@ -185,13 +194,18 @@
 								<Table.Cell class="font-medium whitespace-normal [overflow-wrap:anywhere]">
 									{#if editable}<button
 											type="button"
-											class="min-h-9 text-left hover:underline"
+											class="min-h-8 max-w-full text-start hyphens-auto hover:underline pointer-coarse:min-h-11"
 											onclick={() => edit(t.id)}
 										>
 											{t.title}
 										</button>{:else}{t.title}{/if}
+									{#if !scope}<span class="block text-xs text-muted-foreground font-normal sm:hidden">
+											{workspace.t(scopeLabel(t.scope))}
+										</span>{/if}
 								</Table.Cell>
-								<Table.Cell class="text-muted-foreground">{workspace.t(scopeLabel(t.scope))}</Table.Cell>
+								{#if !scope}<Table.Cell class="hidden sm:table-cell text-muted-foreground">
+										{workspace.t(scopeLabel(t.scope))}
+									</Table.Cell>{/if}
 								<Table.Cell class="hidden text-muted-foreground sm:table-cell">
 									{workspace.t(`ui.ws.contract.kind_${t.kind}`)}
 								</Table.Cell>
@@ -206,7 +220,7 @@
 								</Table.Cell>
 							</Table.Row>
 						{:else}<Table.Row>
-								<Table.Cell colspan={5} class="text-muted-foreground">
+								<Table.Cell colspan={scope ? 4 : 5} class="text-muted-foreground">
 									{workspace.t('ui.ws.contract.templates_none_found')}
 								</Table.Cell>
 							</Table.Row>{/each}

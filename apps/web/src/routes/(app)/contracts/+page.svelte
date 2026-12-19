@@ -69,7 +69,7 @@
 					</a>{/each}
 			</nav>
 			<div class="contract-filters flex flex-wrap items-center gap-2">
-				<label class="w-full sm:w-72">
+				<label class="min-w-0 sm:w-72 sm:flex-none {templates ? 'flex-1' : 'w-full'}">
 					<span class="sr-only">
 						{workspace.t(templates ? 'ui.ws.contract.search_templates' : 'ui.ws.contract.search')}
 					</span>
@@ -80,7 +80,7 @@
 					/>
 				</label>
 				{#if areas.length > 1}<div
-						class="flex flex-wrap gap-1"
+						class="flex flex-wrap gap-1 max-sm:order-2 max-sm:w-full"
 						role="group"
 						aria-label={workspace.t('ui.ws.contract.scope')}
 					>
@@ -93,7 +93,7 @@
 								{workspace.t(a ? scopeLabel(a) : 'ui.ws.contract.all')}
 							</button>{/each}
 					</div>{/if}
-				{#if templates}<div class="ms-auto">
+				{#if templates}<div class="ms-auto max-sm:order-1">
 						<ViewToggle
 							view={templateView}
 							onchange={(view) => {
@@ -102,10 +102,10 @@
 							}}
 						/>
 					</div>{/if}
-				{#if !templates}<label class="flex items-center gap-2 text-sm">
+				{#if !templates}<label class="flex min-w-0 items-center gap-2 text-sm max-sm:w-full">
 						<span class="text-muted-foreground">{workspace.t('ui.ws.contract.status')}</span>
 						<Choice
-							class="w-44"
+							class="min-w-0 flex-1 sm:w-44 sm:flex-none"
 							label={workspace.t('ui.ws.contract.status')}
 							bind:value={status}
 							options={[

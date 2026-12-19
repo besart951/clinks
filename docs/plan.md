@@ -79,6 +79,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 
 - [x] Persönliche Übungen und Teamschulungen mit bestätigter Identität, Ablauf, Widerruf und gespeicherter Wiedergabeposition bereitstellen. [#232](https://github.com/besart951/clinks/issues/232)
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
+- [x] Vertragsbibliothek mit mehr Platz für Vorlagen, zugänglicher Vorschau und direktem Sprung zu Layout und Versand. [#617](https://github.com/besart951/clinks/issues/617)
 - [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
 
 - [x] Anbieterseitig bestätigte Medienzahlungen im isolierten Testbetrieb mit Abgleich, Erstattung und Ablauf. [#234](https://github.com/besart951/clinks/issues/234)

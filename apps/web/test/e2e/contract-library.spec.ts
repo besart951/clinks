@@ -46,7 +46,12 @@ for (const [width, height] of [
 			await page.keyboard.press('Escape');
 			await expect(dialog).toHaveCount(0);
 			await open('physio');
+			await dialog.getByRole('button', { name: /Auswahl übernehmen/ }).click();
+			const alert = dialog.getByRole('alert');
+			await expect(alert).toHaveText('Mindestens eine Vorlage wählen.');
+			await expect(alert).toBeInViewport();
 			await dialog.getByRole('button', { name: 'Aufnahmepaket' }).click();
+			await expect(alert).toBeHidden();
 			await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(2);
 			await expect(dialog.getByRole('checkbox', { name: /Informationsaustausch/ })).not.toBeChecked();
 			await dialog.getByRole('button', { name: /Auswahl übernehmen/ }).click();
@@ -105,5 +110,34 @@ test(
 		await page.reload();
 		await expect(page.locator('tbody tr')).toHaveCount(16);
 		await expect(page.getByRole('button', { name: 'Behandlungsvertrag', exact: true })).toHaveCount(0);
+	},
+);
+
+test(
+	'reads a long template name with its scope and reaches layout from the phone header',
+	{ tag: '@contracts' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 320, height: 844 });
+		await page.goto('/#/contracts?tab=templates&scope=physio');
+		const listing = page.getByRole('table');
+		const row = listing.getByRole('row').filter({ hasText: 'Behandlungsvertrag' }).first();
+		await expect(row).toBeVisible();
+		await expect(row.getByText('Physio', { exact: true })).toHaveCount(0);
+		const actions = row.getByRole('button', { name: /Aktionen für/ });
+		await expect(actions).toHaveCSS('opacity', '1');
+		await page.getByRole('button', { name: 'Alle', exact: true }).click();
+		await expect(row.getByText('Physio', { exact: true }).filter({ visible: true })).toBeVisible();
+		await row.getByRole('button', { name: 'Behandlungsvertrag', exact: true }).click();
+		const layout = page.getByRole('button', { name: /Physio · A4-Dokument/ });
+		await layout.focus();
+		await layout.press('Enter');
+		const active = page.getByRole('tab', { name: 'Layout & Versand' });
+		await expect(active).toBeFocused();
+		await expect(active).toBeInViewport({ ratio: 0.95 });
+		await expect(active).toHaveAttribute('aria-selected', 'true');
+		await active.press('ArrowLeft');
+		await expect(page.getByRole('tab', { name: 'Felder' })).toBeFocused();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	},
 );
