@@ -375,9 +375,6 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 			physio_notes: {
 				label: (row) => row.date,
 			},
-			spitex_notes: {
-				label: (row) => row.date,
-			},
 			spitex_visit_needs: {
 				label: (row) => row.title,
 				check: (before, after) => {

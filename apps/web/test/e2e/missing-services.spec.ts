@@ -89,6 +89,7 @@ test(
 		await page.goto(route);
 		await expect(page.getByText('Kein Zugriff', { exact: true }).first()).toBeVisible();
 		await expect(page.locator('summary').filter({ hasText: label })).toHaveCount(0);
+		await expect(page.locator('summary').filter({ hasText: 'Einsätze ohne Pflegebericht' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: /Leistungen erfassen/ })).toHaveCount(0);
 	},
 );
