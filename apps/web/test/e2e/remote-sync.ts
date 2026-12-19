@@ -20,8 +20,28 @@ const services = '/#/spitex/services';
 const synced = { timeout: 30_000 };
 const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
 
-async function prepare(setup: Setup, email: string, name: string, client: string, member?: string) {
-	const { api, owner, partyOps, mailFor, password } = setup;
+type Invitee = { member?: string; page?: Page };
+
+async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
+	if (page) {
+		// Accept on this device. The invitation already signs in a new member.
+		await page.goto('/#/invitation/' + invitation);
+		await page.getByLabel('Vorname').fill('Elena');
+		await page.getByLabel('Nachname').fill('Team');
+		await page.getByLabel('Passwort', { exact: true }).fill(setup.password);
+		await page.getByRole('button', { name: 'Einladung annehmen' }).click();
+		await expect(page).toHaveURL(/#\/dashboard/, synced);
+		return;
+	}
+	const accepted = await setup.api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
+		token: member,
+		body: { firstName: 'Elena', lastName: 'Team', ...(!member ? { password: setup.password } : {}) },
+	});
+	return accepted.session?.accessToken;
+}
+
+async function prepare(setup: Setup, email: string, name: string, client: string, invitee: Invitee = {}) {
+	const { api, owner, partyOps, mailFor } = setup;
 	const admin = await owner();
 	const { tenantId } = await api<{ tenantId: string }>('POST', '/tenants', {
 		token: admin,
@@ -39,10 +59,7 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 	await api('POST', '/tenant/invitations', { token, body: { email, roleId: role.id } });
 	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, new RegExp(name)))?.[1];
 	if (!invitation) throw new Error('Invitation missing');
-	const accepted = await api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
-		token: member,
-		body: { firstName: 'Elena', lastName: 'Team', ...(!member ? { password } : {}) },
-	});
+	const member = await joinTeam(setup, invitation, invitee);
 	const party = newId<string>();
 	const visit = newId<string>();
 	const start = new Date();
@@ -107,7 +124,7 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		party,
 		write,
 		tenantId,
-		member: accepted.session?.accessToken,
+		member,
 		changeRole: (granted: boolean) =>
 			api('POST', '/tenant/roles', {
 				token,
@@ -222,13 +239,11 @@ export function remoteSyncTests(setup: Setup) {
 		async ({ page, context }) => {
 			test.setTimeout(120000);
 			const email = `order-${newId()}@example.ch`;
-			const { party, write } = await prepare(setup, email, 'Spitex Seeblick', 'Bach');
 			// Keep a single Zurich calendar day even when CI runs across local midnight.
 			const now = new Date();
 			const today = calendarDateIn(now.toISOString(), 'Europe/Zurich');
 			await page.clock.setFixedTime(now);
-			await setup.submitLogin(page, email);
-			await expect(page).toHaveURL(/#\/dashboard/, synced);
+			const { party, write } = await prepare(setup, email, 'Spitex Seeblick', 'Bach', { page });
 			await page.goto('/#/spitex/clients/' + party);
 			const card = page.locator('[data-section="client.order"]');
 			await expect(card).toContainText('Keine Verordnung erfasst.', synced);
@@ -278,7 +293,7 @@ export function remoteSyncTests(setup: Setup) {
 					test.setTimeout(180000);
 					const email = `switch-${newId()}@example.ch`;
 					const a = await prepare(setup, email, 'Spitex Aare', 'Morgen');
-					const b = await prepare(setup, email, 'Spitex Reuss', 'Abend', a.member);
+					const b = await prepare(setup, email, 'Spitex Reuss', 'Abend', { member: a.member });
 					const { accessToken } = await setup.api<{ accessToken: string }>('POST', '/me/tenant', {
 						token: a.member,
 						body: { tenantId: a.tenantId },
