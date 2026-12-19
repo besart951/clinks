@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Progress } from '@clinks/ui/components/ui/progress';
 	import { klvCategories } from '@clinks/domain/care-services';
 	import { klvCategoryLabels, type ClientMonthRow } from '#lib/features/care/care-services.svelte';
 	import { balanceLabel } from '#lib/features/care/balance-label';
@@ -13,13 +14,27 @@
 >
 	{#each klvCategories as key (key)}
 		{@const value = row.budget.categories[key]}
+		{@const category = workspace.t(klvCategoryLabels[key])}
 		<div class="grid min-w-0 content-start gap-1">
-			<dt class="font-medium">{workspace.t(klvCategoryLabels[key])}</dt>
-			<dd class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] tabular-nums">
-				{#if value.ordered}
-					<span class="text-muted-foreground">
-						{workspace.t('ui.ws.care.balance_usage', { used: value.recorded, ordered: value.ordered })}
-					</span>
+			<dt class="font-medium">{category}</dt>
+			<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] tabular-nums">
+				{#if value.remaining !== null && value.ordered > 0}
+					{@const minutes = workspace.t('ui.ws.care.balance_usage', { used: value.recorded, ordered: value.ordered })}
+					{@const percent = workspace.i18n.percent(Math.round((value.recorded * 10_000) / value.ordered))}
+					<div class="mb-0.5 flex min-w-0 basis-full items-center gap-3">
+						<Progress
+							max={value.ordered}
+							value={Math.min(value.recorded, value.ordered)}
+							aria-label={category}
+							aria-valuetext={workspace.t('ui.ws.care.usage_value', { minutes, percent })}
+							class="bg-foreground/15 h-1.5 min-w-0 flex-1 [&>[data-slot=progress-indicator]]:transition-none {value.remaining <
+							0
+								? '[&>[data-slot=progress-indicator]]:bg-amber-700 dark:[&>[data-slot=progress-indicator]]:bg-amber-300'
+								: '[&>[data-slot=progress-indicator]]:bg-foreground/70'}"
+						/>
+						<span class="min-w-[7ch] shrink-0 text-end font-medium">{percent}</span>
+					</div>
+					<span class="text-muted-foreground">{minutes}</span>
 				{/if}
 				{#if value.remaining === null}
 					<span>{workspace.t('ui.ws.care.balance_actual', { used: value.recorded })}</span>

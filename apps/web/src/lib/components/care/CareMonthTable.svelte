@@ -187,7 +187,7 @@
 	>
 		<!-- Keep the status column in view beside an open sidebar. Preserve the outer gutters. -->
 		<table
-			class="w-full text-sm @max-[52rem]:[&_tr>:not(:first-child)]:ps-1.5 @max-[52rem]:[&_tr>:not(:last-child)]:pe-1.5"
+			class="w-full text-sm @max-[52rem]:[&_tr>:not(:first-child)]:ps-1 @max-[52rem]:[&_tr>:not(:last-child)]:pe-1"
 		>
 			<caption id="{uid}-caption" class="sr-only">{workspace.t('ui.ws.care.table_caption')}</caption>
 			<thead class="text-muted-foreground border-b text-left text-xs">
@@ -213,7 +213,7 @@
 						{#if selectable}<td class="ps-4 py-3">
 								{#if !row.closed}{@render pick(row)}{/if}
 							</td>{/if}
-						<th scope="row" class="min-w-28 px-4 py-3 text-left font-medium wrap-anywhere">
+						<th scope="row" class="min-w-24 px-4 py-3 text-left font-medium wrap-anywhere @[52rem]:min-w-28">
 							<a class="hover:underline" href={href(`/spitex/clients/${row.partyId}`)}>{row.name}</a>
 							{@render gap(row)}
 						</th>
@@ -229,7 +229,7 @@
 						</td>
 						<td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">{workspace.i18n.money(row.amount)}</td>
 						<td class="px-4 py-3">
-							<div class="flex items-center justify-end gap-2">{@render state(row)}</div>
+							<div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">{@render state(row)}</div>
 						</td>
 					</tr>
 					{#if expanded === row.partyId}
