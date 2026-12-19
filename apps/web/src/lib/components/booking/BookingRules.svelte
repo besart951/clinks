@@ -158,8 +158,8 @@
 			{summary}
 		</p>
 
-		<fieldset class="grid gap-3 border-t pt-4">
-			<legend class="float-left mb-1 w-full text-sm font-semibold">
+		<fieldset class="grid min-w-0 gap-3 border-t pt-4">
+			<legend class="float-left mb-1 pe-2 text-sm font-semibold">
 				{workspace.t('ui.ws.booking.group.holidays')}
 			</legend>
 			<div class="grid items-end gap-3 @lg:grid-cols-2">

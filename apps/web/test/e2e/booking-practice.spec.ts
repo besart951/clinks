@@ -133,3 +133,49 @@ test.describe('Booking notice on touch screens', () => {
 		},
 	);
 });
+
+test(
+	'keeps a maximum-length booking preview and its actions inside the card after a resize',
+	{ tag: ['@booking', '@settings', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/booking');
+		const name = page.getByLabel('Öffentlicher Kurzname');
+		const preview = page.getByRole('link', { name: 'Vorschau öffnen' });
+		const live = await preview.getAttribute('href');
+		const settings = page.getByRole('form', { name: 'Buchungseinstellungen' });
+		const slug = 'praxis-' + 'a'.repeat(41);
+		await name.fill(slug);
+		await expect(page.getByText(/Vorschau nach dem Speichern/)).toContainText(slug);
+		await expect(preview).toHaveAttribute('href', live!);
+		// Moving from landscape to portrait also exercises the full-width fieldset and its legend in WebKit.
+		for (const width of [1440, 1024, 720, 320, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+			await expect
+				.poll(() =>
+					settings.evaluate((form) => {
+						const bounds = form.getBoundingClientRect();
+						return [...form.querySelectorAll('section')].every((card) => {
+							const box = card.getBoundingClientRect();
+							return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+						});
+					}),
+				)
+				.toBe(true);
+		}
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await expect(preview).toHaveAttribute('href', new RegExp('/book/' + slug + '$'));
+		await page.setViewportSize({ width: 320, height: 844 });
+		for (const action of [page.getByRole('button', { name: 'Link kopieren', exact: true }), preview]) {
+			await expect(action).toBeVisible();
+			const fits = await action.evaluate((node) => {
+				const box = node.getBoundingClientRect();
+				const content = document.createRange();
+				content.selectNodeContents(node);
+				return [...content.getClientRects()].every((r) => r.left >= box.left && r.right <= box.right);
+			});
+			expect(fits).toBe(true);
+		}
+	},
+);
