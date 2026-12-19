@@ -6774,6 +6774,14 @@
         "de-CH": "Nächster Einsatz",
         "en-US": "Next visit"
       },
+      "ui.ws.spitex.without_next_visit": {
+        "de-CH": "Ohne nächsten Einsatz",
+        "en-US": "No upcoming visit"
+      },
+      "ui.ws.spitex.no_unplanned_clients": {
+        "de-CH": "Keine aktiven Klient:innen ohne nächsten Einsatz in dieser Auswahl.",
+        "en-US": "No active clients in this selection are missing an upcoming visit."
+      },
       "ui.ws.spitex.last_week": {
         "de-CH": "Letzte 7 Tage",
         "en-US": "Last 7 days"

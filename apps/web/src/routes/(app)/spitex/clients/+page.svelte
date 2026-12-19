@@ -13,6 +13,7 @@
 	import { streetLine } from '@clinks/domain/address';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
@@ -34,6 +35,7 @@
 	const canWrite = $derived(workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let sheet: ContactFormSheet;
 	onMount(() => model.resource.connect());
+	const planReady = $derived(model.resource.status === 'ready' && (!workspace.sync || !!workspace.sync.lastSyncedAt));
 
 	let view = $state<ListView>(routeQuery(page.url).get('view') === 'cards' ? 'cards' : 'table');
 
@@ -120,10 +122,11 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.contacts.search')}
-		active={(model.status === 'current' ? 0 : 1) + (model.labels.length > 0 ? 1 : 0)}
+		active={(model.status === 'current' ? 0 : 1) + (model.labels.length > 0 ? 1 : 0) + Number(model.withoutNextVisit)}
 		onreset={() => {
 			model.status = 'current';
 			model.labels = [];
+			model.withoutNextVisit = false;
 		}}
 	>
 		{#snippet filters()}
@@ -143,10 +146,25 @@
 				</FilterField>
 			{/if}
 		{/snippet}
+		{#if planReady}
+			<Button
+				variant="outline"
+				class="gap-1 px-2 text-xs aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+				aria-pressed={model.withoutNextVisit}
+				onclick={() => (model.withoutNextVisit = !model.withoutNextVisit)}
+			>
+				{workspace.t('ui.ws.spitex.without_next_visit')}
+				<Count value={model.unplanned.length} />
+			</Button>
+		{/if}
 		<div class="ms-auto"><ViewToggle {view} onchange={changeView} /></div>
 	</FilterBar>
 	<AsyncView resource={model.resource} skeleton={view === 'cards' ? 'cards' : 'list'}>
-		{#if view === 'cards'}
+		{#if model.withoutNextVisit && !model.rows.length}
+			<p role="status" class="text-muted-foreground py-6 text-center text-sm">
+				{workspace.t('ui.ws.spitex.no_unplanned_clients')}
+			</p>
+		{:else if view === 'cards'}
 			<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 				{#each model.rows as row (row.client.id)}
 					{@const address = row.client.care.address}
