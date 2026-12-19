@@ -105,13 +105,13 @@
 						if (checked) delete model.fields.consent;
 					}}
 					class="mt-0.5 size-5"
-					aria-invalid={model.fields.consent ? 'true' : undefined}
-					aria-describedby={model.fields.consent ? 'nl-consent-error' : undefined}
+					aria-invalid={model.consentError ? 'true' : undefined}
+					aria-describedby={model.consentError ? 'nl-consent-error' : undefined}
 				/>
 				<span>{model.form.consentText}</span>
 			</label>
-			{#if model.fields.consent}<p role="alert" id="nl-consent-error" class="text-destructive text-sm">
-					{model.fields.consent}
+			{#if model.consentError}<p role="alert" id="nl-consent-error" class="text-destructive text-sm">
+					{model.consentError}
 				</p>{/if}
 			<Button type="submit" class="min-h-11 w-full" disabled={model.busy}>
 				{workspace.t('ui.ws.newsletter_public.submit')}

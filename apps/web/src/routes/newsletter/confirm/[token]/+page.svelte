@@ -34,7 +34,7 @@
 			inactive =
 				error instanceof ApiError &&
 				(error.code === 'not_found' || error.serverCode === 'error.ws.newsletter_link_invalid');
-			fatal = workspace.message(error);
+			if (!inactive) fatal = workspace.message(error);
 		}
 	}
 	onMount(() => void confirm());
@@ -43,7 +43,7 @@
 <PublicCard icon={inactive ? Link2Off : tenant !== null ? CircleCheck : MailCheck} title={workspace.t(title)}>
 	{#if inactive}
 		<div class="space-y-2 text-sm" role="status">
-			<p>{fatal}</p>
+			<p>{workspace.t('error.ws.newsletter_link_invalid')}</p>
 			<p class="text-muted-foreground">{workspace.t('ui.ws.newsletter_public.inactive_help')}</p>
 		</div>
 	{:else if fatal}

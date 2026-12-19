@@ -500,6 +500,18 @@ test(
 		await expect(page.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
 		await expect(page.getByText(/über das Formular erneut an/)).toBeVisible();
 		await expect(page.getByRole('main')).not.toContainText('ablauf-newsletter');
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByRole('status')).toContainText('This link has expired or was used already.');
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(page.getByRole('status')).toContainText('Dieser Link ist abgelaufen');
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/#/contacts');
 		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Musterablauf');
@@ -508,6 +520,14 @@ test(
 		await expect(page.getByRole('alert')).toContainText('Abmeldelink nicht verfügbar');
 		await expect(page.getByRole('alert')).toContainText('neuesten Newsletter');
 		await expect(page.getByRole('button', { name: 'Abmelden', exact: true })).toHaveCount(0);
+		await page.goto('/#/newsletter/unknown');
+		await expect(page.getByRole('alert')).toContainText('Dieses Anmeldeformular gibt es nicht mehr.');
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByRole('alert')).toContainText('This sign-up form no longer exists.');
 	},
 );
 
@@ -533,6 +553,19 @@ test(
 		await page.getByRole('textbox', { name: 'E-Mail' }).fill(email);
 		await page.getByRole('button', { name: 'Anmelden' }).click();
 		await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toBeVisible();
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Please confirm your consent.');
+		await expect(page.getByRole('textbox', { name: 'E-mail', exact: true })).toHaveValue(email);
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Bitte bestätigen Sie die Einwilligung.');
 		await page.getByRole('checkbox').press('Space');
 		await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Anmelden' }).click();
