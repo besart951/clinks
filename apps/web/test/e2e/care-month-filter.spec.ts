@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
@@ -106,4 +107,49 @@ test('lets readers filter without closing or reopening any month', { tag: '@spit
 	await page.getByRole('radio', { name: 'Abgeschlossen' }).click();
 	await expect(page.getByRole('link', { name: 'Cora Meier' })).toBeVisible();
 	await expect(page.getByRole('button', { name: /Aktionen für/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Sichtbare Fälle als Excel/ })).toHaveCount(0);
+});
+
+test.describe('Monthly Excel report', () => {
+	test.use({ hasTouch: true });
+	for (const width of [1440, 390, 320]) {
+		test(
+			'exports only the filtered Spitex cases without changing the closing selection at ' + width,
+			{ tag: ['@spitex', '@insights'] },
+			async ({ page }) => {
+				await threeClients(page);
+				await page.setViewportSize({ width, height: 844 });
+				const exportButton = page.getByRole('button', { name: /Sichtbare Fälle als Excel/ });
+				const read = async (status: string) => {
+					const file = page.waitForEvent('download');
+					await exportButton.click();
+					const download = await file;
+					expect(download.suggestedFilename()).toBe('Spitex-Leistungen-2026-11-' + status + '.xlsx');
+					return (await readFile(await download.path())).toString('utf8');
+				};
+				const openFilter = page.getByRole('radio', { name: 'Offen', exact: true });
+				await openFilter.click();
+				const center = (button: typeof exportButton) =>
+					button.evaluate((el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2);
+				expect(Math.abs((await center(openFilter)) - (await center(exportButton)))).toBeLessThan(1);
+				const selected = page.getByRole('checkbox', { name: 'Anna Blum auswählen' });
+				await selected.check();
+				const open = await read('Offen');
+				expect(open).toContain('Anna Blum');
+				expect(open).toContain('Bea Kurz');
+				expect(open.indexOf('Anna Blum')).toBeLessThan(open.indexOf('Bea Kurz'));
+				expect(open).not.toContain('Cora Meier');
+				expect(open).toContain('autoFilter ref="A1:P3"');
+				await expect(selected).toBeChecked();
+				await page.getByRole('radio', { name: 'Abgeschlossen', exact: true }).click();
+				const closed = await read('Abgeschlossen');
+				expect(closed).toContain('Cora Meier');
+				expect(closed).not.toContain('Anna Blum');
+				expect(closed).toContain('autoFilter ref="A1:P2"');
+				await expect(page.getByText(/Gefiltert · 1 von 3/)).toBeVisible();
+				await page.getByRole('button', { name: 'Nächster Monat' }).click();
+				await expect(exportButton).toHaveCount(0);
+			},
+		);
+	}
 });

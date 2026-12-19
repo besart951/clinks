@@ -922,6 +922,66 @@
         "de-CH": "{count} von {total}",
         "en-US": "{count} of {total}"
       },
+      "ui.ws.care.export_label": {
+        "de-CH": "Sichtbare Fälle als Excel-Datei exportieren (XLSX)",
+        "en-US": "Export visible cases to Excel (XLSX)"
+      },
+      "ui.ws.care.export_format": {
+        "de-CH": "XLSX",
+        "en-US": "XLSX"
+      },
+      "ui.ws.care.export_file": {
+        "de-CH": "Spitex-Leistungen-{month}-{filter}",
+        "en-US": "Spitex-services-{month}-{filter}"
+      },
+      "ui.ws.care.export_month": {
+        "de-CH": "Monat",
+        "en-US": "Month"
+      },
+      "ui.ws.care.export_cases": {
+        "de-CH": "Fälle",
+        "en-US": "Cases"
+      },
+      "ui.ws.care.export_totals": {
+        "de-CH": "Übersicht",
+        "en-US": "Summary"
+      },
+      "ui.ws.care.export_ordered": {
+        "de-CH": "{category} Soll (Min.)",
+        "en-US": "{category} ordered (min)"
+      },
+      "ui.ws.care.export_recorded": {
+        "de-CH": "{category} Ist (Min.)",
+        "en-US": "{category} recorded (min)"
+      },
+      "ui.ws.care.export_remaining": {
+        "de-CH": "{category} Rest (Min.)",
+        "en-US": "{category} left (min)"
+      },
+      "ui.ws.care.export_delta": {
+        "de-CH": "Abweichung (%)",
+        "en-US": "Deviation (%)"
+      },
+      "ui.ws.care.export_amount": {
+        "de-CH": "Betrag (CHF)",
+        "en-US": "Amount (CHF)"
+      },
+      "ui.ws.care.export_uncovered": {
+        "de-CH": "Einsätze ohne Verordnung",
+        "en-US": "Visits without order"
+      },
+      "ui.ws.care.export_subtotal": {
+        "de-CH": "Summe der Fälle (CHF)",
+        "en-US": "Sum of cases (CHF)"
+      },
+      "ui.ws.care.export_rounding": {
+        "de-CH": "Rundungsdifferenz (CHF)",
+        "en-US": "Rounding difference (CHF)"
+      },
+      "ui.ws.care.export_total": {
+        "de-CH": "Angezeigtes Total (CHF)",
+        "en-US": "Displayed total (CHF)"
+      },
       "ui.ws.care.table_caption": {
         "de-CH": "Leistungen pro Klientin",
         "en-US": "Services per client"
