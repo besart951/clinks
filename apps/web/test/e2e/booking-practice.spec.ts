@@ -66,15 +66,21 @@ for (const [width, height] of [
 		await test.info().attach('review-' + width, { path, contentType: 'image/png' });
 		await warning.getByRole('button', { name: 'Trotz Terminen speichern' }).click();
 		await expect(warning).toBeHidden();
-		// On a phone the saved-toasts cover the controls below and pause while the pointer rests on them.
-		const toastsGone = async () => {
-			await page.mouse.move(0, 0);
-			await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+		// A stack can stay expanded under the pointer. Close each message like a keyboard user.
+		const dismissMessages = async () => {
+			const messages = page.locator('[data-sonner-toast]');
+			const close = page
+				.locator('[data-sonner-toast][data-removed="false"]')
+				.getByRole('button', { name: 'Schliessen', exact: true });
+			await expect(async () => {
+				if (await close.count()) await close.first().press('Enter', { timeout: 1000 });
+				await expect(messages).toHaveCount(0, { timeout: 500 });
+			}).toPass({ timeout: 8000 });
 		};
-		await toastsGone();
+		await dismissMessages();
 		await page.getByText('Kantonsfeiertage', { exact: true }).click();
 		await btn('Feiertage anzeigen').click();
-		await toastsGone();
+		await dismissMessages();
 		await btn('Kantonsfeiertage importieren').click();
 		await expect(page.getByText(/Neujahr/).first()).toBeVisible();
 		await page.getByRole('tab', { name: /Freigabe-Inbox/ }).click();

@@ -41,3 +41,29 @@ for (const [width, height] of [
 		},
 	);
 }
+
+test(
+	'dismisses a saved message by keyboard and hides the next one automatically',
+	{ tag: ['@shell', '@settings', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 320, height: 700 });
+		await page.goto('/#/settings');
+		const main = page.getByRole('main');
+		const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'Firmenname gespeichert' });
+		for (const previous of ['Stille Physio', 'Praxis Nord']) {
+			await main.getByRole('button', { name: previous, exact: true }).click();
+			const field = main.getByRole('textbox', { name: 'Firmenname', exact: true });
+			await field.fill(previous === 'Stille Physio' ? 'Praxis Nord' : 'Praxis West');
+			await page.mouse.move(1, 1);
+			await field.press('Enter');
+			await expect(notice).toBeVisible();
+			if (previous === 'Stille Physio') {
+				await notice.hover();
+				await notice.getByRole('button', { name: 'Schliessen', exact: true }).press('Enter');
+			}
+			await expect(notice).toHaveCount(0, { timeout: 10000 });
+		}
+		await expect(main.getByRole('button', { name: 'Praxis West', exact: true })).toBeVisible();
+	},
+);
