@@ -73,8 +73,8 @@ test(
 		await expect(more).toBeVisible();
 		expect((await more.boundingBox())!.y).toBeCloseTo((await create.boundingBox())!.y, 0);
 		await page.setViewportSize({ width: 320, height: 844 });
-		const picker = page.getByRole('button', { name: /Fri, Nov 27.*Choose a date/ });
-		await expect(picker).toBeVisible();
+		const picker = page.getByRole('button', { name: /Friday, November 27, 2026.*Choose a date/ });
+		await expect(picker.getByText('Fri, Nov 27', { exact: true })).toBeVisible();
 		expect(await picker.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
 		await picker.click();
 		await expect(page.getByRole('dialog')).toBeVisible();
