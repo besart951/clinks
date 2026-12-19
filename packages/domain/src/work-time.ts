@@ -147,6 +147,10 @@ export function dailyTargetMinutes(date: CalendarDate, weeklyTargetMinutes: numb
 	return Math.round((weeklyTargetMinutes ?? defaultWeeklyTargetMinutes) / 5);
 }
 
+function absenceMinutes(half: boolean, target: number) {
+	return half ? Math.round(target / 2) : target;
+}
+
 /** Time a day kind counts as worked: absences that are paid count as the planned time (half for half days). */
 export function creditedMinutes(kind: WorkDayKind, half: boolean, target: number): number {
 	switch (kind) {
@@ -154,7 +158,7 @@ export function creditedMinutes(kind: WorkDayKind, half: boolean, target: number
 		case 'sick':
 		case 'training':
 		case 'holiday':
-			return half ? Math.round(target / 2) : target;
+			return absenceMinutes(half, target);
 		case 'work':
 		case 'compensation':
 		case 'off':
@@ -206,6 +210,60 @@ export function publicHolidays(canton: SwissCanton | null, year: number): Map<Ca
 	return new Map(swissPublicHolidays(canton, year).map((holiday) => [holiday.date as CalendarDate, holiday.label]));
 }
 
+/** Explicit start, otherwise the first time or day entry in this account year. */
+export function workAccountStart(
+	year: number,
+	startsOn: CalendarDate | null,
+	entries: readonly { date: CalendarDate }[],
+): CalendarDate | null {
+	if (startsOn) return startsOn;
+	let first: CalendarDate | null = null;
+	for (const { date } of entries) {
+		if (date.startsWith(year + '-') && (!first || date < first)) first = date;
+	}
+	return first;
+}
+
+export type TimeGap =
+	{ date: CalendarDate; kind: 'missing'; minutes: number } | { date: CalendarDate; kind: 'work' | 'break' };
+
+/** One person's past working days in the selected week. A running clock needs review even after another block. */
+export function missingWorkDays(input: {
+	week: CalendarDate;
+	today: CalendarDate;
+	targets: TargetSchedule;
+	blocks: readonly Pick<WorkBlock, 'date' | 'kind' | 'endsAt'>[];
+	days: readonly Pick<WorkDay, 'date' | 'kind' | 'half'>[];
+	startOf: (year: number) => CalendarDate | null;
+	holiday: (date: CalendarDate) => boolean;
+}): TimeGap[] {
+	const gaps: TimeGap[] = [];
+	const starts = new Map<number, CalendarDate | null>();
+	for (const date of workWeekDates(input.week)) {
+		if (date >= input.today) break;
+		const year = Number(date.slice(0, 4));
+		if (!starts.has(year)) starts.set(year, input.startOf(year));
+		const startsOn = starts.get(year);
+		if (!startsOn || date < startsOn) continue;
+		const blocks = input.blocks.filter((block) => block.date === date);
+		const running = blocks.find((block) => block.endsAt === null);
+		if (running) {
+			gaps.push({ date, kind: running.kind });
+			continue;
+		}
+		if (blocks.some((block) => block.kind === 'work')) continue;
+		const day = input.days.find((day) => day.date === date);
+		const kind = day?.kind ?? (input.holiday(date) ? 'holiday' : 'work');
+		if (kind === 'off') continue;
+		const target = dailyTargetMinutes(date, weeklyTargetOn(input.targets, date));
+		// A day off in lieu consumes the balance but does not need a work entry for its absent part.
+		const half = day?.half ?? false;
+		const covered = kind === 'compensation' ? absenceMinutes(half, target) : creditedMinutes(kind, half, target);
+		if (target > covered) gaps.push({ date, kind: 'missing', minutes: target - covered });
+	}
+	return gaps;
+}
+
 export type LedgerWeek = { weekStart: CalendarDate; worked: number; target: number; balance: number };
 export type LedgerMonth = { month: number; balance: number };
 export type YearLedger = {
@@ -240,8 +298,7 @@ export function yearLedger(input: {
 	let balance = input.carryoverMinutes,
 		compensated = 0;
 	const january = `${input.year}-01-01` as CalendarDate;
-	const recorded = [...input.blocks, ...input.days].map((entry) => entry.date).filter((date) => date >= january);
-	const start = input.startsOn ?? (recorded.length ? recorded.reduce((a, b) => (a < b ? a : b)) : input.today);
+	const start = workAccountStart(input.year, input.startsOn, [...input.blocks, ...input.days]) ?? input.today;
 	const first = start > january ? start : january;
 	const last = (input.today < `${input.year}-12-31` ? input.today : `${input.year}-12-31`) as CalendarDate;
 	for (let date = first; date <= last; date = addDays(date, 1)) {

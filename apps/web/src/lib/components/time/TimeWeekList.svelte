@@ -2,6 +2,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { tick } from 'svelte';
 	import TimeDay from './TimeDay.svelte';
+	import TimeGaps from './TimeGaps.svelte';
 
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -122,6 +123,14 @@
 			<ChevronRight />
 		</Button>
 	</div>
+	<TimeGaps
+		{model}
+		onpick={({ date }) => {
+			model.selected = date;
+			expanded = inline;
+			void revealSelected();
+		}}
+	/>
 	<ul class="grid min-w-0 grid-cols-1 gap-0.5">
 		{#each model.week as date (date)}
 			{@const r = row(date)}

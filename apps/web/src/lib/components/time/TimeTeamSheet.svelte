@@ -26,12 +26,21 @@
 		open?: boolean;
 		model: TimeTracking;
 		accounts: TimeAccounts;
-		row: TeamWeek | null;
+		row: (TeamWeek & { focusDate?: CalendarDate }) | null;
 		busy: boolean;
 		onapprove: (row: TeamWeek) => void;
 		onhandback: (row: TeamWeek) => void;
 	} = $props();
 	const workspace = useWorkspace();
+	const uid = $props.id();
+	function focusDay(event: Event) {
+		if (!row?.focusDate) return;
+		const item = document.getElementById(uid + '-' + row.focusDate);
+		if (!item) return;
+		event.preventDefault();
+		item.focus({ preventScroll: true });
+		item.scrollIntoView({ block: 'nearest' });
+	}
 
 	/** Monday to Friday always, the weekend only when something was recorded. */
 	const days = $derived(
@@ -62,7 +71,11 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full data-[side=right]:sm:max-w-md">
+	<Sheet.Content
+		onOpenAutoFocus={focusDay}
+		closeLabel={workspace.t('ui.ws.close')}
+		class="w-full data-[side=right]:sm:max-w-md"
+	>
 		{#if row}
 			{@const person = row.person}
 			<Sheet.Header class="flex-row items-center gap-3 border-b">
@@ -109,7 +122,12 @@
 					<ul class="divide-y border-y">
 						{#each days as date (date)}
 							{@const day = summary(date, person)}
-							<li class="flex items-start justify-between gap-4 py-3 text-sm">
+							<li
+								id={uid + '-' + date}
+								tabindex="-1"
+								aria-current={row.focusDate === date ? 'date' : undefined}
+								class="flex items-start justify-between gap-4 py-3 text-sm aria-[current=date]:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+							>
 								<div class="min-w-0">
 									<p class="font-medium">
 										{workspace.i18n.format(date, { weekday: 'short', day: 'numeric', month: 'short' })}

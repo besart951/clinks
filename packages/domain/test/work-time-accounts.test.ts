@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	missingWorkDays,
+	workAccountStart,
 	weeklyTargetOn,
 	dayBalance,
 	monthPayroll,
@@ -20,6 +22,75 @@ const work = (date: string, from: string, to: string) => ({
 
 describe('time accounts', () => {
 	const zh = publicHolidays('ZH', 2026);
+
+	it('finds past gaps only from entry, accounting for workload changes, holidays and partial absences', () => {
+		const week = '2026-12-21';
+		const input = {
+			week,
+			today: '2026-12-28',
+			targets: [
+				{ validFrom: week, weeklyTargetMinutes: 2520 },
+				{ validFrom: '2026-12-23', weeklyTargetMinutes: 2016 },
+			],
+			blocks: [],
+			days: [day('2026-12-23', 'vacation', true), day('2026-12-24', 'sick')],
+			holiday: (date: string) => zh.has(date),
+			startOf: () => '2026-12-22',
+		};
+		expect(missingWorkDays(input)).toEqual([
+			{ date: '2026-12-22', kind: 'missing', minutes: 504 },
+			{ date: '2026-12-23', kind: 'missing', minutes: 201 },
+		]);
+		expect(missingWorkDays({ ...input, today: '2026-12-22' })).toEqual([]);
+		expect(missingWorkDays({ ...input, startOf: () => null })).toEqual([]);
+	});
+
+	it('separates running clocks and breaks from missing work across account years', () => {
+		const dates = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'];
+		const blocks = [
+			{ ...work(dates[0], '10:00', '10:30'), kind: 'break' as const },
+			work(dates[1], '09:00', '09:30'),
+			{ ...work(dates[2], '09:00', '09:30'), endsAt: null },
+			{ ...work(dates[3], '11:00', '12:00'), kind: 'break' as const, endsAt: null },
+		];
+		expect(
+			missingWorkDays({
+				week: dates[0],
+				today: '2027-01-04',
+				targets: [],
+				blocks,
+				days: [],
+				holiday: () => false,
+				startOf: (year) => workAccountStart(year, null, blocks),
+			}),
+		).toEqual([
+			{ kind: 'missing', date: dates[0], minutes: 504 },
+			{ kind: 'work', date: dates[2] },
+			{ kind: 'break', date: dates[3] },
+		]);
+		expect(workAccountStart(2026, '2026-12-31', blocks)).toBe('2026-12-31');
+	});
+
+	it('does not demand a work block for a full day off or compensation', () => {
+		const week = '2026-11-16';
+		const days = [
+			day(week, 'off'),
+			day('2026-11-17', 'compensation'),
+			day('2026-11-18', 'compensation', true),
+			day('2026-11-19', 'training'),
+		];
+		expect(
+			missingWorkDays({
+				week,
+				today: '2026-11-20',
+				days,
+				targets: [],
+				blocks: [],
+				startOf: () => week,
+				holiday: () => false,
+			}),
+		).toEqual([{ date: '2026-11-18', kind: 'missing', minutes: 252 }]);
+	});
 
 	it('knows the canton holidays and none without a canton', () => {
 		expect(zh.has('2026-12-25')).toBe(true);

@@ -4,6 +4,9 @@ import type { CalendarDate } from '@clinks/domain/records';
 import {
 	dayBalance,
 	dayTotals,
+	missingWorkDays,
+	workAccountStart,
+	type TimeGap,
 	publicHolidays,
 	requiredBreakMinutes,
 	weeklyTargetOn,
@@ -29,6 +32,7 @@ export type TimeData = {
 	weeks: WorkWeek[];
 	accounts: WorkAccount[];
 	people: Person[];
+	targetsLoaded: boolean;
 	/** Target times per person, where the caller may see them. */
 	targets: Map<UserId, TargetTimeEntry[]>;
 };
@@ -42,6 +46,8 @@ export type TeamWeek = {
 	missingBreaks: number;
 	absences: number;
 };
+
+export type TimeGapRow = TimeGap & { userId: UserId; name: string; status: WorkWeek['status'] | undefined };
 
 export type ClockState = 'work' | 'break' | 'off';
 
@@ -71,11 +77,11 @@ export class TimeTracking {
 					api.workWeeks.list(),
 					api.workAccounts.list(),
 					session.can('time.approve') ? api.people() : Promise.resolve([]),
-					api.targetTimes.list().catch(() => []),
+					api.targetTimes.list().catch(() => null),
 				]);
 				const targets = new Map<UserId, TargetTimeEntry[]>();
-				for (const entry of entries) targets.set(entry.userId, [...(targets.get(entry.userId) ?? []), entry]);
-				return { blocks, days, weeks, accounts, people, targets };
+				for (const entry of entries ?? []) targets.set(entry.userId, [...(targets.get(entry.userId) ?? []), entry]);
+				return { blocks, days, weeks, accounts, people, targets, targetsLoaded: entries !== null };
 			},
 		);
 	}
@@ -92,8 +98,37 @@ export class TimeTracking {
 		return new Date(this.now).toISOString();
 	}
 
-	get today() {
-		return toCalendarDate(new Date(this.now));
+	readonly today = $derived(toCalendarDate(new Date(this.now)));
+
+	/** No inferences during initial sync or when the target schedule failed to load. */
+	gaps(team: boolean): TimeGapRow[] {
+		const data = this.resource.data;
+		const { session, sync } = this.#workspace;
+		const me = this.me;
+		if (
+			!data?.targetsLoaded ||
+			!me ||
+			(sync && !sync.lastSyncedAt) ||
+			(team ? !this.canApprove : !session.can('time.track'))
+		)
+			return [];
+		const people = team ? data.people : [{ id: me, name: '' }];
+		const week = this.selected;
+		const today = this.today;
+		return people.flatMap(({ id: userId, name }) => {
+			const blocks = data.blocks.filter((b) => b.userId === userId);
+			const days = data.days.filter((d) => d.userId === userId);
+			const status = this.weekOf(week, userId)?.status;
+			return missingWorkDays({
+				week,
+				today,
+				blocks,
+				days,
+				targets: this.targetsOf(userId),
+				startOf: (year) => workAccountStart(year, this.accountOf(userId, year)?.startsOn ?? null, [...days, ...blocks]),
+				holiday: (date) => this.holidaysOf(userId, Number(date.slice(0, 4))).has(date),
+			}).map((gap) => ({ ...gap, userId, name, status }));
+		});
 	}
 
 	blocksOf(date: CalendarDate, userId = this.me): WorkBlock[] {
