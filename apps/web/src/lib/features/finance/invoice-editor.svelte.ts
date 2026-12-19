@@ -1,7 +1,7 @@
 import { calendarDateIn } from '@clinks/domain/spitex-release';
 import { tenantZone } from '../../state/tenant-day.svelte.ts';
 import { canReviewVisits, visitInvoices, unbilledVisit, invoiceCandidate } from './unbilled-visits.ts';
-import { invoiceSuggestions, type LineSuggestion } from './invoice-suggestions.ts';
+import { invoiceSuggestions, hourlySuggestion, type LineSuggestion } from './invoice-suggestions.ts';
 import { toast } from 'svelte-sonner';
 import { appointmentCharge, physioPrices } from '@clinks/domain/billing-rates';
 import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/dates';
@@ -143,10 +143,27 @@ export class InvoiceEditorModel {
 			.sort((left, right) => left.start.localeCompare(right.start));
 	}
 
-	/** Items one click away: the physio tariffs where that module is on, then what earlier invoices billed often. */
 	get suggestions(): LineSuggestion[] {
-		const tariffs = this.#workspace.session.hasModule('physio') ? this.#tariffSuggestions() : [];
-		return invoiceSuggestions(tariffs, this.resource.data?.invoices ?? []);
+		const { session } = this.#workspace;
+		const { tenantId } = session;
+		const standards = session.hasModule('physio') ? this.#tariffSuggestions() : [];
+		const spitex = session.hasModule('spitex') && session.can('spitex.read');
+		if (spitex || !standards.length) {
+			const label = this.#workspace.t(spitex ? 'ui.ws.invoice.spitex_hour' : 'ui.ws.invoice.service_hour');
+			standards.push(hourlySuggestion(label, spitex));
+		}
+		const partyId = this.partyId;
+		const data = this.resource.data;
+		const recipient =
+			tenantId &&
+			partyId &&
+			session.hasModule('finance') &&
+			session.can('finance.read') &&
+			session.can('contacts.read') &&
+			data?.contacts.some((p) => p.id === partyId)
+				? { tenantId, partyId, asOf: this.issueDate }
+				: null;
+		return invoiceSuggestions(standards, data?.invoices ?? [], recipient);
 	}
 
 	addLine(

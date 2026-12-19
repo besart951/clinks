@@ -8874,6 +8874,30 @@
         "de-CH": "Weniger Vorschläge",
         "en-US": "Fewer suggestions"
       },
+      "ui.ws.invoice.suggested_unit": {
+        "de-CH": "{price} / Einheit",
+        "en-US": "{price} / unit"
+      },
+      "ui.ws.invoice.suggested_hour": {
+        "de-CH": "{price} / Std.",
+        "en-US": "{price} / hr"
+      },
+      "ui.ws.invoice.suggestion_last": {
+        "de-CH": "{count} Rechnungen · zuletzt {date}",
+        "en-US": "{count} invoices · last used {date}"
+      },
+      "ui.ws.invoice.suggestion_tariff": {
+        "de-CH": "{count} Rechnungen · aktueller Tarif",
+        "en-US": "{count} invoices · current rate"
+      },
+      "ui.ws.invoice.spitex_hour": {
+        "de-CH": "Pflegeeinsatz (Stunde)",
+        "en-US": "Care visit (hour)"
+      },
+      "ui.ws.invoice.service_hour": {
+        "de-CH": "Dienstleistung (Stunde)",
+        "en-US": "Service (hour)"
+      },
       "ui.ws.invoice.suggestions": {
         "de-CH": "Vorschläge",
         "en-US": "Suggestions"

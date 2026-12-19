@@ -14,24 +14,13 @@
 	import type { InvoiceEditorModel } from '#lib/features/finance/invoice-editor.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	/** The invoice's items: one compact card each, suggestions as chips, the totals below. */
+	/** The invoice's items: one compact card each, recipient and catalog suggestions, the totals below. */
 	let { model }: { model: InvoiceEditorModel } = $props();
 	const workspace = useWorkspace();
 	let expanded = $state(false);
 	const listId = $props.id();
 	const limit = 2;
-	// Keep the first tariff entry and make room for the most frequent free item.
-	const suggestions = $derived.by(() => {
-		const entries = model.suggestions;
-		const frequent = entries.findIndex((item) => !item.line.code);
-		if (frequent < limit) return entries;
-		return [
-			...entries.slice(0, limit - 1),
-			entries[frequent],
-			...entries.slice(limit - 1, frequent),
-			...entries.slice(frequent + 1),
-		];
-	});
+	const suggestions = $derived(model.suggestions);
 	const visible = $derived(expanded ? suggestions : suggestions.slice(0, limit));
 	const vatOptions = $derived(vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) })));
 </script>
@@ -72,16 +61,40 @@
 
 	{#if suggestions.length > 0}
 		<ul id={listId} class="grid min-w-0 gap-1" aria-label={workspace.t('ui.ws.invoice.suggestions')}>
-			{#each visible as suggestion (suggestion.line.description)}
+			{#each visible as suggestion, index (suggestion.line.description)}
 				<li class="min-w-0 max-w-full">
 					<button
 						type="button"
 						class="hover:bg-accent bg-muted/45 flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start text-xs pointer-coarse:min-h-11"
-						title={suggestion.line.description}
+						aria-labelledby={listId + '-name-' + index}
+						aria-describedby={listId + '-detail-' + index}
 						onclick={() => model.addLine(suggestion.line)}
 					>
-						<Plus class="size-3 shrink-0" aria-hidden="true" /><span class="min-w-0 [overflow-wrap:anywhere]">
-							{suggestion.label}
+						<Plus class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
+						<span class="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
+							<span id={listId + '-name-' + index} class="font-medium">{suggestion.label}</span>
+							<span id={listId + '-detail-' + index} class="text-muted-foreground grid gap-0.5 tabular-nums">
+								<span class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+									<span>
+										{workspace.t(
+											suggestion.unit === 'hour' ? 'ui.ws.invoice.suggested_hour' : 'ui.ws.invoice.suggested_unit',
+											{ price: workspace.i18n.money(suggestion.line.unitPrice) },
+										)}
+									</span>
+									<span>{workspace.t('ui.ws.invoice.vat')} {workspace.i18n.percent(suggestion.line.vatRate)}</span>
+								</span>
+								{#if suggestion.history}
+									{@const h = suggestion.history}
+									<span>
+										{h.catalog
+											? workspace.t('ui.ws.invoice.suggestion_tariff', { count: h.count })
+											: workspace.t('ui.ws.invoice.suggestion_last', {
+													count: h.count,
+													date: workspace.i18n.date(h.last),
+												})}
+									</span>
+								{/if}
+							</span>
 						</span>
 					</button>
 				</li>
