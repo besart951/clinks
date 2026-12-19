@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
-	import { klvCategories } from '@clinks/domain/care-services';
+	import { klvCategories, type KlvCategory } from '@clinks/domain/care-services';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -11,11 +11,18 @@
 	/** A service done beyond the order: its category and what it was. */
 	let {
 		disabled,
+		initialCategory = 'b',
 		onadd,
-	}: { disabled: boolean; onadd: (input: { category: string; activity: string }) => Promise<void> | void } = $props();
+	}: {
+		initialCategory?: KlvCategory;
+		disabled: boolean;
+		onadd: (input: { category: string; activity: string }) => Promise<void> | void;
+	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
-	let category = $state('b'),
+	// The initial suggestion is editable and belongs only to this visit.
+	// svelte-ignore state_referenced_locally
+	let category = $state<string>(initialCategory),
 		activity = $state('');
 
 	async function submit(event: SubmitEvent) {
@@ -26,10 +33,11 @@
 	}
 </script>
 
-<form class="mt-3 grid gap-3 @sm:grid-cols-2" onsubmit={submit}>
+<form class="mt-3 grid min-w-0 grid-cols-1 gap-3" onsubmit={submit}>
 	<FormField id="{uid}-cat" label={workspace.t('ui.ws.care.category')}>
 		<Choice
 			id="{uid}-cat"
+			class="min-h-8 w-full min-w-0 whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
 			bind:value={category}
 			options={klvCategories.map((value) => ({ value, label: workspace.t(klvCategoryLabels[value]) }))}
 		/>

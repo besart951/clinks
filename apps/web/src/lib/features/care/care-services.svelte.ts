@@ -14,6 +14,7 @@ import {
 	type VisitService,
 } from '@clinks/domain/care-services';
 import { addMonths, startOfMonth, toCalendarDate } from '@clinks/domain/dates';
+import { missingVisitServices } from '@clinks/domain/missing-services';
 import { calendarDateIn, calendarDatesIn } from '@clinks/domain/spitex-release';
 import type { AppointmentId, PartyId } from '@clinks/domain/ids';
 import type { Party } from '@clinks/domain/party';
@@ -242,6 +243,24 @@ export class CareMonths {
 	get open(): number {
 		return this.rows.filter((row) => !row.closed).length;
 	}
+
+	/** Include clients with no recorded services at all, even when the billing table is empty. */
+	readonly missing = $derived.by(() => {
+		const data = this.resource.data;
+		const tenantId = this.#workspace.session.tenant?.id;
+		if (!data || !tenantId) return [];
+		const scope = { tenantId, month: this.month, timeZone: careTimeZone(this.#workspace) };
+		const names = new Map(
+			data.parties.filter((party) => party.tenantId === tenantId).map((party) => [party.id, party.displayName]),
+		);
+		const closed = new Set(
+			data.months.filter((row) => row.tenantId === tenantId && row.month === this.month).map((row) => row.partyId),
+		);
+		return missingVisitServices(scope, data.visits, data.services).flatMap(({ visit, partyId, category }) => {
+			const client = names.get(partyId);
+			return client ? [{ visit, client, category, closed: closed.has(partyId) }] : [];
+		});
+	});
 
 	close(row: ClientMonthRow, reason: string) {
 		return this.#workspace.api.careMonths.create({

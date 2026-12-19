@@ -94,6 +94,11 @@ for (const width of [1440, 390]) {
 
 test('lets readers filter without closing or reopening any month', { tag: '@spitex' }, async ({ page }) => {
 	await threeClients(page, true);
+	const gaps = page.locator('details').filter({ hasText: 'Fehlende Leistungsnachweise' });
+	await gaps.locator('summary').click();
+	await expect(gaps.getByRole('listitem').first()).toBeVisible();
+	await expect(gaps.getByRole('button')).toHaveCount(0);
+	await gaps.locator('summary').click();
 	await page.getByRole('radio', { name: 'Offen' }).click();
 	await expect(page.getByText(/Gefiltert · 2 von 3/)).toBeVisible();
 	await expect(page.getByRole('checkbox')).toHaveCount(0);

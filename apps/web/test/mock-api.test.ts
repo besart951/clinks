@@ -147,6 +147,35 @@ describe('mock API', () => {
 		},
 	);
 
+	it('recomputes missing records on sync, removal and month closure even without a billing row', async () => {
+		const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		const { db, api, context } = env;
+		const tenant = db.table('tenants').find((t) => t.id === context.tenantId())!;
+		const line = db.table('visitServices').find((row) => row.tenantId === tenant.id)!;
+		const visit = db.table('appointments').find((row) => row.id === line.appointmentId)!;
+		const months = new CareMonths({ db, api, session: { user, tenant } });
+		months.month = '2026-11-01';
+		db.replace('appointments', [{ ...visit, start: '2026-11-01T07:30:00Z' }]);
+		db.replace('visitServices', []);
+		const disconnect = months.resource.connect();
+		try {
+			await expect.poll(() => months.missing.length).toBe(1);
+			expect(months.rows).toHaveLength(0);
+			expect(months.missing[0].closed).toBe(false);
+			db.merge({ visitServices: [line] });
+			await expect.poll(() => months.missing.length).toBe(0);
+			await months.close(months.rows[0], 'Abschluss');
+			db.replace('visitServices', []);
+			db.touch('visitServices');
+			await expect.poll(() => months.missing[0]?.closed).toBe(true);
+			db.replace('parties', []);
+			db.touch('parties');
+			await expect.poll(() => months.missing.length).toBe(0);
+		} finally {
+			disconnect();
+		}
+	});
+
 	it.each(['account', 'tenant'])('stops a notification batch after a change of %s', async (change) => {
 		const user = env.as('besi@stille.ch', 'Stille Physio');
 		const people = (await env.api.people()).map(({ id }) => id).filter((id) => id !== user.id);

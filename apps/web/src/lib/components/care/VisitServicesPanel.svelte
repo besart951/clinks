@@ -11,7 +11,7 @@
 	import OutsideServiceForm from './OutsideServiceForm.svelte';
 
 	/** The checklist of one visit: the order's items, what was done beyond them, and what is billed. */
-	let { visit }: { visit: Appointment } = $props();
+	let { visit, initialCategory }: { visit: Appointment; initialCategory?: KlvCategory } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	// The sheet re-creates the panel per visit.
@@ -83,7 +83,7 @@
 					{#each outside as entry (entry.key)}{@render line(entry)}{/each}
 				</ul>
 			{/if}
-			{#if !model.locked}<OutsideServiceForm disabled={model.busy} onadd={add} />{/if}
+			{#if !model.locked}<OutsideServiceForm {initialCategory} disabled={model.busy} onadd={add} />{/if}
 		</section>
 		{#if model.error}<p class="text-destructive text-sm" role="alert">{model.error}</p>{/if}
 		<section aria-labelledby="{uid}-billed" class="bg-muted/50 rounded-lg border px-4 py-3">
