@@ -52,10 +52,19 @@ test(
 		const captions = page.locator('summary', { hasText: 'Untertitel (WebVTT)' });
 		await captions.evaluate((row) => row.scrollIntoView({ block: 'center' }));
 		expect((await captions.boundingBox())?.height).toBeGreaterThanOrEqual(32);
-		await captions.tap();
 		const field = page.getByLabel('Untertitel (WebVTT)');
-		await expect(field).toBeVisible();
+		// Complete each input path separately. A touch activation can still be pending on the next keyup.
 		await captions.press('Space');
+		await expect(field).toBeVisible();
+		await page.keyboard.press('Tab');
+		await expect(field).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(captions).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(field).toBeHidden();
+		await captions.tap();
+		await expect(field).toBeVisible();
+		await captions.tap();
 		await expect(field).toBeHidden();
 		await page.setViewportSize(viewport);
 		const title = page.getByLabel('Titel', { exact: true });
