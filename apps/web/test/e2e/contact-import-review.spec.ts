@@ -15,6 +15,22 @@ test(
 		const header = 'Vorname;Nachname;E-Mail;Ort';
 		await text.fill(header);
 		await expect(dialog.getByText(/unter der Kopfzeile/)).toBeVisible();
+		const rows = Array.from({ length: 16 }, (_, i) => 'Lea;Prüfung' + i + ';;Bern');
+		await text.fill([header, ...rows].join('\n'));
+		await text.press('Tab');
+		const longPreview = dialog.getByRole('list', { name: /16 von 16 Zeilen/ });
+		await expect(longPreview).toBeFocused();
+		await expect(longPreview.getByRole('listitem')).toHaveCount(16);
+		await longPreview.press('End');
+		await expect
+			.poll(() =>
+				longPreview.evaluate(
+					(el) => el.scrollHeight > el.clientHeight && el.scrollHeight - el.clientHeight - el.scrollTop < 2,
+				),
+			)
+			.toBe(true);
+		await longPreview.press('Tab');
+		await expect(longPreview).not.toBeFocused();
 		const csv = [
 			header,
 			'Lea;Importtest;lea.importtest@example.ch;Bern',

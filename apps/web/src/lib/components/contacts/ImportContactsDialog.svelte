@@ -137,10 +137,11 @@
 						{workspace.t('ui.ws.contacts.import_unknown_labels', { names: parsed.unknown.join(', ') })}
 					</p>
 				{/if}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users scroll the preview independently of the dialog.) -->
 				<ul
 					tabindex="0"
 					aria-labelledby={previewLabel}
-					class="bg-card max-h-48 divide-y overflow-y-auto rounded-[var(--detail-radius)] border text-sm"
+					class="bg-card focus-visible:outline-ring max-h-48 divide-y overflow-y-auto rounded-[var(--detail-radius)] border text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					{#each preview as row (row.index)}
 						<li class="flex items-start gap-2 px-3 py-2">
