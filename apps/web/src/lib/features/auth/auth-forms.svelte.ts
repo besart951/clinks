@@ -12,13 +12,35 @@ export function landingPath(session: Session): string {
 	return '/dashboard';
 }
 
+// Re-render only known account errors when the language changes. Keep other server messages intact.
+export function authMessage(workspace: Workspace, failure: unknown): string {
+	if (failure instanceof ApiError) {
+		const key = failure.serverCode;
+		switch (key) {
+			case 'error.invalid_credentials':
+			case 'error.invitation_expired':
+			case 'error.invitation_invalid':
+			case 'error.ws.invalid_code':
+			case 'error.reset_link_invalid':
+			case 'error.unauthorized':
+			case 'error.rate_limited':
+				return workspace.t(key);
+		}
+	}
+	return workspace.message(failure);
+}
+
 /** The sending state each sign-in form owns: whether it is busy, the error and the errors per field. */
 class Submission {
 	busy = $state(false);
-	serverCode = $state<string>();
-	error = $state('');
-	fields = $state<{ [field: string]: string }>({});
 	#workspace: Workspace;
+	#result = $state.raw<{ failure?: unknown }>({});
+	serverCode = $derived(this.#result.failure instanceof ApiError ? this.#result.failure.serverCode : undefined);
+	error = $derived.by(() => ('failure' in this.#result ? authMessage(this.#workspace, this.#result.failure) : ''));
+	fields = $derived.by((): Record<string, string> => {
+		const fields = 'failure' in this.#result ? this.#workspace.fieldErrors(this.#result.failure) : {};
+		return this.serverCode === 'error.ws.invalid_code' && fields.code ? { ...fields, code: this.error } : fields;
+	});
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
@@ -32,16 +54,12 @@ class Submission {
 
 	async run(action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
-		this.serverCode = undefined;
-		this.error = '';
-		this.fields = {};
+		this.#result = {};
 		try {
 			await action();
 			return true;
 		} catch (error) {
-			this.serverCode = error instanceof ApiError ? error.serverCode : undefined;
-			this.error = this.#workspace.message(error);
-			this.fields = this.#workspace.fieldErrors(error);
+			this.#result = { failure: error };
 			return false;
 		} finally {
 			this.busy = false;

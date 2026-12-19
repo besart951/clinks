@@ -1,6 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers';
 test.skip(!!process.env.VITE_API_URL, 'Uses the populated workspace in the browser demo.');
+
+async function changeLanguage(page: Page, locale: 'en-US' | 'de-CH') {
+	const english = locale === 'en-US';
+	await page
+		.getByRole('button', { name: english ? /^Sprachen/ : /^Languages/ })
+		.first()
+		.click();
+	await page.getByRole('menuitemradio', { name: english ? 'English' : /Deutsch/ }).click();
+}
+
 for (const expired of [false, true]) {
 	test('shows ' + (expired ? 'an expired' : 'a valid') + ' invitation at 320px', { tag: '@auth' }, async ({ page }) => {
 		await signIn(page);
@@ -42,6 +52,11 @@ test(
 		await page.getByRole('button', { name: 'Bestätigen' }).click();
 		await expect(code).toHaveAttribute('aria-invalid', 'true');
 		await expect(code).toBeFocused();
+		await changeLanguage(page, 'en-US');
+		await expect(code).toHaveAccessibleDescription('The code is invalid.');
+		await expect(code).toHaveValue('111222');
+		await changeLanguage(page, 'de-CH');
+		await expect(code).toHaveAccessibleDescription('Der Code ist ungültig.');
 		await code.fill('000000');
 		await page.getByRole('button', { name: 'Bestätigen' }).click();
 		await page.getByLabel('Mandantenname').fill('Beispiel'.repeat(9));
@@ -54,5 +69,45 @@ test(
 		await page.getByRole('button', { name: 'Später einladen' }).click();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await expect(page.getByRole('button', { name: 'Arbeitsbereich erstellen' })).toBeInViewport();
+	},
+);
+
+test('keeps the reason for an invalid invitation in the selected language', { tag: '@auth' }, async ({ page }) => {
+	await page.goto('/#/invitation/01904200-4910-7000-8000-000000012311');
+	const failure = page.getByRole('alert');
+	await expect(failure).toContainText('Die Einladung ist ungültig.');
+	await changeLanguage(page, 'en-US');
+	await expect(failure).toContainText('The invitation is invalid.');
+	await expect(failure).toContainText('Ask the person who invited you');
+	await expect(page.getByRole('button', { name: 'Accept invitation' })).toHaveCount(0);
+});
+
+test(
+	'switches languages on sign-in and reset errors without clearing or submitting the form',
+	{ tag: '@auth' },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 740 });
+		await page.goto('/#/login');
+		const email = 'anna.muster@example.org';
+		await page.getByLabel('E-Mail-Adresse').fill(email);
+		await page.getByLabel('Passwort', { exact: true }).fill('NurEinBeispiel');
+		await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+		await expect(page.getByRole('alert')).toContainText('E-Mail oder Passwort ist ungültig.');
+		await changeLanguage(page, 'en-US');
+		await expect(page.getByRole('alert')).toContainText('Email or password is invalid.');
+		await expect(page.getByLabel('Email address')).toHaveValue(email);
+		await changeLanguage(page, 'de-CH');
+		await page.getByRole('link', { name: 'Passwort vergessen?' }).click();
+		await page.getByLabel('E-Mail-Adresse').fill('besi@stille.ch');
+		await page.getByRole('button', { name: 'Code senden' }).click();
+		const code = page.getByLabel('Code', { exact: true });
+		await code.fill('111222');
+		await page.getByLabel('Neues Passwort', { exact: true }).fill('Beispiel2026!');
+		await page.getByRole('button', { name: 'Passwort setzen' }).click();
+		await expect(code).toBeFocused();
+		await changeLanguage(page, 'en-US');
+		await expect(code).toHaveAccessibleDescription('The code is invalid.');
+		await expect(page.getByText(/Der Code ist ungültig/)).toHaveCount(0);
+		await expect(code).toHaveValue('111222');
 	},
 );

@@ -89,6 +89,8 @@
 					>
 						<Input
 							id="code"
+							aria-invalid={!!form.fields.code}
+							aria-describedby={form.fields.code ? 'code-error' : 'code-hint'}
 							name="code"
 							class="font-mono text-base tracking-widest tabular-nums"
 							required

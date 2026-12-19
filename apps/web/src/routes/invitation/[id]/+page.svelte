@@ -1,6 +1,7 @@
 <script lang="ts">
 	import MailOpen from '@lucide/svelte/icons/mail-open';
 	import Link2Off from '@lucide/svelte/icons/link-2-off';
+	import { authMessage } from '#lib/features/auth/auth-forms.svelte';
 	import { ApiError } from '#lib/data/api-error';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import { onMount } from 'svelte';
@@ -20,7 +21,8 @@
 	// The demo links by invitation id, the real mail by a one-time token.
 	const token = page.params.id ?? '';
 	let details = $state<InvitationDetails | null>(null);
-	let error = $state('');
+	let problem = $state.raw<unknown>(null);
+	let error = $derived(problem ? authMessage(workspace, problem) : '');
 	let unavailable = $state(false);
 	let firstName = $state('');
 	let lastName = $state('');
@@ -31,7 +33,7 @@
 		try {
 			details = await workspace.auth.invitationDetails(token);
 		} catch (failure) {
-			error = workspace.message(failure);
+			problem = failure;
 			unavailable =
 				failure instanceof ApiError &&
 				(failure.code === 'not_found' ||
@@ -43,7 +45,7 @@
 	async function accept(event: SubmitEvent) {
 		event.preventDefault();
 		if (!details || busy) return;
-		error = '';
+		problem = null;
 		busy = true;
 		try {
 			const accepted = await workspace.auth.acceptInvitation(token, {
@@ -66,7 +68,7 @@
 			toast.success(workspace.t('ui.ws.invitation.accepted_login'));
 			await navigate('/login');
 		} catch (failure) {
-			error = workspace.message(failure);
+			problem = failure;
 			if (
 				failure instanceof ApiError &&
 				(failure.code === 'not_found' ||

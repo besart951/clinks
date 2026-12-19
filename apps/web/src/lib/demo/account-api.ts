@@ -17,7 +17,7 @@ import type { Permission, PlanCode } from '@clinks/domain/modules';
 import type { Invitation, Membership, NotificationPreferences, Role, Tenant, User } from '@clinks/domain/tenancy';
 import { stamp, type WorkspaceCache } from '../data/database.ts';
 import { accountSnapshot, exportTenantRows, storageView } from '../data/account-reads.ts';
-import { ApiError } from '../data/api-error.ts';
+import { ApiError, type ErrorCode } from '../data/api-error.ts';
 import { appendAudit, validationError } from '../data/repository.ts';
 import { starterTableNames, type StarterRows } from '../data/starter-data.ts';
 import type { NewTenant } from '../session/auth-gateway.ts';
@@ -81,15 +81,14 @@ export class AccountApi implements AccountOperations {
 	signIn(email: string, password: string): Promise<User> {
 		return this.#db.request(() => {
 			const user = this.#db.table('users').find((row) => row.email.toLowerCase() === email.trim().toLowerCase());
-			if (!user || user.password !== password)
-				throw new ApiError('unauthorized', this.#localize('error.invalid_credentials'));
+			if (!user || user.password !== password) throw this.#authError('unauthorized', 'error.invalid_credentials');
 			return user;
 		});
 	}
 
 	verifyTwoFactor(code: string): Promise<void> {
 		return this.#db.request(() => {
-			if (code.trim() !== '123456') throw new ApiError('validation', this.#localize('error.ws.invalid_code'));
+			if (code.trim() !== '123456') throw this.#authError('validation', 'error.ws.invalid_code');
 		});
 	}
 
@@ -126,7 +125,7 @@ export class AccountApi implements AccountOperations {
 
 	verifyEmail(userId: UserId, code: string): Promise<User> {
 		return this.#db.request(() => {
-			if (code.trim() !== '000000') throw new ApiError('validation', this.#localize('error.ws.invalid_code'));
+			if (code.trim() !== '000000') throw this.#authError('validation', 'error.ws.invalid_code');
 			return this.#patchUser(userId, { emailVerified: true });
 		}, ['users']);
 	}
@@ -139,7 +138,7 @@ export class AccountApi implements AccountOperations {
 	resetPassword(email: string, code: string, password: string): Promise<void> {
 		return this.#db.request(() => {
 			if (code.trim() !== '000000') {
-				throw new ApiError('validation', this.#localize('error.ws.invalid_code'), {
+				throw this.#authError('validation', 'error.ws.invalid_code', {
 					code: this.#localize('error.ws.invalid_code'),
 				});
 			}
@@ -372,7 +371,7 @@ export class AccountApi implements AccountOperations {
 		return this.#db.request(() => {
 			const tenantId = this.#authorize('team.manage');
 			const invitation = this.#db.table('invitations').find((row) => row.id === id && row.tenantId === tenantId);
-			if (!invitation) throw new ApiError('not_found', this.#localize('error.invitation_invalid'));
+			if (!invitation) throw this.#authError('not_found', 'error.invitation_invalid');
 			this.#db.replace(
 				'invitations',
 				this.#db.table('invitations').map((row) => (row.id === id ? { ...row, status: 'revoked' as const } : row)),
@@ -388,9 +387,8 @@ export class AccountApi implements AccountOperations {
 		return this.#db.request(() => {
 			const invitation = this.#db.table('invitations').find((row) => row.id === id);
 			if (!invitation || invitation.status !== 'pending')
-				throw new ApiError('not_found', this.#localize('error.invitation_invalid'));
-			if (new Date(invitation.expiresAt) < new Date())
-				throw new ApiError('validation', this.#localize('error.invitation_expired'));
+				throw this.#authError('not_found', 'error.invitation_invalid');
+			if (new Date(invitation.expiresAt) < new Date()) throw this.#authError('validation', 'error.invitation_expired');
 			return {
 				invitation,
 				tenantName: this.#db.table('tenants').find((row) => row.id === invitation.tenantId)?.name ?? '',
@@ -407,9 +405,8 @@ export class AccountApi implements AccountOperations {
 	): Promise<Membership> {
 		return this.#db.request(() => {
 			const invitation = this.#db.table('invitations').find((row) => row.id === id && row.status === 'pending');
-			if (!invitation) throw new ApiError('not_found', this.#localize('error.invitation_invalid'));
-			if (new Date(invitation.expiresAt) < new Date())
-				throw new ApiError('validation', this.#localize('error.invitation_expired'));
+			if (!invitation) throw this.#authError('not_found', 'error.invitation_invalid');
+			if (new Date(invitation.expiresAt) < new Date()) throw this.#authError('validation', 'error.invitation_expired');
 			let user = this.#db.table('users').find((row) => row.email === invitation.email);
 			if (!user) {
 				user = stamp<User>({
@@ -815,6 +812,11 @@ export class AccountApi implements AccountOperations {
 
 	#storageRow(tenantId: TenantId) {
 		return this.#db.table('storageSettings').find((row) => row.tenantId === tenantId);
+	}
+
+	// Keep the stable code just as the API does. Open forms can be translated after the response arrives.
+	#authError(code: ErrorCode, key: string, fields: Record<string, string> = {}) {
+		return new ApiError(code, this.#localize(key), fields, key);
 	}
 
 	#localize(key: string) {
