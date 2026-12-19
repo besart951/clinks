@@ -75,9 +75,11 @@ Workflow files under `.github/workflows` are maintained by hand (agents in sandb
 
 The prototype is the web app in one self-contained HTML file on the in-browser mock (demo sign-in, see
 [apps/web/AGENTS.md](apps/web/AGENTS.md)), for showing and reviewing the UI without a backend. Every tool builds it the
-same way: `pnpm build:artifact`. After each push to `main`, `.github/workflows/prototype.yml` builds it on GitHub's
-runners and publishes it to GitHub Pages: <https://besart951.github.io/clinks/>. Agents do not publish it by hand;
-a Claude session may additionally republish it as a claude.ai artifact when the owner asks.
+same way with `pnpm build:artifact`. Open `apps/web/build-artifact/index.html`, choose a demo account under
+«Demo-Zugänge» and sign in. The mock follows the browser's online status, even when all data stays local.
+The quality workflow deploys the application separately. This checkout has no GitHub Pages workflow.
+Agents do not publish the prototype by hand.
+A Claude session may additionally republish it as a claude.ai artifact when the owner asks.
 
 ## Skills
 
@@ -87,7 +89,9 @@ that are not Baseline widely available, and name the applied guides in the PR. S
 and test-only work. Update with `pnpx modern-web-guidance@latest update`. If your tool cannot load skills, read
 `.agents/skills/modern-web-guidance/SKILL.md` directly.
 
-For UI changes, follow the [desktop and mobile review](docs/design-system/responsive-review.md) and verify the opened interaction with populated data.
+For UI changes, follow the [web standards](docs/design-system/web-standard.md) and the
+[desktop and mobile review](docs/design-system/responsive-review.md). Verify the opened interaction with populated
+test data, correct findings and review the updated images before submitting the comparison.
 
 ## Phases
 
@@ -256,6 +260,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] Leere Zusatzfelder und Adressen im Kontaktformular über «Feld hinzufügen» einblenden.
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
 - [x] Gemeinsamer PDF-Renderer für A4-Verträge, PDF-Formularfelder und Unterschriftsnachweise mit Word-Import. [#204](https://github.com/besart951/clinks/issues/204)
+- [x] Webreview · Gestaltungsregeln und Bildvergleiche aller acht Webphasen mit [Prüfprotokoll](docs/design-system/web-abnahme.md). [#637](https://github.com/besart951/clinks/issues/637)
 - [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](docs/product/vertraege.md)
 - [x] Vertragsvorlagen, unveränderliche Ausstellungen und Signaturen sind nach Mandant und Fachbereich geschützt. Bestehende Physio-Verträge behalten ihre Links und signierten Originale.
 

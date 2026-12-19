@@ -51,6 +51,11 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 
 For new or redesigned detail pages, follow the owner's [compact detail page pattern](../../docs/design-system/clinks/README.md#compact-detail-pages). Use the contact page as the reference. Keep unrelated screens unchanged unless requested.
 
+Follow the [web standards](../../docs/design-system/web-standard.md) and [review examples](../../docs/design-system/web-abnahme.md).
+For a new page, dialog or sheet, include the entry in the [web inventory](../../docs/design-system/web-inventar.md).
+Check the populated interaction on desktop and mobile after each correction. Inspect the actual picture, including
+icons, field actions, focus, long values, overlays and errors. Use synthetic data and keep access links out of screenshots.
+
 - Use the shadcn-svelte components in `packages/ui/src/lib/components/ui` first; add a missing one there with the
   shadcn-svelte CLI instead of hand-rolling it. App-specific building blocks go in `packages/ui/src/lib/kit`.
 - Tailwind utilities, tokens from the design system ([docs/design-system](../../docs/design-system)); accessible
