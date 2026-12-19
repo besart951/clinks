@@ -33,6 +33,14 @@ for (const [width, height] of [
 		await sharing.click();
 		await expect(embed).toHaveCount(0);
 		const emails = page.getByLabel('Benachrichtigungsadressen');
+		const phone = page.getByLabel('Öffentliche Praxistelefonnummer');
+		const emailBox = await emails.evaluate((el) => {
+			const { height, y } = el.parentElement!.getBoundingClientRect();
+			return { height, y };
+		});
+		const telephone = (await phone.boundingBox())!;
+		expect(telephone.height).toBe(emailBox.height);
+		if (width === 1440) expect(Math.abs(telephone.y - emailBox.y)).toBeLessThanOrEqual(1);
 		await emails.fill('empfang@praxis-test.ch');
 		await emails.press('Enter');
 		await expect(page.getByRole('button', { name: 'empfang@praxis-test.ch entfernen' })).toBeVisible();

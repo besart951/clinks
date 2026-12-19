@@ -156,6 +156,7 @@
 						<Input
 							id="{uid}-phone"
 							type="tel"
+							class="min-h-11"
 							autocomplete="tel"
 							maxlength={50}
 							aria-describedby="{uid}-phone-hint"
