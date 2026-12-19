@@ -47,9 +47,6 @@
   "apps/web/src/lib/components/contracts/FieldInput.svelte": {
     "props": 5
   },
-  "apps/web/src/lib/components/contracts/GuestSigningPage.svelte": {
-    "state": 9
-  },
   "apps/web/src/lib/components/contracts/PdfSurface.svelte": {
     "props": 8
   },

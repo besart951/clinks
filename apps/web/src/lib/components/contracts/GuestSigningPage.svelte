@@ -19,8 +19,7 @@
 	const model = () => new GuestSigning(token),
 		m = model(),
 		uid = $props.id();
-	let code = $state(''),
-		reason = $state(''),
+	let reason = $state(''),
 		now = $state(Date.now()),
 		pageIndex = $state(0),
 		renderFailed = $state(false),
@@ -52,8 +51,16 @@
 		active = null;
 		pendingField = null;
 		reason = '';
-		code = '';
+		m.code = '';
 	});
+	async function verify(event: SubmitEvent) {
+		event.preventDefault();
+		await m.verify();
+		if (m.invalidCode) {
+			await tick();
+			document.getElementById(uid + '-code')?.focus();
+		}
+	}
 	async function edit(field: ContractFieldDefinition) {
 		if (!m.documentVisible) return;
 		if (field.overlay && field.overlay.pageIndex !== pageIndex) {
@@ -152,24 +159,25 @@
 				<MailCheck aria-hidden="true" class="size-5 shrink-0" />{m.view.practiceName}
 			</p>
 			<h1>{m.lang.t('ui.ws.guest_sign.verify')}</h1>
-			<form
-				class="sign-card"
-				onsubmit={(e) => {
-					e.preventDefault();
-					void m.verify(code);
-				}}
-			>
+			<form class="sign-card" onsubmit={verify}>
 				<p>{m.lang.t('ui.ws.booking.code_sent', { email: m.view.maskedEmail })}</p>
 				<label>
 					{m.lang.t('ui.ws.booking.code')}<input
 						required
-						bind:value={code}
+						id={uid + '-code'}
+						bind:value={m.code}
+						aria-invalid={m.invalidCode}
+						aria-describedby={m.invalidCode ? uid + '-code-error' : undefined}
+						oninput={() => (m.invalidCode = false)}
 						pattern={'[0-9]{6}'}
 						inputmode="numeric"
 						autocomplete="one-time-code"
 						maxlength="6"
 					/>
 				</label>
+				{#if m.invalidCode}
+					<p id={uid + '-code-error'} role="alert">{m.lang.t('ui.ws.booking.bad_code')}</p>
+				{/if}
 				<button type="submit" class="primary" disabled={m.busy}>{m.lang.t('ui.ws.guest_sign.verify')}</button>
 				<button type="button" disabled={m.busy || cooldown > 0} onclick={() => m.resend()}>
 					{m.lang.t('ui.ws.booking.resend')}{cooldown ? ' (' + cooldown + ' s)' : ''}

@@ -214,6 +214,9 @@
 	font-size: 1.125rem;
 	font-variant-numeric: tabular-nums;
 }
+.sign-stage input[aria-invalid='true'] {
+	border-color: var(--destructive);
+}
 .sign-stage .primary {
 	display: flex;
 	align-items: center;

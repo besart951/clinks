@@ -97,8 +97,20 @@ for (const [width, height] of [
 		await recipient(page, true);
 		await expect(page.getByText(/t\*\*\*@example.ch/)).toBeVisible();
 		await expect(page.getByText('Vereinbarung für den Empfang.')).toHaveCount(0);
-		await page.getByLabel('Sechsstelliger Bestätigungscode').fill('000000');
-		await page.getByRole('button', { name: 'E-Mail bestätigen' }).click();
+		const code = page.getByLabel('Sechsstelliger Bestätigungscode');
+		const verify = page.getByRole('button', { name: 'E-Mail bestätigen' });
+		await code.fill('111111');
+		await verify.click();
+		await expect(code).toBeFocused();
+		await expect(code).toHaveAccessibleDescription('Der Code stimmt nicht. Prüfe die sechs Ziffern.');
+		await expect(code).toHaveAttribute('aria-invalid', 'true');
+		await expect(page.getByRole('alert')).toBeInViewport();
+		await expect(page.getByText('Vereinbarung für den Empfang.')).toHaveCount(0);
+		await code.fill('000000');
+		await expect(page.getByRole('alert')).toHaveCount(0);
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(code).toHaveAccessibleDescription('');
+		await verify.click();
 		await expect(page.getByRole('heading', { name: 'Vertrag zur Behandlung' })).toBeVisible();
 		await expect(page.getByText('Wartet auf Praxis')).toBeVisible();
 		expect(
