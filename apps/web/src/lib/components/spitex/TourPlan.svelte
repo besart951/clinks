@@ -64,7 +64,7 @@
 	// svelte-ignore state_referenced_locally
 	const model = new PlanningModel(workspace, anchor, ondate);
 	/** People in rows and time running right reads like a tour plan; the columns view stays a choice. */
-	const axis = new AxisSetting(page.url, 'horizontal');
+	const axis = new AxisSetting(page, 'horizontal');
 	const zoom = new TimeZoom(workspace.platform.preferences);
 	const layout = new PlanLayout(workspace.platform.preferences);
 	const people = new PeopleDirectory(workspace);
@@ -237,9 +237,10 @@
 {/snippet}
 
 <div class="contents">
-	<!-- The week's release to the staff, before the tools of the day. -->
+	<!-- Keep the staff filter beside the release on phones so even «Today» leaves room for the date. -->
 	<div class="mb-3 flex flex-wrap items-center gap-2 empty:hidden">
 		<WeekRelease {model} {people} />
+		{#if !wide.current}<div class="ms-auto"><StaffMenu {model} {staff} {shown} /></div>{/if}
 	</div>
 
 	<!-- One line of tools: the period, the view, who is shown and «⋯» with printing, the week's load and the zoom. -->
@@ -253,7 +254,7 @@
 			zoom: wide.current ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined,
 		}}
 	>
-		{#snippet actions()}<StaffMenu {model} {staff} {shown} />{/snippet}
+		{#snippet actions()}{#if wide.current}<StaffMenu {model} {staff} {shown} />{/if}{/snippet}
 		{#snippet menu()}
 			<DropdownMenu.Item onclick={() => (reporting = true)}>
 				<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}

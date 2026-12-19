@@ -4,7 +4,8 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import * as Card from '@clinks/ui/components/ui/card';
-	import * as Table from '@clinks/ui/components/ui/table';
+	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
+	import type { TimeEntry } from '@clinks/domain/care';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -17,6 +18,7 @@
 	import { minutesToTime } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
+	type TimeRow = { entry: TimeEntry; planned: number };
 	let expanded = $state(false);
 	const workspace = useWorkspace();
 	const model = new TimeTrackingModel(workspace);
@@ -30,14 +32,61 @@
 		event.preventDefault();
 		void model.add();
 	}
+	function canDelete(entry: TimeEntry) {
+		return canWrite && entry.userId === workspace.session.user?.id;
+	}
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.spitex.time_tracking')} · CLinks</title></svelte:head>
 
+{#snippet date({ entry }: TimeRow)}
+	<time datetime={entry.date} class="whitespace-nowrap">{workspace.i18n.date(entry.date)}</time>
+{/snippet}
+
+{#snippet person(row: TimeRow)}
+	<span class="flex flex-wrap items-baseline justify-between gap-x-2">
+		<span class="font-medium wrap-anywhere">{people.get(row.entry.userId)?.name ?? '—'}</span>
+		<span class="text-muted-foreground text-xs @[40rem]:hidden">{@render date(row)}</span>
+	</span>
+{/snippet}
+
+{#snippet planned(row: TimeRow)}
+	<span class="text-muted-foreground tabular-nums">{row.planned ? minutesToTime(Math.round(row.planned)) : '–'}</span>
+{/snippet}
+
+{#snippet worked(row: TimeRow)}
+	<span class="tabular-nums">{minutesToTime(row.entry.minutes)}</span>
+	{#if row.planned}
+		<span class="ms-3 inline-flex items-baseline gap-1 @[40rem]:hidden">
+			<span class="text-muted-foreground">{workspace.t('ui.ws.spitex.planned')}</span>
+			{@render planned(row)}
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet description({ entry }: TimeRow)}<span class="text-muted-foreground wrap-anywhere">
+		{entry.description}
+	</span>{/snippet}
+
+{#snippet actionHeader()}<span class="sr-only">{workspace.t('ui.action')}</span>{/snippet}
+{#snippet action({ entry }: TimeRow)}
+	{#if canDelete(entry)}
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			class="touch-target"
+			onclick={() => model.remove(entry)}
+			aria-label={workspace.t('ui.ws.delete')}
+		>
+			<Trash2 class="size-3.5" />
+		</Button>
+	{/if}
+{/snippet}
+
 <ModuleGate module="spitex" permission="spitex.read">
 	<PageHeader title={workspace.t('ui.ws.module.spitex')} />
 	<SpitexNav />
-	<div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+	<div class="grid grid-cols-1 gap-3 lg:gap-5 {canWrite ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}">
 		{#if canWrite}
 			<Button
 				class="w-full lg:hidden"
@@ -71,48 +120,38 @@
 		{/if}
 		<AsyncView resource={model.resource}>
 			{#snippet children({ entries })}
-				<div class="bg-card min-w-0 rounded-xl border lg:col-start-1 lg:row-start-1">
-					<Table.Root>
-						<Table.Header>
-							<Table.Row>
-								<Table.Head>{workspace.t('ui.ws.calendar.date')}</Table.Head><Table.Head>
-									{workspace.t('ui.ws.calendar.people')}
-								</Table.Head><Table.Head class="text-right">{workspace.t('ui.ws.spitex.worked')}</Table.Head><Table.Head
-									class="hidden text-right sm:table-cell"
-								>
-									{workspace.t('ui.ws.spitex.planned')}
-								</Table.Head><Table.Head class="hidden md:table-cell">
-									{workspace.t('ui.ws.planner.description')}
-								</Table.Head><Table.Head class="w-10">
-									<span class="sr-only">{workspace.t('ui.action')}</span>
-								</Table.Head>
-							</Table.Row>
-						</Table.Header>
-						<Table.Body>
-							{#each entries as entry, index (entry.id)}
-								{@const planned = model.plannedMinutes(entry.userId, entry.date)}
-								<Table.Row class={index && entries[index - 1]?.date !== entry.date ? 'border-t-2' : ''}>
-									<Table.Cell>{workspace.i18n.date(entry.date)}</Table.Cell>
-									<Table.Cell>{people.get(entry.userId)?.name ?? '—'}</Table.Cell>
-									<Table.Cell class="text-right tabular-nums">{minutesToTime(entry.minutes)}</Table.Cell>
-									<Table.Cell class="text-muted-foreground hidden text-right tabular-nums sm:table-cell">
-										{planned ? minutesToTime(Math.round(planned)) : '–'}
-									</Table.Cell>
-									<Table.Cell class="text-muted-foreground hidden md:table-cell">{entry.description}</Table.Cell>
-									<Table.Cell>
-										{#if canWrite && entry.userId === workspace.session.user?.id}<Button
-												variant="ghost"
-												size="icon-xs"
-												onclick={() => model.remove(entry)}
-												aria-label={workspace.t('ui.ws.delete')}
-											>
-												<Trash2 class="size-3.5" />
-											</Button>{/if}
-									</Table.Cell>
-								</Table.Row>
-							{/each}
-						</Table.Body>
-					</Table.Root>
+				<div class="bg-card min-w-0 rounded-xl lg:col-start-1 lg:row-start-1">
+					<ResponsiveTable
+						rows={entries.map((entry) => ({ entry, planned: model.plannedMinutes(entry.userId, entry.date) }))}
+						key={(row) => row.entry.id}
+						label={workspace.t('ui.ws.spitex.time_tracking')}
+						columns={[
+							{ id: 'person', label: workspace.t('ui.ws.calendar.people'), cell: person, kind: 'primary' },
+							{ id: 'date', label: workspace.t('ui.ws.calendar.date'), cell: date, card: false },
+							{ id: 'worked', label: workspace.t('ui.ws.spitex.worked'), cell: worked, align: 'end' },
+							{
+								id: 'planned',
+								label: workspace.t('ui.ws.spitex.planned'),
+								cell: planned,
+								card: false,
+								align: 'end',
+							},
+							{
+								id: 'description',
+								label: workspace.t('ui.ws.planner.description'),
+								cell: description,
+								empty: (row) => !row.entry.description,
+							},
+							{
+								id: 'action',
+								label: workspace.t('ui.action'),
+								cell: action,
+								kind: 'warning',
+								header: actionHeader,
+								empty: (row) => !canDelete(row.entry),
+							},
+						]}
+					/>
 				</div>
 			{/snippet}
 		</AsyncView>

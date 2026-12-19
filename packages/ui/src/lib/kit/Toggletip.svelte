@@ -7,7 +7,7 @@
 	at a name or the full text is then reachable on touch and by keyboard too, not only by hovering.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { on } from 'svelte/events';
 	import Info from '@lucide/svelte/icons/info';
 
@@ -35,12 +35,34 @@
 		return probe.popover === 'hint';
 	})();
 
-	function beforeToggle(event: ToggleEvent) {
-		if (event.newState === 'open' && !hintSupported) (event.currentTarget as HTMLElement).popover = 'auto';
-	}
-
 	let anchor: HTMLButtonElement;
 	let panel: HTMLDivElement;
+	let removeEscape: (() => void) | undefined;
+	let dismissed = false;
+
+	function beforeToggle(event: ToggleEvent) {
+		removeEscape?.();
+		removeEscape = undefined;
+		if (event.newState !== 'open') return;
+		if (!hintSupported) panel.popover = 'auto';
+		// The browser dispatches toggle later. A fast Escape must reach us before the parent dialog.
+		removeEscape = on(window, 'keydown', closeHint, { capture: true });
+	}
+
+	function allowInterest() {
+		dismissed = false;
+	}
+
+	onMount(() => {
+		// A delayed hover scheduled before Escape must not open the same hint a second time.
+		const stop = on(panel, 'interest', (event) => {
+			if (dismissed) event.preventDefault();
+		});
+		return () => {
+			removeEscape?.();
+			stop();
+		};
+	});
 
 	// Close the help first. Escape must not also dismiss a parent sheet or dialog.
 	function closeHint(event: KeyboardEvent) {
@@ -48,21 +70,18 @@
 			return;
 		event.preventDefault();
 		event.stopPropagation();
+		dismissed = true;
 		panel.hidePopover();
 	}
 
 	$effect(() => {
 		if (!open) return;
-		const remove = on(document, 'keydown', closeHint, { capture: true });
 		// Scrolling a table or changing the zoom can move the trigger out of view.
 		const observer = new IntersectionObserver(([entry]) => {
 			if (entry && !entry.isIntersecting && panel?.matches(':popover-open')) panel.hidePopover();
 		});
 		observer.observe(anchor);
-		return () => {
-			remove();
-			observer.disconnect();
-		};
+		return () => observer.disconnect();
 	});
 
 	// `interestfor` is not in Svelte's element types yet; it opens the hint on hover, focus and long-press.
@@ -80,6 +99,8 @@
 	aria-label={label}
 	aria-expanded={open}
 	{...interest}
+	onpointerenter={allowInterest}
+	onfocus={allowInterest}
 	onclick={(event) => event.stopPropagation()}
 >
 	{#if trigger}{@render trigger()}{:else}<Info class="size-4" aria-hidden="true" />{/if}

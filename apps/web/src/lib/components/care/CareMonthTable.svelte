@@ -15,7 +15,7 @@
 	/**
 	 * One row per client: visits, ordered and recorded hours, deviation, amount and the month's state. Open months are
 	 * picked and closed together («Ausgewählte abschliessen»); the split per KLV category sits behind each «i». Below
-	 * 42rem of its own width each client is a card with one line «Verordnet · Erfasst · Abweichung».
+	 * 44rem of its own width each client is a card with one line «Verordnet · Erfasst · Abweichung».
 	 */
 	let {
 		rows,
@@ -132,9 +132,12 @@
 		tabindex="0"
 		role="region"
 		aria-labelledby="{uid}-caption"
-		class="bg-card hidden overflow-x-auto rounded-xl border @2xl:block"
+		class="bg-card hidden overflow-x-auto rounded-xl border @[44rem]:block"
 	>
-		<table class="w-full min-w-[46rem] text-sm">
+		<!-- Keep the status column in view beside an open sidebar. Preserve the outer gutters. -->
+		<table
+			class="w-full text-sm @max-[52rem]:[&_tr>:not(:first-child)]:ps-1.5 @max-[52rem]:[&_tr>:not(:last-child)]:pe-1.5"
+		>
 			<caption id="{uid}-caption" class="sr-only">{workspace.t('ui.ws.care.table_caption')}</caption>
 			<thead class="text-muted-foreground border-b text-left text-xs">
 				<tr>
@@ -156,7 +159,7 @@
 						{#if actions.canClose}<td class="ps-4 py-3">
 								{#if !row.closed}{@render pick(row)}{/if}
 							</td>{/if}
-						<th scope="row" class="px-4 py-3 text-left font-medium whitespace-nowrap">
+						<th scope="row" class="min-w-28 px-4 py-3 text-left font-medium wrap-anywhere">
 							<a class="hover:underline" href={href(`/spitex/clients/${row.partyId}`)}>{row.name}</a>
 						</th>
 						<td class="px-3 py-3 text-right tabular-nums">{row.visits}</td>
@@ -179,7 +182,7 @@
 		</table>
 	</div>
 
-	<ul class="grid gap-2 @2xl:hidden" aria-label={workspace.t('ui.ws.care.table_caption')}>
+	<ul class="grid gap-2 @[44rem]:hidden" aria-label={workspace.t('ui.ws.care.table_caption')}>
 		{#each rows as row (row.partyId)}
 			<li
 				class="bg-card flex items-start gap-3 rounded-xl border p-3 {selected.has(row.partyId) && !row.closed

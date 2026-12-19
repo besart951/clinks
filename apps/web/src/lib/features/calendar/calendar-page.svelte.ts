@@ -66,10 +66,10 @@ export class CalendarPage {
 	readonly #panels: CalendarPanels;
 	readonly #query: URLSearchParams;
 
-	constructor(workspace: Workspace, url: RouteUrl, panels: CalendarPanels) {
+	constructor(workspace: Workspace, route: { readonly url: RouteUrl }, panels: CalendarPanels) {
 		this.#workspace = workspace;
 		this.#panels = panels;
-		this.#query = routeQuery(url);
+		this.#query = routeQuery(route.url);
 		const { session } = workspace;
 		const preferences = workspace.platform.preferences;
 		const access = calendarAccess(session);
@@ -86,10 +86,10 @@ export class CalendarPage {
 			}),
 			onchange: (state) => {
 				preferences.write(rememberedViewKey, { display: state.display, unit: state.unit });
-				void setQuery(url, calendarQuery(state, access.types));
+				void setQuery(route.url, { ...calendarQuery(state, access.types), date: this.model.anchor });
 			},
 		});
-		this.axis = new AxisSetting(url);
+		this.axis = new AxisSetting(route);
 		this.zoom = new TimeZoom(preferences);
 		this.density = new CalendarDensity(preferences);
 		this.people = new PeopleDirectory(workspace);
@@ -332,8 +332,7 @@ export class CalendarPage {
 
 	/** A day of the month opens as a day. */
 	openDay(date: CalendarDate) {
-		this.period.setAnchor(date);
-		this.model.setUnit('day');
+		this.period.pick('day', date);
 	}
 
 	/** One's own visit opens its day in the list, with the address, the route and what to record. */

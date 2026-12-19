@@ -214,6 +214,15 @@ test('wraps the access explanation inside the weekly workload table', { tag: '@s
 			await page.keyboard.press('Escape');
 		}
 		await expect(tip).toBeHidden();
+		if (width !== 1440) {
+			// Keep the pointer on the trigger beyond its native 300 ms interest delay.
+			await page.waitForTimeout(450);
+			await expect(tip).toBeHidden();
+			await explain.click();
+			await expect(tip).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(tip).toBeHidden();
+		}
 		await expect(load).toBeVisible();
 	}
 });
@@ -235,5 +244,135 @@ test(
 			await page.keyboard.press('Escape');
 			await expect(tip).toBeHidden();
 		}
+	},
+);
+
+test('moves from the calendar tab to a visible toolbar control on a phone', { tag: '@calendar' }, async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	await page.goto('/#/calendar?view=calendar&unit=day&date=2026-11-24');
+	const current = page.getByRole('tab', { name: 'Kalender', selected: true });
+	const previous = page.getByRole('tabpanel').getByRole('button', { name: 'Zurück', exact: true });
+	await expect(previous).toBeVisible();
+	await current.press('Tab');
+	await expect(previous).toBeFocused();
+	await expect(previous).toBeInViewport({ ratio: 1 });
+	await page.emulateMedia({ forcedColors: 'active' });
+	await expect(previous).toHaveCSS('outline-style', 'solid');
+	await expect(previous).toHaveCSS('outline-width', '2px');
+	await previous.press('Shift+Tab');
+	await expect(current).toBeFocused();
+});
+
+test('shows a keyboard focus indicator on the selected help panel', { tag: '@shell' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/help');
+	const activeTab = page.getByRole('tab', { selected: true });
+	await activeTab.press('Tab');
+	const panel = page.getByRole('tabpanel');
+	await expect(panel).toBeFocused();
+	await expect(panel).toHaveCSS('outline-style', 'solid');
+	await expect(panel).toHaveCSS('outline-width', '2px');
+});
+
+test.describe('compact calendar actions', () => {
+	test.use({ hasTouch: true, viewport: { width: 320, height: 844 } });
+
+	test('leaves every tab and the final Sunday available to touch', { tag: '@calendar' }, async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/calendar?view=calendar&unit=month&date=2026-11-24&types=appointments');
+		const sunday = page.getByRole('button', { name: '06.12.2026', exact: true });
+		const tabs = page.getByRole('tablist', { name: 'Ansicht' });
+		const add = page.getByRole('button', { name: 'Neuer Termin', exact: true });
+		await expect(sunday).toBeVisible();
+		for (const width of [320, 360, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect(add).toBeInViewport({ ratio: 1 });
+			await expect(sunday).toBeInViewport({ ratio: 1 });
+			await expect.poll(() => tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+			await sunday.tap({ trial: true });
+		}
+		await sunday.tap();
+		await expect(page).toHaveURL(/date=2026-12-06/);
+		await expect(page).toHaveURL(/unit=day/);
+		await expect(page).toHaveURL(/types=appointments/);
+		await page.reload();
+		await expect(page.getByRole('button', { name: 'Sonntag, 6. Dezember', pressed: true })).toBeVisible();
+		await add.tap();
+		await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toBeVisible();
+		await expect(page.locator('#a-date')).toHaveValue('2026-12-06');
+	});
+
+	test(
+		'opens a task from the board header without covering column actions',
+		{ tag: ['@calendar', '@planner'] },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 720, height: 450 });
+			await signIn(page);
+			await page.goto('/#/calendar?view=board&types=tasks');
+			const add = page.getByRole('button', { name: 'Neue Aufgabe', exact: true });
+			const column = page.getByRole('button', { name: 'Aufgabe in «Ideen» hinzufügen', exact: true });
+			await expect(column).toBeVisible();
+			await expect(
+				page.getByRole('main').locator('header').getByRole('button', { name: 'Neue Aufgabe', exact: true }),
+			).toBeInViewport({ ratio: 1 });
+			await column.tap({ trial: true });
+			await add.tap();
+			await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeVisible();
+		},
+	);
+});
+
+test('keeps a new date and axis in the link when switching calendar views', { tag: '@calendar' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/calendar?view=calendar&unit=day&date=2026-11-24&types=appointments');
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await expect(page).toHaveURL(/date=2026-11-25/);
+	await page.getByRole('button', { name: 'Zeit von links nach rechts', exact: true }).click();
+	await expect(page).toHaveURL(/axis=horizontal/);
+	await expect(page).toHaveURL(/date=2026-11-25/);
+	await page.getByRole('tab', { name: 'Liste', exact: true }).click();
+	await expect(page).toHaveURL(/view=list/);
+	await expect(page).toHaveURL(/axis=horizontal/);
+	await page.getByRole('tab', { name: 'Kalender', exact: true }).click();
+	await expect(page).toHaveURL(/view=calendar/);
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Zeit von links nach rechts', pressed: true })).toBeVisible();
+	await expect(page).toHaveURL(/date=2026-11-25/);
+	await expect(page).toHaveURL(/types=appointments/);
+});
+
+test(
+	'leaves room for the team date and its picker away from today',
+	{ tag: ['@calendar', '@spitex'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex?date=2026-09-30');
+		const jump = page.getByRole('button', { name: /Datum wählen/ });
+		const staff = page.getByRole('button', { name: /Mitarbeitende .*von/ });
+		for (const width of [390, 320, 768, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect(staff).toHaveCount(1);
+			await expect(staff).toBeInViewport();
+			if (width < 768) {
+				await expect(jump).toHaveAccessibleName(/30.*September.*Datum wählen/);
+				await expect(jump).toBeInViewport();
+				await expect.poll(() => jump.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(44);
+				await expect
+					.poll(() =>
+						jump
+							.locator('[aria-live]')
+							.evaluate((el) => Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight)),
+					)
+					.toBeLessThanOrEqual(1);
+			}
+		}
+		await staff.click();
+		await expect(page.getByRole('menuitemcheckbox').first()).toBeVisible();
+		await page.keyboard.press('Escape');
+		await jump.click();
+		await expect(page.getByRole('dialog', { name: 'Datum wählen' })).toBeInViewport();
 	},
 );

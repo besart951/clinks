@@ -49,7 +49,7 @@
 				value={display}
 				class="min-h-10 flex-none gap-1.5 px-2.5 text-[13px] max-md:flex-1 md:min-h-7 [&_svg]:opacity-70"
 			>
-				<view.icon class="size-3.5" />{workspace.t(view.label)}
+				<view.icon class="hidden size-3.5 min-[24rem]:block" aria-hidden="true" />{workspace.t(view.label)}
 			</Tabs.Trigger>
 		{/each}
 	</Tabs.List>
@@ -62,7 +62,7 @@
 		activationMode="manual"
 	>
 		{@render header(list)}
-		<Tabs.Content value={model.display} class="min-w-0 outline-none">
+		<Tabs.Content value={model.display} tabindex={-1} class="min-w-0">
 			{@render children()}
 		</Tabs.Content>
 	</Tabs.Root>

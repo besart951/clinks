@@ -6,7 +6,6 @@
 	import { isoWeek } from '@clinks/domain/dates';
 	import type { CalendarDate } from '@clinks/domain/records';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import Segments from '#lib/components/common/Segments.svelte';
@@ -41,7 +40,7 @@
 	let taskLayer = $state<TaskLayer>();
 	let plan = $state<TourPlan>();
 	let own = $state<OwnVisits>();
-	const page = new CalendarPage(workspace, route.url, {
+	const page = new CalendarPage(workspace, route, {
 		show: (appointment, draft) => sheet?.show(appointment, draft),
 		newVisit: () => plan?.createVisit(),
 		newTask: () => taskLayer?.create(),
@@ -129,7 +128,7 @@
 {/snippet}
 
 <!-- Beside the one primary action: the other things to start from here, on a phone in the toolbar's «⋯». -->
-{#snippet moreItems()}<CalendarActions {page} menu onprint={() => own?.print()} />{/snippet}
+{#snippet moreItems()}<CalendarActions {page} mode="menu" onprint={() => own?.print()} />{/snippet}
 
 <svelte:head><title>{workspace.t('ui.ws.module.calendar')} · CLinks</title></svelte:head>
 
@@ -145,7 +144,8 @@
 				<PageHeader title={workspace.t('ui.ws.module.calendar')} about={page.about}>
 					{#snippet context()}<FieldSwitch {model} />{/snippet}
 					{#snippet actions()}
-						{#if wide.current}{@render views?.()}<CalendarActions {page} onprint={() => own?.print()} />{/if}
+						{#if wide.current}{@render views?.()}{/if}
+						<CalendarActions {page} mode={wide.current ? 'full' : 'compact'} onprint={() => own?.print()} />
 					{/snippet}
 				</PageHeader>
 				{#if !wide.current && views}<div class="mb-3">{@render views()}</div>{/if}
@@ -216,9 +216,6 @@
 			people={people.people}
 			appointments={model.resource.data?.appointments ?? []}
 		/>
-		{#if page.canCreate}
-			<FloatingAddButton label={workspace.t(page.newLabel)} onclick={() => page.newItem()} />
-		{/if}
 	</div>
 	{#if tasks}
 		<TaskLayer

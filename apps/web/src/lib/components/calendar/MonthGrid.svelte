@@ -51,7 +51,7 @@
 	}
 </script>
 
-<div {@attach (frame) => input.watch(frame)} class="mb-14 overflow-hidden rounded-xl border md:mb-0">
+<div {@attach (frame) => input.watch(frame)} class="overflow-hidden rounded-xl border">
 	<div
 		class="grid border-b text-center text-xs font-medium"
 		style:grid-template-columns="repeat({weekdays.length}, minmax(0, 1fr))"

@@ -52,6 +52,15 @@ test('planners see the month per client and close it with a reason', { tag: '@sp
 	await expect(page.getByText('Zulasten Krankenkasse')).toBeVisible();
 	await shot(page, `month-${page.viewportSize()!.width}`);
 
+	// Keep the status visible alongside the amount, even when the sidebar takes up part of the tablet.
+	const desktop = page.viewportSize()!;
+	for (const width of [1024, 1080, 1152]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(table.getByRole('columnheader', { name: 'Status' })).toBeInViewport({ ratio: 1 });
+		await expect.poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+	}
+	await page.setViewportSize(desktop);
+
 	// Hours instead of minutes; the split per category sits behind the «i».
 	await expect(table.getByText(/ min$/)).toHaveCount(0);
 	const row = table.getByRole('row').filter({ hasText: 'Begründung nötig' }).first();

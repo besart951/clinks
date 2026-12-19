@@ -23,8 +23,20 @@ test('records time above a long mobile list and keeps drafts across resizing', {
 		await expect(minutes).toBeHidden();
 	}
 	await toggle.click();
-	await page.locator('#te-description').fill('Abendrunde');
+	const note = 'Abendrunde ' + 'Einsatzrapport'.repeat(5);
+	await page.locator('#te-description').fill(note);
 	await page.locator('form').getByRole('button', { name: 'Speichern' }).click();
-	await page.setViewportSize({ width: 1024, height: 900 });
-	await expect(page.getByRole('row').filter({ hasText: 'Abendrunde' })).toContainText('01:15');
+	const region = page.getByRole('region', { name: 'Zeiterfassung', exact: true });
+	const saved = region.getByRole('row').filter({ hasText: note });
+	for (const width of [1024, 1440, 768, 390, 320]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(saved).toContainText('01:15');
+		await expect(saved.getByText(note)).toBeVisible();
+		await expect(saved.getByRole('button', { name: 'Löschen' })).toBeVisible();
+		await expect.poll(() => region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+		await region.focus();
+		await expect(region).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(saved.getByRole('button', { name: 'Löschen' })).toBeFocused();
+	}
 });

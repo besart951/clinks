@@ -60,7 +60,7 @@
 {#if model.resource.data}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
-			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" aria-label={status}>
+			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" class="max-md:h-11" aria-label={status}>
 					<span class="size-2 rounded-full {model.release ? 'bg-emerald-500' : 'bg-amber-500'}" aria-hidden="true"
 					></span>
 					{workspace.t(model.release ? 'ui.ws.spitex.release.status_released' : 'ui.ws.spitex.release.status_draft')}

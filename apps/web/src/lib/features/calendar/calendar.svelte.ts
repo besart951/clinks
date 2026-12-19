@@ -28,7 +28,7 @@ export interface CalendarData {
 
 /**
  * Calendar state: which view and range are shown (the view here, the range through the shared period), whose
- * appointments, and moving them around. Every change of view, unit or filter is reported, for the address.
+ * appointments, and moving them around. Every change of date, view, unit or filter is reported, for the address.
  */
 export class CalendarModel {
 	readonly resource: Resource<CalendarData>;
@@ -71,7 +71,7 @@ export class CalendarModel {
 			unit: start.state.unit,
 			anchor: start.anchor,
 			weekdays: { key: 'calendar', preferences: workspace.platform.preferences },
-			onunit: (unit) => {
+			onselect: (unit) => {
 				// A unit the view lacks (a month picked in the team view) shows the grid, or the list of one's own visits.
 				if (!this.units.includes(unit)) this.display = this.#ownOnly ? 'list' : 'calendar';
 				this.#report();
