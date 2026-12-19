@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SpitexReportBuilder, type ReportData } from '../src/lib/features/spitex/report.svelte';
 import { xlsxWorkbook } from '../src/lib/features/export/xlsx';
-import { reportNames } from '../src/lib/features/spitex/report-names';
+import { reportNames } from '../src/lib/features/report-names';
 import type { Workspace } from '../src/lib/workspace.svelte';
 
 const workspace = {

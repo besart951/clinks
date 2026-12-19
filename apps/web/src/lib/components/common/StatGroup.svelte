@@ -5,10 +5,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { label, max = 4, children }: { label: string; max?: 3 | 4 | 5; children: Snippet } = $props();
+	let {
+		label,
+		max = 4,
+		wide = false,
+		children,
+	}: { label: string; max?: 3 | 4 | 5; wide?: boolean; children: Snippet } = $props();
 </script>
 
-<div class="stat-group mb-4 has-[dl:empty]:hidden" data-max={max}>
+<div class="stat-group mb-4 has-[dl:empty]:hidden" data-max={max} data-wide={wide}>
 	<dl class="grid grid-cols-2 gap-3" aria-label={label}>
 		{@render children()}
 	</dl>
@@ -35,6 +40,17 @@
 	@container (width >= 40rem) {
 		[data-max] dl:has(> :global(:last-child:nth-child(2))) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	/* Keep long financial values together down to the last cent. */
+	@container (width < 52rem) {
+		[data-wide='true'] dl {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@container (width < 26rem) {
+		[data-wide='true'] dl {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>

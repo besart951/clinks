@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveStatus } from '../src/money.ts';
+import { revenueByClient } from '../src/client-revenue.ts';
 import { appointmentCharge } from '../src/billing-rates.ts';
 import type { UserId } from '../src/ids.ts';
 import {
@@ -65,6 +66,80 @@ const appointment = (overrides: Partial<Appointment>): Appointment => ({
 	arrivalWindow: null,
 	billedInvoiceId: null,
 	...overrides,
+});
+
+describe('client revenue', () => {
+	const month = periodRange('month', '2026-11-23');
+	const a = 'a' as Invoice['partyId'],
+		b = 'b' as Invoice['partyId'];
+	const clients = new Set([a, b]);
+
+	it('keeps issued totals in rappen, independently of payments, names or the displayed period', () => {
+		const rows = [
+			invoice({
+				partyId: a,
+				lines: [line(200)],
+				status: 'partially_paid',
+				payments: [{ date: '2026-11-13', amount: 1275 }],
+			}),
+			invoice({ partyId: a, kind: 'credit_note', lines: [line(50)] }),
+			invoice({ partyId: b, issueDate: '2026-11-01', lines: [{ ...line(0), unitPrice: 15003 }], status: 'paid' }),
+			invoice({ partyId: a, status: 'draft' }),
+			invoice({ partyId: b, status: 'cancelled' }),
+			invoice({ partyId: b, issueDate: '2026-10-31' }),
+			invoice({ partyId: a, issueDate: '2026-12-01' }),
+			invoice({ partyId: 'supplier' as Invoice['partyId'] }),
+		];
+		const groups = revenueByClient(rows, month, { clients, appointments: [] });
+		expect(groups.map((g) => [g.partyId, g.documents.length, g.amount])).toEqual([
+			[b, 1, 15005],
+			[a, 2, 15000],
+			[null, 1, 10000],
+		]);
+		expect(groups[1].documents.map((d) => d.amount)).toEqual(expect.arrayContaining([20000, -5000]));
+		expect(groups.reduce((n, g) => n + g.amount, 0)).toBe(revenue(rows, month));
+		expect(revenueByClient(rows, month, { clients: new Set(), appointments: [] })).toMatchObject([
+			{ partyId: null, amount: 40005 },
+		]);
+	});
+
+	it('attributes a different payer only when all linked visits agree, including reverse links', () => {
+		const v = appointment({ partyId: a, kind: 'spitex' }),
+			w = appointment({ partyId: b }),
+			unlinked = appointment({ partyId: a });
+		const payer = invoice({ appointmentIds: [v.id, unlinked.id] });
+		const reverse = invoice({});
+		const ambiguous = invoice({ partyId: b, appointmentIds: [v.id, w.id] });
+		const unseen = invoice({ partyId: b, appointmentIds: [v.id, appointment({}).id] });
+		const crossed = invoice({ partyId: a, tenantId: 'another' as Invoice['tenantId'], appointmentIds: [w.id] });
+		const conflict = invoice({ partyId: a, appointmentIds: [w.id] });
+		const unrelated = appointment({ partyId: b, kind: 'meeting' });
+		const rows = [
+			payer,
+			reverse,
+			ambiguous,
+			unseen,
+			crossed,
+			conflict,
+			invoice({ partyId: a, appointmentIds: [unrelated.id] }),
+		];
+		const appointments = [v, unlinked, unrelated, { ...w, billedInvoiceId: reverse.id }];
+		const groups = revenueByClient(rows, month, { clients, appointments });
+		expect(groups.find((g) => g.partyId === a)?.documents).toMatchObject([{ id: payer.id }]);
+		expect(groups.find((g) => g.partyId === b)?.documents).toMatchObject([{ id: reverse.id }]);
+		expect(groups.find((g) => g.partyId === null)?.documents).toHaveLength(5);
+		expect(groups.reduce((n, g) => n + g.amount, 0)).toBe(revenue(rows, month));
+		expect(revenueByClient([payer], month, { clients: new Set([b]), appointments })[0].partyId).toBeNull();
+		expect(groups.flatMap((g) => g.documents).every((d) => !('lines' in d || 'notes' in d))).toBe(true);
+	});
+
+	it('keeps a negative credit balance and stable ordering across sync snapshots', () => {
+		const rows = [invoice({ partyId: a }), invoice({ partyId: b }), invoice({ kind: 'credit_note' })];
+		const groups = revenueByClient(rows, month, { clients, appointments: [] });
+		expect(groups.at(-1)).toMatchObject({ partyId: null, amount: -10000 });
+		expect(groups).toEqual(revenueByClient([...rows].reverse(), month, { clients, appointments: [] }));
+		expect(revenueByClient([], month, { clients, appointments: [] })).toEqual([]);
+	});
 });
 
 describe('insights', () => {

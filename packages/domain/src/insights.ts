@@ -51,10 +51,17 @@ const within = (date: CalendarDate, range: PeriodRange) => date >= range.from &&
 const issued = (invoice: Invoice) => invoice.status !== 'draft' && invoice.status !== 'cancelled';
 
 /** Invoiced in a period: issued invoices by issue date, credit notes subtracted. */
+export function* revenueItems(invoices: readonly Invoice[], range: PeriodRange) {
+	for (const invoice of invoices) {
+		if (!issued(invoice) || !within(invoice.issueDate, range)) continue;
+		yield { invoice, amount: (invoice.kind === 'credit_note' ? -1 : 1) * invoiceTotals(invoice).gross };
+	}
+}
+
 export function revenue(invoices: readonly Invoice[], range: PeriodRange): Rappen {
-	return invoices
-		.filter((invoice) => issued(invoice) && within(invoice.issueDate, range))
-		.reduce((sum, invoice) => sum + (invoice.kind === 'credit_note' ? -1 : 1) * invoiceTotals(invoice).gross, 0);
+	let result = 0;
+	for (const { amount } of revenueItems(invoices, range)) result += amount;
+	return result;
 }
 
 /** Revenue of the period and the `count - 1` before it, oldest first. */

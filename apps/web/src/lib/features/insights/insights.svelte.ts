@@ -1,5 +1,8 @@
 import { addDays, isoWeek } from '@clinks/domain/dates';
-import type { UserId } from '@clinks/domain/ids';
+import { revenueByClient } from '@clinks/domain/client-revenue';
+import { currentDirectory, revenueDirectory, type RevenueDirectory } from './revenue-directory.ts';
+import { reportNames } from '../report-names.ts';
+import type { PartyId, UserId } from '@clinks/domain/ids';
 import {
 	change,
 	monthlyRevenue,
@@ -45,7 +48,7 @@ type InsightData = {
 	appointments: Appointment[];
 	blocks: WorkBlock[];
 	people: Person[];
-	names: Map<string, string>;
+	directory: RevenueDirectory;
 };
 
 /**
@@ -62,26 +65,29 @@ export class Insights {
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
 		this.day = new TenantDay(workspace.session);
-		const { api, session } = workspace;
-		const team = session.can('time.approve');
+		const { api } = workspace;
+
 		this.resource = new Resource(
 			workspace.db,
-			['invoices', 'appointments', 'workBlocks', 'parties', 'users', 'memberships'],
+			['invoices', 'appointments', 'workBlocks', 'parties', 'partyRoles', 'users', 'memberships', 'roles'],
 			async () => {
-				const [invoices, appointments, blocks, people, parties] = await Promise.all([
+				const [invoices, appointments, blocks, people, directory] = await Promise.all([
 					api.invoices.list(),
-					api.appointments.list(),
-					team ? api.workBlocks.list() : Promise.resolve([]),
-					team ? api.people() : Promise.resolve([]),
-					api.parties.list(),
+					this.showsAppointments ? api.appointments.list() : [],
+					this.showsTeam ? api.workBlocks.list() : Promise.resolve([]),
+					this.showsTeam ? api.people() : Promise.resolve([]),
+					revenueDirectory(workspace),
 				]);
-				return { invoices, appointments, blocks, people, names: new Map(parties.map((p) => [p.id, p.displayName])) };
+				return { invoices, appointments, blocks, people, directory };
 			},
 		);
 	}
 
+	get showsAppointments() {
+		return this.#workspace.session.hasModule('calendar') && this.#workspace.session.can('calendar.read');
+	}
 	get showsTeam() {
-		return this.#workspace.session.can('time.approve');
+		return this.showsAppointments && this.#workspace.session.can('time.approve');
 	}
 
 	get range(): PeriodRange {
@@ -113,10 +119,30 @@ export class Insights {
 		return receivablesByAge(this.#invoices, this.day.value);
 	}
 
+	get #directory() {
+		return currentDirectory(this.#workspace, this.resource.data?.directory);
+	}
+
+	get clientRevenue() {
+		const directory = this.#directory;
+		const clients = directory?.clients ?? new Set<PartyId>();
+		const unknown = this.#t('ui.ws.insights.unassigned');
+		const names = reportNames(
+			[...clients].map((id) => ({ id, name: directory?.names.get(id) ?? unknown })),
+			unknown,
+		);
+		const range = revenueRange(this.range, this.day.value);
+		return revenueByClient(this.#invoices, range, {
+			clients,
+			appointments: this.showsAppointments ? (this.resource.data?.appointments ?? []) : [],
+		}).map((group) => ({ ...group, name: group.partyId ? (names.get(group.partyId) ?? unknown) : unknown }));
+	}
+
 	get overdue() {
+		const names = this.#directory?.names;
 		return overdue(this.#invoices, this.day.value).map((row) => ({
 			...row,
-			name: this.resource.data?.names.get(row.invoice.partyId) ?? '',
+			name: names?.get(row.invoice.partyId) ?? '',
 		}));
 	}
 

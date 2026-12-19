@@ -21,7 +21,7 @@ import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews } from '../../data/parties.ts';
 import { headingOf } from '../calendar/appointment-heading.ts';
 import type { XlsxSheet } from '../export/xlsx.ts';
-import { reportNames } from './report-names.ts';
+import { reportNames } from '../report-names.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** Who a printout is about: the people chosen, or everyone (open visits included). */
