@@ -1041,9 +1041,11 @@ for (const width of [1440, 390]) {
 
 			// Notifications: an icon per kind, «Ungelesen» spelled out for screen readers.
 			await page.goto('/#/notifications');
-			const items = main.getByRole('list').getByRole('button');
-			await expect(items.first()).toBeVisible();
-			expect(await items.first().locator('svg').count()).toBeGreaterThan(0);
+			// The hash can change before the previous page's list is replaced.
+			await expect(main.getByRole('heading', { level: 1, name: 'Benachrichtigungen', exact: true })).toBeVisible();
+			const first = main.getByRole('list').getByRole('button').first();
+			await expect(first).toBeVisible();
+			await expect(first.locator('svg').first()).toBeVisible();
 		},
 	);
 }
