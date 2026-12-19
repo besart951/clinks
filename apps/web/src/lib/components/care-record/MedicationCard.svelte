@@ -4,7 +4,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import Pill from '@lucide/svelte/icons/pill';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { medicationHandlingLabels, type CareRecord } from '#lib/features/care/care-record.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -25,10 +26,9 @@
 </script>
 
 {#snippet table(rows: Medication[], caption: string, stopped: boolean)}
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div tabindex="0" role="region" aria-label={caption} class="overflow-x-auto">
-		<table class="w-full min-w-[30rem] text-[13px]">
-			<thead class="text-muted-foreground border-b text-left text-xs">
+	<div class="@container">
+		<table aria-label={caption} class="w-full text-[13px] [overflow-wrap:anywhere]">
+			<thead class="text-muted-foreground border-b text-left text-xs @max-[30rem]:sr-only">
 				<tr>
 					<th scope="col" class="py-2 pe-2 font-medium">{workspace.t('ui.ws.record.medication')}</th>
 					{#each doseTimes as time (time)}
@@ -58,9 +58,16 @@
 							</span>
 						</th>
 						{#each doseTimes as time (time)}
-							<td class="px-1 py-2 text-center tabular-nums">{medication[time] || '–'}</td>
+							<td class="px-1 py-2 text-center tabular-nums">
+								<span class="text-muted-foreground me-1 text-xs @min-[30rem]:hidden" aria-hidden="true">
+									{workspace.t(doseLabels[time])}
+								</span>{medication[time] || '–'}
+							</td>
 						{/each}
-						<td class="px-2 py-2">
+						<td class="handling px-2 py-2">
+							<span class="text-muted-foreground me-1 text-xs @min-[30rem]:hidden">
+								{workspace.t('ui.ws.record.handling')}
+							</span>
 							{#if medication.handling === 'reserve'}
 								<StatusBadge tone="info" label={workspace.t(medicationHandlingLabels.reserve)} />
 							{:else}
@@ -68,10 +75,10 @@
 							{/if}
 						</td>
 						{#if model.canWrite && !stopped}
-							<td class="py-1">
+							<td class="edit py-1">
 								<Button
 									variant="ghost"
-									size="icon-xs"
+									size="icon-sm"
 									aria-label={workspace.t('ui.ws.record.medication_edit', { name: medication.name })}
 									onclick={() => (editing = medication)}
 								>
@@ -86,13 +93,16 @@
 	</div>
 {/snippet}
 
-<SideCard
-	card={{
+<AccordionSection
+	section={{
+		id: 'care.medications',
+		icon: Pill,
 		title: workspace.t('ui.ws.record.medications'),
 		count: model.medications.length,
-		addLabel: workspace.t('ui.ws.record.medication_new'),
+		add: model.canWrite
+			? { label: workspace.t('ui.ws.record.medication_new'), onadd: () => (editing = 'new') }
+			: undefined,
 	}}
-	onadd={model.canWrite ? () => (editing = 'new') : undefined}
 >
 	{#if model.medications.length}
 		{@render table(model.medications, workspace.t('ui.ws.record.medications'), false)}
@@ -104,7 +114,7 @@
 			{@render table(model.stopped, workspace.t('ui.ws.record.stopped', { count: model.stopped.length }), true)}
 		</PastToggle>
 	{/if}
-</SideCard>
+</AccordionSection>
 
 <Sheet.Root {open} onOpenChange={(value) => !value && (editing = null)}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full data-[side=right]:sm:max-w-md">
@@ -137,3 +147,39 @@
 		</div>
 	</Sheet.Content>
 </Sheet.Root>
+
+<style>
+	@container (width < 30rem) {
+		table,
+		tbody {
+			display: block;
+		}
+		tbody tr {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			align-items: center;
+			padding-block: 0.4rem;
+			row-gap: 0.2rem;
+		}
+		tbody th {
+			grid-column: 1/-1;
+			grid-row: 1;
+			padding: 0;
+		}
+		tr:has(.edit) th {
+			padding-inline-end: 2.5rem;
+		}
+		tbody td {
+			padding: 0.125rem 0;
+			text-align: start;
+		}
+		.handling {
+			grid-column: 1/-1;
+		}
+		.edit {
+			grid-row: 1;
+			grid-column: 4;
+			justify-self: end;
+		}
+	}
+</style>
