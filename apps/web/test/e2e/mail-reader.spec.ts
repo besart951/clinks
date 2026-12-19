@@ -57,7 +57,9 @@ test('keeps long replies and earlier mail readable at 320 px', { tag: '@mail' },
 	await reply.press('ControlOrMeta+Enter');
 	const article = page.getByRole('article').first();
 	await expect(article).toContainText(body);
-	await page.locator('details summary').first().press('Enter');
+	const toggle = page.locator('details summary').first();
+	await expect(toggle.locator('button, a, [role="button"], [tabindex]')).toHaveCount(0);
+	await toggle.press('Enter');
 	await expect(page.locator('details[open]').first()).toBeVisible();
 	expect(
 		await article.evaluate(
