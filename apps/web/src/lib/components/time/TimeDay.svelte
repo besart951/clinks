@@ -23,7 +23,8 @@
 	const kind = $derived(day?.kind ?? 'work');
 	const balance = $derived(model.balance(model.selected));
 	const blocks = $derived(model.blocksOf(model.selected));
-	const locked = $derived(model.weekOf(model.selected) !== undefined);
+	const week = $derived(model.weekOf(model.selected));
+	const locked = $derived(week !== undefined);
 	const absent = $derived(kind !== 'work' && kind !== 'off');
 	const history = $derived(
 		blocks
@@ -126,7 +127,9 @@
 		</Alert.Root>
 	{/if}
 
-	{#if locked}<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.time.locked')}</p>{/if}
+	{#if locked}<p class="text-muted-foreground text-sm">
+			{workspace.t(week?.status === 'approved' ? 'ui.ws.time.gap_locked' : 'ui.ws.time.locked')}
+		</p>{/if}
 
 	{#if absent}
 		<div class="grid divide-y rounded-xl border">
@@ -152,7 +155,9 @@
 		</div>
 	{/if}
 
-	{#if !absent || blocks.length}<TimeBlocks {model} {locked} />{/if}
+	{#if !absent || day?.half || blocks.length}
+		{#key model.selected}<TimeBlocks {model} {locked} />{/key}
+	{/if}
 
 	<TimeDayExtras {model} {locked} />
 

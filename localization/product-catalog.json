@@ -2494,6 +2494,34 @@
         "de-CH": "Freigegeben",
         "en-US": "Approved"
       },
+      "ui.ws.time.gap_title": {
+        "de-CH": "Zeiten prüfen",
+        "en-US": "Review time entries"
+      },
+      "ui.ws.time.gap_missing": {
+        "de-CH": "Arbeitszeit fehlt · Soll {time}",
+        "en-US": "Missing work entry · Target {time}"
+      },
+      "ui.ws.time.gap_work": {
+        "de-CH": "Stempelung offen",
+        "en-US": "Still clocked in"
+      },
+      "ui.ws.time.gap_break": {
+        "de-CH": "Pause offen",
+        "en-US": "Break still running"
+      },
+      "ui.ws.time.gap_person": {
+        "de-CH": "Nach Teammitglied filtern",
+        "en-US": "Filter by team member"
+      },
+      "ui.ws.time.gap_all": {
+        "de-CH": "Alle Teammitglieder",
+        "en-US": "All team members"
+      },
+      "ui.ws.time.gap_locked": {
+        "de-CH": "Diese Woche ist freigegeben. Änderungen sind erst nach der Rückgabe möglich.",
+        "en-US": "This week has been approved. It must be returned before you can make changes."
+      },
       "ui.ws.time.week_open": {
         "de-CH": "Noch offen",
         "en-US": "Not handed in"
@@ -2813,6 +2841,10 @@
       "ui.ws.time.hint_breaks": {
         "de-CH": "Pause {count}× zu kurz",
         "en-US": "Break too short {count}×"
+      },
+      "ui.ws.time.hint_absence": {
+        "de-CH": "1 Tag abwesend",
+        "en-US": "1 day absent"
       },
       "ui.ws.time.hint_absences": {
         "de-CH": "{count} Tage abwesend",

@@ -7,6 +7,7 @@ import {
 	publicHolidays,
 	monthTargetMinutes,
 	vacationAccount,
+	workAccountStart,
 	yearLedger,
 	type PayrollRow,
 	type WorkAccount,
@@ -80,12 +81,12 @@ export class TimeAccounts {
 	/** The first day a person's time counts in a year: the account's start, else their first entry. */
 	#startOf(userId: UserId, year: number): CalendarDate | null {
 		const start = this.#model.accountOf(userId, year)?.startsOn;
-		if (start) return start;
 		const data = this.#model.resource.data;
-		const dates = [...(data?.blocks ?? []), ...(data?.days ?? [])]
-			.filter((entry) => entry.userId === userId && entry.date.startsWith(`${year}-`))
-			.map((entry) => entry.date);
-		return dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null;
+		return workAccountStart(
+			year,
+			start ?? null,
+			[...(data?.blocks ?? []), ...(data?.days ?? [])].filter((entry) => entry.userId === userId),
+		);
 	}
 
 	/** The next public holidays from today, over the turn of the year (in this year's canton). */
