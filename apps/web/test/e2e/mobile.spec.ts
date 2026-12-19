@@ -763,20 +763,37 @@ test.describe('touch planning', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 	});
 
-	test('picks the day by tap and keeps the plan inside the screen', { tag: '@spitex' }, async ({ page }) => {
-		await signIn(page);
-		await page.getByRole('button', { name: 'Mehr' }).click();
-		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
-		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
-		await page.goto('/#/spitex');
-		const days = page.getByRole('group', { name: 'Woche' }).first();
-		await days.getByRole('button').nth(2).tap();
-		await expect(days.getByRole('button').nth(2)).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.getByRole('button', { name: 'Automatisch zuweisen' })).toBeVisible();
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-		await page.setViewportSize({ width: 320, height: 800 });
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-	});
+	test(
+		'picks the day by tap and keeps the plan inside the screen',
+		{ tag: ['@spitex', '@calendar', '@layout'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.getByRole('button', { name: 'Mehr' }).click();
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page.goto('/#/spitex');
+			const days = page.getByRole('group', { name: 'Woche' }).first();
+			await days.getByRole('button').nth(2).tap();
+			await expect(days.getByRole('button').nth(2)).toHaveAttribute('aria-pressed', 'true');
+			await expect(page.getByRole('button', { name: 'Automatisch zuweisen' })).toBeVisible();
+			// A fitting page can still have a scrolling week that hides the selected weekend.
+			const buttons = days.getByRole('button');
+			for (const width of [390, 768, 1024, 320]) {
+				await page.setViewportSize({ width, height: 844 });
+				await expect(buttons).toHaveCount(7);
+				for (const day of await buttons.all()) await expect(day).toBeInViewport({ ratio: 1 });
+				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+			}
+			await buttons.last().tap();
+			await expect(days.getByRole('button', { pressed: true })).toHaveText(/^So 29/);
+			await page.getByRole('button', { name: 'Weiter', exact: true }).tap();
+			await expect(days.getByRole('button', { pressed: true })).toHaveText(/^Mo 30/);
+			await page.getByRole('button', { name: 'Zurück', exact: true }).tap();
+			await expect(buttons.last()).toHaveAttribute('aria-pressed', 'true');
+			await expect(days.getByRole('button', { pressed: true })).toBeInViewport({ ratio: 1 });
+			await expect(buttons.first()).toBeInViewport({ ratio: 1 });
+		},
+	);
 
 	test(
 		"lists each person's visits on a phone, with nothing cut off, and opens a person in a sheet",

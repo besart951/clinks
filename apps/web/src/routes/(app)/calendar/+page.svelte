@@ -145,7 +145,9 @@
 					{#snippet context()}<FieldSwitch {model} />{/snippet}
 					{#snippet actions()}
 						{#if wide.current}{@render views?.()}{/if}
-						<CalendarActions {page} mode={wide.current ? 'full' : 'compact'} onprint={() => own?.print()} />
+						<div class="flex max-w-full flex-wrap items-center gap-2 empty:hidden">
+							<CalendarActions {page} mode={wide.current ? 'full' : 'compact'} onprint={() => own?.print()} />
+						</div>
 					{/snippet}
 				</PageHeader>
 				{#if !wide.current && views}<div class="mb-3">{@render views()}</div>{/if}

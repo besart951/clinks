@@ -172,7 +172,7 @@
 				<Button
 					{...props}
 					variant="ghost"
-					class="h-11 min-w-0 max-w-full gap-2 px-2 text-base font-semibold capitalize @max-[10rem]/period:px-1 @max-[10rem]/period:text-sm"
+					class="h-auto min-h-11 min-w-0 max-w-full gap-2 px-2 py-1 text-base font-semibold capitalize @max-[10rem]/period:px-1 @max-[10rem]/period:text-sm"
 					title={workspace.t('ui.ws.calendar.jump')}
 				>
 					<CalendarDays class="size-4 shrink-0 @max-[14rem]/period:hidden" />

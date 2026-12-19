@@ -79,7 +79,7 @@
 			? format(period.anchor, { month: 'long', year: 'numeric' })
 			: period.unit === 'week'
 				? `${format(period.anchor, { month: 'short', year: 'numeric' })} · ${workspace.t('ui.ws.spitex.release.week', { week: isoWeek(period.anchor) })}`
-				: format(period.anchor, { weekday: 'short', day: 'numeric', month: 'long' }),
+				: format(period.anchor, { weekday: 'short', day: 'numeric', month: 'short' }),
 	);
 
 	/** Monday … Sunday of any week, for the weekday names. */
@@ -283,12 +283,22 @@
 				{title}
 			{/if}
 		</h2>
-		{@render status?.()}
-		<div class="flex-1"></div>
-		{@render showHidden()}
-		{#if more === 'phone'}{@render weekdayMenu()}{/if}
-		{@render actions?.()}
-		{#if axis}<AxisToggle axis={axis.value} onchange={(next) => axis.set(next)} />{/if}
-		{#if more === 'always' && hasMore}{@render moreMenu('size-8')}{/if}
+		{#snippet tools()}
+			{@render showHidden()}
+			{#if more === 'phone'}{@render weekdayMenu()}{/if}
+			{@render actions?.()}
+			{#if axis}<AxisToggle axis={axis.value} onchange={(next) => axis.set(next)} />{/if}
+			{#if more === 'always' && hasMore}{@render moreMenu('size-8')}{/if}
+		{/snippet}
+		{#if status}
+			<!-- If the week and its controls no longer fit beside the date, move them to the next line together. -->
+			<div class="flex min-w-0 flex-auto flex-wrap items-center gap-2">
+				{@render status()}
+				<div class="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">{@render tools()}</div>
+			</div>
+		{:else}
+			<div class="flex-1"></div>
+			{@render tools()}
+		{/if}
 	</div>
 {/if}

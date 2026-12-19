@@ -15,6 +15,8 @@
 | Tastaturfokus mit Kontrastfarben | [390 px](Kontrast-vorher390.png) | [390 px](Kontrast-nachher390.png) |
 | Status im Spitex-Monatsabschluss | [1024 px](Monatsliste-vorher1024.png) | [1024 px](Monatsliste-nachher1024.png) |
 | Filter und Datum in der Einsatzplanung | [320 px](Plankopf-vorher320.png) · [390 px](Plankopf-vorher390.png) | [320 px](Plankopf-nachher320.png) · [390 px](Plankopf-nachher390.png) |
+| Freitag im Spitex-Teamplan | [320 px](Planwoche-vorher320.png) · [390 px](Planwoche-vorher390.png) · [768 px](Planwoche-vorher768.png) · [1024 px](Planwoche-vorher1024.png) · [1440 px](Planwoche-vorher1440.png) | [320 px](Planwoche-nachher320.png) · [390 px](Planwoche-nachher390.png) · [768 px](Planwoche-nachher768.png) · [1024 px](Planwoche-nachher1024.png) · [1440 px](Planwoche-nachher1440.png) |
+| Englische Datumswahl und Aktionen | [320 px](PlanwocheEN-vorher320.png) · [768 px](PlanwocheEN-vorher768.png) | [320 px](PlanwocheEN-nachher320.png) · [768 px](PlanwocheEN-nachher768.png) |
 | Rollentitel und geschützte Rolle | [1024 px](Rollen-vorher1024.png) | [1024 px](Rollen-nachher1024.png) |
 | Hinweis zur Sollzeit | [320 px](Sollzeit-vorher320.png) · [390 px](Sollzeit-vorher390.png) · [1440 px](Sollzeit-vorher1440.png) | [320 px](Sollzeit-nachher320.png) · [390 px](Sollzeit-nachher390.png) · [1440 px](Sollzeit-nachher1440.png) |
 | Monatsende und Kalenderregister | [320 px](Sonntag-vorher320.png) · [390 px](Sonntag-vorher390.png) | [320 px](Sonntag-nachher320.png) · [390 px](Sonntag-nachher390.png) |
@@ -60,6 +62,17 @@ Mit den Beispieldaten von Stille Physio den November 2026 öffnen. Am 24. Novemb
 Die Tests [Zeitänderungen](../../../../apps/web/test/retime.test.ts), [Stammdaten](../../../../apps/web/test/e2e/contact-detail.spec.ts), [Rollen](../../../../apps/web/test/e2e/role-filters.spec.ts) und [Monatsabschluss](../../../../apps/web/test/e2e/care-services.spec.ts) sichern diese Fälle ab.
 
 Die Tests zur Bedienung stehen in [accessible-interactions.spec.ts](../../../../apps/web/test/e2e/accessible-interactions.spec.ts). Die Datumsdarstellung, der Vertragseinstieg und die Erreichbarkeit der Schnellnavigation werden in [compact-dates.spec.ts](../../../../apps/web/test/e2e/compact-dates.spec.ts), [contract-library.spec.ts](../../../../apps/web/test/e2e/contract-library.spec.ts) und [mobile-feedback.spec.ts](../../../../apps/web/test/e2e/mobile-feedback.spec.ts) geprüft. Zwei Fälle in [visual-contrast.spec.ts](../../../../apps/web/test/e2e/visual-contrast.spec.ts) prüfen die Stundenangabe. Lokal mit `pnpm --filter @clinks/web exec playwright test accessible-interactions.spec.ts compact-dates.spec.ts contract-library.spec.ts mobile-feedback.spec.ts visual-contrast.spec.ts` ausführen.
+
+## Tageswechsel im Teamplan
+
+In «Stille Spitex Seeland» unter «Kalender» die Ansicht «Team» öffnen. Die zusätzlichen Vergleiche zeigen Freitag, 27. November 2026, unmittelbar vor und nach der Korrektur der Wochenleiste. Die ältere Leiste liess sich seitlich verschieben. Der gewählte Tag und die offenen Einsätze am Ende der Woche blieben dabei leicht unbemerkt.
+
+1. Bei 320 und 390 px Freitag und Sonntag auswählen. Alle eingeblendeten Tage mit den jeweiligen offenen Einsätzen oder dem Haken bleiben sichtbar.
+2. Mit «Weiter» auf Montag und mit «Zurück» auf Sonntag wechseln. Bei 768 und 1024 px mit offener Seitenleiste wiederholen.
+3. Die Tagesknöpfe mit Tab und Umschalt + Tab erreichen, mit Enter auswählen und einen Wochentag ausblenden. Die übrigen Tage nutzen den verfügbaren Platz.
+4. In Englisch «New visit» und «More actions» bei 768 px prüfen. Beide bleiben zusammen. Bei 320 px öffnet das Datum die Auswahl.
+
+Die Tests in [mobile.spec.ts](../../../../apps/web/test/e2e/mobile.spec.ts) und [compact-dates.spec.ts](../../../../apps/web/test/e2e/compact-dates.spec.ts) prüfen die Tage im sichtbaren Bereich, den Wochenwechsel und die englischen Bedienelemente.
 
 ## Prüfung der automatischen Hinweise
 

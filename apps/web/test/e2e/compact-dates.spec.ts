@@ -55,3 +55,28 @@ test(
 		}
 	},
 );
+
+test(
+	'keeps the English tour date inside the picker and the two visit controls on the same line',
+	{ tag: ['@spitex', '@calendar', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).first().click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex?date=2026-11-27');
+		await page.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' }).click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		const create = page.getByRole('button', { name: 'New visit', exact: true });
+		await expect(create).toBeVisible();
+		await page.setViewportSize({ width: 768, height: 900 });
+		const more = page.getByRole('button', { name: 'More actions', exact: true });
+		await expect(more).toBeVisible();
+		expect((await more.boundingBox())!.y).toBeCloseTo((await create.boundingBox())!.y, 0);
+		await page.setViewportSize({ width: 320, height: 844 });
+		const picker = page.getByRole('button', { name: /Fri, Nov 27.*Choose a date/ });
+		await expect(picker).toBeVisible();
+		expect(await picker.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+		await picker.click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+	},
+);
