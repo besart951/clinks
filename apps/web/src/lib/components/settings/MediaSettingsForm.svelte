@@ -5,7 +5,10 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import Library from '@lucide/svelte/icons/library';
+	import Tags from '@lucide/svelte/icons/tags';
+
 	import type { MediaScope } from '@clinks/domain/media';
 	import { librarySettings, type LibrarySettings } from '@clinks/contracts/media-settings';
 	import FormField from '#lib/components/common/FormField.svelte';
@@ -121,8 +124,10 @@
 		<Button variant="outline" disabled={loading} onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 	</div>{/if}
 {#if settings}
-	<div class="grid min-w-0 items-start gap-4 xl:grid-cols-2">
-		<SettingsCard card={{ title: workspace.t('ui.ws.module.' + scope) }}>
+	<div class="grid min-w-0 items-start gap-3 xl:grid-cols-2">
+		<AccordionSection
+			section={{ id: 'media.settings.' + scope, icon: Library, title: workspace.t('ui.ws.module.' + scope) }}
+		>
 			<div class="grid gap-4">
 				<FormField id="{uid}-name" label={workspace.t('ui.ws.media.display_name')}>
 					<Input
@@ -163,15 +168,16 @@
 						</Button>
 					</form>{/if}
 			</div>
-		</SettingsCard>
-		<SettingsCard
-			card={{ title: workspace.t('ui.ws.media.categories'), description: workspace.t('ui.ws.media.categories_hint') }}
+		</AccordionSection>
+		<AccordionSection
+			section={{ id: 'media.categories.' + scope, icon: Tags, title: workspace.t('ui.ws.media.categories') }}
 		>
+			<p class="text-muted-foreground mb-3 text-xs">{workspace.t('ui.ws.media.categories_hint')}</p>
 			<MediaCategories
 				categories={settings.categories}
 				onchange={(categories, label) => commit({ categories }, label)}
 			/>
-		</SettingsCard>
+		</AccordionSection>
 		<div class="min-w-0 xl:col-span-2">
 			{#key scope}<MediaStorage {scope} />{/key}
 		</div>

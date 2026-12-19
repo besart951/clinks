@@ -1,4 +1,8 @@
 <script lang="ts">
+	import Layers from '@lucide/svelte/icons/layers';
+	import Boxes from '@lucide/svelte/icons/boxes';
+	import Receipt from '@lucide/svelte/icons/receipt';
+
 	import DangerZone from '#lib/components/common/DangerZone.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -63,9 +67,13 @@
 		</p>{/if}
 
 	<!-- The current plan first, compact; the comparison opens on request (or when someone came to book a module). -->
-	<Card.Root class="mb-6">
+	<Card.Root class="mb-3 rounded-[var(--detail-radius)] border ring-0" size="sm">
 		<Card.Header>
-			<Card.Title>{workspace.t('ui.ws.billing.your_plan')}</Card.Title>
+			<Card.Title>
+				<h2 class="flex min-w-0 items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+					<Layers class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.billing.your_plan')}
+				</h2>
+			</Card.Title>
 			<Card.Description>
 				{workspace.t('ui.ws.billing.your_plan_text', {
 					plan: workspace.t(`ui.ws.billing.plan_${currentPlan.code}`),
@@ -92,17 +100,21 @@
 				</p>{/if}
 		</Card.Content>
 	</Card.Root>
-	<div id="plan-comparison" class="mb-8" hidden={!comparing}>
+	<div id="plan-comparison" class="mb-3" hidden={!comparing}>
 		<PlanComparison {model} seats={memberCount} {highlight} />
 	</div>
 
 	{#if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
 			{workspace.t('ui.ws.billing.portal')}
 		</Button>{:else}
-		<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-			<Card.Root>
+		<div class="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
+			<Card.Root size="sm" class="rounded-[var(--detail-radius)] border ring-0">
 				<Card.Header>
-					<Card.Title>{workspace.t('ui.ws.billing.modules')}</Card.Title><Card.Description>
+					<Card.Title>
+						<h2 class="flex min-w-0 items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+							<Boxes class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.billing.modules')}
+						</h2>
+					</Card.Title><Card.Description>
 						{workspace.t('ui.ws.billing.modules_text')}
 					</Card.Description>
 				</Card.Header>
@@ -140,11 +152,16 @@
 					</ul>
 				</Card.Content>
 			</Card.Root>
-			<div class="space-y-6">
-				<Card.Root>
-					<Card.Header><Card.Title>{workspace.t('ui.ws.billing.payment_method')}</Card.Title></Card.Header>
-					<Card.Content class="flex items-center gap-3">
-						<CreditCard class="text-muted-foreground size-5" />
+			<div class="space-y-3">
+				<Card.Root size="sm" class="rounded-[var(--detail-radius)] border ring-0">
+					<Card.Header>
+						<Card.Title>
+							<h2 class="flex min-w-0 items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+								<CreditCard class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.billing.payment_method')}
+							</h2>
+						</Card.Title>
+					</Card.Header>
+					<Card.Content class="flex flex-wrap items-center gap-3">
 						<p class="flex-1 text-sm">
 							{tenant.paymentMethod
 								? workspace.t('ui.ws.billing.card', {
@@ -159,18 +176,35 @@
 						</Button>
 					</Card.Content>
 				</Card.Root>
-				<Card.Root>
-					<Card.Header><Card.Title>{workspace.t('ui.ws.billing.history')}</Card.Title></Card.Header>
+				<Card.Root size="sm" class="rounded-[var(--detail-radius)] border ring-0">
+					<Card.Header>
+						<Card.Title>
+							<h2 class="flex min-w-0 items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+								<Receipt class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.billing.history')}
+							</h2>
+						</Card.Title>
+					</Card.Header>
 					<Card.Content>
-						<ul class="divide-y text-sm">
+						<ul class="@container divide-y text-sm">
 							{#each model.history.data ?? [] as invoice (invoice.number)}
-								<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-									<span class="flex-1">{invoice.number}</span><span class="text-muted-foreground">
+								<li
+									class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 @min-[25rem]:grid-cols-[minmax(0,1fr)_5rem_minmax(6rem,auto)_4rem] @min-[25rem]:py-2"
+								>
+									<span class="font-medium wrap-anywhere">{invoice.number}</span>
+									<span
+										class="text-muted-foreground col-start-1 row-start-2 text-xs tabular-nums @min-[25rem]:col-start-auto @min-[25rem]:row-start-auto @min-[25rem]:text-sm"
+									>
 										{workspace.i18n.date(invoice.date)}
-									</span><span class="tabular-nums">{workspace.i18n.money(invoice.amount)}</span><StatusBadge
-										tone={invoice.status === 'paid' ? null : 'info'}
-										label={workspace.t(`ui.ws.invoice.status.${invoice.status}`)}
-									/>
+									</span>
+									<span class="justify-self-end whitespace-nowrap tabular-nums">
+										{workspace.i18n.money(invoice.amount)}
+									</span>
+									<span class="justify-self-end">
+										<StatusBadge
+											tone={invoice.status === 'paid' ? null : 'info'}
+											label={workspace.t(`ui.ws.invoice.status.${invoice.status}`)}
+										/>
+									</span>
 								</li>
 							{/each}
 						</ul>

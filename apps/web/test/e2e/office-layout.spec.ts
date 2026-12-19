@@ -1164,6 +1164,33 @@ for (const width of [1440, 390]) {
 			await page.goto('/#/settings/billing');
 			const plan = page.getByRole('main').locator('[data-slot="card"]').filter({ hasText: 'Dein Abo' });
 			await expect(plan).toBeInViewport({ ratio: 1 });
+			// Compare the row at desktop and mobile widths, including paid and open invoices.
+			const numbers = page.getByText(/^CL-\d{6}-/);
+			await expect(numbers.first()).toBeVisible();
+			await expect
+				.poll(() =>
+					numbers.first().evaluate((item) => {
+						const date = item.nextElementSibling!;
+						return date.getBoundingClientRect().top >= item.getBoundingClientRect().bottom;
+					}),
+				)
+				.toBe(width === 390);
+			for (const size of width === 390 ? [320, 360, 390] : [width]) {
+				await page.setViewportSize({ width: size, height: 844 });
+				await expect
+					.poll(() =>
+						numbers.evaluateAll((items) =>
+							items
+								.filter((item) => {
+									const range = document.createRange();
+									range.selectNodeContents(item);
+									return range.getClientRects().length !== 1 || item.scrollWidth > item.clientWidth + 1;
+								})
+								.map((item) => item.textContent),
+						),
+					)
+					.toEqual([]);
+			}
 			// The comparison waits for «Abo wechseln»; a lower plan is never the blue button.
 			await expect(page.getByRole('tab', { name: /Jährlich/ })).toBeHidden();
 			const change = plan.locator('button[aria-controls="plan-comparison"]');
@@ -1194,6 +1221,8 @@ for (const width of [1440, 390]) {
 				.locator('details')
 				.filter({ has: page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }) });
 			await expect(own).not.toHaveAttribute('open');
+			await expect(page.getByText('Maximal 1 MB pro Datei', { exact: true })).toBeVisible();
+			await expect(page.getByRole('progressbar')).toHaveCount(0);
 			await own.locator('summary').click();
 			expect(await own.getByRole('radio').count()).toBeGreaterThanOrEqual(3);
 			await own.getByRole('radio').first().check();
