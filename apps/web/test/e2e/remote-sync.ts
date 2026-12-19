@@ -20,7 +20,7 @@ const services = '/#/spitex/services';
 const synced = { timeout: 30_000 };
 const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
 
-type Invitee = { member?: string; page?: Page };
+type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
 
 async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
 	if (page) {
@@ -54,7 +54,11 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
 	const role = await api<{ id: string }>('POST', '/tenant/roles', {
 		token,
-		body: { id: null, name: 'Einsatzbüro', permissions },
+		body: {
+			id: null,
+			name: 'Einsatzbüro',
+			permissions: invitee.writeNotes ? [...permissions, 'spitex.write'] : permissions,
+		},
 	});
 	await api('POST', '/tenant/invitations', { token, body: { email, roleId: role.id } });
 	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, new RegExp(name)))?.[1];
@@ -234,6 +238,52 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 
 export function remoteSyncTests(setup: Setup) {
 	test(
+		'syncs one confirmed offline care note to another device',
+		{ tag: ['@sync', '@spitex'] },
+		async ({ page, context, browser, baseURL }) => {
+			test.setTimeout(120000);
+			const email = `note-${newId()}@example.ch`;
+			const { party } = await prepare(setup, email, 'Spitex Waldrand', 'Sommer', { page, writeNotes: true });
+			const route = '/#/spitex/clients/' + party;
+			await page.goto(route);
+			const section = '[data-section="client.notes"]';
+			const notes = page.locator(section);
+			const start = notes.getByRole('button', { name: 'Neuer Eintrag' });
+			await expect(start).toBeVisible(synced);
+			await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+			const other = await browser.newContext({ baseURL });
+			try {
+				const second = await other.newPage();
+				await setup.submitLogin(second, email);
+				await expect(second).toHaveURL(/#\/dashboard/, synced);
+				await second.goto(route);
+				const received = second.locator(section);
+				await expect(received).toContainText('Noch keine Einträge.', synced);
+				await context.setOffline(true);
+				await start.click();
+				await notes.getByRole('button', { name: 'Textbaustein für Massnahmen' }).click();
+				await page.getByRole('menuitem', { name: 'Massnahme' }).click();
+				const field = notes.getByRole('textbox', { name: 'Massnahmen' });
+				await expect(field).toBeFocused();
+				await page.keyboard.insertText('Übergabe vorbereitet');
+				const text = 'Massnahme – Übergabe vorbereitet';
+				await expect(field).toHaveValue(text);
+				await notes.getByRole('button', { name: 'Speichern', exact: true }).click();
+				await expect(notes.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await page.reload();
+				await expect(notes.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await expect(received).toContainText('Noch keine Einträge.');
+				await context.setOffline(false);
+				await expect(received.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await expect(received.getByRole('article')).toHaveCount(1);
+			} finally {
+				await context.setOffline(false);
+				await other.close();
+			}
+		},
+	);
+
+	test(
 		'updates the open read-only order after an offline gap',
 		{ tag: ['@sync', '@spitex'] },
 		async ({ page, context }) => {
@@ -247,6 +297,10 @@ export function remoteSyncTests(setup: Setup) {
 			await page.goto('/#/spitex/clients/' + party);
 			const card = page.locator('[data-section="client.order"]');
 			await expect(card).toContainText('Keine Verordnung erfasst.', synced);
+			const notes = page.locator('[data-section="client.notes"]');
+			await expect(notes).toBeVisible();
+			await expect(notes.getByRole('button', { name: /Neuer Eintrag|Textbaustein/ })).toHaveCount(0);
+			await expect(notes.getByRole('textbox')).toHaveCount(0);
 			const id = newId();
 			await write([
 				{

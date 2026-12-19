@@ -59,11 +59,15 @@ test(
 		await save.click();
 		await expect(field).toBeFocused();
 		await expect(page.getByRole('dialog')).toContainText('Pflichtfeld');
-		await field.fill('Befinden stabil.');
+		await field.fill('');
+		await page.getByRole('button', { name: 'Textbaustein für Pflegebericht' }).click();
+		await page.getByRole('menuitem', { name: 'Verlauf' }).click();
+		await expect(field).toBeFocused();
+		await page.keyboard.insertText('Befinden stabil.');
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('dialog', { name: 'Änderungen verwerfen?' })).toBeVisible();
 		await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
-		await expect(field).toHaveValue('Befinden stabil.');
+		await expect(field).toHaveValue('Verlauf – Befinden stabil.');
 		await save.click();
 		await expect(summary).toHaveText('Einsätze ohne Pflegebericht 1');
 		await expect(summary).toBeFocused();
@@ -83,7 +87,7 @@ test(
 				appointmentId: expected.id,
 				partyId: expected.partyId,
 				date: '2026-11-01',
-				assessment: 'Befinden stabil.',
+				assessment: 'Verlauf – Befinden stabil.',
 			}),
 		);
 		await page.getByRole('button', { name: 'Nächster Monat' }).click();

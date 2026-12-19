@@ -29,7 +29,7 @@
 	import Phone from '@lucide/svelte/icons/phone';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import CareNoteForm from '#lib/components/care/CareNoteForm.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
@@ -40,7 +40,7 @@
 	import InlineText from '#lib/components/kit/InlineText.svelte';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
-	import SoapNote, { soapFields } from '#lib/components/kit/SoapNote.svelte';
+	import SoapNote from '#lib/components/kit/SoapNote.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { ClientFileModel } from '#lib/features/spitex/clients.svelte';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
@@ -80,11 +80,6 @@
 		const stops = [model.resource.connect(), links.connect()];
 		return () => stops.forEach((stop) => stop());
 	});
-
-	async function submit(event: SubmitEvent) {
-		event.preventDefault();
-		if (await model.addNote()) composing = false;
-	}
 </script>
 
 <svelte:head>
@@ -271,28 +266,8 @@
 										<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_note')}
 									</Button>{/if}
 							{/snippet}
-							{#if composing}
-								<form class="bg-sunken mb-2 grid gap-2 rounded-lg border p-3" onsubmit={submit}>
-									{#each soapFields as field (field)}
-										<label class="grid gap-1">
-											<span class="text-muted-foreground text-xs font-medium">{labels[field]}</span>
-											<Textarea
-												rows={2}
-												class="bg-field min-h-0"
-												bind:value={model.draft[field]}
-												{@attach (node) => {
-													if (field === 'subjective') node.focus();
-												}}
-											/>
-										</label>
-									{/each}
-									<div class="flex justify-end gap-2">
-										<Button variant="ghost" size="sm" type="button" onclick={() => (composing = false)}>
-											{workspace.t('ui.ws.cancel')}
-										</Button>
-										<Button size="sm" type="submit" disabled={model.busy}>{workspace.t('ui.save')}</Button>
-									</div>
-								</form>
+							{#if canWrite && composing}
+								<CareNoteForm {model} {labels} close={() => (composing = false)} />
 							{/if}
 							<div class="grid">
 								{#each notes as note, index (note.id)}
