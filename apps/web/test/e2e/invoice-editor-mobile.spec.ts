@@ -42,3 +42,43 @@ test(
 		await expect(description).toHaveValue('Weitere Beratung');
 	},
 );
+
+test('fits the same invoice sheet after rotating or resizing the preview', { tag: '@finance' }, async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	await signIn(page);
+	await page.goto('/#/finance/invoices/new');
+	const details = page.getByRole('complementary', { name: 'Angaben zur Rechnung' });
+	await details.getByRole('combobox').first().click();
+	await page.getByRole('option').nth(1).click();
+	const preview = page.locator('.invoice-document:visible');
+	for (const width of [1440, 1024, 768, 390, 320, 720, 1024]) {
+		await page.setViewportSize({ width, height: width === 720 ? 450 : 900 });
+		if (width === 390) await page.getByRole('button', { name: 'Vorschau der Rechnung', exact: true }).click();
+		await expect(preview).toHaveCount(1);
+		await expect
+			.poll(() =>
+				preview.evaluate((sheet) => {
+					const paper = sheet.getBoundingClientRect();
+					const frame = sheet.parentElement!.getBoundingClientRect();
+					return Math.max(Math.abs(paper.width - Math.min(794, frame.width)), Math.abs(paper.height - frame.height));
+				}),
+			)
+			.toBeLessThan(2);
+		await expect
+			.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+			.toBeLessThanOrEqual(0);
+		if (width === 720) {
+			const sheet = page.getByRole('dialog').getByRole('region', { name: 'Vorschau der Rechnung' });
+			const close = page.getByRole('dialog').getByRole('button', { name: 'Schliessen', exact: true });
+			await close.focus();
+			await page.keyboard.press('Tab');
+			await expect(sheet).toBeFocused();
+			await page.keyboard.press('End');
+			await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog', { name: 'Vorschau' })).toBeHidden();
+		}
+	}
+	expect(errors).toEqual([]);
+});

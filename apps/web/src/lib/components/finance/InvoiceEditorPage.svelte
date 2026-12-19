@@ -57,22 +57,6 @@
 
 	let previewOpen = $state(false);
 
-	/** Scales the A4 sheet down to the phone's width; the wrapper takes the scaled height, so nothing overlaps. */
-	function fitWidth(frame: HTMLElement) {
-		const sheet = frame.firstElementChild as HTMLElement | null;
-		if (!sheet) return;
-		const update = () => {
-			const scale = Math.min(1, frame.clientWidth / sheet.offsetWidth);
-			sheet.style.transform = `scale(${scale})`;
-			frame.style.height = `${sheet.offsetHeight * scale}px`;
-		};
-		const observer = new ResizeObserver(update);
-		observer.observe(frame.parentElement ?? frame);
-		observer.observe(sheet);
-		update();
-		return () => observer.disconnect();
-	}
-
 	async function save(issue: boolean) {
 		const saved = await model.save(issue);
 		if (saved) await navigate(`/finance/invoices/${saved.id}`);
@@ -313,16 +297,20 @@
 					<Sheet.Header class="border-b">
 						<Sheet.Title>{workspace.t('ui.ws.invoice.preview')}</Sheet.Title>
 					</Sheet.Header>
-					<div class="bg-sunken min-h-0 flex-1 overflow-y-auto p-3">
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex (the paper must scroll by keyboard in landscape) -->
+					<div
+						role="region"
+						aria-label={workspace.t('ui.ws.invoice.preview')}
+						tabindex="0"
+						class="bg-sunken min-h-0 flex-1 overflow-y-auto p-3 focus-visible:-outline-offset-2"
+					>
 						{#if workspace.session.tenant && previewOpen}
-							<div class="overflow-hidden" {@attach fitWidth}>
-								<div class="invoice-sheet w-[794px] origin-top-left rounded-sm">
-									<InvoiceDocument
-										invoice={model.preview(workspace.t('ui.ws.invoice.draft_number'))}
-										recipient={contact?.billing ?? null}
-										tenant={workspace.session.tenant}
-									/>
-								</div>
+							<div class="invoice-sheet mx-auto max-w-[794px] overflow-hidden rounded-sm">
+								<InvoiceDocument
+									invoice={model.preview(workspace.t('ui.ws.invoice.draft_number'))}
+									recipient={contact?.billing ?? null}
+									tenant={workspace.session.tenant}
+								/>
 							</div>
 						{/if}
 					</div>

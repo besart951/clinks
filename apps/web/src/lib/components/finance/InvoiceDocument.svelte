@@ -21,14 +21,28 @@
 	} = $props();
 	const workspace = useWorkspace();
 	const totals = $derived(invoiceTotals(invoice));
-	/** A4 at 96 dpi. Narrower screens show the whole page scaled down, as it will print. */
-	const pageWidth = 794;
-	// Start from the window, so a phone does not draw one frame at full A4 width before measuring.
-	let available = $state(typeof innerWidth === 'number' ? Math.min(pageWidth, innerWidth) : pageWidth);
-	const fit = $derived(Math.min(1, available / pageWidth));
+	/** Zoom also changes the sheet height. Write outside the ResizeObserver delivery cycle. */
+	function fitPage(frame: HTMLElement) {
+		const a4Width = 794; // 210 mm at 96 dpi
+		let pending = 0;
+		function fit() {
+			pending = 0;
+			const width = frame.clientWidth;
+			if (width > 0) frame.style.setProperty('--fit', String(Math.min(1, width / a4Width)));
+		}
+		const observer = new ResizeObserver(() => {
+			pending ||= requestAnimationFrame(fit);
+		});
+		fit();
+		observer.observe(frame);
+		return () => {
+			observer.disconnect();
+			cancelAnimationFrame(pending);
+		};
+	}
 </script>
 
-<div bind:clientWidth={available} style:--fit={fit}>
+<div {@attach fitPage}>
 	<article
 		class="invoice-document mx-auto w-[210mm] bg-white p-12 text-[13px] text-zinc-900 shadow-sm [zoom:var(--fit,1)] print:w-auto print:[zoom:1]"
 		aria-label={workspace.t('ui.ws.invoice.document', { number: invoice.number })}
