@@ -1,4 +1,7 @@
 <script lang="ts">
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import CirclePlay from '@lucide/svelte/icons/circle-play';
+
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -86,9 +89,14 @@
 </script>
 
 {#if error || desk?.enabled || desk?.plans.length}
-	<section class="bg-card grid min-w-0 gap-3 rounded-xl border p-5">
-		<header class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-			<h2 class="text-sm font-semibold">{t(scope)}</h2>
+	<section class="bg-card grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border p-3 sm:p-4">
+		<header class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-3">
+			<h2 class="flex items-center gap-2 text-sm font-semibold">
+				{#if scope === 'spitex'}<GraduationCap
+						class="size-4 shrink-0 text-muted-foreground"
+						aria-hidden="true"
+					/>{:else}<CirclePlay class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{/if}{t(scope)}
+			</h2>
 			{#if desk?.verified && desk.enabled}<Button
 					size="sm"
 					disabled={busy || !desk.options.length}

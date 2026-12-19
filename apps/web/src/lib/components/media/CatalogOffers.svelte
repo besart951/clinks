@@ -1,18 +1,18 @@
 <script lang="ts">
+	import { billingKey } from '#lib/features/media/billing';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Tag from '@lucide/svelte/icons/tag';
+
 	import { onMount } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { ViewerContext, ViewerSummary } from '@clinks/contracts/media-viewer';
 	import type { PublicOffer } from '@clinks/contracts/media-offers';
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
-	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { mediaViewerRepository } from '#lib/data/media-viewer';
 	import { publicOffers, startMediaCheckout } from '#lib/data/media-shop';
-	const billingKeys = {
-		day: ['ui.ws.videos.billing_day', 'ui.ws.videos.billing_day_single'],
-		month: ['ui.ws.videos.billing_month', 'ui.ws.videos.billing_month_single'],
-		year: ['ui.ws.videos.billing_year', 'ui.ws.videos.billing_year_single'],
-	} as const;
-	const lang = new PublicBookingLocale(),
+	const lang = useMediaLanguage(),
 		t = lang.t;
 	let { ctx }: { ctx: ViewerContext } = $props();
 	let offers = $state<PublicOffer[] | null>(null),
@@ -50,21 +50,34 @@
 <svelte:head>
 	<title>{t('ui.ws.videos.offers')} · CLinks</title><meta name="referrer" content="no-referrer" />
 </svelte:head>
-<main class="mx-auto grid min-w-0 max-w-3xl gap-4 px-4 py-8">
-	<a class="w-fit underline" href={routeHash(publicRoutes.mediaCatalog(ctx.tenantId, ctx.scope))}>
-		{t('ui.ws.videos.library')}
-	</a>
-	<h1 class="text-3xl font-semibold">{t('ui.ws.videos.offers')}</h1>
+<main
+	lang={lang.locale}
+	class="mx-auto grid min-w-0 max-w-3xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+>
+	<header class="flex flex-wrap items-center justify-between gap-2">
+		<a
+			class="inline-flex w-fit items-center gap-2 text-sm underline underline-offset-4"
+			href={routeHash(publicRoutes.mediaCatalog(ctx.tenantId, ctx.scope))}
+		>
+			<ArrowLeft aria-hidden="true" class="size-4 shrink-0" />{t('ui.ws.videos.library')}
+		</a>
+		<MediaLanguage />
+	</header>
+	<h1 class="text-xl font-semibold sm:text-2xl">{t('ui.ws.videos.offers')}</h1>
 	{#if error}<p role="alert">{t('ui.ws.videos.unavailable')}</p>
 		<Button variant="outline" onclick={load}>{t('ui.ws.media.reload')}</Button>
 	{:else if offers}
 		{#if !offers.length}<p>{t('ui.ws.videos.no_offers')}</p>{/if}
-		{#each offers as o (o.versionId)}<article class="grid min-w-0 gap-3 rounded-xl border p-4">
-				<h2 class="break-words text-xl font-semibold">{o.title}</h2>
-				<p>{o.seller}</p>
-				<p class="font-semibold">
+		{#each offers as o (o.versionId)}<article
+				class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4"
+			>
+				<h2 class="flex min-w-0 items-start gap-2 border-b pb-3 text-base font-semibold wrap-anywhere">
+					<Tag class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><span>{o.title}</span>
+				</h2>
+				<p class="text-sm text-muted-foreground">{o.seller}</p>
+				<p class="font-semibold tabular-nums">
 					{new Intl.NumberFormat(lang.locale, { style: 'currency', currency: 'CHF' }).format(o.amountRappen / 100)} · {t(
-						billingKeys[o.unit][o.units === 1 ? 1 : 0],
+						billingKey(o),
 						{ count: o.units },
 					)}
 				</p>

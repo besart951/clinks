@@ -1,14 +1,24 @@
 <script lang="ts">
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import Tag from '@lucide/svelte/icons/tag';
+	import Video from '@lucide/svelte/icons/video';
+	import ListVideo from '@lucide/svelte/icons/list-video';
+	import Search from '@lucide/svelte/icons/search';
+	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
+	import CirclePlay from '@lucide/svelte/icons/circle-play';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { CatalogPage } from '@clinks/contracts/media-catalog';
-	import { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { publicMediaRepository, catalogPoster } from '#lib/data/media-catalog';
 	let { tenantId, scope }: { tenantId: string; scope: MediaScope } = $props();
-	const lang = new PublicBookingLocale(),
+	const lang = useMediaLanguage(),
 		t = lang.t;
 	let catalog = $state<CatalogPage | null>(null),
 		error = $state(false),
@@ -52,34 +62,40 @@
 		content="no-referrer"
 	/>
 </svelte:head>
-<main class="mx-auto grid w-full min-w-0 max-w-5xl gap-6 px-4 py-8 sm:px-8">
-	<header class="flex flex-wrap items-start justify-between gap-3">
-		<div class="min-w-0">
+<main
+	lang={lang.locale}
+	class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-5 wrap-anywhere sm:px-6 sm:py-7"
+>
+	<header class="flex flex-wrap items-center justify-between gap-3">
+		<div class="min-w-0 flex-[1_1_10rem]">
 			<p class="break-words text-sm text-muted-foreground">{catalog?.practice ?? ''}</p>
-			<h1 class="break-words text-3xl font-semibold">{catalog?.name || t('ui.ws.videos.library')}</h1>
+			<h1 class="break-words text-xl font-semibold leading-snug sm:text-2xl">
+				{catalog?.name || t('ui.ws.videos.library')}
+			</h1>
 		</div>
-		<select
-			class="rounded-md border bg-background p-2"
-			aria-label={t('ui.ws.booking.language')}
-			bind:value={lang.locale}
-		>
-			<option value="de-CH">Deutsch</option><option value="en-US">English</option>
-		</select>
+		<MediaLanguage />
 	</header>
-	{#if catalog}<nav class="flex flex-wrap gap-2" aria-label={t('ui.ws.videos.practice')}>
+	{#if catalog}<nav
+			class="flex flex-wrap gap-2 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+			aria-label={t('ui.ws.videos.practice')}
+		>
 			{#if catalog.bookingUrl}<Button variant="outline" href={catalog.bookingUrl}>
-					{t('ui.ws.booking.title')}
+					<CalendarDays aria-hidden="true" />{t('ui.ws.booking.title')}
 				</Button>{/if}
 			<Button variant="outline" href={routeHash(publicRoutes.mediaViewer(tenantId, scope))}>
-				{t('ui.ws.videos.account')}
+				<UserRound aria-hidden="true" />{t('ui.ws.videos.account')}
 			</Button>
 			{#if catalog.sales}<Button href={routeHash(publicRoutes.mediaCatalogOffers(tenantId, scope))}>
-					{t('ui.ws.videos.offers')}
+					<Tag aria-hidden="true" />{t('ui.ws.videos.offers')}
 				</Button>{/if}
 		</nav>
-		<div class="grid gap-3 sm:grid-cols-3">
+		<div
+			class="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:items-end [&_input]:min-h-11 [&_select]:min-h-11 [&_button[role=combobox]]:min-h-11 rounded-(--detail-radius) border bg-card p-3 sm:p-4"
+		>
 			<label class="grid gap-1 text-sm">
-				{t('ui.ws.videos.search')}<Input
+				<span class="flex min-w-0 items-center gap-1.5">
+					<Search aria-hidden="true" class="size-4 text-muted-foreground" />{t('ui.ws.videos.search')}
+				</span><Input
 					type="search"
 					maxlength={120}
 					bind:value={q}
@@ -105,7 +121,7 @@
 					/>
 				</div>{/if}
 			{#if catalog.languages.length}<label class="grid gap-1 text-sm">
-					{t('ui.ws.editorial.language')}<select
+					{t('ui.media.upload.language')}<select
 						class="min-w-0 rounded-md border bg-background p-2"
 						bind:value={language}
 						onchange={() => {
@@ -122,7 +138,7 @@
 			<ul class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={busy}>
 				{#each catalog.items as item (item.kind + '/' + item.id)}<li class="min-w-0">
 						<a
-							class="grid h-full min-w-0 gap-2 rounded-xl border p-3 hover:bg-muted focus-visible:outline-2"
+							class="grid h-full min-w-0 grid-cols-1 content-start gap-2 rounded-(--detail-radius) border bg-card p-3 hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
 							href={routeHash(publicRoutes.mediaCatalogItem(tenantId, scope, item.kind, item.id))}
 						>
 							{#if item.poster}<img
@@ -135,15 +151,32 @@
 									referrerpolicy="no-referrer"
 									class="aspect-video w-full rounded-md bg-muted object-cover"
 								/>{/if}
-							<span class="break-words font-medium">{item.title}</span><span class="text-sm text-muted-foreground">
-								{t('ui.ws.editorial.' + item.kind)} · {Math.ceil(item.durationSeconds / 60)} min · {t(
-									item.free ? 'ui.ws.videos.free' : 'ui.ws.videos.protected',
-								)}
+							<span class="flex min-w-0 items-start gap-2 text-sm font-semibold leading-5">
+								{#if item.kind === 'playlist'}<ListVideo
+										class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+										aria-hidden="true"
+									/>{:else}<Video class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{/if}<span
+									class="min-w-0"
+								>
+									{item.title}
+								</span>
+							</span>
+							<span class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+								<span>{t('ui.ws.editorial.' + item.kind)} · {Math.ceil(item.durationSeconds / 60)} min</span>
+								<span class="inline-flex items-center gap-1">
+									{#if item.free}<CirclePlay aria-hidden="true" class="size-3.5 text-success" />{:else}<LockKeyhole
+											aria-hidden="true"
+											class="size-3.5"
+										/>{/if}{t(item.free ? 'ui.ws.videos.free' : 'ui.ws.videos.protected')}
+								</span>
 							</span>
 						</a>
 					</li>{/each}
 			</ul>{:else if !busy}<p role="status">{t('ui.ws.videos.empty')}</p>{/if}
-		{#if page > 1 || catalog.nextPage}<nav class="flex flex-wrap gap-2" aria-label={t('ui.ws.videos.pages')}>
+		{#if page > 1 || catalog.nextPage}<nav
+				class="flex flex-wrap gap-2 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+				aria-label={t('ui.ws.videos.pages')}
+			>
 				<Button
 					variant="outline"
 					disabled={busy || page === 1}

@@ -48,7 +48,19 @@ test(
 		await guest.goto('/' + link);
 		await guest.getByLabel('E-Mail-Adresse').fill(fixture.email);
 		await guest.getByRole('button', { name: 'Code anfordern' }).click();
+		await guest.setViewportSize({ width: 390, height: 844 });
+		const code = guest.locator('#viewer-code');
+		await code.fill('111111');
+		await guest.getByRole('button', { name: 'Code bestätigen' }).click();
+		await expect(guest.getByRole('alert')).toContainText('Der Code ist ungültig.');
+		await guest.getByRole('combobox', { name: 'Sprache', exact: true }).selectOption('en-US');
+		await expect(guest.getByRole('alert')).toContainText('The code is invalid.');
+		await expect(code).toHaveAccessibleDescription('The code is invalid.');
+		await expect(code).toHaveValue('111111');
+		await guest.getByRole('combobox', { name: 'Language', exact: true }).selectOption('de-CH');
+		await expect(code).toHaveAccessibleDescription('Der Code ist ungültig.');
 		await guest.getByLabel('Bestätigungscode').fill('000000');
+		await expect(guest.getByRole('alert')).toHaveCount(0);
 		await guest.getByRole('button', { name: 'Code bestätigen' }).click();
 		await expect(guest.getByText('Sie sind angemeldet.')).toBeVisible();
 		await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click();
@@ -142,7 +154,37 @@ test(
 		await page.getByRole('button', { name: 'Inhalte zuweisen' }).click();
 		await page.getByRole('combobox', { name: 'Übung oder Playlist auswählen' }).click();
 		await page.getByRole('option', { name: /Schulung für das Spitex-Team/ }).click();
-		await page.getByRole('button', { name: 'Bestätigen', exact: true }).click();
+		const assignment = page.getByRole('dialog', { name: 'Inhalte zuweisen' });
+		const confirm = assignment.getByRole('button', { name: 'Bestätigen', exact: true });
+		const cancel = assignment.getByRole('button', { name: 'Abbrechen' });
+		await page.setViewportSize({ width: 720, height: 450 });
+		await expect(confirm).toBeInViewport({ ratio: 1 });
+		await assignment.getByRole('button', { name: 'Persönliche Anleitung hinzufügen' }).press('Enter');
+		const note = assignment.getByLabel('Persönliche Anleitung');
+		await expect(note).toBeFocused();
+		await expect(note).toBeInViewport({ ratio: 1 });
+		await note.fill('Bitte vor der nächsten Teamsitzung anschauen. '.repeat(6));
+		for (const [width, height] of [
+			[844, 390],
+			[320, 700],
+			[390, 844],
+			[1440, 900],
+		] as const) {
+			await page.setViewportSize({ width, height });
+			await expect(cancel).toBeInViewport({ ratio: 1 });
+			await expect(confirm).toBeInViewport({ ratio: 1 });
+		}
+		await page.setViewportSize({ width: 844, height: 390 });
+		await note.focus();
+		await page.keyboard.press('Tab');
+		await expect(cancel).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(note).toBeFocused();
+		await expect(note).toBeInViewport({ ratio: 1 });
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(confirm).toBeFocused();
+		await page.keyboard.press('Enter');
 		await expect(page.getByText('Änderung gespeichert.')).toBeVisible();
 		const viewer = await context.newPage();
 		await viewer.goto('/#/media/viewer/' + tenantId + '/spitex');
@@ -157,5 +199,31 @@ test(
 		await viewer.screenshot({ path: test.info().outputPath('spitex-training-desktop.png') });
 		await viewer.getByRole('button', { name: 'Persönlichen Zugang abmelden' }).click();
 		await expect(viewer.locator('video')).toHaveCount(0);
+	},
+);
+
+test(
+	'changes the language of an access error in the guest portal without opening a session',
+	{ tag: ['@media', '@spitex'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/media/viewer/01904200-4910-7000-8000-000000000001/spitex');
+		const language = page.getByRole('combobox', { name: /^(Sprache|Language)$/ });
+		await page.getByRole('button', { name: 'Mit angemeldetem CLinks-Konto fortfahren' }).click();
+		const alert = page.getByRole('alert');
+		await expect(alert).toContainText('Für diese Aktion fehlen die erforderlichen Rechte.');
+		await language.selectOption('en-US');
+		await expect(alert).toContainText('You do not have permission to perform this action.');
+		await language.selectOption('de-CH');
+		await expect(alert).toContainText('Für diese Aktion fehlen die erforderlichen Rechte.');
+		const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+		const control = await language.boundingBox();
+		expect(title && control && title.y < control.y + control.height && control.y < title.y + title.height).toBe(true);
+		await page.setViewportSize({ width: 320, height: 700 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+		await page.goto('/#/media/viewer/unbekannt/physio');
+		await expect(alert).toContainText('Der Eintrag wurde nicht gefunden.');
+		await language.selectOption('en-US');
+		await expect(alert).toContainText('The record was not found.');
 	},
 );

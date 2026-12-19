@@ -29,6 +29,7 @@ test(
 		});
 		await page.goto('/#/media-account/' + tenant + '/physio/orders?payment=success');
 		await expect(page.getByText('Zahlungsbestätigung ausstehend')).toBeVisible();
+		await expect(page.getByRole('article')).toContainText('Monatlich wiederkehrend');
 		await expect(page.getByRole('link', { name: 'Beleg öffnen' })).toHaveCount(0);
 		row.status = 'active';
 		row.canCancel = true;
@@ -61,6 +62,14 @@ test(
 		}
 		await page.getByRole('button', { name: 'Abo kündigen' }).click();
 		expect(cancellations).toBe(0);
+		await page.setViewportSize({ width: 320, height: 760 });
+		const confirm = page.getByRole('button', { name: 'Zum Periodenende kündigen' });
+		await expect(confirm).toBeVisible();
+		expect(
+			await confirm.evaluate(
+				(el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth,
+			),
+		).toBe(true);
 		await page.getByRole('button', { name: 'Zum Periodenende kündigen' }).click();
 		await expect(page.getByText('Zum Periodenende gekündigt')).toBeVisible();
 		expect(cancellations).toBe(1);
