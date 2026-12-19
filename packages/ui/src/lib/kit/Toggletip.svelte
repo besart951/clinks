@@ -98,19 +98,18 @@
 
 <style>
 	/* Next to its button where anchor positioning exists; elsewhere a sheet along the bottom edge. */
-	@supports (position-area: block-end) {
+	@supports (position-area: block-end span-all) and (justify-self: anchor-center) {
 		.toggletip-panel {
 			inset: auto;
 			margin: 0.25rem;
-			position-area: block-end span-inline-end;
-			position-try-fallbacks:
-				flip-block,
-				flip-inline,
-				flip-block flip-inline;
+			/* The whole row is available, including when the button sits against the right edge. */
+			position-area: block-end span-all;
+			justify-self: anchor-center;
+			position-try-fallbacks: flip-block;
 		}
 	}
 
-	@supports not (position-area: block-end) {
+	@supports not ((position-area: block-end span-all) and (justify-self: anchor-center)) {
 		.toggletip-panel {
 			position: fixed;
 			inset: auto 0.5rem 0.5rem 0.5rem;

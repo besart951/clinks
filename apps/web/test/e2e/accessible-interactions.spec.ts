@@ -217,3 +217,23 @@ test('wraps the access explanation inside the weekly workload table', { tag: '@s
 		await expect(load).toBeVisible();
 	}
 });
+
+test(
+	'uses the available width for the media sales explanation near the right edge',
+	{ tag: ['@settings', '@media'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/media');
+		const trigger = page.getByRole('button', { name: 'Mehr zu «Neue Verkäufe erlauben»' });
+		for (const width of [320, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			await trigger.click();
+			const tip = page.getByRole('tooltip');
+			await expect(tip).toContainText('bereits bezahlten Zugänge');
+			await expect(tip).toBeInViewport({ ratio: 0.99 });
+			await expect.poll(() => tip.evaluate((el) => el.clientWidth)).toBeGreaterThan(230);
+			await page.keyboard.press('Escape');
+			await expect(tip).toBeHidden();
+		}
+	},
+);

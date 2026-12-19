@@ -1,5 +1,5 @@
 import { partyVisitLabel } from '@clinks/domain/party';
-import { saveTimes, type AppointmentTimes } from './retime.ts';
+import { saveTimes, TimeEdits, type AppointmentTimes } from './retime.ts';
 import type { BoardChange } from './appointment-board.ts';
 import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
 import { CalendarPeriod } from './calendar-period.svelte.ts';
@@ -89,7 +89,10 @@ export class CalendarModel {
 				),
 				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 			]);
-			return { appointments, contacts: new Map(contacts.map((contact) => [contact.id, contact])) };
+			return {
+				appointments: appointments.map(this.#times.display),
+				contacts: new Map(contacts.map((contact) => [contact.id, contact])),
+			};
 		});
 	}
 
@@ -284,14 +287,13 @@ export class CalendarModel {
 		if (saved === null) void this.resource.reload(true);
 	}
 
-	/** New start and end after resizing on the grid; shown at once, saved in the background. */
-	async retime(appointment: Appointment, times: AppointmentTimes) {
-		if (times.start === appointment.start && times.end === appointment.end) return;
-		this.resource.patch((data) => ({
-			...data,
-			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...times } : row)),
-		}));
-		if ((await saveTimes(this.#workspace, appointment, times, this.label(appointment))) === null)
-			void this.resource.reload(true);
+	readonly #times = new TimeEdits({
+		save: (row, times) => saveTimes(this.#workspace, row, times, this.label(row)),
+		patch: (update) => this.resource.patch((data) => ({ ...data, appointments: data.appointments.map(update) })),
+		reload: () => void this.resource.reload(true),
+	});
+
+	retime(appointment: Appointment, times: AppointmentTimes) {
+		return this.#times.resize(appointment, times);
 	}
 }

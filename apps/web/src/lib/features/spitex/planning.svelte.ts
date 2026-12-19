@@ -1,6 +1,6 @@
 import { partyVisitLabel } from '@clinks/domain/party';
 import { isOffered } from '@clinks/domain/client-status';
-import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
+import { saveTimes, TimeEdits, type AppointmentTimes } from '../calendar/retime.ts';
 import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
 import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
@@ -60,7 +60,7 @@ export class PlanningModel {
 			]);
 			return {
 				weekStart: from,
-				visits,
+				visits: visits.map(this.#times.display),
 				parties: new Map(parties.map((party) => [party.id, party])),
 				clients: parties.filter(
 					(party) => !party.party.archived && rolesOf(party).includes('client') && isOffered(clientStatusOf(party)),
@@ -198,14 +198,14 @@ export class PlanningModel {
 		return partyVisitLabel(visit, visit.partyId ? this.resource.data?.parties.get(visit.partyId)?.name : null);
 	}
 
-	/** New start and end after resizing on the grid; shown at once, saved in the background. */
-	async retime(visit: Appointment, times: AppointmentTimes) {
-		if (times.start === visit.start && times.end === visit.end) return;
-		this.resource.patch((data) => ({
-			...data,
-			visits: data.visits.map((row) => (row.id === visit.id ? { ...row, ...times } : row)),
-		}));
-		if ((await saveTimes(this.#workspace, visit, times, this.label(visit))) === null) void this.resource.reload(true);
+	readonly #times = new TimeEdits({
+		save: (row, times) => saveTimes(this.#workspace, row, times, this.label(row)),
+		patch: (update) => this.resource.patch((data) => ({ ...data, visits: data.visits.map(update) })),
+		reload: () => void this.resource.reload(true),
+	});
+
+	retime(visit: Appointment, times: AppointmentTimes) {
+		return this.#times.resize(visit, times);
 	}
 
 	async autoAssign(staff: readonly Person[]) {

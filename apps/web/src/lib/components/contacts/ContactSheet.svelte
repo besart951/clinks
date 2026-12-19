@@ -46,12 +46,13 @@
 			column-gap: 0.25rem;
 		}
 	}
-	@media (max-width: 22rem) {
-		.contact-sheet :global([data-section='contact.master'] [data-attributes]) {
-			grid-template-columns: minmax(0, 1fr);
+	/* Both fields share the attribute list. The space left beside the sidebar determines the layout. */
+	@container (width < 19rem) {
+		.contact-sheet :global([data-section='contact.master'] [data-attributes] > *) {
+			grid-column: 1/-1;
 		}
 	}
-	@media (max-width: 50rem) {
+	@container (width < 42rem) {
 		.contact-sheet :global([data-section='contact.master'] [data-attributes] [data-inline-field]) {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 0;

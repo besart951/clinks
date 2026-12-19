@@ -205,7 +205,7 @@
 							recorded: hours(sum(row.recorded)),
 						})}
 						·
-						<span class={row.needsReason ? 'font-medium text-amber-800 dark:text-amber-300' : ''}>
+						<span class="whitespace-nowrap {row.needsReason ? 'font-medium text-amber-800 dark:text-amber-300' : ''}">
 							{deviation(row)}
 						</span>
 					</p>

@@ -80,9 +80,21 @@ test('closes several months in one step on a phone, from cards', { tag: '@spitex
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/spitex/services');
-	// Each client is a card with one line: ordered, recorded and the deviation.
+	// A deviation stays together even when it wraps onto a new line.
 	const cards = page.getByRole('list', { name: 'Leistungen pro Klientin' }).getByRole('listitem');
 	await expect(cards.first()).toContainText(/Verordnet [\d.]+ Std\. · Erfasst [\d.]+ Std\.\s+·\s+(\+|−|ohne)/);
+	const negative = cards.getByText(/^− .+%$/);
+	await expect(negative.first()).toBeVisible();
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect
+			.poll(() =>
+				negative.evaluateAll((amounts) =>
+					amounts.filter((el) => el.getClientRects().length > 1).map((el) => el.textContent),
+				),
+			)
+			.toEqual([]);
+	}
 	await expect(page.getByRole('region', { name: 'Leistungen pro Klientin' })).toBeHidden();
 	const plain = cards.filter({ hasNotText: 'Begründung nötig' }).filter({ hasNotText: 'Abgeschlossen' });
 	const open = await plain.count();
