@@ -39,7 +39,7 @@
 	</label>
 	<Textarea
 		id="inline-reply"
-		class="scroll-mb-36 lg:scroll-mb-4"
+		class="scroll-mb-36 md:scroll-mb-4"
 		bind:ref={field}
 		bind:value={form.body}
 		rows={form.body ? 6 : 2}

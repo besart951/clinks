@@ -72,11 +72,9 @@
 		{#snippet child({ props })}
 			<li
 				{...menuTrigger(props)}
-				class="group/row relative overflow-hidden touch-pan-y {tiles ? 'rounded-xl border' : ''} {selected
-					? tiles
-						? 'ring-primary bg-muted ring-2'
-						: 'bg-muted'
-					: ''}"
+				class="@container/row group/row relative overflow-hidden touch-pan-y {tiles
+					? 'rounded-xl border'
+					: ''} {selected ? (tiles ? 'ring-primary bg-muted ring-2' : 'bg-muted') : ''}"
 				data-selected={selected || undefined}
 				data-row={list.id(item)}
 				draggable={list.drag ? true : undefined}
@@ -116,9 +114,12 @@
 								: 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden'}"
 						/>
 					</span>
+					<!-- The row still receives clicks between its actions, which now take up their own space. -->
 					<button
 						type="button"
-						class="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
+						class="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset {tiles
+							? ''
+							: 'after:absolute after:inset-y-0 after:end-0 after:w-1/2'}"
 						data-row-main
 						aria-current={selected && !list.many ? true : undefined}
 						onclick={click}
@@ -126,11 +127,15 @@
 						{@render children()}
 					</button>
 					{#if inline.length > 0}
-						<!-- Shown on hover and while a part of the row has focus; touch screens swipe instead. -->
+						<!-- On narrow rows wrap the actions so hovering the subject never puts an action under the pointer. -->
 						<div
-							class="bg-muted pointer-events-none absolute end-0 hidden items-center gap-0.5 px-1 sm:px-2 group-focus-within/row:flex group-hover/row:flex [@media(hover:none)]:!hidden {tiles
-								? 'end-1 top-1 rounded-md py-0.5 shadow-xs'
-								: 'inset-y-0'}"
+							class="bg-muted pointer-events-none hidden items-center gap-0.5 px-1 sm:px-2 group-focus-within/row:flex group-hover/row:flex [@media(hover:none)]:!hidden {tiles
+								? 'absolute end-1 top-1 rounded-md py-0.5 shadow-xs'
+								: 'relative flex-none flex-wrap content-center justify-end'} {tiles
+								? ''
+								: inline.length > 4
+									? '@max-sm/row:max-w-28'
+									: '@max-sm/row:max-w-20'}"
 						>
 							{#each inline as action (action.id)}
 								{@const Icon = action.icon([item])}

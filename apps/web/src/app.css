@@ -11,6 +11,7 @@
 	--detail-gap: 0.75rem;
 	--detail-title: 0.925rem;
 	--detail-radius: 0.7rem;
+	--mobile-nav-height: calc(max(3.5rem, 56px) + env(safe-area-inset-bottom, 0px));
 	--background: #fff;
 	--foreground: #09090b;
 	--sunken: #f6f6f8;

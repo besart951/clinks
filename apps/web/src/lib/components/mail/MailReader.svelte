@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import Reply from '@lucide/svelte/icons/reply';
@@ -62,12 +63,12 @@
 	{#each list.actionsFor([mail]) as action (action.id)}
 		{@const Icon = action.icon([mail])}
 		{@const pressed = action.pressed?.([mail])}
-		{#if action.destructive}<div class="hidden flex-1 lg:block"></div>{/if}
+		{#if action.destructive}<div class="hidden flex-1 md:block"></div>{/if}
 		<!-- On phones the actions sit in the bar at the bottom, in reach of the thumb. -->
 		<Button
 			variant="ghost"
 			size={spelled.has(action.id) ? 'sm' : 'icon-sm'}
-			class="hidden lg:inline-flex {action.destructive ? 'text-destructive' : ''}"
+			class="hidden md:inline-flex {action.destructive ? 'text-destructive' : ''}"
 			aria-label={spelled.has(action.id) ? undefined : action.label([mail])}
 			title={action.label([mail])}
 			aria-pressed={pressed}
@@ -79,7 +80,7 @@
 		</Button>
 	{/each}
 </div>
-<div class="min-w-0 space-y-3 p-3 pb-28 wrap-anywhere sm:p-5 sm:pb-28 lg:pb-5">
+<div class="min-w-0 space-y-3 p-3 pb-28 wrap-anywhere sm:p-5 sm:pb-28 md:pb-5">
 	<header class="space-y-1">
 		<h2 class="text-lg font-semibold">{threadSubject(mail.subject) || workspace.t('ui.ws.mail.no_subject')}</h2>
 		<p class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
@@ -104,7 +105,8 @@
 
 <!-- Phones: the most used actions at the bottom, the rest behind «…». -->
 <div
-	class="bg-background/95 fixed inset-x-0 bottom-16 z-20 flex items-stretch justify-around border-t px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:bottom-0 lg:hidden"
+	class="bg-background fixed inset-x-0 bottom-(--mobile-nav-height) z-20 flex items-stretch justify-around border-t px-1 md:hidden"
+	{@attach actionBar}
 	role="toolbar"
 	aria-label={workspace.t('ui.ws.mail.actions')}
 >

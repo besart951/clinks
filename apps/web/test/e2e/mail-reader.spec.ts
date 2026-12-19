@@ -52,6 +52,21 @@ test('keeps long replies and earlier mail readable at 320 px', { tag: '@mail' },
 		.first()
 		.click();
 	const reply = page.getByRole('form', { name: 'Antworten' }).getByRole('textbox');
+	const actions = page.getByRole('toolbar', { name: 'Aktionen für die Mail' });
+	const nav = page.getByRole('navigation', { name: 'Schnellnavigation' });
+	for (const width of [390, 320]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect(actions).toBeVisible();
+		await expect(nav).toBeVisible();
+		await expect
+			.poll(async () => {
+				const bar = (await actions.boundingBox())!;
+				return Math.abs(bar.y + bar.height - (await nav.boundingBox())!.y);
+			})
+			.toBeLessThanOrEqual(1);
+	}
+	await actions.getByRole('button', { name: 'Antworten' }).click();
+	await expect(reply).toBeFocused();
 	const body = 'Terminnummer-'.repeat(30);
 	await reply.fill(body);
 	await reply.press('ControlOrMeta+Enter');
@@ -67,3 +82,41 @@ test('keeps long replies and earlier mail readable at 320 px', { tag: '@mail' },
 		),
 	).toBe(true);
 });
+
+test(
+	'fits the conversation and reply action next to the tablet navigation',
+	{ tag: ['@mail', '@layout'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1024, height: 900 });
+		await signIn(page);
+		await page.goto('/#/mail');
+		const inbox = page.getByRole('list', { name: 'Posteingang' });
+		const row = inbox.getByRole('listitem').first();
+		const message = row.getByRole('button').first();
+		await message.hover();
+		const star = row.getByRole('button', { name: 'Markieren', exact: true });
+		await expect(star).toBeVisible();
+		// Hover actions need their own space, including when the navigation is open.
+		const bounds = await message.boundingBox();
+		expect(bounds!.x + bounds!.width).toBeLessThanOrEqual((await star.boundingBox())!.x);
+		await message.click();
+		const reader = page.getByRole('article').first();
+		const reply = reader.getByRole('button', { name: 'Antworten', exact: true });
+		for (const width of [1440, 1280, 1152, 1024, 900, 768]) {
+			await page.setViewportSize({ width, height: 900 });
+			await expect(reply).toBeVisible();
+			await expect.poll(() => reader.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(320);
+			await expect.poll(() => reader.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+			await expect
+				.poll(() =>
+					reply.evaluate((el) => {
+						const rect = el.getBoundingClientRect();
+						return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+					}),
+				)
+				.toBe(true);
+		}
+		await reply.click();
+		await expect(page.getByRole('dialog', { name: 'Antworten' })).toBeVisible();
+	},
+);

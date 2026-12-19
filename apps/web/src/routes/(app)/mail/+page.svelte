@@ -88,93 +88,100 @@
 
 	<AsyncView resource={model.resource} skeleton="detail">
 		{@const selected = list.many ? null : model.selected}
-		<div
-			class="grid gap-4 lg:grid-cols-[13rem_minmax(18rem,24rem)_1fr] lg:grid-rows-[minmax(0,1fr)]"
-			{@attach fillViewport()}
-		>
-			<MailFolders
-				{model}
-				choose={chooseFolder}
-				drops={{
-					task: canPlan ? (mails) => mails.forEach((mail) => void model.toTask(mail)) : undefined,
-					appointment: workspace.session.can('calendar.write')
-						? (mails) => quick.appointment({ partyId: model.contactFor(mails[0])?.id ?? null })
-						: undefined,
-				}}
-			/>
-
-			<section
-				class="flex min-h-0 min-w-0 flex-col gap-2 {selected ? 'hidden lg:flex' : ''}"
-				aria-label={workspace.t(`ui.ws.mail.folder.${model.folder}`)}
+		<div class="@container">
+			<div
+				class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_minmax(0,1fr)] @5xl:grid-cols-[13rem_minmax(18rem,24rem)_minmax(0,1fr)] @5xl:grid-rows-[minmax(0,1fr)]"
+				{@attach fillViewport()}
 			>
-				<div class="group/search space-y-1">
-					<SearchInput bind:value={model.search} label={workspace.t('ui.ws.mail.search')} />
-					<!-- The filters, shown while searching. -->
-					<p class="text-muted-foreground hidden px-1 text-[11px] group-focus-within/search:block">
-						{workspace.t('ui.ws.mail.search_hint')}
-					</p>
-				</div>
-				<ListBar {list} />
-				<PullToRefresh refresh={() => model.resource.reload()} class="min-h-0 flex-1 overflow-y-auto rounded-xl border">
-					<SelectableList {list}>
-						{#snippet row(mail: MailMessage)}
-							<span class="flex flex-col gap-0.5 px-3 py-2.5 text-sm">
-								<span class="flex items-center gap-2">
-									{#if (model.threadFor(mail)?.unread ?? (mail.read ? 0 : 1)) > 0}<span
-											class="size-2 shrink-0 rounded-full bg-sky-500"
-											aria-label={workspace.t('ui.ws.mail.unread')}
-										></span>{/if}
-									<span class="flex-1 truncate {model.threadFor(mail)?.unread ? 'font-semibold' : ''}">
-										{mail.folder === 'inbox'
-											? mail.fromName
-											: mail.to.join(', ') || workspace.t('ui.ws.mail.no_recipient')}
-									</span>
-									{#if (model.threadFor(mail)?.mails.length ?? 1) > 1}<span
-											class="text-muted-foreground text-xs tabular-nums"
-											aria-label={workspace.t('ui.ws.mail.in_conversation', {
-												count: model.threadFor(mail)!.mails.length,
-											})}
-										>
-											{model.threadFor(mail)!.mails.length}
-										</span>{/if}
-									{#if mail.starred}<Star class="size-3.5 fill-amber-400 text-amber-400" />{/if}
-									<span class="text-muted-foreground shrink-0 text-xs">{workspace.i18n.relative(mail.sentAt)}</span>
-								</span>
-								<span class="truncate {mail.read ? 'text-muted-foreground' : 'font-medium'}">
-									{mail.subject || workspace.t('ui.ws.mail.no_subject')}
-								</span>
-								<span class="text-muted-foreground truncate text-xs">
-									{mail.body.replace(/\s+/g, ' ').slice(0, 90)}
-								</span>
-							</span>
-						{/snippet}
-						{#snippet empty()}
-							<p class="text-muted-foreground px-3 py-10 text-center text-sm">
-								{workspace.t('ui.ws.mail.empty_folder')}
-							</p>
-						{/snippet}
-					</SelectableList>
-				</PullToRefresh>
-			</section>
+				<MailFolders
+					{model}
+					choose={chooseFolder}
+					drops={{
+						task: canPlan ? (mails) => mails.forEach((mail) => void model.toTask(mail)) : undefined,
+						appointment: workspace.session.can('calendar.write')
+							? (mails) => quick.appointment({ partyId: model.contactFor(mails[0])?.id ?? null })
+							: undefined,
+					}}
+				/>
 
-			<article
-				class="flex min-h-0 min-w-0 flex-col overflow-y-auto rounded-xl border {selected ? '' : 'hidden lg:flex'}"
-				aria-live="polite"
-			>
-				{#if selected}
-					<MailReader mail={selected} {model} {list} compose={(options) => compose.show(options)} />
-				{:else}
-					<!-- The pane already has a border: the empty state fills it without a second, dashed one. -->
-					<div class="grid flex-1 place-items-center [&>div]:border-0">
-						<EmptyState
-							icon={Inbox}
-							title={list.many
-								? workspace.t('ui.ws.selected', { count: list.selected.length })
-								: workspace.t('ui.ws.mail.nothing_selected')}
-						/>
+				<section
+					class="flex min-h-0 min-w-0 flex-col gap-2 {selected ? 'hidden lg:flex' : ''}"
+					aria-label={workspace.t(`ui.ws.mail.folder.${model.folder}`)}
+				>
+					<div class="group/search space-y-1">
+						<SearchInput bind:value={model.search} label={workspace.t('ui.ws.mail.search')} />
+						<!-- The filters, shown while searching. -->
+						<p class="text-muted-foreground hidden px-1 text-[11px] group-focus-within/search:block">
+							{workspace.t('ui.ws.mail.search_hint')}
+						</p>
 					</div>
-				{/if}
-			</article>
+					<ListBar {list} />
+					<PullToRefresh
+						refresh={() => model.resource.reload()}
+						class="min-h-0 flex-1 overflow-y-auto rounded-xl border"
+					>
+						<SelectableList {list}>
+							{#snippet row(mail: MailMessage)}
+								<span class="flex flex-col gap-0.5 px-3 py-2.5 text-sm">
+									<span class="@container/sender flex items-center gap-2">
+										{#if (model.threadFor(mail)?.unread ?? (mail.read ? 0 : 1)) > 0}<span
+												class="size-2 shrink-0 rounded-full bg-sky-500"
+												aria-label={workspace.t('ui.ws.mail.unread')}
+											></span>{/if}
+										<span class="flex-1 truncate {model.threadFor(mail)?.unread ? 'font-semibold' : ''}">
+											{mail.folder === 'inbox'
+												? mail.fromName
+												: mail.to.join(', ') || workspace.t('ui.ws.mail.no_recipient')}
+										</span>
+										{#if (model.threadFor(mail)?.mails.length ?? 1) > 1}<span
+												class="text-muted-foreground text-xs tabular-nums"
+												aria-label={workspace.t('ui.ws.mail.in_conversation', {
+													count: model.threadFor(mail)!.mails.length,
+												})}
+											>
+												{model.threadFor(mail)!.mails.length}
+											</span>{/if}
+										{#if mail.starred}<Star class="size-3.5 fill-amber-400 text-amber-400" />{/if}
+										<span class="text-muted-foreground shrink-0 text-xs @max-[13rem]/sender:sr-only">
+											{workspace.i18n.relative(mail.sentAt)}
+										</span>
+									</span>
+									<span class="truncate {mail.read ? 'text-muted-foreground' : 'font-medium'}">
+										{mail.subject || workspace.t('ui.ws.mail.no_subject')}
+									</span>
+									<span class="text-muted-foreground truncate text-xs">
+										{mail.body.replace(/\s+/g, ' ').slice(0, 90)}
+									</span>
+								</span>
+							{/snippet}
+							{#snippet empty()}
+								<p class="text-muted-foreground px-3 py-10 text-center text-sm">
+									{workspace.t('ui.ws.mail.empty_folder')}
+								</p>
+							{/snippet}
+						</SelectableList>
+					</PullToRefresh>
+				</section>
+
+				<article
+					class="flex min-h-0 min-w-0 flex-col lg:overflow-y-auto rounded-xl border {selected ? '' : 'hidden lg:flex'}"
+					aria-live="polite"
+				>
+					{#if selected}
+						<MailReader mail={selected} {model} {list} compose={(options) => compose.show(options)} />
+					{:else}
+						<!-- The pane already has a border: the empty state fills it without a second, dashed one. -->
+						<div class="grid flex-1 place-items-center [&>div]:border-0">
+							<EmptyState
+								icon={Inbox}
+								title={list.many
+									? workspace.t('ui.ws.selected', { count: list.selected.length })
+									: workspace.t('ui.ws.mail.nothing_selected')}
+							/>
+						</div>
+					{/if}
+				</article>
+			</div>
 		</div>
 	</AsyncView>
 </ModuleGate>
