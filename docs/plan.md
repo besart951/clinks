@@ -60,6 +60,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.
 - [x] Parallelbetrieb von zwei isolierten Runnern auf zep und stabile Konfigurationspfade für PowerSync.
 - [x] Dokumente direkt oder bei Bedarf über die API übertragen, mit Fortschritt, Duplikatprüfung, Mandantenlimit und Papierkorb. [#542](https://github.com/besart951/clinks/issues/542)
+- [x] Buchhaltung und Auswertungen mit abgestimmten Titeln, lesbaren Kennzahlen und geprüftem Jahres-Export. [#615](https://github.com/besart951/clinks/issues/615)
 - [x] Klientenakte · Einsatz und Zugang im Überblick, Verordnung und Stammdaten vor Planung und Pflegebericht. [#588](https://github.com/besart951/clinks/issues/588)
 - [x] Rücksicherung mit den ursprünglichen PostgreSQL-Rollen, überprüften Mitgliedschaften und Migrationen auf einem isolierten Prüfcluster. [#540](https://github.com/besart951/clinks/issues/540)
 - [x] Physio · Kompakte Übersicht mit Verordnungsaktion und offenen Rechnungsbeträgen für Berechtigte. [#589](https://github.com/besart951/clinks/issues/589)

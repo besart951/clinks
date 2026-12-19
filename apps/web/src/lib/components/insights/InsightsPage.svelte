@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Clock from '@lucide/svelte/icons/clock';
+
 	import StatGroup from '#lib/components/common/StatGroup.svelte';
 	import StatTile from '#lib/components/common/StatTile.svelte';
 	import { onMount } from 'svelte';
@@ -156,7 +158,8 @@
 				<div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 					<section class="grid min-w-0 gap-4" aria-labelledby="insights-revenue">
 						<div class="flex flex-wrap items-baseline gap-x-3">
-							<h2 id="insights-revenue" class="text-base font-semibold">
+							<h2 id="insights-revenue" class="flex items-center gap-2 text-sm font-semibold">
+								<ChartColumn aria-hidden="true" class="size-4 shrink-0" />
 								{workspace.t('ui.ws.insights.revenue_title')}
 							</h2>
 							<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.insights.revenue_hint')}</p>
@@ -183,7 +186,8 @@
 
 					<section class="grid min-w-0 content-start gap-3" aria-labelledby="insights-owed">
 						<div class="flex items-center gap-2">
-							<h2 id="insights-owed" class="flex-1 text-base font-semibold">
+							<h2 id="insights-owed" class="flex-1 flex items-center gap-2 text-sm font-semibold">
+								<Clock aria-hidden="true" class="size-4 shrink-0" />
 								{workspace.t('ui.ws.insights.receivables_title')}
 							</h2>
 							<a class="text-sm underline-offset-4 hover:underline" href={href('/finance')}>
