@@ -42,7 +42,7 @@
 						<span class="text-muted-foreground flex items-center justify-between gap-1 text-xs">
 							{item.label}{#if item.href}<ChevronRight class="size-4 shrink-0" aria-hidden="true" />{/if}
 						</span>
-						<span class="text-sm font-medium" class:truncate={!compact}>{item.value}</span>
+						<span class="text-sm font-medium" class:text-balance={compact} class:truncate={!compact}>{item.value}</span>
 						{#if item.detail}<span
 								class="text-xs {item.onclick ? 'text-primary font-medium' : 'text-muted-foreground'}"
 								class:truncate={!compact}

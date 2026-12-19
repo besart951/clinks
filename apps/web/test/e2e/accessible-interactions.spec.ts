@@ -376,3 +376,82 @@ test(
 		await expect(page.getByRole('dialog', { name: 'Datum wählen' })).toBeInViewport();
 	},
 );
+
+test(
+	'fits the field switch and the new appointment action on one line in both languages',
+	{ tag: ['@calendar', '@shell', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/calendar?view=calendar&unit=month&date=2026-11-24&types=appointments');
+		for (const [name, field, create] of [
+			['Kalender', 'Fachbereich', 'Neuer Termin'],
+			['Calendar', 'Field', 'New appointment'],
+		] as const) {
+			if (name === 'Calendar') {
+				await page.setViewportSize({ width: 1440, height: 900 });
+				await page.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' }).click();
+				await page.getByRole('menuitemradio', { name: 'English' }).click();
+			}
+			const title = page.getByRole('heading', { name, level: 1, exact: true });
+			const fields = page.getByRole('group', { name: field, exact: true });
+			const add = page.getByRole('button', { name: create, exact: true });
+			for (const width of [320, 340, 360, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				await expect(title).toBeVisible();
+				await expect(fields).toBeInViewport({ ratio: 1 });
+				await expect(add).toBeInViewport({ ratio: 1 });
+				await expect
+					.poll(
+						async () => {
+							const [heading, choices, action] = await Promise.all([title, fields, add].map((el) => el.boundingBox()));
+							if (!heading || !choices || !action) return false;
+							const center = heading.y + heading.height / 2;
+							return (
+								heading.x + heading.width <= choices.x &&
+								choices.x + choices.width <= action.x &&
+								Math.abs(choices.y + choices.height / 2 - center) < 2 &&
+								Math.abs(action.y + action.height / 2 - center) < 2
+							);
+						},
+						{ message: name + ' at ' + width + 'px' },
+					)
+					.toBe(true);
+				const widths = await fields
+					.getByRole('button')
+					.evaluateAll((buttons) => buttons.map((button) => button.clientWidth));
+				expect(widths).toHaveLength(2);
+				expect(Math.min(...widths)).toBeGreaterThanOrEqual(36);
+			}
+		}
+	},
+);
+
+test(
+	'keeps the AM and PM markers beside each time in the home care plan',
+	{ tag: ['@calendar', '@spitex', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex?date=2026-11-23');
+		await page.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' }).click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		const times = page.locator('button time[datetime]').filter({ hasText: /[AP]M/ });
+		for (const width of [320, 390, 720]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect(times.first()).toBeVisible();
+			await expect(times.filter({ hasText: 'PM' }).first()).toBeVisible();
+			await expect
+				.poll(() =>
+					times.evaluateAll((fields) =>
+						fields.every(
+							(el) =>
+								el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1 &&
+								el.scrollWidth <= el.clientWidth + 1,
+						),
+					),
+				)
+				.toBe(true);
+		}
+	},
+);

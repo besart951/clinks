@@ -177,7 +177,7 @@
 				>
 					<CalendarDays class="size-4 shrink-0 @max-[14rem]/period:hidden" />
 					<span
-						class="min-w-0 truncate @max-[14rem]/period:whitespace-normal @max-[14rem]/period:leading-tight"
+						class="min-w-0 truncate @max-[14rem]/period:whitespace-normal @max-[14rem]/period:text-balance @max-[14rem]/period:leading-tight"
 						aria-live="polite"
 					>
 						{label}

@@ -30,7 +30,11 @@
 			{#if about}<Toggletip label={workspace.t('ui.ws.help.about', { topic: title })}>
 					<span class="whitespace-pre-line">{about}</span>
 				</Toggletip>{/if}
-			{#if context}<div class="ms-2 flex items-center">{@render context()}</div>{/if}
+			{#if context}
+				<div class="ms-2 flex items-center empty:hidden max-[22rem]:ms-0 max-[22rem]:[&_button]:px-1">
+					{@render context()}
+				</div>
+			{/if}
 		</div>
 	</div>
 	{#if actions}
