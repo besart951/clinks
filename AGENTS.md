@@ -172,6 +172,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] API-Browsertests starten jede Anmeldung in einem frischen Kontext und warten auf den Abschluss der Weiterleitungen bei Registrierung und Geräteanmeldung. [#747](https://github.com/besart951/clinks/issues/747)
 - [x] Browserprüfung · Beim Wiederöffnen der Dokumentvorschau die Versionsliste gezielt schliessen und das Ausblenden abwarten. [#757](https://github.com/besart951/clinks/issues/757)
 - [x] Browserprüfung · Vor dem erneuten Öffnen der Planungsnotizen auf beiden Geräten die Startseite und das Schliessen des alten Boards prüfen. [#766](https://github.com/besart951/clinks/issues/766)
+- [x] Browserprüfungen · Zweitgeräte und separate Newsletter-Sitzungen nach jedem API-Test schliessen, auch bei einem Abbruch. [#769](https://github.com/besart951/clinks/issues/769)
 - [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
 - [x] Rechnungseditor mit zwei direkten Vorschlägen, aufklappbarer Auswahl und geprüftem Entwurfsschutz. [#613](https://github.com/besart951/clinks/issues/613)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
