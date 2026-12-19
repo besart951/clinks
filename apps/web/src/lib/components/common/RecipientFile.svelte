@@ -3,6 +3,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Alert from '@clinks/ui/components/ui/alert';
+	import { recipientMessage } from './recipient-message.ts';
 	import { ApiError } from '#lib/data/api-error';
 	import PdfPreview from '#lib/components/documents/PdfPreview.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -18,14 +19,14 @@
 	}: {
 		load: () => Promise<File>;
 		invoice?: boolean;
-		onerror: (message: string) => void;
+		onerror: (message: () => string) => void;
 		children?: Snippet<[string]>;
 	} = $props();
 	const workspace = useWorkspace();
 	let pending = $state(false);
 	let preview = $state.raw<File | null>(null);
 	let saved = $state('');
-	let error = $state('');
+	let error = $state<(() => string) | null>(null);
 	let trigger: HTMLElement | null = null;
 
 	async function open(event: SubmitEvent) {
@@ -34,7 +35,7 @@
 		const submitter = event.submitter;
 		pending = true;
 		saved = '';
-		error = '';
+		error = null;
 		try {
 			// A link may have expired or been revoked after loading the public card.
 			const file = await load();
@@ -46,7 +47,7 @@
 				saved = file.name;
 			}
 		} catch (failure) {
-			const message = workspace.message(failure);
+			const message = recipientMessage(workspace, failure);
 			if (
 				failure instanceof ApiError &&
 				(failure.code === 'not_found' ||
@@ -69,8 +70,8 @@
 </script>
 
 <form onsubmit={open} aria-busy={pending} class="grid grid-cols-1 gap-3">
-	{#if children}{@render children(error)}{:else if error}<Alert.Root variant="destructive">
-			<Alert.Description>{error}</Alert.Description>
+	{#if children}{@render children(error?.() ?? '')}{:else if error}<Alert.Root variant="destructive">
+			<Alert.Description>{error()}</Alert.Description>
 		</Alert.Root>{/if}
 	<div class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-[1fr_auto]">
 		<Button class="min-h-11" type="submit" value="download" disabled={pending}>

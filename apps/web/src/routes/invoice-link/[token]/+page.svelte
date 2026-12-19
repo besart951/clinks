@@ -4,6 +4,7 @@
 	import FileText from '@lucide/svelte/icons/file-text';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import * as Alert from '@clinks/ui/components/ui/alert';
+	import { recipientMessage } from '#lib/components/common/recipient-message';
 	import RecipientFile from '#lib/components/common/RecipientFile.svelte';
 
 	import Link2Off from '@lucide/svelte/icons/link-2-off';
@@ -19,7 +20,7 @@
 	const workspace = useWorkspace();
 	const token = page.params.token ?? '';
 	let details = $state<InvoiceLinkDetails | null>(null);
-	let fatal = $state('');
+	let fatal = $state<(() => string) | null>(null);
 	let postcode = $state('');
 
 	const title = $derived(
@@ -36,11 +37,11 @@
 		try {
 			details = await workspace.invoiceDelivery.linkDetails(token);
 		} catch (failure) {
-			fatal = workspace.message(failure);
+			fatal = recipientMessage(workspace, failure);
 		}
 	});
 
-	function failed(message: string) {
+	function failed(message: () => string) {
 		details = null;
 		fatal = message;
 	}
@@ -52,7 +53,7 @@
 	description={details ? workspace.t('ui.ws.invoice_link.text', { tenant: details.tenantName }) : ''}
 >
 	{#if fatal}
-		<Alert.Root variant="destructive"><Alert.Description>{fatal}</Alert.Description></Alert.Root>
+		<Alert.Root variant="destructive"><Alert.Description>{fatal()}</Alert.Description></Alert.Root>
 	{:else if !details}
 		<SkeletonRows rows={2} />
 	{:else}

@@ -188,5 +188,5 @@ export function allowedCaller(context: RequestContext, permission: Permission) {
 
 /** An API error of the demo backend, with its message in the caller's language. */
 export function mockError(context: RequestContext, code: ConstructorParameters<typeof ApiError>[0], key: string) {
-	return new ApiError(code, context.localize(key));
+	return new ApiError(code, context.localize(key), {}, key);
 }
