@@ -40,6 +40,7 @@
 	class="space-y-1.5 {className}"
 	{@attach userValidity({
 		id,
+		locale: workspace.i18n.locale,
 		describe: (control) => validityMessage(control, (key, params) => workspace.t(key, params), format),
 		report: (message) => (checked = message),
 	})}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { focusAuthError } from '#lib/components/auth/submit-focus';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -16,10 +17,14 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (form.busy) return;
+		const element = event.currentTarget;
+		if (!(element instanceof HTMLFormElement) || form.busy) return;
+		if (!element.checkValidity()) return focusAuthError(element);
+
 		const timer = setTimeout(() => (waiting = true), 2000);
 		try {
 			if (await form.submit()) await navigate(landingPath(workspace.session));
+			else await focusAuthError(element);
 		} finally {
 			clearTimeout(timer);
 			waiting = false;
@@ -29,35 +34,52 @@
 	function pick(email: string, password: string) {
 		form.email = email;
 		form.password = password;
+		document.getElementById('email')?.focus();
 	}
 </script>
 
 <AuthShell title={workspace.t('ui.welcome_back')} description={workspace.t('ui.ws.auth.login_text')}>
 	<form class="space-y-4" onsubmit={submit} novalidate>
 		{#if form.error}
-			<Alert.Root variant="destructive" aria-live="polite">
+			<Alert.Root variant="destructive" aria-live="polite" tabindex={-1}>
 				<Alert.Description>{form.error}</Alert.Description>
 			</Alert.Root>
 		{/if}
 		<FormField id="email" label={workspace.t('ui.email')}>
-			<Input id="email" type="email" autocomplete="email" bind:value={form.email} required />
+			<Input
+				id="email"
+				type="email"
+				name="email"
+				inputmode="email"
+				autocapitalize="none"
+				spellcheck="false"
+				autocomplete="username"
+				bind:value={form.email}
+				required
+			/>
 		</FormField>
 		<FormField id="password" label={workspace.t('ui.password')}>
-			<PasswordInput id="password" autocomplete="current-password" bind:value={form.password} required />
+			<PasswordInput
+				id="password"
+				name="password"
+				autocomplete="current-password"
+				bind:value={form.password}
+				required
+			/>
 		</FormField>
 		<div class="flex justify-end text-sm">
 			<a
-				class="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+				class="text-foreground inline-flex min-h-8 items-center underline underline-offset-4"
 				href={href('/forgot-password')}
 				onclick={() => passAuthEmail(workspace, form.email)}
 			>
 				{workspace.t('ui.ws.auth.forgot_link')}
 			</a>
 		</div>
-		<Button type="submit" class="w-full" disabled={form.busy}>
+		<Button type="submit" class="h-10 w-full" disabled={form.busy}>
 			{form.busy ? workspace.t('ui.loading') : workspace.t('ui.sign_in')}
 		</Button>
-		<div role="status" class="text-muted-foreground text-sm">
+		<div role="status" class="text-muted-foreground text-sm empty:hidden">
 			{#if waiting}{workspace.t('ui.ws.auth.login_wait')}{/if}
 		</div>
 	</form>
@@ -66,7 +88,7 @@
 	{/if}
 	{#snippet footer()}
 		{workspace.t('ui.no_account')}
-		<a class="text-foreground font-medium underline-offset-4 hover:underline" href={href('/signup')}>
+		<a class="text-foreground inline-block font-medium underline underline-offset-4" href={href('/signup')}>
 			{workspace.t('ui.create_account')}
 		</a>
 	{/snippet}

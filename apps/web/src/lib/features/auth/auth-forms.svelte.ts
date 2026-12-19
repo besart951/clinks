@@ -22,12 +22,6 @@ class Submission {
 		this.#workspace = workspace;
 	}
 
-	/** Refuses before anything is sent, e.g. terms that were not accepted. */
-	refuse(error: string, fields: { [field: string]: string }) {
-		this.error = error;
-		this.fields = fields;
-	}
-
 	async run(action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
 		this.error = '';
@@ -95,6 +89,7 @@ export class SignupForm {
 	email = $state('');
 	password = $state('');
 	acceptedTerms = $state(false);
+	#submitted = $state(false);
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
@@ -105,21 +100,23 @@ export class SignupForm {
 		return this.#submission.busy;
 	}
 
-	get error() {
-		return this.#submission.error;
+	get #missingTerms() {
+		return this.#submitted && !this.acceptedTerms;
 	}
 
-	get fields() {
-		return this.#submission.fields;
+	get error() {
+		return this.#missingTerms ? this.#workspace.t('error.validation') : this.#submission.error;
+	}
+
+	get fields(): Record<string, string> {
+		return this.#missingTerms
+			? { terms: this.#workspace.t('ui.ws.auth.accept_terms_required') }
+			: this.#submission.fields;
 	}
 
 	async submit() {
-		if (!this.acceptedTerms) {
-			this.#submission.refuse(this.#workspace.t('error.validation'), {
-				terms: this.#workspace.t('ui.ws.auth.accept_terms_required'),
-			});
-			return false;
-		}
+		this.#submitted = true;
+		if (this.#missingTerms) return false;
 		return this.#submission.run(() =>
 			this.#workspace.session.signUp({
 				firstName: this.firstName,
