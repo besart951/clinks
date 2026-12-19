@@ -64,9 +64,36 @@ export function revenueSeries(
 	count = 6,
 ): { range: PeriodRange; amount: Rappen }[] {
 	return Array.from({ length: count }, (_, i) => {
-		const period = shiftPeriod(range, i - count + 1);
+		const period = i === count - 1 ? range : shiftPeriod(range, i - count + 1);
 		return { range: period, amount: revenue(invoices, period) };
 	});
+}
+
+// In the active month compare the same number of calendar days, capped at each month's end.
+export function revenueRange(period: PeriodRange, today: CalendarDate): PeriodRange {
+	return period.kind === 'month' && within(today, period) ? { ...period, to: addDays(today, 1) } : period;
+}
+
+export function monthlyRevenue(invoices: readonly Invoice[], anchor: CalendarDate, today: CalendarDate) {
+	const month = periodRange('month', anchor);
+	const range = revenueRange(month, today);
+	const current = revenue(invoices, range);
+	const provisional = within(today, month);
+
+	function compare(steps: -1 | -12) {
+		const full = shiftPeriod(month, steps);
+		const limit = addDays(full.from, daysBetween(range.from, range.to));
+		const reference = provisional && limit < full.to ? { ...full, to: limit } : full;
+		const amount = revenue(invoices, reference);
+		return {
+			range: reference,
+			amount,
+			difference: current - amount,
+			ratio: amount <= 0 || current < 0 ? null : change(current, amount),
+		};
+	}
+
+	return { current, provisional, range, previous: compare(-1), priorYear: compare(-12) };
 }
 
 export const receivableBuckets = ['up_to_30', 'up_to_60', 'over_60'] as const;

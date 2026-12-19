@@ -1342,6 +1342,30 @@
         "de-CH": "Umsatz verrechnet",
         "en-US": "Revenue invoiced"
       },
+      "ui.ws.insights.provisional": {
+        "de-CH": "Vorläufig bis {date}",
+        "en-US": "Provisional through {date}"
+      },
+      "ui.ws.insights.comparison": {
+        "de-CH": "Umsatzvergleich",
+        "en-US": "Revenue comparison"
+      },
+      "ui.ws.insights.previous_month": {
+        "de-CH": "Vormonat",
+        "en-US": "Previous month"
+      },
+      "ui.ws.insights.prior_year_month": {
+        "de-CH": "Vorjahresmonat",
+        "en-US": "Same month last year"
+      },
+      "ui.ws.insights.zero_base": {
+        "de-CH": "Kein Prozentvergleich bei null Umsatz im Vergleichsmonat.",
+        "en-US": "No percentage change because revenue was zero in the comparison month."
+      },
+      "ui.ws.insights.negative_base": {
+        "de-CH": "Bei negativem Umsatz zeigen wir die Differenz nur in CHF.",
+        "en-US": "When revenue is negative, only the difference in CHF is shown."
+      },
       "ui.ws.insights.kpi_change": {
         "de-CH": "{change} gegenüber dem Zeitraum davor",
         "en-US": "{change} against the period before"

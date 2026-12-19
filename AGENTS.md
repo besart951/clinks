@@ -244,6 +244,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Zeiterfassung · Tagesdetails einer Person als Seitenleiste mit Freigeben und Zurückgeben. [#320](https://github.com/besart951/clinks/issues/320)
 - [x] Zeiterfassung · Konten mit Überzeit-Saldo, Ferien, Feiertagen des Arbeitskantons und Lohnexport als CSV. [#322](https://github.com/besart951/clinks/issues/322)
 - [x] Auswertungen · Umsatz, Debitoren nach Alter, Auslastung pro Person, nicht verrechnete Termine und Überfällige mit XLSX-Export. [#323](https://github.com/besart951/clinks/issues/323)
+- [x] Auswertungen · Monatsumsatz mit Vormonat und Vorjahresmonat in CHF und Prozent vergleichen. Im laufenden Monat gilt der gleiche Stichtag, bei kürzeren Monaten deren Ende. [#683](https://github.com/besart951/clinks/issues/683)
 - [x] Ersteinrichtung und Zugang · Einladung und Ablauf, Zweitfaktor, Rückkehr aus ungültigen Codes, Passwortlink und Fokus je Schritt geprüft. [#628](https://github.com/besart951/clinks/issues/628)
 - [x] Spitex · Leistungen pro Einsatz gegen die ärztliche Verordnung erfassen, KLV-Minuten pro Monat auswerten und den Monat mit Begründung abschliessen. [#324](https://github.com/besart951/clinks/issues/324)
 - [x] Spitex · Pflegedokumentation: Medikationsplan, Pflegeziele, Vitalwerte mit Grenzwerten und Verlauf, Wunddokumentation und Pflegebericht; Vitalwerte im Einsatz auf dem Handy. [#325](https://github.com/besart951/clinks/issues/325)

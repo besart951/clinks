@@ -13,6 +13,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import RevenueComparison from './RevenueComparison.svelte';
 	import InsightsTables from './InsightsTables.svelte';
 	import { Insights, periodLabels, receivableLabels } from '#lib/features/insights/insights.svelte';
 	import { href } from '#lib/navigation';
@@ -25,6 +26,14 @@
 	onMount(() => model.day.connect());
 
 	const revenue = $derived(model.revenue);
+	const revenueContext = $derived.by(() => {
+		if (revenue.comparison?.provisional)
+			return workspace.t('ui.ws.insights.provisional', { date: workspace.i18n.date(model.day.value) });
+		if (revenue.change === null) return undefined;
+		return workspace.t('ui.ws.insights.kpi_change', {
+			change: (revenue.change > 0 ? '+' : '') + percent(revenue.change),
+		});
+	});
 	const series = $derived(model.series);
 	const peak = $derived(Math.max(1, ...series.map((p) => p.amount)));
 	const receivables = $derived(model.receivables);
@@ -104,12 +113,7 @@
 						stat={{
 							label: workspace.t('ui.ws.insights.kpi_revenue'),
 							value: workspace.i18n.money(revenue.current),
-							sub:
-								revenue.change === null
-									? undefined
-									: workspace.t('ui.ws.insights.kpi_change', {
-											change: (revenue.change > 0 ? '+' : '') + percent(revenue.change),
-										}),
+							sub: revenueContext,
 							tone: revenue.change !== null && revenue.change < 0 ? 'warning' : 'default',
 						}}
 					/>
@@ -183,6 +187,9 @@
 								</li>
 							{/each}
 						</ol>
+						{#if revenue.comparison}
+							<RevenueComparison comparison={revenue.comparison} />
+						{/if}
 					</section>
 
 					<section class="grid min-w-0 content-start gap-3" aria-labelledby="insights-owed">
