@@ -20,7 +20,7 @@ const services = '/#/spitex/services';
 const synced = { timeout: 30_000 };
 const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
 
-type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
+type Invitee = { member?: string; page?: Page; writeNotes?: boolean; plan?: boolean };
 
 async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
 	if (page) {
@@ -57,7 +57,11 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		body: {
 			id: null,
 			name: 'Einsatzbüro',
-			permissions: invitee.writeNotes ? [...permissions, 'spitex.write'] : permissions,
+			permissions: invitee.plan
+				? [...permissions, 'calendar.write', 'spitex.write', 'spitex.release']
+				: invitee.writeNotes
+					? [...permissions, 'spitex.write']
+					: permissions,
 		},
 	});
 	async function invite(address: string, roleId: string, person: Invitee) {
@@ -128,6 +132,8 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		},
 	]);
 	return {
+		token,
+		ownerId: user.id,
 		party,
 		write,
 		tenantId,
@@ -247,6 +253,63 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 }
 
 export function remoteSyncTests(setup: Setup) {
+	test(
+		'refreshes a conflicted Spitex work week without losing it on a failed reload',
+		{ tag: ['@spitex', '@time', '@calendar', '@sync'] },
+		async ({ page }) => {
+			test.setTimeout(120000);
+			const { token, ownerId: userId } = await prepare(
+				setup,
+				'hours-' + newId() + '@example.ch',
+				'Spitex Linde',
+				'Wald',
+				{ page, plan: true },
+			);
+			const weekStart = '2026-11-23';
+			const save = (revision: number, startMinute: number) =>
+				setup.api('PUT', '/spitex/capacity', {
+					token,
+					body: { weekStart, userId, revision, windows: [{ weekday: 1, startMinute, endMinute: 1020 }] },
+				});
+			await save(0, 480);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto('/#/spitex?date=' + weekStart);
+			await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+			await page.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
+			const panel = page.getByRole('dialog', { name: /Auslastung der Woche/ });
+			await panel.getByRole('button', { name: 'Kapazität' }).click();
+			const card = panel.getByRole('button', { name: /^Praxis Einrichtung/ });
+			await expect(card).toContainText('08:00–17:00', synced);
+			await card.click();
+			await panel.getByRole('button', { name: /Arbeitsfenster für Praxis Einrichtung/ }).click();
+			const form = page.getByRole('dialog', { name: 'Arbeitsfenster', exact: true });
+			const from = form.getByLabel(/Montag.*Beginn 1/);
+			await expect(from).toHaveValue('08:00');
+			const submit = form.getByRole('button', { name: 'Speichern', exact: true });
+			await expect(submit).toBeDisabled();
+			await from.fill('09:30');
+			// A second planner has already saved a different start.
+			await save(1, 435);
+			await submit.click();
+			await expect(form.getByRole('alert')).toContainText('Diese Woche wurde inzwischen geändert');
+			await expect(submit).toBeDisabled();
+			const retry = form.getByRole('button', { name: 'Aktuelle Zeiten laden' });
+			await page.route('**/spitex/capacity?*', (r) => r.fulfill({ status: 503 }), { times: 1 });
+			await retry.click();
+			await expect(form.getByRole('alert')).toBeFocused();
+			await expect(from).toHaveValue('09:30');
+			await expect(submit).toBeDisabled();
+			await retry.click();
+			await expect(form.getByRole('status')).toContainText('Aktuelle Zeiten geladen');
+			await expect(from).toHaveValue('07:15');
+			await expect(from).toBeEnabled();
+			await expect(submit).toBeDisabled();
+			await from.fill('07:45');
+			await submit.click();
+			await expect(form).toHaveCount(0);
+			await expect(card).toContainText('07:45–17:00');
+		},
+	);
 	test(
 		'syncs one confirmed offline care note to another device',
 		{ tag: ['@sync', '@spitex'] },

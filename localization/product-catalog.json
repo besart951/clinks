@@ -12086,6 +12086,10 @@
         "de-CH": "Diese Woche wurde inzwischen geändert. Bitte die aktuellen Zeiten neu laden.",
         "en-US": "This week has changed. Reload the current hours."
       },
+      "ui.ws.capacity.reloaded": {
+        "de-CH": "Aktuelle Zeiten geladen. Du kannst sie jetzt bearbeiten.",
+        "en-US": "Current working hours loaded. You can now edit them."
+      },
       "ui.ws.capacity.reload": {
         "de-CH": "Aktuelle Zeiten laden",
         "en-US": "Load current hours"

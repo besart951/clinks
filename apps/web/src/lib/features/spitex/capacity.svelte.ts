@@ -2,7 +2,13 @@ import { toast } from 'svelte-sonner';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
 import { timeToMinutes, minutesToTime } from '@clinks/domain/dates';
 import type { CalendarDate } from '@clinks/domain/records';
-import { teamCapacity, validWindows, type PersonCapacity, type ShiftWindow } from '@clinks/domain/spitex-capacity';
+import {
+	byWindow,
+	teamCapacity,
+	validWindows,
+	type PersonCapacity,
+	type ShiftWindow,
+} from '@clinks/domain/spitex-capacity';
 import type { WindowChange } from '@clinks/contracts/spitex-capacity';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -100,7 +106,20 @@ export class WindowDraft {
 		}));
 	}
 	get dirty() {
-		return JSON.stringify(this.windows) !== JSON.stringify(this.person.windows);
+		// JSONB may return object keys in a different order. Only times and days constitute an edit.
+		const saved = [...this.person.windows].sort(byWindow);
+		const current = this.windows.sort(byWindow);
+		return (
+			current.length !== saved.length ||
+			current.some((row, i) => {
+				const previous = saved[i];
+				return (
+					row.weekday !== previous.weekday ||
+					row.startMinute !== previous.startMinute ||
+					row.endMinute !== previous.endMinute
+				);
+			})
+		);
 	}
 	add(weekday: number) {
 		const last = this.rows.filter((w) => w.weekday === weekday).at(-1);
@@ -115,7 +134,7 @@ export class WindowDraft {
 		this.error = '';
 	}
 	async copy() {
-		if (this.busy) return;
+		if (this.busy || this.changed) return;
 		this.busy = true;
 		this.error = this.message = '';
 		try {
@@ -131,8 +150,33 @@ export class WindowDraft {
 			this.busy = false;
 		}
 	}
+	/** Keep the conflicting draft visible until a fresh revision is available. */
+	async reload() {
+		if (this.busy || !this.changed) return;
+		this.busy = true;
+		try {
+			await this.model.resource.reload(true);
+			if (this.model.editor !== this) return;
+			const data = this.model.resource.data;
+			if (!data || 'error' in data) {
+				this.error = data?.error ?? this.workspace.t('ui.ws.capacity.conflict');
+				return;
+			}
+			const current = data.people.find((p) => p.userId === this.person.userId);
+			if (!current) {
+				this.error = this.workspace.t('error.ws.not_found');
+				return;
+			}
+			if (current.revision <= this.person.revision) return;
+			const next = new WindowDraft(this.model, current, this.name);
+			next.message = this.workspace.t('ui.ws.capacity.reloaded');
+			this.model.editor = next;
+		} finally {
+			this.busy = false;
+		}
+	}
 	async save() {
-		if (this.busy) return false;
+		if (this.busy || this.changed) return false;
 		this.message = '';
 		const windows = this.windows;
 		if (windows.length > 70 || !validWindows(windows)) {

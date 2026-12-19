@@ -39,8 +39,9 @@
 		}
 	}
 	async function reload() {
-		draft.model.editor = null;
-		await draft.model.resource.reload();
+		await draft.reload();
+		await tick();
+		body?.querySelector<HTMLElement>('[role="alert"], [role="status"]')?.focus();
 	}
 </script>
 
@@ -73,18 +74,18 @@
 						type="button"
 						variant="outline"
 						class="pointer-coarse:min-h-11"
-						disabled={draft.busy}
+						disabled={draft.busy || draft.changed}
 						onclick={() => draft.copy()}
 					>
 						<Copy class="size-4" aria-hidden="true" />{workspace.t('ui.ws.capacity.copy')}
 					</Button>
 					<span class="text-muted-foreground min-w-28 flex-1 text-xs">{workspace.t('ui.ws.capacity.copy_help')}</span>
 				</div>
-				{#if draft.message}<p role="status" class="text-sm">{draft.message}</p>{/if}
+				{#if draft.message}<p role="status" tabindex="-1" class="text-sm">{draft.message}</p>{/if}
 				{#if draft.error}
 					<div class="text-destructive space-y-2 text-sm" role="alert" tabindex="-1">
 						<p>{draft.error}</p>
-						{#if draft.changed}<Button type="button" variant="outline" onclick={reload}>
+						{#if draft.changed}<Button type="button" variant="outline" disabled={draft.busy} onclick={reload}>
 								{workspace.t('ui.ws.capacity.reload')}
 							</Button>{/if}
 					</div>
@@ -93,7 +94,7 @@
 					{#each week as day, i (day)}
 						{@const weekday = i + 1}
 						{@const caption = label(day)}
-						<fieldset class="@container/hours min-w-0 space-y-1 py-1.5" disabled={draft.busy}>
+						<fieldset class="@container/hours min-w-0 space-y-1 py-1.5" disabled={draft.busy || draft.changed}>
 							<legend class="sr-only">{caption}</legend>
 							<div class="flex items-center justify-between gap-2">
 								<span class="text-sm font-medium">{caption}</span>
