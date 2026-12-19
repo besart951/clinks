@@ -14,6 +14,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Aktive Fälle mit bald endender, abgelaufener oder fehlender Verordnung filtern und nach dem Aktenbesuch zur Auswahl zurückkehren. [#660](https://github.com/besart951/clinks/issues/660)
 - [x] Klientenliste mit kombinierbarer Versicherungsprüfung, direkten Wegen zur Akte und erneuter Prüfung nach der Rückkehr. Bei Tiers payant zählt ausschliesslich die Beziehung «Krankenkasse» (`insurer`). [#672](https://github.com/besart951/clinks/issues/672)
 - [x] Webdesign · Neutrale Flächen und besser lesbare Begleittexte im Dunkelmodus. [#580](https://github.com/besart951/clinks/issues/580)
+- [x] [Spitex-Handbuch](spitex-handbuch/README.md) für die Betriebsleitung mit 16 bebilderten Kapiteln, Schnellzugriff, Schnellübersicht und vier ausfüllbaren Checklisten. [#571](https://github.com/besart951/clinks/issues/571)
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
 - [x] Firmeneinstellungen mit ausgewogenen Detailkarten und Kopieren für MWST-Nummer, IBAN und QR-IBAN. [#603](https://github.com/besart951/clinks/issues/603)
 - [x] [Webinventar](design-system/web-inventar.md) mit Zuständigkeiten für 72 Routen, Widget und Dialoge. [#579](https://github.com/besart951/clinks/issues/579)
