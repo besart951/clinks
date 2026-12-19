@@ -118,14 +118,14 @@
 </script>
 
 <Sheet.Root bind:open={() => open, close}>
-	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-2xl">
+	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full gap-0 overflow-hidden sm:max-w-2xl">
 		<Sheet.Header>
 			<Sheet.Title>
 				{form.replyTo ? workspace.t('ui.ws.mail.reply') : workspace.t('ui.ws.command.new_mail')}
 			</Sheet.Title>
 			<Sheet.Description>{workspace.t('ui.ws.mail.compose_text')}</Sheet.Description>
 		</Sheet.Header>
-		<form id="compose-form" class="space-y-4 px-4" onsubmit={send} novalidate>
+		<form id="compose-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3" onsubmit={send} novalidate>
 			{#if senderOptions.length > 1}
 				<FormField id="m-from" label={workspace.t('ui.ws.mail.sender')}>
 					<Choice
@@ -203,14 +203,14 @@
 				ondetach={(document) => form.detach(document)}
 			/>
 		</form>
-		<Sheet.Footer class="flex-row flex-wrap items-center">
+		<Sheet.Footer class="flex-row flex-wrap items-center border-t max-sm:px-3">
 			{#if templates.length > 0}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}<Button
 								{...props}
 								variant="ghost"
-								class="mr-auto"
+								class="mr-auto max-sm:size-9 max-sm:p-0"
 								title={workspace.t('ui.ws.mail.templates')}
 							>
 								<FileText class="size-4" /><span class="max-sm:sr-only">{workspace.t('ui.ws.mail.templates')}</span>
@@ -226,9 +226,11 @@
 			<Button
 				variant="outline"
 				disabled={form.busy}
+				aria-label={workspace.t('ui.ws.mail.save_draft')}
 				onclick={() => (form.attachments.length ? askToSave(false) : saveDraft())}
 			>
-				{workspace.t('ui.ws.mail.save_draft')}
+				<span class="sm:hidden">{workspace.t('ui.ws.mail.save_draft_short')}</span>
+				<span class="hidden sm:inline">{workspace.t('ui.ws.mail.save_draft')}</span>
 			</Button>
 			<Button type="submit" form="compose-form" disabled={form.busy}>
 				<Send class="size-4" />{workspace.t('ui.ws.mail.send')}

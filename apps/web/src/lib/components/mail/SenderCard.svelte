@@ -11,19 +11,24 @@
 	 * The sender's name; pointing at it shows what CLinks knows about them: the contact, the next appointment
 	 * and open invoices. An unknown sender can be added as a contact from there.
 	 */
-	let { name, address, contact }: { name: string; address: string; contact: PartyView | null } = $props();
+	let {
+		name,
+		address,
+		contact,
+		addressOnly = false,
+	}: { name: string; address: string; contact: PartyView | null; addressOnly?: boolean } = $props();
 	const workspace = useWorkspace();
 	const model = $derived(contact ? new SenderCardModel(workspace, contact.id) : null);
 </script>
 
 <HoverCard.Root openDelay={400} closeDelay={100} onOpenChange={(open) => open && void model?.load()}>
 	<HoverCard.Trigger
-		class="font-medium underline-offset-2 hover:underline"
+		class="min-w-0 font-medium wrap-anywhere underline-offset-2 hover:underline"
 		href={contact ? href(`/contacts/${contact.id}`) : undefined}
 	>
-		{name || address}
+		{addressOnly ? address : name || address}
 	</HoverCard.Trigger>
-	<HoverCard.Content class="w-72" side="bottom" align="start">
+	<HoverCard.Content class="max-w-[calc(100vw-2rem)] w-72 wrap-anywhere" side="bottom" align="start">
 		<div
 			class="space-y-3 text-sm"
 			role="group"

@@ -28,7 +28,7 @@
 </script>
 
 <nav
-	class="bg-background/95 fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+	class="bg-background/95 fixed inset-x-0 bottom-0 z-20 grid min-h-(--mobile-nav-height) auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
 	aria-label={workspace.t('ui.ws.shell.mobile_navigation')}
 >
 	{#each items as item (item.path)}

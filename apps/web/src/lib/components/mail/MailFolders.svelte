@@ -92,7 +92,7 @@
 />
 
 <nav
-	class="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap lg:overflow-y-auto"
+	class="flex flex-wrap gap-1 lg:col-span-full @5xl:col-span-1 @5xl:flex-col @5xl:flex-nowrap @5xl:overflow-y-auto"
 	aria-label={workspace.t('ui.ws.mail.folders')}
 >
 	{#each views as folder (folder)}
