@@ -118,6 +118,15 @@ test('shows the year’s accounts and exports a month for payroll', { tag: '@tim
 	await page.getByRole('button', { name: `Tage von ${name} anzeigen` }).click();
 	const sheet = page.getByRole('dialog', { name });
 	await sheet.getByLabel('Ferienanspruch (Tage)').fill('30');
+	const viewport = page.viewportSize()!;
+	await page.setViewportSize({ width: 320, height: 844 });
+	const hours = sheet.getByLabel('Übertrag Saldo (Stunden)');
+	const start = sheet.getByLabel('Saldo zählt ab');
+	await expect(start).toBeVisible();
+	const offset = (el: HTMLElement) => el.getBoundingClientRect().top;
+	expect(Math.abs((await start.evaluate(offset)) - (await hours.evaluate(offset)))).toBeLessThanOrEqual(1);
+	await expect(start).toHaveAccessibleDescription(/ab dem ersten Eintrag im Jahr/);
+	await page.setViewportSize(viewport);
 	await sheet.getByRole('button', { name: 'Konto speichern' }).click();
 	await expect(sheet.getByText(/Saldo .* · \d+(\.\d)? Ferientage übrig/)).toContainText('Ferientage übrig');
 	await expect(sheet.getByLabel('Ferienanspruch (Tage)')).toHaveValue('30');
