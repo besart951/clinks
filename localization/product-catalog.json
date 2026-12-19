@@ -3682,6 +3682,30 @@
         "de-CH": "Datei wählen",
         "en-US": "Choose file"
       },
+      "ui.ws.contacts.import_hint": {
+        "de-CH": "CSV mit Kopfzeile auswählen oder einfügen.",
+        "en-US": "Choose or paste a CSV with a header row."
+      },
+      "ui.ws.contacts.file_unreadable": {
+        "de-CH": "Die CSV-Datei konnte nicht gelesen werden. Wähle sie erneut oder füge den Inhalt ein.",
+        "en-US": "Could not read the CSV file. Choose it again or paste the contents."
+      },
+      "ui.ws.contacts.no_rows": {
+        "de-CH": "Füge unter der Kopfzeile mindestens einen Kontakt ein.",
+        "en-US": "Add at least one contact below the header row."
+      },
+      "ui.ws.contacts.missing_last_name": {
+        "de-CH": "Nachname oder Firma fehlt.",
+        "en-US": "Last name or company is missing."
+      },
+      "ui.ws.contacts.entry_number": {
+        "de-CH": "Eintrag {number}",
+        "en-US": "Entry {number}"
+      },
+      "ui.ws.contacts.preview_limit": {
+        "de-CH": "Die Vorschau zeigt die ersten {count} Einträge. Fehler stehen zuerst.",
+        "en-US": "Preview shows the first {count} entries, with errors first."
+      },
       "ui.ws.contacts.use_sample": {
         "de-CH": "Beispiel einfügen",
         "en-US": "Insert sample"

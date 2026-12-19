@@ -207,7 +207,7 @@
 				{/snippet}
 			</EmptyState>
 		{/snippet}
-		<div class="rounded-xl border">
+		<div class="bg-card rounded-[var(--detail-radius)] border">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -271,15 +271,15 @@
 									<span class="grid min-w-0 whitespace-normal [overflow-wrap:anywhere]">{contact.name}</span>
 								</a>
 								{#if detail}<span
-										class="text-muted-foreground ms-10 block text-xs whitespace-normal [overflow-wrap:anywhere] sm:hidden"
+										class="ms-10 block text-xs text-foreground/80 tabular-nums whitespace-normal [overflow-wrap:anywhere] sm:hidden"
 									>
 										{detail}
 									</span>{/if}
 							</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden md:table-cell">
+							<Table.Cell class="text-muted-foreground hidden max-w-64 whitespace-normal wrap-anywhere md:table-cell">
 								{contact.contactable.email ?? ''}
 							</Table.Cell>
-							<Table.Cell class="text-muted-foreground hidden lg:table-cell">
+							<Table.Cell class="text-foreground/80 hidden tabular-nums lg:table-cell">
 								{contact.contactable.phone ?? contact.contactable.mobile ?? ''}
 							</Table.Cell>
 							<Table.Cell class="hidden sm:table-cell">{contact.contactable.address?.city ?? ''}</Table.Cell>
