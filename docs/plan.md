@@ -41,6 +41,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] [Aufgaben, Kontakte und Mandantenwechsel](ops/ablaufpruefung-551.md) auf Desktop und Handy geprüft. Neue Karten sichtbar machen, gelöschte Akten schliessen und ausstehende Änderungen nach Offline-Neuladen schützen. [#551](https://github.com/besart951/clinks/issues/551)
 - [x] Statusspalten auf dem Handy in voller Breite, Aufgabenfilter hinter der gemeinsamen Filtertaste. [#599](https://github.com/besart951/clinks/issues/599)
 - [x] [Datenbedarf für die Synchronisation](ops/sync-bedarf.md) pro Rolle, Modul und Offline-Ablauf mit Abgleich gegen die PowerSync-Regeln. [#550](https://github.com/besart951/clinks/issues/550)
+- [x] Rechnungsliste mit hervorgehobenem Betrag und Fälligkeit sowie kompakten Zeilen bei wenig Platz. [#611](https://github.com/besart951/clinks/issues/611)
 - [x] Gewähltes Datum in Monatsraster und Liste markieren und Terminzeiten mit Ende vorlesen. [#597](https://github.com/besart951/clinks/issues/597)
 - [x] Isolierter Lasttest mit 100 Sitzungen, zwei PowerSync-Profilen und Ressourcenmessung je Dienst. [#549](https://github.com/besart951/clinks/issues/549)
 - [x] Terminzeit und Konflikte zu Beginn des Dialogs, Abbruch und Neustart der Einsatzserie geprüft. [#598](https://github.com/besart951/clinks/issues/598)

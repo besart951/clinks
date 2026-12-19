@@ -377,6 +377,31 @@ test(
 	},
 );
 
+test('outstanding invoices keep one due date and amount on a small screen', { tag: '@finance' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance');
+	await page.getByRole('button', { name: 'Anzeigen', exact: true }).click();
+	const row = page
+		.getByRole('table', { name: 'Rechnungen' })
+		.getByRole('row')
+		.filter({ has: page.getByRole('link') })
+		.first();
+	for (const width of [320, 390, 1440]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect(row.locator('time:visible')).toHaveCount(1);
+		await expect(row.locator('strong:visible')).toHaveCount(width < 400 ? 1 : 0);
+		await expect(row).toContainText('CHF');
+		for (const value of await page.locator('.invoice-figures dd').all()) {
+			expect(
+				await value.evaluate(
+					(el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1,
+				),
+			).toBe(true);
+		}
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	}
+});
+
 test('suggests each tariff position once on a new invoice', { tag: ['@finance', '@physio'] }, async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/finance/invoices/new');
