@@ -124,7 +124,7 @@
 					{workspace.t('ui.ws.mail.templates_appointments_link')}
 				</a>
 			</p>
-			<ul class="divide-y rounded-xl border">
+			<ul class="bg-card divide-y rounded-[var(--detail-radius)] border">
 				{#each templates as template (template.id)}
 					<li class="hover:bg-accent/50 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1 text-sm">
 						<!-- The whole row opens the template. -->
@@ -136,7 +136,7 @@
 							<FileText class="text-muted-foreground size-4" />
 							<span class="grid min-w-0">
 								<span class="font-medium wrap-anywhere">{template.name}</span>
-								<span class="text-muted-foreground truncate">{template.subject}</span>
+								<span class="text-muted-foreground line-clamp-2 wrap-anywhere">{template.subject}</span>
 							</span>
 						</button>
 						{#if canWrite}
@@ -157,7 +157,7 @@
 </ModuleGate>
 
 <Dialog.Root bind:open={() => open, requestClose}>
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-xl">
+	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
 		{#if !canWrite && editing}
 			<Dialog.Header><Dialog.Title class="wrap-anywhere">{editing.name}</Dialog.Title></Dialog.Header>
 			<ValueList
@@ -168,7 +168,8 @@
 			/>
 		{:else}
 			<Dialog.Header>
-				<Dialog.Title>
+				<Dialog.Title class="flex items-center gap-2">
+					<FileText class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
 					{editing ? workspace.t('ui.ws.mail.edit_template') : workspace.t('ui.ws.mail.new_template')}
 				</Dialog.Title>
 				<Dialog.Description>{workspace.t('ui.ws.mail.template_text')}</Dialog.Description>

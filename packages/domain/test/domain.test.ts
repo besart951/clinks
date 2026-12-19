@@ -422,6 +422,7 @@ describe('sending invoices', () => {
 
 describe('reminders', () => {
 	const invoice = {
+		kind: 'invoice' as const,
 		status: 'open' as const,
 		dueDate: '2026-11-30',
 		reminderLevel: 0,
@@ -437,6 +438,7 @@ describe('reminders', () => {
 	};
 
 	it('is due the day after the due date, then after each reminder’s own deadline', () => {
+		assert.equal(nextReminder({ ...invoice, kind: 'credit_note' }, settings, '2026-12-01'), null);
 		assert.equal(nextReminder(invoice, settings, '2026-11-30')?.due, false);
 		const first = nextReminder(invoice, settings, '2026-12-01')!;
 		assert.deepEqual([first.level, first.due, first.dueDate], [1, true, '2026-12-11']);

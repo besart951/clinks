@@ -242,7 +242,7 @@ test(
 	{ tag: '@contracts' },
 	async ({ page }) => {
 		await signIn(page);
-		await page.goto('/#/contracts?tab=templates');
+		await page.goto('/#/contracts?tab=templates&scope=general');
 		await page.getByRole('button', { name: 'Branchen-Vorlagen anlegen' }).click();
 		await page.getByText('Auftragsbestätigung', { exact: true }).first().click();
 		const signer = page.getByRole('tabpanel').getByRole('listitem').first();
@@ -376,6 +376,31 @@ test(
 		}
 	},
 );
+
+test('outstanding invoices keep one due date and amount on a small screen', { tag: '@finance' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/finance');
+	await page.getByRole('button', { name: 'Anzeigen', exact: true }).click();
+	const row = page
+		.getByRole('table', { name: 'Rechnungen' })
+		.getByRole('row')
+		.filter({ has: page.getByRole('link') })
+		.first();
+	for (const width of [320, 390, 1440]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect(row.locator('time:visible')).toHaveCount(1);
+		await expect(row.locator('strong:visible')).toHaveCount(width < 400 ? 1 : 0);
+		await expect(row).toContainText('CHF');
+		for (const value of await page.locator('.invoice-figures dd').all()) {
+			expect(
+				await value.evaluate(
+					(el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1,
+				),
+			).toBe(true);
+		}
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	}
+});
 
 test('suggests each tariff position once on a new invoice', { tag: ['@finance', '@physio'] }, async ({ page }) => {
 	await signIn(page);
@@ -766,6 +791,9 @@ for (const width of [1440, 390]) {
 			await signIn(page);
 			await page.goto('/#/settings/team');
 			const sandra = page.getByRole('row').filter({ hasText: 'Sandra Roth' });
+			await page.getByRole('button', { name: /Offene Einladungen [0-9]+/ }).click();
+			await expect(page.getByRole('heading', { name: /Offene Einladungen/ })).toBeFocused();
+			await expect(sandra.locator('[data-mobile-role]')).toHaveCount(width < 640 ? 1 : 0);
 			if (width >= 768) {
 				// No permanent inputs: the function is text until it is clicked.
 				await expect(sandra.getByRole('textbox')).toHaveCount(0);
@@ -858,7 +886,10 @@ for (const width of [1440, 390]) {
 			// The hint stands above the list; a click shows exactly these patients.
 			const hint = page.getByRole('button', { name: /brauchen eine neue Verordnung/ });
 			await expect(hint).toBeVisible();
+			const count = Number((await hint.innerText()).match(/\d+/)?.[0]);
 			await hint.click();
+			await expect(page.locator('main tbody tr')).toHaveCount(count);
+			await expect(page.locator('main tbody time')).toHaveCount(count);
 			await expect(page.getByRole('button', { name: 'Filter, 1 aktiv' })).toBeVisible();
 			const patients = page.getByRole('region', { name: 'Patient:innen' });
 			await expect(
@@ -1035,9 +1066,11 @@ for (const width of [1440, 390]) {
 
 			// Notifications: an icon per kind, «Ungelesen» spelled out for screen readers.
 			await page.goto('/#/notifications');
-			const items = main.getByRole('list').getByRole('button');
-			await expect(items.first()).toBeVisible();
-			expect(await items.first().locator('svg').count()).toBeGreaterThan(0);
+			// The hash can change before the previous page's list is replaced.
+			await expect(main.getByRole('heading', { level: 1, name: 'Benachrichtigungen', exact: true })).toBeVisible();
+			const first = main.getByRole('list').getByRole('button').first();
+			await expect(first).toBeVisible();
+			await expect(first.locator('svg').first()).toBeVisible();
 		},
 	);
 }
@@ -1064,7 +1097,7 @@ for (const width of [1440, 390]) {
 		await page.reload();
 		await expect(personal.getByRole('switch', { name: 'Per E-Mail' })).not.toHaveAttribute('aria-checked', was!);
 		// The details come first; no empty section above them.
-		const titles = await personal.locator('[data-slot="card-title"]').allTextContents();
+		const titles = (await personal.getByRole('heading', { level: 2 }).allTextContents()).map((title) => title.trim());
 		expect(titles[0]).toBe('Persönliche Angaben');
 		expect(titles.indexOf('Benachrichtigungen')).toBe(1);
 		expect(titles.indexOf('Meine Unterschrift')).toBeGreaterThan(1);
@@ -1118,6 +1151,11 @@ for (const width of [1440, 390]) {
 			// Titles and values are text; no permanent «Neue Gruppe» form.
 			await expect(main.getByRole('textbox', { name: 'Name der Gruppe' })).toHaveCount(0);
 			await expect(main.getByRole('textbox', { name: 'Name des Werts' })).toHaveCount(0);
+			const filter = main.getByRole('searchbox', { name: 'Gruppe oder Wert suchen' });
+			await filter.fill('hausarzt');
+			await expect(main.getByRole('region')).toHaveCount(1);
+			await expect(group.getByText('Spital', { exact: true })).toBeVisible();
+			await filter.clear();
 			// A value moves with the arrow keys on its grip, and the grip keeps the focus.
 			const values = group.getByRole('list').first().getByRole('listitem');
 			const first = ((await values.first().innerText()).trim().split('\n').at(-1) ?? '').trim();
@@ -1153,6 +1191,33 @@ for (const width of [1440, 390]) {
 			await page.goto('/#/settings/billing');
 			const plan = page.getByRole('main').locator('[data-slot="card"]').filter({ hasText: 'Dein Abo' });
 			await expect(plan).toBeInViewport({ ratio: 1 });
+			// Compare the row at desktop and mobile widths, including paid and open invoices.
+			const numbers = page.getByText(/^CL-\d{6}-/);
+			await expect(numbers.first()).toBeVisible();
+			await expect
+				.poll(() =>
+					numbers.first().evaluate((item) => {
+						const date = item.nextElementSibling!;
+						return date.getBoundingClientRect().top >= item.getBoundingClientRect().bottom;
+					}),
+				)
+				.toBe(width === 390);
+			for (const size of width === 390 ? [320, 360, 390] : [width]) {
+				await page.setViewportSize({ width: size, height: 844 });
+				await expect
+					.poll(() =>
+						numbers.evaluateAll((items) =>
+							items
+								.filter((item) => {
+									const range = document.createRange();
+									range.selectNodeContents(item);
+									return range.getClientRects().length !== 1 || item.scrollWidth > item.clientWidth + 1;
+								})
+								.map((item) => item.textContent),
+						),
+					)
+					.toEqual([]);
+			}
 			// The comparison waits for «Abo wechseln»; a lower plan is never the blue button.
 			await expect(page.getByRole('tab', { name: /Jährlich/ })).toBeHidden();
 			const change = plan.locator('button[aria-controls="plan-comparison"]');
@@ -1183,6 +1248,8 @@ for (const width of [1440, 390]) {
 				.locator('details')
 				.filter({ has: page.locator('summary', { hasText: 'Eigenen Speicher verbinden' }) });
 			await expect(own).not.toHaveAttribute('open');
+			await expect(page.getByText('Maximal 1 MB pro Datei', { exact: true })).toBeVisible();
+			await expect(page.getByRole('progressbar')).toHaveCount(0);
 			await own.locator('summary').click();
 			expect(await own.getByRole('radio').count()).toBeGreaterThanOrEqual(3);
 			await own.getByRole('radio').first().check();
@@ -1879,3 +1946,57 @@ test('opens a newly created task without discarding the board search', { tag: '@
 	await expect(search).toHaveValue('Hygiene');
 	await expect(page.getByRole('button', { name: title, exact: true })).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+	test('preserves the chosen calendar date and filter at ' + width + 'px', { tag: '@calendar' }, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await signIn(page);
+		await page.goto('/#/calendar?view=calendar&unit=month&date=2026-11-24&types=appointments');
+		const date = page.locator('button[aria-current="true"]').filter({ hasText: /^24$/ });
+		await expect(date).toBeVisible();
+		if (width === 390) await page.getByRole('button', { name: /^24\.11\.2026 · \d+ Termine?$/ }).click();
+		else await date.click();
+		await expect(page).toHaveURL(/unit=day/);
+		await page.getByRole('tab', { name: 'Liste', exact: true }).click();
+		await expect(page).toHaveURL(/view=list/);
+		await expect(page).toHaveURL(/date=2026-11-24/);
+		await expect(page).toHaveURL(/types=appointments/);
+		await page
+			.getByRole('group', { name: 'Zeitraum' })
+			.filter({ visible: true })
+			.getByRole('button', { name: 'Monat' })
+			.click();
+		await expect(page).toHaveURL(/unit=month/);
+		await expect(page).toHaveURL(/date=2026-11-24/);
+		await expect(page).toHaveURL(/types=appointments/);
+	});
+}
+
+test(
+	'keeps security validation with the open profile control and cancels the privacy dialog',
+	{ tag: ['@auth', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 320, height: 844 });
+		await page.goto('/#/settings/profile');
+		const security = page.getByRole('region', { name: 'Sicherheit' });
+		await security.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await security.getByLabel('Aktuelles Passwort', { exact: true }).fill('wrong-demo');
+		await security.getByLabel('Neues Passwort', { exact: true }).fill('invalid');
+		await security.getByRole('button', { name: 'Neues Passwort speichern' }).click();
+		await expect(security.getByText('Das Passwort ist falsch.')).toBeVisible();
+		await security.locator('summary', { hasText: 'Passwort ändern' }).click();
+		await security.getByRole('button', { name: 'Aktivieren', exact: true }).click();
+		await security.getByLabel('Code', { exact: true }).fill('000000');
+		await security.getByRole('button', { name: 'Bestätigen' }).click();
+		await expect(security.getByText('Der Code ist ungültig.')).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+		await security.getByRole('button', { name: 'Abbrechen' }).click();
+		await page.goto('/#/settings/privacy');
+		await expect(page.getByRole('region', { name: 'Datenhaltung' })).toBeVisible();
+		await page.getByRole('button', { name: 'Konto endgültig löschen' }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toBeHidden();
+	},
+);

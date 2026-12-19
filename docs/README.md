@@ -1,7 +1,8 @@
 # Docs
 
-Everything an agent or a person needs besides the code. Files under `reference/` and `design-system/` are vendored
-copies of design artifacts: read them, do not edit or format them (they are in `.prettierignore` and ESLint ignores).
+Everything an agent or a person needs besides the code. The original artifacts under `reference/`,
+`design-system/clinks/` and `design-system/stille/` are vendored copies. Read them without editing or formatting them.
+The web standards, review inventory and screenshots next to these copies are maintained in this repository.
 
 | Path                                                             | What it is                                                                                                                                         | Read it when                         |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
@@ -20,6 +21,8 @@ copies of design artifacts: read them, do not edit or format them (they are in `
 | [`product/mail.md`](product/mail.md)                             | Mail: own sender domains, outbox and relay, filing address, real mail module, newsletter with double opt-in, appointment reminders; legal frame    | Mail, newsletter and reminders       |
 | [`product/kalender.md`](product/kalender.md)                     | Calendar: views as tabs (calendar, team, list, board), period, filter chips, rights, URL state and redirects                                       | Calendar, Spitex planning and tasks  |
 | [`product/team-management.md`](product/team-management.md)       | Team management: sign-in activity, sign-out, deactivation with visit handover, history; phases and open questions                                  | Team and access features             |
+| [Web standards](design-system/web-standard.md)                   | Compact detail pages, accessible forms, tables, calendars and the desktop and mobile review                                                        | Before changing a web view           |
+| [Visual review](design-system/web-abnahme.md)                    | All eight phases with PRs and comparisons, plus the [web inventory](design-system/web-inventar.md)                                                 | Reviewing the web app                |
 | [`design-system/clinks/`](design-system/clinks/README.md)        | CLinks design system: `tokens.json`, `components/bundle.css`, one `README.md` + `preview.html` per component                                       | Any UI change in the CLinks shell    |
 | [`design-system/stille/`](design-system/stille/README.md)        | Stille design system (shadcn-like, progressive disclosure), used by the Physio and Spitex modules                                                  | UI in Physio/Spitex                  |
 | [`reference/lokalink-redesign/`](reference/lokalink-redesign/)   | LokaLink UI redesign canvas: `screens/*.dc.html` (Adm\*, App\*, Inf\* = InfraLink, Pln\* = Planer, Ws\* = workspace), `canvas.json`, CLinks tokens | Redesigning those screens            |

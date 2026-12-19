@@ -42,7 +42,9 @@
 	});
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (form.busy) return;
 		if (await form.submit()) await navigate(landingPath(workspace.session));
+		else document.getElementById('code')?.focus();
 	}
 
 	function cancel() {
@@ -69,11 +71,14 @@
 		>
 			<Input
 				id="code"
+				name="code"
+				class="h-10 font-mono text-base tracking-widest tabular-nums"
 				inputmode="text"
 				autocomplete="one-time-code"
 				maxlength={20}
 				bind:value={form.code}
 				aria-invalid={!!form.error}
+				aria-describedby={form.error ? 'code-error' : workspace.auth.remote ? undefined : 'code-hint'}
 			/>
 		</FormField>
 		<Button type="submit" class="w-full" disabled={form.busy}>{workspace.t('ui.ws.auth.verify_submit')}</Button>

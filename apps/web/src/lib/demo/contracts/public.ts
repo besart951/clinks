@@ -94,11 +94,11 @@ export function publicDemo(token: string, t: (k: string) => string): PublicContr
 			if (!row.requireOtp || signer.status === 'waiting') error(403, 'error.forbidden');
 			if (authorized()) return;
 			if (!signer.requested || Date.now() - signer.requested > 600000 || (signer.attempts ?? 0) >= 5)
-				error(400, 'ui.ws.booking.bad_code');
+				error(400, 'error.ws.invalid_code');
 			signer.attempts = (signer.attempts ?? 0) + 1;
 			if (code !== '000000') {
 				store.write(data);
-				error(422, 'ui.ws.booking.bad_code');
+				error(422, 'error.ws.invalid_code');
 			}
 			proofUntil = Math.min(Date.parse(row.expiresAt), Date.now() + 2 * 60 * 60 * 1000);
 			delete signer.requested;

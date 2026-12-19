@@ -18,18 +18,21 @@
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-<main class="bg-muted/40 grid min-h-dvh place-items-center p-4">
-	<div class="w-full space-y-4 {wide ? 'max-w-3xl' : 'max-w-md'}">
-		<Card.Root class="wrap-anywhere">
-			<Card.Header>
-				<div class="bg-primary/10 text-primary mb-2 grid size-10 place-items-center rounded-xl">
-					<Icon class="size-5" aria-hidden="true" />
-				</div>
-				<Card.Title><h1 class="text-xl">{title}</h1></Card.Title>
+<main class="bg-background grid min-h-dvh grid-cols-1 place-items-center px-3 py-6 sm:px-5">
+	<div class="min-w-0 w-full space-y-3 {wide ? 'max-w-3xl' : 'max-w-md'}">
+		<Card.Root class="ring-border wrap-anywhere rounded-(--detail-radius)">
+			<Card.Header class="border-b gap-2">
+				<Card.Title>
+					<h1 class="flex items-start gap-2 text-lg font-semibold leading-6">
+						<Icon class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><span class="min-w-0">
+							{title}
+						</span>
+					</h1>
+				</Card.Title>
 				{#if description}<Card.Description>{description}</Card.Description>{/if}
 			</Card.Header>
 			<Card.Content class="space-y-4">{@render children()}</Card.Content>
 		</Card.Root>
-		<div class="flex justify-center"><LocalePicker /></div>
+		<div class="flex justify-center"><LocalePicker look="code" /></div>
 	</div>
 </main>

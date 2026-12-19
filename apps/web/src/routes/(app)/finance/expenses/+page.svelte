@@ -88,7 +88,7 @@
 		<Choice
 			bind:value={model.status}
 			onchange={() => model.dismissNotice()}
-			class="w-40"
+			class="w-full sm:w-40"
 			label={workspace.t('ui.ws.status')}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
@@ -99,7 +99,7 @@
 		<Choice
 			bind:value={model.category}
 			onchange={() => model.dismissNotice()}
-			class="w-48"
+			class="w-full sm:w-48"
 			label={workspace.t('ui.ws.expense.category')}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.expense.all_categories') },
@@ -114,7 +114,9 @@
 				{workspace.t('ui.ws.filter.reset')}
 			</Button>
 		{/if}
-		<p class="ml-auto text-sm">{workspace.t('ui.ws.expense.total', { amount: workspace.i18n.money(model.total) })}</p>
+		<p class="ml-auto text-sm font-semibold tabular-nums">
+			{workspace.t('ui.ws.expense.total', { amount: workspace.i18n.money(model.total) })}
+		</p>
 	</div>
 	<AsyncView resource={model.resource}>
 		{@const hidden = model.hiddenExpense}
@@ -133,24 +135,31 @@
 				title={workspace.t(model.status || model.category ? 'ui.ws.expense.no_matches' : 'ui.ws.expense.empty')}
 			/>
 		{:else}
-			<div class="rounded-xl border">
+			<div class="@container bg-card rounded-[var(--detail-radius)] border">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.calendar.date')}</Table.Head>
-							<Table.Head>{workspace.t('ui.ws.planner.description')}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{workspace.t('ui.ws.expense.category')}</Table.Head>
-							<Table.Head class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
-							<Table.Head class="hidden text-right lg:table-cell">{workspace.t('ui.ws.expense.input_vat')}</Table.Head>
-							<Table.Head class="hidden sm:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
-							<Table.Head class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
+							<Table.Head scope="col" class="hidden @[34rem]:table-cell">
+								{workspace.t('ui.ws.calendar.date')}
+							</Table.Head>
+							<Table.Head scope="col">{workspace.t('ui.ws.planner.description')}</Table.Head>
+							<Table.Head scope="col" class="hidden @[40rem]:table-cell">
+								{workspace.t('ui.ws.expense.category')}
+							</Table.Head>
+							<Table.Head scope="col" class="text-right">{workspace.t('ui.ws.invoice.amount')}</Table.Head>
+							<Table.Head scope="col" class="hidden text-right @[48rem]:table-cell">
+								{workspace.t('ui.ws.expense.input_vat')}
+							</Table.Head>
+							<Table.Head scope="col" class="hidden @[34rem]:table-cell">{workspace.t('ui.ws.status')}</Table.Head>
+							<Table.Head scope="col" class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
 						{#each model.rows as expense (expense.id)}
+							{@const category = workspace.t(`ui.ws.expense.category_${expense.category}`)}
 							<Table.Row>
-								<Table.Cell class="hidden sm:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
-								<Table.Cell class="whitespace-normal">
+								<Table.Cell class="hidden @[34rem]:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
+								<Table.Cell class="whitespace-normal @max-[22rem]:pe-0">
 									{#if canWrite}
 										<button
 											id={'expense-' + expense.id}
@@ -162,28 +171,29 @@
 									{:else}
 										<p class="font-medium wrap-anywhere">{expense.description}</p>
 									{/if}
-									<p class="text-muted-foreground text-xs">
-										<span class="sm:hidden">
-											{workspace.i18n.date(expense.date)}{expense.supplier ? ' · ' : ''}
-										</span>{expense.supplier}
+									<p class="text-muted-foreground mt-0.5 text-xs text-pretty wrap-anywhere">
+										<span class="@[34rem]:hidden">{workspace.i18n.date(expense.date)} · </span>
+										<span class="@[40rem]:hidden">
+											<span>{category}</span>{#if expense.supplier}<span class="hidden @[28rem]:inline"> · </span>{/if}
+										</span>{#if expense.supplier}<span class="block @[28rem]:inline">{expense.supplier}</span>{/if}
 									</p>
 								</Table.Cell>
-								<Table.Cell class="hidden md:table-cell">
-									{workspace.t(`ui.ws.expense.category_${expense.category}`)}
+								<Table.Cell class="hidden @[40rem]:table-cell">
+									{category}
 								</Table.Cell>
-								<Table.Cell class="text-right tabular-nums">
+								<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums @max-[22rem]:px-1">
 									{workspace.i18n.money(expense.amount)}
-									<span class="mt-1 block sm:hidden">
+									<span class="mt-1 block @[34rem]:hidden">
 										<StatusBadge
 											tone={expense.status === 'booked' ? null : 'warning'}
 											label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 										/>
 									</span>
 								</Table.Cell>
-								<Table.Cell class="text-muted-foreground hidden text-right tabular-nums lg:table-cell">
+								<Table.Cell class="text-muted-foreground hidden text-right tabular-nums @[48rem]:table-cell">
 									{workspace.i18n.money(vatFromGross(expense.amount, expense.vatRate))}
 								</Table.Cell>
-								<Table.Cell class="hidden sm:table-cell">
+								<Table.Cell class="hidden @[34rem]:table-cell">
 									<StatusBadge
 										tone={expense.status === 'booked' ? null : 'warning'}
 										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
@@ -246,7 +256,7 @@
 			<Sheet.Title>{model.editing ? workspace.t('ui.ws.expense.edit') : workspace.t('ui.ws.expense.new')}</Sheet.Title>
 		</Sheet.Header>
 		<form id="expense-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
 				<FormField id="e-date" label={workspace.t('ui.ws.calendar.date')} error={model.fields.date}>
 					<Input id="e-date" type="date" aria-invalid={!!model.fields.date} bind:value={model.value.date} />
 				</FormField>
@@ -260,7 +270,7 @@
 			<FormField id="e-supplier" label={workspace.t('ui.ws.expense.supplier')}>
 				<Input id="e-supplier" bind:value={model.value.supplier} />
 			</FormField>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
 				<FormField id="e-category" label={workspace.t('ui.ws.expense.category')}>
 					<Choice
 						id="e-category"

@@ -20,15 +20,18 @@ function purposeOf(facet: CareFacet): ContactablePurpose {
 export function patientMasterFields(view: PartyView, facet: CareFacet, text: FieldText): InlineFieldSpec[] {
 	const base = contactFields(view, text, purposeOf(facet));
 	const birthIndex = base.findIndex((field) => field.key === 'birthday');
-	const ahv: InlineFieldSpec = {
+	const ahv = ahvField(view, facet, text);
+	return [...base.slice(0, birthIndex + 1), ahv, ...base.slice(birthIndex + 1)];
+}
+
+export function ahvField(view: PartyView, facet: CareFacet, text: FieldText): InlineFieldSpec {
+	return {
 		key: 'ahvNumber',
 		label: text.t('ui.ws.field.ahv'),
 		value: view.aggregate.facets[facet]?.ahvNumber ?? '',
-		// Grouped while typing and checked with its check digit, like `AhvInput`; shown masked.
 		kind: 'ahv',
 		removable: true,
 	};
-	return [...base.slice(0, birthIndex + 1), ahv, ...base.slice(birthIndex + 1)];
 }
 
 /** The insurance section (the insurer itself is a relationship, `ContactLinks`). */
@@ -38,7 +41,8 @@ export function insuranceFields(view: PartyView, facet: CareFacet, text: FieldTe
 		{
 			key: 'insuranceNumber',
 			label: text.t('ui.ws.field.insurance_number'),
-			value: details?.insuranceNumber ?? '',
+			value: details?.insuranceNumber.trim() ?? '',
+			copyValue: () => details?.insuranceNumber.trim(),
 			mono: true,
 		},
 		{

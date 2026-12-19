@@ -1,4 +1,7 @@
 <script lang="ts">
+	import CopyValue from './CopyValue.svelte';
+	import Phone from '@lucide/svelte/icons/phone';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import MailLink from '#lib/components/common/MailLink.svelte';
@@ -134,6 +137,8 @@
 
 <div
 	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-2 rounded-md px-1 transition-colors @sm:grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] @sm:gap-y-2"
+	data-inline-field={field.key}
+	data-editing={editor.editing ? '' : undefined}
 	data-revealed={editor.editing ? '' : undefined}
 >
 	{#if (editor.editing && kind !== 'group') || searchable}
@@ -242,8 +247,13 @@
 	{:else}
 		{#snippet value()}
 			{#if filled}
+				{@const split = kind === 'email' ? shown.lastIndexOf('@') + 1 : 0}
 				<span class="min-w-0 {mono ? 'font-mono text-[13px]' : ''} {kind === 'textarea' ? 'whitespace-pre-wrap' : ''}">
-					{shown}
+					{#if split}
+						{shown.slice(0, split)}<wbr />{shown.slice(split)}
+					{:else}
+						{shown}
+					{/if}
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
 
@@ -273,11 +283,12 @@
 						? ''
 						: 'flex-1'}"
 					title={workspace.t('ui.ws.inline.edit_hint')}
+					data-inline-start
 					onclick={begin}
 				>
 					{@render value()}
 					<!-- The value looks like text: the pen shows it can be changed, on hover or focus, and always on touch. -->
-					{#if kind !== 'select'}<Pencil
+					{#if kind !== 'select' && !field.copyValue}<Pencil
 							class="text-muted-foreground ms-auto size-3.5 shrink-0 opacity-0 transition-opacity group-focus-within/attr:opacity-100 group-hover/attr:opacity-100 pointer-coarse:opacity-100"
 							aria-hidden="true"
 						/>{/if}
@@ -293,6 +304,23 @@
 					{#if revealed}<EyeOff class="size-3.5" />{:else}<Eye class="size-3.5" />{/if}
 				</button>
 			{/if}
+			{#if field.copyValue}
+				{#if filled && field.value.trim() && (!masked || revealed)}<CopyValue
+						label={field.label}
+						read={field.copyValue}
+					/>{/if}
+				{#if !readonly}
+					<button
+						type="button"
+						class="text-muted-foreground hover:text-foreground grid size-7 shrink-0 place-items-center rounded-md transition-opacity pointer-coarse:size-9 pointer-fine:opacity-0 group-focus-within/attr:opacity-100 group-hover/attr:opacity-100"
+						data-inline-start
+						aria-label={workspace.t('ui.ws.inline.edit_hint') + ' ' + field.label}
+						onclick={begin}
+					>
+						<Pencil class="size-3.5" />
+					</button>
+				{/if}
+			{/if}
 		</div>
 		{#if onremove && field.removable && !readonly}
 			<button
@@ -306,6 +334,19 @@
 		{:else if field.place}
 			<!-- Beside the value, not inside it: the value is itself a button that starts editing. -->
 			<MapLink place={field.place} />
+		{:else if filled && field.contactLink}
+			{@const link = field.contactLink}
+			<a
+				class="text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md"
+				href={link.href}
+				target={link.website ? '_blank' : undefined}
+				rel="noopener noreferrer"
+				aria-label={link.website
+					? workspace.t('ui.ws.contact_point.open_website', { url: field.value })
+					: workspace.t('ui.ws.contact_detail.call')}
+			>
+				{#if link.website}<ExternalLink class="size-3.5" />{:else}<Phone class="size-3.5" />{/if}
+			</a>
 		{:else if field.mail}
 			<MailLink address={field.mail} />
 		{:else}<span></span>{/if}

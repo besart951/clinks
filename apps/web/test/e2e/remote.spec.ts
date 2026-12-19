@@ -103,11 +103,14 @@ async function codeFor(email: string): Promise<string> {
 	throw new Error(`no code mailed to ${email}`);
 }
 
+// These redirects include real API round trips. Keep the same budget as sign-out,
+// scoped to authentication, without retrying writes or changing the overall test limit.
+const expectAuth = expect.configure({ timeout: 15_000 });
+
+/** Each caller starts in a fresh Playwright context. Boot the signed-out app once. */
 async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await page.goto('/');
-	await page.evaluate(() => localStorage.clear());
-	await page.reload();
-	await expect(page).toHaveURL(/#\/login/); // the redirect of a signed-out visit has settled
+	await expectAuth(page).toHaveURL(/#\/login/); // the redirect of a signed-out visit has settled
 	await page.goto('/#/signup');
 	await page.getByLabel('Vorname').fill('Erika');
 	await page.getByLabel('Nachname').fill('Ende');
@@ -115,15 +118,15 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await page.getByLabel('Passwort', { exact: true }).fill(password);
 	await page.getByRole('checkbox').check();
 	await page.getByRole('button', { name: 'Konto erstellen' }).click();
-	await expect(page).toHaveURL(/#\/verify-email/);
+	await expectAuth(page).toHaveURL(/#\/verify-email/);
 	await page.getByLabel('Code').fill(await codeFor(email));
 	await page.getByRole('button', { name: 'Bestätigen' }).click();
-	await expect(page).toHaveURL(/#\/onboarding/);
+	await expectAuth(page).toHaveURL(/#\/onboarding/);
 	await page.getByLabel('Mandantenname').fill(tenant);
 	for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByRole('button', { name: 'Später einladen' }).click();
 	await page.getByRole('button', { name: 'Arbeitsbereich erstellen' }).click();
-	await expect(page).toHaveURL(/#\/dashboard/);
+	await expectAuth(page).toHaveURL(/#\/dashboard/);
 }
 
 async function submitLogin(page: Page, email: string) {
@@ -135,7 +138,7 @@ async function submitLogin(page: Page, email: string) {
 
 async function signInOnDevice(page: Page, email: string) {
 	await submitLogin(page, email);
-	await expect(page).toHaveURL(/#\/dashboard/);
+	await expectAuth(page).toHaveURL(/#\/dashboard/);
 }
 
 /** The same account on another device: a fresh browser context. */
@@ -170,9 +173,11 @@ test(
 				json: verified ? { status: 'two_factor', challengeId: newId() } : { status: 'verify_email', verificationId },
 			}),
 		);
-		await page.route('**/auth/verify-email', (route) => {
+		const delayed = Promise.withResolvers<void>();
+		await page.route('**/auth/verify-email', async (route) => {
 			const input = route.request().postDataJSON();
 			expect(input.verificationId).toBe(verificationId);
+			if (input.code === '111111') await delayed.promise;
 			verified = input.code === '654321';
 			return route.fulfill(
 				verified
@@ -193,10 +198,27 @@ test(
 		const code = page.getByLabel('Code');
 		await code.fill('000000');
 		await page.getByRole('button', { name: 'Bestätigen' }).click();
-		await expect(page.getByText('Code invalid.')).toBeVisible();
+		await expect(page.getByText('Der Code ist ungültig.', { exact: true })).toBeVisible();
+		await expect(code).toHaveAccessibleDescription('Der Code ist ungültig.');
+		await expect(code).toBeFocused();
+		await expect(code).toHaveValue('000000');
 		await expect(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeVisible();
-		await code.fill('654321');
-		await page.getByRole('button', { name: 'Bestätigen' }).click();
+		await code.fill('111111');
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(code).not.toHaveAttribute('aria-describedby', 'code-error');
+		const confirm = page.getByRole('button', { name: 'Bestätigen' });
+		await confirm.click();
+		try {
+			await expect(confirm).toBeDisabled();
+			await code.fill('654321');
+		} finally {
+			delayed.resolve();
+		}
+		await expect(confirm).toBeEnabled();
+		await expect(code).toHaveValue('654321');
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(page.getByText('Der Code ist ungültig.')).toHaveCount(0);
+		await confirm.click();
 		await expect(code).toHaveCount(0);
 		await page.getByRole('link', { name: 'Anmelden' }).click();
 		await signIn();
@@ -250,7 +272,25 @@ test(
 			await page.getByRole('button', { name: 'Link senden' }).click();
 			await expect(page.getByText('Öffne den Link darin', { exact: false })).toBeVisible();
 			await expect(page.getByLabel('Code', { exact: true })).toHaveCount(0);
-			expect(await mailFor(email, /Passwort/i)).toContain('token=');
+			const resetToken = /token=([A-Za-z0-9_%-]+)/.exec(await mailFor(email, /Passwort/i))?.[1];
+			if (!resetToken) throw new Error('Missing password reset link');
+			const link = '/#/forgot-password?token=' + resetToken;
+			await page.setViewportSize({ width: 320, height: 750 });
+			await page.goto(link);
+			const field = page.getByLabel('Neues Passwort', { exact: true });
+			const save = page.getByRole('button', { name: 'Passwort setzen' });
+			await field.fill('NeuesBeispiel-123!');
+			await save.click();
+			await expect(page.getByRole('status').filter({ hasText: 'Dein Passwort wurde geändert' })).toBeVisible();
+			await page.reload();
+			await field.fill('NochEinBeispiel-456!');
+			await save.click();
+			const retry = page.getByRole('button', { name: 'Neuen Link anfordern' });
+			await expect(retry).toBeFocused();
+			await expect(field).toHaveCount(0);
+			await retry.click();
+			await expect(page.getByLabel('E-Mail-Adresse')).toBeFocused();
+			await expect(page).toHaveURL(/#\/forgot-password$/);
 		});
 	},
 );
@@ -445,17 +485,23 @@ test(
 		const email = `collab-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Collab Praxis');
 		const other = await secondDevice(browser, email);
-		for (const device of [page, other]) {
+		const notes = (device: Page) => device.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' });
+		const openBoard = async (device: Page) => {
 			await device.goto('/#/planner');
-			await device.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' }).click();
-		}
+			await notes(device).click();
+		};
+		await openBoard(page);
+		await openBoard(other);
 		await expect(other.getByText('Anwesend: 2')).toBeVisible();
 		await page.locator('[contenteditable=true]').fill('Gemeinsamer Wochenplan');
 		await expect(other.locator('[contenteditable=true]')).toHaveText('Gemeinsamer Wochenplan');
-		await page.goto('/#/dashboard');
-		await other.goto('/#/dashboard');
-		await other.goto('/#/planner');
-		await other.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' }).click();
+		// A same-document navigation can finish before the board has released its editor and connection.
+		for (const device of [page, other]) {
+			await device.goto('/#/dashboard');
+			await expect(device.getByRole('heading', { level: 1, name: /Erika/ })).toBeVisible();
+			await expect(notes(device)).toHaveCount(0);
+		}
+		await openBoard(other);
 		await expect(other.locator('[contenteditable=true]')).toHaveText('Gemeinsamer Wochenplan');
 	},
 );
@@ -721,6 +767,44 @@ async function physiotherapyTenant(email: string, name: string) {
 	return accepted.session.accessToken;
 }
 
+test('checks the public file grant again after previewing a document', { tag: '@documents' }, async ({ page }) => {
+	const token = await physiotherapyTenant('document-' + newId<string>() + '@example.ch', 'Praxis Text');
+	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
+	const id = newId<string>();
+	await api('POST', '/sync/write', {
+		token,
+		body: {
+			ops: [
+				{
+					op: 'PUT',
+					table: 'documents',
+					id,
+					data: {
+						name: 'Bericht.txt',
+						mime_type: 'text/plain',
+						size: 7,
+						data_url: 'data:text/plain;base64,QmVyaWNodA==',
+						targets: '[]',
+						uploaded_by: user.id,
+					},
+				},
+			],
+		},
+	});
+	const grant = await api<{ url: string; id: string }>('POST', '/documents/' + id + '/shares', {
+		token,
+		body: { days: 7 },
+	});
+	await page.goto('/' + new URL(grant.url).hash);
+	await page.getByRole('button', { name: 'Vorschau', exact: true }).click();
+	await expect(page.getByRole('dialog').locator('pre')).toHaveText('Bericht');
+	await page.keyboard.press('Escape');
+	await api('DELETE', '/document-shares/' + grant.id, { token });
+	await page.getByRole('button', { name: 'Herunterladen' }).click();
+	await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
+	await expect(page.getByRole('main')).not.toContainText('Bericht.txt');
+});
+
 test(
 	'sends an invoice as a secure link the recipient opens, and books its payment from a camt.054',
 	{ tag: ['@finance', '@mail'] },
@@ -795,6 +879,11 @@ test(
 				await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
 				await expect(guest.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
 				await guest.getByLabel('Postleitzahl').fill('3250');
+				const preview = guest.getByRole('button', { name: 'Vorschau', exact: true });
+				await preview.press('Enter');
+				await expect(guest.getByRole('dialog').locator('canvas')).toBeVisible();
+				await guest.keyboard.press('Escape');
+				await expect(preview).toBeFocused();
 				const download = guest.waitForEvent('download');
 				await guest.getByRole('button', { name: 'PDF herunterladen' }).click();
 				expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
@@ -833,7 +922,7 @@ test(
 		const response = await log;
 		expect(response.status()).toBe(200);
 		expect(await response.json()).toEqual(
-			expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 1 })]),
+			expect.arrayContaining([expect.objectContaining({ openedAt: expect.any(String), openCount: 2 })]),
 		);
 		await expect(office.getByText('Bezahlt', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
 		await expect(office.getByText(/^Geöffnet am /)).toBeVisible();
@@ -901,6 +990,9 @@ test(
 		const optin = await mailFor(reader, /Bitte bestätigen Sie Ihre Anmeldung bei Praxis Rundbrief/);
 		await visitor.goto(/(\/#\/newsletter\/confirm\/[A-Za-z0-9_%-]+)/.exec(optin)![1]);
 		await expect(visitor.getByText(/Danke! Sie erhalten ab jetzt den Newsletter/)).toBeVisible();
+		await visitor.reload();
+		await expect(visitor.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
+		await expect(visitor.getByText(/ist nichts weiter nötig/)).toBeVisible();
 
 		await page.goto('/#/contacts');
 		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Rita Leser');
@@ -1097,8 +1189,28 @@ test(
 		let downloads = 0;
 		page.on('download', () => downloads++);
 		const preview = page.getByRole('button', { name: 'PDF-Vorschau', exact: true });
-		for (const width of [390, 1440]) {
-			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+		// A signed row must leave its title and status readable alongside both PDF actions, even in a narrow file.
+		const summary = page.getByRole('button', { name: /^Therapievertrag/ });
+		for (const width of [320, 390, 1440]) {
+			await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+			await expect(summary).toBeVisible();
+			await expect
+				.poll(() =>
+					summary.evaluate((button) => {
+						const row = button.closest('li');
+						if (!row || button.scrollWidth > button.clientWidth + 1) return false;
+						const title = button.getBoundingClientRect();
+						const actions = [...row.querySelectorAll('button')].filter((action) => action !== button);
+						return (
+							actions.length === 2 &&
+							actions.every((action) => {
+								const box = action.getBoundingClientRect();
+								return box.right <= innerWidth && box.left >= 0 && (box.top >= title.bottom || box.left >= title.right);
+							})
+						);
+					}),
+				)
+				.toBe(true);
 			await preview.click();
 			const dialog = page.getByRole('dialog', { name: 'Therapievertrag' });
 			await expect(dialog.getByRole('figure', { name: /Seite 1 von/ })).toBeVisible();
@@ -1260,45 +1372,48 @@ for (const width of [1440, 390]) {
 				await expect(second).toBeVisible();
 				if (tap) await second.tap();
 				else await second.dblclick();
-				const dialog = page.getByRole('dialog');
-				await expect(dialog).toContainText('Verbindung unterbrochen');
+				const preview = page.getByRole('dialog', { name: 'Ersatz.txt', exact: true });
+				const original = page.getByRole('dialog', { name: 'Termin.txt', exact: true });
+				const versions = page.getByRole('dialog', { name: 'Versionen', exact: true });
+				const trash = page.getByRole('dialog', { name: 'Papierkorb', exact: true });
+				await expect(preview).toContainText('Verbindung unterbrochen');
 				// The synced reference can arrive while the preview still shows the local file.
-				await expect(dialog.getByRole('button', { name: 'Versionen' })).toBeVisible({ timeout: 15000 });
+				await expect(preview.getByRole('button', { name: 'Versionen' })).toBeVisible({ timeout: 15000 });
 				await shot('preview');
 				const download = page.waitForEvent('download');
-				await dialog.getByRole('button', { name: 'Herunterladen' }).click();
+				await preview.getByRole('button', { name: 'Herunterladen' }).click();
 				const saved = await download;
 				expect(saved.suggestedFilename()).toBe('Ersatz.txt');
 				expect(readFileSync(await saved.path(), 'utf8')).toBe('Verbindung unterbrochen');
 				await page.keyboard.press('Escape');
+				await expect(preview).toBeHidden();
 				if (tap) {
 					await first.tap();
-					await dialog.getByRole('button', { name: 'Versionen' }).tap();
+					await original.getByRole('button', { name: 'Versionen' }).tap();
 				} else {
 					await first.click({ button: 'right' });
 					await page.getByRole('menuitem', { name: 'Versionen' }).click();
 				}
-				await dialog.getByLabel('Neue Version hochladen').setInputFiles(text('Neu.txt', 'Mittwoch 16 Uhr'));
-				await expect(dialog.getByRole('listitem')).toHaveCount(2, { timeout: 12000 });
+				await versions.getByLabel('Neue Version hochladen').setInputFiles(text('Neu.txt', 'Mittwoch 16 Uhr'));
+				await expect(versions.getByRole('listitem')).toHaveCount(2, { timeout: 12000 });
 				await shot('versions');
 				// Both revisions are 15 bytes. Check the content on first open, not just a size or version count.
 				async function reopen(expected: string) {
-					if (tap) {
-						await dialog.getByRole('button', { name: 'Schliessen', exact: true }).tap();
-						await first.tap();
-					} else {
-						await page.keyboard.press('Escape');
-						await first.dblclick();
-					}
-					await expect(dialog.getByText(expected, { exact: true })).toBeVisible();
+					// The outgoing preview can still be animating while the versions dialog is open.
+					if (tap) await versions.getByRole('button', { name: 'Schliessen', exact: true }).tap();
+					else await page.keyboard.press('Escape');
+					await expect(versions).toBeHidden();
+					if (tap) await first.tap();
+					else await first.dblclick();
+					await expect(original.getByText(expected, { exact: true })).toBeVisible();
 				}
 				await reopen('Mittwoch 16 Uhr');
-				await dialog.getByRole('button', { name: 'Versionen' }).click();
-				await dialog.getByRole('button', { name: 'Wiederherstellen' }).click();
-				await expect(dialog.getByRole('listitem')).toHaveCount(3);
+				await original.getByRole('button', { name: 'Versionen' }).click();
+				await versions.getByRole('button', { name: 'Wiederherstellen' }).click();
+				await expect(versions.getByRole('listitem')).toHaveCount(3);
 				await reopen('Dienstag 10 Uhr');
 				await shot('restored');
-				if (tap) await dialog.getByRole('button', { name: 'Löschen' }).tap();
+				if (tap) await original.getByRole('button', { name: 'Löschen' }).tap();
 				else {
 					await page.keyboard.press('Escape');
 					await first.click({ button: 'right' });
@@ -1306,13 +1421,13 @@ for (const width of [1440, 390]) {
 				}
 				await expect(first).toHaveCount(0);
 				await page.getByRole('button', { name: 'Papierkorb', exact: true }).click();
-				await expect(dialog).toContainText('Termin.txt', { timeout: 18000 });
+				await expect(trash).toContainText('Termin.txt', { timeout: 18000 });
 				await shot('trash');
-				await dialog.getByRole('button', { name: 'Datei wiederherstellen' }).click();
+				await trash.getByRole('button', { name: 'Datei wiederherstellen' }).click();
 				await expect(first).toBeVisible({ timeout: 15000 });
 				if (tap) await first.tap();
 				else await first.dblclick();
-				await expect(dialog).toContainText('Dienstag 10 Uhr');
+				await expect(original).toContainText('Dienstag 10 Uhr');
 				await page.keyboard.press('Escape');
 				await page.locator('summary:visible').filter({ hasText: 'Speicher' }).first().click();
 				await expect(page.getByText(/von 1 GB belegt/).filter({ visible: true })).toBeVisible();
@@ -1369,13 +1484,14 @@ for (const width of [1440, 390]) {
 					await expect(view.getByRole('button', { name: /Hochladen|Papierkorb/ })).toHaveCount(0);
 					if (tap) await row.tap();
 					else await row.dblclick();
-					const details = view.getByRole('dialog');
+					const details = view.getByRole('dialog', { name: 'Termin.txt', exact: true });
 					await expect(details).toContainText('Dienstag 10 Uhr');
 					await expect(details.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
 					await details.getByRole('button', { name: 'Versionen' }).click();
-					await expect(details.getByRole('listitem')).toHaveCount(3);
-					await expect(details.getByLabel('Neue Version hochladen')).toHaveCount(0);
-					await expect(details.getByRole('button', { name: 'Wiederherstellen' })).toHaveCount(0);
+					const history = view.getByRole('dialog', { name: 'Versionen', exact: true });
+					await expect(history.getByRole('listitem')).toHaveCount(3);
+					await expect(history.getByLabel('Neue Version hochladen')).toHaveCount(0);
+					await expect(history.getByRole('button', { name: 'Wiederherstellen' })).toHaveCount(0);
 				} finally {
 					await reader.close();
 				}

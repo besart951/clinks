@@ -127,11 +127,18 @@ export function contactFields(
 	const contactable = projection(view, purpose);
 	return [
 		...identityFields(view, text),
-		{ key: 'phone', label: text.t('ui.ws.field.phone'), value: contactable.phone ?? '', kind: 'phone' },
+		{
+			key: 'phone',
+			label: text.t('ui.ws.field.phone'),
+			value: contactable.phone ?? '',
+			copyValue: () => contactable.phone ?? undefined,
+			kind: 'phone',
+		},
 		{
 			key: 'mobile',
 			label: text.t('ui.ws.field.mobile'),
 			value: contactable.mobile ?? '',
+			copyValue: () => contactable.mobile ?? undefined,
 			kind: 'phone',
 			removable: true,
 		},
@@ -139,6 +146,7 @@ export function contactFields(
 			key: 'email',
 			label: text.t('ui.email'),
 			value: contactable.email ?? '',
+			copyValue: () => contactable.email ?? undefined,
 			kind: 'email',
 			mail: contactable.email || undefined,
 		},

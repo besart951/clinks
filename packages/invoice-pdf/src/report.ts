@@ -114,10 +114,9 @@ export async function renderReport(report: ReportDocument, assets: Pick<PdfAsset
 	const cellLines = (table: ReportTable, cells: string[], font: PDFFont) =>
 		columnsOf(table).map((column, index) => wrap(cells[index] ?? '', font, size, column.width - 2 * padding));
 
-	const drawRow = (table: ReportTable, cells: string[], font: PDFFont, fill?: ReturnType<typeof rgb>) => {
+	const drawRow = (table: ReportTable, lines: string[][], font: PDFFont, fill?: ReturnType<typeof rgb>) => {
 		const columns = columnsOf(table);
-		const lines = cellLines(table, cells, font);
-		const height = Math.max(1, ...lines.map((cell) => cell.length)) * line + 2 * padding;
+		const height = rowHeight(lines);
 		if (fill) page.drawRectangle({ x: margin, y: y - height, width: contentWidth, height, color: fill });
 		columns.forEach((column, index) =>
 			lines[index].forEach((text, row) => {
@@ -130,50 +129,62 @@ export async function renderReport(report: ReportDocument, assets: Pick<PdfAsset
 		page.drawLine({ start: { x: margin, y }, end: { x: margin + contentWidth, y }, thickness: 0.5, color: rule });
 	};
 
-	const rowHeight = (table: ReportTable, cells: string[], font: PDFFont) =>
-		Math.max(1, ...cellLines(table, cells, font).map((cell) => cell.length)) * line + 2 * padding;
+	const lineCount = (lines: string[][]) => Math.max(1, ...lines.map((cell) => cell.length));
+	const rowHeight = (lines: string[][]) => lineCount(lines) * line + 2 * padding;
+	const bottom = margin + 12;
 
-	const header = (table: ReportTable) =>
-		drawRow(
+	newPage();
+	const pageTop = y;
+	let first = true;
+	for (const table of report.tables) {
+		const labels = cellLines(
 			table,
 			table.columns.map((column) => column.label),
 			bold,
-			shade,
 		);
-
-	newPage();
-	let first = true;
-	for (const table of report.tables) {
-		const headingHeight = table.heading ? 20 : 0;
-		const opening =
-			headingHeight +
-			rowHeight(
-				table,
-				table.columns.map((column) => column.label),
-				bold,
-			) +
-			line * 2;
-		if ((table.newPage && !first) || y - opening < margin + 12) newPage();
+		const headerHeight = (table.heading ? 20 : 0) + rowHeight(labels);
+		const header = () => {
+			if (table.heading) {
+				page.drawText(table.heading, { x: margin, y: y - 13, size: 11, font: bold, color: ink });
+				y -= 20;
+			}
+			drawRow(table, labels, bold, shade);
+		};
+		const continueTable = () => {
+			newPage();
+			header();
+		};
+		if ((table.newPage && !first) || y - headerHeight - line * 2 < bottom) newPage();
 		first = false;
-		if (table.heading) {
-			page!.drawText(table.heading, { x: margin, y: y - 13, size: 11, font: bold, color: ink });
-			y -= headingHeight;
-		}
-		header(table);
+		header();
 		if (table.rows.length === 0) {
 			page!.drawText(report.empty, { x: margin + padding, y: y - 13, size, font: regular, color: muted });
 			y -= 20;
 		}
 		for (const cells of table.rows) {
-			if (y - rowHeight(table, cells, regular) < margin + 12) {
-				newPage();
-				header(table);
+			const lines = cellLines(table, cells, regular);
+			// Keep a visit together whenever it fits on a fresh page. Split exceptionally long notes by line.
+			if (rowHeight(lines) <= pageTop - headerHeight - bottom) {
+				if (y - rowHeight(lines) < bottom) continueTable();
+				drawRow(table, lines, regular);
+				continue;
 			}
-			drawRow(table, cells, regular);
+			let offset = 0;
+			while (offset < lineCount(lines)) {
+				if (y - bottom < line + 2 * padding) continueTable();
+				const count = Math.max(1, Math.floor((y - bottom - 2 * padding) / line));
+				drawRow(
+					table,
+					lines.map((cell) => cell.slice(offset, offset + count)),
+					regular,
+				);
+				offset += count;
+			}
 		}
 		if (table.total) {
-			if (y - rowHeight(table, table.total, bold) < margin + 12) newPage();
-			drawRow(table, table.total, bold, shade);
+			const total = cellLines(table, table.total, bold);
+			if (y - rowHeight(total) < bottom) continueTable();
+			drawRow(table, total, bold, shade);
 		}
 		y -= 14;
 	}

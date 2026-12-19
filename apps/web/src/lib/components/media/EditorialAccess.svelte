@@ -3,6 +3,8 @@
 	go into personal programmes and paid packages. The summary on the right says the result in a few words.
 -->
 <script lang="ts">
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { EditorialDetails } from '@clinks/contracts/media-editorial';
@@ -27,7 +29,8 @@
 
 <section class="grid min-w-0 gap-3" aria-labelledby="{uid}-access">
 	<div class="flex min-w-0 flex-wrap items-center gap-2">
-		<h3 id="{uid}-access" class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+		<h3 id="{uid}-access" class="flex items-center gap-2 text-sm font-semibold">
+			<ShieldCheck aria-hidden="true" class="size-4 text-muted-foreground shrink-0" />
 			{workspace.t('ui.ws.editorial.access')}
 		</h3>
 		<span class="ms-auto text-xs {draft.publicListing ? 'text-success font-medium' : 'text-muted-foreground'}">

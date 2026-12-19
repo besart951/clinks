@@ -57,10 +57,10 @@
 	bind:this={modal}
 	aria-labelledby={uid + '-title'}
 	onclose={() => trigger?.focus()}
-	class="m-auto max-h-[90dvh] w-[min(34rem,calc(100%-1.5rem))] max-w-full overflow-auto rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl backdrop:bg-black/55"
+	class="signature-entry m-auto max-h-[90dvh] w-[min(34rem,calc(100%-1.5rem))] max-w-full overflow-auto rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl backdrop:bg-black/55"
 >
 	<h2 class="mb-3 text-lg font-semibold" id={uid + '-title'}>{label ?? translate('ui.ws.contract.field_signature')}</h2>
-	<div class="mb-4 flex gap-1">
+	<div class="signature-modes mb-4 flex gap-1">
 		<Button
 			type="button"
 			class="min-h-11"
@@ -96,7 +96,7 @@
 		</div>
 	{:else}<SignatureCanvas t={translate} bind:strokes />{/if}
 	{#if error}<p role="alert" class="text-destructive">{translate('ui.ws.contract.signature_required')}</p>{/if}
-	<div class="mt-4 flex flex-wrap justify-end gap-2">
+	<div class="signature-actions mt-4 flex flex-wrap justify-end gap-2">
 		<Button type="button" class="min-h-11" variant="outline" onclick={() => modal.close()}>
 			{translate('ui.ws.cancel')}
 		</Button><Button type="button" class="min-h-11" onclick={save}>{translate('ui.ws.contract.save_signature')}</Button>

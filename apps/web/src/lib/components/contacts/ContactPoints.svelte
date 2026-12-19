@@ -12,7 +12,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import MailLink from '#lib/components/common/MailLink.svelte';
+	import InlineField from '#lib/components/kit/InlineField.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import {
 		channelInputTypes,
@@ -26,7 +26,7 @@
 	import ContactEntryActions from './ContactEntryActions.svelte';
 	import ContactEntryForm from './ContactEntryForm.svelte';
 	import ContactEntryDetails from './ContactEntryDetails.svelte';
-	import ContactEntryRow from './ContactEntryRow.svelte';
+
 	import type { SectionReveal } from '#lib/features/contacts/contact-sections.svelte';
 
 	/** Every way to reach a contact: e-mail, phone, mobile, fax and website, each for what it is used. */
@@ -141,44 +141,44 @@
 			{@const point = row.entry}
 			{@const link = contactPointHref(point)}
 			{@const menuId = `${uid}-${point.id}`}
-			<li class="px-1 py-1.5 text-sm">
+			<li class="py-1 text-sm">
 				{#if editor.target === point.id}
 					{@render form(menuId)}
 				{:else}
-					<ContactEntryRow>
-						{#snippet value()}
-							{#if link && point.channel === 'website'}
-								<a
-									class="hover:underline"
-									href={link}
-									target="_blank"
-									rel="noopener noreferrer"
-									aria-label={workspace.t('ui.ws.contact_point.open_website', { url: point.value })}
-								>
-									{point.value}
-								</a>
-							{:else if link}
-								<a class="hover:underline" href={link}>{point.value}</a>
-							{:else}
-								{point.value}
-							{/if}
-							{#if point.channel === 'email'}<MailLink address={point.value} />{/if}
-						{/snippet}
-						{#snippet caption()}{captionOf(row)}{/snippet}
-						{#snippet actions()}
+					<div class="@container">
+						<div
+							class="point grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center @sm:grid-rows-[auto]"
+						>
+							<InlineField
+								field={{
+									key: point.id,
+									label: captionOf(row),
+									value: point.value,
+									mode: readonly ? 'readonly' : 'edit',
+									kind:
+										channelInputTypes[point.channel] === 'tel' ? 'phone' : point.channel === 'email' ? 'email' : 'text',
+									copyValue: () => point.value,
+									mail: point.channel === 'email' ? point.value : undefined,
+									contactLink: link ? { href: link, website: point.channel === 'website' } : undefined,
+									validate: (value) => model.valueError(point, value),
+								}}
+								onsave={(value) => model.saveValue(point, value)}
+							/>
 							{#if !readonly}
-								<ContactEntryActions
-									id={menuId}
-									name={point.value}
-									actions={{
-										edit: () => model.edit(point),
-										makeMain: row.promotable ? () => model.makeMain(point) : undefined,
-										remove: () => model.remove(point),
-									}}
-								/>
+								<div class="col-start-2 row-start-2 @sm:row-start-1">
+									<ContactEntryActions
+										id={menuId}
+										name={point.value}
+										actions={{
+											edit: () => model.edit(point),
+											makeMain: row.promotable ? () => model.makeMain(point) : undefined,
+											remove: () => model.remove(point),
+										}}
+									/>
+								</div>
 							{/if}
-						{/snippet}
-					</ContactEntryRow>
+						</div>
+					</div>
 				{/if}
 			</li>
 		{/each}
@@ -194,3 +194,12 @@
 		</Button>
 	{/if}
 {/if}
+
+<style>
+	/* The menu shares the value row even when a long caption wraps above it. */
+	.point > :global([data-inline-field]) {
+		grid-row: 1 / -1;
+		grid-template-rows: subgrid;
+		min-width: 0;
+	}
+</style>

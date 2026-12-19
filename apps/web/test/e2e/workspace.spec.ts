@@ -2,6 +2,7 @@ import { employmentEntryFlow } from './employment-entries.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { failOnCspViolations } from './csp-guard.ts';
 import { readFileSync } from 'node:fs';
+import { linkAttempts } from '@clinks/domain/invoicing';
 import { qrReference } from '@clinks/domain/qr-bill';
 import {
 	selectNewsletterAddress,
@@ -171,6 +172,7 @@ test(
 		await signIn(page);
 		await page.getByRole('button', { name: 'Neuer Termin' }).click();
 		const sheet = page.getByRole('dialog');
+		await expect(sheet.locator('#a-date')).toBeFocused();
 		await sheet.getByLabel('Titel').fill('Rückruf Versicherung');
 		await sheet.getByRole('button', { name: 'Speichern' }).click();
 		await expect(sheet).toBeHidden();
@@ -253,12 +255,38 @@ test(
 		await page.getByLabel('Postleitzahl').fill('0000');
 		await page.getByRole('button', { name: 'PDF herunterladen' }).click();
 		await expect(page.getByText('Die Postleitzahl stimmt nicht.')).toBeVisible();
+		const postcode = page.locator('#link-postcode');
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(postcode).toHaveAccessibleDescription('The postcode does not match.');
+		await expect(postcode).toHaveValue('0000');
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(postcode).toHaveAccessibleDescription('Die Postleitzahl stimmt nicht.');
+		const preview = page.getByRole('button', { name: 'Vorschau', exact: true });
+		// Switching languages must not consume a single attempt. The last permitted one still succeeds.
+		for (let attempt = 1; attempt < linkAttempts - 1; attempt++) {
+			await preview.click();
+			await expect(postcode).toHaveAccessibleDescription('Die Postleitzahl stimmt nicht.');
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+		}
+		await expect(postcode).toHaveAttribute('aria-invalid', 'true');
 		await page.getByLabel('Postleitzahl').fill(zip);
+		await preview.press('Enter');
+		await expect(page.getByRole('dialog').locator('canvas')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeFocused();
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'PDF herunterladen' }).click();
 		expect((await download).suggestedFilename()).toBe(`Rechnung ${number}.pdf`);
 		await page.goBack();
-		await expect(page.getByText(/^Geöffnet am .* \(1×\)$/)).toBeVisible();
+		await expect(page.getByText(/^Geöffnet am .* \(2×\)$/)).toBeVisible();
 
 		// In the demo the mail lands in Mail › Gesendet, without amount or service.
 		await page.goto('/#/mail');
@@ -360,12 +388,15 @@ test(
 		await page.getByRole('button', { name: 'Domain hinzufügen' }).click();
 		const domain = page.getByRole('article', { name: 'praxis-sonne.ch' });
 		await expect(domain.getByText('Ausstehend')).toBeVisible();
+		const pending = page.getByText('Ausstehend · 1');
+		await expect(pending).toBeVisible();
 		const records = domain.getByRole('list', { name: 'DNS-Einträge für praxis-sonne.ch' });
 		await expect(records.getByRole('listitem')).toHaveCount(3);
 		await expect(records).toContainText('v=spf1 include:_spf.clinks.ch ~all');
 		await expect(records).toContainText(/clinks-\w+\._domainkey\.praxis-sonne\.ch/);
 		await domain.getByRole('button', { name: 'Prüfen' }).click();
 		await expect(domain.getByText('Bestätigt')).toBeVisible();
+		await expect(pending).toBeHidden();
 
 		await page.getByRole('button', { name: 'Geschäftsabsender' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Geschäftsabsender' });
@@ -474,6 +505,63 @@ test(
 );
 
 test(
+	'a seven-day newsletter link cannot create a contact after expiry',
+	{ tag: ['@mail', '@contacts'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/mail');
+		await page.getByRole('button', { name: 'Anmeldeformular erstellen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Anmeldeformular' });
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect(dialog).toBeHidden();
+		const url = await page.locator('a[href*="/newsletter/"]').first().getAttribute('href');
+		await page.goto(url!);
+		await page.getByLabel('Vorname').fill('Melanie');
+		await page.getByLabel('Nachname').fill('Musterablauf');
+		await page.getByRole('textbox', { name: 'E-Mail' }).fill('ablauf-newsletter@example.invalid');
+		await page.getByRole('checkbox').check();
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		const confirm = page.getByRole('link', { name: /Bestätigungslink öffnen/ });
+		await expect(confirm).toBeVisible();
+		const now = await page.evaluate(() => Date.now());
+		await page.clock.setFixedTime(new Date(now + 7 * 86_400_000));
+		await page.setViewportSize({ width: 320, height: 780 });
+		await confirm.click();
+		await expect(page.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
+		await expect(page.getByText(/über das Formular erneut an/)).toBeVisible();
+		await expect(page.getByRole('main')).not.toContainText('ablauf-newsletter');
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByRole('status')).toContainText('This link has expired or was used already.');
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(page.getByRole('status')).toContainText('Dieser Link ist abgelaufen');
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/#/contacts');
+		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Musterablauf');
+		await expect(page.getByRole('link', { name: 'Melanie Musterablauf' })).toHaveCount(0);
+		await page.goto('/#/unsubscribe/unknown');
+		await expect(page.getByRole('alert')).toContainText('Abmeldelink nicht verfügbar');
+		await expect(page.getByRole('alert')).toContainText('neuesten Newsletter');
+		await expect(page.getByRole('button', { name: 'Abmelden', exact: true })).toHaveCount(0);
+		await page.goto('/#/newsletter/unknown');
+		await expect(page.getByRole('alert')).toContainText('Dieses Anmeldeformular gibt es nicht mehr.');
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByRole('alert')).toContainText('This sign-up form no longer exists.');
+	},
+);
+
+test(
 	'signs up for the newsletter with double opt-in, sends a campaign with a second approver and unsubscribes',
 	{ tag: ['@mail', '@contacts'] },
 	async ({ page }) => {
@@ -495,7 +583,21 @@ test(
 		await page.getByRole('textbox', { name: 'E-Mail' }).fill(email);
 		await page.getByRole('button', { name: 'Anmelden' }).click();
 		await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toBeVisible();
-		await page.getByRole('checkbox').check();
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Please confirm your consent.');
+		await expect(page.getByRole('textbox', { name: 'E-mail', exact: true })).toHaveValue(email);
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Bitte bestätigen Sie die Einwilligung.');
+		await page.getByRole('checkbox').press('Space');
+		await expect(page.getByText('Bitte bestätigen Sie die Einwilligung.')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Anmelden' }).click();
 		await expect(page.getByRole('heading', { name: 'Bitte bestätigen Sie die Mail' })).toBeVisible();
 		const previousSize = page.viewportSize()!;
@@ -511,6 +613,10 @@ test(
 		await page.getByRole('link', { name: /Bestätigungslink öffnen/ }).click();
 		await expect(page.getByText(/Danke! Sie erhalten ab jetzt den Newsletter von Stille Physio/)).toBeVisible();
 
+		await expect(page.getByRole('heading', { name: 'Anmeldung bestätigt' })).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Bestätigungslink nicht mehr gültig' })).toBeVisible();
+		await expect(page.getByText(/ist nichts weiter nötig/)).toBeVisible();
 		await page.goto('/#/contacts');
 		await page.getByRole('searchbox', { name: 'Name, E-Mail, Telefon, Ort …' }).fill('Mia Sommer');
 		await page.getByRole('link', { name: 'Mia Sommer' }).first().click();
@@ -553,6 +659,9 @@ test(
 		await page.getByLabel(/Möchten Sie uns sagen, warum/).fill('Zu viele Mails');
 		await page.getByRole('button', { name: 'Senden' }).click();
 		await expect(page.getByText('Danke für Ihre Rückmeldung.')).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Sie sind abgemeldet' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Abmelden', exact: true })).toHaveCount(0);
 	},
 );
 
@@ -729,6 +838,34 @@ test(
 		await expect(page.getByRole('main').getByText('dora.doppelt@example.ch')).toHaveCount(1);
 		await expect(page.getByRole('main').getByText('+41 32 111 11 11')).toBeVisible();
 		await expect(page.getByRole('main').getByText('+41 79 222 22 22')).toBeVisible();
+	},
+);
+
+test(
+	'copies only the company identifiers without starting an edit',
+	{ tag: '@settings' },
+	async ({ page, context }) => {
+		await context.grantPermissions(['clipboard-write', 'clipboard-read']);
+		await signIn(page);
+		await page.goto('/#/settings');
+		const company = page.getByRole('region', { name: 'Firmendaten' });
+		await expect(company.getByRole('button', { name: /kopieren/ })).toHaveCount(3);
+		for (const label of ['IBAN', 'QR-IBAN (optional)', 'MWST-Nummer']) {
+			const copy = company.getByRole('button', { name: '«' + label + '» kopieren', exact: true });
+			const row = company
+				.locator('[data-inline-field]')
+				.filter({ has: page.getByRole('button', { name: '«' + label + '» kopieren' }) });
+			await row.hover();
+			await copy.click();
+			const value = await row.locator('button').first().innerText();
+			await expect
+				.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll(' ', ''))
+				.toBe(value.replaceAll(' ', ''));
+			await expect(company.getByRole('textbox')).toHaveCount(0);
+		}
+		await page.setViewportSize({ width: 320, height: 844 });
+		await expect(company.getByRole('button', { name: '«IBAN» kopieren' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 	},
 );
 
@@ -2347,6 +2484,34 @@ test(
 );
 
 test(
+	'does not offer an action for missing invoice and file links',
+	{ tag: ['@finance', '@documents'] },
+	async ({ page }) => {
+		for (const route of ['invoice-link', 'share']) {
+			await page.goto('/#/' + route + '/unavailable');
+			await expect(page.getByRole('heading', { name: 'Link nicht verfügbar' })).toBeVisible();
+			await expect(page.getByRole('alert')).toContainText('Dieser Link');
+			await expect(page.getByRole('form')).toHaveCount(0);
+			await expect(page.getByRole('button', { name: /Vorschau|herunterladen/i })).toHaveCount(0);
+			await page
+				.getByRole('button', { name: /^Sprachen/ })
+				.first()
+				.click();
+			await page.getByRole('menuitemradio', { name: 'English' }).click();
+			await expect(page.getByRole('alert')).toContainText(
+				route === 'share' ? 'This link no longer works' : 'This link is invalid or has expired',
+			);
+			await page
+				.getByRole('button', { name: /^Languages/ })
+				.first()
+				.click();
+			await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+			await expect(page.getByRole('alert')).toContainText('Dieser Link');
+		}
+	},
+);
+
+test(
 	'finds a file by its text and shares it by a link that works without an account',
 	{ tag: '@documents' },
 	async ({ page }) => {
@@ -2371,9 +2536,23 @@ test(
 
 		await page.goto(link.slice(link.indexOf('#') - 1).replace(/^\//, '/'));
 		await expect(page.getByRole('heading', { name: 'Mietvertrag Praxis.txt' })).toBeVisible();
+		await page.setViewportSize({ width: 320, height: 760 });
+		const preview = page.getByRole('button', { name: 'Vorschau', exact: true });
+		await preview.press('Enter');
+		await expect(page.getByRole('dialog')).toContainText('Laufzeit bis 2029');
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeFocused();
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Herunterladen' }).click();
 		expect((await download).suggestedFilename()).toBe('Mietvertrag Praxis.txt');
+		// The original URL may still be open, but the next action must validate access again.
+		const now = await page.evaluate(() => Date.now());
+		await page.clock.setFixedTime(new Date(now + 8 * 86400000));
+		await preview.click();
+		await expect(page.getByRole('alert')).toContainText('Dieser Link gilt nicht mehr');
+		await expect(page.getByRole('main')).not.toContainText('Mietvertrag Praxis');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Herunterladen' })).toHaveCount(0);
 	},
 );
 
@@ -2416,6 +2595,49 @@ for (const width of [390, 1440]) {
 	});
 }
 
+// «Teilen → CLinks»: the service worker stores the files before opening the page.
+async function receiveSharedFiles(page: Page, names: string[]) {
+	await page.evaluate(async (files) => {
+		const cache = await caches.open('clinks-shared-files');
+		for (const name of files) {
+			await cache.put(
+				new URL('shared/' + name, location.href).href,
+				new Response(name, { headers: { 'content-type': 'text/plain', 'x-file-name': encodeURIComponent(name) } }),
+			);
+		}
+	}, names);
+	await page.goto('/#/documents?shared=1');
+	return page.getByRole('dialog', { name: 'In CLinks speichern' });
+}
+
+test('receives multiple files from another app on a phone', { tag: ['@documents', '@sync'] }, async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await signIn(page);
+	const names = Array.from({ length: 6 }, (_, index) => 'Überweisung-' + 'Befund'.repeat(9) + '-' + index + '.txt');
+	const shared = await receiveSharedFiles(page, names);
+	await expect(shared).toHaveAccessibleDescription('6 Dateien wurden mit CLinks geteilt. Wähle den Ordner dafür.');
+	const items = shared.getByRole('listitem');
+	await expect(items).toHaveCount(names.length);
+	for (const name of names) {
+		const label = shared.getByText(name, { exact: true });
+		expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(
+			true,
+		);
+	}
+	const list = shared.getByRole('region', { name: 'Dateien' });
+	await expect(list).toHaveAttribute('tabindex', '0');
+	await list.press('End');
+	await expect(items.last()).toBeInViewport({ ratio: 0.95 });
+	const folder = shared.getByRole('combobox', { name: 'Ordner' });
+	await page.keyboard.press('Tab');
+	await expect(folder).toBeFocused();
+	await folder.click();
+	await page.getByRole('option', { name: 'Verträge' }).click();
+	await expect(folder).toContainText('Verträge');
+	await shared.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(shared).toBeHidden();
+});
+
 test(
 	'scans two pages into one PDF, takes files shared into CLinks and keeps a folder offline',
 	{ tag: ['@documents', '@sync'] },
@@ -2443,17 +2665,10 @@ test(
 		await expect(preview.locator('figure[aria-busy="false"] canvas')).toBeVisible();
 		await page.keyboard.press('Escape');
 
-		// «Teilen → CLinks»: the service worker leaves the file in the shared-files cache and opens the page.
-		await page.evaluate(async () => {
-			const cache = await caches.open('clinks-shared-files');
-			await cache.put(
-				new URL('shared/test', location.href).href,
-				new Response('Laborwerte', { headers: { 'content-type': 'text/plain', 'x-file-name': 'Labor.txt' } }),
-			);
-		});
-		await page.goto('/#/documents?shared=1');
-		const shared = page.getByRole('dialog', { name: 'In CLinks speichern' });
+		const shared = await receiveSharedFiles(page, ['Labor.txt']);
+		await expect(shared).toHaveAccessibleDescription('Eine Datei wurde mit CLinks geteilt. Wähle den Ordner dafür.');
 		await expect(shared).toContainText('Labor.txt');
+		await expect(shared.getByRole('region', { name: 'Dateien' })).not.toHaveAttribute('tabindex', '0');
 		await shared.getByRole('button', { name: 'Speichern' }).click();
 		const panel = page.getByRole('region', { name: 'Upload-Details' });
 		await expect(panel).toContainText('1 von 1 gespeichert');
@@ -2950,3 +3165,44 @@ test.describe('öffentlicher Einstieg', () => {
 		},
 	);
 });
+
+test('discards a recurring visit preview when cancelled', { tag: ['@calendar', '@spitex'] }, async ({ page }) => {
+	const section = await openVisitNeed(page);
+	await section.getByLabel('Tätigkeit').fill('Entwurf');
+	const repeat = section.getByRole('switch', { name: 'Wiederholen' });
+	await repeat.click();
+	await expect(section.getByRole('status')).toBeVisible();
+	await section.getByRole('button', { name: 'Abbrechen' }).click();
+	await section.getByRole('button', { name: 'Einsatz planen', exact: true }).click();
+	await expect(repeat).not.toBeChecked();
+	await expect(section.getByLabel('Abstand')).toHaveCount(0);
+	await expect(section.getByLabel('Tätigkeit')).not.toHaveValue('Entwurf');
+});
+
+test(
+	'a phone shows the invoice summary before the unchanged document and opens payment',
+	{ tag: '@finance' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/#/finance');
+		await page.getByRole('button', { name: 'Anzeigen', exact: true }).click();
+		await page.getByRole('table').getByRole('link').first().click();
+		const summary = page
+			.getByRole('heading', { name: 'Übersicht', exact: true })
+			.locator('xpath=ancestor::*[@data-slot="card"]');
+		await expect(summary.getByRole('link')).toBeVisible();
+		await expect(summary.locator('time')).toHaveAttribute('datetime', /^\d{4}-/);
+		await expect(summary.getByText('Offen', { exact: true })).toBeVisible();
+		const document = page.locator('.invoice-document');
+		await expect(document).toBeVisible();
+		expect((await summary.boundingBox())!.y).toBeLessThan((await document.boundingBox())!.y);
+		await page.getByRole('button', { name: 'Zahlung erfassen', exact: true }).click();
+		await expect(
+			page.getByRole('dialog', { name: 'Zahlung erfassen' }).getByLabel('Zahlungsbetrag (CHF)'),
+		).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Senden', exact: true }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+	},
+);

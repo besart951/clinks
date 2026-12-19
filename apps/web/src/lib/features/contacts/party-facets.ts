@@ -122,6 +122,8 @@ export function contactFacetSections(
 						label: t(labels[key]),
 						value: value == null ? '' : String(value),
 						kind: options ? 'select' : (formattedKinds[key] ?? 'text'),
+						copyValue:
+							key === 'iban' ? () => (canSeeFacet('finance', check) ? facets.finance?.iban : undefined) : undefined,
 						searchable: key === 'userId',
 						options,
 						removable: key !== 'active',

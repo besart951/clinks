@@ -21,7 +21,15 @@ export interface PrescriptionProgress {
 	alert: PrescriptionAlert | null;
 }
 
-/** Sessions used on a prescription: finished appointments since it was issued. */
+export function prescriptionAlertLabel(workspace: Workspace, progress: PrescriptionProgress) {
+	if (progress.alert === 'almost_used')
+		return progress.remaining === 1
+			? workspace.t('ui.ws.physio.one_remaining')
+			: workspace.t('ui.ws.physio.remaining', { count: progress.remaining });
+	return progress.alert ? workspace.t(`ui.ws.physio.alert_${progress.alert}`) : '';
+}
+
+/** Keep the list and the record on the same prescription and session count. */
 export function prescriptionProgress(
 	prescription: Prescription,
 	appointments: readonly Appointment[],
@@ -36,15 +44,13 @@ export function prescriptionProgress(
 			appointment.start.slice(0, 10) <= on,
 	).length;
 	const remaining = Math.max(prescription.sessionsPrescribed - used, 0);
-	const alert: PrescriptionAlert | null =
-		prescription.validUntil < on
-			? 'expired'
-			: remaining <= 2
-				? 'almost_used'
-				: daysBetween(on, prescription.validUntil) <= 14
-					? 'expiring'
-					: null;
-	return { prescription, used, remaining, alert };
+	return { prescription, used, remaining, alert: prescriptionAlert(prescription, remaining, on) };
+}
+function prescriptionAlert(prescription: Prescription, remaining: number, on: string): PrescriptionAlert | null {
+	if (prescription.issuedOn > on) return null;
+	if (prescription.validUntil < on) return 'expired';
+	if (remaining <= 2) return 'almost_used';
+	return daysBetween(on, prescription.validUntil) <= 14 ? 'expiring' : null;
 }
 
 export function activePrescription(
@@ -54,7 +60,7 @@ export function activePrescription(
 ): Prescription | null {
 	return (
 		[...prescriptions]
-			.filter((row) => row.partyId === partyId && row.validUntil >= on)
+			.filter((row) => row.partyId === partyId && row.issuedOn <= on && row.validUntil >= on)
 			.sort((left, right) => right.issuedOn.localeCompare(left.issuedOn))[0] ?? null
 	);
 }
@@ -79,7 +85,7 @@ export interface PatientRow {
 export class PatientsModel {
 	readonly resource: Resource<PatientRow[]>;
 	search = $state('');
-	filter = $state<'all' | 'alerts' | 'week'>('all');
+	filter = $state<'all' | 'alerts' | 'scheduledAlerts' | 'remaining' | 'week'>('all');
 
 	constructor(workspace: Workspace) {
 		this.resource = new Resource(
@@ -99,39 +105,51 @@ export class PatientsModel {
 				};
 				const patients = everyone.filter((view) => !view.party.archived && rolesOf(view).includes('patient'));
 				const now = new Date().toISOString();
+				const on = today();
 				return patients.map((patient) => {
 					const own = appointments
 						.filter((row) => row.partyId === patient.id && row.status !== 'cancelled')
 						.sort((left, right) => left.start.localeCompare(right.start));
-					const active = activePrescription(prescriptions, patient.id);
-					const progress = active ? prescriptionProgress(active, appointments) : null;
+					const active = activePrescription(prescriptions, patient.id, on);
+					const progress = active ? prescriptionProgress(active, own, on) : null;
 					return {
 						patient,
 						insurer: insurerName(patient.id),
 						next: own.find((row) => row.start >= now && isPendingAppointment(row)) ?? null,
 						last: [...own].reverse().find((row) => row.start < now) ?? null,
 						progress,
-						alert: progress ? progress.alert : 'none',
+						alert: progress
+							? progress.alert
+							: prescriptions.some((order) => order.partyId === patient.id && order.validUntil < on)
+								? 'expired'
+								: 'none',
 					};
 				});
 			},
 		);
 	}
 
-	get rows(): PatientRow[] {
+	get matchingPatients() {
 		const query = this.search.trim().toLowerCase();
+		return (this.resource.data ?? []).filter(
+			(row) =>
+				!query ||
+				`${row.patient.name} ${row.insurer} ${row.patient.contactable.phone ?? ''}`.toLowerCase().includes(query),
+		);
+	}
+	get scheduledAlerts() {
+		return this.matchingPatients.filter((row) => row.alert !== null && row.next !== null);
+	}
+	get rows(): PatientRow[] {
 		const weekEnd = addDays(today(), 7);
-		return (this.resource.data ?? [])
-			.filter(
-				(row) =>
-					!query ||
-					`${row.patient.name} ${row.insurer} ${row.patient.contactable.phone ?? ''}`.toLowerCase().includes(query),
-			)
-			.filter(
-				(row) =>
-					this.filter === 'all' ||
-					(this.filter === 'alerts' ? row.alert !== null : row.next !== null && row.next.start.slice(0, 10) <= weekEnd),
-			)
+		const rows = this.filter === 'scheduledAlerts' ? this.scheduledAlerts : this.matchingPatients;
+		return rows
+			.filter((row) => {
+				if (this.filter === 'remaining') return row.alert === 'almost_used';
+				if (this.filter === 'alerts') return row.alert !== null;
+				if (this.filter === 'week') return row.next !== null && row.next.start.slice(0, 10) <= weekEnd;
+				return true;
+			})
 			.sort((left, right) => byPartyName(left.patient, right.patient));
 	}
 }

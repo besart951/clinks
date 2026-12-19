@@ -755,10 +755,19 @@ export interface Database extends MediaViewerTables {
 		queuedAt: Defaulted<Date>;
 		lockedUntil: Date | null;
 	};
+	'auth.orderReviewQueue': { tenantId: string; checkAfter: Timestamp };
+	'auth.orderNotices': SyncedRow & {
+		userId: string;
+		orderId: string;
+		validUntil: string;
+		threshold: number;
+		retiredAt: Date | null;
+	};
 	'auth.mailRetention': {
 		tenantId: string;
 		checkedAt: Defaulted<Date>;
 	};
+	'auth.reportTaskChecks': { appointmentId: string; tenantId: string; dueAt: Date };
 	'auth.appointmentReminders': {
 		appointmentId: string;
 		tenantId: string;
@@ -869,6 +878,8 @@ export interface Database extends MediaViewerTables {
 		status: string;
 	};
 	tasks: SyncedRow & {
+		reportVisitId: Defaulted<string | null>;
+		reportRecipientId: Defaulted<string | null>;
 		title: string;
 		description: string;
 		status: string;

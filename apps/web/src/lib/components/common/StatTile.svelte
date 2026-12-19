@@ -32,7 +32,7 @@
 </script>
 
 <div
-	class="bg-card relative grid min-w-0 content-start gap-0.5 rounded-xl border p-3 shadow-[var(--shadow-sm)] {href
+	class="bg-card @container/stat relative grid min-w-0 content-start gap-0.5 rounded-xl border p-3 shadow-[var(--shadow-sm)] {href
 		? 'hover:shadow-[var(--shadow-md)] has-[a:focus-visible]:ring-ring/50 transition-shadow has-[a:focus-visible]:ring-3'
 		: ''}"
 >
@@ -43,12 +43,14 @@
 			{stat.label}
 		</span>
 	</dt>
-	<dd class="min-w-0 [overflow-wrap:anywhere] text-xl leading-7 font-semibold tracking-tight tabular-nums">
+	<dd
+		class="min-w-0 wrap-anywhere text-base @min-[8.5rem]/stat:text-xl leading-7 font-semibold tracking-tight tabular-nums"
+	>
 		{#if href}<a href={link(href)} class="outline-none after:absolute after:inset-0 after:rounded-xl">
 				{stat.value}
 			</a>{:else}{stat.value}{/if}{#if stat.of}<span class="text-muted-foreground text-sm font-normal">
 				{stat.of}
 			</span>{/if}
 	</dd>
-	{#if stat.sub}<dd class="truncate text-xs {toneClass}">{stat.sub}</dd>{/if}
+	{#if stat.sub}<dd class="text-xs text-pretty wrap-anywhere {toneClass}">{stat.sub}</dd>{/if}
 </div>

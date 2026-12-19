@@ -3,9 +3,10 @@ import { describe, it } from 'vitest';
 
 import { contactsFromCsv, importedName, parseCsv } from '../src/lib/features/contacts/csv.ts';
 import { buildReport } from '../src/lib/features/finance/reports.svelte.ts';
-import { prescriptionProgress } from '../src/lib/features/physio/physio.svelte.ts';
+import { activePrescription, prescriptionProgress } from '../src/lib/features/physio/physio.svelte.ts';
 import { mentionedPeople } from '../src/lib/features/collaboration/comments.svelte.ts';
 import { bundleFor, interpolate } from '@clinks/i18n-types/catalog';
+import type { Prescription } from '@clinks/domain/physio';
 import type { LabelId } from '@clinks/domain/ids';
 
 describe('contacts import', () => {
@@ -84,6 +85,23 @@ describe('physio', () => {
 		);
 		assert.equal(progress.used, 2);
 		assert.equal(progress.alert, 'almost_used');
+	});
+	it('uses the effective prescription through its last day and ignores future replacements', () => {
+		const current = {
+			partyId: 'p',
+			issuedOn: '2026-11-01',
+			validUntil: '2026-11-30',
+			sessionsPrescribed: 2,
+		} as Prescription;
+		const next = { ...current, issuedOn: '2026-12-01', validUntil: '2026-12-31' } as typeof current;
+		const orders = [current, next];
+		assert.equal(activePrescription(orders, current.partyId, '2026-10-31'), null);
+		assert.equal(activePrescription(orders, current.partyId, '2026-11-30'), current);
+		assert.equal(activePrescription(orders, current.partyId, '2026-12-01'), next);
+		assert.equal(activePrescription(orders, current.partyId, '2027-01-01'), null);
+		assert.equal(prescriptionProgress(current, [], '2026-11-30').alert, 'almost_used');
+		assert.equal(prescriptionProgress(next, [], '2026-11-30').alert, null);
+		assert.equal(prescriptionProgress(current, [], '2026-12-01').alert, 'expired');
 	});
 });
 

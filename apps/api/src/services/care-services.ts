@@ -1,3 +1,5 @@
+import { affectsClosedVisits } from '@clinks/domain/closed-care';
+import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
 import {
 	isKlvCategory,
 	orderOn,
@@ -6,7 +8,7 @@ import {
 	type CareOrderItem,
 	type KlvCategory,
 } from '@clinks/domain/care-services';
-import type { AppointmentId, PartyId } from '@clinks/domain/ids';
+import type { AppointmentId, CareOrderId, PartyId } from '@clinks/domain/ids';
 import type { RoleCheck } from '@clinks/domain/party-roles';
 import type { Tx } from '@clinks/db/scope';
 import type { SyncedTableName } from '@clinks/sync-schema/tables';
@@ -15,7 +17,7 @@ import { ApiError, forbidden } from '../errors.ts';
 
 type Fields = Record<string, unknown>;
 
-export const careTables: ReadonlySet<SyncedTableName> = new Set(['visit_services', 'care_months']);
+export const careTables: ReadonlySet<SyncedTableName> = new Set(['visit_services', 'care_months', 'care_orders']);
 
 /** The first of the month a visit falls in, in the tenant's time zone; undefined for a visit that is not there. */
 async function visitMonth(tx: Tx, appointmentId: unknown, timeZone: string) {
@@ -47,19 +49,33 @@ async function monthClosed(tx: Tx, partyId: unknown, month: string) {
 
 /**
  * Services of a visit: staff record only their own released visit's, planners (`spitex.write`) any; the client is the
- * visit's, and nothing changes in a month that is closed. A closed month needs a reason when the services exceed
- * the order by more than five percent. Returns 'decide' when a month is closed, so the caller records who did.
+ * visit's, and nothing changes in a month that is closed. A close needs a reason for uncovered visits or a total
+ * exceeding the ordered minutes by more than five percent. Returns 'decide' when a month is closed, so the caller records who did.
  */
 export async function careWrite(
 	tx: Tx,
 	table: SyncedTableName,
-	op: { op: string },
+	op: { op: string; id: string },
 	check: RoleCheck,
-	scope: { userId: string; timeZone: string },
+	scope: { tenantId: string; userId: string; timeZone: string },
 	rows: { stored: Fields | null; merged: Fields },
 ): Promise<'decide' | 'outside' | undefined> {
 	const { userId, timeZone } = scope;
 	const { stored, merged } = rows;
+	// A close and a new prescription must see each other even if they arrive from two devices.
+	if (table === 'care_orders' || table === 'care_months') {
+		const ids = [
+			...new Set([stored?.partyId, merged.partyId].filter((value): value is string => typeof value === 'string')),
+		].sort();
+		for (const id of ids)
+			await sql`select pg_advisory_xact_lock(hashtextextended(${scope.tenantId + ':care:' + id},0))`.execute(tx);
+	}
+	if (table === 'care_orders') {
+		if (!check.grants('spitex.write')) throw forbidden();
+		if (op.op !== 'PATCH' || stored)
+			await guardOrder(tx, op.id as CareOrderId, { stored, merged: op.op === 'DELETE' ? null : merged }, timeZone);
+		return undefined;
+	}
 	if (table === 'care_months') {
 		if (op.op === 'DELETE') return undefined;
 		if (stored) throw forbidden();
@@ -112,13 +128,42 @@ async function ordersFor(tx: Tx, partyId: string) {
 	return (
 		await tx
 			.selectFrom('care_orders')
-			.select(['validFrom', 'validUntil', 'items'])
+			.select(['id', 'validFrom', 'validUntil', 'items'])
 			.where('partyId', '=', partyId)
 			.execute()
 	).map((o) => ({
+		id: o.id as CareOrderId,
 		partyId: partyId as PartyId,
 		validFrom: String(o.validFrom),
 		validUntil: String(o.validUntil),
 		items: o.items as CareOrderItem[],
 	}));
+}
+
+async function guardOrder(
+	tx: Tx,
+	id: CareOrderId,
+	{ stored, merged }: { stored: Fields | null; merged: Fields | null },
+	timeZone: string,
+) {
+	const order = merged
+		? workspaceSchemas.care_orders.safeParse({ referrerPartyId: null, assessedOn: null, ...merged })
+		: null;
+	if (order && !order.success) throw new ApiError(400, 'error.validation');
+	const after = order ? { ...order.data, id, partyId: order.data.partyId as PartyId } : null;
+	// A changed client must be checked on both sides. Scope and grants were checked in SyncService.
+	const clients = new Set([stored?.partyId, after?.partyId]);
+	for (const candidate of clients) {
+		if (typeof candidate !== 'string') continue;
+		const result = await sql<{ day: string }>`
+   SELECT DISTINCT to_char(a.starts_at AT TIME ZONE ${timeZone},'YYYY-MM-DD') AS day
+   FROM visit_services s JOIN appointments a ON a.id=s.appointment_id
+   JOIN care_months c ON c.party_id=s.party_id AND c.month=date_trunc('month',a.starts_at AT TIME ZONE ${timeZone})::date
+   WHERE s.party_id=${candidate}`.execute(tx);
+		if (!result.rows.length) continue;
+		const days = result.rows.map((r) => r.day);
+		const orders = await ordersFor(tx, candidate);
+		if (affectsClosedVisits(orders, candidate as PartyId, days, { id, after }))
+			throw new ApiError(409, 'error.ws.care.month_closed');
+	}
 }

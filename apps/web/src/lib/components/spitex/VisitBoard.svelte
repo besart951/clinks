@@ -6,7 +6,7 @@
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { visits, calendar }: { visits: Snippet<[Snippet]>; calendar: Snippet } = $props();
+	let { count, visits, calendar }: { count: number; visits: Snippet<[Snippet]>; calendar: Snippet } = $props();
 	const workspace = useWorkspace();
 	const panelId = $props.id();
 	const preferences = workspace.platform.preferences;
@@ -31,6 +31,7 @@
 	}
 </script>
 
+<span class="sr-only" id="{panelId}-count">{workspace.t('ui.ws.spitex.open_count', { count })}</span>
 {#snippet toggleControl()}
 	<Button
 		bind:ref={toggleButton}
@@ -38,25 +39,30 @@
 		size={open ? 'icon-sm' : 'sm'}
 		aria-label={toggleLabel}
 		aria-expanded={open}
+		aria-describedby="{panelId}-count"
 		aria-controls={panelId}
 		title={toggleLabel}
 		class="pointer-coarse:min-h-11 pointer-coarse:min-w-11 {open
 			? 'opacity-0 group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 [@media(any-pointer:coarse)]:opacity-100'
-			: 'max-w-full @3xl/board:max-w-none @3xl/board:ms-1 @3xl/board:size-8 @3xl/board:px-0 @3xl/board:[@media(hover:hover)_and_(pointer:fine)_and_(not_(any-pointer:coarse))]:opacity-0 group-hover/edge:opacity-100! focus-visible:opacity-100!'}"
+			: 'max-w-full max-@3xl/board:w-full @3xl/board:max-w-none @3xl/board:ms-1 @3xl/board:size-8 @3xl/board:px-0 @3xl/board:[@media(hover:hover)_and_(pointer:fine)_and_(not_(any-pointer:coarse))]:opacity-0 group-hover/edge:opacity-100! focus-visible:opacity-100!'}"
 		onclick={toggle}
 	>
 		{#if open}
 			<PanelLeftClose aria-hidden="true" />
 		{:else}
 			<PanelLeftOpen aria-hidden="true" />
-			<span class="truncate @3xl/board:hidden">{workspace.t('ui.ws.spitex.open_visits')}</span>
+			<span class="truncate @3xl/board:hidden">{workspace.t('ui.ws.spitex.open_visits')}</span><span
+				class="bg-muted rounded-md px-1.5 text-xs tabular-nums @3xl/board:hidden"
+			>
+				{count}
+			</span>
 		{/if}
 	</Button>
 {/snippet}
 
 <div class="@container/board" bind:clientWidth={boardWidth}>
 	<div
-		class="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 {open
+		class="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 @3xl/board:gap-4 {open
 			? '@3xl/board:grid-cols-[var(--visit-width)_minmax(0,1fr)]'
 			: ''}"
 		style:--visit-width="{actualWidth}px"
@@ -64,7 +70,7 @@
 		{#if !open}
 			<!-- The narrow edge reveals the control from any calendar row, without reserving a column. -->
 			<div
-				class="group/edge absolute top-0 left-0 z-20 max-w-[calc(100%-7rem)] @3xl/board:bottom-0 @3xl/board:-left-1 @3xl/board:w-2 print:hidden"
+				class="group/edge min-w-0 @3xl/board:absolute top-0 left-0 z-20 @3xl/board:bottom-0 @3xl/board:-left-1 @3xl/board:w-2 print:hidden"
 			>
 				{@render toggleControl()}
 			</div>

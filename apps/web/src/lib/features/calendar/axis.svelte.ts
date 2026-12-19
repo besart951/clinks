@@ -7,18 +7,18 @@ import { routeQuery, setQuery, type RouteUrl } from '../../navigation.ts';
  */
 export class AxisSetting {
 	value = $state<TimeAxis>('vertical');
-	readonly #url: RouteUrl;
+	readonly #route: { readonly url: RouteUrl };
 	readonly #fallback: TimeAxis;
 
-	constructor(url: RouteUrl, fallback: TimeAxis = 'vertical') {
-		this.#url = url;
+	constructor(route: { readonly url: RouteUrl }, fallback: TimeAxis = 'vertical') {
+		this.#route = route;
 		this.#fallback = fallback;
-		const asked = routeQuery(url).get('axis');
+		const asked = routeQuery(route.url).get('axis');
 		this.value = asked === 'horizontal' || asked === 'vertical' ? asked : fallback;
 	}
 
 	set(next: TimeAxis) {
 		this.value = next;
-		void setQuery(this.#url, { axis: next === this.#fallback ? null : next });
+		void setQuery(this.#route.url, { axis: next === this.#fallback ? null : next });
 	}
 }

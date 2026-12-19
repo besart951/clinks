@@ -1,6 +1,7 @@
 <!--
 	The calendar page's actions: the one primary «Neu» (a visit, a task or an appointment, by what is on show) and «⋯»
-	with the other things to start from here. With `menu` only the items, for the toolbar's «⋯» on a phone.
+	with the other things to start from here. On a phone the plus stays in the header so it never covers a day or a board action.
+	The other items appear in the toolbar menu.
 -->
 <script lang="ts">
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
@@ -15,7 +16,8 @@
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { page, menu = false, onprint }: { page: CalendarPage; menu?: boolean; onprint: () => void } = $props();
+	let { page, mode, onprint }: { page: CalendarPage; mode: 'full' | 'compact' | 'menu'; onprint: () => void } =
+		$props();
 	const workspace = useWorkspace();
 	const inbox = $derived(page.hours.count);
 </script>
@@ -35,11 +37,21 @@
 		</DropdownMenu.Item>{/if}
 {/snippet}
 
-{#if menu}{@render items()}{:else}
-	{#if page.canCreate}<Button onclick={() => page.newItem()} aria-keyshortcuts="N">
-			<Plus class="size-4" />{workspace.t(page.newLabel)}
+{#if mode === 'menu'}{@render items()}{:else}
+	{#if page.canCreate}
+		{@const label = workspace.t(page.newLabel)}
+		<Button
+			size={mode === 'compact' ? 'icon' : 'default'}
+			class={mode === 'compact' ? 'size-10' : undefined}
+			onclick={() => page.newItem()}
+			aria-keyshortcuts="N"
+			aria-label={label}
+			title={mode === 'compact' ? label : undefined}
+		>
+			<Plus class="size-5 md:size-4" aria-hidden="true" />
+			{#if mode === 'full'}{label}{/if}
 		</Button>{/if}
-	{#if page.hasMore}
+	{#if mode === 'full' && page.hasMore}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}<Button {...props} variant="outline" size="icon" class="relative">

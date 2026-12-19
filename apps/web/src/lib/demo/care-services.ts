@@ -1,4 +1,11 @@
-import { monthSummary, needsReason, type CareMonth, type VisitService } from '@clinks/domain/care-services';
+import { affectsClosedVisits } from '@clinks/domain/closed-care';
+import {
+	type CareOrder,
+	monthSummary,
+	needsReason,
+	type CareMonth,
+	type VisitService,
+} from '@clinks/domain/care-services';
 import { startOfMonth } from '@clinks/domain/dates';
 import type { AppointmentId } from '@clinks/domain/ids';
 import { calendarDateIn, isReleased, visitWeek } from '@clinks/domain/spitex-release';
@@ -78,7 +85,28 @@ export function careRules(db: WorkspaceCache, context: RequestContext) {
 		},
 		keeps: lockedBy,
 	};
+	function lockedOrder(current: CareOrder, after: CareOrder | null) {
+		const own = (row: { tenantId: string; partyId: string }) =>
+			row.tenantId === context.tenantId() && row.partyId === current.partyId;
+		const days = new Set<CalendarDate>();
+		for (const service of db.table('visitServices').filter(own)) {
+			const appointment = visitOf(service);
+			if (appointment && closed(current.partyId, visitMonth(appointment)))
+				days.add(calendarDateIn(appointment.start, timeZone()));
+		}
+		if (!days.size) return null;
+		const orders = db.table('careOrders').filter(own);
+		return affectsClosedVisits(orders, current.partyId, days, { id: current.id, after })
+			? fail('conflict', 'error.ws.care.month_closed')
+			: null;
+	}
 	const careOrders: DemoRules<'care_orders'> = {
+		check: (before, after) => {
+			const changed = before && before.partyId !== after.partyId;
+			const locked = (changed && lockedOrder(before, after)) || lockedOrder(after, after);
+			if (locked) throw locked;
+		},
+		keeps: (before) => lockedOrder(before, null),
 		visible: (row) => plans() || visitsClient(row.partyId),
 		label: (row) => partyName(row.partyId),
 	};

@@ -95,7 +95,7 @@
 	 * heavier weight and its icon in the action colour, so it does not rest on the pill's faint contrast alone.
 	 */
 	const entry =
-		'group/entry text-foreground/80 hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-card aria-[current=page]:ring-border relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:ring-1';
+		'group/entry text-foreground/80 hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-card aria-[current=page]:ring-border relative flex h-8 items-center pointer-coarse:min-h-11 gap-2.5 rounded-md px-2 text-[13px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:ring-1';
 	const entryIcon =
 		'size-4 shrink-0 opacity-75 group-aria-[current=page]/entry:text-primary group-aria-[current=page]/entry:opacity-100';
 	/** Badges are tinted counts: attention in the warning tone, information in the primary one. */
@@ -147,7 +147,7 @@
 	<div class="pb-2 {rail ? 'px-2' : 'px-3'}">
 		<button
 			type="button"
-			class="text-muted-foreground bg-card hover:text-foreground flex h-8 w-full items-center gap-2 rounded-md border text-[13px] {rail
+			class="text-muted-foreground bg-card hover:text-foreground flex h-8 w-full items-center pointer-coarse:min-h-11 gap-2 rounded-md border text-[13px] {rail
 				? 'justify-center'
 				: 'px-2.5'}"
 			onclick={actions.search}
@@ -156,7 +156,9 @@
 		>
 			<Search class="size-3.5" />
 			<span class="flex-1 text-left {rail ? 'sr-only' : ''}">{workspace.t('ui.ws.shell.search_actions')}</span>
-			{#if !rail}<kbd class="bg-muted rounded border px-1 font-sans text-[10px]">Ctrl / ⌘ K</kbd>{/if}
+			{#if !rail && !sidebar.mobile}<kbd class="bg-muted rounded border px-1 font-sans text-[10px]">
+					Ctrl / ⌘ K
+				</kbd>{/if}
 		</button>
 	</div>
 	<SidebarContent
@@ -168,7 +170,7 @@
 			{#each groups as group, index (group.label)}
 				<div class="grid gap-0.5">
 					{#if index > 0 && !rail}
-						<p class="text-muted-foreground px-2 pb-1 text-[11px] font-medium tracking-wider uppercase">
+						<p class="text-muted-foreground px-2 pb-1 text-xs font-semibold">
 							{workspace.t(group.label)}
 						</p>
 					{:else if index > 0}

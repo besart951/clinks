@@ -16,7 +16,12 @@
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import { PatientsModel, birthdayOf, type PatientRow } from '#lib/features/physio/physio.svelte';
+	import {
+		PatientsModel,
+		prescriptionAlertLabel,
+		birthdayOf,
+		type PatientRow,
+	} from '#lib/features/physio/physio.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import ProgressRing from '@clinks/ui/kit/ProgressRing.svelte';
 	import { href, navigate } from '#lib/navigation';
@@ -53,7 +58,13 @@
 	</span>
 {/snippet}
 {#snippet insurerCell(row: PatientRow)}{row.insurer || '—'}{/snippet}
-{#snippet nextCell(row: PatientRow)}{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}{/snippet}
+{#snippet nextCell(row: PatientRow)}
+	{#if row.next}<time class="font-semibold tabular-nums" datetime={row.next.start}>
+			{workspace.i18n.dateTime(row.next.start)}
+		</time>{:else if model.filter === 'remaining'}<span class="text-muted-foreground">
+			{workspace.t('ui.ws.record.none_planned')}
+		</span>{:else}—{/if}
+{/snippet}
 {#snippet prescriptionCell(row: PatientRow)}
 	{#if row.progress}
 		{@const progress = row.progress}
@@ -74,7 +85,17 @@
 	{:else}—{/if}
 {/snippet}
 {#snippet alertCell(row: PatientRow)}
-	{#if row.alert}<StatusBadge
+	{#if row.alert === 'almost_used' && row.progress}
+		{@const count = prescriptionAlertLabel(workspace, row.progress)}
+		<a
+			class="text-primary inline-flex min-h-8 items-center font-medium underline-offset-4 hover:underline focus-visible:underline"
+			href={href(`/physio/${row.patient.id}?section=prescriptions`)}
+			aria-label={workspace.t('ui.ws.physio.prescription_of', { name: row.patient.name }) + ' · ' + count}
+			onclick={(event) => event.stopPropagation()}
+		>
+			{count}
+		</a>
+	{:else if row.alert}<StatusBadge
 			tone={row.alert === 'expiring' ? 'warning' : 'danger'}
 			label={workspace.t(`ui.ws.physio.alert_${row.alert}`)}
 		/>{/if}
@@ -92,15 +113,17 @@
 		{/snippet}
 	</PageHeader>
 	<!-- What needs doing first: a click shows exactly these patients. -->
-	{@const alerts = (model.resource.data ?? []).filter((row) => row.alert && row.next).length}
-	{#if alerts > 0 && model.filter !== 'alerts'}<button
+	{@const alerts = model.scheduledAlerts.length}
+	{#if alerts > 0 && model.filter === 'all'}<button
 			type="button"
 			class="mb-3 flex w-full items-center gap-2 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-start text-sm"
-			onclick={() => (model.filter = 'alerts')}
+			onclick={() => (model.filter = 'scheduledAlerts')}
 		>
-			<TriangleAlert class="size-4 shrink-0 text-[var(--warning)]" />{workspace.t('ui.ws.physio.alerts_hint', {
-				count: alerts,
-			})}
+			<TriangleAlert class="size-4 shrink-0 text-[var(--warning)]" />{alerts === 1
+				? workspace.t('ui.ws.physio.single_hint')
+				: workspace.t('ui.ws.physio.alerts_hint', {
+						count: alerts,
+					})}
 			<span class="ms-auto shrink-0 text-xs font-medium underline">{workspace.t('ui.ws.physio.show_alerts')}</span>
 		</button>{/if}
 	<FilterBar
@@ -116,15 +139,30 @@
 					label={workspace.t('ui.ws.physio.show')}
 					options={[
 						{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
+						{ value: 'scheduledAlerts', label: workspace.t('ui.ws.physio.scheduled_alerts') },
 						{ value: 'alerts', label: workspace.t('ui.ws.physio.with_alerts') },
+						{ value: 'remaining', label: workspace.t('ui.ws.physio.few_sessions') },
 						{ value: 'week', label: workspace.t('ui.ws.physio.this_week') },
 					]}
 					onchange={(value) => {
-						if (value === 'all' || value === 'alerts' || value === 'week') model.filter = value;
+						if (
+							value === 'remaining' ||
+							value === 'scheduledAlerts' ||
+							value === 'all' ||
+							value === 'alerts' ||
+							value === 'week'
+						)
+							model.filter = value;
 					}}
 				/>
 			</FilterField>
 		{/snippet}
+		{#if model.filter === 'remaining' && model.resource.status === 'ready'}<span
+				class="text-muted-foreground text-sm tabular-nums"
+				role="status"
+			>
+				{workspace.t('ui.ws.physio.few_count', { count: model.rows.length })}
+			</span>{/if}
 	</FilterBar>
 	<AsyncView resource={model.resource} isEmpty={() => model.rows.length === 0}>
 		{#snippet empty()}<EmptyState icon={HeartPulse} title={workspace.t('ui.ws.physio.no_patients')} />{/snippet}
@@ -135,8 +173,8 @@
 			onrowclick={(row) => navigate(`/physio/${row.patient.id}`)}
 			columns={[
 				{ id: 'patient', label: workspace.t('ui.ws.physio.patient'), kind: 'primary', cell: patientCell },
-				{ id: 'insurer', label: workspace.t('ui.ws.field.insurer'), from: 'md', cell: insurerCell },
 				{ id: 'next', label: workspace.t('ui.ws.physio.next_appointment'), cell: nextCell },
+				{ id: 'insurer', label: workspace.t('ui.ws.field.insurer'), from: 'md', cell: insurerCell },
 				{ id: 'prescription', label: workspace.t('ui.ws.physio.prescription'), from: 'lg', cell: prescriptionCell },
 				{
 					id: 'alerts',

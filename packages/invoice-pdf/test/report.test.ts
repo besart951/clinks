@@ -42,6 +42,15 @@ describe('report PDF', () => {
 		expect(pdf.getTitle()).toBe('Tourenplan – Woche 48 · 23.11.–29.11.2026');
 	});
 
+	it('keeps a single long visit note within the printable area across A4 landscape pages', async () => {
+		const plan = report(1);
+		plan.landscape = true;
+		plan.tables = plan.tables.slice(0, 1);
+		plan.tables[0].rows[0][3] = Array.from({ length: 90 }, (_, i) => `Zeile ${i}`).join('\n');
+		const pdf = await PDFDocument.load(await renderReport(plan, await assets()));
+		expect(pdf.getPageCount()).toBe(3);
+	});
+
 	it('starts a table on its own page when asked', async () => {
 		const pdf = await PDFDocument.load(await renderReport(report(2, true), await assets()));
 		expect(pdf.getPageCount()).toBe(2);

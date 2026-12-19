@@ -1,4 +1,13 @@
 <script lang="ts">
+	import { computeCommandScore } from 'bits-ui';
+	import Zap from '@lucide/svelte/icons/zap';
+	import PanelLeft from '@lucide/svelte/icons/panel-left';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import ReceiptText from '@lucide/svelte/icons/receipt-text';
+	import ListTodo from '@lucide/svelte/icons/list-todo';
+	import Mail from '@lucide/svelte/icons/mail';
+
 	import * as Command from '@clinks/ui/components/ui/command';
 	import { CommandSearch, type CommandEntry } from '#lib/features/shell/command-search.svelte';
 	import { navigate } from '#lib/navigation';
@@ -9,6 +18,15 @@
 	const workspace = useWorkspace();
 	const search = new CommandSearch(workspace);
 	const quick = useQuickCreate();
+	const icons = {
+		actions: Zap,
+		pages: PanelLeft,
+		contacts: UserRound,
+		appointments: CalendarDays,
+		invoices: ReceiptText,
+		tasks: ListTodo,
+		mails: Mail,
+	} satisfies Record<CommandEntry['group'], typeof Zap>;
 	const groups: CommandEntry['group'][] = [
 		'actions',
 		'pages',
@@ -24,6 +42,16 @@
 		if (open) void search.load();
 	});
 
+	// Match visible words and strong abbreviations. UUIDs and unrelated letters in
+	// separate words must not put a command ahead of the contact being searched for.
+	function score(_id: string, query: string, keywords: string[] = []) {
+		const visible = keywords.join(' ').trim().toLocaleLowerCase();
+		const needle = query.trim().toLocaleLowerCase();
+		if (!needle || visible.startsWith(needle)) return 1;
+		const match = computeCommandScore(visible, needle);
+		if (visible.includes(needle)) return Math.max(match, 0.5);
+		return match >= 0.5 ? match : 0;
+	}
 	function onOpenChange(next: boolean) {
 		open = next;
 	}
@@ -38,6 +66,7 @@
 <Command.Dialog
 	{open}
 	{onOpenChange}
+	filter={score}
 	showCloseButton
 	closeLabel={workspace.t('ui.ws.close')}
 	title={workspace.t('ui.ws.command.title')}
@@ -47,16 +76,27 @@
 		aria-label={workspace.t('ui.ws.shell.search')}
 		placeholder={workspace.t('ui.ws.command.placeholder')}
 	/>
-	<Command.List>
+	<Command.List aria-label={workspace.t('ui.ws.shell.search')}>
 		<Command.Empty>{search.loading ? workspace.t('ui.loading') : workspace.t('ui.ws.command.empty')}</Command.Empty>
 		{#each groups as group (group)}
+			{@const Icon = icons[group]}
 			{@const entries = search.entries.filter((entry) => entry.group === group)}
 			{#if entries.length > 0}
 				<Command.Group heading={workspace.t(`ui.ws.command.group_${group}`)}>
 					{#each entries as entry (entry.id)}
-						<Command.Item value={`${entry.label} ${entry.detail} ${entry.id}`} onSelect={() => choose(entry)}>
-							<span class="truncate">{entry.label}</span>
-							{#if entry.detail}<span class="text-muted-foreground ml-auto truncate text-xs">{entry.detail}</span>{/if}
+						<Command.Item
+							class="min-h-9 data-selected:bg-accent pointer-coarse:min-h-11 [&>svg:last-child]:hidden"
+							value={entry.id}
+							keywords={[entry.label, entry.detail]}
+							onSelect={() => choose(entry)}
+						>
+							<Icon class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							<span class="grid min-w-0 flex-1 items-baseline gap-x-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,auto)]">
+								<span class="min-w-0 font-medium wrap-anywhere">{entry.label}</span>
+								{#if entry.detail}<span class="text-foreground/75 min-w-0 wrap-anywhere text-xs sm:text-end">
+										{entry.detail}
+									</span>{/if}
+							</span>
 						</Command.Item>
 					{/each}
 				</Command.Group>

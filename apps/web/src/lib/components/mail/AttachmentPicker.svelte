@@ -31,11 +31,11 @@
 
 <div class="flex flex-wrap items-center gap-1.5">
 	{#each attached as document (document.id)}
-		<span class="bg-muted inline-flex max-w-64 items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
+		<span class="bg-muted inline-flex min-w-0 max-w-full items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
 			<Paperclip class="size-3 shrink-0" /><span class="truncate">{document.name}</span>
 			<button
 				type="button"
-				class="hover:bg-background rounded-full p-0.5"
+				class="hover:bg-background focus-visible:ring-ring grid size-7 shrink-0 place-items-center rounded-full focus-visible:ring-2"
 				onclick={() => ondetach(document)}
 				aria-label={workspace.t('ui.ws.mail.attach_remove', { name: document.name })}
 			>

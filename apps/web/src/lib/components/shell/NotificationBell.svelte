@@ -16,8 +16,8 @@
 
 	async function openNotification(notification: AppNotification) {
 		open = false;
-		await model.markRead(notification);
-		await navigate(notification.href);
+		const target = await model.openTarget(notification);
+		if (target) await navigate(target);
 	}
 </script>
 
@@ -42,15 +42,15 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content align="end" class="w-80 p-0">
-		<div class="flex items-center justify-between border-b px-3 py-2">
+	<Popover.Content align="end" class="w-80 max-w-[calc(100vw-1rem)] p-0">
+		<div class="flex flex-wrap items-center justify-between gap-1 border-b px-3 py-2">
 			<p class="text-sm font-medium">{workspace.t('ui.ws.notifications.title')}</p>
 			<Button variant="ghost" size="xs" disabled={model.unread === 0} onclick={() => model.markAllRead()}>
 				{workspace.t('ui.ws.notifications.mark_all')}
 			</Button>
 		</div>
 		<ul class="max-h-80 overflow-y-auto" aria-live="polite">
-			{#each (model.resource.data ?? []).slice(0, 8) as notification (notification.id)}
+			{#each model.rows.slice(0, 8) as notification (notification.id)}
 				<li>
 					<button
 						class="hover:bg-muted flex w-full gap-2.5 px-3 py-2 text-left text-sm"
@@ -58,7 +58,9 @@
 					>
 						<NotificationIcon kind={notification.kind} read={notification.read} />
 						<span class="min-w-0 flex-1">
-							<span class="block">{model.text(notification)}</span>
+							<span class="block wrap-anywhere {notification.read ? 'text-muted-foreground' : 'font-semibold'}">
+								{model.text(notification)}
+							</span>
 							<span class="text-muted-foreground text-xs">{workspace.i18n.relative(notification.createdAt)}</span>
 						</span>
 					</button>

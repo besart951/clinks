@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import House from '@lucide/svelte/icons/house';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -37,11 +37,22 @@
 		if (workspace.session.status !== 'authenticated') await navigate(landingPath(workspace.session), { replace: true });
 	});
 
+	let stepBody: HTMLFormElement;
+	async function changeStep(forward: boolean) {
+		if (forward) model.next();
+		else model.back();
+		await tick();
+		stepBody
+			.querySelector<HTMLElement>(
+				'input, textarea, [aria-pressed="true"], [role="switch"], button:not([type="submit"])',
+			)
+			?.focus();
+	}
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (!model.canContinue || model.busy) return;
 		if (model.step === 'finish') void finish();
-		else model.next();
+		else void changeStep(true);
 	}
 
 	async function finish() {
@@ -58,7 +69,7 @@
 				class="h-1 flex-1 rounded-full {index <= model.index ? 'bg-primary' : 'bg-muted'}"
 			></li>{/each}
 	</ol>
-	<form class="space-y-4" onsubmit={submit} novalidate>
+	<form bind:this={stepBody} class="space-y-4 wrap-anywhere" onsubmit={submit} novalidate>
 		{#if model.error}<Alert.Root variant="destructive">
 				<Alert.Description>{model.error}</Alert.Description>
 			</Alert.Root>{/if}
@@ -72,11 +83,11 @@
 				{#each industries as industry (industry.value)}
 					<button
 						type="button"
-						class="flex items-center gap-3 rounded-xl border p-3 text-left text-sm aria-pressed:border-foreground aria-pressed:bg-muted"
+						class="focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-lg border p-3 text-left text-sm hover:bg-muted/60 focus-visible:ring-2 aria-pressed:border-foreground aria-pressed:bg-muted"
 						aria-pressed={model.industry === industry.value}
 						onclick={() => model.chooseIndustry(industry.value)}
 					>
-						<industry.icon class="size-5" />
+						<industry.icon class="size-5 shrink-0" aria-hidden="true" />
 						<span>
 							<span class="block font-medium">{workspace.t(`ui.ws.onboarding.industry_${industry.value}`)}</span><span
 								class="text-muted-foreground"
@@ -84,6 +95,7 @@
 								{workspace.t(`ui.ws.onboarding.industry_${industry.value}_text`)}
 							</span>
 						</span>
+						{#if model.industry === industry.value}<Check class="ms-auto size-4 shrink-0" aria-hidden="true" />{/if}
 					</button>
 				{/each}
 			</fieldset>
@@ -111,10 +123,15 @@
 				hint={workspace.t('ui.ws.onboarding.invites_hint')}
 				error={model.canContinue ? undefined : workspace.t('error.ws.invalid_email')}
 			>
-				<Textarea id="ob-invites" rows={4} bind:value={model.invites} placeholder="sandra@praxis.ch, marco@praxis.ch" />
+				<Textarea
+					id="ob-invites"
+					rows={4}
+					bind:value={model.invites}
+					placeholder={workspace.t('ui.ws.onboarding.invites_examples')}
+				/>
 			</FormField>
 		{:else}
-			<div class="flex items-center justify-between gap-4 rounded-xl border p-3">
+			<div class="bg-muted/50 flex items-center justify-between gap-4 rounded-lg border p-3">
 				<Label for="ob-demo" class="flex-col items-start gap-1">
 					<span>{workspace.t('ui.ws.onboarding.demo')}</span><span class="text-muted-foreground font-normal">
 						{workspace.t('ui.ws.onboarding.demo_text')}
@@ -130,11 +147,16 @@
 				})}
 			</p>
 		{/if}
-		<div class="flex gap-2">
-			{#if model.index > 0}<Button type="button" variant="outline" disabled={model.busy} onclick={() => model.back()}>
+		<div class="flex flex-wrap gap-2">
+			{#if model.index > 0}<Button
+					type="button"
+					variant="outline"
+					disabled={model.busy}
+					onclick={() => changeStep(false)}
+				>
 					{workspace.t('ui.ws.calendar.previous')}
 				</Button>{/if}
-			<Button type="submit" class="flex-1" disabled={!model.canContinue || model.busy}>
+			<Button type="submit" class="h-auto min-h-9 flex-1 whitespace-normal" disabled={!model.canContinue || model.busy}>
 				{nextLabel}
 			</Button>
 		</div>

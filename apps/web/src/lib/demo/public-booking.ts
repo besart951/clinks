@@ -44,7 +44,7 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 	const store = new DemoBookingStore(storage);
 	const cache = 'clinks.demo.public-booking.v1';
 	function reject(status: number, key = 'error.validation'): never {
-		throw new BookingRequestError(status, lang.t(key));
+		throw new BookingRequestError(status, lang.t(key), key);
 	}
 	function data(): Bookings {
 		return db.read<Bookings>(cache, { holds: [], bookings: [] });
@@ -214,6 +214,7 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 			if (s.settings.defaultContractTemplateId && s.settings.approvalMode === 'instant') {
 				const { issueBookingAgreement } = await import('./booking-agreement.ts');
 				contractSignUrl = await issueBookingAgreement({
+					cancellationHours: s.settings.cancellationCutoffHours,
 					tenantId: h.tenant,
 					templateId: s.settings.defaultContractTemplateId,
 					patientId: patient.partyId,

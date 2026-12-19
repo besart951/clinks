@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import type { PositionedAppointment } from '@clinks/domain/layout';
+	import { personBadge } from '@clinks/ui/kit/avatar';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
 	import AppointmentPeek from './AppointmentPeek.svelte';
 	import { dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
@@ -14,10 +15,16 @@
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { grid, column, item }: { grid: TimeGridModel; column: GridColumn; item: PositionedAppointment } = $props();
+	let {
+		grid,
+		column,
+		item,
+		active,
+	}: { active: boolean; grid: TimeGridModel; column: GridColumn; item: PositionedAppointment } = $props();
 	const workspace = useWorkspace();
 	const { handlers, scale, selection } = $derived(grid);
 	const appointment = $derived(item.appointment);
+	const start = $derived(workspace.i18n.time(appointment.start));
 	const color = $derived(handlers.color(appointment));
 	const live = $derived(grid.resizing?.id === appointment.id ? grid.resizing : null);
 	const mark = $derived(handlers.mark?.(appointment) ?? null);
@@ -25,8 +32,8 @@
 	const name = $derived(handlers.label?.(appointment) ?? appointment.title);
 	const detail = $derived(handlers.detail?.(appointment) ?? null);
 	const marked = $derived(selection.selectedId === appointment.id);
-	/** The block's own ink: its colour darkened (lightened in dark mode) towards the text, so it stays legible. */
-	const ink = $derived(`color-mix(in oklab, ${color} 72%, var(--foreground))`);
+	/** The edge keeps the person's colour. Mix the time towards the text even for very pale or dark avatars. */
+	const ink = $derived(`color-mix(in oklab, ${color} 40%, var(--foreground))`);
 	const box = $derived(
 		scale.place(
 			live ? live.start - dayStartMinutes : item.top,
@@ -64,6 +71,8 @@
 		{#snippet child({ props })}
 			<button
 				{...cardEvents(props)}
+				data-entry-id={appointment.id}
+				tabindex={active ? 0 : -1}
 				aria-describedby={grid.peek === appointment.id ? `peek-${appointment.id}` : undefined}
 				aria-current={marked ? true : undefined}
 				type="button"
@@ -90,24 +99,30 @@
 				style:height={box.height}
 				style:border-color={color}
 				style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
-				aria-label="{workspace.i18n.time(appointment.start)}–{workspace.i18n.time(appointment.end)} {name}{detail
-					? `, ${detail}`
-					: ''}{mark ? ` (${mark})` : ''}"
+				aria-label="{start}–{workspace.i18n.time(appointment.end)} {name}{detail ? `, ${detail}` : ''}{mark
+					? ` (${mark})`
+					: ''}"
 			>
-				{#if mark}<span class="absolute end-1 top-1 size-1.5 bg-warning rounded-full" title={mark} aria-hidden="true"
+				{#if mark}<span
+						class="flag absolute end-1 top-1 size-1.5 bg-warning rounded-full"
+						title={mark}
+						aria-hidden="true"
 					></span>{/if}
 				{#if grid.density === 'compact'}
 					<span class="compact flex min-w-0 items-baseline gap-1 {mark ? 'pe-2.5' : ''}">
-						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
-							{workspace.i18n.time(appointment.start)}
+						<span class="shrink-0 font-semibold tabular-nums" style:color={ink}>
+							{start}
 						</span>
 						<span class="min-w-0 truncate font-medium">{name}</span>
 						{#if short}<span class="ms-auto shrink-0 text-[10px] font-semibold" style:color={ink}>{short}</span>{/if}
 					</span>
 				{:else}
-					<span class="timing flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}">
+					<span
+						class:extended={start.length > 5}
+						class="timing flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}"
+					>
 						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
-							{workspace.i18n.time(appointment.start)}
+							{start}
 						</span>
 						{#if short}<span class="truncate text-[10px] font-semibold tracking-wide" style:color={ink}>
 								{short}
@@ -116,6 +131,7 @@
 					<span class="person block truncate font-semibold {mark ? 'pe-2.5' : ''}">{name}</span>
 					{#if !live && detail}<span class="service text-muted-foreground block truncate">{detail}</span>{/if}
 				{/if}
+				<span class="initials hidden text-center font-semibold" aria-hidden="true">{personBadge(name).initials}</span>
 				{#if live}
 					<span class="block truncate font-medium tabular-nums">{clock(live.start)}–{clock(live.end)}</span>
 				{/if}
@@ -141,7 +157,9 @@
 	<HoverCard.Content
 		id="peek-{appointment.id}"
 		role="tooltip"
-		side={scale.horizontal ? 'bottom' : 'right'}
+		side={scale.horizontal || scale.width < 768 ? 'bottom' : 'right'}
+		collisionPadding={8}
+		class="max-w-[calc(100vw-1rem)]"
 		align="start"
 	>
 		<AppointmentPeek {appointment} {color} {handlers} />
@@ -156,6 +174,10 @@
 	@container slot (height < 1.8rem) {
 		.timing {
 			display: none;
+		}
+		.initials {
+			max-height: 1.25em;
+			overflow: hidden;
 		}
 	}
 	@container slot (height < 1.8rem) and (width >= 7rem) {
@@ -173,15 +195,26 @@
 			vertical-align: middle;
 			max-width: calc(100% - 2.75rem);
 		}
+		/* A twelve-hour start also carries AM or PM. */
+		.timing.extended {
+			width: 4rem;
+		}
+		.timing.extended + .person {
+			max-width: calc(100% - 4.25rem);
+		}
 	}
 	@container slot (height < 2.7rem) {
 		.service {
 			display: none;
 		}
 	}
-	@container slot (width < 7rem) {
-		.compact > :first-child,
+	@container slot (width < 9rem) {
 		.compact > :nth-child(3) {
+			display: none;
+		}
+	}
+	@container slot (width < 7rem) {
+		.compact > :first-child {
 			display: none;
 		}
 	}
@@ -194,6 +227,43 @@
 			line-clamp: 2;
 		}
 		.service {
+			display: none;
+		}
+	}
+	/* A half-hour visit can be just 34 px wide. Keep its duration to scale and its full label on the button. */
+	@container slot (width < 5rem) {
+		.timing > :nth-child(2) {
+			display: none;
+		}
+	}
+	@container slot (width < 3.5rem) {
+		.timing {
+			margin-inline: -0.3125rem;
+			font-size: 0.625rem;
+			justify-content: center;
+		}
+		.flag ~ .timing {
+			display: none;
+		}
+		.person {
+			text-align: center;
+		}
+	}
+	@container slot (width < 2.25rem) {
+		.timing.extended,
+		.compact,
+		.person,
+		.service {
+			display: none;
+		}
+		.initials {
+			display: block;
+			margin-inline: -0.3125rem;
+			overflow-wrap: anywhere;
+		}
+	}
+	@container slot (width < 1.1875rem) {
+		.timing {
 			display: none;
 		}
 	}

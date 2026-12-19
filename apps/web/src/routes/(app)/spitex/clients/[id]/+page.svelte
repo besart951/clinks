@@ -1,4 +1,9 @@
 <script lang="ts">
+	import Notebook from '@lucide/svelte/icons/notebook';
+	import Folder from '@lucide/svelte/icons/folder';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Link from '@lucide/svelte/icons/link';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import { serviceLabel } from '#lib/features/calendar/appointment-heading';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
@@ -13,9 +18,11 @@
 	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
 	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
+	import ClientChecklist from '#lib/components/spitex/ClientChecklist.svelte';
+	import { focusClientSection, sectionEntry } from '#lib/features/spitex/client-section';
 	import { navigate, routeQuery } from '#lib/navigation';
 	import RowActions from '#lib/components/common/RowActions.svelte';
-	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -24,18 +31,18 @@
 	import Phone from '@lucide/svelte/icons/phone';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
+	import CareNoteForm from '#lib/components/care/CareNoteForm.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
-	import Accordion from '@clinks/ui/kit/Accordion.svelte';
+
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
 	import InlineText from '#lib/components/kit/InlineText.svelte';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
-	import SoapNote, { soapFields } from '#lib/components/kit/SoapNote.svelte';
+	import SoapNote from '#lib/components/kit/SoapNote.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { ClientFileModel } from '#lib/features/spitex/clients.svelte';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
@@ -52,6 +59,8 @@
 	const model = new ClientFileModel(workspace, page.params.id as PartyId);
 	const links = new ContactLinksModel(workspace, page.params.id as PartyId, () => ['client']);
 	const people = new PeopleDirectory(workspace);
+	let fileRoot = $state<HTMLDivElement>();
+	const entry = $derived(routeQuery(page.url).get('section'));
 	// One mode for the file's values; the API checks the right again on every write.
 	const mode = $derived(fieldMode(workspace.session, 'spitex.write'));
 	const canWrite = $derived(mode === 'edit');
@@ -75,11 +84,6 @@
 		const stops = [model.resource.connect(), links.connect()];
 		return () => stops.forEach((stop) => stop());
 	});
-
-	async function submit(event: SubmitEvent) {
-		event.preventDefault();
-		if (await model.addNote()) composing = false;
-	}
 </script>
 
 <svelte:head>
@@ -165,36 +169,31 @@
 					/>
 				{/snippet}
 			</DetailHeader>
-			<RecordSummary
-				label={workspace.t('ui.ws.record.summary')}
-				items={[
-					next
-						? {
-								label: workspace.t('ui.ws.record.next_visit'),
-								value: workspace.i18n.dateTime(next.start),
-								detail: next.assigneeId
-									? (people.get(next.assigneeId)?.name ?? '')
-									: workspace.t('ui.ws.calendar.open'),
-							}
-						: { label: workspace.t('ui.ws.record.next_visit'), value: workspace.t('ui.ws.record.none_planned') },
-					...(unassigned > 0
-						? [
-								{
-									label: workspace.t('ui.ws.record.unassigned'),
-									value: workspace.t('ui.ws.record.visits_count', { count: unassigned }),
-									tone: 'warning' as const,
-								},
-							]
-						: []),
-					{
-						label: workspace.t('ui.ws.record.open_needs'),
-						value: workspace.t('ui.ws.record.needs_count', { count: running }),
-					},
-				]}
-			/>
-
+			<section
+				aria-label={workspace.t('ui.ws.record.summary')}
+				class="bg-card mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border px-3 py-2 text-sm"
+			>
+				<div class="flex min-w-0 flex-wrap items-center gap-x-2">
+					<CalendarClock class="text-muted-foreground size-4" />
+					<span class="text-muted-foreground text-xs">{workspace.t('ui.ws.record.next_visit')}</span>
+					<span class="font-medium tabular-nums">
+						{next ? workspace.i18n.dateTime(next.start) : workspace.t('ui.ws.record.none_planned')}
+					</span>
+					{#if next}<span class="text-muted-foreground text-xs [overflow-wrap:anywhere]">
+							{next.assigneeId ? (people.get(next.assigneeId)?.name ?? '') : workspace.t('ui.ws.calendar.open')}
+						</span>{/if}
+				</div>
+				<div class="flex flex-wrap gap-x-4 text-xs">
+					{#if unassigned > 0}<span class="text-[var(--warning)]">
+							{workspace.t('ui.ws.record.unassigned')} · {unassigned}
+						</span>{/if}
+					<span class="text-muted-foreground">
+						{workspace.t('ui.ws.record.open_needs')} · {running}
+					</span>
+				</div>
+			</section>
 			<div
-				class="mb-6 flex items-start gap-2 rounded-lg border px-3 py-1.5 {client.party.notes
+				class="mb-3 flex items-start gap-2 rounded-lg border px-3 py-1.5 {client.party.notes
 					? 'border-[var(--warning)]/40 bg-[var(--warning)]/10'
 					: 'border-dashed'}"
 			>
@@ -233,40 +232,58 @@
 			{#if tab === 'care'}
 				{#key client.id}<CareRecordPanel client={{ id: client.id, name: client.name }} />{/key}
 			{:else}
-				<VisitNeeds partyId={client.id} {needs} status={model.resource.value.status} />
-
-				<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-					<Accordion>
+				<div
+					bind:this={fileRoot}
+					{@attach sectionEntry(entry)}
+					class="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]"
+				>
+					<div class="grid min-w-0 gap-3">
+						<ClientChecklist
+							{model}
+							{links}
+							open={(section) => {
+								if (fileRoot) focusClientSection(fileRoot, section);
+							}}
+						/>
+						{#key client.id}<CareOrderCard model={model.orders} />{/key}
 						<AccordionSection
-							section={{ id: 'client.notes', title: workspace.t('ui.ws.spitex.care_notes'), count: notes.length }}
+							section={{ id: 'client.master', icon: UserRound, title: workspace.t('ui.ws.contacts.master_data') }}
+						>
+							<AttributeList
+								list={{ fields: patientMasterFields(client, 'client', text), mode }}
+								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
+							/>
+						</AccordionSection>
+						<AccordionSection
+							section={{
+								id: 'client.insurance',
+								openOnEntry: entry === 'insurance',
+								icon: ShieldCheck,
+								title: workspace.t('ui.ws.physio.insurance'),
+								count: links.insurer,
+								defaultOpen: false,
+							}}
+						>
+							<AttributeList
+								list={{ fields: insuranceFields(client, 'client', text), mode }}
+								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
+							/>
+						</AccordionSection>
+						<VisitNeeds partyId={client.id} {needs} status={model.resource.value.status} /><AccordionSection
+							section={{
+								id: 'client.notes',
+								icon: Notebook,
+								title: workspace.t('ui.ws.spitex.care_notes'),
+								count: notes.length,
+							}}
 						>
 							{#snippet tools()}
 								{#if canWrite && !composing}<Button variant="ghost" size="sm" onclick={() => (composing = true)}>
 										<Plus class="size-4" />{workspace.t('ui.ws.spitex.new_note')}
 									</Button>{/if}
 							{/snippet}
-							{#if composing}
-								<form class="bg-sunken mb-2 grid gap-2 rounded-lg border p-3" onsubmit={submit}>
-									{#each soapFields as field (field)}
-										<label class="grid gap-1">
-											<span class="text-muted-foreground text-xs font-medium">{labels[field]}</span>
-											<Textarea
-												rows={2}
-												class="bg-field min-h-0"
-												bind:value={model.draft[field]}
-												{@attach (node) => {
-													if (field === 'subjective') node.focus();
-												}}
-											/>
-										</label>
-									{/each}
-									<div class="flex justify-end gap-2">
-										<Button variant="ghost" size="sm" type="button" onclick={() => (composing = false)}>
-											{workspace.t('ui.ws.cancel')}
-										</Button>
-										<Button size="sm" type="submit" disabled={model.busy}>{workspace.t('ui.save')}</Button>
-									</div>
-								</form>
+							{#if canWrite && composing}
+								<CareNoteForm {model} {labels} close={() => (composing = false)} />
 							{/if}
 							<div class="grid">
 								{#each notes as note, index (note.id)}
@@ -281,46 +298,36 @@
 								{/each}
 							</div>
 						</AccordionSection>
-						<AccordionSection section={{ id: 'client.master', title: workspace.t('ui.ws.contacts.master_data') }}>
-							<AttributeList
-								list={{ fields: patientMasterFields(client, 'client', text), mode }}
-								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
-							/>
-						</AccordionSection>
 						<AccordionSection
 							section={{
-								id: 'client.insurance',
-								title: workspace.t('ui.ws.physio.insurance'),
-								count: links.insurer,
-								defaultOpen: false,
+								id: 'client.links',
+								openOnEntry: entry === 'links',
+								icon: Link,
+								title: workspace.t('ui.ws.link.title'),
+								count: links.rows.length,
 							}}
-						>
-							<AttributeList
-								list={{ fields: insuranceFields(client, 'client', text), mode }}
-								onsave={(field, value) => model.saveField(client, { key: field.key, value, label: field.label })}
-							/>
-						</AccordionSection>
-						<AccordionSection
-							section={{ id: 'client.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
 						>
 							<ContactLinks
 								model={links}
 								readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'client')}
 							/>
 						</AccordionSection>
-						<AccordionSection section={{ id: 'client.documents', title: workspace.t('ui.ws.module.documents') }}>
+						<AccordionSection
+							section={{ id: 'client.documents', icon: Folder, title: workspace.t('ui.ws.module.documents') }}
+						>
 							<AttachmentPanel target={{ kind: 'party', id: client.id }} />
 						</AccordionSection>
-						<AccordionSection section={{ id: 'client.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
+						<AccordionSection
+							section={{ id: 'client.contracts', icon: FileText, title: workspace.t('ui.ws.contract.contracts') }}
+						>
 							{#key client.id}<ContractList
 									filters={{ scope: 'spitex', partyId: client.id }}
 									recipient={{ id: client.id, name: client.name, email: client.care.email }}
 								/>{/key}
 						</AccordionSection>
-					</Accordion>
+					</div>
 
 					<aside class="grid gap-4">
-						{#key client.id}<CareOrderCard partyId={client.id} />{/key}
 						<SideCard card={{ title: workspace.t('ui.ws.spitex.visits'), count: upcoming.length }}>
 							<div class="grid">
 								{#each upcoming.slice(0, 8) as visit (visit.id)}{@render visitRow(visit)}{:else}

@@ -68,7 +68,11 @@
 				<Popover.Trigger>
 					{#snippet child({ props })}{@render trigger(props)}{/snippet}
 				</Popover.Trigger>
-				<Popover.Content align="start" class="max-h-[min(75vh,36rem)] w-80 overflow-y-auto p-4">
+				<Popover.Content
+					align="start"
+					collisionPadding={8}
+					class="max-h-[min(75dvh,36rem,var(--bits-popover-content-available-height))] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto p-4"
+				>
 					{@render panel()}
 				</Popover.Content>
 			</Popover.Root>

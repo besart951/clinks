@@ -13,6 +13,7 @@
 	import { streetLine } from '@clinks/domain/address';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import Count from '@clinks/ui/kit/Count.svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
@@ -24,7 +25,14 @@
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import { ClientsModel, type ClientRow } from '#lib/features/spitex/clients.svelte';
+	import { beforeNavigate, afterNavigate } from '$app/navigation';
+	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
+	import type { ClientSection } from '#lib/features/spitex/client-section';
+	import ClientInsuranceGaps from '#lib/components/spitex/ClientInsuranceGaps.svelte';
+	import X from '@lucide/svelte/icons/x';
+	import CareOrderReview from '#lib/components/care/CareOrderReview.svelte';
+	import { leaveList, resumeList } from '#lib/features/spitex/client-return';
+	import { ClientsModel, orderFilters, type ClientRow } from '#lib/features/spitex/clients.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { href, navigate, routeQuery, setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -33,10 +41,43 @@
 	const model = new ClientsModel(workspace);
 	const canWrite = $derived(workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let sheet: ContactFormSheet;
-	onMount(() => model.resource.connect());
+	onMount(() => model.connect());
+	const planReady = $derived(model.resource.status === 'ready' && (!workspace.sync || !!workspace.sync.lastSyncedAt));
 
 	let view = $state<ListView>(routeQuery(page.url).get('view') === 'cards' ? 'cards' : 'table');
 
+	beforeNavigate(({ to }) => leaveList(workspace, model, view, to?.url));
+	afterNavigate(({ from }) => {
+		const saved = resumeList(workspace, from?.url);
+		if (!saved) return;
+		Object.assign(model, saved.filters);
+		view = saved.view;
+	});
+	const incomplete = $derived(model.checksReady && model.insuranceOnly);
+	const reviewing = $derived(model.checksReady && model.orderFilter !== 'all');
+	// Let modified clicks open a real link. An ordinary click or Enter must use
+	// the same router transition as the row, so a file has one return destination.
+	function filePath(row: ClientRow, section?: ClientSection) {
+		const fields = model.insuranceGaps.get(row.client.id);
+		const target = section ?? (fields?.length ? (fields[0] === 'payer' ? 'links' : 'insurance') : undefined);
+		return `/spitex/clients/${row.client.id}${target ? '?section=' + target : ''}`;
+	}
+	function openFile(row: ClientRow, event?: MouseEvent, section?: ClientSection) {
+		if (event) {
+			event.stopPropagation();
+			if (
+				event.defaultPrevented ||
+				event.ctrlKey ||
+				event.metaKey ||
+				event.shiftKey ||
+				event.altKey ||
+				event.button !== 0
+			)
+				return;
+			event.preventDefault();
+		}
+		void navigate(filePath(row, section));
+	}
 	function changeView(next: ListView) {
 		view = next;
 		void setQuery(page.url, { view: next === 'cards' ? next : null });
@@ -45,38 +86,70 @@
 
 {#snippet note(row: ClientRow)}
 	{#if row.client.party.notes}<Toggletip label={workspace.t('ui.ws.clients.note_of', { name: row.client.name })}>
-			{#snippet trigger()}<span class="text-muted-foreground block max-w-64 truncate text-xs">
+			{#snippet trigger()}<span class="text-muted-foreground block min-h-6 max-w-64 truncate text-xs leading-6">
 					{row.client.party.notes}
 				</span>{/snippet}
 			<p class="whitespace-pre-wrap">{row.client.party.notes}</p>
 		</Toggletip>{/if}
 {/snippet}
+{#snippet orderStatus(row: ClientRow)}
+	{@const review = model.reviews.get(row.client.id)}
+	{#if review}<CareOrderReview {review} />{/if}
+{/snippet}
+{#snippet missingFields(row: ClientRow)}
+	{@const fields = model.insuranceGaps.get(row.client.id)}
+	{#if fields}<ClientInsuranceGaps {row} {fields} open={openFile} />{/if}
+{/snippet}
+
 {#snippet nameCell(row: ClientRow)}
 	<span class="flex items-center gap-2.5">
 		<Initials name={row.client.name} /><span class="grid min-w-0">
 			<a
-				class="font-medium hover:underline"
-				href={href(`/spitex/clients/${row.client.id}`)}
-				onclick={(event) => event.stopPropagation()}
+				class="min-h-6 content-center font-semibold [overflow-wrap:anywhere] hover:underline"
+				href={href(filePath(row))}
+				onclick={(event) => openFile(row, event)}
 			>
 				{row.client.name}
-			</a>{@render note(row)}
+			</a>{@render note(row)}{@render missingFields(row)}
 		</span>
 	</span>
 {/snippet}
-{#snippet addressCell(row: ClientRow)}
-	{@const address = row.client.care.address}
-	{address ? `${streetLine(address)}, ${address.city}` : ''}
-	{#if model.catalog && row.client.party.labels.length > 0}
-		<span class="mt-1 flex flex-wrap gap-1">
-			{#each namedLabels(model.catalog, row.client.party.labels) as label (label.id)}<LabelChip {label} />{/each}
-		</span>
+{#snippet labels(row: ClientRow)}
+	{@const values = model.catalog ? namedLabels(model.catalog, row.client.party.labels) : []}
+	{#if values.length}
+		<div class="mt-1 flex flex-wrap items-start gap-1 text-xs">
+			<LabelChip label={values[0]!} />
+			{#if values.length > 1}
+				<details class="group min-w-0 open:basis-full">
+					<summary
+						class="text-muted-foreground hover:text-foreground cursor-pointer rounded px-1 leading-6"
+						onclick={(event) => event.stopPropagation()}
+					>
+						{workspace.t('ui.ws.labels.title')} (+{values.length - 1})
+					</summary>
+					<div class="mt-1 flex flex-wrap gap-1">
+						{#each values.slice(1) as label (label.id)}<LabelChip {label} />{/each}
+					</div>
+				</details>
+			{/if}
+		</div>
 	{/if}
 {/snippet}
+{#snippet addressCell(row: ClientRow)}
+	{@const address = row.client.care.address}
+	{#if address}<span class="text-muted-foreground [overflow-wrap:anywhere]">
+			{streetLine(address)}, {address.city}
+		</span>{/if}
+	{@render labels(row)}
+{/snippet}
 {#snippet statusCell(row: ClientRow)}<ClientStatusBadge status={row.status} />{/snippet}
-{#snippet nextCell(row: ClientRow)}{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}{/snippet}
+{#snippet nextCell(row: ClientRow)}
+	{#if row.next}<time class="font-medium tabular-nums" datetime={row.next.start}>
+			{workspace.i18n.dateTime(row.next.start)}
+		</time>{:else}—{/if}
+{/snippet}
 {#snippet weekCell(row: ClientRow)}
-	<span class="flex items-center gap-3">
+	<span class="flex items-center gap-3 whitespace-nowrap">
 		<span class="flex gap-[3px]" aria-hidden="true">
 			{#each row.weekdays as visited, day (day)}<span
 					class="size-[5px] rounded-full {visited ? 'bg-foreground' : 'bg-border'}"
@@ -97,10 +170,17 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.contacts.search')}
-		active={(model.status === 'current' ? 0 : 1) + (model.labels.length > 0 ? 1 : 0)}
+		active={(model.status === 'current' ? 0 : 1) +
+			(model.labels.length > 0 ? 1 : 0) +
+			Number(model.withoutNextVisit) +
+			Number(reviewing) +
+			Number(incomplete)}
 		onreset={() => {
 			model.status = 'current';
 			model.labels = [];
+			model.withoutNextVisit = false;
+			model.orderFilter = 'all';
+			model.insuranceOnly = false;
 		}}
 	>
 		{#snippet filters()}
@@ -114,52 +194,106 @@
 					]}
 				/>
 			</FilterField>
+			{#if model.checksReady}
+				<FilterField label={workspace.t('ui.ws.care.review_filter')}>
+					<Choice
+						label={workspace.t('ui.ws.care.review_filter')}
+						bind:value={model.orderFilter}
+						options={orderFilters.map((value) => ({ value, label: workspace.t(`ui.ws.care.review_${value}`) }))}
+					/>
+				</FilterField>
+				<label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+					<Checkbox bind:checked={model.insuranceOnly} />
+					{workspace.t('ui.ws.client_check.insurance')}
+				</label>
+			{/if}
 			{#if model.catalog && hasLabels(model.catalog)}
 				<FilterField label={workspace.t('ui.ws.labels.title')}>
 					<LabelChecklist catalog={model.catalog} bind:value={model.labels} />
 				</FilterField>
 			{/if}
 		{/snippet}
+		{#if planReady}
+			<Button
+				variant="outline"
+				class="gap-1 px-2 text-xs aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+				aria-pressed={model.withoutNextVisit}
+				onclick={() => (model.withoutNextVisit = !model.withoutNextVisit)}
+			>
+				{workspace.t('ui.ws.spitex.without_next_visit')}
+				<Count value={model.unplanned.length} />
+			</Button>
+		{/if}
 		<div class="ms-auto"><ViewToggle {view} onchange={changeView} /></div>
 	</FilterBar>
+	{#if incomplete}
+		<div class="mb-2 flex min-w-0 items-center gap-1 text-sm">
+			<span class="min-w-0 wrap-anywhere" role="status">
+				{workspace.t('ui.ws.client_check.insurance')} · {model.rows.length}
+			</span>
+			<Button
+				class="touch-target"
+				size="icon-sm"
+				variant="ghost"
+				aria-label={workspace.t('ui.ws.client_check.remove')}
+				onclick={() => (model.insuranceOnly = false)}
+			>
+				<X class="size-4" aria-hidden="true" />
+			</Button>
+		</div>
+	{/if}
+	{#if reviewing}
+		<div class="mb-3 flex min-w-0 items-center gap-1 text-sm">
+			<span class="min-w-0 wrap-anywhere" role="status">
+				{workspace.t(model.rows.length === 1 ? 'ui.ws.care.review_one' : 'ui.ws.care.review_count', {
+					count: model.rows.length,
+					filter: workspace.t(`ui.ws.care.review_${model.orderFilter}`),
+				})}
+			</span>
+			<Button
+				class="touch-target"
+				size="icon-sm"
+				variant="ghost"
+				aria-label={workspace.t('ui.ws.care.review_reset')}
+				onclick={() => (model.orderFilter = 'all')}
+			>
+				<X class="size-4" aria-hidden="true" />
+			</Button>
+		</div>
+	{/if}
 	<AsyncView resource={model.resource} skeleton={view === 'cards' ? 'cards' : 'list'}>
-		{#if view === 'cards'}
+		{#if (incomplete || reviewing) && !model.rows.length}
+			<p class="text-muted-foreground rounded-xl border px-4 py-6 text-center text-sm">
+				{workspace.t(incomplete ? 'ui.ws.client_check.no_match' : 'ui.ws.care.review_empty')}
+			</p>
+		{:else if model.withoutNextVisit && !model.rows.length}
+			<p role="status" class="text-muted-foreground py-6 text-center text-sm">
+				{workspace.t('ui.ws.spitex.no_unplanned_clients')}
+			</p>
+		{:else if view === 'cards'}
 			<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 				{#each model.rows as row (row.client.id)}
 					{@const address = row.client.care.address}
-					<li>
+					<li class="bg-card hover:border-foreground/30 flex min-w-0 flex-col gap-2 rounded-xl border p-3">
 						<a
-							class="bg-card hover:border-foreground/30 focus-visible:ring-ring/50 flex h-full flex-col gap-3 rounded-xl border p-4 shadow-[var(--shadow-sm)] transition-colors outline-none focus-visible:ring-3"
-							href={href(`/spitex/clients/${row.client.id}`)}
+							class="flex flex-1 flex-col gap-2 rounded-md"
+							href={href(filePath(row))}
+							onclick={(event) => openFile(row, event)}
 						>
-							<span class="flex items-center gap-2.5">
+							<span class="flex flex-wrap items-center gap-2">
 								<Initials name={row.client.name} />
-								<span class="grid min-w-0">
-									<span class="flex items-center gap-2">
-										<span class="truncate font-medium">{row.client.name}</span>
-										<ClientStatusBadge status={row.status} />
-									</span>
-								</span>
+								<span class="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{row.client.name}</span>
+								<ClientStatusBadge status={row.status} />
 							</span>
-							<span class="text-muted-foreground grid gap-1.5 text-xs">
-								<span class="flex items-center gap-2">
-									<MapPin class="size-3.5 shrink-0" />
-									<span class="truncate">{address ? `${streetLine(address)}, ${address.city}` : ''}</span>
-								</span>
-								<span class="flex items-center gap-2">
-									<CalendarClock class="size-3.5 shrink-0" />
-									<span class="text-foreground">
-										{row.next ? workspace.i18n.dateTime(row.next.start) : '—'}
-									</span>
-								</span>
+							{@render orderStatus(row)}
+							<span class="flex items-center gap-2 text-sm">
+								<CalendarClock class="size-4 shrink-0" />
+								<span class="sr-only">{workspace.t('ui.ws.spitex.next_visit')}</span>
+								{@render nextCell(row)}
 							</span>
-							{#if model.catalog && row.client.party.labels.length > 0}
-								<span class="flex flex-wrap gap-1">
-									{#each namedLabels(model.catalog, row.client.party.labels) as label (label.id)}<LabelChip
-											{label}
-										/>{/each}
-								</span>
-							{/if}
+							{#if address}<span class="text-muted-foreground flex items-center gap-2 text-xs [overflow-wrap:anywhere]">
+									<MapPin class="size-4 shrink-0" />{streetLine(address)}, {address.city}
+								</span>{/if}
 							<span class="mt-auto flex items-center gap-3 border-t pt-3 text-xs">
 								<span class="text-muted-foreground">{workspace.t('ui.ws.spitex.last_week')}</span>
 								<span class="ms-auto flex gap-[3px]" aria-hidden="true">
@@ -170,6 +304,8 @@
 								<span class="tabular-nums">{visitCount(workspace, row.perWeek)}</span>
 							</span>
 						</a>
+						{@render missingFields(row)}
+						{@render labels(row)}
 					</li>
 				{/each}
 			</ul>
@@ -178,18 +314,34 @@
 				rows={model.rows}
 				key={(row) => row.client.id}
 				label={workspace.t('ui.ws.spitex.clients')}
-				onrowclick={(row) => navigate(`/spitex/clients/${row.client.id}`)}
+				onrowclick={openFile}
 				columns={[
 					{ id: 'name', label: workspace.t('ui.ws.contacts.name'), kind: 'primary', cell: nameCell },
-					{ id: 'address', label: workspace.t('ui.ws.contacts.address'), from: 'md', cell: addressCell },
-					{
-						id: 'status',
-						label: workspace.t('ui.ws.client_status.title'),
-						kind: 'warning',
-						cell: statusCell,
-						empty: (row) => row.status === 'active',
-					},
+					...(reviewing
+						? [
+								{
+									id: 'order',
+									label: workspace.t('ui.ws.care.order_title'),
+									kind: 'warning' as const,
+									cell: orderStatus,
+									sort: model.orderFilter === 'missing' ? undefined : ('ascending' as const),
+								},
+							]
+						: []),
 					{ id: 'next', label: workspace.t('ui.ws.spitex.next_visit'), cell: nextCell },
+					{ id: 'address', label: workspace.t('ui.ws.contacts.address'), from: 'md', cell: addressCell },
+					...(reviewing
+						? []
+						: [
+								{
+									id: 'status',
+									label: workspace.t('ui.ws.client_status.title'),
+									kind: 'warning' as const,
+									cell: statusCell,
+									empty: (row: ClientRow) => row.status === 'active',
+								},
+							]),
+
 					{ id: 'week', label: workspace.t('ui.ws.spitex.last_week'), from: 'lg', cell: weekCell },
 				]}
 			/>

@@ -3,7 +3,8 @@
 	import Bandage from '@lucide/svelte/icons/bandage';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Pill from '@lucide/svelte/icons/pill';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import History from '@lucide/svelte/icons/history';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import type { CareRecord, TimelineItem } from '#lib/features/care/care-record.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
@@ -72,7 +73,13 @@
 	</li>
 {/snippet}
 
-<SideCard card={{ title: workspace.t('ui.ws.record.history') }}>
+<AccordionSection
+	section={{
+		id: 'care.history',
+		icon: History,
+		title: workspace.t('ui.ws.record.history'),
+	}}
+>
 	{#if model.timeline.length}
 		<ul class="divide-y">
 			{#each model.timeline.slice(0, 8) as item, index (index)}{@render row(item)}{/each}
@@ -87,4 +94,4 @@
 	{:else}
 		<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.record.history_none')}</p>
 	{/if}
-</SideCard>
+</AccordionSection>

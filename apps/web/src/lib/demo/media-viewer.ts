@@ -6,6 +6,7 @@ import type { ViewerContext, ViewerSummary } from '@clinks/contracts/media-viewe
 import type { StoredSession } from '../session/auth-gateway.ts';
 import { browserStorage, StoragePreferences } from '../platform/web-storage.ts';
 import { WorkspaceCache, emptySnapshot } from '../data/database.ts';
+import { ApiError } from '../data/api-error.ts';
 import { roleFor } from '../data/account.ts';
 import type { PublicLanguage } from '../data/public-booking.ts';
 import type { MediaViewerRepository } from '../data/media-viewer.ts';
@@ -39,7 +40,8 @@ export function mockMediaViewer(ctx: ViewerContext, lang: PublicLanguage): Media
 	const data = () => new WorkspaceCache({ storage, seed: emptySnapshot, localize: lang.t });
 	const identity = () => prefs.read<StoredSession | null>('clinks.workspace.session', null);
 	function fail(key: string): never {
-		throw new Error(lang.t(key));
+		const code = key === 'error.unauthorized' ? 'unauthorized' : key === 'error.forbidden' ? 'forbidden' : 'validation';
+		throw new ApiError(code, lang.t(key), {}, key);
 	}
 	function settings(db: WorkspaceCache) {
 		return (

@@ -1,4 +1,7 @@
-import { invoiceSuggestions, type LineSuggestion } from './invoice-suggestions.ts';
+import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { tenantZone } from '../../state/tenant-day.svelte.ts';
+import { canReviewVisits, visitInvoices, unbilledVisit, invoiceCandidate } from './unbilled-visits.ts';
+import { invoiceSuggestions, hourlySuggestion, type LineSuggestion } from './invoice-suggestions.ts';
 import { toast } from 'svelte-sonner';
 import { appointmentCharge, physioPrices } from '@clinks/domain/billing-rates';
 import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/dates';
@@ -14,6 +17,8 @@ import { PhysioBilling } from './physio-billing.svelte.ts';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+
+type Preset = { partyId: PartyId | null; appointmentId: AppointmentId | null; visits?: AppointmentId[] };
 
 export interface EditorData {
 	contacts: PartyView[];
@@ -57,27 +62,35 @@ export class InvoiceEditorModel {
 	);
 	totals = $derived(invoiceTotals({ lines: this.lines, payments: [] }));
 
-	constructor(
-		workspace: Workspace,
-		id: InvoiceId | null,
-		preset: { partyId: PartyId | null; appointmentId: AppointmentId | null },
-	) {
+	constructor(workspace: Workspace, id: InvoiceId | null, preset: Preset) {
 		this.#workspace = workspace;
 		this.physio = new PhysioBilling(workspace);
-		this.resource = new Resource(workspace.db, partyTableNames, async () => {
-			const [contacts, invoices, appointments, invoice] = await Promise.all([
-				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
-				workspace.api.invoices.list(),
-				workspace.session.can('calendar.read')
-					? workspace.api.appointments.list(
-							(row) => row.billedInvoiceId === null && row.partyId !== null && row.status !== 'cancelled',
-						)
-					: Promise.resolve([]),
-				id ? workspace.api.invoices.get(id) : Promise.resolve(null),
-			]);
-			if (this.#initial === '') this.#prepare(invoice, preset, appointments);
-			return { contacts, invoices, appointments, invoice };
-		});
+		this.resource = new Resource(
+			workspace.db,
+			[...partyTableNames, 'appointments', 'invoices', 'visitServices'],
+			async () => {
+				const spitex = canReviewVisits(workspace.session) && workspace.session.can('finance.write');
+				const [contacts, invoices, candidates, invoice, services] = await Promise.all([
+					workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
+					workspace.api.invoices.list(),
+					workspace.session.can('calendar.read')
+						? workspace.api.appointments.list(invoiceCandidate)
+						: Promise.resolve([]),
+					id ? workspace.api.invoices.get(id) : Promise.resolve(null),
+					spitex ? workspace.api.visitServices.list() : [],
+				]);
+				const linked = visitInvoices(invoices, id);
+				const proofs = new Map(services.map((s) => [s.appointmentId, s.partyId]));
+				const now = new Date();
+				const appointments = candidates.filter(
+					(row) =>
+						row.kind !== 'spitex' ||
+						(spitex && unbilledVisit(row, now) && proofs.get(row.id) === row.partyId && !linked.has(row.id)),
+				);
+				if (this.#initial === '') this.#prepare(invoice, preset, appointments);
+				return { contacts, invoices, appointments, invoice };
+			},
+		);
 	}
 
 	/** The draft as the recipient will see it; the preview updates with every keystroke. */
@@ -130,10 +143,27 @@ export class InvoiceEditorModel {
 			.sort((left, right) => left.start.localeCompare(right.start));
 	}
 
-	/** Items one click away: the physio tariffs where that module is on, then what earlier invoices billed often. */
 	get suggestions(): LineSuggestion[] {
-		const tariffs = this.#workspace.session.hasModule('physio') ? this.#tariffSuggestions() : [];
-		return invoiceSuggestions(tariffs, this.resource.data?.invoices ?? []);
+		const { session } = this.#workspace;
+		const { tenantId } = session;
+		const standards = session.hasModule('physio') ? this.#tariffSuggestions() : [];
+		const spitex = session.hasModule('spitex') && session.can('spitex.read');
+		if (spitex || !standards.length) {
+			const label = this.#workspace.t(spitex ? 'ui.ws.invoice.spitex_hour' : 'ui.ws.invoice.service_hour');
+			standards.push(hourlySuggestion(label, spitex));
+		}
+		const partyId = this.partyId;
+		const data = this.resource.data;
+		const recipient =
+			tenantId &&
+			partyId &&
+			session.hasModule('finance') &&
+			session.can('finance.read') &&
+			session.can('contacts.read') &&
+			data?.contacts.some((p) => p.id === partyId)
+				? { tenantId, partyId, asOf: this.issueDate }
+				: null;
+		return invoiceSuggestions(standards, data?.invoices ?? [], recipient);
 	}
 
 	addLine(
@@ -187,16 +217,32 @@ export class InvoiceEditorModel {
 		if (this.#periodSet) return;
 		const dates = (this.resource.data?.appointments ?? [])
 			.filter((row) => this.appointmentIds.includes(row.id))
-			.map((row) => toCalendarDate(row.start));
+			.map((row) => this.#date(row));
 		const period = servicePeriod(dates, this.issueDate);
 		this.serviceFrom = period.from;
 		this.serviceTo = period.to;
+	}
+
+	#date(row: Appointment) {
+		return row.kind === 'spitex'
+			? calendarDateIn(row.start, tenantZone(this.#workspace.session))
+			: toCalendarDate(row.start);
 	}
 
 	async save(issue: boolean): Promise<Invoice | null> {
 		const data = this.resource.data;
 		if (!data) return null;
 		this.fields = {};
+		if (
+			this.appointmentIds.some(
+				(id) =>
+					!data.appointments.some((row) => row.id === id && row.partyId === this.partyId) &&
+					!data.invoice?.appointmentIds.includes(id),
+			)
+		) {
+			toast.error(this.#workspace.t('error.ws.invoice.visit_unavailable'));
+			return null;
+		}
 		if (this.serviceTo < this.serviceFrom) {
 			this.fields = { serviceTo: this.#workspace.t('ui.ws.invoice.service_invalid') };
 			toast.error(this.#workspace.t('ui.ws.invoice.service_invalid'));
@@ -236,7 +282,9 @@ export class InvoiceEditorModel {
 						pdfSha256: null,
 					});
 			if (issue) {
-				for (const appointment of data.appointments.filter((row) => this.appointmentIds.includes(row.id))) {
+				for (const appointment of data.appointments.filter(
+					(row) => this.appointmentIds.includes(row.id) && this.#workspace.session.can('calendar.write'),
+				)) {
 					await api.appointments.update(appointment.id, appointment.revision, {
 						billedInvoiceId: saved.id,
 						status: 'done',
@@ -257,11 +305,7 @@ export class InvoiceEditorModel {
 		}
 	}
 
-	#prepare(
-		invoice: Invoice | null,
-		preset: { partyId: PartyId | null; appointmentId: AppointmentId | null },
-		appointments: Appointment[],
-	) {
+	#prepare(invoice: Invoice | null, preset: Preset, appointments: Appointment[]) {
 		if (invoice) {
 			this.partyId = invoice.partyId;
 			this.issueDate = invoice.issueDate;
@@ -275,12 +319,32 @@ export class InvoiceEditorModel {
 			this.physioCase = invoice.physioCase ? structuredClone(invoice.physioCase) : null;
 		} else {
 			this.paymentDays = this.#workspace.session.tenant?.invoiceSettings.paymentTermDays ?? 30;
-			const appointment = appointments.find((row) => row.id === preset.appointmentId);
-			this.partyId = appointment?.partyId ?? preset.partyId;
-			if (appointment) {
-				this.appointmentIds = [appointment.id];
-				this.lines = this.#linesFor(appointment);
-				this.serviceFrom = this.serviceTo = toCalendarDate(appointment.start);
+			if (preset.visits?.length) {
+				const selection = appointments
+					.filter((row) => row.kind === 'spitex' && row.partyId === preset.partyId && preset.visits?.includes(row.id))
+					.sort((a, b) => a.start.localeCompare(b.start));
+				this.partyId = preset.partyId;
+				if (selection.length !== preset.visits.length) {
+					toast.error(this.#workspace.t('error.ws.invoice.visit_unavailable'));
+					this.appointmentIds = preset.visits;
+				} else {
+					this.appointmentIds = selection.map((row) => row.id);
+					this.lines = selection.flatMap((row) => this.#linesFor(row));
+					const period = servicePeriod(
+						selection.map((row) => this.#date(row)),
+						this.issueDate,
+					);
+					this.serviceFrom = period.from;
+					this.serviceTo = period.to;
+				}
+			} else {
+				const appointment = appointments.find((row) => row.id === preset.appointmentId);
+				this.partyId = appointment?.partyId ?? preset.partyId;
+				if (appointment) {
+					this.appointmentIds = [appointment.id];
+					this.lines = this.#linesFor(appointment);
+					this.serviceFrom = this.serviceTo = this.#date(appointment);
+				}
 			}
 		}
 		this.#initial = this.#snapshot();
@@ -320,7 +384,7 @@ export class InvoiceEditorModel {
 	}
 
 	#lineFor(appointment: Appointment): InvoiceLine {
-		const date = this.#workspace.i18n.date(appointment.start);
+		const date = this.#workspace.i18n.date(this.#date(appointment));
 		if (appointment.kind === 'physio' && appointment.service && appointment.service in physioPrices) {
 			const tariff = this.tariffLine(appointment.service as PhysioService);
 			return { ...tariff, description: `${tariff.description} (${date})` };

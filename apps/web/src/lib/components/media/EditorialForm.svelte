@@ -1,6 +1,10 @@
 <script lang="ts">
+	import Video from '@lucide/svelte/icons/video';
+	import ListVideo from '@lucide/svelte/icons/list-video';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+
 	import { actionBar } from '@clinks/ui/kit/action-bar';
-	import { href } from '#lib/navigation';
+	import EditorialBlock from './EditorialBlock.svelte';
 	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Globe from '@lucide/svelte/icons/globe';
@@ -8,7 +12,7 @@
 	import { Badge } from '@clinks/ui/components/ui/badge';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import Chip from '#lib/components/common/Chip.svelte';
-	import InlineTitle from '#lib/components/common/InlineTitle.svelte';
+
 	import PillSelect from '#lib/components/common/PillSelect.svelte';
 	import PropertyChips from '#lib/components/common/PropertyChips.svelte';
 	import { mediaProfiles, mediaPermission } from '@clinks/domain/media';
@@ -42,8 +46,7 @@
 	const workspace = useWorkspace();
 	let draft = $state<EditorialDetails>(untrack(() => structuredClone($state.snapshot(entry.initial))));
 	let error = $state(''),
-		busy = $state(false),
-		affected = $state<Awaited<ReturnType<typeof workspace.mediaEditorial.affected>> | null>(null);
+		busy = $state(false);
 	const dirty = $derived(!record || JSON.stringify(draft) !== JSON.stringify(record.draft));
 	/** Who may publish but not edit reads the draft as text, not as a locked form. */
 	const canEdit = $derived(fieldMode(workspace.session, mediaPermission(scope, 'edit')) === 'edit'),
@@ -101,9 +104,12 @@
 
 <form class="bg-card grid min-w-0 rounded-xl border" onsubmit={save}>
 	{#if canEdit}<fieldset class="grid min-w-0" disabled={busy}>
-			<div class="grid min-w-0 gap-3 border-b p-5 sm:p-6">
+			<div class="grid min-w-0 gap-3 border-b p-3 sm:p-4">
 				<div class="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1.5 ps-1.5 text-xs">
-					<span class="font-medium">{workspace.t('ui.ws.editorial.' + kind)}</span>
+					{#if kind === 'playlist'}<ListVideo aria-hidden="true" class="size-4 shrink-0" />{:else}<Video
+							aria-hidden="true"
+							class="size-4 shrink-0"
+						/>{/if}<span class="font-medium">{workspace.t('ui.ws.editorial.' + kind)}</span>
 					{#if record?.blocked}<Badge variant="destructive">{workspace.t('ui.ws.editorial.blocked')}</Badge>
 					{:else}<span aria-hidden="true">·</span>
 						{#if record?.currentVersionId}<span class="bg-success size-1.5 rounded-full" aria-hidden="true"></span>{/if}
@@ -113,9 +119,17 @@
 				</div>
 				<div class="flex min-w-0 flex-wrap items-center gap-2">
 					<div class="min-w-0 flex-1 basis-56">
-						<InlineTitle
-							bind:value={draft.title}
-							label={workspace.t('ui.ws.editorial.title')}
+						<Textarea
+							rows={2}
+							class="h-auto min-h-9 w-full field-sizing-content resize-none border-transparent bg-transparent px-1.5 py-1 text-lg font-semibold leading-snug shadow-none hover:border-input focus-visible:border-ring md:text-lg dark:bg-transparent"
+							value={draft.title}
+							oninput={(e) => {
+								draft.title = e.currentTarget.value.replace(/[\r\n]+/g, ' ');
+							}}
+							onkeydown={(e) => {
+								if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+							}}
+							aria-label={workspace.t('ui.ws.editorial.title')}
 							placeholder={workspace.t('ui.ws.editorial.title_placeholder')}
 							required
 							maxlength={240}
@@ -172,9 +186,10 @@
 						</div>{/if}
 					{#if kind === 'video'}<details class="group min-w-0">
 							<summary
-								class="text-muted-foreground hover:text-foreground w-fit cursor-pointer list-none text-xs font-medium [&::-webkit-details-marker]:hidden"
+								class="text-muted-foreground hover:text-foreground flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium [&::-webkit-details-marker]:hidden"
 							>
-								+ {workspace.t('ui.ws.editorial.captions')}
+								<ChevronRight aria-hidden="true" class="size-4 shrink-0 group-open:rotate-90" />
+								{workspace.t('ui.ws.editorial.captions')}
 							</summary>
 							<label for="{uid}-captions" class="sr-only">{workspace.t('ui.ws.editorial.captions')}</label>
 							<Textarea
@@ -187,62 +202,21 @@
 						</details>{/if}
 				</div>
 			</div>
-			{#if kind === 'playlist'}<div class="border-b p-5 sm:p-6">
+			{#if kind === 'playlist'}<div class="border-b p-3 sm:p-4">
 					<EditorialEntries bind:entries={draft.entries} {videos} />
 				</div>{/if}
-			<div class="grid min-w-0 gap-4 p-5 sm:p-6">
+			<div class="grid min-w-0 gap-4 p-3 sm:p-4">
 				<EditorialAccess bind:draft trailers={trailerOptions} />
 
 				<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
 			</div>
-		</fieldset>{:else}<div class="grid min-w-0 gap-4 p-5 sm:p-6">
+		</fieldset>{:else}<div class="grid min-w-0 gap-4 p-3 sm:p-4">
 			<EditorialValues {scope} {kind} {draft} {index} />
 			<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
 		</div>{/if}
-	{#if record && affected !== null && !record.blocked}<div
-			class="border-destructive/30 bg-destructive/5 mx-5 mb-5 grid gap-2 rounded-xl border p-3 text-sm sm:mx-6"
-			role="group"
-			aria-label={workspace.t('ui.ws.editorial.confirm_block')}
-		>
-			<p>{workspace.t('ui.ws.editorial.affected', { count: affected.count })}</p>
-			{#each affected.links as l (l.planId)}<a
-					class="underline"
-					href={href('/' + (scope === 'physio' ? 'physio' : 'team') + '/' + l.recipientId + '?mediaPlan=' + l.planId)}
-				>
-					{workspace.t('ui.ws.media_plan.open_plan', {
-						number: l.planId.slice(-8),
-						date: workspace.i18n.date(l.through),
-					})}
-				</a>{/each}
-			<p>{workspace.t('ui.ws.offers.withdrawal', { offers: affected.offers, paid: affected.paid })}</p>
-			<div class="flex flex-wrap gap-2">
-				<Button
-					type="button"
-					variant="destructive"
-					size="sm"
-					disabled={busy}
-					onclick={() =>
-						act(async () => {
-							if (record) await done(await workspace.mediaEditorial.block(scope, kind, id, record.revision, true));
-						})}
-				>
-					{workspace.t('ui.ws.editorial.confirm_block')}
-				</Button>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					onclick={() => {
-						affected = null;
-					}}
-				>
-					{workspace.t('ui.ws.cancel')}
-				</Button>
-			</div>
-		</div>{/if}
 	<div
 		{@attach actionBar}
-		class="bg-card sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-0 flex min-w-0 flex-wrap items-center gap-2 rounded-b-xl border-t px-5 py-3.5 sm:px-6"
+		class="bg-card sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-0 flex min-w-0 flex-wrap items-center gap-2 rounded-b-xl border-t px-3 py-3 sm:px-4"
 	>
 		{#if error}<p class="text-destructive min-w-0 text-xs" role="alert">{error}</p>{/if}
 		<p class="text-muted-foreground flex min-w-0 items-center gap-2 text-xs" role="status">
@@ -267,19 +241,7 @@
 						{workspace.t('ui.ws.editorial.unblock')}
 					</Button>
 				{:else if record.currentVersionId}
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						class="text-destructive hover:text-destructive"
-						disabled={busy || dirty}
-						onclick={() =>
-							act(async () => {
-								affected = await workspace.mediaEditorial.affected(scope, kind, id);
-							})}
-					>
-						{workspace.t('ui.ws.editorial.block')}
-					</Button>
+					<EditorialBlock {entry} disabled={busy || dirty} {done} />
 				{/if}{/if}
 			{#if canEdit && dirty && record}<Button
 					type="button"

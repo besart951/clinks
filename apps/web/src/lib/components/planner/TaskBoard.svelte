@@ -3,7 +3,7 @@
 	(priority, label) and, with the API, the shared board notes. «Nur meine» is the calendar's chip.
 -->
 <script lang="ts">
-	import SearchInput from '#lib/components/common/SearchInput.svelte';
+	import FilterBar from '#lib/components/common/FilterBar.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import SharedBoard from './SharedBoard.svelte';
 	import KanbanBoard from './KanbanBoard.svelte';
@@ -26,29 +26,38 @@
 			{tenantId}
 			writable={workspace.session.can('planner.write')}
 		/>{/key}{/if}
-<div class="mb-4 flex flex-wrap items-center gap-2">
-	<SearchInput bind:value={model.search} label={workspace.t('ui.ws.planner.search')} class="w-full sm:w-64" />
-	<Choice
-		bind:value={model.priority}
-		class="w-40"
-		label={workspace.t('ui.ws.planner.priority')}
-		options={[
-			{ value: '', label: workspace.t('ui.ws.planner.all_priorities') },
-			...priorities.map((priority) => ({ value: priority, label: workspace.t(`ui.ws.task.priority.${priority}`) })),
-		]}
-	/>
-	{#if model.labels.length > 0}
+<FilterBar
+	bind:search={model.search}
+	searchLabel={workspace.t('ui.ws.planner.search')}
+	active={Number(!!model.priority) + Number(!!model.label)}
+	onreset={() => {
+		model.priority = '';
+		model.label = '';
+	}}
+>
+	{#snippet filters()}
 		<Choice
-			bind:value={model.label}
-			class="w-40"
-			label={workspace.t('ui.ws.planner.labels')}
+			bind:value={model.priority}
+			class="w-full"
+			label={workspace.t('ui.ws.planner.priority')}
 			options={[
-				{ value: '', label: workspace.t('ui.ws.planner.all_labels') },
-				...model.labels.map((label) => ({ value: label, label })),
+				{ value: '', label: workspace.t('ui.ws.planner.all_priorities') },
+				...priorities.map((priority) => ({ value: priority, label: workspace.t(`ui.ws.task.priority.${priority}`) })),
 			]}
 		/>
-	{/if}
-</div>
+		{#if model.labels.length > 0}
+			<Choice
+				bind:value={model.label}
+				class="w-full"
+				label={workspace.t('ui.ws.planner.labels')}
+				options={[
+					{ value: '', label: workspace.t('ui.ws.planner.all_labels') },
+					...model.labels.map((label) => ({ value: label, label })),
+				]}
+			/>
+		{/if}
+	{/snippet}
+</FilterBar>
 <AsyncView resource={model.resource} skeleton="cards">
 	<KanbanBoard {model} {people} onOpen={onopen} />
 </AsyncView>

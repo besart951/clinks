@@ -1,4 +1,4 @@
-import type { CommentId, InvoiceId, PartyId, TaskId, UserId } from './ids.ts';
+import type { AppointmentId, CommentId, InvoiceId, PartyId, TaskId, UserId } from './ids.ts';
 import type { CalendarDate, TenantOwned } from './records.ts';
 
 // Tasks and the comments on tasks and other records.
@@ -10,6 +10,8 @@ export type TaskStatus = (typeof taskStatuses)[number];
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
 export type Task = TenantOwned<TaskId> & {
+	reportVisitId?: AppointmentId | null;
+	reportRecipientId?: UserId | null;
 	title: string;
 	description: string;
 	status: TaskStatus;

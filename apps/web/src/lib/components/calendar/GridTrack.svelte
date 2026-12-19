@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
 	import { layoutDay } from '@clinks/domain/layout';
+	import { weekGroups } from '#lib/features/calendar/week-groups';
+	import WeekGroup from './WeekGroup.svelte';
 	import GridBlock from './GridBlock.svelte';
 	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { clock } from '#lib/features/calendar/grid-scale.svelte';
@@ -16,6 +18,43 @@
 	const workspace = useWorkspace();
 	const scale = $derived(grid.scale);
 	const horizontal = $derived(scale.horizontal);
+	let width = $state(0);
+	const slots = $derived(layoutDay(column.appointments, dayStartMinutes, dayEndMinutes));
+	const groups = $derived(weekGroups(slots, column.day && !horizontal && scale.width < 640 ? width : 0));
+	let focused = $state<string>();
+	const activeId = $derived(
+		groups.some((group) => group.items.some((item) => item.appointment.id === focused))
+			? focused
+			: groups[0]?.items[0]?.appointment.id,
+	);
+
+	// Each time track has a single tab stop. Leave Alt + arrows to the resize handles.
+	function navigate(event: KeyboardEvent & { currentTarget: HTMLDivElement }) {
+		if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+		if (!(event.target instanceof HTMLButtonElement) || !event.target.dataset.entryId) return;
+		const entries = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-entry-id]'));
+		const index = entries.indexOf(event.target);
+		if (index < 0) return;
+		let next = index;
+		switch (event.key) {
+			case scale.earlierKey:
+				next--;
+				break;
+			case scale.laterKey:
+				next++;
+				break;
+			case 'Home':
+				next = 0;
+				break;
+			case 'End':
+				next = entries.length - 1;
+				break;
+			default:
+				return;
+		}
+		event.preventDefault();
+		entries[next]?.focus();
+	}
 	const arrival = $derived(grid.arrival?.date === column.date ? grid.arrival : null);
 	const arrivalBand = $derived(arrival && scale.span(arrival.from, arrival.to));
 	const dragging = $derived(grid.selection.dragging);
@@ -36,9 +75,9 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
 	data-grid-column
+	bind:clientWidth={width}
 	class="relative {horizontal ? 'border-t' : 'border-l'} {grid.editable ? 'cursor-copy' : ''}"
 	style:height={horizontal ? `${column.size ?? 64}px` : `${scale.length}px`}
 	style:width={horizontal ? `${scale.length}px` : undefined}
@@ -48,6 +87,11 @@
 	tabindex="-1"
 	aria-label={workspace.t('ui.ws.calendar.column', { label: `${column.label} ${column.sublabel ?? ''}`.trim() })}
 	onclick={(event) => grid.slotClick(event, column)}
+	onfocusin={(event) => {
+		if (event.target instanceof HTMLButtonElement && event.target.dataset.entryId)
+			focused = event.target.dataset.entryId;
+	}}
+	onkeydown={navigate}
 	ondragover={(event) => grid.dragOver(event, column)}
 	ondragleave={() => (grid.hover = null)}
 	ondrop={(event) => grid.drop(event, column)}
@@ -118,9 +162,30 @@
 			{#if grid.outside}<span class="block font-medium">{workspace.t('ui.ws.spitex.drop_outside')}</span>{/if}
 		</div>
 	{/if}
-	{#each layoutDay(column.appointments, dayStartMinutes, dayEndMinutes) as item (item.appointment.id)}
-		<GridBlock {grid} {column} {item} />
-	{/each}
+	{#snippet cell(group: (typeof groups)[number])}
+		<div role="gridcell" class="contents">
+			{#if group.items.length > 1}
+				<WeekGroup {grid} {column} {group} {activeId} />
+			{:else}
+				<GridBlock {grid} {column} item={group.items[0]!} active={group.items[0]!.appointment.id === activeId} />
+			{/if}
+		</div>
+	{/snippet}
+	{#if horizontal}
+		<div role="row" class="contents">
+			{#each groups as group (group.items[0]!.appointment.id)}
+				{@render cell(group)}
+			{:else}
+				<div role="gridcell"></div>
+			{/each}
+		</div>
+	{:else}
+		{#each groups as group (group.items[0]!.appointment.id)}
+			<div role="row" class="contents">{@render cell(group)}</div>
+		{:else}
+			<div role="row" class="contents"><div role="gridcell"></div></div>
+		{/each}
+	{/if}
 </div>
 
 <style>

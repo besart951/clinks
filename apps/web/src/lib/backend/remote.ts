@@ -1,3 +1,4 @@
+import { remoteOrderNotices } from '../data/order-notices.ts';
 import { toast } from 'svelte-sonner';
 import { ApiClient } from '../data/api-client.ts';
 import { RemoteBankImports } from '../data/bank-imports.ts';
@@ -64,6 +65,7 @@ export function createRemoteBackend(core: BackendCore, apiUrl: string): Backend 
 		mediaEditorial: remoteMediaEditorial(client),
 		mediaAssignments: remoteMediaAssignments(client),
 		mediaSettings: remoteMediaSettings(client),
+		orderNotices: remoteOrderNotices(client),
 		visitReserves: remoteVisitReserve(client),
 		booking: remoteBookingAdmin(client),
 		mailSettings: new RemoteMailSettings(client),

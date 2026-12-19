@@ -68,7 +68,7 @@
 			<label for="{uid}-slug" class="text-sm leading-none font-medium">{workspace.t('ui.ws.booking.slug')}</label>
 			<InputGroup.Root>
 				<InputGroup.Addon class="max-w-[60%] min-w-0">
-					<InputGroup.Text class="truncate" title={prefix}>{prefix}</InputGroup.Text>
+					<InputGroup.Text class="block truncate" title={prefix}>{prefix}</InputGroup.Text>
 				</InputGroup.Addon>
 				<InputGroup.Input
 					id="{uid}-slug"
@@ -82,7 +82,7 @@
 			</InputGroup.Root>
 			<p
 				id="{uid}-slug-hint"
-				class="text-xs {slugError
+				class="text-xs [overflow-wrap:anywhere] {slugError
 					? 'text-destructive'
 					: slug
 						? 'text-emerald-700 dark:text-emerald-400'
@@ -95,11 +95,17 @@
 			</p>
 		</div>
 
-		<div class="grid grid-cols-2 gap-2">
-			<Button class="min-h-11" onclick={() => copy(live)}>
+		<div class="flex flex-wrap gap-2">
+			<Button class="h-auto min-h-11 flex-auto gap-1.5 px-2 whitespace-normal" onclick={() => copy(live)}>
 				<Copy aria-hidden="true" />{workspace.t('ui.ws.booking.copy_link')}
 			</Button>
-			<Button variant="outline" class="min-h-11" href={live} target="_blank" rel="noopener">
+			<Button
+				variant="outline"
+				class="h-auto min-h-11 flex-auto gap-1.5 px-2 whitespace-normal"
+				href={live}
+				target="_blank"
+				rel="noopener"
+			>
 				<ExternalLink aria-hidden="true" />{workspace.t('ui.ws.booking.open_preview')}
 			</Button>
 		</div>

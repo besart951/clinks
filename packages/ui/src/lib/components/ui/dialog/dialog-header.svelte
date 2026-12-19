@@ -10,6 +10,11 @@
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 </script>
 
-<div bind:this={ref} data-slot="dialog-header" class={cn('gap-2 flex flex-col', className)} {...restProps}>
+<div
+	bind:this={ref}
+	data-slot="dialog-header"
+	class={cn('gap-2 flex min-w-0 flex-col pe-8 [overflow-wrap:anywhere]', className)}
+	{...restProps}
+>
 	{@render children?.()}
 </div>

@@ -1,6 +1,17 @@
 <script lang="ts">
 	import type { PublicBookingFactory } from '#lib/data/public-booking';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { ThemeController } from '#lib/state/theme.svelte';
+	import { StoragePreferences } from '#lib/platform/web-storage';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import MailCheck from '@lucide/svelte/icons/mail-check';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import Download from '@lucide/svelte/icons/download';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+
 	import { buildAppointmentIcs } from '@clinks/domain/ics';
 	import { BookingJourney } from '#lib/features/booking/journey.svelte';
 	import PublicSlots from './PublicSlots.svelte';
@@ -18,10 +29,13 @@
 		return new BookingJourney(route.key, route.query, repository);
 	}
 	const m = create();
-	let summaryOpen = $state(false);
+	const wide = new MediaQuery('(min-width: 901px)');
+	let summaryOpen = $derived(wide.current);
+	const stepIcons = [ClipboardList, CalendarDays, UserRound, MailCheck];
 	onMount(() => {
-		summaryOpen = window.matchMedia('(min-width: 48rem)').matches;
 		void m.load();
+		// The embedded form follows the visitor's OS without opening third-party storage.
+		if (embed) return new ThemeController(new StoragePreferences(null)).initialize();
 	});
 	function calendar() {
 		if (!m.receipt || !m.info) return;
@@ -72,11 +86,15 @@
 			<option value="de-CH">Deutsch</option><option value="en-US">English</option>
 		</select>
 	</header>
-	{#if m.error}<p role="alert">{m.error}</p>
+	{#if m.error && !m.invalidCode}<p role="alert">{m.error}</p>
 		{#if !m.info}<button type="button" onclick={() => m.load()}>{m.lang.t('ui.ws.booking.retry')}</button>{/if}{/if}
 	{#if !m.info}{#if m.busy}<p role="status">{m.lang.t('ui.ws.booking.loading')}</p>{/if}
-	{:else if m.receipt}<section class="booking-form">
-			<h2>{m.lang.t(m.receipt.approvalMode === 'instant' ? 'ui.ws.booking.confirmed' : 'ui.ws.booking.pending')}</h2>
+	{:else if m.receipt}<section class="booking-form guest-panel receipt">
+			<h2 class="booking-heading" aria-live="polite">
+				<CircleCheck aria-hidden="true" class="size-5 shrink-0 text-success" /><span>
+					{m.lang.t(m.receipt.approvalMode === 'instant' ? 'ui.ws.booking.confirmed' : 'ui.ws.booking.pending')}
+				</span>
+			</h2>
 			<ul>
 				{#each m.receipt.appointments as a (a.appointmentId)}<li>
 						{m.lang.day(a.startsAt)} · {m.lang.time(a.startsAt)} – {m.lang.time(a.endsAt)}
@@ -84,39 +102,45 @@
 			</ul>
 			<p>{address}</p>
 			{#if m.info.practice.phone}<a href={'tel:' + m.info.practice.phone}>{m.info.practice.phone}</a>{/if}
-			<button type="button" onclick={calendar}>{m.lang.t('ui.ws.booking.ics')}</button><a
-				href={m.receipt.manageUrl}
-				target={embed ? '_blank' : undefined}
-				rel="noopener"
-			>
-				{m.lang.t('ui.ws.booking.manage')}
-			</a>{#if m.receipt.contractSignUrl}<a
-					class="primary"
-					href={m.receipt.contractSignUrl}
-					target={embed ? '_blank' : undefined}
-					rel="noopener"
-				>
-					{m.lang.t('ui.ws.booking.sign_now')}
-				</a>{/if}
+			<div class="booking-row">
+				<button type="button" class="inline-flex items-center gap-2" onclick={calendar}>
+					<Download class="size-4 shrink-0" aria-hidden="true" />{m.lang.t('ui.ws.booking.ics')}
+				</button><a href={m.receipt.manageUrl} target={embed ? '_blank' : undefined} rel="noopener">
+					{m.lang.t('ui.ws.booking.manage')}
+				</a>{#if m.receipt.contractSignUrl}<a
+						class="primary"
+						href={m.receipt.contractSignUrl}
+						target={embed ? '_blank' : undefined}
+						rel="noopener"
+					>
+						{m.lang.t('ui.ws.booking.sign_now')}
+					</a>{/if}
+			</div>
 		</section>
-	{:else}<div class="guest-content">
-			<section class="booking-form">
-				<p>{m.lang.t('ui.ws.booking.step', { step: m.step, total: 4 })}</p>
-				<h2>
-					{m.lang.t(
-						[
-							'ui.ws.booking.treatment',
-							'ui.ws.booking.choose_time',
-							'ui.ws.booking.your_details',
-							'ui.ws.booking.verify_email',
-						][m.step - 1],
-					)}
-				</h2>
+	{:else}{@const StepIcon = stepIcons[m.step - 1]}
+		<div class="guest-content">
+			<section class="booking-form guest-panel" class:calendar-step={m.step === 2}>
+				<header class="booking-heading">
+					<StepIcon class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+					<h2 aria-live="polite">
+						{m.lang.t(
+							[
+								'ui.ws.booking.treatment',
+								'ui.ws.booking.choose_time',
+								'ui.ws.booking.your_details',
+								'ui.ws.booking.verify_email',
+							][m.step - 1],
+						)}
+					</h2>
+					<p class="text-muted-foreground ms-auto text-xs tabular-nums">
+						{m.lang.t('ui.ws.booking.step', { step: m.step, total: 4 })}
+					</p>
+				</header>
 				{#if m.step === 1}{#if m.info.practice.introText}<p>{m.info.practice.introText}</p>{/if}
 					<fieldset>
-						<legend>{m.lang.t('ui.ws.booking.treatment')}</legend>{#each m.info.bookingTypes as type (type.id)}<label
-								class="treatment"
-							>
+						<legend class="sr-only">
+							{m.lang.t('ui.ws.booking.treatment')}
+						</legend>{#each m.info.bookingTypes as type (type.id)}<label class="treatment">
 								<input
 									type="radio"
 									name="treatment"
@@ -151,14 +175,18 @@
 			</section>
 			<aside>
 				<details bind:open={summaryOpen}>
-					<summary>{m.lang.t('ui.ws.booking.summary')}</summary>
+					<summary class="booking-heading">
+						<CalendarDays class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{m.lang.t(
+							'ui.ws.booking.summary',
+						)}<ChevronDown class="ms-auto size-4" aria-hidden="true" />
+					</summary>
 					<p>{m.type?.name}</p>
 					<p>{m.staffList.find((s) => s.userId === m.staff)?.displayName ?? m.lang.t('ui.ws.booking.any_staff')}</p>
 					{#if m.step === 2 || m.step === 3}<button
 							type="button"
 							onclick={() => {
 								m.step = 1;
-								m.error = '';
+								m.clearError();
 							}}
 						>
 							{m.lang.t('ui.ws.edit')}

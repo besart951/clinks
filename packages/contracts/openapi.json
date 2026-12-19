@@ -15082,6 +15082,158 @@
 				}
 			}
 		},
+		"/spitex/order-notices/{id}": {
+			"get": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"partyId": {
+											"type": "string",
+											"format": "uuid"
+										}
+									},
+									"required": [
+										"partyId"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/media/{scope}/assets/{assetId}/versions/{id}": {
 			"get": {
 				"tags": [
@@ -30181,6 +30333,12 @@
 													"null"
 												]
 											},
+											"starterKey": {
+												"type": [
+													"string",
+													"null"
+												]
+											},
 											"archived": {
 												"type": "boolean"
 											}
@@ -30482,6 +30640,12 @@
 												"null"
 											]
 										},
+										"starterKey": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
 										"archived": {
 											"type": "boolean"
 										}
@@ -30717,8 +30881,17 @@
 												"null"
 											]
 										},
+										"starterKey": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
 										"archived": {
 											"type": "boolean"
+										},
+										"cancellationHours": {
+											"type": "integer"
 										},
 										"version": {
 											"type": [
@@ -31237,6 +31410,12 @@
 										"currentVersionNumber": {
 											"type": [
 												"integer",
+												"null"
+											]
+										},
+										"starterKey": {
+											"type": [
+												"string",
 												"null"
 											]
 										},
@@ -32490,6 +32669,29 @@
 						"bearer": []
 					}
 				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"de-CH",
+								"en-US"
+							]
+						},
+						"required": false,
+						"name": "locale",
+						"in": "query"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"maxLength": 4096
+						},
+						"required": false,
+						"name": "keys",
+						"in": "query"
+					}
+				],
 				"responses": {
 					"200": {
 						"description": "OK",
@@ -32994,6 +33196,161 @@
 											"type",
 											"content"
 										]
+									},
+									"terms": {
+										"type": "object",
+										"properties": {
+											"booking.cancellationHours": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"care.startDate": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"care.referencePerson": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"care.patientContribution": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"pricing.hourlyRate": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"physio.referringDoctor": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"employee.workload": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.contact": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.duration": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.price": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.payment": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.schedule": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.access": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.services": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.emergency": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.minimum": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.inventory": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.handover": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.return": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.recipients": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.purpose": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.data": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.channel": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.representative": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.plan": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.limit": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.coverage": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.termination": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.retention": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											},
+											"terms.transfer": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 1000
+											}
+										}
 									},
 									"delivery": {
 										"type": "string",

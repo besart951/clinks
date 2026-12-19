@@ -4,6 +4,7 @@
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
 	import { onMount } from 'svelte';
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { NotificationsModel } from '#lib/features/notifications/notifications.svelte';
 	import { getSidebarContext } from '@clinks/ui/components/ui/sidebar';
 	import { allNavigationItems, canNavigate, isNavigationActive } from '#lib/features/shell/navigation-items';
@@ -28,13 +29,14 @@
 </script>
 
 <nav
-	class="bg-background/95 fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+	class="bg-background/95 fixed inset-x-0 bottom-0 z-20 grid min-h-(--mobile-nav-height) auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
 	aria-label={workspace.t('ui.ws.shell.mobile_navigation')}
+	{@attach actionBar}
 >
 	{#each items as item (item.path)}
 		<a
 			href={href(item.path)}
-			class="text-muted-foreground aria-[current=page]:text-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
+			class="text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:font-semibold aria-[current=page]:bg-muted/60 min-w-0 flex flex-col items-center gap-0.5 py-2 text-[11px] max-[22rem]:text-[10px]"
 			aria-current={isNavigationActive(item, routePath(page.url)) ? 'page' : undefined}
 		>
 			<item.icon class="size-5" />
@@ -43,7 +45,7 @@
 	{/each}
 	<a
 		href={href('/notifications')}
-		class="text-muted-foreground aria-[current=page]:text-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
+		class="text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:font-semibold aria-[current=page]:bg-muted/60 min-w-0 flex flex-col items-center gap-0.5 py-2 text-[11px] max-[22rem]:text-[10px]"
 		aria-current={routePath(page.url).startsWith('/notifications') ? 'page' : undefined}
 		aria-label={notifications.unread > 0
 			? workspace.t('ui.ws.notifications.button', { count: notifications.unread })
@@ -61,7 +63,7 @@
 		{workspace.t('ui.ws.shell.notifications_short')}
 	</a>
 	<button
-		class="text-muted-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
+		class="text-muted-foreground flex flex-col items-center gap-0.5 py-2 text-[11px] max-[22rem]:text-[10px]"
 		aria-expanded={sidebar.open}
 		aria-haspopup="dialog"
 		onclick={(event) => sidebar.toggle(event.currentTarget)}

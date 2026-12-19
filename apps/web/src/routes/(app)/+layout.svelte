@@ -90,7 +90,7 @@
 		<SidebarInset class="flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0">
 			<Banners />
 			<header
-				class="bg-background/90 sticky top-0 z-10 flex h-12 items-center gap-2 border-b px-3 backdrop-blur md:hidden"
+				class="workspace-header bg-background/90 sticky top-0 z-10 flex h-12 items-center gap-2 border-b px-3 backdrop-blur md:hidden"
 			>
 				<SidebarTrigger label={workspace.t('ui.ws.shell.toggle_sidebar')} />
 				<span class="flex-1 truncate text-sm font-semibold">{session.tenant?.name}</span>

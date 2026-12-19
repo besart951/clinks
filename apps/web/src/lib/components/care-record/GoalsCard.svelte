@@ -4,7 +4,8 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import Target from '@lucide/svelte/icons/target';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
@@ -49,17 +50,18 @@
 	}
 </script>
 
-<SideCard
-	card={{
+<AccordionSection
+	section={{
+		id: 'care.goals',
+		icon: Target,
 		title: workspace.t('ui.ws.record.goals'),
 		count: model.goals.length,
-		addLabel: workspace.t('ui.ws.record.goal_new'),
+		add: model.canWrite ? { label: workspace.t('ui.ws.record.goal_new'), onadd: () => edit('new') } : undefined,
 	}}
-	onadd={model.canWrite ? () => edit('new') : undefined}
 >
 	<ul class="divide-y">
 		{#each model.goals as goal (goal.id)}
-			<li class="grid gap-1 py-2 text-[13px]">
+			<li class="grid min-w-0 gap-1 py-2 [overflow-wrap:anywhere] text-[13px]">
 				<div class="flex items-start justify-between gap-2">
 					{#if model.canWrite}
 						<button type="button" class="text-left font-medium hover:underline" onclick={() => edit(goal)}>
@@ -82,7 +84,7 @@
 			<li class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.record.goals_none')}</li>
 		{/each}
 	</ul>
-</SideCard>
+</AccordionSection>
 
 <Dialog.Root open={editing !== null} onOpenChange={(value) => !value && (editing = null)}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">

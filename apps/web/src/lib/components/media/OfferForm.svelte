@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Tag from '@lucide/svelte/icons/tag';
+	import ListVideo from '@lucide/svelte/icons/list-video';
+
 	import { untrack } from 'svelte';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import type { OfferManagement, OfferView, OfferWrite } from '@clinks/contracts/media-offers';
@@ -82,9 +85,11 @@
 	const intervals = ['day', 'month', 'year'] as const;
 </script>
 
-<form method="post" onsubmit={submit} class="max-w-2xl space-y-4">
-	<fieldset disabled={busy} class="grid min-w-0 gap-4">
-		<legend class="mb-3 text-lg font-semibold">{workspace.t('ui.ws.offers.details')}</legend>
+<form method="post" onsubmit={submit} class="min-w-0 max-w-2xl space-y-3">
+	<fieldset disabled={busy} class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
+		<legend class="float-start flex w-full items-center gap-2 border-b pb-3 text-sm font-semibold">
+			<Tag class="size-4 text-muted-foreground" aria-hidden="true" />{workspace.t('ui.ws.offers.details')}
+		</legend>
 		<label class="grid gap-1.5 text-sm font-medium">
 			{workspace.t('ui.ws.offers.name')}<Input name="title" required maxlength={160} bind:value={form.title} />
 		</label>
@@ -149,8 +154,10 @@
 			</div>
 		</details>
 	</fieldset>
-	<fieldset disabled={busy}>
-		<legend class="mb-2 font-semibold">{workspace.t('ui.ws.offers.content')}</legend>
+	<fieldset disabled={busy} class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
+		<legend class="float-start flex w-full items-center gap-2 border-b pb-3 text-sm font-semibold">
+			<ListVideo aria-hidden="true" class="size-4 text-muted-foreground" />{workspace.t('ui.ws.offers.content')}
+		</legend>
 		<SearchPicker
 			value=""
 			label={workspace.t('ui.ws.offers.content')}
@@ -174,7 +181,9 @@
 			</label>{/each}
 	</fieldset>
 	{#if error}<p role="alert" class="text-destructive text-sm">{error}</p>{/if}
-	<div class="flex flex-wrap gap-2">
+	<div
+		class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
+	>
 		<Button type="submit" disabled={busy}>{workspace.t('ui.ws.offers.save')}</Button><Button
 			type="button"
 			variant="outline"

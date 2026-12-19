@@ -38,7 +38,7 @@
 	import type { Party } from '@clinks/domain/party';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
-	import { workHours, visitCount } from '#lib/features/spitex/load';
+	import { tourTotal, workHours, visitCount } from '#lib/features/spitex/load';
 	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import * as Tooltip from '@clinks/ui/components/ui/tooltip';
@@ -64,7 +64,7 @@
 	// svelte-ignore state_referenced_locally
 	const model = new PlanningModel(workspace, anchor, ondate);
 	/** People in rows and time running right reads like a tour plan; the columns view stays a choice. */
-	const axis = new AxisSetting(page.url, 'horizontal');
+	const axis = new AxisSetting(page, 'horizontal');
 	const zoom = new TimeZoom(workspace.platform.preferences);
 	const layout = new PlanLayout(workspace.platform.preferences);
 	const people = new PeopleDirectory(workspace);
@@ -157,6 +157,9 @@
 		})),
 	]);
 
+	// The first column already contains all open visits, even when the side list is collapsed.
+	const total = $derived(tourTotal(columns.flatMap((column) => column.appointments)));
+
 	/** «4:45 h geplant»: read out with each row, so the day's load is heard where the visits are. */
 	function dayLoadText(userId: UserId) {
 		const minutes = model.minutesFor(userId, model.date);
@@ -180,7 +183,7 @@
 			<span class="uppercase">{tourDayName(workspace.i18n, model.date)}</span>
 		{/if}
 		<span class="shrink-0 tabular-nums" title={workspace.t('ui.ws.spitex.day_total')}>
-			{workHours(model.dayMinutes)} h
+			{workHours(total.minutes)} h
 		</span>
 	</div>
 {/snippet}
@@ -237,9 +240,10 @@
 {/snippet}
 
 <div class="contents">
-	<!-- The week's release to the staff, before the tools of the day. -->
+	<!-- Keep the staff filter beside the release on phones so even «Today» leaves room for the date. -->
 	<div class="mb-3 flex flex-wrap items-center gap-2 empty:hidden">
 		<WeekRelease {model} {people} />
+		{#if !wide.current}<div class="ms-auto"><StaffMenu {model} {staff} {shown} /></div>{/if}
 	</div>
 
 	<!-- One line of tools: the period, the view, who is shown and «⋯» with printing, the week's load and the zoom. -->
@@ -253,7 +257,7 @@
 			zoom: wide.current ? { value: zoom.of(axis.value), onstep: (direction) => grid?.stepZoom(direction) } : undefined,
 		}}
 	>
-		{#snippet actions()}<StaffMenu {model} {staff} {shown} />{/snippet}
+		{#snippet actions()}{#if wide.current}<StaffMenu {model} {staff} {shown} />{/if}{/snippet}
 		{#snippet menu()}
 			<DropdownMenu.Item onclick={() => (reporting = true)}>
 				<Printer class="size-4" />{workspace.t('ui.ws.spitex.print_plan')}
@@ -265,11 +269,23 @@
 	</CalendarToolbar>
 
 	<AsyncView resource={model.resource} skeleton="detail">
-		<VisitBoard>
+		<p role="status" aria-label={workspace.t('ui.ws.spitex.day_total')} class="mb-2 text-sm tabular-nums">
+			<strong class="font-semibold">{visitCount(workspace, total.count)}</strong>
+			<span class="text-muted-foreground">
+				· {workspace.t('ui.ws.spitex.day_load', { time: workHours(total.minutes) })}
+				· {workspace.t('ui.ws.spitex.day_open', { count: total.open })}
+			</span>
+		</p>
+		<VisitBoard count={model.open.length}>
 			{#snippet visits(toggleControl)}
-				<Card.Root class="group/open h-fit">
+				<Card.Root size="sm" class="group/open h-fit">
 					<Card.Header>
-						<Card.Title>{workspace.t('ui.ws.spitex.open_visits')}</Card.Title>
+						<Card.Title class="flex flex-wrap items-center gap-1.5">
+							<span>{workspace.t('ui.ws.spitex.open_visits')}</span>
+							<span data-open-count class="bg-muted text-muted-foreground rounded-md px-1.5 text-xs tabular-nums">
+								{model.open.length}
+							</span>
+						</Card.Title>
 						<Card.Action class="flex items-center">
 							{#if canWrite}
 								<ClientPicker
@@ -307,7 +323,7 @@
 				{#if !wide.current}
 					{#if canWrite && model.open.length > 0}<Button
 							variant="outline"
-							class="mb-3 min-h-11 w-full"
+							class="mb-2 min-h-11 w-full"
 							disabled={model.assignableOpen.length === 0}
 							onclick={() => model.autoAssign(shown)}
 						>
@@ -355,4 +371,4 @@
 </div>
 <ContactFormSheet bind:this={clientSheet} onSaved={(client, created) => created && planFirstVisit(client)} />
 
-<ReportDialog bind:open={reporting} anchor={model.date} people={people.people} />
+<ReportDialog bind:open={reporting} period={model.period} audience={{ staff, hidden: model.hiddenPeople }} />

@@ -36,6 +36,24 @@ describe('inline editor', () => {
 		assert.deepEqual(saved, ['+41 31 123 45 67']);
 	});
 
+	it('does not save a grouped IBAN on blur unless the value changes', async () => {
+		const saved: string[] = [];
+		const editor = new InlineEditor((value) => saved.push(value), undefined, inlineKinds.iban.normalize);
+		const grouped = 'CH44 3199 9123 0008 8901 2';
+		for (const value of [grouped, 'CH4431999123000889012']) {
+			editor.start(grouped);
+			editor.draft = value;
+			assert.equal(await editor.commit(), true);
+			assert.equal(editor.editing, false);
+			assert.equal(editor.dirty, false);
+		}
+		assert.deepEqual(saved, []);
+		editor.start(grouped);
+		editor.draft = 'CH93 0076 2011 6238 5295 7';
+		assert.equal(await editor.commit(), true);
+		assert.deepEqual(saved, ['CH9300762011623852957']);
+	});
+
 	it('normalises and checks the formatted kinds like their form inputs', () => {
 		assert.equal(inlineKinds.ahv.normalize('7561234567897'), '756.1234.5678.97');
 		assert.equal(inlineKinds.ahv.problem('756.1234.5678.97'), null);
@@ -76,6 +94,25 @@ describe('inline editor', () => {
 		assert.equal(failing.editing, true);
 	});
 
+	it('does not discard a later draft or write twice while saving', async () => {
+		const write = Promise.withResolvers<boolean>();
+		const writes: string[] = [];
+		const editor = new InlineEditor((value) => {
+			writes.push(value);
+			return write.promise;
+		});
+		editor.start('A');
+		editor.draft = 'B';
+		const first = editor.commit();
+		assert.equal(await editor.commit(), false);
+		editor.draft = 'C';
+		write.resolve(true);
+		assert.equal(await first, false);
+		assert.equal(editor.editing, true);
+		assert.equal(editor.draft, 'C');
+		assert.equal(await editor.commit(), true);
+		assert.deepEqual(writes, ['B', 'C']);
+	});
 	it('restores the original on Escape', () => {
 		const editor = new InlineEditor(() => true);
 		editor.start('Bern');

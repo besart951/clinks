@@ -1,12 +1,15 @@
-import { invoiceTotals, effectiveStatus } from '@clinks/domain/money';
+import { daysOverdue, outstandingBalance } from '@clinks/domain/insights';
+import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { tenantZone } from '../../state/tenant-day.svelte.ts';
 import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import type { PartyId, UserId } from '@clinks/domain/ids';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import type { AuditEntry } from '@clinks/domain/activity';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { Invoice } from '@clinks/domain/invoices';
-import type { Rappen } from '@clinks/domain/records';
+import type { CalendarDate, Rappen } from '@clinks/domain/records';
 import type { Task } from '@clinks/domain/tasks';
+import { canReviewVisits, unbilledVisit, visitsToBill } from '../finance/unbilled-visits.ts';
 import { teamOnly } from '../contacts/contact-roles.ts';
 import { canNavigate } from '../shell/navigation-items.ts';
 import { calendarAccess, taskBoardPath } from '../calendar/calendar-views.ts';
@@ -39,14 +42,16 @@ export interface HintSources {
 	contacts: Map<PartyId, PartyView>;
 	me: UserId;
 	now: Date;
+	financeDay?: CalendarDate;
 }
 
 /** Things that need someone's attention, most urgent first. */
 export function dashboardHints(sources: HintSources): DashboardHint[] {
 	const day = today(sources.now);
+	const financeDay = sources.financeDay ?? day;
 	const name = (id: PartyId | null) => (id ? sources.contacts.get(id)?.name : undefined) ?? '';
 	const overdue: DashboardHint[] = sources.invoices
-		.filter((invoice) => ['overdue', 'reminded'].includes(effectiveStatus(invoice, day)))
+		.filter((invoice) => daysOverdue(invoice, financeDay) > 0)
 		.map((invoice) => ({
 			id: `invoice-${invoice.id}`,
 			kind: 'invoice',
@@ -129,6 +134,7 @@ export interface DashboardData {
 	openInvoices: { count: number; total: Rappen; overdue: number };
 	activity: AuditEntry[];
 	hints: DashboardHint[];
+	billing: ReturnType<typeof visitsToBill>;
 	contacts: Map<PartyId, PartyView>;
 	/** Who each appointment of today is for, also for staff who only see their own visit plan. */
 	names: Map<PartyId, string>;
@@ -157,7 +163,18 @@ export class DashboardModel {
 		this.setupDismissed = workspace.platform.preferences.read(`${dismissKey}.${workspace.session.tenantId}`, false);
 		this.resource = new Resource(
 			workspace.db,
-			['appointments', 'tasks', 'mails', 'invoices', 'audit', ...partyTableNames, 'tenants', 'invitations'],
+			[
+				'appointments',
+				'tasks',
+				'mails',
+				'invoices',
+				'audit',
+				...partyTableNames,
+				'tenants',
+				'invitations',
+				'roles',
+				'memberships',
+			],
 			() => this.#load(),
 		);
 	}
@@ -192,6 +209,8 @@ export class DashboardModel {
 		const agendaPath = this.agendaPath;
 		const canOpenCalendar = agendaPath === '/calendar';
 		const canOpenSpitex = can('spitex', 'spitex.read');
+		const reviewVisits = canReviewVisits(session);
+		const now = new Date();
 		const canOpenPhysio = can('physio', 'physio.read');
 		// Staff without the calendar still see their own released visits of today, with their clients' names.
 		const planLoad = optional(agendaPath === ownVisitsPath, () => api.myVisits(), null);
@@ -218,7 +237,8 @@ export class DashboardModel {
 					api.appointments.list(
 						(row) =>
 							(canOpenPhysio && row.kind === 'physio' && row.status === 'done' && row.billedInvoiceId === null) ||
-							(canOpenSpitex && row.kind === 'spitex' && row.assigneeId === null),
+							(canOpenSpitex && row.kind === 'spitex' && row.assigneeId === null && row.start >= now.toISOString()) ||
+							(reviewVisits && unbilledVisit(row, now)),
 					),
 				[],
 			),
@@ -234,9 +254,8 @@ export class DashboardModel {
 			.filter((row) => row.assigneeId === me || session.can('calendar.write'))
 			.sort((left, right) => left.start.localeCompare(right.start));
 		const open = tasks.filter((task) => task.status !== 'done');
-		const unpaid = invoices.filter((invoice) =>
-			['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, day)),
-		);
+		const financeDay = calendarDateIn(new Date().toISOString(), tenantZone(session));
+		const unpaid = invoices.filter((invoice) => outstandingBalance(invoice) > 0);
 		const tenant = session.tenant!;
 		const setup: SetupStep[] = [{ key: 'logo', done: tenant.logoDataUrl !== null, path: '/settings' }];
 		if (can('contacts', 'contacts.read') && session.can('contacts.write'))
@@ -267,17 +286,19 @@ export class DashboardModel {
 			unreadMails: mails.filter((mail) => !mail.read).length,
 			openInvoices: {
 				count: unpaid.length,
-				total: unpaid.reduce((sum, invoice) => sum + invoiceTotals(invoice).balance, 0),
-				overdue: unpaid.filter((invoice) => ['overdue', 'reminded'].includes(effectiveStatus(invoice, day))).length,
+				total: unpaid.reduce((sum, invoice) => sum + outstandingBalance(invoice), 0),
+				overdue: unpaid.filter((invoice) => daysOverdue(invoice, financeDay) > 0).length,
 			},
 			activity: activity.sort((left, right) => right.createdAt.localeCompare(left.createdAt)).slice(0, 8),
+			billing: reviewVisits ? visitsToBill(attention, now, invoices) : new Map(),
 			hints: dashboardHints({
+				financeDay,
 				invoices,
 				tasks,
 				appointments: attention,
 				contacts: contactMap,
 				me,
-				now: new Date(),
+				now,
 			}),
 			contacts: contactMap,
 			names,

@@ -1,3 +1,6 @@
+import { proposeRenewal } from '../src/lib/features/care/order-draft.ts';
+import { VisitReports, mayReviewReports } from '../src/lib/features/care/visit-reports.svelte.ts';
+import { CareMonths, VisitServices } from '../src/lib/features/care/care-services.svelte.ts';
 import { saveContactFacet } from '../src/lib/features/contacts/party-facets.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -103,6 +106,174 @@ describe('mock API', () => {
 	let env: ReturnType<typeof setup>;
 	beforeEach(() => {
 		env = setup();
+	});
+
+	it.each([
+		['2026-11-15T08:00:00Z', '2026-11-10', '2026-11-20', true],
+		['2026-11-15T08:00:00Z', '2026-12-01', '2026-12-31', false],
+		['2026-10-31T23:30:00Z', '2026-11-01', '2026-11-01', true],
+	] as const)(
+		'keeps visit, monthly overview and demo close in sync at %s for %s',
+		async (start, validFrom, validUntil, covered) => {
+			const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');
+			const { db, api, context } = env;
+			const tenant = db.table('tenants').find((t) => t.id === context.tenantId())!;
+			const service = db.table('visitServices').find((s) => s.tenantId === tenant.id)!;
+			const visit = db.table('appointments').find((a) => a.id === service.appointmentId)!;
+			const order = db.table('careOrders').find((o) => o.partyId === service.partyId)!;
+			visit.start = start;
+			service.minutes = 20;
+			service.category = 'b';
+			order.validFrom = validFrom;
+			order.validUntil = validUntil;
+			order.items = [{ id: 'b1', category: 'b', activity: service.activity, minutesPerMonth: 60 }];
+			db.replace('visitServices', [service]);
+			const workspace = { db, api, session: { user, tenant } };
+			const months = new CareMonths(workspace);
+			months.month = '2026-11-01';
+			const visitServices = new VisitServices(workspace, visit);
+			await Promise.all([months.resource.reload(), visitServices.resource.reload()]);
+			expect(visitServices.order?.id).toBe(covered ? order.id : undefined);
+			const [row] = months.rows;
+			expect(row.recorded.b).toBe(20);
+			expect(row.ordered.b).toBe(covered ? 60 : 0);
+			expect(row.needsReason).toBe(!covered);
+			if (!covered)
+				await expect(months.close(row, ' ')).rejects.toMatchObject({ serverCode: 'error.ws.care.reason_required' });
+			await months.close(row, covered ? '' : 'Keine Verordnung');
+			await visitServices.resource.reload();
+			expect(visitServices.locked).toBe(true);
+			await expect(api.visitServices.remove(service.id)).rejects.toMatchObject({
+				serverCode: 'error.ws.care.month_closed',
+			});
+		},
+	);
+
+	it('does not let a draft renewal reassign a visit in an already closed month', async () => {
+		env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		const { db, api, context } = env;
+		const service = db.table('visitServices').find((row) => row.tenantId === context.tenantId())!;
+		const visit = db.table('appointments').find((v) => v.id === service.appointmentId)!;
+		const order = db.table('careOrders').find((o) => o.partyId === service.partyId)!;
+		visit.start = '2026-11-14T23:10:00Z';
+		order.validFrom = '2026-11-01';
+		order.validUntil = '2026-11-15';
+		db.replace('visitServices', [service]);
+		db.replace('careOrders', [order]);
+		db.replace('careMonths', []);
+		await api.careMonths.create({
+			partyId: order.partyId,
+			month: '2026-11-01',
+			reason: 'Geprüft',
+			releasedAt: null,
+			releasedBy: null,
+		});
+		const proposed = proposeRenewal(order);
+		expect(proposed.validFrom).toBe('2026-11-16');
+		expect(proposed.validUntil).toBe('');
+		expect(proposed.assessedOn).toBeNull();
+		expect(proposed.diagnoses).toBe('');
+		expect(proposed.doctor).toBe(order.doctor);
+		expect(proposed.items.map((o) => o.id)).not.toEqual(order.items.map((o) => o.id));
+		const input = { ...proposed, validUntil: '2027-02-15', partyId: order.partyId, referrerPartyId: null };
+		await expect(api.careOrders.create({ ...input, validFrom: '2026-11-15' })).rejects.toMatchObject({
+			serverCode: 'error.ws.care.month_closed',
+		});
+		const next = await api.careOrders.create(input);
+		expect(next.id).not.toBe(order.id);
+		expect(db.table('careOrders')).toHaveLength(2);
+		await expect(api.careOrders.remove(order.id)).rejects.toMatchObject({ serverCode: 'error.ws.care.month_closed' });
+		expect(db.table('careOrders')).toContainEqual(order);
+	});
+
+	it('waits for full report access, the initial sync and the actual notes before showing gaps', async () => {
+		expect(mayReviewReports(true, null)).toBe(true);
+		expect(mayReviewReports(true, { lastSyncedAt: null })).toBe(false);
+		expect(mayReviewReports(false, { lastSyncedAt: new Date() })).toBe(false);
+		const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		const { db, api, context } = env;
+		const tenant = db.table('tenants').find((t) => t.id === context.tenantId())!;
+		const line = db.table('visitServices').find((s) => s.tenantId === tenant.id)!;
+		const visit = db.table('appointments').find((a) => a.id === line.appointmentId)!;
+		db.replace('appointments', [{ ...visit, start: '2026-10-31T23:20:00Z' }]);
+		db.replace('notes', []);
+		const workspace = { db, api, session: { tenant, user, can: context.can } };
+		const months = new CareMonths(workspace);
+		months.month = '2026-11-01';
+		await months.resource.reload();
+		expect(months.missing).toHaveLength(0);
+		const reports = new VisitReports(workspace, months);
+		expect(reports.rows).toHaveLength(0);
+		const disconnect = reports.source.connect();
+		try {
+			await expect.poll(() => reports.rows.length).toBe(1);
+			const [entry] = reports.rows;
+			expect(await reports.append(entry, '    ')).toBe(false);
+			expect(await reports.append(entry, '  Stabil  ')).toBe(true);
+			await expect.poll(() => reports.rows.length).toBe(0);
+			const [saved] = db.table('notes');
+			expect(saved).toMatchObject({
+				kind: 'spitex',
+				partyId: visit.partyId,
+				appointmentId: visit.id,
+				authorId: user.id,
+				date: '2026-11-01',
+				assessment: 'Stabil',
+			});
+			expect(await reports.append(entry, 'Duplicate')).toBe(false);
+			expect(months.missing).toHaveLength(0);
+		} finally {
+			disconnect();
+		}
+	});
+
+	it('recomputes missing records on sync, removal and month closure even without a billing row', async () => {
+		const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		const { db, api, context } = env;
+		const tenant = db.table('tenants').find((t) => t.id === context.tenantId())!;
+		const line = db.table('visitServices').find((row) => row.tenantId === tenant.id)!;
+		const visit = db.table('appointments').find((row) => row.id === line.appointmentId)!;
+		const months = new CareMonths({ db, api, session: { user, tenant } });
+		months.month = '2026-11-01';
+		db.replace('appointments', [{ ...visit, start: '2026-11-01T07:30:00Z' }]);
+		db.replace('visitServices', []);
+		const disconnect = months.resource.connect();
+		try {
+			await expect.poll(() => months.missing.length).toBe(1);
+			expect(months.rows).toHaveLength(0);
+			expect(months.missing[0].closed).toBe(false);
+			db.merge({ visitServices: [line] });
+			await expect.poll(() => months.missing.length).toBe(0);
+			await months.close(months.rows[0], 'Abschluss');
+			db.replace('visitServices', []);
+			db.touch('visitServices');
+			await expect.poll(() => months.missing[0]?.closed).toBe(true);
+			db.replace('parties', []);
+			db.touch('parties');
+			await expect.poll(() => months.missing.length).toBe(0);
+		} finally {
+			disconnect();
+		}
+	});
+
+	it.each(['account', 'tenant'])('stops a notification batch after a change of %s', async (change) => {
+		const user = env.as('besi@stille.ch', 'Stille Physio');
+		const people = (await env.api.people()).map(({ id }) => id).filter((id) => id !== user.id);
+		expect(people.length).toBeGreaterThan(1);
+		const create = env.api.notifications.create.bind(env.api.notifications);
+		const sent = vi.spyOn(env.api.notifications, 'create').mockImplementationOnce(async (...args) => {
+			const result = await create(...args);
+			if (change === 'tenant') env.as('besi@stille.ch', 'Stille Spitex Seeland');
+			else env.as('nicole.weber@stille.ch', 'Stille Physio');
+			return result;
+		});
+		await env.api.notify(
+			people,
+			'system',
+			{ key: 'ui.ws.notification.campaign_review', params: { target: 'Test' } },
+			'/mail/campaigns',
+		);
+		expect(sent).toHaveBeenCalledTimes(1);
 	});
 
 	it('waits for the fallback workspace if the active membership disappears during refresh', async () => {
@@ -412,10 +583,13 @@ describe('parties', () => {
 		const records = demoRecords(env.contracts);
 		const templates = demoTemplates(env.contracts);
 		await templates.seed();
-		const template = (await templates.list('physio'))[0];
+		const template = (await templates.list('physio')).find(
+			(t) => t.starterKey === 'physio-treatment-v2' && t.locale === 'de-CH',
+		)!;
 		const version = (await templates.get(template.id)).version!;
 		const { id } = await records.issue({
 			templateId: template.id,
+			terms: { 'booking.cancellationHours': '18' },
 			partyId: source,
 			requestId: crypto.randomUUID(),
 			delivery: 'email',

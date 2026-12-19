@@ -64,6 +64,32 @@ const planningTools: Step = {
 	},
 };
 
+const missingReport: Step = {
+	name: '/spitex/services › record a missing care report',
+	async open(tab) {
+		await goto(tab, '/spitex/services');
+		await tab.locator('summary').filter({ hasText: 'Einsätze ohne Pflegebericht' }).click();
+		await tab
+			.getByRole('button', { name: /^Bericht erfassen/ })
+			.first()
+			.click();
+		await tab.getByRole('textbox', { name: 'Pflegebericht' }).fill('Befinden stabil.');
+	},
+};
+
+const missingService: Step = {
+	name: '/spitex/services › record a missing service',
+	async open(tab) {
+		await goto(tab, '/spitex/services');
+		await tab.locator('summary').filter({ hasText: 'Fehlende Leistungsnachweise' }).click();
+		await tab
+			.getByRole('button', { name: /^Leistungen erfassen/ })
+			.first()
+			.click();
+		await expect(tab.getByRole('dialog').getByLabel('Tätigkeit')).toBeVisible();
+	},
+};
+
 /** Every open month picked at once, and the dialog that closes them. */
 const closeMonths: Step = {
 	name: '/spitex/services › close the open months',
@@ -98,7 +124,11 @@ const areas: Area[] = [
 	{ tag: 'planner', account: 'admin', steps: [page('/calendar?view=board&types=tasks')] },
 	{ tag: 'mail', account: 'admin', steps: ['/mail', '/mail/campaigns', '/mail/templates'].map(page) },
 	{ tag: 'documents', account: 'admin', steps: [page('/documents')] },
-	{ tag: 'contracts', account: 'admin', steps: [page('/contracts')] },
+	{
+		tag: 'contracts',
+		account: 'admin',
+		steps: [page('/contracts'), dialog('/contracts?tab=templates', 'Vorlagenbibliothek')],
+	},
 	{
 		tag: 'finance',
 		account: 'admin',
@@ -144,7 +174,19 @@ const areas: Area[] = [
 			record('/spitex/clients', '/spitex/clients/'),
 			page('/spitex/services'),
 			closeMonths,
+			{
+				name: 'Spitex visit billing',
+				async open(tab) {
+					await goto(tab, '/dashboard');
+					await tab.locator('summary').filter({ hasText: 'Noch zu verrechnen' }).first().click();
+					await tab.getByRole('link', { name: 'Einsätze prüfen' }).first().click();
+					await expect(tab.getByRole('heading', { name: /Einsätze prüfen/ })).toBeVisible();
+				},
+			},
 			page('/spitex/time'),
+			missingReport,
+			page('/spitex/clients'),
+			missingService,
 		],
 	},
 	{

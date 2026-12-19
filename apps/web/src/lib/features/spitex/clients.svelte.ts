@@ -1,3 +1,10 @@
+import { CareOrders } from '../care/care-services.svelte.ts';
+import { billingLink, clientInsurance, linkedPayers, type InsuranceField } from '@clinks/domain/client-insurance';
+import type { TenantId } from '@clinks/domain/ids';
+import { orderReview, type OrderReview } from '@clinks/domain/care-order-window';
+import type { CareOrder } from '@clinks/domain/care-services';
+import { canSeeFacet } from '@clinks/domain/party-facets';
+import { TenantDay } from '../../state/tenant-day.svelte.ts';
 import { today, toCalendarDate } from '@clinks/domain/dates';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { Appointment } from '@clinks/domain/appointments';
@@ -7,7 +14,7 @@ import { clientStatusOf, partiesWithRole, setClientStatus } from '../contacts/co
 import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import type { ClientStatus } from '@clinks/domain/client-status';
-import { byPartyName, loadPartyView, partyTableNames, type PartyView } from '../../data/parties.ts';
+import { byPartyName, loadPartyView, sessionRoleCheck, partyTableNames, type PartyView } from '../../data/parties.ts';
 import type { FieldEdit } from '../contacts/contact-fields.ts';
 import { savePatientField } from '../physio/patient-fields.ts';
 import { Resource } from '../../state/resource.svelte.ts';
@@ -28,23 +35,57 @@ export interface ClientRow {
 	weekdays: boolean[];
 }
 
+export const orderFilters = ['all', 'expiring', 'expired', 'missing'] as const;
+export type OrderFilter = (typeof orderFilters)[number];
+
+/** Both unscoped directory links and client links are needed for a reliable negative result. */
+async function payerIndex(workspace: Workspace, tenantId: TenantId | null | undefined) {
+	if (!tenantId || !canSeeFacet('client', sessionRoleCheck(workspace)) || !workspace.session.can('contacts.read'))
+		return null;
+	const links = await workspace.api.partyLinks.list((link) => billingLink(link, tenantId));
+	const targets = new Set(links.map((link) => link.linkedPartyId));
+	if (!targets.size) return new Set<PartyId>();
+	const active = await workspace.api.parties.list(
+		(party) => party.tenantId === tenantId && !party.archived && targets.has(party.id),
+	);
+	return linkedPayers(links, new Set(active.map((party) => party.id)));
+}
+
 export class ClientsModel {
-	readonly resource: Resource<{ rows: ClientRow[]; catalog: LabelCatalog }>;
+	insuranceOnly = $state(false);
+	readonly #workspace: Workspace;
+	readonly #today: TenantDay;
+	orderFilter = $state<OrderFilter>('all');
+	readonly resource: Resource<{
+		rows: ClientRow[];
+		catalog: LabelCatalog;
+		orders: Map<PartyId, CareOrder[]>;
+		payers: Set<PartyId> | null;
+		tenantId: Workspace['session']['tenantId'];
+	}>;
 	search = $state('');
 	/** One status, or `current` for everyone but the ended clients. */
 	status = $state<ClientStatus | 'current'>('current');
 	/** Only clients with these labels, e.g. a region. */
 	labels = $state<LabelId[]>([]);
+	withoutNextVisit = $state(false);
 
 	constructor(workspace: Workspace) {
+		this.#workspace = workspace;
+		this.#today = new TenantDay(workspace.session);
 		this.resource = new Resource(
 			workspace.db,
-			[...partyTableNames, 'appointments', 'labelGroups', 'labels'],
+			[...partyTableNames, 'appointments', 'labelGroups', 'labels', 'partyLinks', 'careOrders'],
 			async () => {
-				const [clients, visits, catalog] = await Promise.all([
+				const { tenantId } = workspace.session;
+				const [clients, visits, catalog, payers, periods] = await Promise.all([
 					partiesWithRole(workspace, 'client'),
 					workspace.api.appointments.list((row) => row.kind === 'spitex' && row.status !== 'cancelled'),
 					loadLabelCatalog(workspace),
+					payerIndex(workspace, tenantId),
+					canSeeFacet('client', sessionRoleCheck(workspace)) && tenantId
+						? workspace.api.careOrders.list((o) => o.tenantId === tenantId)
+						: [],
 				]);
 				const now = new Date().toISOString();
 				const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -60,32 +101,100 @@ export class ClientsModel {
 						weekdays: visitWeekdays(own.filter((visit) => visit.start >= weekAgo && visit.start < now)),
 					};
 				});
-				return { rows, catalog };
+				const orders = new Map<PartyId, CareOrder[]>();
+				for (const order of periods) {
+					const group = orders.get(order.partyId);
+					if (group) group.push(order);
+					else orders.set(order.partyId, [order]);
+				}
+				return { rows, catalog, orders, payers, tenantId };
 			},
 		);
 	}
+
+	connect() {
+		const stopClock = this.#today.connect();
+		const stopData = this.resource.connect();
+		return () => {
+			stopData();
+			stopClock();
+		};
+	}
+
+	get checksReady() {
+		const { session, sync } = this.#workspace;
+		return (
+			!!session.tenantId &&
+			canSeeFacet('client', sessionRoleCheck(this.#workspace)) &&
+			this.resource.status === 'ready' &&
+			this.resource.data?.tenantId === session.tenantId &&
+			(!sync || !!sync.lastSyncedAt)
+		);
+	}
+
+	/** Evaluate only when the filter is requested. Do not classify a partial sync. */
+	readonly reviews = $derived.by(() => {
+		const output = new Map<PartyId, OrderReview>();
+		const data = this.resource.data;
+		if (this.orderFilter === 'all' || !data || !this.checksReady) return output;
+		for (const { client, status } of data.rows) {
+			if (status !== 'active') continue;
+			const item = orderReview(data.orders.get(client.id) ?? [], client.id, this.#today.value);
+			if (item?.kind === this.orderFilter) output.set(client.id, item);
+		}
+		return output;
+	});
+
+	readonly insuranceGaps = $derived.by(() => {
+		const gaps = new Map<PartyId, InsuranceField[]>();
+		const data = this.resource.data;
+		if (!this.insuranceOnly || !this.checksReady || !data) return gaps;
+		const payers = this.#workspace.session.can('contacts.read') ? data.payers : null;
+		for (const { client } of data.rows) {
+			const known = payers?.has(client.id) ?? null;
+			const fields = clientInsurance(client.aggregate.facets.client, known)
+				.filter((item) => !item.complete)
+				.map((item) => item.key);
+			if (fields.length) gaps.set(client.id, fields);
+		}
+		return gaps;
+	});
 
 	get catalog(): LabelCatalog | null {
 		return this.resource.data?.catalog ?? null;
 	}
 
-	get rows(): ClientRow[] {
+	readonly #matching = $derived.by(() => {
 		const query = this.search.trim().toLowerCase();
+		const filtered = this.orderFilter !== 'all' && this.checksReady;
+		const orderEnd = (row: ClientRow) => this.reviews.get(row.client.id)?.status.order?.validUntil ?? '';
 		const byId = this.catalog?.byId;
 		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
 		return (this.resource.data?.rows ?? [])
 			.filter(
 				(row) =>
+					(!filtered || this.reviews.has(row.client.id)) &&
+					(!this.insuranceOnly || !this.checksReady || this.insuranceGaps.has(row.client.id)) &&
 					(this.status === 'current' ? row.status !== 'ended' : row.status === this.status) &&
 					(this.labels.length === 0 || matchesLabels(row.client.party.labels, this.labels, groupOf)) &&
 					(!query || `${row.client.name} ${row.client.care.address?.city ?? ''}`.toLowerCase().includes(query)),
 			)
-			.sort((left, right) => byPartyName(left.client, right.client));
+			.sort(
+				(left, right) =>
+					(filtered ? orderEnd(left).localeCompare(orderEnd(right)) : 0) || byPartyName(left.client, right.client),
+			);
+	});
+
+	readonly unplanned = $derived(this.#matching.filter((row) => row.status === 'active' && row.next === null));
+
+	get rows(): ClientRow[] {
+		return this.withoutNextVisit ? this.unplanned : this.#matching;
 	}
 }
 
 /** A client's file: care documentation and visits. */
 export class ClientFileModel {
+	readonly orders: CareOrders;
 	readonly resource: Resource<{
 		client: PartyView;
 		status: ClientStatus;
@@ -101,6 +210,7 @@ export class ClientFileModel {
 	constructor(workspace: Workspace, id: PartyId) {
 		this.#workspace = workspace;
 		this.#id = id;
+		this.orders = new CareOrders(workspace, id);
 		this.resource = new Resource(
 			workspace.db,
 			[...partyTableNames, 'appointments', 'notes', 'visitNeeds'],

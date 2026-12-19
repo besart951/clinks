@@ -118,6 +118,19 @@ describe('contact points of a party', () => {
 		);
 	});
 
+	it('edits a single contact value without changing the context or primary flag', async () => {
+		await add({ channel: 'email', context: 'billing', value: 'first@example.ch', label: 'Büro' });
+		const point = pointOf('first@example.ch');
+		assert.ok(model.valueError(point, 'falsch'));
+		assert.equal(model.valueError(point, 'new@example.ch'), null);
+		await model.saveValue(point, 'new@example.ch');
+		const changed = pointOf('new@example.ch');
+		assert.equal(changed.id, point.id);
+		assert.equal(changed.context, 'billing');
+		assert.equal(changed.label, 'Büro');
+		assert.equal(changed.isPrimary, true);
+	});
+
 	it('starts a new entry as an e-mail in the context that fits the party', async () => {
 		model.editor.add();
 		assert.deepEqual(model.editor.draft, { channel: 'email', context: 'private', value: '' });
@@ -321,6 +334,16 @@ describe('addresses of a party', () => {
 			() => env.view(partyId),
 			() => [],
 		);
+	});
+
+	it('preserves the existing address when editing its parts inline', async () => {
+		const address = model.rows[0]!.entry;
+		const changed = { ...home, street: 'Rainweg' };
+		assert.equal(model.valueError(address, changed), null);
+		await model.saveValue(address, changed);
+		assert.equal(model.rows.length, 1);
+		assert.equal(model.rows[0]!.entry.id, address.id);
+		assert.equal(env.view(partyId).contactable.address?.street, 'Rainweg');
 	});
 
 	it('adds a billing address that invoices use, while visits keep the home address', async () => {

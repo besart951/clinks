@@ -137,7 +137,7 @@
 					</div>
 				</div>
 				{#each model.fields as field (field)}
-					<div class="contents {model.same(field) ? 'opacity-60' : ''}">
+					<div class="contents">
 						<div class="flex min-w-0 justify-start">{@render side(field, kept, 'left')}</div>
 						<!-- Dropping is the pointer shortcut; the arrows on both sides do the same by click or keyboard. -->
 						<div>

@@ -118,7 +118,7 @@
 </script>
 
 <nav aria-label={workspace.t('ui.ws.documents.tree')}>
-	<ul class="grid gap-0.5">
+	<ul class="grid grid-cols-1 gap-0.5">
 		<li>
 			<div
 				class={row}
@@ -254,7 +254,7 @@
 						{#if current}<FolderOpen class="size-4 shrink-0 text-amber-500" />{:else}<FolderIcon
 								class="size-4 shrink-0 text-amber-500"
 							/>{/if}
-						<span class="truncate">{folder.name}</span>
+						<span class="truncate" title={folder.name}>{folder.name}</span>
 					</button>
 				{/if}
 				{#if canWrite && !(draft?.kind === 'rename' && draft.folder.id === folder.id)}
@@ -296,7 +296,7 @@
 					)}{/if}
 			</div>
 			{#if open && (children.length > 0 || creatingIn(folder.id))}
-				<ul class="grid gap-0.5">{@render branch(folder.id, depth + 1)}</ul>
+				<ul class="grid grid-cols-1 gap-0.5">{@render branch(folder.id, depth + 1)}</ul>
 			{/if}
 		</li>
 	{/each}

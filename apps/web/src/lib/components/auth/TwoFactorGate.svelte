@@ -42,7 +42,7 @@
 			<p role="status">{workspace.t('ui.ws.auth.two_factor_gate_done')}</p>
 			{#if model.recoveryCodes.length}
 				<p class="text-sm">{workspace.t('ui.ws.settings.recovery_codes')}</p>
-				<pre class="bg-muted rounded-lg p-3 text-sm">{model.recoveryCodes.join('\n')}</pre>
+				<pre class="bg-muted max-w-full overflow-x-auto rounded-lg p-3 text-sm">{model.recoveryCodes.join('\n')}</pre>
 			{/if}
 			<Button class="w-full" onclick={() => (open = false)}>
 				{workspace.t('ui.ws.auth.two_factor_gate_continue')}
@@ -66,6 +66,7 @@
 			>
 				<Input
 					id="gate-code"
+					class="h-10 font-mono text-base tracking-widest tabular-nums"
 					name="code"
 					inputmode="numeric"
 					autocomplete="one-time-code"

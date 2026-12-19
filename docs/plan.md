@@ -4,32 +4,97 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Kompakte Kontaktdetails mit aufklappbaren Karten, direkter Bearbeitung, Kopieren und rollenabhängiger Versicherung. [#574](https://github.com/besart951/clinks/issues/574)
+- [x] Kontakte, Spitex und Physio · Telefon, Mobilnummer, E-Mail und Versichertennummer einzeln kopieren. Maskierte Werte erst nach dem Einblenden kopieren. [#674](https://github.com/besart951/clinks/issues/674)
+- [x] Kopieren in Kontakt, Physio und Spitex bestätigt nur den letzten Versuch und verwirft verspätete Rückmeldungen. [#742](https://github.com/besart951/clinks/issues/742)
+- [x] Pflegeakte mit fünf einheitlichen Detailkarten und rollenabhängigen Aktionen im Kartenkopf. [#594](https://github.com/besart951/clinks/issues/594)
+- [x] Vertragsbibliothek für Spitex und Physio mit zweisprachigen Mustern, Aufnahmepaketen, Personalvorlagen und geprüften Angaben beim Ausstellen. [#573](https://github.com/besart951/clinks/issues/573)
+- [x] Spitex · Verordnungen je lokalem Einsatztag prüfen, jedes genutzte Monatskontingent einmal zählen und Lücken beim Abschluss ausweisen. [#658](https://github.com/besart951/clinks/issues/658)
+- [x] Spitex · Resttage, letzte Gültigkeit, künftige und abgelaufene Verordnungen in der Klientenakte mit Tageswechsel in Mandantenzeit. [#659](https://github.com/besart951/clinks/issues/659)
+- [x] Spitex · Aktive Fälle mit bald endender, abgelaufener oder fehlender Verordnung filtern und nach dem Aktenbesuch zur Auswahl zurückkehren. [#660](https://github.com/besart951/clinks/issues/660)
+- [x] Klientenliste mit kombinierbarer Versicherungsprüfung, direkten Wegen zur Akte und erneuter Prüfung nach der Rückkehr. Bei Tiers payant zählt ausschliesslich die Beziehung «Krankenkasse» (`insurer`). [#672](https://github.com/besart951/clinks/issues/672)
+- [x] Webdesign · Neutrale Flächen und besser lesbare Begleittexte im Dunkelmodus. [#580](https://github.com/besart951/clinks/issues/580)
 - [x] [Spitex-Handbuch](spitex-handbuch/README.md) für die Betriebsleitung mit bebilderten Abläufen, Schnellübersicht und vier Checklisten. [#571](https://github.com/besart951/clinks/issues/571)
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
+- [x] Firmeneinstellungen mit ausgewogenen Detailkarten und Kopieren für MWST-Nummer, IBAN und QR-IBAN. [#603](https://github.com/besart951/clinks/issues/603)
+- [x] [Webinventar](design-system/web-inventar.md) mit Zuständigkeiten für 72 Routen, Widget und Dialoge. [#579](https://github.com/besart951/clinks/issues/579)
 - [x] [Mobile App](../apps/mobile/README.md) mit Tagesübersicht, Einsatzakte, Zeit, Aufgaben, Scan, lokalem Diktat, Teamchat, Gerätefreigabe und optionalem Push. [#567](https://github.com/besart951/clinks/issues/567)
+- [x] Webdesign · Seitenüberschriften umbrechen und Platz für Schliessen und Dialogaktionen sichern. [#583](https://github.com/besart951/clinks/issues/583)
+- [x] Profil und Datenschutz mit kompakter Gruppierung und geprüften Fehlermeldungen für Passwort und Zwei-Faktor-Anmeldung. [#604](https://github.com/besart951/clinks/issues/604)
 - [x] Mobile App nach SOLID aufgeteilt, Gerätekopplung mit Bestätigung, Push-Wiederanmeldung ohne Verlust, Chatverlauf pro Unterhaltung, Sollzeitabgleich und Verordnungsprüfung mit Regressionstests. [#567](https://github.com/besart951/clinks/issues/567)
+- [x] Kalender · Parallele Termine in engen Wochenspalten mit Uhrzeit, Namen und Zuständigkeit zur Auswahl öffnen. [#586](https://github.com/besart951/clinks/issues/586)
 - [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.
+- [x] Spitex · Zeit am Handy direkt über der Liste erfassen, Entwurf beim Umklappen und beim Breitenwechsel erhalten. [#587](https://github.com/besart951/clinks/issues/587)
 - [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App.
+- [x] Spitex · Anzahl, Dauer und offene Einsätze im Tagesplan für die angezeigten Mitarbeitenden zusammenfassen. [#668](https://github.com/besart951/clinks/issues/668)
+- [x] Spitex · Tagesplan mit gewähltem Datum, Personenfilter und Tätigkeit als mehrseitiges PDF drucken. Eigene Einsätze bleiben auf freigegebene Wochen beschränkt. [#677](https://github.com/besart951/clinks/issues/677)
+- [x] Spitex · Offene Einsätze auch bei eingeklappter Liste zählen und Zuweisung am Handy freihalten. [#591](https://github.com/besart951/clinks/issues/591)
+- [x] E-Mail-Einstellungen mit kompaktem Versandstatus, offenen Domainprüfungen und direkten Aktionen je Bereich. [#605](https://github.com/besart951/clinks/issues/605)
 - [x] [Mobiler Prototyp](prototypes/clinks-mobile-app.html) mit simuliertem 2FA-Zahlenabgleich, App-Sperre, Gerätekopplung und Wiederherstellung, Push-Mitteilungen, Sitzungen, Aufgaben, Dokumenten- und QR-Scan, Sprachnotizen und Teamchat mit Einsatzübergabe.
 - [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
+- [x] Spitex · Aktive Klient:innen ohne nächsten Einsatz in der gefilterten Liste zählen und anzeigen. [#667](https://github.com/besart951/clinks/issues/667)
+- [x] Spitex · Nächsten Einsatz vor Adresse und weitere Merkmale aufklappbar anzeigen. [#593](https://github.com/besart951/clinks/issues/593)
 - [x] [CRUD-Abläufe auf Windows und Mobilgeräten](ops/crud-ablaufpruefung.md) mit Entwurfsschutz, passenden Rollen und auffindbaren Ausgaben. [#564](https://github.com/besart951/clinks/issues/564)
+- [x] Online-Buchung mit Link und Status zuerst, QR-Code und Einbettung unter «Teilen». [#606](https://github.com/besart951/clinks/issues/606)
+- [x] Spitex · Offene Monatsabschlüsse und ausstehende Begründungen vor den aufklappbaren KLV-Kategorien anzeigen. [#595](https://github.com/besart951/clinks/issues/595)
 - [x] [Betriebsgrenzen der Synchronisation](ops/sync-betrieb.md) für debi, lokale Rücknahme des Rollenprofils und Entscheid für TypeScript. [#555](https://github.com/besart951/clinks/issues/555)
+- [x] Webdesign · Dialog mit ungültiger PLZ in beiden Themes auf Kontrast, Fokus und Bildabweichungen prüfen. [#584](https://github.com/besart951/clinks/issues/584)
+- [x] Merkmalgruppen und Tarifpositionen durchsuchen und vollständige Gruppen per Tastatur sortieren. [#607](https://github.com/besart951/clinks/issues/607)
 - [x] [Kapazität der Synchronisation](ops/sync-kapazitaet.md) unter gemischter Last und bei gleichzeitiger Wiederverbindung mit festen Abbruchkriterien prüfen. [#554](https://github.com/besart951/clinks/issues/554)
+- [x] Physio · Hinweis und Liste auf dieselben Personen mit geplantem Termin eingrenzen. [#596](https://github.com/besart951/clinks/issues/596)
+- [x] Physio · Gültige Verordnungen mit 0–2 verbleibenden Sitzungen unabhängig vom nächsten Termin filtern, zählen und direkt öffnen. [#676](https://github.com/besart951/clinks/issues/676)
 - [x] [PostgreSQL-Kosten der Synchronisation](ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
+- [x] Finanzen · Verzugstage nach offenem Betrag im Mandanten berechnen, sortieren und nach dem Öffnen eines Belegs zur gefilterten Auswahl zurückkehren. Gutschriften von Forderungen und Mahnungen ausnehmen. [#679](https://github.com/besart951/clinks/issues/679)
+- [x] Zeiterfassung · Fehlende Arbeitszeiten und offene Stempelungen pro Woche und Person prüfen, direkt zum Tag springen und halbe Abwesenheitstage ergänzen. [#671](https://github.com/besart951/clinks/issues/671)
+- [x] Spitex · Erledigte Pflegeeinsätze ohne verknüpften Bericht prüfen, unklare Zuordnungen erkennen und den Bericht direkt am Einsatz nachtragen. [#670](https://github.com/besart951/clinks/issues/670)
+- [x] Spitex · Nach 24 Stunden eine private Aufgabe für einen eindeutig fehlenden Pflegebericht anlegen, bei Wechsel neu zuweisen und nach Bericht oder Storno schliessen. [#687](https://github.com/besart951/clinks/issues/687)
+- [x] Spitex · Beobachtung, Massnahme und Verlauf am Cursor in Pflegeberichte einfügen, im Entwurf korrigieren und erst beim Speichern übernehmen. [#675](https://github.com/besart951/clinks/issues/675)
+- [x] Spitex · Erledigte KLV-Einsätze ohne Leistungsnachweis im gewählten Monat finden und offene Nachweise direkt erfassen. [#669](https://github.com/besart951/clinks/issues/669)
+- [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)
+- [x] Monat und Statusfilter als Excel-Datei mit KLV-Minuten, Beträgen und ausgewiesener Rundungsdifferenz für die Leitung. [#666](https://github.com/besart951/clinks/issues/666)
+- [x] Auswertungen · Fakturierten Umsatz anhand eindeutiger Klientenbezüge und Belege aufschlüsseln, Ungeklärtes gesondert zählen. [#682](https://github.com/besart951/clinks/issues/682)
+- [x] Spitex · Excel vergleicht Anzahl und geplante Minuten pro Person mit denselben Einsätzen wie das Detailblatt. [#678](https://github.com/besart951/clinks/issues/678)
+- [x] Spitex · Restminuten pro KLV-Kategorie und insgesamt mit Überzug und fehlender Verordnung in den Monatsleistungen. [#661](https://github.com/besart951/clinks/issues/661)
+- [x] KLV-Verbrauch mit beschrifteten Balken je Kategorie, begrenzter Länge bei Überzug und Text bei fehlendem Soll. [#662](https://github.com/besart951/clinks/issues/662)
+- [x] Spitex · In der Monatsliste den dringendsten KLV-Hinweis zeigen, im Detail die Stufen 80, 90, 100 Prozent und den Überzug je Kategorie kennzeichnen. [#663](https://github.com/besart951/clinks/issues/663)
+- [x] Spitex · Folgeverordnungen als neue Entwürfe prüfen, mit eigener Laufzeit und neuen Positionen speichern und abgeschlossene Leistungen schützen. [#664](https://github.com/besart951/clinks/issues/664)
+- [x] Spitex · Unvollständige Akten zeigen die noch offenen Angaben und führen zur passenden Karte. Versicherung und verordnete Pflege werden nach Zugriffsrecht und Einsatzdatum geprüft. [#673](https://github.com/besart951/clinks/issues/673)
+- [x] Spitex · Interne 30-Tage-Erinnerung je Verordnung mit täglichem Lauf in der Mandantenzeit, Folgeprüfung und erneutem Rechteabgleich vor dem Öffnen. [#686](https://github.com/besart951/clinks/issues/686)
+- [x] Dokumentenspeicher mit serverseitiger Belegung und Dateigrenze, Abo und Videothek mit getrennten Einstellungsgruppen. [#608](https://github.com/besart951/clinks/issues/608)
+- [x] Detailkarten mit Icon, Titel, Zähler, Werkzeugen und gemerktem Öffnungszustand im gemeinsamen Akkordeon. [#581](https://github.com/besart951/clinks/issues/581)
 - [x] [Rollenabhängige Sync-Abos](ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)
+- [x] Direkte Feldbearbeitung mit Tab und Umschalt+Tab auch in Attributlisten ausserhalb der Kontakte. [#582](https://github.com/besart951/clinks/issues/582)
+- [x] Plattformverwaltung mit responsiven Mandantenzeilen, bestätigtem Supportzugang und lesbarem Fehlerprotokoll. [#609](https://github.com/besart951/clinks/issues/609)
 - [x] [Aufgaben, Kontakte und Mandantenwechsel](ops/ablaufpruefung-551.md) auf Desktop und Handy geprüft. Neue Karten sichtbar machen, gelöschte Akten schliessen und ausstehende Änderungen nach Offline-Neuladen schützen. [#551](https://github.com/besart951/clinks/issues/551)
+- [x] Statusspalten auf dem Handy in voller Breite, Aufgabenfilter hinter der gemeinsamen Filtertaste. [#599](https://github.com/besart951/clinks/issues/599)
 - [x] [Datenbedarf für die Synchronisation](ops/sync-bedarf.md) pro Rolle, Modul und Offline-Ablauf mit Abgleich gegen die PowerSync-Regeln. [#550](https://github.com/besart951/clinks/issues/550)
+- [x] Rechnungsliste mit hervorgehobenem Betrag und Fälligkeit sowie kompakten Zeilen bei wenig Platz. [#611](https://github.com/besart951/clinks/issues/611)
+- [x] Gewähltes Datum in Monatsraster und Liste markieren und Terminzeiten mit Ende vorlesen. [#597](https://github.com/besart951/clinks/issues/597)
 - [x] Isolierter Lasttest mit 100 Sitzungen, zwei PowerSync-Profilen und Ressourcenmessung je Dienst. [#549](https://github.com/besart951/clinks/issues/549)
+- [x] Terminzeit und Konflikte zu Beginn des Dialogs, Abbruch und Neustart der Einsatzserie geprüft. [#598](https://github.com/besart951/clinks/issues/598)
+- [x] Rechnungsdetail auf dem Handy mit Empfänger, Fälligkeit und offenem Betrag vor der Originalvorschau. [#612](https://github.com/besart951/clinks/issues/612)
 - [x] Rechnungssuche vom Listenende erreichen, Namen in kurzen Terminen priorisieren und bei einer Zugriffssperre Rolle und Abgleich lokal anzeigen. [#538](https://github.com/besart951/clinks/issues/538)
+- [x] API-Browsertests starten jede Anmeldung in einem frischen Kontext und warten auf den Abschluss der Weiterleitungen bei Registrierung und Geräteanmeldung. [#747](https://github.com/besart951/clinks/issues/747)
+- [x] Browserprüfung · Beim Wiederöffnen der Dokumentvorschau die Versionsliste gezielt schliessen und das Ausblenden abwarten. [#757](https://github.com/besart951/clinks/issues/757)
+- [x] Browserprüfung · Vor dem erneuten Öffnen der Planungsnotizen auf beiden Geräten die Startseite und das Schliessen des alten Boards prüfen. [#766](https://github.com/besart951/clinks/issues/766)
+- [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
+- [x] Rechnungseditor mit zwei direkten Vorschlägen, aufklappbarer Auswahl und geprüftem Entwurfsschutz. [#613](https://github.com/besart951/clinks/issues/613)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
 - [x] Schlankes Deployment für codelinks.clinks.ch mit gemeinsamem Caddy, isoliertem Einweg-Runner auf zep und eigenen Ressourcenlimits, Sicherungen und Rücknahme auf debi. [#536](https://github.com/besart951/clinks/issues/536)
+- [x] Teamliste · Rolle unter dem Namen und direkter Sprung zu offenen Einladungen mit Anzahl. [#602](https://github.com/besart951/clinks/issues/602)
+- [x] Zahlungseingang mit umbrechenden Zuordnungen, aktuellem Importstatus und schmaler Ausgabenerfassung. [#614](https://github.com/besart951/clinks/issues/614)
 - [x] Nachprüfung mit Playwright und Android-Emulator. Datum und Zeit beim Bearbeiten zuerst, ganze Tage mit Wochensteuerung, erkennbare Filter, vier sichtbare Finanzansichten und Rollenprüfung nach Mandantenwechsel. Flutter synchronisiert mit der aktiven Mandantensitzung und unterscheidet den ersten Abgleich von einem leeren Verzeichnis. [#534](https://github.com/besart951/clinks/issues/534)
+- [x] Rollen · Geschützten Zugriff im Kopf anzeigen und aktive Rechtefilter mobil bündeln. [#601](https://github.com/besart951/clinks/issues/601)
 - [x] Playwright-Rundgang auf Desktop und Handy. Praxiserstellung in der Demo repariert, Passwortwechsel geführt, Rollenentwürfe geklärt und Start, Kontakte, Kalender sowie Rechnungen übersichtlicher dargestellt. [#532](https://github.com/besart951/clinks/issues/532)
 - [x] Gemeinsame Landingpage und getrennte Anwendungen unter `www.clinks.ch` und `codelinks.clinks.ch` auf debi.
 - [x] Berechtigungen, Sitzungen und Warteschlangen nachgeprüft sowie Buchungs-, Medien- und Vertragsabläufe korrigiert.
 - [x] Parallelbetrieb von zwei isolierten Runnern auf zep und stabile Konfigurationspfade für PowerSync.
 - [x] Dokumente direkt oder bei Bedarf über die API übertragen, mit Fortschritt, Duplikatprüfung, Mandantenlimit und Papierkorb. [#542](https://github.com/besart951/clinks/issues/542)
+- [x] Buchhaltung und Auswertungen mit abgestimmten Titeln, lesbaren Kennzahlen und geprüftem Jahres-Export. [#615](https://github.com/besart951/clinks/issues/615)
+- [x] Klientenakte · Einsatz und Zugang im Überblick, Verordnung und Stammdaten vor Planung und Pflegebericht. [#588](https://github.com/besart951/clinks/issues/588)
 - [x] Rücksicherung mit den ursprünglichen PostgreSQL-Rollen, überprüften Mitgliedschaften und Migrationen auf einem isolierten Prüfcluster. [#540](https://github.com/besart951/clinks/issues/540)
+- [x] Physio · Kompakte Übersicht mit Verordnungsaktion und offenen Rechnungsbeträgen für Berechtigte. [#589](https://github.com/besart951/clinks/issues/589)
+- [x] Dokumente mit kompakter Ordnerauswahl, umbrechenden Pfaden und begrenzter Breite des Ordnerbaums. [#616](https://github.com/besart951/clinks/issues/616)
 - [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.
 - [x] Im API-Browsertest Web-Build und Vorbereitung der Testdatenbanken gleichzeitig starten.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.
@@ -44,6 +109,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 
 - [x] Persönliche Übungen und Teamschulungen mit bestätigter Identität, Ablauf, Widerruf und gespeicherter Wiedergabeposition bereitstellen. [#232](https://github.com/besart951/clinks/issues/232)
 - [x] Persönliche Medienzugänge mit Einmalcode oder bestehendem Konto und getrennte Spitex-Teamzugänge. [#231](https://github.com/besart951/clinks/issues/231)
+- [x] Vertragsbibliothek mit mehr Platz für Vorlagen, zugänglicher Vorschau und direktem Sprung zu Layout und Versand. [#617](https://github.com/besart951/clinks/issues/617)
 - [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
 
 - [x] Anbieterseitig bestätigte Medienzahlungen im isolierten Testbetrieb mit Abgleich, Erstattung und Ablauf. [#234](https://github.com/besart951/clinks/issues/234)
@@ -51,6 +117,10 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] CHF-Videoangebote je Bereich mit unveränderlichen Paketfassungen und geprüftem Verkaufsprofil. [#233](https://github.com/besart951/clinks/issues/233)
 
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
+- [x] Spitex-Startseite mit gut lesbaren Einsatzdetails, einheitlichen Kartentiteln und dauerhaft ausblendbarer Einrichtung. [#619](https://github.com/besart951/clinks/issues/619)
+- [x] Start · Offene Spitex-Abrechnung je Klient mit Anzahl und direktem Aufruf der erledigten Einsätze für berechtigte Personen. [#680](https://github.com/besart951/clinks/issues/680)
+- [x] Spitex · Einsätze pro Klient und Zeitraum mit Nachweisen und Monatsstatus prüfen, im Entwurf übernehmen und gegen Doppelverrechnung schützen. [#681](https://github.com/besart951/clinks/issues/681)
+- [x] Rechnungsentwurf · Wiederkehrende Positionen pro Empfänger mit letztem Preis und MWST vor der Übernahme zeigen. Bei Tarifen zählt der aktuelle Katalog. [#685](https://github.com/besart951/clinks/issues/685)
 
 ## Goal and guardrails
 
@@ -279,20 +349,26 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Aufräumen nach dem Architektur-Review ([#283](https://github.com/besart951/clinks/issues/283)): Domain-Typen nach Fachbereich statt in `types.ts`, ohne Importzyklen (Prüfung in `pnpm verify`); Abnahme-Skripte der Videothek unter `tools/media-pilot`; TimeGrid, Kalenderseite, Physio-Akte und Tourenplan in Komponenten und Modelle aufgeteilt.
 - [x] Ankunftsfenster als Orientierung ([#491](https://github.com/besart951/clinks/issues/491)): Ein Einsatz landet beim Ziehen dort, wo er losgelassen wird, auch vor oder nach dem Fenster; die Vorschau sagt «ausserhalb».
 - [x] Zwei-Faktor-Pflicht pro Mandant ([#507](https://github.com/besart951/clinks/issues/507)): Schalter unter Einstellungen › Team; ohne zweiten Faktor trägt das Zugangstoken keinen Mandanten, die App führt durch die Einrichtung. Abschalten des eigenen Faktors ist gesperrt, solange ein Mandant ihn verlangt.
+- [x] Webreview · Seiten, Buchungswidget und Dialoge im Webinventar mit Desktop- und Mobilansicht nachführen und neue Fundstellen automatisch melden. [#635](https://github.com/besart951/clinks/issues/635)
 - [x] Rate-Limits in Postgres ([#508](https://github.com/besart951/clinks/issues/508)): `auth.rate_limits` (unlogged) statt Speicher des Prozesses; Zähler überleben Neustarts und gelten über mehrere API-Instanzen. `enforceRateLimit` ist asynchron.
 - [x] Kein Schlüsselwechsel für `STORAGE_SECRET_KEY` vor dem Produktivbetrieb ([#509](https://github.com/besart951/clinks/issues/509), [#515](https://github.com/besart951/clinks/issues/515)): Der Schlüsselring aus #509 ist wieder entfernt, ein neuer Schlüssel macht Versiegeltes unlesbar. Vor dem ersten echten Wechsel neu planen.
 - [x] Zugriffsprotokoll ([#510](https://github.com/besart951/clinks/issues/510)): Das Öffnen einer Patienten- oder Klientenakte steht als `party.opened` in der Aktivität, höchstens einmal pro Person und Akte in 30 Minuten; offline geöffnete Akten werden nachgemeldet.
+- [x] Webreview · Terminraster und Suche mit der Tastatur bedienen, Vorschauen im Sichtbereich halten, Kontraste und Touchflächen verbessern. [#636](https://github.com/besart951/clinks/issues/636)
 - [x] Fehlerprotokoll ([#511](https://github.com/besart951/clinks/issues/511)): Die Web-App meldet unbehandelte Fehler ohne Personen- und Mandantenbezug an `POST /client-errors`; der Betreiber sieht sie gebündelt unter `/#/admin`.
 - [x] Betriebshandbuch und Dependabot ([#512](https://github.com/besart951/clinks/issues/512)): [docs/ops/betrieb.md](ops/betrieb.md) für fehlerhafte Migration, Ausfall, Schlüssel und Verdacht auf Zugriff; wöchentliche Aktualisierungsvorschläge.
 - [x] Komponenten-Wächter in `pnpm verify` ([#475](https://github.com/besart951/clinks/issues/475)): höchstens 4 Props, 8 Zustandsfelder und 400 Zeilen pro Komponente; heutige Ausnahmen als Liste, die nur schrumpfen darf.
+- [x] Newsletter-Anmeldung, Einwilligung, einmalige Bestätigung, abgelaufene Links und Abmeldung mit freiwilliger Rückmeldung. [#633](https://github.com/besart951/clinks/issues/633)
 - [x] Übungsredaktion nach Entwurf ([#305](https://github.com/besart951/clinks/issues/305)): Inhalte als Liste, Titel und Kurzanleitung direkt im Text, Sprache als Pille, Eigenschaften als Chips, Playlist-Reihenfolge per Ziehen (`SortableList`), Zugriff als Schalter mit Hilfe hinter dem «i» und abhängigen Optionen darunter; Lesende sehen den Entwurf als Text.
 - [x] Design nach Vorlage ([#457](https://github.com/besart951/clinks/issues/457)): Seitenleiste auf hellgrauer Fläche mit der aktiven Seite als Pille, getönten Badges und Testphase, Dunkel, Sprache und Person im Fuss; Seitenkopf in einer Zeile mit Beschreibung hinter dem «i»; Ansichten als Segment-Schalter; Kalender mit getönten Chips, Dichte statt Zoom, Blöcken nach Person mit Kürzel und Schalter «Physio | Spitex» neben dem Titel.
 - [x] Kalender als ein Ort für Termine, Einsätze und Aufgaben ([#443](https://github.com/besart951/clinks/issues/443)): Ansichten Kalender · Team · Liste · Board als Tabs, Zeitraum als eigener Schalter, Typ- und Filter-Chips, Zustand in der Adresse; Spitex-Tourenplan als «Team», eigene Einsätze in der Liste, Aufgaben als Chips und Kanban, Termin-Board nach Status; /spitex, /visits und /planner leiten um. [Ablauf](docs/product/kalender.md)
+- [x] Videothek mit lesbaren Angeboten, Medienkarten und zugänglicher Wiedergabe im Physio-Katalog und für das Spitex-Team. [#632](https://github.com/besart951/clinks/issues/632)
 - [x] UX-Audit Folgen ([#420](https://github.com/besart951/clinks/issues/420), [#421](https://github.com/besart951/clinks/issues/421)): Aufgaben, Termine und Redaktionseinträge für Lesende als Text statt gesperrter Formulare (`ValueList`); Sollzeit mit «gültig ab» als Verlauf je Person (`employee_target_times`), Zeitkonten, Lohnexport und Planung rechnen jeden Tag mit der dann gültigen Sollzeit.
 - [x] UX-Audit Phase 5 ([#345](https://github.com/besart951/clinks/issues/345)): ein Speichermodell (Einzelwerte sofort mit «Rückgängig», Gruppen mit Knopf); Mahnwesen als Zusammenfassung mit eigenem Verzugszins; Profil mit Angaben zuerst und aufklappbarem Passwort; Merkmale inline mit Ziehgriff; Abo als Kompaktkarte mit Vergleich auf Wunsch; Dokumentenspeicher mit empfohlener Option; Schalter immer rechts (`SwitchRow`); Finanzen › Buchhaltung und «Auswertungen» klar getrennt und gegenseitig verlinkt.
+- [x] Öffentliche Unterschrift mit Pflichtfeldführung, Zeichenfläche bei Drehung sowie Abschluss und sicher geleertem Empfangsbildschirm. [#631](https://github.com/besart951/clinks/issues/631)
 - [x] UX-Audit Phase 4 ([#344](https://github.com/besart951/clinks/issues/344)): Akten mit Zusammenfassung und einer Primäraktion, Listen mit FilterBar und Karten am Telefon, Rechnungseditor mit fester Aktionsleiste, Start mit gebündelten Hinweisen, Mail-Vorlagen mit Platzhalter-Chips, seltenere Seiten beruhigt; Kalender, Einsatzplanung und «Meine Einsätze» am Telefon mit einer Bedienzeile, Listen pro Person und Karten auf einen Blick; Spitex-Monate gesammelt abschliessen.
 - [x] UX-Audit Phase 3 ([#343](https://github.com/besart951/clinks/issues/343)): `fieldMode` als eine Stelle für bearbeitbar, Text oder verborgen (mit Selbstschutz für eigene Rolle, Sollzeit und letzten Administrator); Stift bei Bearbeitbarem, Read-only als Text; Pensum an Ort und Stelle; Team-Tabelle inline; «Nur Ansicht» im Seitenkopf.
 - [x] UX-Audit Phase 2 ([#342](https://github.com/besart951/clinks/issues/342)): Formate für AHV, Telefon (+41 als Standard, Ausland als E.164), CHF, Prozent, IBAN, GLN und ZSR in Domain, Formularen und Inline-Feldern; Adressen mit PLZ → Ort aus dem amtlichen Ortschaftenverzeichnis ([Quelle](docs/ops/plz-verzeichnis.md)); Fehler erst nach der Interaktion (`:user-invalid`) mit Formathinweis und Ansage.
+- [x] Rechnungen und Dateilinks mit geprüfter Vorschau, Download und klaren Hinweisen bei abgelaufener Freigabe. [#630](https://github.com/besart951/clinks/issues/630)
 - [x] UX-Audit Phase 1 ([#341](https://github.com/besart951/clinks/issues/341)): gemeinsame Bausteine FilterBar, ResponsiveTable, StatTile, Bereichslinks und Tabs mit Blende, Toggletip als Peek, EntrySection, RowActions und DangerZone, eine Optik für Auswahlfelder.
 - [x] UX-Audit Phase 0 ([#340](https://github.com/besart951/clinks/issues/340)): Termine und Einsätze nennen zuerst die Person, Badges nur für Abweichungen, Hilfetexte im ⓘ-Toggletip, Medien als eigener Navigationseintrag, Einstieg nach Rolle mit Rückweg aus «Kein Zugriff», Meldungen in der Handy-Leiste, Rechnungsvorschläge ohne Doppel.
 - [x] Issue-Prozess: Vorhaben, Phasen, Massnahmen und Entscheide als GitHub-Issues mit Meilensteinen und Abhängigkeiten; UX/UI-Audit als Vorhaben #339 erfasst. [Ablauf](docs/ops/issues.md)
@@ -304,32 +380,44 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Online-Buchung · Einstellungen als Karten mit Erklärung, Status- und QR-Spalte daneben (auf dem Handy oben), Einheiten im Feld, Regeln als Satz, Benachrichtigungsadressen als Chips; der Aktiv-Schalter speichert sofort.
 - [x] Spitex · Pflegedokumentation: Medikationsplan, Pflegeziele, Vitalwerte mit Grenzwerten und Verlauf, Wunddokumentation und Pflegebericht; Vitalwerte im Einsatz auf dem Handy. [#325](https://github.com/besart951/clinks/issues/325)
 - [x] Physio-Abrechnung · Tarifstruktur 2026 mit Taxpunktwerten pro Kanton, Prüfung vor dem Stellen, generalInvoice-5.0-XML und Rückforderungsbeleg mit QR-Zahlteil; Tiers payant bis zum Vermittler gesperrt. [#326](https://github.com/besart951/clinks/issues/326)
+- [x] Online-Buchung · Behandlung, Kalender und Bestätigung als kompakte Karten mit Firmenfarbe, schmaler Einbettung und dunkler Ansicht. [#629](https://github.com/besart951/clinks/issues/629)
 - [x] Auswertungen · Umsatz, Debitoren nach Alter, Auslastung pro Person, nicht verrechnete Termine und Überfällige mit XLSX-Export. [#323](https://github.com/besart951/clinks/issues/323)
+- [x] Auswertungen · Monatsumsatz mit Vormonat und Vorjahresmonat in CHF und Prozent vergleichen. Im laufenden Monat gilt der gleiche Stichtag, bei kürzeren Monaten deren Ende. [#683](https://github.com/besart951/clinks/issues/683)
+- [x] Ersteinrichtung und Zugang · Einladung und Ablauf, Zweitfaktor, Rückkehr aus ungültigen Codes, Passwortlink und Fokus je Schritt geprüft. [#628](https://github.com/besart951/clinks/issues/628)
 - [x] Spitex · Leistungen pro Einsatz gegen die ärztliche Verordnung erfassen, KLV-Minuten pro Monat auswerten und den Monat mit Begründung abschliessen. [#324](https://github.com/besart951/clinks/issues/324)
 - [x] Zeiterfassung · Konten mit Überzeit-Saldo, Ferien, Feiertagen des Arbeitskantons und Lohnexport als CSV. [#322](https://github.com/besart951/clinks/issues/322)
 - [x] Zeiterfassung · Tagesdetails einer Person als Seitenleiste mit Freigeben und Zurückgeben. [#320](https://github.com/besart951/clinks/issues/320)
 - [x] Zeiterfassung · Team-Freigabe in festen Spalten (Ist/Saldo, Status, Aktionen) mit Spaltenköpfen. [#316](https://github.com/besart951/clinks/issues/316)
+- [x] Anmeldung und Registrierung · Kontrastreiche Zugangskarte mit Passwortanzeige und fokussierten Feldfehlern, Demo-Konten bei Bedarf. [#627](https://github.com/besart951/clinks/issues/627)
 - [x] Zeiterfassung · Freigeben im Team-Tab als beschrifteter Button statt Haken-Quadrat. [#314](https://github.com/besart951/clinks/issues/314)
 - [x] Zeiterfassung · Stempeluhr, Tageszeiten mit ArG-Pausenhinweis, Wochenabgabe und Team-Freigabe. [#312](https://github.com/besart951/clinks/issues/312)
 - [x] Audit-Fehler auf main behoben: PDF-Versiegelung, Posteingang, Medien-Worker, Plan-Desk, Sync-Stücke, Checkout-Fenster, Rate-Limiter, Gast-Dialoge, DOCX-Kodierung, Tabs. [#310](https://github.com/besart951/clinks/issues/310)
+- [x] Meldungen, Aktivität und Hilfe · Lesestatus und Zeitangaben abgesetzt, lange Einträge umgebrochen, leere Suche zurücksetzbar, Fragen mit Tastatur aufklappbar. [#625](https://github.com/besart951/clinks/issues/625)
 - [x] Termin erfassen: Art, Status und Leistung per Klick, Schnellwahl für die Tätigkeit, Dauer-Chips, Einsatzort von der Klientin, Überschneidungen im Kopf und Zusammenfassung im Fuss. [#303](https://github.com/besart951/clinks/issues/303)
 - [x] Dokumente: Ordnergrössen im Baum als rechtsbündige Spalte, in KB, MB oder GB. [#301](https://github.com/besart951/clinks/issues/301)
 - [x] Dokumente: Schnellzugriff, Ordnerbaum mit Anzahl und Grösse je Ordner, Speicherkarte mit Belegung nach Ordner, Typfilter. [#297](https://github.com/besart951/clinks/issues/297)
+- [x] Kampagnen · Inhalt, Vorschau, Empfänger und Freigabe gegliedert, lokale Planungszeit und fehlende Angaben geprüft. Vorlagen mobil lesbar. [#624](https://github.com/besart951/clinks/issues/624)
 - [x] Vorlageneditor: Unterzeichnende mit Feldern per Klick, Unterschriften-Übersicht unter dem Blatt, Gültigkeit als Auswahl, Inspektor haftet unter der Leiste. [#296](https://github.com/besart951/clinks/issues/296)
 - [x] Rechnungseditor: Blatt auf abgesenkter Fläche, Inspektor mit eigener Scrollfläche, IBAN direkt hinterlegbar, Positionen kompakt mit Vorschlägen. [#295](https://github.com/besart951/clinks/issues/295)
 - [x] Planner: Das Aufgabenfenster sperrt die Seite auf dem Desktop nicht mehr; angedockt ist die Breite verstellbar und das Board rückt zur Seite. [#293](https://github.com/besart951/clinks/issues/293)
+- [x] Mail · Unterhaltungen mit aufklappbaren Nachrichten und lesbaren Adressen, kompakter Editor mit sichtbaren Aktionen und geprüfter Entwurfswiederherstellung. [#623](https://github.com/besart951/clinks/issues/623)
 - [x] Ein sichtbar gewordenes Skeleton bleibt mindestens 400 ms stehen; Antworten unter 300 ms erscheinen ohne Wartezeit. [#289](https://github.com/besart951/clinks/issues/289)
 - [x] Skeletons erscheinen erst nach 300 ms und blenden dann ein; schnelle Antworten zeigen keine Ladeanzeige. [#287](https://github.com/besart951/clinks/issues/287)
 - [x] Verträge: Vorlagen als Karten mit Vorschau der ersten Zeilen (Liste und «Vertrag erstellen»), Kopier-Icon im Feld des Unterschriftslinks, «Erinnern» und «Link widerrufen» als Icon-Knöpfe. [#285](https://github.com/besart951/clinks/issues/285)
+- [x] Mobile Zeiterfassung mit aufklappbaren Tagesdetails direkt unter der gewählten Wochenzeile und Rückkehr per Escape. [#622](https://github.com/besart951/clinks/issues/622)
 - [x] Dokumente: Versionen, Kontaktverknüpfung und Namensdialog als eigene Komponenten; die Seite hält noch 8 Zustandsfelder. [#282](https://github.com/besart951/clinks/issues/282)
 - [x] Feinschliff aus dem Seitendurchgang: Felder auf dem Handy mit Label über dem Wert, Abo-Knöpfe auf einer Höhe, Aktivitätsfilter paarweise, Passwortformular mit eigener Knopfzeile, lesbare Demo-Mails. [#275](https://github.com/besart951/clinks/issues/275)
 - [x] Optionskarten als eine Komponente (`OptionCards`) für Versandart, Newsletter-Adresse, Speicheranbieter und Vertragszustellung; Video-Upload der Redaktion mit Designsystem-Feldern; gesperrte Kanalwahl der Terminmails entfernt. [#274](https://github.com/besart951/clinks/issues/274)
+- [x] Kontaktverzeichnis mit kompakter Liste, geprüfter Feldwahl und CSV-Vorschau mit Fehlern pro Eintrag. [#621](https://github.com/besart951/clinks/issues/621)
 - [x] Finanzen: negative Beträge als «− CHF 244.54», MWST-Guthaben benannt, Titel der neuen Rechnung in normaler Schrift, Bemerkungsfeld beschriftet. [#273](https://github.com/besart951/clinks/issues/273)
 - [x] Dokumente: Die Dateiliste richtet sich nach ihrer eigenen Breite (Container-Abfragen), die Vorschau belegt ihre Spalte nur bei markierter Datei, Ordnerkacheln behalten eine Mindestbreite. [#272](https://github.com/besart951/clinks/issues/272)
 - [x] Einstellungen › Firma: Mahnwesen pro Stufe gegliedert, Labels brechen um statt abzuschneiden, leere Felder nennen den Standard («Standardtext», «Person, die sendet»). [#271](https://github.com/besart951/clinks/issues/271)
+- [x] Navigation und globale Suche mit ausgerichteten Symbolen, eindeutiger Arbeitsbereichsauswahl und geprüftem Fokusrücksprung. [#620](https://github.com/besart951/clinks/issues/620)
 - [x] Konto-API nach Fähigkeiten: Abo in der App, Konto löschen und Plattform-Backoffice gibt es nur, wo ein Backend sie ausführt; der Server-Build verweist für das Löschen an den Support. Die Demo-Konto-API liegt in `demo/`, der Fehlertyp heisst `ApiError`. [#270](https://github.com/besart951/clinks/issues/270)
 - [x] Optionale Aufgabendetails bei der Erfassung und den Leistungszeitraum neuer Rechnungen bei Bedarf bearbeiten.
 - [x] Gemeinsamer PDF-Renderer für A4-Verträge, PDF-Formularfelder und Unterschriftsnachweise mit Word-Import. [#204](https://github.com/besart951/clinks/issues/204)
+- [x] Webreview · Gestaltungsregeln und Bildvergleiche aller acht Webphasen mit [Prüfprotokoll](design-system/web-abnahme.md). [#637](https://github.com/besart951/clinks/issues/637)
+- [x] Spitex · Persönliche Anleitung beim Tippen und Drehen über der Aktionsleiste halten und die Medikationsansicht nach Grössenwechseln prüfen. [#729](https://github.com/besart951/clinks/issues/729)
 - [x] Physio-Verträge aus eigenen Textvorlagen ausstellen, am Empfang oder zu Hause im Web unterschreiben und das signierte PDF in der Patientenakte durchblättern oder herunterladen. Bei neu erfassten Patient:innen lädt die Vertragsliste nach der Synchronisation automatisch. [Ablauf](product/vertraege.md)
 
 - [x] Online-Buchung in der Praxis einrichten, Terminkonflikte vor Ferien anzeigen und Anfragen freigeben. [#199](https://github.com/besart951/clinks/issues/199)

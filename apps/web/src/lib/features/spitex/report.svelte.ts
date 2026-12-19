@@ -2,7 +2,7 @@ import type { ReportDocument, ReportTable } from '@clinks/invoice-pdf/report';
 import { formatAddress } from '@clinks/domain/address';
 import { addDays, addMonths, isoWeek, minutesBetween, startOfWeek, toCalendarDate } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
-import { isReleased, toVisitParty } from '@clinks/domain/spitex-release';
+import { isReleased, toVisitParty, calendarDatesIn } from '@clinks/domain/spitex-release';
 import {
 	formatHours,
 	hoursByPerson,
@@ -10,6 +10,7 @@ import {
 	rangeWeeks,
 	reportRange,
 	reportVisits,
+	visitTotals,
 	type ReportRange,
 	type ReportSpan,
 	type ReportTemplate,
@@ -18,7 +19,9 @@ import type { Appointment } from '@clinks/domain/appointments';
 import type { VisitParty, WeekRelease } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews } from '../../data/parties.ts';
+import { headingOf } from '../calendar/appointment-heading.ts';
 import type { XlsxSheet } from '../export/xlsx.ts';
+import { reportNames } from '../report-names.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 /** Who a printout is about: the people chosen, or everyone (open visits included). */
@@ -81,25 +84,39 @@ export class SpitexReportBuilder {
 		};
 	}
 
-	/** One filterable table of all visits, the same for every printout; notes stay out of the plan for clients. */
-	sheet(choice: ReportChoice, data: ReportData): XlsxSheet {
+	/** Both sheets use one snapshot and exactly the same selection. */
+	sheets(choice: ReportChoice, data: ReportData): [XlsxSheet, XlsxSheet] {
 		const t = this.#t;
 		const range = reportRange(choice.span, choice.anchor);
 		const notes = choice.template !== 'client';
+		const visits = reportVisits(data.visits, range, choice.people);
+		const staff = notes ? this.#people(choice, data).map((person) => person.id) : [];
+		const totals = visitTotals(visits, staff);
+		const namesById = new Map(data.people.map(({ id, name }) => [id, name.trim()]));
+		for (const id of totals.keys()) if (id !== null && !namesById.has(id)) namesById.set(id, '');
+		const open = t('ui.ws.spitex.report.open');
+		const people = Array.from(namesById, ([id, name]) => ({
+			id,
+			name: (notes ? name : name.split(' ')[0]) || t('ui.ws.spitex.report.unknown'),
+		}));
+		const names = reportNames(people, open);
+		const label = (id: UserId | null) => (id === null ? open : names.get(id)!);
+		const localDate = calendarDatesIn(this.#workspace.session?.tenant?.timeZone ?? 'Europe/Zurich');
 		const columns = [
 			{ label: t('ui.ws.spitex.report.col.date'), width: 12 },
 			{ label: t('ui.ws.spitex.report.col.weekday'), width: 6 },
 			{ label: t('ui.ws.spitex.report.col.start'), width: 8 },
 			{ label: t('ui.ws.spitex.report.col.end'), width: 8 },
 			{ label: t('ui.ws.spitex.report.col.minutes'), width: 9 },
-			{ label: t('ui.ws.spitex.report.col.person'), width: 22 },
+			{ label: t('ui.ws.spitex.report.col.person'), width: 33 },
 			{ label: t('ui.ws.spitex.report.col.client'), width: 24 },
 			{ label: t('ui.ws.spitex.report.col.address'), width: 32 },
 			{ label: t('ui.ws.spitex.report.col.arrival'), width: 13 },
 			{ label: t('ui.ws.spitex.report.col.service'), width: 20 },
 			...(notes ? [{ label: t('ui.ws.spitex.report.col.notes'), width: 40 }] : []),
+			{ label: t('ui.ws.spitex.report.publication'), width: 19 },
 		];
-		const rows = reportVisits(data.visits, range, choice.people).map((visit) => {
+		const rows = visits.map((visit) => {
 			const client = this.#clientOf(visit, data);
 			return [
 				{ date: toCalendarDate(visit.start) },
@@ -107,15 +124,37 @@ export class SpitexReportBuilder {
 				{ time: this.#time(visit.start) },
 				{ time: this.#time(visit.end) },
 				minutesBetween(visit.start, visit.end),
-				this.#personName(visit, data),
+				label(visit.assigneeId),
 				client ? client.displayName : '',
 				client ? formatAddress(client.address) : visit.location,
 				visit.arrivalWindow ? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}` : '',
 				this.#service(visit),
 				...(notes ? [visit.notes] : []),
+				isReleased(data.releases, startOfWeek(localDate(visit.start)))
+					? t('ui.ws.spitex.report.published')
+					: t('ui.ws.spitex.report.unpublished'),
 			];
 		});
-		return { name: t('ui.ws.spitex.report.sheet'), columns, rows };
+		return [
+			{ name: t('ui.ws.spitex.report.sheet'), columns, rows },
+			{
+				name: t('ui.ws.spitex.report.comparison'),
+				columns: [
+					{ label: t('ui.ws.spitex.report.col.person'), width: 33 },
+					{ label: t('ui.ws.time.from'), width: 15 },
+					{ label: t('ui.ws.time.to'), width: 15 },
+					{ label: t('ui.ws.spitex.report.sheet'), width: 15 },
+					{ label: t('ui.ws.spitex.report.minutes_planned'), width: 23 },
+				],
+				rows: Array.from(totals, ([id, total]) => [
+					label(id),
+					{ date: range.from },
+					{ date: range.to },
+					total.count,
+					total.minutes,
+				]),
+			},
+		];
 	}
 
 	/** «Montag, 30. November 2026», «KW 49 · 30.11.–6.12.2026» or «Dezember 2026». */
@@ -150,13 +189,14 @@ export class SpitexReportBuilder {
 				],
 				rows: own.map((visit) => {
 					const client = this.#clientOf(visit, data);
+					const heading = headingOf(this.#workspace, visit, client?.displayName);
 					return [
 						this.#day(toCalendarDate(visit.start)),
 						`${this.#time(visit.start)}–${this.#time(visit.end)}`,
 						visit.arrivalWindow ? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}` : '',
-						client ? `${client.displayName}${client.phone ? `\n${client.phone}` : ''}` : '',
-						client ? formatAddress(client.address) : visit.location,
-						this.#service(visit),
+						client?.phone ? `${heading.name}\n${client.phone}` : heading.name,
+						(client && formatAddress(client.address)) || visit.location,
+						heading.detail ?? '',
 						visit.notes,
 					];
 				}),
@@ -305,10 +345,18 @@ export class SpitexReportModel {
 	readonly #workspace: Workspace;
 	readonly #builder: SpitexReportBuilder;
 
-	constructor(workspace: Workspace, options: { anchor: CalendarDate; own: boolean }) {
+	constructor(
+		workspace: Workspace,
+		options: { anchor: CalendarDate; span: ReportSpan; own: boolean; chosen?: UserId[] },
+	) {
 		this.#workspace = workspace;
 		this.#builder = new SpitexReportBuilder(workspace);
 		this.anchor = options.anchor;
+		this.span = options.span;
+		if (!options.own && options.chosen) {
+			this.everyone = false;
+			this.chosen = options.chosen;
+		}
 		this.own = options.own;
 	}
 
@@ -348,7 +396,7 @@ export class SpitexReportModel {
 	async excel() {
 		await this.#export(async (choice, data, name) => {
 			const { xlsxWorkbook } = await import('../export/xlsx.ts');
-			return new File([xlsxWorkbook([this.#builder.sheet(choice, data)])], `${name}.xlsx`, {
+			return new File([xlsxWorkbook(this.#builder.sheets(choice, data))], `${name}.xlsx`, {
 				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 			});
 		});

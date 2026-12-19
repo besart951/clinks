@@ -4,7 +4,9 @@
 </script>
 
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+
+	import { onMount, tick, untrack } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import FileDown from '@lucide/svelte/icons/file-down';
@@ -61,6 +63,13 @@
 		StudioMode,
 		string
 	>;
+	async function showLayout() {
+		studio.tab = 'layout';
+		await tick();
+		const target = document.getElementById(`${uid}-tab-layout`);
+		target?.focus({ preventScroll: true });
+		target?.scrollIntoView({ block: 'start' });
+	}
 	const status = $derived(
 		studio.busy
 			? 'ui.ws.contract.saving'
@@ -157,11 +166,14 @@
 			/>
 			<button
 				type="button"
-				class="min-h-7 rounded-full border px-2.5 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-10"
+				class="inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs hover:bg-accent pointer-coarse:min-h-11"
 				title={workspace.t('ui.ws.contract.tab_layout')}
-				onclick={() => (studio.tab = 'layout')}
+				aria-controls="{uid}-panel"
+				onclick={showLayout}
 			>
-				{workspace.t(scopeLabel(studio.meta.scope))} · {workspace.t(`ui.ws.contract.kind_${studio.meta.kind}`)}
+				<SlidersHorizontal class="size-3.5 shrink-0" aria-hidden="true" />{workspace.t(scopeLabel(studio.meta.scope))} · {workspace.t(
+					`ui.ws.contract.kind_${studio.meta.kind}`,
+				)}
 			</button>
 			<span class="flex-1"></span>
 			<span role="status" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -308,7 +320,7 @@
 						id="{uid}-tab-{tab}"
 						aria-selected={studio.tab === tab}
 						tabindex={studio.tab === tab ? 0 : -1}
-						class="-mb-px min-h-11 flex-auto border-b-2 border-transparent px-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:text-foreground"
+						class="-mb-px min-h-11 flex-auto scroll-mt-14 lg:scroll-mt-(--studio-bar) border-b-2 border-transparent px-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:text-foreground"
 						onclick={() => (studio.tab = tab)}
 						onkeydown={(e) => {
 							const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;

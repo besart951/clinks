@@ -1,4 +1,9 @@
 <script lang="ts">
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import Folder from '@lucide/svelte/icons/folder';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Link from '@lucide/svelte/icons/link';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import RecipientPlans from '#lib/components/media/RecipientPlans.svelte';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
@@ -16,18 +21,19 @@
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
+	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { invoiceTone } from '#lib/components/common/tones';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
 	import RowActions from '#lib/components/common/RowActions.svelte';
-	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
-	import Accordion from '@clinks/ui/kit/Accordion.svelte';
+	import PatientSummary from '#lib/components/physio/PatientSummary.svelte';
+
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import ProgressRing from '@clinks/ui/kit/ProgressRing.svelte';
-	import { nextAppointmentSummary } from '#lib/features/calendar/appointment-summary';
+
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
@@ -40,6 +46,7 @@
 	import {
 		PatientRecordModel,
 		activePrescription,
+		prescriptionAlertLabel,
 		birthdayOf,
 		prescriptionProgress,
 	} from '#lib/features/physio/physio.svelte';
@@ -49,11 +56,19 @@
 	import { ageOn, today } from '@clinks/domain/dates';
 	import type { Prescription } from '@clinks/domain/physio';
 	import type { PartyId } from '@clinks/domain/ids';
-	import { href, navigate } from '#lib/navigation';
+	import { href, navigate, routeQuery } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
+	const showOrder = routeQuery(page.url).get('section') === 'prescriptions';
+	function focusOrder(node: HTMLElement) {
+		const frame = requestAnimationFrame(() => {
+			node.focus({ preventScroll: true });
+			node.scrollIntoView({ block: 'center' });
+		});
+		return () => cancelAnimationFrame(frame);
+	}
 	const quick = useQuickCreate();
 	const session = workspace.session;
 	const id = page.params.id as PartyId;
@@ -178,164 +193,153 @@
 				{/snippet}
 			</DetailHeader>
 
-			<RecordSummary
-				label={workspace.t('ui.ws.record.summary')}
-				items={[
-					nextAppointmentSummary(workspace, upcoming) ?? {
-						label: workspace.t('ui.ws.record.next_appointment'),
-						value: workspace.t('ui.ws.record.none_planned'),
-					},
-					active && progress
-						? {
-								label: workspace.t('ui.ws.physio.prescriptions'),
-								value: workspace.t('ui.ws.record.sessions_used', {
-									used: progress.used,
-									total: active.sessionsPrescribed,
-								}),
-								detail: progress.alert
-									? workspace.t(`ui.ws.physio.alert_${progress.alert}`)
-									: workspace.t('ui.ws.record.valid_until', { date: workspace.i18n.date(active.validUntil) }),
-								tone: progress.alert ? 'warning' : 'default',
-							}
-						: {
-								label: workspace.t('ui.ws.physio.prescriptions'),
-								value: workspace.t('ui.ws.physio.alert_none'),
-								tone: 'warning',
-								onclick: canWrite ? () => editPrescription(null) : undefined,
-							},
-					...(unbilled > 0 && session.hasModule('finance') && session.can('finance.read')
-						? [
-								{
-									label: workspace.t('ui.ws.record.unbilled'),
-									value: workspace.t('ui.ws.record.appointments_count', { count: unbilled }),
-									tone: 'warning' as const,
-									href: canBill ? billPath : undefined,
-								},
-							]
-						: []),
-				]}
+			<PatientSummary
+				{upcoming}
+				prescription={{ active, progress, create: canWrite ? () => editPrescription(null) : undefined }}
+				billing={{ invoices, unbilled, path: canBill ? billPath : undefined }}
 			/>
-
-			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-				<Accordion>
-					<AccordionSection section={{ id: 'patient.master', title: workspace.t('ui.ws.contacts.master_data') }}>
+			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+				<div class="grid min-w-0 gap-3">
+					<AccordionSection
+						section={{ id: 'patient.master', icon: UserRound, title: workspace.t('ui.ws.contacts.master_data') }}
+					>
 						<AttributeList
 							list={{ fields: patientMasterFields(patient, 'patient', text), mode }}
 							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
 						/>
 					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'patient.insurance',
-							title: workspace.t('ui.ws.physio.insurance'),
-							count: links.insurer,
-							// Open while something for billing is missing: the insurer or the insurance number.
-							defaultOpen: !links.insurer || !patient.aggregate.facets.patient?.insuranceNumber,
-						}}
-					>
-						<AttributeList
-							list={{ fields: insuranceFields(patient, 'patient', text), mode }}
-							onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
-						/>
-					</AccordionSection>
-					<AccordionSection
-						section={{ id: 'patient.links', title: workspace.t('ui.ws.link.title'), count: links.rows.length }}
-					>
-						<ContactLinks
-							model={links}
-							readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'patient')}
-						/>
-					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'patient.prescriptions',
-							title: workspace.t('ui.ws.physio.prescriptions'),
-							count: prescriptions.length,
-							empty: prescriptions.length === 0,
-							add: canWrite
-								? { label: workspace.t('ui.ws.physio.new_prescription'), onadd: () => editPrescription(null) }
-								: undefined,
-						}}
-					>
-						<div class="grid gap-1">
-							{#each prescriptions as prescription, index (prescription.id)}
-								{@const state = prescriptionProgress(prescription, appointments)}
-								{@const planned = appointments.filter(
-									(row) => row.start >= now && row.status !== 'cancelled' && row.kind === 'physio',
-								).length}
-								<div
-									class="rise reveal-scope hover:bg-accent grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-1 py-2"
-									style:--i={index}
-								>
-									<ProgressRing value={state.used} max={prescription.sessionsPrescribed} />
-									<div class="grid min-w-0 gap-0.5 text-sm">
-										<div class="flex flex-wrap items-baseline gap-2">
-											<b class="font-semibold">
-												{workspace.t('ui.ws.physio.prescription_number', { number: prescriptions.length - index })}
-											</b>
-											<span class="text-muted-foreground text-[13px]">
-												{workspace.i18n.date(prescription.issuedOn)}
+					<!-- Relationships determine the insurer and the height above all following actions.
+					     Keep the summary and master data available while this first read settles. -->
+					{#if links.resource.status === 'loading'}
+						<SkeletonRows variant="detail" />
+					{:else}
+						<AccordionSection
+							section={{
+								id: 'patient.insurance',
+								icon: ShieldCheck,
+								title: workspace.t('ui.ws.physio.insurance'),
+								count: links.insurer,
+								// Open while something for billing is missing: the insurer or the insurance number.
+								defaultOpen: !links.insurer || !patient.aggregate.facets.patient?.insuranceNumber,
+							}}
+						>
+							<AttributeList
+								list={{ fields: insuranceFields(patient, 'patient', text), mode }}
+								onsave={(field, value) => model.saveField(patient, field.key, value, field.label)}
+							/>
+						</AccordionSection>
+						<AccordionSection
+							section={{
+								id: 'patient.links',
+								icon: Link,
+								title: workspace.t('ui.ws.link.title'),
+								count: links.rows.length,
+							}}
+						>
+							<ContactLinks
+								model={links}
+								readonly={!workspace.session.can('contacts.write') || !canSetRole(workspace, 'patient')}
+							/>
+						</AccordionSection>
+						<AccordionSection
+							section={{
+								id: 'patient.prescriptions',
+								openOnEntry: showOrder,
+								icon: ClipboardList,
+								title: workspace.t('ui.ws.physio.prescriptions'),
+								count: prescriptions.length,
+								empty: prescriptions.length === 0,
+								add: canWrite
+									? { label: workspace.t('ui.ws.physio.new_prescription'), onadd: () => editPrescription(null) }
+									: undefined,
+							}}
+						>
+							<div class="grid gap-1">
+								{#each prescriptions as prescription, index (prescription.id)}
+									{@const state = prescriptionProgress(prescription, appointments)}
+									{@const planned = appointments.filter(
+										(row) => row.start >= now && row.status !== 'cancelled' && row.kind === 'physio',
+									).length}
+									<div
+										tabindex="-1"
+										{@attach showOrder && prescription.id === active?.id ? focusOrder : undefined}
+										class="rise reveal-scope hover:bg-accent focus-visible:ring-ring grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-1 py-2 focus-visible:ring-2"
+										style:--i={index}
+									>
+										<ProgressRing value={state.used} max={prescription.sessionsPrescribed} />
+										<div class="grid min-w-0 gap-0.5 text-sm">
+											<div class="flex flex-wrap items-baseline gap-2">
+												<b class="font-semibold">
+													{workspace.t('ui.ws.physio.prescription_number', { number: prescriptions.length - index })}
+												</b>
+												<span class="text-muted-foreground text-[13px]">
+													{workspace.i18n.date(prescription.issuedOn)}
+												</span>
+												{#if state.alert && state.alert !== 'none'}<StatusBadge
+														tone={state.alert === 'expired' ? 'neutral' : 'warning'}
+														label={prescriptionAlertLabel(workspace, state)}
+													/>{/if}
+											</div>
+											<span class="truncate">{prescription.diagnosis}</span>
+											<span class="text-muted-foreground truncate text-[13px]">
+												{prescription.doctor} · {workspace.t('ui.ws.physio.tariff', { tariff: prescription.tariff })} · {workspace.t(
+													'ui.ws.physio.sessions_planned',
+													{
+														used: state.used,
+														total: prescription.sessionsPrescribed,
+														planned: prescription.id === active?.id ? planned : 0,
+													},
+												)}
 											</span>
-											{#if state.alert && state.alert !== 'none'}<StatusBadge
-													tone={state.alert === 'expired' ? 'neutral' : 'warning'}
-													label={workspace.t(`ui.ws.physio.alert_${state.alert}`)}
-												/>{/if}
 										</div>
-										<span class="truncate">{prescription.diagnosis}</span>
-										<span class="text-muted-foreground truncate text-[13px]">
-											{prescription.doctor} · {workspace.t('ui.ws.physio.tariff', { tariff: prescription.tariff })} · {workspace.t(
-												'ui.ws.physio.sessions_planned',
-												{
-													used: state.used,
-													total: prescription.sessionsPrescribed,
-													planned: index === 0 ? planned : 0,
-												},
-											)}
-										</span>
+										{#if canWrite}<Button
+												variant="ghost"
+												size="icon-sm"
+												class="reveal"
+												aria-label={workspace.t('ui.ws.physio.edit_prescription')}
+												onclick={() => editPrescription(prescription)}
+											>
+												<Pencil class="size-4" />
+											</Button>{/if}
 									</div>
-									{#if canWrite}<Button
-											variant="ghost"
-											size="icon-sm"
-											class="reveal"
-											aria-label={workspace.t('ui.ws.physio.edit_prescription')}
-											onclick={() => editPrescription(prescription)}
-										>
-											<Pencil class="size-4" />
-										</Button>{/if}
-								</div>
-							{:else}
-								<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.physio.alert_none')}</p>
-							{/each}
-						</div>
-					</AccordionSection>
-					{#if workspace.session.can('physio.media.assign')}
-						{#key patient.id}<RecipientPlans scope="physio" recipient={patient.id} name={patient.name} />{/key}
+								{:else}
+									<p class="text-muted-foreground px-1 text-sm">{workspace.t('ui.ws.physio.alert_none')}</p>
+								{/each}
+							</div>
+						</AccordionSection>
+						{#if workspace.session.can('physio.media.assign')}
+							{#key patient.id}<RecipientPlans scope="physio" recipient={patient.id} name={patient.name} />{/key}
+						{/if}
+						<AccordionSection
+							section={{ id: 'patient.contracts', icon: FileText, title: workspace.t('ui.ws.contract.contracts') }}
+						>
+							{#key patient.id}<ContractList
+									filters={{ scope: 'physio', partyId: patient.id }}
+									recipient={{ id: patient.id, name: patient.name, email: patient.contactable.email }}
+								/>{/key}
+						</AccordionSection>
+						<AccordionSection
+							section={{
+								id: 'patient.documents',
+								icon: Folder,
+								title: workspace.t('ui.ws.module.documents'),
+								count: attachments.resource.data?.length || undefined,
+								// Do not open the drop zone while loading. Closing it at the end of the page can move an active pointer target.
+								empty: !attachments.resource.data?.length,
+								add: workspace.session.can('documents.write')
+									? { label: workspace.t('ui.ws.documents.add'), onadd: () => attachmentPanel?.pick() }
+									: undefined,
+							}}
+						>
+							<AttachmentPanel
+								bind:this={attachmentPanel}
+								target={{ kind: 'party', id: patient.id }}
+								model={attachments}
+							/>
+						</AccordionSection>
+						<PatientNotes {id} {notes} form={noteForm} {people} />
 					{/if}
-					<AccordionSection section={{ id: 'patient.contracts', title: workspace.t('ui.ws.contract.contracts') }}>
-						{#key patient.id}<ContractList
-								filters={{ scope: 'physio', partyId: patient.id }}
-								recipient={{ id: patient.id, name: patient.name, email: patient.contactable.email }}
-							/>{/key}
-					</AccordionSection>
-					<AccordionSection
-						section={{
-							id: 'patient.documents',
-							title: workspace.t('ui.ws.module.documents'),
-							count: attachments.resource.data?.length || undefined,
-							empty: attachments.resource.data?.length === 0,
-							add: workspace.session.can('documents.write')
-								? { label: workspace.t('ui.ws.documents.add'), onadd: () => attachmentPanel?.pick() }
-								: undefined,
-						}}
-					>
-						<AttachmentPanel
-							bind:this={attachmentPanel}
-							target={{ kind: 'party', id: patient.id }}
-							model={attachments}
-						/>
-					</AccordionSection>
-					<PatientNotes {id} {notes} form={noteForm} {people} />
-				</Accordion>
+				</div>
 
 				<aside class="grid gap-4">
 					<SideCard

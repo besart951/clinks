@@ -2,7 +2,10 @@
 	import DangerZone from '#lib/components/common/DangerZone.svelte';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import Download from '@lucide/svelte/icons/download';
-	import * as Card from '@clinks/ui/components/ui/card';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import Database from '@lucide/svelte/icons/database';
+	import UserMinus from '@lucide/svelte/icons/user-minus';
+
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -24,27 +27,24 @@
 <svelte:head><title>{workspace.t('ui.ws.settings.privacy')} · CLinks</title></svelte:head>
 
 <PageHeader title={workspace.t('ui.ws.settings.privacy')} about={workspace.t('ui.ws.privacy.text')} />
-<div class="space-y-6">
-	<Card.Root>
-		<Card.Header><Card.Title>{workspace.t('ui.ws.privacy.hosting')}</Card.Title></Card.Header>
-		<Card.Content class="text-muted-foreground space-y-1 text-sm">
+<div class="grid min-w-0 gap-3">
+	<AccordionSection section={{ id: 'privacy.hosting', icon: Database, title: workspace.t('ui.ws.privacy.hosting') }}>
+		<div class="text-muted-foreground space-y-1 text-sm">
 			<p>{workspace.t('ui.ws.privacy.hosting_text')}</p>
 			<p>{workspace.t('ui.ws.privacy.health_text')}</p>
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</AccordionSection>
 	{#if workspace.session.can('settings.manage')}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{workspace.t('ui.ws.privacy.export')}</Card.Title><Card.Description>
-					{workspace.t('ui.ws.privacy.export_text')}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content>
+		<AccordionSection section={{ id: 'privacy.export', icon: Download, title: workspace.t('ui.ws.privacy.export') }}>
+			<p class="text-muted-foreground mb-3 text-sm">
+				{workspace.t('ui.ws.privacy.export_text')}
+			</p>
+			<div>
 				<Button variant="outline" disabled={model.busy} onclick={() => model.exportData()}>
 					<Download class="size-4" />{workspace.t('ui.ws.privacy.export_button')}
 				</Button>
-			</Card.Content>
-		</Card.Root>
+			</div>
+		</AccordionSection>
 	{/if}
 	{#if model.canDelete}
 		<DangerZone
@@ -56,16 +56,14 @@
 			onaction={() => (deleteOpen = true)}
 		/>
 	{:else}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{workspace.t('ui.ws.privacy.delete')}</Card.Title><Card.Description>
-					{workspace.t('ui.ws.privacy.delete_request_text')}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content>
+		<AccordionSection section={{ id: 'privacy.delete', icon: UserMinus, title: workspace.t('ui.ws.privacy.delete') }}>
+			<p class="text-muted-foreground mb-3 text-sm">
+				{workspace.t('ui.ws.privacy.delete_request_text')}
+			</p>
+			<div>
 				<Button variant="outline" href={href('/help')}>{workspace.t('ui.ws.privacy.delete_request_button')}</Button>
-			</Card.Content>
-		</Card.Root>
+			</div>
+		</AccordionSection>
 	{/if}
 </div>
 

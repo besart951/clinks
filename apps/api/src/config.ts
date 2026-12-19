@@ -57,6 +57,8 @@ const environment = z.object({
 	INBOUND_MAILPIT_URL: z.url().optional(),
 	/** Sends the outbox from this process; on exactly one instance in production. */
 	MAIL_WORKER: boolean.default(true),
+	/** Private tasks require the new PowerSync rules to be active before the first production run. */
+	REPORT_TASK_WORKER: boolean.optional(),
 	/** Upper bound for the outbox, across workspaces; the mail provider's limit decides. */
 	MAIL_RATE_PER_SECOND: z.coerce.number().positive().default(5),
 	/** Personal and business mails a workspace may send per day from the mail module (not invoices, not newsletters). */
@@ -82,5 +84,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
 		throw new Error('STORAGE_SECRET_KEY is required in production');
 	if (config.NODE_ENV === 'production' && (!config.S3_BUCKET || !config.S3_ENDPOINT))
 		throw new Error('A private versioned S3 bucket and endpoint are required in production');
+	config.REPORT_TASK_WORKER ??= config.NODE_ENV !== 'production';
 	return config;
 }

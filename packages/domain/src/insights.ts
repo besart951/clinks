@@ -1,7 +1,7 @@
 import { appointmentCharge } from './billing-rates.ts';
 import { addDays, addMonths, daysBetween, startOfMonth, startOfWeek, toCalendarDate } from './dates.ts';
 import type { UserId } from './ids.ts';
-import { effectiveStatus, invoiceTotals } from './money.ts';
+import { invoiceTotals } from './money.ts';
 import type { Appointment } from './appointments.ts';
 import type { Invoice } from './invoices.ts';
 import type { CalendarDate, Rappen } from './records.ts';
@@ -51,10 +51,17 @@ const within = (date: CalendarDate, range: PeriodRange) => date >= range.from &&
 const issued = (invoice: Invoice) => invoice.status !== 'draft' && invoice.status !== 'cancelled';
 
 /** Invoiced in a period: issued invoices by issue date, credit notes subtracted. */
+export function* revenueItems(invoices: readonly Invoice[], range: PeriodRange) {
+	for (const invoice of invoices) {
+		if (!issued(invoice) || !within(invoice.issueDate, range)) continue;
+		yield { invoice, amount: (invoice.kind === 'credit_note' ? -1 : 1) * invoiceTotals(invoice).gross };
+	}
+}
+
 export function revenue(invoices: readonly Invoice[], range: PeriodRange): Rappen {
-	return invoices
-		.filter((invoice) => issued(invoice) && within(invoice.issueDate, range))
-		.reduce((sum, invoice) => sum + (invoice.kind === 'credit_note' ? -1 : 1) * invoiceTotals(invoice).gross, 0);
+	let result = 0;
+	for (const { amount } of revenueItems(invoices, range)) result += amount;
+	return result;
 }
 
 /** Revenue of the period and the `count - 1` before it, oldest first. */
@@ -64,9 +71,36 @@ export function revenueSeries(
 	count = 6,
 ): { range: PeriodRange; amount: Rappen }[] {
 	return Array.from({ length: count }, (_, i) => {
-		const period = shiftPeriod(range, i - count + 1);
+		const period = i === count - 1 ? range : shiftPeriod(range, i - count + 1);
 		return { range: period, amount: revenue(invoices, period) };
 	});
+}
+
+// In the active month compare the same number of calendar days, capped at each month's end.
+export function revenueRange(period: PeriodRange, today: CalendarDate): PeriodRange {
+	return period.kind === 'month' && within(today, period) ? { ...period, to: addDays(today, 1) } : period;
+}
+
+export function monthlyRevenue(invoices: readonly Invoice[], anchor: CalendarDate, today: CalendarDate) {
+	const month = periodRange('month', anchor);
+	const range = revenueRange(month, today);
+	const current = revenue(invoices, range);
+	const provisional = within(today, month);
+
+	function compare(steps: -1 | -12) {
+		const full = shiftPeriod(month, steps);
+		const limit = addDays(full.from, daysBetween(range.from, range.to));
+		const reference = provisional && limit < full.to ? { ...full, to: limit } : full;
+		const amount = revenue(invoices, reference);
+		return {
+			range: reference,
+			amount,
+			difference: current - amount,
+			ratio: amount <= 0 || current < 0 ? null : change(current, amount),
+		};
+	}
+
+	return { current, provisional, range, previous: compare(-1), priorYear: compare(-12) };
 }
 
 export const receivableBuckets = ['up_to_30', 'up_to_60', 'over_60'] as const;
@@ -79,26 +113,49 @@ export function receivablesByAge(
 ): { bucket: ReceivableBucket; amount: Rappen; count: number }[] {
 	const buckets = receivableBuckets.map((bucket) => ({ bucket, amount: 0, count: 0 }));
 	for (const invoice of invoices) {
-		if (invoice.kind === 'credit_note' || !owes(invoice, today)) continue;
+		const balance = outstandingBalance(invoice);
+		if (!balance) continue;
 		const late = daysBetween(invoice.dueDate, today);
 		const bucket = buckets[late <= 30 ? 0 : late <= 60 ? 1 : 2];
-		bucket.amount += invoiceTotals(invoice).balance;
+		bucket.amount += balance;
 		bucket.count += 1;
 	}
 	return buckets;
 }
 
-const owes = (invoice: Invoice, today: CalendarDate) =>
-	['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, today));
+export function outstandingBalance(invoice: Invoice): Rappen {
+	return issued(invoice) && invoice.kind !== 'credit_note' ? Math.max(0, invoiceTotals(invoice).balance) : 0;
+}
+
+/** A reminder alone does not make a debt late. On the due day it is still on time. */
+export function daysOverdue(invoice: Invoice, day: CalendarDate): number {
+	return invoice.dueDate < day && outstandingBalance(invoice) > 0 ? daysBetween(invoice.dueDate, day) : 0;
+}
+
+/** Keep non-overdue documents at the end in both directions and break ties independently of input order. */
+export function compareDelays(
+	a: Pick<OverdueInvoice, 'days' | 'invoice'>,
+	b: Pick<OverdueInvoice, 'days' | 'invoice'>,
+	longestFirst = true,
+) {
+	if (a.days === 0 && b.days > 0) return 1;
+	if (b.days === 0 && a.days > 0) return -1;
+	return (
+		(longestFirst ? b.days - a.days : a.days - b.days) ||
+		a.invoice.number.localeCompare(b.invoice.number) ||
+		a.invoice.id.localeCompare(b.invoice.id)
+	);
+}
 
 export type OverdueInvoice = { invoice: Invoice; days: number; balance: Rappen };
 
 /** Invoices past their due date that are not paid, the longest overdue first. */
 export function overdue(invoices: readonly Invoice[], today: CalendarDate): OverdueInvoice[] {
 	return invoices
-		.filter((invoice) => invoice.kind !== 'credit_note' && owes(invoice, today) && invoice.dueDate < today)
-		.map((invoice) => ({ invoice, days: daysBetween(invoice.dueDate, today), balance: invoiceTotals(invoice).balance }))
-		.sort((a, b) => b.days - a.days);
+		.map((invoice) => ({ invoice, days: daysOverdue(invoice, today) }))
+		.filter((row) => row.days > 0)
+		.map((row) => ({ ...row, balance: invoiceTotals(row.invoice).balance }))
+		.sort((a, b) => compareDelays(a, b));
 }
 
 /** Care appointments that took place and are not on an invoice yet, with what billing them would bring. */

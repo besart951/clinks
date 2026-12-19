@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ReceiptText from '@lucide/svelte/icons/receipt-text';
+
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Printer from '@lucide/svelte/icons/printer';
@@ -48,6 +50,7 @@
 	let confirm = $state<ConfirmRequest | null>(null);
 
 	onMount(() => model.resource.connect());
+	onMount(() => model.day.connect());
 
 	function openPayment() {
 		paymentAmount = ((model.totals?.balance ?? 0) / 100).toFixed(2);
@@ -176,7 +179,7 @@
 					{/snippet}
 				</DetailHeader>
 			</div>
-			<div class="grid gap-6 xl:grid-cols-[1fr_22rem]">
+			<div class="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem] print:block">
 				<div
 					class="overflow-x-auto rounded-xl border bg-zinc-100 p-2 sm:p-6 print:border-0 print:bg-white print:p-0 dark:bg-zinc-900"
 				>
@@ -186,21 +189,47 @@
 							tenant={workspace.session.tenant}
 						/>{/if}
 				</div>
-				<div class="space-y-6 print:hidden">
+				<div class="contents xl:grid xl:min-w-0 xl:content-start xl:gap-3 print:hidden">
 					{#if invoice.physioCase}
 						<PhysioBillingPanel {invoice} sent={(sending.history.data ?? []).length > 0} />
 					{/if}
-					<Card.Root>
-						<Card.Header><Card.Title>{workspace.t('ui.ws.invoice.overview')}</Card.Title></Card.Header>
+					<Card.Root size="sm" class="order-first min-w-0 rounded-[var(--detail-radius)] border ring-0 xl:order-none">
+						<Card.Header>
+							<Card.Title>
+								<h2 class="flex items-center gap-2 text-sm font-semibold">
+									<ReceiptText aria-hidden="true" class="size-4" />{workspace.t('ui.ws.invoice.overview')}
+								</h2>
+							</Card.Title>
+						</Card.Header>
 						<Card.Content>
-							<dl class="space-y-2 text-sm">
+							<dl class="space-y-1.5 text-[13px]">
 								<div class="flex justify-between gap-2">
 									<dt class="text-muted-foreground">{workspace.t('ui.ws.finance.recipient')}</dt>
-									<dd>
-										{#if contact}<a class="hover:underline" href={href(`/contacts/${contact.id}`)}>
+									<dd class="min-w-0 text-end">
+										{#if contact}<a
+												class="font-medium [overflow-wrap:anywhere] hover:underline"
+												href={href(`/contacts/${contact.id}`)}
+											>
 												{contact.name}
 											</a>{:else}—{/if}
 									</dd>
+								</div>
+								{#if status !== 'draft' && status !== 'cancelled'}
+									<div class="flex flex-wrap justify-between gap-2">
+										<dt class="text-muted-foreground">{workspace.t('ui.ws.finance.due_date')}</dt>
+										<dd>
+											<time
+												datetime={invoice.dueDate}
+												class="font-medium tabular-nums {status === 'overdue' ? 'text-destructive' : ''}"
+											>
+												{workspace.i18n.date(invoice.dueDate)}
+											</time>
+										</dd>
+									</div>
+								{/if}
+								<div class="flex justify-between items-baseline gap-2 text-sm font-semibold">
+									<dt>{workspace.t('ui.ws.finance.balance')}</dt>
+									<dd class="text-base tabular-nums">{workspace.i18n.money(Math.max(totals.balance, 0))}</dd>
 								</div>
 								<div class="flex justify-between gap-2">
 									<dt class="text-muted-foreground">{workspace.t('ui.ws.invoice.total')}</dt>
@@ -214,10 +243,7 @@
 										<dt class="text-muted-foreground">{workspace.t('ui.ws.invoice.reminder_fees')}</dt>
 										<dd class="tabular-nums">{workspace.i18n.money(totals.fees)}</dd>
 									</div>{/if}
-								<div class="flex justify-between gap-2 font-semibold">
-									<dt>{workspace.t('ui.ws.finance.balance')}</dt>
-									<dd class="tabular-nums">{workspace.i18n.money(Math.max(totals.balance, 0))}</dd>
-								</div>
+
 								{#if invoice.status !== 'draft'}<div class="flex justify-between gap-2">
 										<dt class="text-muted-foreground">{workspace.t('ui.ws.invoice.archive')}</dt>
 										<dd class="text-right">
@@ -260,7 +286,13 @@
 						</Card.Content>
 					</Card.Root>
 					{#if invoice.status !== 'draft'}<Card.Root>
-							<Card.Header><Card.Title>{workspace.t('ui.ws.invoice.sends')}</Card.Title></Card.Header>
+							<Card.Header>
+								<Card.Title>
+									<h2 class="flex items-center gap-2 text-sm font-semibold">
+										<Send aria-hidden="true" class="size-4" />{workspace.t('ui.ws.invoice.sends')}
+									</h2>
+								</Card.Title>
+							</Card.Header>
 							<Card.Content><InvoiceSendLog model={sending} /></Card.Content>
 						</Card.Root>
 						<InvoiceSendDialog model={sending} {invoice} />{/if}
@@ -298,7 +330,7 @@
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-sm">
 		<Dialog.Header><Dialog.Title>{workspace.t('ui.ws.invoice.record_payment')}</Dialog.Title></Dialog.Header>
 		<form id="payment-form" class="space-y-3" onsubmit={savePayment}>
-			<FormField id="pay-amount" label={workspace.t('ui.ws.finance.unit_price_chf')}>
+			<FormField id="pay-amount" label={workspace.t('ui.ws.invoice.payment_amount')}>
 				<Input id="pay-amount" inputmode="decimal" bind:value={paymentAmount} />
 			</FormField>
 			<FormField id="pay-date" label={workspace.t('ui.ws.invoice.payment_date')}>

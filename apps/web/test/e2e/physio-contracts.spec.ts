@@ -78,7 +78,9 @@ for (const [width, height] of [
 			const section = page.locator('[id="section-patient.contracts"]');
 			await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
 			const wizard = page.getByRole('dialog', { name: 'Vertrag erstellen' });
-			// Templates are picked by their picture; a single one is chosen already.
+			// The practice's own template is available alongside the defaults.
+			await expect(wizard.getByRole('radio', { name: 'Behandlungsvertrag', exact: true })).toBeVisible();
+			await wizard.getByText('Empfangsvereinbarung', { exact: true }).click();
 			await expect(wizard.getByRole('radio', { name: 'Empfangsvereinbarung' })).toBeChecked();
 			await wizard.getByRole('button', { name: 'Weiter' }).click();
 			await wizard.locator('input[type=email]').first().fill('patient@example.invalid');

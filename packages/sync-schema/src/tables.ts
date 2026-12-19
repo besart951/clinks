@@ -401,6 +401,22 @@ export const syncedTables = {
 		write: 'planner.write',
 		audit: 'task',
 		columns: [
+			{
+				column: 'report_visit_id',
+				field: 'reportVisitId',
+				type: 'uuid',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
+			{
+				column: 'report_recipient_id',
+				field: 'reportRecipientId',
+				type: 'uuid',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
 			text('title', 'title'),
 			text('description', 'description'),
 			text('status', 'status'),

@@ -208,7 +208,7 @@ export class MockInvoiceSends {
 	open(token: string, postcode: string): Promise<InvoiceLinkFile> {
 		return this.#db.request(() => {
 			const row = this.#link(token);
-			if (row.attempts >= linkAttempts) throw mockError(this.#context, 'validation', 'error.ws.invoice_link_locked');
+			if (row.attempts >= linkAttempts) throw mockError(this.#context, 'locked', 'error.ws.invoice_link_locked');
 			const invoice = this.#db.table('invoices').find((candidate) => candidate.id === row.invoiceId)!;
 			const agg = buildPartyAggregateFromCache(this.#db, invoice.tenantId, invoice.partyId);
 			const billing = agg ? toContactable(agg, 'billing') : null;
@@ -218,7 +218,7 @@ export class MockInvoiceSends {
 				this.#db.merge({ invoiceSends: [row] });
 				throw mockError(
 					this.#context,
-					'validation',
+					row.attempts >= linkAttempts ? 'locked' : 'validation',
 					row.attempts >= linkAttempts ? 'error.ws.invoice_link_locked' : 'error.ws.invoice_link_postcode',
 				);
 			}

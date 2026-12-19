@@ -16,16 +16,24 @@
 	let visible = $state(false);
 </script>
 
-<div class="grid min-w-0 gap-1">
-	<Input {...attributes} {disabled} type={visible ? 'text' : 'password'} class="[&::-ms-reveal]:hidden" bind:value />
+<div class="relative min-w-0">
+	<Input
+		{...attributes}
+		{disabled}
+		type={visible ? 'text' : 'password'}
+		class="h-10 pe-11 [&::-ms-reveal]:hidden"
+		bind:value
+	/>
 	<button
 		type="button"
-		class="text-foreground focus-visible:outline-ring flex min-h-9 items-center gap-2 justify-self-end rounded-md px-2 text-sm hover:underline focus-visible:outline-2"
+		class="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute end-0 top-0 grid size-10 place-items-center rounded-md focus-visible:ring-2"
+		title={workspace.t(visible ? 'ui.ws.auth.hide_password' : 'ui.ws.auth.show_password')}
+		aria-controls={attributes.id}
 		{disabled}
 		onmousedown={(event) => event.preventDefault()}
 		onclick={() => (visible = !visible)}
 	>
 		{#if visible}<EyeOff size={17} aria-hidden="true" />{:else}<Eye size={17} aria-hidden="true" />{/if}
-		{workspace.t(visible ? 'ui.ws.auth.hide_password' : 'ui.ws.auth.show_password')}
+		<span class="sr-only">{workspace.t(visible ? 'ui.ws.auth.hide_password' : 'ui.ws.auth.show_password')}</span>
 	</button>
 </div>

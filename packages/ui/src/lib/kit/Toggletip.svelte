@@ -7,7 +7,8 @@
 	at a name or the full text is then reachable on touch and by keyboard too, not only by hovering.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import Info from '@lucide/svelte/icons/info';
 
 	let {
@@ -34,15 +35,61 @@
 		return probe.popover === 'hint';
 	})();
 
+	let anchor: HTMLButtonElement;
+	let panel: HTMLDivElement;
+	let removeEscape: (() => void) | undefined;
+	let dismissed = false;
+
 	function beforeToggle(event: ToggleEvent) {
-		if (event.newState === 'open' && !hintSupported) (event.currentTarget as HTMLElement).popover = 'auto';
+		removeEscape?.();
+		removeEscape = undefined;
+		if (event.newState !== 'open') return;
+		if (!hintSupported) panel.popover = 'auto';
+		// The browser dispatches toggle later. A fast Escape must reach us before the parent dialog.
+		removeEscape = on(window, 'keydown', closeHint, { capture: true });
 	}
+
+	function allowInterest() {
+		dismissed = false;
+	}
+
+	onMount(() => {
+		// A delayed hover scheduled before Escape must not open the same hint a second time.
+		const stop = on(panel, 'interest', (event) => {
+			if (dismissed) event.preventDefault();
+		});
+		return () => {
+			removeEscape?.();
+			stop();
+		};
+	});
+
+	// Close the help first. Escape must not also dismiss a parent sheet or dialog.
+	function closeHint(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || !panel.matches(':popover-open'))
+			return;
+		event.preventDefault();
+		event.stopPropagation();
+		dismissed = true;
+		panel.hidePopover();
+	}
+
+	$effect(() => {
+		if (!open) return;
+		// Scrolling a table or changing the zoom can move the trigger out of view.
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry && !entry.isIntersecting && panel?.matches(':popover-open')) panel.hidePopover();
+		});
+		observer.observe(anchor);
+		return () => observer.disconnect();
+	});
 
 	// `interestfor` is not in Svelte's element types yet; it opens the hint on hover, focus and long-press.
 	const interest = { interestfor: id };
 </script>
 
 <button
+	bind:this={anchor}
 	type="button"
 	class="toggletip focus-visible:ring-ring/50 inline-flex shrink-0 items-center rounded-full align-middle outline-none focus-visible:ring-3 {trigger
 		? 'max-w-full min-w-0 cursor-help'
@@ -52,15 +99,18 @@
 	aria-label={label}
 	aria-expanded={open}
 	{...interest}
+	onpointerenter={allowInterest}
+	onfocus={allowInterest}
 	onclick={(event) => event.stopPropagation()}
 >
 	{#if trigger}{@render trigger()}{:else}<Info class="size-4" aria-hidden="true" />{/if}
 </button>
 <div
+	bind:this={panel}
 	{id}
 	popover="hint"
 	role="tooltip"
-	class="toggletip-panel bg-popover text-popover-foreground max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border p-3 text-left text-sm leading-relaxed font-normal shadow-md"
+	class="toggletip-panel bg-popover text-popover-foreground max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border p-3 text-left text-sm leading-relaxed font-normal wrap-anywhere whitespace-normal shadow-md"
 	onbeforetoggle={beforeToggle}
 	ontoggle={(event) => (open = event.newState === 'open')}
 >
@@ -69,19 +119,18 @@
 
 <style>
 	/* Next to its button where anchor positioning exists; elsewhere a sheet along the bottom edge. */
-	@supports (position-area: block-end) {
+	@supports (position-area: block-end span-all) and (justify-self: anchor-center) {
 		.toggletip-panel {
 			inset: auto;
 			margin: 0.25rem;
-			position-area: block-end span-inline-end;
-			position-try-fallbacks:
-				flip-block,
-				flip-inline,
-				flip-block flip-inline;
+			/* The whole row is available, including when the button sits against the right edge. */
+			position-area: block-end span-all;
+			justify-self: anchor-center;
+			position-try-fallbacks: flip-block;
 		}
 	}
 
-	@supports not (position-area: block-end) {
+	@supports not ((position-area: block-end span-all) and (justify-self: anchor-center)) {
 		.toggletip-panel {
 			position: fixed;
 			inset: auto 0.5rem 0.5rem 0.5rem;

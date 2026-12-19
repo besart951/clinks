@@ -63,17 +63,22 @@
 			</button>
 		{/snippet}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="start" class="w-64">
+	<DropdownMenu.Content align="start" class="w-72 max-w-[calc(100vw-1.5rem)]">
 		<DropdownMenu.Label>{workspace.t('ui.workspace_description')}</DropdownMenu.Label>
 		{#each session.tenants as tenant (tenant.id)}
-			<DropdownMenu.Item onclick={() => choose(tenant)}>
-				<span class="size-2.5 rounded-full" style:background-color={tenant.brandColor}></span>
-				<span class="flex-1 truncate">{tenant.name}</span>
-				{#if tenant.id === session.tenantId}<Check class="size-4" />{/if}
+			<DropdownMenu.Item
+				aria-current={tenant.id === session.tenantId ? 'true' : undefined}
+				class="min-h-10 gap-2.5 aria-current:font-semibold pointer-coarse:min-h-11"
+				onclick={() => choose(tenant)}
+			>
+				<span class="size-2.5 shrink-0 rounded-full" aria-hidden="true" style:background-color={tenant.brandColor}
+				></span>
+				<span class="min-w-0 flex-1 wrap-anywhere">{tenant.name}</span>
+				{#if tenant.id === session.tenantId}<Check class="size-4 shrink-0" aria-hidden="true" />{/if}
 			</DropdownMenu.Item>
 		{/each}
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item onclick={() => navigate('/onboarding')}>
+		<DropdownMenu.Item class="pointer-coarse:min-h-11" onclick={() => navigate('/onboarding')}>
 			<Plus class="size-4" />{workspace.t('ui.ws.shell.new_tenant')}
 		</DropdownMenu.Item>
 	</DropdownMenu.Content>

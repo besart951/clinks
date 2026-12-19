@@ -1,7 +1,12 @@
-import { addDays, isoWeek, today } from '@clinks/domain/dates';
-import type { UserId } from '@clinks/domain/ids';
+import { addDays, isoWeek } from '@clinks/domain/dates';
+import { revenueByClient } from '@clinks/domain/client-revenue';
+import { currentDirectory, revenueDirectory, type RevenueDirectory } from './revenue-directory.ts';
+import { reportNames } from '../report-names.ts';
+import type { PartyId, UserId } from '@clinks/domain/ids';
 import {
 	change,
+	monthlyRevenue,
+	revenueRange,
 	overdue,
 	periodRange,
 	receivablesByAge,
@@ -21,6 +26,7 @@ import { unreachable } from '@clinks/domain/unreachable';
 import { blockMinutes, type WorkBlock } from '@clinks/domain/work-time';
 import type { Person } from '../../data/workspace-api.ts';
 import { xlsxWorkbook } from '../export/xlsx.ts';
+import { TenantDay } from '../../state/tenant-day.svelte.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -42,7 +48,7 @@ type InsightData = {
 	appointments: Appointment[];
 	blocks: WorkBlock[];
 	people: Person[];
-	names: Map<string, string>;
+	directory: RevenueDirectory;
 };
 
 /**
@@ -51,36 +57,41 @@ type InsightData = {
  */
 export class Insights {
 	readonly resource: Resource<InsightData>;
+	readonly day: TenantDay;
 	kind = $state<InsightPeriod>('month');
-	anchor = $state<CalendarDate>(today());
+	anchor = $state<CalendarDate | null>(null);
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
-		const { api, session } = workspace;
-		const team = session.can('time.approve');
+		this.day = new TenantDay(workspace.session);
+		const { api } = workspace;
+
 		this.resource = new Resource(
 			workspace.db,
-			['invoices', 'appointments', 'workBlocks', 'parties', 'users', 'memberships'],
+			['invoices', 'appointments', 'workBlocks', 'parties', 'partyRoles', 'users', 'memberships', 'roles'],
 			async () => {
-				const [invoices, appointments, blocks, people, parties] = await Promise.all([
+				const [invoices, appointments, blocks, people, directory] = await Promise.all([
 					api.invoices.list(),
-					api.appointments.list(),
-					team ? api.workBlocks.list() : Promise.resolve([]),
-					team ? api.people() : Promise.resolve([]),
-					api.parties.list(),
+					this.showsAppointments ? api.appointments.list() : [],
+					this.showsTeam ? api.workBlocks.list() : Promise.resolve([]),
+					this.showsTeam ? api.people() : Promise.resolve([]),
+					revenueDirectory(workspace),
 				]);
-				return { invoices, appointments, blocks, people, names: new Map(parties.map((p) => [p.id, p.displayName])) };
+				return { invoices, appointments, blocks, people, directory };
 			},
 		);
 	}
 
+	get showsAppointments() {
+		return this.#workspace.session.hasModule('calendar') && this.#workspace.session.can('calendar.read');
+	}
 	get showsTeam() {
-		return this.#workspace.session.can('time.approve');
+		return this.showsAppointments && this.#workspace.session.can('time.approve');
 	}
 
 	get range(): PeriodRange {
-		return periodRange(this.kind, this.anchor);
+		return periodRange(this.kind, this.anchor ?? this.day.value);
 	}
 
 	shift(steps: number) {
@@ -92,22 +103,46 @@ export class Insights {
 	}
 
 	get revenue() {
+		if (this.kind === 'month') {
+			const comparison = monthlyRevenue(this.#invoices, this.range.from, this.day.value);
+			return { current: comparison.current, change: null, comparison };
+		}
 		const current = revenue(this.#invoices, this.range);
-		return { current, change: change(current, revenue(this.#invoices, shiftPeriod(this.range, -1))) };
+		return { current, change: change(current, revenue(this.#invoices, shiftPeriod(this.range, -1))), comparison: null };
 	}
 
 	get series() {
-		return revenueSeries(this.#invoices, this.range, 6);
+		return revenueSeries(this.#invoices, revenueRange(this.range, this.day.value), 6);
 	}
 
 	get receivables() {
-		return receivablesByAge(this.#invoices, today());
+		return receivablesByAge(this.#invoices, this.day.value);
+	}
+
+	get #directory() {
+		return currentDirectory(this.#workspace, this.resource.data?.directory);
+	}
+
+	get clientRevenue() {
+		const directory = this.#directory;
+		const clients = directory?.clients ?? new Set<PartyId>();
+		const unknown = this.#t('ui.ws.insights.unassigned');
+		const names = reportNames(
+			[...clients].map((id) => ({ id, name: directory?.names.get(id) ?? unknown })),
+			unknown,
+		);
+		const range = revenueRange(this.range, this.day.value);
+		return revenueByClient(this.#invoices, range, {
+			clients,
+			appointments: this.showsAppointments ? (this.resource.data?.appointments ?? []) : [],
+		}).map((group) => ({ ...group, name: group.partyId ? (names.get(group.partyId) ?? unknown) : unknown }));
 	}
 
 	get overdue() {
-		return overdue(this.#invoices, today()).map((row) => ({
+		const names = this.#directory?.names;
+		return overdue(this.#invoices, this.day.value).map((row) => ({
 			...row,
-			name: this.resource.data?.names.get(row.invoice.partyId) ?? '',
+			name: names?.get(row.invoice.partyId) ?? '',
 		}));
 	}
 

@@ -17,6 +17,8 @@ export class GuestSigning {
 	consent = $state(false);
 	busy = $state(false);
 	error = $state('');
+	code = $state('');
+	invalidCode = $state(false);
 	declined = $state(false);
 	until = $state(0);
 	expired = $state(false);
@@ -46,6 +48,7 @@ export class GuestSigning {
 		if (this.busy) return;
 		this.busy = true;
 		this.error = '';
+		this.invalidCode = false;
 		try {
 			await fn();
 		} catch (e) {
@@ -95,9 +98,17 @@ export class GuestSigning {
 			this.until = Date.now() + 60000;
 		});
 	}
-	async verify(code: string) {
+	async verify() {
 		await this.run(async () => {
-			await this.repo.verifyOtp(code);
+			const submitted = this.code;
+			try {
+				await this.repo.verifyOtp(submitted);
+			} catch (error) {
+				if (!(error instanceof PublicContractError) || error.code !== 'error.ws.invalid_code') throw error;
+				this.invalidCode = this.code === submitted;
+				return;
+			}
+			this.code = '';
 			await this.refresh();
 		});
 	}
@@ -146,6 +157,8 @@ export class GuestSigning {
 		this.base = null;
 	}
 	clear() {
+		this.code = '';
+		this.invalidCode = false;
 		this.expired = true;
 		this.view = null;
 		this.eraseDraft();

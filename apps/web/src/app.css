@@ -7,7 +7,12 @@
 
 /* Palette, type and motion of the CLinks module artefacts (Stille Physio, Spitex, FinanzLink, MailLink, PlanerLink). */
 :root {
+	color-scheme: light dark;
 	--radius: 0.625rem;
+	--detail-gap: 0.75rem;
+	--detail-title: 0.925rem;
+	--detail-radius: 0.7rem;
+	--mobile-nav-height: calc(max(3.5rem, 56px) + env(safe-area-inset-bottom, 0px));
 	--background: #fff;
 	--foreground: #09090b;
 	--sunken: #f6f6f8;
@@ -26,8 +31,8 @@
 	--accent-foreground: #18181b;
 	--destructive: #c81e1e;
 	--destructive-foreground: #fff;
-	--success: #15803d;
-	--warning: #b45309;
+	--success: #126c34;
+	--warning: #984508;
 	--border: #dcdce1;
 	--input: #c4c4cc;
 	--field: #fff;
@@ -49,35 +54,41 @@
 	--shadow-md: 0 8px 24px -8px #09090b24, 0 1px 3px 0 #09090b0f;
 }
 
+/* Native controls can paint their own background, even on a themed select in WebKit. */
+:root.light {
+	color-scheme: light;
+}
+
 .dark {
-	--background: #09090b;
+	color-scheme: dark;
+	--background: #000;
 	--foreground: #fafafa;
-	--sunken: #0e0e10;
-	--card: #18181b;
+	--sunken: #0e0e0e;
+	--card: #141414;
 	--card-foreground: #fafafa;
-	--popover: #1e1e22;
+	--popover: #1e1e1e;
 	--popover-foreground: #fafafa;
 	--primary: #87b1fd;
 	--primary-foreground: #11161d;
-	--secondary: #2a2a2f;
+	--secondary: #262626;
 	--secondary-foreground: #fafafa;
-	--muted: #2a2a2f;
-	--muted-foreground: #a1a1aa;
-	--accent: #232327;
+	--muted: #262626;
+	--muted-foreground: #b5b5b5;
+	--accent: #262626;
 	--accent-foreground: #fafafa;
 	--destructive: #f87171;
 	--destructive-foreground: #09090b;
 	--success: #4ade80;
 	--warning: #fbbf24;
-	--border: #323238;
-	--input: #4a4a52;
-	--field: #121214;
+	--border: #333;
+	--input: #757575;
+	--field: #090909;
 	--ring: #87b1fd;
-	--sidebar: #0e0e10;
+	--sidebar: #0e0e0e;
 	--sidebar-foreground: #fafafa;
-	--sidebar-accent: #232327;
+	--sidebar-accent: #262626;
 	--sidebar-accent-foreground: #fafafa;
-	--sidebar-border: #323238;
+	--sidebar-border: #333;
 	--label-gray: #a1a1aa;
 	--label-blue: #60a5fa;
 	--label-green: #4ade80;
@@ -104,6 +115,8 @@ html {
 	font-family: var(--font-sans);
 	font-feature-settings: 'cv11', 'ss01';
 	-webkit-font-smoothing: antialiased;
+	/* Sticky editor actions can cover the next tab stop even when the desktop sidebar is visible. */
+	scroll-padding-block-end: var(--action-bar, auto);
 }
 
 @layer base {
@@ -117,9 +130,15 @@ html {
 	   which keeps forms compact. The small `xs`/`sm` sizes stay for dense rows but get 32px at least. */
 	@media (pointer: coarse) {
 		[data-slot='input'],
+		[data-slot='input-group'],
+		[role='combobox'][data-size='default'],
 		[data-slot='select-trigger'][data-size='default'],
 		[data-slot='button']:is([data-size='default'], [data-size='lg']) {
 			min-block-size: 2.5rem;
+		}
+		/* Keep the editable part of a field with a unit as tall as the space inside its border. */
+		input[data-slot='input-group-control'] {
+			min-block-size: 100%;
 		}
 		[data-slot='button']:is([data-size='icon'], [data-size='icon-lg']) {
 			min-block-size: 2.5rem;
@@ -219,7 +238,32 @@ html {
 }
 
 @media (forced-colors: active) {
+	/* Forced colours discard the box shadow used for keyboard focus on controls. */
+	:focus-visible {
+		outline: 2px solid Highlight;
+		outline-offset: 2px;
+	}
+
 	:where(body *) {
 		scrollbar-color: auto;
+	}
+}
+
+/* Keep the icon compact while leaving room for a fingertip or an outline. */
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+@media (pointer: coarse) {
+	[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+		width: 2rem;
+		height: 2rem;
+	}
+}
+
+/* Leave focused fields clear of the sticky header, mobile navigation and any save bar. */
+@media (width < 48rem) {
+	html:has(.workspace-header) {
+		scroll-padding-block: 4rem max(calc(4rem + env(safe-area-inset-bottom)), var(--action-bar, 0px));
 	}
 }

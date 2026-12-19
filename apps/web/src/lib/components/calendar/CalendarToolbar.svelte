@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Eye from '@lucide/svelte/icons/eye';
@@ -61,6 +62,7 @@
 		comfort: 'ui.ws.calendar.density_comfort',
 	} as const satisfies Record<Density, string>;
 	const workspace = useWorkspace();
+	const wide = new MediaQuery('min-width: 48rem');
 	const format = (day: string, options: Intl.DateTimeFormatOptions) => workspace.i18n.format(day, options);
 
 	const title = $derived.by(() => {
@@ -77,7 +79,7 @@
 			? format(period.anchor, { month: 'long', year: 'numeric' })
 			: period.unit === 'week'
 				? `${format(period.anchor, { month: 'short', year: 'numeric' })} · ${workspace.t('ui.ws.spitex.release.week', { week: isoWeek(period.anchor) })}`
-				: format(period.anchor, { weekday: 'short', day: 'numeric', month: 'long' }),
+				: format(period.anchor, { weekday: 'short', day: 'numeric', month: 'short' }),
 	);
 
 	/** Monday … Sunday of any week, for the weekday names. */
@@ -201,89 +203,102 @@
 	</DropdownMenu.Root>
 {/snippet}
 
-<!-- Phones: one row, the period to tap in the middle; hidden days and a status below only when there are any. -->
-<div class="mb-3 space-y-2 md:hidden print:hidden">
-	<div class="flex items-center gap-1">
-		<div class="min-w-0 flex-1">
-			<PeriodNav
-				value={period.anchor}
-				label={shortTitle}
-				units={[...period.jumps]}
-				initial={period.unit}
-				onstep={(direction) => period.go(direction)}
-				onpick={(unit, date) => period.pick(unit, date)}
-			/>
+<!-- Unmount the inactive toolbar. Its date picker is portalled and would outlive a hidden trigger at zoom. -->
+{#if !wide.current}
+	<!-- Phones: one row, the period to tap in the middle; hidden days and a status below only when there are any. -->
+	<div class="mb-3 space-y-2 print:hidden">
+		<div class="flex items-center gap-1">
+			<div class="min-w-0 flex-1">
+				<PeriodNav
+					value={period.anchor}
+					label={shortTitle}
+					units={[...period.jumps]}
+					initial={period.unit}
+					onstep={(direction) => period.go(direction)}
+					onpick={(unit, date) => period.pick(unit, date)}
+				/>
+			</div>
+			{#if !period.showsToday}
+				<Button
+					variant="ghost"
+					size="icon"
+					class="size-11 shrink-0"
+					aria-label={workspace.t('ui.ws.calendar.today')}
+					title={workspace.t('ui.ws.calendar.today')}
+					onclick={() => period.go(0)}
+				>
+					<LocateFixed class="size-5" />
+				</Button>
+			{/if}
+			{@render actions?.()}
+			{#if hasMore}{@render moreMenu('size-11')}{/if}
 		</div>
-		{#if !period.showsToday}
+		{#if status || period.hiddenWeekdays.length > 0}
+			<div class="flex flex-wrap items-center gap-2">
+				{@render status?.()}
+				<div class="ms-auto">{@render showHidden()}</div>
+			</div>
+		{/if}
+	</div>
+{:else}
+	<!-- Wide screens, as in the design: «Heute», the arrows as one group and the period; filters on the right. -->
+	<div class="mb-2 flex flex-wrap items-center gap-2 print:hidden">
+		<Button variant="outline" size="sm" class="h-7 px-2.5 text-xs" onclick={() => period.go(0)}>
+			{workspace.t('ui.ws.calendar.today')}
+		</Button>
+		<div class="bg-card flex rounded-md border">
 			<Button
 				variant="ghost"
-				size="icon"
-				class="size-11 shrink-0"
-				aria-label={workspace.t('ui.ws.calendar.today')}
-				title={workspace.t('ui.ws.calendar.today')}
-				onclick={() => period.go(0)}
+				size="icon-sm"
+				class="size-7 rounded-e-none"
+				onclick={() => period.go(-1)}
+				aria-label={workspace.t('ui.ws.calendar.previous')}
 			>
-				<LocateFixed class="size-5" />
+				<ChevronLeft class="size-4" />
 			</Button>
-		{/if}
-		{@render actions?.()}
-		{#if hasMore}{@render moreMenu('size-11')}{/if}
-	</div>
-	{#if status || period.hiddenWeekdays.length > 0}
-		<div class="flex flex-wrap items-center gap-2">
-			{@render status?.()}
-			<div class="ms-auto">{@render showHidden()}</div>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				class="size-7 rounded-s-none border-s"
+				onclick={() => period.go(1)}
+				aria-label={workspace.t('ui.ws.calendar.next')}
+			>
+				<ChevronRight class="size-4" />
+			</Button>
 		</div>
-	{/if}
-</div>
-
-<!-- Wide screens, as in the design: «Heute», the arrows as one group and the period; filters on the right. -->
-<div class="mb-2 hidden flex-wrap items-center gap-2 md:flex print:hidden">
-	<Button variant="outline" size="sm" class="h-7 px-2.5 text-xs" onclick={() => period.go(0)}>
-		{workspace.t('ui.ws.calendar.today')}
-	</Button>
-	<div class="bg-card flex rounded-md border">
-		<Button
-			variant="ghost"
-			size="icon-sm"
-			class="size-7 rounded-e-none"
-			onclick={() => period.go(-1)}
-			aria-label={workspace.t('ui.ws.calendar.previous')}
-		>
-			<ChevronLeft class="size-4" />
-		</Button>
-		<Button
-			variant="ghost"
-			size="icon-sm"
-			class="size-7 rounded-s-none border-s"
-			onclick={() => period.go(1)}
-			aria-label={workspace.t('ui.ws.calendar.next')}
-		>
-			<ChevronRight class="size-4" />
-		</Button>
-	</div>
-	<DateJump
-		value={period.anchor}
-		units={[...period.jumps]}
-		initial={period.unit}
-		onpick={(unit, date) => period.pick(unit, date)}
-	/>
-	<h2 class="min-w-0 text-sm font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
-		{#if compactDayTitle && period.unit === 'day'}
-			<!-- The week and month; the day itself is picked beside it (the screen reader hears the whole date). -->
-			{workspace.t('ui.ws.spitex.release.week', { week: isoWeek(period.anchor) })} · {format(period.anchor, {
-				month: 'short',
-				year: 'numeric',
-			})}
+		<DateJump
+			value={period.anchor}
+			units={[...period.jumps]}
+			initial={period.unit}
+			onpick={(unit, date) => period.pick(unit, date)}
+		/>
+		<h2 class="min-w-0 text-sm font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
+			{#if compactDayTitle && period.unit === 'day'}
+				<!-- The week and month; the day itself is picked beside it (the screen reader hears the whole date). -->
+				{workspace.t('ui.ws.spitex.release.week', { week: isoWeek(period.anchor) })} · {format(period.anchor, {
+					month: 'short',
+					year: 'numeric',
+				})}
+			{:else}
+				{title}
+			{/if}
+		</h2>
+		{#snippet tools()}
+			{@render showHidden()}
+			{#if more === 'phone'}{@render weekdayMenu()}{/if}
+			{@render actions?.()}
+			{#if axis}<AxisToggle axis={axis.value} onchange={(next) => axis.set(next)} />{/if}
+			{#if more === 'always' && hasMore}{@render moreMenu('size-8')}{/if}
+		{/snippet}
+		{#if status}
+			<!-- If the week and its controls no longer fit beside the date, move them to the next line together. -->
+			<div class="flex min-w-0 flex-auto flex-wrap items-center gap-2">
+				{@render status()}
+				<div class="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">{@render tools()}</div>
+			</div>
 		{:else}
-			{title}
+			<div class="flex-1"></div>
+			{@render tools()}
 		{/if}
-	</h2>
-	{@render status?.()}
-	<div class="flex-1"></div>
-	{@render showHidden()}
-	{#if more === 'phone'}{@render weekdayMenu()}{/if}
-	{@render actions?.()}
-	{#if axis}<AxisToggle axis={axis.value} onchange={(next) => axis.set(next)} />{/if}
-	{#if more === 'always' && hasMore}{@render moreMenu('size-8')}{/if}
-</div>
+	</div>
+{/if}

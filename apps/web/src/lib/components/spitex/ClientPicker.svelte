@@ -49,10 +49,14 @@
 		{/snippet}
 	</Popover.Trigger>
 	<!-- One panel like a launcher: the search on top, roomy rows with the person's initials, the new client below. -->
-	<Popover.Content align="start" class="w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl p-0 shadow-xl">
+	<Popover.Content
+		align="start"
+		collisionPadding={8}
+		class="w-80 max-w-[calc(100vw-1rem)] max-h-(--bits-popover-content-available-height) overflow-y-auto rounded-2xl p-0 shadow-xl"
+	>
 		<Command.Root shouldFilter={false} class="rounded-none bg-transparent">
 			<Command.Input aria-label={prompt} placeholder={prompt} bind:value={query} class="h-12 text-base" />
-			<Command.List class="max-h-[min(50dvh,20rem)] overflow-y-auto p-1.5">
+			<Command.List aria-label={prompt} class="max-h-[min(50dvh,20rem)] overflow-y-auto p-1.5">
 				{#if matches.length === 0}<p role="status" class="text-muted-foreground px-3 py-6 text-center text-sm">
 						{workspace.t('ui.ws.command.empty')}
 					</p>{/if}

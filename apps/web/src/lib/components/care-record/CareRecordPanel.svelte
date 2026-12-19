@@ -30,19 +30,19 @@
 </script>
 
 <AsyncView resource={model.resource} skeleton="detail">
-	<div class="grid gap-4">
+	<div class="@container grid min-w-0 gap-3">
 		<div class="flex justify-end">
 			<Button variant="outline" size="sm" disabled={busy} onclick={report}>
 				<FileDown class="size-4" />{workspace.t('ui.ws.record.report')}
 			</Button>
 		</div>
-		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-			<div class="grid min-w-0 gap-4">
+		<div class="grid items-start gap-3 @min-[58rem]:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+			<div class="grid min-w-0 gap-3">
 				<MedicationCard {model} />
 				<GoalsCard {model} />
 				<WoundsCard {model} />
 			</div>
-			<div class="grid min-w-0 gap-4">
+			<div class="grid min-w-0 gap-3">
 				<VitalsCard {model} />
 				<TimelineCard {model} />
 			</div>

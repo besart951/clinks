@@ -9,6 +9,9 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import TimeTeamSheet from './TimeTeamSheet.svelte';
+	import TimeGaps from './TimeGaps.svelte';
+	import type { CalendarDate } from '@clinks/domain/records';
+	import type { UserId } from '@clinks/domain/ids';
 	import TimePayroll from './TimePayroll.svelte';
 	import TargetTimeValue from './TargetTimeValue.svelte';
 	import type { TargetTimes } from '#lib/features/time/target-times.svelte';
@@ -26,7 +29,7 @@
 	const filters = ['all', 'submitted', 'hints'] as const;
 	let filter = $state<(typeof filters)[number]>('all'),
 		busy = $state(false),
-		opened = $state<string | null>(null),
+		opened = $state<{ id: UserId; date?: CalendarDate } | null>(null),
 		payrollOpen = $state(false);
 	const rows = $derived(model.team);
 	const hinted = (row: TeamWeek) => row.missingBreaks > 0 || row.absences > 0;
@@ -39,12 +42,18 @@
 	const columns = 'sm:grid-cols-[minmax(0,1fr)_8rem_7.5rem_9rem]';
 	const pending = $derived(rows.filter((row) => row.week?.status === 'submitted').length);
 
-	const openedRow = $derived(rows.find((row) => row.person.id === opened) ?? null);
+	const openedRow = $derived.by(() => {
+		const row = rows.find((row) => row.person.id === opened?.id);
+		return row ? { ...row, focusDate: opened?.date } : null;
+	});
 
 	async function act(action: () => Promise<unknown>) {
+		if (busy) return;
 		busy = true;
 		try {
-			await action();
+			await workspace.run(action);
+			// The change notification starts a background read. Keep stale week actions disabled until the list catches up.
+			await model.resource.reload(true);
 		} finally {
 			busy = false;
 		}
@@ -99,6 +108,7 @@
 			{workspace.t('ui.ws.time.approve_all', { count: pending })}
 		</Button>
 	</div>
+	<TimeGaps {model} team onpick={({ userId, date }) => (opened = { id: userId, date })} />
 	<ToggleChoice
 		choice={{
 			id: 'time-team-filter',
@@ -140,7 +150,7 @@
 									type="button"
 									class="hover:text-primary focus-visible:ring-ring max-w-full truncate rounded-sm text-start text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
 									aria-label={workspace.t('ui.ws.time.open_days', { name: row.person.name })}
-									onclick={() => (opened = row.person.id)}
+									onclick={() => (opened = { id: row.person.id })}
 								>
 									{row.person.name}
 								</button>
@@ -157,7 +167,9 @@
 										/>{/if}
 									{#if row.absences}<StatusBadge
 											tone="neutral"
-											label={workspace.t('ui.ws.time.hint_absences', { count: row.absences })}
+											label={row.absences === 1
+												? workspace.t('ui.ws.time.hint_absence')
+												: workspace.t('ui.ws.time.hint_absences', { count: row.absences })}
 										/>{/if}
 								</p>
 							</div>

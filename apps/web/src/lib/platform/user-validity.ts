@@ -19,8 +19,9 @@ function liveRegion(): HTMLElement {
 	return region;
 }
 
-function announce(text: string, owner: Element) {
+function announce(text: string, owner: Element, locale: string) {
 	const live = liveRegion();
+	live.lang = locale;
 	clearTimeout(timer);
 	live.textContent = '';
 	speaking = owner;
@@ -64,6 +65,8 @@ function silence(owner: Element) {
 export interface UserValidity {
 	/** The id of the field's control; its error element is `<id>-error`, its format hint `<id>-format`. */
 	id: string;
+	/** Recheck existing errors in this language when it changes, without moving focus or reporting untouched fields. */
+	locale: string;
 	/** The message for a control the browser finds invalid (`required`, `type="email"`, `pattern` …). */
 	describe: (control: FormControl) => string;
 	/** The message to show, or '' once the control is valid again. */
@@ -77,7 +80,7 @@ export interface UserValidity {
  * control's `aria-describedby` only while it is shown and announces it once through one live region.
  * An `aria-invalid="true"` set by the form itself (an error from saving) is left alone.
  */
-export function userValidity({ id, describe, report }: UserValidity): Attachment<HTMLElement> {
+export function userValidity({ id, locale, describe, report }: UserValidity): Attachment<HTMLElement> {
 	return (field) => {
 		const errorId = `${id}-error`;
 		const formatId = `${id}-format`;
@@ -111,7 +114,7 @@ export function userValidity({ id, describe, report }: UserValidity): Attachment
 				if (announcing && !announced) {
 					announced = true;
 					const label = element.labels?.[0]?.textContent?.trim();
-					announce(label ? `${label}: ${message}` : message, element);
+					announce(label ? `${label}: ${message}` : message, element, locale);
 				}
 			} else if (flagged) {
 				flagged = false;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canReviewVisits, visitReviewPath } from '#lib/features/finance/unbilled-visits';
 	import ReserveDialog from '../spitex/ReserveDialog.svelte';
 	import AppointmentTimeFields from './AppointmentTimeFields.svelte';
 	import AppointmentLocation from './AppointmentLocation.svelte';
@@ -174,7 +175,26 @@
 	{:else}
 		<form id="appointment-form" class="px-6 py-5" onsubmit={submit} novalidate>
 			<fieldset disabled={form.busy} class="grid gap-5">
-				{#if form.original}<AppointmentTimeFields {form} />{/if}
+				<div class="grid min-w-0 gap-3">
+					<AppointmentTimeFields {form} />
+					{#if conflicts.length > 0 || form.outsideWindow}
+						<Alert.Root class="border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200" role="alert">
+							<TriangleAlert />
+							<Alert.Description class="text-current">
+								{#each conflicts as conflict (conflict.id)}
+									<p>
+										{workspace.t('ui.ws.calendar.conflict', {
+											title: conflict.title,
+											from: workspace.i18n.time(conflict.start),
+											to: workspace.i18n.time(conflict.end),
+										})}
+									</p>
+								{/each}
+								{#if form.outsideWindow}<p>{workspace.t('ui.ws.spitex.outside_window')}</p>{/if}
+							</Alert.Description>
+						</Alert.Root>
+					{/if}
+				</div>
 				<AppointmentRow icon={Tag}>
 					<ToggleChoice
 						choice={{
@@ -248,7 +268,7 @@
 						{/if}
 					</div>
 				</AppointmentRow>
-				{#if !form.original}<AppointmentTimeFields {form} />{/if}
+
 				<AppointmentLocation {form} clientAddress={suggestedAddress} />
 				<AppointmentExtras {form} />
 				<div class="border-t pt-4">
@@ -298,23 +318,6 @@
 									{workspace.t('ui.ws.reserve.save_first')}
 								</p>{/if}
 						{/if}
-						{#if conflicts.length > 0 || form.outsideWindow}
-							<Alert.Root class="border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200" role="alert">
-								<TriangleAlert />
-								<Alert.Description class="text-current">
-									{#each conflicts as conflict (conflict.id)}
-										<p>
-											{workspace.t('ui.ws.calendar.conflict', {
-												title: conflict.title,
-												from: workspace.i18n.time(conflict.start),
-												to: workspace.i18n.time(conflict.end),
-											})}
-										</p>
-									{/each}
-									{#if form.outsideWindow}<p>{workspace.t('ui.ws.spitex.outside_window')}</p>{/if}
-								</Alert.Description>
-							</Alert.Root>
-						{/if}
 					</AppointmentRow>
 				</div>
 			</fieldset>
@@ -329,13 +332,18 @@
 			{#if contact}<Button variant="outline" size="sm" href={href(`/contacts/${contact.id}`)}>
 					<UserRound class="size-4" />{contact.name}
 				</Button>{/if}
-			{#if contact && session.hasModule('finance') && session.can('finance.write') && !form.original.billedInvoiceId}
+			{#if contact && session.hasModule('finance') && session.can('finance.write') && !form.original.billedInvoiceId && (form.original.kind !== 'spitex' || canReviewVisits(session))}
 				<Button
 					variant="outline"
 					size="sm"
 					disabled={form.dirty}
 					title={form.dirty ? workspace.t('ui.ws.calendar.save_before_bill') : undefined}
-					onclick={() => navigate(`/finance/invoices/new?appointment=${form.original?.id}`)}
+					onclick={() =>
+						navigate(
+							form.original?.kind === 'spitex' && form.original.partyId
+								? visitReviewPath(form.original.partyId)
+								: `/finance/invoices/new?appointment=${form.original?.id}`,
+						)}
 				>
 					<ReceiptText class="size-4" />{workspace.t('ui.ws.calendar.bill')}
 				</Button>
@@ -358,7 +366,7 @@
 		onOpenAutoFocus={(event) => {
 			if (!finePointer.current) return;
 			event.preventDefault();
-			document.querySelector<HTMLElement>(form.original ? '#a-date' : '#a-title')?.focus();
+			document.querySelector<HTMLElement>('#a-date')?.focus();
 		}}
 	>
 		<Dialog.Header class="border-b px-6 pe-12 pb-4">

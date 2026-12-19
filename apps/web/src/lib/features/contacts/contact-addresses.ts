@@ -80,6 +80,12 @@ export class ContactAddressesModel {
 		this.editor.edit(address.id, { context, street, houseNumber, zip, city, country, extra, employmentId });
 	}
 
+	valueError(address: PartyAddress, value: Address) {
+		return Object.values(this.#check({ ...address, ...value }))[0] ?? null;
+	}
+	saveValue(address: PartyAddress, value: Address) {
+		return this.#save({ ...address, ...value }, address.id);
+	}
 	remove(address: PartyAddress) {
 		return removeEntry(
 			this.#workspace,

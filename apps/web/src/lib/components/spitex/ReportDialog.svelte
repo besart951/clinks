@@ -11,8 +11,11 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { reportSpans, reportTemplates } from '@clinks/domain/spitex-report';
-	import type { CalendarDate } from '@clinks/domain/records';
+	import { untrack } from 'svelte';
+	import type { UserId } from '@clinks/domain/ids';
+	import type { CalendarPeriod } from '#lib/features/calendar/calendar-period.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
+	import { reportNames } from '#lib/features/report-names';
 	import { SpitexReportModel } from '#lib/features/spitex/report.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -22,16 +25,37 @@
 	 */
 	let {
 		open = $bindable(false),
-		anchor,
-		people = [],
-		own = false,
-	}: { open: boolean; anchor: CalendarDate; people?: Person[]; own?: boolean } = $props();
+		period,
+		audience,
+	}: {
+		open: boolean;
+		period: CalendarPeriod;
+		audience: 'own' | { staff: Person[]; hidden: UserId[] };
+	} = $props();
 	const workspace = useWorkspace();
-	const model = $derived(open ? new SpitexReportModel(workspace, { anchor, own }) : null);
+	const own = $derived(audience === 'own');
+	const people = $derived(audience === 'own' ? [] : audience.staff);
+	// Take a snapshot on opening. A directory refresh must not reset edits to the export.
+	function startReport() {
+		const hidden = audience === 'own' ? [] : audience.hidden;
+		return new SpitexReportModel(workspace, {
+			anchor: period.anchor,
+			span: period.unit,
+			own,
+			chosen: hidden.length ? people.filter(({ id }) => !hidden.includes(id)).map(({ id }) => id) : undefined,
+		});
+	}
+	const model = $derived(open ? untrack(startReport) : null);
 	const icons = { tour: Route, grid: LayoutGrid, client: UserRound, hours: Clock };
 	/** Staff print their own tour and hours; the team grid and the client plans are for planners. */
 	const templates = $derived(
 		own ? reportTemplates.filter((template) => template === 'tour' || template === 'hours') : reportTemplates,
+	);
+	const labels = $derived(
+		reportNames(
+			people.map(({ id, name }) => ({ id, name: name.trim() || workspace.t('ui.ws.spitex.report.unknown') })),
+			workspace.t('ui.ws.spitex.report.open'),
+		),
 	);
 </script>
 
@@ -114,22 +138,38 @@
 			</fieldset>
 
 			{#if !own}
-				<fieldset class="space-y-2">
-					<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.spitex.report.people_label')}</legend>
-					<label class="flex items-center gap-2 text-sm">
+				<fieldset class="min-w-0 space-y-1.5">
+					<legend class="w-full text-sm font-medium">
+						<span class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+							{workspace.t('ui.ws.spitex.report.people_label')}
+							{#if !model.everyone}
+								<span class="text-muted-foreground text-xs font-normal tabular-nums" aria-live="polite">
+									{workspace.t('ui.ws.spitex.report.selected', { count: model.chosen.length, total: people.length })}
+								</span>
+							{/if}
+						</span>
+					</legend>
+					<label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
 						<Checkbox checked={model.everyone} onCheckedChange={(checked) => (model.everyone = checked === true)} />
 						{workspace.t('ui.ws.spitex.report.everyone')}
 					</label>
 					{#if !model.everyone}
-						<ul class="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
+						<ul class="grid max-h-52 grid-cols-1 gap-1 overflow-y-auto rounded-lg border p-1.5 sm:grid-cols-2">
 							{#each people as person (person.id)}
 								<li>
-									<label class="hover:bg-muted/60 flex items-center gap-2 rounded px-1.5 py-1 text-sm">
+									<label
+										class="hover:bg-muted/60 has-[[data-state=checked]]:bg-muted flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm pointer-coarse:min-h-11"
+									>
 										<Checkbox
 											checked={model.chosen.includes(person.id)}
 											onCheckedChange={() => model.toggle(person.id)}
 										/>
-										<span class="truncate">{person.name}</span>
+										<span class="min-w-0 [overflow-wrap:anywhere]">
+											{labels.get(person.id)}
+											{#if labels.get(person.id) !== person.name.trim() && person.email}
+												<span class="text-muted-foreground block text-xs">{person.email}</span>
+											{/if}
+										</span>
 									</label>
 								</li>
 							{/each}

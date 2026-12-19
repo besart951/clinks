@@ -13,6 +13,7 @@ import { startApi, type Api } from './harness.ts';
 const withoutTenant = [
 	// Reminders due across workspaces: ids only, like the mail queue.
 	'auth.appointment_reminders',
+	'auth.report_task_checks',
 	// Campaigns due to go out across workspaces: ids only, like the mail queue.
 	'auth.campaign_queue',
 	// The web app's error reports: no tenant, no user; read by super administrators only.
@@ -24,6 +25,8 @@ const withoutTenant = [
 	'auth.mail_queue',
 	// Workspaces with outbox mail, for the daily retention run: ids only.
 	'auth.mail_retention',
+	// Only tenant IDs and the next review time. Order and recipient keys have forced tenant RLS.
+	'auth.order_review_queue',
 	// Filing addresses by their random local part: read before the workspace is known.
 	'auth.mail_inbound_addresses',
 	'auth.one_time_tokens',

@@ -19,6 +19,7 @@ export class BookingRequestError {
 	constructor(
 		readonly status: number,
 		readonly message: string,
+		readonly key?: string,
 	) {}
 }
 export type PublicLanguage = { t: (key: string) => string; locale: () => string };
@@ -40,6 +41,7 @@ export function remotePublicBooking(origin: string, lang: PublicLanguage): Publi
 			throw new BookingRequestError(
 				response.status,
 				error?.error?.message ?? error?.message ?? lang.t('error.ws.unavailable'),
+				typeof error?.error?.code === 'string' && error.error.code.startsWith('error.') ? error.error.code : undefined,
 			);
 		}
 		const text = await response.text();

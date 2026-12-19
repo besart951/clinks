@@ -6,7 +6,6 @@
 	import { isoWeek } from '@clinks/domain/dates';
 	import type { CalendarDate } from '@clinks/domain/records';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import FloatingAddButton from '#lib/components/common/FloatingAddButton.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import Segments from '#lib/components/common/Segments.svelte';
@@ -33,6 +32,7 @@
 	import { CalendarPage } from '#lib/features/calendar/calendar-page.svelte';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import { densities } from '#lib/features/calendar/zoom.svelte';
+	import { provideVisitPanel } from '#lib/features/calendar/visit-panel';
 	import { setQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -41,7 +41,8 @@
 	let taskLayer = $state<TaskLayer>();
 	let plan = $state<TourPlan>();
 	let own = $state<OwnVisits>();
-	const page = new CalendarPage(workspace, route.url, {
+	provideVisitPanel((visit) => sheet?.show(visit));
+	const page = new CalendarPage(workspace, route, {
 		show: (appointment, draft) => sheet?.show(appointment, draft),
 		newVisit: () => plan?.createVisit(),
 		newTask: () => taskLayer?.create(),
@@ -82,12 +83,12 @@
 	{#if model.display === 'board'}
 		<AppointmentBoard {model} {handlers} open={access.kinds.includes('spitex')} />
 	{:else if page.listing}
-		<AgendaList days={page.agenda} {handlers} ontask={(task) => page.openTask(task)} />
+		<AgendaList anchor={model.anchor} days={page.agenda} {handlers} ontask={(task) => page.openTask(task)} />
 	{:else if page.month}
 		<MonthGrid
 			bind:selectedId={selection.selectedId}
 			days={period.shownDays}
-			month={model.anchor.slice(0, 7)}
+			anchor={model.anchor}
 			handlers={{
 				appointmentsOn: (date) => model.on(date),
 				color: handlers.color,
@@ -129,7 +130,7 @@
 {/snippet}
 
 <!-- Beside the one primary action: the other things to start from here, on a phone in the toolbar's «⋯». -->
-{#snippet moreItems()}<CalendarActions {page} menu onprint={() => own?.print()} />{/snippet}
+{#snippet moreItems()}<CalendarActions {page} mode="menu" onprint={() => own?.print()} />{/snippet}
 
 <svelte:head><title>{workspace.t('ui.ws.module.calendar')} · CLinks</title></svelte:head>
 
@@ -145,7 +146,10 @@
 				<PageHeader title={workspace.t('ui.ws.module.calendar')} about={page.about}>
 					{#snippet context()}<FieldSwitch {model} />{/snippet}
 					{#snippet actions()}
-						{#if wide.current}{@render views?.()}<CalendarActions {page} onprint={() => own?.print()} />{/if}
+						{#if wide.current}{@render views?.()}{/if}
+						<div class="flex max-w-full flex-wrap items-center gap-2 empty:hidden">
+							<CalendarActions {page} mode={wide.current ? 'full' : 'compact'} onprint={() => own?.print()} />
+						</div>
 					{/snippet}
 				</PageHeader>
 				{#if !wide.current && views}<div class="mb-3">{@render views()}</div>{/if}
@@ -216,9 +220,6 @@
 			people={people.people}
 			appointments={model.resource.data?.appointments ?? []}
 		/>
-		{#if page.canCreate}
-			<FloatingAddButton label={workspace.t(page.newLabel)} onclick={() => page.newItem()} />
-		{/if}
 	</div>
 	{#if tasks}
 		<TaskLayer

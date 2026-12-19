@@ -89,5 +89,5 @@
 	{/if}
 </AsyncView>
 
-<ReportDialog bind:open={reporting} anchor={period.anchor} own />
+<ReportDialog bind:open={reporting} {period} audience="own" />
 <VisitSheet bind:open={recordOpen} target={recording} />

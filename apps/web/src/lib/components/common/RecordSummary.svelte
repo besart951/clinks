@@ -16,8 +16,12 @@
 -->
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	let { label, items }: { label: string; items: SummaryItem[] } = $props();
-	const box = 'grid min-w-0 gap-0.5 rounded-lg border px-3 py-2 text-start';
+	let { label, items, compact = false }: { compact?: boolean; label: string; items: SummaryItem[] } = $props();
+	const box = $derived(
+		compact
+			? 'grid content-start gap-0.5 min-w-0 rounded-lg border px-2 py-1.5 text-start [overflow-wrap:anywhere]'
+			: 'grid min-w-0 gap-0.5 rounded-lg border px-3 py-2 text-start',
+	);
 	const tones = {
 		default: '',
 		warning: 'border-[var(--warning)]/40 bg-[var(--warning)]/10',
@@ -25,17 +29,26 @@
 </script>
 
 {#if items.length > 0}
-	<section class="@container mb-6" aria-label={label}>
-		<ul class="grid grid-cols-1 gap-2 @sm:grid-cols-2 @4xl:grid-cols-4">
+	<section class="@container {compact ? 'mb-3' : 'mb-6'}" aria-label={label}>
+		<ul
+			class="grid gap-2 {compact
+				? 'grid-cols-2 @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:grid-cols-none'
+				: 'grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4'}"
+		>
 			{#each items as item (item.label)}
 				{@const look = `${box} ${tones[item.tone ?? 'default']}`}
-				<li class="grid">
+				<li class="grid min-w-0 {compact ? 'last:odd:@max-2xl:col-span-2' : ''}">
 					{#snippet body()}
 						<span class="text-muted-foreground flex items-center justify-between gap-1 text-xs">
 							{item.label}{#if item.href}<ChevronRight class="size-4 shrink-0" aria-hidden="true" />{/if}
 						</span>
-						<span class="truncate text-sm font-medium">{item.value}</span>
-						{#if item.detail}<span class="text-muted-foreground truncate text-xs">{item.detail}</span>{/if}
+						<span class="text-sm font-medium" class:text-balance={compact} class:truncate={!compact}>{item.value}</span>
+						{#if item.detail}<span
+								class="text-xs {item.onclick ? 'text-primary font-medium' : 'text-muted-foreground'}"
+								class:truncate={!compact}
+							>
+								{item.detail}
+							</span>{/if}
 					{/snippet}
 					{#if item.href}<a class="{look} hover:bg-accent" href={item.href}>{@render body()}</a>
 					{:else if item.onclick}<button type="button" class="{look} hover:bg-accent" onclick={item.onclick}>

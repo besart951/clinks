@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { expect, test, type Page } from '@playwright/test';
+import { addDays } from '@clinks/domain/dates';
+import { calendarDateIn } from '@clinks/domain/spitex-release';
 import { newId } from '@clinks/domain/ids';
 
 type Api = <T>(method: string, path: string, options?: { token?: string; body?: unknown }) => Promise<T>;
@@ -18,8 +20,28 @@ const services = '/#/spitex/services';
 const synced = { timeout: 30_000 };
 const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
 
-async function prepare(setup: Setup, email: string, name: string, client: string, member?: string) {
-	const { api, owner, partyOps, mailFor, password } = setup;
+type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
+
+async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
+	if (page) {
+		// Accept on this device. The invitation already signs in a new member.
+		await page.goto('/#/invitation/' + invitation);
+		await page.getByLabel('Vorname').fill('Elena');
+		await page.getByLabel('Nachname').fill('Team');
+		await page.getByLabel('Passwort', { exact: true }).fill(setup.password);
+		await page.getByRole('button', { name: 'Einladung annehmen' }).click();
+		await expect(page).toHaveURL(/#\/dashboard/, synced);
+		return;
+	}
+	const accepted = await setup.api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
+		token: member,
+		body: { firstName: 'Elena', lastName: 'Team', ...(!member ? { password: setup.password } : {}) },
+	});
+	return accepted.session?.accessToken;
+}
+
+async function prepare(setup: Setup, email: string, name: string, client: string, invitee: Invitee = {}) {
+	const { api, owner, partyOps, mailFor } = setup;
 	const admin = await owner();
 	const { tenantId } = await api<{ tenantId: string }>('POST', '/tenants', {
 		token: admin,
@@ -32,15 +54,19 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
 	const role = await api<{ id: string }>('POST', '/tenant/roles', {
 		token,
-		body: { id: null, name: 'Einsatzbüro', permissions },
+		body: {
+			id: null,
+			name: 'Einsatzbüro',
+			permissions: invitee.writeNotes ? [...permissions, 'spitex.write'] : permissions,
+		},
 	});
-	await api('POST', '/tenant/invitations', { token, body: { email, roleId: role.id } });
-	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, new RegExp(name)))?.[1];
-	if (!invitation) throw new Error('Invitation missing');
-	const accepted = await api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
-		token: member,
-		body: { firstName: 'Elena', lastName: 'Team', ...(!member ? { password } : {}) },
-	});
+	async function invite(address: string, roleId: string, person: Invitee) {
+		await api('POST', '/tenant/invitations', { token, body: { email: address, roleId } });
+		const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(address, new RegExp(name)))?.[1];
+		if (!invitation) throw new Error('Invitation missing');
+		return joinTeam(setup, invitation, person);
+	}
+	const member = await invite(email, role.id, invitee);
 	const party = newId<string>();
 	const visit = newId<string>();
 	const start = new Date();
@@ -102,8 +128,17 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		},
 	]);
 	return {
+		party,
+		write,
 		tenantId,
-		member: accepted.session?.accessToken,
+		member,
+		async inviteReader(page: Page) {
+			const reader = await api<{ id: string }>('POST', '/tenant/roles', {
+				token,
+				body: { id: null, name: 'Dokumentation lesen', permissions: ['spitex.read', 'contacts.read', 'calendar.read'] },
+			});
+			await invite(`read-${newId()}@example.ch`, reader.id, { page });
+		},
 		changeRole: (granted: boolean) =>
 			api('POST', '/tenant/roles', {
 				token,
@@ -212,6 +247,102 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 }
 
 export function remoteSyncTests(setup: Setup) {
+	test(
+		'syncs one confirmed offline care note to another device',
+		{ tag: ['@sync', '@spitex'] },
+		async ({ page, context, browser, baseURL }) => {
+			test.setTimeout(120000);
+			const email = `note-${newId()}@example.ch`;
+			const { party, inviteReader } = await prepare(setup, email, 'Spitex Waldrand', 'Sommer', {
+				page,
+				writeNotes: true,
+			});
+			const route = '/#/spitex/clients/' + party;
+			await page.goto(route);
+			const section = '[data-section="client.notes"]';
+			const notes = page.locator(section);
+			const start = notes.getByRole('button', { name: 'Neuer Eintrag' });
+			await expect(start).toBeVisible(synced);
+			await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+			const other = await browser.newContext({ baseURL });
+			try {
+				const second = await other.newPage();
+				await inviteReader(second);
+				await second.goto(route);
+				const received = second.locator(section);
+				await expect(received).toContainText('Noch keine Einträge.', synced);
+				await context.setOffline(true);
+				await start.click();
+				await notes.getByRole('button', { name: 'Textbaustein für Massnahmen' }).click();
+				await page.getByRole('menuitem', { name: 'Massnahme' }).click();
+				const field = notes.getByRole('textbox', { name: 'Massnahmen' });
+				await expect(field).toBeFocused();
+				await page.keyboard.insertText('Übergabe vorbereitet');
+				const text = 'Massnahme – Übergabe vorbereitet';
+				await expect(field).toHaveValue(text);
+				await notes.getByRole('button', { name: 'Speichern', exact: true }).click();
+				await expect(notes.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await page.reload();
+				await expect(notes.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await expect(received).toContainText('Noch keine Einträge.');
+				await context.setOffline(false);
+				await expect(received.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await expect(received.getByRole('article')).toHaveCount(1);
+				await expect(received.getByRole('button', { name: /Neuer Eintrag|Textbaustein/ })).toHaveCount(0);
+				await expect(received.getByRole('textbox')).toHaveCount(0);
+			} finally {
+				await context.setOffline(false);
+				await other.close();
+			}
+		},
+	);
+
+	test(
+		'updates the open read-only order after an offline gap',
+		{ tag: ['@sync', '@spitex'] },
+		async ({ page, context }) => {
+			test.setTimeout(120000);
+			const email = `order-${newId()}@example.ch`;
+			// Keep a single Zurich calendar day even when CI runs across local midnight.
+			const now = new Date();
+			const today = calendarDateIn(now.toISOString(), 'Europe/Zurich');
+			await page.clock.setFixedTime(now);
+			const { party, write } = await prepare(setup, email, 'Spitex Seeblick', 'Bach', { page });
+			await page.goto('/#/spitex/clients/' + party);
+			const card = page.locator('[data-section="client.order"]');
+			await expect(card).toContainText('Keine Verordnung erfasst.', synced);
+			const id = newId();
+			await write([
+				{
+					op: 'PUT',
+					table: 'care_orders',
+					id,
+					data: {
+						party_id: party,
+						doctor: 'Dr. Beispiel',
+						referrer_party_id: null,
+						diagnoses: '',
+						assessed_on: null,
+						valid_from: addDays(today, -2),
+						valid_until: today,
+						items: [{ id: newId(), category: 'b', activity: 'Medikamente', minutesPerMonth: 120 }],
+					},
+				},
+			]);
+			await expect(card).toContainText('Heute letzter gültiger Tag', synced);
+			await context.setOffline(true);
+			try {
+				await write([{ op: 'PATCH', table: 'care_orders', id, data: { valid_until: addDays(today, 1) } }]);
+				await expect(card).toContainText('Heute letzter gültiger Tag');
+			} finally {
+				await context.setOffline(false);
+			}
+			await expect(card).toContainText('Noch 1 Tag', synced);
+			await expect(card).toContainText(addDays(today, 1).split('-').reverse().join('.'));
+			await expect(card.getByRole('button', { name: /Verordnung (bearbeiten|erfassen)/ })).toHaveCount(0);
+		},
+	);
+
 	for (const width of [1440, 390]) {
 		test.describe('workspace transitions ' + width, () => {
 			test.use({
@@ -226,7 +357,7 @@ export function remoteSyncTests(setup: Setup) {
 					test.setTimeout(180000);
 					const email = `switch-${newId()}@example.ch`;
 					const a = await prepare(setup, email, 'Spitex Aare', 'Morgen');
-					const b = await prepare(setup, email, 'Spitex Reuss', 'Abend', a.member);
+					const b = await prepare(setup, email, 'Spitex Reuss', 'Abend', { member: a.member });
 					const { accessToken } = await setup.api<{ accessToken: string }>('POST', '/me/tenant', {
 						token: a.member,
 						body: { tenantId: a.tenantId },

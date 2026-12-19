@@ -158,7 +158,7 @@ export function addressDraft(party: Pick<Party, 'id' | 'kind'>, address: Address
  * Checks the whole form before the first write, so a party is never left without its profile. The errors carry
  * the form's field names.
  */
-export function checkPartyForm(value: PartyFormValue, localize: (key: string) => string) {
+export function partyFormErrors(value: PartyFormValue, localize: (key: string) => string) {
 	const fields: { [field: string]: string } = {};
 	const check = (schema: ZodType, draft: unknown, rename: { [field: string]: string }) => {
 		const error = validationError(schema, draft, localize);
@@ -170,7 +170,11 @@ export function checkPartyForm(value: PartyFormValue, localize: (key: string) =>
 	for (const channel of formChannels)
 		check(partyContactPointSchema, contactPointDraft(party, channel, value[channel]), { value: channel });
 	check(partyAddressSchema, addressDraft(party, value.address), { zip: 'address.zip' });
-	if (Object.keys(fields).length > 0) throw new ApiError('validation', localize('error.validation'), fields);
+	return fields;
+}
+export function checkPartyForm(value: PartyFormValue, localize: (key: string) => string) {
+	const fields = partyFormErrors(value, localize);
+	if (Object.keys(fields).length) throw new ApiError('validation', localize('error.validation'), fields);
 }
 
 /** Creates the party with its profile, contact points and address. */

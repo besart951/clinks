@@ -1,7 +1,7 @@
 import { addMonths } from '@clinks/domain/dates';
 import type { PublicBookingState, PublicTimeSlot } from '@clinks/domain/booking';
-import type { PublicBookingRepository } from '#lib/data/public-booking';
-import { BookingRequestError } from '#lib/data/public-booking';
+import type { PublicBookingRepository, PublicLanguage } from '#lib/data/public-booking';
+import { bookingNotice } from './booking-notice';
 export const bookingDay = (iso: string | number) =>
 	new Intl.DateTimeFormat('sv-SE', {
 		timeZone: 'Europe/Zurich',
@@ -17,25 +17,28 @@ export class SlotPicker {
 	date = $state('');
 	data = $state<PublicBookingState | null>(null);
 	loading = $state(false);
-	error = $state('');
+	#failure = $state.raw<unknown>(null);
+	get error() {
+		return bookingNotice(this.#failure, this.t);
+	}
 	private version = 0;
 	constructor(
 		private repo: PublicBookingRepository,
 		private query: { key: string; typeId: string; staff?: string },
-		private fallback: () => string,
+		private t: PublicLanguage['t'],
 	) {}
 	async load(month = this.month, select = '') {
 		const version = ++this.version;
 		this.month = month;
 		this.loading = true;
-		this.error = '';
+		this.#failure = null;
 		this.data = null;
 		this.date = select;
 		try {
 			const res = await this.repo.month(this.query.key, this.query.typeId, month, this.query.staff);
 			if (version === this.version) this.data = res;
 		} catch (e) {
-			if (version === this.version) this.error = e instanceof BookingRequestError ? e.message : this.fallback();
+			if (version === this.version) this.#failure = e;
 		} finally {
 			if (version === this.version) this.loading = false;
 		}

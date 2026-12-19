@@ -1,3 +1,4 @@
+import { Resource } from '#lib/state/resource.svelte';
 import { toast } from 'svelte-sonner';
 import {
 	connectionDefaults,
@@ -50,7 +51,11 @@ export class StorageSettingsModel {
 			this.stored.accessKeyId === this.connection.accessKeyId.trim(),
 	);
 
+	readonly capacity: Resource<{ used: number; limit: number } | undefined> | undefined;
 	constructor(workspace: Workspace) {
+		if (workspace.remote && workspace.session.can('documents.read')) {
+			this.capacity = new Resource(workspace.db, ['documents'], async () => workspace.documentFiles.usage());
+		}
 		this.#workspace = workspace;
 		this.#saving = new SettingsSubmission(workspace);
 	}

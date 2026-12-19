@@ -1,10 +1,10 @@
 <script lang="ts">
-	import Plus from '@lucide/svelte/icons/plus';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import { vitalFields } from '@clinks/domain/care-record';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
-	import SideCard from '@clinks/ui/kit/SideCard.svelte';
+	import Activity from '@lucide/svelte/icons/activity';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import { vitalLabels, vitalText, vitalUnit, type CareRecord } from '#lib/features/care/care-record.svelte';
@@ -29,9 +29,18 @@
 		limiting = $state(false);
 </script>
 
-<SideCard card={{ title: workspace.t('ui.ws.record.vitals') }}>
+<AccordionSection
+	section={{
+		id: 'care.vitals',
+		icon: Activity,
+		title: workspace.t('ui.ws.record.vitals'),
+		add: model.canWrite
+			? { label: workspace.t('ui.ws.record.vital_record'), onadd: () => (recording = true) }
+			: undefined,
+	}}
+>
 	{#if model.vitals.length}
-		<dl class="grid grid-cols-2 gap-2">
+		<dl class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 [overflow-wrap:anywhere]">
 			{#each vitalFields as field (field)}
 				{@const entry = latest[field]}
 				{#if entry}
@@ -51,7 +60,7 @@
 			{/each}
 		</dl>
 		{#if model.pressure.length > 1}
-			<div class="flex items-center justify-between gap-2">
+			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h3 class="text-sm font-medium">{workspace.t('ui.ws.record.pressure')}</h3>
 				<ToggleChoice
 					choice={{
@@ -110,16 +119,13 @@
 		<p class="text-muted-foreground px-1 text-[13px]">{workspace.t('ui.ws.record.vitals_none')}</p>
 	{/if}
 	{#if model.canWrite}
-		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" size="sm" onclick={() => (recording = true)}>
-				<Plus class="size-4" />{workspace.t('ui.ws.record.vital_record')}
-			</Button>
+		<div class="mt-2 flex flex-wrap gap-2">
 			<Button variant="ghost" size="sm" onclick={() => (limiting = true)}>
 				<SlidersHorizontal class="size-4" />{workspace.t('ui.ws.record.limits')}
 			</Button>
 		</div>
 	{/if}
-</SideCard>
+</AccordionSection>
 
 <Dialog.Root bind:open={recording}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="max-h-[90dvh] overflow-y-auto sm:max-w-lg">

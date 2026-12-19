@@ -127,19 +127,28 @@ export class CampaignEditorModel {
 			toast.error(this.#workspace.t('ui.ws.campaign.fix_errors'));
 			return;
 		}
-		if (this.dirty && !(await this.save())) return;
+		const { session, api } = this.#workspace;
+		const actor = session.callerId();
+		const tenant = session.tenantId;
+		const sameSession = () => actor === session.callerId() && tenant === session.tenantId;
+		if (this.dirty && (!(await this.save()) || !sameSession())) return;
 		const done = await this.#run(
 			() => this.#workspace.campaignWorkflow.step(campaign.id, step),
 			`ui.ws.campaign.step_${step}`,
 		);
-		if (done && step === 'review') {
-			const people = await this.#workspace.api.people();
-			await this.#workspace.api.notify(
+		if (!done || step !== 'review' || !sameSession()) return;
+		try {
+			const people = await api.people();
+			if (!sameSession()) return;
+			await api.notify(
 				people.map((person) => person.id),
 				'system',
 				{ key: 'ui.ws.notification.campaign_review', params: { target: campaign.name } },
 				`/mail/campaigns/${campaign.id}`,
 			);
+		} catch (error) {
+			// Submission already succeeded. Only report delivery errors to the original session.
+			if (sameSession()) toast.error(this.#workspace.message(error));
 		}
 	}
 
@@ -147,7 +156,12 @@ export class CampaignEditorModel {
 	schedule(now: boolean) {
 		const campaign = this.resource.data?.campaign;
 		if (!campaign) return;
-		const at = now ? null : new Date(this.scheduleAt).toISOString();
+		const date = now ? null : new Date(this.scheduleAt);
+		if (date && !Number.isFinite(date.getTime())) {
+			toast.error(this.#workspace.t('ui.ws.validation.required'));
+			return;
+		}
+		const at = date?.toISOString() ?? null;
 		return this.#run(
 			() => this.#workspace.campaignWorkflow.schedule(campaign.id, at),
 			now ? 'ui.ws.campaign.step_send' : 'ui.ws.campaign.step_schedule',
@@ -195,7 +209,9 @@ export class CampaignEditorModel {
 		this.#initial = JSON.stringify(this.value);
 		const inTwoDays = new Date(Date.now() + 2 * 86_400_000);
 		inTwoDays.setHours(9, 0, 0, 0);
-		this.scheduleAt = (campaign.scheduledAt ? new Date(campaign.scheduledAt) : inTwoDays).toISOString().slice(0, 16);
+		// datetime-local expects the wall time in the same browser zone used by schedule().
+		const local = campaign.scheduledAt ? new Date(campaign.scheduledAt) : inTwoDays;
+		this.scheduleAt = new Date(local.getTime() - local.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 	}
 }
 

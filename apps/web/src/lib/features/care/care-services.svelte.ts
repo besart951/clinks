@@ -1,3 +1,4 @@
+import { monthBudget } from '@clinks/domain/care-budget';
 import {
 	billableMinutes,
 	klvCategories,
@@ -12,13 +13,23 @@ import {
 	type KlvCategory,
 	type VisitService,
 } from '@clinks/domain/care-services';
-import { addMonths, startOfMonth, toCalendarDate } from '@clinks/domain/dates';
+import { addMonths, startOfMonth } from '@clinks/domain/dates';
+import { missingVisitServices } from '@clinks/domain/missing-services';
+import { calendarDateIn, calendarDatesIn } from '@clinks/domain/spitex-release';
 import type { AppointmentId, PartyId } from '@clinks/domain/ids';
 import type { Party } from '@clinks/domain/party';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { CalendarDate } from '@clinks/domain/records';
+import { TenantDay, tenantZone } from '../../state/tenant-day.svelte.ts';
+import { orderWindow } from '@clinks/domain/care-order-window';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
+
+type CareWorkspace = Pick<Workspace, 'api' | 'db'> & { session: Pick<Workspace['session'], 'tenant' | 'user'> };
+/** One zone for the monthly overview and all visit records, including reports. */
+export function careTimeZone(workspace: Pick<CareWorkspace, 'session'>): string {
+	return tenantZone(workspace.session);
+}
 
 /** The labels of the KLV categories, for every screen that shows them. */
 export const klvCategoryLabels = {
@@ -39,7 +50,7 @@ type CareData = { orders: CareOrder[]; services: VisitService[]; months: CareMon
 
 const careTables = ['careOrders', 'visitServices', 'careMonths'] as const;
 
-function loadCare(workspace: Workspace, partyId?: PartyId): Promise<CareData> {
+function loadCare(workspace: CareWorkspace, partyId?: PartyId): Promise<CareData> {
 	const { api } = workspace;
 	const ofParty = <Row extends { partyId: PartyId }>(row: Row) => !partyId || row.partyId === partyId;
 	return Promise.all([
@@ -63,17 +74,17 @@ export class VisitServices {
 	readonly resource: Resource<CareData>;
 	busy = $state(false);
 	error = $state('');
-	#workspace: Workspace;
+	#workspace: CareWorkspace;
 	#visit: Appointment;
 
-	constructor(workspace: Workspace, visit: Appointment) {
+	constructor(workspace: CareWorkspace, visit: Appointment) {
 		this.#workspace = workspace;
 		this.#visit = visit;
 		this.resource = new Resource(workspace.db, careTables, () => loadCare(workspace, visit.partyId ?? ('' as PartyId)));
 	}
 
 	get #date(): CalendarDate {
-		return toCalendarDate(this.#visit.start);
+		return calendarDateIn(this.#visit.start, careTimeZone(this.#workspace));
 	}
 
 	get order(): CareOrder | null {
@@ -176,16 +187,23 @@ export class VisitServices {
 }
 
 /** A client's month in the planner's overview. */
-export type ClientMonthRow = ClientMonth & { name: string; closed: CareMonth | null; needsReason: boolean };
+export type ClientMonthRow = ClientMonth & {
+	month: CalendarDate;
+	budget: ReturnType<typeof monthBudget>;
+	name: string;
+	closed: CareMonth | null;
+	needsReason: boolean;
+};
 
 /** Spitex › Leistungen: a month of recorded services against the orders, closed per client. */
 export class CareMonths {
 	readonly resource: Resource<CareData & { visits: Appointment[]; parties: Party[] }>;
-	month = $state<CalendarDate>(startOfMonth(toCalendarDate(new Date())));
-	#workspace: Workspace;
+	month = $state<CalendarDate>('');
+	#workspace: CareWorkspace;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: CareWorkspace) {
 		this.#workspace = workspace;
+		this.month = startOfMonth(calendarDateIn(new Date().toISOString(), careTimeZone(workspace)));
 		this.resource = new Resource(workspace.db, [...careTables, 'appointments', 'parties'], async () => {
 			const [care, visits, parties] = await Promise.all([
 				loadCare(workspace),
@@ -200,20 +218,23 @@ export class CareMonths {
 		this.month = addMonths(this.month, months);
 	}
 
-	get rows(): ClientMonthRow[] {
+	readonly rows = $derived.by((): ClientMonthRow[] => {
 		const data = this.resource.data;
 		if (!data) return [];
-		const dates = new Map(data.visits.map((visit) => [visit.id, toCalendarDate(visit.start)]));
+		const date = calendarDatesIn(careTimeZone(this.#workspace));
+		const dates = new Map(data.visits.map((visit) => [visit.id, date(visit.start)]));
 		const names = new Map(data.parties.map((party) => [party.id, party.displayName]));
 		return monthSummary(data.orders, data.services, dates, this.month)
 			.map((row) => ({
 				...row,
+				month: this.month,
 				name: names.get(row.partyId) ?? '',
 				closed: data.months.find((m) => m.partyId === row.partyId && m.month === this.month) ?? null,
 				needsReason: needsReason(row),
+				budget: monthBudget(row),
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name));
-	}
+	});
 
 	/** Minutes and what the insurance pays, per category, over all clients of the month. */
 	get totals(): { category: KlvCategory; minutes: number; amount: number }[] {
@@ -227,6 +248,24 @@ export class CareMonths {
 	get open(): number {
 		return this.rows.filter((row) => !row.closed).length;
 	}
+
+	/** Include clients with no recorded services at all, even when the billing table is empty. */
+	readonly missing = $derived.by(() => {
+		const data = this.resource.data;
+		const tenantId = this.#workspace.session.tenant?.id;
+		if (!data || !tenantId) return [];
+		const scope = { tenantId, month: this.month, timeZone: careTimeZone(this.#workspace) };
+		const names = new Map(
+			data.parties.filter((party) => party.tenantId === tenantId).map((party) => [party.id, party.displayName]),
+		);
+		const closed = new Set(
+			data.months.filter((row) => row.tenantId === tenantId && row.month === this.month).map((row) => row.partyId),
+		);
+		return missingVisitServices(scope, data.visits, data.services).flatMap(({ visit, partyId, category }) => {
+			const client = names.get(partyId);
+			return client ? [{ visit, client, category, closed: closed.has(partyId) }] : [];
+		});
+	});
 
 	close(row: ClientMonthRow, reason: string) {
 		return this.#workspace.api.careMonths.create({
@@ -251,8 +290,9 @@ export class CareMonths {
 	}
 }
 
-/** The physician's orders of one client, newest first, and their editing. */
+/** The physician's orders of one client and their validity on the local day. */
 export class CareOrders {
+	readonly day: TenantDay;
 	readonly resource: Resource<CareData>;
 	#workspace: Workspace;
 	#partyId: PartyId;
@@ -260,18 +300,20 @@ export class CareOrders {
 	constructor(workspace: Workspace, partyId: PartyId) {
 		this.#workspace = workspace;
 		this.#partyId = partyId;
+		this.day = new TenantDay(workspace.session);
 		this.resource = new Resource(workspace.db, careTables, () => loadCare(workspace, partyId));
 	}
 
-	get orders(): CareOrder[] {
-		return [...(this.resource.data?.orders ?? [])].sort((a, b) => b.validFrom.localeCompare(a.validFrom));
+	connect() {
+		const stopClock = this.day.connect();
+		const stopData = this.resource.connect();
+		return () => {
+			stopData();
+			stopClock();
+		};
 	}
 
-	/** The order in force today, else the next one. */
-	get current(): CareOrder | null {
-		const day = toCalendarDate(new Date());
-		return orderOn(this.orders, this.#partyId, day) ?? this.orders.find((order) => order.validFrom > day) ?? null;
-	}
+	readonly current = $derived.by(() => orderWindow(this.resource.data?.orders ?? [], this.#partyId, this.day.value));
 
 	get canWrite() {
 		return this.#workspace.session.can('spitex.write');

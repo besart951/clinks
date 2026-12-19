@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SpitexReportBuilder, type ReportData } from '../src/lib/features/spitex/report.svelte';
+import { xlsxWorkbook } from '../src/lib/features/export/xlsx';
+import { reportNames } from '../src/lib/features/report-names';
 import type { Workspace } from '../src/lib/workspace.svelte';
 
 const workspace = {
@@ -70,6 +72,24 @@ describe('Spitex report builder', () => {
 		expect(document.note).toBe('ui.ws.spitex.report.draft');
 	});
 
+	it('prints the selected day with the same activity as the visit card and a fallback location', () => {
+		const day = { ...choice('tour', new Set(['ruth'])), span: 'day' as const };
+		const [tour] = builder.document(day, data, 'Spitex').tables;
+		expect(tour.heading).toBe('Ruth Gerber');
+		expect(tour.rows).toHaveLength(1);
+		expect(tour.rows[0].slice(3, 6)).toEqual([
+			'Anna Meier\n032 000 00 00',
+			'Bahnhofstrasse 5, 2502 Biel',
+			'ui.ws.spitex.service.basic_care · Besuch',
+		]);
+		const noAddress = {
+			...data,
+			visits: data.visits.map((visit) => ({ ...visit, location: 'Treffpunkt Eingang Süd' })),
+			clients: [],
+		};
+		expect(builder.document(day, noAddress, 'Spitex').tables[0].rows[0][4]).toBe('Treffpunkt Eingang Süd');
+	});
+
 	it('shows open visits in the team grid only when everyone is printed', () => {
 		const everyone = builder.document(choice('grid'), data, 'Spitex').tables[0];
 		expect(everyone.rows.map((row) => row[0])).toEqual(['Fatma Yilmaz', 'Ruth Gerber', 'ui.ws.spitex.report.open']);
@@ -83,7 +103,7 @@ describe('Spitex report builder', () => {
 		expect(meier.rows[0].slice(1, 3)).toEqual(['ui.ws.spitex.report.between{"from":"08:00","to":"09:00"}', 'Fatma']);
 		expect(meier.rows[2][2]).toBe('ui.ws.spitex.report.open');
 		expect(JSON.stringify(meier)).not.toContain('Schlüssel');
-		expect(builder.sheet(choice('client'), data).columns.map((column) => column.label)).not.toContain(
+		expect(builder.sheets(choice('client'), data)[0].columns.map((column) => column.label)).not.toContain(
 			'ui.ws.spitex.report.col.notes',
 		);
 	});
@@ -98,7 +118,7 @@ describe('Spitex report builder', () => {
 	});
 
 	it('exports every visit as one filterable table row with real dates and times', () => {
-		const sheet = builder.sheet(choice('tour'), data);
+		const [sheet] = builder.sheets(choice('tour'), data);
 		expect(sheet.rows).toHaveLength(3);
 		expect(sheet.rows[0].slice(0, 5)).toEqual([
 			{ date: '2026-11-30' },
@@ -107,5 +127,71 @@ describe('Spitex report builder', () => {
 			{ time: '08:45' },
 			45,
 		]);
+	});
+});
+
+describe('Spitex workbook', () => {
+	for (const span of ['day', 'week', 'month'] as const) {
+		for (const selected of [null, ['ruth'], ['fatma', 'ruth']]) {
+			it('reconciles counts and minutes in ' + span + ' for ' + (selected ?? 'everyone'), () => {
+				const spreadsheet = builder.sheets(
+					{ ...choice('hours', selected && new Set(selected)), span },
+					{
+						...data,
+						visits: [...data.visits, data.visits[0], { ...data.visits[1], id: data.visits[2].id, status: 'cancelled' }],
+					},
+				);
+				const [detail, compare] = spreadsheet;
+				const fatma = span === 'week' && selected?.length !== 1;
+				expect(detail.rows.map((row) => row[5])).toEqual(fatma ? ['Fatma Yilmaz', 'Ruth Gerber'] : ['Ruth Gerber']);
+				expect(compare.rows.map((row) => [row[0], row[3], row[4]])).toEqual([
+					...(selected?.length === 1 ? [] : [['Fatma Yilmaz', fatma ? 1 : 0, fatma ? 45 : 0]]),
+					['Ruth Gerber', 1, 30],
+				]);
+				const [from, to] =
+					span === 'day'
+						? ['2026-12-01', '2026-12-01']
+						: span === 'week'
+							? ['2026-11-30', '2026-12-06']
+							: ['2026-12-01', '2026-12-31'];
+				for (const row of compare.rows) expect(row.slice(1, 3)).toEqual([{ date: from }, { date: to }]);
+			});
+		}
+	}
+	it('numbers namesakes consistently, keeping open and missing staff separate', () => {
+		const people = data.people.map((p) => ({ ...p, name: 'Alex Herr' })).reverse();
+		const together = { ...data, people };
+		const [detail, compare] = builder.sheets(choice('hours'), together);
+		expect(detail.rows.map((row) => row[5])).toEqual(['Alex Herr (1)', 'Alex Herr (2)', 'ui.ws.spitex.report.open']);
+		expect(compare.rows.map((row) => [row[0], row[3], row[4]])).toEqual([
+			['Alex Herr (2)', 1, 30],
+			['Alex Herr (1)', 1, 45],
+			['ui.ws.spitex.report.open', 1, 30],
+		]);
+		const single = builder.sheets(choice('tour', new Set(['ruth'])), together);
+		expect(single[1].rows.map((row) => row[0])).toEqual(['Alex Herr (2)']);
+		const orphan = builder.sheets(choice('tour'), { ...data, people: [] })[1];
+		expect(orphan.rows.map((row) => row[0])).toEqual([
+			'ui.ws.spitex.report.unknown (1)',
+			'ui.ws.spitex.report.unknown (2)',
+			'ui.ws.spitex.report.open',
+		]);
+		expect([...reportNames([{ ...people[0], name: 'Open' }], 'Open').values()]).toEqual(['Open (1)']);
+	});
+	it('exports text literally, distinguishes draft weeks and leaves notes and unused staff out of client plans', () => {
+		const d = {
+			...data,
+			visits: [{ ...data.visits[0], notes: '=1+2' }],
+			releases: [{ weekStart: '2026-11-30' }] as ReportData['releases'],
+		};
+		const staff = builder.sheets(choice('hours'), d);
+		expect(staff[0].rows[0].at(-1)).toBe('ui.ws.spitex.report.published');
+		const text = new TextDecoder().decode(xlsxWorkbook(staff));
+		expect(text).toContain('xml:space="preserve">=1+2</t>');
+		expect(text).not.toContain('<f>');
+		const client = builder.sheets(choice('client'), { ...d, releases: [] });
+		expect(client[0].rows[0].at(-1)).toBe('ui.ws.spitex.report.unpublished');
+		expect(client[1].rows.map((row) => row[0])).toEqual(['Fatma']);
+		expect(JSON.stringify(client)).not.toMatch(/Yilmaz|Ruth|Gerber|=1[+]2|col.notes/);
 	});
 });

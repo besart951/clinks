@@ -39,11 +39,32 @@ test(
 		await page.getByRole('option', { name: 'Testübung' }).click();
 		await page.getByRole('button', { name: 'Angebotsversion speichern' }).click();
 		await expect(page.getByText('Trainingspass')).toBeVisible();
+		// The actions must wrap onto their own line rather than squeeze a title to a few letters.
+		for (const width of [1440, 390, 320]) {
+			await page.setViewportSize({ width, height: 840 });
+			const title = page.getByRole('heading', { name: 'Trainingspass', exact: true });
+			const row = page.getByRole('listitem').filter({ has: title });
+			await expect(title).toBeInViewport();
+			const interval = row.getByText('Einmalzahlung für 10 Tage', { exact: true });
+			await expect(interval).toBeVisible();
+			expect((await interval.boundingBox())!.height).toBeLessThan(30);
+			const edit = row.getByRole('button', { name: 'Bearbeiten', exact: true });
+			const pause = row.getByRole('button', { name: 'Verkauf pausieren' });
+			const bounds = (await title.boundingBox())!;
+			expect(bounds.width).toBeGreaterThan(160);
+			expect(bounds.height).toBeLessThan(36);
+			for (const control of [edit, pause]) {
+				const box = (await control.boundingBox())!;
+				expect(box.x + box.width).toBeLessThanOrEqual(width);
+				if (width < 500) expect(box.y).toBeGreaterThan(bounds.y + bounds.height);
+			}
+		}
 		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 		await page.getByLabel('Preis (CHF)').fill('32.90');
 		await page.getByRole('button', { name: 'Angebotsversion speichern' }).click();
 		await page.getByRole('button', { name: 'Verkauf pausieren' }).click();
 		await expect(page.getByRole('button', { name: 'Verkauf fortsetzen' })).toBeVisible();
+		await expect(page.getByText('Verkauf pausiert', { exact: true })).toBeVisible();
 		await page.reload();
 		await expect(page.getByRole('button', { name: 'Verkauf fortsetzen' })).toBeVisible();
 	},

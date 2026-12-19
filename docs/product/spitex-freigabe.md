@@ -73,3 +73,56 @@ Für den Gesamttransfer nach Homecare24 gilt der [Betriebsablauf mit isolierter 
 3. Bereits geplante Termine mit ihrer eigenen UUID, tatsächlichen Zeiten und bestätigter Bedarfs-ID übernehmen. Bei einem Snapshot über `/sync/import` werden aus Bedarfen keine zusätzlichen Termine generiert. Termine ohne bestätigte Zuordnung bleiben in der Ausnahmeliste. Bedarfe ohne bestätigte Planungsparameter bleiben zunächst im Importentwurf.
 4. Vor dem Entfernen eines importierten Tätigkeitsvermerks am Kontakt die tatsächlich zugeordneten Zieltermine prüfen. Ausschliesslich den exakt übernommenen Textabschnitt entfernen. Bei fehlendem Beleg bleiben die Angaben im geschützten Zwischenstand.
 5. Erst nach dem Stichtag einen neuen Zeitraum explizit planen. Vor dem Commit UUIDs und Mengen vergleichen; eine Wiederholung desselben Imports darf die Zahl der Einsätze nicht erhöhen.
+
+## Monatsabschluss und Verordnungen
+
+Für jeden Einsatz mit erfassten Leistungen gilt der Kalendertag des Beginns in der Zeitzone des Mandanten.
+Der erste und der letzte Gültigkeitstag zählen mit. Bei einer Überschneidung gilt die Verordnung mit dem
+späteren Beginn. Bei gleichem Beginn entscheidet die höhere UUIDv7, damit App und Server dieselbe Fassung wählen.
+
+Jede so verwendete Verordnung zählt pro Person und Monat einmal mit ihrem vollen Monatskontingent. Bei 60 Minuten
+B bis zum 15. November und 120 Minuten B ab dem 16. November ergibt das 180 Minuten B, falls in beiden Zeiträumen
+Leistungen erfasst wurden. Bei Einsätzen nur in der zweiten Hälfte sind es 120 Minuten. Eine erst im Dezember
+gültige Verordnung zählt im November nie.
+
+Die anrechenbaren Minuten werden je Einsatz und Kategorie zusammengezählt und einmal auf fünf Minuten aufgerundet,
+mindestens auf zehn Minuten bei erbrachter Leistung. Liegt die Summe mehr als fünf Prozent über dem Monatssoll
+oder fehlt an einem Einsatztag die Verordnung, braucht es beim Abschluss eine Begründung. Der gespeicherte
+Abschluss bleibt bestehen, bis eine berechtigte Person ihn wieder öffnet.
+
+## Persönliche Erinnerung bei fehlendem Pflegebericht
+
+Die API prüft erledigte KLV-Einsätze **24 Stunden nach dem Einsatzende**. Das lässt Zeit für
+den Abgleich eines offline erfassten Berichts. Die Fachregel ist dieselbe wie in der Übersicht der
+fehlenden Berichte. Ein Bericht ohne Einsatzbezug am selben lokalen Tag macht die Zuordnung unklar.
+Solche Lücken prüft das Büro in der Übersicht.
+
+Die Aufgabe «Dokumentation ergänzen» geht nur an die aktuell zugewiesene Person. Diese braucht ein
+aktives Konto im Mandanten, die Module Spitex und Planner sowie `spitex.read`, `spitex.write`,
+`calendar.read` und `planner.read`. Das Recht auf eigene freigegebene Einsätze allein erlaubt keinen
+Bericht über diesen Schreibweg. Wenn die Berechtigungen fehlen, bleibt die Lücke in der Übersicht.
+Die Karte enthält weder Klientennamen noch klinischen Text. Der Link in der Aufgabe öffnet den zugehörigen
+Kalendereintrag. Es gibt keine zusätzliche E-Mail oder Push-Mitteilung.
+
+- Nach dem Synchronisieren eines verknüpften Berichts oder nach einem Storno schliesst die API
+  nur die zugehörige Erinnerung. Manuell erstellte Aufgaben bleiben bestehen.
+- Bei einem Wechsel entfällt der bisherige Zugriff. Die neue zuständige Person erhält dieselbe
+  Aufgabe, sofern sie die Rechte hat. Fällt die Zuweisung weg, wird die Erinnerung zurückgezogen.
+- Wer `planner.write` besitzt, kann eine Erinnerung manuell abschliessen. Der Abschluss bleibt
+  erhalten, auch nach einer Änderung des Einsatzes. Den Bericht ersetzt das Erledigen nicht.
+
+Der Hintergrunddienst berücksichtigt beim Start mit Migration `0088_report_tasks.sql` auch
+bestehende erledigte Einsätze. Er prüft pro Minute bis zu 100 fällige Einträge. Einträge in der
+Aktivität verweisen auf die Aufgabe, ohne Angaben aus der Akte zu übernehmen.
+
+### Einführung im Betrieb
+
+1. In Produktion bleibt der Dienst zunächst aus. Die Migration sammelt fällige Prüfungen bereits.
+   Lokal läuft er standardmässig mit den aktuellen Regeln. Bei älteren lokalen Diensten zuerst
+   `REPORT_TASK_WORKER=false` setzen.
+2. In PowerSync prüfen, dass die neue Version des Streams `tasks` aktiv ist. Die allgemeine Abfrage
+   muss `report_visit_id IS NULL` enthalten, die private Abfrage muss Empfänger und Zuweisung prüfen.
+3. Erst dann `REPORT_TASK_WORKER=true` in der API-Umgebung setzen (auf debi in `config/api.base`
+   für die nächste Auslieferung) und die API neu starten. Mit zwei Testkonten die Sichtbarkeit prüfen.
+4. Bei einer Rücknahme den Dienst ausschalten und die privaten Sync-Regeln beibehalten. Alte Regeln
+   würden bereits erstellte Aufgaben an alle mit Planner-Leserecht übertragen.

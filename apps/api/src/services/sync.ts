@@ -1,9 +1,11 @@
 import { assertPhysioIssuable } from './physio-billing.ts';
+import { checkVisitBilling, checkVisitInvoiceLink } from './visit-billing.ts';
 import { invoiceFromRow } from './invoice-rows.ts';
 import { tariffLineValid } from '@clinks/domain/physio-billing';
 import type { InvoiceLine } from '@clinks/domain/invoices';
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
+import { orderNoticeKey } from '@clinks/domain/order-notice';
 import { coreModules } from '@clinks/domain/modules';
 import { startOfWeek } from '@clinks/domain/dates';
 import { workspaceSchemas } from '@clinks/contracts/workspace-schemas';
@@ -38,7 +40,7 @@ import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import { careTables, careWrite } from './care-services.ts';
-import { careRecordWrite } from './care-record.ts';
+import { careRecordWrite, checkVisit } from './care-record.ts';
 import { PlanWrites } from './plan-writes.ts';
 import { InvoiceArchive } from './invoice-archive.ts';
 import type { Caller, Services } from './context.ts';
@@ -123,7 +125,7 @@ export class SyncService {
 						table,
 						op,
 						roleCheck,
-						{ userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
+						{ tenantId, userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
 						await storedAndMerged(tx, table, op),
 					));
 				if (table === 'vital_signs' || table === 'wound_entries') {
@@ -137,7 +139,7 @@ export class SyncService {
 				}
 				const action = await this.#apply(
 					tx,
-					{ tenantId, userId: claims.sub, plan },
+					{ tenantId, userId: claims.sub, plan, roleCheck },
 					table,
 					careDecision === 'outside' ? { ...op, data: { ...op.data, outside_order: true } } : op,
 					mode === 'import' ? deferred : null,
@@ -177,7 +179,7 @@ export class SyncService {
 
 	async #apply(
 		tx: Tx,
-		scope: { tenantId: string; userId: string; plan: PlanWrites },
+		scope: { tenantId: string; userId: string; plan: PlanWrites; roleCheck: RoleCheck },
 		table: SyncedTableName,
 		op: SyncWriteRequest['ops'][number],
 		deferred: { table: SyncedTableName; fields: Fields }[] | null,
@@ -207,6 +209,16 @@ export class SyncService {
 		if (check === 'skip') return null;
 		if (deferred) deferred.push({ table, fields });
 		else await checkReferences(tx, { tenantId: scope.tenantId, userId: scope.userId }, table, fields);
+		if (!deferred && table === 'invoices' && (!existing || stored.status === 'draft' || stored.status === 'cancelled'))
+			await checkVisitBilling(tx, scope.roleCheck, op.id, merged);
+		if (
+			!deferred &&
+			table === 'appointments' &&
+			merged.kind === 'spitex' &&
+			merged.billedInvoiceId !== stored.billedInvoiceId &&
+			(merged.billedInvoiceId || stored.billedInvoiceId)
+		)
+			await checkVisitInvoiceLink(tx, scope.roleCheck, op.id, merged);
 		if (table === 'parties' && Array.isArray(fields.labels))
 			await checkLabels(tx, op.id, (existing?.labels ?? []) as LabelId[], fields.labels as LabelId[]);
 		if (table === 'campaigns' && Array.isArray(fields.audienceLabels))
@@ -251,6 +263,7 @@ export class SyncService {
 		const { plan } = scope;
 		const row = await tx.selectFrom(table).selectAll().where('id', '=', id).executeTakeFirst();
 		const stored = row ? dbToFields(table, row) : null;
+		if (table === 'tasks' && stored?.reportVisitId) throw forbidden();
 		if (table === 'campaigns' && stored && !['draft', 'review'].includes(String(stored.status))) throw forbidden();
 		plan.check(table, 'DELETE', stored, null);
 		if (stored) await plan.changing(tx, table, id, stored, null);
@@ -282,6 +295,15 @@ export class SyncService {
 			return 'skip';
 		}
 		const stored = existing ? dbToFields(table, existing) : null;
+		if (table === 'tasks' && stored?.reportVisitId) {
+			if (
+				op !== 'PATCH' ||
+				stored.reportRecipientId !== scope.userId ||
+				Object.keys(fields).some((field) => field !== 'status' && field !== 'order') ||
+				(stored.status === 'done' && merged.status !== 'done')
+			)
+				throw forbidden();
+		}
 		scope.plan.check(table, op, stored, merged);
 		// Putting a release that exists changes nothing.
 		if (table === 'spitex_week_releases' && existing) return 'skip';
@@ -305,6 +327,13 @@ export class SyncService {
 			table === 'notifications' &&
 			existing &&
 			Object.keys(fields).some((key) => key !== 'read' && fields[key] !== dbToFields(table, existing)[key])
+		)
+			throw forbidden();
+		// Only the tenant review can create a renewal notice. Recipients can still sync read receipts.
+		if (
+			table === 'notifications' &&
+			!existing &&
+			workspaceSchemas.notifications.parse(merged).message.key === orderNoticeKey
 		)
 			throw forbidden();
 		// Tariff lines are recomputed: a known code, its points and points × value rounded to 5 Rappen.
@@ -756,7 +785,22 @@ async function checkReferences(
 	const links = (fields.targets ?? (fields.target ? [fields.target] : [])) as { kind: Target; id: string }[];
 	for (const link of links) add(targets[link.kind], link.id);
 	if (references.size === 0) return;
+	// Personal reminders cannot be published as a shared comment or file target.
+	const taskIds = references.get('tasks');
+	if (taskIds) {
+		const visible = await tx
+			.selectFrom('tasks')
+			.select('id')
+			.where('id', 'in', [...taskIds])
+			.where('reportVisitId', 'is', null)
+			.execute();
+		if (visible.length !== taskIds.size)
+			throw new ApiError(400, 'error.validation', { reference: 'error.ws.not_found' });
+	}
 	await asTenantSystem(tx, scope, async () => {
+		// The appointment FK alone cannot distinguish another client's visit or a Physio appointment.
+		if (table === 'spitex_notes' && fields.appointmentId != null)
+			await checkVisit(tx, fields, { planner: true, userId: scope.userId });
 		for (const [target, ids] of references) {
 			const rows =
 				target === 'users'

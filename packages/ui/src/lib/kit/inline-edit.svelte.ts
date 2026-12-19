@@ -90,6 +90,9 @@ export interface InlineFieldSpec {
 	place?: string;
 	/** An address to write to, with an icon next to the value. */
 	mail?: string;
+	/** Read on demand, so permission changes take effect before copying. */
+	copyValue?: () => string | undefined;
+	contactLink?: { href: string; website: boolean };
 	options?: InlineOption[];
 	/** Show the searchable picker for large or dynamic option lists. */
 	searchable?: boolean;
@@ -112,6 +115,7 @@ export class InlineEditor {
 	saving = $state(false);
 	error = $state<string | null>(null);
 	#initial = '';
+	#session = 0;
 	#save: InlineSave;
 	#validate: ((value: string) => string | null) | undefined;
 	#normalize: (value: string) => string;
@@ -133,6 +137,7 @@ export class InlineEditor {
 
 	start(value: string) {
 		if (this.editing) return;
+		this.#session++;
 		this.#initial = value;
 		this.draft = value;
 		this.error = null;
@@ -150,8 +155,8 @@ export class InlineEditor {
 		if (!this.editing || this.saving) return false;
 		const value = this.#normalize(this.draft.trim());
 		this.draft = value;
-		if (value === this.#initial.trim()) {
-			this.editing = false;
+		if (value === this.#normalize(this.#initial.trim())) {
+			this.cancel();
 			return true;
 		}
 		const problem = this.#validate?.(value) ?? null;
@@ -159,11 +164,15 @@ export class InlineEditor {
 			this.error = problem;
 			return false;
 		}
+		this.error = null;
+		const session = this.#session;
 		this.saving = true;
 		try {
 			const result = await this.#save(value);
-			if (result === false || result === null) return false;
+			if (result === false || result === null || session !== this.#session || !this.editing) return false;
 			this.#initial = value;
+			// A slow write must not close an editor containing a newer draft.
+			if (this.draft !== value) return false;
 			this.editing = false;
 			return true;
 		} finally {

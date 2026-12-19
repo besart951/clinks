@@ -1,6 +1,6 @@
 import { partyVisitLabel } from '@clinks/domain/party';
 import { isOffered } from '@clinks/domain/client-status';
-import { saveTimes, type AppointmentTimes } from '../calendar/retime.ts';
+import { saveTimes, TimeEdits, type AppointmentTimes } from '../calendar/retime.ts';
 import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
 import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
@@ -11,6 +11,7 @@ import type { WeekRelease } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
+import { visitsOn } from './load.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import type { Person } from '../collaboration/people.svelte.ts';
@@ -60,7 +61,7 @@ export class PlanningModel {
 			]);
 			return {
 				weekStart: from,
-				visits,
+				visits: visits.map(this.#times.display),
 				parties: new Map(parties.map((party) => [party.id, party])),
 				clients: parties.filter(
 					(party) => !party.party.archived && rolesOf(party).includes('client') && isOffered(clientStatusOf(party)),
@@ -75,9 +76,7 @@ export class PlanningModel {
 	}
 
 	get day(): Appointment[] {
-		return (this.resource.data?.visits ?? []).filter(
-			(row) => toCalendarDate(row.start) === this.date && row.status !== 'cancelled',
-		);
+		return visitsOn(this.resource.data?.visits ?? [], this.date);
 	}
 
 	get open(): Appointment[] {
@@ -151,13 +150,6 @@ export class PlanningModel {
 			.reduce((sum, row) => sum + minutesBetween(row.start, row.end), 0);
 	}
 
-	/** Planned time of everyone on the day on show. */
-	get dayMinutes(): number {
-		return this.day
-			.filter((row) => row.assigneeId !== null && row.status !== 'cancelled')
-			.reduce((sum, row) => sum + minutesBetween(row.start, row.end), 0);
-	}
-
 	openOn(date: CalendarDate): number {
 		return (this.resource.data?.visits ?? []).filter(
 			(row) => row.assigneeId === null && toCalendarDate(row.start) === date && row.status !== 'cancelled',
@@ -198,14 +190,14 @@ export class PlanningModel {
 		return partyVisitLabel(visit, visit.partyId ? this.resource.data?.parties.get(visit.partyId)?.name : null);
 	}
 
-	/** New start and end after resizing on the grid; shown at once, saved in the background. */
-	async retime(visit: Appointment, times: AppointmentTimes) {
-		if (times.start === visit.start && times.end === visit.end) return;
-		this.resource.patch((data) => ({
-			...data,
-			visits: data.visits.map((row) => (row.id === visit.id ? { ...row, ...times } : row)),
-		}));
-		if ((await saveTimes(this.#workspace, visit, times, this.label(visit))) === null) void this.resource.reload(true);
+	readonly #times = new TimeEdits({
+		save: (row, times) => saveTimes(this.#workspace, row, times, this.label(row)),
+		patch: (update) => this.resource.patch((data) => ({ ...data, visits: data.visits.map(update) })),
+		reload: () => void this.resource.reload(true),
+	});
+
+	retime(visit: Appointment, times: AppointmentTimes) {
+		return this.#times.resize(visit, times);
 	}
 
 	async autoAssign(staff: readonly Person[]) {
