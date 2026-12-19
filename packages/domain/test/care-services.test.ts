@@ -1,3 +1,4 @@
+import { orderWindow } from '../src/care-order-window.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	billableMinutes,
@@ -44,6 +45,39 @@ const service = (appointmentId: string, category: VisitService['category'], minu
 	activity: 'x',
 	minutes,
 	outsideOrder: false,
+});
+
+describe('order at the tenant calendar date', () => {
+	it.each([
+		['2026-11-22', 'expired', null],
+		['2026-11-23', 'active', 0],
+		['2026-11-24', 'active', 1],
+		['2026-12-23', 'active', 30],
+		['2026-12-24', 'active', 31],
+	] as const)('distinguishes an end on %s', (validUntil, kind, days) => {
+		const status = orderWindow([order({ validFrom: '2026-10-01', validUntil })], party, '2026-11-23');
+		expect(status.kind).toBe(kind);
+		expect(status.kind === 'active' ? status.days : null).toBe(days);
+	});
+	it('shows the nearest future start, last expiry or no history for the selected person', () => {
+		const past = order({ validFrom: '2026-10-01', validUntil: '2026-11-10' });
+		const latest = order({ validFrom: '2026-09-01', validUntil: '2026-11-11' });
+		const soon = order({ validFrom: '2026-11-20' });
+		const later = order({ validFrom: '2026-11-24' });
+		const day = '2026-11-12';
+		expect(orderWindow([later, past, soon], party, day)).toEqual({ kind: 'upcoming', order: soon });
+		expect(orderWindow([past, latest], party, day)).toEqual({ kind: 'expired', order: latest });
+		expect(orderWindow([past, latest, soon], 'other' as CareOrder['partyId'], day)).toEqual({
+			kind: 'missing',
+			order: null,
+		});
+		expect(orderWindow([latest, later, soon], party, '2026-11-21').order).toBe(soon);
+	});
+	it('counts calendar days over the spring clock change', () => {
+		expect(
+			orderWindow([order({ validFrom: '2026-03-28', validUntil: '2026-03-30' })], party, '2026-03-28'),
+		).toMatchObject({ days: 2 });
+	});
 });
 
 describe('care services', () => {

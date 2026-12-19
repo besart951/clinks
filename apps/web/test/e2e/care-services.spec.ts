@@ -132,11 +132,57 @@ test('the client file shows the order and lets planners edit it', { tag: '@spite
 	await page.getByRole('button', { name: 'Verordnung bearbeiten' }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel('Diagnosen').fill('Herzinsuffizienz, Hypertonie');
+	await sheet.getByLabel('Gültig bis').fill('2026-11-24');
 	await shot(page, `order-${page.viewportSize()!.width}`);
 	await sheet.getByRole('button', { name: 'Verordnung speichern' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(page.getByText('Herzinsuffizienz, Hypertonie')).toBeVisible();
+	const card = page.locator('[data-section="client.order"]');
+	await expect(card.getByText('Noch 1 Tag', { exact: true })).toBeVisible();
+	await expect(card).toContainText('24.11.2026');
+	// The tenant reaches midnight while the browser's UTC date is still November 23.
+	await page.clock.fastForward(14 * 60 * 60 * 1000 + 5000);
+	await expect(card.getByText('Heute letzter gültiger Tag')).toBeVisible();
+	await page.clock.fastForward(24 * 60 * 60 * 1000);
+	await expect(card.getByText('Abgelaufen')).toBeVisible();
+	await expect(card.getByRole('button', { name: 'Verordnung erfassen' })).toBeVisible();
 });
+
+test(
+	'read-only client files show future and expired orders without editor controls',
+	{ tag: '@spitex' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex/services');
+		await page.getByRole('region', { name: 'Leistungen pro Klientin' }).getByRole('link').first().click();
+		const card = page.locator('[data-section="client.order"]');
+		await expect(card.getByRole('button', { name: 'Verordnung bearbeiten' })).toBeVisible();
+		await page.evaluate(() => {
+			const key = 'clinks.workspace.database.v2';
+			const db = JSON.parse(localStorage.getItem(key)!);
+			const partyId = location.hash.split('/').at(-1);
+			const order = db.careOrders.find((row: { partyId: string }) => row.partyId === partyId);
+			order.validFrom = '2026-11-27';
+			order.validUntil = '2026-11-30';
+			const user = db.users.find((row: { email: string }) => row.email === 'besi@stille.ch');
+			const reader = db.roles.find(
+				(row: { tenantId: string; name: string }) => row.tenantId === order.tenantId && row.name === 'Empfang',
+			);
+			db.memberships.find(
+				(row: { tenantId: string; userId: string }) => row.tenantId === order.tenantId && row.userId === user.id,
+			).roleId = reader.id;
+			localStorage.setItem(key, JSON.stringify(db));
+		});
+		await page.reload();
+		await expect(card).toContainText('Gültig ab 27.11.2026');
+		await expect(card.getByRole('button', { name: /Verordnung (bearbeiten|erfassen)/ })).toHaveCount(0);
+		await page.clock.fastForward(8 * 24 * 60 * 60 * 1000);
+		await expect(card.getByText('Abgelaufen')).toBeVisible();
+		await expect(card.getByRole('button', { name: /Verordnung (bearbeiten|erfassen)/ })).toHaveCount(0);
+	},
+);
 
 test(
 	'checks the current role when opening services immediately after changing workspaces',
