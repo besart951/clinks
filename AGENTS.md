@@ -130,6 +130,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Merkmalgruppen und Tarifpositionen durchsuchen und vollständige Gruppen per Tastatur sortieren. [#607](https://github.com/besart951/clinks/issues/607)
 - [x] [Kapazität der Synchronisation](docs/ops/sync-kapazitaet.md) unter gemischter Last und bei gleichzeitiger Wiederverbindung mit festen Abbruchkriterien prüfen. [#554](https://github.com/besart951/clinks/issues/554)
 - [x] Physio · Hinweis und Liste auf dieselben Personen mit geplantem Termin eingrenzen. [#596](https://github.com/besart951/clinks/issues/596)
+- [x] Physio · Gültige Verordnungen mit 0–2 verbleibenden Sitzungen unabhängig vom nächsten Termin filtern, zählen und direkt öffnen. [#676](https://github.com/besart951/clinks/issues/676)
 - [x] [PostgreSQL-Kosten der Synchronisation](docs/ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
 - [x] Zeiterfassung · Fehlende Arbeitszeiten und offene Stempelungen pro Woche und Person prüfen, direkt zum Tag springen und halbe Abwesenheitstage ergänzen. [#671](https://github.com/besart951/clinks/issues/671)
 - [x] Spitex · Erledigte Pflegeeinsätze ohne verknüpften Bericht prüfen, unklare Zuordnungen erkennen und den Bericht direkt am Einsatz nachtragen. [#670](https://github.com/besart951/clinks/issues/670)

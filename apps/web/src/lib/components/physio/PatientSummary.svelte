@@ -2,7 +2,11 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
 	import { nextAppointmentSummary } from '#lib/features/calendar/appointment-summary';
-	import type { PatientRecord, prescriptionProgress } from '#lib/features/physio/physio.svelte';
+	import {
+		prescriptionAlertLabel,
+		type PatientRecord,
+		type prescriptionProgress,
+	} from '#lib/features/physio/physio.svelte';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { today } from '@clinks/domain/dates';
 	let {
@@ -49,7 +53,7 @@
 						total: active.sessionsPrescribed,
 					}),
 					detail: progress.alert
-						? workspace.t(`ui.ws.physio.alert_${progress.alert}`)
+						? prescriptionAlertLabel(workspace, progress)
 						: workspace.t('ui.ws.record.valid_until', { date: workspace.i18n.date(active.validUntil) }),
 					tone: progress.alert ? 'warning' : 'default',
 				}
