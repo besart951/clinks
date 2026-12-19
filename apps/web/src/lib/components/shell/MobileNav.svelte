@@ -34,7 +34,7 @@
 	{#each items as item (item.path)}
 		<a
 			href={href(item.path)}
-			class="text-muted-foreground aria-[current=page]:text-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
+			class="text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:font-semibold aria-[current=page]:bg-muted/60 min-w-0 flex flex-col items-center gap-0.5 py-2 text-[11px] max-[22rem]:text-[10px]"
 			aria-current={isNavigationActive(item, routePath(page.url)) ? 'page' : undefined}
 		>
 			<item.icon class="size-5" />
@@ -43,7 +43,7 @@
 	{/each}
 	<a
 		href={href('/notifications')}
-		class="text-muted-foreground aria-[current=page]:text-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
+		class="text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:font-semibold aria-[current=page]:bg-muted/60 min-w-0 flex flex-col items-center gap-0.5 py-2 text-[11px] max-[22rem]:text-[10px]"
 		aria-current={routePath(page.url).startsWith('/notifications') ? 'page' : undefined}
 		aria-label={notifications.unread > 0
 			? workspace.t('ui.ws.notifications.button', { count: notifications.unread })
@@ -61,7 +61,7 @@
 		{workspace.t('ui.ws.shell.notifications_short')}
 	</a>
 	<button
-		class="text-muted-foreground flex flex-col items-center gap-0.5 py-2 text-[11px]"
+		class="text-muted-foreground flex flex-col items-center gap-0.5 py-2 text-[11px] max-[22rem]:text-[10px]"
 		aria-expanded={sidebar.open}
 		aria-haspopup="dialog"
 		onclick={(event) => sidebar.toggle(event.currentTarget)}

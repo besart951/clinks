@@ -32,7 +32,8 @@
 </script>
 
 <SheetPortal {...portalProps}>
-	<SheetOverlay />
+	<!-- The left navigation can open another dialog. Keep both layers below that dialog's backdrop. -->
+	<SheetOverlay class={side === 'left' ? 'z-40' : undefined} />
 	<SheetPrimitive.Content
 		bind:ref
 		data-slot="sheet-content"
@@ -42,6 +43,7 @@
 			// Not behind a `data-[side]` variant: a caller's `w-full` has to be able to replace it, which a plain
 			// class cannot do against the variant's higher specificity (the sheet stayed 3/4 wide on phones).
 			side === 'left' || side === 'right' ? 'w-3/4' : '',
+			side === 'left' && 'z-40',
 			className,
 		)}
 		{...restProps}
