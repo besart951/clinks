@@ -11,6 +11,7 @@ import type { WeekRelease } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import { Resource } from '../../state/resource.svelte.ts';
+import { visitsOn } from './load.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import type { Person } from '../collaboration/people.svelte.ts';
@@ -75,9 +76,7 @@ export class PlanningModel {
 	}
 
 	get day(): Appointment[] {
-		return (this.resource.data?.visits ?? []).filter(
-			(row) => toCalendarDate(row.start) === this.date && row.status !== 'cancelled',
-		);
+		return visitsOn(this.resource.data?.visits ?? [], this.date);
 	}
 
 	get open(): Appointment[] {
@@ -148,13 +147,6 @@ export class PlanningModel {
 	minutesFor(userId: UserId, date: CalendarDate): number {
 		return (this.resource.data?.visits ?? [])
 			.filter((row) => row.assigneeId === userId && toCalendarDate(row.start) === date && row.status !== 'cancelled')
-			.reduce((sum, row) => sum + minutesBetween(row.start, row.end), 0);
-	}
-
-	/** Planned time of everyone on the day on show. */
-	get dayMinutes(): number {
-		return this.day
-			.filter((row) => row.assigneeId !== null && row.status !== 'cancelled')
 			.reduce((sum, row) => sum + minutesBetween(row.start, row.end), 0);
 	}
 

@@ -112,10 +112,12 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.
 - [x] Spitex · Zeit am Handy direkt über der Liste erfassen, Entwurf beim Umklappen und beim Breitenwechsel erhalten. [#587](https://github.com/besart951/clinks/issues/587)
 - [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App.
+- [x] Spitex · Anzahl, Dauer und offene Einsätze im Tagesplan für die angezeigten Mitarbeitenden zusammenfassen. [#668](https://github.com/besart951/clinks/issues/668)
 - [x] Spitex · Offene Einsätze auch bei eingeklappter Liste zählen und Zuweisung am Handy freihalten. [#591](https://github.com/besart951/clinks/issues/591)
 - [x] E-Mail-Einstellungen mit kompaktem Versandstatus, offenen Domainprüfungen und direkten Aktionen je Bereich. [#605](https://github.com/besart951/clinks/issues/605)
 - [x] [Mobiler Prototyp](docs/prototypes/clinks-mobile-app.html) mit simuliertem 2FA-Zahlenabgleich, App-Sperre, Gerätekopplung und Wiederherstellung, Push-Mitteilungen, Sitzungen, Aufgaben, Dokumenten- und QR-Scan, Sprachnotizen und Teamchat mit Einsatzübergabe.
 - [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
+- [x] Spitex · Aktive Klient:innen ohne nächsten Einsatz in der gefilterten Liste zählen und anzeigen. [#667](https://github.com/besart951/clinks/issues/667)
 - [x] Spitex · Nächsten Einsatz vor Adresse und weitere Merkmale aufklappbar anzeigen. [#593](https://github.com/besart951/clinks/issues/593)
 - [x] [CRUD-Abläufe auf Windows und Mobilgeräten](docs/ops/crud-ablaufpruefung.md) mit Entwurfsschutz, passenden Rollen und auffindbaren Ausgaben. [#564](https://github.com/besart951/clinks/issues/564)
 - [x] Online-Buchung mit Link und Status zuerst, QR-Code und Einbettung unter «Teilen». [#606](https://github.com/besart951/clinks/issues/606)
@@ -126,7 +128,9 @@ test data, correct findings and review the updated images before submitting the 
 - [x] [Kapazität der Synchronisation](docs/ops/sync-kapazitaet.md) unter gemischter Last und bei gleichzeitiger Wiederverbindung mit festen Abbruchkriterien prüfen. [#554](https://github.com/besart951/clinks/issues/554)
 - [x] Physio · Hinweis und Liste auf dieselben Personen mit geplantem Termin eingrenzen. [#596](https://github.com/besart951/clinks/issues/596)
 - [x] [PostgreSQL-Kosten der Synchronisation](docs/ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
+- [x] Spitex · Erledigte KLV-Einsätze ohne Leistungsnachweis im gewählten Monat finden und offene Nachweise direkt erfassen. [#669](https://github.com/besart951/clinks/issues/669)
 - [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)
+- [x] Spitex · Restminuten pro KLV-Kategorie und insgesamt mit Überzug und fehlender Verordnung in den Monatsleistungen. [#661](https://github.com/besart951/clinks/issues/661)
 - [x] Dokumentenspeicher mit serverseitiger Belegung und Dateigrenze, Abo und Videothek mit getrennten Einstellungsgruppen. [#608](https://github.com/besart951/clinks/issues/608)
 - [x] Detailkarten mit Icon, Titel, Zähler, Werkzeugen und gemerktem Öffnungszustand im gemeinsamen Akkordeon. [#581](https://github.com/besart951/clinks/issues/581)
 - [x] [Rollenabhängige Sync-Abos](docs/ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)

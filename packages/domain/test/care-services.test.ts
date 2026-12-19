@@ -9,6 +9,7 @@ import {
 	type CareOrder,
 	type VisitService,
 } from '../src/care-services.ts';
+import { monthBudget } from '../src/care-budget.ts';
 import type { AppointmentId, PartyId } from '../src/ids.ts';
 
 const party = 'p1' as PartyId;
@@ -90,6 +91,17 @@ describe('care services', () => {
 		).toEqual(['a', 'b', 'c', null]);
 	});
 
+	it('updates the allowance when another line arrives for the same visit', () => {
+		const dates = new Map([['v1' as AppointmentId, '2026-11-12']]);
+		const services = [service('v1', 'b', 8)];
+		const summary = () => monthSummary([order()], services, dates, '2026-11-01')[0];
+		expect(monthBudget(summary()).categories.b.remaining).toBe(290);
+		services.push(service('v1', 'b', 4));
+		const corrected = summary();
+		expect(monthBudget(corrected).categories.b.remaining).toBe(285);
+		expect(corrected.amount).toBe(1575);
+		expect(needsReason(corrected)).toBe(false);
+	});
 	it('takes the latest order in force', () => {
 		const later = order({ id: 'o2' as CareOrder['id'], validFrom: '2026-12-01' });
 		expect(orderOn([order(), later], party, '2026-12-05')?.id).toBe('o2');

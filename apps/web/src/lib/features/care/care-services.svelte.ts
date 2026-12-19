@@ -1,3 +1,4 @@
+import { monthBudget } from '@clinks/domain/care-budget';
 import {
 	billableMinutes,
 	klvCategories,
@@ -13,6 +14,7 @@ import {
 	type VisitService,
 } from '@clinks/domain/care-services';
 import { addMonths, startOfMonth } from '@clinks/domain/dates';
+import { missingVisitServices } from '@clinks/domain/missing-services';
 import { calendarDateIn, calendarDatesIn } from '@clinks/domain/spitex-release';
 import type { AppointmentId, PartyId } from '@clinks/domain/ids';
 import type { Party } from '@clinks/domain/party';
@@ -180,7 +182,12 @@ export class VisitServices {
 }
 
 /** A client's month in the planner's overview. */
-export type ClientMonthRow = ClientMonth & { name: string; closed: CareMonth | null; needsReason: boolean };
+export type ClientMonthRow = ClientMonth & {
+	budget: ReturnType<typeof monthBudget>;
+	name: string;
+	closed: CareMonth | null;
+	needsReason: boolean;
+};
 
 /** Spitex › Leistungen: a month of recorded services against the orders, closed per client. */
 export class CareMonths {
@@ -217,6 +224,7 @@ export class CareMonths {
 				name: names.get(row.partyId) ?? '',
 				closed: data.months.find((m) => m.partyId === row.partyId && m.month === this.month) ?? null,
 				needsReason: needsReason(row),
+				budget: monthBudget(row),
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name));
 	});
@@ -233,6 +241,24 @@ export class CareMonths {
 	get open(): number {
 		return this.rows.filter((row) => !row.closed).length;
 	}
+
+	/** Include clients with no recorded services at all, even when the billing table is empty. */
+	readonly missing = $derived.by(() => {
+		const data = this.resource.data;
+		const tenantId = this.#workspace.session.tenant?.id;
+		if (!data || !tenantId) return [];
+		const scope = { tenantId, month: this.month, timeZone: tenantZone(this.#workspace.session) };
+		const names = new Map(
+			data.parties.filter((party) => party.tenantId === tenantId).map((party) => [party.id, party.displayName]),
+		);
+		const closed = new Set(
+			data.months.filter((row) => row.tenantId === tenantId && row.month === this.month).map((row) => row.partyId),
+		);
+		return missingVisitServices(scope, data.visits, data.services).flatMap(({ visit, partyId, category }) => {
+			const client = names.get(partyId);
+			return client ? [{ visit, client, category, closed: closed.has(partyId) }] : [];
+		});
+	});
 
 	close(row: ClientMonthRow, reason: string) {
 		return this.#workspace.api.careMonths.create({

@@ -754,6 +754,14 @@
         "de-CH": "c · Grundpflege",
         "en-US": "c · Basic care"
       },
+      "ui.ws.care.missing_services": {
+        "de-CH": "Fehlende Leistungsnachweise",
+        "en-US": "Missing service records"
+      },
+      "ui.ws.care.no_missing_services": {
+        "de-CH": "In dieser Auswahl fehlen keine Leistungsnachweise.",
+        "en-US": "No service records are missing in this selection."
+      },
       "ui.ws.care.record": {
         "de-CH": "Leistungen erfassen",
         "en-US": "Record services"
@@ -945,6 +953,46 @@
       "ui.ws.care.col_recorded": {
         "de-CH": "Erfasst",
         "en-US": "Recorded"
+      },
+      "ui.ws.care.balance_heading": {
+        "de-CH": "Rest",
+        "en-US": "Remaining"
+      },
+      "ui.ws.care.balance_details": {
+        "de-CH": "KLV-Minuten für {client}",
+        "en-US": "KLV minutes for {client}"
+      },
+      "ui.ws.care.balance_used": {
+        "de-CH": "Ausgeschöpft",
+        "en-US": "Used in full"
+      },
+      "ui.ws.care.balance_left": {
+        "de-CH": "{count} Min. übrig",
+        "en-US": "{count} min left"
+      },
+      "ui.ws.care.balance_excess": {
+        "de-CH": "{count} Min. über Soll",
+        "en-US": "{count} min over"
+      },
+      "ui.ws.care.balance_no_target": {
+        "de-CH": "Kein Soll",
+        "en-US": "No allowance"
+      },
+      "ui.ws.care.balance_unordered": {
+        "de-CH": "{count} Min. ohne Soll",
+        "en-US": "{count} min unallocated"
+      },
+      "ui.ws.care.balance_usage": {
+        "de-CH": "{used} von {ordered} Min.",
+        "en-US": "{used} of {ordered} min"
+      },
+      "ui.ws.care.balance_actual": {
+        "de-CH": "{used} Min. erfasst",
+        "en-US": "{used} min recorded"
+      },
+      "ui.ws.care.balance_open": {
+        "de-CH": "KLV-Minuten",
+        "en-US": "KLV minutes"
       },
       "ui.ws.care.col_deviation": {
         "de-CH": "Abweichung",
@@ -6790,6 +6838,14 @@
         "de-CH": "Nächster Einsatz",
         "en-US": "Next visit"
       },
+      "ui.ws.spitex.without_next_visit": {
+        "de-CH": "Ohne nächsten Einsatz",
+        "en-US": "No upcoming visit"
+      },
+      "ui.ws.spitex.no_unplanned_clients": {
+        "de-CH": "Keine aktiven Klient:innen ohne nächsten Einsatz in dieser Auswahl.",
+        "en-US": "No active clients in this selection are missing an upcoming visit."
+      },
       "ui.ws.spitex.last_week": {
         "de-CH": "Letzte 7 Tage",
         "en-US": "Last 7 days"
@@ -11371,8 +11427,12 @@
         "en-US": "Week: {time} h"
       },
       "ui.ws.spitex.day_total": {
-        "de-CH": "Geplante Zeit aller Mitarbeitenden an diesem Tag",
-        "en-US": "Planned time of all staff on this day"
+        "de-CH": "Tagessumme der angezeigten Einsätze",
+        "en-US": "Daily total for visible visits"
+      },
+      "ui.ws.spitex.day_open": {
+        "de-CH": "davon {count} offen",
+        "en-US": "{count} unassigned"
       },
       "ui.ws.spitex.show_open_visits": {
         "de-CH": "Offene Einsätze einblenden",
