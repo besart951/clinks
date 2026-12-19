@@ -11,6 +11,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Verordnungen je lokalem Einsatztag prüfen, jedes genutzte Monatskontingent einmal zählen und Lücken beim Abschluss ausweisen. [#658](https://github.com/besart951/clinks/issues/658)
 - [x] Spitex · Resttage, letzte Gültigkeit, künftige und abgelaufene Verordnungen in der Klientenakte mit Tageswechsel in Mandantenzeit. [#659](https://github.com/besart951/clinks/issues/659)
 - [x] Spitex · Aktive Fälle mit bald endender, abgelaufener oder fehlender Verordnung filtern und nach dem Aktenbesuch zur Auswahl zurückkehren. [#660](https://github.com/besart951/clinks/issues/660)
+- [x] Klientenliste mit kombinierbarer Versicherungsprüfung, direkten Wegen zur Akte und erneuter Prüfung nach der Rückkehr. [#672](https://github.com/besart951/clinks/issues/672)
 - [x] Webdesign · Neutrale Flächen und besser lesbare Begleittexte im Dunkelmodus. [#580](https://github.com/besart951/clinks/issues/580)
 - [x] Spitex · Einzelne Einsätze oder Serien in frei wählbaren Tages- und Wochenabständen planen, mit Vorschau und Fortsetzung im selben Rhythmus. [#568](https://github.com/besart951/clinks/issues/568)
 - [x] Firmeneinstellungen mit ausgewogenen Detailkarten und Kopieren für MWST-Nummer, IBAN und QR-IBAN. [#603](https://github.com/besart951/clinks/issues/603)

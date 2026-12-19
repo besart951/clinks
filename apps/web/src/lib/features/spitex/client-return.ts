@@ -3,7 +3,10 @@ import type { Workspace } from '../../workspace.svelte.ts';
 import type { ClientsModel } from './clients.svelte.ts';
 import { routePath } from '../../navigation.ts';
 
-type Filters = Pick<ClientsModel, 'search' | 'status' | 'withoutNextVisit' | 'labels' | 'orderFilter'>;
+type Filters = Pick<
+	ClientsModel,
+	'search' | 'status' | 'withoutNextVisit' | 'labels' | 'orderFilter' | 'insuranceOnly'
+>;
 type ReturnState = { owner: string; path: string; view: ListView; filters: Filters };
 
 /** Single-use return from a file. A client name must not enter the URL, history state or persistent storage. */
@@ -17,15 +20,15 @@ function scope(workspace: Workspace) {
 export function leaveList(workspace: Workspace, model: ClientsModel, view: ListView, url: URL | undefined) {
 	selections.delete(workspace);
 	const owner = scope(workspace);
-	if (!url || !owner || model.orderFilter === 'all' || !model.ordersReady) return;
+	if (!url || !owner || (model.orderFilter === 'all' && !model.insuranceOnly) || !model.checksReady) return;
 	const path = routePath(url);
 	if (!path.startsWith('/spitex/clients/')) return;
-	const { search, status, withoutNextVisit, labels, orderFilter } = model;
+	const { search, status, withoutNextVisit, labels, orderFilter, insuranceOnly } = model;
 	selections.set(workspace, {
 		owner,
 		path,
 		view,
-		filters: { search, status, withoutNextVisit, labels: [...labels], orderFilter },
+		filters: { search, status, withoutNextVisit, labels: [...labels], orderFilter, insuranceOnly },
 	});
 }
 

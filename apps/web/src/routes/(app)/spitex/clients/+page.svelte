@@ -26,6 +26,9 @@
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import { beforeNavigate, afterNavigate } from '$app/navigation';
+	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
+	import type { ClientSection } from '#lib/features/spitex/client-section';
+	import ClientInsuranceGaps from '#lib/components/spitex/ClientInsuranceGaps.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import CareOrderReview from '#lib/components/care/CareOrderReview.svelte';
 	import { leaveList, resumeList } from '#lib/features/spitex/client-return';
@@ -50,10 +53,16 @@
 		Object.assign(model, saved.filters);
 		view = saved.view;
 	});
-	const reviewing = $derived(model.ordersReady && model.orderFilter !== 'all');
+	const incomplete = $derived(model.checksReady && model.insuranceOnly);
+	const reviewing = $derived(model.checksReady && model.orderFilter !== 'all');
 	// Let modified clicks open a real link. An ordinary click or Enter must use
 	// the same router transition as the row, so a file has one return destination.
-	function openFile(row: ClientRow, event?: MouseEvent) {
+	function filePath(row: ClientRow, section?: ClientSection) {
+		const fields = model.insuranceGaps.get(row.client.id);
+		const target = section ?? (fields?.length ? (fields[0] === 'payer' ? 'links' : 'insurance') : undefined);
+		return `/spitex/clients/${row.client.id}${target ? '?section=' + target : ''}`;
+	}
+	function openFile(row: ClientRow, event?: MouseEvent, section?: ClientSection) {
 		if (event) {
 			event.stopPropagation();
 			if (
@@ -67,7 +76,7 @@
 				return;
 			event.preventDefault();
 		}
-		void navigate(`/spitex/clients/${row.client.id}`);
+		void navigate(filePath(row, section));
 	}
 	function changeView(next: ListView) {
 		view = next;
@@ -87,16 +96,21 @@
 	{@const review = model.reviews.get(row.client.id)}
 	{#if review}<CareOrderReview {review} />{/if}
 {/snippet}
+{#snippet missingFields(row: ClientRow)}
+	{@const fields = model.insuranceGaps.get(row.client.id)}
+	{#if fields}<ClientInsuranceGaps {row} {fields} open={openFile} />{/if}
+{/snippet}
+
 {#snippet nameCell(row: ClientRow)}
 	<span class="flex items-center gap-2.5">
 		<Initials name={row.client.name} /><span class="grid min-w-0">
 			<a
 				class="min-h-6 content-center font-semibold [overflow-wrap:anywhere] hover:underline"
-				href={href(`/spitex/clients/${row.client.id}`)}
+				href={href(filePath(row))}
 				onclick={(event) => openFile(row, event)}
 			>
 				{row.client.name}
-			</a>{@render note(row)}
+			</a>{@render note(row)}{@render missingFields(row)}
 		</span>
 	</span>
 {/snippet}
@@ -159,12 +173,14 @@
 		active={(model.status === 'current' ? 0 : 1) +
 			(model.labels.length > 0 ? 1 : 0) +
 			Number(model.withoutNextVisit) +
-			Number(reviewing)}
+			Number(reviewing) +
+			Number(incomplete)}
 		onreset={() => {
 			model.status = 'current';
 			model.labels = [];
 			model.withoutNextVisit = false;
 			model.orderFilter = 'all';
+			model.insuranceOnly = false;
 		}}
 	>
 		{#snippet filters()}
@@ -178,7 +194,7 @@
 					]}
 				/>
 			</FilterField>
-			{#if model.ordersReady}
+			{#if model.checksReady}
 				<FilterField label={workspace.t('ui.ws.care.review_filter')}>
 					<Choice
 						label={workspace.t('ui.ws.care.review_filter')}
@@ -186,6 +202,10 @@
 						options={orderFilters.map((value) => ({ value, label: workspace.t(`ui.ws.care.review_${value}`) }))}
 					/>
 				</FilterField>
+				<label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+					<Checkbox bind:checked={model.insuranceOnly} />
+					{workspace.t('ui.ws.client_check.insurance')}
+				</label>
 			{/if}
 			{#if model.catalog && hasLabels(model.catalog)}
 				<FilterField label={workspace.t('ui.ws.labels.title')}>
@@ -206,6 +226,22 @@
 		{/if}
 		<div class="ms-auto"><ViewToggle {view} onchange={changeView} /></div>
 	</FilterBar>
+	{#if incomplete}
+		<div class="mb-2 flex min-w-0 items-center gap-1 text-sm">
+			<span class="min-w-0 wrap-anywhere" role="status">
+				{workspace.t('ui.ws.client_check.insurance')} · {model.rows.length}
+			</span>
+			<Button
+				class="touch-target"
+				size="icon-sm"
+				variant="ghost"
+				aria-label={workspace.t('ui.ws.client_check.remove')}
+				onclick={() => (model.insuranceOnly = false)}
+			>
+				<X class="size-4" aria-hidden="true" />
+			</Button>
+		</div>
+	{/if}
 	{#if reviewing}
 		<div class="mb-3 flex min-w-0 items-center gap-1 text-sm">
 			<span class="min-w-0 wrap-anywhere" role="status">
@@ -226,9 +262,9 @@
 		</div>
 	{/if}
 	<AsyncView resource={model.resource} skeleton={view === 'cards' ? 'cards' : 'list'}>
-		{#if reviewing && !model.rows.length}
+		{#if (incomplete || reviewing) && !model.rows.length}
 			<p class="text-muted-foreground rounded-xl border px-4 py-6 text-center text-sm">
-				{workspace.t('ui.ws.care.review_empty')}
+				{workspace.t(incomplete ? 'ui.ws.client_check.no_match' : 'ui.ws.care.review_empty')}
 			</p>
 		{:else if model.withoutNextVisit && !model.rows.length}
 			<p role="status" class="text-muted-foreground py-6 text-center text-sm">
@@ -239,7 +275,11 @@
 				{#each model.rows as row (row.client.id)}
 					{@const address = row.client.care.address}
 					<li class="bg-card hover:border-foreground/30 flex min-w-0 flex-col gap-2 rounded-xl border p-3">
-						<a class="flex flex-1 flex-col gap-2 rounded-md" href={href(`/spitex/clients/${row.client.id}`)}>
+						<a
+							class="flex flex-1 flex-col gap-2 rounded-md"
+							href={href(filePath(row))}
+							onclick={(event) => openFile(row, event)}
+						>
 							<span class="flex flex-wrap items-center gap-2">
 								<Initials name={row.client.name} />
 								<span class="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{row.client.name}</span>
@@ -264,6 +304,7 @@
 								<span class="tabular-nums">{visitCount(workspace, row.perWeek)}</span>
 							</span>
 						</a>
+						{@render missingFields(row)}
 						{@render labels(row)}
 					</li>
 				{/each}
