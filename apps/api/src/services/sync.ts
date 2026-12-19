@@ -123,7 +123,7 @@ export class SyncService {
 						table,
 						op,
 						roleCheck,
-						{ userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
+						{ tenantId, userId: claims.sub, timeZone: entitlements?.timeZone ?? 'Europe/Zurich' },
 						await storedAndMerged(tx, table, op),
 					));
 				if (table === 'vital_signs' || table === 'wound_entries') {

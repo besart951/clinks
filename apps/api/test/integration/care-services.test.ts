@@ -313,6 +313,71 @@ describe('Spitex services per visit', () => {
 		},
 	);
 
+	it('keeps two distinct orders and protects visits in a closed local month from backdated changes', async () => {
+		const partyId = uuid();
+		await api.owner
+			.insertInto('parties')
+			.values({ id: partyId, tenantId: admin.tenantId, kind: 'person', displayName: 'Mira Muster' })
+			.execute();
+		const once = order();
+		Object.assign(once.data, {
+			party_id: partyId,
+			valid_from: '2026-11-01',
+			valid_until: '2026-11-15',
+			assessed_on: '2026-11-02',
+		});
+		const appointment = visit(uuid(), '2026-11-14T23:10:00Z', partyId);
+		const performed = service(appointment.id, staff.id);
+		performed.data.party_id = partyId;
+		const close = {
+			op: 'PUT',
+			table: 'care_months',
+			id: uuid(),
+			data: { party_id: partyId, month: '2026-11-01', reason: '' },
+		};
+		const base = await write(admin.token, [appointment, once, performed, close]);
+		assert.equal(base.status, 200, JSON.stringify(base.body));
+		const snapshot = async () =>
+			Promise.all([
+				api.owner.selectFrom('care_orders').selectAll().where('id', '=', once.id).executeTakeFirstOrThrow(),
+				api.owner.selectFrom('visit_services').selectAll().where('id', '=', performed.id).executeTakeFirstOrThrow(),
+				api.owner.selectFrom('care_months').selectAll().where('id', '=', close.id).executeTakeFirstOrThrow(),
+			]);
+		const unchanged = await snapshot();
+		const follow = order();
+		Object.assign(follow.data, {
+			party_id: partyId,
+			valid_from: '2026-11-16',
+			valid_until: '2027-02-15',
+			diagnoses: '',
+		});
+		follow.data.items[0].id = uuid();
+		assert.equal((await write(staff.token, [follow])).status, 403);
+		const otherPractice = await api.administrator('other-approver664@example.ch', 'Spitex West');
+		const cross = await write(otherPractice.token, [{ ...follow, id: uuid() }]);
+		assert.ok([400, 403, 409].includes(cross.status), JSON.stringify(cross.body));
+		const invalid = { ...follow, data: { ...follow.data, valid_until: '2026-11-12' } };
+		assert.equal((await write(admin.token, [invalid])).status, 400);
+		assert.equal((await write(admin.token, [follow])).status, 200);
+		// Retries use the same UUID. The original order and its services must not be touched.
+		assert.equal((await write(admin.token, [follow])).status, 200);
+		assert.equal(
+			(await api.owner.selectFrom('care_orders').select('id').where('partyId', '=', partyId).execute()).length,
+			2,
+		);
+		for (const op of [
+			{ ...follow, id: uuid(), data: { ...follow.data, valid_from: '2026-11-15' } },
+			{ op: 'PATCH', table: 'care_orders', id: follow.id, data: { valid_from: '2026-11-15' } },
+			{ op: 'PATCH', table: 'care_orders', id: once.id, data: { items: [] } },
+			{ op: 'DELETE', table: 'care_orders', id: once.id },
+		]) {
+			const result = await write(admin.token, [op]);
+			assert.equal(result.status, 409, JSON.stringify(result.body));
+			assert.equal(result.body.error.code, 'error.ws.care.month_closed');
+		}
+		assert.deepEqual(await snapshot(), unchanged);
+	});
+
 	it('keeps the category CHECK in step with the domain', async () => {
 		const result = await sql<{ def: string }>`
 			SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint

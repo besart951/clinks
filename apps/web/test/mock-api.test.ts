@@ -1,3 +1,4 @@
+import { proposeRenewal } from '../src/lib/features/care/order-draft.ts';
 import { VisitReports, mayReviewReports } from '../src/lib/features/care/visit-reports.svelte.ts';
 import { CareMonths, VisitServices } from '../src/lib/features/care/care-services.svelte.ts';
 import { saveContactFacet } from '../src/lib/features/contacts/party-facets.ts';
@@ -147,6 +148,43 @@ describe('mock API', () => {
 			});
 		},
 	);
+
+	it('does not let a draft renewal reassign a visit in an already closed month', async () => {
+		env.as('besi@stille.ch', 'Stille Spitex Seeland');
+		const { db, api, context } = env;
+		const service = db.table('visitServices').find((row) => row.tenantId === context.tenantId())!;
+		const visit = db.table('appointments').find((v) => v.id === service.appointmentId)!;
+		const order = db.table('careOrders').find((o) => o.partyId === service.partyId)!;
+		visit.start = '2026-11-14T23:10:00Z';
+		order.validFrom = '2026-11-01';
+		order.validUntil = '2026-11-15';
+		db.replace('visitServices', [service]);
+		db.replace('careOrders', [order]);
+		db.replace('careMonths', []);
+		await api.careMonths.create({
+			partyId: order.partyId,
+			month: '2026-11-01',
+			reason: 'Geprüft',
+			releasedAt: null,
+			releasedBy: null,
+		});
+		const proposed = proposeRenewal(order);
+		expect(proposed.validFrom).toBe('2026-11-16');
+		expect(proposed.validUntil).toBe('');
+		expect(proposed.assessedOn).toBeNull();
+		expect(proposed.diagnoses).toBe('');
+		expect(proposed.doctor).toBe(order.doctor);
+		expect(proposed.items.map((o) => o.id)).not.toEqual(order.items.map((o) => o.id));
+		const input = { ...proposed, validUntil: '2027-02-15', partyId: order.partyId, referrerPartyId: null };
+		await expect(api.careOrders.create({ ...input, validFrom: '2026-11-15' })).rejects.toMatchObject({
+			serverCode: 'error.ws.care.month_closed',
+		});
+		const next = await api.careOrders.create(input);
+		expect(next.id).not.toBe(order.id);
+		expect(db.table('careOrders')).toHaveLength(2);
+		await expect(api.careOrders.remove(order.id)).rejects.toMatchObject({ serverCode: 'error.ws.care.month_closed' });
+		expect(db.table('careOrders')).toContainEqual(order);
+	});
 
 	it('waits for full report access, the initial sync and the actual notes before showing gaps', async () => {
 		expect(mayReviewReports(true, null)).toBe(true);
