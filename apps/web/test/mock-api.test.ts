@@ -1,3 +1,4 @@
+import { CareMonths, VisitServices } from '../src/lib/features/care/care-services.svelte.ts';
 import { saveContactFacet } from '../src/lib/features/contacts/party-facets.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -104,6 +105,47 @@ describe('mock API', () => {
 	beforeEach(() => {
 		env = setup();
 	});
+
+	it.each([
+		['2026-11-15T08:00:00Z', '2026-11-10', '2026-11-20', true],
+		['2026-11-15T08:00:00Z', '2026-12-01', '2026-12-31', false],
+		['2026-10-31T23:30:00Z', '2026-11-01', '2026-11-01', true],
+	] as const)(
+		'keeps visit, monthly overview and demo close in sync at %s for %s',
+		async (start, validFrom, validUntil, covered) => {
+			const user = env.as('besi@stille.ch', 'Stille Spitex Seeland');
+			const { db, api, context } = env;
+			const tenant = db.table('tenants').find((t) => t.id === context.tenantId())!;
+			const service = db.table('visitServices').find((s) => s.tenantId === tenant.id)!;
+			const visit = db.table('appointments').find((a) => a.id === service.appointmentId)!;
+			const order = db.table('careOrders').find((o) => o.partyId === service.partyId)!;
+			visit.start = start;
+			service.minutes = 20;
+			service.category = 'b';
+			order.validFrom = validFrom;
+			order.validUntil = validUntil;
+			order.items = [{ id: 'b1', category: 'b', activity: service.activity, minutesPerMonth: 60 }];
+			db.replace('visitServices', [service]);
+			const workspace = { db, api, session: { user, tenant } };
+			const months = new CareMonths(workspace);
+			months.month = '2026-11-01';
+			const visitServices = new VisitServices(workspace, visit);
+			await Promise.all([months.resource.reload(), visitServices.resource.reload()]);
+			expect(visitServices.order?.id).toBe(covered ? order.id : undefined);
+			const [row] = months.rows;
+			expect(row.recorded.b).toBe(20);
+			expect(row.ordered.b).toBe(covered ? 60 : 0);
+			expect(row.needsReason).toBe(!covered);
+			if (!covered)
+				await expect(months.close(row, ' ')).rejects.toMatchObject({ serverCode: 'error.ws.care.reason_required' });
+			await months.close(row, covered ? '' : 'Keine Verordnung');
+			await visitServices.resource.reload();
+			expect(visitServices.locked).toBe(true);
+			await expect(api.visitServices.remove(service.id)).rejects.toMatchObject({
+				serverCode: 'error.ws.care.month_closed',
+			});
+		},
+	);
 
 	it.each(['account', 'tenant'])('stops a notification batch after a change of %s', async (change) => {
 		const user = env.as('besi@stille.ch', 'Stille Physio');

@@ -91,3 +91,77 @@ describe('care services', () => {
 		expect(needsReason({ deviation: null })).toBe(true);
 	});
 });
+
+const period = (validFrom: string, validUntil: string, minutesPerMonth = 60) =>
+	order({
+		id: validFrom as CareOrder['id'],
+		validFrom,
+		validUntil,
+		items: [{ id: 'i', category: 'b', activity: 'Medikamente', minutesPerMonth }],
+	});
+const november = (orders: CareOrder[], days: string[], minutes = 20) => {
+	const services = days.map((_, i) => service(String(i), 'b', minutes));
+	const dates = new Map(services.map((s, i) => [s.appointmentId, '2026-11-' + days[i]]));
+	return monthSummary(orders, services, dates, '2026-11-01')[0];
+};
+
+describe('monthly allowances by local visit day', () => {
+	it('uses the November order even if neither first of the month is covered', () => {
+		const summary = november([period('2026-11-10', '2026-11-20')], ['15']);
+		expect(summary.recorded.b).toBe(20);
+		expect(summary.ordered.b).toBe(60);
+		expect(needsReason(summary)).toBe(false);
+	});
+
+	it('cannot close November without a reason using a December order', () => {
+		const summary = november([period('2026-12-01', '2026-12-31')], ['15']);
+		expect(summary.ordered.b).toBe(0);
+		expect(needsReason(summary)).toBe(true);
+	});
+
+	it('counts each used order once across inclusive boundaries, visits and a mid-month change', () => {
+		const orders = [period('2026-11-01', '2026-11-15'), period('2026-11-16', '2026-11-30', 120)];
+		expect(november(orders, ['01', '15', '16', '17', '30']).ordered.b).toBe(180);
+		expect(november(orders, ['16', '30']).ordered.b).toBe(120);
+	});
+
+	it('resolves overlapping versions per visit, including equal starts, regardless of input order', () => {
+		const old = period('2026-11-01', '2026-11-30');
+		const recent = period('2026-11-10', '2026-11-20', 120);
+		const latest = { ...period('2026-11-10', '2026-11-20', 140), id: 'z' as CareOrder['id'] };
+		for (const orders of [
+			[old, recent, latest],
+			[latest, old, recent],
+		]) {
+			expect(november(orders, ['10', '20']).ordered.b).toBe(140);
+			expect(november(orders, ['09', '10', '20', '21']).ordered.b).toBe(200);
+		}
+	});
+
+	it('does not silently cover a gap with unused minutes of a later order', () => {
+		const row = november([period('2026-11-10', '2026-11-20')], ['09', '10']);
+		expect(row.uncoveredVisits).toBe(1);
+		expect(row.ordered.b).toBe(60);
+		expect(needsReason(row)).toBe(true);
+	});
+
+	it('does not borrow an order from January or another party, and ignores undated visits', () => {
+		const dates = new Map<AppointmentId, string>([
+			['d' as AppointmentId, '2026-12-31'],
+			['j' as AppointmentId, '2027-01-01'],
+		]);
+		const orders = [period('2027-01-01', '2027-01-31'), { ...order(), partyId: 'other' as CareOrder['partyId'] }];
+		const services = ['d', 'j', 'unknown'].map((id) => service(id, 'b', 20));
+		const [december] = monthSummary(orders, services, dates, '2026-12-01');
+		expect(december.visits).toBe(1);
+		expect(december.ordered.b).toBe(0);
+		expect(needsReason(december)).toBe(true);
+		expect(monthSummary(orders, services, dates, '2027-01-01')[0].ordered.b).toBe(60);
+	});
+
+	it('checks the five percent threshold after rounding each visit', () => {
+		const orders = [period('2026-11-15', '2026-11-15', 100)];
+		expect(needsReason(november(orders, ['15'], 101))).toBe(false);
+		expect(needsReason(november(orders, ['15'], 106))).toBe(true);
+	});
+});

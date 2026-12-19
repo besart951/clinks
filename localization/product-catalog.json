@@ -946,6 +946,10 @@
         "de-CH": "Status",
         "en-US": "Status"
       },
+      "ui.ws.care.missing_coverage": {
+        "de-CH": "Ohne Verordnung bei {count} von {total} Einsätzen",
+        "en-US": "No order for {count} of {total} visits"
+      },
       "ui.ws.care.no_order_short": {
         "de-CH": "Ohne Verordnung",
         "en-US": "No order"

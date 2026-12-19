@@ -22,10 +22,13 @@ export type VisitLinkedParty = {
 
 /** The calendar date of a moment in a time zone, e.g. the tenant's, wherever the code runs. */
 export function calendarDateIn(value: Timestamp, timeZone: string): CalendarDate {
-	// en-CA formats as YYYY-MM-DD.
-	return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-		new Date(value),
-	);
+	return calendarDatesIn(timeZone)(value);
+}
+
+/** Reuse one formatter when grouping a list of timestamps into local calendar days. */
+export function calendarDatesIn(timeZone: string) {
+	const formatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+	return (value: Timestamp): CalendarDate => formatter.format(new Date(value));
 }
 
 /** The Monday of the week a visit falls into, in the tenant's time zone: a Sunday 23:30 visit stays in its week. */
