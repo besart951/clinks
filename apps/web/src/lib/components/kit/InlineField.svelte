@@ -305,7 +305,10 @@
 				</button>
 			{/if}
 			{#if field.copyValue}
-				{#if filled}<CopyValue label={field.label} read={field.copyValue} />{/if}
+				{#if filled && field.value.trim() && (!masked || revealed)}<CopyValue
+						label={field.label}
+						read={field.copyValue}
+					/>{/if}
 				{#if !readonly}
 					<button
 						type="button"
