@@ -8310,6 +8310,10 @@
         "de-CH": "Einsätze ohne Zuteilung: {count}",
         "en-US": "Unassigned visits: {count}"
       },
+      "ui.ws.dashboard.visits_to_bill": {
+        "de-CH": "Noch zu verrechnen · {visits}",
+        "en-US": "Unbilled · {visits}"
+      },
       "ui.ws.dashboard.group_billing": {
         "de-CH": "Patient:innen mit nicht verrechneten Terminen: {count}",
         "en-US": "Patients with unbilled appointments: {count}"
