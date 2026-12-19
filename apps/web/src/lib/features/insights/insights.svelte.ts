@@ -1,10 +1,17 @@
 import { addDays, isoWeek } from '@clinks/domain/dates';
 import { revenueByClient } from '@clinks/domain/client-revenue';
 import { currentDirectory, revenueDirectory, type RevenueDirectory } from './revenue-directory.ts';
+import { visitInvoices } from '../finance/unbilled-visits.ts';
 import { reportNames } from '../report-names.ts';
 import type { PartyId, UserId } from '@clinks/domain/ids';
 import {
 	change,
+	insightPeriods,
+	unbilledAppointments,
+	occurredCare,
+	estimatedAmount,
+	outstandingBalance,
+	revenueItems,
 	monthlyRevenue,
 	revenueRange,
 	overdue,
@@ -26,7 +33,11 @@ import { unreachable } from '@clinks/domain/unreachable';
 import { blockMinutes, type WorkBlock } from '@clinks/domain/work-time';
 import type { Person } from '../../data/workspace-api.ts';
 import { xlsxWorkbook } from '../export/xlsx.ts';
-import { TenantDay } from '../../state/tenant-day.svelte.ts';
+import { insightAccess, allowedDetail, anchorDate, type InsightDetail } from './access.ts';
+import { calendarDatesIn } from '@clinks/domain/spitex-release';
+import { page } from '$app/state';
+import { routeQuery, setQuery } from '../../navigation.ts';
+import { TenantDay, tenantZone } from '../../state/tenant-day.svelte.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -58,8 +69,15 @@ type InsightData = {
 export class Insights {
 	readonly resource: Resource<InsightData>;
 	readonly day: TenantDay;
-	kind = $state<InsightPeriod>('month');
-	anchor = $state<CalendarDate | null>(null);
+	readonly access = $derived.by(() => insightAccess(this.#workspace.session));
+	readonly query = $derived(routeQuery(page.url));
+	// Apply the selection synchronously. A fast second click or an export must see the same dates as the label.
+	#selection = $state.raw<{ period: InsightPeriod; from: CalendarDate } | null>(null);
+	readonly kind = $derived(
+		this.#selection?.period ?? insightPeriods.find((value) => value === this.query.get('period')) ?? 'month',
+	);
+	readonly anchor = $derived(this.#selection?.from ?? anchorDate(this.query.get('from')));
+	readonly detail = $derived(allowedDetail(this.query.get('detail'), this.access));
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
@@ -72,11 +90,11 @@ export class Insights {
 			['invoices', 'appointments', 'workBlocks', 'parties', 'partyRoles', 'users', 'memberships', 'roles'],
 			async () => {
 				const [invoices, appointments, blocks, people, directory] = await Promise.all([
-					api.invoices.list(),
+					this.access.finance ? api.invoices.list() : [],
 					this.showsAppointments ? api.appointments.list() : [],
 					this.showsTeam ? api.workBlocks.list() : Promise.resolve([]),
 					this.showsTeam ? api.people() : Promise.resolve([]),
-					revenueDirectory(workspace),
+					this.access.contacts ? revenueDirectory(workspace) : null,
 				]);
 				return { invoices, appointments, blocks, people, directory };
 			},
@@ -84,10 +102,10 @@ export class Insights {
 	}
 
 	get showsAppointments() {
-		return this.#workspace.session.hasModule('calendar') && this.#workspace.session.can('calendar.read');
+		return this.access.calendar && (this.access.unbilled || this.showsTeam || this.access.contacts);
 	}
 	get showsTeam() {
-		return this.showsAppointments && this.#workspace.session.can('time.approve');
+		return this.access.team;
 	}
 
 	get range(): PeriodRange {
@@ -95,13 +113,36 @@ export class Insights {
 	}
 
 	shift(steps: number) {
-		this.anchor = shiftPeriod(this.range, steps).from;
+		void this.#select(this.kind, shiftPeriod(this.range, steps).from);
+	}
+	period(kind: InsightPeriod) {
+		void this.#select(kind, this.anchor ?? this.day.value);
+	}
+	async #select(period: InsightPeriod, from: CalendarDate) {
+		const selection = { period, from };
+		this.#selection = selection;
+		try {
+			await setQuery(page.url, selection);
+		} finally {
+			if (this.#selection === selection) this.#selection = null;
+		}
+	}
+	path(detail?: InsightDetail) {
+		const query = new URLSearchParams({ period: this.kind, from: this.anchor ?? this.day.value });
+		if (detail) query.set('detail', detail);
+		return '/insights?' + query.toString();
 	}
 
 	get #invoices() {
-		return this.resource.data?.invoices ?? [];
+		return this.access.finance ? (this.resource.data?.invoices ?? []) : [];
 	}
 
+	get hasInvoices() {
+		return this.#invoices.some((v) => v.status !== 'draft' && v.status !== 'cancelled');
+	}
+	get hasRevenue() {
+		return !revenueItems(this.#invoices, revenueRange(this.range, this.day.value)).next().done;
+	}
 	get revenue() {
 		if (this.kind === 'month') {
 			const comparison = monthlyRevenue(this.#invoices, this.range.from, this.day.value);
@@ -146,8 +187,56 @@ export class Insights {
 		}));
 	}
 
+	get balances() {
+		const names = this.#directory?.names;
+		return this.#invoices
+			.flatMap((invoice) => {
+				const balance = outstandingBalance(invoice);
+				return balance ? [{ invoice, balance, name: names?.get(invoice.partyId) }] : [];
+			})
+			.sort((a, b) => a.invoice.dueDate.localeCompare(b.invoice.dueDate) || a.invoice.id.localeCompare(b.invoice.id));
+	}
+	get #dateOf() {
+		return calendarDatesIn(tenantZone(this.#workspace.session));
+	}
+	get #completed() {
+		const now = new Date(this.day.instant);
+		const dateOf = this.#dateOf,
+			{ from, to } = this.range;
+		const { physio, spitex } = this.access;
+		if (!this.access.unbilled) return [];
+		return (this.resource.data?.appointments ?? []).filter((row) => {
+			if (!((physio && row.kind === 'physio') || (spitex && row.kind === 'spitex'))) return false;
+			const date = dateOf(row.start);
+			return date >= from && date < to && occurredCare(row, now);
+		});
+	}
+	get hasAppointments() {
+		return this.#completed.length > 0;
+	}
+	// A reserved draft does not yet set billedInvoiceId on its appointments.
+	get #unreserved() {
+		const linked = visitInvoices(this.#invoices);
+		return this.#completed.filter((row) => !linked.has(row.id));
+	}
 	get unbilled() {
-		return unbilled(this.resource.data?.appointments ?? [], new Date());
+		return unbilled(this.#unreserved, new Date(this.day.instant), this.#dateOf);
+	}
+	get pending() {
+		const names = this.#directory?.names;
+		return unbilledAppointments(this.#unreserved, new Date(this.day.instant))
+			.map((visit) => ({
+				visit,
+				name: visit.partyId ? names?.get(visit.partyId) : null,
+				estimate: estimatedAmount(visit),
+			}))
+			.sort((a, b) => a.visit.start.localeCompare(b.visit.start));
+	}
+	get teamTotals() {
+		const known = this.utilization.filter((r) => r.worked > 0);
+		const work = known.reduce((sum, r) => sum + r.worked, 0);
+		const care = known.reduce((sum, r) => sum + r.care, 0);
+		return { care, worked: work, ratio: work ? care / work : null };
 	}
 
 	/** Care time against worked time for the team; only people who belong to the workspace. */
@@ -155,12 +244,12 @@ export class Insights {
 		const data = this.resource.data;
 		if (!data || !this.showsTeam) return [];
 		const worked = new Map<UserId, number>();
-		const now = new Date().toISOString();
+		const now = this.day.instant;
 		for (const block of data.blocks)
 			if (block.kind === 'work' && block.date >= this.range.from && block.date < this.range.to)
 				worked.set(block.userId, (worked.get(block.userId) ?? 0) + blockMinutes(block, now));
 		const people = new Map(data.people.map((p) => [p.id, p]));
-		return utilization(data.appointments, worked, this.range, new Date())
+		return utilization(data.appointments, worked, this.range, new Date(now), this.#dateOf)
 			.filter((row) => people.has(row.userId))
 			.map((row) => ({ ...row, person: people.get(row.userId)! }));
 	}
@@ -212,33 +301,37 @@ export class Insights {
 		const t = this.#t;
 		const francs = (rappen: number) => rappen / 100;
 		const sheets = [
-			{
-				name: t('ui.ws.insights.revenue_title'),
-				columns: [
-					{ label: t('ui.ws.insights.col_period'), width: 22 },
-					{ label: t('ui.ws.insights.col_amount'), width: 14 },
-				],
-				rows: this.series.map((p) => [this.label(p.range), francs(p.amount)]),
-			},
-			{
-				name: t('ui.ws.insights.receivables_title'),
-				columns: [
-					{ label: t('ui.ws.insights.col_age'), width: 18 },
-					{ label: t('ui.ws.insights.col_count'), width: 10 },
-					{ label: t('ui.ws.insights.col_amount'), width: 14 },
-				],
-				rows: this.receivables.map((b) => [t(receivableLabels[b.bucket]), b.count, francs(b.amount)]),
-			},
-			{
-				name: t('ui.ws.insights.overdue_title'),
-				columns: [
-					{ label: t('ui.ws.insights.col_invoice'), width: 14 },
-					{ label: t('ui.ws.insights.col_party'), width: 28 },
-					{ label: t('ui.ws.insights.col_days'), width: 10 },
-					{ label: t('ui.ws.insights.col_amount'), width: 14 },
-				],
-				rows: this.overdue.map((o) => [o.invoice.number, o.name, o.days, francs(o.balance)]),
-			},
+			...(this.access.finance
+				? [
+						{
+							name: t('ui.ws.insights.revenue_title'),
+							columns: [
+								{ label: t('ui.ws.insights.col_period'), width: 22 },
+								{ label: t('ui.ws.insights.col_amount'), width: 14 },
+							],
+							rows: this.series.map((p) => [this.label(p.range), francs(p.amount)]),
+						},
+						{
+							name: t('ui.ws.insights.receivables_title'),
+							columns: [
+								{ label: t('ui.ws.insights.col_age'), width: 18 },
+								{ label: t('ui.ws.insights.col_count'), width: 10 },
+								{ label: t('ui.ws.insights.col_amount'), width: 14 },
+							],
+							rows: this.receivables.map((b) => [t(receivableLabels[b.bucket]), b.count, francs(b.amount)]),
+						},
+						{
+							name: t('ui.ws.insights.overdue_title'),
+							columns: [
+								{ label: t('ui.ws.insights.col_invoice'), width: 14 },
+								{ label: t('ui.ws.insights.col_party'), width: 28 },
+								{ label: t('ui.ws.insights.col_days'), width: 10 },
+								{ label: t('ui.ws.insights.col_amount'), width: 14 },
+							],
+							rows: this.overdue.map((o) => [o.invoice.number, o.name, o.days, francs(o.balance)]),
+						},
+					]
+				: []),
 			...(this.showsTeam
 				? [
 						{

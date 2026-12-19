@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import { insightAccess } from '#lib/features/insights/access';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import History from '@lucide/svelte/icons/history';
 
@@ -68,9 +70,16 @@
 			{workspace.i18n.format(today(), { weekday: 'long', day: 'numeric', month: 'long' })}
 		</p>
 	</div>
+	{#if insightAccess(session).available}
+		<Button variant="outline" href={href('/insights')} class="max-sm:size-11 max-sm:p-0">
+			<ChartColumn aria-hidden="true" class="size-4" /><span class="max-sm:sr-only">
+				{workspace.t('ui.ws.insights.title')}
+			</span>
+		</Button>
+	{/if}
 	{#if session.hasModule('calendar') && session.can('calendar.write')}
-		<Button class="max-[24rem]:size-11 max-[24rem]:p-0" onclick={() => quick.appointment()}>
-			<Plus class="size-4" /><span class="max-[24rem]:sr-only">{workspace.t('ui.ws.command.new_appointment')}</span>
+		<Button class="max-[28rem]:size-11 max-[28rem]:p-0" onclick={() => quick.appointment()}>
+			<Plus class="size-4" /><span class="max-[28rem]:sr-only">{workspace.t('ui.ws.command.new_appointment')}</span>
 		</Button>
 	{/if}
 </header>

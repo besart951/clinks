@@ -119,10 +119,14 @@ test('updates the count after a link and unlink and hides it across tenants and 
 for (const width of [1440, 390]) {
 	test(
 		`reviews a visit before saving, reserves it once and links to the draft at ${width}`,
-		{ tag },
+		{ tag: [...tag, '@insights'] },
 		async ({ page }) => {
 			const { group, fixture } = await openOffice(page);
 			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+			const pending = page.getByRole('main').getByRole('link', { name: /^Noch nicht verrechnet · / });
+			await page.goto('/#/insights');
+			await expect(pending.locator('..')).toHaveText('2 Termine');
+			await page.goto('/#/dashboard');
 			await group.locator('summary').click();
 			await group.getByRole('link', { name: 'Einsätze prüfen' }).click();
 			await expect(page).toHaveURL(/visits=1/);
@@ -171,6 +175,11 @@ for (const width of [1440, 390]) {
 			await expect(view.getByRole('checkbox')).toHaveCount(0);
 			await page.goto('/#/dashboard');
 			await expect(group.locator('summary')).toContainText('1 Einsatz');
+			await page.goto('/#/insights');
+			await expect(pending.locator('..')).toHaveText('1 Termin');
+			await pending.click();
+			await expect(view.locator('a[href*="appointment=' + fixture.second + '"]')).toHaveCount(1);
+			await expect(view.locator('a[href*="appointment=' + fixture.first + '"]')).toHaveCount(0);
 		},
 	);
 }

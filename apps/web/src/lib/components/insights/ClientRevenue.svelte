@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Users from '@lucide/svelte/icons/users';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -9,7 +10,7 @@
 
 	let { model }: { model: Insights } = $props();
 	const workspace = useWorkspace();
-	let expanded = $state(false);
+	let expanded = $state(untrack(() => model.detail === 'revenue'));
 	let query = $state('');
 	const groups = $derived(expanded ? model.clientRevenue : []);
 	const term = $derived(query.trim().toLowerCase());

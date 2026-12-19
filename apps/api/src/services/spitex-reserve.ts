@@ -8,11 +8,11 @@ import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
-import { activeRole } from './permissions.ts';
+import { activeRole, type MemberScope } from './permissions.ts';
 import { changeWindow, recordPlanNotices } from './plan-notices.ts';
 
 /** Only real, currently entitled team members can take a visit. An operator account is never a substitute. */
-async function eligibleTeam(tx: Tx, tenantId: string) {
+export async function eligibleTeam(tx: Tx, tenantId: string) {
 	const rows = await tx
 		.selectFrom('memberships')
 		.innerJoin('syncAccess', 'syncAccess.id', 'memberships.id')
@@ -53,100 +53,120 @@ export async function visitReserve(
 			!roleGrants(role, 'calendar.write')
 		)
 			throw forbidden();
-		const query = tx
-			.selectFrom('appointments')
-			.select(['revision', 'status', 'assigneeId', 'reserveState', 'startsAt', 'published'])
-			.where('id', '=', id)
-			.where('tenantId', '=', tenantId)
-			.where('kind', '=', 'spitex');
-		const visit = await (command ? query.forUpdate() : query.forShare()).executeTakeFirst();
-		if (!visit) throw new ApiError(404, 'error.ws.not_found');
-		const head = await tx
-			.selectFrom('spitexVisitReserves')
-			.select('sourceLabel')
-			.where('id', '=', id)
-			.executeTakeFirst();
-		const candidates = await tx
-			.selectFrom('spitexReserveCandidates')
-			.select(['userId', 'status'])
-			.where('appointmentId', '=', id)
-			.orderBy('position')
-			.execute();
-		const team = await eligibleTeam(tx, tenantId);
-		const current = {
-			...visit,
-			sourceLabel: head?.sourceLabel ?? null,
-			candidates,
-			eligibleUserIds: team.filter((uid) => uid !== visit.assigneeId),
-		};
-		const view: ReserveView = {
-			revision: visit.revision,
-			sourceLabel: current.sourceLabel,
-			candidates,
-			eligibleUserIds: current.eligibleUserIds,
-			confirmedUserId: visit.reserveState === 'confirmed' ? visit.assigneeId : null,
-		};
-		if (!command) return view;
-		const change = changeReserve(current, command);
-		if (!change.ok)
-			throw change.reason === 'conflict' ? new ApiError(409, 'error.conflict') : new ApiError(400, 'error.validation');
-		if (!change.changed) return view;
-		const now = services.now();
-		if (command.action !== 'claim' || candidates.length)
-			await saveDecision(
-				tx,
-				tenantId,
-				id,
-				!!head,
-				command.action === 'claim' ? { ...command, action: 'confirm' } : command,
-				change.candidates,
-				now,
-			);
-		// Only changes of the effective assignee touch the assignee column and its scheduling triggers.
-		const revision = visit.revision + 1;
-		await tx
-			.updateTable('appointments')
-			.set({
-				reserveState: change.reserveState,
-				revision,
-				updatedAt: now,
-				...(visit.assigneeId !== change.assigneeId ? { assigneeId: change.assigneeId } : {}),
-			})
-			.where('id', '=', id)
-			.execute();
-		if (visit.published && visit.assigneeId !== change.assigneeId) {
-			const weekStart = visitWeek(visit.startsAt.toISOString(), tenant.timeZone);
-			const recipients = [visit.assigneeId, change.assigneeId].filter((userId): userId is string => userId !== null);
-			await recordPlanNotices(
-				tx,
-				services,
-				scope,
-				recipients.map((userId) => ({ userId, event: 'changed', weekStart, once: changeWindow(now) })),
-			);
-		}
-		await audit(
+
+		const snapshot = await loadVisitReserve(tx, tenantId, id, !!command);
+		if (!command) return snapshot.view;
+		return applyReserve(tx, { services, scope, caller, timeZone: tenant.timeZone }, snapshot, command);
+	}).catch(reserveFailure);
+}
+
+export function reserveFailure(error: unknown): never {
+	// A booked/held slot protects its therapist against a conflicting substitute assignment.
+	if ((error as { code?: string })?.code === '23P01') throw new ApiError(409, 'error.conflict');
+	throw error;
+}
+
+export async function loadVisitReserve(tx: Tx, tenantId: string, id: string, write: boolean) {
+	const query = tx
+		.selectFrom('appointments')
+		.select(['revision', 'status', 'assigneeId', 'reserveState', 'startsAt', 'endsAt', 'published'])
+		.where('id', '=', id)
+		.where('tenantId', '=', tenantId)
+		.where('kind', '=', 'spitex');
+	const visit = await (write ? query.forUpdate() : query.forShare()).executeTakeFirst();
+	if (!visit) throw new ApiError(404, 'error.ws.not_found');
+	const head = await tx
+		.selectFrom('spitexVisitReserves')
+		.select('sourceLabel')
+		.where('tenantId', '=', tenantId)
+		.where('id', '=', id)
+		.executeTakeFirst();
+	const candidates = await tx
+		.selectFrom('spitexReserveCandidates')
+		.select(['userId', 'status'])
+		.where('tenantId', '=', tenantId)
+		.where('appointmentId', '=', id)
+		.orderBy('position')
+		.execute();
+	const team = await eligibleTeam(tx, tenantId);
+	const current = {
+		...visit,
+		sourceLabel: head?.sourceLabel ?? null,
+		candidates,
+		eligibleUserIds: team.filter((uid) => uid !== visit.assigneeId),
+	};
+	const view: ReserveView = {
+		revision: visit.revision,
+		sourceLabel: current.sourceLabel,
+		candidates,
+		eligibleUserIds: current.eligibleUserIds,
+		confirmedUserId: visit.reserveState === 'confirmed' ? visit.assigneeId : null,
+	};
+	return { id, team, current, view, hasHeader: !!head };
+}
+
+export async function applyReserve(
+	tx: Tx,
+	{ services, scope, caller, timeZone }: { services: Services; scope: MemberScope; caller: Caller; timeZone: string },
+	{ id, team, current, view, hasHeader }: Awaited<ReturnType<typeof loadVisitReserve>>,
+	command: ReserveCommand,
+): Promise<ReserveView> {
+	const { tenantId } = scope;
+	const change = changeReserve(current, command);
+	if (!change.ok)
+		throw change.reason === 'conflict' ? new ApiError(409, 'error.conflict') : new ApiError(400, 'error.validation');
+	if (!change.changed) return view;
+	const now = services.now();
+	if (command.action !== 'claim' || current.candidates.length)
+		await saveDecision(
 			tx,
-			{
-				tenantId,
-				actorId: claims.sub,
-				target: id,
-				action: 'spitex.reserve.' + command.action,
-				meta: command.action === 'save' ? { userIds: command.userIds } : { userId: command.userId },
-			},
-			caller,
+			tenantId,
+			id,
+			hasHeader,
+			command.action === 'claim' ? { ...command, action: 'confirm' } : command,
+			change.candidates,
+			now,
 		);
-		return {
-			...view,
+	// Only changes of the effective assignee touch the assignee column and its scheduling triggers.
+	const revision = current.revision + 1;
+	await tx
+		.updateTable('appointments')
+		.set({
+			reserveState: change.reserveState,
 			revision,
-			candidates: change.candidates,
-			eligibleUserIds: team.filter((uid) => uid !== change.assigneeId),
-			confirmedUserId: change.reserveState === 'confirmed' ? change.assigneeId : null,
-		};
-	}).catch((error: unknown) => {
-		// A booked/held slot protects its therapist against a conflicting substitute assignment.
-		if ((error as { code?: string })?.code === '23P01') throw new ApiError(409, 'error.conflict');
-		throw error;
-	});
+			updatedAt: now,
+			...(current.assigneeId !== change.assigneeId ? { assigneeId: change.assigneeId } : {}),
+		})
+		.where('id', '=', id)
+		.execute();
+	if (current.published && current.assigneeId !== change.assigneeId) {
+		const weekStart = visitWeek(current.startsAt.toISOString(), timeZone);
+		const recipients = [current.assigneeId, change.assigneeId].filter((userId): userId is string => userId !== null);
+		await recordPlanNotices(
+			tx,
+			services,
+			scope,
+			recipients.map((userId) => ({ userId, event: 'changed', weekStart, once: changeWindow(now) })),
+		);
+	}
+	await audit(
+		tx,
+		{
+			tenantId,
+			actorId: scope.userId,
+			target: id,
+			action: 'spitex.reserve.' + command.action,
+			meta: command.action === 'save' ? { userIds: command.userIds } : { userId: command.userId },
+		},
+		caller,
+	);
+	return {
+		...view,
+		revision,
+		candidates: change.candidates,
+		eligibleUserIds: team.filter((uid) => uid !== change.assigneeId),
+		confirmedUserId: change.reserveState === 'confirmed' ? change.assigneeId : null,
+	};
 }
 
 async function saveDecision(

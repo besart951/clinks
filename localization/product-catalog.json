@@ -242,6 +242,10 @@
         "de-CH": "Die Leistungen liegen mehr als 5 % über der Verordnung oder es fehlt eine. Bitte eine Begründung angeben.",
         "en-US": "The services are more than 5 % over the order, or there is none. Please give a reason."
       },
+      "error.ws.suggestion_changed": {
+        "de-CH": "Der Einsatz oder die Verfügbarkeit hat sich geändert. Lade die Vorschläge neu.",
+        "en-US": "The visit or availability has changed. Reload the suggestions."
+      },
       "error.ws.time.week_locked": {
         "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen oder zurückgeben lassen.",
         "en-US": "This week is handed in. Withdraw it or have it handed back to change it."
@@ -1365,6 +1369,78 @@
       "ui.ws.insights.negative_base": {
         "de-CH": "Bei negativem Umsatz zeigen wir die Differenz nur in CHF.",
         "en-US": "When revenue is negative, only the difference in CHF is shown."
+      },
+      "ui.ws.insights.initial_sync": {
+        "de-CH": "Die erste Synchronisation läuft. Danach stehen die Kennzahlen bereit.",
+        "en-US": "The first sync is in progress. Figures will be available once it finishes."
+      },
+      "ui.ws.insights.team_scope": {
+        "de-CH": "Behandlungs- und Einsatzzeit im Verhältnis zur erfassten Arbeitszeit.",
+        "en-US": "Treatment and visit hours as a share of recorded working hours."
+      },
+      "ui.ws.insights.overview": {
+        "de-CH": "Zur Übersicht",
+        "en-US": "Back to overview"
+      },
+      "ui.ws.insights.no_period": {
+        "de-CH": "Keine Daten in diesem Zeitraum",
+        "en-US": "No data in this period"
+      },
+      "ui.ws.insights.no_records": {
+        "de-CH": "Noch keine Belege",
+        "en-US": "No invoices yet"
+      },
+      "ui.ws.insights.missing_hours": {
+        "de-CH": "Keine erfasste Arbeitszeit",
+        "en-US": "No recorded working hours"
+      },
+      "ui.ws.insights.today_stock": {
+        "de-CH": "Stand {date} · alle Zeiträume",
+        "en-US": "As of {date} · all periods"
+      },
+      "ui.ws.insights.owed_detail": {
+        "de-CH": "Offene Beträge je Rechnung",
+        "en-US": "Outstanding amounts by invoice"
+      },
+      "ui.ws.insights.owed_empty": {
+        "de-CH": "Alle gestellten Rechnungen sind beglichen.",
+        "en-US": "All issued invoices are settled."
+      },
+      "ui.ws.insights.due_on": {
+        "de-CH": "Fällig am {date}",
+        "en-US": "Due on {date}"
+      },
+      "ui.ws.insights.estimate": {
+        "de-CH": "Schätzung {amount}",
+        "en-US": "Estimate {amount}"
+      },
+      "ui.ws.insights.pending_title": {
+        "de-CH": "Unverrechnete Termine im Zeitraum",
+        "en-US": "Unbilled appointments in this period"
+      },
+      "ui.ws.insights.pending_empty": {
+        "de-CH": "Alle berücksichtigten Termine sind einer Rechnung oder einem Entwurf zugeordnet.",
+        "en-US": "All included appointments are linked to an invoice or draft."
+      },
+      "ui.ws.insights.single_visit": {
+        "de-CH": "1 Termin",
+        "en-US": "1 appointment"
+      },
+      "ui.ws.insights.comparison_hint": {
+        "de-CH": "Vormonat {amount}",
+        "en-US": "Prior month {amount}"
+      },
+      "ui.ws.insights.team_calculation": {
+        "de-CH": "{care} von {hours} Std. · nur Personen mit erfasster Arbeitszeit",
+        "en-US": "{care} of {hours} h · only people with recorded working time"
+      },
+      "ui.ws.insights.view_value": {
+        "de-CH": "{name} · {value} · Details",
+        "en-US": "{name} · {value} · Details"
+      },
+      "ui.ws.insights.draft_help": {
+        "de-CH": "Umsatz und Arbeitszeiten beziehen sich auf den gewählten Zeitraum. Die offenen Rechnungen zeigen den aktuellen Stand.",
+        "en-US": "Revenue and working hours use the selected period. Open invoices reflect the current balance."
       },
       "ui.ws.insights.kpi_change": {
         "de-CH": "{change} gegenüber dem Zeitraum davor",
@@ -6874,6 +6950,14 @@
         "de-CH": "Zeiterfassung",
         "en-US": "Time tracking"
       },
+      "ui.ws.audit.spitex.reserve.claim": {
+        "de-CH": "Einsatz «{target}» zugewiesen",
+        "en-US": "Assigned visit “{target}”"
+      },
+      "ui.ws.audit.spitex.windows.updated": {
+        "de-CH": "Spitex-Arbeitsfenster geändert",
+        "en-US": "Updated home care working hours"
+      },
       "ui.ws.audit.spitex.reserve.save": {
         "de-CH": "Springer-Reserve für «{target}» bearbeitet",
         "en-US": "Updated reserve staff for “{target}”"
@@ -11953,6 +12037,226 @@
       "ui.ws.calendar.more_options": {
         "de-CH": "Weitere Optionen",
         "en-US": "More options"
+      },
+      "ui.ws.capacity.heading": {
+        "de-CH": "Kapazität",
+        "en-US": "Capacity"
+      },
+      "ui.ws.capacity.visits": {
+        "de-CH": "Einsatzzeit",
+        "en-US": "Visit hours"
+      },
+      "ui.ws.capacity.view": {
+        "de-CH": "Ansicht der Auslastung",
+        "en-US": "Workload view"
+      },
+      "ui.ws.capacity.period": {
+        "de-CH": "Zeitraum der Kapazität",
+        "en-US": "Capacity period"
+      },
+      "ui.ws.capacity.intro": {
+        "de-CH": "Soll, Belegung und freie Zeiten in Stunden und Minuten",
+        "en-US": "Target, bookings and free time in hours and minutes"
+      },
+      "ui.ws.capacity.planned": {
+        "de-CH": "Verplant",
+        "en-US": "Booked"
+      },
+      "ui.ws.capacity.rest": {
+        "de-CH": "Rest",
+        "en-US": "Remaining"
+      },
+      "ui.ws.capacity.busy": {
+        "de-CH": "Belegt",
+        "en-US": "Busy"
+      },
+      "ui.ws.capacity.free": {
+        "de-CH": "Freie Zeiten",
+        "en-US": "Free slots"
+      },
+      "ui.ws.capacity.note": {
+        "de-CH": "Die Restzeit ergibt sich aus Soll minus allen Terminen. Nur bestätigte Arbeitsfenster zeigen freie Zeiten.",
+        "en-US": "Remaining time is the target less all bookings. Only confirmed working hours show free slots."
+      },
+      "ui.ws.capacity.empty": {
+        "de-CH": "Keine aktiven Mitarbeitenden in dieser Auswahl.",
+        "en-US": "No active staff in this selection."
+      },
+      "ui.ws.capacity.unknown": {
+        "de-CH": "Arbeitsfenster ungeklärt",
+        "en-US": "Working hours unknown"
+      },
+      "ui.ws.capacity.half": {
+        "de-CH": "Halber Tag gesperrt · Uhrzeit ungeklärt",
+        "en-US": "Half day unavailable · time unknown"
+      },
+      "ui.ws.capacity.unavailable": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Unavailable"
+      },
+      "ui.ws.capacity.none": {
+        "de-CH": "Keine freie Zeit",
+        "en-US": "No free slots"
+      },
+      "ui.ws.capacity.no_target": {
+        "de-CH": "Soll fehlt",
+        "en-US": "No target"
+      },
+      "ui.ws.capacity.overlap": {
+        "de-CH": "Überschneidung",
+        "en-US": "Overlap"
+      },
+      "ui.ws.capacity.over": {
+        "de-CH": "Überplant",
+        "en-US": "Overbooked"
+      },
+      "ui.ws.capacity.windows": {
+        "de-CH": "Arbeitsfenster",
+        "en-US": "Working hours"
+      },
+      "ui.ws.capacity.edit": {
+        "de-CH": "Arbeitsfenster für {name} bearbeiten",
+        "en-US": "Edit working hours for {name}"
+      },
+      "ui.ws.capacity.add": {
+        "de-CH": "Zeitfenster am {day} hinzufügen",
+        "en-US": "Add a time slot on {day}"
+      },
+      "ui.ws.capacity.remove": {
+        "de-CH": "Zeitfenster {n} am {day} entfernen",
+        "en-US": "Remove time slot {n} on {day}"
+      },
+      "ui.ws.capacity.start": {
+        "de-CH": "Von · {day}, Beginn {n}",
+        "en-US": "From · {day}, start {n}"
+      },
+      "ui.ws.capacity.end": {
+        "de-CH": "Bis · {day}, Ende {n}",
+        "en-US": "To · {day}, end {n}"
+      },
+      "ui.ws.capacity.copy": {
+        "de-CH": "Vorwoche übernehmen",
+        "en-US": "Copy previous week"
+      },
+      "ui.ws.capacity.copy_help": {
+        "de-CH": "Ergänzt leere Tage. Bestehende Zeiten bleiben erhalten.",
+        "en-US": "Fills empty days and keeps existing times."
+      },
+      "ui.ws.capacity.copied": {
+        "de-CH": "Vorwoche ergänzt. Bitte Zeiten prüfen und speichern.",
+        "en-US": "Previous week added. Check and save the times."
+      },
+      "ui.ws.capacity.no_copy": {
+        "de-CH": "Keine weiteren Zeiten aus der Vorwoche verfügbar.",
+        "en-US": "No additional hours available from the previous week."
+      },
+      "ui.ws.capacity.invalid": {
+        "de-CH": "Bitte pro Tag gültige Zeiten ohne Überschneidung eintragen. 00:00 als Endzeit bedeutet Mitternacht.",
+        "en-US": "Enter valid, non-overlapping times for each day. An end time of 00:00 means midnight."
+      },
+      "ui.ws.capacity.saved": {
+        "de-CH": "Arbeitsfenster gespeichert.",
+        "en-US": "Working hours saved."
+      },
+      "ui.ws.capacity.limit": {
+        "de-CH": "Die Zeiten gelten nur für diese Woche. Leere Tage bleiben ungeklärt. Abwesenheiten haben Vorrang.",
+        "en-US": "Hours apply to this week only. Empty days stay unconfirmed. Time off takes precedence."
+      },
+      "ui.ws.capacity.offline": {
+        "de-CH": "Die Verfügbarkeit kann erst nach dem Abgleich geprüft werden.",
+        "en-US": "Availability can be checked once syncing is complete."
+      },
+      "ui.ws.capacity.conflict": {
+        "de-CH": "Diese Woche wurde inzwischen geändert. Bitte die aktuellen Zeiten neu laden.",
+        "en-US": "This week has changed. Reload the current hours."
+      },
+      "ui.ws.capacity.reloaded": {
+        "de-CH": "Aktuelle Zeiten geladen. Du kannst sie jetzt bearbeiten.",
+        "en-US": "Current working hours loaded. You can now edit them."
+      },
+      "ui.ws.suggest.open": {
+        "de-CH": "Vorschläge",
+        "en-US": "Suggestions"
+      },
+      "ui.ws.suggest.for": {
+        "de-CH": "Vorschläge für {name}",
+        "en-US": "Suggestions for {name}"
+      },
+      "ui.ws.suggest.title": {
+        "de-CH": "Wer kann übernehmen?",
+        "en-US": "Who can take this visit?"
+      },
+      "ui.ws.suggest.available": {
+        "de-CH": "Für den ganzen Einsatz frei",
+        "en-US": "Available for the full visit"
+      },
+      "ui.ws.suggest.order": {
+        "de-CH": "Wer weniger Stunden im Plan hat, steht weiter oben.",
+        "en-US": "People with fewer scheduled hours appear first."
+      },
+      "ui.ws.suggest.queue": {
+        "de-CH": "Nur die nächste Person der Springer-Reserve kommt infrage.",
+        "en-US": "Only the next person on the reserve list can take over."
+      },
+      "ui.ws.suggest.load": {
+        "de-CH": "{time} Std. verplant",
+        "en-US": "{time} h scheduled"
+      },
+      "ui.ws.suggest.note": {
+        "de-CH": "Fahrzeit und Qualifikation bitte selbst prüfen.",
+        "en-US": "Check travel time and qualifications before assigning."
+      },
+      "ui.ws.suggest.empty": {
+        "de-CH": "Kein Vorschlag für diese Zeit",
+        "en-US": "No match for this time"
+      },
+      "ui.ws.suggest.empty_hint": {
+        "de-CH": "Für einen Vorschlag braucht es ein bestätigtes Arbeitsfenster ohne Abwesenheit oder Überschneidung.",
+        "en-US": "Only confirmed working hours with no absences or overlapping appointments are considered."
+      },
+      "ui.ws.suggest.windows": {
+        "de-CH": "Arbeitsfenster prüfen",
+        "en-US": "Check working hours"
+      },
+      "ui.ws.suggest.stale": {
+        "de-CH": "Der Einsatz hat sich geändert. Schliesse die Auswahl und prüfe den aktuellen Plan.",
+        "en-US": "The visit has changed. Close this dialog and check the latest schedule."
+      },
+      "ui.ws.suggest.success": {
+        "de-CH": "Einsatz an {name} zugewiesen.",
+        "en-US": "Visit assigned to {name}."
+      },
+      "ui.ws.suggest.sync": {
+        "de-CH": "Für Vorschläge muss der Plan online und vollständig abgeglichen sein.",
+        "en-US": "Suggestions require an online connection and a fully synced schedule."
+      },
+      "ui.ws.suggest.again": {
+        "de-CH": "Lade die Vorschläge nach dem Abgleich neu.",
+        "en-US": "Reload the suggestions after the schedule has synced."
+      },
+      "ui.ws.suggest.refresh": {
+        "de-CH": "Vorschläge neu laden",
+        "en-US": "Reload suggestions"
+      },
+      "ui.ws.suggest.missing": {
+        "de-CH": "Die Teamliste ist noch unvollständig. Lade die Vorschläge nach dem Abgleich neu.",
+        "en-US": "The team list is incomplete. Reload the suggestions once sync has finished."
+      },
+      "ui.ws.capacity.reload": {
+        "de-CH": "Aktuelle Zeiten laden",
+        "en-US": "Load current hours"
+      },
+      "ui.ws.capacity.week_dates": {
+        "de-CH": "{from} bis {to}",
+        "en-US": "{from} to {to}"
+      },
+      "ui.ws.capacity.weekday": {
+        "de-CH": "Tag der ausgewählten Woche",
+        "en-US": "Day of the selected week"
+      },
+      "ui.ws.capacity.limit_count": {
+        "de-CH": "Maximal 70 Zeitfenster pro Woche.",
+        "en-US": "Up to 70 time slots per week."
       },
       "ui.ws.spitex.week_load_button": {
         "de-CH": "Wochenauslastung",

@@ -13,6 +13,9 @@ export class TenantDay {
 	constructor(session: Pick<Session, 'tenant'>) {
 		this.#session = session;
 	}
+	get instant() {
+		return this.#now;
+	}
 	readonly value = $derived.by(() => calendarDateIn(this.#now, tenantZone(this.#session)));
 
 	connect() {

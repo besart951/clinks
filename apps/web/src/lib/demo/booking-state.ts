@@ -1,4 +1,5 @@
-import { bookingStarterTypes } from '@clinks/domain/booking';
+import type { Appointment } from '@clinks/domain/appointments';
+import { bookingStarterTypes, type PublicTimeSlot } from '@clinks/domain/booking';
 import { newId } from '@clinks/domain/ids';
 import { today, addDays } from '@clinks/domain/dates';
 import type {
@@ -9,6 +10,9 @@ import type {
 	AvailabilityRuleInput,
 } from '@clinks/contracts/booking-admin';
 import type { StorageLike } from '../data/database.ts';
+
+export const publicBookingKey = 'clinks.demo.public-booking.v1';
+export type HeldSlots = { tenant: string; typeId: string; slots: PublicTimeSlot[]; expires: number };
 
 export interface DemoBookingState {
 	brand?: {
@@ -115,6 +119,29 @@ export class DemoBookingStore {
 	read(tenantId: string): DemoBookingState | null {
 		const raw = this.storage?.getItem('clinks.demo.booking.v1.' + tenantId);
 		return raw ? (JSON.parse(raw) as DemoBookingState) : structuredClone(this.memory.get(tenantId) ?? null);
+	}
+	reservedDuring(tenant: string, interval: { start: number; end: number }, appointments: readonly Appointment[]) {
+		const types = this.read(tenant)?.types ?? [];
+		const result = new Set<string>();
+		const check = (person: string, typeId: string | undefined, start: string, end: string) => {
+			const type = types.find((t) => t.id === typeId);
+			if (
+				Date.parse(start) - (type?.bufferBeforeMinutes ?? 0) * 60000 < interval.end &&
+				Date.parse(end) + (type?.bufferAfterMinutes ?? 0) * 60000 > interval.start
+			)
+				result.add(person);
+		};
+		const raw = this.storage?.getItem(publicBookingKey);
+		const holds = raw ? (JSON.parse(raw) as { holds: HeldSlots[] }).holds : [];
+		for (const hold of holds) {
+			if (hold.tenant !== tenant || hold.expires <= Date.now()) continue;
+			for (const slot of hold.slots) check(slot.assigneeId, hold.typeId, slot.startsAt, slot.endsAt);
+		}
+		for (const row of appointments) {
+			if (row.tenantId === tenant && row.bookingSource === 'online' && row.assigneeId && row.status !== 'cancelled')
+				check(row.assigneeId, row.bookingTypeId, row.start, row.end);
+		}
+		return result;
 	}
 	lookup(key: string): string | null {
 		const routes = this.storage?.getItem('clinks.demo.booking.routes.v1');

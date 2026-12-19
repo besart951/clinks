@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
+import { suggestionFixture } from './suggestion-fixture.ts';
 import { layoutProblems } from './layout-probe.ts';
 
 /**
@@ -61,6 +62,22 @@ const planningTools: Step = {
 			await person.click();
 			await expect(tab.getByRole('dialog', { name: 'Daniel Moser' })).toBeVisible();
 		}
+	},
+};
+
+const workWindows: Step = {
+	name: '/spitex › confirmed working hours',
+	async open(tab) {
+		await goto(tab, '/spitex');
+		await tab.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+		await tab.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
+		const load = tab.getByRole('dialog', { name: /Auslastung der Woche/ });
+		await load.getByRole('button', { name: 'Kapazität' }).click();
+		await load.getByRole('button', { name: /^Fatma Yilmaz/ }).click();
+		await load.getByRole('button', { name: /Arbeitsfenster für Fatma/ }).click();
+		const editor = tab.getByRole('dialog', { name: 'Arbeitsfenster', exact: true });
+		await editor.getByRole('button', { name: /Zeitfenster am Montag/ }).click();
+		await expect(editor.getByLabel(/Montag.*Beginn 1/)).toBeVisible();
 	},
 };
 
@@ -142,7 +159,17 @@ const areas: Area[] = [
 			page('/finance/invoices/new'),
 		],
 	},
-	{ tag: 'insights', account: 'admin', steps: [page('/insights')] },
+	{
+		tag: 'insights',
+		account: 'admin',
+		steps: [
+			page('/insights'),
+			page('/insights?detail=revenue'),
+			page('/insights?detail=owed'),
+			page('/insights?detail=unbilled'),
+			page('/insights?detail=team'),
+		],
+	},
 	{ tag: 'time', account: 'admin', steps: [page('/time')] },
 	{ tag: 'physio', account: 'admin', steps: [page('/physio'), record('/physio', '/physio/')] },
 	{ tag: 'media', account: 'admin', steps: [page('/media/physio'), page('/media/physio/offers')] },
@@ -187,6 +214,15 @@ const areas: Area[] = [
 			missingReport,
 			page('/spitex/clients'),
 			missingService,
+			workWindows,
+			{
+				name: '/spitex › suggested staff for an open visit',
+				async open(tab) {
+					const { dialog } = await suggestionFixture(tab);
+					await expect(dialog.getByRole('radio')).toHaveCount(2);
+					await dialog.getByRole('radio').last().check();
+				},
+			},
 		],
 	},
 	{

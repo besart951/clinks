@@ -1,3 +1,4 @@
+import { insightAccess } from '../insights/access.ts';
 import type { Component } from 'svelte';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Users from '@lucide/svelte/icons/users';
@@ -32,6 +33,7 @@ export interface NavigationItem {
 	media?: boolean;
 	/** Shown when the person gets a view of the calendar: the whole calendar or their own visits. */
 	calendar?: boolean;
+	insights?: boolean;
 	shortcut?: string;
 }
 
@@ -120,8 +122,7 @@ export const navigationGroups: NavigationGroup[] = [
 				path: '/insights',
 				label: 'ui.ws.insights.title',
 				icon: ChartColumn,
-				module: 'finance',
-				permission: 'finance.read',
+				insights: true,
 				shortcut: 'i',
 			},
 			{ path: '/activity', label: 'ui.ws.nav.activity', icon: History, permission: 'audit.read', shortcut: 'a' },
@@ -155,10 +156,11 @@ export function isNavigationActive(item: Pick<NavigationItem, 'path' | 'section'
 
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(
-	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media' | 'calendar'>,
+	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media' | 'calendar' | 'insights'>,
 	session: { can(permission: Permission): boolean; hasModule(module: ModuleKey): boolean },
 ): boolean {
 	return (
+		(!item.insights || insightAccess(session).available) &&
 		(!item.contracts || contractAreas(session).length > 0) &&
 		(!item.media || mediaAreas(session).length > 0) &&
 		(!item.calendar || calendarAccess(session).displays.length > 0) &&

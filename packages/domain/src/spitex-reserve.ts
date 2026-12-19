@@ -3,7 +3,7 @@ export type ReserveState = (typeof reserveStates)[number];
 export const reserveCandidateStatuses = ['pending', 'declined', 'confirmed'] as const;
 export type ReserveCandidate = { userId: string; status: (typeof reserveCandidateStatuses)[number] };
 
-interface ReserveSnapshot {
+export interface ReserveSnapshot {
 	revision: number;
 	status: string;
 	assigneeId: string | null;

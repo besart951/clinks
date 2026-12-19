@@ -1,4 +1,5 @@
 import { demoOrderNotices } from './order-notices.ts';
+import { demoCapacity } from './spitex-capacity.ts';
 import { mockDatabase } from '../data/database.ts';
 import { eligibleDemoAgreement } from './contracts/booking-templates.ts';
 import { WorkspaceApi } from '../data/workspace-api.ts';
@@ -31,6 +32,7 @@ export function createDemoBackend(core: BackendCore): Backend {
 		seed: () => createSeed(new Date()),
 		conditions: () => core.network.conditions(),
 	});
+	const bookings = new DemoBookingStore(storage);
 	const store = new ContractDemoStore(db, context, storage);
 	const tables = new DemoWorkspaceTables(db, context, store);
 	const api = new WorkspaceApi(tables, context);
@@ -65,8 +67,9 @@ export function createDemoBackend(core: BackendCore): Backend {
 		mediaAssignments: mockPlanDesk(db, context),
 		mediaSettings: demoMediaSettings(db, context),
 		orderNotices: demoOrderNotices(db, context),
+		capacity: demoCapacity(db, context, bookings),
 		visitReserves: demoVisitReserve(db, context),
-		booking: demoBookingAdmin(db, context, new DemoBookingStore(storage), templates),
+		booking: demoBookingAdmin(db, context, bookings, templates),
 		mailSettings: tables.mailSettings,
 		mailOutgoing: tables.mailOutgoing,
 		documentShares: tables.documentShares,

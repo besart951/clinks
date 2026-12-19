@@ -4,6 +4,7 @@
 	request instead. Pointing at it shows the arrival window in the plan.
 -->
 <script lang="ts">
+	import { capacityAccess } from '@clinks/domain/spitex-capacity';
 	import Grip from '@lucide/svelte/icons/grip-vertical';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import type { UserId } from '@clinks/domain/ids';
@@ -21,6 +22,7 @@
 		staff: Person[];
 		editClient: (client: PartyView) => void;
 		reserve: (visit: Appointment) => void;
+		suggest: (visit: Appointment) => void;
 	}
 
 	let {
@@ -31,6 +33,12 @@
 	}: { visit: Appointment; model: PlanningModel; selection: GridSelection; tools: OpenVisitTools } = $props();
 	const workspace = useWorkspace();
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
+	const suggest = $derived(
+		canWrite &&
+			visit.status !== 'done' &&
+			visit.status !== 'cancelled' &&
+			capacityAccess((p) => workspace.session.can(p)).write,
+	);
 	const canEditClients = $derived(workspace.session.can('contacts.write'));
 	const client = $derived(model.clientOf(visit));
 	const name = $derived(client?.name || workspace.t('ui.ws.spitex.no_linked_client'));
@@ -86,22 +94,38 @@
 			? workspace.t(`ui.ws.spitex.service.${visit.service}`)
 			: ''}
 	</p>
-	{#if canWrite && !visit.reserveState}
-		<SearchPicker
-			value=""
-			size="sm"
-			class="mt-2 w-auto"
-			display={workspace.t('ui.ws.spitex.assign')}
-			searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
-			options={model.candidates(visit, tools.staff).map(({ person, slot }) => ({
-				value: person.id,
-				label: person.name,
-				detail: [person.jobTitle, slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot')]
-					.filter(Boolean)
-					.join(' · '),
-			}))}
-			onchange={(id) => void model.assignTo(visit, id as UserId)}
-		/>
+	{#if canWrite && (!visit.reserveState || suggest)}
+		<div class="mt-2 flex flex-wrap items-center gap-1.5">
+			{#if !visit.reserveState}
+				<SearchPicker
+					value=""
+					size="sm"
+					class="w-auto max-w-full pointer-coarse:min-h-11"
+					display={workspace.t('ui.ws.spitex.assign')}
+					searchLabel={workspace.t('ui.ws.spitex.assign_to', { title: name })}
+					options={model.candidates(visit, tools.staff).map(({ person, slot }) => ({
+						value: person.id,
+						label: person.name,
+						detail: [person.jobTitle, slot ? workspace.i18n.time(slot) : workspace.t('ui.ws.spitex.no_slot')]
+							.filter(Boolean)
+							.join(' · '),
+					}))}
+					onchange={(id) => void model.assignTo(visit, id as UserId)}
+				/>
+			{/if}
+			{#if suggest}
+				<Button
+					size="sm"
+					variant="outline"
+					class="max-w-full pointer-coarse:min-h-11"
+					aria-haspopup="dialog"
+					aria-label={workspace.t('ui.ws.suggest.for', { name })}
+					onclick={() => tools.suggest(visit)}
+				>
+					{workspace.t('ui.ws.suggest.open')}
+				</Button>
+			{/if}
+		</div>
 	{/if}
 	{#if canWrite && (visit.reserveState || visit.status !== 'done')}<Button
 			variant="ghost"

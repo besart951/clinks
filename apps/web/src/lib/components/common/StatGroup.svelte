@@ -53,4 +53,7 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
+	dl > :global(:only-child) {
+		grid-column: 1/-1;
+	}
 </style>

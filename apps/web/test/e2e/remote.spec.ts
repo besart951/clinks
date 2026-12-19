@@ -1,4 +1,4 @@
-import { openSidebar, remoteSyncTests } from './remote-sync.ts';
+import { acceptInvitation, openSidebar, remoteSyncTests } from './remote-sync.ts';
 import { remoteContractTests } from './remote-contracts.ts';
 import { remoteBookingTests } from './remote-booking.ts';
 import { employmentEntryFlow } from './employment-entries.ts';
@@ -6,9 +6,27 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { contractTextDocument } from '@clinks/domain/contracts';
 import { newId } from '@clinks/domain/ids';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { selectNewsletterAddress, addContactField } from './helpers.ts';
 import { failOnCspViolations } from './csp-guard.ts';
+
+// A signed-in secondary device keeps syncing beyond its test unless its context is closed.
+const test = base.extend<{ openDevice: (email?: string) => Promise<Page> }>({
+	openDevice: async ({ browser }, use) => {
+		const devices: BrowserContext[] = [];
+		try {
+			await use(async (email) => {
+				const device = await browser.newContext();
+				devices.push(device);
+				const page = await device.newPage();
+				if (email !== undefined) await signInOnDevice(page, email);
+				return page;
+			});
+		} finally {
+			await Promise.all(devices.map((device) => device.close()));
+		}
+	},
+});
 
 failOnCspViolations();
 
@@ -139,13 +157,6 @@ async function submitLogin(page: Page, email: string) {
 async function signInOnDevice(page: Page, email: string) {
 	await submitLogin(page, email);
 	await expectAuth(page).toHaveURL(/#\/dashboard/);
-}
-
-/** The same account on another device: a fresh browser context. */
-async function secondDevice(browser: Browser, email: string): Promise<Page> {
-	const page = await (await browser.newContext()).newPage();
-	await signInOnDevice(page, email);
-	return page;
 }
 
 async function openNewContact(page: Page) {
@@ -298,7 +309,7 @@ test(
 test(
 	'syncs contacts between devices, also after working offline',
 	{ tag: ['@contacts', '@sync', '@smoke'] },
-	async ({ page, browser, context }) => {
+	async ({ page, openDevice, context }) => {
 		const email = `sync-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Sync Praxis');
 
@@ -319,7 +330,7 @@ test(
 		await addContactField(page, 'Rollen');
 		await page.getByRole('switch', { name: 'Zuweiser:in' }).click();
 		await saveContact(page, 'Lea', 'Synchron');
-		const laptop = await secondDevice(browser, email);
+		const laptop = await openDevice(email);
 		await laptop.goto('/#/contacts');
 		await laptop.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Synchron');
 		await expect(laptop.getByRole('link', { name: 'Lea Synchron' })).toBeVisible({ timeout: 15_000 });
@@ -364,10 +375,10 @@ test(
 test(
 	'syncs a document uploaded offline to another device',
 	{ tag: ['@documents', '@sync', '@smoke'] },
-	async ({ page, browser, context }) => {
+	async ({ page, openDevice, context }) => {
 		const email = `documents-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Dokumente Praxis');
-		const laptop = await secondDevice(browser, email);
+		const laptop = await openDevice(email);
 		await laptop.goto('/#/documents');
 		await page.goto('/#/documents');
 		const file = page.locator('input[type=file]');
@@ -425,7 +436,7 @@ test(
 test(
 	'moves an existing local task to sync on the next sign-in',
 	{ tag: ['@planner', '@sync'] },
-	async ({ page, browser }) => {
+	async ({ page, openDevice }) => {
 		const email = `upgrade-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Migration Praxis');
 		const storedTenant = await page.evaluate(
@@ -471,7 +482,7 @@ test(
 				),
 			)
 			.toBe(false);
-		const laptop = await secondDevice(browser, email);
+		const laptop = await openDevice(email);
 		await laptop.goto('/#/planner');
 		await expect(laptop.getByText(title, { exact: true })).toBeVisible({ timeout: 15_000 });
 	},
@@ -480,11 +491,11 @@ test(
 test(
 	'shows board presence and stores shared planning notes',
 	{ tag: ['@collab', '@planner'] },
-	async ({ page, browser }) => {
+	async ({ page, openDevice }) => {
 		test.skip(!process.env.VITE_COLLAB_URL, 'Requires the collaboration server');
 		const email = `collab-${Date.now()}@example.ch`;
 		await signUpAndOnboard(page, email, 'Collab Praxis');
-		const other = await secondDevice(browser, email);
+		const other = await openDevice(email);
 		const notes = (device: Page) => device.locator('summary').filter({ hasText: 'Gemeinsame Planungsnotizen' });
 		const openBoard = async (device: Page) => {
 			await device.goto('/#/planner');
@@ -542,7 +553,7 @@ async function mailFor(email: string, subject: RegExp): Promise<string> {
 test(
 	'releases the Spitex plan: staff get their own visits on their device, and lose them again',
 	{ tag: ['@spitex', '@sync'] },
-	async ({ browser }) => {
+	async ({ openDevice }) => {
 		test.setTimeout(180_000);
 		const stamp = Date.now();
 		const plannerEmail = `plan-${stamp}@example.ch`;
@@ -630,7 +641,7 @@ test(
 			},
 		]);
 
-		const staff = await secondDevice(browser, staffEmail);
+		const staff = await openDevice(staffEmail);
 		await staff.goto(`/#/visits?week=${weekStart}`);
 		const pending = staff.getByText(/Der Plan für KW \d+ ist noch in Arbeit/);
 		const visit = staff.getByRole('listitem').filter({ hasText: 'Rosa Klientin' });
@@ -641,7 +652,7 @@ test(
 		await expect(visit).toHaveCount(0);
 
 		// The planner sees the draft in the plan.
-		const plan = await secondDevice(browser, plannerEmail);
+		const plan = await openDevice(plannerEmail);
 		await plan.goto(`/#/spitex?date=${tuesday.toISOString().slice(0, 10)}`);
 		const status = plan.getByRole('status').filter({ hasText: /KW \d+ ·/ });
 		await expect(status).toContainText('Entwurf', { timeout: 30_000 });
@@ -708,9 +719,6 @@ test(
 		await expect(pending).toBeVisible({ timeout: 30_000 });
 		await expect(visit).toHaveCount(0);
 		await expect(status).toContainText('Entwurf', { timeout: 30_000 });
-
-		await staff.context().close();
-		await plan.context().close();
 	},
 );
 
@@ -744,7 +752,7 @@ async function registerPracticeOwner() {
 	return verified.accessToken;
 }
 
-async function physiotherapyTenant(email: string, name: string) {
+async function practiceInvitation(email: string, name: string) {
 	// Each scenario gets an independent practice and clinician from one verified provisioner.
 	const owner = await (practiceOwner ??= registerPracticeOwner());
 	const tenant = await api<{ tenantId: string }>('POST', '/tenants', {
@@ -761,6 +769,11 @@ async function physiotherapyTenant(email: string, name: string) {
 	await api('POST', '/tenant/invitations', { token: accessToken, body: { email, roleId: admin.id } });
 	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, /Einladung/))?.[1];
 	if (!invitation) throw new Error('Practice invitation is missing its acceptance link');
+	return invitation;
+}
+
+async function physiotherapyTenant(email: string, name: string) {
+	const invitation = await practiceInvitation(email, name);
 	const accepted = await api<{ session: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
 		body: { firstName: 'Fritz', lastName: 'Finanz', password },
 	});
@@ -932,7 +945,7 @@ test(
 test(
 	'signs a reader up with double opt-in, sends them a campaign and lets their mail app unsubscribe them',
 	{ tag: ['@mail', '@contacts'] },
-	async ({ page }) => {
+	async ({ page, openDevice }) => {
 		test.setTimeout(180_000);
 		const owner = `newsletter-${newId()}@example.ch`;
 		const reader = `leserin-${newId()}@example.org`;
@@ -979,7 +992,7 @@ test(
 		await formDialog.getByRole('button', { name: 'Speichern' }).click();
 		const form = await page.getByRole('link', { name: /#\/newsletter\// }).getAttribute('href');
 
-		const visitor = await (await page.context().browser()!.newContext()).newPage();
+		const visitor = await openDevice();
 		await visitor.goto(form!);
 		await visitor.getByLabel('Vorname').fill('Rita');
 		await visitor.getByLabel('Nachname').fill('Leser');
@@ -1045,8 +1058,7 @@ test(
 	{ tag: ['@physio', '@contracts', '@sync'] },
 	async ({ page }) => {
 		const email = `patient-sync-${newId()}@example.ch`;
-		await physiotherapyTenant(email, 'Praxis Synchronisation');
-		await signInOnDevice(page, email);
+		await acceptInvitation(page, await practiceInvitation(email, 'Praxis Synchronisation'), password);
 		await page.goto('/#/physio');
 		await page.getByRole('button', { name: 'Neue:r Patient:in' }).click();
 
@@ -1297,7 +1309,7 @@ for (const width of [1440, 390]) {
 		test(
 			'uploads directly and relays a blocked file without losing the original',
 			{ tag: ['@documents', '@sync'] },
-			async ({ page }) => {
+			async ({ page, openDevice }) => {
 				test.skip(!process.env.TEST_VERSIONED_FILES, 'Requires a versioned test bucket');
 				test.setTimeout(110000);
 				const tap = width === 390;
@@ -1440,7 +1452,7 @@ for (const width of [1440, 390]) {
 				await page.reload();
 				await expect(list.getByText('Warteschlange.txt', { exact: true })).toBeVisible({ timeout: 15000 });
 				paused = false;
-				const laptop = await secondDevice(page.context().browser()!, email);
+				const laptop = await openDevice(email);
 				try {
 					await laptop.goto('/#/documents');
 					await expect(laptop.getByText('Warteschlange.txt', { exact: true })).toBeVisible({ timeout: 30000 });
@@ -1596,8 +1608,7 @@ test(
 	{ tag: '@shell' },
 	async ({ page }) => {
 		const email = `chat-${newId<string>()}@example.ch`;
-		await physiotherapyTenant(email, 'Team Bern');
-		await signInOnDevice(page, email);
+		await acceptInvitation(page, await practiceInvitation(email, 'Team Bern'), password);
 		const entries = Array.from({ length: 101 }, (_, index) => ({
 			id: newId<string>(),
 			body: `Mitteilung ${index + 1} · ${'W'.repeat(80)}`,
@@ -1640,8 +1651,7 @@ test(
 	{ tag: ['@auth', '@settings'] },
 	async ({ page }) => {
 		const email = `phone-link-${newId<string>()}@example.ch`;
-		await physiotherapyTenant(email, 'Praxis Biel');
-		await signInOnDevice(page, email);
+		await acceptInvitation(page, await practiceInvitation(email, 'Praxis Biel'), password);
 		let stage = 'idle';
 		const phone = { id: newId<string>(), label: 'Android Testgerät', current: false };
 		await page.route('**/me/phones', (route) =>

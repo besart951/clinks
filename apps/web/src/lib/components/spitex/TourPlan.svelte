@@ -20,6 +20,8 @@
 	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
 	import TourDays from './TourDays.svelte';
 	import ClientPicker from './ClientPicker.svelte';
+	import type { Appointment } from '@clinks/domain/appointments';
+	import VisitSuggestionDialog from './VisitSuggestionDialog.svelte';
 	import OpenVisit from './OpenVisit.svelte';
 	import StaffRowHead from './StaffRowHead.svelte';
 	import StaffMenu from './StaffMenu.svelte';
@@ -70,6 +72,14 @@
 	const people = new PeopleDirectory(workspace);
 	let reporting = $state(false);
 	let weekLoad = $state(false);
+	let weekSheet: WeekLoadSheet;
+	let suggestion = $state.raw<Appointment | null>(null);
+	function closeSuggestions(next?: 'capacity' | 'reserve') {
+		const target = suggestion;
+		suggestion = null;
+		if (next === 'capacity') weekSheet.showCapacity();
+		if (next === 'reserve' && target) sheet.showReserve(target);
+	}
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
 	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let clientSheet: ContactFormSheet;
@@ -308,6 +318,7 @@
 										staff,
 										editClient: (client) => clientSheet.show(client),
 										reserve: (open) => sheet.showReserve(open),
+										suggest: (open) => (suggestion = open),
 									}}
 								/>
 							{:else}
@@ -360,7 +371,10 @@
 			{/snippet}
 		</VisitBoard>
 	</AsyncView>
-	<WeekLoadSheet bind:open={weekLoad} {model} people={shown} />
+	{#if suggestion}
+		<VisitSuggestionDialog visit={suggestion} {people} {model} close={closeSuggestions} />
+	{/if}
+	<WeekLoadSheet bind:this={weekSheet} bind:open={weekLoad} {model} people={shown} />
 	<AppointmentSheet
 		bind:this={sheet}
 		bind:selectedId={selection.selectedId}

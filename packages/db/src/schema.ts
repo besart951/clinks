@@ -1,3 +1,4 @@
+import type { ShiftWindow } from '@clinks/domain/spitex-capacity';
 import type { MediaScope } from '@clinks/domain/media';
 import type { MediaViewerTables } from './media-viewers.ts';
 import type * as contracts from '@clinks/domain/contracts';
@@ -1225,6 +1226,7 @@ export interface Database extends MediaViewerTables {
 		href: string;
 		isRead: boolean;
 	};
+	spitexWorkWindows: SyncedRow & { userId: string; weekStart: string; windows: Json<ShiftWindow[]> };
 	spitexVisitReserves: SyncedRow & { sourceLabel: string | null };
 	spitexReserveCandidates: Omit<SyncedRow, 'id'> & {
 		id: Generated<string>;

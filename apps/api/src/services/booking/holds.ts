@@ -1,3 +1,4 @@
+import { reserveStaff } from '../staff-lock.ts';
 import { randomInt } from 'node:crypto';
 import { sql, type Selectable } from 'kysely';
 import {
@@ -41,10 +42,6 @@ export function reservationBounds(slot: { startsAt: string; endsAt: string }, ty
 		effectiveStart: new Date(Date.parse(slot.startsAt) - type.bufferBeforeMinutes * 60000),
 		effectiveEnd: new Date(Date.parse(slot.endsAt) + type.bufferAfterMinutes * 60000),
 	};
-}
-export async function reserveStaff(tx: Tx, tenantId: string, staff: string[]) {
-	for (const id of [...new Set(staff)].sort())
-		await sql`select pg_advisory_xact_lock(hashtextextended(${tenantId + ':staff:' + id},0))`.execute(tx);
 }
 export async function emailLimitLock(tx: Tx, tenantId: string, email: string) {
 	await sql`select pg_advisory_xact_lock(hashtextextended(${tenantId + ':booking:' + email},0))`.execute(tx);

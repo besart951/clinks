@@ -31,7 +31,15 @@ const knownActions = new Set([
 export function auditKey(entry: Pick<AuditEntry, 'action'>): string {
 	if (entry.action === 'media.viewer.invited') return 'ui.ws.audit.media_viewer_invited';
 	if (entry.action === 'media.settings.updated') return 'ui.ws.audit.media_settings';
-	if (['spitex.reserve.save', 'spitex.reserve.confirm', 'spitex.reserve.decline'].includes(entry.action))
+	if (
+		[
+			'spitex.reserve.save',
+			'spitex.reserve.confirm',
+			'spitex.reserve.decline',
+			'spitex.reserve.claim',
+			'spitex.windows.updated',
+		].includes(entry.action)
+	)
 		return 'ui.ws.audit.' + entry.action;
 	const [kind, verb] = entry.action.split('.');
 	return knownActions.has(verb) ? `ui.ws.audit.${kind}.${verb}` : 'ui.ws.audit.generic';
