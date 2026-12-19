@@ -115,3 +115,56 @@ test(
 		expect(writes).toEqual([]);
 	},
 );
+
+for (const width of [390, 1440]) {
+	test(
+		'keeps the result of the most recent copy across fields at ' + width,
+		{ tag: ['@contacts', '@spitex'] },
+		async ({ page }) => {
+			// Isolate the clipboard. Let a second request resolve after a later one has failed.
+			await page.addInitScript(() => {
+				let attempt = 0;
+				Object.defineProperty(navigator, 'clipboard', {
+					value: {
+						writeText: async () => {
+							const current = ++attempt;
+							if (current === 2)
+								await new Promise<void>((resolve) =>
+									window.addEventListener('finish-copy', () => resolve(), { once: true }),
+								);
+							if (current === 3) throw new DOMException('Denied', 'NotAllowedError');
+						},
+					},
+				});
+			});
+			await copyRecord(page, 'spitex');
+			await page.setViewportSize({ width, height: 844 });
+			const url = page.url();
+			const copy = async (label: string) => {
+				const button = page.getByRole('button', { name: '«' + label + '» kopieren', exact: true });
+				if (width === 1440) await button.press('Enter');
+				else await button.click();
+				await expect(button).toBeFocused();
+			};
+			const ok = page.getByText('Kopiert', { exact: true });
+			const denied = page.getByText('Kopieren fehlgeschlagen', { exact: true });
+			await copy('Telefon');
+			await expect(ok).toBeVisible();
+			await copy('Mobile');
+			await copy('Versichertennummer');
+			await expect(denied).toBeVisible();
+			await expect(ok).toHaveCount(0);
+			await page.evaluate(async () => {
+				window.dispatchEvent(new Event('finish-copy'));
+				await new Promise(requestAnimationFrame);
+			});
+			await expect(denied).toBeVisible();
+			await expect(ok).toHaveCount(0);
+			await copy('E-Mail-Adresse');
+			await expect(ok).toHaveCount(1);
+			await expect(denied).toHaveCount(0);
+			await expect(page).toHaveURL(url);
+			await expect(page.locator('[data-inline-field][data-editing]')).toHaveCount(0);
+		},
+	);
+}
