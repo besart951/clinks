@@ -158,25 +158,33 @@ export function overdue(invoices: readonly Invoice[], today: CalendarDate): Over
 		.sort((a, b) => compareDelays(a, b));
 }
 
+export function occurredCare(appointment: Appointment, now: Date) {
+	if (appointment.status !== 'done' || appointment.partyId === null) return false;
+	// A visit may finish before its scheduled end. Use the same cut-off as the billing review.
+	if (appointment.kind === 'spitex') return Date.parse(appointment.start) < now.getTime();
+	return appointment.kind === 'physio' && Date.parse(appointment.end) <= now.getTime();
+}
+
+/** Both the total and the drill-down use this exact set, including the time cut-off. */
+export function unbilledAppointments(appointments: readonly Appointment[], now: Date) {
+	return appointments.filter((row) => row.billedInvoiceId === null && occurredCare(row, now));
+}
+
+export function estimatedAmount(row: Appointment): Rappen {
+	const charge = appointmentCharge(row);
+	return Math.round(charge.quantity * charge.unitPrice);
+}
+
 /** Care appointments that took place and are not on an invoice yet, with what billing them would bring. */
 export function unbilled(
 	appointments: readonly Appointment[],
 	now: Date,
+	dateOf: (instant: string) => CalendarDate = toCalendarDate,
 ): { count: number; estimate: Rappen; oldest: CalendarDate | null } {
-	const rows = appointments.filter(
-		(a) =>
-			(a.kind === 'physio' || a.kind === 'spitex') &&
-			a.status !== 'cancelled' &&
-			a.partyId !== null &&
-			a.billedInvoiceId === null &&
-			Date.parse(a.end) <= now.getTime(),
-	);
-	const estimate = rows.reduce((sum, a) => {
-		const charge = appointmentCharge(a);
-		return sum + Math.round(charge.quantity * charge.unitPrice);
-	}, 0);
+	const rows = unbilledAppointments(appointments, now);
+	const estimate = rows.reduce((sum, row) => sum + estimatedAmount(row), 0);
 	const oldest = rows.reduce<string | null>((min, a) => (min === null || a.start < min ? a.start : min), null);
-	return { count: rows.length, estimate, oldest: oldest ? toCalendarDate(new Date(oldest)) : null };
+	return { count: rows.length, estimate, oldest: oldest ? dateOf(oldest) : null };
 }
 
 export type UtilizationRow = { userId: UserId; care: number; worked: number; ratio: number | null };
@@ -190,11 +198,12 @@ export function utilization(
 	workedMinutes: ReadonlyMap<UserId, number>,
 	range: PeriodRange,
 	now: Date,
+	dateOf: (instant: string) => CalendarDate = toCalendarDate,
 ): UtilizationRow[] {
 	const care = new Map<UserId, number>();
 	for (const a of appointments) {
 		if (!a.assigneeId || a.status === 'cancelled' || (a.kind !== 'physio' && a.kind !== 'spitex')) continue;
-		if (!within(toCalendarDate(new Date(a.start)), range) || Date.parse(a.end) > now.getTime()) continue;
+		if (!within(dateOf(a.start), range) || Date.parse(a.end) > now.getTime()) continue;
 		care.set(a.assigneeId, (care.get(a.assigneeId) ?? 0) + (Date.parse(a.end) - Date.parse(a.start)) / 60_000);
 	}
 	const people = new Set([...care.keys(), ...workedMinutes.keys()]);

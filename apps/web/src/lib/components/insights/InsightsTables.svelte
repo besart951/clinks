@@ -95,22 +95,24 @@
 	</section>
 {/if}
 
-<section class="grid min-w-0 grid-cols-1 gap-3">
-	<h2 id="insights-overdue" class="flex items-center gap-2 text-sm font-semibold">
-		<CalendarClock aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.insights.overdue_title')}
-	</h2>
-	{#if late.length}
-		<ResponsiveTable
-			rows={late.slice(0, 10)}
-			key={(row) => row.invoice.id}
-			label={workspace.t('ui.ws.insights.overdue_title')}
-			columns={[
-				{ id: 'invoice', label: workspace.t('ui.ws.insights.col_invoice'), cell: invoice, kind: 'primary' },
-				{ id: 'party', label: workspace.t('ui.ws.insights.col_party'), cell: party },
-				{ id: 'days', label: workspace.t('ui.ws.insights.col_days'), cell: days, align: 'end' },
-				{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), cell: balance, align: 'end' },
-				{ id: 'level', label: workspace.t('ui.ws.insights.col_level'), cell: level },
-			]}
-		/>
-	{:else}<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.insights.overdue_empty')}</p>{/if}
-</section>
+{#if model.access.finance && !model.detail}
+	<section class="grid min-w-0 grid-cols-1 gap-3">
+		<h2 id="insights-overdue" class="flex items-center gap-2 text-sm font-semibold">
+			<CalendarClock aria-hidden="true" class="size-4 shrink-0" />{workspace.t('ui.ws.insights.overdue_title')}
+		</h2>
+		{#if late.length}
+			<ResponsiveTable
+				rows={late.slice(0, 10)}
+				key={(row) => row.invoice.id}
+				label={workspace.t('ui.ws.insights.overdue_title')}
+				columns={[
+					{ id: 'invoice', label: workspace.t('ui.ws.insights.col_invoice'), cell: invoice, kind: 'primary' },
+					{ id: 'party', label: workspace.t('ui.ws.insights.col_party'), cell: party },
+					{ id: 'days', label: workspace.t('ui.ws.insights.col_days'), cell: days, align: 'end' },
+					{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), cell: balance, align: 'end' },
+					{ id: 'level', label: workspace.t('ui.ws.insights.col_level'), cell: level },
+				]}
+			/>
+		{:else}<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.insights.overdue_empty')}</p>{/if}
+	</section>
+{/if}

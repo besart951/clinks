@@ -1366,6 +1366,78 @@
         "de-CH": "Bei negativem Umsatz zeigen wir die Differenz nur in CHF.",
         "en-US": "When revenue is negative, only the difference in CHF is shown."
       },
+      "ui.ws.insights.initial_sync": {
+        "de-CH": "Die erste Synchronisation läuft. Danach stehen die Kennzahlen bereit.",
+        "en-US": "The first sync is in progress. Figures will be available once it finishes."
+      },
+      "ui.ws.insights.team_scope": {
+        "de-CH": "Behandlungs- und Einsatzzeit im Verhältnis zur erfassten Arbeitszeit.",
+        "en-US": "Treatment and visit hours as a share of recorded working hours."
+      },
+      "ui.ws.insights.overview": {
+        "de-CH": "Zur Übersicht",
+        "en-US": "Back to overview"
+      },
+      "ui.ws.insights.no_period": {
+        "de-CH": "Keine Daten in diesem Zeitraum",
+        "en-US": "No data in this period"
+      },
+      "ui.ws.insights.no_records": {
+        "de-CH": "Noch keine Belege",
+        "en-US": "No invoices yet"
+      },
+      "ui.ws.insights.missing_hours": {
+        "de-CH": "Keine erfasste Arbeitszeit",
+        "en-US": "No recorded working hours"
+      },
+      "ui.ws.insights.today_stock": {
+        "de-CH": "Stand {date} · alle Zeiträume",
+        "en-US": "As of {date} · all periods"
+      },
+      "ui.ws.insights.owed_detail": {
+        "de-CH": "Offene Beträge je Rechnung",
+        "en-US": "Outstanding amounts by invoice"
+      },
+      "ui.ws.insights.owed_empty": {
+        "de-CH": "Alle gestellten Rechnungen sind beglichen.",
+        "en-US": "All issued invoices are settled."
+      },
+      "ui.ws.insights.due_on": {
+        "de-CH": "Fällig am {date}",
+        "en-US": "Due on {date}"
+      },
+      "ui.ws.insights.estimate": {
+        "de-CH": "Schätzung {amount}",
+        "en-US": "Estimate {amount}"
+      },
+      "ui.ws.insights.pending_title": {
+        "de-CH": "Unverrechnete Termine im Zeitraum",
+        "en-US": "Unbilled appointments in this period"
+      },
+      "ui.ws.insights.pending_empty": {
+        "de-CH": "Alle berücksichtigten Termine sind einer Rechnung oder einem Entwurf zugeordnet.",
+        "en-US": "All included appointments are linked to an invoice or draft."
+      },
+      "ui.ws.insights.single_visit": {
+        "de-CH": "1 Termin",
+        "en-US": "1 appointment"
+      },
+      "ui.ws.insights.comparison_hint": {
+        "de-CH": "Vormonat {amount}",
+        "en-US": "Prior month {amount}"
+      },
+      "ui.ws.insights.team_calculation": {
+        "de-CH": "{care} von {hours} Std. · nur Personen mit erfasster Arbeitszeit",
+        "en-US": "{care} of {hours} h · only people with recorded working time"
+      },
+      "ui.ws.insights.view_value": {
+        "de-CH": "{name} · {value} · Details",
+        "en-US": "{name} · {value} · Details"
+      },
+      "ui.ws.insights.draft_help": {
+        "de-CH": "Umsatz und Arbeitszeiten beziehen sich auf den gewählten Zeitraum. Die offenen Rechnungen zeigen den aktuellen Stand.",
+        "en-US": "Revenue and working hours use the selected period. Open invoices reflect the current balance."
+      },
       "ui.ws.insights.kpi_change": {
         "de-CH": "{change} gegenüber dem Zeitraum davor",
         "en-US": "{change} against the period before"
