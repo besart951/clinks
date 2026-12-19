@@ -14618,6 +14618,10 @@
         "de-CH": "Angebotsversion speichern",
         "en-US": "Save offer version"
       },
+      "ui.ws.offers.paused_state": {
+        "de-CH": "Verkauf pausiert",
+        "en-US": "Sales paused"
+      },
       "ui.ws.offers.pause": {
         "de-CH": "Verkauf pausieren",
         "en-US": "Pause sales"
@@ -14697,18 +14701,6 @@
       "ui.ws.offers.units_year": {
         "de-CH": "Intervall in Jahren",
         "en-US": "Interval in years"
-      },
-      "ui.ws.offers.day": {
-        "de-CH": "einmalig für {count} Tag(e)",
-        "en-US": "once for {count} day(s)"
-      },
-      "ui.ws.offers.month": {
-        "de-CH": "alle {count} Monat(e)",
-        "en-US": "every {count} month(s)"
-      },
-      "ui.ws.offers.year": {
-        "de-CH": "alle {count} Jahr(e)",
-        "en-US": "every {count} year(s)"
       },
       "ui.ws.offers.window": {
         "de-CH": "Verkaufszeitraum festlegen",

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import CirclePlay from '@lucide/svelte/icons/circle-play';
+	import Play from '@lucide/svelte/icons/play';
+
 	import { onMount } from 'svelte';
 	import type { PlanView } from '@clinks/contracts/media-assignments';
 	import type { ViewerSummary } from '@clinks/contracts/media-viewer';
@@ -64,9 +67,10 @@
 	{#each plans as p (p.id)}
 		{@const title = p.targets.map((t) => t.title).join(' · ')}
 		{@const resume = p.clips[p.position?.index ?? 0]}
-		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-xl border p-4">
-			<h2 class="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
-				{title}
+		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
+			<h2 class="flex min-w-0 items-start gap-2 border-b pb-3 text-base font-semibold wrap-anywhere">
+				<CirclePlay class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+				<span>{title}</span>
 			</h2>
 			<p class="text-muted-foreground text-sm">
 				{t(viewer.scope === 'physio' ? 'ui.ws.media_plan.from_physio' : 'ui.ws.media_plan.from_spitex')} · {lang.day(
@@ -79,7 +83,9 @@
 					variant="outline"
 					onclick={() => play(p, p.position?.index ?? 0, p.position?.seconds ?? 0)}
 				>
-					{p.position ? t('ui.ws.media_plan.continue', { title: resume.title }) : t('ui.ws.media_plan.start')}
+					<Play class="size-4 shrink-0" aria-hidden="true" />{p.position
+						? t('ui.ws.media_plan.continue', { title: resume.title })
+						: t('ui.ws.media_plan.start')}
 				</Button>{/if}
 			{#if p.targets.length > 1}<ol class="grid min-w-0 list-decimal grid-cols-1 gap-2 pl-6">
 					{#each p.targets as target (target.id)}<li>

@@ -45,6 +45,7 @@ test(
 			await guest.screenshot({ path: test.info().outputPath('playing-' + width + '.png') });
 		}
 		const media = guest.locator('video');
+		await expect(media).toHaveAccessibleName(title);
 		await media.evaluate(async (n: HTMLVideoElement) => {
 			n.muted = true;
 			await n.play();
@@ -119,6 +120,8 @@ test('catalog filters and pagination stay usable on desktop and small phones', {
 	await page.getByRole('link', { name: /Bewegung 31/ }).click();
 	await expect(page.getByText('Für die Vollwiedergabe', { exact: false })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Wiedergabe starten' })).toHaveCount(0);
+	await expect(page.locator('video')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Mein Zugang' })).toBeVisible();
 	await page.evaluate(() => {
 		location.hash = location.hash.replace(/[^/]+$/u, '018dd182-0f11-711c-85b3-000000000135');
 	});

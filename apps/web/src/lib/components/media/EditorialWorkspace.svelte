@@ -105,10 +105,14 @@
 		<div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
 			<div class="grid min-w-0 gap-4 lg:sticky lg:top-4">
 				{#if canEdit}<section
-						class="bg-card grid min-w-0 gap-3 rounded-xl border p-4"
+						class="bg-card grid min-w-0 gap-3 rounded-(--detail-radius) border p-3"
 						aria-labelledby="editorial-contents"
 					>
-						<h2 id="editorial-contents" class="text-sm font-semibold">{workspace.t('ui.ws.editorial.contents')}</h2>
+						<h2 id="editorial-contents" class="flex items-center gap-2 border-b pb-3 text-sm font-semibold">
+							<Clapperboard aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" />{workspace.t(
+								'ui.ws.editorial.contents',
+							)}
+						</h2>
 						{#if workspace.remote}<MediaUpload
 								{scope}
 								inputId="editorial-upload-file"
@@ -130,9 +134,16 @@
 								onchange={selectSource}
 							/>{/if}
 					</section>{/if}
-				<section class="bg-card grid min-w-0 gap-2 rounded-xl border p-2" aria-labelledby="editorial-library">
-					<div class="flex min-w-0 items-center gap-2 ps-2">
-						<h2 id="editorial-library" class="text-sm font-semibold">{workspace.t('ui.ws.editorial.library')}</h2>
+				<section
+					class="bg-card grid min-w-0 gap-2 rounded-(--detail-radius) border p-2"
+					aria-labelledby="editorial-library"
+				>
+					<div class="flex min-w-0 flex-wrap items-center gap-2 border-b ps-1 pb-2">
+						<h2 id="editorial-library" class="flex items-center gap-2 text-sm font-semibold">
+							<ListVideo aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" />{workspace.t(
+								'ui.ws.editorial.library',
+							)}
+						</h2>
 						{#if canEdit}<Button
 								variant="ghost"
 								size="sm"

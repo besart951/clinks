@@ -1,4 +1,8 @@
 <script lang="ts">
+	import Repeat from '@lucide/svelte/icons/repeat';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
@@ -241,10 +245,11 @@
 </script>
 
 {#if selected}
-	<section class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" aria-label={t('ui.media.player.title')}>
+	<section class="grid min-w-0 grid-cols-1 gap-3 wrap-anywhere" aria-label={t('ui.media.player.title')}>
 		{#if showTitle}<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>{/if}
 		<video
-			class="aspect-video w-full min-w-0 rounded-md bg-black"
+			class="aspect-video max-h-[65dvh] w-full min-w-0 rounded-lg bg-black"
+			aria-label={selected.title}
 			bind:this={video}
 			controls
 			playsinline
@@ -272,9 +277,11 @@
 			</p>{/if}
 		{#if session?.demo}<p class="text-sm text-muted-foreground">{t('ui.media.player.demo')}</p>{/if}
 		{#if selected.instructions}<p class="whitespace-pre-line break-words">{selected.instructions}</p>{/if}
-		<div class="flex flex-wrap gap-2">
+		<div
+			class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
+		>
 			{#if clips.length > 1}<Button variant="outline" disabled={index === 0} onclick={() => move(index - 1, false)}>
-					{t('ui.media.player.previous')}
+					<ArrowLeft aria-hidden="true" />{t('ui.media.player.previous')}
 				</Button>{/if}
 			<Button
 				variant="outline"
@@ -286,14 +293,14 @@
 					void video.play().catch(() => {});
 				}}
 			>
-				{t('ui.media.player.repeat')}
+				<Repeat aria-hidden="true" />{t('ui.media.player.repeat')}
 			</Button>
 			{#if clips.length > 1}<Button
 					variant="outline"
 					disabled={index + 1 >= clips.length}
 					onclick={() => move(index + 1, false)}
 				>
-					{t('ui.media.player.next')}
+					{t('ui.media.player.next')}<ArrowRight aria-hidden="true" />
 				</Button>{/if}
 		</div>
 	</section>

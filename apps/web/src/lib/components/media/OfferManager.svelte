@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { billingKey } from '#lib/features/media/billing';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Pause from '@lucide/svelte/icons/pause';
+	import Play from '@lucide/svelte/icons/play';
+
 	import MediaHeader from './MediaHeader.svelte';
 	import { onMount } from 'svelte';
 	import type { MediaScope } from '@clinks/domain/media';
@@ -73,29 +78,47 @@
 				icon={Tag}
 				title={workspace.t('ui.ws.offers.empty')}
 			/>{/if}
-		<ul class="divide-y">
-			{#each data.offers as row (row.id)}<li class="flex flex-wrap items-center gap-3 py-3">
-					<div class="min-w-0 flex-1">
-						<strong class="break-words">{row.title}</strong>
-						<p>
-							{new Intl.NumberFormat(workspace.i18n.locale, { style: 'currency', currency: 'CHF' }).format(
-								row.amountRappen / 100,
-							)} · {workspace.t('ui.ws.offers.' + row.unit, { count: row.units })}
-						</p>
+		<ul class="@container grid min-w-0 grid-cols-1 gap-3">
+			{#each data.offers as row (row.id)}<li
+					class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-center @xl:p-4"
+				>
+					<div class="flex min-w-0 items-start gap-2.5">
+						<Tag aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+						<div class="min-w-0 space-y-1 text-sm wrap-anywhere">
+							<h2 class="font-semibold">{row.title}</h2>
+							<p class="flex flex-wrap items-baseline gap-x-2 text-muted-foreground tabular-nums">
+								<span class="font-medium text-foreground">
+									{new Intl.NumberFormat(workspace.i18n.locale, { style: 'currency', currency: 'CHF' }).format(
+										row.amountRappen / 100,
+									)}
+								</span><span class="min-w-0 text-balance">{workspace.t(billingKey(row), { count: row.units })}</span>
+							</p>
+
+							{#if row.paused}<p class="flex items-center gap-1 text-xs font-medium">
+									<Pause class="size-3" aria-hidden="true" />{workspace.t('ui.ws.offers.paused_state')}
+								</p>{/if}
+						</div>
 					</div>
-					<Button variant="outline" disabled={busy} onclick={() => (editing = row)}>
-						{workspace.t('ui.ws.offers.edit')}
-					</Button>
-					<Button
-						variant="outline"
-						disabled={busy}
-						onclick={() =>
-							run(() =>
-								workspace.mediaOffers.pause(scope, { id: row.id, revision: row.revision, paused: !row.paused }),
-							)}
+					<div
+						class="flex min-w-0 flex-wrap items-center gap-2 border-t pt-3 @xl:border-t-0 @xl:pt-0 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal @max-xl:[&_button]:grow"
 					>
-						{workspace.t(row.paused ? 'ui.ws.offers.resume' : 'ui.ws.offers.pause')}
-					</Button>
+						<Button variant="outline" disabled={busy} onclick={() => (editing = row)}>
+							<Pencil aria-hidden="true" />
+							{workspace.t('ui.ws.offers.edit')}
+						</Button>
+						<Button
+							variant="outline"
+							disabled={busy}
+							onclick={() =>
+								run(() =>
+									workspace.mediaOffers.pause(scope, { id: row.id, revision: row.revision, paused: !row.paused }),
+								)}
+						>
+							{#if row.paused}<Play aria-hidden="true" />{:else}<Pause aria-hidden="true" />{/if}{workspace.t(
+								row.paused ? 'ui.ws.offers.resume' : 'ui.ws.offers.pause',
+							)}
+						</Button>
+					</div>
 				</li>{/each}
 		</ul>{/if}
 {:else if busy}<p role="status">{workspace.t('ui.ws.offers.loading')}</p>{/if}
