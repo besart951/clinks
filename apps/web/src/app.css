@@ -122,9 +122,15 @@ html {
 	   which keeps forms compact. The small `xs`/`sm` sizes stay for dense rows but get 32px at least. */
 	@media (pointer: coarse) {
 		[data-slot='input'],
+		[data-slot='input-group'],
+		[role='combobox'][data-size='default'],
 		[data-slot='select-trigger'][data-size='default'],
 		[data-slot='button']:is([data-size='default'], [data-size='lg']) {
 			min-block-size: 2.5rem;
+		}
+		/* Keep the editable part of a field with a unit as tall as the space inside its border. */
+		input[data-slot='input-group-control'] {
+			min-block-size: 100%;
 		}
 		[data-slot='button']:is([data-size='icon'], [data-size='icon-lg']) {
 			min-block-size: 2.5rem;
