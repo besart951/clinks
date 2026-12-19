@@ -202,6 +202,7 @@ For UI changes, follow the [desktop and mobile review](docs/design-system/respon
 - [x] Rechnungseditor: Blatt auf abgesenkter Fläche, Inspektor mit eigener Scrollfläche, IBAN direkt hinterlegbar, Positionen kompakt mit Vorschlägen. [#295](https://github.com/besart951/clinks/issues/295)
 - [x] Vorlageneditor: Unterzeichnende mit Feldern per Klick, Unterschriften-Übersicht unter dem Blatt, Gültigkeit als Auswahl, Inspektor haftet unter der Leiste. [#296](https://github.com/besart951/clinks/issues/296)
 - [x] Dokumente: Schnellzugriff, Ordnerbaum mit Anzahl und Grösse je Ordner, Speicherkarte mit Belegung nach Ordner, Typfilter. [#297](https://github.com/besart951/clinks/issues/297)
+- [x] Kampagnen · Inhalt, Vorschau, Empfänger und Freigabe gegliedert, lokale Planungszeit und fehlende Angaben geprüft. Vorlagen mobil lesbar. [#624](https://github.com/besart951/clinks/issues/624)
 - [x] Dokumente: Ordnergrössen im Baum als rechtsbündige Spalte, in KB, MB oder GB. [#301](https://github.com/besart951/clinks/issues/301)
 - [x] Termin erfassen: Art, Status und Leistung per Klick, Schnellwahl für die Tätigkeit, Dauer-Chips, Einsatzort von der Klientin, Überschneidungen im Kopf und Zusammenfassung im Fuss. [#303](https://github.com/besart951/clinks/issues/303)
 - [x] Audit-Fehler auf main behoben: PDF-Versiegelung, Posteingang, Medien-Worker, Plan-Desk, Sync-Stücke, Checkout-Fenster, Rate-Limiter, Gast-Dialoge, DOCX-Kodierung, Tabs. [#310](https://github.com/besart951/clinks/issues/310)

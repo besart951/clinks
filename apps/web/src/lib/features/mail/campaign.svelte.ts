@@ -147,7 +147,12 @@ export class CampaignEditorModel {
 	schedule(now: boolean) {
 		const campaign = this.resource.data?.campaign;
 		if (!campaign) return;
-		const at = now ? null : new Date(this.scheduleAt).toISOString();
+		const date = now ? null : new Date(this.scheduleAt);
+		if (date && !Number.isFinite(date.getTime())) {
+			toast.error(this.#workspace.t('ui.ws.validation.required'));
+			return;
+		}
+		const at = date?.toISOString() ?? null;
 		return this.#run(
 			() => this.#workspace.campaignWorkflow.schedule(campaign.id, at),
 			now ? 'ui.ws.campaign.step_send' : 'ui.ws.campaign.step_schedule',
@@ -195,7 +200,9 @@ export class CampaignEditorModel {
 		this.#initial = JSON.stringify(this.value);
 		const inTwoDays = new Date(Date.now() + 2 * 86_400_000);
 		inTwoDays.setHours(9, 0, 0, 0);
-		this.scheduleAt = (campaign.scheduledAt ? new Date(campaign.scheduledAt) : inTwoDays).toISOString().slice(0, 16);
+		// datetime-local expects the wall time in the same browser zone used by schedule().
+		const local = campaign.scheduledAt ? new Date(campaign.scheduledAt) : inTwoDays;
+		this.scheduleAt = new Date(local.getTime() - local.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 	}
 }
 
