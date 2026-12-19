@@ -80,3 +80,63 @@ test(
 		await expect(page.getByRole('dialog')).toBeVisible();
 	},
 );
+
+test(
+	'keeps a short visit recognisable in a narrow time slot and reveals its full details',
+	{ tag: ['@spitex', '@calendar', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).first().click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex?date=2026-11-27');
+		const visit = page.getByRole('grid').getByRole('button', { name: /07:30–08:00 Laura Egli/ });
+		const initials = visit.getByText('LE', { exact: true });
+		for (const width of [1440, 768]) {
+			await page.setViewportSize({ width, height: 900 });
+			await expect(visit).toBeVisible();
+			await expect(initials).toBeVisible();
+			const time = visit.getByText('07:30', { exact: true });
+			await expect(time).toBeVisible();
+			expect(await time.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+			expect(await initials.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		}
+		await visit.hover();
+		const preview = page.getByRole('tooltip');
+		await expect(preview).toContainText('Laura Egli');
+		await expect(preview).toContainText('07:30–08:00');
+		await page.keyboard.press('Escape');
+		await expect(preview).toBeHidden();
+
+		await page.mouse.move(0, 0);
+		await page.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' }).click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		const english = page.getByRole('grid').getByRole('button', { name: /07:30 AM–08:00 AM Laura Egli/ });
+		await expect(english.getByText('LE', { exact: true })).toBeVisible();
+		await expect(english.getByText('07:30 AM', { exact: true })).toBeHidden();
+		await english.hover();
+		await expect(preview).toContainText('07:30 AM–08:00 AM');
+	},
+);
+
+test(
+	'keeps the AM suffix and the patient on one row in a short calendar block',
+	{ tag: ['@calendar', '@layout'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.goto('/#/calendar?view=day');
+		await page.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' }).click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		const block = page.getByRole('button', { name: /07:30 AM–08:00 AM Leon Brunner/ }).first();
+		const time = block.getByText('07:30 AM', { exact: true });
+		const name = block.getByText('Leon Brunner', { exact: true });
+		await expectTogether(time, /AM$/);
+		await expect(name).toBeVisible();
+		expect((await time.boundingBox())!.y).toBeCloseTo((await name.boundingBox())!.y, 0);
+
+		await page.getByRole('button', { name: 'Compact', exact: true }).click();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expectTogether(time, /AM$/);
+		await expect(name).toBeVisible();
+	},
+);
