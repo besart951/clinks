@@ -52,14 +52,18 @@ class Submission {
 		this.fields = fields;
 	}
 
-	async run(action: () => Promise<void>): Promise<boolean> {
+	clearCodeError() {
+		if (this.serverCode === 'error.ws.invalid_code') this.#result = {};
+	}
+
+	async run(action: () => Promise<void>, report?: (failure: unknown) => boolean): Promise<boolean> {
 		this.busy = true;
 		this.#result = {};
 		try {
 			await action();
 			return true;
 		} catch (error) {
-			this.#result = { failure: error };
+			if (!report || report(error)) this.#result = { failure: error };
 			return false;
 		} finally {
 			this.busy = false;
@@ -153,47 +157,70 @@ export class SignupForm {
 	}
 }
 
-export class CodeForm {
-	#submission: Submission;
-	code = $state('');
-	#confirm: (code: string) => Promise<void>;
+abstract class CodeEntry {
+	protected readonly submission: Submission;
+	#code = $state('');
 
-	constructor(workspace: Workspace, confirm: (code: string) => Promise<void>) {
-		this.#submission = new Submission(workspace);
-		this.#confirm = confirm;
+	constructor(workspace: Workspace) {
+		this.submission = new Submission(workspace);
+	}
+
+	get code() {
+		return this.#code;
+	}
+
+	set code(value: string) {
+		if (this.#code === value) return;
+		this.#code = value;
+		this.submission.clearCodeError();
 	}
 
 	get busy() {
-		return this.#submission.busy;
+		return this.submission.busy;
 	}
 
 	get error() {
-		return this.#submission.error;
+		return this.submission.error;
 	}
 
 	get fields() {
-		return this.#submission.fields;
+		return this.submission.fields;
 	}
 
-	submit() {
-		return this.#submission.run(() => this.#confirm(this.code));
+	protected submitCode(confirm: (code: string) => Promise<void>) {
+		const sent = this.code;
+		// Keep unrelated server errors, but never announce an old rejection for a replacement code.
+		return this.submission.run(
+			() => confirm(sent),
+			(error) => sent === this.code || !(error instanceof ApiError && error.serverCode === 'error.ws.invalid_code'),
+		);
 	}
 }
 
-export class PasswordResetForm {
+export class CodeForm extends CodeEntry {
+	#confirm: (code: string) => Promise<void>;
+
+	constructor(workspace: Workspace, confirm: (code: string) => Promise<void>) {
+		super(workspace);
+		this.#confirm = confirm;
+	}
+
+	submit() {
+		return this.submitCode(this.#confirm);
+	}
+}
+
+export class PasswordResetForm extends CodeEntry {
 	#workspace: Workspace;
-	#submission: Submission;
 	step = $state<'request' | 'sent' | 'reset' | 'done'>('request');
 	email = $state('');
-	/** The demo code, or the token from the link in the reset mail. */
-	code = $state('');
 	password = $state('');
 	/** Opened from the mail link: the token is known, only the new password is missing. */
 	fromLink = $state(false);
 
 	constructor(workspace: Workspace, linkToken: string | null = null) {
+		super(workspace);
 		this.#workspace = workspace;
-		this.#submission = new Submission(workspace);
 		if (!linkToken) this.email = takeAuthEmail(workspace);
 		if (linkToken) {
 			this.code = linkToken;
@@ -202,31 +229,20 @@ export class PasswordResetForm {
 		}
 	}
 
-	get busy() {
-		return this.#submission.busy;
-	}
-
-	get error() {
-		return this.#submission.error;
-	}
-
-	get fields() {
-		return this.#submission.fields;
-	}
-
 	get invalidLink() {
-		return this.fromLink && this.#submission.serverCode === 'error.reset_link_invalid';
+		return this.fromLink && this.submission.serverCode === 'error.reset_link_invalid';
 	}
+
 	request() {
-		return this.#submission.run(async () => {
+		return this.submission.run(async () => {
 			await this.#workspace.auth.requestPasswordReset(this.email);
 			this.step = 'sent';
 		});
 	}
 
 	reset() {
-		return this.#submission.run(async () => {
-			await this.#workspace.auth.resetPassword({ email: this.email, token: this.code, password: this.password });
+		return this.submitCode(async (token) => {
+			await this.#workspace.auth.resetPassword({ email: this.email, token, password: this.password });
 			this.code = '';
 			this.password = '';
 			this.step = 'done';

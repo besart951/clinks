@@ -50,7 +50,7 @@
 					maxlength={6}
 					bind:value={form.code}
 					aria-invalid={!!form.error}
-					aria-describedby={form.error ? 'code-error' : undefined}
+					aria-describedby={form.error ? 'code-error' : workspace.auth.remote ? undefined : 'code-hint'}
 				/>
 			</FormField>
 			<Button type="submit" class="w-full" disabled={form.busy}>{workspace.t('ui.ws.auth.verify_submit')}</Button>

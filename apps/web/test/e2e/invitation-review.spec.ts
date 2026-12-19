@@ -58,6 +58,9 @@ test(
 		await changeLanguage(page, 'de-CH');
 		await expect(code).toHaveAccessibleDescription('Der Code ist ungültig.');
 		await code.fill('000000');
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(code).toHaveAccessibleDescription('Im Prototyp lautet der Code 000000.');
+		await expect(page.getByText('Der Code ist ungültig.')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Bestätigen' }).click();
 		await page.getByLabel('Mandantenname').fill('Beispiel'.repeat(9));
 		const next = page.getByRole('button', { name: 'Weiter', exact: true });
@@ -109,5 +112,9 @@ test(
 		await expect(code).toHaveAccessibleDescription('The code is invalid.');
 		await expect(page.getByText(/Der Code ist ungültig/)).toHaveCount(0);
 		await expect(code).toHaveValue('111222');
+		await code.fill('000000');
+		await expect(code).toHaveAttribute('aria-invalid', 'false');
+		await expect(code).toHaveAccessibleDescription('In the prototype the code is 000000.');
+		await expect(page.getByText('The code is invalid.')).toHaveCount(0);
 	},
 );
