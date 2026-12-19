@@ -15,6 +15,7 @@
 	import type { MediaScope } from '@clinks/domain/media';
 	import type { CatalogPage } from '@clinks/contracts/media-catalog';
 	import { useMediaLanguage } from '#lib/features/media/public-language';
+	import MediaDuration from './MediaDuration.svelte';
 	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
 	import { publicMediaRepository, catalogPoster } from '#lib/data/media-catalog';
 	let { tenantId, scope }: { tenantId: string; scope: MediaScope } = $props();
@@ -162,7 +163,7 @@
 								</span>
 							</span>
 							<span class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-								<span>{t('ui.ws.editorial.' + item.kind)} · {Math.ceil(item.durationSeconds / 60)} min</span>
+								<span>{t('ui.ws.editorial.' + item.kind)} <MediaDuration seconds={item.durationSeconds} /></span>
 								<span class="inline-flex items-center gap-1">
 									{#if item.free}<CirclePlay aria-hidden="true" class="size-3.5 text-success" />{:else}<LockKeyhole
 											aria-hidden="true"
