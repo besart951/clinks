@@ -64,6 +64,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Klientenakte · Einsatz und Zugang im Überblick, Verordnung und Stammdaten vor Planung und Pflegebericht. [#588](https://github.com/besart951/clinks/issues/588)
 - [x] Rücksicherung mit den ursprünglichen PostgreSQL-Rollen, überprüften Mitgliedschaften und Migrationen auf einem isolierten Prüfcluster. [#540](https://github.com/besart951/clinks/issues/540)
 - [x] Physio · Kompakte Übersicht mit Verordnungsaktion und offenen Rechnungsbeträgen für Berechtigte. [#589](https://github.com/besart951/clinks/issues/589)
+- [x] Dokumente mit kompakter Ordnerauswahl, umbrechenden Pfaden und begrenzter Breite des Ordnerbaums. [#616](https://github.com/besart951/clinks/issues/616)
 - [x] UI-Tests je Pull Request nach Modul auswählen und die vollständige Browserprüfung nachts oder manuell ausführen.
 - [x] Im API-Browsertest Web-Build und Vorbereitung der Testdatenbanken gleichzeitig starten.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.

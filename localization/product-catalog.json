@@ -5534,6 +5534,10 @@
         "de-CH": "{count} Dateien wurden mit CLinks geteilt. Wähle den Ordner dafür.",
         "en-US": "{count} files were shared with CLinks. Choose their folder."
       },
+      "ui.ws.documents.shared_text_one": {
+        "de-CH": "Eine Datei wurde mit CLinks geteilt. Wähle den Ordner dafür.",
+        "en-US": "One file was shared with CLinks. Choose its folder."
+      },
       "ui.ws.documents.shared_folder": {
         "de-CH": "Ordner",
         "en-US": "Folder"

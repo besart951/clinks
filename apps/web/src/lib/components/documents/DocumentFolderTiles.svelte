@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -20,6 +22,9 @@
 	}: { model: DocumentsModel; rename: (folder: FolderRecord) => void; remove: (folder: FolderRecord) => void } =
 		$props();
 	const workspace = useWorkspace();
+	const listId = $props.id();
+	const many = $derived(model.tiles.length > 3);
+	let expanded = $state(false);
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	/** The folder tile a dragged file or folder is over. */
 	let overTile = $state<FolderId | null>(null);
@@ -42,12 +47,35 @@
 </script>
 
 {#if model.tiles.length > 0}
+	<h2 class="text-sm font-semibold">
+		<span class="{many ? 'hidden lg:flex' : 'flex'} items-center gap-2">
+			<Folder class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.documents.folders_heading')}
+		</span>
+		{#if many}
+			<button
+				type="button"
+				class="bg-card hover:bg-accent flex min-h-11 w-full items-center gap-2 rounded-[var(--detail-radius)] border px-3 text-start lg:hidden"
+				aria-expanded={expanded}
+				aria-controls={listId}
+				onclick={() => (expanded = !expanded)}
+			>
+				<Folder class="size-4 shrink-0" aria-hidden="true" />
+				<span>{workspace.t('ui.ws.documents.folders_heading')} ({model.tiles.length})</span>
+				<ChevronDown aria-hidden="true" class="ms-auto size-4 {expanded ? 'rotate-180' : ''}" />
+			</button>
+		{/if}
+	</h2>
 	<!-- As many tiles per row as fit their own minimum width, whatever stands beside the list. -->
-	<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3">
+	<ul
+		id={listId}
+		class="{many && !expanded
+			? 'hidden lg:grid'
+			: 'grid'} min-w-0 grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-1.5 lg:gap-3"
+	>
 		{#each model.tiles as folder (folder.id)}
 			{@const usage = model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 }}
 			<li
-				class="bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border p-3 transition-colors {overTile ===
+				class="bg-card hover:border-primary/40 flex min-w-0 items-center gap-2 rounded-[var(--detail-radius)] border px-2 py-1 transition-colors lg:gap-3 lg:p-3 {overTile ===
 				folder.id
 					? 'bg-primary/10 ring-primary/40 ring-1'
 					: ''}"
@@ -58,12 +86,12 @@
 				ondrop={(event) => dropOnTile(event, folder)}
 			>
 				<span
-					class="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-500"
+					class="grid size-8 shrink-0 place-items-center lg:size-10 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-500"
 				>
 					<Folder class="size-5" aria-hidden="true" />
 				</span>
-				<button class="min-w-0 flex-1 text-left" onclick={() => model.open(folder.id)}>
-					<span class="block truncate text-sm font-medium">{folder.name}</span>
+				<button title={folder.name} class="min-h-11 min-w-0 flex-1 text-left" onclick={() => model.open(folder.id)}>
+					<span class="block text-sm font-medium wrap-anywhere lg:truncate">{folder.name}</span>
 					<span class="text-muted-foreground block truncate text-xs tabular-nums">
 						{[
 							usage.files === 1
@@ -80,6 +108,7 @@
 									{...props}
 									variant="ghost"
 									size="icon-xs"
+									class="max-lg:size-10 pointer-coarse:size-11"
 									aria-label={workspace.t('ui.ws.documents.folder_actions', { name: folder.name })}
 								>
 									<Ellipsis class="size-4" />

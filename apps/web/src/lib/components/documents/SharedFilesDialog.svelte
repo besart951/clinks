@@ -12,6 +12,8 @@
 	let { files = $bindable(), model }: { files: File[]; model: DocumentsModel } = $props();
 	const workspace = useWorkspace();
 	let folder = $state<string>('root');
+	let visibleHeight = $state(0);
+	let listHeight = $state(0);
 	const targets = $derived(model.folderChoices());
 
 	async function save() {
@@ -27,21 +29,34 @@
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>{workspace.t('ui.ws.documents.shared_title')}</Dialog.Title>
-			<Dialog.Description>{workspace.t('ui.ws.documents.shared_text', { count: files.length })}</Dialog.Description>
+			<Dialog.Description>
+				{files.length === 1
+					? workspace.t('ui.ws.documents.shared_text_one')
+					: workspace.t('ui.ws.documents.shared_text', { count: files.length })}
+			</Dialog.Description>
 		</Dialog.Header>
-		<ul class="space-y-1 text-sm">
-			{#each files as file, index (index)}
-				<li class="flex items-center gap-2">
-					<FileText class="text-muted-foreground size-4 shrink-0" /><span class="min-w-0 flex-1 truncate">
-						{file.name}
-					</span>
-					<span class="text-muted-foreground text-xs">
-						{formatBytes(file.size, (value) => workspace.i18n.number(value))}
-					</span>
-				</li>
-			{/each}
-		</ul>
-		<label class="space-y-1 text-sm">
+		<!-- Only a list that overflows needs keyboard focus for scrolling. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			role="region"
+			aria-label={workspace.t('ui.ws.documents.file_list')}
+			bind:clientHeight={visibleHeight}
+			tabindex={listHeight > visibleHeight ? 0 : undefined}
+			class="-m-1 max-h-[min(16rem,36dvh)] overflow-y-auto rounded-md px-1"
+		>
+			<ul bind:offsetHeight={listHeight} class="divide-y py-1 text-sm">
+				{#each files as file, index (index)}
+					<li class="flex items-start gap-2 py-2 first:pt-0 last:pb-0">
+						<FileText aria-hidden="true" class="text-muted-foreground mt-0.5 size-4 shrink-0" />
+						<span class="min-w-0 flex-1 wrap-anywhere">{file.name}</span>
+						<span class="text-muted-foreground shrink-0 text-xs leading-5 whitespace-nowrap tabular-nums">
+							{formatBytes(file.size, (value) => workspace.i18n.number(value))}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+		<label class="grid gap-1.5 text-sm">
 			<span class="font-medium">{workspace.t('ui.ws.documents.shared_folder')}</span>
 			<Choice
 				id="shared-folder"
