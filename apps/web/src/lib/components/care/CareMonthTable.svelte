@@ -2,7 +2,8 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { PartyId } from '@clinks/domain/ids';
 	import CareBudget from './CareBudget.svelte';
-	import { balanceLabel } from '#lib/features/care/balance-label';
+	import { priorityCategory } from '@clinks/domain/care-budget';
+	import { balanceLabel, usageLabel } from '#lib/features/care/balance-label';
 	import { SvelteSet } from 'svelte/reactivity';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -90,6 +91,7 @@
 {#snippet balance(row: ClientMonthRow)}
 	{@const openDetails = expanded === row.partyId}
 	{@const total = row.budget.total}
+	{@const priority = priorityCategory(row.budget.categories)}
 	<button
 		type="button"
 		class="hover:bg-accent inline-grid min-h-8 max-w-full grid-cols-[1rem_auto] items-center content-center gap-x-1 gap-y-0.5 rounded-md px-1 py-1 text-start text-[13px] tabular-nums focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 @[44rem]:grid-cols-[auto_1rem] @[44rem]:text-end"
@@ -112,14 +114,11 @@
 				: ''}"
 			aria-hidden="true"
 		/>
-		{#each klvCategories as category (category)}
-			{@const value = row.budget.categories[category]}
-			{#if (value.remaining ?? 0) < 0}
-				<span class="col-start-2 @[44rem]:col-start-1 text-xs text-amber-800 dark:text-amber-300">
-					{category.toUpperCase()} · {balanceLabel(workspace, value)}
-				</span>
-			{/if}
-		{/each}
+		{#if priority}
+			<span class="col-start-2 @[44rem]:col-start-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+				{priority.toUpperCase()} · {usageLabel(workspace, row.budget.categories[priority])}
+			</span>
+		{/if}
 	</button>
 {/snippet}
 
