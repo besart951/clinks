@@ -127,7 +127,7 @@
 					id="ob-invites"
 					rows={4}
 					bind:value={model.invites}
-					placeholder={workspace.t('ui.ws.onboarding.address_examples')}
+					placeholder={workspace.t('ui.ws.onboarding.invites_examples')}
 				/>
 			</FormField>
 		{:else}

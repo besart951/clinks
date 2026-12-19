@@ -7658,7 +7658,7 @@
         "de-CH": "E-Mail-Adressen",
         "en-US": "Email addresses"
       },
-      "ui.ws.onboarding.address_examples": {
+      "ui.ws.onboarding.invites_examples": {
         "de-CH": "sandra@praxis.example, marco@praxis.example",
         "en-US": "sandra@practice.example, marco@practice.example"
       },
