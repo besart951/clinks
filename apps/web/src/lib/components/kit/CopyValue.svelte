@@ -6,7 +6,7 @@
 	const workspace = useWorkspace();
 	async function copy() {
 		const value = read();
-		if (!value) return;
+		if (!value?.trim()) return;
 		try {
 			await workspace.platform.files.copyText(value);
 			toast.success(workspace.t('ui.ws.contact_detail.copied'));
@@ -22,5 +22,5 @@
 	aria-label={workspace.t('ui.ws.contact_detail.copy', { field: label })}
 	onclick={copy}
 >
-	<Copy class="size-4" />
+	<Copy class="size-4" aria-hidden="true" />
 </button>

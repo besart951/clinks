@@ -65,10 +65,15 @@ for (const width of [1440, 390, 320]) {
 			await ahv.pressSequentially('7561234567897');
 			await ahv.press('Enter');
 			await expect(ahv).toHaveCount(0);
-			await care.getByRole('button', { name: /AHV.*kopieren/ }).click();
+			const copyAhv = care.getByRole('button', { name: /AHV.*kopieren/ });
+			await expect(copyAhv).toHaveCount(0);
+			await care.getByRole('button', { name: 'Anzeigen' }).click();
+			await copyAhv.click();
 			await expect
 				.poll(async () => (await page.locator('html').getAttribute('data-copied'))?.replaceAll('.', ''))
 				.toBe('7561234567897');
+			await care.getByRole('button', { name: 'Verbergen' }).click();
+			await expect(copyAhv).toHaveCount(0);
 			await expect(care).not.toContainText('756.1234.5678.97');
 			await expect(care.getByRole('button', { name: 'Anzeigen' })).toBeVisible();
 			await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
