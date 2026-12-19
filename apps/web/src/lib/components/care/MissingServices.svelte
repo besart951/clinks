@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Count from '@clinks/ui/kit/Count.svelte';
-	import { tenantZone } from '#lib/state/tenant-day.svelte';
-	import { klvCategoryLabels, type CareMonths } from '#lib/features/care/care-services.svelte';
+	import { careTimeZone, klvCategoryLabels, type CareMonths } from '#lib/features/care/care-services.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import VisitSheet, { type VisitSheetTarget } from './VisitSheet.svelte';
 
@@ -11,7 +10,7 @@
 	const workspace = useWorkspace();
 	const canRecord = $derived(workspace.session.can('spitex.write'));
 	const rows = $derived(model.missing.filter((row) => filter === 'all' || row.closed === (filter === 'closed')));
-	const timeZone = $derived(tenantZone(workspace.session));
+	const timeZone = $derived(careTimeZone(workspace));
 	const stamp = $derived(
 		new Intl.DateTimeFormat(workspace.i18n.locale, {
 			timeZone,

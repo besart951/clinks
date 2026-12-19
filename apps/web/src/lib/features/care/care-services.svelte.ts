@@ -26,6 +26,11 @@ import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 type CareWorkspace = Pick<Workspace, 'api' | 'db'> & { session: Pick<Workspace['session'], 'tenant' | 'user'> };
+/** One zone for the monthly overview and all visit records, including reports. */
+export function careTimeZone(workspace: Pick<CareWorkspace, 'session'>): string {
+	return tenantZone(workspace.session);
+}
+
 /** The labels of the KLV categories, for every screen that shows them. */
 export const klvCategoryLabels = {
 	a: 'ui.ws.care.category_a',
@@ -79,7 +84,7 @@ export class VisitServices {
 	}
 
 	get #date(): CalendarDate {
-		return calendarDateIn(this.#visit.start, tenantZone(this.#workspace.session));
+		return calendarDateIn(this.#visit.start, careTimeZone(this.#workspace));
 	}
 
 	get order(): CareOrder | null {
@@ -197,7 +202,7 @@ export class CareMonths {
 
 	constructor(workspace: CareWorkspace) {
 		this.#workspace = workspace;
-		this.month = startOfMonth(calendarDateIn(new Date().toISOString(), tenantZone(workspace.session)));
+		this.month = startOfMonth(calendarDateIn(new Date().toISOString(), careTimeZone(workspace)));
 		this.resource = new Resource(workspace.db, [...careTables, 'appointments', 'parties'], async () => {
 			const [care, visits, parties] = await Promise.all([
 				loadCare(workspace),
@@ -215,7 +220,7 @@ export class CareMonths {
 	readonly rows = $derived.by((): ClientMonthRow[] => {
 		const data = this.resource.data;
 		if (!data) return [];
-		const date = calendarDatesIn(tenantZone(this.#workspace.session));
+		const date = calendarDatesIn(careTimeZone(this.#workspace));
 		const dates = new Map(data.visits.map((visit) => [visit.id, date(visit.start)]));
 		const names = new Map(data.parties.map((party) => [party.id, party.displayName]));
 		return monthSummary(data.orders, data.services, dates, this.month)
@@ -247,7 +252,7 @@ export class CareMonths {
 		const data = this.resource.data;
 		const tenantId = this.#workspace.session.tenant?.id;
 		if (!data || !tenantId) return [];
-		const scope = { tenantId, month: this.month, timeZone: tenantZone(this.#workspace.session) };
+		const scope = { tenantId, month: this.month, timeZone: careTimeZone(this.#workspace) };
 		const names = new Map(
 			data.parties.filter((party) => party.tenantId === tenantId).map((party) => [party.id, party.displayName]),
 		);
