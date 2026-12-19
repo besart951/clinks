@@ -18,6 +18,7 @@ import type { Appointment } from '@clinks/domain/appointments';
 import type { VisitParty, WeekRelease } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
 import { loadPartyViews } from '../../data/parties.ts';
+import { headingOf } from '../calendar/appointment-heading.ts';
 import type { XlsxSheet } from '../export/xlsx.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -150,13 +151,14 @@ export class SpitexReportBuilder {
 				],
 				rows: own.map((visit) => {
 					const client = this.#clientOf(visit, data);
+					const heading = headingOf(this.#workspace, visit, client?.displayName);
 					return [
 						this.#day(toCalendarDate(visit.start)),
 						`${this.#time(visit.start)}–${this.#time(visit.end)}`,
 						visit.arrivalWindow ? `${visit.arrivalWindow.from}–${visit.arrivalWindow.to}` : '',
-						client ? `${client.displayName}${client.phone ? `\n${client.phone}` : ''}` : '',
-						client ? formatAddress(client.address) : visit.location,
-						this.#service(visit),
+						client?.phone ? `${heading.name}\n${client.phone}` : heading.name,
+						(client && formatAddress(client.address)) || visit.location,
+						heading.detail ?? '',
 						visit.notes,
 					];
 				}),
@@ -305,10 +307,18 @@ export class SpitexReportModel {
 	readonly #workspace: Workspace;
 	readonly #builder: SpitexReportBuilder;
 
-	constructor(workspace: Workspace, options: { anchor: CalendarDate; own: boolean }) {
+	constructor(
+		workspace: Workspace,
+		options: { anchor: CalendarDate; span: ReportSpan; own: boolean; chosen?: UserId[] },
+	) {
 		this.#workspace = workspace;
 		this.#builder = new SpitexReportBuilder(workspace);
 		this.anchor = options.anchor;
+		this.span = options.span;
+		if (!options.own && options.chosen) {
+			this.everyone = false;
+			this.chosen = options.chosen;
+		}
 		this.own = options.own;
 	}
 
