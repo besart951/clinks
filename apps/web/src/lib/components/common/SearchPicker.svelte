@@ -55,6 +55,20 @@
 	const matches = $derived(search(query));
 	const selected = $derived(options.find((option) => option.value === value)?.label ?? placeholder);
 	const prompt = $derived(searchLabel ?? t('ui.ws.shell.search'));
+	// A resize can move the anchor below the bottom of a scrolling sheet. Floating UI then
+	// places the last results outside the viewport, even with collision detection enabled.
+	$effect(() => {
+		if (!open || phone.current || !trigger) return;
+		const anchor = trigger;
+		const reveal = () => anchor.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+		const frame = requestAnimationFrame(reveal);
+		window.addEventListener('resize', reveal);
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener('resize', reveal);
+		};
+	});
+
 	function handleOpen(next: boolean) {
 		if (next) {
 			query = '';
@@ -67,7 +81,7 @@
 {#snippet results()}
 	<Command.Root shouldFilter={false}>
 		<Command.Input aria-label={prompt} placeholder={prompt} bind:value={query} oninput={() => (limit = 20)} />
-		<Command.List class="max-h-[min(45dvh,18rem)] overflow-y-auto">
+		<Command.List aria-label={prompt} class="max-h-[min(45dvh,18rem)] overflow-y-auto">
 			{#if matches.length === 0}<p role="status" class="p-3 text-sm">{t('ui.ws.command.empty')}</p>{/if}
 			{#each matches.slice(0, limit) as option (option.value)}
 				<Command.Item
@@ -101,7 +115,7 @@
 				type="button"
 				{id}
 				data-size={size}
-				class={'border-input dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 flex min-w-0 items-center justify-between gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 ' +
+				class={'border-input dark:bg-input/30 dark:hover:bg-input/40 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 flex min-w-0 items-center justify-between gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 ' +
 					className}
 				aria-label={label ?? (id ? undefined : placeholder || display || prompt)}
 				aria-invalid={invalid || undefined}
@@ -121,6 +135,7 @@
 		</Dialog.Content>
 	{:else}
 		<Popover.Content
+			collisionPadding={8}
 			align="start"
 			class="w-(--bits-popover-anchor-width) min-w-52 max-w-[calc(100vw-1rem)] max-h-(--bits-popover-content-available-height) overflow-y-auto p-0"
 		>

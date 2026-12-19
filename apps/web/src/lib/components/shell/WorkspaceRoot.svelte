@@ -58,8 +58,11 @@
 </TooltipProvider>
 <!-- Above a fixed action bar while one sits at the bottom (`actionBar` sets --action-bar), so no toast covers its buttons. -->
 <Toaster
+	theme={workspace.theme.mode}
 	position="bottom-right"
 	closeButton
+	closeButtonAriaLabel={workspace.t('ui.ws.close')}
+	containerAriaLabel={workspace.t('ui.ws.notifications.title')}
 	offset={{ bottom: 'calc(24px + var(--action-bar, 0px))' }}
 	mobileOffset={{ bottom: 'calc(16px + var(--action-bar, 0px))' }}
 />

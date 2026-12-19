@@ -55,7 +55,7 @@
 <form id="role-form" class="min-w-0 space-y-2 lg:space-y-4" onsubmit={save} novalidate>
 	<header class="space-y-2">
 		<div class="flex flex-wrap items-end gap-3">
-			<div class="min-w-0 flex-1">
+			<div class="min-w-0 flex-[1_1_11rem]">
 				{#if !shown || model.editable(shown)}
 					<FormField id="role-name" label={workspace.t('ui.ws.roles.name')} error={model.fields.name}>
 						<Input
@@ -68,7 +68,9 @@
 					</FormField>
 				{:else}
 					<h2 class="flex items-center gap-2 text-lg font-semibold">
-						{shown.name}{#if shown.kind !== 'custom'}<Toggletip label={workspace.t('ui.ws.roles.protected')}>
+						<span class="min-w-0 wrap-anywhere">{shown.name}</span>{#if shown.kind !== 'custom'}<Toggletip
+								label={workspace.t('ui.ws.roles.protected')}
+							>
 								{#snippet trigger()}<Lock class="text-muted-foreground size-4" aria-hidden="true" />{/snippet}
 								{workspace.t('ui.ws.roles.read_only')}
 							</Toggletip>{/if}
@@ -148,13 +150,14 @@
 			aria-label={workspace.t('ui.ws.roles.unsaved')}
 		>
 			<span class="text-sm font-medium">{workspace.t(draft ? 'ui.ws.roles.unsaved_new' : 'ui.ws.roles.unsaved')}</span>
-			<span class="flex-1"></span>
-			<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
-				{workspace.t('ui.ws.roles.discard')}
-			</Button>
-			<Button type="submit" size="sm" disabled={model.busy || (draft && !model.editing?.name.trim())}>
-				{workspace.t('ui.save')}
-			</Button>
+			<div class="ms-auto flex flex-wrap justify-end gap-2">
+				<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
+					{workspace.t('ui.ws.roles.discard')}
+				</Button>
+				<Button type="submit" size="sm" disabled={model.busy || (draft && !model.editing?.name.trim())}>
+					{workspace.t('ui.save')}
+				</Button>
+			</div>
 		</div>
 	{/if}
 </form>

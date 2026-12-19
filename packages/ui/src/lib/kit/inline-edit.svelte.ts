@@ -155,8 +155,8 @@ export class InlineEditor {
 		if (!this.editing || this.saving) return false;
 		const value = this.#normalize(this.draft.trim());
 		this.draft = value;
-		if (value === this.#initial.trim()) {
-			this.editing = false;
+		if (value === this.#normalize(this.#initial.trim())) {
+			this.cancel();
 			return true;
 		}
 		const problem = this.#validate?.(value) ?? null;

@@ -99,7 +99,7 @@
 							gln: physio.settings.gln || '–',
 						})
 					: workspace.t('ui.ws.physio_billing.catalog_missing')}
-				<a class="text-primary ms-1 hover:underline" href={href('/settings/tariffs')}>
+				<a class="text-primary ms-1 underline underline-offset-2" href={href('/settings/tariffs')}>
 					{workspace.t('ui.ws.physio_billing.catalog_link')}
 				</a>
 			</p>

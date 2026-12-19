@@ -1954,11 +1954,7 @@ for (const width of [390, 1440]) {
 		await page.goto('/#/calendar?view=calendar&unit=month&date=2026-11-24&types=appointments');
 		const date = page.locator('button[aria-current="true"]').filter({ hasText: /^24$/ });
 		await expect(date).toBeVisible();
-		if (width === 390)
-			await date
-				.locator('..')
-				.getByRole('button', { name: /Termin/ })
-				.click();
+		if (width === 390) await page.getByRole('button', { name: /^24\.11\.2026 · \d+ Termine?$/ }).click();
 		else await date.click();
 		await expect(page).toHaveURL(/unit=day/);
 		await page.getByRole('tab', { name: 'Liste', exact: true }).click();

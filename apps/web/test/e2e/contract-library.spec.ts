@@ -97,7 +97,8 @@ test(
 		await page.goto('/#/physio');
 		await page.getByRole('link', { name: 'Giuseppe Hofer' }).click();
 		const section = page.locator('[id="section-patient.contracts"]');
-		await section.getByRole('button', { name: 'Vertrag erstellen' }).click();
+		// A normal press must reach the same button on release, even near the end of a freshly opened record.
+		await section.getByRole('button', { name: 'Vertrag erstellen' }).click({ delay: 240 });
 		await expect(
 			page.getByRole('dialog').getByRole('radio', { name: 'Behandlungsvertrag', exact: true }),
 		).toBeVisible();

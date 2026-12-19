@@ -52,6 +52,15 @@ test('planners see the month per client and close it with a reason', { tag: '@sp
 	await expect(page.getByText('Zulasten Krankenkasse')).toBeVisible();
 	await shot(page, `month-${page.viewportSize()!.width}`);
 
+	// Keep the status visible alongside the amount, even when the sidebar takes up part of the tablet.
+	const desktop = page.viewportSize()!;
+	for (const width of [1024, 1080, 1152]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(table.getByRole('columnheader', { name: 'Status' })).toBeInViewport({ ratio: 1 });
+		await expect.poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+	}
+	await page.setViewportSize(desktop);
+
 	// Hours instead of minutes; the split per category sits behind the «i».
 	await expect(table.getByText(/ min$/)).toHaveCount(0);
 	const row = table.getByRole('row').filter({ hasText: 'Begründung nötig' }).first();
@@ -80,9 +89,21 @@ test('closes several months in one step on a phone, from cards', { tag: '@spitex
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/spitex/services');
-	// Each client is a card with one line: ordered, recorded and the deviation.
+	// A deviation stays together even when it wraps onto a new line.
 	const cards = page.getByRole('list', { name: 'Leistungen pro Klientin' }).getByRole('listitem');
 	await expect(cards.first()).toContainText(/Verordnet [\d.]+ Std\. · Erfasst [\d.]+ Std\.\s+·\s+(\+|−|ohne)/);
+	const negative = cards.getByText(/^− .+%$/);
+	await expect(negative.first()).toBeVisible();
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect
+			.poll(() =>
+				negative.evaluateAll((amounts) =>
+					amounts.filter((el) => el.getClientRects().length > 1).map((el) => el.textContent),
+				),
+			)
+			.toEqual([]);
+	}
 	await expect(page.getByRole('region', { name: 'Leistungen pro Klientin' })).toBeHidden();
 	const plain = cards.filter({ hasNotText: 'Begründung nötig' }).filter({ hasNotText: 'Abgeschlossen' });
 	const open = await plain.count();

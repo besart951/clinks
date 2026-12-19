@@ -66,14 +66,19 @@
 			<li class="px-1 py-1.5 text-sm">
 				<ContactEntryRow>
 					{#snippet value()}
-						<a class="hover:underline" href={href(`/contacts/${row.other}`)}>{name}</a>
+						<a
+							class="inline-flex min-h-6 max-w-full items-center hover:underline"
+							href={href(`/contacts/${row.other}`)}
+						>
+							{name}
+						</a>
 					{/snippet}
 					{#snippet caption()}
 						{workspace.t(row.outgoing ? linkKindLabels[row.link.kind].to : linkKindLabels[row.link.kind].of)}
 						{#if row.link.note}· {row.link.note}{/if}
 						{#if phone}·
 							<a
-								class="hover:text-foreground hover:underline"
+								class="inline-flex min-h-6 items-center hover:text-foreground hover:underline"
 								href="tel:{phone}"
 								aria-label={workspace.t('ui.ws.link.call', { name, phone })}
 							>

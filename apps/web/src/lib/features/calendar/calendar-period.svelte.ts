@@ -18,8 +18,8 @@ export interface PeriodOptions {
 	weekdays?: { key: string; preferences: Preferences };
 	/** Called when the shown range changes, e.g. to load another week. */
 	onchange?: (range: readonly [CalendarDate, CalendarDate]) => void;
-	/** Called when the unit changes, e.g. by picking a week in the small calendar. */
-	onunit?: (unit: PeriodUnit) => void;
+	/** Reports the selection once, even if the new date is inside the previously loaded range. */
+	onselect?: (unit: PeriodUnit, date: CalendarDate) => void;
 }
 
 /**
@@ -35,7 +35,7 @@ export class CalendarPeriod {
 	readonly jumps: readonly PeriodUnit[];
 	readonly #weekdays: PeriodOptions['weekdays'];
 	readonly #onchange: PeriodOptions['onchange'];
-	readonly #onunit: PeriodOptions['onunit'];
+	readonly #onselect: PeriodOptions['onselect'];
 
 	constructor(options: PeriodOptions) {
 		this.units = options.units;
@@ -44,7 +44,7 @@ export class CalendarPeriod {
 		this.anchor = options.anchor ?? today();
 		this.#weekdays = options.weekdays;
 		this.#onchange = options.onchange;
-		this.#onunit = options.onunit;
+		this.#onselect = options.onselect;
 		if (this.#weekdays) this.hiddenWeekdays = this.#weekdays.preferences.read<number[]>(this.#prefKey, []);
 	}
 
@@ -88,27 +88,29 @@ export class CalendarPeriod {
 
 	/** One period back or forward, or back to today with 0. */
 	go(direction: -1 | 0 | 1) {
-		if (direction === 0) this.#move(today());
-		else if (this.unit === 'month') this.#move(addMonths(this.anchor, direction));
-		else this.#move(addDays(this.anchor, direction * (this.unit === 'week' ? 7 : 1)));
+		if (direction === 0) this.setAnchor(today());
+		else if (this.unit === 'month') this.setAnchor(addMonths(this.anchor, direction));
+		else this.setAnchor(addDays(this.anchor, direction * (this.unit === 'week' ? 7 : 1)));
 	}
 
 	setAnchor(date: CalendarDate) {
-		this.#move(date);
+		this.pick(this.unit, date);
 	}
 
 	setUnit(unit: PeriodUnit) {
-		if (!this.units.includes(unit) || unit === this.unit) return;
-		const before = this.range;
-		this.unit = unit;
-		this.#onunit?.(unit);
-		this.#changed(before);
+		this.pick(unit, this.anchor);
 	}
 
-	/** A pick in the small calendar: that date, in the unit picked when the view has it. */
+	/** Change date and unit together so the address and data never go through an intermediate month. */
 	pick(unit: PeriodUnit, date: CalendarDate) {
-		this.setAnchor(date);
-		this.setUnit(unit);
+		const next = this.units.includes(unit) ? unit : this.unit;
+		if (date === this.anchor && next === this.unit) return;
+		const before = this.range;
+		this.anchor = date;
+		this.unit = next;
+		this.#onselect?.(next, date);
+		const after = this.range;
+		if (after[0] !== before[0] || after[1] !== before[1]) this.#onchange?.(after);
 	}
 
 	/** Hides a weekday; at least one stays. */
@@ -133,16 +135,5 @@ export class CalendarPeriod {
 	#saveWeekdays(days: number[]) {
 		this.hiddenWeekdays = days;
 		this.#weekdays?.preferences.write(this.#prefKey, days);
-	}
-
-	#move(date: CalendarDate) {
-		const before = this.range;
-		this.anchor = date;
-		this.#changed(before);
-	}
-
-	#changed(before: readonly [CalendarDate, CalendarDate]) {
-		const after = this.range;
-		if (after[0] !== before[0] || after[1] !== before[1]) this.#onchange?.(after);
 	}
 }

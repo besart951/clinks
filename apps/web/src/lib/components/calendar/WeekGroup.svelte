@@ -11,7 +11,13 @@
 		grid,
 		column,
 		group,
-	}: { grid: TimeGridModel; column: GridColumn; group: { items: PositionedAppointment[]; end: number } } = $props();
+		activeId,
+	}: {
+		activeId: string | undefined;
+		grid: TimeGridModel;
+		column: GridColumn;
+		group: { items: PositionedAppointment[]; end: number };
+	} = $props();
 	const workspace = useWorkspace();
 	let open = $state(false);
 	let expanded = $state(false);
@@ -26,11 +32,18 @@
 </script>
 
 {#if expanded}
-	{#each group.items as item (item.appointment.id)}<GridBlock {grid} {column} {item} />{/each}
+	{#each group.items as item (item.appointment.id)}<GridBlock
+			{grid}
+			{column}
+			{item}
+			active={item.appointment.id === activeId}
+		/>{/each}
 {:else}
 	<Dialog.Root bind:open>
 		<Dialog.Trigger
 			data-week-group
+			data-entry-id={first.appointment.id}
+			tabindex={group.items.some((item) => item.appointment.id === activeId) ? 0 : -1}
 			class="bg-accent text-foreground border-border absolute z-[3] overflow-hidden rounded-md border px-1 text-left text-xs font-semibold"
 			style="top: {box.top}; height: {box.height}; left: {box.left}; width: {box.width}"
 		>

@@ -172,15 +172,20 @@
 				<Button
 					{...props}
 					variant="ghost"
-					class="h-11 min-w-0 max-w-full gap-2 px-2 text-base font-semibold capitalize"
+					class="h-auto min-h-11 min-w-0 max-w-full gap-2 px-2 py-1 text-base font-semibold capitalize @max-[10rem]/period:px-1 @max-[10rem]/period:text-sm"
 					title={workspace.t('ui.ws.calendar.jump')}
 				>
 					<CalendarDays class="size-4 shrink-0 @max-[14rem]/period:hidden" />
 					<span
-						class="min-w-0 truncate @max-[14rem]/period:whitespace-normal @max-[14rem]/period:leading-tight"
+						class="min-w-0 truncate @max-[14rem]/period:whitespace-normal @max-[14rem]/period:text-balance @max-[14rem]/period:leading-tight"
 						aria-live="polite"
 					>
-						{label}
+						{#if initial === 'day'}
+							<span aria-hidden="true">{label}</span>
+							<span class="sr-only">{workspace.i18n.format(value, { dateStyle: 'full' })}</span>
+						{:else}
+							{label}
+						{/if}
 					</span>
 					<ChevronDown class="text-muted-foreground size-4 shrink-0 @max-[14rem]/period:hidden" />
 					<span class="sr-only">– {workspace.t('ui.ws.calendar.jump')}</span>
@@ -200,7 +205,8 @@
 	</Popover.Trigger>
 	<Popover.Content
 		align="start"
-		class="w-72"
+		collisionPadding={8}
+		class="w-72 max-h-(--bits-popover-content-available-height) overflow-y-auto"
 		role="dialog"
 		aria-label={workspace.t('ui.ws.calendar.jump')}
 		bind:ref={content}
@@ -280,7 +286,7 @@
 						? 'bg-primary text-primary-foreground'
 						: 'hover:bg-accent'} {cell.current && !cell.selected ? 'text-primary font-semibold' : ''} {cell.muted &&
 					!cell.selected
-						? 'text-muted-foreground/60'
+						? 'text-muted-foreground'
 						: ''} {mode === 'day' ? 'h-8' : mode === 'week' ? 'grid h-8 grid-cols-8 items-center' : 'h-10'}"
 					onclick={() => pick(cell)}
 					onfocus={() => (focusIndex = index)}
@@ -290,7 +296,7 @@
 							{cell.label}
 						</span>
 						{#each Array.from({ length: 7 }, (_, offset) => monthGrid(cursor)[index * 7 + offset]) as day (day)}
-							<span class={day.slice(0, 7) !== cursor.slice(0, 7) && !cell.selected ? 'text-muted-foreground/60' : ''}>
+							<span class={day.slice(0, 7) !== cursor.slice(0, 7) && !cell.selected ? 'text-muted-foreground' : ''}>
 								{Number(day.slice(8))}
 							</span>
 						{/each}

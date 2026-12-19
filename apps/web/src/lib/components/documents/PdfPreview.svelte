@@ -118,7 +118,9 @@
 			</Button>
 		</div>
 		{#key page}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex (Arrow keys must scroll a zoomed PDF page.) -->
 			<figure
+				tabindex="0"
 				class="max-h-[68dvh] min-w-0 overflow-auto rounded border bg-white"
 				aria-busy={busy}
 				aria-label={pageLabel}

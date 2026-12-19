@@ -49,6 +49,12 @@ for (const width of [1440, 390, 320]) {
 			await expect(master.getByLabel('Nachname')).toBeFocused();
 			await page.keyboard.press('Escape');
 			await expect(points.getByText(email, { exact: true })).toBeVisible();
+			// A wrap opportunity after @ must keep the domain, accessible name and copied address intact.
+			const address = points.getByRole('button', { name: email, exact: true });
+			await expect(address).toBeVisible();
+			expect(await address.evaluate((button) => button.querySelector('wbr')?.nextSibling?.textContent)).toBe(
+				'example.ch',
+			);
 			await points.getByRole('button', { name: /kopieren/ }).click();
 			await expect(page.locator('html')).toHaveAttribute('data-copied', email);
 			const care = page.getByRole('region', { name: 'Versicherung & Abrechnung' });
@@ -122,43 +128,63 @@ test('restores the compact card and its accessible heading after reload', { tag:
 	await expect(card.getByRole('button', { name: 'Nicole', exact: true })).toBeVisible();
 });
 
-test('aligns contact actions with the value and each other', { tag: ['@contacts', '@layout'] }, async ({ page }) => {
-	await signIn(page);
-	await page.goto('/#/contacts');
-	await page.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Nicole Weber');
-	await page.getByRole('link', { name: 'Nicole Weber', exact: true }).click();
-	const rows = page
-		.getByRole('region', { name: 'Kontaktpunkte' })
-		.locator('li')
-		.filter({ has: page.locator('[data-inline-field]') });
-	await expect(rows).toHaveCount(2);
-	for (const width of [390, 320, 768, 1024, 1440]) {
-		await page.setViewportSize({ width, height: 900 });
-		await expect
-			.poll(() =>
-				rows.evaluateAll((items) => {
-					const center = (element: Element) => {
-						const rect = element.getBoundingClientRect();
-						return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-					};
-					const icons = items.map((item) => {
-						const field = item.querySelector('[data-inline-field]')!;
-						return {
-							channel: center(field.querySelector(':scope > :last-child > svg')!),
-							menu: center(item.querySelector('[aria-haspopup="menu"]')!),
-							value: center(field.querySelector('[data-inline-start]')!),
+test(
+	'keeps contact values readable and aligns actions across breakpoints',
+	{ tag: ['@contacts', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/contacts');
+		await page.getByLabel('Name, E-Mail, Telefon, Ort …').fill('Nicole Weber');
+		await page.getByRole('link', { name: 'Nicole Weber', exact: true }).click();
+		const rows = page
+			.getByRole('region', { name: 'Kontaktpunkte' })
+			.locator('li')
+			.filter({ has: page.locator('[data-inline-field]') });
+		await expect(rows).toHaveCount(2);
+		const master = page.getByRole('region', { name: 'Stammdaten', exact: true });
+		const values = master.getByText(/^(Nicole|Weber|10\.04\.1972|Deutsch)$/);
+		await expect(values).toHaveCount(4);
+		for (const width of [390, 320, 768, 900, 1024, 1152, 1280, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await expect
+				.poll(() =>
+					values.evaluateAll((elements) =>
+						elements
+							.filter((element) => {
+								const range = document.createRange();
+								range.selectNodeContents(element);
+								return range.getClientRects().length !== 1 || element.scrollWidth > element.clientWidth + 1;
+							})
+							.map((element) => element.textContent),
+					),
+				)
+				.toEqual([]);
+			await expect
+				.poll(() =>
+					rows.evaluateAll((items) => {
+						const center = (element: Element) => {
+							const rect = element.getBoundingClientRect();
+							return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 						};
-					});
-					return Math.max(
-						...icons.flatMap(({ channel, menu, value }) => [
-							Math.abs(channel.x - icons[0]!.channel.x),
-							Math.abs(menu.x - icons[0]!.menu.x),
-							Math.abs(channel.y - value.y),
-							Math.abs(menu.y - value.y),
-						]),
-					);
-				}),
-			)
-			.toBeLessThanOrEqual(1);
-	}
-});
+						const icons = items.map((item) => {
+							const field = item.querySelector('[data-inline-field]')!;
+							return {
+								channel: center(field.querySelector(':scope > :last-child > svg')!),
+								menu: center(item.querySelector('[aria-haspopup="menu"]')!),
+								value: center(field.querySelector('[data-inline-start]')!),
+							};
+						});
+						return Math.max(
+							...icons.flatMap(({ channel, menu, value }) => [
+								Math.abs(channel.x - icons[0]!.channel.x),
+								Math.abs(menu.x - icons[0]!.menu.x),
+								Math.abs(channel.y - value.y),
+								Math.abs(menu.y - value.y),
+							]),
+						);
+					}),
+				)
+				.toBeLessThanOrEqual(1);
+		}
+	},
+);

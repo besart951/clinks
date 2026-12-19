@@ -86,15 +86,17 @@
 						<li>
 							<button
 								type="button"
-								class="hover:bg-muted/50 grid min-h-11 w-full grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-3 px-3 py-2.5 text-start text-sm {visit.status ===
+								class="hover:bg-muted/50 grid min-h-11 w-full grid-cols-[minmax(3.25rem,max-content)_minmax(0,1fr)] items-start gap-3 px-3 py-2.5 text-start text-sm {visit.status ===
 								'cancelled'
 									? 'opacity-60'
 									: ''}"
 								onclick={() => handlers.open(visit)}
 							>
-								<span class="leading-tight tabular-nums">
-									<span class="block font-semibold">{time(visit)}</span>
-									<span class="text-muted-foreground block text-xs">{workspace.i18n.time(visit.end)}</span>
+								<span class="leading-tight whitespace-nowrap tabular-nums">
+									<time datetime={visit.start} class="block font-semibold">{time(visit)}</time>
+									<time datetime={visit.end} class="text-muted-foreground block text-xs">
+										{workspace.i18n.time(visit.end)}
+									</time>
 								</span>
 								<span class="min-w-0">
 									<span

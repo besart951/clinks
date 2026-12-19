@@ -4,6 +4,7 @@
 	import Menu from '@lucide/svelte/icons/menu';
 	import Bell from '@lucide/svelte/icons/bell';
 	import { onMount } from 'svelte';
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { NotificationsModel } from '#lib/features/notifications/notifications.svelte';
 	import { getSidebarContext } from '@clinks/ui/components/ui/sidebar';
 	import { allNavigationItems, canNavigate, isNavigationActive } from '#lib/features/shell/navigation-items';
@@ -30,6 +31,7 @@
 <nav
 	class="bg-background/95 fixed inset-x-0 bottom-0 z-20 grid min-h-(--mobile-nav-height) auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
 	aria-label={workspace.t('ui.ws.shell.mobile_navigation')}
+	{@attach actionBar}
 >
 	{#each items as item (item.path)}
 		<a

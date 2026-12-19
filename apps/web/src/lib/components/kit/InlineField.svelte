@@ -247,8 +247,13 @@
 	{:else}
 		{#snippet value()}
 			{#if filled}
+				{@const split = kind === 'email' ? shown.lastIndexOf('@') + 1 : 0}
 				<span class="min-w-0 {mono ? 'font-mono text-[13px]' : ''} {kind === 'textarea' ? 'whitespace-pre-wrap' : ''}">
-					{shown}
+					{#if split}
+						{shown.slice(0, split)}<wbr />{shown.slice(split)}
+					{:else}
+						{shown}
+					{/if}
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
 

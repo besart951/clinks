@@ -13,6 +13,7 @@
 	import { changeFor, columnOf, columnsFor, type BoardColumn } from '#lib/features/calendar/appointment-board';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import { toCalendarDate } from '@clinks/domain/dates';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
@@ -74,10 +75,11 @@
 		const next = order[order.indexOf(columnOf(appointment, options)) + (event.key === 'ArrowLeft' ? -1 : 1)];
 		if (!next) return;
 		event.preventDefault();
-		await flip(board, () => move(appointment, { status: next, index: 0 }));
+		// Keep the focused card at its destination while its neighbours animate.
+		await flip(board, () => move(appointment, { status: next, index: 0 }), appointment.id);
 		drag.bump(next);
 		const card = board.querySelector<HTMLElement>(`[data-card="${appointment.id}"]`);
-		card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		card?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 		card?.querySelector('button')?.focus({ preventScroll: true });
 		land(card);
 	}
@@ -96,6 +98,7 @@
 	}
 
 	/** Phones show one column at a time; the chips above jump between them and follow the swipe. */
+	const wide = new MediaQuery('min-width: 48rem');
 	let current = $state(0);
 	let chips = $state<HTMLElement>();
 	function columnWidth() {
@@ -119,7 +122,7 @@
 	>
 		{#snippet chip(column)}
 			{columnLabel(column.status)}
-			<span class="tabular-nums opacity-70">{column.appointments.length}</span>
+			<span class="tabular-nums">{column.appointments.length}</span>
 		{/snippet}
 	</ChipChoice>
 </div>
@@ -130,7 +133,8 @@
 	class="-mx-1 flex snap-x snap-mandatory scroll-px-1 motion-safe:scroll-smooth items-start gap-3 overflow-x-auto px-1 pt-1 pb-4 md:snap-none"
 	{@attach (node) => drag.attach(node)}
 >
-	{#each columns as column (column.status)}
+	{#each columns as column, index (column.status)}
+		{@const tabIndex = wide.current || index === current ? 0 : -1}
 		{@const label = columnLabel(column.status)}
 		<section
 			data-column={column.status}
@@ -162,6 +166,7 @@
 						{@const detail = handlers.detail?.(appointment)}
 						<li data-card={appointment.id} class="board-item">
 							<button
+								tabindex={tabIndex}
 								type="button"
 								class="board-card bg-card hover:border-input focus-visible:outline-ring grid w-full gap-1 rounded-lg border p-3 text-start shadow-xs hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2"
 								onclick={() => handlers.open(appointment)}

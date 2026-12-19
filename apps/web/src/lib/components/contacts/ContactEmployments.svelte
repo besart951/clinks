@@ -67,7 +67,12 @@
 				<ContactEntryRow>
 					{#snippet value()}
 						{#if row.other}
-							<a class="hover:underline" href={href(`/contacts/${row.other.id}`)}>{name}</a>
+							<a
+								class="inline-flex min-h-6 max-w-full items-center hover:underline"
+								href={href(`/contacts/${row.other.id}`)}
+							>
+								{name}
+							</a>
 						{:else}
 							{name}
 						{/if}

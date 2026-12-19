@@ -33,10 +33,32 @@ describe('calendar period', () => {
 
 	it('picks a unit only when the view has it; a week in a day view goes to that day', () => {
 		const units: string[] = [];
-		const period = new CalendarPeriod({ units: ['day'], jumps: ['day', 'week'], onunit: (unit) => units.push(unit) });
+		const period = new CalendarPeriod({
+			units: ['day'],
+			anchor: '2026-12-01',
+			jumps: ['day', 'week'],
+			onselect: (unit) => units.push(unit),
+		});
 		period.pick('week', '2026-12-07');
 		assert.deepEqual([period.unit, period.anchor, period.jumps], ['day', '2026-12-07', ['day', 'week']]);
-		assert.deepEqual(units, []);
+		assert.deepEqual(units, ['day']);
+	});
+
+	it('reports dates within the current week and only loads the final range when the unit changes too', () => {
+		const selections: string[] = [];
+		const ranges: string[] = [];
+		const period = new CalendarPeriod({
+			units: ['day', 'week', 'month'],
+			unit: 'week',
+			anchor: '2026-11-24',
+			onselect: (unit, date) => selections.push(unit + ' ' + date),
+			onchange: ([from, to]) => ranges.push(from + '/' + to),
+		});
+		period.setAnchor('2026-11-25');
+		period.setAnchor('2026-11-25');
+		period.pick('day', '2026-12-06');
+		assert.deepEqual(selections, ['week 2026-11-25', 'day 2026-12-06']);
+		assert.deepEqual(ranges, ['2026-12-06/2026-12-06']);
 	});
 
 	it('hides weekdays per view, remembers them and keeps at least one day', () => {

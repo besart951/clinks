@@ -57,13 +57,15 @@
 		style:grid-template-columns="repeat({weekdays.length}, minmax(0, 1fr))"
 	>
 		{#each headers as header (header.weekday)}
-			<div class="group/head text-muted-foreground relative py-2">
-				{header.name}
+			<div
+				class="group/head @container/weekday text-muted-foreground relative flex min-h-8 flex-col items-center justify-center py-1"
+			>
+				<span>{header.name}</span>
 				{#if handlers.hideWeekday && weekdays.length > 1}
 					<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
 					<button
 						type="button"
-						class="hover:text-foreground hover:bg-accent absolute end-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+						class="hover:text-foreground hover:bg-accent grid size-6 place-items-center @[5rem]/weekday:absolute @[5rem]/weekday:end-1 @[5rem]/weekday:top-1/2 @[5rem]/weekday:-translate-y-1/2 rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 						aria-label={workspace.t('ui.ws.calendar.hide_day', { day: header.name })}
 						title={workspace.t('ui.ws.calendar.hide_day', { day: header.name })}
 						onclick={() => handlers.hideWeekday?.(header.weekday)}
@@ -78,22 +80,35 @@
 		{#each days as day (day)}
 			{@const items = handlers.appointmentsOn(day)}
 			<div
-				class="@container min-h-16 border-r border-b px-0.5 py-1 md:min-h-28 md:p-1.5 text-xs {day.slice(0, 7) !==
+				class="@container min-h-16 border-r border-b px-0.5 py-1 md:min-h-24 md:px-1.5 text-xs {day.slice(0, 7) !==
 				anchor.slice(0, 7)
 					? 'bg-muted/40 text-muted-foreground'
 					: ''} {isoWeekday(day) >= 6 ? 'bg-muted/20' : ''}"
 			>
-				<button
-					class="mx-auto @[6rem]:mx-0 mb-1 grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
-					today()
-						? 'bg-primary text-primary-foreground hover:bg-primary'
-						: ''}"
-					onclick={() => handlers.day(day)}
-					aria-current={day === anchor ? 'true' : undefined}
-					aria-label={workspace.i18n.date(day)}
-				>
-					{Number(day.slice(8))}
-				</button>
+				<div class="mb-1 flex items-center justify-between gap-1">
+					<button
+						class="mx-auto @[6rem]:mx-0 grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
+						today()
+							? 'bg-primary text-primary-foreground hover:bg-primary'
+							: ''}"
+						onclick={() => handlers.day(day)}
+						aria-current={day === anchor ? 'true' : undefined}
+						aria-label={workspace.i18n.date(day)}
+					>
+						{Number(day.slice(8))}
+					</button>
+					{#if items.length > 3}
+						{@const more = workspace.t('ui.ws.calendar.more', { count: items.length - 3 })}
+						<button
+							type="button"
+							class="text-muted-foreground hover:text-foreground hover:bg-muted hidden min-h-6 min-w-6 items-center justify-center rounded px-1 text-end wrap-anywhere pointer-coarse:min-h-8 @[6rem]:inline-flex"
+							aria-label={workspace.i18n.date(day) + ' · ' + more}
+							onclick={() => handlers.day(day)}
+						>
+							{more}
+						</button>
+					{/if}
+				</div>
 				{#if handlers.allDay}<div class="mb-1">{@render handlers.allDay(day)}</div>{/if}
 				{#if items.length}
 					<button
@@ -113,7 +128,7 @@
 					{#each items.slice(0, 3) as appointment (appointment.id)}
 						<li>
 							<button
-								class="hover:bg-muted flex w-full items-center gap-1 truncate rounded px-1 text-left {selectedId ===
+								class="hover:bg-muted flex min-h-6 pointer-coarse:min-h-8 w-full items-center gap-1 truncate rounded px-1 text-left {selectedId ===
 								appointment.id
 									? 'ring-primary bg-muted ring-2'
 									: ''}"
@@ -138,13 +153,6 @@
 							</button>
 						</li>
 					{/each}
-					{#if items.length > 3}
-						<li>
-							<button class="text-muted-foreground hover:text-foreground px-1" onclick={() => handlers.day(day)}>
-								{workspace.t('ui.ws.calendar.more', { count: items.length - 3 })}
-							</button>
-						</li>
-					{/if}
 				</ul>
 			</div>
 		{/each}
