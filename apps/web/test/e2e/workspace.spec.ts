@@ -733,6 +733,34 @@ test(
 	},
 );
 
+test(
+	'copies only the company identifiers without starting an edit',
+	{ tag: '@settings' },
+	async ({ page, context }) => {
+		await context.grantPermissions(['clipboard-write', 'clipboard-read']);
+		await signIn(page);
+		await page.goto('/#/settings');
+		const company = page.getByRole('region', { name: 'Firmendaten' });
+		await expect(company.getByRole('button', { name: /kopieren/ })).toHaveCount(3);
+		for (const label of ['IBAN', 'QR-IBAN (optional)', 'MWST-Nummer']) {
+			const copy = company.getByRole('button', { name: '«' + label + '» kopieren', exact: true });
+			const row = company
+				.locator('[data-inline-field]')
+				.filter({ has: page.getByRole('button', { name: '«' + label + '» kopieren' }) });
+			await row.hover();
+			await copy.click();
+			const value = await row.locator('button').first().innerText();
+			await expect
+				.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll(' ', ''))
+				.toBe(value.replaceAll(' ', ''));
+			await expect(company.getByRole('textbox')).toHaveCount(0);
+		}
+		await page.setViewportSize({ width: 320, height: 844 });
+		await expect(company.getByRole('button', { name: '«IBAN» kopieren' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+	},
+);
+
 test('sets the QR-IBAN and the payment term for invoices', { tag: ['@settings', '@finance'] }, async ({ page }) => {
 	await signIn(page);
 	await page.goto('/#/settings');

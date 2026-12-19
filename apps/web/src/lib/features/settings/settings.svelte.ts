@@ -60,11 +60,18 @@ export class CompanySettingsModel {
 				t: (key, params) => this.#workspace.t(key, params),
 				date: (value) => this.#workspace.i18n.date(value),
 			}),
-			{ key: 'vatNumber', label: t('ui.ws.settings.vat_number'), value: tenant.vatNumber, mono: true },
+			{
+				key: 'vatNumber',
+				label: t('ui.ws.settings.vat_number'),
+				value: tenant.vatNumber,
+				copyValue: () => tenant.vatNumber,
+				mono: true,
+			},
 			{
 				key: 'iban',
 				label: t('ui.ws.settings.iban'),
 				value: tenant.iban,
+				copyValue: () => tenant.iban,
 				kind: 'iban',
 				validate: (value) =>
 					value === '' || (isValidSwissIban(value) && !isQrIban(value)) ? null : t('ui.ws.settings.iban_invalid'),
@@ -73,6 +80,7 @@ export class CompanySettingsModel {
 				key: 'qrIban',
 				label: t('ui.ws.settings.qr_iban'),
 				value: tenant.qrIban,
+				copyValue: () => tenant.qrIban,
 				kind: 'iban',
 				validate: (value) => (value === '' || isQrIban(value) ? null : t('ui.ws.settings.qr_iban_invalid')),
 			},
