@@ -1323,6 +1323,42 @@ it('enforces the registered media scopes, scoped foreign keys and immutable vers
 	assert.ok(isolation.rows.every((row) => row.protected && !row.replicated));
 });
 
+it('isolates the internal order ledger by tenant and recipient', async () => {
+	const id = randomUUID();
+	const row = {
+		id,
+		tenantId: tenantA,
+		userId: alice,
+		orderId: randomUUID(),
+		validUntil: '2026-12-31',
+		threshold: 30,
+		retiredAt: null,
+	};
+	await inScope(app, { tenantId: tenantA, userId: null }, (tx) =>
+		tx.insertInto('auth.orderNotices').values(row).execute(),
+	);
+	const read = (tenantId: string, userId: string | null) =>
+		inScope(app, { tenantId, userId }, (tx) =>
+			tx.selectFrom('auth.orderNotices').select('id').where('id', '=', id).execute(),
+		);
+	assert.deepEqual(await read(tenantA, alice), [{ id }]);
+	assert.deepEqual(await read(tenantA, bob), []);
+	assert.deepEqual(await read(tenantB, null), []);
+	await assert.rejects(
+		inScope(app, { tenantId: tenantB, userId: null }, (tx) =>
+			tx
+				.insertInto('auth.orderNotices')
+				.values({ ...row, id: randomUUID(), orderId: randomUUID() })
+				.execute(),
+		),
+		/row-level security/,
+	);
+	const updated = await inScope(app, { tenantId: tenantB, userId: null }, (tx) =>
+		tx.updateTable('auth.orderNotices').set({ retiredAt: new Date() }).where('id', '=', id).executeTakeFirstOrThrow(),
+	);
+	assert.equal(updated.numUpdatedRows, 0n);
+});
+
 it('restricts facet writes to active members with the role rights and keeps staffing reserves private', async () => {
 	const person = randomUUID();
 	await owner

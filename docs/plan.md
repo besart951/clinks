@@ -58,6 +58,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · In der Monatsliste den dringendsten KLV-Hinweis zeigen, im Detail die Stufen 80, 90, 100 Prozent und den Überzug je Kategorie kennzeichnen. [#663](https://github.com/besart951/clinks/issues/663)
 - [x] Spitex · Folgeverordnungen als neue Entwürfe prüfen, mit eigener Laufzeit und neuen Positionen speichern und abgeschlossene Leistungen schützen. [#664](https://github.com/besart951/clinks/issues/664)
 - [x] Spitex · Unvollständige Akten zeigen die noch offenen Angaben und führen zur passenden Karte. Versicherung und verordnete Pflege werden nach Zugriffsrecht und Einsatzdatum geprüft. [#673](https://github.com/besart951/clinks/issues/673)
+- [x] Spitex · Interne 30-Tage-Erinnerung je Verordnung mit täglichem Lauf in der Mandantenzeit, Folgeprüfung und erneutem Rechteabgleich vor dem Öffnen. [#686](https://github.com/besart951/clinks/issues/686)
 - [x] Dokumentenspeicher mit serverseitiger Belegung und Dateigrenze, Abo und Videothek mit getrennten Einstellungsgruppen. [#608](https://github.com/besart951/clinks/issues/608)
 - [x] Detailkarten mit Icon, Titel, Zähler, Werkzeugen und gemerktem Öffnungszustand im gemeinsamen Akkordeon. [#581](https://github.com/besart951/clinks/issues/581)
 - [x] [Rollenabhängige Sync-Abos](ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)

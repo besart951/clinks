@@ -1,6 +1,7 @@
 import { startReportTasks } from './services/report-tasks.ts';
 import { startPush } from './services/push.ts';
 import Stripe from 'stripe';
+import { startOrderReviews } from './services/order-notices.ts';
 import { loadMediaPayments } from './services/media/stripe-sandbox.ts';
 import { processMediaPayments } from './services/media/payment-reconcile.ts';
 import { loadMediaStore } from './media-config.ts';
@@ -132,6 +133,7 @@ const server = serve({ fetch: app.fetch, port: config.PORT }, (info) =>
 	console.log(`CLinks API on http://localhost:${info.port}`),
 );
 
+const orderReviews = startOrderReviews(services);
 const pruneTimer = setInterval(() => {
 	// Unconfirmed sign-ups first: deleting them by their expired link needs the link still there.
 	void expireSignUps(db, new Date())
@@ -153,6 +155,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 		if (closing) return;
 		closing = true;
 		clearInterval(pruneTimer);
+		clearInterval(orderReviews);
 		clearInterval(pushTimer);
 		clearInterval(reportTimer);
 		mailWorker.stop();

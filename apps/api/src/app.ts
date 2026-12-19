@@ -8,6 +8,7 @@ import { registerMediaViewerRoutes } from './routes/media-viewer.ts';
 import { registerMediaRoutes } from './routes/media.ts';
 import { registerMediaEditorial } from './routes/media-editorial.ts';
 import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
+import { registerOrderNoticeRoutes } from './routes/order-notices.ts';
 import { registerReserveRoutes } from './routes/spitex-reserve.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
 import { OpenAPIHono } from '@hono/zod-openapi';
@@ -176,6 +177,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerAccountRoutes(app, me, deps);
 	registerPartyRoutes(me, deps);
 	registerReserveRoutes(me, deps);
+	registerOrderNoticeRoutes(me, deps);
 	registerMediaRoutes(me, deps);
 	registerMediaOfferRoutes(app, me, deps);
 	registerMediaOrders(app, deps);

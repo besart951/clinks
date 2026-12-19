@@ -16,8 +16,8 @@
 
 	async function openNotification(notification: AppNotification) {
 		open = false;
-		await model.markRead(notification);
-		await navigate(notification.href);
+		const target = await model.openTarget(notification);
+		if (target) await navigate(target);
 	}
 </script>
 
@@ -50,7 +50,7 @@
 			</Button>
 		</div>
 		<ul class="max-h-80 overflow-y-auto" aria-live="polite">
-			{#each (model.resource.data ?? []).slice(0, 8) as notification (notification.id)}
+			{#each model.rows.slice(0, 8) as notification (notification.id)}
 				<li>
 					<button
 						class="hover:bg-muted flex w-full gap-2.5 px-3 py-2 text-left text-sm"

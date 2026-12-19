@@ -1,5 +1,6 @@
 // Generated from localization/product-catalog.json.
 const labels = <String, List<String>>{
+  'ui.ws.notification.order_expiring': ["Eine Verordnung läuft aus. Folgeverordnung prüfen.", "An order is expiring. Check for a follow-up order."],
   'ui.ws.notification.mentioned': ["{name} hat dich in «{target}» erwähnt.", "{name} mentioned you in “{target}”."],
   'ui.ws.notification.assigned': ["Dir wurde «{target}» zugewiesen.", "You were assigned “{target}”."],
   'ui.ws.notification.invoice_overdue': ["Rechnung {number} ist überfällig.", "Invoice {number} is overdue."],

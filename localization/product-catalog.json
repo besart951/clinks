@@ -3254,6 +3254,10 @@
         "de-CH": "Benachrichtigungen",
         "en-US": "Notifications"
       },
+      "ui.ws.notification.order_expiring": {
+        "de-CH": "Eine Verordnung läuft aus. Folgeverordnung prüfen.",
+        "en-US": "An order is expiring. Check for a follow-up order."
+      },
       "ui.ws.notifications.button": {
         "de-CH": "Benachrichtigungen, {count} ungelesen",
         "en-US": "Notifications, {count} unread"
