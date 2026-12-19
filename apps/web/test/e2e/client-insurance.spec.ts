@@ -32,10 +32,13 @@ async function clients(page: Page) {
 				i
 			];
 			f.insuranceNumber = [0, 2, 3].includes(i) ? '  ' : 'TEST-4477';
-			if (i === 5)
+			if (i === 1 || i === 5)
 				db.partyLinks.push({
 					...insurer,
-					id: '019e0c44-1890-7262-825c-8e2c6bb22cab' as typeof insurer.id,
+					kind: i === 1 ? 'payer' : 'insurer',
+					id: (i === 1
+						? '019e0c44-1890-7262-825c-8e2c6bb22cac'
+						: '019e0c44-1890-7262-825c-8e2c6bb22cab') as typeof insurer.id,
 					role: 'client',
 					partyId: f.partyId,
 				});
@@ -70,7 +73,7 @@ for (const width of [1440, 390]) {
 			await expect(main.getByRole('link', { name: /bei Nora Beispiel öffnen/ })).toHaveCount(2);
 			await expect(main.getByRole('link', { name: /bei Mia Sommer öffnen/ })).toHaveCount(2);
 			await query.fill('Dana');
-			await main.getByRole('link', { name: 'Kostenträger bei Dana Früh öffnen' }).press('Enter');
+			await main.getByRole('link', { name: 'Krankenkasse bei Dana Früh öffnen' }).press('Enter');
 			const card = main.locator('[data-section="client.links"] button[aria-controls]').first();
 			await expect(card).toHaveAttribute('aria-expanded', 'true');
 			await expect(card).toBeFocused();
