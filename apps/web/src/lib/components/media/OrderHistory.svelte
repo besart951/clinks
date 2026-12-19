@@ -13,17 +13,18 @@
 	import { mediaOrdersRepository } from '#lib/data/media-orders';
 	import { ApiError } from '#lib/data/api-error';
 	import { href } from '#lib/navigation';
+	import { mediaNotice } from '#lib/features/media/public-language';
 	import type { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
 	let { ctx, lang }: { ctx: ViewerContext; lang: PublicBookingLocale } = $props();
 	let rows = $state<MediaOrderView[] | null>(null),
 		busy = $state(false),
-		error = $state(''),
+		failure = $state.raw<unknown>(null),
 		signedOut = $state(false),
 		confirming = $state<string | null>(null);
 	async function load(cancelId?: string) {
 		if (busy) return;
 		busy = true;
-		error = '';
+		failure = null;
 		try {
 			const repo = await mediaOrdersRepository(ctx, { t: lang.t, locale: () => lang.locale });
 			if (cancelId) await repo.cancel(cancelId);
@@ -32,7 +33,7 @@
 			signedOut = false;
 		} catch (e) {
 			signedOut = e instanceof ApiError && e.code === 'unauthorized';
-			error = e instanceof Error ? e.message : lang.t('error.ws.unavailable');
+			failure = e;
 		} finally {
 			busy = false;
 		}
@@ -58,7 +59,7 @@
 	{#if signedOut}<Button href={href(publicRoutes.mediaViewer(ctx.tenantId, ctx.scope))}>
 			{lang.t('ui.ws.media_orders.signin')}
 		</Button>
-	{:else if error}<p role="alert">{error}</p>{/if}
+	{:else if failure !== null}<p role="alert">{mediaNotice(failure, lang.t)}</p>{/if}
 	{#if !signedOut}
 		{#if rows?.length === 0}<p>{lang.t('ui.ws.media_orders.empty')}</p>{/if}
 		{#each rows ?? [] as order (order.id)}

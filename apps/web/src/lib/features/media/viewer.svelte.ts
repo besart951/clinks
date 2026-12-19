@@ -1,6 +1,8 @@
 import { viewerContext, type ViewerPortal } from '@clinks/contracts/media-viewer';
 import { mediaViewerRepository, type MediaViewerRepository } from '#lib/data/media-viewer';
 import { forgetMediaCheckouts } from '#lib/data/media-shop';
+import { ApiError } from '#lib/data/api-error';
+import { mediaNotice } from './public-language';
 import type { PublicBookingLocale } from '../booking/public-locale.svelte';
 
 export class ViewerAccessForm {
@@ -9,7 +11,18 @@ export class ViewerAccessForm {
 	email = $state('');
 	code = $state('');
 	busy = $state(false);
-	error = $state('');
+	#failure = $state.raw<unknown>(null);
+	get error() {
+		return this.#failure === null ? '' : mediaNotice(this.#failure, this.lang.t);
+	}
+	get invalidCode() {
+		return (
+			!!this.challenge && this.#failure instanceof ApiError && this.#failure.serverCode === 'error.ws.invalid_code'
+		);
+	}
+	correctCode() {
+		if (this.invalidCode) this.#failure = null;
+	}
 	ready = $state(false);
 	repo!: MediaViewerRepository;
 	constructor(
@@ -21,11 +34,11 @@ export class ViewerAccessForm {
 	async act(fn: () => Promise<void>) {
 		if (this.busy) return;
 		this.busy = true;
-		this.error = '';
+		this.#failure = null;
 		try {
 			await fn();
 		} catch (e) {
-			this.error = e instanceof Error ? e.message : this.lang.t('error.ws.unavailable');
+			this.#failure = e;
 		} finally {
 			this.busy = false;
 		}
@@ -33,7 +46,7 @@ export class ViewerAccessForm {
 	async init() {
 		await this.act(async () => {
 			const ctx = viewerContext.safeParse({ tenantId: this.tenantId, scope: this.scope });
-			if (!ctx.success) throw new Error(this.lang.t('error.ws.not_found'));
+			if (!ctx.success) throw new ApiError('not_found', this.lang.t('error.ws.not_found'), {}, 'error.ws.not_found');
 			this.repo = await mediaViewerRepository(ctx.data, { t: this.lang.t, locale: () => this.lang.locale });
 			// An existing session must explicitly accept an invitation, even on a shared device.
 			if (!this.invitation) this.viewer = await this.repo.current();
@@ -66,6 +79,6 @@ export class ViewerAccessForm {
 		this.challenge = '';
 		this.code = '';
 		this.email = '';
-		this.error = '';
+		this.#failure = null;
 	}
 }

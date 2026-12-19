@@ -30,7 +30,8 @@ export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLang
 		code: (email, invitation) => client.request('POST', path + '/code', { email, invitation }),
 		confirm: (id, code) => client.request('POST', path + '/confirm', { id, code }),
 		async account(invitation) {
-			if (!(await client.refresh())) throw new ApiError('unauthorized', lang.t('error.unauthorized'));
+			if (!(await client.refresh()))
+				throw new ApiError('unauthorized', lang.t('error.unauthorized'), {}, 'error.unauthorized');
 			try {
 				return await client.request<ViewerPortal>('POST', path + '/account', { invitation });
 			} finally {

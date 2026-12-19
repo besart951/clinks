@@ -48,7 +48,7 @@
 			</h1>
 			<MediaLanguage />
 		</header>
-		{#if form.error}<p role="alert" class="text-destructive">{form.error}</p>{/if}
+		{#if form.error && !form.invalidCode}<p role="alert" class="text-destructive">{form.error}</p>{/if}
 		{#if form.viewer}
 			<p role="status" class="flex items-center gap-2 text-sm text-muted-foreground">
 				<CircleCheck class="size-4 text-success" aria-hidden="true" />{t('ui.ws.media_viewer.active')}
@@ -82,6 +82,9 @@
 						<label for="viewer-code">{t('ui.ws.media_viewer.code')}</label>
 						<Input
 							id="viewer-code"
+							aria-invalid={form.invalidCode}
+							aria-describedby={form.invalidCode ? 'viewer-code-error' : undefined}
+							oninput={() => form.correctCode()}
 							class="text-center text-lg tracking-[.3em]"
 							type="text"
 							inputmode="numeric"
@@ -91,6 +94,9 @@
 							bind:value={form.code}
 							required
 						/>
+						{#if form.invalidCode}
+							<p id="viewer-code-error" class="text-destructive text-sm" role="alert">{form.error}</p>
+						{/if}
 						<Button type="submit" disabled={form.busy}>{t('ui.ws.media_viewer.verify')}</Button>
 						<Button type="button" variant="ghost" disabled={form.busy} onclick={() => form.reset()}>
 							{t('ui.ws.media_viewer.change')}

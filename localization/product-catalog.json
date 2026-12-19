@@ -8270,6 +8270,10 @@
         "de-CH": "PDF-Vorschau",
         "en-US": "PDF preview"
       },
+      "ui.ws.locale.de_short": {
+        "de-CH": "Deutsch",
+        "en-US": "Deutsch"
+      },
       "ui.ws.locale.de_ch": {
         "de-CH": "Deutsch (Schweiz)",
         "en-US": "Deutsch (Schweiz)"
