@@ -69,6 +69,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Rechnungsdetail auf dem Handy mit Empfänger, Fälligkeit und offenem Betrag vor der Originalvorschau. [#612](https://github.com/besart951/clinks/issues/612)
 - [x] Rechnungssuche vom Listenende erreichen, Namen in kurzen Terminen priorisieren und bei einer Zugriffssperre Rolle und Abgleich lokal anzeigen. [#538](https://github.com/besart951/clinks/issues/538)
 - [x] API-Browsertests starten jede Anmeldung in einem frischen Kontext und warten auf den Abschluss der Weiterleitungen bei Registrierung und Geräteanmeldung. [#747](https://github.com/besart951/clinks/issues/747)
+- [x] Browserprüfung · Beim Wiederöffnen der Dokumentvorschau die Versionsliste gezielt schliessen und das Ausblenden abwarten. [#757](https://github.com/besart951/clinks/issues/757)
 - [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
 - [x] Rechnungseditor mit zwei direkten Vorschlägen, aufklappbarer Auswahl und geprüftem Entwurfsschutz. [#613](https://github.com/besart951/clinks/issues/613)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
