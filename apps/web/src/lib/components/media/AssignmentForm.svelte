@@ -77,6 +77,28 @@
 		await tick();
 		note?.focus({ preventScroll: true });
 	}
+	// A field can grow while focused, and a rotation changes the space above the fixed action row.
+	function keepNoteVisible(field: HTMLTextAreaElement) {
+		let frame = 0;
+		function reveal() {
+			if (document.activeElement === field)
+				field.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+		}
+		function onFocus() {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(reveal);
+		}
+		const resize = new ResizeObserver(reveal);
+		resize.observe(field);
+		if (field.form) resize.observe(field.form);
+		field.addEventListener('focus', onFocus);
+		return () => {
+			cancelAnimationFrame(frame);
+			field.removeEventListener('focus', onFocus);
+			resize.disconnect();
+		};
+	}
+
 	function shift(index: number, by: number) {
 		const next = [...targets];
 		[next[index], next[index + by]] = [next[index + by], next[index]];
@@ -154,7 +176,7 @@
 							{t('instruction')}<Textarea
 								bind:ref={note}
 								class="max-h-[min(12rem,25vh)] scroll-my-3"
-								onfocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest' })}
+								{@attach keepNoteVisible}
 								rows={3}
 								maxlength={4000}
 								bind:value={instruction}

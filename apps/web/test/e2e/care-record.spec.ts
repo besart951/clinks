@@ -86,9 +86,13 @@ test('planners keep the medication plan in the client file', { tag: '@spitex' },
 	const plan = page.getByRole('region', { name: 'Medikation' });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(plan.getByRole('rowheader', { name: /Amlodipin 5 mg/ })).toBeVisible();
-	await page.setViewportSize({ width: 320, height: 844 });
-	await expect(page.getByRole('heading', { name: 'Pflegeplanung' })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+	for (const width of [320, 1024, 390, 320]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect(page.getByRole('heading', { name: 'Pflegeplanung' })).toBeVisible();
+		// The heading exists in both layouts. Check the document once the sidebar and medication rows have reflowed.
+		await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await expect(plan.getByRole('rowheader', { name: /Amlodipin 5 mg/ })).toBeVisible();
+	}
 
 	// Stopped, it moves under «Abgesetzt» and appears in the history.
 	const edit = plan.getByRole('button', { name: 'Amlodipin 5 mg bearbeiten' });
