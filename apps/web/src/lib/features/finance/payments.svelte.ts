@@ -47,8 +47,9 @@ export class PaymentsModel {
 		this.busy = true;
 		this.result = null;
 		try {
-			const content = await file.text();
-			const result = await this.#workspace.run(() => this.#workspace.bankImports.import({ name: file.name, content }));
+			const result = await this.#workspace.run(async () =>
+				this.#workspace.bankImports.import({ name: file.name, content: await file.text() }),
+			);
 			if (result) {
 				this.result = result;
 				void this.resource.reload(true);

@@ -32,9 +32,11 @@
 		return [workspace.i18n.date(entry.date), reference, entry.info].filter(Boolean).join(' · ');
 	}
 
-	async function chosen(event: Event & { currentTarget: HTMLInputElement }) {
-		await model.upload(event.currentTarget.files?.[0]);
+	function chosen(event: Event & { currentTarget: HTMLInputElement }) {
+		const file = event.currentTarget.files?.[0];
+		// currentTarget is only available during event dispatch. Allow reselecting the same statement.
 		event.currentTarget.value = '';
+		void model.upload(file);
 	}
 </script>
 

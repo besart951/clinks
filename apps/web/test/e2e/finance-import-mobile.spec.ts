@@ -12,11 +12,15 @@ test(
 		await page.goto('/#/finance/payments');
 		const bankFile = page.getByLabel('Datei wählen', { exact: true });
 		const name = 'KontoauszugNovember2026BankZahlungseingangAbgleich.xml';
-		await bankFile.setInputFiles({
+		const runtimeErrors: Error[] = [];
+		page.on('pageerror', (error) => runtimeErrors.push(error));
+		const statement = {
 			name,
 			mimeType: 'application/xml',
 			buffer: readFileSync(new URL('../../../../packages/domain/test/fixtures/camt054.xml', import.meta.url)),
-		});
+		};
+		await bankFile.setInputFiles(statement);
+		await expect(bankFile).toHaveValue('');
 		const list = page.getByRole('list', { name: 'Zuzuordnende Gutschriften' });
 		await expect(list).toBeVisible();
 		const result = page.getByRole('status').filter({ hasText: name });
@@ -38,7 +42,12 @@ test(
 		});
 		await expect(page.getByText(/Die Datei ist keine camt/).first()).toBeVisible();
 		await expect(result).toHaveCount(0);
+		await expect(bankFile).toHaveValue('');
 		await expect(list).toBeVisible();
+		await bankFile.setInputFiles(statement);
+		await expect(result).toBeVisible();
+		await expect(page.getByRole('table').getByText(name)).toHaveCount(1);
+		expect(runtimeErrors).toEqual([]);
 	},
 );
 test('expense form keeps negative amounts editable after a validation error', { tag: '@finance' }, async ({ page }) => {
