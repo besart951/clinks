@@ -5926,6 +5926,10 @@
         "de-CH": "Zahlungen",
         "en-US": "Payments"
       },
+      "ui.ws.invoice.payment_amount": {
+        "de-CH": "Zahlungsbetrag (CHF)",
+        "en-US": "Payment amount (CHF)"
+      },
       "ui.ws.invoice.payment_date": {
         "de-CH": "Zahlungsdatum",
         "en-US": "Payment date"
