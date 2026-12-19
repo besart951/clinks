@@ -19,7 +19,7 @@
 	const names = {
 		insuranceNumber: 'ui.ws.field.insurance_number',
 		billingMode: 'ui.ws.field.billing_mode',
-		payer: 'ui.ws.link.payer',
+		payer: 'ui.ws.link.insurer',
 	} satisfies Record<InsuranceField, ProductTranslationKey>;
 </script>
 

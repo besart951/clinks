@@ -26,7 +26,9 @@ it('counts only outgoing billing relationships with an active target in the righ
 	const linkedPartyId = 'insurer' as PartyId;
 	const link = { tenantId, partyId, linkedPartyId, role: 'client', kind: 'insurer' } as const;
 	expect(billingLink(link, tenantId)).toBe(true);
-	expect(billingLink({ ...link, kind: 'payer', role: null }, tenantId)).toBe(true);
+	expect(billingLink({ ...link, role: null }, tenantId)).toBe(true);
+	expect(billingLink({ ...link, kind: 'payer' }, tenantId)).toBe(false);
+	expect(billingLink({ ...link, kind: 'payer', role: null }, tenantId)).toBe(false);
 	expect(billingLink(link, 'other' as TenantId)).toBe(false);
 	expect(billingLink({ ...link, role: 'patient' }, tenantId)).toBe(false);
 	expect(billingLink({ ...link, kind: 'relative' }, tenantId)).toBe(false);

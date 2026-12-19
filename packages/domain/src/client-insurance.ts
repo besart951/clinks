@@ -25,7 +25,7 @@ export function billingLink(link: Link, tenantId: TenantId) {
 		link.tenantId === tenantId &&
 		link.partyId !== link.linkedPartyId &&
 		(link.role === null || link.role === 'client') &&
-		(link.kind === 'insurer' || link.kind === 'payer')
+		link.kind === 'insurer'
 	);
 }
 
