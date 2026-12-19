@@ -26,6 +26,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Zeit am Handy direkt über der Liste erfassen, Entwurf beim Umklappen und beim Breitenwechsel erhalten. [#587](https://github.com/besart951/clinks/issues/587)
 - [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App.
 - [x] Spitex · Anzahl, Dauer und offene Einsätze im Tagesplan für die angezeigten Mitarbeitenden zusammenfassen. [#668](https://github.com/besart951/clinks/issues/668)
+- [x] Spitex · Tagesplan mit gewähltem Datum, Personenfilter und Tätigkeit als mehrseitiges PDF drucken. Eigene Einsätze bleiben auf freigegebene Wochen beschränkt. [#677](https://github.com/besart951/clinks/issues/677)
 - [x] Spitex · Offene Einsätze auch bei eingeklappter Liste zählen und Zuweisung am Handy freihalten. [#591](https://github.com/besart951/clinks/issues/591)
 - [x] E-Mail-Einstellungen mit kompaktem Versandstatus, offenen Domainprüfungen und direkten Aktionen je Bereich. [#605](https://github.com/besart951/clinks/issues/605)
 - [x] [Mobiler Prototyp](prototypes/clinks-mobile-app.html) mit simuliertem 2FA-Zahlenabgleich, App-Sperre, Gerätekopplung und Wiederherstellung, Push-Mitteilungen, Sitzungen, Aufgaben, Dokumenten- und QR-Scan, Sprachnotizen und Teamchat mit Einsatzübergabe.
@@ -42,6 +43,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Physio · Hinweis und Liste auf dieselben Personen mit geplantem Termin eingrenzen. [#596](https://github.com/besart951/clinks/issues/596)
 - [x] Physio · Gültige Verordnungen mit 0–2 verbleibenden Sitzungen unabhängig vom nächsten Termin filtern, zählen und direkt öffnen. [#676](https://github.com/besart951/clinks/issues/676)
 - [x] [PostgreSQL-Kosten der Synchronisation](ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
+- [x] Finanzen · Verzugstage nach offenem Betrag im Mandanten berechnen, sortieren und nach dem Öffnen eines Belegs zur gefilterten Auswahl zurückkehren. Gutschriften von Forderungen und Mahnungen ausnehmen. [#679](https://github.com/besart951/clinks/issues/679)
 - [x] Zeiterfassung · Fehlende Arbeitszeiten und offene Stempelungen pro Woche und Person prüfen, direkt zum Tag springen und halbe Abwesenheitstage ergänzen. [#671](https://github.com/besart951/clinks/issues/671)
 - [x] Spitex · Erledigte Pflegeeinsätze ohne verknüpften Bericht prüfen, unklare Zuordnungen erkennen und den Bericht direkt am Einsatz nachtragen. [#670](https://github.com/besart951/clinks/issues/670)
 - [x] Spitex · Beobachtung, Massnahme und Verlauf am Cursor in Pflegeberichte einfügen, im Entwurf korrigieren und erst beim Speichern übernehmen. [#675](https://github.com/besart951/clinks/issues/675)
@@ -109,6 +111,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 
 - [x] Persönliche und bezahlte Medienrechte pro Fassung, Zeitfenster und Fachbereich verwalten. [#228](https://github.com/besart951/clinks/issues/228)
 - [x] Spitex-Startseite mit gut lesbaren Einsatzdetails, einheitlichen Kartentiteln und dauerhaft ausblendbarer Einrichtung. [#619](https://github.com/besart951/clinks/issues/619)
+- [x] Start · Offene Spitex-Abrechnung je Klient mit Anzahl und direktem Aufruf der erledigten Einsätze für berechtigte Personen. [#680](https://github.com/besart951/clinks/issues/680)
 
 ## Goal and guardrails
 

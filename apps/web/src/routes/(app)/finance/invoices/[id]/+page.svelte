@@ -50,6 +50,7 @@
 	let confirm = $state<ConfirmRequest | null>(null);
 
 	onMount(() => model.resource.connect());
+	onMount(() => model.day.connect());
 
 	function openPayment() {
 		paymentAmount = ((model.totals?.balance ?? 0) / 100).toFixed(2);

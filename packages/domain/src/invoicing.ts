@@ -83,11 +83,11 @@ export function servicePeriod(dates: readonly CalendarDate[], fallback: Calendar
 
 /** The reminder an invoice can get next, and since when it is due; null when none is left or nothing is owed. */
 export function nextReminder(
-	invoice: Pick<Invoice, 'status' | 'dueDate' | 'reminderLevel' | 'reminders' | 'lines' | 'payments'>,
+	invoice: Pick<Invoice, 'kind' | 'status' | 'dueDate' | 'reminderLevel' | 'reminders' | 'lines' | 'payments'>,
 	settings: Pick<InvoiceSettings, 'reminders'>,
 	today: CalendarDate,
 ) {
-	if (invoice.status === 'draft' || invoice.status === 'cancelled') return null;
+	if (invoice.kind === 'credit_note' || invoice.status === 'draft' || invoice.status === 'cancelled') return null;
 	if (invoiceTotals(invoice).balance <= 0) return null;
 	const sent = Math.max(invoice.reminders.length, invoice.reminderLevel);
 	const step = settings.reminders[sent];

@@ -290,6 +290,43 @@ describe('sending', () => {
 });
 
 describe('reminders', () => {
+	it('rejects a reminder for a past-dated credit note before archiving or sending', async () => {
+		const { id: partyId, ops } = personPartyOps();
+		const id = uuid();
+		const saved = await call('POST', '/sync/write', {
+			ops: [
+				...ops,
+				{
+					op: 'PUT',
+					table: 'invoices',
+					id,
+					data: invoiceRow(partyId, {
+						kind: 'credit_note',
+						status: 'open',
+						issue_date: '2026-01-05',
+						due_date: '2026-02-04',
+					}),
+				},
+			],
+		});
+		assert.equal(saved.status, 200, JSON.stringify(saved.body));
+		const path = `/finance/invoices/${id}`;
+		const delivery = { to: 'lea@example.ch', method: 'attachment' };
+		const other = await api.administrator('other-credit@example.ch', 'Andere Praxis');
+		const refused = await other.browser.call('POST', path + '/remind', { token: other.token, body: delivery });
+		assert.equal(refused.status, 404);
+		const result = await call('POST', path + '/remind', delivery);
+		assert.equal(result.status, 400);
+		assert.equal(result.body.error.code, 'error.ws.reminder_none');
+		assert.deepEqual((await call('GET', path + '/sends')).body, []);
+		const row = await api.owner
+			.selectFrom('invoices')
+			.select(['reminderLevel', 'reminders'])
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow();
+		assert.equal(row.reminderLevel, 0);
+		assert.deepEqual(row.reminders, []);
+	});
 	it('sends the next level once it is due, archives its PDF and records the fee', async () => {
 		const settings = {
 			paymentTermDays: 30,

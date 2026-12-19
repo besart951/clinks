@@ -6178,6 +6178,42 @@
         "de-CH": "Zur Suche und zu den Filtern",
         "en-US": "Back to search and filters"
       },
+      "ui.ws.finance.days_late": {
+        "de-CH": "{count} Tage Verzug",
+        "en-US": "{count} days overdue"
+      },
+      "ui.ws.finance.day_late": {
+        "de-CH": "1 Tag Verzug",
+        "en-US": "1 day overdue"
+      },
+      "ui.ws.finance.due_delay": {
+        "de-CH": "Fällig · Verzug",
+        "en-US": "Due · Days late"
+      },
+      "ui.ws.finance.order": {
+        "de-CH": "Rechnungen sortieren",
+        "en-US": "Sort invoices"
+      },
+      "ui.ws.finance.order.number_desc": {
+        "de-CH": "Höchste Nummer zuerst",
+        "en-US": "Highest number first"
+      },
+      "ui.ws.finance.order.number_asc": {
+        "de-CH": "Tiefste Nummer zuerst",
+        "en-US": "Lowest number first"
+      },
+      "ui.ws.finance.order.longest": {
+        "de-CH": "Längster Verzug zuerst",
+        "en-US": "Most overdue first"
+      },
+      "ui.ws.finance.order.shortest": {
+        "de-CH": "Kürzester Verzug zuerst",
+        "en-US": "Least overdue first"
+      },
+      "ui.ws.insights.single_day": {
+        "de-CH": "1 Tag",
+        "en-US": "1 day"
+      },
       "ui.ws.finance.search": {
         "de-CH": "Nummer oder Kontakt",
         "en-US": "Number or contact"
@@ -8401,6 +8437,10 @@
       "ui.ws.dashboard.group_visit": {
         "de-CH": "Einsätze ohne Zuteilung: {count}",
         "en-US": "Unassigned visits: {count}"
+      },
+      "ui.ws.dashboard.visits_to_bill": {
+        "de-CH": "Noch zu verrechnen · {visits}",
+        "en-US": "Unbilled · {visits}"
       },
       "ui.ws.dashboard.group_billing": {
         "de-CH": "Patient:innen mit nicht verrechneten Terminen: {count}",

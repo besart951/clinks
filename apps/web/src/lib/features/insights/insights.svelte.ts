@@ -1,4 +1,4 @@
-import { addDays, isoWeek, today } from '@clinks/domain/dates';
+import { addDays, isoWeek } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
 import {
 	change,
@@ -54,8 +54,8 @@ type InsightData = {
  */
 export class Insights {
 	readonly resource: Resource<InsightData>;
-	kind = $state<InsightPeriod>('month');
 	readonly day: TenantDay;
+	kind = $state<InsightPeriod>('month');
 	anchor = $state<CalendarDate | null>(null);
 	#workspace: Workspace;
 
@@ -110,11 +110,11 @@ export class Insights {
 	}
 
 	get receivables() {
-		return receivablesByAge(this.#invoices, today());
+		return receivablesByAge(this.#invoices, this.day.value);
 	}
 
 	get overdue() {
-		return overdue(this.#invoices, today()).map((row) => ({
+		return overdue(this.#invoices, this.day.value).map((row) => ({
 			...row,
 			name: this.resource.data?.names.get(row.invoice.partyId) ?? '',
 		}));

@@ -72,6 +72,24 @@ describe('Spitex report builder', () => {
 		expect(document.note).toBe('ui.ws.spitex.report.draft');
 	});
 
+	it('prints the selected day with the same activity as the visit card and a fallback location', () => {
+		const day = { ...choice('tour', new Set(['ruth'])), span: 'day' as const };
+		const [tour] = builder.document(day, data, 'Spitex').tables;
+		expect(tour.heading).toBe('Ruth Gerber');
+		expect(tour.rows).toHaveLength(1);
+		expect(tour.rows[0].slice(3, 6)).toEqual([
+			'Anna Meier\n032 000 00 00',
+			'Bahnhofstrasse 5, 2502 Biel',
+			'ui.ws.spitex.service.basic_care · Besuch',
+		]);
+		const noAddress = {
+			...data,
+			visits: data.visits.map((visit) => ({ ...visit, location: 'Treffpunkt Eingang Süd' })),
+			clients: [],
+		};
+		expect(builder.document(day, noAddress, 'Spitex').tables[0].rows[0][4]).toBe('Treffpunkt Eingang Süd');
+	});
+
 	it('shows open visits in the team grid only when everyone is printed', () => {
 		const everyone = builder.document(choice('grid'), data, 'Spitex').tables[0];
 		expect(everyone.rows.map((row) => row[0])).toEqual(['Fatma Yilmaz', 'Ruth Gerber', 'ui.ws.spitex.report.open']);
