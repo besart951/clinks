@@ -1,4 +1,11 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import CircleHelp from '@lucide/svelte/icons/circle-help';
+	import LifeBuoy from '@lucide/svelte/icons/life-buoy';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import History from '@lucide/svelte/icons/history';
+
 	import { page } from '$app/state';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
@@ -25,24 +32,53 @@
 
 <PageHeader title={workspace.t('ui.ws.help.title')} />
 <Tabs.Root value={tab} onValueChange={(value) => setQuery(page.url, { tab: value === 'help' ? null : value })}>
-	<Tabs.List class="mb-4">
-		<Tabs.Trigger value="help">{workspace.t('ui.ws.help.faq')}</Tabs.Trigger>
-		<Tabs.Trigger value="changelog">{workspace.t('ui.ws.help.changelog')}</Tabs.Trigger>
-		<Tabs.Trigger value="legal">{workspace.t('ui.ws.help.legal')}</Tabs.Trigger>
+	<Tabs.List class="mb-4 max-w-full group-data-horizontal/tabs:h-auto max-sm:w-full">
+		<Tabs.Trigger
+			class="min-h-8 max-sm:h-auto max-sm:flex-auto max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal"
+			value="help"
+		>
+			{workspace.t('ui.ws.help.faq')}
+		</Tabs.Trigger>
+		<Tabs.Trigger
+			class="min-h-8 max-sm:h-auto max-sm:flex-auto max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal"
+			value="changelog"
+		>
+			{workspace.t('ui.ws.help.changelog')}
+		</Tabs.Trigger>
+		<Tabs.Trigger
+			class="min-h-8 max-sm:h-auto max-sm:flex-auto max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal"
+			value="legal"
+		>
+			{workspace.t('ui.ws.help.legal')}
+		</Tabs.Trigger>
 	</Tabs.List>
 	<Tabs.Content value="help">
-		<div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
-			<div class="space-y-2">
+		<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+			<section aria-labelledby="faq-heading" class="bg-card min-w-0 divide-y rounded-[var(--detail-radius)] border">
+				<h2 id="faq-heading" class="flex items-center gap-2 px-3 py-2 text-sm font-semibold">
+					<CircleHelp class="text-muted-foreground size-4" aria-hidden="true" />{workspace.t('ui.ws.help.faq')}
+				</h2>
 				{#each questions as question (question)}
-					<details class="group rounded-xl border px-4 py-3">
-						<summary class="cursor-pointer list-none font-medium">{workspace.t(`ui.ws.help.q_${question}`)}</summary>
-						<p class="text-muted-foreground mt-2 text-sm">{workspace.t(`ui.ws.help.a_${question}`)}</p>
+					<details class="group text-sm wrap-anywhere">
+						<summary
+							class="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-medium focus-visible:ring-2 focus-visible:ring-inset"
+						>
+							{workspace.t(`ui.ws.help.q_${question}`)}<ChevronDown
+								class="text-muted-foreground size-4 shrink-0 group-open:rotate-180"
+								aria-hidden="true"
+							/>
+						</summary>
+						<p class="text-muted-foreground px-3 pb-3 text-sm leading-relaxed">
+							{workspace.t(`ui.ws.help.a_${question}`)}
+						</p>
 					</details>
 				{/each}
-			</div>
-			<Card.Root class="h-fit">
+			</section>
+			<Card.Root class="h-fit gap-3 rounded-[var(--detail-radius)] py-3">
 				<Card.Header>
-					<Card.Title>{workspace.t('ui.ws.help.contact')}</Card.Title>
+					<Card.Title class="flex items-center gap-2 text-sm">
+						<LifeBuoy class="text-muted-foreground size-4" aria-hidden="true" />{workspace.t('ui.ws.help.contact')}
+					</Card.Title>
 					<Card.Description class="[overflow-wrap:anywhere]">
 						{supportEmail || workspace.t('ui.ws.help.contact_admin')}
 					</Card.Description>
@@ -58,8 +94,9 @@
 	<Tabs.Content value="changelog">
 		<ol class="space-y-4">
 			{#each releases as release (release.version)}
-				<li class="rounded-xl border p-4">
-					<p class="font-semibold">
+				<li class="bg-card rounded-[var(--detail-radius)] border p-3">
+					<p class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+						<History class="text-muted-foreground size-4" aria-hidden="true" />
 						{workspace.t('ui.ws.help.version', { version: release.version })}
 						<span class="text-muted-foreground text-sm font-normal">· {workspace.i18n.date(release.date)}</span>
 					</p>
@@ -73,16 +110,20 @@
 	<Tabs.Content value="legal">
 		<div class="grid gap-4 lg:grid-cols-2">
 			<Card.Root>
-				<Card.Header><Card.Title>{workspace.t('ui.ws.help.terms')}</Card.Title></Card.Header><Card.Content
-					class="text-muted-foreground text-sm"
-				>
+				<Card.Header>
+					<Card.Title class="flex items-center gap-2">
+						<FileText class="text-muted-foreground size-4" aria-hidden="true" />{workspace.t('ui.ws.help.terms')}
+					</Card.Title>
+				</Card.Header><Card.Content class="text-muted-foreground text-sm">
 					{workspace.t('ui.ws.help.terms_text')}
 				</Card.Content>
 			</Card.Root>
 			<Card.Root>
-				<Card.Header><Card.Title>{workspace.t('ui.ws.help.privacy')}</Card.Title></Card.Header><Card.Content
-					class="text-muted-foreground text-sm"
-				>
+				<Card.Header>
+					<Card.Title class="flex items-center gap-2">
+						<ShieldCheck class="text-muted-foreground size-4" aria-hidden="true" />{workspace.t('ui.ws.help.privacy')}
+					</Card.Title>
+				</Card.Header><Card.Content class="text-muted-foreground text-sm">
 					{workspace.t('ui.ws.help.privacy_text')}
 				</Card.Content>
 			</Card.Root>

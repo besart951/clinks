@@ -4002,6 +4002,10 @@
         "de-CH": "Dateien hierher ziehen oder klicken (max. 1 MB)",
         "en-US": "Drop files here or click (max. 1 MB)"
       },
+      "ui.ws.activity.no_matches": {
+        "de-CH": "Für diese Suche oder Auswahl gibt es keine Einträge.",
+        "en-US": "No entries match the current search or filters."
+      },
       "ui.ws.activity.empty": {
         "de-CH": "Noch keine Aktivität.",
         "en-US": "No activity yet."
