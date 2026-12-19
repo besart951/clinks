@@ -1,3 +1,4 @@
+import { monthBudget } from '@clinks/domain/care-budget';
 import {
 	billableMinutes,
 	klvCategories,
@@ -182,7 +183,12 @@ export class VisitServices {
 }
 
 /** A client's month in the planner's overview. */
-export type ClientMonthRow = ClientMonth & { name: string; closed: CareMonth | null; needsReason: boolean };
+export type ClientMonthRow = ClientMonth & {
+	budget: ReturnType<typeof monthBudget>;
+	name: string;
+	closed: CareMonth | null;
+	needsReason: boolean;
+};
 
 /** Spitex › Leistungen: a month of recorded services against the orders, closed per client. */
 export class CareMonths {
@@ -219,6 +225,7 @@ export class CareMonths {
 				name: names.get(row.partyId) ?? '',
 				closed: data.months.find((m) => m.partyId === row.partyId && m.month === this.month) ?? null,
 				needsReason: needsReason(row),
+				budget: monthBudget(row),
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name));
 	});
