@@ -69,3 +69,43 @@ test(
 		await expect(page).toHaveURL(/#\/login$/);
 	},
 );
+test(
+	'keeps registration feedback in the selected language without resetting the form',
+	{ tag: '@auth' },
+	async ({ page }) => {
+		await page.goto('/#/signup');
+		const password = page.locator('#password');
+		const terms = page.getByRole('checkbox');
+		await page.getByLabel('Vorname').fill('Lea');
+		await page.getByLabel('Nachname').fill('Beispiel');
+		await page.getByLabel('E-Mail-Adresse').fill('lea@example.org');
+		await password.fill('kurz');
+		await password.press('Tab');
+		await expect(password).toHaveAccessibleDescription(/Zu kurz/);
+
+		await page
+			.getByRole('button', { name: /^Sprachen/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: 'English' }).click();
+		await expect(password).toHaveAccessibleDescription(/Too short/);
+		await expect(password).toHaveValue('kurz');
+		await expect(password).toHaveAttribute('aria-invalid', 'true');
+		await password.fill('PasswortBeispiel2026!');
+		await expect(password).toHaveAttribute('aria-invalid', 'false');
+		await expect(password).not.toHaveAccessibleDescription(/Too short/);
+		await page.getByRole('button', { name: 'Create account' }).click();
+		await expect(terms).toHaveAccessibleDescription(/Please accept/);
+
+		await page
+			.getByRole('button', { name: /^Languages/ })
+			.first()
+			.click();
+		await page.getByRole('menuitemradio', { name: /Deutsch/ }).click();
+		await expect(terms).toHaveAccessibleDescription(/Bitte akzeptiere/);
+		await expect(password).toHaveValue('PasswortBeispiel2026!');
+		await terms.click();
+		await expect(terms).not.toHaveAccessibleDescription(/Bitte akzeptiere/);
+		await expect(page).toHaveURL(/#\/signup$/);
+	},
+);
