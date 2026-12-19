@@ -1,9 +1,10 @@
 <script lang="ts">
 	import Video from '@lucide/svelte/icons/video';
 	import ListVideo from '@lucide/svelte/icons/list-video';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	import { actionBar } from '@clinks/ui/kit/action-bar';
-	import { href } from '#lib/navigation';
+	import EditorialBlock from './EditorialBlock.svelte';
 	import { untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Globe from '@lucide/svelte/icons/globe';
@@ -45,8 +46,7 @@
 	const workspace = useWorkspace();
 	let draft = $state<EditorialDetails>(untrack(() => structuredClone($state.snapshot(entry.initial))));
 	let error = $state(''),
-		busy = $state(false),
-		affected = $state<Awaited<ReturnType<typeof workspace.mediaEditorial.affected>> | null>(null);
+		busy = $state(false);
 	const dirty = $derived(!record || JSON.stringify(draft) !== JSON.stringify(record.draft));
 	/** Who may publish but not edit reads the draft as text, not as a locked form. */
 	const canEdit = $derived(fieldMode(workspace.session, mediaPermission(scope, 'edit')) === 'edit'),
@@ -186,9 +186,10 @@
 						</div>{/if}
 					{#if kind === 'video'}<details class="group min-w-0">
 							<summary
-								class="text-muted-foreground hover:text-foreground w-fit cursor-pointer list-none text-xs font-medium [&::-webkit-details-marker]:hidden"
+								class="text-muted-foreground hover:text-foreground flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium [&::-webkit-details-marker]:hidden"
 							>
-								+ {workspace.t('ui.ws.editorial.captions')}
+								<ChevronRight aria-hidden="true" class="size-4 shrink-0 group-open:rotate-90" />
+								{workspace.t('ui.ws.editorial.captions')}
 							</summary>
 							<label for="{uid}-captions" class="sr-only">{workspace.t('ui.ws.editorial.captions')}</label>
 							<Textarea
@@ -212,47 +213,6 @@
 		</fieldset>{:else}<div class="grid min-w-0 gap-4 p-3 sm:p-4">
 			<EditorialValues {scope} {kind} {draft} {index} />
 			<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
-		</div>{/if}
-	{#if record && affected !== null && !record.blocked}<div
-			class="border-destructive/30 bg-destructive/5 mx-3 mb-3 grid gap-2 rounded-xl border p-3 text-sm sm:mx-4"
-			role="group"
-			aria-label={workspace.t('ui.ws.editorial.confirm_block')}
-		>
-			<p>{workspace.t('ui.ws.editorial.affected', { count: affected.count })}</p>
-			{#each affected.links as l (l.planId)}<a
-					class="underline"
-					href={href('/' + (scope === 'physio' ? 'physio' : 'team') + '/' + l.recipientId + '?mediaPlan=' + l.planId)}
-				>
-					{workspace.t('ui.ws.media_plan.open_plan', {
-						number: l.planId.slice(-8),
-						date: workspace.i18n.date(l.through),
-					})}
-				</a>{/each}
-			<p>{workspace.t('ui.ws.offers.withdrawal', { offers: affected.offers, paid: affected.paid })}</p>
-			<div class="flex flex-wrap gap-2">
-				<Button
-					type="button"
-					variant="destructive"
-					size="sm"
-					disabled={busy}
-					onclick={() =>
-						act(async () => {
-							if (record) await done(await workspace.mediaEditorial.block(scope, kind, id, record.revision, true));
-						})}
-				>
-					{workspace.t('ui.ws.editorial.confirm_block')}
-				</Button>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					onclick={() => {
-						affected = null;
-					}}
-				>
-					{workspace.t('ui.ws.cancel')}
-				</Button>
-			</div>
 		</div>{/if}
 	<div
 		{@attach actionBar}
@@ -281,19 +241,7 @@
 						{workspace.t('ui.ws.editorial.unblock')}
 					</Button>
 				{:else if record.currentVersionId}
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						class="text-destructive hover:text-destructive"
-						disabled={busy || dirty}
-						onclick={() =>
-							act(async () => {
-								affected = await workspace.mediaEditorial.affected(scope, kind, id);
-							})}
-					>
-						{workspace.t('ui.ws.editorial.block')}
-					</Button>
+					<EditorialBlock {entry} disabled={busy || dirty} {done} />
 				{/if}{/if}
 			{#if canEdit && dirty && record}<Button
 					type="button"

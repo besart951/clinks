@@ -48,6 +48,15 @@ test(
 				}),
 			)
 			.toEqual({ lifted: true, covers: false });
+		await page.setViewportSize({ width: 390, height: 844 });
+		const captions = page.locator('summary', { hasText: 'Untertitel (WebVTT)' });
+		await captions.evaluate((row) => row.scrollIntoView({ block: 'center' }));
+		expect((await captions.boundingBox())?.height).toBeGreaterThanOrEqual(32);
+		await captions.tap();
+		const field = page.getByLabel('Untertitel (WebVTT)');
+		await expect(field).toBeVisible();
+		await captions.press('Space');
+		await expect(field).toBeHidden();
 		await page.setViewportSize(viewport);
 		const title = page.getByLabel('Titel', { exact: true });
 		const longTitle = 'Beweglichkeit mit besonders ausführlicher Übungsanleitung für den Alltag zu Hause';
@@ -118,9 +127,24 @@ test(
 		await page.getByRole('button', { name: /Übungsfolge/ }).click();
 		await expect(rows.first()).toContainText(longTitle);
 		await expect(rows.first().getByLabel('Pause danach (Sekunden)')).toHaveValue('15');
-		await page.getByRole('button', { name: 'Fachlich sperren' }).click();
-		await expect(page.getByText('Aktive Pläne', { exact: false })).toBeVisible();
-		await page.getByRole('button', { name: 'Alle Fassungen sperren' }).click();
+		const block = page.getByRole('button', { name: 'Fachlich sperren' });
+		const dialog = page.getByRole('dialog', { name: 'Alle Fassungen sperren' });
+		const confirm = dialog.getByRole('button', { name: 'Alle Fassungen sperren' });
+		await page.setViewportSize({ width: 320, height: 700 });
+		await block.tap();
+		await expect(dialog.getByText(/Aktive Pläne/)).toBeVisible();
+		const cancel = dialog.getByRole('button', { name: 'Abbrechen' });
+		await expect(cancel).toBeFocused();
+		const height = await confirm.evaluate((button) => parseFloat(getComputedStyle(button).height));
+		expect(height).toBeGreaterThanOrEqual(40);
+		expect(await cancel.evaluate((button) => parseFloat(getComputedStyle(button).height))).toBe(height);
+		await expect(confirm).toBeInViewport({ ratio: 1 });
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(block).toBeFocused();
+		await block.press('Enter');
+		await expect(confirm).toBeEnabled();
+		await confirm.tap();
 		await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
 	},
 );
