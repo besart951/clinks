@@ -11367,8 +11367,12 @@
         "en-US": "Week: {time} h"
       },
       "ui.ws.spitex.day_total": {
-        "de-CH": "Geplante Zeit aller Mitarbeitenden an diesem Tag",
-        "en-US": "Planned time of all staff on this day"
+        "de-CH": "Tagessumme der angezeigten Einsätze",
+        "en-US": "Daily total for visible visits"
+      },
+      "ui.ws.spitex.day_open": {
+        "de-CH": "davon {count} offen",
+        "en-US": "{count} unassigned"
       },
       "ui.ws.spitex.show_open_visits": {
         "de-CH": "Offene Einsätze einblenden",

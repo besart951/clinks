@@ -1,3 +1,24 @@
+import type { Appointment } from '@clinks/domain/appointments';
+import { minutesBetween, toCalendarDate } from '@clinks/domain/dates';
+import type { CalendarDate } from '@clinks/domain/records';
+
+/** As in the grid, an overnight visit belongs to the day it starts on, with its full duration. */
+export function visitsOn<T extends Pick<Appointment, 'start' | 'status'>>(visits: readonly T[], date: CalendarDate) {
+	return visits.filter((row) => row.status !== 'cancelled' && toCalendarDate(row.start) === date);
+}
+
+/** Count a visit just once if its source and destination are both present during a move. */
+export function tourTotal(visits: readonly Pick<Appointment, 'id' | 'start' | 'end' | 'assigneeId'>[]) {
+	const unique = new Map(visits.map((visit) => [visit.id, visit]));
+	let minutes = 0;
+	let open = 0;
+	for (const visit of unique.values()) {
+		minutes += minutesBetween(visit.start, visit.end);
+		if (visit.assigneeId === null) open++;
+	}
+	return { count: unique.size, minutes, open };
+}
+
 /** A full working day: the end of a person's load bar. */
 export const dayTargetMinutes = 8 * 60;
 /** Beyond this a day counts as overbooked and shows in red. */

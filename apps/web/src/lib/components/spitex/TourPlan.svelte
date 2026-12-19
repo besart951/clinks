@@ -38,7 +38,7 @@
 	import type { Party } from '@clinks/domain/party';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
-	import { workHours, visitCount } from '#lib/features/spitex/load';
+	import { tourTotal, workHours, visitCount } from '#lib/features/spitex/load';
 	import { PlanLayout, labelLimits, openRowLimits } from '#lib/features/spitex/plan-layout.svelte';
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import * as Tooltip from '@clinks/ui/components/ui/tooltip';
@@ -157,6 +157,9 @@
 		})),
 	]);
 
+	// The first column already contains all open visits, even when the side list is collapsed.
+	const total = $derived(tourTotal(columns.flatMap((column) => column.appointments)));
+
 	/** «4:45 h geplant»: read out with each row, so the day's load is heard where the visits are. */
 	function dayLoadText(userId: UserId) {
 		const minutes = model.minutesFor(userId, model.date);
@@ -180,7 +183,7 @@
 			<span class="uppercase">{tourDayName(workspace.i18n, model.date)}</span>
 		{/if}
 		<span class="shrink-0 tabular-nums" title={workspace.t('ui.ws.spitex.day_total')}>
-			{workHours(model.dayMinutes)} h
+			{workHours(total.minutes)} h
 		</span>
 	</div>
 {/snippet}
@@ -266,6 +269,13 @@
 	</CalendarToolbar>
 
 	<AsyncView resource={model.resource} skeleton="detail">
+		<p role="status" aria-label={workspace.t('ui.ws.spitex.day_total')} class="mb-2 text-sm tabular-nums">
+			<strong class="font-semibold">{visitCount(workspace, total.count)}</strong>
+			<span class="text-muted-foreground">
+				· {workspace.t('ui.ws.spitex.day_load', { time: workHours(total.minutes) })}
+				· {workspace.t('ui.ws.spitex.day_open', { count: total.open })}
+			</span>
+		</p>
 		<VisitBoard count={model.open.length}>
 			{#snippet visits(toggleControl)}
 				<Card.Root size="sm" class="group/open h-fit">
