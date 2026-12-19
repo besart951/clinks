@@ -42,9 +42,12 @@
 	const openedRow = $derived(rows.find((row) => row.person.id === opened) ?? null);
 
 	async function act(action: () => Promise<unknown>) {
+		if (busy) return;
 		busy = true;
 		try {
-			await action();
+			await workspace.run(action);
+			// The change notification starts a background read. Keep stale week actions disabled until the list catches up.
+			await model.resource.reload(true);
 		} finally {
 			busy = false;
 		}

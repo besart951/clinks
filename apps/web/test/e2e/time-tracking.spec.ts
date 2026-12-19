@@ -191,3 +191,77 @@ test(
 		await expect(page.getByRole('button', { name: /Lohnexport|freigeben/ })).toHaveCount(0);
 	},
 );
+
+test(
+	'keeps approved payroll values together and matches the preview to the selected export columns',
+	{ tag: '@time' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/time');
+		await page.getByRole('radio', { name: /^Team/ }).click();
+		await page.getByRole('button', { name: 'Vorherige Woche' }).click();
+		await page.getByRole('button', { name: /Alle eingereichten freigeben/ }).click();
+		await expect(page.getByRole('button', { name: /freigeben$/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Lohnexport' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Lohnexport' });
+		const preview = sheet.getByRole('region', { name: /Vorschau/ });
+		await sheet.getByRole('button', { name: 'Nächster Monat' }).click();
+		const row = preview.locator('tbody tr').filter({ hasText: 'Sandra Roth' });
+		await expect(row).toContainText('+0:43');
+		await expect(row.locator('td')).toHaveCount(7);
+		const values = await row.locator('td').allInnerTexts();
+		for (const width of [390, 320, 720, 740, 768, 1440]) {
+			await page.setViewportSize({ width, height: width === 720 ? 450 : 844 });
+			await expect.poll(() => preview.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+			await expect.poll(() => preview.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+			await expect(row.locator('td')).toHaveCount(values.length);
+			const brokenValues = await row.locator('td').evaluateAll((cells) =>
+				cells
+					.filter((cell) => {
+						const range = document.createRange();
+						range.selectNodeContents(cell.lastChild!);
+						return range.getClientRects().length > 1;
+					})
+					.map((cell) => cell.textContent),
+			);
+			expect(brokenValues, String(width)).toEqual([]);
+			for (const [index, value] of values.entries()) await expect(row.locator('td').nth(index)).toContainText(value);
+			await preview.locator('tbody tr').last().scrollIntoViewIfNeeded();
+			await expect(preview.locator('tbody tr').last()).toBeInViewport();
+			await expect(sheet.getByRole('button', { name: 'CSV herunterladen' })).toBeInViewport();
+		}
+		await page.setViewportSize({ width: 320, height: 844 });
+		await expect(row.getByText('Weiterbildung (Tage)')).toBeVisible();
+		await expect(row.getByText('Spesen (CHF)')).toBeVisible();
+		await sheet.getByRole('checkbox', { name: 'Spesen' }).press('Space');
+		await expect(row.getByText('Spesen (CHF)')).toHaveCount(0);
+		await expect(row.locator('td')).toHaveCount(6);
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+	},
+);
+
+test('approves consecutive weeks once each while the list refreshes slowly', { tag: '@time' }, async ({ page }) => {
+	const errors: Error[] = [];
+	page.on('pageerror', (error) => errors.push(error));
+	await signIn(page);
+	await page.evaluate(() =>
+		localStorage.setItem(
+			'clinks.workspace.network',
+			JSON.stringify({ minLatency: 350, maxLatency: 350, failureRate: 0, simulateOffline: false }),
+		),
+	);
+	await page.reload();
+	await expect(page.getByRole('main').getByRole('heading', { level: 1 }).first()).toBeVisible();
+	await page.goto('/#/time');
+	await page.getByRole('radio', { name: /^Team/ }).click();
+	await page.getByRole('button', { name: 'Vorherige Woche' }).click();
+	const approvals = page.getByRole('button', { name: /freigeben$/ });
+	await expect(approvals.first()).toBeEnabled();
+	const submitted = await approvals.count();
+	expect(submitted).toBeGreaterThan(1);
+	for (let i = 0; i < submitted; i++) await approvals.first().click();
+	await expect(approvals).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Alle eingereichten freigeben/ })).toBeDisabled();
+	expect(errors).toEqual([]);
+});
