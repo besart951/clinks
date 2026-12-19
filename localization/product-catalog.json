@@ -8750,6 +8750,22 @@
         "de-CH": "Abrechnungsart",
         "en-US": "Billing mode"
       },
+      "ui.ws.client_check.title": {
+        "de-CH": "Akte ergänzen",
+        "en-US": "Complete file"
+      },
+      "ui.ws.client_check.progress": {
+        "de-CH": "{done} von {total} erfasst",
+        "en-US": "{done} of {total} complete"
+      },
+      "ui.ws.client_check.contact": {
+        "de-CH": "Telefon oder E-Mail",
+        "en-US": "Phone or email"
+      },
+      "ui.ws.client_check.order": {
+        "de-CH": "Verordnung für {date}",
+        "en-US": "Order for {date}"
+      },
       "ui.ws.client_check.insurance": {
         "de-CH": "Fehlende Versicherungsangaben",
         "en-US": "Missing insurance details"

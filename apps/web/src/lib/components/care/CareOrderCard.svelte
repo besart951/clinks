@@ -4,22 +4,21 @@
 	import { onMount } from 'svelte';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import { addDays } from '@clinks/domain/dates';
-	import type { PartyId } from '@clinks/domain/ids';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import CareOrderStatus from './CareOrderStatus.svelte';
 	import type { CareOrder } from '@clinks/domain/care-services';
-	import { CareOrders, klvCategoryLabels, type CareOrderInput } from '#lib/features/care/care-services.svelte';
+	import { type CareOrders, klvCategoryLabels, type CareOrderInput } from '#lib/features/care/care-services.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import CareOrderForm from './CareOrderForm.svelte';
 
 	/** The client's physician's order in force, with its monthly minutes, and its editor for planners. */
-	let { partyId }: { partyId: PartyId } = $props();
+	let { model }: { model: CareOrders } = $props();
 	const workspace = useWorkspace();
-	// svelte-ignore state_referenced_locally
-	const model = new CareOrders(workspace, partyId);
+
 	const order = $derived(model.current.order);
 	const initialSync = $derived(workspace.sync && !workspace.sync.lastSyncedAt);
 	let editing = $state(false);

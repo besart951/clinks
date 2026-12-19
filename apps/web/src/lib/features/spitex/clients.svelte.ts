@@ -1,3 +1,4 @@
+import { CareOrders } from '../care/care-services.svelte.ts';
 import { billingLink, clientInsurance, linkedPayers, type InsuranceField } from '@clinks/domain/client-insurance';
 import type { TenantId } from '@clinks/domain/ids';
 import { orderReview, type OrderReview } from '@clinks/domain/care-order-window';
@@ -193,6 +194,7 @@ export class ClientsModel {
 
 /** A client's file: care documentation and visits. */
 export class ClientFileModel {
+	readonly orders: CareOrders;
 	readonly resource: Resource<{
 		client: PartyView;
 		status: ClientStatus;
@@ -208,6 +210,7 @@ export class ClientFileModel {
 	constructor(workspace: Workspace, id: PartyId) {
 		this.#workspace = workspace;
 		this.#id = id;
+		this.orders = new CareOrders(workspace, id);
 		this.resource = new Resource(
 			workspace.db,
 			[...partyTableNames, 'appointments', 'notes', 'visitNeeds'],
