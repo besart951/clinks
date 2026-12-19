@@ -1078,6 +1078,18 @@
         "de-CH": "{minutes} · {percent}",
         "en-US": "{minutes} · {percent}"
       },
+      "ui.ws.care.balance_threshold_met": {
+        "de-CH": "{level} % erreicht",
+        "en-US": "{level}% reached"
+      },
+      "ui.ws.care.balance_low": {
+        "de-CH": "Knapp",
+        "en-US": "Running low"
+      },
+      "ui.ws.care.balance_almost_used": {
+        "de-CH": "Fast ausgeschöpft",
+        "en-US": "Almost used up"
+      },
       "ui.ws.care.balance_usage": {
         "de-CH": "{used} von {ordered} Min.",
         "en-US": "{used} of {ordered} min"
