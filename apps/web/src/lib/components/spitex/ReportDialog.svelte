@@ -11,7 +11,9 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { reportSpans, reportTemplates } from '@clinks/domain/spitex-report';
-	import type { CalendarDate } from '@clinks/domain/records';
+	import { untrack } from 'svelte';
+	import type { UserId } from '@clinks/domain/ids';
+	import type { CalendarPeriod } from '#lib/features/calendar/calendar-period.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import { reportNames } from '#lib/features/spitex/report-names';
 	import { SpitexReportModel } from '#lib/features/spitex/report.svelte';
@@ -23,12 +25,27 @@
 	 */
 	let {
 		open = $bindable(false),
-		anchor,
-		people = [],
-		own = false,
-	}: { open: boolean; anchor: CalendarDate; people?: Person[]; own?: boolean } = $props();
+		period,
+		audience,
+	}: {
+		open: boolean;
+		period: CalendarPeriod;
+		audience: 'own' | { staff: Person[]; hidden: UserId[] };
+	} = $props();
 	const workspace = useWorkspace();
-	const model = $derived(open ? new SpitexReportModel(workspace, { anchor, own }) : null);
+	const own = $derived(audience === 'own');
+	const people = $derived(audience === 'own' ? [] : audience.staff);
+	// Take a snapshot on opening. A directory refresh must not reset edits to the export.
+	function startReport() {
+		const hidden = audience === 'own' ? [] : audience.hidden;
+		return new SpitexReportModel(workspace, {
+			anchor: period.anchor,
+			span: period.unit,
+			own,
+			chosen: hidden.length ? people.filter(({ id }) => !hidden.includes(id)).map(({ id }) => id) : undefined,
+		});
+	}
+	const model = $derived(open ? untrack(startReport) : null);
 	const icons = { tour: Route, grid: LayoutGrid, client: UserRound, hours: Clock };
 	/** Staff print their own tour and hours; the team grid and the client plans are for planners. */
 	const templates = $derived(

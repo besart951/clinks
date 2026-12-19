@@ -371,4 +371,4 @@
 </div>
 <ContactFormSheet bind:this={clientSheet} onSaved={(client, created) => created && planFirstVisit(client)} />
 
-<ReportDialog bind:open={reporting} anchor={model.date} people={people.people} />
+<ReportDialog bind:open={reporting} period={model.period} audience={{ staff, hidden: model.hiddenPeople }} />
