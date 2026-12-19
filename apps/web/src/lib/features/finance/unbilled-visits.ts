@@ -2,7 +2,7 @@ import type { Appointment } from '@clinks/domain/appointments';
 import { Resource } from '../../state/resource.svelte.ts';
 import { tenantZone } from '../../state/tenant-day.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
-import { appointmentCharge } from '@clinks/domain/billing-rates';
+import { occurredCare, estimatedAmount } from '@clinks/domain/insights';
 import type { CareMonth, VisitService } from '@clinks/domain/care-services';
 import type { Invoice } from '@clinks/domain/invoices';
 import { calendarDatesIn } from '@clinks/domain/spitex-release';
@@ -26,9 +26,7 @@ export function canReviewVisits(session: Pick<Session, 'can' | 'hasModule'>) {
 
 /** A subset of the editor's candidates. Only completed visits need attention on the dashboard. */
 export function unbilledVisit(row: Appointment, now: Date): row is ClientAppointment {
-	return (
-		row.kind === 'spitex' && row.status === 'done' && invoiceCandidate(row) && Date.parse(row.start) < now.getTime()
-	);
+	return row.kind === 'spitex' && invoiceCandidate(row) && occurredCare(row, now);
 }
 
 /** Oldest first. Names can coincide, so group by client ID. */
@@ -73,20 +71,13 @@ export function reviewVisits(data: {
 	);
 	const closed = new Set(data.months.filter((m) => m.partyId === data.partyId).map((m) => m.month.slice(0, 7)));
 	return data.appointments
-		.filter(
-			(a) =>
-				a.partyId === data.partyId &&
-				a.kind === 'spitex' &&
-				a.status === 'done' &&
-				Date.parse(a.start) < data.now.getTime(),
-		)
+		.filter((a) => a.partyId === data.partyId && a.kind === 'spitex' && occurredCare(a, data.now))
 		.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
 		.map((visit) => {
 			const day = date(visit.start);
 			const positions = services.get(visit.id) ?? [];
 			const minutes = positions.reduce((sum, s) => sum + s.minutes, 0);
 			const invoice = linked.get(visit.id) ?? (visit.billedInvoiceId ? byId.get(visit.billedInvoiceId) : undefined);
-			const { quantity, unitPrice } = appointmentCharge(visit);
 			const state = invoice || visit.billedInvoiceId ? 'linked' : positions.length ? 'ready' : 'missing';
 			return {
 				visit,
@@ -96,7 +87,7 @@ export function reviewVisits(data: {
 				invoice,
 				state,
 				closed: closed.has(day.slice(0, 7)),
-				estimate: Math.round(quantity * unitPrice),
+				estimate: estimatedAmount(visit),
 			};
 		});
 }

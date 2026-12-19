@@ -2610,7 +2610,7 @@ export const productDefaultTranslations = {
 	"ui.ws.insights.overview": "Zur Übersicht",
 	"ui.ws.insights.owed_detail": "Offene Beträge je Rechnung",
 	"ui.ws.insights.owed_empty": "Alle gestellten Rechnungen sind beglichen.",
-	"ui.ws.insights.pending_empty": "Alle berücksichtigten Termine sind verrechnet.",
+	"ui.ws.insights.pending_empty": "Alle berücksichtigten Termine sind einer Rechnung oder einem Entwurf zugeordnet.",
 	"ui.ws.insights.pending_title": "Unverrechnete Termine im Zeitraum",
 	"ui.ws.insights.period": "Zeitraum",
 	"ui.ws.insights.period_month": "Monat",

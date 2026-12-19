@@ -1415,8 +1415,8 @@
         "en-US": "Unbilled appointments in this period"
       },
       "ui.ws.insights.pending_empty": {
-        "de-CH": "Alle berücksichtigten Termine sind verrechnet.",
-        "en-US": "All included appointments are billed."
+        "de-CH": "Alle berücksichtigten Termine sind einer Rechnung oder einem Entwurf zugeordnet.",
+        "en-US": "All included appointments are linked to an invoice or draft."
       },
       "ui.ws.insights.single_visit": {
         "de-CH": "1 Termin",

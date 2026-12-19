@@ -243,6 +243,8 @@ describe('insights', () => {
 			appointment({ billedInvoiceId: 'i' as Appointment['billedInvoiceId'] }),
 			appointment({ status: 'cancelled' }),
 			appointment({ kind: 'meeting' }),
+			appointment({ kind: 'spitex', status: 'planned' }),
+			appointment({ status: 'confirmed' }),
 			appointment({ start: '2026-12-05T08:00:00.000Z', end: '2026-12-05T09:00:00.000Z' }),
 		];
 		expect(unbilled(rows, now)).toEqual({

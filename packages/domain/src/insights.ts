@@ -159,15 +159,13 @@ export function overdue(invoices: readonly Invoice[], today: CalendarDate): Over
 }
 
 export function occurredCare(appointment: Appointment, now: Date) {
-	return (
-		(appointment.kind === 'physio' || appointment.kind === 'spitex') &&
-		appointment.status !== 'cancelled' &&
-		appointment.partyId !== null &&
-		Date.parse(appointment.end) <= now.getTime()
-	);
+	if (appointment.status !== 'done' || appointment.partyId === null) return false;
+	// A visit may finish before its scheduled end. Use the same cut-off as the billing review.
+	if (appointment.kind === 'spitex') return Date.parse(appointment.start) < now.getTime();
+	return appointment.kind === 'physio' && Date.parse(appointment.end) <= now.getTime();
 }
 
-/** Both the total and the drill-down use this exact set, including the end-time cut-off. */
+/** Both the total and the drill-down use this exact set, including the time cut-off. */
 export function unbilledAppointments(appointments: readonly Appointment[], now: Date) {
 	return appointments.filter((row) => row.billedInvoiceId === null && occurredCare(row, now));
 }

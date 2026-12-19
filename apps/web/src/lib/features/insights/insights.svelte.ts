@@ -1,6 +1,7 @@
 import { addDays, isoWeek } from '@clinks/domain/dates';
 import { revenueByClient } from '@clinks/domain/client-revenue';
 import { currentDirectory, revenueDirectory, type RevenueDirectory } from './revenue-directory.ts';
+import { visitInvoices } from '../finance/unbilled-visits.ts';
 import { reportNames } from '../report-names.ts';
 import type { PartyId, UserId } from '@clinks/domain/ids';
 import {
@@ -213,12 +214,17 @@ export class Insights {
 	get hasAppointments() {
 		return this.#completed.length > 0;
 	}
+	// A reserved draft does not yet set billedInvoiceId on its appointments.
+	get #unreserved() {
+		const linked = visitInvoices(this.#invoices);
+		return this.#completed.filter((row) => !linked.has(row.id));
+	}
 	get unbilled() {
-		return unbilled(this.#completed, new Date(this.day.instant), this.#dateOf);
+		return unbilled(this.#unreserved, new Date(this.day.instant), this.#dateOf);
 	}
 	get pending() {
 		const names = this.#directory?.names;
-		return unbilledAppointments(this.#completed, new Date(this.day.instant))
+		return unbilledAppointments(this.#unreserved, new Date(this.day.instant))
 			.map((visit) => ({
 				visit,
 				name: visit.partyId ? names?.get(visit.partyId) : null,
