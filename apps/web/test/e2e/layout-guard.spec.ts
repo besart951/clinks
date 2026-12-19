@@ -174,6 +174,15 @@ const areas: Area[] = [
 			record('/spitex/clients', '/spitex/clients/'),
 			page('/spitex/services'),
 			closeMonths,
+			{
+				name: 'Spitex visit billing',
+				async open(tab) {
+					await goto(tab, '/dashboard');
+					await tab.locator('summary').filter({ hasText: 'Noch zu verrechnen' }).first().click();
+					await tab.getByRole('link', { name: 'Einsätze prüfen' }).first().click();
+					await expect(tab.getByRole('heading', { name: /Einsätze prüfen/ })).toBeVisible();
+				},
+			},
 			page('/spitex/time'),
 			missingReport,
 			page('/spitex/clients'),

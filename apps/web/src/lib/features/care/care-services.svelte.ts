@@ -188,6 +188,7 @@ export class VisitServices {
 
 /** A client's month in the planner's overview. */
 export type ClientMonthRow = ClientMonth & {
+	month: CalendarDate;
 	budget: ReturnType<typeof monthBudget>;
 	name: string;
 	closed: CareMonth | null;
@@ -226,6 +227,7 @@ export class CareMonths {
 		return monthSummary(data.orders, data.services, dates, this.month)
 			.map((row) => ({
 				...row,
+				month: this.month,
 				name: names.get(row.partyId) ?? '',
 				closed: data.months.find((m) => m.partyId === row.partyId && m.month === this.month) ?? null,
 				needsReason: needsReason(row),

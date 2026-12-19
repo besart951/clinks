@@ -14,6 +14,7 @@ function example(name: string, missing = false): ClientMonthRow {
 	};
 	return {
 		...month,
+		month: '2026-11-01',
 		partyId: name as PartyId,
 		name,
 		amount: 7582,

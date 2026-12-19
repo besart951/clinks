@@ -290,7 +290,7 @@ export class DashboardModel {
 				overdue: unpaid.filter((invoice) => daysOverdue(invoice, financeDay) > 0).length,
 			},
 			activity: activity.sort((left, right) => right.createdAt.localeCompare(left.createdAt)).slice(0, 8),
-			billing: reviewVisits ? visitsToBill(attention, now) : new Map(),
+			billing: reviewVisits ? visitsToBill(attention, now, invoices) : new Map(),
 			hints: dashboardHints({
 				financeDay,
 				invoices,

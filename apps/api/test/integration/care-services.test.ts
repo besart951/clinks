@@ -4,6 +4,7 @@ import { klvCategories } from '@clinks/domain/care-services';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
+import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -401,5 +402,76 @@ describe('Spitex services per visit', () => {
 			await api.owner.selectFrom('care_months').select('id').where('id', '=', attempt.id).executeTakeFirst(),
 			undefined,
 		);
+	});
+});
+
+describe('Spitex visit billing', () => {
+	const id = uuid();
+	const draft = (ids = [id], party = client) => ({
+		op: 'PUT',
+		table: 'invoices',
+		id: uuid(),
+		data: invoiceRow(party, { appointment_ids: JSON.stringify(ids) }),
+	});
+	const link = (invoiceId: string) => ({
+		op: 'PATCH',
+		table: 'appointments',
+		id,
+		data: { billed_invoice_id: invoiceId },
+	});
+
+	beforeAll(async () => {
+		const appointment = visit(id, '2026-12-10T08:00:00.000Z');
+		const response = await write(admin.token, [
+			{ ...appointment, data: { ...appointment.data, status: 'done' } },
+			service(id, staff.id),
+		]);
+		assert.equal(response.status, 200, JSON.stringify(response.body));
+	});
+
+	it('rejects missing evidence, a different client, insufficient roles and foreign visits', async () => {
+		const missing = visit(uuid(), '2026-12-11T07:00:00.000Z');
+		assert.equal((await write(admin.token, [{ ...missing, data: { ...missing.data, status: 'done' } }])).status, 200);
+		assert.equal((await write(admin.token, [draft([missing.id])])).status, 409);
+		const party = personPartyOps();
+		const result = await write(admin.token, party.ops);
+		assert.equal(result.status, 200, JSON.stringify(result.body));
+		assert.equal((await write(admin.token, [draft([id], party.id)])).status, 409);
+		assert.equal((await write(admin.token, [draft([id, id])])).status, 409);
+		assert.equal((await write(staff.token, [draft()])).status, 403);
+		const finance = await member('finance-only@example.ch', ['finance.write', 'finance.read', 'calendar.read']);
+		assert.equal((await write(finance.token, [draft()])).status, 403);
+		const outside = await api.administrator('foreign-office@example.ch', 'Office AG');
+		const remote = personPartyOps();
+		assert.equal((await write(outside.token, [...remote.ops, draft([id], remote.id)])).status, 400);
+	});
+
+	it('reserves a visit once across concurrent clients, releases on deletion and validates the backlink', async () => {
+		const requests = [draft(), draft()];
+		const responses = await Promise.all(requests.map((op) => write(admin.token, [op])));
+		assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409], JSON.stringify(responses.map((r) => r.body)));
+		const [saved] = await api.owner
+			.selectFrom('invoices')
+			.select('id')
+			.where(
+				'id',
+				'in',
+				requests.map((op) => op.id),
+			)
+			.execute();
+		assert.equal(saved.id, requests[responses.findIndex((r) => r.status === 200)].id);
+		assert.equal((await write(admin.token, [link(saved.id)])).status, 409);
+		assert.equal((await write(admin.token, [{ op: 'DELETE', table: 'invoices', id: saved.id }])).status, 200);
+		const next = draft();
+		assert.equal((await write(admin.token, [next])).status, 200);
+		const issued = await write(admin.token, [
+			{ op: 'PATCH', table: 'invoices', id: next.id, data: { status: 'open' } },
+			link(next.id),
+		]);
+		assert.equal(issued.status, 200, JSON.stringify(issued.body));
+		assert.equal((await write(admin.token, [draft()])).status, 409);
+		const unrelated = draft([]);
+		assert.equal((await write(admin.token, [unrelated])).status, 200);
+		assert.equal((await write(admin.token, [link(unrelated.id)])).status, 409);
 	});
 });

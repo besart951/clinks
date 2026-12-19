@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { visitReviewPath } from '#lib/features/finance/unbilled-visits';
 	import Banknote from '@lucide/svelte/icons/banknote';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { appointmentPath, headingOf } from '#lib/features/calendar/appointment-heading';
@@ -26,6 +27,12 @@
 			</span>
 			<ChevronDown aria-hidden="true" class="text-muted-foreground size-4 self-center group-open:rotate-180" />
 		</summary>
+		<a
+			class="text-primary ms-3 inline-flex min-h-11 items-center px-3 font-medium hover:underline"
+			href={href(visitReviewPath(id))}
+		>
+			{workspace.t('ui.ws.visit_billing.review')}
+		</a>
 		<ul class="ms-3 border-s ps-3">
 			{#each visits as visit (visit.id)}
 				<li>
