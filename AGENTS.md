@@ -133,6 +133,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] [PostgreSQL-Kosten der Synchronisation](docs/ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
 - [x] Zeiterfassung · Fehlende Arbeitszeiten und offene Stempelungen pro Woche und Person prüfen, direkt zum Tag springen und halbe Abwesenheitstage ergänzen. [#671](https://github.com/besart951/clinks/issues/671)
 - [x] Spitex · Erledigte Pflegeeinsätze ohne verknüpften Bericht prüfen, unklare Zuordnungen erkennen und den Bericht direkt am Einsatz nachtragen. [#670](https://github.com/besart951/clinks/issues/670)
+- [x] Spitex · Beobachtung, Massnahme und Verlauf am Cursor in Pflegeberichte einfügen, im Entwurf korrigieren und erst beim Speichern übernehmen. [#675](https://github.com/besart951/clinks/issues/675)
 - [x] Spitex · Erledigte KLV-Einsätze ohne Leistungsnachweis im gewählten Monat finden und offene Nachweise direkt erfassen. [#669](https://github.com/besart951/clinks/issues/669)
 - [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)
 - [x] Monat und Statusfilter als Excel-Datei mit KLV-Minuten, Beträgen und ausgewiesener Rundungsdifferenz für die Leitung. [#666](https://github.com/besart951/clinks/issues/666)

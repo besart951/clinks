@@ -20,7 +20,7 @@ const services = '/#/spitex/services';
 const synced = { timeout: 30_000 };
 const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar.read', 'spitex.read'];
 
-type Invitee = { member?: string; page?: Page };
+type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
 
 async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
 	if (page) {
@@ -54,12 +54,19 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
 	const role = await api<{ id: string }>('POST', '/tenant/roles', {
 		token,
-		body: { id: null, name: 'Einsatzbüro', permissions },
+		body: {
+			id: null,
+			name: 'Einsatzbüro',
+			permissions: invitee.writeNotes ? [...permissions, 'spitex.write'] : permissions,
+		},
 	});
-	await api('POST', '/tenant/invitations', { token, body: { email, roleId: role.id } });
-	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, new RegExp(name)))?.[1];
-	if (!invitation) throw new Error('Invitation missing');
-	const member = await joinTeam(setup, invitation, invitee);
+	async function invite(address: string, roleId: string, person: Invitee) {
+		await api('POST', '/tenant/invitations', { token, body: { email: address, roleId } });
+		const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(address, new RegExp(name)))?.[1];
+		if (!invitation) throw new Error('Invitation missing');
+		return joinTeam(setup, invitation, person);
+	}
+	const member = await invite(email, role.id, invitee);
 	const party = newId<string>();
 	const visit = newId<string>();
 	const start = new Date();
@@ -125,6 +132,13 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		write,
 		tenantId,
 		member,
+		async inviteReader(page: Page) {
+			const reader = await api<{ id: string }>('POST', '/tenant/roles', {
+				token,
+				body: { id: null, name: 'Dokumentation lesen', permissions: ['spitex.read', 'contacts.read', 'calendar.read'] },
+			});
+			await invite(`read-${newId()}@example.ch`, reader.id, { page });
+		},
 		changeRole: (granted: boolean) =>
 			api('POST', '/tenant/roles', {
 				token,
@@ -233,6 +247,56 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 }
 
 export function remoteSyncTests(setup: Setup) {
+	test(
+		'syncs one confirmed offline care note to another device',
+		{ tag: ['@sync', '@spitex'] },
+		async ({ page, context, browser, baseURL }) => {
+			test.setTimeout(120000);
+			const email = `note-${newId()}@example.ch`;
+			const { party, inviteReader } = await prepare(setup, email, 'Spitex Waldrand', 'Sommer', {
+				page,
+				writeNotes: true,
+			});
+			const route = '/#/spitex/clients/' + party;
+			await page.goto(route);
+			const section = '[data-section="client.notes"]';
+			const notes = page.locator(section);
+			const start = notes.getByRole('button', { name: 'Neuer Eintrag' });
+			await expect(start).toBeVisible(synced);
+			await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+			const other = await browser.newContext({ baseURL });
+			try {
+				const second = await other.newPage();
+				await inviteReader(second);
+				await second.goto(route);
+				const received = second.locator(section);
+				await expect(received).toContainText('Noch keine Einträge.', synced);
+				await context.setOffline(true);
+				await start.click();
+				await notes.getByRole('button', { name: 'Textbaustein für Massnahmen' }).click();
+				await page.getByRole('menuitem', { name: 'Massnahme' }).click();
+				const field = notes.getByRole('textbox', { name: 'Massnahmen' });
+				await expect(field).toBeFocused();
+				await page.keyboard.insertText('Übergabe vorbereitet');
+				const text = 'Massnahme – Übergabe vorbereitet';
+				await expect(field).toHaveValue(text);
+				await notes.getByRole('button', { name: 'Speichern', exact: true }).click();
+				await expect(notes.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await page.reload();
+				await expect(notes.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await expect(received).toContainText('Noch keine Einträge.');
+				await context.setOffline(false);
+				await expect(received.getByText(text, { exact: true }).first()).toBeVisible(synced);
+				await expect(received.getByRole('article')).toHaveCount(1);
+				await expect(received.getByRole('button', { name: /Neuer Eintrag|Textbaustein/ })).toHaveCount(0);
+				await expect(received.getByRole('textbox')).toHaveCount(0);
+			} finally {
+				await context.setOffline(false);
+				await other.close();
+			}
+		},
+	);
+
 	test(
 		'updates the open read-only order after an offline gap',
 		{ tag: ['@sync', '@spitex'] },

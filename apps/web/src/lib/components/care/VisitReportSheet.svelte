@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ReportPrompt from './ReportPrompt.svelte';
 	import { onMount } from 'svelte';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -108,6 +109,9 @@
 								readonly={reports.busy}
 								aria-describedby={uid + (error ? '-error' : '-hint')}
 							/>
+							<div class="flex justify-end">
+								<ReportPrompt {field} label={workspace.t('ui.ws.record.report_title')} disabled={reports.busy} />
+							</div>
 						</FormField>
 						<Button type="submit" class="justify-self-end max-sm:min-h-12" disabled={reports.busy}>
 							{workspace.t('ui.ws.care.save_report')}

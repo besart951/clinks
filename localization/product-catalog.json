@@ -7126,6 +7126,26 @@
         "de-CH": "Massnahmen",
         "en-US": "Measures"
       },
+      "ui.ws.spitex.prompt": {
+        "de-CH": "Textbaustein",
+        "en-US": "Text prompt"
+      },
+      "ui.ws.spitex.prompt_for": {
+        "de-CH": "Textbaustein für {field}",
+        "en-US": "Text prompt for {field}"
+      },
+      "ui.ws.spitex.observation": {
+        "de-CH": "Beobachtung",
+        "en-US": "Observation"
+      },
+      "ui.ws.spitex.intervention": {
+        "de-CH": "Massnahme",
+        "en-US": "Intervention"
+      },
+      "ui.ws.spitex.progress": {
+        "de-CH": "Verlauf",
+        "en-US": "Progress"
+      },
       "ui.ws.spitex.no_notes": {
         "de-CH": "Noch keine Einträge.",
         "en-US": "No entries yet."
