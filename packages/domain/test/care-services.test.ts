@@ -1,5 +1,6 @@
 import { orderReview, orderWindow } from '../src/care-order-window.ts';
 import { describe, expect, it } from 'vitest';
+import { affectsClosedVisits } from '../src/closed-care.ts';
 import {
 	billableMinutes,
 	klvCategoryOf,
@@ -77,6 +78,31 @@ describe('order at the tenant calendar date', () => {
 		expect(
 			orderWindow([order({ validFrom: '2026-03-28', validUntil: '2026-03-30' })], party, '2026-03-28'),
 		).toMatchObject({ days: 2 });
+	});
+});
+
+describe('orders on closed service days', () => {
+	const current = order({ validUntil: '2026-11-15' });
+	const next = order({ id: 'o2' as CareOrder['id'], validFrom: '2026-11-16' });
+	const changes = (days: string[], after: CareOrder | null) =>
+		affectsClosedVisits([current], party, days, { id: after?.id ?? current.id, after });
+	it('permits a later order, keeps the original service, and protects previously uncovered visits', () => {
+		expect(changes(['2026-11-15'], next)).toBe(false);
+		expect(changes(['2026-11-15', '2026-11-16'], next)).toBe(true);
+		expect(changes(['2026-11-15'], { ...next, validFrom: '2026-11-15' })).toBe(true);
+		expect(changes(['2026-11-16'], { ...next, partyId: 'p2' as PartyId })).toBe(false);
+	});
+	it('permits an exact retry or a harmless date change but blocks deletion and budget changes', () => {
+		expect(changes(['2026-11-15'], null)).toBe(true);
+		expect(changes(['2026-11-15'], structuredClone(current))).toBe(false);
+		expect(changes(['2026-11-14'], { ...current, validUntil: '2026-11-14' })).toBe(false);
+		expect(changes(['2026-11-14'], { ...current, items: [] })).toBe(true);
+		expect(
+			changes(['2026-11-15'], {
+				...current,
+				items: current.items.map((i) => ({ ...i, minutesPerMonth: i.minutesPerMonth + 1 })),
+			}),
+		).toBe(true);
 	});
 });
 

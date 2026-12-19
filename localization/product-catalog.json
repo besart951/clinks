@@ -934,6 +934,54 @@
         "de-CH": "Verordnung erfassen",
         "en-US": "Record order"
       },
+      "ui.ws.care.follow_up": {
+        "de-CH": "Folgeverordnung",
+        "en-US": "Renew order"
+      },
+      "ui.ws.care.follow_up_title": {
+        "de-CH": "Neue Folgeverordnung",
+        "en-US": "New follow-up order"
+      },
+      "ui.ws.care.follow_up_review": {
+        "de-CH": "Arzt, Tätigkeiten und Minuten sind Vorschläge. Prüfe die Angaben und wähle das neue Enddatum.",
+        "en-US": "The doctor, activities and minutes are suggestions. Check the details and choose the new end date."
+      },
+      "ui.ws.care.follow_up_source": {
+        "de-CH": "Bisher gültig bis {date}",
+        "en-US": "Previous order ends on {date}"
+      },
+      "ui.ws.care.follow_up_saved": {
+        "de-CH": "Folgeverordnung vom {from} bis {until}",
+        "en-US": "Follow-up order from {from} to {until}"
+      },
+      "ui.ws.care.follow_up_successor": {
+        "de-CH": "Nächste Verordnung ab {date}",
+        "en-US": "Next order from {date}"
+      },
+      "ui.ws.care.follow_up_overlap": {
+        "de-CH": "Bereits verordnet vom {from} bis {until}. Wähle einen freien Zeitraum.",
+        "en-US": "An order already covers {from} to {until}. Choose a different period."
+      },
+      "ui.ws.care.follow_up_old": {
+        "de-CH": "Die bisherige Verordnung wurde geändert. Öffne den Entwurf erneut und prüfe die aktuellen Angaben.",
+        "en-US": "The previous order changed. Reopen the draft and review the latest details."
+      },
+      "ui.ws.care.follow_up_gap": {
+        "de-CH": "Zwischen den Verordnungen entsteht eine Lücke von {days} Tagen.",
+        "en-US": "This leaves a gap of {days} days between orders."
+      },
+      "ui.ws.care.follow_up_gap_day": {
+        "de-CH": "Zwischen den Verordnungen bleibt ein Tag offen.",
+        "en-US": "This leaves a one-day gap between orders."
+      },
+      "ui.ws.care.follow_up_required": {
+        "de-CH": "Prüfe mindestens eine Tätigkeit mit 1 bis 20 000 Minuten pro Monat.",
+        "en-US": "Check at least one activity with 1 to 20,000 minutes per month."
+      },
+      "ui.ws.care.follow_up_save": {
+        "de-CH": "Folgeverordnung speichern",
+        "en-US": "Save follow-up order"
+      },
       "ui.ws.care.order_edit": {
         "de-CH": "Verordnung bearbeiten",
         "en-US": "Edit order"
