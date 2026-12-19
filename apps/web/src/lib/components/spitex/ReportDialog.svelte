@@ -15,7 +15,7 @@
 	import type { UserId } from '@clinks/domain/ids';
 	import type { CalendarPeriod } from '#lib/features/calendar/calendar-period.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
-	import { reportNames } from '#lib/features/spitex/report-names';
+	import { reportNames } from '#lib/features/report-names';
 	import { SpitexReportModel } from '#lib/features/spitex/report.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

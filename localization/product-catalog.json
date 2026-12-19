@@ -1406,6 +1406,38 @@
         "de-CH": "Umsatz",
         "en-US": "Revenue"
       },
+      "ui.ws.insights.clients": {
+        "de-CH": "Umsatz nach Klient:in",
+        "en-US": "Revenue by client"
+      },
+      "ui.ws.insights.client_query": {
+        "de-CH": "Name oder Belegnr.",
+        "en-US": "Name or document no."
+      },
+      "ui.ws.insights.unassigned": {
+        "de-CH": "Nicht zugeordnet",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.insights.unassigned_hint": {
+        "de-CH": "Kein eindeutiger, sichtbarer Klientenbezug.",
+        "en-US": "No single visible client can be identified."
+      },
+      "ui.ws.insights.no_documents": {
+        "de-CH": "Keine ausgestellten Belege in diesem Zeitraum.",
+        "en-US": "No documents issued during this period."
+      },
+      "ui.ws.insights.no_matching": {
+        "de-CH": "Keine passenden Belege.",
+        "en-US": "No matching documents."
+      },
+      "ui.ws.insights.document": {
+        "de-CH": "1 Beleg",
+        "en-US": "1 document"
+      },
+      "ui.ws.insights.documents": {
+        "de-CH": "{count} Belege",
+        "en-US": "{count} documents"
+      },
       "ui.ws.insights.revenue_hint": {
         "de-CH": "Ausgestellte Rechnungen nach Rechnungsdatum, in CHF, Gutschriften abgezogen",
         "en-US": "Issued invoices by invoice date, in CHF, credit notes subtracted"
