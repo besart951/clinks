@@ -45,7 +45,7 @@
 
 {#snippet note(row: ClientRow)}
 	{#if row.client.party.notes}<Toggletip label={workspace.t('ui.ws.clients.note_of', { name: row.client.name })}>
-			{#snippet trigger()}<span class="text-muted-foreground block max-w-64 truncate text-xs">
+			{#snippet trigger()}<span class="text-muted-foreground block min-h-6 max-w-64 truncate text-xs leading-6">
 					{row.client.party.notes}
 				</span>{/snippet}
 			<p class="whitespace-pre-wrap">{row.client.party.notes}</p>
@@ -55,7 +55,7 @@
 	<span class="flex items-center gap-2.5">
 		<Initials name={row.client.name} /><span class="grid min-w-0">
 			<a
-				class="font-semibold [overflow-wrap:anywhere] hover:underline"
+				class="min-h-6 content-center font-semibold [overflow-wrap:anywhere] hover:underline"
 				href={href(`/spitex/clients/${row.client.id}`)}
 				onclick={(event) => event.stopPropagation()}
 			>

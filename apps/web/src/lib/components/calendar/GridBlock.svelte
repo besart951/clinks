@@ -14,7 +14,12 @@
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { grid, column, item }: { grid: TimeGridModel; column: GridColumn; item: PositionedAppointment } = $props();
+	let {
+		grid,
+		column,
+		item,
+		active,
+	}: { active: boolean; grid: TimeGridModel; column: GridColumn; item: PositionedAppointment } = $props();
 	const workspace = useWorkspace();
 	const { handlers, scale, selection } = $derived(grid);
 	const appointment = $derived(item.appointment);
@@ -64,6 +69,8 @@
 		{#snippet child({ props })}
 			<button
 				{...cardEvents(props)}
+				data-entry-id={appointment.id}
+				tabindex={active ? 0 : -1}
 				aria-describedby={grid.peek === appointment.id ? `peek-${appointment.id}` : undefined}
 				aria-current={marked ? true : undefined}
 				type="button"
@@ -141,7 +148,9 @@
 	<HoverCard.Content
 		id="peek-{appointment.id}"
 		role="tooltip"
-		side={scale.horizontal ? 'bottom' : 'right'}
+		side={scale.horizontal || scale.width < 768 ? 'bottom' : 'right'}
+		collisionPadding={8}
+		class="max-w-[calc(100vw-1rem)]"
 		align="start"
 	>
 		<AppointmentPeek {appointment} {color} {handlers} />

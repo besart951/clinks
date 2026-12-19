@@ -310,7 +310,7 @@
 									{session.location} · {workspace.i18n.relative(session.lastActiveAt)}
 								</p>
 							</div>
-							{#if index === 0}<span class="text-xs text-emerald-600">
+							{#if index === 0}<span class="text-xs text-success">
 									{workspace.t('ui.ws.settings.this_device')}
 								</span>{:else}<Button variant="ghost" size="sm" onclick={() => model.revoke(session.id)}>
 									{workspace.t('ui.sign_out')}

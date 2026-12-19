@@ -200,7 +200,8 @@
 	</Popover.Trigger>
 	<Popover.Content
 		align="start"
-		class="w-72"
+		collisionPadding={8}
+		class="w-72 max-h-(--bits-popover-content-available-height) overflow-y-auto"
 		role="dialog"
 		aria-label={workspace.t('ui.ws.calendar.jump')}
 		bind:ref={content}
@@ -280,7 +281,7 @@
 						? 'bg-primary text-primary-foreground'
 						: 'hover:bg-accent'} {cell.current && !cell.selected ? 'text-primary font-semibold' : ''} {cell.muted &&
 					!cell.selected
-						? 'text-muted-foreground/60'
+						? 'text-muted-foreground'
 						: ''} {mode === 'day' ? 'h-8' : mode === 'week' ? 'grid h-8 grid-cols-8 items-center' : 'h-10'}"
 					onclick={() => pick(cell)}
 					onfocus={() => (focusIndex = index)}
@@ -290,7 +291,7 @@
 							{cell.label}
 						</span>
 						{#each Array.from({ length: 7 }, (_, offset) => monthGrid(cursor)[index * 7 + offset]) as day (day)}
-							<span class={day.slice(0, 7) !== cursor.slice(0, 7) && !cell.selected ? 'text-muted-foreground/60' : ''}>
+							<span class={day.slice(0, 7) !== cursor.slice(0, 7) && !cell.selected ? 'text-muted-foreground' : ''}>
 								{Number(day.slice(8))}
 							</span>
 						{/each}

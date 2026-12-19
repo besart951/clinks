@@ -12,7 +12,7 @@
 	const id = $props.id();
 </script>
 
-<fieldset class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-3">
+<fieldset class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-3">
 	<legend class="sr-only">{workspace.t('ui.ws.contract.choose_template')}</legend>
 	{#each templates as template (template.id)}
 		<label
@@ -34,8 +34,8 @@
 			>
 				<Check class="size-3.5" />
 			</span>
-			<span class="grid gap-0.5 p-3">
-				<span id="{id}-{template.id}" class="font-medium hyphens-auto [overflow-wrap:break-word]">
+			<span class="grid min-w-0 gap-0.5 p-3 wrap-anywhere">
+				<span id="{id}-{template.id}" class="font-medium hyphens-auto">
 					{template.title}
 				</span>
 				<span class="text-muted-foreground text-xs">

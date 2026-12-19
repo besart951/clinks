@@ -47,7 +47,7 @@
 		aria-label={workspace.t('ui.ws.shell.search')}
 		placeholder={workspace.t('ui.ws.command.placeholder')}
 	/>
-	<Command.List>
+	<Command.List aria-label={workspace.t('ui.ws.shell.search')}>
 		<Command.Empty>{search.loading ? workspace.t('ui.loading') : workspace.t('ui.ws.command.empty')}</Command.Empty>
 		{#each groups as group (group)}
 			{@const entries = search.entries.filter((entry) => entry.group === group)}

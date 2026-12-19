@@ -11,6 +11,7 @@
 	import type { PlannerModel } from '#lib/features/planner/planner.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { taskStatuses, type Task, type TaskStatus } from '@clinks/domain/tasks';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { model, people, onOpen }: { model: PlannerModel; people: PeopleDirectory; onOpen: (task: Task) => void } =
@@ -88,15 +89,17 @@
 							: null;
 		if (!target) return;
 		event.preventDefault();
-		await flip(board, () => void move(task, target));
+		// Scroll to the new position while neighbouring cards animate into place.
+		await flip(board, () => void move(task, target), task.id);
 		if (target.status !== task.status) drag.bump(target.status);
 		const card = board.querySelector<HTMLElement>(`[data-card="${task.id}"]`);
-		card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		card?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 		card?.querySelector('button')?.focus({ preventScroll: true });
 		land(card);
 	}
 
 	/** Phones show one column at a time; the chips above jump between them and follow the swipe. */
+	const wide = new MediaQuery('min-width: 48rem');
 	let current = $state(0);
 	function columnWidth() {
 		return board.querySelector<HTMLElement>('[data-column]')?.offsetWidth ?? board.clientWidth;
@@ -163,7 +166,8 @@
 	class="-mx-1 flex snap-x snap-mandatory scroll-px-1 motion-safe:scroll-smooth items-start gap-3 overflow-x-auto px-1 pt-1 pb-4 md:snap-none"
 	{@attach (node) => drag.attach(node)}
 >
-	{#each model.columns as column (column.status)}
+	{#each model.columns as column, index (column.status)}
+		{@const tabIndex = wide.current || index === current ? 0 : -1}
 		{@const label = workspace.t(`ui.ws.task.status.${column.status}`)}
 		<section
 			data-column={column.status}
@@ -183,6 +187,7 @@
 				</span>
 				{#if canWrite}
 					<button
+						tabindex={tabIndex}
 						type="button"
 						data-no-drag
 						class="text-muted-foreground hover:text-foreground hover:bg-background ms-auto rounded-md p-1 opacity-0 transition-opacity group-focus-within/column:opacity-100 group-hover/column:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
@@ -204,6 +209,7 @@
 					{:else}
 						<li data-card={item.task.id} class="board-item">
 							<button
+								tabindex={tabIndex}
 								type="button"
 								class="board-card bg-card hover:border-input focus-visible:outline-ring block w-full rounded-lg border p-3 text-left shadow-xs hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2"
 								onclick={() => onOpen(item.task)}
@@ -219,6 +225,7 @@
 				{#if adding === column.status}
 					<li>
 						<Input
+							tabindex={tabIndex}
 							{@attach focusOnMount}
 							bind:value={newTitle}
 							placeholder={workspace.t('ui.ws.planner.quick_add')}

@@ -106,12 +106,12 @@
 						: 'hover:bg-muted/60'}"
 					style:translate="{gesture.dx}px 0"
 				>
-					<span class={tiles ? 'absolute start-2 top-2 z-[1] flex' : 'flex items-center ps-3'}>
+					<span class={tiles ? 'absolute start-2 top-2 z-[1] flex' : 'flex items-center ps-3 pe-2'}>
 						<Checkbox
 							checked={selected}
 							onCheckedChange={() => list.toggle(item)}
 							aria-label={workspace.t('ui.ws.select', { name: label })}
-							class="transition-opacity {selected || list.many
+							class="after:-inset-x-2 transition-opacity {selected || list.many
 								? ''
 								: 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden'}"
 						/>

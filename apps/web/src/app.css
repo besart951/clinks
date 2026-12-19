@@ -29,8 +29,8 @@
 	--accent-foreground: #18181b;
 	--destructive: #c81e1e;
 	--destructive-foreground: #fff;
-	--success: #15803d;
-	--warning: #b45309;
+	--success: #126c34;
+	--warning: #984508;
 	--border: #dcdce1;
 	--input: #c4c4cc;
 	--field: #fff;
@@ -224,5 +224,24 @@ html {
 @media (forced-colors: active) {
 	:where(body *) {
 		scrollbar-color: auto;
+	}
+}
+
+/* Keep the icon compact while leaving room for a fingertip or an outline. */
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+@media (pointer: coarse) {
+	[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+		width: 2rem;
+		height: 2rem;
+	}
+}
+
+/* Leave focused fields clear of the sticky header, mobile navigation and any save bar. */
+@media (width < 48rem) {
+	html:has(.workspace-header) {
+		scroll-padding-block: 4rem max(calc(4rem + env(safe-area-inset-bottom)), var(--action-bar, 0px));
 	}
 }
