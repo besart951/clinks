@@ -52,18 +52,14 @@ class Submission {
 		this.fields = fields;
 	}
 
-	clearCodeError() {
-		if (this.serverCode === 'error.ws.invalid_code') this.#result = {};
-	}
-
-	async run(action: () => Promise<void>, report?: (failure: unknown) => boolean): Promise<boolean> {
+	async run(action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
 		this.#result = {};
 		try {
 			await action();
 			return true;
 		} catch (error) {
-			if (!report || report(error)) this.#result = { failure: error };
+			this.#result = { failure: error };
 			return false;
 		} finally {
 			this.busy = false;
@@ -160,6 +156,7 @@ export class SignupForm {
 abstract class CodeEntry {
 	protected readonly submission: Submission;
 	#code = $state('');
+	#edited = $state(false);
 
 	constructor(workspace: Workspace) {
 		this.submission = new Submission(workspace);
@@ -172,7 +169,12 @@ abstract class CodeEntry {
 	set code(value: string) {
 		if (this.#code === value) return;
 		this.#code = value;
-		this.submission.clearCodeError();
+		this.#edited = true;
+	}
+
+	// A rejection, including one that arrived late, only applies to the submitted code.
+	get #staleCodeError() {
+		return this.#edited && this.submission.serverCode === 'error.ws.invalid_code';
 	}
 
 	get busy() {
@@ -180,20 +182,16 @@ abstract class CodeEntry {
 	}
 
 	get error() {
-		return this.submission.error;
+		return this.#staleCodeError ? '' : this.submission.error;
 	}
 
-	get fields() {
-		return this.submission.fields;
+	get fields(): Record<string, string> {
+		return this.#staleCodeError ? {} : this.submission.fields;
 	}
 
 	protected submitCode(confirm: (code: string) => Promise<void>) {
-		const sent = this.code;
-		// Keep unrelated server errors, but never announce an old rejection for a replacement code.
-		return this.submission.run(
-			() => confirm(sent),
-			(error) => sent === this.code || !(error instanceof ApiError && error.serverCode === 'error.ws.invalid_code'),
-		);
+		this.#edited = false;
+		return this.submission.run(() => confirm(this.code));
 	}
 }
 
