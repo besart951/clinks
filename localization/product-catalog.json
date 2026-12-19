@@ -16402,6 +16402,34 @@
         "de-CH": "Stunden und Beträge je KLV-Kategorie",
         "en-US": "Hours and amounts by KLV category"
       },
+      "ui.ws.care.all_clients": {
+        "de-CH": "Alle",
+        "en-US": "All"
+      },
+      "ui.ws.care.close_filter": {
+        "de-CH": "Abschlussstatus",
+        "en-US": "Closing status"
+      },
+      "ui.ws.care.whole_month": {
+        "de-CH": "Gesamter Monat · {amount}",
+        "en-US": "Whole month · {amount}"
+      },
+      "ui.ws.care.filtered_total": {
+        "de-CH": "Gefiltert · {count} von {total} · {amount}",
+        "en-US": "Filtered · {count} of {total} · {amount}"
+      },
+      "ui.ws.care.none_open": {
+        "de-CH": "Alle Fälle sind abgeschlossen.",
+        "en-US": "All cases are closed."
+      },
+      "ui.ws.care.none_closed": {
+        "de-CH": "Noch kein Fall abgeschlossen.",
+        "en-US": "No cases closed yet."
+      },
+      "ui.ws.care.selection_changed": {
+        "de-CH": "Die Auswahl hat sich geändert. Bitte prüfe die offenen Fälle erneut.",
+        "en-US": "The selection changed. Please check the open cases again."
+      },
       "ui.ws.care.key_figures": {
         "de-CH": "Leistungen des Monats",
         "en-US": "Services this month"
@@ -16462,9 +16490,13 @@
         "de-CH": "Alle ausgewählten Monate liegen im Rahmen der Verordnung.",
         "en-US": "All selected months stay within their orders."
       },
+      "ui.ws.care.reason_one": {
+        "de-CH": "Für einen Fall fehlt die Verordnung oder die erfasste Zeit liegt mehr als 5 % darüber. Die Begründung gilt nur für diesen Fall.",
+        "en-US": "One case has a missing order or exceeds the ordered time by more than 5%. The reason applies only to that case."
+      },
       "ui.ws.care.reason_some": {
-        "de-CH": "{count} davon liegen mehr als 5 % über der Verordnung oder haben keine: Die Begründung gilt für sie.",
-        "en-US": "{count} of them are more than 5 % over their order or have none: the reason applies to them."
+        "de-CH": "Bei {count} Fällen fehlt die Verordnung oder die erfasste Zeit liegt mehr als 5 % darüber. Die Begründung gilt nur für diese Fälle.",
+        "en-US": "{count} cases have a missing order or exceed the ordered time by more than 5%. The reason applies only to those cases."
       },
       "ui.ws.report.show_values": {
         "de-CH": "Werte als Tabelle",

@@ -24,9 +24,15 @@
 	const many = $derived((request?.length ?? 0) > 1);
 	const deviating = $derived(request?.filter((row) => row.needsReason).length ?? 0);
 
+	function cancel() {
+		request = null;
+		reason = '';
+		error = '';
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!request?.length) return;
+		if (busy || !request?.length) return;
 		if (deviating > 0 && !reason.trim()) return void (error = workspace.t('error.ws.care.reason_required'));
 		busy = true;
 		error = '';
@@ -42,7 +48,7 @@
 	}
 </script>
 
-<Dialog.Root open={request !== null} onOpenChange={(open) => !open && (request = null)}>
+<Dialog.Root open={request !== null} onOpenChange={(open) => !open && !busy && cancel()}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">
 		{#if request?.length}
 			<form class="grid gap-4" onsubmit={submit}>
@@ -55,7 +61,9 @@
 					<Dialog.Description>
 						{many
 							? deviating > 0
-								? workspace.t('ui.ws.care.reason_some', { count: deviating })
+								? deviating === 1
+									? workspace.t('ui.ws.care.reason_one')
+									: workspace.t('ui.ws.care.reason_some', { count: deviating })
 								: workspace.t('ui.ws.care.close_many_text')
 							: workspace.t('ui.ws.care.reason_hint')}
 					</Dialog.Description>
@@ -87,7 +95,7 @@
 					</FormField>
 				{/if}
 				<Dialog.Footer>
-					<Button type="button" variant="outline" onclick={() => (request = null)}>
+					<Button type="button" variant="outline" disabled={busy} onclick={cancel}>
 						{workspace.t('ui.ws.cancel')}
 					</Button>
 					<Button type="submit" disabled={busy}>
