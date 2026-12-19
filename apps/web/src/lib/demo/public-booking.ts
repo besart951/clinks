@@ -44,7 +44,7 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 	const store = new DemoBookingStore(storage);
 	const cache = 'clinks.demo.public-booking.v1';
 	function reject(status: number, key = 'error.validation'): never {
-		throw new BookingRequestError(status, lang.t(key));
+		throw new BookingRequestError(status, lang.t(key), key);
 	}
 	function data(): Bookings {
 		return db.read<Bookings>(cache, { holds: [], bookings: [] });

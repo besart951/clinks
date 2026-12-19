@@ -86,7 +86,7 @@
 			<option value="de-CH">Deutsch</option><option value="en-US">English</option>
 		</select>
 	</header>
-	{#if m.error}<p role="alert">{m.error}</p>
+	{#if m.error && !m.invalidCode}<p role="alert">{m.error}</p>
 		{#if !m.info}<button type="button" onclick={() => m.load()}>{m.lang.t('ui.ws.booking.retry')}</button>{/if}{/if}
 	{#if !m.info}{#if m.busy}<p role="status">{m.lang.t('ui.ws.booking.loading')}</p>{/if}
 	{:else if m.receipt}<section class="booking-form guest-panel receipt">
@@ -186,7 +186,7 @@
 							type="button"
 							onclick={() => {
 								m.step = 1;
-								m.error = '';
+								m.clearError();
 							}}
 						>
 							{m.lang.t('ui.ws.edit')}

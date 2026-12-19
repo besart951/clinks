@@ -3,7 +3,8 @@
 
 	import { onMount, tick } from 'svelte';
 	import { publicBookingRepository } from '#lib/data/public-booking-adapter';
-	import { BookingRequestError, type PublicBookingRepository } from '#lib/data/public-booking';
+	import type { PublicBookingRepository } from '#lib/data/public-booking';
+	import { bookingNotice } from '#lib/features/booking/booking-notice';
 	import type { ManageBooking } from '@clinks/contracts/booking';
 	import type { PublicTimeSlot } from '@clinks/domain/booking';
 	import { SlotPicker } from '#lib/features/booking/slot-picker.svelte';
@@ -18,19 +19,20 @@
 	let active = $state<ManageBooking['appointments'][number] | null>(null);
 	let slot = $state<PublicTimeSlot | null>(null);
 	let picker = $state<SlotPicker | null>(null);
-	let error = $state('');
+	let failure = $state.raw<unknown>(null);
+	let error = $derived(bookingNotice(failure, lang.t));
 	let notice = $state('');
 	let busy = $state(false);
 	let series = $state(false);
 	let dialog: HTMLDialogElement;
 	async function run(action: () => Promise<void>) {
 		if (busy) return;
-		error = '';
+		failure = null;
 		busy = true;
 		try {
 			await action();
 		} catch (e) {
-			error = e instanceof BookingRequestError ? e.message : lang.t('error.ws.unavailable');
+			failure = e;
 		} finally {
 			busy = false;
 		}
@@ -49,9 +51,7 @@
 		slot = null;
 		notice = '';
 		if (data) {
-			picker = new SlotPicker(repo, { key: data.slugOrToken, typeId: data.typeId }, () =>
-				lang.t('error.ws.unavailable'),
-			);
+			picker = new SlotPicker(repo, { key: data.slugOrToken, typeId: data.typeId }, lang.t);
 			await picker.load();
 		}
 	}
@@ -71,7 +71,7 @@
 			dialog.close();
 			active = null;
 			await refresh();
-			notice = lang.t('ui.ws.booking.cancel_done');
+			notice = 'ui.ws.booking.cancel_done';
 		});
 	}
 	async function move() {
@@ -84,7 +84,7 @@
 			active = null;
 			slot = null;
 			await refresh();
-			notice = lang.t('ui.ws.booking.move_done');
+			notice = 'ui.ws.booking.move_done';
 		});
 	}
 </script>
@@ -99,9 +99,9 @@
 			<option value="de-CH">Deutsch</option><option value="en-US">English</option>
 		</select>
 	</header>
-	{#if error}<p role="alert">{error}</p>{/if}{#if notice}<p role="status">{notice}</p>{/if}{#if !data && busy}<p
-			role="status"
-		>
+	{#if error}<p role="alert">{error}</p>{/if}{#if notice}<p role="status">
+			{lang.t(notice)}
+		</p>{/if}{#if !data && busy}<p role="status">
 			{lang.t('ui.ws.booking.loading')}
 		</p>{/if}
 	{#if data}<div class="booking-form">
