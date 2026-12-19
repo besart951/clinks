@@ -38,24 +38,28 @@
 		? 'hover:shadow-[var(--shadow-md)] has-[a:focus-visible]:ring-ring/50 transition-shadow has-[a:focus-visible]:ring-3'
 		: ''}"
 >
-	<dt class="flex min-w-0 items-center gap-1.5 text-xs {toneClass}">
+	<dt class="flex min-w-0 items-center gap-1.5 text-xs {toneClass}" class:pe-5={!!href && !!stat.linkLabel}>
 		{#if stat.icon}<stat.icon class="size-3.5 shrink-0" />{/if}<span
 			class="min-w-0 text-pretty [overflow-wrap:anywhere]"
 		>
 			{stat.label}
 		</span>
-		{#if href && stat.linkLabel}<ChevronRight aria-hidden="true" class="ms-auto size-3.5 shrink-0" />{/if}
 	</dt>
 	<dd
 		class="min-w-0 wrap-anywhere text-base @min-[8.5rem]/stat:text-xl leading-7 font-semibold tracking-tight tabular-nums"
 	>
-		{#if href}<a
+		{#if href && stat.linkLabel}
+			<a
 				href={link(href)}
 				aria-label={stat.linkLabel}
-				class="outline-none after:absolute after:inset-0 after:rounded-xl"
+				class="absolute inset-0 scroll-mt-16 scroll-mb-24 rounded-xl outline-none"
 			>
-				{stat.value}
-			</a>{:else}{stat.value}{/if}{#if stat.of}<span class="text-muted-foreground text-sm font-normal">
+				<ChevronRight aria-hidden="true" class="absolute end-3 top-3.5 size-3.5 {toneClass}" />
+			</a>
+			<span aria-hidden="true">{stat.value}</span>
+		{:else if href}
+			<a href={link(href)} class="outline-none after:absolute after:inset-0 after:rounded-xl">{stat.value}</a>
+		{:else}{stat.value}{/if}{#if stat.of}<span class="text-muted-foreground text-sm font-normal">
 				{stat.of}
 			</span>{/if}
 	</dd>

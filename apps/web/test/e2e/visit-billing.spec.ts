@@ -125,7 +125,7 @@ for (const width of [1440, 390]) {
 			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
 			const pending = page.getByRole('main').getByRole('link', { name: /^Noch nicht verrechnet · / });
 			await page.goto('/#/insights');
-			await expect(pending).toHaveText('2 Termine');
+			await expect(pending.locator('..')).toHaveText('2 Termine');
 			await page.goto('/#/dashboard');
 			await group.locator('summary').click();
 			await group.getByRole('link', { name: 'Einsätze prüfen' }).click();
@@ -176,7 +176,7 @@ for (const width of [1440, 390]) {
 			await page.goto('/#/dashboard');
 			await expect(group.locator('summary')).toContainText('1 Einsatz');
 			await page.goto('/#/insights');
-			await expect(pending).toHaveText('1 Termin');
+			await expect(pending.locator('..')).toHaveText('1 Termin');
 			await pending.click();
 			await expect(view.locator('a[href*="appointment=' + fixture.second + '"]')).toHaveCount(1);
 			await expect(view.locator('a[href*="appointment=' + fixture.first + '"]')).toHaveCount(0);

@@ -130,8 +130,8 @@ test(
 		await page.goto('/#/dashboard');
 		const main = page.getByRole('main');
 		await main.getByRole('link', { name: 'Auswertungen' }).press('Enter');
-		await expect(card(page, 'Umsatz verrechnet')).toContainText('500.00');
-		await expect(card(page, 'Offene Debitoren')).toContainText('400.00');
+		await expect(card(page, 'Umsatz verrechnet').locator('..')).toContainText('500.00');
+		await expect(card(page, 'Offene Debitoren').locator('..')).toContainText('400.00');
 		await editLedger(page, 'pay');
 		for (const [label, detail, figure, row] of [
 			['Umsatz verrechnet', 'revenue', '500.00', 'Anna Muster'],
@@ -140,7 +140,8 @@ test(
 			['Noch nicht verrechnet', 'unbilled', '1 Termin', '53.28'],
 		]) {
 			const selected = card(page, label);
-			await expect(selected).toContainText(figure);
+			await expect(selected.locator('..')).toContainText(figure);
+			await expect(selected).toHaveAccessibleName(new RegExp(label + ' · .*' + figure));
 			await selected.press('Enter');
 			await expect(page).toHaveURL(new RegExp('period=month&from=2026-11-23&detail=' + detail));
 			await expect(main.getByRole('heading', { name: label, exact: true })).toBeFocused();
@@ -163,25 +164,33 @@ test(
 		}
 		await main.getByRole('button', { name: 'Vorheriger Zeitraum' }).click();
 		const sales = card(page, 'Umsatz verrechnet');
-		await expect(sales).toContainText('200.00');
+		await expect(sales.locator('..')).toContainText('200.00');
 		await sales.click();
 		await expect(page).toHaveURL(/from=2026-10-01&detail=revenue/);
 		await page.goBack();
-		await expect(sales).toContainText('200.00');
+		await expect(sales.locator('..')).toContainText('200.00');
 		// Receivables are today's balance across all periods. A settled ledger is a real zero.
-		await expect(card(page, 'Offene Debitoren')).toContainText('250.00');
+		await expect(card(page, 'Offene Debitoren').locator('..')).toContainText('250.00');
 		await editLedger(page, 'settle');
-		await expect(card(page, 'Offene Debitoren')).toContainText('0.00');
-		await expect(card(page, 'Offene Debitoren')).not.toContainText('250.00');
+		await expect(card(page, 'Offene Debitoren').locator('..')).toContainText('0.00');
+		await expect(card(page, 'Offene Debitoren').locator('..')).not.toContainText('250.00');
 	},
 );
 test('separates no records from a zero balance', { tag }, async ({ page }) => {
 	await prepare(page, 'full', true, true);
+	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/#/insights');
-	await expect(card(page, 'Offene Debitoren')).toHaveText('–');
+	await expect(card(page, 'Offene Debitoren').locator('..')).toHaveText('–');
 	await expect(page.getByText('Noch keine Belege')).toBeVisible();
 	await expect(page.getByText('Keine Daten in diesem Zeitraum')).toHaveCount(2);
 	await expect(page.getByText('Keine erfasste Arbeitszeit', { exact: true })).toBeVisible();
+	const empty = card(page, 'Auslastung Team');
+	await expect(empty).toHaveAccessibleName('Auslastung Team · – · Details');
+	const target = await empty.boundingBox();
+	expect(target?.width).toBeGreaterThanOrEqual(24);
+	expect(target?.height).toBeGreaterThanOrEqual(24);
+	await empty.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Auslastung Team', exact: true })).toBeFocused();
 });
 test(
 	'keeps financial lines out of the team view and its workbook, including a forced URL',
@@ -189,7 +198,7 @@ test(
 	async ({ page }) => {
 		await prepare(page, 'team');
 		await page.goto('/#/insights?detail=owed');
-		await expect(card(page, 'Auslastung Team')).toContainText('50');
+		await expect(card(page, 'Auslastung Team').locator('..')).toContainText('50');
 		await expect(page.getByRole('main')).not.toContainText(/CHF|Umsatz|Debitoren|Anna Muster/);
 		const downloaded = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -202,7 +211,7 @@ test(
 test('hides staff and appointments without their permissions, even through a deep link', { tag }, async ({ page }) => {
 	await prepare(page, 'office');
 	await page.goto('/#/insights?detail=team');
-	await expect(card(page, 'Umsatz verrechnet')).toContainText('500.00');
+	await expect(card(page, 'Umsatz verrechnet').locator('..')).toContainText('500.00');
 	await expect(page.getByRole('main')).not.toContainText(/Auslastung|Noch nicht verrechnet|Anna Muster/);
 });
 test('removes the old ledger as soon as a workspace without finance is active', { tag }, async ({ page }) => {
