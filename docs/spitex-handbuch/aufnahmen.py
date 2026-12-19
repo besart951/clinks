@@ -132,10 +132,13 @@ def clients(p):
     shot(p, "weiter", box)
     p.reload()
     button(p, "Versicherung Visana").click()
-    button(p, "Beziehung hinzufügen").scroll_into_view_if_needed()
-    p.mouse.move(580, 660)
-    p.mouse.wheel(0, 500)
-    shot(p, "bezug")
+    insurance = p.get_by_role("region", name="Versicherung", exact=True)
+    button(insurance, re.compile("Bearbeiten Versichertennummer")).wait_for()
+    shot(p, "versicherungskarte", insurance)
+    relations = p.get_by_role("region", name="Beziehungen", exact=True)
+    button(relations, "Beziehung hinzufügen").wait_for()
+    shot(p, "bezug", relations)
+    shot(p, "dokumentkarte", p.get_by_role("region", name="Dokumente", exact=True))
 
 
 def visits(p):
@@ -280,7 +283,10 @@ def office(p):
     goto(p, "time")
     p.get_by_role("radio", name=re.compile("Team")).click()
     button(p, "Lohnexport").click()
-    shot(p, "lohn", p.get_by_role("dialog"))
+    dialog = p.get_by_role("dialog", name="Lohnexport")
+    button(dialog, "Nächster Monat").click()
+    dialog.get_by_text("November 2026", exact=True).wait_for()
+    shot(p, "lohn", dialog)
     p.keyboard.press("Escape")
     goto(p, "finance/reports")
     shot(p, "buch")
@@ -303,14 +309,279 @@ def contracts(p):
     goto(p, "spitex/clients")
     p.get_by_role("link", name=re.compile("Anna Gerber")).first.click()
     button(p, "Vertrag erstellen").click()
-    button(p, "Branchen-Vorlagen anlegen").click()
-    p.get_by_text("Pflegevertrag", exact=True).last.click()
-    shot(p, "vorlage", p.get_by_role("dialog"))
-    button(p, "Weiter").last.click()
-    shot(p, "versand", p.get_by_role("dialog"))
+    dialog = p.get_by_role("dialog", name="Vertrag erstellen")
+    template = dialog.get_by_role("radio", name="Pflegevertrag", exact=True)
+    template.press("Space")
+    assert template.is_checked()
+    shot(p, "vorlage", dialog)
+    button(dialog, "Weiter").click()
+    details = dialog.get_by_role("group", name="Angaben zum Vertrag")
+    examples = {
+        "Beginn der Einsätze": "01.12.2026",
+        "Aufgaben und Leistungsumfang": "Unterstützung im Haushalt gemäss Beispielplan",
+        "Bezugsperson der Spitex": "Fatma Yilmaz",
+        "Ort, Zeiten und Häufigkeit": "Zu Hause, montags um 09.00 Uhr",
+        "Zugang und Vorgehen": "Klingeln, Ankunft telefonisch avisieren",
+        "Meldeweg und Zuständigkeiten": "Änderungen telefonisch an die Einsatzleitung",
+        "Abgeklärter Eigenanteil in CHF und Bezugszeitraum": "Musterbetrag CHF 20 für Dezember 2026",
+        "Zahlungsbedingungen und Fristen": "Musterfrist 30 Tage ab Rechnung",
+        "Kontakt für Rückfragen oder Widerruf": "Einsatzleitung, team@example.ch",
+    }
+    for label, entry in examples.items():
+        details.get_by_role("textbox", name=label, exact=True).fill(entry)
+    button(dialog, "Weiter").click()
+    dialog.get_by_text(re.compile("3 / 3")).first.wait_for()
+    shot(p, "versand", dialog)
+
+
+def gaps(p):
+    goto(p, "spitex/clients")
+    button(p, "Filter").click()
+    p.get_by_role("checkbox", name="Fehlende Versicherungsangaben").click()
+    p.keyboard.press("Escape")
+    shot(p, "luecken")
+    goto(p, "spitex/clients")
+    p.get_by_role("link", name=re.compile("Verena Baumann")).first.click()
+    missing = p.get_by_role("region", name="Akte ergänzen")
+    shot(p, "check", missing)
+    button(missing, "Versichertennummer").click()
+    shot(p, "fehlend")
+
+
+def renewal(p):
+    goto(p, "spitex/clients")
+    p.get_by_role("link", name=re.compile("Verena Baumann")).first.click()
+    prescription = p.get_by_role("region", name="Ärztliche Verordnung")
+    shot(p, "frist", prescription)
+    button(prescription, "Folgeverordnung").click()
+    shot(p, "folge", p.get_by_role("dialog"))
+
+
+def missing_reports(p):
+    goto(p, "spitex/services")
+    p.locator("summary").filter(has_text="Einsätze ohne Pflegebericht").click()
+    shot(p, "berichte")
+    button(p, re.compile("^Bericht erfassen")).first.click()
+    panel = p.get_by_role("dialog")
+    panel.get_by_role("textbox", name="Pflegebericht").fill(
+        "Nachtrag zum Besuch vom 9. November um 07.45 Uhr. Rückmeldung der Klientin ergänzt."
+    )
+    shot(p, "nachtrag", panel)
+
+
+def billing(p):
+    goto(p, "dashboard")
+    group = p.locator("details").filter(has_text="Noch zu verrechnen").first
+    group.locator("summary").click()
+    action = group.get_by_role("link", name="Einsätze prüfen")
+    action.scroll_into_view_if_needed()
+    shot(p, "pruefen", group)
+    action.click()
+    p.get_by_role("main").get_by_text(re.compile("Abrechenbar")).first.wait_for()
+    p.get_by_role("main").get_by_role("checkbox").first.check()
+    button(p, "Entwurf prüfen (1)").wait_for()
+    shot(p, "auswahl")
+
+
+def work_windows(p):
+    def open_week(date):
+        goto(p, "spitex?date=" + date)
+        button(p, "Weitere Optionen").filter(visible=True).click()
+        p.get_by_role("menuitem", name="Wochenauslastung").click()
+        overview = p.get_by_role("dialog", name=re.compile("Auslastung der Woche"))
+        button(overview, "Kapazität").click()
+        button(overview, re.compile("^Besi Morina")).click()
+        button(overview, re.compile("Arbeitsfenster für Besi")).click()
+        return overview, p.get_by_role("dialog", name="Arbeitsfenster", exact=True)
+
+    week, form = open_week("2026-11-17")
+    for day in ("Montag", "Dienstag", "Mittwoch"):
+        button(form, re.compile("Zeitfenster am " + day)).click()
+        form.get_by_label(re.compile(day + ".*Beginn 1")).fill("07:00")
+        form.get_by_label(re.compile(day + ".*Ende 1")).fill("12:00")
+    button(form, "Speichern").click()
+    form.wait_for(state="hidden")
+    p.keyboard.press("Escape")
+    week.wait_for(state="hidden")
+    week, form = open_week("2026-11-24")
+    button(form, "Vorwoche übernehmen").click()
+    form.get_by_label(re.compile("Dienstag.*Beginn 1")).fill("07:30")
+    form.get_by_label(re.compile("Dienstag.*Beginn 1")).blur()
+    shot(p, "arbeitsfenster", form)
+    button(form, "Speichern").click()
+    form.wait_for(state="hidden")
+    week.get_by_text("Freie Zeiten", exact=True).first.wait_for()
+    p.get_by_text("Arbeitsfenster gespeichert.", exact=True).wait_for(state="hidden")
+    shot(p, "kapazitaet", week)
+    p.keyboard.press("Escape")
+    week.wait_for(state="hidden")
+    button(p, re.compile("^Vorschläge für Margrit Fischer")).first.click()
+    selection = p.get_by_role("dialog", name="Wer kann übernehmen?")
+    selection.get_by_role("radio", name="Besi Morina").check()
+    shot(p, "auswahlperson", selection)
+    button(selection, "Zuweisen").click()
+    selection.wait_for(state="hidden")
+    p.get_by_text("Einsatz an Besi Morina zugewiesen.", exact=True).wait_for(
+        state="hidden"
+    )
+    grid = p.get_by_role("grid", name=re.compile("Termine Besi Morina"))
+    visit = button(grid, re.compile("08:00.*Margrit Fischer"))
+    visit.click()
+    p.keyboard.down("Control")
+    try:
+        for _ in range(9):
+            visit.hover()
+            p.mouse.wheel(0, -125)
+            p.wait_for_timeout(95)
+    finally:
+        p.keyboard.up("Control")
+    visit.scroll_into_view_if_needed()
+    shot(p, "zugeteilt")
+
+
+def export_plans(p):
+    goto(p, "calendar?view=team&date=2026-11-24")
+    button(p, "Weitere Optionen").filter(visible=True).click()
+    p.get_by_role("menuitem", name="Drucken / Exportieren").click()
+    d = p.get_by_role("dialog")
+    button(d, "Tag").click()
+    shot(p, "tagesplan", d)
+    d.get_by_role("radio", name=re.compile("^Stundenauswertung")).click()
+    button(d, "Woche").click()
+    d.get_by_role("checkbox", name=re.compile("Alle Mitarbeitenden")).click()
+    for name in ("Fatma Yilmaz", "Daniel Moser"):
+        d.get_by_role("checkbox", name=name, exact=True).click()
+    shot(p, "personalauszug", d)
+
+
+def track_limits(p):
+    goto(p, "spitex/services")
+    p.get_by_role("radio", name="Offen", exact=True).click()
+    button(p, re.compile("^KLV-Minuten für David Hofer")).click()
+    shot(p, "verbrauch")
+    p.keyboard.press("Escape")
+    p.locator("summary").filter(has_text="Fehlende Leistungsnachweise").click()
+    shot(p, "nachweise")
+
+
+def compare_sales(p):
+    goto(p, "insights")
+    shot(p, "monate", p.get_by_role("region", name="Umsatz", exact=True))
+    s = p.locator("summary").filter(has_text="Umsatz nach Klient:in")
+    s.click()
+    detail = s.locator("..")
+    detail.locator("details summary").first.click()
+    s.evaluate("(s) => s.scrollIntoView({block:'start'})")
+    shot(p, "belege")
+    goto(p, "finance")
+    button(p, "Fällig · Verzug").click()
+    shot(p, "verzug")
+
+
+def dates(p):
+    goto(p, "spitex/clients")
+    for person, end in (
+        ("Verena Baumann", "2026-12-03"),
+        ("Anna Gerber", "2026-12-19"),
+    ):
+        p.get_by_role("link", name=person, exact=True).first.click()
+        button(p, "Verordnung bearbeiten").click()
+        d = p.get_by_role("dialog")
+        d.get_by_label("Gültig bis").fill(end)
+        button(d, "Verordnung speichern").click()
+        d.wait_for(state="hidden")
+        goto(p, "spitex/clients")
+    button(p, "Filter").click()
+    p.get_by_role("combobox", name="Verordnung (aktive Fälle)").click()
+    shot(p, "fristauswahl")
+    p.get_by_role("option", name="Endet innert 30 Tagen", exact=True).click()
+    p.keyboard.press("Escape")
+    p.get_by_text("Noch 10 Tage", exact=True).first.wait_for()
+    shot(p, "kontrolle")
+
+
+def edit_values(p):
+    goto(p, "spitex/clients")
+    p.get_by_role("link", name="Verena Baumann", exact=True).first.click()
+    region = p.get_by_role("region", name="Stammdaten")
+    button(region, "Klicken zum Bearbeiten E-Mail-Adresse").click()
+    shot(p, "aenderung", region)
+    p.keyboard.press("Escape")
+    button(region, "«E-Mail-Adresse» kopieren").focus()
+    shot(p, "kopieren", region)
+
+
+def missing_time(p):
+    # Advance the demo clock after initialisation, so the two following days lack entries.
+    p.clock.set_system_time(datetime.fromisoformat("2026-11-26T09:00:00+00:00"))
+    p.goto("about:blank")
+    goto(p, "time")
+    p.get_by_role("radio", name=re.compile("Team")).click()
+    s = p.locator("summary").filter(has_text="Zeiten prüfen")
+    s.click()
+    shot(p, "fehlt")
+    s.locator("..").get_by_role("button", name=re.compile("Soll")).first.click()
+    shot(p, "zeitdetail")
+
+
+def notices(p):
+    # Only the two self-hosted services produce these records. Model the results
+    # in this throwaway local demo and open both through the regular UI.
+    p.evaluate(
+        """() => {
+            const key = "clinks.workspace.database.v2";
+            const data = JSON.parse(localStorage.getItem(key));
+            const tenantId = data.tenants.find(t => t.name === "Stille Spitex Seeland").id;
+            const userId = data.users.find(u => u.email === "besi@stille.ch").id;
+            const stamp = "2026-11-23T09:00:00.000Z";
+            const order = data.careOrders.find(o => o.tenantId === tenantId && o.validUntil === "2026-11-30");
+            data.notifications.push({
+                id: "019e0c44-1890-7262-825c-8e2c6bbdf111",
+                tenantId, userId, kind: "plan",
+                message: { key: "ui.ws.notification.order_expiring", params: {} },
+                href: "/notifications?order=" + order.id,
+                read: false, revision: 1, createdAt: stamp, updatedAt: stamp
+            });
+            const visit = data.appointments.find(a => a.tenantId === tenantId &&
+                a.kind === "spitex" && a.status === "done" && a.partyId && a.start.startsWith("2026-11-09"));
+            visit.assigneeId = userId;
+            data.tasks.unshift({
+                ...data.tasks.find(t => t.tenantId === tenantId),
+                id: "019e0c44-1890-7262-825c-8e2c6bbdf112",
+                reportVisitId: visit.id, reportRecipientId: userId,
+                title: "Dokumentation ergänzen", description: "",
+                assigneeIds: [userId], labels: [], checklist: [],
+                status: "todo", partyId: null, priority: "medium", dueDate: "2026-11-10"
+            });
+            localStorage.setItem(key, JSON.stringify(data));
+        }"""
+    )
+    p.goto("about:blank")
+    goto(p, "notifications")
+    p.get_by_text(
+        "Eine Verordnung läuft aus. Folgeverordnung prüfen.", exact=True
+    ).first.wait_for()
+    shot(p, "meldung")
+    goto(p, "calendar?view=board&types=tasks")
+    p.get_by_text("Dokumentation ergänzen", exact=True).first.click()
+    box = p.get_by_role("dialog")
+    button(box, "Zugehörigen Einsatz öffnen").wait_for()
+    shot(p, "erinnerung", box)
 
 
 GROUP_MAP = {
+    "druck": export_plans,
+    "limits": track_limits,
+    "umsatz": compare_sales,
+    "fristen": dates,
+    "kontakte": edit_values,
+    "nachtrag": missing_time,
+    "auto": notices,
+    "luecken": gaps,
+    "folge": renewal,
+    "berichte": missing_reports,
+    "abrechnung": billing,
+    "arbeitsfenster": work_windows,
     "buero": office,
     "vertraege": contracts,
     "basis": overview,

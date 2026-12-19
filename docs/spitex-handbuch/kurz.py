@@ -1,5 +1,7 @@
 """A4-Hochformat für den Arbeitsplatz und die wiederkehrenden Kontrollen."""
 
+from reportlab.lib.colors import HexColor
+
 from layout import (
     BLUE,
     BOLD,
@@ -21,43 +23,47 @@ FINDER = [
             ("Firma und Module", "Einstellungen › Firma oder Abo & Rechnungen", "6–7"),
             ("Team und Pensum", "Einstellungen › Team › Person auswählen", "8–10"),
             ("Zugriff und Geräte", "Einstellungen › Profil › Sicherheit", "11–13"),
-            ("Klientin aufnehmen", "Spitex › Klient:innen › Neue:r Klient:in", "14–16"),
-            ("Ärztliche Verordnung", "Akte › Ärztliche Verordnung", "17"),
-            ("Pflegebericht", "Klientenakte › Pflege › Pflegebericht (PDF)", "18–19"),
-            ("Besuch oder Serie", "Akte › Einsatzplanung › Einsatz planen", "20–22"),
-            ("Tour zuteilen", "Kalender › Spitex › Team › Zuweisen", "23–24"),
-            ("Woche freigeben", "Kalender › Team › Entwurf › Woche freigeben", "25–26"),
-            ("Ausfall abdecken", "Offene Einsätze › Springer-Reserve", "27"),
+            ("Klientin aufnehmen", "Spitex › Klient:innen › Neue:r Klient:in", "14–18"),
+            ("Ärztliche Verordnung", "Akte › Ärztliche Verordnung", "19–21"),
+            ("Bericht als PDF", "Klientenakte › Pflege › Pflegebericht (PDF)", "22–23"),
+            ("Besuch oder Serie", "Akte › Einsatzplanung › Einsatz planen", "24–26"),
+            ("Tour und Arbeitsfenster", "Kalender › Team › Weitere Optionen", "27–31"),
+            ("Woche freigeben", "Kalender › Team › Entwurf › Woche freigeben", "32–33"),
+            ("Ausfall abdecken", "Offene Einsätze › Springer-Reserve", "34"),
         ],
     ),
     (
         "Dokumentieren und abrechnen",
         [
-            ("Eigene Einsätze", "Kalender › Liste › Nur meine", "28"),
-            ("Pflegeleistungen", "Eigener Einsatz › Leistungen oder Vitalwerte", "29"),
-            ("Arbeitszeit", "Zeiterfassung › Meine Zeit › Woche einreichen", "30"),
+            ("Eigene Einsätze", "Kalender › Liste › Nur meine", "35"),
+            (
+                "Leistung und Bericht",
+                "Eigener Einsatz oder Spitex › Leistungen",
+                "36–37",
+            ),
+            ("Arbeitszeit", "Zeiterfassung › Meine Zeit › Woche einreichen", "38–39"),
             (
                 "Zeit prüfen und exportieren",
                 "Zeiterfassung › Team › Lohnexport",
-                "31–33",
+                "40–42",
             ),
-            ("Monatsabschluss", "Spitex › Leistungen › Monat › Auswahl", "34–35"),
-            ("Rechnung stellen", "Finanzen › Rechnungen › Neue Rechnung", "36"),
+            ("Monatsabschluss", "Spitex › Leistungen › Monat › Auswahl", "43–45"),
+            ("Rechnung stellen", "Start › Noch zu verrechnen oder Finanzen", "46–48"),
             (
                 "Zahlungen und Ausgaben",
                 "Finanzen › Zahlungseingang oder Ausgaben",
-                "37–38",
+                "49–50",
             ),
             (
                 "Aufgaben und Übergaben",
                 "Kalender › Board oder in der App › Einsatz",
-                "39–41",
+                "51–54",
             ),
-            ("Dokumente und Verträge", "Akte › Dokumente oder Verträge", "42–43"),
+            ("Dokumente und Verträge", "Akte › Dokumente oder Verträge", "55–56"),
             (
                 "Auswertung und Hilfe",
                 "Auswertungen › Export oder Hilfe & Support",
-                "44–45",
+                "57–60",
             ),
         ],
     ),
@@ -90,11 +96,11 @@ CHECKS = [
             (
                 "Probelauf",
                 [
-                    ("In der Demo eine Akte mit Verordnung und Beziehung prüfen.", 16),
-                    ("Einen Besuch anlegen, zuweisen und die Testwoche freigeben.", 20),
+                    ("In der Demo eine Akte anlegen und die Angaben ergänzen.", 16),
+                    ("Einen Besuch anlegen, zuweisen und die Testwoche freigeben.", 24),
                     (
                         "Mit der Pflegeperson die eigene Liste und Erfassung durchgehen.",
-                        28,
+                        35,
                     ),
                 ],
             ),
@@ -107,28 +113,28 @@ CHECKS = [
             (
                 "Tagesplanung",
                 [
-                    ("Richtigen Betrieb, heutigen Tag und Wochenstatus prüfen.", 23),
-                    ("Offene Einsätze, Absagen und Springer-Reserve bearbeiten.", 27),
-                    ("Zeitfenster, Überschneidungen und Wegzeiten kontrollieren.", 23),
+                    ("Richtigen Betrieb, heutigen Tag und Wochenstatus prüfen.", 27),
+                    ("Offene Einsätze, Absagen und Springer-Reserve bearbeiten.", 34),
+                    ("Vorschläge, Arbeitsfenster und Wegzeiten kontrollieren.", 31),
                 ],
             ),
             (
                 "Im Einsatz",
                 [
-                    ("Änderungen mitteilen und die neue Zuteilung kontrollieren.", 25),
+                    ("Änderungen mitteilen und die neue Zuteilung kontrollieren.", 32),
                     ("Rückfragen zu Verordnung, Einsatzadresse und Zugang klären.", 15),
-                    ("Fehlende Leistungen und Vitalwerteinträge nachverfolgen.", 29),
+                    ("Fehlende Pflegeberichte und Leistungsnachweise klären.", 37),
                 ],
             ),
             (
                 "Übergabe",
                 [
-                    ("Pausen, Tageszeiten und ausstehende Einträge prüfen.", 30),
+                    ("Pausen, Tageszeiten und ausstehende Einträge prüfen.", 38),
                     (
                         "Meldungen sichten und offene Aufgaben einer Person zuweisen.",
-                        39,
+                        51,
                     ),
-                    ("Übergaben prüfen und ausstehende Änderungen abgleichen.", 41),
+                    ("Übergaben prüfen und ausstehende Änderungen abgleichen.", 54),
                 ],
             ),
         ],
@@ -140,14 +146,14 @@ CHECKS = [
             (
                 "Nächste Woche planen",
                 [
-                    ("Enddaten der Serien und Gültigkeit der Verordnungen prüfen.", 17),
+                    ("Serienenden prüfen und Folgeverordnungen vorbereiten.", 20),
                     (
                         "Neue Zeiträume anlegen und erste Folgetermine kontrollieren.",
-                        22,
+                        26,
                     ),
                     (
-                        "Ferien und Absenzen mit Pensum und Wochenauslastung abgleichen.",
-                        24,
+                        "Arbeitsfenster der Vorwoche übernehmen und Absenzen abgleichen.",
+                        30,
                     ),
                 ],
             ),
@@ -156,24 +162,24 @@ CHECKS = [
                 [
                     (
                         "Offene Besuche zuteilen und die Reserve für Ausfälle klären.",
-                        27,
+                        34,
                     ),
                     (
                         "Kalenderwoche, Team und Zahl offener Einsätze vor Freigabe prüfen.",
-                        26,
+                        33,
                     ),
                     (
                         "Freigabe bestätigen und Sichtbarkeit bei der Pflege kontrollieren.",
-                        28,
+                        35,
                     ),
                 ],
             ),
             (
                 "Vergangene Woche abschliessen",
                 [
-                    ("Fehlende Wochenabgaben und Pausenhinweise klären.", 31),
-                    ("Tagesdetails prüfen, Wochen freigeben oder zurückgeben.", 31),
-                    ("Zurückgegebene Wochen nach der Korrektur erneut prüfen.", 31),
+                    ("Fehlende Einträge und offene Zeiten mit dem Team klären.", 39),
+                    ("Tagesdetails prüfen, Wochen freigeben oder zurückgeben.", 40),
+                    ("Zurückgegebene Wochen nach der Korrektur erneut prüfen.", 40),
                 ],
             ),
         ],
@@ -185,14 +191,14 @@ CHECKS = [
             (
                 "Leistungen prüfen",
                 [
-                    ("Monat und KLV-Kategorien A, B und C kontrollieren.", 34),
+                    ("Monat und KLV-Kategorien A, B und C kontrollieren.", 43),
                     (
                         "Erfasstes mit Verordnungen vergleichen und Abweichungen klären.",
-                        34,
+                        43,
                     ),
                     (
                         "Fälle nach Begründung gruppieren und Abschluss je Zeile prüfen.",
-                        35,
+                        45,
                     ),
                 ],
             ),
@@ -201,23 +207,23 @@ CHECKS = [
                 [
                     (
                         "Freigaben, Ferien, Monat und Vorschau vor dem CSV-Export prüfen.",
-                        32,
+                        41,
                     ),
-                    ("Empfänger, Positionen und Zahlteil separat kontrollieren.", 36),
-                    ("Rechnungen stellen, Versand und offene Beträge prüfen.", 37),
+                    ("Offene Besuche, Empfänger und Rechnungspositionen prüfen.", 46),
+                    ("Rechnungen stellen, Versand und offene Beträge prüfen.", 49),
                 ],
             ),
             (
                 "Auswertung",
                 [
-                    ("Gutschriften zuordnen und fällige Mahnungen einzeln prüfen.", 37),
+                    ("Gutschriften zuordnen und fällige Mahnungen einzeln prüfen.", 49),
                     (
                         "Ausgaben mit Belegen vergleichen und Buchhaltung kontrollieren.",
-                        38,
+                        50,
                     ),
                     (
                         "Umsatz, offene Posten und Auslastung prüfen und exportieren.",
-                        44,
+                        57,
                     ),
                 ],
             ),
@@ -242,7 +248,7 @@ def finder(path):
             d,
             "Schnellübersicht",
             title,
-            "Die Seitenzahlen rechts führen zur passenden Anleitung im Inhaberhandbuch.",
+            "Die Zahlen rechts nennen die passenden Seiten im Inhaberhandbuch.",
         )
         d.box(32, 146, 531, 31, INK, 4)
         for x, label in [(43, "Aufgabe"), (213, "Weg in CLinks"), (517, "Seite")]:
@@ -259,19 +265,19 @@ def finder(path):
                 [
                     (
                         "einmal",
-                        (2, 89, 200, 161),
+                        (3, 86, 472, 176),
                         "Ein Besuch",
                         "«Wiederholen» aus lassen.",
                     ),
                     (
                         "tage",
-                        (2, 108, 219, 180),
+                        (9, 158, 203, 220),
                         "Alle drei Tage",
                         "Abstand 3, Einheit «Tage».",
                     ),
                     (
                         "wochen",
-                        (2, 108, 240, 180),
+                        (9, 138, 348, 185),
                         "Alle zwei Wochen",
                         "Abstand 2, «Wochen», Mo und Do markieren.",
                     ),
@@ -313,16 +319,34 @@ def finder(path):
     d.save()
 
 
+def line_field(d, key, label, x, stop, y):
+    d.c.acroForm.textfield(
+        name=f"blatt_{d.n}_{key}",
+        tooltip=label,
+        x=x,
+        y=d.h - y + 1,
+        height=20,
+        width=stop - x,
+        fontSize=11,
+        fillColor=HexColor(WHITE),
+        textColor=HexColor(INK),
+        borderWidth=0,
+        fieldFlags="doNotScroll",
+        maxlen=int((stop - x) / 6),
+    )
+    d.line(x, y, stop, y, GREY, 0.65)
+
+
 def checklists(path):
     d = Book(path, "Checklisten", 4, True)
     for idx, (title, sub, sections) in enumerate(CHECKS):
         heading(d, f"Checkliste    /    {idx + 1} von 4", title, sub)
-        for label, x, stop in [
-            ("Datum / Zeitraum", 32, 254),
-            ("Verantwortlich", 280, 563),
+        for key, label, x, stop in [
+            ("zeit", "Datum / Zeitraum", 32, 254),
+            ("name", "Verantwortlich", 280, 563),
         ]:
             d.txt(x, 148, label, 10, BOLD, GREY)
-            d.line(x, 184, stop, 184, GREY)
+            line_field(d, key, label, x, stop, 184)
         d.txt(563, 199, "Seiten im Handbuch", 9.6, BOLD, GREY, "right")
         for i, (group, rows) in enumerate(sections):
             y = 219 + i * 147
@@ -330,12 +354,30 @@ def checklists(path):
             d.txt(42, y + 7, group, 12.1, HEAVY, BLUE if i != 2 else GREEN)
             for j, (label, page) in enumerate(rows):
                 yy = y + 39 + j * 33
-                d.box(42, yy, 13, 13, WHITE, 2, GREY, 1)
+                d.c.acroForm.checkbox(
+                    name=f"blatt_{d.n}_aufgabe_{i + 1}_{j + 1}",
+                    tooltip=label,
+                    x=40,
+                    y=d.h - yy - 15,
+                    size=17,
+                    borderWidth=1,
+                    borderColor=HexColor(GREY),
+                    textColor=HexColor(GREEN),
+                    fillColor=HexColor(WHITE),
+                    fieldFlags="",
+                )
                 d.txt(68, yy + 1, label, 11.1, NORMAL, INK, limit=444)
                 d.txt(546, yy + 1, str(page), 10.8, BOLD, GREY, "right")
                 d.line(68, yy + 22, 548, yy + 22)
         d.txt(32, 667, "Offene Punkte, Zuständigkeit und Termin", 12.7, HEAVY)
-        for y in [716, 750, 784]:
-            d.line(32, y, 563, y, GREY, 0.55)
+        for n, y in enumerate([716, 750, 784], 1):
+            line_field(
+                d,
+                f"offen_{n}",
+                f"Offener Punkt {n}, Zuständigkeit und Termin",
+                32,
+                563,
+                y,
+            )
         d.end()
     d.save()

@@ -24,6 +24,68 @@ FIRST = {
 COUNT = len(PAGES) + 2
 
 
+def page_starting_with(prefix):
+    (page,) = [n for n, p in enumerate(PAGES, 3) if p[1].startswith(prefix)]
+    return page
+
+
+SHORTCUTS = [
+    (
+        "Akte und Verordnung",
+        [
+            ("Versicherungsangaben ergänzen", "Fehlende Angaben"),
+            ("Kontaktwert ändern oder kopieren", "Eine Angabe ändern"),
+            ("Ablaufende Verordnungen suchen", "Welche Verordnungen"),
+            ("Folgeverordnung vorbereiten", "Die nächste Verordnung"),
+        ],
+    ),
+    (
+        "Woche und Tour",
+        [
+            ("Serie fortsetzen", "Eine Serie im gleichen"),
+            ("Arbeitsfenster übernehmen", "Arbeitsfenster für die Woche"),
+            ("Passende Person vorschlagen", "Für einen offenen Einsatz"),
+            ("Tagesplan oder Excel ausgeben", "Tagesplan drucken"),
+        ],
+    ),
+    (
+        "Einsatz und Team",
+        [
+            ("Ausfall mit der Reserve abdecken", "Kurzfristiger Ausfall"),
+            ("Pflegebericht nachtragen", "Einen fehlenden Pflegebericht"),
+            ("Persönliche Erinnerung öffnen", "Meldung oder persönliche"),
+            ("Fehlende Zeiten klären", "Tage ohne Arbeitszeit"),
+        ],
+    ),
+    (
+        "Monat und Abrechnung",
+        [
+            ("KLV-Restminuten nachsehen", "Restminuten je Kategorie"),
+            ("Besuche für die Rechnung wählen", "Offene Einsätze für die Rechnung"),
+            ("Überfällige Rechnung finden", "Die Rechnung mit dem längsten"),
+            ("Umsatz und Belege vergleichen", "Den Umsatz vergleichen"),
+        ],
+    ),
+]
+
+INDEX = page_starting_with("Schnellzugriff")
+
+
+def shortcuts(d):
+    for i, (heading, links) in enumerate(SHORTCUTS):
+        x, y = 32 + (i % 2) * 400, 122 + (i // 2) * 184
+        d.box(x, y, 378, 29, PALE, 6)
+        d.txt(x + 10, y + 7, heading, 12.6, HEAVY, BLUE)
+        for j, (title, prefix) in enumerate(links):
+            top = y + 32 + j * 34
+            target = page_starting_with(prefix)
+            d.txt(x + 10, top + 9, title, 11.8, BOLD, INK, limit=293)
+            d.txt(x + 331, top + 9, str(target), 11.8, HEAVY, BLUE, "right")
+            d.arrow(x + 346, top + 16, x + 361, top + 16, BLUE, 1.3)
+            d.line(x + 9, top + 33, x + 368, top + 33)
+            d.link(x, top, 378, 33, target)
+
+
 def cover(d):
     d.begin("CLinks Spitex")
     d.box(0, 0, d.w, d.h, "#102B4B")
@@ -72,6 +134,10 @@ def contents(d):
         NORMAL,
         GREY,
     )
+    d.box(645, 55, 165, 35, PALE, 6)
+    d.txt(658, 65, "Schnellzugriff", 12, HEAVY, BLUE)
+    d.arrow(780, 72, 795, 72)
+    d.link(645, 55, 165, 35, INDEX)
     for i, name in enumerate(CHAPTERS):
         x = 32 + (i // 8) * 403
         y = 145 + (i % 8) * 40
@@ -84,9 +150,9 @@ def contents(d):
     for i, (s, target) in enumerate(
         [
             ("Ablauf in zehn Schritten", 3),
-            ("Serien vergleichen", 21),
-            ("Kurzfristiger Ausfall", 27),
-            ("Monate abschliessen", 35),
+            ("Serien vergleichen", 25),
+            ("Kurzfristiger Ausfall", 34),
+            ("Monate abschliessen", 45),
         ]
     ):
         x = 32 + 197 * i
@@ -109,64 +175,64 @@ FLOW = [
         "Verordnung prüfen",
         "Die Vorgaben in der Akte mit dem Original vergleichen.",
         "akte",
-        (345, 155, 470, 230),
-        17,
+        (101, 139, 302, 212),
+        19,
     ),
     (
         "Besuche planen",
         "Ab 23. November alle drei Tage einen offenen Besuch anlegen.",
         "tage",
-        (5, 98, 224, 181),
-        20,
+        (9, 158, 205, 220),
+        24,
     ),
     (
         "Person zuteilen",
         "Die offenen Besuche im Tourenplan einzeln besetzen.",
         "tour",
-        (102, 141, 205, 200),
-        23,
+        (102, 101, 205, 145),
+        27,
     ),
     (
         "Woche freigeben",
         "Besetzung kontrollieren und die Woche sichtbar machen.",
         "sichtbar",
         (39, 27, 151, 85),
-        25,
+        32,
     ),
     (
         "Besuch öffnen",
         "Die Pflegeperson prüft Adresse und Ankunftszeit in der Liste.",
         "mobil",
         (5, 117, 147, 179),
-        28,
+        35,
     ),
     (
         "Dokumentieren",
         "Leistungen und gemessene Vitalwerte beim Besuch erfassen.",
         "erfassen",
         (0, 60, 151, 132),
-        29,
+        36,
     ),
     (
         "Monat abschliessen",
         "Vorgaben und Ist-Werte vergleichen, Abweichungen klären und abschliessen.",
         "fertig",
-        (352, 128, 469, 187),
-        35,
+        (363, 176, 468, 221),
+        45,
     ),
     (
         "Rechnung stellen",
         "Im Büro die geprüften Positionen erfassen und den Versand kontrollieren.",
         "entwurfrechnung",
-        (339, 119, 473, 200),
-        36,
+        (341, 190, 468, 248),
+        47,
     ),
     (
         "Zahlung abgleichen",
         "Gutschriften zuordnen und den offenen Restbetrag prüfen.",
         "zahlung",
         (102, 42, 315, 105),
-        37,
+        49,
     ),
 ]
 
@@ -278,11 +344,11 @@ def phone(d):
 
 def patterns(d):
     rows = [
-        ("Einmalig", "einmal", (2, 89, 192, 161), [0], "Wiederholen aus", BLUE),
+        ("Einmalig", "einmal", (3, 86, 472, 176), [0], "Wiederholen aus", BLUE),
         (
             "Alle 3 Tage",
             "tage",
-            (2, 108, 225, 180),
+            (9, 158, 203, 220),
             range(0, 28, 3),
             "Abstand 3   /   Tage",
             GREEN,
@@ -290,7 +356,7 @@ def patterns(d):
         (
             "Alle 2 Wochen",
             "wochen",
-            (2, 108, 239, 180),
+            (9, 138, 348, 185),
             [0, 3, 14, 17],
             "Wochen   /   Mo und Do",
             BLUE,
@@ -392,12 +458,12 @@ def help_table(d):
         (
             "Einsatz fehlt auf dem Handy",
             "Richtiger Tag und Arbeitsbereich? Prüfe, ob die Person zugeteilt und die Woche freigegeben ist. Kontrolliere dann den Abgleich.",
-            25,
+            32,
         ),
         (
             "Falscher Serienrhythmus",
             "Prüfe «Planen ab», Abstand und Einheit. Vergleiche die nächsten Daten vor dem Speichern. Suche bei Doppelungen zuerst die bestehende Serie.",
-            21,
+            25,
         ),
         (
             "Menü oder Knopf fehlt",
@@ -407,12 +473,12 @@ def help_table(d):
         (
             "Leistung lässt sich nicht ändern",
             "Prüfe Gültigkeit der Verordnung und Monatsstatus. Bei «Abgeschlossen» muss die Leitung vor der Korrektur wiedereröffnen.",
-            35,
+            45,
         ),
         (
             "Stunden fehlen im Export",
             "Prüfe Monat, Abgabe und Freigabe der Woche. Vergleiche die Tageszeiten der Person mit der Vorschau im Lohnexport.",
-            32,
+            41,
         ),
         (
             "Offline oder Abgleich ausstehend",
@@ -430,7 +496,7 @@ def help_table(d):
 
 
 def render(path):
-    d = Book(path, "Inhaberhandbuch", COUNT)
+    d = Book(path, "Inhaberhandbuch", COUNT, index=INDEX)
     cover(d)
     contents(d)
     styles = {
@@ -438,6 +504,7 @@ def render(path):
         "phone": phone,
         "patterns": patterns,
         "help": help_table,
+        "shortcuts": shortcuts,
         "flow1": lambda d: flow(d, 0),
         "flow2": lambda d: flow(d, 5),
     }

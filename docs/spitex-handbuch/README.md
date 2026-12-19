@@ -4,11 +4,13 @@ Die Ausgabe vom Dezember 2026 zeigt den Arbeitsbereich «Stille Spitex Seeland»
 
 | PDF                                                             | Verwendung                                                                                                               |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [Inhaberhandbuch](ausgabe/CLinks-Spitex-Inhaberhandbuch.pdf)    | 45 Seiten im A4-Querformat mit 16 Kapiteln. Klicke auf dem Titelblatt zum Inhaltsverzeichnis oder öffne die Lesezeichen. |
+| [Inhaberhandbuch](ausgabe/CLinks-Spitex-Inhaberhandbuch.pdf)    | 60 Seiten im A4-Querformat mit 16 Kapiteln. Klicke auf dem Titelblatt zum Inhaltsverzeichnis oder öffne die Lesezeichen. |
 | [Schnellübersicht](ausgabe/CLinks-Spitex-Schnelluebersicht.pdf) | Zwei A4-Seiten mit den wichtigsten Menüwegen und den Seitenzahlen im Handbuch. Für den Arbeitsplatz beidseitig drucken.  |
-| [Checklisten](ausgabe/CLinks-Spitex-Checklisten.pdf)            | Vier einzelne A4-Blätter für die Einrichtung, den Tag, die Woche und den Monatsabschluss.                                |
+| [Checklisten](ausgabe/CLinks-Spitex-Checklisten.pdf)            | Vier ausfüllbare, druckbare A4-Blätter für die Einrichtung, den Tag, die Woche und den Monatsabschluss.                  |
 
-Für die erste Tour helfen die Seiten 20 bis 27. Auf Seite 21 stehen Einzelbesuch, Tagesabstand und Wochenrhythmus nebeneinander. Seite 45 hilft bei fehlenden Einsätzen und anderen Problemen.
+Für die erste Tour helfen die Seiten 24 bis 34. Auf Seite 25 stehen Einzelbesuch, Tagesabstand und Wochenrhythmus nebeneinander. Der Schnellzugriff auf Seite 59 führt zu 16 häufigen Aufgaben. Seite 60 hilft bei fehlenden Einsätzen und anderen Problemen.
+
+Die Checklisten lassen sich im PDF-Programm ausfüllen. Mit der Tabulatortaste springst du zum nächsten Feld und mit der Leertaste setzt oder entfernst du einen Haken. Speichere für jeden Durchgang eine eigene Kopie. Die Angaben bleiben im Dokument und werden nicht in CLinks übernommen. Halte Angaben zur Pflege in der dafür vorgesehenen Akte fest.
 
 ## Ausgabe aktualisieren
 
@@ -42,7 +44,7 @@ python -m playwright install chromium
 python -B docs/spitex-handbuch/aufnahmen.py
 ```
 
-Das Skript verwendet isolierte Browserkontexte und eine feste Beispielwoche. Für einzelne Abläufe genügt etwa `python -B docs/spitex-handbuch/aufnahmen.py serien freigabe`. Die Aufnahmen und die zugehörigen Textansichten liegen danach in `output/playwright/spitex/`. Nur geprüfte PNGs nach `docs/spitex-handbuch/bilder/` übernehmen. Die Beschriftungen und Pfeile werden erst im PDF eingezeichnet. Ihre Koordinaten beziehen sich auf eine proportional auf höchstens 476 × 327 Punkte verkleinerte Vorschau.
+Das Skript verwendet isolierte Browserkontexte und eine feste Beispielwoche. Für fehlende Arbeitszeiten springt die Beispieluhr auf Donnerstag. Die Gruppe `auto` stellt die beiden internen Meldungen der Hintergrunddienste in den flüchtigen Demodaten nach. Für einzelne Abläufe genügt etwa `python -B docs/spitex-handbuch/aufnahmen.py serien freigabe`. Die Aufnahmen und die zugehörigen Textansichten liegen danach in `output/playwright/spitex/`. Nur geprüfte PNGs nach `docs/spitex-handbuch/bilder/` übernehmen. Die Beschriftungen und Pfeile werden erst im PDF eingezeichnet. Ihre Koordinaten beziehen sich auf eine proportional auf höchstens 476 × 327 Punkte verkleinerte Vorschau.
 
 Vor der Freigabe alle Seiten mit Poppler rendern. Kontrolliere kleine Beschriftungen, Pfeile, Bezeichnungen, Demodaten und die gedruckten Seitenzahlen. Bei neuen Aufnahmen besonders auf Ladezustände und eingeblendete Hinweise achten.
 

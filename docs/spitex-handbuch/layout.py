@@ -39,6 +39,8 @@ def fonts():
     with tempfile.TemporaryDirectory() as work:
         for face, weight in [(NORMAL, 435), (BOLD, 605), (HEAVY, 740)]:
             font = instantiateVariableFont(TTFont(FONT), {"wght": weight})
+            # Keep the source font date so rebuilding unchanged pages produces identical PDFs.
+            font.recalcTimestamp = False
             font.flavor = None
             for name in font["name"].names:
                 if name.nameID == 6:
@@ -49,7 +51,7 @@ def fonts():
 
 
 class Book:
-    def __init__(self, path, title, count, portrait=False):
+    def __init__(self, path, title, count, portrait=False, *, index=None):
         self.w, self.h = A4 if portrait else landscape(A4)
         self.c = Canvas(
             str(path),
@@ -64,6 +66,7 @@ class Book:
         self.c.showOutline()
         self.n = 0
         self.count = count
+        self.index = index
         self.name = title
 
     def box(self, x, y, w, h, fill=WHITE, r=0, edge=None, lw=0.7):
@@ -197,9 +200,13 @@ class Book:
         if not chapter:
             return
         self.txt(32, 18, "CLinks", 14, HEAVY, BLUE)
-        self.txt(82, 20, "Spitex", 11, BOLD)
-        self.line(131, 18, 131, 32)
-        self.txt(145, 20, chapter, 10, BOLD, GREY)
+        self.txt(90, 20, "Spitex", 11, BOLD)
+        self.line(140, 18, 140, 32)
+        self.txt(153, 20, chapter, 10, BOLD, GREY)
+        if self.index and self.n != self.index:
+            self.txt(704, 20, "Schnellzugriff", 10, BOLD, BLUE, "right")
+            self.link(616, 12, 94, 26, self.index)
+            self.line(719, 18, 719, 32)
         self.txt(809, 20, "Alle Kapitel", 10, BOLD, BLUE, "right")
         for i in range(3):
             self.line(736, 22 + i * 3.4, 744, 22 + i * 3.4, BLUE, 1)

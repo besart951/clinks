@@ -16,7 +16,7 @@ CHAPTERS = [
     "Rechnungen und Finanzen",
     "Zusammenarbeit",
     "Auswertungen",
-    "Probleme lösen",
+    "Nachschlagen und Hilfe",
 ]
 PAGES = []
 
@@ -52,7 +52,7 @@ guide(
     1,
     "Was steht heute an?",
     "Anmelden   /   Arbeitsbereich wählen   /   Start",
-    ("start", (0, 0, 476, 268), [(58, 13, "r"), (182, 59, "r"), (404, 146, "r")]),
+    ("start", (0, 0, 476, 268), [(52, 14, "r"), (158, 96, "r"), (396, 145, "r")]),
     (
         "Arbeitsbereich wählen",
         "Melde dich mit deinem Konto an. Prüfe oben links den Namen des Betriebs. Hier arbeiten wir in «Stille Spitex Seeland».",
@@ -72,10 +72,10 @@ guide(
     2,
     "Firma, Bankverbindung und Rechnungsversand",
     "Einstellungen   /   Firma",
-    ("firma", (181, 1, 474, 308), [(245, 76, "r"), (282, 139, "r"), (402, 136, "r")]),
+    ("firma", (181, 1, 474, 308), [(306, 50, "r"), (326, 85, "r"), (400, 196, "r")]),
     (
         "Absender prüfen",
-        "Klicke auf den Firmennamen oder die Adresse. Korrigiere die Angaben und prüfe rechts das Logo und die Markenfarbe.",
+        "Klicke auf den Firmennamen oder die Adresse. Korrigiere die Angaben und prüfe unter «Erscheinungsbild» das Logo und die Markenfarbe.",
     ),
     (
         "Bankdaten hinterlegen",
@@ -92,7 +92,7 @@ guide(
     2,
     "Welche Module stehen dem Team zur Verfügung?",
     "Einstellungen   /   Abo & Rechnungen   /   falls im Arbeitsbereich verfügbar",
-    ("abo", (181, 1, 474, 250), [(258, 46, "r"), (307, 174, "l"), (403, 107, "r")]),
+    ("abo", (181, 1, 474, 250), [(256, 45, "r"), (307, 164, "l"), (404, 115, "r")]),
     (
         "Abo ansehen",
         "Kontrolliere unter «Dein Abo» die enthaltenen Module. Über «Abo wechseln» siehst du die verfügbaren Alternativen.",
@@ -141,7 +141,7 @@ compare(
     "Einstellungen   /   Team   /   Zeile der betroffenen Person",
     (
         "pensum",
-        (370, 168, 476, 281),
+        (323, 191, 445, 313),
         "Pensum mit Stichtag erfassen",
         "Klicke auf das Pensum. Prüfe Prozent und Wochenstunden, wähle «Gültig ab» und speichere. Im Verlauf kannst du die bisherige Sollzeit nachsehen.",
     ),
@@ -161,7 +161,7 @@ guide(
     (
         "konto",
         (182, 168, 472, 312),
-        [(263, 199, "r"), (426, 229, "l"), (424, 292, "lu")],
+        [(261, 209, "r"), (441, 235, "l"), (438, 294, "lu")],
     ),
     (
         "Passwort wechseln",
@@ -190,7 +190,7 @@ guide(
     4,
     "Eine Änderung im Betrieb nachvollziehen",
     "Aktivität   /   Suche und Filter",
-    ("journal", (97, 0, 403, 180), [(151, 31, "u"), (229, 31, "r"), (247, 96, "r")]),
+    ("journal", (97, 0, 403, 180), [(173, 31, "r"), (240, 31, "r"), (279, 89, "r")]),
     (
         "Aktion suchen",
         "Öffne «Aktivität» in der Navigation. Gib bei «Aktion oder Objekt» einen Suchbegriff ein, etwa einen Teil des Namens.",
@@ -229,7 +229,7 @@ guide(
     5,
     "Status, Adresse und Zugang prüfen",
     "Spitex   /   Klient:innen   /   Verena Baumann   /   Akte",
-    ("akte", (96, 0, 475, 304), [(374, 31, "l"), (241, 96, "r"), (236, 268, "r")]),
+    ("akte", (97, 0, 475, 314), [(372, 31, "l"), (236, 76, "r"), (166, 272, "r")]),
     (
         "Richtige Akte öffnen",
         "Vergleiche Name und Geburtsdatum. Prüfe oben rechts den Status. Sieh nach, ob offene Zuteilungen oder ein offener Bedarf angezeigt werden.",
@@ -240,16 +240,63 @@ guide(
     ),
     (
         "Stammdaten ergänzen",
-        "Öffne «Stammdaten» und klicke zum Bearbeiten auf einen Wert. Prüfe Telefon und Adresse. Fehlende Felder ergänzt du unten.",
+        "Unter «Akte ergänzen» führt jeder Hinweis zum fehlenden Feld. Klicke auf einen Wert, ändere ihn und drücke Tab. Prüfe, ob er gespeichert wurde.",
     ),
     "Wichtig|Kontrolliere bei einem Statuswechsel auch die bereits geplanten Einsätze im Kalender. Prüfe bei jeder Übergabe die nächste Zuteilung.",
 )
 
 guide(
     5,
+    "Fehlende Angaben in der Akte ergänzen",
+    "Spitex   /   Klient:innen   /   Filter   /   Fehlende Versicherungsangaben",
+    [
+        ("luecken", (98, 31, 347, 146), [(229, 49, "u")], (44, 132, 486, 165)),
+        ("check", None, [(113, 39, "r", 2)], (52, 304, 468, 62)),
+        ("fehlend", (101, 148, 348, 194), [(168, 174, "r", 3)], (52, 376, 468, 87)),
+    ],
+    (
+        "Offene Angaben suchen",
+        "Öffne «Filter» und aktiviere «Fehlende Versicherungsangaben». Unter dem Namen steht, was fehlt. Öffne die passende Zeile.",
+    ),
+    (
+        "Zur richtigen Stelle",
+        "Unter «Akte ergänzen» zeigt die Leiste den Stand. Bei Verena sind sieben von acht Angaben erfasst. Wähle «Versichertennummer».",
+    ),
+    (
+        "Speichern und prüfen",
+        "Klicke auf das leere Feld, gib die Nummer ein und drücke Tab. Prüfe die Rückmeldung. Nach dem Speichern fällt die Lücke weg.",
+    ),
+    "Tipp|Mit «Ohne nächsten Einsatz» findest du aktive Personen ohne Folgetermin. Prüfe zuerst die Akte. Plane den nächsten Besuch, wenn die Betreuung weitergeht.",
+)
+
+compare(
+    5,
+    "Eine Angabe ändern oder kopieren",
+    "Spitex   /   Klient:innen   /   Akte   /   Stammdaten",
+    (
+        "aenderung",
+        (0, 82, 476, 205),
+        "Direkt am Wert ändern",
+        "Wähle die E-Mail-Adresse oder den Stift daneben. Korrigiere die Adresse. Drücke Tab oder klicke ausserhalb, um zu speichern. Bei einem Fehler korrigiere die Eingabe. Escape verwirft die Eingabe.",
+    ),
+    (
+        "kopieren",
+        (0, 82, 476, 205),
+        "Den richtigen Wert übernehmen",
+        "Fahre über die Zeile oder gehe mit Tab zum Kopiersymbol. Die zwei Blätter kopieren nur diesen Wert. Der Brief öffnet eine E-Mail. Bei zwei Nummern wählst du das Symbol direkt bei der gewünschten Nummer.",
+    ),
+    "Wichtig|Auch die Versichertennummer kannst du gezielt kopieren. Im Kontakt bleibt eine geschützte AHV-Nummer maskiert. Nur mit Leserecht kannst du sie über «Anzeigen» einblenden und anschliessend kopieren.",
+)
+
+guide(
+    5,
     "Versicherung und Bezugspersonen verknüpfen",
-    "Akte   /   Unterhalb der Stammdaten",
-    ("bezug", (99, 88, 346, 270), [(172, 103, "r"), (162, 204, "r"), (209, 239, "r")]),
+    "Akte   /   Versicherung, Beziehungen und Dokumente",
+    [
+        ("versicherungskarte", None, [(144, 50, "r")], (69, 136, 436, 83)),
+        ("bezug", None, [(138, 138, "r", 2)], (69, 229, 436, 144)),
+        ("dokumentkarte", None, [(361, 54, "r", 3)], (69, 384, 436, 71)),
+    ],
     (
         "Versicherung ergänzen",
         "Klappe «Versicherung» auf. Prüfe die Kasse, trage die Versichertennummer ein und kontrolliere die Abrechnungsart.",
@@ -273,7 +320,7 @@ guide(
     [
         ("verordnung", None, [(114, 56, "r")], (47, 136, 207, 324)),
         ("verordnung", (0, 102, 194, 146), [(159, 107, "u", 2)], (265, 165, 260, 83)),
-        ("verordnung", (1, 148, 194, 258), [(143, 182, "r", 3)], (265, 275, 260, 169)),
+        ("verordnung", (1, 148, 194, 258), [(162, 182, "r", 3)], (265, 275, 260, 169)),
     ],
     (
         "Verordnung öffnen",
@@ -290,11 +337,49 @@ guide(
     "Achtung|Verordnete Monatsminuten und tatsächliche Minuten je Besuch stehen an unterschiedlichen Orten. Das Team erfasst die erbrachten Leistungen im jeweiligen Einsatz.",
 )
 
+compare(
+    6,
+    "Die nächste Verordnung rechtzeitig vorbereiten",
+    "Spitex   /   Klient:innen   /   Akte   /   Ärztliche Verordnung   /   Folgeverordnung",
+    (
+        "frist",
+        None,
+        "Gültigkeit und verbleibende Tage",
+        "Lies den Zeitraum und prüfe die verbleibenden Tage. Die zuständige Planung erhält bei Bedarf ab 30 Tagen vor Ablauf eine interne Meldung. Über die Glocke gelangt sie zur Verordnung.",
+    ),
+    (
+        "folge",
+        (1, 0, 194, 147),
+        "Vorschlag am Original prüfen",
+        "Bei Verena endet der bisherige Zeitraum am 28. Februar. Der neue Entwurf beginnt am 1. März. Prüfe Arzt, Leistungen und Minuten. Ergänze Enddatum und weitere Angaben aus dem neuen Dokument.",
+    ),
+    "Wichtig|«Folgeverordnung speichern» legt einen eigenen Zeitraum an. Frühere Einsätze behalten ihren Bezug zur bisherigen Verordnung. Schliesse den Entwurf, wenn die neue Grundlage noch fehlt.",
+)
+
+compare(
+    6,
+    "Welche Verordnungen laufen bald aus?",
+    "Spitex   /   Klient:innen   /   Filter   /   Verordnung (aktive Fälle)",
+    (
+        "fristauswahl",
+        (212, 53, 334, 148),
+        "Nach Frist suchen",
+        "Wähle «Endet innert 30 Tagen». Die Liste enthält aktive Fälle im gewählten Zeitfenster. Mit «Abgelaufen» und «Ohne Verordnung» prüfst du anschliessend die anderen Fälle getrennt.",
+    ),
+    (
+        "kontrolle",
+        (100, 57, 331, 190),
+        "Bei der kürzesten Frist beginnen",
+        "Am 23. November bleiben Giuseppe Brunner sieben Tage. Öffne die Zeile, prüfe das Enddatum und kläre, ob die Betreuung weitergeht. Entferne den Filter über das Kreuz, um wieder alle Personen zu sehen.",
+    ),
+    "Tipp|Prüfe zuerst, ob bereits eine anschliessende Verordnung vorliegt. Die interne Erinnerung geht an die zuständige Planung. Eine Anfrage an die Arztpraxis versendest du selbst.",
+)
+
 guide(
     6,
     "Medikation, Pflegeziele und Wunden nachführen",
     "Spitex   /   Klient:innen   /   Pflege",
-    ("verlauf", (98, 0, 329, 224), [(298, 32, "r"), (308, 119, "r"), (308, 194, "r")]),
+    ("verlauf", (98, 0, 335, 190), [(317, 26, "l"), (319, 79, "l"), (319, 151, "l")]),
     (
         "Medikation nachsehen",
         "Öffne «Pflege». Prüfe bei «Medikation» die Tageszeiten und die Abgabe. Über den Stift öffnest du einen vorhandenen Eintrag.",
@@ -322,7 +407,7 @@ compare(
     ),
     (
         "pflege",
-        (97, 96, 473, 291),
+        (97, 0, 473, 162),
         "Bericht der richtigen Person abrufen",
         "Prüfe den Namen oben in der Akte. Klicke im Bereich «Pflege» rechts auf «Pflegebericht (PDF)». Prüfe die enthaltenen Angaben, bevor du den Bericht ablegst oder weitergibst.",
     ),
@@ -333,7 +418,7 @@ guide(
     7,
     "Einen einzelnen Besuch planen",
     "Spitex   /   Klient:innen   /   Akte   /   Einsatzplanung   /   Einsatz planen",
-    ("einmal", None, [(156, 44, "r"), (440, 101, "l"), (98, 148, "r")]),
+    ("einmal", None, [(140, 61, "r"), (449, 148, "l"), (138, 212, "ru")]),
     (
         "Besuch beschreiben",
         "Trage die Tätigkeit ein. Wähle Datum, Beginn und Dauer in Minuten. Hier beginnt die Begleitung am 23. November um 09 Uhr.",
@@ -362,8 +447,8 @@ guide(
     "Eine Serie im gleichen Rhythmus fortsetzen",
     "Akte   /   Einsatzplanung   /   Wiederholen   /   Tage oder Wochen",
     [
-        ("serie", None, [(178, 48, "r"), (380, 42, "l")], (46, 139, 483, 76)),
-        ("weiter", (2, 55, 317, 230), [(215, 172, "r", 3)], (46, 227, 483, 230)),
+        ("serie", None, [(178, 48, "r"), (328, 58, "l")], (46, 139, 483, 76)),
+        ("weiter", (1, 78, 376, 290), [(185, 259, "d", 3)], (46, 227, 483, 230)),
     ],
     (
         "Ersten Zeitraum anlegen",
@@ -384,7 +469,7 @@ guide(
     8,
     "Im Tourenplan offene Einsätze zuteilen",
     "Kalender   /   Spitex   /   Team",
-    ("tour", (96, 0, 475, 265), [(333, 21, "d"), (158, 118, "r"), (318, 169, "l")]),
+    ("tour", (96, 0, 475, 265), [(331, 16, "d"), (122, 128, "l"), (319, 176, "l")]),
     (
         "Tag und Team wählen",
         "Öffne «Team». Wähle die Woche und den Tag. Die Zahl neben einem Wochentag zeigt den offenen Bedarf. Prüfe den Personenfilter rechts.",
@@ -402,21 +487,78 @@ guide(
 
 compare(
     8,
+    "Tagesplan drucken und Einsatzzeiten ausgeben",
+    "Kalender   /   Team   /   Weitere Optionen   /   Drucken / Exportieren",
+    (
+        "tagesplan",
+        (0, 58, 354, 327),
+        "Tourenplan für einen Tag",
+        "Prüfe oben die Tagessumme. Am Dienstag sind 20 Einsätze mit 15 Std. 30 Min. geplant, davon vier offen. Wähle «Tourenplan», «Tag» und die Personen. Öffne «PDF herunterladen» und prüfe den Ausdruck.",
+    ),
+    (
+        "personalauszug",
+        (0, 151, 282, 327),
+        "Excel für zwei Personen",
+        "Deaktiviere «Alle Mitarbeitenden». Wähle Fatma, Daniel und KW 48. Klicke «Excel herunterladen». Das zweite Blatt «Vergleich pro Person» zeigt Anzahl und Minuten. Die Vorlage bestimmt die PDF-Ausgabe.",
+    ),
+    "Wichtig|Der Tourenplan kann Adressen und Notizen enthalten. Für Klientinnen und Klienten gibt es «Einsatzplan für Klienten» ohne interne Notizen. Prüfe vor der Weitergabe die Person und das Datum.",
+)
+
+compare(
+    8,
     "Den Tagesplan verteilen und die Woche prüfen",
     "Kalender   /   Spitex   /   Team   /   Weitere Optionen",
     (
         "auto",
         (97, 22, 476, 220),
         "Automatisch zuweisen",
-        "Wähle «Automatisch zuweisen» bei den offenen Einsätzen des Tages. Prüfe den neuen Stand, verbleibende Lücken und die Verteilung pro Person. Passe einzelne Blöcke bei Bedarf von Hand an.",
+        "«Automatisch zuweisen» verteilt mehrere Besuche und kann die Startzeiten verschieben. Prüfe Zeiten und Dienste. Für einen einzelnen Besuch zur festen Uhrzeit nutzt du «Vorschläge» (Seite 31).",
     ),
     (
         "last",
         (0, 0, 219, 145),
         "Wochenauslastung vergleichen",
-        "Öffne «Weitere Optionen» in der Werkzeugleiste und wähle «Wochenauslastung». Vergleiche die geplante Zeit mit der Sollzeit. Prüfe bei Auffälligkeiten die betroffenen Tage und das Pensum.",
+        "Öffne «Weitere Optionen» und wähle «Wochenauslastung». Vergleiche in der Entwurfswoche 49 geplante Zeit und Sollzeit. Prüfe auffällige Tage und das Pensum der jeweiligen Person.",
     ),
-    "Tipp|Im selben Menü findest du «Drucken / Exportieren». Wähle den passenden Zeitraum und kontrolliere die Personenauswahl vor dem Export.",
+    "Tipp|Ein freier Platz im Kalender allein sagt wenig über den Dienst aus. Prüfe unter «Kapazität» die bestätigten Arbeitsfenster, bevor du die Woche freigibst.",
+)
+
+compare(
+    8,
+    "Arbeitsfenster für die Woche bestätigen",
+    "Kalender   /   Team   /   Weitere Optionen   /   Wochenauslastung   /   Kapazität",
+    (
+        "arbeitsfenster",
+        (0, 0, 235, 180),
+        "Die Vorwoche als Vorlage",
+        "Öffne in KW 48 bei der Person «Arbeitsfenster». «Vorwoche übernehmen» ergänzt leere Tage. Bereits erfasste Tage bleiben erhalten. Prüfe Beginn und Ende jedes Dienstes und speichere die Woche.",
+    ),
+    (
+        "kapazitaet",
+        (0, 0, 219, 163),
+        "Restzeit und freie Zeit unterscheiden",
+        "Am Dienstag bleiben von 8 Std. 24 Min. Soll nach einem Termin von 45 Minuten noch 7 Std. 39 Min. übrig. Als freie Zeit ist nur das bestätigte Fenster von 07.30 bis 12.00 Uhr ausgewiesen.",
+    ),
+    "Wichtig|Ein leerer Tag bleibt ungeklärt. Für einen geteilten Dienst fügst du über das Plus ein zweites Fenster hinzu. Bei einer parallelen Änderung lade die aktuellen Zeiten und prüfe sie vor der nächsten Eingabe.",
+)
+
+compare(
+    8,
+    "Für einen offenen Einsatz eine Person auswählen",
+    "Kalender   /   Team   /   Offene Einsätze   /   Vorschläge",
+    (
+        "auswahlperson",
+        None,
+        "Wer hat durchgehend Zeit?",
+        "Wähle beim Besuch von Margrit Fischer «Vorschläge». Von 08.00 bis 08.45 Uhr ist Besi Morina frei. Die 45 Minuten neben dem Namen sind bereits für andere Termine eingeplant. Prüfe Fahrzeit und Qualifikation selbst.",
+    ),
+    (
+        "zugeteilt",
+        (211, 83, 381, 168),
+        "Den Einsatz bestätigen",
+        "Wähle die Person und dann «Zuweisen». Der Besuch bleibt auf 08.00 Uhr. Von vier offenen Einsätzen bleiben drei. Mit Ctrl und Mausrad vergrösserst du die Zeitachse. «Abbrechen» lässt den Plan unverändert.",
+    ),
+    "Wichtig|Ohne Vorschlag prüfst du zuerst die Arbeitsfenster. Gibt es eine Springer-Reserve, kommt nur die nächste Person infrage. Hat sich der Plan geändert, lade die Vorschläge neu.",
 )
 
 compare(
@@ -495,10 +637,38 @@ special(
 )
 
 guide(
+    10,
+    "Einen fehlenden Pflegebericht nachtragen",
+    "Spitex   /   Leistungen   /   Einsätze ohne Pflegebericht",
+    [
+        ("berichte", (99, 58, 470, 108), [(411, 92, "l")], (40, 137, 495, 70)),
+        (
+            "nachtrag",
+            (0, 0, 170, 160),
+            [(116, 121, "l", 2), (110, 149, "l", 3)],
+            (129, 219, 316, 242),
+        ),
+    ],
+    (
+        "Den Besuch finden",
+        "Öffne «Einsätze ohne Pflegebericht». Vergleiche Person, Tag, Uhrzeit und Zuständigkeit. Wähle «Bericht erfassen».",
+    ),
+    (
+        "Nachtrag zuordnen",
+        "Im Beispiel gehört der Besuch vom 9. November um 07.45 Uhr zu Mia Frei. Über «Textbaustein» kannst du eine Gliederung einfügen.",
+    ),
+    (
+        "Bericht abschliessen",
+        "Ergänze die tatsächlichen Beobachtungen und lies den Text noch einmal. Nach «Bericht speichern» bleibt der Eintrag unveränderlich.",
+    ),
+    "Wichtig|Das Erledigen einer Erinnerung ersetzt den Bericht nicht. Prüfe «Fehlende Leistungsnachweise» separat, damit auch die Zeit dem Besuch zugeordnet ist.",
+)
+
+guide(
     11,
     "Arbeitszeit erfassen und die Woche einreichen",
     "Zeiterfassung   /   Meine Zeit",
-    ("zeit", (97, 0, 475, 267), [(209, 84, "r"), (398, 34, "l"), (213, 251, "r")]),
+    ("zeit", (97, 0, 475, 267), [(192, 75, "u"), (395, 34, "l"), (201, 252, "r")]),
     (
         "Arbeitszeit stempeln",
         "Wähle bei Arbeitsbeginn «Einstempeln». Nutze «Pause» und danach «Weiterarbeiten». Wähle zum Schluss «Ausstempeln».",
@@ -514,11 +684,30 @@ guide(
     "Gut zu wissen|Ein geplanter Einsatz ist noch kein Arbeitszeitblock. Die Stempeluhr erfasst persönliche Arbeitszeit. Die Leistungen der Klientin werden separat im Einsatz dokumentiert.",
 )
 
+compare(
+    11,
+    "Tage ohne Arbeitszeit klären",
+    "Zeiterfassung   /   Team   /   Woche wählen   /   Zeiten prüfen",
+    (
+        "fehlt",
+        (101, 28, 247, 142),
+        "Fehlende Zeiten suchen",
+        "Das Beispiel zeigt die Sicht vom Donnerstag. Öffne «Zeiten prüfen», falls Hinweise vorliegen. Filtere nach einer Person. Am Montag fehlen bei Besi Einträge bei einer Sollzeit von 8 Std. 24 Min.",
+    ),
+    (
+        "zeitdetail",
+        (311, 0, 476, 147),
+        "Zum betroffenen Tag wechseln",
+        "Wähle die Zeile. Im Seitenfenster ist der Montag markiert. Kläre mit der Person, ob eine Abwesenheit, ein fehlender Eintrag oder eine laufende Zeit die Ursache ist. Prüfe den Tag nach der Korrektur erneut.",
+    ),
+    "Gut zu wissen|Auch unter «Meine Zeit» gibt es «Zeiten prüfen». Die hinterlegte Sollzeit ist eine Orientierung. Trage nur die tatsächlich geleistete Arbeitszeit nach.",
+)
+
 guide(
     11,
     "Die eingereichten Wochen des Teams prüfen",
     "Zeiterfassung   /   Team",
-    ("teamzeit", (97, 0, 475, 217), [(291, 38, "l"), (262, 116, "l"), (418, 142, "d")]),
+    ("teamzeit", (97, 0, 475, 217), [(307, 38, "u"), (189, 116, "r"), (436, 140, "l")]),
     (
         "Woche einstellen",
         "Wähle mit den Pfeilen die richtige Kalenderwoche. Filtere auf «Eingereicht» oder prüfe die Zeilen mit Hinweisen.",
@@ -546,11 +735,11 @@ compare(
     ),
     (
         "lohn",
-        (0, 0, 291, 146),
+        (0, 0, 291, 224),
         "Freigegebene Wochen ausgeben",
         "Wähle in «Team» den «Lohnexport». Stelle den Monat ein, wähle die Spalten und prüfe die Vorschau. Über «CSV herunterladen» erhältst du die Datei für das Lohnprogramm.",
     ),
-    "Wichtig|Im Lohnexport zählen nur freigegebene Wochen. Bei unerwarteten Nullen zuerst Monat und Freigabestatus prüfen. Vergleiche die Datei mit den Teamdaten, bevor du sie weitergibst.",
+    "Wichtig|Im November sind bei Ruth Gerber bereits 43 Std. 05 Min. freigegeben. Weitere Wochen können noch offen sein. Kontrolliere die Warnung über der Vorschau und beachte die Dezimalstunden in der CSV-Datei.",
 )
 
 guide(
@@ -577,20 +766,44 @@ guide(
     12,
     "Die Leistungen eines Monats kontrollieren",
     "Spitex   /   Leistungen   /   Monat wählen",
-    ("monat", (97, 0, 475, 209), [(184, 49, "r"), (278, 59, "u"), (420, 161, "u")]),
+    ("monat", (97, 0, 475, 255), [(183, 50, "r"), (228, 142, "r"), (321, 225, "r")]),
     (
         "Monat wählen",
-        "Wechsle mit den Pfeilen zum gewünschten Monat. Oben siehst du die erfassten Stunden pro KLV-Kategorie und die noch offenen Abschlüsse.",
+        "Wähle den Monat und «Offen». Prüfe zuerst die Einsätze ohne Pflegebericht oder Leistungsnachweis. Mit «XLSX» erhältst du die Übersicht.",
     ),
     (
         "Kategorien lesen",
-        "A umfasst Abklärung und Beratung, B Untersuchung und Behandlung, C Grundpflege. Die Summen beruhen auf den erfassten Leistungen.",
+        "Öffne «Stunden und Beträge je KLV-Kategorie». A steht für Abklärung und Beratung, B für Untersuchung und Behandlung, C für Grundpflege.",
     ),
     (
         "Abweichung klären",
-        "Vergleiche «Verordnet» und «Erfasst». Über das Infozeichen siehst du die Aufteilung. Öffne bei einer Abweichung die Akte, prüfe Zeitraum und einzelne Besuche.",
+        "Vergleiche «Verordnet» und «Erfasst». Bei «Einsätze prüfen» siehst du die Besuche. Bei mehr als 5 % Überschreitung brauchst du eine Begründung.",
     ),
-    "Wichtig|Im Beispiel liegt Anna Zaugg 10,53 % über der Verordnung. CLinks verlangt hier eine Begründung. Prüfe zuerst, ob eine Korrektur bei den erfassten Leistungen nötig ist.",
+    "Wichtig|Im selben Monat zählt jede genutzte Verordnung einmal mit dem vollen Kontingent, auch für einen Teilmonat. Bei zwei Verordnungen mit 60 und 120 Minuten der Kategorie B ergibt das 180 Minuten.",
+)
+
+guide(
+    12,
+    "Restminuten je Kategorie richtig lesen",
+    "Spitex   /   Leistungen   /   Offen   /   Rest",
+    [
+        ("verbrauch", (296, 39, 472, 64), [(378, 56, "d")], (49, 136, 470, 58)),
+        ("verbrauch", (100, 221, 472, 286), [(287, 240, "l", 2)], (49, 213, 470, 82)),
+        ("nachweise", (100, 79, 471, 144), [(408, 108, "l", 3)], (49, 321, 470, 85)),
+    ],
+    (
+        "Offene Fälle anzeigen",
+        "Wähle Monat und «Offen». «XLSX» exportiert die gefilterten Fälle. Prüfe vor dem Export den Filter, die Fallzahl und den Monat.",
+    ),
+    (
+        "Gesamtwert aufklappen",
+        "Bei David Hofer sind insgesamt 20 Min. übrig. Klicke auf den Rest. Bei C sind 250 von 180 Min. erfasst. Diese Kategorie ist um 70 Min. überschritten.",
+    ),
+    (
+        "Nachweise prüfen",
+        "Öffne «Fehlende Leistungsnachweise». Über «Leistungen erfassen» gelangst du zum Besuch. Kläre fehlende Zeiten vor dem Monatsabschluss.",
+    ),
+    "Wichtig|Die Markierungen bei 80, 90 und 100 Prozent beziehen sich auf die jeweilige Kategorie. Vergleiche A, B und C einzeln mit der Verordnung. Ein positiver Gesamtrest kann eine Überschreitung verdecken.",
 )
 
 compare(
@@ -605,11 +818,35 @@ compare(
     ),
     (
         "fertig",
-        (260, 103, 474, 195),
+        (251, 171, 474, 258),
         "Abschluss kontrollieren oder korrigieren",
         "Prüfe jede Zeile auf «Abgeschlossen». Für eine Korrektur öffnest du mit der nötigen Berechtigung das Menü der Person und wählst «Wiedereröffnen». Korrigiere die Leistungen und schliesse erneut ab.",
     ),
-    "Achtung|Gruppiere nur Fälle mit demselben Grund. Der Abschluss sperrt Änderungen an den Leistungen. Die Rechnung erstellst du separat unter «Finanzen».",
+    "Achtung|Gruppiere nur Fälle mit demselben Grund. Der Abschluss sperrt Änderungen an den Leistungen. Öffne für die Rechnung «Noch zu verrechnen» auf der Startseite.",
+)
+
+guide(
+    13,
+    "Offene Einsätze für die Rechnung auswählen",
+    "Start   /   Hinweise   /   Noch zu verrechnen   /   Einsätze prüfen",
+    [
+        ("pruefen", (0, 0, 262, 72), [(91, 54, "r")], (52, 134, 468, 94)),
+        ("auswahl", (117, 47, 453, 106), [(199, 83, "r", 2)], (52, 247, 468, 83)),
+        ("auswahl", (117, 242, 453, 314), [(394, 305, "l", 3)], (52, 352, 468, 101)),
+    ],
+    (
+        "Offene Leistungen ansehen",
+        "Klappe den Namen auf. Bei Lea Wyss sind sieben Einsätze offen. Wähle «Einsätze prüfen». Das Öffnen legt noch keine Rechnung an.",
+    ),
+    (
+        "Auswahl kontrollieren",
+        "Für fünf Einsätze sind 180 Minuten belegt. Bei zwei weiteren fehlt der Nachweis. Markiere nur geprüfte Zeilen. Hier ist eine Morgenpflege ausgewählt.",
+    ),
+    (
+        "Entwurf prüfen",
+        "«Entwurf prüfen (1)» übernimmt die ausgewählte Leistung in die Vorschau. Kontrolliere Empfänger, Positionen und den geschätzten Preis.",
+    ),
+    "Gut zu wissen|Beim Speichern reserviert der Entwurf die gewählten Einsätze. Der Umsatz steigt erst beim Stellen der Rechnung. Der Zahlungseingang senkt später die offene Forderung.",
 )
 
 guide(
@@ -619,7 +856,7 @@ guide(
     (
         "entwurfrechnung",
         (97, 0, 474, 279),
-        [(348, 60, "l"), (351, 181, "l"), (412, 12, "ld")],
+        [(361, 59, "l"), (357, 212, "l"), (325, 12, "d")],
     ),
     (
         "Empfänger und Zeit prüfen",
@@ -627,13 +864,33 @@ guide(
     ),
     (
         "Positionen erfassen",
-        "Übernimm die geprüften Leistungen als Positionen. Vergleiche Beschreibung, Menge, Preis, MWST und Total mit deinen Unterlagen.",
+        "Häufige Positionen hängen vom Empfänger ab. Klicke auf einen passenden Vorschlag und prüfe Menge, Preis, MWST und Total.",
     ),
     (
         "PDF vor dem Stellen prüfen",
         "Kontrolliere in der PDF-Vorschau Adresse, Betrag, IBAN und Zahlteil. Speichere bei Bedarf als Entwurf. Wähle erst nach der Prüfung «Rechnung stellen».",
     ),
     "Wichtig|Die Abbildung zeigt eine frei erfasste Beispielposition. Preise und MWST im Bild sind Demowerte. Prüfe nach dem Stellen den Versandstatus und verwende «Senden» oder «Drucken / PDF» nach Bedarf.",
+)
+
+guide(
+    13,
+    "Die Rechnung mit dem längsten Verzug finden",
+    "Finanzen   /   Rechnungen   /   Fällig · Verzug",
+    ("verzug", (98, 37, 475, 194), [(341, 60, "r"), (284, 125, "r"), (379, 145, "rd")]),
+    (
+        "Offene Beträge einordnen",
+        "Die Übersicht trennt alle offenen Forderungen vom überfälligen Anteil. Prüfe die Liste und die aktiven Filter darunter.",
+    ),
+    (
+        "Nach Verzug sortieren",
+        "Wähle «Fällig · Verzug». Ein weiterer Klick dreht die Sortierung um. Auf dem Handy wählst du die Reihenfolge über das Sortierfeld.",
+    ),
+    (
+        "Teilzahlung erkennen",
+        "Bei Margrit Fischer ist die Rechnung seit 276 Tagen fällig. Von CHF 801.30 sind noch CHF 400.65 offen. Öffne die Zeile und prüfe die bisherigen Zahlungen.",
+    ),
+    "Achtung|Die Sortierung verschickt keine Mahnung. Kläre zuerst, ob die Zahlung inzwischen eingegangen ist, und kontrolliere die bisherige Mahnstufe.",
 )
 
 compare(
@@ -679,7 +936,7 @@ guide(
     14,
     "Aufgaben verteilen und nachverfolgen",
     "Kalender   /   Board   /   Aufgaben",
-    ("aufgaben", (97, 0, 475, 222), [(375, 19, "l"), (421, 13, "d"), (241, 125, "d")]),
+    ("aufgaben", (97, 0, 475, 222), [(374, 14, "l"), (428, 14, "d"), (246, 112, "u")]),
     (
         "Board öffnen",
         "Wähle «Board» und schalte «Aufgaben» ein. Blende für eine klare Sicht bei Bedarf «Termine» aus. Prüfe den Filter «Nur meine».",
@@ -693,6 +950,25 @@ guide(
         "Ziehe die Karte in die passende Spalte. Filtere nach Priorität oder suche nach dem Titel. Öffne die Karte, um Details zu prüfen und die Aufgabe abzuschliessen.",
     ),
     "Tipp|Vereinbare mit dem Team, wer offene Aufgaben am Tagesende prüft. Eine Zuweisung im Aufgabenboard ersetzt keine Einsatzplanung im Kalender.",
+)
+
+compare(
+    14,
+    "Meldung oder persönliche Aufgabe?",
+    "Benachrichtigungen   /   Kalender   /   Board   /   Aufgaben",
+    (
+        "meldung",
+        (99, 2, 270, 62),
+        "Frist für die Planung",
+        "Die Glocke meldet eine auslaufende Verordnung ohne Angaben zur Person. Öffne die Meldung, um die Akte zu prüfen. Hat jemand inzwischen die Folgeverordnung hinterlegt, kann der Hinweis bereits erledigt sein.",
+    ),
+    (
+        "erinnerung",
+        (0, 25, 222, 128),
+        "Aufgabe für die zuständige Person",
+        "Fehlt 24 Stunden nach dem abgeschlossenen Einsatz der Pflegebericht, kann «Dokumentation ergänzen» erscheinen. Diese Aufgabe ist persönlich. «Zugehörigen Einsatz öffnen» führt zum richtigen Besuch.",
+    ),
+    "Wichtig|«Erinnerung erledigen» schliesst die Aufgabe. Der Pflegebericht muss separat erfasst werden. Die Leitung prüft fehlende Berichte unter «Spitex › Leistungen». Die beiden Beispiele zeigen simulierte interne Meldungen.",
 )
 
 compare(
@@ -717,7 +993,7 @@ compare(
 special(
     14,
     "Eine Übergabe beim richtigen Einsatz hinterlassen",
-    "Bei eingerichteter CLinks-App   /   Teamchat oder Einsatz   /   Übergabe",
+    "Mobile App   /   Teamchat oder Einsatz   /   Übergabe   /   Beispiel aus dem Prototyp",
     "handoff",
     "Wichtig|Der Chat benötigt eine Verbindung. Prüfe vor dem Senden die Unterhaltung und den Einsatz. Halte Angaben, die in die Pflegedokumentation gehören, zusätzlich in der Akte fest.",
 )
@@ -726,7 +1002,11 @@ guide(
     14,
     "Dokumente finden und richtig ablegen",
     "Dokumente   /   Alle Dateien oder Mit Kontakten verknüpft",
-    ("dokumente", (96, 0, 474, 203), [(161, 53, "r"), (434, 21, "d"), (341, 150, "u")]),
+    (
+        "dokumente",
+        (96, 0, 474, 203),
+        [(161, 108, "r"), (443, 13, "d"), (316, 152, "u")],
+    ),
     (
         "Ablage wählen",
         "Öffne links den Ordner oder filtere auf «Mit Kontakten verknüpft». Über «Neuer Ordner» kannst du einen weiteren Ablageort anlegen.",
@@ -748,15 +1028,15 @@ compare(
     "Klientenakte   /   Verträge   /   Vertrag erstellen",
     (
         "vorlage",
-        None,
+        (0, 0, 324, 170),
         "Die passende Vorlage wählen",
-        "Lege beim ersten Mal bei Bedarf die Branchen-Vorlagen an. Wähle «Pflegevertrag» und «Weiter». Eigene Vorlagen verwaltest du unter «Verträge & Vorlagen».",
+        "Wähle «Pflegevertrag» und dann «Weiter». Mit «Aufnahmepaket» kannst du mehrere Dokumente vorbereiten. Eigene Vorlagen findest du unter «Verträge & Vorlagen».",
     ),
     (
         "versand",
-        None,
+        (1, 140, 324, 327),
         "Text, Empfänger und Versand prüfen",
-        "Prüfe Name und E-Mail, lies den Text und passe ihn bei Bedarf an. Wähle im nächsten Schritt die Zustellung per E-Mail, persönlichem Link oder am Empfang. Kontrolliere die Angaben vor dem Ausstellen.",
+        "Ergänze die Pflichtfelder und lies den Vertrag. Prüfe die Angaben nochmals. Wähle den Signaturlink, den E-Mail-Versand oder die Unterschrift am Empfang. Gib den Vertrag erst danach frei.",
     ),
     "Gut zu wissen|Prüfe unter «Verträge & Vorlagen» den Stand der Unterschriften. Nach dem vollständigen Abschluss kannst du das versiegelte PDF in der Akte öffnen und herunterladen.",
 )
@@ -765,20 +1045,56 @@ guide(
     15,
     "Umsatz, Auslastung und offene Beträge prüfen",
     "Auswertungen   /   Zeitraum wählen   /   Export",
-    ("zahlen", (97, 0, 475, 300), [(293, 38, "l"), (328, 119, "l"), (450, 44, "d")]),
+    ("zahlen", (97, 0, 475, 282), [(294, 49, "u"), (196, 81, "l"), (450, 48, "d")]),
     (
         "Zeitraum wählen",
-        "Stelle Woche, Monat, Quartal oder Jahr ein. Vergleiche Umsatz, offene Debitoren und noch nicht verrechnete Termine im gewählten Zeitraum.",
+        "Wähle Woche, Monat, Quartal oder Jahr. Offene Debitoren zeigen immer den heutigen Stand aus allen Zeiträumen.",
     ),
     (
         "Auffälligkeiten prüfen",
-        "Lies die offenen Rechnungen nach Alter. Öffne überfällige Rechnungen in den Finanzen. Vergleiche pro Person die Terminzeit mit der Arbeitszeit.",
+        "Klicke auf eine Kennzahl, um die Belege, Zeiten oder Termine zu sehen. «Zur Übersicht» behält deinen Zeitraum bei.",
     ),
     (
         "Excel-Datei ausgeben",
         "Prüfe den Zeitraum ein letztes Mal. Wähle «Export» und öffne die XLSX-Datei. Vergleiche eine Kennzahl mit der Anzeige in CLinks.",
     ),
     "Tipp|Eine hohe Auslastung ist ein Anlass, die erfasste Arbeitszeit und die Terminplanung gemeinsam zu prüfen. Die Zahlungseingänge findest du unter «Finanzen › Buchhaltung».",
+)
+
+guide(
+    15,
+    "Den Umsatz vergleichen und Belege finden",
+    "Auswertungen   /   Monat   /   Umsatz   /   Umsatz nach Klient:in",
+    [
+        ("monate", (0, 186, 476, 295), [(337, 213, "l")], (44, 155, 485, 111)),
+        (
+            "belege",
+            (100, 1, 467, 72),
+            [(219, 26, "r", 2), (175, 61, "r", 3)],
+            (44, 303, 485, 119),
+        ),
+    ],
+    (
+        "Gleiche Zeiträume vergleichen",
+        "Vom 1. bis 23. November liegt der Umsatz CHF 565.70 über dem 1. bis 23. Oktober. Das entspricht 17.08 %. Bei null Umsatz im Vorjahr entfällt der Prozentvergleich.",
+    ),
+    (
+        "Person suchen",
+        "Öffne «Umsatz nach Klient:in». Suche nach Name oder Belegnummer und klappe die Zeile der gewünschten Person auf.",
+    ),
+    (
+        "Beleg öffnen",
+        "Bei Laura Marti stammen die CHF 1'367.05 aus einer Rechnung. Klicke auf den Beleg 2026-0038, um die Positionen einzeln zu prüfen.",
+    ),
+    "Gut zu wissen|Der Umsatz folgt dem Rechnungsdatum. Gutschriften reduzieren ihn. Entwürfe und Zahlungseingänge erhöhen ihn nicht. Den offenen Betrag findest du unter «Offene Debitoren».",
+)
+
+special(
+    16,
+    "Schnellzugriff für den Betriebsalltag",
+    "Wähle eine Zeile. Die Zahl rechts entspricht der Seite in der gedruckten Ausgabe.",
+    "shortcuts",
+    "Tipp|Zu diesem Verzeichnis kommst du von jeder Anleitung über «Schnellzugriff». Die nächste Seite hilft bei fehlenden Einsätzen, gesperrten Eingaben und Problemen beim Abgleich.",
 )
 
 special(
