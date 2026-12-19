@@ -48,6 +48,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Spitex · Erledigte KLV-Einsätze ohne Leistungsnachweis im gewählten Monat finden und offene Nachweise direkt erfassen. [#669](https://github.com/besart951/clinks/issues/669)
 - [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)
 - [x] Monat und Statusfilter als Excel-Datei mit KLV-Minuten, Beträgen und ausgewiesener Rundungsdifferenz für die Leitung. [#666](https://github.com/besart951/clinks/issues/666)
+- [x] Spitex · Excel vergleicht Anzahl und geplante Minuten pro Person mit denselben Einsätzen wie das Detailblatt. [#678](https://github.com/besart951/clinks/issues/678)
 - [x] Spitex · Restminuten pro KLV-Kategorie und insgesamt mit Überzug und fehlender Verordnung in den Monatsleistungen. [#661](https://github.com/besart951/clinks/issues/661)
 - [x] KLV-Verbrauch mit beschrifteten Balken je Kategorie, begrenzter Länge bei Überzug und Text bei fehlendem Soll. [#662](https://github.com/besart951/clinks/issues/662)
 - [x] Spitex · In der Monatsliste den dringendsten KLV-Hinweis zeigen, im Detail die Stufen 80, 90, 100 Prozent und den Überzug je Kategorie kennzeichnen. [#663](https://github.com/besart951/clinks/issues/663)
