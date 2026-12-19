@@ -86,5 +86,25 @@ test('keeps the tariff catalog in the settings', { tag: ['@finance', '@physio', 
 	await expect(page.getByText(/^Taxpunktwert [A-Z]{2} gespeichert$/)).toBeVisible();
 	await expect(practice.getByText('1.15')).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Tarifstruktur Physiotherapie 2026' }).getByText('7301')).toBeVisible();
+	const search = page.getByRole('searchbox', { name: 'Code oder Tarif suchen' });
+	await page.setViewportSize({ width: 320, height: 844 });
+	await search.fill('7301');
+	await expect(page.getByRole('table', { name: /Tarifstruktur/ }).getByRole('rowheader')).toHaveCount(1);
+	const points = page
+		.getByRole('table', { name: /Tarifstruktur/ })
+		.getByRole('row')
+		.last()
+		.getByRole('cell')
+		.last();
+	expect(
+		await points.evaluate((cell) => {
+			const range = document.createRange();
+			range.selectNodeContents(cell);
+			return range.getClientRects().length;
+		}),
+	).toBe(1);
+	await search.fill('kein Treffer');
+	await expect(page.getByText('Keine Treffer.', { exact: true })).toBeVisible();
+	await search.clear();
 	await shot(page, `tariffs-${page.viewportSize()!.width}`);
 });

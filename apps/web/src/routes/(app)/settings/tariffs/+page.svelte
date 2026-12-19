@@ -2,7 +2,12 @@
 	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import { onMount } from 'svelte';
 	import { physioCodes, physioTariff, codePoints } from '@clinks/domain/physio-tariff';
-	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
+	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import SearchInput from '#lib/components/common/SearchInput.svelte';
+	import Building from '@lucide/svelte/icons/building';
+	import ListOrdered from '@lucide/svelte/icons/list-ordered';
+
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import TariffSettingsForm from '#lib/components/settings/TariffSettingsForm.svelte';
@@ -14,23 +19,26 @@
 	const model = new TariffSettings(workspace);
 	const can = $derived(workspace.session.hasModule('physio') && workspace.session.can('finance.read'));
 	onMount(() => model.resource.connect());
+	let search = $state('');
+	const query = $derived(search.trim().toLowerCase());
+	const matches = $derived(
+		physioCodes.filter(
+			(code) => String(code).includes(query) || workspace.t(physioCodeLabels[code]).toLowerCase().includes(query),
+		),
+	);
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.tariff_settings.title')} · CLinks</title></svelte:head>
 
 {#if !can}<Forbidden />{:else}
-	<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.tariff_settings.title')}</h1>
-		{#if model.mode !== 'edit'}<AccessLabel access="view" />{/if}
-	</div>
-	<!-- One shrinkable column: the catalogue's wide table scrolls in its own region instead of widening the page. -->
-	<div class="grid grid-cols-1 gap-6">
-		<SettingsCard
-			card={{
-				title: workspace.t('ui.ws.tariff_settings.practice'),
-				description: workspace.t('ui.ws.tariff_settings.text'),
-			}}
+	<PageHeader title={workspace.t('ui.ws.tariff_settings.title')}>
+		{#snippet context()}{#if model.mode !== 'edit'}<AccessLabel access="view" />{/if}{/snippet}
+	</PageHeader>
+	<div class="grid min-w-0 grid-cols-1 gap-3">
+		<AccordionSection
+			section={{ id: 'tariffs.practice', title: workspace.t('ui.ws.tariff_settings.practice'), icon: Building }}
 		>
+			<p class="text-muted-foreground mb-3 text-xs leading-relaxed">{workspace.t('ui.ws.tariff_settings.text')}</p>
 			<AsyncView resource={model.resource} skeleton="list">
 				{#snippet children(settings)}
 					<TariffSettingsForm
@@ -39,16 +47,20 @@
 					/>
 				{/snippet}
 			</AsyncView>
-		</SettingsCard>
-		<SettingsCard
-			card={{
-				title: workspace.t('ui.ws.tariff_settings.catalog'),
-				description: workspace.t('ui.ws.tariff_settings.catalog_text'),
-			}}
+		</AccordionSection>
+		<AccordionSection
+			section={{ id: 'tariffs.catalog', title: workspace.t('ui.ws.tariff_settings.catalog'), icon: ListOrdered }}
 		>
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div tabindex="0" role="region" aria-labelledby="tariff-caption" class="overflow-x-auto">
-				<table class="w-full min-w-[28rem] text-sm">
+			<p class="text-muted-foreground mb-3 text-xs leading-relaxed">
+				{workspace.t('ui.ws.tariff_settings.catalog_text')}
+			</p>
+			<SearchInput
+				bind:value={search}
+				label={workspace.t('ui.ws.tariff_settings.search')}
+				class="mb-2 w-full sm:w-72"
+			/>
+			<div class="min-w-0">
+				<table class="w-full text-[13px]">
 					<caption id="tariff-caption" class="sr-only">{workspace.t('ui.ws.tariff_settings.catalog')}</caption>
 					<thead class="text-muted-foreground border-b text-left text-xs">
 						<tr>
@@ -58,11 +70,11 @@
 						</tr>
 					</thead>
 					<tbody class="divide-y">
-						{#each physioCodes as code (code)}
+						{#each matches as code (code)}
 							{@const position = physioTariff[code]}
 							<tr>
 								<th scope="row" class="py-1.5 pe-3 text-left font-medium tabular-nums">{code}</th>
-								<td class="py-1.5 pe-3">{workspace.t(physioCodeLabels[code])}</td>
+								<td class="py-1.5 pe-2 [overflow-wrap:anywhere]">{workspace.t(physioCodeLabels[code])}</td>
 								<td class="py-1.5 text-right tabular-nums">
 									{#if position.kind === 'fixed'}{workspace.i18n.money(
 											position.amount,
@@ -71,10 +83,14 @@
 										)}{:else}{codePoints(code)}{/if}
 								</td>
 							</tr>
-						{/each}
+						{:else}<tr>
+								<td colspan="3" class="text-muted-foreground py-4">
+									<span role="status">{workspace.t('ui.ws.command.empty')}</span>
+								</td>
+							</tr>{/each}
 					</tbody>
 				</table>
 			</div>
-		</SettingsCard>
+		</AccordionSection>
 	</div>
 {/if}

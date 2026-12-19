@@ -1124,6 +1124,11 @@ for (const width of [1440, 390]) {
 			// Titles and values are text; no permanent «Neue Gruppe» form.
 			await expect(main.getByRole('textbox', { name: 'Name der Gruppe' })).toHaveCount(0);
 			await expect(main.getByRole('textbox', { name: 'Name des Werts' })).toHaveCount(0);
+			const filter = main.getByRole('searchbox', { name: 'Gruppe oder Wert suchen' });
+			await filter.fill('hausarzt');
+			await expect(main.getByRole('region')).toHaveCount(1);
+			await expect(group.getByText('Spital', { exact: true })).toBeVisible();
+			await filter.clear();
 			// A value moves with the arrow keys on its grip, and the grip keeps the focus.
 			const values = group.getByRole('list').first().getByRole('listitem');
 			const first = ((await values.first().innerText()).trim().split('\n').at(-1) ?? '').trim();
