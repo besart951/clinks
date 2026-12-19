@@ -15,6 +15,20 @@ async function patient(page: Page) {
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await page.getByRole('button', { name: 'Bestätigungscode anfordern' }).click();
 	await expect(page.getByLabel('Vorname', { exact: true })).toBeFocused();
+	const note = page.getByLabel(/Anliegen/);
+	await expect(note).toHaveAccessibleDescription(/Bitte keine sensiblen Diagnosen eintragen.*0\/300/);
+	await note.fill('Ersttermin');
+	await expect(note).toHaveAccessibleDescription(/10\/300/);
+	if (page.viewportSize()!.width >= 1024) {
+		// A missing postcode has a hint below it. The optional date must stay level with it.
+		const postcode = page.getByLabel('Postleitzahl', { exact: true });
+		const birthday = page.getByLabel(/Geburtsdatum/);
+		await expect(postcode).toHaveAttribute('aria-invalid', 'true');
+		const tops = await Promise.all(
+			[postcode, birthday].map((field) => field.evaluate((el) => el.getBoundingClientRect().top)),
+		);
+		expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+	}
 	const fields = {
 		Vorname: 'Test',
 		Nachname: 'Muster',
