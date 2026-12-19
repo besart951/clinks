@@ -1380,3 +1380,47 @@ it('restricts facet writes to active members with the role rights and keeps staf
 	 FROM unnest(ARRAY['spitex_visit_reserves','spitex_reserve_candidates']) t`.execute(owner);
 	assert.equal(result.rows[0]?.visible, false);
 });
+
+it('keeps a report reminder private even within a tenant and after an assignment changes', async () => {
+	const id = randomUUID();
+	const visit = randomUUID();
+	await owner
+		.insertInto('appointments')
+		.values({
+			id: visit,
+			tenantId: tenantA,
+			kind: 'spitex',
+			title: 'Internal',
+			status: 'done',
+			assigneeId: alice,
+			startsAt: '2026-10-05T09:00:00Z',
+			endsAt: '2026-10-05T09:30:00Z',
+		})
+		.execute();
+	await owner
+		.insertInto('tasks')
+		.values({
+			id,
+			tenantId: tenantA,
+			reportVisitId: visit,
+			reportRecipientId: alice,
+			assigneeIds: JSON.stringify([alice]),
+			title: 'Reminder',
+			description: '',
+			status: 'todo',
+			priority: 'medium',
+			labels: '[]',
+			checklist: '[]',
+			sortOrder: 0,
+		})
+		.execute();
+	const read = (tenantId: string, userId: string | null) =>
+		inScope(app, { tenantId, userId }, (tx) => tx.selectFrom('tasks').select('id').where('id', '=', id).execute());
+	assert.deepEqual(await read(tenantA, null), [{ id }]);
+	assert.deepEqual(await read(tenantB, null), []);
+	assert.deepEqual(await read(tenantA, bob), []);
+	assert.deepEqual(await read(tenantB, alice), []);
+	await owner.updateTable('appointments').where('id', '=', visit).set({ assigneeId: bob }).execute();
+	assert.deepEqual(await read(tenantA, alice), []);
+	assert.deepEqual(await read(tenantA, bob), []);
+});

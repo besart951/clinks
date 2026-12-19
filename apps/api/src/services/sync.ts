@@ -262,6 +262,7 @@ export class SyncService {
 		const { plan } = scope;
 		const row = await tx.selectFrom(table).selectAll().where('id', '=', id).executeTakeFirst();
 		const stored = row ? dbToFields(table, row) : null;
+		if (table === 'tasks' && stored?.reportVisitId) throw forbidden();
 		if (table === 'campaigns' && stored && !['draft', 'review'].includes(String(stored.status))) throw forbidden();
 		plan.check(table, 'DELETE', stored, null);
 		if (stored) await plan.changing(tx, table, id, stored, null);
@@ -293,6 +294,15 @@ export class SyncService {
 			return 'skip';
 		}
 		const stored = existing ? dbToFields(table, existing) : null;
+		if (table === 'tasks' && stored?.reportVisitId) {
+			if (
+				op !== 'PATCH' ||
+				stored.reportRecipientId !== scope.userId ||
+				Object.keys(fields).some((field) => field !== 'status' && field !== 'order') ||
+				(stored.status === 'done' && merged.status !== 'done')
+			)
+				throw forbidden();
+		}
 		scope.plan.check(table, op, stored, merged);
 		// Putting a release that exists changes nothing.
 		if (table === 'spitex_week_releases' && existing) return 'skip';
@@ -767,6 +777,18 @@ async function checkReferences(
 	const links = (fields.targets ?? (fields.target ? [fields.target] : [])) as { kind: Target; id: string }[];
 	for (const link of links) add(targets[link.kind], link.id);
 	if (references.size === 0) return;
+	// Personal reminders cannot be published as a shared comment or file target.
+	const taskIds = references.get('tasks');
+	if (taskIds) {
+		const visible = await tx
+			.selectFrom('tasks')
+			.select('id')
+			.where('id', 'in', [...taskIds])
+			.where('reportVisitId', 'is', null)
+			.execute();
+		if (visible.length !== taskIds.size)
+			throw new ApiError(400, 'error.validation', { reference: 'error.ws.not_found' });
+	}
 	await asTenantSystem(tx, scope, async () => {
 		// The appointment FK alone cannot distinguish another client's visit or a Physio appointment.
 		if (table === 'spitex_notes' && fields.appointmentId != null)

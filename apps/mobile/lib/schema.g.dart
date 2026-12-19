@@ -128,6 +128,8 @@ const workspaceSchema = Schema([
     Column.integer('revision'),
     Column.text('created_at'),
     Column.text('updated_at'),
+    Column.text('report_visit_id'),
+    Column.text('report_recipient_id'),
     Column.text('title'),
     Column.text('description'),
     Column.text('status'),

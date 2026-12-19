@@ -65,6 +65,22 @@ describe('recovery codes', () => {
 	});
 });
 
+describe('private report reminders', () => {
+	it('requires explicit production activation after the sync rules have been rolled out', () => {
+		const production = {
+			NODE_ENV: 'production',
+			SIGNING_KEY: 'test',
+			STORAGE_SECRET_KEY: 'test',
+			S3_ENDPOINT: 'https://storage.example.org',
+			S3_BUCKET: 'test',
+		};
+		assert.equal(loadConfig(production).REPORT_TASK_WORKER, false);
+		assert.equal(loadConfig({ ...production, REPORT_TASK_WORKER: 'true' }).REPORT_TASK_WORKER, true);
+		assert.equal(loadConfig({}).REPORT_TASK_WORKER, true);
+		assert.equal(loadConfig({ REPORT_TASK_WORKER: 'false' }).REPORT_TASK_WORKER, false);
+	});
+});
+
 describe('CORS and ALLOWED_ORIGINS', () => {
 	it('parses ALLOWED_ORIGINS and allows only listed origins', async () => {
 		const config = loadConfig({ ALLOWED_ORIGINS: 'http://tauri.localhost, https://desktop.example.ch ' });

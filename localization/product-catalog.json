@@ -5038,6 +5038,18 @@
         "de-CH": "Punkt hinzufügen und Enter drücken",
         "en-US": "Add an item and press Enter"
       },
+      "ui.ws.planner.report_task": {
+        "de-CH": "Dokumentation ergänzen",
+        "en-US": "Complete documentation"
+      },
+      "ui.ws.planner.report_visit": {
+        "de-CH": "Zugehörigen Einsatz öffnen",
+        "en-US": "Open linked visit"
+      },
+      "ui.ws.planner.report_complete": {
+        "de-CH": "Erinnerung erledigen",
+        "en-US": "Mark reminder done"
+      },
       "ui.ws.planner.delete_title": {
         "de-CH": "Aufgabe löschen?",
         "en-US": "Delete task?"

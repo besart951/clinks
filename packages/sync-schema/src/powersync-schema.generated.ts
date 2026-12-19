@@ -345,6 +345,8 @@ export const tasks = new Table(
 		revision: column.integer,
 		created_at: column.text,
 		updated_at: column.text,
+		report_visit_id: column.text,
+		report_recipient_id: column.text,
 		title: column.text,
 		description: column.text,
 		status: column.text,

@@ -89,3 +89,40 @@ Die anrechenbaren Minuten werden je Einsatz und Kategorie zusammengezählt und e
 mindestens auf zehn Minuten bei erbrachter Leistung. Liegt die Summe mehr als fünf Prozent über dem Monatssoll
 oder fehlt an einem Einsatztag die Verordnung, braucht es beim Abschluss eine Begründung. Der gespeicherte
 Abschluss bleibt bestehen, bis eine berechtigte Person ihn wieder öffnet.
+
+## Persönliche Erinnerung bei fehlendem Pflegebericht
+
+Die API prüft erledigte KLV-Einsätze **24 Stunden nach dem Einsatzende**. Das lässt Zeit für
+den Abgleich eines offline erfassten Berichts. Die Fachregel ist dieselbe wie in der Übersicht der
+fehlenden Berichte. Ein Bericht ohne Einsatzbezug am selben lokalen Tag macht die Zuordnung unklar.
+Solche Lücken prüft das Büro in der Übersicht.
+
+Die Aufgabe «Dokumentation ergänzen» geht nur an die aktuell zugewiesene Person. Diese braucht ein
+aktives Konto im Mandanten, die Module Spitex und Planner sowie `spitex.read`, `spitex.write`,
+`calendar.read` und `planner.read`. Das Recht auf eigene freigegebene Einsätze allein erlaubt keinen
+Bericht über diesen Schreibweg. Wenn die Berechtigungen fehlen, bleibt die Lücke in der Übersicht.
+Die Karte enthält weder Klientennamen noch klinischen Text. Der Link in der Aufgabe öffnet den zugehörigen
+Kalendereintrag. Es gibt keine zusätzliche E-Mail oder Push-Mitteilung.
+
+- Nach dem Synchronisieren eines verknüpften Berichts oder nach einem Storno schliesst die API
+  nur die zugehörige Erinnerung. Manuell erstellte Aufgaben bleiben bestehen.
+- Bei einem Wechsel entfällt der bisherige Zugriff. Die neue zuständige Person erhält dieselbe
+  Aufgabe, sofern sie die Rechte hat. Fällt die Zuweisung weg, wird die Erinnerung zurückgezogen.
+- Wer `planner.write` besitzt, kann eine Erinnerung manuell abschliessen. Der Abschluss bleibt
+  erhalten, auch nach einer Änderung des Einsatzes. Den Bericht ersetzt das Erledigen nicht.
+
+Der Hintergrunddienst berücksichtigt beim Start mit Migration `0088_report_tasks.sql` auch
+bestehende erledigte Einsätze. Er prüft pro Minute bis zu 100 fällige Einträge. Einträge in der
+Aktivität verweisen auf die Aufgabe, ohne Angaben aus der Akte zu übernehmen.
+
+### Einführung im Betrieb
+
+1. In Produktion bleibt der Dienst zunächst aus. Die Migration sammelt fällige Prüfungen bereits.
+   Lokal läuft er standardmässig mit den aktuellen Regeln. Bei älteren lokalen Diensten zuerst
+   `REPORT_TASK_WORKER=false` setzen.
+2. In PowerSync prüfen, dass die neue Version des Streams `tasks` aktiv ist. Die allgemeine Abfrage
+   muss `report_visit_id IS NULL` enthalten, die private Abfrage muss Empfänger und Zuweisung prüfen.
+3. Erst dann `REPORT_TASK_WORKER=true` in der API-Umgebung setzen (auf debi in `config/api.base`
+   für die nächste Auslieferung) und die API neu starten. Mit zwei Testkonten die Sichtbarkeit prüfen.
+4. Bei einer Rücknahme den Dienst ausschalten und die privaten Sync-Regeln beibehalten. Alte Regeln
+   würden bereits erstellte Aufgaben an alle mit Planner-Leserecht übertragen.
