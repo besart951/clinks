@@ -103,11 +103,14 @@ async function codeFor(email: string): Promise<string> {
 	throw new Error(`no code mailed to ${email}`);
 }
 
+// These redirects include real API round trips. Keep the same budget as sign-out,
+// scoped to authentication, without retrying writes or changing the overall test limit.
+const expectAuth = expect.configure({ timeout: 15_000 });
+
+/** Each caller starts in a fresh Playwright context. Boot the signed-out app once. */
 async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await page.goto('/');
-	await page.evaluate(() => localStorage.clear());
-	await page.reload();
-	await expect(page).toHaveURL(/#\/login/); // the redirect of a signed-out visit has settled
+	await expectAuth(page).toHaveURL(/#\/login/); // the redirect of a signed-out visit has settled
 	await page.goto('/#/signup');
 	await page.getByLabel('Vorname').fill('Erika');
 	await page.getByLabel('Nachname').fill('Ende');
@@ -115,15 +118,15 @@ async function signUpAndOnboard(page: Page, email: string, tenant: string) {
 	await page.getByLabel('Passwort', { exact: true }).fill(password);
 	await page.getByRole('checkbox').check();
 	await page.getByRole('button', { name: 'Konto erstellen' }).click();
-	await expect(page).toHaveURL(/#\/verify-email/);
+	await expectAuth(page).toHaveURL(/#\/verify-email/);
 	await page.getByLabel('Code').fill(await codeFor(email));
 	await page.getByRole('button', { name: 'Bestätigen' }).click();
-	await expect(page).toHaveURL(/#\/onboarding/);
+	await expectAuth(page).toHaveURL(/#\/onboarding/);
 	await page.getByLabel('Mandantenname').fill(tenant);
 	for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByRole('button', { name: 'Später einladen' }).click();
 	await page.getByRole('button', { name: 'Arbeitsbereich erstellen' }).click();
-	await expect(page).toHaveURL(/#\/dashboard/);
+	await expectAuth(page).toHaveURL(/#\/dashboard/);
 }
 
 async function submitLogin(page: Page, email: string) {
@@ -135,7 +138,7 @@ async function submitLogin(page: Page, email: string) {
 
 async function signInOnDevice(page: Page, email: string) {
 	await submitLogin(page, email);
-	await expect(page).toHaveURL(/#\/dashboard/);
+	await expectAuth(page).toHaveURL(/#\/dashboard/);
 }
 
 /** The same account on another device: a fresh browser context. */

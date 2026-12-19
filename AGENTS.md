@@ -159,6 +159,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] CI prüft die Einsatzübergabe zur Zeit der Demodaten und wartet für Migrationen auf PostgreSQL über TCP (#529).
 
 - [x] Rechnungssuche vom Listenende erreichen, Namen in kurzen Terminen priorisieren und bei einer Zugriffssperre Rolle und Abgleich lokal anzeigen. [#538](https://github.com/besart951/clinks/issues/538)
+- [x] API-Browsertests starten jede Anmeldung in einem frischen Kontext und warten auf den Abschluss der Weiterleitungen bei Registrierung und Geräteanmeldung. [#747](https://github.com/besart951/clinks/issues/747)
 - [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
 - [x] Rechnungseditor mit zwei direkten Vorschlägen, aufklappbarer Auswahl und geprüftem Entwurfsschutz. [#613](https://github.com/besart951/clinks/issues/613)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
