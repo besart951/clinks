@@ -19,7 +19,28 @@ for (const [width, height] of [
 		await expect(page.getByText('Gültiger Kurzname.')).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Vorschau öffnen' })).toHaveAttribute('href', /book\/praxis-test$/);
 		await expect(page.getByText(/Patient:innen können Termine ab/)).toBeVisible();
+		const sharing = page.locator('summary', { hasText: 'Teilen' });
+		const embed = btn('Auf Website einbetten');
+		await expect(embed).toHaveCount(0);
+		await sharing.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('img', { name: 'QR-Code zur Online-Buchung' })).toBeVisible();
+		await embed.click();
+		const embedDialog = page.getByRole('dialog', { name: 'Auf Website einbetten' });
+		await expect(embedDialog.locator('textarea')).toHaveValue(/praxis-test/);
+		await page.keyboard.press('Escape');
+		await expect(embedDialog).toBeHidden();
+		await sharing.click();
+		await expect(embed).toHaveCount(0);
 		const emails = page.getByLabel('Benachrichtigungsadressen');
+		const phone = page.getByLabel('Öffentliche Praxistelefonnummer');
+		const emailBox = await emails.evaluate((el) => {
+			const { height, y } = el.parentElement!.getBoundingClientRect();
+			return { height, y };
+		});
+		const telephone = (await phone.boundingBox())!;
+		expect(telephone.height).toBe(emailBox.height);
+		if (width === 1440) expect(Math.abs(telephone.y - emailBox.y)).toBeLessThanOrEqual(1);
 		await emails.fill('empfang@praxis-test.ch');
 		await emails.press('Enter');
 		await expect(page.getByRole('button', { name: 'empfang@praxis-test.ch entfernen' })).toBeVisible();
@@ -83,3 +104,86 @@ for (const [width, height] of [
 		await expect(page.getByText('Keine offenen Buchungsanfragen.')).toBeVisible();
 	});
 }
+
+test.describe('Booking notice on touch screens', () => {
+	test.use({ hasTouch: true });
+
+	test(
+		'keeps the notice unit inside the field and returns focus on Escape',
+		{ tag: ['@booking', '@settings', '@layout'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.getByText('Dunkel', { exact: true }).first().click();
+			await page.setViewportSize({ width: 320, height: 700 });
+			await page.goto('/#/settings/booking');
+			const notice = page.getByLabel('Mindestvorlauf', { exact: true });
+			const unit = page.getByLabel('Einheit des Mindestvorlaufs');
+			await unit.scrollIntoViewIfNeeded();
+			const contained = await unit.evaluate((trigger) => {
+				const field = trigger.closest('[data-slot="input-group"]')?.getBoundingClientRect();
+				if (!field) return false;
+				const button = trigger.getBoundingClientRect();
+				return button.top >= field.top && button.bottom <= field.bottom && button.right <= field.right;
+			});
+			expect(contained).toBe(true);
+			await unit.tap();
+			await page.getByRole('option', { name: 'Tage', exact: true }).tap();
+			await expect(unit).toHaveText('Tage');
+			await expect(notice).toHaveValue('4');
+			await notice.focus();
+			await page.keyboard.press('Tab');
+			await expect(unit).toBeFocused();
+			await page.keyboard.press('Enter');
+			await expect(page.getByRole('option', { name: 'Stunden', exact: true })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(unit).toBeFocused();
+			await expect(unit).toHaveText('Tage');
+		},
+	);
+});
+
+test(
+	'keeps a maximum-length booking preview and its actions inside the card after a resize',
+	{ tag: ['@booking', '@settings', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/booking');
+		const name = page.getByLabel('Öffentlicher Kurzname');
+		const preview = page.getByRole('link', { name: 'Vorschau öffnen' });
+		const live = await preview.getAttribute('href');
+		const settings = page.getByRole('form', { name: 'Buchungseinstellungen' });
+		const slug = 'praxis-' + 'a'.repeat(41);
+		await name.fill(slug);
+		await expect(page.getByText(/Vorschau nach dem Speichern/)).toContainText(slug);
+		await expect(preview).toHaveAttribute('href', live!);
+		// Moving from landscape to portrait also exercises the full-width fieldset and its legend in WebKit.
+		for (const width of [1440, 1024, 720, 320, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+			await expect
+				.poll(() =>
+					settings.evaluate((form) => {
+						const bounds = form.getBoundingClientRect();
+						return [...form.querySelectorAll('section')].every((card) => {
+							const box = card.getBoundingClientRect();
+							return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+						});
+					}),
+				)
+				.toBe(true);
+		}
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await expect(preview).toHaveAttribute('href', new RegExp('/book/' + slug + '$'));
+		await page.setViewportSize({ width: 320, height: 844 });
+		for (const action of [page.getByRole('button', { name: 'Link kopieren', exact: true }), preview]) {
+			await expect(action).toBeVisible();
+			const fits = await action.evaluate((node) => {
+				const box = node.getBoundingClientRect();
+				const content = document.createRange();
+				content.selectNodeContents(node);
+				return [...content.getClientRects()].every((r) => r.left >= box.left && r.right <= box.right);
+			});
+			expect(fits).toBe(true);
+		}
+	},
+);

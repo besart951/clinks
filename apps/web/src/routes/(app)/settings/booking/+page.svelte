@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -36,11 +37,12 @@
 </script>
 
 <svelte:head><title>{workspace.t('ui.ws.booking.title')} · CLinks</title></svelte:head>
-{#if !can}<Forbidden />{:else}<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-		<h1 class="text-3xl font-semibold">{workspace.t('ui.ws.booking.title')}</h1>
-		{#if !model.manage}<AccessLabel access="own" />{/if}
-	</div>
-	<p class="text-muted-foreground mt-1 mb-4 text-sm">{workspace.t('ui.ws.booking.page_text')}</p>
+{#if !can}<Forbidden />{:else}<PageHeader
+		title={workspace.t('ui.ws.booking.title')}
+		about={workspace.t('ui.ws.booking.page_text')}
+	>
+		{#snippet context()}{#if !model.manage}<AccessLabel access="own" />{/if}{/snippet}
+	</PageHeader>
 	<UnderlineTabs
 		bind:value={tab}
 		label={workspace.t('ui.ws.booking.title')}

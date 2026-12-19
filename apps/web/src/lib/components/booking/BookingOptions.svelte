@@ -48,12 +48,12 @@
 	<h2 id="{uid}-title" class="sr-only">{workspace.t('ui.ws.booking.tab.options')}</h2>
 	<div class="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem]">
 		<!-- First in reading order, so the phone shows status and link on top; beside the rules on wide screens. -->
-		<aside class="grid min-w-0 gap-4 @4xl:sticky @4xl:top-4 @4xl:col-start-2 @4xl:row-start-1">
+		<aside class="grid min-w-0 grid-cols-1 gap-4 @4xl:sticky @4xl:top-4 @4xl:col-start-2 @4xl:row-start-1">
 			<BookingStatus {model} bind:form bind:slug />
 			<BookingLinks settings={model.settings!} />
 		</aside>
 
-		<div class="@container grid min-w-0 gap-4 @4xl:col-start-1 @4xl:row-start-1">
+		<div class="@container grid min-w-0 grid-cols-1 gap-4 @4xl:col-start-1 @4xl:row-start-1">
 			<BookingRules bind:form />
 
 			<SettingsCard
@@ -156,6 +156,7 @@
 						<Input
 							id="{uid}-phone"
 							type="tel"
+							class="min-h-11"
 							autocomplete="tel"
 							maxlength={50}
 							aria-describedby="{uid}-phone-hint"

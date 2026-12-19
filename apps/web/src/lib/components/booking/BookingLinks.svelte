@@ -5,7 +5,9 @@
 	import QRCode from 'qrcode';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
-	import SettingsCard from '@clinks/ui/kit/SettingsCard.svelte';
+	import Share from '@lucide/svelte/icons/share';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+
 	import Code from '@lucide/svelte/icons/code';
 	import Printer from '@lucide/svelte/icons/printer';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
@@ -24,6 +26,7 @@
 	const snippet = $derived(widgetSnippet(widget, workspace.t('ui.ws.booking.title')));
 	let showPreview = $state(false);
 	let embedding = $state(false);
+	let sharing = $state(false);
 	const files = workspace.platform.files;
 	const formats = ['svg', 'png'] as const;
 	async function save(format: 'svg' | 'png') {
@@ -45,42 +48,48 @@
 	}
 </script>
 
-<SettingsCard card={{ title: workspace.t('ui.ws.booking.links') }}>
-	<div class="grid gap-4">
-		<div class="flex items-start gap-4">
-			<!-- Under the pointer the code grows over the text beside it, to check it or scan it from the screen. -->
-			<div
-				class="booking-print bg-card relative z-10 shrink-0 origin-top-left rounded-lg border p-1 transition-transform duration-200 hover:scale-[2.2] hover:shadow-lg motion-reduce:transition-none"
-			>
-				<QrCode value={live} label={workspace.t('ui.ws.booking.qr')} /><span class="hidden print:block">{live}</span>
-			</div>
-			<div class="grid min-w-0 gap-2">
-				<p class="text-sm font-medium">{workspace.t('ui.ws.booking.qr_title')}</p>
-				<p class="text-muted-foreground text-xs leading-relaxed">{workspace.t('ui.ws.booking.qr_hint')}</p>
-				<div class="flex flex-wrap gap-1.5">
-					{#each formats as format (format)}<Button
+<details bind:open={sharing} class="group bg-card rounded-[var(--detail-radius)] border">
+	<summary
+		class="focus-visible:ring-ring hover:bg-accent flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--detail-radius)] px-3 py-2 text-sm font-semibold focus-visible:ring-2 [&::-webkit-details-marker]:hidden"
+	>
+		<Share class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.booking.share')}
+		<span class="text-muted-foreground min-w-0 text-xs font-normal">{workspace.t('ui.ws.booking.links')}</span>
+		<ChevronDown aria-hidden="true" class="ms-auto size-4 shrink-0 group-open:rotate-180" />
+	</summary>
+	{#if sharing}
+		<div class="grid min-w-0 gap-3 border-t p-3">
+			<div class="flex flex-wrap items-start gap-3">
+				<div class="booking-print bg-card shrink-0 rounded-lg border p-1">
+					<QrCode value={live} label={workspace.t('ui.ws.booking.qr')} /><span class="hidden print:block">{live}</span>
+				</div>
+				<div class="grid min-w-0 flex-1 basis-32 gap-2">
+					<p class="text-sm font-medium">{workspace.t('ui.ws.booking.qr_title')}</p>
+					<p class="text-muted-foreground text-xs leading-relaxed">{workspace.t('ui.ws.booking.qr_hint')}</p>
+					<div class="flex flex-wrap gap-1.5">
+						{#each formats as format (format)}<Button
+								variant="outline"
+								size="sm"
+								class="pointer-coarse:min-h-11"
+								onclick={() => save(format)}
+							>
+								{format.toUpperCase()}
+							</Button>{/each}<Button
 							variant="outline"
 							size="sm"
 							class="pointer-coarse:min-h-11"
-							onclick={() => save(format)}
+							onclick={() => files.print()}
 						>
-							{format.toUpperCase()}
-						</Button>{/each}<Button
-						variant="outline"
-						size="sm"
-						class="pointer-coarse:min-h-11"
-						onclick={() => files.print()}
-					>
-						<Printer aria-hidden="true" />{workspace.t('ui.ws.booking.print_qr')}
-					</Button>
+							<Printer aria-hidden="true" />{workspace.t('ui.ws.booking.print_qr')}
+						</Button>
+					</div>
 				</div>
 			</div>
+			<Button variant="outline" class="min-h-11 whitespace-normal" onclick={() => (embedding = true)}>
+				<Code aria-hidden="true" />{workspace.t('ui.ws.booking.embed')}
+			</Button>
 		</div>
-		<Button variant="outline" class="min-h-11" onclick={() => (embedding = true)}>
-			<Code aria-hidden="true" />{workspace.t('ui.ws.booking.embed')}
-		</Button>
-	</div>
-</SettingsCard>
+	{/if}
+</details>
 
 <Dialog.Root bind:open={embedding}>
 	<Dialog.Content class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" closeLabel={workspace.t('ui.ws.close')}>

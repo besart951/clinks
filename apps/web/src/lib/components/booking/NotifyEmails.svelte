@@ -35,7 +35,7 @@
 </script>
 
 <div
-	class="border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex min-h-11 flex-wrap items-center gap-1.5 rounded-md border bg-transparent px-2 py-1.5 shadow-xs focus-within:ring-[3px]"
+	class="border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex min-h-11 flex-wrap items-center gap-1.5 rounded-md border bg-transparent px-2 py-1 shadow-xs focus-within:ring-[3px]"
 >
 	{#if emails.length}<ul class="contents">
 			{#each emails as email (email)}<li

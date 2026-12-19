@@ -12494,6 +12494,10 @@
         "de-CH": "Änderungen gespeichert",
         "en-US": "Changes saved"
       },
+      "ui.ws.booking.share": {
+        "de-CH": "Teilen",
+        "en-US": "Share"
+      },
       "ui.ws.booking.links": {
         "de-CH": "QR-Code & Website",
         "en-US": "QR code & website"
