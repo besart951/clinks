@@ -96,6 +96,10 @@ export function orderOn<Order extends OrderPeriod>(
 }
 
 export type Minutes = Record<KlvCategory, number>;
+export function totalMinutes(minutes: Minutes): number {
+	return klvCategories.reduce((sum, key) => sum + minutes[key], 0);
+}
+
 const zero = (): Minutes => ({ a: 0, b: 0, c: 0 });
 
 type VisitsById = Map<AppointmentId, { date: CalendarDate; minutes: Minutes }>;
@@ -155,7 +159,7 @@ export function monthSummary(
 			(sum, category) => sum + Math.round((recorded[category] * klvHourlyRates[category]) / 60),
 			0,
 		);
-		const total = (m: Minutes) => m.a + m.b + m.c;
+		const allowance = totalMinutes(ordered);
 		return {
 			partyId,
 			visits: perVisit.size,
@@ -163,7 +167,7 @@ export function monthSummary(
 			ordered,
 			recorded,
 			amount,
-			deviation: total(ordered) > 0 ? (total(recorded) - total(ordered)) / total(ordered) : null,
+			deviation: allowance > 0 ? (totalMinutes(recorded) - allowance) / allowance : null,
 		};
 	});
 }

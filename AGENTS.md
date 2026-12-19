@@ -128,6 +128,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Physio · Hinweis und Liste auf dieselben Personen mit geplantem Termin eingrenzen. [#596](https://github.com/besart951/clinks/issues/596)
 - [x] [PostgreSQL-Kosten der Synchronisation](docs/ops/sync-postgres.md) mit 100 Sitzungen messen und Abfragepläne im isolierten Lasttest vergleichen. [#553](https://github.com/besart951/clinks/issues/553)
 - [x] Spitex · Monatsabschlüsse nach Status filtern und die Sammelaktion auf die sichtbaren offenen Fälle begrenzen. [#665](https://github.com/besart951/clinks/issues/665)
+- [x] Spitex · Restminuten pro KLV-Kategorie und insgesamt mit Überzug und fehlender Verordnung in den Monatsleistungen. [#661](https://github.com/besart951/clinks/issues/661)
 - [x] Dokumentenspeicher mit serverseitiger Belegung und Dateigrenze, Abo und Videothek mit getrennten Einstellungsgruppen. [#608](https://github.com/besart951/clinks/issues/608)
 - [x] Detailkarten mit Icon, Titel, Zähler, Werkzeugen und gemerktem Öffnungszustand im gemeinsamen Akkordeon. [#581](https://github.com/besart951/clinks/issues/581)
 - [x] [Rollenabhängige Sync-Abos](docs/ops/sync-bedarf.md) für den Web-Client optional zuschalten und mit 100 Sitzungen gegen die Standardabos prüfen. [#552](https://github.com/besart951/clinks/issues/552)

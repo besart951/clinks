@@ -934,6 +934,46 @@
         "de-CH": "Erfasst",
         "en-US": "Recorded"
       },
+      "ui.ws.care.balance_heading": {
+        "de-CH": "Rest",
+        "en-US": "Remaining"
+      },
+      "ui.ws.care.balance_details": {
+        "de-CH": "KLV-Minuten für {client}",
+        "en-US": "KLV minutes for {client}"
+      },
+      "ui.ws.care.balance_used": {
+        "de-CH": "Ausgeschöpft",
+        "en-US": "Used in full"
+      },
+      "ui.ws.care.balance_left": {
+        "de-CH": "{count} Min. übrig",
+        "en-US": "{count} min left"
+      },
+      "ui.ws.care.balance_excess": {
+        "de-CH": "{count} Min. über Soll",
+        "en-US": "{count} min over"
+      },
+      "ui.ws.care.balance_no_target": {
+        "de-CH": "Kein Soll",
+        "en-US": "No allowance"
+      },
+      "ui.ws.care.balance_unordered": {
+        "de-CH": "{count} Min. ohne Soll",
+        "en-US": "{count} min unallocated"
+      },
+      "ui.ws.care.balance_usage": {
+        "de-CH": "{used} von {ordered} Min.",
+        "en-US": "{used} of {ordered} min"
+      },
+      "ui.ws.care.balance_actual": {
+        "de-CH": "{used} Min. erfasst",
+        "en-US": "{used} min recorded"
+      },
+      "ui.ws.care.balance_open": {
+        "de-CH": "KLV-Minuten",
+        "en-US": "KLV minutes"
+      },
       "ui.ws.care.col_deviation": {
         "de-CH": "Abweichung",
         "en-US": "Deviation"
