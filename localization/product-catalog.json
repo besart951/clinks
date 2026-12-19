@@ -754,6 +754,14 @@
         "de-CH": "c · Grundpflege",
         "en-US": "c · Basic care"
       },
+      "ui.ws.care.missing_services": {
+        "de-CH": "Fehlende Leistungsnachweise",
+        "en-US": "Missing service records"
+      },
+      "ui.ws.care.no_missing_services": {
+        "de-CH": "In dieser Auswahl fehlen keine Leistungsnachweise.",
+        "en-US": "No service records are missing in this selection."
+      },
       "ui.ws.care.record": {
         "de-CH": "Leistungen erfassen",
         "en-US": "Record services"

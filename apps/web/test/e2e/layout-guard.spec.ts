@@ -64,6 +64,19 @@ const planningTools: Step = {
 	},
 };
 
+const missingService: Step = {
+	name: '/spitex/services › record a missing service',
+	async open(tab) {
+		await goto(tab, '/spitex/services');
+		await tab.locator('summary').filter({ hasText: 'Fehlende Leistungsnachweise' }).click();
+		await tab
+			.getByRole('button', { name: /^Leistungen erfassen/ })
+			.first()
+			.click();
+		await expect(tab.getByRole('dialog').getByLabel('Tätigkeit')).toBeVisible();
+	},
+};
+
 /** Every open month picked at once, and the dialog that closes them. */
 const closeMonths: Step = {
 	name: '/spitex/services › close the open months',
@@ -149,6 +162,7 @@ const areas: Area[] = [
 			page('/spitex/services'),
 			closeMonths,
 			page('/spitex/time'),
+			missingService,
 		],
 	},
 	{
