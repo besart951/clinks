@@ -60,10 +60,13 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 			permissions: invitee.writeNotes ? [...permissions, 'spitex.write'] : permissions,
 		},
 	});
-	await api('POST', '/tenant/invitations', { token, body: { email, roleId: role.id } });
-	const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(email, new RegExp(name)))?.[1];
-	if (!invitation) throw new Error('Invitation missing');
-	const member = await joinTeam(setup, invitation, invitee);
+	async function invite(address: string, roleId: string, person: Invitee) {
+		await api('POST', '/tenant/invitations', { token, body: { email: address, roleId } });
+		const invitation = /invitation\/([A-Za-z0-9_%-]+)/.exec(await mailFor(address, new RegExp(name)))?.[1];
+		if (!invitation) throw new Error('Invitation missing');
+		return joinTeam(setup, invitation, person);
+	}
+	const member = await invite(email, role.id, invitee);
 	const party = newId<string>();
 	const visit = newId<string>();
 	const start = new Date();
@@ -129,6 +132,13 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		write,
 		tenantId,
 		member,
+		async inviteReader(page: Page) {
+			const reader = await api<{ id: string }>('POST', '/tenant/roles', {
+				token,
+				body: { id: null, name: 'Dokumentation lesen', permissions: ['spitex.read', 'contacts.read', 'calendar.read'] },
+			});
+			await invite(`read-${newId()}@example.ch`, reader.id, { page });
+		},
 		changeRole: (granted: boolean) =>
 			api('POST', '/tenant/roles', {
 				token,
@@ -243,7 +253,10 @@ export function remoteSyncTests(setup: Setup) {
 		async ({ page, context, browser, baseURL }) => {
 			test.setTimeout(120000);
 			const email = `note-${newId()}@example.ch`;
-			const { party } = await prepare(setup, email, 'Spitex Waldrand', 'Sommer', { page, writeNotes: true });
+			const { party, inviteReader } = await prepare(setup, email, 'Spitex Waldrand', 'Sommer', {
+				page,
+				writeNotes: true,
+			});
 			const route = '/#/spitex/clients/' + party;
 			await page.goto(route);
 			const section = '[data-section="client.notes"]';
@@ -254,8 +267,7 @@ export function remoteSyncTests(setup: Setup) {
 			const other = await browser.newContext({ baseURL });
 			try {
 				const second = await other.newPage();
-				await setup.submitLogin(second, email);
-				await expect(second).toHaveURL(/#\/dashboard/, synced);
+				await inviteReader(second);
 				await second.goto(route);
 				const received = second.locator(section);
 				await expect(received).toContainText('Noch keine Einträge.', synced);
@@ -276,6 +288,8 @@ export function remoteSyncTests(setup: Setup) {
 				await context.setOffline(false);
 				await expect(received.getByText(text, { exact: true }).first()).toBeVisible(synced);
 				await expect(received.getByRole('article')).toHaveCount(1);
+				await expect(received.getByRole('button', { name: /Neuer Eintrag|Textbaustein/ })).toHaveCount(0);
+				await expect(received.getByRole('textbox')).toHaveCount(0);
 			} finally {
 				await context.setOffline(false);
 				await other.close();
@@ -297,10 +311,6 @@ export function remoteSyncTests(setup: Setup) {
 			await page.goto('/#/spitex/clients/' + party);
 			const card = page.locator('[data-section="client.order"]');
 			await expect(card).toContainText('Keine Verordnung erfasst.', synced);
-			const notes = page.locator('[data-section="client.notes"]');
-			await expect(notes).toBeVisible();
-			await expect(notes.getByRole('button', { name: /Neuer Eintrag|Textbaustein/ })).toHaveCount(0);
-			await expect(notes.getByRole('textbox')).toHaveCount(0);
 			const id = newId();
 			await write([
 				{
