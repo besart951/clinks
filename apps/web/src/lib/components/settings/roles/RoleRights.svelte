@@ -130,11 +130,14 @@
 		</p>
 	{/each}
 	{#if model.hiddenProducts.length > 0}
-		<p class="text-muted-foreground rounded-lg border px-3 py-2 text-xs">
+		<p class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-xs">
 			{workspace.t('ui.ws.roles.hidden_products', {
 				products: model.hiddenProducts.map((key) => workspace.t(`ui.ws.roles.group_${key}`)).join(', '),
 			})}
-			<a class="text-foreground ms-1 underline" href={href('/settings/billing')}>
+			<a
+				class="text-foreground inline-flex min-h-6 items-center rounded-sm underline underline-offset-2 pointer-coarse:min-h-8"
+				href={href('/settings/billing')}
+			>
 				{workspace.t('ui.ws.roles.book_more')}
 			</a>
 		</p>

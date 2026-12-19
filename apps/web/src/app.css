@@ -107,6 +107,8 @@ html {
 	font-family: var(--font-sans);
 	font-feature-settings: 'cv11', 'ss01';
 	-webkit-font-smoothing: antialiased;
+	/* Sticky editor actions can cover the next tab stop even when the desktop sidebar is visible. */
+	scroll-padding-block-end: var(--action-bar, auto);
 }
 
 @layer base {

@@ -455,3 +455,39 @@ test(
 		}
 	},
 );
+
+test(
+	'keeps the access preview above the sticky editor actions when tabbing on a tablet',
+	{ tag: ['@media', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.setViewportSize({ width: 768, height: 1024 });
+		await page.goto('/#/media/physio');
+		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
+		await page
+			.getByRole('option', { name: /Beweglichkeit/ })
+			.first()
+			.click();
+		const preview = page.locator('summary', { hasText: 'Zugriffsvorschau' });
+		await expect(preview).toBeVisible();
+
+		// Place the next tab stop inside the viewport but behind the sticky footer.
+		const height = await preview.evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom + scrollY) + 10);
+		await page.setViewportSize({ width: 768, height });
+		await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+		const lastSwitch = page.getByRole('switch', { name: 'Für Pakete und Abos geeignet' });
+		await lastSwitch.focus();
+		await page.keyboard.press('Tab');
+		await expect(preview).toBeFocused();
+		await expect
+			.poll(() =>
+				preview.evaluate((el) => {
+					const r = el.getBoundingClientRect();
+					return [r.top + 3, r.bottom - 3].every((y) =>
+						el.contains(document.elementFromPoint(r.left + r.width / 2, y)),
+					);
+				}),
+			)
+			.toBe(true);
+	},
+);

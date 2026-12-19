@@ -49,6 +49,12 @@ for (const width of [1440, 390, 320]) {
 			await expect(master.getByLabel('Nachname')).toBeFocused();
 			await page.keyboard.press('Escape');
 			await expect(points.getByText(email, { exact: true })).toBeVisible();
+			// A wrap opportunity after @ must keep the domain, accessible name and copied address intact.
+			const address = points.getByRole('button', { name: email, exact: true });
+			await expect(address).toBeVisible();
+			expect(await address.evaluate((button) => button.querySelector('wbr')?.nextSibling?.textContent)).toBe(
+				'example.ch',
+			);
 			await points.getByRole('button', { name: /kopieren/ }).click();
 			await expect(page.locator('html')).toHaveAttribute('data-copied', email);
 			const care = page.getByRole('region', { name: 'Versicherung & Abrechnung' });

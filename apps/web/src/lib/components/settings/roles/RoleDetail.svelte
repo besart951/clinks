@@ -150,13 +150,14 @@
 			aria-label={workspace.t('ui.ws.roles.unsaved')}
 		>
 			<span class="text-sm font-medium">{workspace.t(draft ? 'ui.ws.roles.unsaved_new' : 'ui.ws.roles.unsaved')}</span>
-			<span class="flex-1"></span>
-			<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
-				{workspace.t('ui.ws.roles.discard')}
-			</Button>
-			<Button type="submit" size="sm" disabled={model.busy || (draft && !model.editing?.name.trim())}>
-				{workspace.t('ui.save')}
-			</Button>
+			<div class="ms-auto flex flex-wrap justify-end gap-2">
+				<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
+					{workspace.t('ui.ws.roles.discard')}
+				</Button>
+				<Button type="submit" size="sm" disabled={model.busy || (draft && !model.editing?.name.trim())}>
+					{workspace.t('ui.save')}
+				</Button>
+			</div>
 		</div>
 	{/if}
 </form>

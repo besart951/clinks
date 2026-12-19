@@ -49,3 +49,40 @@ test(
 		await expect(role.locator('#role-name')).toHaveValue(/Administrator/);
 	},
 );
+
+test.describe('mobile role actions', () => {
+	test.use({ hasTouch: true });
+
+	test(
+		'keeps the subscription link whole and both draft actions together',
+		{ tag: ['@settings', '@auth', '@layout'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.goto('/#/settings/roles');
+			await page.getByRole('button', { name: 'Sprachen: Deutsch (Schweiz)' }).click();
+			await page.getByRole('menuitemradio', { name: 'English' }).click();
+			await page.getByRole('button', { name: 'New role' }).click();
+			const role = page.locator('#role-form');
+			await role.locator('#role-name').fill('Coordination');
+			const link = role.getByRole('link', { name: 'Change subscription' });
+			const actions = role.getByRole('region', { name: 'Unsaved changes' });
+			const discard = actions.getByRole('button', { name: 'Discard' });
+			const save = actions.getByRole('button', { name: 'Save', exact: true });
+			for (const width of [390, 320]) {
+				await page.setViewportSize({ width, height: 844 });
+				await role.getByRole('switch').last().focus();
+				await page.keyboard.press('Tab');
+				await expect(link).toBeFocused();
+				await expect(link).toBeInViewport({ ratio: 1 });
+				const rects = await link.evaluate((a) => [...a.getClientRects()].map((r) => r.height));
+				expect(rects).toHaveLength(1);
+				expect(rects[0]).toBeGreaterThanOrEqual(32);
+				await expect(discard).toBeVisible();
+				await expect(save).toBeVisible();
+				expect(await discard.evaluate((button) => button.getBoundingClientRect().y)).toBe(
+					await save.evaluate((button) => button.getBoundingClientRect().y),
+				);
+			}
+		},
+	);
+});
