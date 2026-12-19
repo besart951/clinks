@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Appointment } from '../src/appointments.ts';
 import type { AppointmentId, PartyId, TenantId } from '../src/ids.ts';
-import { missingVisitServices } from '../src/missing-services.ts';
+import { missingVisitReports, missingVisitServices } from '../src/missing-services.ts';
 
 const tenantId = 'tenant' as TenantId;
 const partyId = 'client' as PartyId;
@@ -72,5 +72,45 @@ describe('monthly missing service records', () => {
 			...[0, 601, 1.5].map((minutes) => ({ ...line, minutes })),
 		];
 		expect(missingVisitServices(scope, [first], lines)).toHaveLength(1);
+	});
+});
+
+describe('missing care reports', () => {
+	const later = { ...second, start: '2026-11-01T11:30:00Z' };
+	const report = {
+		tenantId,
+		partyId,
+		kind: 'spitex',
+		appointmentId: first.id,
+		date: '2026-11-01',
+		assessment: 'Stabil',
+		subjective: '',
+		objective: '',
+		plan: '',
+	} as const;
+	it('requires an explicit link per visit and flags unlinked notes only on the local day', () => {
+		const visits = [later, first, first];
+		const note = { ...report, appointmentId: null };
+		expect(
+			missingVisitReports(scope, [first, later, { ...second, id: 'third' as AppointmentId }], [note]).map(
+				(row) => row.unclear,
+			),
+		).toEqual([true, true, false]);
+		expect(
+			missingVisitReports(scope, visits, [report, report, note]).map((row) => [row.visit.id, row.unclear]),
+		).toEqual([[later.id, true]]);
+		expect(missingVisitReports(scope, [first, later], [report, { ...report, appointmentId: later.id }])).toEqual([]);
+	});
+	it('ignores other clients, tenants, Physio and empty entries, and skips cancelled and non-care visits', () => {
+		const notes = [
+			{ ...report, kind: 'physio' as const },
+			{ ...report, tenantId: 'other' as TenantId },
+			{ ...report, partyId: 'other' as PartyId },
+			{ ...report, assessment: '  ' },
+			{ ...report, appointmentId: null, date: '2026-10-31' },
+		];
+		const visits = [first, { ...later, status: 'cancelled' as const }, { ...second, service: 'support' as const }];
+		expect(missingVisitReports(scope, visits, notes)).toMatchObject([{ visit: first, unclear: false }]);
+		expect(missingVisitReports({ ...scope, month: '2026-10-01' }, visits, notes)).toEqual([]);
 	});
 });

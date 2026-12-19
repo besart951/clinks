@@ -28,7 +28,7 @@ export async function careRecordWrite(
 	}
 }
 
-async function checkVisit(tx: Tx, row: Fields, actor: { planner: boolean; userId: string }) {
+export async function checkVisit(tx: Tx, row: Fields, actor: { planner: boolean; userId: string }) {
 	if (typeof row.appointmentId !== 'string') {
 		if (actor.planner) return;
 		throw invalid('appointmentId');

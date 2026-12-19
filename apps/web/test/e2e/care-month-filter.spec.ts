@@ -94,6 +94,17 @@ for (const width of [1440, 390]) {
 
 test('lets readers filter without closing or reopening any month', { tag: '@spitex' }, async ({ page }) => {
 	await threeClients(page, true);
+	const reports = page.locator('details').filter({ hasText: 'Einsätze ohne Pflegebericht' });
+	await reports.locator('summary').click();
+	await expect(reports.getByRole('button', { name: /Bericht erfassen/ })).toHaveCount(0);
+	await reports
+		.getByRole('button', { name: /Einsatz ansehen/ })
+		.first()
+		.click();
+	await expect(page.getByRole('dialog')).toContainText('Zuständig');
+	await expect(page.getByRole('dialog').getByRole('textbox')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await reports.locator('summary').click();
 	const gaps = page.locator('details').filter({ hasText: 'Fehlende Leistungsnachweise' });
 	await gaps.locator('summary').click();
 	await expect(gaps.getByRole('listitem').first()).toBeVisible();

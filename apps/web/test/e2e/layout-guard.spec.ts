@@ -64,6 +64,19 @@ const planningTools: Step = {
 	},
 };
 
+const missingReport: Step = {
+	name: '/spitex/services › record a missing care report',
+	async open(tab) {
+		await goto(tab, '/spitex/services');
+		await tab.locator('summary').filter({ hasText: 'Einsätze ohne Pflegebericht' }).click();
+		await tab
+			.getByRole('button', { name: /^Bericht erfassen/ })
+			.first()
+			.click();
+		await tab.getByRole('textbox', { name: 'Pflegebericht' }).fill('Befinden stabil.');
+	},
+};
+
 const missingService: Step = {
 	name: '/spitex/services › record a missing service',
 	async open(tab) {
@@ -162,6 +175,8 @@ const areas: Area[] = [
 			page('/spitex/services'),
 			closeMonths,
 			page('/spitex/time'),
+			missingReport,
+			page('/spitex/clients'),
 			missingService,
 		],
 	},
