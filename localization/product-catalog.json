@@ -6422,6 +6422,22 @@
         "de-CH": "Mit Hinweis",
         "en-US": "With alert"
       },
+      "ui.ws.physio.few_sessions": {
+        "de-CH": "Noch 0–2 Sitzungen",
+        "en-US": "0–2 sessions left"
+      },
+      "ui.ws.physio.few_count": {
+        "de-CH": "Noch 0–2 Sitzungen · {count} Treffer",
+        "en-US": "0–2 sessions left · {count} results"
+      },
+      "ui.ws.physio.one_remaining": {
+        "de-CH": "Noch 1 Sitzung",
+        "en-US": "1 session left"
+      },
+      "ui.ws.physio.remaining": {
+        "de-CH": "Noch {count} Sitzungen",
+        "en-US": "{count} sessions left"
+      },
       "ui.ws.physio.this_week": {
         "de-CH": "Diese Woche",
         "en-US": "This week"
@@ -6465,6 +6481,10 @@
       "ui.ws.physio.alert_expired": {
         "de-CH": "Verordnung abgelaufen",
         "en-US": "Prescription expired"
+      },
+      "ui.ws.physio.single_hint": {
+        "de-CH": "1 Person mit geplantem Termin braucht eine neue Verordnung.",
+        "en-US": "1 patient with a scheduled appointment needs a new prescription."
       },
       "ui.ws.physio.alerts_hint": {
         "de-CH": "{count} Patient:innen mit geplanten Terminen brauchen eine neue Verordnung.",

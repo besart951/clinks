@@ -46,6 +46,7 @@
 	import {
 		PatientRecordModel,
 		activePrescription,
+		prescriptionAlertLabel,
 		birthdayOf,
 		prescriptionProgress,
 	} from '#lib/features/physio/physio.svelte';
@@ -55,11 +56,19 @@
 	import { ageOn, today } from '@clinks/domain/dates';
 	import type { Prescription } from '@clinks/domain/physio';
 	import type { PartyId } from '@clinks/domain/ids';
-	import { href, navigate } from '#lib/navigation';
+	import { href, navigate, routeQuery } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
+	const showOrder = routeQuery(page.url).get('section') === 'prescriptions';
+	function focusOrder(node: HTMLElement) {
+		const frame = requestAnimationFrame(() => {
+			node.focus({ preventScroll: true });
+			node.scrollIntoView({ block: 'center' });
+		});
+		return () => cancelAnimationFrame(frame);
+	}
 	const quick = useQuickCreate();
 	const session = workspace.session;
 	const id = page.params.id as PartyId;
@@ -235,6 +244,7 @@
 						<AccordionSection
 							section={{
 								id: 'patient.prescriptions',
+								openOnEntry: showOrder,
 								icon: ClipboardList,
 								title: workspace.t('ui.ws.physio.prescriptions'),
 								count: prescriptions.length,
@@ -251,7 +261,9 @@
 										(row) => row.start >= now && row.status !== 'cancelled' && row.kind === 'physio',
 									).length}
 									<div
-										class="rise reveal-scope hover:bg-accent grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-1 py-2"
+										tabindex="-1"
+										{@attach showOrder && prescription.id === active?.id ? focusOrder : undefined}
+										class="rise reveal-scope hover:bg-accent focus-visible:ring-ring grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-1 py-2 focus-visible:ring-2"
 										style:--i={index}
 									>
 										<ProgressRing value={state.used} max={prescription.sessionsPrescribed} />
@@ -265,7 +277,7 @@
 												</span>
 												{#if state.alert && state.alert !== 'none'}<StatusBadge
 														tone={state.alert === 'expired' ? 'neutral' : 'warning'}
-														label={workspace.t(`ui.ws.physio.alert_${state.alert}`)}
+														label={prescriptionAlertLabel(workspace, state)}
 													/>{/if}
 											</div>
 											<span class="truncate">{prescription.diagnosis}</span>
@@ -275,7 +287,7 @@
 													{
 														used: state.used,
 														total: prescription.sessionsPrescribed,
-														planned: index === 0 ? planned : 0,
+														planned: prescription.id === active?.id ? planned : 0,
 													},
 												)}
 											</span>

@@ -7,6 +7,8 @@
 		/** Muted summary after the title: a count, the insurance model … */
 		count?: string | number;
 		defaultOpen?: boolean;
+		/** Open a direct link once, without overwriting the usual preference. */
+		openOnEntry?: boolean;
 		/**
 		 * Nothing to show yet: the section starts closed, whatever was remembered, and opens with its «+» (EntrySection).
 		 * Leave unset while the entries load.
@@ -28,7 +30,9 @@
 	let { section, tools, children }: { section: SectionSpec; tools?: Snippet; children: Snippet } = $props();
 
 	const preferences = useWorkspace().platform.preferences;
-	const remembered = untrack(() => sectionOpen(preferences, section.id, section.defaultOpen ?? true));
+	const remembered = untrack(
+		() => section.openOnEntry || sectionOpen(preferences, section.id, section.defaultOpen ?? true),
+	);
 	// A click wins; until then an empty section stays closed and a filled one follows what was remembered.
 	let chosen = $state<boolean | null>(null);
 	const open = $derived(chosen ?? (section.empty ? false : remembered));
