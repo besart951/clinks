@@ -35,6 +35,7 @@ export class ClientsModel {
 	status = $state<ClientStatus | 'current'>('current');
 	/** Only clients with these labels, e.g. a region. */
 	labels = $state<LabelId[]>([]);
+	withoutNextVisit = $state(false);
 
 	constructor(workspace: Workspace) {
 		this.resource = new Resource(
@@ -69,7 +70,7 @@ export class ClientsModel {
 		return this.resource.data?.catalog ?? null;
 	}
 
-	get rows(): ClientRow[] {
+	readonly #matching = $derived.by(() => {
 		const query = this.search.trim().toLowerCase();
 		const byId = this.catalog?.byId;
 		const groupOf = (id: LabelId) => byId?.get(id)?.groupId;
@@ -81,6 +82,12 @@ export class ClientsModel {
 					(!query || `${row.client.name} ${row.client.care.address?.city ?? ''}`.toLowerCase().includes(query)),
 			)
 			.sort((left, right) => byPartyName(left.client, right.client));
+	});
+
+	readonly unplanned = $derived(this.#matching.filter((row) => row.status === 'active' && row.next === null));
+
+	get rows(): ClientRow[] {
+		return this.withoutNextVisit ? this.unplanned : this.#matching;
 	}
 }
 

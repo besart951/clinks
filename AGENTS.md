@@ -115,6 +115,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] E-Mail-Einstellungen mit kompaktem Versandstatus, offenen Domainprüfungen und direkten Aktionen je Bereich. [#605](https://github.com/besart951/clinks/issues/605)
 - [x] [Mobiler Prototyp](docs/prototypes/clinks-mobile-app.html) mit simuliertem 2FA-Zahlenabgleich, App-Sperre, Gerätekopplung und Wiederherstellung, Push-Mitteilungen, Sitzungen, Aufgaben, Dokumenten- und QR-Scan, Sprachnotizen und Teamchat mit Einsatzübergabe.
 - [x] Dokumente nach Upload und Wiederherstellung sofort mit der bestätigten Versions-ID öffnen und herunterladen, auch bei verzögertem Abgleich und gleicher Dateigrösse. [#558](https://github.com/besart951/clinks/issues/558)
+- [x] Spitex · Aktive Klient:innen ohne nächsten Einsatz in der gefilterten Liste zählen und anzeigen. [#667](https://github.com/besart951/clinks/issues/667)
 - [x] Spitex · Nächsten Einsatz vor Adresse und weitere Merkmale aufklappbar anzeigen. [#593](https://github.com/besart951/clinks/issues/593)
 - [x] [CRUD-Abläufe auf Windows und Mobilgeräten](docs/ops/crud-ablaufpruefung.md) mit Entwurfsschutz, passenden Rollen und auffindbaren Ausgaben. [#564](https://github.com/besart951/clinks/issues/564)
 - [x] Online-Buchung mit Link und Status zuerst, QR-Code und Einbettung unter «Teilen». [#606](https://github.com/besart951/clinks/issues/606)
