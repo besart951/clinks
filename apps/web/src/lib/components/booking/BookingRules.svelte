@@ -64,8 +64,9 @@
 	range: [number, number],
 )}
 	<FormField id="{uid}-{field}" {label}>
-		<InputGroup.Root>
+		<InputGroup.Root class="pointer-coarse:h-10">
 			<InputGroup.Input
+				class="h-full"
 				id="{uid}-{field}"
 				type="number"
 				inputmode="numeric"
@@ -107,8 +108,9 @@
 				/>
 			</FormField>
 			<FormField id="{uid}-notice" label={workspace.t('ui.ws.booking.min_notice_minutes')}>
-				<InputGroup.Root>
+				<InputGroup.Root class="pointer-coarse:h-10">
 					<InputGroup.Input
+						class="h-full"
 						id="{uid}-notice"
 						type="number"
 						inputmode="numeric"
@@ -118,11 +120,11 @@
 						value={notice}
 						oninput={(event) => setNotice(event.currentTarget.valueAsNumber || 0)}
 					/>
-					<InputGroup.Addon align="inline-end" class="py-0 pr-0">
+					<InputGroup.Addon align="inline-end" class="py-0 pr-0 has-[>button]:mr-0">
 						<Choice
 							value={unit}
 							label={workspace.t('ui.ws.booking.notice_unit')}
-							class="w-28 border-0 bg-transparent shadow-none"
+							class="w-28 border-0 bg-transparent shadow-none dark:bg-transparent"
 							options={(Object.keys(noticeUnits) as NoticeUnit[]).map((key) => ({
 								value: key,
 								label: workspace.t(unitLabels[key]),

@@ -96,3 +96,40 @@ for (const [width, height] of [
 		await expect(page.getByText('Keine offenen Buchungsanfragen.')).toBeVisible();
 	});
 }
+
+test.describe('Booking notice on touch screens', () => {
+	test.use({ hasTouch: true });
+
+	test(
+		'keeps the notice unit inside the field and returns focus on Escape',
+		{ tag: ['@booking', '@settings', '@layout'] },
+		async ({ page }) => {
+			await signIn(page);
+			await page.getByText('Dunkel', { exact: true }).first().click();
+			await page.setViewportSize({ width: 320, height: 700 });
+			await page.goto('/#/settings/booking');
+			const notice = page.getByLabel('Mindestvorlauf', { exact: true });
+			const unit = page.getByLabel('Einheit des Mindestvorlaufs');
+			await unit.scrollIntoViewIfNeeded();
+			const contained = await unit.evaluate((trigger) => {
+				const field = trigger.closest('[data-slot="input-group"]')?.getBoundingClientRect();
+				if (!field) return false;
+				const button = trigger.getBoundingClientRect();
+				return button.top >= field.top && button.bottom <= field.bottom && button.right <= field.right;
+			});
+			expect(contained).toBe(true);
+			await unit.tap();
+			await page.getByRole('option', { name: 'Tage', exact: true }).tap();
+			await expect(unit).toHaveText('Tage');
+			await expect(notice).toHaveValue('4');
+			await notice.focus();
+			await page.keyboard.press('Tab');
+			await expect(unit).toBeFocused();
+			await page.keyboard.press('Enter');
+			await expect(page.getByRole('option', { name: 'Stunden', exact: true })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(unit).toBeFocused();
+			await expect(unit).toHaveText('Tage');
+		},
+	);
+});
