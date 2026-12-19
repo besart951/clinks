@@ -2,6 +2,8 @@ import { addDays, isoWeek, today } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
 import {
 	change,
+	monthlyRevenue,
+	revenueRange,
 	overdue,
 	periodRange,
 	receivablesByAge,
@@ -21,6 +23,7 @@ import { unreachable } from '@clinks/domain/unreachable';
 import { blockMinutes, type WorkBlock } from '@clinks/domain/work-time';
 import type { Person } from '../../data/workspace-api.ts';
 import { xlsxWorkbook } from '../export/xlsx.ts';
+import { TenantDay } from '../../state/tenant-day.svelte.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
@@ -52,11 +55,13 @@ type InsightData = {
 export class Insights {
 	readonly resource: Resource<InsightData>;
 	kind = $state<InsightPeriod>('month');
-	anchor = $state<CalendarDate>(today());
+	readonly day: TenantDay;
+	anchor = $state<CalendarDate | null>(null);
 	#workspace: Workspace;
 
 	constructor(workspace: Workspace) {
 		this.#workspace = workspace;
+		this.day = new TenantDay(workspace.session);
 		const { api, session } = workspace;
 		const team = session.can('time.approve');
 		this.resource = new Resource(
@@ -80,7 +85,7 @@ export class Insights {
 	}
 
 	get range(): PeriodRange {
-		return periodRange(this.kind, this.anchor);
+		return periodRange(this.kind, this.anchor ?? this.day.value);
 	}
 
 	shift(steps: number) {
@@ -92,12 +97,16 @@ export class Insights {
 	}
 
 	get revenue() {
+		if (this.kind === 'month') {
+			const comparison = monthlyRevenue(this.#invoices, this.range.from, this.day.value);
+			return { current: comparison.current, change: null, comparison };
+		}
 		const current = revenue(this.#invoices, this.range);
-		return { current, change: change(current, revenue(this.#invoices, shiftPeriod(this.range, -1))) };
+		return { current, change: change(current, revenue(this.#invoices, shiftPeriod(this.range, -1))), comparison: null };
 	}
 
 	get series() {
-		return revenueSeries(this.#invoices, this.range, 6);
+		return revenueSeries(this.#invoices, revenueRange(this.range, this.day.value), 6);
 	}
 
 	get receivables() {

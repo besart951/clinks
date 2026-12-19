@@ -370,6 +370,7 @@ The security model rests on one rule: only values signed into the JWT decide wha
 - [x] Physio-Abrechnung · Tarifstruktur 2026 mit Taxpunktwerten pro Kanton, Prüfung vor dem Stellen, generalInvoice-5.0-XML und Rückforderungsbeleg mit QR-Zahlteil; Tiers payant bis zum Vermittler gesperrt. [#326](https://github.com/besart951/clinks/issues/326)
 - [x] Online-Buchung · Behandlung, Kalender und Bestätigung als kompakte Karten mit Firmenfarbe, schmaler Einbettung und dunkler Ansicht. [#629](https://github.com/besart951/clinks/issues/629)
 - [x] Auswertungen · Umsatz, Debitoren nach Alter, Auslastung pro Person, nicht verrechnete Termine und Überfällige mit XLSX-Export. [#323](https://github.com/besart951/clinks/issues/323)
+- [x] Auswertungen · Monatsumsatz mit Vormonat und Vorjahresmonat in CHF und Prozent vergleichen. Im laufenden Monat gilt der gleiche Stichtag, bei kürzeren Monaten deren Ende. [#683](https://github.com/besart951/clinks/issues/683)
 - [x] Ersteinrichtung und Zugang · Einladung und Ablauf, Zweitfaktor, Rückkehr aus ungültigen Codes, Passwortlink und Fokus je Schritt geprüft. [#628](https://github.com/besart951/clinks/issues/628)
 - [x] Spitex · Leistungen pro Einsatz gegen die ärztliche Verordnung erfassen, KLV-Minuten pro Monat auswerten und den Monat mit Begründung abschliessen. [#324](https://github.com/besart951/clinks/issues/324)
 - [x] Zeiterfassung · Konten mit Überzeit-Saldo, Ferien, Feiertagen des Arbeitskantons und Lohnexport als CSV. [#322](https://github.com/besart951/clinks/issues/322)

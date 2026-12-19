@@ -3,6 +3,7 @@ import { appointmentCharge } from '../src/billing-rates.ts';
 import type { UserId } from '../src/ids.ts';
 import {
 	change,
+	monthlyRevenue,
 	overdue,
 	periodRange,
 	receivablesByAge,
@@ -63,6 +64,51 @@ const appointment = (overrides: Partial<Appointment>): Appointment => ({
 });
 
 describe('insights', () => {
+	it('compares January with December and the prior January after credit notes', () => {
+		const rows = [
+			invoice({ issueDate: '2026-01-03', lines: [line(1300)] }),
+			invoice({ issueDate: '2026-01-04', kind: 'credit_note' }),
+			invoice({ issueDate: '2025-12-31', lines: [line(1000)] }),
+			invoice({ issueDate: '2025-01-01', lines: [line(1500)] }),
+			invoice({ issueDate: '2025-01-14', status: 'cancelled' }),
+			invoice({ issueDate: '2025-12-31', status: 'draft' }),
+		];
+		expect(monthlyRevenue(rows, '2026-01-19', '2026-02-01')).toMatchObject({
+			current: 120000,
+			provisional: false,
+			previous: { range: { from: '2025-12-01' }, amount: 100000, difference: 20000, ratio: 0.2 },
+			priorYear: { range: { from: '2025-01-01' }, amount: 150000, difference: -30000, ratio: -0.2 },
+		});
+	});
+
+	it('stops all three periods at the same day and caps short or leap months', () => {
+		const rows = ['2024-02-29', '2024-03-30', '2024-03-31', '2023-03-31'].map((issueDate) => invoice({ issueDate }));
+		const march = monthlyRevenue(rows, '2024-03-01', '2024-03-30');
+		expect(march).toMatchObject({
+			provisional: true,
+			current: 10000,
+			previous: { amount: 10000, range: { to: '2024-03-01' } },
+			priorYear: { amount: 0, range: { to: '2023-03-31' } },
+		});
+		expect(revenueSeries(rows, march.range, 2).map((point) => point.amount)).toEqual([10000, 10000]);
+		const leap = monthlyRevenue(rows, '2024-02-29', '2024-02-29');
+		expect(leap.previous.range.to).toBe('2024-01-30');
+		expect(leap.priorYear.range.to).toBe('2023-03-01');
+		expect(monthlyRevenue(rows, '2024-02-29', '2024-03-01').previous.range.to).toBe('2024-02-01');
+	});
+
+	it('keeps CHF differences when a percentage would be misleading', () => {
+		const credit = invoice({ kind: 'credit_note', issueDate: '2026-10-03' });
+		const rows = [credit, invoice({})];
+		const november = monthlyRevenue(rows, '2026-11-10', '2027-02-01');
+		expect(november.previous).toMatchObject({ difference: 20000, ratio: null });
+		expect(november.priorYear).toMatchObject({ difference: 10000, ratio: null });
+		expect(
+			monthlyRevenue([credit, invoice({ issueDate: '2026-09-02' })], '2026-10-01', '2027-02-01').previous,
+		).toMatchObject({ difference: -20000, ratio: null });
+		expect(monthlyRevenue(rows, '2026-12-01', '2027-02-01').previous.ratio).toBe(-1);
+	});
+
 	it('builds and shifts periods', () => {
 		expect(periodRange('week', '2026-12-03')).toMatchObject({ from: '2026-11-30', to: '2026-12-07' });
 		expect(periodRange('quarter', '2026-11-15')).toMatchObject({ from: '2026-10-01', to: '2027-01-01' });
