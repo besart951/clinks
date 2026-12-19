@@ -28,6 +28,11 @@ test(
 		await expect(dialog.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
 		await expect(dialog.getByText('1 von 3 Zeilen können importiert werden.')).toBeVisible();
 		await expect(dialog.getByRole('listitem').first()).toContainText('Eintrag 2');
+		const preview = dialog.getByRole('list', { name: /1 von 3 Zeilen/ });
+		await preview.focus();
+		await expect(preview).toBeFocused();
+		await preview.press('Tab');
+		await expect(preview).not.toBeFocused();
 		expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 		await dialog.getByRole('button', { name: '1 importieren', exact: true }).click();
 		await expect(dialog).toBeHidden();

@@ -24,6 +24,7 @@
 		onImport: (drafts: ImportedContact[]) => Promise<boolean>;
 	} = $props();
 	const workspace = useWorkspace();
+	const previewLabel = $props.id();
 	const sample =
 		'Vorname;Nachname;E-Mail;Telefon;Strasse;PLZ;Ort\nLea;Graf;lea.graf@example.ch;+41 32 555 12 12;Seestrasse 4;2502;Biel/Bienne';
 	let text = $state('');
@@ -128,7 +129,7 @@
 					{workspace.t('ui.ws.contacts.file_unreadable')}
 				</p>
 			{:else if drafts.length > 0}
-				<p role="status" class="text-sm font-medium">
+				<p id={previewLabel} role="status" class="text-sm font-medium">
 					{workspace.t('ui.ws.contacts.import_preview', { valid: valid.length, total: drafts.length })}
 				</p>
 				{#if parsed.unknown.length > 0}
@@ -136,7 +137,11 @@
 						{workspace.t('ui.ws.contacts.import_unknown_labels', { names: parsed.unknown.join(', ') })}
 					</p>
 				{/if}
-				<ul class="bg-card max-h-48 divide-y overflow-y-auto rounded-[var(--detail-radius)] border text-sm">
+				<ul
+					tabindex="0"
+					aria-labelledby={previewLabel}
+					class="bg-card max-h-48 divide-y overflow-y-auto rounded-[var(--detail-radius)] border text-sm"
+				>
 					{#each preview as row (row.index)}
 						<li class="flex items-start gap-2 px-3 py-2">
 							{#if row.reason}<CircleAlert class="text-destructive mt-0.5 size-4 shrink-0" aria-hidden="true" />
