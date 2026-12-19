@@ -22,15 +22,19 @@ const permissions = ['planner.read', 'planner.write', 'contacts.read', 'calendar
 
 type Invitee = { member?: string; page?: Page; writeNotes?: boolean };
 
+/** The acceptance response already signs this device in. Avoid a redundant password login. */
+export async function acceptInvitation(page: Page, invitation: string, password: string) {
+	await page.goto('/#/invitation/' + invitation);
+	await page.getByLabel('Vorname').fill('Elena');
+	await page.getByLabel('Nachname').fill('Team');
+	await page.getByLabel('Passwort', { exact: true }).fill(password);
+	await page.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(page).toHaveURL(/#\/dashboard/, synced);
+}
+
 async function joinTeam(setup: Setup, invitation: string, { member, page }: Invitee) {
 	if (page) {
-		// Accept on this device. The invitation already signs in a new member.
-		await page.goto('/#/invitation/' + invitation);
-		await page.getByLabel('Vorname').fill('Elena');
-		await page.getByLabel('Nachname').fill('Team');
-		await page.getByLabel('Passwort', { exact: true }).fill(setup.password);
-		await page.getByRole('button', { name: 'Einladung annehmen' }).click();
-		await expect(page).toHaveURL(/#\/dashboard/, synced);
+		await acceptInvitation(page, invitation, setup.password);
 		return;
 	}
 	const accepted = await setup.api<{ session?: { accessToken: string } }>('POST', `/invitations/${invitation}/accept`, {
@@ -40,8 +44,7 @@ async function joinTeam(setup: Setup, invitation: string, { member, page }: Invi
 	return accepted.session?.accessToken;
 }
 
-async function prepare(setup: Setup, email: string, name: string, client: string, invitee: Invitee = {}) {
-	const { api, owner, partyOps, mailFor } = setup;
+async function spitexTenant({ api, owner }: Setup, name: string) {
 	const admin = await owner();
 	const { tenantId } = await api<{ tenantId: string }>('POST', '/tenants', {
 		token: admin,
@@ -51,7 +54,13 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 		token: admin,
 		body: { tenantId },
 	});
-	const { user } = await api<{ user: { id: string } }>('GET', '/me', { token });
+	const { user } = await api<{ user: { id: string; email: string } }>('GET', '/me', { token });
+	return { tenantId, token, user };
+}
+
+async function prepare(setup: Setup, email: string, name: string, client: string, invitee: Invitee = {}) {
+	const { api, partyOps, mailFor } = setup;
+	const { tenantId, token, user } = await spitexTenant(setup, name);
 	const role = await api<{ id: string }>('POST', '/tenant/roles', {
 		token,
 		body: {
@@ -247,6 +256,65 @@ async function signInWithDelay(page: Page, setup: Setup, email: string) {
 }
 
 export function remoteSyncTests(setup: Setup) {
+	test(
+		'refreshes a conflicted Spitex work week without losing it on a failed reload',
+		{ tag: ['@spitex', '@time', '@calendar', '@sync'] },
+		async ({ page }) => {
+			test.setTimeout(120000);
+			// Compare the app with a concurrent API save in an isolated practice. No new invitation is needed.
+			const name = 'Spitex Linde';
+			const { token, user } = await spitexTenant(setup, name);
+			const userId = user.id;
+			await setup.submitLogin(page, user.email);
+			await expect(page).toHaveURL(/#\/dashboard/, synced);
+			await openSidebar(page);
+			const selector = page.getByRole('button', { name: 'Arbeitsbereich', exact: true });
+			if (!(await selector.innerText()).includes(name)) await switchTo(page, name);
+			const weekStart = '2026-11-23';
+			const save = (revision: number, startMinute: number) =>
+				setup.api('PUT', '/spitex/capacity', {
+					token,
+					body: { weekStart, userId, revision, windows: [{ weekday: 1, startMinute, endMinute: 1020 }] },
+				});
+			await save(0, 480);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto('/#/spitex?date=' + weekStart);
+			await page.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+			await page.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
+			const panel = page.getByRole('dialog', { name: /Auslastung der Woche/ });
+			await panel.getByRole('button', { name: 'Kapazität' }).click();
+			const card = panel.getByRole('button', { name: /^Praxis Einrichtung/ });
+			await expect(card).toContainText('08:00–17:00', synced);
+			await card.click();
+			await panel.getByRole('button', { name: /Arbeitsfenster für Praxis Einrichtung/ }).click();
+			const form = page.getByRole('dialog', { name: 'Arbeitsfenster', exact: true });
+			const from = form.getByLabel(/Montag.*Beginn 1/);
+			await expect(from).toHaveValue('08:00');
+			const submit = form.getByRole('button', { name: 'Speichern', exact: true });
+			await expect(submit).toBeDisabled();
+			await from.fill('09:30');
+			// A second planner has already saved a different start.
+			await save(1, 435);
+			await submit.click();
+			await expect(form.getByRole('alert')).toContainText('Diese Woche wurde inzwischen geändert');
+			await expect(submit).toBeDisabled();
+			const retry = form.getByRole('button', { name: 'Aktuelle Zeiten laden' });
+			await page.route('**/spitex/capacity?*', (r) => r.fulfill({ status: 503 }), { times: 1 });
+			await retry.click();
+			await expect(form.getByRole('alert')).toBeFocused();
+			await expect(from).toHaveValue('09:30');
+			await expect(submit).toBeDisabled();
+			await retry.click();
+			await expect(form.getByRole('status')).toContainText('Aktuelle Zeiten geladen');
+			await expect(from).toHaveValue('07:15');
+			await expect(from).toBeEnabled();
+			await expect(submit).toBeDisabled();
+			await from.fill('07:45');
+			await submit.click();
+			await expect(form).toHaveCount(0);
+			await expect(card).toContainText('07:45–17:00');
+		},
+	);
 	test(
 		'syncs one confirmed offline care note to another device',
 		{ tag: ['@sync', '@spitex'] },

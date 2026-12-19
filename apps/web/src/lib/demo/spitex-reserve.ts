@@ -9,7 +9,7 @@ import { allowedCaller, mockError } from './repository.ts';
 import { appendAudit } from '../data/repository.ts';
 import type { VisitReserveRepository } from '../data/spitex-reserve.ts';
 
-function eligibleTeam(db: WorkspaceCache, tenantId: TenantId) {
+export function eligibleTeam(db: WorkspaceCache, tenantId: TenantId) {
 	const roles = new Map(db.table('roles').map((role) => [role.id, role]));
 	return db
 		.table('memberships')

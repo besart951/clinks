@@ -15234,6 +15234,536 @@
 				}
 			}
 		},
+		"/spitex/capacity": {
+			"get": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "date"
+						},
+						"required": true,
+						"name": "weekStart",
+						"in": "query"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"weekStart": {
+											"type": "string",
+											"format": "date"
+										},
+										"timeZone": {
+											"type": "string"
+										},
+										"people": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"userId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": 0
+													},
+													"windows": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"weekday": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
+																"startMinute": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1439
+																},
+																"endMinute": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 1440
+																}
+															},
+															"required": [
+																"weekday",
+																"startMinute",
+																"endMinute"
+															],
+															"additionalProperties": false
+														},
+														"maxItems": 70
+													},
+													"days": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"date": {
+																	"type": "string",
+																	"format": "date"
+																},
+																"target": {
+																	"type": [
+																		"integer",
+																		"null"
+																	],
+																	"minimum": 0
+																},
+																"absence": {
+																	"type": "string",
+																	"enum": [
+																		"none",
+																		"half",
+																		"full"
+																	]
+																}
+															},
+															"required": [
+																"date",
+																"target",
+																"absence"
+															]
+														}
+													}
+												},
+												"required": [
+													"userId",
+													"revision",
+													"windows",
+													"days"
+												]
+											}
+										}
+									},
+									"required": [
+										"weekStart",
+										"timeZone",
+										"people"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"weekStart": {
+										"type": "string",
+										"format": "date"
+									},
+									"userId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"revision": {
+										"type": "integer",
+										"minimum": 0
+									},
+									"windows": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"weekday": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 7
+												},
+												"startMinute": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 1439
+												},
+												"endMinute": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 1440
+												}
+											},
+											"required": [
+												"weekday",
+												"startMinute",
+												"endMinute"
+											],
+											"additionalProperties": false
+										},
+										"maxItems": 70
+									}
+								},
+								"required": [
+									"weekStart",
+									"userId",
+									"revision",
+									"windows"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"weekStart": {
+											"type": "string",
+											"format": "date"
+										},
+										"timeZone": {
+											"type": "string"
+										},
+										"people": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"userId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": 0
+													},
+													"windows": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"weekday": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
+																"startMinute": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1439
+																},
+																"endMinute": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 1440
+																}
+															},
+															"required": [
+																"weekday",
+																"startMinute",
+																"endMinute"
+															],
+															"additionalProperties": false
+														},
+														"maxItems": 70
+													},
+													"days": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"date": {
+																	"type": "string",
+																	"format": "date"
+																},
+																"target": {
+																	"type": [
+																		"integer",
+																		"null"
+																	],
+																	"minimum": 0
+																},
+																"absence": {
+																	"type": "string",
+																	"enum": [
+																		"none",
+																		"half",
+																		"full"
+																	]
+																}
+															},
+															"required": [
+																"date",
+																"target",
+																"absence"
+															]
+														}
+													}
+												},
+												"required": [
+													"userId",
+													"revision",
+													"windows",
+													"days"
+												]
+											}
+										}
+									},
+									"required": [
+										"weekStart",
+										"timeZone",
+										"people"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/media/{scope}/assets/{assetId}/versions/{id}": {
 			"get": {
 				"tags": [

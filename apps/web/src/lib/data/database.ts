@@ -1,3 +1,4 @@
+import type { ShiftWindow } from '@clinks/domain/spitex-capacity';
 import type { TargetTimeEntry, WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
 import type { CareMonth, CareOrder, VisitService } from '@clinks/domain/care-services';
 import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
@@ -114,6 +115,14 @@ export interface Tables {
 		settings: import('@clinks/contracts/media-settings').LibrarySettings;
 		storage?: import('@clinks/contracts/media-settings').StorageInventory;
 	};
+	workWindows: {
+		id: string;
+		tenantId: TenantId;
+		userId: string;
+		weekStart: string;
+		revision: number;
+		windows: ShiftWindow[];
+	};
 	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
 	folders: Folder;
 	documents: StoredDocument;
@@ -186,6 +195,7 @@ export const tableNames: readonly TableName[] = [
 	'labels',
 	'mediaOffers',
 	'appointments',
+	'workWindows',
 	'visitReserves',
 	'mediaSettings',
 	'mediaEditorial',

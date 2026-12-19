@@ -64,6 +64,22 @@ const planningTools: Step = {
 	},
 };
 
+const workWindows: Step = {
+	name: '/spitex › confirmed working hours',
+	async open(tab) {
+		await goto(tab, '/spitex');
+		await tab.getByRole('button', { name: 'Weitere Optionen' }).filter({ visible: true }).click();
+		await tab.getByRole('menuitem', { name: 'Wochenauslastung' }).click();
+		const load = tab.getByRole('dialog', { name: /Auslastung der Woche/ });
+		await load.getByRole('button', { name: 'Kapazität' }).click();
+		await load.getByRole('button', { name: /^Fatma Yilmaz/ }).click();
+		await load.getByRole('button', { name: /Arbeitsfenster für Fatma/ }).click();
+		const editor = tab.getByRole('dialog', { name: 'Arbeitsfenster', exact: true });
+		await editor.getByRole('button', { name: /Zeitfenster am Montag/ }).click();
+		await expect(editor.getByLabel(/Montag.*Beginn 1/)).toBeVisible();
+	},
+};
+
 const missingReport: Step = {
 	name: '/spitex/services › record a missing care report',
 	async open(tab) {
@@ -197,6 +213,7 @@ const areas: Area[] = [
 			missingReport,
 			page('/spitex/clients'),
 			missingService,
+			workWindows,
 		],
 	},
 	{

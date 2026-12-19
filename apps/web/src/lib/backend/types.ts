@@ -1,4 +1,5 @@
 import type { OrderNoticeRepository } from '../data/order-notices.ts';
+import type { CapacityRepository } from '../data/spitex-capacity.ts';
 import type { ContractRepos } from '../data/contracts/repositories.ts';
 import type { AccountOperations, Caller } from '../data/account.ts';
 import type { ApiClient } from '../data/api-client.ts';
@@ -62,6 +63,7 @@ export interface Backend {
 	mediaAssignments: MediaAssignmentRepository;
 	mediaSettings: MediaSettingsRepository;
 	orderNotices: OrderNoticeRepository;
+	capacity: CapacityRepository;
 	visitReserves: VisitReserveRepository;
 	booking: BookingAdminRepository;
 	mailSettings: MailSettingsService;
