@@ -902,6 +902,22 @@
         "de-CH": "Gültig bis",
         "en-US": "Valid until"
       },
+      "ui.ws.care.order_last_day": {
+        "de-CH": "Heute letzter gültiger Tag",
+        "en-US": "Last valid day today"
+      },
+      "ui.ws.care.order_one_day": {
+        "de-CH": "Noch 1 Tag",
+        "en-US": "1 day left"
+      },
+      "ui.ws.care.order_days": {
+        "de-CH": "Noch {days} Tage",
+        "en-US": "{days} days left"
+      },
+      "ui.ws.care.order_future": {
+        "de-CH": "Gültig ab {date}",
+        "en-US": "Valid from {date}"
+      },
       "ui.ws.care.order_valid": {
         "de-CH": "{from} – {until}",
         "en-US": "{from} – {until}"
@@ -917,10 +933,6 @@
       "ui.ws.care.order_minutes_month": {
         "de-CH": "{minutes} min/Monat",
         "en-US": "{minutes} min/month"
-      },
-      "ui.ws.care.order_expires": {
-        "de-CH": "Läuft am {date} ab",
-        "en-US": "Expires on {date}"
       },
       "ui.ws.care.order_expired": {
         "de-CH": "Abgelaufen",

@@ -13,19 +13,22 @@ import {
 	type KlvCategory,
 	type VisitService,
 } from '@clinks/domain/care-services';
-import { addMonths, startOfMonth, toCalendarDate } from '@clinks/domain/dates';
+import { addMonths, startOfMonth } from '@clinks/domain/dates';
 import { missingVisitServices } from '@clinks/domain/missing-services';
 import { calendarDateIn, calendarDatesIn } from '@clinks/domain/spitex-release';
 import type { AppointmentId, PartyId } from '@clinks/domain/ids';
 import type { Party } from '@clinks/domain/party';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { CalendarDate } from '@clinks/domain/records';
+import { TenantDay, tenantZone } from '../../state/tenant-day.svelte.ts';
+import { orderWindow } from '@clinks/domain/care-order-window';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 type CareWorkspace = Pick<Workspace, 'api' | 'db'> & { session: Pick<Workspace['session'], 'tenant' | 'user'> };
+/** One zone for the monthly overview and all visit records, including reports. */
 export function careTimeZone(workspace: Pick<CareWorkspace, 'session'>): string {
-	return workspace.session.tenant?.timeZone || 'Europe/Zurich';
+	return tenantZone(workspace.session);
 }
 
 /** The labels of the KLV categories, for every screen that shows them. */
@@ -285,8 +288,9 @@ export class CareMonths {
 	}
 }
 
-/** The physician's orders of one client, newest first, and their editing. */
+/** The physician's orders of one client and their validity on the local day. */
 export class CareOrders {
+	readonly day: TenantDay;
 	readonly resource: Resource<CareData>;
 	#workspace: Workspace;
 	#partyId: PartyId;
@@ -294,18 +298,20 @@ export class CareOrders {
 	constructor(workspace: Workspace, partyId: PartyId) {
 		this.#workspace = workspace;
 		this.#partyId = partyId;
+		this.day = new TenantDay(workspace.session);
 		this.resource = new Resource(workspace.db, careTables, () => loadCare(workspace, partyId));
 	}
 
-	get orders(): CareOrder[] {
-		return [...(this.resource.data?.orders ?? [])].sort((a, b) => b.validFrom.localeCompare(a.validFrom));
+	connect() {
+		const stopClock = this.day.connect();
+		const stopData = this.resource.connect();
+		return () => {
+			stopData();
+			stopClock();
+		};
 	}
 
-	/** The order in force today, else the next one. */
-	get current(): CareOrder | null {
-		const day = toCalendarDate(new Date());
-		return orderOn(this.orders, this.#partyId, day) ?? this.orders.find((order) => order.validFrom > day) ?? null;
-	}
+	readonly current = $derived.by(() => orderWindow(this.resource.data?.orders ?? [], this.#partyId, this.day.value));
 
 	get canWrite() {
 		return this.#workspace.session.can('spitex.write');
