@@ -1,5 +1,5 @@
 /** Links only carry a known card name, never data or search values. */
-export type ClientSection = 'insurance' | 'links';
+export type ClientSection = 'insurance' | 'links' | 'order' | 'master';
 
 export function focusClientSection(root: HTMLElement, section: ClientSection) {
 	const trigger = root.querySelector<HTMLButtonElement>(

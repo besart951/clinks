@@ -18,7 +18,8 @@
 	import CareOrderCard from '#lib/components/care/CareOrderCard.svelte';
 	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { sectionEntry } from '#lib/features/spitex/client-section';
+	import ClientChecklist from '#lib/components/spitex/ClientChecklist.svelte';
+	import { focusClientSection, sectionEntry } from '#lib/features/spitex/client-section';
 	import { navigate, routeQuery } from '#lib/navigation';
 	import RowActions from '#lib/components/common/RowActions.svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
@@ -58,6 +59,8 @@
 	const model = new ClientFileModel(workspace, page.params.id as PartyId);
 	const links = new ContactLinksModel(workspace, page.params.id as PartyId, () => ['client']);
 	const people = new PeopleDirectory(workspace);
+	let fileRoot = $state<HTMLDivElement>();
+	const entry = $derived(routeQuery(page.url).get('section'));
 	// One mode for the file's values; the API checks the right again on every write.
 	const mode = $derived(fieldMode(workspace.session, 'spitex.write'));
 	const canWrite = $derived(mode === 'edit');
@@ -230,11 +233,19 @@
 				{#key client.id}<CareRecordPanel client={{ id: client.id, name: client.name }} />{/key}
 			{:else}
 				<div
-					{@attach sectionEntry(routeQuery(page.url).get('section'))}
+					bind:this={fileRoot}
+					{@attach sectionEntry(entry)}
 					class="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]"
 				>
 					<div class="grid min-w-0 gap-3">
-						{#key client.id}<CareOrderCard partyId={client.id} />{/key}
+						<ClientChecklist
+							{model}
+							{links}
+							open={(section) => {
+								if (fileRoot) focusClientSection(fileRoot, section);
+							}}
+						/>
+						{#key client.id}<CareOrderCard model={model.orders} />{/key}
 						<AccordionSection
 							section={{ id: 'client.master', icon: UserRound, title: workspace.t('ui.ws.contacts.master_data') }}
 						>
@@ -246,6 +257,7 @@
 						<AccordionSection
 							section={{
 								id: 'client.insurance',
+								openOnEntry: entry === 'insurance',
 								icon: ShieldCheck,
 								title: workspace.t('ui.ws.physio.insurance'),
 								count: links.insurer,
@@ -289,6 +301,7 @@
 						<AccordionSection
 							section={{
 								id: 'client.links',
+								openOnEntry: entry === 'links',
 								icon: Link,
 								title: workspace.t('ui.ws.link.title'),
 								count: links.rows.length,
