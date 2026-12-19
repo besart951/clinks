@@ -15,11 +15,10 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The chosen day: its plan and balance, the bar of the day, the blocks, extras and what changed. */
-	let { model, titleId }: { model: TimeTracking; /** The heading's id, for a sheet named by it. */ titleId?: string } =
-		$props();
+	let { model, onToday }: { model: TimeTracking; onToday?: () => void } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
-	const heading = $derived(titleId ?? `${uid}-title`);
+	const heading = `${uid}-title`;
 	const day = $derived(model.dayOf(model.selected));
 	const kind = $derived(day?.kind ?? 'work');
 	const balance = $derived(model.balance(model.selected));
@@ -50,10 +49,10 @@
 	const limit = $derived(balance.worked > 9 * 60 ? 9 : balance.worked > 7 * 60 ? 7 : 5.5);
 </script>
 
-<section class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6" aria-labelledby={heading}>
+<section class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 lg:gap-6" aria-labelledby={heading}>
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div class="min-w-0">
-			<h2 id={heading} class="text-xl font-semibold tracking-tight">
+			<h2 id={heading} class="text-base font-semibold tracking-tight lg:text-xl">
 				{workspace.i18n.format(model.selected, { weekday: 'long', day: 'numeric', month: 'long' })}
 			</h2>
 			<p class="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 text-sm tabular-nums">
@@ -76,11 +75,14 @@
 				</span>
 			</p>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			{#if model.selected !== model.today}<Button
 					variant="outline"
 					size="sm"
-					onclick={() => (model.selected = model.today)}
+					onclick={() => {
+						model.selected = model.today;
+						onToday?.();
+					}}
 				>
 					{workspace.t('ui.ws.time.today')}
 				</Button>{/if}

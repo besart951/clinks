@@ -46,7 +46,7 @@
 </script>
 
 <form class="grid gap-4" onsubmit={submit}>
-	<div class="grid grid-cols-2 gap-3">
+	<div class="grid grid-cols-2 items-end gap-3">
 		<FormField id="{uid}-vac" label={workspace.t('ui.ws.time.acc_form_vacation')}>
 			<Input id="{uid}-vac" inputmode="decimal" bind:value={vacation} />
 		</FormField>
@@ -56,13 +56,12 @@
 		<FormField id="{uid}-hours" label={workspace.t('ui.ws.time.acc_form_carry_hours')}>
 			<Input id="{uid}-hours" inputmode="decimal" bind:value={carryHours} />
 		</FormField>
-		<FormField
-			id="{uid}-start"
-			label={workspace.t('ui.ws.time.acc_form_start')}
-			hint={workspace.t('ui.ws.time.acc_form_start_hint')}
-		>
-			<Input id="{uid}-start" type="date" bind:value={startsOn} />
+		<FormField id="{uid}-start" label={workspace.t('ui.ws.time.acc_form_start')}>
+			<Input id="{uid}-start" type="date" aria-describedby="{uid}-start-hint" bind:value={startsOn} />
 		</FormField>
+		<p id="{uid}-start-hint" class="text-muted-foreground col-start-2 -mt-1.5 text-xs">
+			{workspace.t('ui.ws.time.acc_form_start_hint')}
+		</p>
 	</div>
 	<FormField id="{uid}-canton" label={workspace.t('ui.ws.time.acc_form_canton')}>
 		<Choice
