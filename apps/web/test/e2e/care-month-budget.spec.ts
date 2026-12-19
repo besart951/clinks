@@ -2,13 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Uses the demo ledger on an isolated device.');
 
-async function loadMonth(page: Page) {
+async function loadMonth(page: Page, usage = { allowance: 120, recorded: [90, 135, 30] }) {
 	await signIn(page);
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	await page.goto('/#/spitex/services');
 	await expect(page.getByText('Noch offen', { exact: true })).toBeVisible();
-	await page.evaluate(() => {
+	await page.evaluate(({ allowance, recorded }) => {
 		const key = 'clinks.workspace.database.v2';
 		const db = JSON.parse(localStorage.getItem(key)!);
 		const { id } = db.tenants.find((t: { name: string }) => t.name === 'Stille Spitex Seeland');
@@ -23,8 +23,8 @@ async function loadMonth(page: Page) {
 			][i];
 			order.validFrom = i === 2 ? '2026-12-01' : '2026-11-01';
 			order.validUntil = '2026-12-31';
-			order.items = [{ id: 'b', category: 'b', activity: 'Behandlung', minutesPerMonth: 120 }];
-			if (i === 1) order.items.push({ id: 'a', category: 'a', activity: 'Beratung', minutesPerMonth: 120 });
+			order.items = [{ id: 'b', category: 'b', activity: 'Behandlung', minutesPerMonth: allowance }];
+			if (i === 1) order.items.push({ id: 'a', category: 'a', activity: 'Beratung', minutesPerMonth: allowance });
 			const service = services.find((s: { partyId: string }) => s.partyId === order.partyId);
 			const visit = db.appointments.find((a: { id: string }) => a.id === service.appointmentId);
 			visit.start = '2026-11-16T09:00:00Z';
@@ -33,7 +33,7 @@ async function loadMonth(page: Page) {
 				...service,
 				category: 'b',
 				activity: 'Behandlung',
-				minutes: [90, 135, 30][i],
+				minutes: recorded[i],
 				outsideOrder: i === 2,
 			});
 		}
@@ -41,7 +41,7 @@ async function loadMonth(page: Page) {
 		closed.month = '2026-11-01';
 		closed.partyId = orders[1].partyId;
 		localStorage.setItem(key, JSON.stringify(db));
-	});
+	}, usage);
 	await page.reload();
 }
 
@@ -68,6 +68,10 @@ for (const width of [1440, 390]) {
 			await over.press('Enter');
 			await expect(over).toHaveAttribute('aria-expanded', 'true');
 			await expect(details).toContainText('135 von 120 Min.');
+			await expect(details.getByRole('progressbar', { name: /Untersuchung und Behandlung/ })).toHaveAttribute(
+				'aria-valuetext',
+				'135 von 120 Min. · 112.5 %',
+			);
 			await expect(details).toContainText('15 Min. über Soll');
 			await expect(details).toContainText('Kein Soll');
 			await page.getByRole('button', { name: 'Aktionen für Bruno Keller' }).click();
@@ -87,3 +91,50 @@ for (const width of [1440, 390]) {
 		},
 	);
 }
+
+for (const [width, minutes] of [
+	[1440, 75],
+	[1024, 75],
+	[390, 100],
+	[320, 75],
+] as const)
+	test('reports uncapped KLV consumption with a bounded bar at ' + width, { tag: '@spitex' }, async ({ page }) => {
+		await loadMonth(page, { allowance: 100, recorded: [minutes, 125, 30] });
+		const open = (client: string) =>
+			page.getByRole('button', { name: new RegExp('KLV-Minuten für ' + client) }).click();
+		const details = page.locator('dl[aria-label^="KLV-Minuten für"]:visible');
+
+		await page.setViewportSize({ width, height: 844 });
+		await open('Bruno');
+		const bars = details.getByRole('progressbar');
+		await expect(bars).toHaveCount(2);
+		// Reserve a common percentage column so full and empty scales end at the same point.
+		const widths = await bars.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+		expect(Math.abs(widths[0] - widths[1])).toBeLessThan(1);
+		const zero = details.getByRole('progressbar', { name: /Abklärung und Beratung/ });
+		await expect(zero).toHaveAttribute('aria-valuenow', '0');
+		await expect(zero).toHaveAttribute('aria-valuetext', '0 von 100 Min. · 0 %');
+		const extra = details.getByRole('progressbar', { name: /Untersuchung und Behandlung/ });
+		await expect(extra).toHaveAttribute('aria-valuemax', '100');
+		await expect(extra).toHaveAttribute('aria-valuenow', '100');
+		await expect(extra).toHaveAttribute('aria-valuetext', '125 von 100 Min. · 125 %');
+		await expect(details.getByText('125 %', { exact: true })).toBeVisible();
+		if (width === 1024) {
+			const table = page.getByRole('region', { name: 'Leistungen pro Klientin' });
+			await expect(table.getByRole('columnheader', { name: 'Status' })).toBeInViewport({ ratio: 1 });
+			expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+		}
+		await expect(details).toContainText('25 Min. über Soll');
+		await expect(details).toContainText('Kein Soll');
+		expect(
+			await extra.evaluate(
+				(bar) => bar.scrollWidth <= bar.clientWidth && document.documentElement.scrollWidth <= innerWidth,
+			),
+		).toBe(true);
+		await open('Anna');
+		await expect(bars).toHaveAttribute('aria-valuetext', minutes + ' von 100 Min. · ' + minutes + ' %');
+		await open('Clara');
+		await expect(details).toContainText('30 Min. erfasst');
+		await expect(bars).toHaveCount(0);
+		await expect(details).not.toContainText('%');
+	});
