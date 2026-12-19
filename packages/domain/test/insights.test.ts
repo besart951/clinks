@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { effectiveStatus } from '../src/money.ts';
 import { appointmentCharge } from '../src/billing-rates.ts';
 import type { UserId } from '../src/ids.ts';
 import {
 	change,
+	compareDelays,
+	daysOverdue,
+	outstandingBalance,
 	overdue,
 	periodRange,
 	receivablesByAge,
@@ -145,5 +149,43 @@ describe('insights', () => {
 		]);
 		expect(change(110, 100)).toBeCloseTo(0.1);
 		expect(change(5, 0)).toBeNull();
+	});
+});
+
+describe('receivable age in the list and management report', () => {
+	const today = '2026-12-01';
+	const partial = invoice({ number: '1', dueDate: '2026-11-01', payments: [{ amount: 2500, date: '2026-11-20' }] });
+	const called = invoice({ number: '2', dueDate: '2026-11-26', reminderLevel: 1 });
+	const settled = invoice({ ...partial, payments: [...partial.payments, { amount: 7500, date: today }] });
+	const current = invoice({ number: '3', dueDate: today, reminderLevel: 1 });
+	it('counts only positive, previously due receivables, including the remaining part of a debt', () => {
+		const earlier = { dueDate: '2026-11-01' };
+		const other = [
+			current,
+			settled,
+			invoice({ ...earlier, status: 'draft' }),
+			invoice({ ...earlier, status: 'cancelled' }),
+			invoice({ ...earlier, kind: 'credit_note' }),
+			invoice({}),
+		];
+		expect(effectiveStatus(invoice({ ...earlier, kind: 'credit_note' }), today)).toBe('open');
+		expect(other.map((row) => daysOverdue(row, today))).toEqual([0, 0, 0, 0, 0, 0]);
+		expect(overdue([...other, called, partial], today).map(({ days, balance }) => [days, balance])).toEqual([
+			[30, 7500],
+			[5, 10000],
+		]);
+		expect(outstandingBalance(current)).toBe(10000);
+		expect(outstandingBalance(settled)).toBe(0);
+		expect(daysOverdue(current, '2026-12-02')).toBe(1);
+		expect(daysOverdue(invoice({ dueDate: '2026-10-24' }), '2026-10-26')).toBe(2);
+	});
+	it('sorts by age, number and ID in a stable order and leaves current documents last', () => {
+		const ties = [invoice({ ...called, id: 'z' as Invoice['id'] }), invoice({ ...called, id: 'a' as Invoice['id'] })];
+		const row = (invoice: Invoice) => ({ invoice, days: daysOverdue(invoice, today) });
+		const input = [current, ties[0], partial, ties[1]].map(row);
+		for (const descending of [true, false]) {
+			const ids = [...input].sort((a, b) => compareDelays(a, b, descending)).map((r) => r.invoice.id);
+			expect(ids).toEqual(descending ? [partial.id, 'a', 'z', current.id] : ['a', 'z', partial.id, current.id]);
+		}
 	});
 });

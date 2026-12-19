@@ -1,7 +1,7 @@
 import { appointmentCharge } from './billing-rates.ts';
 import { addDays, addMonths, daysBetween, startOfMonth, startOfWeek, toCalendarDate } from './dates.ts';
 import type { UserId } from './ids.ts';
-import { effectiveStatus, invoiceTotals } from './money.ts';
+import { invoiceTotals } from './money.ts';
 import type { Appointment } from './appointments.ts';
 import type { Invoice } from './invoices.ts';
 import type { CalendarDate, Rappen } from './records.ts';
@@ -79,26 +79,49 @@ export function receivablesByAge(
 ): { bucket: ReceivableBucket; amount: Rappen; count: number }[] {
 	const buckets = receivableBuckets.map((bucket) => ({ bucket, amount: 0, count: 0 }));
 	for (const invoice of invoices) {
-		if (invoice.kind === 'credit_note' || !owes(invoice, today)) continue;
+		const balance = outstandingBalance(invoice);
+		if (!balance) continue;
 		const late = daysBetween(invoice.dueDate, today);
 		const bucket = buckets[late <= 30 ? 0 : late <= 60 ? 1 : 2];
-		bucket.amount += invoiceTotals(invoice).balance;
+		bucket.amount += balance;
 		bucket.count += 1;
 	}
 	return buckets;
 }
 
-const owes = (invoice: Invoice, today: CalendarDate) =>
-	['open', 'partially_paid', 'overdue', 'reminded'].includes(effectiveStatus(invoice, today));
+export function outstandingBalance(invoice: Invoice): Rappen {
+	return issued(invoice) && invoice.kind !== 'credit_note' ? Math.max(0, invoiceTotals(invoice).balance) : 0;
+}
+
+/** A reminder alone does not make a debt late. On the due day it is still on time. */
+export function daysOverdue(invoice: Invoice, day: CalendarDate): number {
+	return invoice.dueDate < day && outstandingBalance(invoice) > 0 ? daysBetween(invoice.dueDate, day) : 0;
+}
+
+/** Keep non-overdue documents at the end in both directions and break ties independently of input order. */
+export function compareDelays(
+	a: Pick<OverdueInvoice, 'days' | 'invoice'>,
+	b: Pick<OverdueInvoice, 'days' | 'invoice'>,
+	longestFirst = true,
+) {
+	if (a.days === 0 && b.days > 0) return 1;
+	if (b.days === 0 && a.days > 0) return -1;
+	return (
+		(longestFirst ? b.days - a.days : a.days - b.days) ||
+		a.invoice.number.localeCompare(b.invoice.number) ||
+		a.invoice.id.localeCompare(b.invoice.id)
+	);
+}
 
 export type OverdueInvoice = { invoice: Invoice; days: number; balance: Rappen };
 
 /** Invoices past their due date that are not paid, the longest overdue first. */
 export function overdue(invoices: readonly Invoice[], today: CalendarDate): OverdueInvoice[] {
 	return invoices
-		.filter((invoice) => invoice.kind !== 'credit_note' && owes(invoice, today) && invoice.dueDate < today)
-		.map((invoice) => ({ invoice, days: daysBetween(invoice.dueDate, today), balance: invoiceTotals(invoice).balance }))
-		.sort((a, b) => b.days - a.days);
+		.map((invoice) => ({ invoice, days: daysOverdue(invoice, today) }))
+		.filter((row) => row.days > 0)
+		.map((row) => ({ ...row, balance: invoiceTotals(row.invoice).balance }))
+		.sort((a, b) => compareDelays(a, b));
 }
 
 /** Care appointments that took place and are not on an invoice yet, with what billing them would bring. */

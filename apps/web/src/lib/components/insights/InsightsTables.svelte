@@ -56,7 +56,9 @@
 	</a>
 {/snippet}
 {#snippet party(row: Overdue)}<span class="wrap-anywhere">{row.name}</span>{/snippet}
-{#snippet days(row: Overdue)}{workspace.t('ui.ws.insights.days', { count: row.days })}{/snippet}
+{#snippet days(row: Overdue)}{row.days === 1
+		? workspace.t('ui.ws.insights.single_day')
+		: workspace.t('ui.ws.insights.days', { count: row.days })}{/snippet}
 {#snippet balance(row: Overdue)}<span class="font-medium">{workspace.i18n.money(row.balance)}</span>{/snippet}
 {#snippet level(row: Overdue)}
 	{#if row.invoice.reminderLevel > 0}

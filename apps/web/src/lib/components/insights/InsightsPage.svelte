@@ -22,6 +22,7 @@
 	const workspace = useWorkspace();
 	const model = new Insights(workspace);
 	onMount(() => model.resource.connect());
+	onMount(() => model.day.connect());
 
 	const revenue = $derived(model.revenue);
 	const series = $derived(model.series);
