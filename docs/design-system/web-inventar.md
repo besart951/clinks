@@ -1,185 +1,266 @@
-# Webinventar · CLinks
+# CLinks Webinventar
 
-[Vorhaben #577](https://github.com/besart951/clinks/issues/577) · Ausgangspunkt `40142e08` · 72 Seitenrouten und ein separates Buchungswidget.
+[72 Seiten und ein Buchungswidget](#seiten) · [77 Dialoge und Seitenbereiche](#dialoge-und-seitenbereiche) · [Zusätzliche Abläufe](#zusätzliche-abläufe)
 
-Die Einträge beschreiben den Prüfauftrag. «Basis» bezeichnet einen im Demo-Rundgang aufgenommenen Einstieg bei 390 und 1440 px. «Offen» erfordert eine eigene Aufnahme oder einen Testlink. Die Freigabe erfolgt erst mit dem Vergleich im jeweiligen PR. Die Nummern verweisen auf die zuständige Massnahme. Bei neuen Routen und Dialogen den Eintrag ergänzen.
+Für [#577](https://github.com/besart951/clinks/issues/577) wurden die Seiten und Dialoge gegen den gemeinsamen Prüfstand der Entwürfe abgeglichen. Die Links öffnen Aufnahmen mit synthetischen Daten. Der Eintrag «Geprüfter Zustand» bezeichnet den gezeigten Ablauf. Die visuelle Freigabe erfolgt im jeweiligen Pull Request. Die vollständige Zuordnung der Vorher- und Nachherbilder gehört zu [#637](https://github.com/besart951/clinks/issues/637).
 
 ## Seiten
 
-| Route | Testzugang | Issue | Bildstand |
-| --- | --- | --- | --- |
-| `/activity` | Administration | [#625](https://github.com/besart951/clinks/issues/625) | Basis |
-| `/calendar` | Administration | [#597](https://github.com/besart951/clinks/issues/597) | Basis |
-| `/contacts` | Administration | [#621](https://github.com/besart951/clinks/issues/621) | Basis |
-| `/contacts/[id]` | Administration | [#574](https://github.com/besart951/clinks/issues/574) | Basis |
-| `/contracts` | Administration | [#617](https://github.com/besart951/clinks/issues/617) | Basis, gefüllt offen |
-| `/dashboard` | Administration | [#619](https://github.com/besart951/clinks/issues/619) | Basis |
-| `/documents` | Administration | [#616](https://github.com/besart951/clinks/issues/616) | Basis |
-| `/finance` | Administration | [#611](https://github.com/besart951/clinks/issues/611) | Basis |
-| `/finance/expenses` | Administration | [#614](https://github.com/besart951/clinks/issues/614) | Basis |
-| `/finance/invoices/[id]` | Administration | [#612](https://github.com/besart951/clinks/issues/612) | Basis |
-| `/finance/invoices/[id]/edit` | Administration | [#613](https://github.com/besart951/clinks/issues/613) | Offen |
-| `/finance/invoices/new` | Administration | [#613](https://github.com/besart951/clinks/issues/613) | Basis |
-| `/finance/payments` | Administration | [#614](https://github.com/besart951/clinks/issues/614) | Basis |
-| `/finance/reports` | Administration | [#615](https://github.com/besart951/clinks/issues/615) | Basis |
-| `/help` | Administration | [#625](https://github.com/besart951/clinks/issues/625) | Basis |
-| `/insights` | Administration | [#615](https://github.com/besart951/clinks/issues/615) | Basis |
-| `/mail` | Administration | [#623](https://github.com/besart951/clinks/issues/623) | Basis |
-| `/mail/campaigns` | Administration | [#624](https://github.com/besart951/clinks/issues/624) | Basis |
-| `/mail/campaigns/[id]` | Administration | [#624](https://github.com/besart951/clinks/issues/624) | Offen |
-| `/mail/templates` | Administration | [#624](https://github.com/besart951/clinks/issues/624) | Basis |
-| `/media` | Administration | [#632](https://github.com/besart951/clinks/issues/632) | Offen |
-| `/media/[scope]` | Administration | [#632](https://github.com/besart951/clinks/issues/632) | Basis, gefüllt offen |
-| `/media/[scope]/offers` | Administration | [#632](https://github.com/besart951/clinks/issues/632) | Basis, gefüllt offen |
-| `/notifications` | Administration | [#625](https://github.com/besart951/clinks/issues/625) | Basis |
-| `/physio` | Administration | [#596](https://github.com/besart951/clinks/issues/596) | Basis |
-| `/physio/[id]` | Administration | [#589](https://github.com/besart951/clinks/issues/589) | Basis |
-| `/planner` | Administration | [#599](https://github.com/besart951/clinks/issues/599) | Offen |
-| `/planner/[id]` | Administration | [#599](https://github.com/besart951/clinks/issues/599) | Offen |
-| `/settings` | Administration | [#603](https://github.com/besart951/clinks/issues/603) | Basis |
-| `/settings/billing` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Basis |
-| `/settings/booking` | Administration | [#606](https://github.com/besart951/clinks/issues/606) | Basis |
-| `/settings/labels` | Administration | [#607](https://github.com/besart951/clinks/issues/607) | Basis |
-| `/settings/mail` | Administration | [#605](https://github.com/besart951/clinks/issues/605) | Basis |
-| `/settings/media` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Basis |
-| `/settings/privacy` | Administration | [#604](https://github.com/besart951/clinks/issues/604) | Basis |
-| `/settings/profile` | Administration | [#604](https://github.com/besart951/clinks/issues/604) | Basis |
-| `/settings/roles` | Administration | [#601](https://github.com/besart951/clinks/issues/601) | Basis |
-| `/settings/storage` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Basis |
-| `/settings/tariffs` | Administration | [#607](https://github.com/besart951/clinks/issues/607) | Basis |
-| `/settings/team` | Administration | [#602](https://github.com/besart951/clinks/issues/602) | Basis |
-| `/spitex` | Spitex-Büro | [#591](https://github.com/besart951/clinks/issues/591) | Basis |
-| `/spitex/clients` | Spitex-Büro | [#593](https://github.com/besart951/clinks/issues/593) | Basis |
-| `/spitex/clients/[id]` | Spitex-Büro | [#588](https://github.com/besart951/clinks/issues/588) | Basis |
-| `/spitex/services` | Spitex-Büro | [#595](https://github.com/besart951/clinks/issues/595) | Basis |
-| `/spitex/time` | Spitex-Büro | [#587](https://github.com/besart951/clinks/issues/587) | Basis |
-| `/team/[id]` | Administration | [#590](https://github.com/besart951/clinks/issues/590) | Offen |
-| `/time` | Administration | [#622](https://github.com/besart951/clinks/issues/622) | Basis |
-| `/visits` | Administration | [#597](https://github.com/besart951/clinks/issues/597) | Offen |
-| `/` | Gast / angemeldet | [#620](https://github.com/besart951/clinks/issues/620) | Offen |
-| `/admin` | Plattformadmin | [#609](https://github.com/besart951/clinks/issues/609) | Offen |
-| `/book/[slug]` | Gast / Testlink | [#629](https://github.com/besart951/clinks/issues/629) | Offen |
-| `/booking/manage/[token]` | Gast / Testlink | [#629](https://github.com/besart951/clinks/issues/629) | Offen |
-| `/contract-sign/[token]` | Gast / Testlink | [#631](https://github.com/besart951/clinks/issues/631) | Offen |
-| `/forgot-password` | Gast / Testlink | [#628](https://github.com/besart951/clinks/issues/628) | Offen |
-| `/invitation/[id]` | Gast / Testlink | [#628](https://github.com/besart951/clinks/issues/628) | Offen |
-| `/invoice-link/[token]` | Gast / Testlink | [#630](https://github.com/besart951/clinks/issues/630) | Offen |
-| `/library/[tenantId]/[scope]` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Offen |
-| `/library/[tenantId]/[scope]/[kind]/[id]` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Offen |
-| `/library/[tenantId]/[scope]/offers` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Offen |
-| `/login` | Gast / Testlink | [#627](https://github.com/besart951/clinks/issues/627) | Offen |
-| `/media/viewer/[tenantId]/[scope]` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Offen |
-| `/media-account/[tenantId]/[scope]/orders` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Offen |
-| `/newsletter/[token]` | Gast / Testlink | [#633](https://github.com/besart951/clinks/issues/633) | Offen |
-| `/newsletter/confirm/[token]` | Gast / Testlink | [#633](https://github.com/besart951/clinks/issues/633) | Offen |
-| `/onboarding` | Konto in Einrichtung | [#628](https://github.com/besart951/clinks/issues/628) | Offen |
-| `/reset-password` | Gast / Testlink | [#628](https://github.com/besart951/clinks/issues/628) | Offen |
-| `/share/[token]` | Gast / Testlink | [#630](https://github.com/besart951/clinks/issues/630) | Offen |
-| `/sign-complete` | Gast / Testlink | [#631](https://github.com/besart951/clinks/issues/631) | Offen |
-| `/signup` | Gast / Testlink | [#627](https://github.com/besart951/clinks/issues/627) | Offen |
-| `/two-factor` | Konto in Einrichtung | [#628](https://github.com/besart951/clinks/issues/628) | Offen |
-| `/unsubscribe/[token]` | Gast / Testlink | [#633](https://github.com/besart951/clinks/issues/633) | Offen |
-| `/verify-email` | Konto in Einrichtung | [#628](https://github.com/besart951/clinks/issues/628) | Offen |
-| `embed/book/index.html` | Gast im schmalen Container | [#629](https://github.com/besart951/clinks/issues/629) | Offen |
+Die erste Spalte nennt den Pfad im Router. Ein Einstieg mit Weiterleitung zeigt die Zielseite. Auf den öffentlichen Seiten werden nur lokale Testaufrufe dargestellt. Die Bestellungen stammen aus einer simulierten Antwort. Die Buchung auf einer Partnerseite, die Vertragsliste und das archivierte PDF wurden zusätzlich über die lokale API geprüft.
 
-## Zusätzliche Zustände
-
-| Arbeitsbereich | Geöffnete Zustände | Zuständig |
-| --- | --- | --- |
-| Kalender | Tag, Woche, Monat, Liste, Team, Aufgaben- und Terminboard, eigene Einsätze, parallele Blöcke, Verschieben, Wiederholung | #586, #591, #597–599 |
-| Kontakte | Neuerfassung, Import, Dubletten, Adresswechsel, versicherte Person mit beiden Rollen und eingeschränktem Zugriff | #574, #621 |
-| Spitex | Akte, Pflege, Vitalwerte, Wunden, Einsatz, Springer, Monatsabschluss und Zeitformular | #588, #591, #594–595, #587 |
-| Physio | Akte, Serie, Verordnung, Abrechnung und Tarifauswahl | #589, #596, #607 |
-| Zeit und Team | Stempeluhr, Konten, Team, Freigabe, Wochenlast und Einladungen | #590, #602, #622 |
-| Verträge | Bibliothek, Vorlagenstudio, Ausstellen, Vorschau, Unterschrift und Abschluss | #617, #631 |
-| Finanzen | Entwurf, Positionen, Versand, Buchungen, Zahlung und Mahnung | #611–615 |
-| E-Mail | Nachricht, Entwurf, Kampagne, Freigabe, Vorlagen und Testversand | #623–624 |
-| Dokumente | Baum, Vorschau, Versionen, Papierkorb, Links und Freigaben | #616, #630 |
-| Einstellungen | Rollenmatrix, Buchungszeiten, Ausnahmen, Anbieter, Sicherheit und Speichergrenzen | #601–609 |
-| Medien | Redaktion, Angebote, Playlist, Bestellung und zugelassene oder gesperrte Wiedergabe | #632 |
-| Navigation | Suche, Seitenleiste, mobile Leiste, Schnellaktionen, Wechsel von Mandant und Rolle | #620 |
+| Route | Zugang | Issue | Geprüfter Zustand | Desktop | Mobil |
+| --- | --- | --- | --- | --- | --- |
+| `/activity` | Administration | [#625](https://github.com/besart951/clinks/issues/625) | Aktivitätsverlauf | [1440 px](review/635/625Aktivitaet-1440.webp) | [390 px](review/635/625Aktivitaet-390.webp) |
+| `/calendar` | Administration | [#597](https://github.com/besart951/clinks/issues/597) | Monatsansicht mit Terminen | [1440 px](review/635/597-1440.webp) | [390 px](review/635/597-390.webp) |
+| `/contacts` | Administration | [#621](https://github.com/besart951/clinks/issues/621) | Kontaktverzeichnis | [1440 px](review/635/621-1440.webp) | [390 px](review/635/621-390.webp) |
+| `/contacts/[id]` | Administration | [#574](https://github.com/besart951/clinks/issues/574) | Kontakt mit Stammdaten | [1440 px](review/635/581-1440.webp) | [390 px](review/635/581-390.webp) |
+| `/contracts` | Administration | [#617](https://github.com/besart951/clinks/issues/617) | Unterschriebener Vertrag mit PDF-Aktionen | [1440 px](review/635/vertragliste-1440.webp) | [390 px](review/635/vertragliste-390.webp) |
+| `/dashboard` | Administration | [#619](https://github.com/besart951/clinks/issues/619) | Tagesübersicht | [1440 px](review/635/619-1440.webp) | [390 px](review/635/619-390.webp) |
+| `/documents` | Administration | [#616](https://github.com/besart951/clinks/issues/616) | Dateien und Ordner | [1440 px](review/635/616-1440.webp) | [390 px](review/635/616-390.webp) |
+| `/finance` | Administration | [#611](https://github.com/besart951/clinks/issues/611) | Rechnungen | [1440 px](review/635/611-1440.webp) | [390 px](review/635/611-390.webp) |
+| `/finance/expenses` | Administration | [#614](https://github.com/besart951/clinks/issues/614) | Ausgaben | [1440 px](review/635/614Ausgaben-1440.webp) | [390 px](review/635/614Ausgaben-390.webp) |
+| `/finance/invoices/[id]` | Administration | [#612](https://github.com/besart951/clinks/issues/612) | Rechnungsblatt | [1440 px](review/635/612-1440.webp) | [390 px](review/635/612-390.webp) |
+| `/finance/invoices/[id]/edit` | Administration | [#613](https://github.com/besart951/clinks/issues/613) | Bestehende Rechnung | [1440 px](review/635/bearbeiten-1440.webp) | [390 px](review/635/bearbeiten-390.webp) |
+| `/finance/invoices/new` | Administration | [#613](https://github.com/besart951/clinks/issues/613) | Neue Rechnung mit Positionen | [1440 px](review/635/613-1440.webp) | [390 px](review/635/613-390.webp) |
+| `/finance/payments` | Administration | [#614](https://github.com/besart951/clinks/issues/614) | Bankdatei mit Gutschriften | [1440 px](review/635/614-1440.webp) | [390 px](review/635/614-390.webp) |
+| `/finance/reports` | Administration | [#615](https://github.com/besart951/clinks/issues/615) | Buchhaltung | [1440 px](review/635/615-1440.webp) | [390 px](review/635/615-390.webp) |
+| `/help` | Administration | [#625](https://github.com/besart951/clinks/issues/625) | Hilfethemen | [1440 px](review/635/625Hilfe-1440.webp) | [390 px](review/635/625Hilfe-390.webp) |
+| `/insights` | Administration | [#615](https://github.com/besart951/clinks/issues/615) | Auswertungen | [1440 px](review/635/615Berichte-1440.webp) | [390 px](review/635/615Berichte-390.webp) |
+| `/mail` | Administration | [#623](https://github.com/besart951/clinks/issues/623) | Posteingang und Nachrichtenverlauf | [1440 px](review/635/623-1440.webp) | [390 px](review/635/623-390.webp) |
+| `/mail/campaigns` | Administration | [#624](https://github.com/besart951/clinks/issues/624) | Geplante Kampagnen | [1440 px](review/635/624Geplant-1440.webp) | [390 px](review/635/624Geplant-390.webp) |
+| `/mail/campaigns/[id]` | Administration | [#624](https://github.com/besart951/clinks/issues/624) | Kampagne in Bearbeitung | [1440 px](review/635/624-1440.webp) | [390 px](review/635/624-390.webp) |
+| `/mail/templates` | Administration | [#624](https://github.com/besart951/clinks/issues/624) | Mailvorlagen | [1440 px](review/635/624Vorlagen-1440.webp) | [390 px](review/635/624Vorlagen-390.webp) |
+| `/media` | Administration | [#632](https://github.com/besart951/clinks/issues/632) | Weiterleitung in die Redaktion | [1440 px](review/635/medien-1440.webp) | [390 px](review/635/medien-390.webp) |
+| `/media/[scope]` | Administration | [#632](https://github.com/besart951/clinks/issues/632) | Videos und Playlists | [1440 px](review/635/632Redaktion-1440.webp) | [390 px](review/635/632Redaktion-390.webp) |
+| `/media/[scope]/offers` | Administration | [#632](https://github.com/besart951/clinks/issues/632) | Angebote der Praxis | [1440 px](review/635/632Angebote-1440.webp) | [390 px](review/635/632Angebote-390.webp) |
+| `/notifications` | Administration | [#625](https://github.com/besart951/clinks/issues/625) | Meldungen | [1440 px](review/635/625-1440.webp) | [390 px](review/635/625-390.webp) |
+| `/physio` | Administration | [#596](https://github.com/besart951/clinks/issues/596) | Patientenliste | [1440 px](review/635/596-1440.webp) | [390 px](review/635/596-390.webp) |
+| `/physio/[id]` | Administration | [#589](https://github.com/besart951/clinks/issues/589) | Patientenakte | [1440 px](review/635/589-1440.webp) | [390 px](review/635/589-390.webp) |
+| `/planner` | Administration | [#599](https://github.com/besart951/clinks/issues/599) | Weiterleitung aufs Aufgabenboard | [1440 px](review/635/planner-1440.webp) | [390 px](review/635/planner-390.webp) |
+| `/planner/[id]` | Administration | [#599](https://github.com/besart951/clinks/issues/599) | Aufgabe über Direktlink | [1440 px](review/635/aufgabe-1440.webp) | [390 px](review/635/aufgabe-390.webp) |
+| `/settings` | Administration | [#603](https://github.com/besart951/clinks/issues/603) | Firmendaten | [1440 px](review/635/603-1440.webp) | [390 px](review/635/603-390.webp) |
+| `/settings/billing` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Abo und Module | [1440 px](review/635/608Abo-1440.webp) | [390 px](review/635/608Abo-390.webp) |
+| `/settings/booking` | Administration | [#606](https://github.com/besart951/clinks/issues/606) | Online-Buchung | [1440 px](review/635/606-1440.webp) | [390 px](review/635/606-390.webp) |
+| `/settings/labels` | Administration | [#607](https://github.com/besart951/clinks/issues/607) | Merkmale | [1440 px](review/635/607-1440.webp) | [390 px](review/635/607-390.webp) |
+| `/settings/mail` | Administration | [#605](https://github.com/besart951/clinks/issues/605) | Absender und Domainprüfung | [1440 px](review/635/605-1440.webp) | [390 px](review/635/605-390.webp) |
+| `/settings/media` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Videothek | [1440 px](review/635/608Videothek-1440.webp) | [390 px](review/635/608Videothek-390.webp) |
+| `/settings/privacy` | Administration | [#604](https://github.com/besart951/clinks/issues/604) | Datenschutz | [1440 px](review/635/datenschutz-1440.webp) | [390 px](review/635/datenschutz-390.webp) |
+| `/settings/profile` | Administration | [#604](https://github.com/besart951/clinks/issues/604) | Profil | [1440 px](review/635/604-1440.webp) | [390 px](review/635/604-390.webp) |
+| `/settings/roles` | Administration | [#601](https://github.com/besart951/clinks/issues/601) | Rolle und Berechtigungen | [1440 px](review/635/601-1440.webp) | [390 px](review/635/601-390.webp) |
+| `/settings/storage` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Speicherwahl | [1440 px](review/635/608-1440.webp) | [390 px](review/635/608-390.webp) |
+| `/settings/tariffs` | Administration | [#607](https://github.com/besart951/clinks/issues/607) | Tarifkatalog | [1440 px](review/635/607Tarife-1440.webp) | [390 px](review/635/607Tarife-390.webp) |
+| `/settings/team` | Administration | [#602](https://github.com/besart951/clinks/issues/602) | Teamliste | [1440 px](review/635/602-1440.webp) | [390 px](review/635/602-390.webp) |
+| `/spitex` | Spitex-Büro | [#591](https://github.com/besart951/clinks/issues/591) | Weiterleitung zur Tourenplanung | [1440 px](review/635/spitex-1440.webp) | [390 px](review/635/spitex-390.webp) |
+| `/spitex/clients` | Spitex-Büro | [#593](https://github.com/besart951/clinks/issues/593) | Klientenliste | [1440 px](review/635/593-1440.webp) | [390 px](review/635/593-390.webp) |
+| `/spitex/clients/[id]` | Spitex-Büro | [#588](https://github.com/besart951/clinks/issues/588) | Klientenakte | [1440 px](review/635/588-1440.webp) | [390 px](review/635/588-390.webp) |
+| `/spitex/services` | Spitex-Büro | [#595](https://github.com/besart951/clinks/issues/595) | Leistungsübersicht | [1440 px](review/635/595-1440.webp) | [390 px](review/635/595-390.webp) |
+| `/spitex/time` | Spitex-Büro | [#587](https://github.com/besart951/clinks/issues/587) | Zeiterfassung im Pflegeteam | [1440 px](review/635/spitexzeit-1440.webp) | [390 px](review/635/spitexzeit-390.webp) |
+| `/team/[id]` | Administration | [#590](https://github.com/besart951/clinks/issues/590) | Personaldossier | [1440 px](review/635/590-1440.webp) | [390 px](review/635/590-390.webp) |
+| `/time` | Administration | [#622](https://github.com/besart951/clinks/issues/622) | Eigene Woche | [1440 px](review/635/622-1440.webp) | [390 px](review/635/622-390.webp) |
+| `/visits` | Administration | [#597](https://github.com/besart951/clinks/issues/597) | Weiterleitung zu den eigenen Einsätzen | [1440 px](review/635/einsatz-1440.webp) | [390 px](review/635/einsatz-390.webp) |
+| `/` | Gast / angemeldet | [#620](https://github.com/besart951/clinks/issues/620) | Einstieg mit aktiver Sitzung | [1440 px](review/635/start-1440.webp) | [390 px](review/635/start-390.webp) |
+| `/admin` | Plattformadmin | [#609](https://github.com/besart951/clinks/issues/609) | Betriebsübersicht mit simuliertem Fehler | [1440 px](review/635/609-1440.webp) | [390 px](review/635/609-390.webp) |
+| `/book/[slug]` | Gast / Testlink | [#629](https://github.com/besart951/clinks/issues/629) | Behandlungswahl | [1440 px](review/635/629-1440.webp) | [390 px](review/635/629-390.webp) |
+| `/booking/manage/[token]` | Gast / Testlink | [#629](https://github.com/besart951/clinks/issues/629) | Bestätigte Buchung verwalten | [1440 px](review/635/buchung-1440.webp) | [390 px](review/635/buchung-390.webp) |
+| `/contract-sign/[token]` | Gast / Testlink | [#631](https://github.com/besart951/clinks/issues/631) | Vertragsprüfung | [1440 px](review/635/631-1440.webp) | [390 px](review/635/631-390.webp) |
+| `/forgot-password` | Gast / Testlink | [#628](https://github.com/besart951/clinks/issues/628) | Code anfordern | [1440 px](review/635/passwort-1440.webp) | [390 px](review/635/passwort-390.webp) |
+| `/invitation/[id]` | Gast / Testlink | [#628](https://github.com/besart951/clinks/issues/628) | Gültige Einladung | [1440 px](review/635/628Einladung-1440.webp) | [390 px](review/635/628Einladung-390.webp) |
+| `/invoice-link/[token]` | Gast / Testlink | [#630](https://github.com/besart951/clinks/issues/630) | Freigegebene Rechnung | [1440 px](review/635/630Rechnung-1440.webp) | [390 px](review/635/630Rechnung-390.webp) |
+| `/library/[tenantId]/[scope]` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Öffentliche Videothek | [1440 px](review/635/632-1440.webp) | [390 px](review/635/632-390.webp) |
+| `/library/[tenantId]/[scope]/[kind]/[id]` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Einzelnes Video | [1440 px](review/635/632Physio-1440.webp) | [390 px](review/635/632Physio-390.webp) |
+| `/library/[tenantId]/[scope]/offers` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Pakete und Abos | [1440 px](review/635/632Pakete-1440.webp) | [390 px](review/635/632Pakete-390.webp) |
+| `/login` | Gast / Testlink | [#627](https://github.com/besart951/clinks/issues/627) | Anmeldung | [1440 px](review/635/627-1440.webp) | [390 px](review/635/627-390.webp) |
+| `/media/viewer/[tenantId]/[scope]` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Persönliche Schulungen | [1440 px](review/635/632Spitex-1440.webp) | [390 px](review/635/632Spitex-390.webp) |
+| `/media-account/[tenantId]/[scope]/orders` | Gast / Medienkonto | [#632](https://github.com/besart951/clinks/issues/632) | Bestellungen mit Testdaten | [1440 px](review/635/632Bestellungen-1440.webp) | [390 px](review/635/632Bestellungen-390.webp) |
+| `/newsletter/[token]` | Gast / Testlink | [#633](https://github.com/besart951/clinks/issues/633) | Newsletter abonnieren | [1440 px](review/635/633-1440.webp) | [390 px](review/635/633-390.webp) |
+| `/newsletter/confirm/[token]` | Gast / Testlink | [#633](https://github.com/besart951/clinks/issues/633) | Anmeldung bestätigt | [1440 px](review/635/633Bestaetigung-offen-1440.webp) | [390 px](review/635/633Bestaetigung-offen-390.webp) |
+| `/onboarding` | Konto in Einrichtung | [#628](https://github.com/besart951/clinks/issues/628) | Mandant einrichten | [1440 px](review/635/628-1440.webp) | [390 px](review/635/628-390.webp) |
+| `/reset-password` | Gast / Testlink | [#628](https://github.com/besart951/clinks/issues/628) | Passwort mit Testcode ändern | [1440 px](review/635/passwortneu-1440.webp) | [390 px](review/635/passwortneu-390.webp) |
+| `/share/[token]` | Gast / Testlink | [#630](https://github.com/besart951/clinks/issues/630) | Dokumentfreigabe | [1440 px](review/635/630-1440.webp) | [390 px](review/635/630-390.webp) |
+| `/sign-complete` | Gast / Testlink | [#631](https://github.com/besart951/clinks/issues/631) | Unterschrift abgeschlossen | [1440 px](review/635/631Abschluss-offen-1440.webp) | [390 px](review/635/631Abschluss-offen-390.webp) |
+| `/signup` | Gast / Testlink | [#627](https://github.com/besart951/clinks/issues/627) | Konto erstellen | [1440 px](review/635/627Registrierung-1440.webp) | [390 px](review/635/627Registrierung-390.webp) |
+| `/two-factor` | Konto in Einrichtung | [#628](https://github.com/besart951/clinks/issues/628) | Zweiter Faktor | [1440 px](review/635/zweifaktor-1440.webp) | [390 px](review/635/zweifaktor-390.webp) |
+| `/unsubscribe/[token]` | Gast / Testlink | [#633](https://github.com/besart951/clinks/issues/633) | Newsletter abbestellen | [1440 px](review/635/633Abmeldung-1440.webp) | [390 px](review/635/633Abmeldung-390.webp) |
+| `/verify-email` | Konto in Einrichtung | [#628](https://github.com/besart951/clinks/issues/628) | E-Mail bestätigen | [1440 px](review/635/628Code-1440.webp) | [390 px](review/635/628Code-390.webp) |
+| `embed/book/index.html` | Gast im schmalen Container | [#629](https://github.com/besart951/clinks/issues/629) | Eingebettete Terminauswahl | [1440 px](review/635/einbettung-1440.webp) | [390 px](review/635/einbettung-390.webp) |
 
 ## Dialoge und Seitenbereiche
 
-Prüfung beim Öffnen und Schliessen mit Tastatur und Touch. Für jeden Eintrag sind Aufnahmen des geöffneten Zustands und die Prüfung von Fehlern, Abbruch und Fokus im zuständigen PR nachzuführen. Die Basisaufnahmen umfassen bereits die Neuerfassung von Kontakt und Termin, die Terminübersicht nach Antippen sowie den Monatsabschluss. Die übrigen Dialognachweise sind offen.
+Zwei neue Dialoge sind in der gemeinsamen Vorschau enthalten. Die zugehörigen Dateien kommen mit [Freigegebene Datei öffnen](https://github.com/besart951/clinks/pull/720) und [Alle Fassungen sperren](https://github.com/besart951/clinks/pull/722) hinzu.
 
-Die Dateien sind relativ zu `apps/web/src` angegeben. Jede Fundstelle zählt einmal, auch wenn sie mehrere Varianten steuert.
+Die Pfade sind relativ zu `apps/web/src`. Jede Datei zählt einmal. Der letzte Schritt kann je nach Platz ein separates Blatt oder ein Teil der aufgerufenen Seite sein. So liegen Tagesdetails auf dem Desktop neben der Woche. In der mobilen Ansicht öffnen sie sich unter dem gewählten Tag. Die Gruppenauswahl im Wochenraster ist für enge Spalten bestimmt. Die Desktopaufnahme zeigt dort die einzelnen Termine.
 
-| Komponente | Issue |
-| --- | --- |
-| `lib/components/booking/BookingLinks.svelte` | [#606](https://github.com/besart951/clinks/issues/606) |
-| `lib/components/booking/BookingOverrides.svelte` | [#606](https://github.com/besart951/clinks/issues/606) |
-| `lib/components/booking/BookingTypes.svelte` | [#606](https://github.com/besart951/clinks/issues/606) |
-| `lib/components/booking/PublicManagePage.svelte` | [#629](https://github.com/besart951/clinks/issues/629) |
-| `lib/components/calendar/AppointmentSheet.svelte` | [#598](https://github.com/besart951/clinks/issues/598) |
-| `lib/components/calendar/DateJump.svelte` | [#597](https://github.com/besart951/clinks/issues/597) |
-| `lib/components/calendar/TimeGrid.svelte` | [#586](https://github.com/besart951/clinks/issues/586) |
-| `lib/components/care/CareMonthClose.svelte` | [#595](https://github.com/besart951/clinks/issues/595) |
-| `lib/components/care/CareOrderCard.svelte` | [#588](https://github.com/besart951/clinks/issues/588) |
-| `lib/components/care/VisitServicesPanel.svelte` | [#588](https://github.com/besart951/clinks/issues/588) |
-| `lib/components/care/VisitSheet.svelte` | [#588](https://github.com/besart951/clinks/issues/588) |
-| `lib/components/care-record/CareRecordPanel.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/care-record/GoalsCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/care-record/MedicationCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/care-record/VisitCarePanel.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/care-record/VitalsCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/care-record/WoundsCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/collaboration/AttachmentPanel.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/common/ConfirmDialog.svelte` | [#583](https://github.com/besart951/clinks/issues/583) |
-| `lib/components/common/FilterBar.svelte` | [#583](https://github.com/besart951/clinks/issues/583) |
-| `lib/components/common/NameDialog.svelte` | [#583](https://github.com/besart951/clinks/issues/583) |
-| `lib/components/common/SearchPicker.svelte` | [#583](https://github.com/besart951/clinks/issues/583) |
-| `lib/components/contacts/ContactFormSheet.svelte` | [#621](https://github.com/besart951/clinks/issues/621) |
-| `lib/components/contacts/ImportContactsDialog.svelte` | [#621](https://github.com/besart951/clinks/issues/621) |
-| `lib/components/contacts/MergeContactsDialog.svelte` | [#621](https://github.com/besart951/clinks/issues/621) |
-| `lib/components/contracts/ContractPdfPreview.svelte` | [#617](https://github.com/besart951/clinks/issues/617) |
-| `lib/components/contracts/GuestSigningPage.svelte` | [#631](https://github.com/besart951/clinks/issues/631) |
-| `lib/components/contracts/NewTemplateDialog.svelte` | [#617](https://github.com/besart951/clinks/issues/617) |
-| `lib/components/contracts/SignatureEntry.svelte` | [#617](https://github.com/besart951/clinks/issues/617) |
-| `lib/components/documents/DocumentLinkDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/documents/DocumentPreviewDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/documents/DocumentTrash.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/documents/DocumentVersionsDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/documents/ScanDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/documents/ShareDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/documents/SharedFilesDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) |
-| `lib/components/finance/InvoiceEditorPage.svelte` | [#613](https://github.com/besart951/clinks/issues/613) |
-| `lib/components/finance/InvoiceSendDialog.svelte` | [#612](https://github.com/besart951/clinks/issues/612) |
-| `lib/components/mail/ComposeSheet.svelte` | [#623](https://github.com/besart951/clinks/issues/623) |
-| `lib/components/mail/WriteMailDialog.svelte` | [#623](https://github.com/besart951/clinks/issues/623) |
-| `lib/components/media/AssignmentForm.svelte` | [#632](https://github.com/besart951/clinks/issues/632) |
-| `lib/components/newsletter/ConsentImportDialog.svelte` | [#624](https://github.com/besart951/clinks/issues/624) |
-| `lib/components/newsletter/NewsletterCard.svelte` | [#624](https://github.com/besart951/clinks/issues/624) |
-| `lib/components/newsletter/NewsletterFormDialog.svelte` | [#624](https://github.com/besart951/clinks/issues/624) |
-| `lib/components/physio/PrescriptionDialog.svelte` | [#589](https://github.com/besart951/clinks/issues/589) |
-| `lib/components/physio/SeriesDialog.svelte` | [#589](https://github.com/besart951/clinks/issues/589) |
-| `lib/components/physio-billing/PhysioBillingPanel.svelte` | [#589](https://github.com/besart951/clinks/issues/589) |
-| `lib/components/planner/TaskSheet.svelte` | [#599](https://github.com/besart951/clinks/issues/599) |
-| `lib/components/planner/TaskWindow.svelte` | [#599](https://github.com/besart951/clinks/issues/599) |
-| `lib/components/settings/DeactivateMemberDialog.svelte` | [#602](https://github.com/besart951/clinks/issues/602) |
-| `lib/components/settings/MailSenderDialog.svelte` | [#605](https://github.com/besart951/clinks/issues/605) |
-| `lib/components/shell/DevPanel.svelte` | [#620](https://github.com/besart951/clinks/issues/620) |
-| `lib/components/shell/QuickCreateSheets.svelte` | [#620](https://github.com/besart951/clinks/issues/620) |
-| `lib/components/shell/ShortcutsDialog.svelte` | [#620](https://github.com/besart951/clinks/issues/620) |
-| `lib/components/spitex/PlanList.svelte` | [#591](https://github.com/besart951/clinks/issues/591) |
-| `lib/components/spitex/ReportDialog.svelte` | [#594](https://github.com/besart951/clinks/issues/594) |
-| `lib/components/spitex/ReserveDialog.svelte` | [#591](https://github.com/besart951/clinks/issues/591) |
-| `lib/components/spitex/WeekLoadSheet.svelte` | [#591](https://github.com/besart951/clinks/issues/591) |
-| `lib/components/time/TargetTimeValue.svelte` | [#622](https://github.com/besart951/clinks/issues/622) |
-| `lib/components/time/TimePage.svelte` | [#622](https://github.com/besart951/clinks/issues/622) |
-| `lib/components/time/TimePayroll.svelte` | [#622](https://github.com/besart951/clinks/issues/622) |
-| `lib/components/time/TimeTeamSheet.svelte` | [#622](https://github.com/besart951/clinks/issues/622) |
-| `routes/(app)/finance/expenses/+page.svelte` | [#614](https://github.com/besart951/clinks/issues/614) |
-| `routes/(app)/finance/invoices/[id]/+page.svelte` | [#612](https://github.com/besart951/clinks/issues/612) |
-| `routes/(app)/mail/templates/+page.svelte` | [#624](https://github.com/besart951/clinks/issues/624) |
-| `routes/(app)/settings/billing/+page.svelte` | [#608](https://github.com/besart951/clinks/issues/608) |
-| `routes/(app)/settings/labels/+page.svelte` | [#607](https://github.com/besart951/clinks/issues/607) |
-| `routes/(app)/settings/privacy/+page.svelte` | [#604](https://github.com/besart951/clinks/issues/604) |
-| `routes/(app)/settings/team/+page.svelte` | [#602](https://github.com/besart951/clinks/issues/602) |
+| Komponente | Issue | Geprüfter Zustand | Desktop | Mobil |
+| --- | --- | --- | --- | --- |
+| `lib/components/booking/BookingLinks.svelte` | [#606](https://github.com/besart951/clinks/issues/606) | Buchung einbetten | [1440 px](review/635/einbetten-1440.webp) | [390 px](review/635/einbetten-390.webp) |
+| `lib/components/booking/BookingOverrides.svelte` | [#606](https://github.com/besart951/clinks/issues/606) | Ausnahme im Wochenplan | [1440 px](review/635/ausnahme-1440.webp) | [390 px](review/635/ausnahme-390.webp) |
+| `lib/components/booking/BookingTypes.svelte` | [#606](https://github.com/besart951/clinks/issues/606) | Behandlung bearbeiten | [1440 px](review/635/behandlung-1440.webp) | [390 px](review/635/behandlung-390.webp) |
+| `lib/components/booking/PublicManagePage.svelte` | [#629](https://github.com/besart951/clinks/issues/629) | Buchung stornieren | [1440 px](review/635/buchung-offen-1440.webp) | [390 px](review/635/buchung-offen-390.webp) |
+| `lib/components/calendar/AppointmentSheet.svelte` | [#598](https://github.com/besart951/clinks/issues/598) | Termin erfassen | [1440 px](review/635/598-1440.webp) | [390 px](review/635/598-390.webp) |
+| `lib/components/calendar/DateJump.svelte` | [#597](https://github.com/besart951/clinks/issues/597) | Datum wählen | [1440 px](review/635/datumgross-offen-1440.webp) | [390 px](review/635/datum-offen-390.webp) |
+| `lib/components/calendar/TimeGrid.svelte` | [#586](https://github.com/besart951/clinks/issues/586) | Termin nach Antippen | [1440 px](review/635/tag-offen-1440.webp) | [390 px](review/635/tag-offen-390.webp) |
+| `lib/components/care/CareMonthClose.svelte` | [#595](https://github.com/besart951/clinks/issues/595) | Monat abschliessen | [1440 px](review/635/monatsabschluss-1440.webp) | [390 px](review/635/monatsabschluss-390.webp) |
+| `lib/components/care/CareOrderCard.svelte` | [#588](https://github.com/besart951/clinks/issues/588) | Verordnung bearbeiten | [1440 px](review/635/588-offen-1440.webp) | [390 px](review/635/588-offen-390.webp) |
+| `lib/components/care/VisitServicesPanel.svelte` | [#588](https://github.com/besart951/clinks/issues/588) | Leistungen im Einsatz | [1440 px](review/635/einsatz-offen-1440.webp) | [390 px](review/635/einsatz-offen-390.webp) |
+| `lib/components/care/VisitSheet.svelte` | [#588](https://github.com/besart951/clinks/issues/588) | Einsatz öffnen | [1440 px](review/635/einsatz-offen-1440.webp) | [390 px](review/635/einsatz-offen-390.webp) |
+| `lib/components/care-record/CareRecordPanel.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Pflegedokumentation | [1440 px](review/635/594-1440.webp) | [390 px](review/635/594-390.webp) |
+| `lib/components/care-record/GoalsCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Pflegeziel | [1440 px](review/635/ziele-1440.webp) | [390 px](review/635/ziele-390.webp) |
+| `lib/components/care-record/MedicationCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Medikament | [1440 px](review/635/medikation-1440.webp) | [390 px](review/635/medikation-390.webp) |
+| `lib/components/care-record/VisitCarePanel.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Vitalwert im Einsatz | [1440 px](review/635/vital-1440.webp) | [390 px](review/635/vital-390.webp) |
+| `lib/components/care-record/VitalsCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Grenzwert im Vitalformular | [1440 px](review/635/594-offen-1440.webp) | [390 px](review/635/594-offen-390.webp) |
+| `lib/components/care-record/WoundsCard.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Wunddokumentation | [1440 px](review/635/wunde-1440.webp) | [390 px](review/635/wunde-390.webp) |
+| `lib/components/collaboration/AttachmentPanel.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Aufgabenanhang | [1440 px](review/635/anlage-1440.webp) | [390 px](review/635/anlage-390.webp) |
+| `lib/components/common/ConfirmDialog.svelte` | [#583](https://github.com/besart951/clinks/issues/583) | Sicherheitsabfrage | [1440 px](review/635/dialog-1440.webp) | [390 px](review/635/dialog-390.webp) |
+| `lib/components/common/FilterBar.svelte` | [#583](https://github.com/besart951/clinks/issues/583) | Filter als Popover oder Blatt | [1440 px](review/635/timefilter-1440.webp) | [390 px](review/635/filter-offen-390.webp) |
+| `lib/components/common/NameDialog.svelte` | [#583](https://github.com/besart951/clinks/issues/583) | Datei umbenennen | [1440 px](review/635/umbenennen-1440.webp) | [390 px](review/635/umbenennen-390.webp) |
+| `lib/components/common/SearchPicker.svelte` | [#583](https://github.com/besart951/clinks/issues/583) | Dokument suchen | [1440 px](review/635/suchfeldgross-offen-1440.webp) | [390 px](review/635/suchfeld-offen-390.webp) |
+| `lib/components/contacts/ContactFormSheet.svelte` | [#621](https://github.com/besart951/clinks/issues/621) | Kontakt erfassen | [1440 px](review/635/621Erfassen-offen-1440.webp) | [390 px](review/635/621Erfassen-offen-390.webp) |
+| `lib/components/contacts/ImportContactsDialog.svelte` | [#621](https://github.com/besart951/clinks/issues/621) | Importvorschau | [1440 px](review/635/621Import-1440.webp) | [390 px](review/635/621Import-390.webp) |
+| `lib/components/contacts/MergeContactsDialog.svelte` | [#621](https://github.com/besart951/clinks/issues/621) | Dubletten vergleichen | [1440 px](review/635/dubletten-1440.webp) | [390 px](review/635/dubletten-390.webp) |
+| `lib/components/contracts/ContractPdfPreview.svelte` | [#617](https://github.com/besart951/clinks/issues/617) | Signiertes PDF ansehen | [1440 px](review/635/vertrag-1440.webp) | [390 px](review/635/vertrag-390.webp) |
+| `lib/components/contracts/GuestSigningPage.svelte` | [#631](https://github.com/besart951/clinks/issues/631) | Unterschrift als Gast | [1440 px](review/635/631Signatur-1440.webp) | [390 px](review/635/631Signatur-390.webp) |
+| `lib/components/contracts/NewTemplateDialog.svelte` | [#617](https://github.com/besart951/clinks/issues/617) | Neue Vorlage | [1440 px](review/635/neuevorlage-1440.webp) | [390 px](review/635/neuevorlage-390.webp) |
+| `lib/components/contracts/SignatureEntry.svelte` | [#617](https://github.com/besart951/clinks/issues/617) | Unterschrift erfassen | [1440 px](review/635/631-offen-1440.webp) | [390 px](review/635/631-offen-390.webp) |
+| `lib/components/documents/DocumentLinkDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Dokument zuordnen | [1440 px](review/635/verknuepfen-1440.webp) | [390 px](review/635/verknuepfen-390.webp) |
+| `lib/components/documents/DocumentPreviewDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Dateivorschau | [1440 px](review/635/vorschau-1440.webp) | [390 px](review/635/vorschau-390.webp) |
+| `lib/components/documents/DocumentTrash.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Papierkorb mit Testdatei | [1440 px](review/635/616Papierkorb-offen-1440.webp) | [390 px](review/635/616Papierkorb-offen-390.webp) |
+| `lib/components/documents/DocumentVersionsDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Dateiversionen | [1440 px](review/635/616Versionen-offen-1440.webp) | [390 px](review/635/616Versionen-offen-390.webp) |
+| `lib/components/documents/ScanDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Dokument mit Vorschaubild scannen | [1440 px](review/635/scannen-1440.webp) | [390 px](review/635/scannen-390.webp) |
+| `lib/components/documents/ShareDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Datei teilen | [1440 px](review/635/616Freigabe-offen-1440.webp) | [390 px](review/635/616Freigabe-offen-390.webp) |
+| `lib/components/documents/SharedFilesDialog.svelte` | [#616](https://github.com/besart951/clinks/issues/616) | Geteilte Dateien in CLinks speichern | [1440 px](review/635/freigaben-1440.webp) | [390 px](review/635/freigaben-390.webp) |
+| `lib/components/finance/InvoiceEditorPage.svelte` | [#613](https://github.com/besart951/clinks/issues/613) | Rechnungsvorschau neben oder über dem Formular | [1440 px](review/635/bearbeiten-1440.webp) | [390 px](review/635/bearbeiten-offen-390.webp) |
+| `lib/components/finance/InvoiceSendDialog.svelte` | [#612](https://github.com/besart951/clinks/issues/612) | Rechnung senden | [1440 px](review/635/senden-1440.webp) | [390 px](review/635/senden-390.webp) |
+| `lib/components/mail/ComposeSheet.svelte` | [#623](https://github.com/besart951/clinks/issues/623) | Nachricht verfassen | [1440 px](review/635/623Editor-1440.webp) | [390 px](review/635/623Editor-390.webp) |
+| `lib/components/mail/WriteMailDialog.svelte` | [#623](https://github.com/besart951/clinks/issues/623) | Vom Kontakt aus schreiben | [1440 px](review/635/kontaktmail-1440.webp) | [390 px](review/635/kontaktmail-390.webp) |
+| `lib/components/media/AssignmentForm.svelte` | [#632](https://github.com/besart951/clinks/issues/632) | Schulung zuweisen | [1440 px](review/635/zuweisen-1440.webp) | [390 px](review/635/zuweisen-390.webp) |
+| `lib/components/media/EditorialBlock.svelte` | [#632](https://github.com/besart951/clinks/issues/632) | Alle Fassungen sperren | [1440 px](review/635/632Spitex-mehr-1440.webp) | [390 px](review/635/632Spitex-mehr-390.webp) |
+| `lib/components/newsletter/ConsentImportDialog.svelte` | [#624](https://github.com/besart951/clinks/issues/624) | Einwilligungen importieren | [1440 px](review/635/einwilligung-1440.webp) | [390 px](review/635/einwilligung-390.webp) |
+| `lib/components/newsletter/NewsletterCard.svelte` | [#624](https://github.com/besart951/clinks/issues/624) | Newsletter beim Kontakt | [1440 px](review/635/kontaktoptin-1440.webp) | [390 px](review/635/kontaktoptin-390.webp) |
+| `lib/components/newsletter/NewsletterFormDialog.svelte` | [#624](https://github.com/besart951/clinks/issues/624) | Anmeldeformular | [1440 px](review/635/newsletter-1440.webp) | [390 px](review/635/newsletter-390.webp) |
+| `lib/components/physio/PrescriptionDialog.svelte` | [#589](https://github.com/besart951/clinks/issues/589) | Physio-Verordnung | [1440 px](review/635/589-offen-1440.webp) | [390 px](review/635/589-offen-390.webp) |
+| `lib/components/physio/SeriesDialog.svelte` | [#589](https://github.com/besart951/clinks/issues/589) | Serie planen | [1440 px](review/635/serie-1440.webp) | [390 px](review/635/serie-390.webp) |
+| `lib/components/physio-billing/PhysioBillingPanel.svelte` | [#589](https://github.com/besart951/clinks/issues/589) | Tarif und Abrechnung | [1440 px](review/635/physiorechnung-1440.webp) | [390 px](review/635/physiorechnung-390.webp) |
+| `lib/components/planner/TaskSheet.svelte` | [#599](https://github.com/besart951/clinks/issues/599) | Aufgabe öffnen | [1440 px](review/635/planner-offen-1440.webp) | [390 px](review/635/planner-offen-390.webp) |
+| `lib/components/planner/TaskWindow.svelte` | [#599](https://github.com/besart951/clinks/issues/599) | Aufgabenfenster | [1440 px](review/635/aufgabenfenster-1440.webp) | [390 px](review/635/aufgabenfenster-390.webp) |
+| `lib/components/settings/DeactivateMemberDialog.svelte` | [#602](https://github.com/besart951/clinks/issues/602) | Teammitglied deaktivieren | [1440 px](review/635/deaktivieren-1440.webp) | [390 px](review/635/deaktivieren-390.webp) |
+| `lib/components/settings/MailSenderDialog.svelte` | [#605](https://github.com/besart951/clinks/issues/605) | Absender bearbeiten | [1440 px](review/635/absender-1440.webp) | [390 px](review/635/absender-390.webp) |
+| `lib/components/shell/DevPanel.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Demoeinstellungen | [1440 px](review/635/entwicklergross-1440.webp) | [390 px](review/635/entwickler-offen-390.webp) |
+| `lib/components/shell/QuickCreateSheets.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Schnellerfassung | [1440 px](review/635/schnell-1440.webp) | [390 px](review/635/schnell-390.webp) |
+| `lib/components/shell/ShortcutsDialog.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Tastaturkürzel | [1440 px](review/635/kurzbefehle-1440.webp) | [390 px](review/635/kurzbefehle-390.webp) |
+| `lib/components/spitex/PlanList.svelte` | [#591](https://github.com/besart951/clinks/issues/591) | Tourenplan und Personendetails | [1440 px](review/635/spitex-1440.webp) | [390 px](review/635/spitex-offen-390.webp) |
+| `lib/components/spitex/ReportDialog.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Bericht drucken | [1440 px](review/635/druck-1440.webp) | [390 px](review/635/druck-390.webp) |
+| `lib/components/spitex/ReserveDialog.svelte` | [#591](https://github.com/besart951/clinks/issues/591) | Springer aufrufen | [1440 px](review/635/springer-1440.webp) | [390 px](review/635/springer-390.webp) |
+| `lib/components/spitex/WeekLoadSheet.svelte` | [#591](https://github.com/besart951/clinks/issues/591) | Wochenlast | [1440 px](review/635/wochenlast-1440.webp) | [390 px](review/635/wochenlast-390.webp) |
+| `lib/components/time/TargetTimeValue.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Pensum ändern | [1440 px](review/635/pensumgross-offen-1440.webp) | [390 px](review/635/pensum-offen-390.webp) |
+| `lib/components/time/TimePage.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Tagesdetails in der Woche | [1440 px](review/635/622-offen-1440.webp) | [390 px](review/635/622-offen-390.webp) |
+| `lib/components/time/TimePayroll.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Lohnexport | [1440 px](review/635/lohn-1440.webp) | [390 px](review/635/lohn-390.webp) |
+| `lib/components/time/TimeTeamSheet.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Zeitfreigabe pro Person | [1440 px](review/635/622Team-offen-1440.webp) | [390 px](review/635/622Team-offen-390.webp) |
+| `routes/(app)/finance/expenses/+page.svelte` | [#614](https://github.com/besart951/clinks/issues/614) | Ausgabe erfassen | [1440 px](review/635/614Ausgaben-offen-1440.webp) | [390 px](review/635/614Ausgaben-offen-390.webp) |
+| `routes/(app)/finance/invoices/[id]/+page.svelte` | [#612](https://github.com/besart951/clinks/issues/612) | Zahlung erfassen | [1440 px](review/635/612-offen-1440.webp) | [390 px](review/635/612-offen-390.webp) |
+| `routes/(app)/mail/templates/+page.svelte` | [#624](https://github.com/besart951/clinks/issues/624) | Mailvorlage bearbeiten | [1440 px](review/635/624Vorlagen-offen-1440.webp) | [390 px](review/635/624Vorlagen-offen-390.webp) |
+| `routes/(app)/settings/billing/+page.svelte` | [#608](https://github.com/besart951/clinks/issues/608) | Zahlungsmethode bearbeiten | [1440 px](review/635/abo-1440.webp) | [390 px](review/635/abo-390.webp) |
+| `routes/(app)/settings/labels/+page.svelte` | [#607](https://github.com/besart951/clinks/issues/607) | Merkmalgruppe | [1440 px](review/635/gruppe-1440.webp) | [390 px](review/635/gruppe-390.webp) |
+| `routes/(app)/settings/privacy/+page.svelte` | [#604](https://github.com/besart951/clinks/issues/604) | Bestätigung zur Kontolöschung | [1440 px](review/635/datenschutz-offen-1440.webp) | [390 px](review/635/datenschutz-offen-390.webp) |
+| `routes/(app)/settings/team/+page.svelte` | [#602](https://github.com/besart951/clinks/issues/602) | Einladen | [1440 px](review/635/einladung-1440.webp) | [390 px](review/635/einladung-390.webp) |
+| `lib/components/calendar/WeekGroup.svelte` | [#597](https://github.com/besart951/clinks/issues/597) | Überlappende Termine und Gruppenauswahl | [1440 px](review/635/woche-1440.webp) | [390 px](review/635/woche-offen-390.webp) |
+| `lib/components/common/RecipientFile.svelte` | [#630](https://github.com/besart951/clinks/issues/630) | Freigegebene Datei öffnen | [1440 px](review/635/630-offen-1440.webp) | [390 px](review/635/630-offen-390.webp) |
+| `lib/components/contracts/IssueWizard.svelte` | [#617](https://github.com/besart951/clinks/issues/617) | Vertrag ausstellen | [1440 px](review/635/auftrag-1440.webp) | [390 px](review/635/auftrag-390.webp) |
+| `lib/components/contracts/StarterLibrary.svelte` | [#617](https://github.com/besart951/clinks/issues/617) | Mustervorlagen | [1440 px](review/635/617-offen-1440.webp) | [390 px](review/635/617-offen-390.webp) |
+| `lib/components/contracts/TemplateStudio.svelte` | [#617](https://github.com/besart951/clinks/issues/617) | Vorlage und Vorschau | [1440 px](review/635/studio-1440.webp) | [390 px](review/635/studio-390.webp) |
+| `lib/components/shell/CommandPalette.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Befehle und Suche | [1440 px](review/635/suche-offen-1440.webp) | [390 px](review/635/suche-offen-390.webp) |
+| `lib/components/shell/AppSidebar.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Feste Seitenleiste und mobiles Menü | [1440 px](review/635/620-1440.webp) | [390 px](review/635/620-390.webp) |
 
-## Abnahme
+## Zusätzliche Abläufe
 
-- Je Massnahme zwei Bildpaare mit gleichen Demodaten bei 1440 × 900 und 390 × 844. Zusätzlich 320, 768 und 1024 px sowie hell, dunkel, Deutsch und Englisch prüfen.
-- Leere und befüllte Zustände, lange Werte, Laden, Fehler, reine Leserechte und ausstehende Offline-Änderungen je nach Funktion prüfen. Keine produktiven Personen, Konten oder Freigabeschlüssel abbilden.
-- Die technische Basisprüfung läuft mit `pnpm --filter @clinks/web exec playwright test layout-guard.spec.ts`. Externe Links mit lokalen Testdaten anlegen und auch abgelaufene Links prüfen.
-- Vor der Gesamtabnahme neue Routen und dynamische Dialoge ergänzen. Ein sauberer Layouttest allein bestätigt weder Lesbarkeit noch fachliche Freigabe.
+Je Zeile sind die beiden Breiten in derselben Reihenfolge verlinkt. Die entsprechenden Modultests prüfen auch die Wirkung der Aktionen. Für die Offlineansicht und für absichtlich ausgelöste Fehler wurde die Demo verwendet.
+
+| Bereich | Desktop | Mobil |
+| --- | --- | --- |
+| Kalender | [Tag](review/635/kurztag-1440.webp) · [Woche](review/635/woche-1440.webp) · [Liste](review/635/kalenderliste-1440.webp) · [Terminboard](review/635/terminboard-1440.webp) · [Aufgaben](review/635/planner-1440.webp) · [Termin mit Eingabe](review/635/598-offen-1440.webp) · [Terminhinweis](review/635/hinweis-1440.webp) | [Tag](review/635/kurztag-390.webp) · [Woche](review/635/woche-390.webp) · [Liste](review/635/kalenderliste-390.webp) · [Terminboard](review/635/terminboard-390.webp) · [Aufgaben](review/635/planner-390.webp) · [Termin mit Eingabe](review/635/598-offen-390.webp) · [Terminhinweis](review/635/hinweis-390.webp) |
+| Kontakte | [Kontakt bearbeiten](review/635/581-1440.webp) · [Neuerfassung](review/635/621Erfassen-offen-1440.webp) · [CSV und Fehler](review/635/621Import-1440.webp) · [Dubletten](review/635/dubletten-1440.webp) | [Kontakt bearbeiten](review/635/581-390.webp) · [Neuerfassung](review/635/621Erfassen-offen-390.webp) · [CSV und Fehler](review/635/621Import-390.webp) · [Dubletten](review/635/dubletten-390.webp) |
+| Spitex | [Verordnung](review/635/588-offen-1440.webp) · [Pflege](review/635/594-1440.webp) · [Einsatz](review/635/einsatz-offen-1440.webp) · [Springer](review/635/springer-1440.webp) · [Monatsabschluss](review/635/monatsabschluss-1440.webp) | [Verordnung](review/635/588-offen-390.webp) · [Pflege](review/635/594-390.webp) · [Einsatz](review/635/einsatz-offen-390.webp) · [Springer](review/635/springer-390.webp) · [Monatsabschluss](review/635/monatsabschluss-390.webp) |
+| Physio | [Patientenakte](review/635/589-1440.webp) · [Serie](review/635/serie-1440.webp) · [Verordnung](review/635/589-offen-1440.webp) · [Tarifprüfung](review/635/physiorechnung-1440.webp) | [Patientenakte](review/635/589-390.webp) · [Serie](review/635/serie-390.webp) · [Verordnung](review/635/589-offen-390.webp) · [Tarifprüfung](review/635/physiorechnung-390.webp) |
+| Zeit und Team | [Tagesart](review/635/622-offen-1440.webp) · [Zeitkonten](review/635/622Konten-1440.webp) · [Freigabe](review/635/622Team-offen-1440.webp) · [Wochenlast](review/635/wochenlast-1440.webp) · [Einladung](review/635/einladung-1440.webp) | [Tagesart](review/635/622-offen-390.webp) · [Zeitkonten](review/635/622Konten-390.webp) · [Freigabe](review/635/622Team-offen-390.webp) · [Wochenlast](review/635/wochenlast-390.webp) · [Einladung](review/635/einladung-390.webp) |
+| Verträge | [Bibliothek](review/635/617-offen-1440.webp) · [Studio](review/635/studio-1440.webp) · [Aufnahmepaket](review/635/auftragpaket-1440.webp) · [Unterschrift](review/635/631Signatur-1440.webp) · [Rückfrage](review/635/631Code-offen-1440.webp) · [Archiv](review/635/vertrag-1440.webp) | [Bibliothek](review/635/617-offen-390.webp) · [Studio](review/635/studio-390.webp) · [Aufnahmepaket](review/635/auftragpaket-390.webp) · [Unterschrift](review/635/631Signatur-390.webp) · [Rückfrage](review/635/631Code-offen-390.webp) · [Archiv](review/635/vertrag-390.webp) |
+| Finanzen | [Entwurf](review/635/613-1440.webp) · [Versand](review/635/senden-1440.webp) · [Zahlung](review/635/612-offen-1440.webp) · [Zuordnung](review/635/614-offen-1440.webp) · [Buchhaltung](review/635/615-1440.webp) | [Entwurf](review/635/613-390.webp) · [Versand](review/635/senden-390.webp) · [Zahlung](review/635/612-offen-390.webp) · [Zuordnung](review/635/614-offen-390.webp) · [Buchhaltung](review/635/615-390.webp) |
+| E-Mail | [Nachricht](review/635/623-offen-1440.webp) · [Entwurf behalten](review/635/623Editor-offen-1440.webp) · [Empfänger](review/635/624Empfang-1440.webp) · [Vorlagen](review/635/624Vorlagen-1440.webp) | [Nachricht](review/635/623-offen-390.webp) · [Entwurf behalten](review/635/623Editor-offen-390.webp) · [Empfänger](review/635/624Empfang-390.webp) · [Vorlagen](review/635/624Vorlagen-390.webp) |
+| Dokumente | [Vorschau](review/635/vorschau-1440.webp) · [Versionen](review/635/616Versionen-offen-1440.webp) · [Papierkorb](review/635/616Papierkorb-offen-1440.webp) · [Dateien aus einer anderen App](review/635/freigaben-1440.webp) · [Link abgelaufen](review/635/630Abgelaufen-1440.webp) | [Vorschau](review/635/vorschau-390.webp) · [Versionen](review/635/616Versionen-offen-390.webp) · [Papierkorb](review/635/616Papierkorb-offen-390.webp) · [Dateien aus einer anderen App](review/635/freigaben-390.webp) · [Link abgelaufen](review/635/630Abgelaufen-390.webp) |
+| Einstellungen | [Rollen](review/635/601-1440.webp) · [Mindestvorlauf](review/635/zeitwahl-1440.webp) · [Konflikt bei Ausnahme](review/635/ausnahme-1440.webp) · [Anbieter](review/635/605-1440.webp) · [Speicher](review/635/608-1440.webp) | [Rollen](review/635/601-390.webp) · [Mindestvorlauf](review/635/zeitwahl-390.webp) · [Konflikt bei Ausnahme](review/635/ausnahme-390.webp) · [Anbieter](review/635/605-390.webp) · [Speicher](review/635/608-390.webp) |
+| Medien | [Videos](review/635/632Redaktion-1440.webp) · [Wiedergabe](review/635/632Spitex-offen-1440.webp) · [Zugriff nötig](review/635/632-offen-1440.webp) · [Bestellung](review/635/632Bestellungen-1440.webp) | [Videos](review/635/632Redaktion-390.webp) · [Wiedergabe](review/635/632Spitex-offen-390.webp) · [Zugriff nötig](review/635/632-offen-390.webp) · [Bestellung](review/635/632Bestellungen-390.webp) |
+| Externe Zugänge | [Terminwahl](review/635/629Termine-1440.webp) · [Bestätigung](review/635/629Bestaetigung-1440.webp) · [Einbettung](review/635/einbettung-1440.webp) · [Newsletter](review/635/633Verwendet-1440.webp) | [Terminwahl](review/635/629Termine-390.webp) · [Bestätigung](review/635/629Bestaetigung-390.webp) · [Einbettung](review/635/einbettung-390.webp) · [Newsletter](review/635/633Verwendet-390.webp) |
+| Navigation | [Suche](review/635/suche-offen-1440.webp) · [Menü](review/635/620-1440.webp) · [Erfassen](review/635/schnell-1440.webp) · [Mandantenwechsel](review/635/620Arbeitsbereich-1440.webp) · [Tastatur](review/635/kurzbefehle-1440.webp) | [Suche](review/635/suche-offen-390.webp) · [Menü](review/635/620-390.webp) · [Erfassen](review/635/schnell-390.webp) · [Mandantenwechsel](review/635/620Arbeitsbereich-390.webp) · [Tastatur](review/635/kurzbefehle-390.webp) |
+| Zugriff und Fehler | [Rolle Pflege](review/635/lesend-1440.webp) · [Offline](review/635/offline-1440.webp) · [Demodaten zurücksetzen](review/635/diagnose-1440.webp) · [Simulierter Fehler](review/635/609-1440.webp) | [Rolle Pflege](review/635/lesend-390.webp) · [Offline](review/635/offline-390.webp) · [Demodaten zurücksetzen](review/635/diagnose-390.webp) · [Simulierter Fehler](review/635/609-390.webp) |
+
+## Vergleich der Farbschemata
+
+Für diese Beispiele öffnen die Links denselben Ablauf mit denselben Testdaten. In der Zeiterfassung wechselt die Darstellung je nach Platz zwischen Tabelle und Einträgen untereinander.
+
+| Ansicht | Dunkel | Hell |
+| --- | --- | --- |
+| Pflegedokumentation | [1440 px](review/635/594-1440.webp) · [390 px](review/635/594-390.webp) | [1440 px](review/635/hell-594-1440.webp) · [390 px](review/635/hell-594-390.webp) |
+| Zeiterfassung | [1440 px](review/635/spitexzeit-1440.webp) · [390 px](review/635/spitexzeit-390.webp) | [1440 px](review/635/hell-spitexzeit-1440.webp) · [390 px](review/635/hell-spitexzeit-390.webp) |
+| Dokument scannen | [1440 px](review/635/scannen-1440.webp) · [390 px](review/635/scannen-390.webp) | [1440 px](review/635/hell-scannen-1440.webp) · [390 px](review/635/hell-scannen-390.webp) |
+| Rückfrage in der Demo | [1440 px](review/635/diagnose-1440.webp) · [390 px](review/635/diagnose-390.webp) | [1440 px](review/635/hell-diagnose-1440.webp) · [390 px](review/635/hell-diagnose-390.webp) |
+
+## Befunde der Nachprüfung
+
+| Geprüfter Ablauf | Befund und Korrektur | Zuordnung |
+| --- | --- | --- |
+| Unterschriebenen Vertrag im Dossier öffnen | Bei wenig Platz beanspruchten Datum, PDF und Download den Platz des Titels. Die Aktionen wechseln in eine eigene Zeile. | [#617](https://github.com/besart951/clinks/issues/617) · [PR #709](https://github.com/besart951/clinks/pull/709) |
+| Lange Importvorschau bis zum letzten Eintrag lesen | Die Tabelle war mit der Tastatur schwer erreichbar. Der benannte Bereich erhält den Fokus und lässt sich bis zur letzten Zeile scrollen. | [#621](https://github.com/besart951/clinks/issues/621) · [PR #712](https://github.com/besart951/clinks/pull/712) |
+| E-Mail öffnen und Absender aufrufen | Der Link zum Absender konkurrierte mit dem Öffnen der Nachricht. Die Kopfzeile öffnet die Nachricht, der Link steht im Inhalt. | [#623](https://github.com/besart951/clinks/issues/623) · [PR #714](https://github.com/besart951/clinks/pull/714) |
+| Wochenlast, Termine, Zähler und Eingabegruppen lesen | Der lange Hinweis wurde abgeschnitten. Auf hellen Flächen waren Uhrzeiten, Zähler und Einheiten zu blass. Umbruch, Fokus und Farben wurden nachgeprüft. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Aborechnungen lesen | Bei 360 px verteilte sich die Rechnungsnummer auf drei Zeilen. In schmalen Karten stehen Nummer und Betrag zusammen, Datum und Status darunter. | [#608](https://github.com/besart951/clinks/issues/608) · [PR #701](https://github.com/besart951/clinks/pull/701) |
+| Posteingang und Antworten | Bei 1024 px blieben für den Verlauf 96 px. Die Ordner rücken über die Liste. Schnellaktionen lassen die Mitte der Zeile frei. Neben der Tablet-Navigation steht «Antworten» über der Nachricht. | [#623](https://github.com/besart951/clinks/issues/623) · [PR #714](https://github.com/besart951/clinks/pull/714) |
+| Kontakt und Rolle mit offener Navigation | Bei 1024 px standen Buchstaben untereinander und Rollenaktionen gerieten aus dem Blick. Feldbezeichnungen rücken über den Wert. Die Rollenauswahl richtet sich nach dem verfügbaren Platz. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Monatsabschluss und Hinweise | Minuszeichen und Prozentwert bleiben zusammen. Die Erklärung für den Verkauf von Videos nutzt auf dem Handy die verfügbare Breite. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Termin verschieben und sofort per Tastatur anpassen | Die zweite Änderung konnte eine alte Version verwenden. Zeitänderungen desselben Termins warten auf die Bestätigung der ersten Änderung. Geprüft mit verzögerter Antwort und erneutem Laden. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Letzten Tag im Monat wählen und einen Termin anlegen | Der schwebende Knopf verdeckte auf dem Handy einen Tag im Kalender und beim Vergrössern einen Teil des Aufgabenboards. Der Knopf steht im Kopf. Ein gewählter Tag bleibt beim Neuladen erhalten und wird beim Erfassen übernommen. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Hilfe im Wochenplan öffnen und schliessen | Ein schnelles Escape konnte das ganze Fenster schliessen. Der Hinweis schliesst zuerst und bleibt auch dann geschlossen, wenn die Maus auf dem Auslöser ruht. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Spitex-Monatsabschluss auf dem Tablet lesen | Bei 1024 px lag der Status teilweise ausserhalb des sichtbaren Bereichs. Die Tabelle passt ihre Spalten an den verfügbaren Platz an. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Datum und Personal im Einsatzplan wählen | Neben der Schaltfläche «Heute» konnte die Datumswahl auf 18 px schrumpfen. Auf dem Handy steht der Personenfilter neben der Wochenfreigabe. Die Wochenleiste verdeckte bei 320 px den gewählten Freitag und neben der Seitenleiste den Sonntag. Tageszahl und Einsatzstatus richten sich nun nach dem Platz pro Tag. Alle eingeblendeten Tage bleiben sichtbar. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Erfasste Zeiten auf schmalen Bildschirmen kontrollieren | Die Zeittabelle verdeckte bei wenig Platz wichtige Spalten. Bei schmaler Tabelle stehen Person, Datum, Zeiten, Beschreibung und die zulässigen Aktionen untereinander. Der Bereich ist per Tastatur erreichbar. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Rechnung im Querformat prüfen | Die Vorschau wurde doppelt skaliert. Beim Verkleinern meldete WebKit eine Schleife bei der Grössenanpassung. Das Blatt skaliert einmal pro Bildaufbau. Die Vorschau lässt sich auch mit der Tastatur bis zum Zahlteil scrollen. | [#613](https://github.com/besart951/clinks/issues/613) · [PR #705](https://github.com/besart951/clinks/pull/705) |
+| Terminzeiten in der englischen Oberfläche lesen | Im Einsatzplan belegten die Zeiten mit AM und PM vier Zeilen. Der Kalenderkopf brach bei 320 px um. Jetzt bleibt jede Uhrzeit zusammen und die Fachauswahl steht neben der Terminaktion. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Tagesagenda auf der Startseite überblicken | Schmale Zeitspalten trennten die Uhrzeit vom Tagesabschnitt. In der Agenda teilen sich die Termine eine Zeitspalte. Auf sehr kleinen Karten steht der Status unter der Dauer. | [#619](https://github.com/besart951/clinks/issues/619) · [PR #710](https://github.com/besart951/clinks/pull/710) |
+| Buchungslink mit 48 Zeichen im Kurznamen prüfen | Die Vorschau schob die Aktionen aus der Karte. Die Adresse bricht um. Bei wenig Platz stehen die Aktionen untereinander. Beim Drehen des Bildschirms bleibt auch die Feiertagsgruppe innerhalb der Karte. | [#606](https://github.com/besart951/clinks/issues/606) · [PR #699](https://github.com/besart951/clinks/pull/699) |
+| Buchungsregeln auf dem Handy bearbeiten | Die Auswahl für Stunden ragte im dunklen Design sichtbar über den Mindestvorlauf hinaus. Das Feld und die Auswahl sind auf Touch-Geräten gleich hoch. Escape kehrt zur Auswahl zurück. | [#606](https://github.com/besart951/clinks/issues/606) · [PR #699](https://github.com/besart951/clinks/pull/699) |
+| Video oder Übungsfolge sperren | Die Rückfrage erschien auf dem Handy unterhalb des sichtbaren Bereichs. Der Dialog nennt die Fassung, betroffene Pläne und Angebote. Der Fokus liegt zuerst auf «Abbrechen». | [#632](https://github.com/besart951/clinks/issues/632) · [PR #722](https://github.com/besart951/clinks/pull/722) |
+| Patientenakte öffnen und sofort einen Vertrag erstellen | Spät nachgeladene Beziehungen oder das Zuklappen der leeren Dokumentenkarte verschoben den Knopf um rund 60 px. Die unteren Karten erscheinen nach der ersten Abfrage der Beziehungen. Die leere Dokumentenkarte startet geschlossen und lässt sich jederzeit öffnen. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Kurze Einsätze und Termine unterscheiden | Bei 30 Minuten blieben in der Teamplanung Teile einer Uhrzeit und einzelne Buchstaben. Die Breite und Höhe des Blocks bestimmen die Beschriftung. In schmalen Blöcken stehen die Initialen der betreuten Person und, sofern vollständig lesbar, die Startzeit. Die Vorschau zeigt den ganzen Namen und die Zeitspanne. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Kalenderwoche und nächste Behandlung auf dem Handy lesen | Die kleine Teamkarte trennte die Woche vom Kürzel und die englische Patientenübersicht die Uhrzeit von AM. Die Zeilen verteilen sich bei wenig Platz gleichmässig. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Beim Speichern einer Firmenangabe direkt zur Navigation wechseln | In der mobilen Ansicht überdeckte die Bestätigung die Navigation. Die Meldung berücksichtigt jetzt zusätzlich zur festen Aktionsleiste die Navigationshöhe. Eine unveränderte IBAN mit Leerzeichen löst keine Speicherung aus. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Zugriff auf ein Video prüfen | Am Tablet verschwand die Zugriffsvorschau beim Wechsel mit Tab hinter der Speichern-Leiste. Deren gemessene Höhe bleibt nun auch neben der Seitenleiste für den Fokus frei. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Neue Rolle bei 320 px bearbeiten | Der Link zum Anpassen des Abos brach zwischen zwei Zeilen um. Der Tastaturfokus bleibt jetzt zusammenhängend. Verwerfen und Speichern stehen in Deutsch und Englisch nebeneinander. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Kontaktadresse auf kleinem Bildschirm lesen | Bei 320 px brach die Adresse mitten in der Domain um. Eine Umbruchmöglichkeit nach dem @ lässt der Domain Platz. Die Kopie und der Name für die Bedienung mit Hilfsmitteln enthalten weiterhin die vollständige Adresse. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Ausgaben bei offener Seitenleiste | Bei 768 px blieben 64 px der Liste ausserhalb der Ansicht. Datum, Kategorie und Status wechseln bei wenig Platz in die zweite Zeile. Das Menü bleibt am rechten Rand und lässt sich mit der Tastatur öffnen. | [#614](https://github.com/besart951/clinks/issues/614) · [PR #706](https://github.com/besart951/clinks/pull/706) |
+| Auslastung und überfällige Rechnungen | Die Tabellen zeigten Zeiten, Beträge und Mahnstufen erst nach seitlichem Scrollen. Bei wenig Platz stehen die beschrifteten Angaben unter der Person oder Rechnungsnummer. Die Werte stimmen mit der breiten Tabelle überein. Eine Rechnung lässt sich bei 320 px über die Eingabetaste öffnen. | [#615](https://github.com/besart951/clinks/issues/615) · [PR #707](https://github.com/besart951/clinks/pull/707) |
+| Lohnvorschau | Bei 390 px fehlten rechts 188 px der Tabelle. Im Querformat brach ein Saldo um. Auf schmalen Bildschirmen stehen die gewählten Spalten als beschriftete Werte unter dem Namen. Die Prüfung vergleicht eine freigegebene Woche bis zur letzten Zeile und kontrolliert die Auswahl der Spesen. | [#622](https://github.com/besart951/clinks/issues/622) · [PR #713](https://github.com/besart951/clinks/pull/713) |
+| Mehrere Wochen freigeben | Bei verzögertem Abgleich war eine bereits freigegebene Woche erneut anklickbar. Die Freigabe wartet auf die aktualisierte Liste. Mit 350 ms Verzögerung erfasst jeder Klick die nächste offene Woche. | [#622](https://github.com/besart951/clinks/issues/622) · [PR #713](https://github.com/besart951/clinks/pull/713) |
+| Sprache im Anmeldeformular | Der Hinweis zur Passwortlänge blieb nach dem Sprachwechsel auf Deutsch. Die Hinweise zu Passwort und Zustimmung wechseln mit der Sprache und verschwinden beim Korrigieren. Die Eingaben bleiben erhalten. | [#627](https://github.com/besart951/clinks/issues/627) · [PR #717](https://github.com/besart951/clinks/pull/717) |
+| Postleitzahl und abgelaufene Freigabe | Fehler an öffentlichen Rechnungen und Dateilinks standen weiterhin in der vorherigen Sprache. Ein Sprachwechsel aktualisiert die Meldung, ohne eine weitere Prüfung auszulösen. Der letzte erlaubte Versuch öffnet die Rechnung mit der richtigen Postleitzahl. | [#630](https://github.com/besart951/clinks/issues/630) · [PR #720](https://github.com/besart951/clinks/pull/720) |
+| Von der Videothek zur Wiedergabe | Die englische Liste öffnete Details auf Deutsch. Die Sprache bleibt im laufenden Besuch erhalten. Der Filter für die Sprache der Videos ist davon unabhängig. Eine laufende Wiedergabe bleibt beim Wechsel erhalten. | [#632](https://github.com/besart951/clinks/issues/632) · [PR #722](https://github.com/besart951/clinks/pull/722) |
+| Newsletter bestätigen | Nach dem Sprachwechsel erschienen einzelne Hinweise noch in der vorherigen Sprache. Die Hinweise zur Einwilligung und zu nicht mehr nutzbaren Links werden neu übersetzt. Adresse und Einwilligungstext der Praxis bleiben erhalten. | [#633](https://github.com/besart951/clinks/issues/633) · [PR #723](https://github.com/besart951/clinks/pull/723) |
+| Rolle, Pensum und Anmeldung im Team | Mit zwei offenen Navigationsleisten fehlten bei 1024 px 264 px der Teamliste. Die Tabelle richtet sich nach dem verfügbaren Platz. Rolle, Funktion und Pensum sind auch mobil erreichbar. Auf schmalen Bildschirmen zeigt das Menü die letzte Anmeldung für Berechtigte. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| E-Mail-Bestätigung und Passwortwechsel | Ein korrigierter Code war weiter als ungültig markiert. Einzelne Hinweise wechselten die Sprache nicht mit dem Formular. Der Hinweis gehört zum eingegebenen Code. Beim Ändern verschwindet er. Eine verspätete Ablehnung gilt nur für die gesendete Eingabe. Bei anderen Fehlern bleibt die Meldung sichtbar. | [#628](https://github.com/besart951/clinks/issues/628) · [PR #718](https://github.com/besart951/clinks/pull/718) |
+| Buchung bestätigen | Nach einem falschen Code erschien der Hinweis abseits des Feldes. Nach dem Sprachwechsel blieben Fehler in der bisherigen Sprache stehen. Der Code bleibt beim Sprachwechsel erhalten. Beim Korrigieren verschwindet der Hinweis unter dem Feld. Buchungs- und Verwaltungsfehler erscheinen in der gewählten Sprache. | [#629](https://github.com/besart951/clinks/issues/629) · [PR #719](https://github.com/besart951/clinks/pull/719) |
+| Vertrag per E-Mail-Code öffnen | Nach einer Korrektur stand der alte Hinweis noch über dem Kartentitel. Der Fokus kehrt bei einem falschen Code zum Eingabefeld zurück. Der Hinweis steht direkt darunter und verschwindet beim Korrigieren. Das Vertragsdokument bleibt bis zur Bestätigung verborgen. | [#631](https://github.com/besart951/clinks/issues/631) · [PR #721](https://github.com/besart951/clinks/pull/721) |
+| Persönlicher Medienzugang | Fehler beim Anmelden und beim Bestätigen wurden beim Sprachwechsel teilweise in der bisherigen Sprache angezeigt. Code und Eingaben bleiben erhalten. Der Hinweis ist mit dem Feld verknüpft und wechselt mit der Sprache. Bei 390 px passt die Auswahl neben den Titel. | [#632](https://github.com/besart951/clinks/issues/632) · [PR #722](https://github.com/besart951/clinks/pull/722) |
+| Aus einer anderen App speichern | Bei einer einzelnen Datei stand «1 Dateien» im Dialog. In beiden Sprachen erscheint die passende Einzahl oder die Anzahl der Dateien. Ähnliche Dateinamen waren am Handy kaum unterscheidbar. Die Namen sind vollständig lesbar. Die Liste kann bei Bedarf mit der Tastatur bis zum letzten Eintrag gescrollt werden. Ordnerwahl, Speichern und Abbrechen wurden geprüft. | [#616](https://github.com/besart951/clinks/issues/616) · [PR #708](https://github.com/besart951/clinks/pull/708) |
+| Verbandwechsel | Bei langen Beschriftungen waren die Messfelder um 14 px versetzt. Beim täglichen Wechsel stand «alle 1 Tage». Die drei Eingaben liegen bei 320, 390 und 1440 px auf einer Linie. Das Intervall heisst «Täglich». | [#594](https://github.com/besart951/clinks/issues/594) · [PR #696](https://github.com/besart951/clinks/pull/696) |
+| Kontakt der Praxis | Telefon und Benachrichtigungsadressen waren 32 und 46 px hoch. Beide Felder beginnen auf gleicher Höhe und sind leer 44 px hoch. Zusätzliche Adressen dürfen umbrechen. | [#606](https://github.com/besart951/clinks/issues/606) · [PR #699](https://github.com/besart951/clinks/pull/699) |
+| Zeitkonto | Eine zweizeilige Beschriftung versetzte den Saldo und sein Startdatum bei 320 px um 14 px. Die Eingaben stehen nebeneinander auf gleicher Höhe. Der Hinweis ist über `aria-describedby` mit dem Datum verbunden. | [#622](https://github.com/besart951/clinks/issues/622) · [PR #713](https://github.com/besart951/clinks/pull/713) |
+| Öffentliche Buchung | Eine fehlende PLZ versetzte das Geburtsdatum um 21 px. Der Hinweis zum Anliegen sah aus wie eine Fehlermeldung. Die Eingaben behalten ihre Position. Der neutrale Hinweis und der aktuelle Zeichenzähler sind als Feldbeschreibung hinterlegt. | [#629](https://github.com/besart951/clinks/issues/629) · [PR #719](https://github.com/besart951/clinks/pull/719) |
+| Bedienung per Touch | Zahlungsfrist, Preisfelder und durchsuchbare Filter waren 8 px niedriger als benachbarte Eingaben. Auf Touchscreens sind die betroffenen Felder 40 px hoch. Ein Browsertest vergleicht die Positionen und Höhen in der Rechnung und bei den Ausgaben. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Native Auswahlfelder | In WebKit blieben die Optionen in der dunklen Ansicht hell auf hellem Grund. Die berechnete CSS-Hintergrundfarbe allein liess das nicht erkennen. Das an den Browser gemeldete Farbschema entspricht dem sichtbaren Design. Geprüft wurden Buchung, Kontaktsprache und Videothek mit ausgewählten Werten. Das eingebettete Buchungsformular übernimmt mit dem Buchungsentwurf das Farbschema des Systems. | [#636](https://github.com/besart951/clinks/issues/636) · [PR #724](https://github.com/besart951/clinks/pull/724) |
+| Teamschulung zuweisen | Beim Hinzufügen einer Anleitung wechselt der Fokus ins Textfeld. Auch bei langer Eingabe bleiben «Abbrechen» und «Bestätigen» sichtbar. Die Auswahl lässt sich per Touch öffnen und mit Escape schliessen. | [#632](https://github.com/besart951/clinks/issues/632) · [PR #722](https://github.com/besart951/clinks/pull/722) |
+
+In der Rechnungserfassung, beim Zuordnen einer Gutschrift, im Wochenkalender und in der Zeiterfassung meldete die automatische Prüfung einzelne Ziele am Rand des sichtbaren Bereichs. Nach vollständigem Scrollen ins Bild liessen sie sich per Touch erreichen. Bei der Nachmessung waren die Ziele mindestens 24 px breit und hoch. In der Videoredaktion erschien dabei auch eine Warnung für einen Schalter hinter dem geöffneten Dialog. Im Dialog selbst liessen sich alle Aktionen bedienen. Nach dem Schliessen wurde der Schalter im sichtbaren Bereich erfolgreich per Touch betätigt. Eine Kontrastmeldung im Papierkorb trat beim Einblenden der Bestätigung auf. Bei voller Deckkraft wurde die Meldung erneut gemessen und war lesbar.
+
+## Prüfverfahren
+
+- Die Hauptaufnahmen zeigen 1440 × 900 und 390 × 844 px. Bei 320, 768 und 1024 px sowie bei 720 × 450 px wurden zusätzlich die jeweils verfügbaren Layouts kontrolliert. Die letztgenannte Grösse simuliert den sichtbaren Bereich bei 200 Prozent Zoom auf einem 1440 × 900 px grossen Bildschirm.
+- Zu den Kontrollpunkten gehören die hellen und dunklen Oberflächen, lange Inhalte, Eingabefehler, Tastatur, Touch und die Rückkehr in die aufrufende Ansicht. Der fotografierte Zustand ersetzt weder den funktionalen Test noch eine Prüfung mit realer Assistenztechnik.
+- Die Querschnittskorrekturen für Tastatur, Kontrast und Positionierung gehören zu [#636](https://github.com/besart951/clinks/issues/636). Die Zuordnung der übrigen Befunde folgt der Spalte «Issue». Ein verbleibender Freigabeentscheid ist in der [Phase 7](https://github.com/besart951/clinks/issues/634) sichtbar.
+- Bei einer neuen Route oder einem neuen Dialog die Zeile mit beiden Bildern ergänzen. Vorher den Ablauf mit Testdaten öffnen und schliessen. Dynamische Aufrufe und Weiterleitungen von Hand prüfen. Die Inventarprüfung erkennt Seiten und deklarierte Dialoge im Quelltext.
+- Die Inventarprüfung läuft mit `pnpm --filter @clinks/web exec vitest run test/web-inventory.test.ts`, die Browserprüfung mit `pnpm --filter @clinks/web exec playwright test layout-guard.spec.ts web-direct-entry.spec.ts`. Die Links werden auf vorhandene Bilddateien geprüft. Die Verantwortung für den Bildinhalt bleibt bei der visuellen Prüfung.
