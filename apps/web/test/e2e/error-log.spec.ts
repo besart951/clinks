@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signIn } from './helpers';
 
 test.skip(!!process.env.VITE_API_URL, 'Exercises the demo backend; the API has its integration test');
 
@@ -32,5 +33,50 @@ test(
 			await page.setViewportSize({ width, height: 900 });
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		}
+	},
+);
+
+test(
+	'platform support names the selected workspace and can be cancelled on a phone',
+	{ tag: ['@auth', '@settings'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 780 });
+		await page.goto('/#/login');
+		await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		const search = page.getByRole('searchbox', { name: 'Mandant suchen' });
+		await search.fill('Stille Physio');
+		const row = page.getByRole('row').filter({ hasText: 'Stille Physio' });
+		await expect(row.getByRole('switch')).toHaveCount(3);
+		const values = await row
+			.locator('dd')
+			.evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().top));
+		expect(new Set(values).size).toBe(1);
+		await row.getByRole('button', { name: 'Als Admin ansehen' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toContainText('Stille Physio');
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await expect(page).toHaveURL(/#\/admin/);
+		const flag = row.getByRole('switch').first();
+		const previous = await flag.getAttribute('aria-checked');
+		await flag.click();
+		await expect(flag).not.toHaveAttribute('aria-checked', previous!);
+		await flag.click();
+		await expect(flag).toHaveAttribute('aria-checked', previous!);
+		await search.fill('nichts gefunden');
+		await expect(page.getByText('Keine Treffer.')).toBeVisible();
+	},
+);
+test(
+	'a workspace administrator has no access to platform controls',
+	{ tag: ['@auth', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/admin');
+		await expect(page.getByText('Kein Zugriff')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Als Admin ansehen' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Fehlerprotokoll' })).toHaveCount(0);
 	},
 );
