@@ -185,15 +185,26 @@
 						</Card.Title>
 					</Card.Header>
 					<Card.Content>
-						<ul class="divide-y text-sm">
+						<ul class="@container divide-y text-sm">
 							{#each model.history.data ?? [] as invoice (invoice.number)}
-								<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-									<span class="flex-1">{invoice.number}</span><span class="text-muted-foreground">
+								<li
+									class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 @min-[25rem]:grid-cols-[minmax(0,1fr)_5rem_minmax(6rem,auto)_4rem] @min-[25rem]:py-2"
+								>
+									<span class="font-medium wrap-anywhere">{invoice.number}</span>
+									<span
+										class="text-muted-foreground col-start-1 row-start-2 text-xs tabular-nums @min-[25rem]:col-start-auto @min-[25rem]:row-start-auto @min-[25rem]:text-sm"
+									>
 										{workspace.i18n.date(invoice.date)}
-									</span><span class="tabular-nums">{workspace.i18n.money(invoice.amount)}</span><StatusBadge
-										tone={invoice.status === 'paid' ? null : 'info'}
-										label={workspace.t(`ui.ws.invoice.status.${invoice.status}`)}
-									/>
+									</span>
+									<span class="justify-self-end whitespace-nowrap tabular-nums">
+										{workspace.i18n.money(invoice.amount)}
+									</span>
+									<span class="justify-self-end">
+										<StatusBadge
+											tone={invoice.status === 'paid' ? null : 'info'}
+											label={workspace.t(`ui.ws.invoice.status.${invoice.status}`)}
+										/>
+									</span>
 								</li>
 							{/each}
 						</ul>
