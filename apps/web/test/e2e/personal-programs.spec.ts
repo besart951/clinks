@@ -154,7 +154,37 @@ test(
 		await page.getByRole('button', { name: 'Inhalte zuweisen' }).click();
 		await page.getByRole('combobox', { name: 'Übung oder Playlist auswählen' }).click();
 		await page.getByRole('option', { name: /Schulung für das Spitex-Team/ }).click();
-		await page.getByRole('button', { name: 'Bestätigen', exact: true }).click();
+		const assignment = page.getByRole('dialog', { name: 'Inhalte zuweisen' });
+		const confirm = assignment.getByRole('button', { name: 'Bestätigen', exact: true });
+		const cancel = assignment.getByRole('button', { name: 'Abbrechen' });
+		await page.setViewportSize({ width: 720, height: 450 });
+		await expect(confirm).toBeInViewport({ ratio: 1 });
+		await assignment.getByRole('button', { name: 'Persönliche Anleitung hinzufügen' }).press('Enter');
+		const note = assignment.getByLabel('Persönliche Anleitung');
+		await expect(note).toBeFocused();
+		await expect(note).toBeInViewport({ ratio: 1 });
+		await note.fill('Bitte vor der nächsten Teamsitzung anschauen. '.repeat(6));
+		for (const [width, height] of [
+			[844, 390],
+			[320, 700],
+			[390, 844],
+			[1440, 900],
+		] as const) {
+			await page.setViewportSize({ width, height });
+			await expect(cancel).toBeInViewport({ ratio: 1 });
+			await expect(confirm).toBeInViewport({ ratio: 1 });
+		}
+		await page.setViewportSize({ width: 844, height: 390 });
+		await note.focus();
+		await page.keyboard.press('Tab');
+		await expect(cancel).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(note).toBeFocused();
+		await expect(note).toBeInViewport({ ratio: 1 });
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(confirm).toBeFocused();
+		await page.keyboard.press('Enter');
 		await expect(page.getByText('Änderung gespeichert.')).toBeVisible();
 		const viewer = await context.newPage();
 		await viewer.goto('/#/media/viewer/' + tenantId + '/spitex');
