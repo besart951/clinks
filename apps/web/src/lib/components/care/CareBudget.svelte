@@ -2,6 +2,7 @@
 	import { Progress } from '@clinks/ui/components/ui/progress';
 	import { klvCategories } from '@clinks/domain/care-services';
 	import { klvCategoryLabels, type ClientMonthRow } from '#lib/features/care/care-services.svelte';
+	import { consumptionStage } from '@clinks/domain/care-budget';
 	import { balanceLabel } from '#lib/features/care/balance-label';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	let { row }: { row: ClientMonthRow } = $props();
@@ -14,6 +15,7 @@
 >
 	{#each klvCategories as key (key)}
 		{@const value = row.budget.categories[key]}
+		{@const stage = consumptionStage(value)}
 		{@const category = workspace.t(klvCategoryLabels[key])}
 		<div class="grid min-w-0 content-start gap-1">
 			<dt class="font-medium">{category}</dt>
@@ -27,8 +29,8 @@
 							value={Math.min(value.recorded, value.ordered)}
 							aria-label={category}
 							aria-valuetext={workspace.t('ui.ws.care.usage_value', { minutes, percent })}
-							class="bg-foreground/15 h-1.5 min-w-0 flex-1 [&>[data-slot=progress-indicator]]:transition-none {value.remaining <
-							0
+							class="bg-foreground/15 h-1.5 min-w-0 flex-1 [&>[data-slot=progress-indicator]]:transition-none {stage !==
+							null
 								? '[&>[data-slot=progress-indicator]]:bg-amber-700 dark:[&>[data-slot=progress-indicator]]:bg-amber-300'
 								: '[&>[data-slot=progress-indicator]]:bg-foreground/70'}"
 						/>
@@ -39,10 +41,11 @@
 				{#if value.remaining === null}
 					<span>{workspace.t('ui.ws.care.balance_actual', { used: value.recorded })}</span>
 				{:else}
-					<span class={value.remaining < 0 ? 'font-medium text-amber-800 dark:text-amber-300' : ''}>
-						{value.ordered > 0 && value.remaining === 0
-							? workspace.t('ui.ws.care.balance_used')
-							: balanceLabel(workspace, value)}
+					<span class={stage !== null && value.recorded > 0 ? 'font-medium text-amber-800 dark:text-amber-300' : ''}>
+						{#if stage === 80 || stage === 90}
+							{workspace.t(stage === 80 ? 'ui.ws.care.balance_low' : 'ui.ws.care.balance_almost_used')} ·
+						{/if}
+						{stage === 100 ? workspace.t('ui.ws.care.balance_used') : balanceLabel(workspace, value)}
 					</span>
 				{/if}
 			</dd>

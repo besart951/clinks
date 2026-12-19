@@ -138,3 +138,57 @@ for (const [width, minutes] of [
 		await expect(bars).toHaveCount(0);
 		await expect(details).not.toContainText('%');
 	});
+
+for (const width of [1440, 390]) {
+	test('shows only the highest active warning per person at ' + width, { tag: '@spitex' }, async ({ page }) => {
+		await loadMonth(page, { allowance: 100, recorded: [80, 95, 30] });
+		await page.setViewportSize({ width, height: 850 });
+		const row = (name: string) => page.getByRole('button', { name: new RegExp('KLV-Minuten für ' + name) });
+		const detail = page.locator('dl[aria-label^="KLV-Minuten für"]:visible');
+		await expect(row('Anna')).toContainText('B · 80 % erreicht');
+		const active = row('Bruno');
+		await expect(active).toContainText('105 Min. übrig');
+		await expect(active).toContainText('B · 90 % erreicht');
+		await expect(active).not.toContainText('80 %');
+		await active.press('Enter');
+		await expect(detail).toContainText('Fast ausgeschöpft');
+		await expect(detail).toContainText('5 Min. übrig');
+		await expect(detail.getByRole('progressbar', { name: /Untersuchung/ })).toHaveAttribute('aria-valuenow', '95');
+		await expect(row('Clara')).not.toContainText('%');
+		await page.getByRole('button', { name: 'Nächster Monat' }).click();
+		await expect(active).toHaveCount(0);
+		await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
+		await expect(active.getByText(/90 % erreicht/)).toHaveCount(1);
+		await expect(active).toHaveAttribute('aria-expanded', 'false');
+	});
+}
+test(
+	'distinguishes the last minute from exact exhaustion and a missing order',
+	{ tag: '@spitex' },
+	async ({ page }) => {
+		await loadMonth(page, { allowance: 100, recorded: [75, 100, 110] });
+		const row = (name: string) => page.getByRole('button', { name: new RegExp('KLV-Minuten für ' + name) });
+		await expect(row('Anna')).toContainText('25 Min. übrig');
+		await expect(row('Anna')).not.toContainText('%');
+		await expect(row('Bruno')).toContainText('B · Ausgeschöpft');
+		await expect(row('Clara')).not.toContainText('über Soll');
+		await expect(row('Clara')).not.toContainText('%');
+	},
+);
+
+test(
+	'uses recorded minutes even if the displayed percentage rounds to a threshold',
+	{ tag: '@spitex' },
+	async ({ page }) => {
+		await loadMonth(page, { allowance: 20001, recorded: [16000, 18000, 25] });
+		const row = (name: string) => page.getByRole('button', { name: new RegExp('KLV-Minuten für ' + name) });
+		await expect(row('Anna')).toContainText('4001 Min. übrig');
+		await expect(row('Anna')).not.toContainText('80 % erreicht');
+		await expect(row('Bruno')).toContainText('B · 80 % erreicht');
+		await expect(row('Bruno')).not.toContainText('90 % erreicht');
+		await row('Anna').click();
+		const detail = page.locator('dl[aria-label^="KLV-Minuten für"]:visible');
+		await expect(detail.getByText('80 %', { exact: true })).toBeVisible();
+		await expect(detail).not.toContainText('Knapp');
+	},
+);
