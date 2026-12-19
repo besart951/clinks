@@ -1,3 +1,4 @@
+import { reserveStaff } from './staff-lock.ts';
 import { assertPhysioIssuable } from './physio-billing.ts';
 import { checkVisitBilling, checkVisitInvoiceLink } from './visit-billing.ts';
 import { invoiceFromRow } from './invoice-rows.ts';
@@ -116,6 +117,7 @@ export class SyncService {
 					await labelCatalogWrite(tx, table, op, roleCheck);
 				if (mode === 'upload') await checkPlannable(tx, table, op);
 				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
+				if (table === 'work_time_days') await reserveStaff(tx, tenantId, [claims.sub]);
 				const decides =
 					workTimeTables.has(table) && (await workTimeWrite(tx, table, op, roleCheck, claims.sub)) === 'decide';
 				const careDecision =

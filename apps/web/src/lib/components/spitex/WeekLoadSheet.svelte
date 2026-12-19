@@ -20,6 +20,10 @@
 	const compare = $derived(access.read && view === 'capacity');
 	const visible = $derived(access.read ? people : people.filter((p) => p.id === workspace.session.user?.id));
 
+	export function showCapacity() {
+		view = 'capacity';
+		open = true;
+	}
 	const targets = new TargetTimes(workspace);
 	onMount(() => targets.resource.connect());
 	const total = (person: Person) => model.week.reduce((sum, day) => sum + model.minutesFor(person.id, day), 0);

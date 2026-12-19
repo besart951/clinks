@@ -9,6 +9,7 @@ import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
 import { activeRole, type MemberScope } from './permissions.ts';
+import { reserveStaff } from './staff-lock.ts';
 import { eligibleTeam } from './spitex-reserve.ts';
 
 /** Resolve rights inside the transaction. A stale token never grants the former team access. */
@@ -26,8 +27,7 @@ export async function capacityContext(tx: Tx, scope: MemberScope) {
 	return { timeZone: tenant.timeZone, write: access.write };
 }
 
-async function staff(tx: Tx, scope: MemberScope) {
-	const ids = await eligibleTeam(tx, scope.tenantId);
+export async function capacityStaff(tx: Tx, scope: MemberScope, ids: string[]) {
 	if (!ids.length) return [];
 	// A planning lead may have no access to personnel files. Only read the workload and active flag.
 	const facets = await asTenantSystem(tx, scope, (tx) =>
@@ -45,7 +45,12 @@ async function staff(tx: Tx, scope: MemberScope) {
 }
 
 /** Just the projected week for active, assignable members. Never expose a leave reason or actual hours. */
-async function projectWeek(tx: Tx, scope: MemberScope, weekStart: string, members: Awaited<ReturnType<typeof staff>>) {
+export async function projectWeek(
+	tx: Tx,
+	scope: MemberScope,
+	weekStart: string,
+	members: Awaited<ReturnType<typeof capacityStaff>>,
+) {
 	if (!members.length) return [];
 	const end = shiftDate(weekStart, 6);
 	const { tenantId } = scope;
@@ -100,6 +105,7 @@ async function projectWeek(tx: Tx, scope: MemberScope, weekStart: string, member
 async function saveWindows(tx: Tx, scope: MemberScope, change: WindowChange, caller: Caller) {
 	const { weekStart, revision, userId } = change;
 	const { tenantId } = scope;
+	await reserveStaff(tx, tenantId, [userId]);
 	const windows = JSON.stringify([...change.windows].sort(byWindow));
 	// Retain even an empty week. Its revision must invalidate already open forms.
 	const row =
@@ -138,7 +144,7 @@ export async function capacityWeek(
 	return inScope(services.db, scope, async (tx) => {
 		const access = await capacityContext(tx, scope);
 		if ('windows' in request && !access.write) throw forbidden();
-		const team = await staff(tx, scope);
+		const team = await capacityStaff(tx, scope, await eligibleTeam(tx, scope.tenantId));
 		if ('windows' in request) {
 			if (!team.some((m) => m.userId === request.userId)) throw new ApiError(404, 'error.ws.not_found');
 			await saveWindows(tx, scope, request, caller);
