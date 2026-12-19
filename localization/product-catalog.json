@@ -14454,6 +14454,10 @@
         "de-CH": "Nächstes Pflichtfeld",
         "en-US": "Next required field"
       },
+      "ui.ws.guest_sign.review": {
+        "de-CH": "Ort und Zustimmung",
+        "en-US": "Place and consent"
+      },
       "ui.ws.guest_sign.place": {
         "de-CH": "Ort der Unterschrift",
         "en-US": "Place of signing"
