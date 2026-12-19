@@ -66,7 +66,8 @@
 	max-inline-size: 12rem;
 }
 .booking-fields {
-	align-items: end;
+	/* Let an error extend below its input without shifting adjacent controls. */
+	align-items: start;
 	display: grid;
 	gap: 0.75rem;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

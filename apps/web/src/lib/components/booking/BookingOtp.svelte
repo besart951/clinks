@@ -33,11 +33,20 @@
 				required
 				inputmode="numeric"
 				autocomplete="one-time-code"
+				aria-invalid={m.invalidCode}
+				aria-describedby={m.invalidCode ? 'booking-code-error' : undefined}
+				oninput={() => {
+					if (m.invalidCode) m.clearError();
+				}}
 				pattern={'[0-9]{6}'}
 				maxlength="6"
 				bind:value={code}
 			/>
-		</label><button type="submit" class="primary" disabled={m.busy}>
+		</label>
+		{#if m.invalidCode}
+			<p id="booking-code-error" role="alert">{m.error}</p>
+		{/if}
+		<button type="submit" class="primary" disabled={m.busy}>
 			{m.lang.t('ui.ws.booking.confirm_booking')}
 		</button><button type="button" disabled={m.busy || resend > 0} onclick={() => m.resend()}>
 			{m.lang.t('ui.ws.booking.resend')}{resend ? ' (' + resend + ' s)' : ''}

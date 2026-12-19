@@ -1,6 +1,7 @@
 import type { ConfirmedBooking, HoldInput, PublicBooking } from '@clinks/contracts/booking';
 import type { PublicTimeSlot, SeriesSuggestion } from '@clinks/domain/booking';
 import { BookingRequestError, type PublicBookingFactory, type PublicBookingRepository } from '#lib/data/public-booking';
+import { bookingNotice } from './booking-notice';
 import { PublicBookingLocale } from './public-locale.svelte';
 import { SlotPicker, slotKey } from './slot-picker.svelte';
 export class BookingJourney {
@@ -22,7 +23,20 @@ export class BookingJourney {
 	receipt = $state<ConfirmedBooking | null>(null);
 	expired = $state(false);
 	busy = $state(false);
-	error = $state('');
+	#failure = $state.raw<unknown>(null);
+	get error() {
+		return bookingNotice(this.#failure, this.lang.t);
+	}
+	get invalidCode() {
+		return (
+			this.step === 4 &&
+			this.#failure instanceof BookingRequestError &&
+			(this.#failure.key === 'error.ws.invalid_code' || this.#failure.key === 'ui.ws.booking.bad_code')
+		);
+	}
+	clearError() {
+		this.#failure = null;
+	}
 	constructor(
 		readonly key: string,
 		private initial: URLSearchParams,
@@ -40,11 +54,11 @@ export class BookingJourney {
 	async action(fn: () => Promise<void>) {
 		if (this.busy) return;
 		this.busy = true;
-		this.error = '';
+		this.clearError();
 		try {
 			await fn();
 		} catch (e) {
-			this.error = e instanceof BookingRequestError ? e.message : this.lang.t('error.ws.unavailable');
+			this.#failure = e;
 			if (e instanceof BookingRequestError && e.status === 410) this.expired = true;
 		} finally {
 			this.busy = false;
@@ -72,14 +86,14 @@ export class BookingJourney {
 		this.step = 2;
 		this.expired = false;
 		this.hold = null;
-		this.error = '';
+		this.clearError();
 		this.chosen = [];
 		this.suggestions = [];
 		this.mode = 'single';
 		this.picker = new SlotPicker(
 			this.repo,
 			{ key: this.key, typeId: this.typeId, staff: this.staff || undefined },
-			() => this.lang.t('error.ws.unavailable'),
+			this.lang.t,
 		);
 		await this.picker.load();
 	}

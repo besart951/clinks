@@ -109,7 +109,8 @@
 	<label>
 		{m.lang.t('ui.ws.booking.note')}<textarea bind:value={note} maxlength="300" aria-describedby={id + 'note'}
 		></textarea>
-	</label><small id={id + 'note'}>{m.lang.t('ui.ws.booking.no_diagnoses')} · {note.length}/300</small>
+	</label>
+	<p class="hint" id={id + 'note'}>{m.lang.t('ui.ws.booking.no_diagnoses')} · {note.length}/300</p>
 	<div hidden aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off" /></div>
 	{#if m.info?.practice.privacyPolicyUrl}<a
 			href={m.info.practice.privacyPolicyUrl}
