@@ -3,9 +3,13 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 
+/** Only the Svelte components and models: Oxlint (.oxlintrc.jsonc) checks all other TypeScript and JavaScript. */
 export default ts.config(
 	{
 		ignores: [
+			'**/*.{js,mjs,cjs}',
+			'**/*.ts',
+			'!**/*.svelte.ts',
 			'**/node_modules/',
 			'apps/mobile/.dart_tool/',
 			'apps/mobile/android/',
