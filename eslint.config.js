@@ -37,4 +37,25 @@ export default ts.config(
 		files: ['**/*.svelte', '**/*.svelte.ts'],
 		languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: ['.svelte'] } },
 	},
+	{
+		// A promise nobody waits for swallows its error, and a check like `enforceRateLimit` would no longer stop anything.
+		// Where not waiting is intended, `void` says so. Only TypeScript files: checking the markup of the 600 Svelte
+		// components with types takes four more minutes per run, and their logic lives in `.svelte.ts` models.
+		files: ['apps/*/{src,test}/**/*.ts', 'packages/*/{src,test}/**/*.ts'],
+		ignores: ['packages/i18n-types/**'], // Types only, without a tsconfig of its own.
+		languageOptions: {
+			parserOptions: {
+				projectService: true,
+				tsconfigRootDir: import.meta.dirname,
+				extraFileExtensions: ['.svelte'],
+			},
+		},
+		rules: {
+			'@typescript-eslint/no-floating-promises': [
+				'error',
+				// node:test runs and awaits its tests itself.
+				{ allowForKnownSafeCalls: [{ from: 'package', package: 'node:test', name: ['test', 'it', 'describe'] }] },
+			],
+		},
+	},
 );
