@@ -12,7 +12,7 @@ import { toast } from 'svelte-sonner';
 
 export class TourActions {
 	editing = $state.raw<Appointment[] | null>(null);
-	assignment = $state.raw<{ visit: Appointment; target?: number; person?: string } | null>(null);
+	assignment = $state.raw<{ visitId: Appointment['id']; target?: number; person?: string } | null>(null);
 	busy = $state(false);
 	constructor(
 		readonly workspace: Workspace,
@@ -67,7 +67,7 @@ export class TourActions {
 			return;
 		}
 		const { placement, appointment, target } = preview;
-		if (placement.outside) this.assignment = { visit: appointment, target, person: placement.userId };
+		if (placement.outside) this.assignment = { visitId: appointment.id, target, person: placement.userId };
 		else void this.save(appointment, target, placement, false);
 	}
 	async save(visit: Appointment, target: number, expected: Placement, confirmed: boolean) {

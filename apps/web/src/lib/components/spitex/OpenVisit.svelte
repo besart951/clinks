@@ -128,7 +128,7 @@
 							class="pointer-coarse:min-h-11"
 							aria-haspopup="dialog"
 							aria-label={workspace.t('ui.ws.spitex.assign_to', { title: model.label(visit) })}
-							onclick={() => (tools.actions.assignment = { visit })}
+							onclick={() => (tools.actions.assignment = { visitId: visit.id })}
 						>
 							{workspace.t('ui.ws.spitex.assign')}
 						</Button>

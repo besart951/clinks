@@ -59,6 +59,13 @@ test(
 	{ tag: '@spitex' },
 	async ({ page }) => {
 		await tour(page);
+		// Let the assignment sheet open while the plan is still reloading after the edit.
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'clinks.workspace.network',
+				JSON.stringify({ minLatency: 500, maxLatency: 500, failureRate: 0, simulateOffline: false }),
+			),
+		);
 		const fixture = await suggestionFixture(page);
 		await page.keyboard.press('Escape');
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -73,11 +80,19 @@ test(
 		await dialog.getByRole('combobox').click();
 		await page.getByRole('option', { name: /Ruth/ }).click();
 		await expect(dialog.getByText('Kein Platz')).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Zuweisen', exact: true })).toBeDisabled();
+		await expect(dialog).toContainText('Ankunft 10:00–10:05');
 		await dialog.getByRole('combobox').click();
 		await page.getByRole('option', { name: /Daniel/ }).click();
 		await expect(dialog.getByText(/Im Ankunftsfenster/)).toBeVisible();
+		await expect(dialog.getByRole('status')).toContainText('09:45–10:45');
 		expect((await fixture.state()).assigneeId).toBeNull();
 		await dialog.getByText('Ausserhalb zuweisen').click();
 		await expect.poll(async () => (await fixture.state()).assigneeId).not.toBeNull();
+		expect(await fixture.state()).toMatchObject({
+			start: '2026-11-23T08:45:00.000Z',
+			end: '2026-11-23T09:45:00.000Z',
+			revision: 3,
+		});
 	},
 );
