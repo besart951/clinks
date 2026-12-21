@@ -52,7 +52,7 @@ describe('working time', () => {
 			id: uuid(),
 			data: { user_id: staff.id, date: '2026-12-04', kind: 'vacation', half: true, note: '', extras: [] },
 		};
-		assert.equal((await write([day], staff.token)).status, 200);
+		assert.equal((await write([day], staff.token)).status, 403);
 	});
 
 	it('shows a person their own rows and the approver everyone’s', async () => {
@@ -184,5 +184,101 @@ describe('working time', () => {
 			tx.selectFrom('employee_target_times').select('id').execute(),
 		);
 		assert.equal(seen.length, 0);
+	});
+});
+
+describe('vacation approval', () => {
+	const decide = (body: object, token = admin.token) => admin.browser.call('POST', '/time/vacations', { token, body });
+	it('queues only personal requests and serializes competing approvals, then reverses booked days', async () => {
+		const id = uuid();
+		const data = {
+			user_id: staff.id,
+			starts_on: '2027-03-04',
+			ends_on: '2027-03-08',
+			starts_pm: true,
+			ends_am: false,
+			note: '',
+			status: 'pending',
+		};
+		const put = { op: 'PUT', table: 'vacation_requests', id, data };
+		assert.equal((await write([{ ...put, data: { ...data, status: 'approved' } }], staff.token)).status, 403);
+		assert.equal((await write([put], staff.token)).status, 200);
+		assert.equal((await write([put], staff.token)).status, 200);
+		const notices = await api.owner
+			.selectFrom('notifications')
+			.selectAll()
+			.where('tenantId', '=', admin.tenantId)
+			.where('href', '=', '/time?view=vacations')
+			.execute();
+		assert.equal(notices.filter((n) => n.userId === sub(admin.token)).length, 1);
+		const other = await api.administrator('vacation-other@example.ch', 'Other');
+		const approve = { action: 'approve', id, revision: 1, confirm: false };
+		assert.equal((await decide(approve, other.token)).status, 409);
+		assert.equal((await decide(approve, staff.token)).status, 403);
+		const results = await Promise.all([decide(approve), decide(approve)]);
+		assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+		const days = () =>
+			inScope(api.db, { tenantId: admin.tenantId, userId: staff.id }, (tx) =>
+				tx.selectFrom('work_time_days').selectAll().where('vacationRequestId', '=', id).orderBy('date').execute(),
+			);
+		const rows = await days();
+		assert.deepEqual(
+			rows.map((r) => r.half),
+			[true, false, false],
+		);
+		assert.equal((await write([{ table: 'work_time_days', id: rows[0].id, op: 'DELETE' }], staff.token)).status, 403);
+		assert.equal((await decide({ action: 'cancel', id, revision: 2, reason: 'Changed dates' })).status, 200);
+		assert.deepEqual(await days(), []);
+	});
+	it('keeps rejected and withdrawn requests out of payroll and refuses stale decisions', async () => {
+		const data = {
+			user_id: staff.id,
+			starts_on: '2027-05-10',
+			ends_on: '2027-05-11',
+			starts_pm: false,
+			ends_am: false,
+			note: 'Sommer',
+		};
+		for (const action of ['withdraw', 'reject']) {
+			const id = uuid(),
+				put = { op: 'PUT', table: 'vacation_requests', id, data };
+			assert.equal((await write([put], staff.token)).status, 200);
+			assert.equal((await write([{ ...put, id: uuid() }], staff.token)).status, 409);
+			assert.equal((await write([{ ...put, op: 'PATCH', data: { status: 'approved' } }], staff.token)).status, 403);
+			if (action === 'withdraw') assert.equal((await decide({ action, id, revision: 1 })).status, 403);
+			else assert.equal((await decide({ action, id, revision: 1, reason: ' ' })).status, 400);
+			assert.equal(
+				(
+					await decide(
+						{ action, id, revision: 1, reason: 'Verlegt' },
+						action === 'withdraw' ? staff.token : admin.token,
+					)
+				).status,
+				200,
+			);
+			assert.equal((await decide({ action: 'approve', id, revision: 1, confirm: false })).status, 409);
+			const rows = await inScope(api.db, { tenantId: admin.tenantId, userId: staff.id }, (tx) =>
+				tx.selectFrom('work_time_days').select('id').where('vacationRequestId', '=', id).execute(),
+			);
+			assert.deepEqual(rows, []);
+		}
+	});
+	it('blocks a direct booking in a closed week atomically', async () => {
+		const date = '2027-04-05';
+		assert.equal(
+			(
+				await write(
+					[{ ...week(staff.id), data: { user_id: staff.id, week_start: date, status: 'submitted' } }],
+					staff.token,
+				)
+			).status,
+			200,
+		);
+		const input = { userId: staff.id, startsOn: '2027-04-02', endsOn: date, startsPm: false, endsAm: false, note: '' };
+		assert.equal((await decide({ action: 'direct', input, confirm: false })).status, 409);
+		assert.equal(
+			(await decide({ action: 'direct', input: { ...input, endsOn: input.startsOn }, confirm: false })).status,
+			200,
+		);
 	});
 });

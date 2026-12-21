@@ -955,6 +955,7 @@ export interface Database extends MediaViewerTables {
 		note: Defaulted<string>;
 	};
 	work_time_days: SyncedRow & {
+		vacationRequestId: string | null;
 		userId: string;
 		date: string;
 		kind: string;
@@ -974,7 +975,21 @@ export interface Database extends MediaViewerTables {
 		validFrom: string;
 		weeklyTargetMinutes: number;
 	};
+	vacation_requests: SyncedRow & {
+		userId: string;
+		startsOn: string;
+		endsOn: string;
+		startsPm: boolean;
+		endsAm: boolean;
+		note: string;
+		status: Defaulted<import('@clinks/domain/vacations').VacationStatus>;
+		reason: Defaulted<string>;
+		decidedBy: string | null;
+		decidedAt: Date | null;
+	};
 	work_time_accounts: SyncedRow & {
+		employedFrom: string | null;
+		employedUntil: string | null;
 		userId: string;
 		year: number;
 		vacationTenths: Defaulted<number>;

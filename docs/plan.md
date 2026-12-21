@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Zeiterfassung · Ferienplan mit anteiligem Anspruch, Anträgen, Bewilligung, Teamkalender und Excel-Export. [#778](https://github.com/besart951/clinks/issues/778)
 - [x] Kompakte Kontaktdetails mit aufklappbaren Karten, direkter Bearbeitung, Kopieren und rollenabhängiger Versicherung. [#574](https://github.com/besart951/clinks/issues/574)
 - [x] Kontakte, Spitex und Physio · Telefon, Mobilnummer, E-Mail und Versichertennummer einzeln kopieren. Maskierte Werte erst nach dem Einblenden kopieren. [#674](https://github.com/besart951/clinks/issues/674)
 - [x] Kopieren in Kontakt, Physio und Spitex bestätigt nur den letzten Versuch und verwirft verspätete Rückmeldungen. [#742](https://github.com/besart951/clinks/issues/742)

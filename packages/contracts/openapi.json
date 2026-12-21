@@ -15234,6 +15234,299 @@
 				}
 			}
 		},
+		"/time/vacations": {
+			"post": {
+				"tags": [
+					"time"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"enum": [
+													"direct"
+												]
+											},
+											"input": {
+												"type": "object",
+												"properties": {
+													"userId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"startsOn": {
+														"type": "string",
+														"format": "date"
+													},
+													"endsOn": {
+														"type": "string",
+														"format": "date"
+													},
+													"startsPm": {
+														"type": "boolean"
+													},
+													"endsAm": {
+														"type": "boolean"
+													},
+													"note": {
+														"type": "string",
+														"maxLength": 500
+													}
+												},
+												"required": [
+													"userId",
+													"startsOn",
+													"endsOn",
+													"startsPm",
+													"endsAm",
+													"note"
+												]
+											},
+											"confirm": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"action",
+											"input",
+											"confirm"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"enum": [
+													"approve"
+												]
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											},
+											"confirm": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"action",
+											"id",
+											"revision",
+											"confirm"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"enum": [
+													"withdraw"
+												]
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											}
+										},
+										"required": [
+											"action",
+											"id",
+											"revision"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"enum": [
+													"reject",
+													"cancel"
+												]
+											},
+											"id": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											},
+											"reason": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 500
+											}
+										},
+										"required": [
+											"action",
+											"id",
+											"revision",
+											"reason"
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"conflicts": {
+											"type": "integer",
+											"minimum": 0
+										},
+										"saved": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"conflicts",
+										"saved"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/spitex/capacity": {
 			"get": {
 				"tags": [
@@ -15335,6 +15628,13 @@
 																		"none",
 																		"half",
 																		"full"
+																	]
+																},
+																"blockedHalf": {
+																	"type": "string",
+																	"enum": [
+																		"am",
+																		"pm"
 																	]
 																}
 															},
@@ -15624,6 +15924,13 @@
 																		"none",
 																		"half",
 																		"full"
+																	]
+																},
+																"blockedHalf": {
+																	"type": "string",
+																	"enum": [
+																		"am",
+																		"pm"
 																	]
 																}
 															},

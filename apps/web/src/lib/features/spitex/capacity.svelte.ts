@@ -36,6 +36,7 @@ export class TeamCapacity {
 				'employeeFacets',
 				'targetTimes',
 				'workDays',
+				'vacationRequests',
 				'workAccounts',
 				'memberships',
 				'roles',

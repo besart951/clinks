@@ -1462,6 +1462,7 @@ function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: User[]) {
 			userId: person.id,
 			year,
 			vacationTenths: index === 2 ? 200 : 250,
+			employedFrom: index === 1 ? year + '-05-18' : year + '-01-01',
 			carryoverVacationTenths: [20, 0, 35, 10, 0][index % 5],
 			carryoverMinutes: [750, -90, 320, 1210, 45][index % 5],
 			startsOn: lastMonday,

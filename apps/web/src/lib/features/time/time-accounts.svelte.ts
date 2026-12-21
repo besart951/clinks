@@ -22,7 +22,13 @@ export type PayrollColumn = (typeof payrollColumns)[number];
 
 export type AccountInput = Pick<
 	WorkAccount,
-	'vacationTenths' | 'carryoverVacationTenths' | 'carryoverMinutes' | 'startsOn' | 'canton'
+	| 'vacationTenths'
+	| 'carryoverVacationTenths'
+	| 'carryoverMinutes'
+	| 'startsOn'
+	| 'canton'
+	| 'employedFrom'
+	| 'employedUntil'
 >;
 
 /**
@@ -101,16 +107,18 @@ export class TimeAccounts {
 	}
 
 	/** Creates the person's account of the year or changes the one there is. */
-	async saveAccount(userId: UserId, input: AccountInput) {
-		const account = this.#model.accountOf(userId, this.year);
+	async saveAccount(userId: UserId, input: AccountInput, year = this.year) {
+		const account = this.#model.accountOf(userId, year);
 		const { api } = this.#workspace;
 		if (account) await api.workAccounts.update(account.id, account.revision, input);
-		else await api.workAccounts.create({ userId, year: this.year, ...input });
+		else await api.workAccounts.create({ userId, year, ...input });
 	}
 
-	defaults(userId: UserId): AccountInput {
-		const account = this.#model.accountOf(userId, this.year);
+	defaults(userId: UserId, year = this.year): AccountInput {
+		const account = this.#model.accountOf(userId, year);
 		return {
+			employedFrom: account?.employedFrom ?? null,
+			employedUntil: account?.employedUntil ?? null,
 			vacationTenths: account?.vacationTenths ?? defaultVacationTenths,
 			carryoverVacationTenths: account?.carryoverVacationTenths ?? 0,
 			carryoverMinutes: account?.carryoverMinutes ?? 0,

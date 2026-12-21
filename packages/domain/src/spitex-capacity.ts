@@ -1,3 +1,4 @@
+import { vacationPart, type VacationPeriod } from './vacations.ts';
 import type { Permission } from './modules.ts';
 import type { CalendarDate, Timestamp } from './records.ts';
 import { shiftDate, swissPublicHolidays, swissCantons } from './swiss-holidays.ts';
@@ -6,7 +7,12 @@ import { zonedDays } from './zoned-day.ts';
 
 /** Weekday 1 is Monday. A window is an explicit confirmation for this one local week. */
 export type ShiftWindow = { weekday: number; startMinute: number; endMinute: number };
-export type DutyDay = { date: CalendarDate; target: number | null; absence: 'none' | 'half' | 'full' };
+export type DutyDay = {
+	date: CalendarDate;
+	target: number | null;
+	absence: 'none' | 'half' | 'full';
+	blockedHalf?: 'am' | 'pm';
+};
 export type DutyWeek = { userId: string; revision: number; windows: ShiftWindow[]; days: DutyDay[] };
 export type CapacityPlan = { weekStart: CalendarDate; timeZone: string; people: DutyWeek[] };
 
@@ -41,6 +47,7 @@ export function validWindows(windows: readonly ShiftWindow[]) {
 }
 
 type WeekInputs = {
+	vacations?: readonly VacationPeriod[];
 	targets: TargetSchedule;
 	fallback: number | null;
 	days: readonly { date: CalendarDate; kind: string; half: boolean }[];
@@ -61,6 +68,13 @@ export function dutyDays(weekStart: CalendarDate, input: WeekInputs): DutyDay[] 
 		const away = day ? day.kind !== 'work' : holidays.has(date);
 		const weekly = input.targets.length ? weeklyTargetOn(input.targets, date) : input.fallback;
 		const regular = weekly === null ? null : dailyTargetMinutes(date, weekly);
+		// An approved interval also blocks weekend shifts, without charging extra days.
+		const period = input.vacations?.find((v) => v.startsOn <= date && v.endsOn >= date);
+		if (period) {
+			const part = vacationPart(period, date);
+			if (part === 'full' || holidays.has(date)) return { date, target: 0, absence: 'full' };
+			return { date, target: regular === null ? null : Math.floor(regular / 2), absence: 'half', blockedHalf: part };
+		}
 		if (!away) return { date, target: regular, absence: 'none' };
 		// The time account records a half day without saying which half. It cannot prove a particular gap.
 		if (day?.half) return { date, target: regular === null ? null : Math.floor(regular / 2), absence: 'half' };
@@ -142,10 +156,14 @@ export function teamCapacity(plan: CapacityPlan, appointments: readonly Capacity
 				.map((slot) => ({ start: Math.max(slot.start, start), end: Math.min(slot.end, end) }));
 			const planned = Math.round(busy.reduce((sum, b) => sum + b.end - b.start, 0) / minute);
 			const { overlap, ranges } = union(busy);
-			const windows = day.absence === 'none' ? person.windows.filter((w) => w.weekday === i + 1) : [];
+			const windows =
+				day.absence === 'none' || day.blockedHalf ? person.windows.filter((w) => w.weekday === i + 1) : [];
 			// Choose the narrower span if a clock repeats. A nonexistent time advances to the spring boundary.
 			const shifts = windows
-				.map((w) => ({ start: local.boundary(w.startMinute, true), end: local.boundary(w.endMinute, false) }))
+				.map((w) => ({
+					start: local.boundary(day.blockedHalf === 'am' ? Math.max(720, w.startMinute) : w.startMinute, true),
+					end: local.boundary(day.blockedHalf === 'pm' ? Math.min(720, w.endMinute) : w.endMinute, false),
+				}))
 				.filter((w) => w.start < w.end);
 			const free = union(shifts).ranges.flatMap((slot) => gaps(slot, ranges));
 			return { ...day, planned, busy, free, overlap, confirmed: shifts.length > 0 };

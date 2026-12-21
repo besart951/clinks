@@ -63,6 +63,15 @@ export async function projectWeek(
 		.where('userId', 'in', ids)
 		.execute();
 	return asTenantSystem(tx, scope, async (tx) => {
+		const vacations = await tx
+			.selectFrom('vacation_requests')
+			.select(['userId', 'startsOn', 'endsOn', 'startsPm', 'endsAm'])
+			.where('tenantId', '=', tenantId)
+			.where('userId', 'in', ids)
+			.where('status', '=', 'approved')
+			.where('startsOn', '<=', end)
+			.where('endsOn', '>=', weekStart)
+			.execute();
 		const days = await tx
 			.selectFrom('work_time_days')
 			.select(['userId', 'date', 'kind', 'half'])
@@ -94,6 +103,7 @@ export async function projectWeek(
 				days: dutyDays(weekStart, {
 					fallback,
 					days: days.filter(mine),
+					vacations: vacations.filter(mine),
 					accounts: accounts.filter(mine),
 					targets: targets.filter(mine),
 				}),

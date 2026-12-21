@@ -246,6 +246,14 @@
         "de-CH": "Der Einsatz oder die Verfügbarkeit hat sich geändert. Lade die Vorschläge neu.",
         "en-US": "The visit or availability has changed. Reload the suggestions."
       },
+      "error.ws.vacation.empty": {
+        "de-CH": "Wähle einen Zeitraum mit mindestens einem Arbeitstag innerhalb der Anstellung und höchstens 366 Kalendertagen.",
+        "en-US": "Choose a period of up to 366 calendar days with at least one working day within employment."
+      },
+      "error.ws.vacation.occupied": {
+        "de-CH": "Für diesen Zeitraum sind bereits Arbeitszeiten, Abwesenheiten oder Ferienanträge erfasst.",
+        "en-US": "This period already contains work, absences or vacation requests."
+      },
       "error.ws.time.week_locked": {
         "de-CH": "Diese Woche ist eingereicht. Zum Ändern zuerst zurückziehen oder zurückgeben lassen.",
         "en-US": "This week is handed in. Withdraw it or have it handed back to change it."
@@ -425,6 +433,294 @@
       "ui.ws.module.planner": {
         "de-CH": "Aufgaben",
         "en-US": "Tasks"
+      },
+      "ui.ws.vacation.title": {
+        "de-CH": "Ferien",
+        "en-US": "Vacations"
+      },
+      "ui.ws.vacation.plan": {
+        "de-CH": "Ferienplan",
+        "en-US": "Vacation planner"
+      },
+      "ui.ws.vacation.overview": {
+        "de-CH": "Übersicht",
+        "en-US": "Overview"
+      },
+      "ui.ws.vacation.month": {
+        "de-CH": "Monat",
+        "en-US": "Month"
+      },
+      "ui.ws.vacation.year": {
+        "de-CH": "Jahr",
+        "en-US": "Year"
+      },
+      "ui.ws.vacation.prev": {
+        "de-CH": "Zurück",
+        "en-US": "Previous"
+      },
+      "ui.ws.vacation.next": {
+        "de-CH": "Weiter",
+        "en-US": "Next"
+      },
+      "ui.ws.vacation.person": {
+        "de-CH": "Mitarbeitende",
+        "en-US": "Employee"
+      },
+      "ui.ws.vacation.entry": {
+        "de-CH": "Eintritt",
+        "en-US": "Start date"
+      },
+      "ui.ws.vacation.exit": {
+        "de-CH": "Austritt",
+        "en-US": "End date"
+      },
+      "ui.ws.vacation.annual": {
+        "de-CH": "Jahresanspruch",
+        "en-US": "Annual allowance"
+      },
+      "ui.ws.vacation.grant": {
+        "de-CH": "Anteilig",
+        "en-US": "Prorated"
+      },
+      "ui.ws.vacation.carry": {
+        "de-CH": "Übertrag",
+        "en-US": "Carryover"
+      },
+      "ui.ws.vacation.taken": {
+        "de-CH": "Bezogen",
+        "en-US": "Taken"
+      },
+      "ui.ws.vacation.planned": {
+        "de-CH": "Geplant",
+        "en-US": "Planned"
+      },
+      "ui.ws.vacation.left": {
+        "de-CH": "Rest",
+        "en-US": "Remaining"
+      },
+      "ui.ws.vacation.asof": {
+        "de-CH": "Stand",
+        "en-US": "As of"
+      },
+      "ui.ws.vacation.details": {
+        "de-CH": "Ferienbezüge",
+        "en-US": "Vacation days"
+      },
+      "ui.ws.vacation.search": {
+        "de-CH": "Person suchen",
+        "en-US": "Search employees"
+      },
+      "ui.ws.vacation.all": {
+        "de-CH": "Alle Abteilungen",
+        "en-US": "All departments"
+      },
+      "ui.ws.vacation.department": {
+        "de-CH": "Abteilung",
+        "en-US": "Department"
+      },
+      "ui.ws.vacation.excel": {
+        "de-CH": "Excel-Export",
+        "en-US": "Export to Excel"
+      },
+      "ui.ws.vacation.new": {
+        "de-CH": "Ferien eintragen",
+        "en-US": "Record vacation"
+      },
+      "ui.ws.vacation.request": {
+        "de-CH": "Ferien beantragen",
+        "en-US": "Request vacation"
+      },
+      "ui.ws.vacation.from": {
+        "de-CH": "Von",
+        "en-US": "From"
+      },
+      "ui.ws.vacation.until": {
+        "de-CH": "Bis",
+        "en-US": "To"
+      },
+      "ui.ws.vacation.am": {
+        "de-CH": "Vormittag",
+        "en-US": "Morning"
+      },
+      "ui.ws.vacation.pm": {
+        "de-CH": "Nachmittag",
+        "en-US": "Afternoon"
+      },
+      "ui.ws.vacation.full": {
+        "de-CH": "Ganzer Tag",
+        "en-US": "Full day"
+      },
+      "ui.ws.vacation.half": {
+        "de-CH": "Halber Tag",
+        "en-US": "Half day"
+      },
+      "ui.ws.vacation.starts_pm": {
+        "de-CH": "Ab Mittag",
+        "en-US": "From noon"
+      },
+      "ui.ws.vacation.ends_am": {
+        "de-CH": "Bis Mittag",
+        "en-US": "Until noon"
+      },
+      "ui.ws.vacation.note": {
+        "de-CH": "Bemerkung (optional)",
+        "en-US": "Note (optional)"
+      },
+      "ui.ws.vacation.reason": {
+        "de-CH": "Begründung",
+        "en-US": "Reason"
+      },
+      "ui.ws.vacation.preview": {
+        "de-CH": "{days} Tage · danach {left} Tage übrig",
+        "en-US": "{days} days · {left} days remaining"
+      },
+      "ui.ws.vacation.withdraw": {
+        "de-CH": "Zurückziehen",
+        "en-US": "Withdraw"
+      },
+      "ui.ws.vacation.reject": {
+        "de-CH": "Ablehnen",
+        "en-US": "Reject"
+      },
+      "ui.ws.vacation.cancel": {
+        "de-CH": "Ferien stornieren",
+        "en-US": "Cancel vacation"
+      },
+      "ui.ws.vacation.approve": {
+        "de-CH": "Bewilligen",
+        "en-US": "Approve"
+      },
+      "ui.ws.vacation.confirm": {
+        "de-CH": "Trotzdem bewilligen",
+        "en-US": "Approve anyway"
+      },
+      "ui.ws.vacation.conflicts": {
+        "de-CH": "Bestehende Termine oder Einsätze im Zeitraum ({count}) bleiben bestehen. Bitte die Planung prüfen.",
+        "en-US": "Existing appointments or visits in this period ({count}) will stay in place. Please check the schedule."
+      },
+      "ui.ws.vacation.pending": {
+        "de-CH": "Beantragt",
+        "en-US": "Pending"
+      },
+      "ui.ws.vacation.approved": {
+        "de-CH": "Bewilligt",
+        "en-US": "Approved"
+      },
+      "ui.ws.vacation.withdrawn": {
+        "de-CH": "Zurückgezogen",
+        "en-US": "Withdrawn"
+      },
+      "ui.ws.vacation.rejected": {
+        "de-CH": "Abgelehnt",
+        "en-US": "Rejected"
+      },
+      "ui.ws.vacation.cancelled": {
+        "de-CH": "Storniert",
+        "en-US": "Cancelled"
+      },
+      "ui.ws.vacation.notice_pending": {
+        "de-CH": "Ein Ferienantrag wartet auf Prüfung.",
+        "en-US": "A vacation request is waiting for review."
+      },
+      "ui.ws.vacation.notice_approved": {
+        "de-CH": "Deine Ferien wurden bewilligt.",
+        "en-US": "Your vacation has been approved."
+      },
+      "ui.ws.vacation.notice_withdrawn": {
+        "de-CH": "Ein Ferienantrag wurde zurückgezogen.",
+        "en-US": "A vacation request has been withdrawn."
+      },
+      "ui.ws.vacation.notice_rejected": {
+        "de-CH": "Dein Ferienantrag wurde abgelehnt.",
+        "en-US": "Your vacation request has been declined."
+      },
+      "ui.ws.vacation.notice_cancelled": {
+        "de-CH": "Deine Ferien wurden storniert.",
+        "en-US": "Your vacation was cancelled."
+      },
+      "ui.ws.vacation.none": {
+        "de-CH": "Keine Ferien in diesem Jahr.",
+        "en-US": "No vacation this year."
+      },
+      "ui.ws.vacation.no_people": {
+        "de-CH": "Keine Personen gefunden.",
+        "en-US": "No matching employees."
+      },
+      "ui.ws.vacation.account": {
+        "de-CH": "Ferienkonto bearbeiten",
+        "en-US": "Edit vacation account"
+      },
+      "ui.ws.vacation.transfer": {
+        "de-CH": "Rest aus {year} übernehmen ({days} Tage)",
+        "en-US": "Use remaining balance from {year} ({days} days)"
+      },
+      "ui.ws.vacation.negative": {
+        "de-CH": "Ferienanspruch überschritten",
+        "en-US": "Allowance exceeded"
+      },
+      "ui.ws.vacation.incomplete": {
+        "de-CH": "Eintritt oder Arbeitskanton fehlt",
+        "en-US": "Missing start date or work canton"
+      },
+      "ui.ws.vacation.absent": {
+        "de-CH": "Abwesend",
+        "en-US": "Away"
+      },
+      "ui.ws.vacation.next_leave": {
+        "de-CH": "Nächste Ferien",
+        "en-US": "Next vacation"
+      },
+      "ui.ws.vacation.history": {
+        "de-CH": "Zeiträume und Anträge",
+        "en-US": "Periods and requests"
+      },
+      "ui.ws.vacation.hint": {
+        "de-CH": "Hinweis",
+        "en-US": "Note"
+      },
+      "ui.ws.vacation.legacy": {
+        "de-CH": "Erfasst",
+        "en-US": "Recorded"
+      },
+      "ui.ws.vacation.close": {
+        "de-CH": "Schliessen",
+        "en-US": "Close"
+      },
+      "ui.ws.vacation.previous": {
+        "de-CH": "Vorjahr",
+        "en-US": "Previous year"
+      },
+      "ui.ws.vacation.following": {
+        "de-CH": "Folgejahr",
+        "en-US": "Next year"
+      },
+      "ui.ws.vacation.saved": {
+        "de-CH": "Ferien aktualisiert",
+        "en-US": "Vacation updated"
+      },
+      "ui.ws.vacation.queued": {
+        "de-CH": "Antrag erfasst",
+        "en-US": "Request recorded"
+      },
+      "ui.ws.vacation.open": {
+        "de-CH": "Offene Anträge",
+        "en-US": "Pending requests"
+      },
+      "ui.ws.vacation.day": {
+        "de-CH": "Datum",
+        "en-US": "Date"
+      },
+      "ui.ws.vacation.days": {
+        "de-CH": "Tage",
+        "en-US": "Days"
+      },
+      "ui.ws.vacation.status": {
+        "de-CH": "Status",
+        "en-US": "Status"
+      },
+      "ui.ws.vacation.employment": {
+        "de-CH": "Der Austritt muss am oder nach dem Eintritt liegen.",
+        "en-US": "The end date must be on or after the start date."
       },
       "ui.ws.time.title": {
         "de-CH": "Zeiterfassung",

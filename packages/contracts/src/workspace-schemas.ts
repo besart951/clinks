@@ -1,3 +1,4 @@
+import { vacationRow } from './vacations.ts';
 import { klvCategories } from '@clinks/domain/care-services';
 import { careGoalStatuses, medicationHandlings, vitalFields } from '@clinks/domain/care-record';
 import { swissCantons } from '@clinks/domain/swiss-holidays';
@@ -207,15 +208,20 @@ export const workspaceSchemas = {
 		validFrom: date,
 		weeklyTargetMinutes: z.int().min(1).max(3600),
 	}),
-	work_time_accounts: z.object({
-		userId: id,
-		year: z.int().min(2000).max(2100),
-		vacationTenths: z.int().min(0).max(3650),
-		carryoverVacationTenths: z.int().min(-3650).max(3650),
-		carryoverMinutes: z.int().min(-100_000).max(100_000),
-		startsOn: date.nullable(),
-		canton: z.enum(swissCantons).nullable(),
-	}),
+	vacation_requests: vacationRow,
+	work_time_accounts: z
+		.object({
+			employedFrom: date.nullish(),
+			employedUntil: date.nullish(),
+			userId: id,
+			year: z.int().min(2000).max(2100),
+			vacationTenths: z.int().min(0).max(3650),
+			carryoverVacationTenths: z.int().min(-3650).max(3650),
+			carryoverMinutes: z.int().min(-100_000).max(100_000),
+			startsOn: date.nullable(),
+			canton: z.enum(swissCantons).nullable(),
+		})
+		.refine((a) => !a.employedFrom || !a.employedUntil || a.employedFrom <= a.employedUntil),
 	care_orders: z
 		.object({
 			partyId: id,
