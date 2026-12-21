@@ -31,10 +31,25 @@ export interface GridColumn {
 }
 
 /** What the page does with the grid's appointments, and how it names and colours them. */
+export interface GridPreview {
+	appointment: Appointment;
+	minutes: number;
+	target: number;
+	label: string;
+	placement: import('@clinks/domain/tour-slots').Placement | null;
+}
 export interface GridHandlers {
+	arrival?(appointment: Appointment): Appointment['arrivalWindow'];
+	preview?(appointment: Appointment, minutes: number, userId: UserId): GridPreview | null;
 	open(appointment: Appointment): void;
 	create(date: CalendarDate, minutes: number, assigneeId: UserId | null | undefined): void;
-	drop(appointment: Appointment, date: CalendarDate, minutes: number, assigneeId: UserId | null | undefined): void;
+	drop(
+		appointment: Appointment,
+		date: CalendarDate,
+		minutes: number,
+		assigneeId: UserId | null | undefined,
+		preview?: GridPreview | null,
+	): void;
 	/** New start and end after dragging the top or bottom edge of an appointment. */
 	resize(appointment: Appointment, times: { start: string; end: string }): void;
 	label?(appointment: Appointment): string;

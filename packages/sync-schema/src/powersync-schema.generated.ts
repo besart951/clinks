@@ -802,6 +802,8 @@ export const spitex_visit_needs = new Table(
 		created_at: column.text,
 		updated_at: column.text,
 		party_id: column.text,
+		service: column.text,
+		retired: column.integer,
 		title: column.text,
 		notes: column.text,
 		starts_on: column.text,

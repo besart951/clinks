@@ -39,6 +39,8 @@
 		return [frequency, need.weekdays.map((day) => dayLabel(day)).join(', ')].join(' · ');
 	}
 
+	import TourEditor from './TourEditor.svelte';
+	let tour = $state(false);
 	let editing = $state(false);
 	let existing = $state.raw<VisitNeed | null>(null);
 	let busy = $state(false);
@@ -78,7 +80,7 @@
 			const saved = await workspace.run(
 				async () => {
 					if (!repeating) return workspace.api.appointments.create(openVisit(details, startsOn, null));
-					const fields = { ...details, ...$state.snapshot(period) };
+					const fields = { ...details, service: existing?.service ?? null, ...$state.snapshot(period) };
 					return existing
 						? workspace.api.visitNeeds.update(existing.id, existing.revision, fields)
 						: workspace.api.visitNeeds.create(fields);
@@ -92,9 +94,13 @@
 	}
 </script>
 
+{#if tour}<TourEditor {partyId} from={today()} source={{ needs }} close={() => (tour = false)} />{/if}
 <section class="bg-card min-w-0 space-y-3 rounded-xl border p-3" aria-labelledby="visit-needs-title">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 id="visit-needs-title" class="font-heading font-medium">{workspace.t('ui.ws.spitex.planning')}</h2>
+		{#if canRepeat && !editing && needs.some((n) => n.endsOn >= today())}
+			<Button size="sm" variant="outline" onclick={() => (tour = true)}>{workspace.t('ui.ws.tour.plan')}</Button>
+		{/if}
 		{#if canPlan && !editing}<Button size="sm" variant="outline" onclick={() => start(null)}>
 				{workspace.t('ui.ws.spitex.create_need')}
 			</Button>{/if}

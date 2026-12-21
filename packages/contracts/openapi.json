@@ -16139,6 +16139,761 @@
 				}
 			}
 		},
+		"/spitex/tour/slots": {
+			"get": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "date"
+						},
+						"required": true,
+						"name": "date",
+						"in": "query"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"date": {
+											"type": "string",
+											"format": "date"
+										},
+										"timeZone": {
+											"type": "string"
+										},
+										"people": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"userId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"free": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"start": {
+																	"type": "number"
+																},
+																"end": {
+																	"type": "number"
+																}
+															},
+															"required": [
+																"start",
+																"end"
+															]
+														}
+													}
+												},
+												"required": [
+													"userId",
+													"free"
+												]
+											}
+										}
+									},
+									"required": [
+										"date",
+										"timeZone",
+										"people"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/spitex/tour/assign": {
+			"post": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"date": {
+										"type": "string",
+										"format": "date"
+									},
+									"target": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 1439
+									},
+									"expected": {
+										"type": "object",
+										"properties": {
+											"visitId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											},
+											"userId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"minutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 1439
+											},
+											"start": {
+												"type": "string",
+												"format": "date-time"
+											},
+											"end": {
+												"type": "string",
+												"format": "date-time"
+											},
+											"outside": {
+												"type": "boolean"
+											}
+										},
+										"required": [
+											"visitId",
+											"revision",
+											"userId",
+											"minutes",
+											"start",
+											"end",
+											"outside"
+										]
+									},
+									"confirmed": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"date",
+									"target",
+									"expected",
+									"confirmed"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"visitId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										},
+										"userId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"minutes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 1439
+										},
+										"start": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"end": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"outside": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"visitId",
+										"revision",
+										"userId",
+										"minutes",
+										"start",
+										"end",
+										"outside"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/spitex/tour/plan": {
+			"post": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"partyId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"from": {
+										"type": "string",
+										"format": "date"
+									},
+									"changes": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"id": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"revision": {
+													"type": "integer",
+													"minimum": 0
+												},
+												"single": {
+													"type": "boolean"
+												},
+												"values": {
+													"type": [
+														"object",
+														"null"
+													],
+													"properties": {
+														"title": {
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														"notes": {
+															"type": "string",
+															"maxLength": 4000
+														},
+														"service": {
+															"type": [
+																"string",
+																"null"
+															],
+															"enum": [
+																"assessment",
+																"treatment_care",
+																"basic_care",
+																"housekeeping",
+																"support",
+																null
+															]
+														},
+														"startsOn": {
+															"type": "string",
+															"format": "date"
+														},
+														"endsOn": {
+															"type": "string",
+															"format": "date"
+														},
+														"weekdays": {
+															"type": "array",
+															"items": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 7
+															},
+															"maxItems": 7
+														},
+														"intervalDays": {
+															"type": [
+																"integer",
+																"null"
+															],
+															"exclusiveMinimum": 0,
+															"maximum": 32767
+														},
+														"intervalWeeks": {
+															"type": [
+																"integer",
+																"null"
+															],
+															"exclusiveMinimum": 0,
+															"maximum": 32767
+														},
+														"startTime": {
+															"type": "string",
+															"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+														},
+														"durationMinutes": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 1440
+														},
+														"arrivalWindow": {
+															"type": [
+																"object",
+																"null"
+															],
+															"properties": {
+																"from": {
+																	"type": "string",
+																	"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																},
+																"to": {
+																	"type": "string",
+																	"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																}
+															},
+															"required": [
+																"from",
+																"to"
+															]
+														}
+													},
+													"required": [
+														"title",
+														"notes",
+														"service",
+														"startsOn",
+														"endsOn",
+														"weekdays",
+														"intervalDays",
+														"intervalWeeks",
+														"startTime",
+														"durationMinutes",
+														"arrivalWindow"
+													]
+												}
+											},
+											"required": [
+												"id",
+												"revision",
+												"single",
+												"values"
+											]
+										},
+										"minItems": 1,
+										"maxItems": 50
+									},
+									"token": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								},
+								"required": [
+									"partyId",
+									"from",
+									"changes",
+									"token"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"created": {
+											"type": "number"
+										},
+										"updated": {
+											"type": "number"
+										},
+										"removed": {
+											"type": "number"
+										},
+										"protected": {
+											"type": "number"
+										},
+										"token": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"created",
+										"updated",
+										"removed",
+										"protected",
+										"token"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/media/{scope}/assets/{assetId}/versions/{id}": {
 			"get": {
 				"tags": [

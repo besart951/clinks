@@ -12294,6 +12294,106 @@
         "de-CH": "Breite der offenen Einsätze anpassen",
         "en-US": "Resize unassigned visits"
       },
+      "ui.ws.tour.edit": {
+        "de-CH": "Behandlungsplan von {name} bearbeiten",
+        "en-US": "Edit treatment plan for {name}"
+      },
+      "ui.ws.tour.minutes": {
+        "de-CH": "{count} Min.",
+        "en-US": "{count} min"
+      },
+      "ui.ws.tour.unavailable": {
+        "de-CH": "Keine aktuellen Verfügbarkeiten. Bitte Verbindung prüfen.",
+        "en-US": "Availability unavailable. Check your connection."
+      },
+      "ui.ws.tour.target": {
+        "de-CH": "Gewünschter Beginn",
+        "en-US": "Preferred start"
+      },
+      "ui.ws.tour.outside": {
+        "de-CH": "Im Ankunftsfenster ist kein Platz. Diesen Einsatz ausserhalb des Fensters zuweisen?",
+        "en-US": "No space within the arrival window. Assign this visit outside the window?"
+      },
+      "ui.ws.tour.confirm": {
+        "de-CH": "Ausserhalb zuweisen",
+        "en-US": "Assign outside window"
+      },
+      "ui.ws.tour.retry": {
+        "de-CH": "Erneut laden",
+        "en-US": "Reload"
+      },
+      "ui.ws.tour.none": {
+        "de-CH": "Keine Leistung ausgewählt",
+        "en-US": "No service selected"
+      },
+      "ui.ws.tour.window": {
+        "de-CH": "Ankunftsfenster",
+        "en-US": "Arrival window"
+      },
+      "ui.ws.tour.plan": {
+        "de-CH": "Behandlungsplan",
+        "en-US": "Treatment plan"
+      },
+      "ui.ws.tour.from": {
+        "de-CH": "Ab {date} ändern sich nur offene Einsätze. Zugewiesene und einzeln bearbeitete Termine bleiben bestehen.",
+        "en-US": "Only open visits from {date} will change. Assigned and individually edited visits stay in place."
+      },
+      "ui.ws.tour.preview": {
+        "de-CH": "Änderungen prüfen",
+        "en-US": "Review changes"
+      },
+      "ui.ws.tour.created": {
+        "de-CH": "Neue Einsätze",
+        "en-US": "New visits"
+      },
+      "ui.ws.tour.updated": {
+        "de-CH": "Geänderte Einsätze",
+        "en-US": "Updated visits"
+      },
+      "ui.ws.tour.removed": {
+        "de-CH": "Entfernte Einsätze",
+        "en-US": "Removed visits"
+      },
+      "ui.ws.tour.protected": {
+        "de-CH": "Geschützte Einsätze, unverändert",
+        "en-US": "Protected visits, unchanged"
+      },
+      "ui.ws.tour.single": {
+        "de-CH": "Einzeleinsatz {count}",
+        "en-US": "Single visit {count}"
+      },
+      "ui.ws.tour.series": {
+        "de-CH": "Serie {count}",
+        "en-US": "Series {count}"
+      },
+      "ui.ws.tour.copy": {
+        "de-CH": "Als Serie kopieren",
+        "en-US": "Copy as series"
+      },
+      "ui.ws.tour.remove": {
+        "de-CH": "Entfernen",
+        "en-US": "Remove"
+      },
+      "ui.ws.tour.removing": {
+        "de-CH": "Zur Entfernung vorgemerkt",
+        "en-US": "Marked for removal"
+      },
+      "ui.ws.tour.add": {
+        "de-CH": "Einsatz hinzufügen",
+        "en-US": "Add visit"
+      },
+      "ui.ws.tour.invalid": {
+        "de-CH": "Bitte Tätigkeit, Wochentage und Zeiten prüfen. Der Beginn muss im Ankunftsfenster liegen.",
+        "en-US": "Check the activity, weekdays and times. The start must be within the arrival window."
+      },
+      "ui.ws.tour.apply": {
+        "de-CH": "Änderungen speichern",
+        "en-US": "Save changes"
+      },
+      "ui.ws.tour.back": {
+        "de-CH": "Weiter bearbeiten",
+        "en-US": "Continue editing"
+      },
       "ui.ws.spitex.assign": {
         "de-CH": "Zuweisen",
         "en-US": "Assign"

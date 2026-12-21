@@ -13,9 +13,21 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   Aufgaben-Board ohne Zeitraum).
 - **Filter als Chips**: Termine · Aufgaben, Nur meine, Terminarten, Personen, auf dem Board «Abgesagte». Auf dem
   Board wählen die Typ-Chips einen Typ.
-- **Ankunftsfenster als Orientierung**: Beim Ziehen eines Einsatzes zeigt das Raster das Ankunftsfenster der
-  Klientin. Der Einsatz landet dort, wo er losgelassen wird; liegt er ausserhalb, sagen das die Vorschau (amber, mit
-  «ausserhalb») und danach die Meldung. «Zuweisen» und «Automatisch einteilen» schlagen zuerst Zeiten im Fenster vor.
+- **Behandlungsplan** im Tourenplan. Der Stift auf der Klientenkarte öffnet die einzelnen Einsätze und laufenden Serien.
+  Pro Tätigkeit lassen sich Wochentage, Rhythmus, Dauer, Beginn, Ankunftsfenster, Leistung und Notizen festlegen.
+  Für mehrere Einsätze pro Tag eine weitere Tätigkeit hinzufügen. Vor dem Speichern zeigt die Vorschau die Änderungen
+  ab dem ausgewählten Tag, frühestens ab heute. Zugewiesene, separat geänderte, abgerechnete und erledigte
+  Serientermine bleiben bestehen. Die Kontaktdaten sind über «Weitere Aktionen» erreichbar.
+- **Zuweisen** über den Griff beim Namen wählt den zeitlich nächsten offenen Einsatz der Person. Der Griff an
+  einer einzelnen Tätigkeit und das Ziehen aus der offenen Zeile legen die Tätigkeit direkt fest. Die Vorschau
+  zeigt den nächsten freien Beginn im Ankunftsfenster, einschliesslich der Endzeit des Fensters. Für den ganzen
+  Einsatz muss Platz sein. Ohne Fenster zählt die Ablagezeit. Bei gleicher Distanz entscheiden der geplante
+  Beginn und danach die frühere Zeit. Orange Vorschläge ausserhalb des Fensters erfordern eine Bestätigung.
+  Ohne freien Platz bleibt der Einsatz offen. Auf dem Handy und per Tastatur führt «Zuweisen» zur gleichen Auswahl.
+  Bereits zugeteilte Einsätze lassen sich weiterhin mit Hinweis frei verschieben.
+- **Verfügbarkeit** berücksichtigt hinterlegte Arbeitsfenster, Abwesenheiten, bestehende Termine und reservierte
+  Buchungszeiten. Ohne bestätigten Wochenplan ist eine manuelle Zuteilung ganztags möglich. Für Vorschau,
+  Zuteilung und Serienänderungen braucht es eine Verbindung zum Server. Er prüft die Verfügbarkeit beim Speichern erneut.
 - **Eine Primäraktion** je Ansicht (Neuer Termin, im Tourenplan Neuer Einsatz, auf dem Aufgaben-Board Neue Aufgabe);
   Online-Buchungen, die andere Art «Neu» und der Druck der eigenen Einsätze liegen im «⋯» daneben.
 

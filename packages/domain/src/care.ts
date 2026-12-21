@@ -53,6 +53,8 @@ export interface CareContact {
 
 /** A bounded planning period for a recurring client activity. Visits retain their own snapshot. */
 export type VisitNeed = TenantOwned<SeriesId> & {
+	service?: import('./appointments.ts').SpitexService | null;
+	retired?: boolean;
 	partyId: PartyId;
 	title: string;
 	notes: string;

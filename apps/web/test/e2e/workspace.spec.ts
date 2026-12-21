@@ -1297,6 +1297,10 @@ test('moves Spitex visits by drag and drop along the rows and in columns', { tag
 	const planned = daniel.getByRole('button', { name: new RegExp(title) });
 	const before = await planned.count();
 	await dragOnto(page, page.getByTitle(`Ziehen, um «${title}» zuzuweisen`).first(), daniel);
+	const confirm = page.getByRole('button', { name: 'Ausserhalb zuweisen' });
+	await expect(confirm).toBeVisible();
+	await expect(planned).toHaveCount(before);
+	await confirm.click();
 	await expect(planned).toHaveCount(before + 1);
 	await expect(waiting).toHaveCount(listed);
 	await planned.first().dblclick();
@@ -1500,51 +1504,51 @@ test(
 	},
 );
 
-test('shows a client’s arrival window in the plan and drops visits anywhere', { tag: '@spitex' }, async ({ page }) => {
-	await signIn(page);
-	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
-	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
-	await page.goto('/#/spitex');
-	const daniel = page.getByRole('grid', { name: /Daniel Moser/ });
-	const visit = page
-		.getByRole('grid', { name: /Offene Einsätze/ })
-		.getByRole('button')
-		.first();
-	// «08:00–08:30 Laura Egli, Grundpflege · Morgenpflege»: the client's name comes first.
-	const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '').split(', ')[0]!;
-	const band = page.locator('[data-arrival-window]');
-	await expect(band).toHaveCount(0);
-	// Pointing at an open visit in the list or in the plan marks its window in every row of that day.
-	const item = page.getByRole('listitem').filter({ hasText: title }).first();
-	await item.hover();
-	await expect(band.first()).toBeVisible();
-	await page.mouse.move(0, 0);
-	await expect(band).toHaveCount(0);
-	await visit.hover();
-	await expect(band.first()).toBeVisible();
-	await expect(page.locator('[data-arrival-label]').first()).toContainText(/Ankunft \d\d:\d\d–\d\d:\d\d/);
-	await page.mouse.move(0, 0);
-	await expect(band).toHaveCount(0);
-	// Late in the day, well after the window: the window guides and does not bind. While dragging, the window shows
-	// and the preview says it is outside; the visit then starts where it is let go.
-	const row = (await daniel.boundingBox())!;
-	const from = (await visit.boundingBox())!;
-	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 5 });
-	await page.mouse.move(Math.min(row.x + row.width, page.viewportSize()!.width) - 30, row.y + row.height / 2, {
-		steps: 10,
-	});
-	await expect(band.first()).toBeVisible();
-	const preview = daniel.locator('[data-drop-preview]');
-	await expect(preview).toContainText('ausserhalb');
-	const [time] = /\d\d:\d\d/.exec((await preview.textContent())!)!;
-	await page.mouse.up();
-	await expect(daniel.getByRole('button').filter({ hasText: title })).toContainText(`${time} ${title}`);
-	await expect(page.getByText(`«${title} · `, { exact: false }).first()).toContainText(
-		'ausserhalb des Ankunftsfensters',
-	);
-});
+test(
+	'snaps an open visit to the nearest free start inside its arrival window',
+	{ tag: '@spitex' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await page.goto('/#/spitex');
+		const person = page.getByRole('grid', { name: /Besi Morina/ });
+		const visit = page.getByRole('grid', { name: /Offene Einsätze/ }).getByRole('button', { name: /Simon Lüthi/ });
+		// «08:00–08:30 Laura Egli, Grundpflege · Morgenpflege»: the client's name comes first.
+		const title = (await visit.getAttribute('aria-label'))!.replace(/^\S+ /, '').split(', ')[0]!;
+		const band = page.locator('[data-arrival-window]');
+		await expect(band).toHaveCount(0);
+		// Pointing at an open visit in the list or in the plan marks its window in every row of that day.
+		const item = page.getByRole('listitem').filter({ hasText: title }).first();
+		await item.hover();
+		await expect(band.first()).toBeVisible();
+		await page.mouse.move(0, 0);
+		await expect(band).toHaveCount(0);
+		await visit.hover();
+		await expect(band.first()).toBeVisible();
+		await expect(page.locator('[data-arrival-label]').first()).toContainText(/Ankunft \d\d:\d\d–\d\d:\d\d/);
+		await page.mouse.move(0, 0);
+		await expect(band).toHaveCount(0);
+		// Even a late drop snaps to the last available start in the arrival window.
+		const row = (await person.boundingBox())!;
+		const from = (await visit.boundingBox())!;
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 5 });
+		await page.mouse.move(Math.min(row.x + row.width, page.viewportSize()!.width) - 30, row.y + row.height / 2, {
+			steps: 10,
+		});
+		await expect(band.first()).toBeVisible();
+		const preview = person.locator('[data-drop-preview]');
+		await expect(preview).not.toContainText('ausserhalb');
+		await expect(person.locator('[data-tour-preview]')).toContainText(title);
+		const [time] = /\d\d:\d\d/.exec((await preview.textContent())!)!;
+		const window = await page.locator('[data-arrival-label]').first().textContent();
+		expect(window).toContain('–' + time);
+		await page.mouse.up();
+		await expect(person.getByRole('button').filter({ hasText: title })).toContainText(`${time} ${title}`);
+	},
+);
 
 test('hides staff in the Spitex plan and opens a staff member’s page', { tag: '@spitex' }, async ({ page }) => {
 	await signIn(page);
@@ -1885,13 +1889,17 @@ test(
 		await page.goto('/#/spitex');
 		const card = page
 			.getByRole('listitem')
-			.filter({ has: page.getByRole('combobox', { name: 'Zuweisen' }) })
+			.filter({ has: page.getByRole('button', { name: /zuweisen an$/ }) })
 			.first();
-		const edit = card.getByRole('button', { name: /^Angaben von .+ bearbeiten$/ });
+		const edit = card.getByRole('button', { name: /^Behandlungsplan von .+ bearbeiten$/ });
 		await expect(edit).toHaveCSS('opacity', '0');
 		await card.hover();
 		await expect(edit).toHaveCSS('opacity', '1');
 		await edit.click();
+		await expect(page.getByRole('dialog', { name: /Behandlungsplan/ })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await card.getByRole('button', { name: 'Weitere Aktionen' }).click();
+		await page.getByRole('menuitem', { name: /Angaben von .+ bearbeiten/ }).click();
 		const sheet = page.getByRole('dialog', { name: 'Kontakt bearbeiten' });
 		if (!(await sheet.getByLabel('Telefon').isVisible())) await addContactField(page, 'Telefon');
 		await sheet.getByLabel('Telefon').fill('+41 32 555 66 77');

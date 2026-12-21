@@ -123,13 +123,13 @@ export class GridScale {
 	}
 
 	/** The minute of the day under the pointer, snapped to the step (unbounded, for resizing). */
-	snapped(event: MouseEvent, track: HTMLElement) {
-		return dayStartMinutes + Math.round(this.#along(event, track) / this.pixelsPerMinute / gridStep) * gridStep;
+	snapped(event: MouseEvent, track: HTMLElement, step = gridStep) {
+		return dayStartMinutes + Math.round(this.#along(event, track) / this.pixelsPerMinute / step) * step;
 	}
 
 	/** The start under the pointer for a new or dropped appointment, kept inside the day. */
-	minutesAt(event: MouseEvent, track: HTMLElement) {
-		return Math.max(dayStartMinutes, Math.min(dayEndMinutes - gridStep, this.snapped(event, track)));
+	minutesAt(event: MouseEvent, track: HTMLElement, step = gridStep) {
+		return Math.max(dayStartMinutes, Math.min(dayEndMinutes - step, this.snapped(event, track, step)));
 	}
 
 	/**

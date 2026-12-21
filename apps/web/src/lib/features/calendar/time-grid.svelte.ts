@@ -14,6 +14,7 @@ import type { Preferences } from '../../platform/types.ts';
  */
 export class GridSelection {
 	selectedId = $state<string | null>(null);
+	group = $state.raw<Appointment[] | null>(null);
 	dragging = $state<Appointment | null>(null);
 	focus = $state<Appointment | null>(null);
 }
@@ -90,11 +91,17 @@ export class TimeGridModel {
 		return this.view.density ?? 'standard';
 	}
 
+	readonly suggested = $derived.by(() => {
+		const { dragging } = this.selection;
+		if (!dragging || !this.hover || !this.handlers.preview) return null;
+		const userId = this.columns.find((c) => c.key === this.hover?.key)?.assigneeId;
+		return userId ? this.handlers.preview(dragging, this.hover.minutes, userId) : null;
+	});
 	/** Whose arrival window shows: the one being dragged, else the one pointed at here or in a list. */
 	readonly arrival = $derived.by(() => {
-		const windowed = this.selection.dragging ?? this.selection.focus ?? this.pointed;
+		const windowed = this.suggested?.appointment ?? this.selection.dragging ?? this.selection.focus ?? this.pointed;
 		if (!windowed?.arrivalWindow) return null;
-		const { from, to } = windowed.arrivalWindow;
+		const { from, to } = this.handlers.arrival?.(windowed) ?? windowed.arrivalWindow;
 		return {
 			date: toCalendarDate(windowed.start),
 			from: timeToMinutes(from),
@@ -108,11 +115,9 @@ export class TimeGridModel {
 		if (!arrival) return null;
 		return this.hover?.key ?? this.columns.find((column) => column.date === arrival.date)?.key ?? null;
 	});
-	/**
-	 * Whether a drop would start the dragged visit outside its arrival window. The window guides and does not bind: the
-	 * visit still lands where it is let go, and the preview says it is outside.
-	 */
+	/** New assignments use the suggested start. Manual moves keep the pointer time. */
 	readonly outside = $derived.by(() => {
+		if (this.suggested) return !!this.suggested.placement?.outside;
 		const { arrival, hover } = this;
 		return (
 			!!this.selection.dragging && !!arrival && !!hover && (hover.minutes < arrival.from || hover.minutes > arrival.to)
@@ -155,11 +160,13 @@ export class TimeGridModel {
 	dragStart(event: DragEvent, appointment: Appointment) {
 		this.peek = null;
 		this.pointed = null;
+		this.selection.group = null;
 		this.selection.dragging = appointment;
 		event.dataTransfer?.setData('text/plain', appointment.id);
 	}
 
 	dragEnd() {
+		this.selection.group = null;
 		this.selection.dragging = null;
 		this.hover = null;
 	}
@@ -167,7 +174,14 @@ export class TimeGridModel {
 	dragOver(event: DragEvent, column: GridColumn) {
 		if (!this.selection.dragging) return;
 		event.preventDefault();
-		this.hover = { key: column.key, minutes: this.scale.minutesAt(event, event.currentTarget as HTMLElement) };
+		this.hover = {
+			key: column.key,
+			minutes: this.scale.minutesAt(
+				event,
+				event.currentTarget as HTMLElement,
+				this.handlers.preview && !this.selection.dragging.assigneeId ? 5 : undefined,
+			),
+		};
 	}
 
 	drop(event: DragEvent, column: GridColumn) {
@@ -179,6 +193,7 @@ export class TimeGridModel {
 				column.date,
 				this.scale.minutesAt(event, event.currentTarget as HTMLElement),
 				column.assigneeId,
+				this.hover?.key === column.key ? this.suggested : null,
 			);
 		this.dragEnd();
 	}

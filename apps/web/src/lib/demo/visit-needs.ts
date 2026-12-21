@@ -9,6 +9,15 @@ import { stamp, type WorkspaceCache } from '../data/database.ts';
 export function generateVisits(db: WorkspaceCache, need: VisitNeed) {
 	const appointments = db.table('appointments');
 	for (const day of visitNeedDays(need)) {
-		appointments.push(stamp<Appointment>({ id: newId(), tenantId: need.tenantId, ...openVisit(need, day, need.id) }));
+		appointments.push(
+			stamp<Appointment>({
+				id: newId(),
+				tenantId: need.tenantId,
+				...openVisit(need, day, need.id),
+				originalDay: day,
+				generatedRevision: 1,
+				service: need.service ?? null,
+			}),
+		);
 	}
 }

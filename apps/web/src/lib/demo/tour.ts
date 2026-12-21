@@ -1,0 +1,181 @@
+import { newId, type SeriesId } from '@clinks/domain/ids';
+import { planDelta, visitTimes } from '@clinks/domain/tour-changes';
+import { tourDay, findPlacement, selectable } from '@clinks/domain/tour-slots';
+import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
+import { startOfWeek } from '@clinks/domain/dates';
+import { shiftDate } from '@clinks/domain/swiss-holidays';
+import { planCommand } from '@clinks/contracts/tour';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { VisitNeed } from '@clinks/domain/care';
+import type { CapacityPlan } from '@clinks/domain/spitex-capacity';
+import { stamp, type WorkspaceCache } from '../data/database.ts';
+import { appendAudit, type RequestContext } from '../data/repository.ts';
+import type { CapacityRepository } from '../data/spitex-capacity.ts';
+import type { DemoBookingStore } from './booking-state.ts';
+import { allowedCaller, mockError } from './repository.ts';
+import { MockPlanNotices } from './plan-notices.ts';
+
+export function demoTour(
+	db: WorkspaceCache,
+	ctx: RequestContext,
+	bookings: DemoBookingStore,
+	week: (date: string) => CapacityPlan,
+): Pick<CapacityRepository, 'slots' | 'place' | 'revise'> {
+	const conflict = () => mockError(ctx, 'conflict', 'error.conflict');
+	function access(partyId?: string | null, repeat = false) {
+		const { tenantId, actorId } = allowedCaller(ctx, 'calendar.write');
+		if (!ctx.can('calendar.read') || !ctx.booked('spitex') || !ctx.can('spitex.read') || !ctx.can('spitex.write'))
+			throw mockError(ctx, 'forbidden', 'error.forbidden');
+		const zone = db.table('tenants').find((r) => r.id === tenantId)!.timeZone;
+		const party = db.table('parties').find((p) => p.tenantId === tenantId && p.id === partyId);
+		if (partyId) {
+			const facet = db.table('clientFacets').find((r) => r.tenantId === tenantId && r.partyId === partyId);
+			const role = db
+				.table('partyRoles')
+				.find((r) => r.tenantId === tenantId && r.partyId === partyId && r.role === 'client');
+			if (
+				!party ||
+				party.archived ||
+				(!role && !facet) ||
+				!(repeat ? canPlanNeed : canPlanVisit)(facet?.status ?? role?.status)
+			)
+				throw mockError(ctx, 'validation', repeat ? 'error.ws.client_need_inactive' : 'error.ws.client_not_plannable');
+		}
+		return { tenantId, actorId, zone, party };
+	}
+	function day(date: string) {
+		const { tenantId } = access();
+		const plans = [...new Set([startOfWeek(date), startOfWeek(shiftDate(date, 1))])].map(week);
+		const rows = db.table('appointments').filter((r) => r.tenantId === tenantId);
+		return tourDay(date, plans, [...rows, ...bookings.blockedSlots(tenantId, rows)]);
+	}
+	return {
+		slots: (date) => db.request(() => day(date)),
+		place: (cmd) =>
+			db.request(() => {
+				const { tenantId, actorId, zone } = access();
+				const visit = db
+					.table('appointments')
+					.find((v) => v.id === cmd.expected.visitId && v.tenantId === tenantId && v.kind === 'spitex');
+				if (
+					!visit ||
+					visit.revision !== cmd.expected.revision ||
+					!selectable(visit) ||
+					calendarDateIn(visit.start, zone) !== cmd.date
+				)
+					throw conflict();
+				access(visit.partyId);
+				const person = db.table('memberships').find((r) => r.tenantId === tenantId && r.userId === cmd.expected.userId);
+				const result = findPlacement([visit], cmd.target, cmd.expected.userId, day(cmd.date));
+				if (
+					!person ||
+					!result ||
+					result.start !== cmd.expected.start ||
+					result.end !== cmd.expected.end ||
+					result.minutes !== cmd.expected.minutes ||
+					result.outside !== cmd.expected.outside ||
+					(result.outside && !cmd.confirmed)
+				)
+					throw conflict();
+				const before = { ...visit };
+				Object.assign(visit, {
+					assigneeId: person.userId,
+					start: result.start,
+					end: result.end,
+					revision: visit.revision + 1,
+					updatedAt: new Date().toISOString(),
+				});
+				new MockPlanNotices(db, ctx).visitChanged(before, visit);
+				appendAudit(db, {
+					tenantId,
+					actorId,
+					action: 'appointment.updated',
+					target: { id: visit.id, kind: 'appointment', label: visit.title },
+				});
+				return result;
+			}, ['appointments', 'notifications', 'audit']),
+		revise: (cmd) =>
+			db.request(() => {
+				const { from, changes, token } = cmd;
+				const { tenantId, actorId, party, zone } = access(
+					cmd.partyId,
+					changes.some((c) => !c.single),
+				);
+				if (!party || !planCommand.safeParse(cmd).success || from < calendarDateIn(new Date().toISOString(), zone))
+					throw mockError(ctx, 'validation', 'error.validation');
+				const needs = db.table('visitNeeds');
+				for (const c of changes.filter((c) => !c.single)) {
+					const stored = needs.find((r) => r.id === c.id);
+					if (
+						(stored?.revision ?? 0) !== c.revision ||
+						(stored && (stored.tenantId !== tenantId || stored.partyId !== party.id || stored.retired))
+					)
+						throw conflict();
+				}
+				const rows = db.table('appointments');
+				const delta = planDelta(
+					changes,
+					rows.filter((r) => r.tenantId === tenantId && r.partyId === party.id && r.kind === 'spitex'),
+					from,
+					zone,
+					needs,
+				);
+				if (!delta || (token !== null && delta.summary.token !== token)) throw conflict();
+				if (token === null) return delta.summary;
+				const updatedAt = new Date().toISOString();
+				for (const c of changes) {
+					if (c.single) continue;
+					const need = needs.find((n) => n.id === c.id);
+					if (need) Object.assign(need, c.values ?? { retired: true }, { updatedAt, revision: c.revision + 1 });
+					else if (c.values)
+						needs.push(stamp<VisitNeed>({ ...c.values, tenantId, partyId: party.id, id: c.id as SeriesId }));
+				}
+				for (const { change, date, remove, existing } of delta.mutations) {
+					const p = change.values;
+					const revision = (existing?.revision ?? 0) + 1;
+					const meta = {
+						updatedAt,
+						revision,
+						generatedRevision: change.single ? null : revision,
+						planWithdrawn: remove,
+					};
+					if (existing && remove) Object.assign(existing, meta, { status: 'cancelled' });
+					else if (p) {
+						const values = {
+							...visitTimes(p, date, zone),
+							title: p.title,
+							notes: p.notes,
+							arrivalWindow: p.arrivalWindow,
+							service: p.service ?? null,
+							status: change.single && existing?.status === 'confirmed' ? ('confirmed' as const) : ('planned' as const),
+						};
+						if (existing) Object.assign(existing, values, meta);
+						else
+							rows.push(
+								stamp<Appointment>({
+									...values,
+									id: newId(),
+									tenantId,
+									partyId: party.id,
+									originalDay: date,
+									generatedRevision: 1,
+									kind: 'spitex',
+									assigneeId: null,
+									seriesId: change.id as SeriesId,
+									location: '',
+									billedInvoiceId: null,
+								}),
+							);
+					}
+				}
+				appendAudit(db, {
+					tenantId,
+					actorId,
+					action: 'plan.updated',
+					target: { kind: 'plan', id: party.id, label: from },
+				});
+				return delta.summary;
+			}, ['visitNeeds', 'appointments', 'audit']),
+	};
+}

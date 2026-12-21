@@ -22,6 +22,8 @@
 	import ClientPicker from './ClientPicker.svelte';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import VisitSuggestionDialog from './VisitSuggestionDialog.svelte';
+	import { TourActions } from '#lib/features/spitex/tour-actions.svelte';
+	import TourDialogs from './TourDialogs.svelte';
 	import OpenVisit from './OpenVisit.svelte';
 	import StaffRowHead from './StaffRowHead.svelte';
 	import StaffMenu from './StaffMenu.svelte';
@@ -97,6 +99,7 @@
 	let sheet: AppointmentSheet;
 	/** The marked visit, the one dragged from the list or inside the plan, and the open one pointed at in the list. */
 	const selection = new GridSelection();
+	const actions = new TourActions(workspace, model, selection);
 
 	onMount(() => model.resource.connect());
 
@@ -125,7 +128,10 @@
 		detail: (visit) => headingOf(workspace, visit, model.clientOf(visit)?.name).detail,
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
-		drop: (appointment, _date, minutes, assigneeId) => {
+		arrival: actions.window,
+		preview: actions.preview,
+		drop: (appointment, _date, minutes, assigneeId, preview) => {
+			if (!appointment.reserveState && !appointment.assigneeId && assigneeId) return actions.drop(preview);
 			if (appointment.reserveState && appointment.assigneeId !== (assigneeId ?? null))
 				return sheet.showReserve(appointment);
 			return model.assign(appointment, assigneeId ?? null, assigneeId === null ? null : minutes);
@@ -309,13 +315,13 @@
 					</Card.Header>
 					<Card.Content>
 						<ul class="space-y-2">
-							{#each model.open as visit (visit.id)}
+							{#each model.groups as [key, visits] (key)}
 								<OpenVisit
-									{visit}
+									{visits}
 									{model}
 									{selection}
 									tools={{
-										staff,
+										actions,
 										editClient: (client) => clientSheet.show(client),
 										reserve: (open) => sheet.showReserve(open),
 										suggest: (open) => (suggestion = open),
@@ -385,4 +391,5 @@
 </div>
 <ContactFormSheet bind:this={clientSheet} onSaved={(client, created) => created && planFirstVisit(client)} />
 
+<TourDialogs {actions} {staff} />
 <ReportDialog bind:open={reporting} period={model.period} audience={{ staff, hidden: model.hiddenPeople }} />
