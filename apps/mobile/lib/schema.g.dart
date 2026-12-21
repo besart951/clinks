@@ -90,6 +90,7 @@ const workspaceSchema = Schema([
     Column.text('notes'),
     Column.text('series_id'),
     Column.text('service'),
+    Column.text('preferred_times'),
     Column.integer('duration_only'),
     Column.text('arrival_window'),
     Column.text('billed_invoice_id'),

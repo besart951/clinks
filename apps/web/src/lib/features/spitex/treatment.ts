@@ -110,6 +110,13 @@ export function treatmentRows(from: string, needs: VisitNeed[], visits: Appointm
 			},
 		});
 	}
+	// Match the card order when the database returns flexible visits in a different order.
+	if (day)
+		rows.sort(
+			(a, b) =>
+				Number(!!a.values.durationOnly) - Number(!!b.values.durationOnly) ||
+				(a.values.durationOnly ? a.id.localeCompare(b.id) : a.values.startTime.localeCompare(b.values.startTime)),
+		);
 	return rows;
 }
 

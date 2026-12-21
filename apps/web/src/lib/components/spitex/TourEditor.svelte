@@ -24,6 +24,12 @@
 	} = $props();
 	const workspace = useWorkspace();
 	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
+	const clock = new Intl.DateTimeFormat('en-GB', {
+		timeZone: zone,
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23',
+	});
 	let from = $state(untrack(() => anchor));
 	const week = $derived(Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(anchor), index)));
 	const past = $derived(!!source.today && from < source.today);
@@ -156,10 +162,18 @@
 						{#each locked as visit (visit.id)}
 							<div class="bg-muted grid gap-1 rounded-lg p-3 text-sm">
 								<strong class="wrap-anywhere">{visit.title}</strong>
+								{#if visit.assigneeId && visit.preferredTimes}
+									<span class="text-muted-foreground">
+										{workspace.t('ui.ws.tour.preferred', {
+											from: clock.format(new Date(visit.preferredTimes.start)),
+											to: clock.format(new Date(visit.preferredTimes.end)),
+										})}
+									</span>
+								{/if}
 								<span>
 									{visit.durationOnly && !visit.assigneeId
 										? workspace.t('ui.ws.tour.flex')
-										: workspace.i18n.time(visit.start)} · {workspace.t('ui.ws.tour.minutes', {
+										: clock.format(new Date(visit.start))} · {workspace.t('ui.ws.tour.minutes', {
 										count: minutesBetween(visit.start, visit.end),
 									})} · {workspace.t('ui.ws.tour.locked')}
 								</span>

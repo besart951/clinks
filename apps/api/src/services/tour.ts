@@ -143,7 +143,14 @@ export function assignTour(services: Services, claims: AccessClaims, cmd: DropCo
 			throw conflict();
 		await tx
 			.updateTable('appointments')
-			.set({ assigneeId: userId, startsAt: result.start, endsAt: result.end, revision: revision + 1, updatedAt: now })
+			.set({
+				assigneeId: userId,
+				startsAt: result.start,
+				endsAt: result.end,
+				preferredTimes: row.durationOnly ? null : { start: row.startsAt.toISOString(), end: row.endsAt.toISOString() },
+				revision: revision + 1,
+				updatedAt: now,
+			})
 			.where('id', '=', visitId)
 			.execute();
 		if (row.published)
@@ -262,6 +269,7 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 					notes: p.notes,
 					service: p.service,
 					arrivalWindow: p.arrivalWindow,
+					preferredTimes: null,
 					durationOnly: !!p.durationOnly,
 					startsAt: times.start,
 					endsAt: times.end,

@@ -80,6 +80,7 @@ export function demoTour(
 				const before = { ...visit };
 				Object.assign(visit, {
 					assigneeId: person.userId,
+					preferredTimes: visit.durationOnly ? null : { start: visit.start, end: visit.end },
 					start: result.start,
 					end: result.end,
 					revision: visit.revision + 1,
@@ -146,6 +147,7 @@ export function demoTour(
 							title: p.title,
 							notes: p.notes,
 							arrivalWindow: p.arrivalWindow,
+							preferredTimes: null,
 							durationOnly: !!p.durationOnly,
 							service: p.service ?? null,
 							status: change.single && existing?.status === 'confirmed' ? ('confirmed' as const) : ('planned' as const),

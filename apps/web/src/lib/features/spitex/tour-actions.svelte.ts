@@ -87,6 +87,7 @@ export class TourActions {
 							? {
 									...v,
 									assigneeId: result.userId as UserId,
+									preferredTimes: visit.durationOnly ? null : { start: visit.start, end: visit.end },
 									start: result.start,
 									end: result.end,
 									revision: result.revision + 1,

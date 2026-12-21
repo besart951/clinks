@@ -200,10 +200,17 @@ export class PlanningModel {
 	}
 
 	async assign(visit: Appointment, assigneeId: UserId | null, minutes: number | null) {
-		const start = minutes === null ? visit.start : atTime(this.date, minutesToTime(minutes));
-		const end = new Date(
-			new Date(start).getTime() + (new Date(visit.end).getTime() - new Date(visit.start).getTime()),
-		).toISOString();
+		// Return a released visit to its requested interval, even after moving it on the staff track.
+		const requested =
+			!assigneeId && visit.preferredTimes && toCalendarDate(visit.preferredTimes.start) === this.date
+				? visit.preferredTimes
+				: null;
+		const start = requested?.start ?? (minutes === null ? visit.start : atTime(this.date, minutesToTime(minutes)));
+		const end =
+			requested?.end ??
+			new Date(
+				new Date(start).getTime() + (new Date(visit.end).getTime() - new Date(visit.start).getTime()),
+			).toISOString();
 		const outside = assigneeId !== null && !withinArrivalWindow(start, visit.arrivalWindow);
 		this.resource.patch((data) => ({
 			...data,

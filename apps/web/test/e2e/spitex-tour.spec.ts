@@ -62,13 +62,21 @@ test(
 		await expect(card.getByRole('button', { name: /zuweisen an$/ })).toHaveCount(2);
 
 		// Dragging the name picks the closest visit. Dragging a button must never assign anything.
-		const targetPosition = { x: 30, y: Math.round(box.height * (17.5 / 24)) };
+		const targetPosition = { x: 30, y: Math.round(box.height * (16 / 24)) };
 		await card.getByRole('button', { name: /Behandlungsplan von/ }).dragTo(row, { targetPosition });
 		await expect(row.getByRole('button', { name: /Abendpflege neu/ })).toHaveCount(0);
 		await card.getByText('Simon Lüthi', { exact: true }).dragTo(row, { targetPosition });
 		await expect(row.getByRole('button', { name: /Abendpflege neu/ })).toHaveCount(1);
 		await expect(card).toHaveCount(0);
 		await expect(edit).toBeVisible();
+		await edit.click();
+		await expect(dialog.getByText('Wunschzeit 17:30–18:10')).toBeVisible();
+		await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+		const assigned = row.getByRole('button', { name: /Abendpflege neu/ });
+		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
+		await assigned.dragTo(open, { targetPosition: { x: 20, y: 200 } });
+		await expect(card).toContainText('17:30');
+		await expect(card).toContainText('40 Min.');
 	},
 );
 

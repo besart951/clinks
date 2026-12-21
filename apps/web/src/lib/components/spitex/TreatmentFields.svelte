@@ -115,14 +115,14 @@
 				: workspace.t('ui.ws.spitex.no_dates')} · {workspace.t('ui.ws.spitex.period_limit')}
 		</p>
 	{/if}
-	<label class="grid min-w-0 gap-1">
+	<label class="grid min-w-0 content-end gap-1">
 		{workspace.t('ui.ws.tour.wish')}<Input
 			type="time"
 			value={v.durationOnly ? '' : v.startTime}
 			oninput={(e) => start(e.currentTarget.value)}
 		/>
 	</label>
-	<label class="grid min-w-0 gap-1">
+	<label class="grid min-w-0 content-end gap-1">
 		{workspace.t('ui.ws.tour.finish')}<Input
 			type="time"
 			disabled={v.durationOnly}

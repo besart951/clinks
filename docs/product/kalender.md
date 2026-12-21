@@ -23,7 +23,7 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   Eine einzelne Einsatzzeile oder ein Block unter «Offene Einsätze» wählt gezielt diesen Besuch. Einsätze ohne Wunschzeit
   bleiben bis zur Zuteilung auf der Karte und zählen bei der Freigabe mit.
   Die Vorschau zeigt den Einsatz mit Beginn, Ende und Dauer. Der ganze Tag ist in Fünf-Minuten-Schritten erreichbar.
-  Eine Ablage ausserhalb des Wunschfensters gilt sofort. Bei fehlendem Platz bleibt der Einsatz offen.
+  Eine Ablage ausserhalb des Wunschfensters gilt sofort. Bei der Rückgabe bleibt die ursprüngliche Wunschzeit erhalten. Bei fehlendem Platz bleibt der Einsatz offen.
   Auf dem Handy und per Tastatur lässt sich über «Zuweisen» eine Person und ein freier Beginn wählen.
 - **Verfügbarkeit** berücksichtigt hinterlegte Arbeitsfenster, Abwesenheiten, bestehende Termine und reservierte
   Buchungszeiten. Ohne bestätigten Wochenplan ist eine manuelle Zuteilung ganztags möglich. Für Vorschau,

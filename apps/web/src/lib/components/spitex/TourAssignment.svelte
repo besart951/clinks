@@ -51,9 +51,11 @@
 					})}{/if}
 			</Sheet.Description>
 		</Sheet.Header>
-		<div class="grid gap-4 overflow-y-auto px-4 text-sm">
+		<div
+			class="grid gap-4 overflow-y-auto px-4 text-sm [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:gap-2"
+		>
 			{#if !visit}<p role="alert">{workspace.t('ui.ws.suggest.stale')}</p>{:else}
-				<div class="grid gap-1">
+				<div class="grid min-w-0 gap-1">
 					<label for={uid}>{workspace.t('ui.ws.time.col_person')}</label>
 					<Choice
 						id={uid}
@@ -73,7 +75,11 @@
 				{#if (person && time) || !day}
 					<div
 						role="status"
-						class="rounded-lg border p-3 {slot?.outside ? 'tint-warning' : slot ? 'tint-success' : 'tint-destructive'}"
+						class="col-span-full rounded-lg border p-3 [@media(max-height:480px)]:p-1 {slot?.outside
+							? 'tint-warning'
+							: slot
+								? 'tint-success'
+								: 'tint-destructive'}"
 					>
 						<p class="font-medium tabular-nums">{actions.describe(slot, true)}</p>
 
@@ -84,7 +90,7 @@
 				{/if}
 			{/if}
 		</div>
-		<Sheet.Footer>
+		<Sheet.Footer class="[@media(max-height:480px)]:flex-row [@media(max-height:480px)]:justify-end">
 			<Button disabled={!slot || actions.busy} onclick={() => visit && slot && actions.save(visit, target, slot)}>
 				{workspace.t('ui.ws.spitex.assign')}
 			</Button>

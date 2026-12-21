@@ -115,7 +115,13 @@ it('checks permissions and rechecks the selected visit and its window before ass
 	expect((await plan([change], updated.token)).status).toBe(200);
 	const rows = await visits();
 	expect(rows.map((r) => r.status)).toEqual(['planned', 'planned', 'cancelled', 'planned']);
-	expect(rows[0]).toMatchObject({ id: row.id, assigneeId: userId, title: 'Morgen' });
+	expect(rows[0]).toMatchObject({
+		id: row.id,
+		assigneeId: userId,
+		title: 'Morgen',
+		preferredTimes: { start: visit.start, end: visit.end },
+	});
+	expect(rows[0].startsAt.toISOString()).toBe(outside?.start);
 	const restore = { ...need, revision: 2 };
 	const again = planResult.parse((await plan([restore])).body);
 	expect((await plan([restore], again.token)).status).toBe(200);

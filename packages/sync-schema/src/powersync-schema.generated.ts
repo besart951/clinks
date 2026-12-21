@@ -242,6 +242,7 @@ export const appointments = new Table(
 		notes: column.text,
 		series_id: column.text,
 		service: column.text,
+		preferred_times: column.text,
 		duration_only: column.integer,
 		arrival_window: column.text,
 		billed_invoice_id: column.text,

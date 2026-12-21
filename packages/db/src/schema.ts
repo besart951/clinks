@@ -1239,6 +1239,7 @@ export interface Database extends MediaViewerTables {
 		status: Defaulted<import('@clinks/domain/spitex-reserve').ReserveCandidate['status']>;
 	};
 	appointments: SyncedRow & {
+		preferredTimes: Json<{ start: string; end: string } | null, undefined>;
 		durationOnly: Defaulted<boolean>;
 		originalDay: Defaulted<string | null>;
 		generatedRevision: Defaulted<number | null>;
