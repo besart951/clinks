@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { today } from '@clinks/domain/dates';
+	import { calendarDateIn } from '@clinks/domain/spitex-release';
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import TourEditor from './TourEditor.svelte';
@@ -12,9 +12,11 @@
 {#if actions.editing && partyId}
 	<TourEditor
 		{partyId}
-		from={model.date > today() ? model.date : today()}
+		from={model.date}
 		source={{
-			visits: actions.editing,
+			today: calendarDateIn(new Date().toISOString(), actions.zone),
+			visits:
+				model.resource.data?.visits.filter((v) => v.partyId === partyId && v.status !== 'cancelled') ?? actions.editing,
 			needs: model.resource.data?.needs.filter((n) => n.partyId === partyId) ?? [],
 			name: model.clientOf(actions.editing[0])?.name,
 		}}

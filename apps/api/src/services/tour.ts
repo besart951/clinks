@@ -138,8 +138,7 @@ export function assignTour(services: Services, claims: AccessClaims, cmd: DropCo
 			result.start !== cmd.expected.start ||
 			result.end !== cmd.expected.end ||
 			result.minutes !== cmd.expected.minutes ||
-			result.outside !== cmd.expected.outside ||
-			(result.outside && !cmd.confirmed)
+			result.outside !== cmd.expected.outside
 		)
 			throw conflict();
 		await tx
@@ -205,10 +204,10 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 		if (!delta || (cmd.token !== null && cmd.token !== delta.summary.token)) throw conflict();
 		if (cmd.token === null) return delta.summary;
 		await sql`select set_config('clinks.tour_edit','on',true)`.execute(tx);
-		for (const { id, revision, values, single } of changes) {
-			if (!single) {
+		for (const { id, revision, values, single, weekOnly } of changes) {
+			if (!single && !weekOnly) {
 				if (values) {
-					const fields = { ...values, weekdays: JSON.stringify(values.weekdays) };
+					const fields = { ...values, durationOnly: !!values.durationOnly, weekdays: JSON.stringify(values.weekdays) };
 					if (revision)
 						await tx
 							.updateTable('spitex_visit_needs')
@@ -243,11 +242,17 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 		for (const { existing, change, date, remove } of delta.mutations) {
 			const p = change.values;
 			const revision = (existing?.revision ?? 0) + 1;
-			const generatedRevision = change.single ? null : revision;
+			const generatedRevision = change.single || change.weekOnly ? null : revision;
 			if (remove && existing) {
 				await tx
 					.updateTable('appointments')
-					.set({ status: 'cancelled', planWithdrawn: true, revision, generatedRevision, updatedAt: now })
+					.set({
+						status: 'cancelled',
+						planWithdrawn: !change.single && !change.weekOnly,
+						revision,
+						generatedRevision,
+						updatedAt: now,
+					})
 					.where('id', '=', existing.id)
 					.execute();
 			} else if (p) {
@@ -257,6 +262,7 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 					notes: p.notes,
 					service: p.service,
 					arrivalWindow: p.arrivalWindow,
+					durationOnly: !!p.durationOnly,
 					startsAt: times.start,
 					endsAt: times.end,
 					generatedRevision,

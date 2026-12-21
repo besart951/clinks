@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { minutesToTime, timeToMinutes } from '@clinks/domain/dates';
+	import { timeToMinutes } from '@clinks/domain/dates';
 	import { findPlacement } from '@clinks/domain/tour-slots';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -8,7 +8,7 @@
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { untrack } from 'svelte';
+
 	let {
 		actions,
 		staff,
@@ -19,11 +19,11 @@
 	// same ID on every update so the window, duration and submitted revision agree.
 	const visit = $derived(actions.model.assignableOpen.find((row) => row.id === initial.visitId));
 	const day = $derived(actions.model.slots);
-	let person = $state(untrack(() => initial.person ?? ''));
-	let requestedTime = $state<string | null>(
-		untrack(() => (initial.target === undefined ? null : minutesToTime(initial.target))),
+	let person = $state('');
+	let requestedTime = $state<string | null>(null);
+	const time = $derived(
+		requestedTime ?? (visit && !visit.durationOnly ? actions.officeClock.format(new Date(visit.start)) : ''),
 	);
-	const time = $derived(requestedTime ?? (visit ? actions.officeClock.format(new Date(visit.start)) : ''));
 	const target = $derived(timeToMinutes(time));
 	const slot = $derived(visit && day && person && time ? findPlacement([visit], target, person, day) : null);
 	const uid = $props.id();
@@ -70,13 +70,13 @@
 						oninput={(event) => (requestedTime = event.currentTarget.value)}
 					/>
 				</label>
-				{#if person || !day}
+				{#if (person && time) || !day}
 					<div
 						role="status"
 						class="rounded-lg border p-3 {slot?.outside ? 'tint-warning' : slot ? 'tint-success' : 'tint-destructive'}"
 					>
 						<p class="font-medium tabular-nums">{actions.describe(slot, true)}</p>
-						{#if slot?.outside}<p>{workspace.t('ui.ws.tour.outside')}</p>{/if}
+
 						{#if !day}<Button variant="outline" onclick={() => actions.model.resource.reload(true)}>
 								{workspace.t('ui.ws.tour.retry')}
 							</Button>{/if}
@@ -85,11 +85,8 @@
 			{/if}
 		</div>
 		<Sheet.Footer>
-			<Button
-				disabled={!slot || actions.busy}
-				onclick={() => visit && slot && actions.save(visit, target, slot, slot.outside)}
-			>
-				{workspace.t(slot?.outside ? 'ui.ws.tour.confirm' : 'ui.ws.spitex.assign')}
+			<Button disabled={!slot || actions.busy} onclick={() => visit && slot && actions.save(visit, target, slot)}>
+				{workspace.t('ui.ws.spitex.assign')}
 			</Button>
 			<Button variant="outline" onclick={close}>{workspace.t('ui.ws.cancel')}</Button>
 		</Sheet.Footer>

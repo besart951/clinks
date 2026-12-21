@@ -74,8 +74,7 @@ export function demoTour(
 					result.start !== cmd.expected.start ||
 					result.end !== cmd.expected.end ||
 					result.minutes !== cmd.expected.minutes ||
-					result.outside !== cmd.expected.outside ||
-					(result.outside && !cmd.confirmed)
+					result.outside !== cmd.expected.outside
 				)
 					throw conflict();
 				const before = { ...visit };
@@ -125,7 +124,7 @@ export function demoTour(
 				if (token === null) return delta.summary;
 				const updatedAt = new Date().toISOString();
 				for (const c of changes) {
-					if (c.single) continue;
+					if (c.single || c.weekOnly) continue;
 					const need = needs.find((n) => n.id === c.id);
 					if (need) Object.assign(need, c.values ?? { retired: true }, { updatedAt, revision: c.revision + 1 });
 					else if (c.values)
@@ -137,8 +136,8 @@ export function demoTour(
 					const meta = {
 						updatedAt,
 						revision,
-						generatedRevision: change.single ? null : revision,
-						planWithdrawn: remove,
+						generatedRevision: change.single || change.weekOnly ? null : revision,
+						planWithdrawn: remove && !change.single && !change.weekOnly,
 					};
 					if (existing && remove) Object.assign(existing, meta, { status: 'cancelled' });
 					else if (p) {
@@ -147,6 +146,7 @@ export function demoTour(
 							title: p.title,
 							notes: p.notes,
 							arrivalWindow: p.arrivalWindow,
+							durationOnly: !!p.durationOnly,
 							service: p.service ?? null,
 							status: change.single && existing?.status === 'confirmed' ? ('confirmed' as const) : ('planned' as const),
 						};

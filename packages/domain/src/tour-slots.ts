@@ -5,7 +5,7 @@ import { shiftDate } from './swiss-holidays.ts';
 import { zonedDays } from './zoned-day.ts';
 
 export type TourDay = { date: string; timeZone: string; people: { userId: string; free: Slot[] }[] };
-export type TourVisit = Pick<Appointment, 'id' | 'start' | 'end' | 'arrivalWindow' | 'revision'>;
+export type TourVisit = Pick<Appointment, 'id' | 'start' | 'end' | 'durationOnly' | 'arrivalWindow' | 'revision'>;
 export type Placement = {
 	visitId: string;
 	revision: number;
@@ -61,17 +61,20 @@ export function nearestVisit<T extends TourVisit>(visits: readonly T[], target: 
 		.map((visit) => {
 			const planned = timeToMinutes(clock.format(new Date(visit.start)));
 			const window = visit.arrivalWindow;
-			const distance = window
-				? Math.max(0, timeToMinutes(window.from) - target, target - timeToMinutes(window.to))
-				: Math.abs(planned - target);
+			const distance = visit.durationOnly
+				? Infinity
+				: window
+					? Math.max(0, timeToMinutes(window.from) - target, target - timeToMinutes(window.to))
+					: Math.abs(planned - target);
 			return { visit, planned, distance };
 		})
-		.sort(
-			(a, b) =>
-				a.distance - b.distance ||
-				Math.abs(a.planned - target) - Math.abs(b.planned - target) ||
-				a.planned - b.planned ||
-				a.visit.id.localeCompare(b.visit.id),
+		.sort((a, b) =>
+			a.visit.durationOnly && b.visit.durationOnly
+				? 0
+				: a.distance - b.distance ||
+					Math.abs(a.planned - target) - Math.abs(b.planned - target) ||
+					a.planned - b.planned ||
+					a.visit.id.localeCompare(b.visit.id),
 		)[0];
 }
 
@@ -84,38 +87,26 @@ export function findPlacement(
 	const choice = nearestVisit(visits, target, day.timeZone);
 	const free = day.people.find((p) => p.userId === userId)?.free;
 	if (!choice || !free?.length) return null;
-	const { visit, planned } = choice;
+	const { visit } = choice;
 	const duration = Date.parse(visit.end) - Date.parse(visit.start);
 	const window = visit.arrivalWindow;
 	const from = window ? timeToMinutes(window.from) : 0,
 		to = window ? timeToMinutes(window.to) : 1439;
 	const local = zonedDays(day.timeZone)(day.date);
-	const options = new Set([target, planned, from, to]);
-	for (let m = 0; m < 1440; m += 5) options.add(m);
-	const outside = (m: number) => m < from || m > to;
-	const sorted = [...options]
-		.filter((m) => m >= 0 && m < 1440)
-		.sort(
-			(a, b) =>
-				Number(outside(a)) - Number(outside(b)) ||
-				Math.abs(a - target) - Math.abs(b - target) ||
-				Math.abs(a - planned) - Math.abs(b - planned) ||
-				a - b,
-		);
-	for (const minutes of sorted) {
-		for (const start of local.instants(minutes)) {
-			const end = start + duration;
-			if (free.some((s) => s.start <= start && s.end >= end))
-				return {
-					visitId: visit.id,
-					revision: visit.revision,
-					userId,
-					minutes,
-					start: new Date(start).toISOString(),
-					end: new Date(end).toISOString(),
-					outside: outside(minutes),
-				};
-		}
+	// A preferred arrival is advisory. Never move the user to another slot silently.
+	if (!Number.isInteger(target) || target < 0 || target >= 1440 || duration <= 0) return null;
+	for (const start of local.instants(target)) {
+		const end = start + duration;
+		if (free.some((s) => s.start <= start && s.end >= end))
+			return {
+				visitId: visit.id,
+				revision: visit.revision,
+				userId,
+				minutes: target,
+				start: new Date(start).toISOString(),
+				end: new Date(end).toISOString(),
+				outside: target < from || target > to,
+			};
 	}
 	return null;
 }

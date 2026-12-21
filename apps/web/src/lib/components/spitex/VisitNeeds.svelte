@@ -117,7 +117,7 @@
 			<div class="min-w-0 [overflow-wrap:anywhere]">
 				<b>{need.title}</b>
 				<p class="text-muted-foreground text-sm">
-					{rhythm(need)} · {need.startTime}
+					{rhythm(need)} · {need.durationOnly ? workspace.t('ui.ws.tour.flex') : need.startTime}
 					· {need.durationMinutes} min · {workspace.t('ui.ws.spitex.through', {
 						date: workspace.i18n.date(need.endsOn),
 					})}
@@ -143,9 +143,14 @@
 						bind:value={draft.startsOn}
 					/>
 				</label>
-				<label class="grid min-w-0 gap-1">
-					{workspace.t('ui.ws.spitex.time')}<Input required type="time" bind:value={draft.startTime} />
-				</label>
+
+				{#if existing?.durationOnly}
+					<p>{workspace.t('ui.ws.tour.flex')}</p>
+				{:else}
+					<label class="grid min-w-0 gap-1">
+						{workspace.t('ui.ws.spitex.time')}<Input required type="time" bind:value={draft.startTime} />
+					</label>
+				{/if}
 				<label class="grid min-w-0 gap-1">
 					{workspace.t('ui.ws.spitex.duration')}<Input
 						required
@@ -275,22 +280,22 @@
 					<label class="grid gap-1 sm:col-span-2">
 						{workspace.t('ui.ws.field.notes')}<Textarea maxlength={4000} bind:value={draft.notes} />
 					</label>
-					<label class="grid min-w-0 gap-1">
-						{workspace.t('ui.ws.spitex.window_from')}<Input
-							type="time"
-							max={draft.startTime}
-							required={!!draft.to}
-							bind:value={draft.from}
-						/>
-					</label>
-					<label class="grid min-w-0 gap-1">
-						{workspace.t('ui.ws.spitex.window_to')}<Input
-							type="time"
-							min={draft.startTime}
-							required={!!draft.from}
-							bind:value={draft.to}
-						/>
-					</label>
+					{#if !existing?.durationOnly}<label class="grid min-w-0 gap-1">
+							{workspace.t('ui.ws.spitex.window_from')}<Input
+								type="time"
+								max={draft.startTime}
+								required={!!draft.to}
+								bind:value={draft.from}
+							/>
+						</label>
+						<label class="grid min-w-0 gap-1">
+							{workspace.t('ui.ws.spitex.window_to')}<Input
+								type="time"
+								min={draft.startTime}
+								required={!!draft.from}
+								bind:value={draft.to}
+							/>
+						</label>{/if}
 				</div>
 			</details>
 			<div class="flex flex-wrap gap-2">

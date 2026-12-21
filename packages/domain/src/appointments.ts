@@ -40,6 +40,7 @@ export type Appointment = TenantOwned<AppointmentId> & {
 	location: string;
 	notes: string;
 	seriesId: SeriesId | null;
+	durationOnly?: boolean;
 	originalDay?: string | null;
 	generatedRevision?: number | null;
 	planWithdrawn?: boolean;

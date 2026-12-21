@@ -23,7 +23,7 @@ test(
 		await dialog.getByText('Einsatz hinzufügen').click();
 		const fields = dialog.getByRole('article').last();
 		await fields.getByLabel('Tätigkeit').fill('Abendpflege neu');
-		await fields.getByLabel('Beginn').fill('17:30');
+		await fields.getByLabel('Wunschbeginn').fill('17:30');
 		await fields.getByRole('button', { name: 'So', exact: true }).click();
 		await fields.getByRole('switch').click();
 		await fields.getByLabel('Ankunft frühestens').fill('17:00');
@@ -37,6 +37,7 @@ test(
 		await card.getByRole('button', { name: /Behandlungsplan von/ }).click();
 		const series = dialog.getByRole('article').last();
 		await expect(series.getByLabel('Tätigkeit')).toHaveValue('Abendpflege neu');
+		await series.getByRole('button', { name: 'Ab diesem Datum' }).click();
 		await series.getByLabel('Dauer in Minuten').fill('40');
 		await dialog.getByText('Änderungen prüfen').click();
 		await expect(dialog.locator('dl')).toContainText('Geänderte Einsätze 8');
@@ -61,7 +62,7 @@ test(
 		await expect(card.getByRole('button', { name: /zuweisen an$/ })).toHaveCount(2);
 
 		// Dragging the name picks the closest visit. Dragging a button must never assign anything.
-		const targetPosition = { x: 30, y: Math.round(box.height * 0.85) };
+		const targetPosition = { x: 30, y: Math.round(box.height * (17.5 / 24)) };
 		await card.getByRole('button', { name: /Behandlungsplan von/ }).dragTo(row, { targetPosition });
 		await expect(row.getByRole('button', { name: /Abendpflege neu/ })).toHaveCount(0);
 		await card.getByText('Simon Lüthi', { exact: true }).dragTo(row, { targetPosition });
@@ -86,7 +87,7 @@ test('assigns a block directly from the open visits column', { tag: '@spitex' },
 });
 
 test(
-	'keeps a mobile visit open on absence and requests confirmation outside the window',
+	'keeps a mobile visit open on absence or collision and accepts a free time outside the window',
 	{ tag: '@spitex' },
 	async ({ page }) => {
 		await tour(page);
@@ -118,15 +119,62 @@ test(
 		await expect(dialog).toContainText('Ankunft 10:00–10:05');
 		await dialog.getByRole('combobox').click();
 		await page.getByRole('option', { name: /Daniel/ }).click();
-		await expect(dialog.getByText(/Im Ankunftsfenster/)).toBeVisible();
+		await expect(dialog.getByText('Kein Platz')).toBeVisible();
+		await dialog.getByLabel('Einsatzbeginn').fill('09:45');
 		await expect(dialog.getByRole('status')).toContainText('09:45–10:45');
 		expect((await fixture.state()).assigneeId).toBeNull();
-		await dialog.getByText('Ausserhalb zuweisen').click();
+		await dialog.getByRole('button', { name: 'Zuweisen', exact: true }).click();
 		await expect.poll(async () => (await fixture.state()).assigneeId).not.toBeNull();
 		expect(await fixture.state()).toMatchObject({
 			start: '2026-11-23T08:45:00.000Z',
 			end: '2026-11-23T09:45:00.000Z',
 			revision: 3,
 		});
+	},
+);
+
+test(
+	'plans a duration-only series from the weekly card and edits one occurrence without affecting tomorrow',
+	{ tag: '@spitex' },
+	async ({ page }) => {
+		await tour(page);
+		const edit = page.getByRole('button', { name: /Behandlungsplan von Simon Lüthi/ });
+		await edit.click();
+		const sheet = page.getByRole('dialog');
+		const apply = async () => {
+			await sheet.getByText('Änderungen prüfen').click();
+			await sheet.getByText('Änderungen speichern').click();
+			await expect(sheet).toBeHidden();
+		};
+		await sheet.getByText('Einsatz hinzufügen').click();
+		const treatment = sheet.getByRole('article').last();
+		await treatment.getByLabel('Tätigkeit').fill('Pflege ohne Beginn');
+		await treatment.getByLabel('Dauer in Minuten').fill('120');
+		await treatment.getByRole('button', { name: 'Di', exact: true }).click();
+		await apply();
+		const card = page.getByRole('listitem').filter({ hasText: 'Pflege ohne Beginn' }).first();
+		await expect(card).toContainText('Ohne Wunschzeit');
+		await edit.click();
+		await expect(treatment.getByLabel('Wunschbeginn')).toHaveValue('');
+		await expect(treatment.getByRole('button', { name: 'Nur dieser Einsatz' })).toHaveAttribute('aria-pressed', 'true');
+		await treatment.getByLabel('Dauer in Minuten').fill('45');
+		await apply();
+		await expect(card.getByRole('group').filter({ hasText: 'Pflege ohne Beginn' })).toContainText('45 Min.');
+		await edit.click();
+		await sheet.getByRole('button', { name: /Dienstag/ }).click();
+		await expect(treatment.getByLabel('Dauer in Minuten')).toHaveValue('120');
+		await expect(treatment.getByLabel('Wunschbeginn')).toHaveValue('');
+		await treatment.getByRole('button', { name: 'Nur diese Woche' }).click();
+		await treatment.getByLabel('Wunschbeginn').fill('22:00');
+		await treatment.getByLabel('Wunschende').fill('22:30');
+		await expect(treatment.getByLabel('Dauer in Minuten')).toHaveValue('30');
+		await sheet.getByText('Änderungen prüfen').click();
+		await expect(sheet.locator('dl')).toContainText('Geänderte Einsätze 1');
+		await sheet.getByText('Änderungen speichern').click();
+		await expect(sheet).toBeHidden();
+		await edit.click();
+		await sheet.getByRole('button', { name: /Dienstag/ }).click();
+		await expect(treatment.getByLabel('Wunschbeginn')).toHaveValue('22:00');
+		await expect(treatment.getByLabel('Wunschende')).toHaveValue('22:30');
 	},
 );

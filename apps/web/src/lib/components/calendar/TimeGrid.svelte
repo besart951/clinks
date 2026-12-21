@@ -4,6 +4,7 @@
 	window's height so the heads stay in view. The behaviour lives in `TimeGridModel`, the columns in `GridTrack`.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -13,8 +14,6 @@
 	import WeekScroll from './WeekScroll.svelte';
 	import GridColumnLabel from './GridColumnLabel.svelte';
 	import GridTrack from './GridTrack.svelte';
-	import { dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
-	import { gridHours } from '#lib/features/calendar/grid-scale.svelte';
 	import type { GridColumn, GridHandlers, GridView } from '#lib/features/calendar/grid-types';
 	import { TimeGridModel, type GridSelection } from '#lib/features/calendar/time-grid.svelte';
 	import { maxZoom } from '#lib/features/calendar/zoom.svelte';
@@ -37,6 +36,10 @@
 	const scale = grid.scale;
 	const gridId = $props.id();
 	let frame = $state<HTMLDivElement>();
+	// Start on the working day while leaving the early hours reachable.
+	$effect(() => {
+		if (frame && view.fullDay && scale.horizontal) frame.scrollLeft = untrack(() => scale.offset(6 * 60));
+	});
 	const week = $derived(!scale.horizontal && columns.length > 1 && columns.every((column) => column.day));
 	/** Height of the horizontal layout's rows, for the label column's resize handle. */
 	let rowsHeight = $state(0);
@@ -138,14 +141,14 @@
 						aria-hidden="true"
 					></span>
 				{/if}
-				{#each gridHours as hour (hour)}
+				{#each scale.hours as hour (hour)}
 					<span
 						class="text-muted-foreground absolute -translate-x-1/2 text-[11px] tabular-nums {view.corner
 							? 'top-2.5'
 							: 'top-1.5'}"
 						style:left="{scale.offset(hour * 60)}px"
 					>
-						{hour > dayStartMinutes / 60 ? `${hour}:00` : ''}
+						{hour > scale.start / 60 ? `${hour}:00` : ''}
 					</span>
 				{/each}
 			</div>
@@ -182,12 +185,12 @@
 				</div>
 			{/each}
 			<div class={week ? 'bg-background sticky left-0 z-[11] border-r' : 'relative'} style:height="{scale.length}px">
-				{#each gridHours as hour (hour)}
+				{#each scale.hours as hour (hour)}
 					<span
 						class="text-muted-foreground absolute right-2 -translate-y-1/2 text-[11px] tabular-nums"
 						style:top="{scale.offset(hour * 60)}px"
 					>
-						{hour > dayStartMinutes / 60 ? `${String(hour).padStart(2, '0')}:00` : ''}
+						{hour > scale.start / 60 ? `${String(hour).padStart(2, '0')}:00` : ''}
 					</span>
 				{/each}
 			</div>

@@ -6,52 +6,66 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { newTreatment, treatmentRows, type TreatmentRow } from '#lib/features/spitex/treatment';
+	import { newTreatment, treatmentRows, treatmentChange, type TreatmentRow } from '#lib/features/spitex/treatment';
 	import TreatmentFields from './TreatmentFields.svelte';
-	import { addDays, isoWeekday } from '@clinks/domain/dates';
+	import { calendarDateIn } from '@clinks/domain/spitex-release';
+	import { selectable } from '@clinks/domain/tour-slots';
+	import { addDays, isoWeekday, startOfWeek, minutesBetween } from '@clinks/domain/dates';
 	let {
 		partyId,
-		from,
+		from: anchor,
 		source,
 		close,
 	}: {
 		partyId: string;
 		from: string;
-		source: { needs: VisitNeed[]; visits?: Appointment[]; name?: string };
+		source: { today?: string; needs: VisitNeed[]; visits?: Appointment[]; name?: string };
 		close: () => void;
 	} = $props();
 	const workspace = useWorkspace();
-	const initial = untrack(() =>
-		treatmentRows(from, source.needs, source.visits ?? [], workspace.session.tenant?.timeZone ?? 'Europe/Zurich'),
-	);
+	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
+	let from = $state(untrack(() => anchor));
+	const week = $derived(Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(anchor), index)));
+	const past = $derived(!!source.today && from < source.today);
+	const visitsOn = (date: string) => source.visits?.filter((v) => calendarDateIn(v.start, zone) === date) ?? [];
+	const locked = $derived(visitsOn(from).filter((v) => past || !selectable(v)));
+	function loadDay(date: string) {
+		const rows = treatmentRows(date, source.needs, source.visits, zone);
+		return { rows, original: new Map(rows.map((r) => [r.id, JSON.stringify(r.values)])) };
+	}
+	let draft = $state(untrack(() => loadDay(anchor)));
+	function chooseDay(date: string) {
+		if (changes.length || busy) return;
+		from = date;
+		draft = loadDay(date);
+	}
+	const scopes = ['one', 'week', 'future'] as const;
 	const counts = ['updated', 'created', 'removed', 'protected'] as const;
-	const original = new Map(initial.map((r) => [r.id, JSON.stringify(r.values)]));
-	let rows = $state(initial);
 	let busy = $state(false);
 	let review = $state.raw<PlanResult | null>(null);
 	let body: HTMLDivElement;
 	const changes = $derived<PlanChange[]>(
-		rows
-			.filter((r) => r.removed || JSON.stringify(r.values) !== original.get(r.id))
-			.map(({ id, revision, single, removed, values }) => ({ id, revision, single, values: removed ? null : values })),
+		draft.rows
+			.filter((r) => r.removed || JSON.stringify(r.values) !== draft.original.get(r.id))
+			.map((row) => treatmentChange(row, from)),
 	);
 	const cmd = $derived(planCommand.safeParse({ partyId, from, changes, token: review?.token ?? null }));
 	async function add(copy?: TreatmentRow) {
 		const row = newTreatment(from, copy ? $state.snapshot(copy.values) : undefined);
-		if (copy?.single)
+		if (copy?.single || copy?.occurrence)
 			Object.assign(row.values, {
 				intervalDays: null,
 				intervalWeeks: 1,
 				weekdays: [isoWeekday(from)],
 				endsOn: addDays(from, 27),
 			});
-		rows.push(row);
+		draft.rows.push(row);
 		await tick();
 		body.querySelector<HTMLInputElement>('article:last-of-type input')?.focus();
 	}
 	function remove(row: TreatmentRow) {
 		if (row.revision) row.removed = !row.removed;
-		else rows = rows.filter((r) => r !== row);
+		else draft.rows = draft.rows.filter((r) => r !== row);
 	}
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -101,35 +115,102 @@
 						{/each}
 					</dl>
 					{#each changes as c (c.id)}
+						{#if source.visits}<p class="font-medium text-sm">
+								{workspace.t(
+									c.single ? 'ui.ws.tour.scope_one' : c.weekOnly ? 'ui.ws.tour.scope_week' : 'ui.ws.tour.scope_future',
+								)} · {workspace.i18n.date(from)}
+							</p>{/if}
 						<p class="text-sm wrap-anywhere">
 							{c.values
-								? c.values.title + ' · ' + c.values.startTime
-								: workspace.t('ui.ws.tour.removed') + ' · ' + rows.find((r) => r.id === c.id)?.values.title}
+								? c.values.title +
+									' · ' +
+									(c.values.durationOnly ? workspace.t('ui.ws.tour.flex') : c.values.startTime) +
+									' · ' +
+									workspace.t('ui.ws.tour.minutes', { count: c.values.durationMinutes })
+								: workspace.t('ui.ws.tour.removed') +
+									' · ' +
+									draft.rows.find((r) => r.id === c.id || r.occurrence?.id === c.id)?.values.title}
 						</p>
 					{/each}
 				{:else}
-					{#each rows as row, i (row.id)}
-						<article class="grid gap-3 rounded-lg border p-3">
-							<div class="flex flex-wrap items-center gap-2">
-								<h3 class="me-auto font-medium wrap-anywhere">
-									{row.removed
-										? row.values.title
-										: workspace.t(row.single ? 'ui.ws.tour.single' : 'ui.ws.tour.series', { count: i + 1 })}
-								</h3>
-								{#if !row.removed}<Button type="button" variant="outline" size="sm" onclick={() => add(row)}>
-										{workspace.t('ui.ws.tour.copy')}
-									</Button>{/if}
-								<Button type="button" variant="ghost" size="sm" onclick={() => remove(row)}>
-									{workspace.t(row.removed ? 'ui.ws.undo' : 'ui.ws.tour.remove')}
+					{#if source.visits}
+						<fieldset class="grid min-w-0 grid-cols-7 gap-1" disabled={changes.length > 0}>
+							<legend class="mb-2 text-sm font-medium">
+								{workspace.t('ui.ws.tour.week')} · {workspace.i18n.date(week[0])} – {workspace.i18n.date(week[6])}
+							</legend>
+							{#each week as date (date)}
+								<Button
+									type="button"
+									variant={from === date ? 'default' : 'outline'}
+									class="h-auto min-w-0 flex-col gap-0 px-0 py-2"
+									aria-pressed={from === date}
+									aria-label={workspace.i18n.format(date, { weekday: 'long', day: 'numeric', month: 'long' })}
+									onclick={() => chooseDay(date)}
+								>
+									<span>{workspace.i18n.format(date, { weekday: 'short' })}</span>
+									<span class="text-xs tabular-nums">{visitsOn(date).length}</span>
 								</Button>
+							{/each}
+						</fieldset>
+						{#if changes.length}<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.tour.day_draft')}</p>{/if}
+						{#each locked as visit (visit.id)}
+							<div class="bg-muted grid gap-1 rounded-lg p-3 text-sm">
+								<strong class="wrap-anywhere">{visit.title}</strong>
+								<span>
+									{visit.durationOnly && !visit.assigneeId
+										? workspace.t('ui.ws.tour.flex')
+										: workspace.i18n.time(visit.start)} · {workspace.t('ui.ws.tour.minutes', {
+										count: minutesBetween(visit.start, visit.end),
+									})} · {workspace.t('ui.ws.tour.locked')}
+								</span>
 							</div>
-							{#if !row.removed}<TreatmentFields bind:v={row.values} single={row.single} {from} />
-							{:else}<p class="text-destructive text-sm">{workspace.t('ui.ws.tour.removing')}</p>{/if}
-						</article>
-					{/each}
-					<Button variant="outline" class="w-full" type="button" onclick={() => add()}>
-						{workspace.t('ui.ws.tour.add')}
-					</Button>
+						{/each}
+					{/if}
+					{#if !past}
+						{#each draft.rows as row, i (row.id)}
+							<article class="grid gap-3 rounded-lg border p-3">
+								<div class="flex flex-wrap items-center gap-2">
+									<h3 class="me-auto font-medium wrap-anywhere">
+										{row.removed
+											? row.values.title
+											: workspace.t(row.single ? 'ui.ws.tour.single' : 'ui.ws.tour.series', { count: i + 1 })}
+									</h3>
+									{#if !row.removed}<Button type="button" variant="outline" size="sm" onclick={() => add(row)}>
+											{workspace.t('ui.ws.tour.copy')}
+										</Button>{/if}
+									<Button type="button" variant="ghost" size="sm" onclick={() => remove(row)}>
+										{workspace.t(row.removed ? 'ui.ws.undo' : 'ui.ws.tour.remove')}
+									</Button>
+								</div>
+								{#if row.occurrence}
+									<fieldset class="flex min-w-0 flex-wrap gap-1">
+										<legend class="mb-1 text-sm font-medium">{workspace.t('ui.ws.tour.scope')}</legend>
+										{#each scopes as mode (mode)}
+											<Button
+												type="button"
+												variant={row.scope === mode ? 'default' : 'outline'}
+												size="sm"
+												class="pointer-coarse:min-h-12"
+												aria-pressed={row.scope === mode}
+												onclick={() => (row.scope = mode)}
+											>
+												{workspace.t(`ui.ws.tour.scope_${mode}`)}
+											</Button>
+										{/each}
+									</fieldset>
+								{/if}
+								{#if !row.removed}<TreatmentFields
+										bind:v={row.values}
+										single={row.single || (!!row.occurrence && row.scope !== 'future')}
+										{from}
+									/>
+								{:else}<p class="text-destructive text-sm">{workspace.t('ui.ws.tour.removing')}</p>{/if}
+							</article>
+						{/each}
+						<Button variant="outline" class="w-full" type="button" onclick={() => add()}>
+							{workspace.t('ui.ws.tour.add')}
+						</Button>
+					{/if}
 				{/if}
 			</div>
 			<Sheet.Footer class="border-t">

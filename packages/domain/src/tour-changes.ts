@@ -1,7 +1,7 @@
 import type { VisitNeed } from './care.ts';
 import { visitNeedDays } from './visit-needs.ts';
 import { zonedDays } from './zoned-day.ts';
-import { timeToMinutes } from './dates.ts';
+import { timeToMinutes, startOfWeek } from './dates.ts';
 import { calendarDatesIn } from './spitex-release.ts';
 
 type Pattern = Pick<
@@ -9,6 +9,7 @@ type Pattern = Pick<
 	| 'title'
 	| 'notes'
 	| 'startTime'
+	| 'durationOnly'
 	| 'durationMinutes'
 	| 'arrivalWindow'
 	| 'weekdays'
@@ -18,7 +19,7 @@ type Pattern = Pick<
 	| 'intervalWeeks'
 	| 'service'
 >;
-export type Change = { id: string; revision: number; single: boolean; values: Pattern | null };
+export type Change = { id: string; revision: number; single: boolean; weekOnly?: boolean; values: Pattern | null };
 export type Occurrence = {
 	id: string;
 	revision: number;
@@ -29,6 +30,7 @@ export type Occurrence = {
 	assigneeId: string | null;
 	reserveState?: string | null;
 	billedInvoiceId: string | null;
+	durationOnly?: boolean;
 	originalDay?: string | null;
 	generatedRevision?: number | null;
 	planWithdrawn?: boolean;
@@ -38,7 +40,7 @@ export type Occurrence = {
 	arrivalWindow: VisitNeed['arrivalWindow'];
 };
 export function visitTimes(p: Pattern, date: string, timeZone: string) {
-	const start = zonedDays(timeZone)(date).boundary(timeToMinutes(p.startTime), true);
+	const start = zonedDays(timeZone)(date).boundary(timeToMinutes(p.durationOnly ? '12:00' : p.startTime), true);
 	return { start: new Date(start).toISOString(), end: new Date(start + p.durationMinutes * 60000).toISOString() };
 }
 
@@ -59,12 +61,19 @@ export function planDelta(
 	const versions: string[] = [];
 	for (const change of changes) {
 		const p = change.values;
-		const wanted = new Set(p ? visitNeedDays(p) : []);
+		const wanted = new Set(p && !change.weekOnly ? visitNeedDays(p) : []);
 		const current = rows.filter((r) => (change.single ? r.id === change.id : r.seriesId === change.id));
-		if (change.single && (!current.length || current[0].revision !== change.revision || current[0].seriesId))
-			return null;
+		if (change.single && (!current.length || current[0].revision !== change.revision)) return null;
 		// A shifted legacy row may have no record of its former day. Avoid recreating an
 		// old occurrence just because it is no longer at its generated date.
+		if (
+			change.single &&
+			current[0].seriesId &&
+			(current[0].planWithdrawn ||
+				(p && p.startsOn !== localDate(current[0].start)) ||
+				changes.some((c) => !c.single && c.id === current[0].seriesId))
+		)
+			return null;
 		const period = previous.find((n) => n.id === change.id);
 		const uncertain = period && current.some((r) => !r.originalDay && r.revision > 1) ? visitNeedDays(period) : [];
 		const movedTo = new Set(
@@ -73,13 +82,14 @@ export function planDelta(
 		for (const row of current) {
 			const actual = localDate(row.start);
 			const date = row.originalDay ?? actual;
+			if (change.weekOnly && (date < from || startOfWeek(date) !== startOfWeek(from) || row.planWithdrawn)) continue;
 			if (date < from && actual < from) {
 				if (change.single) return null;
 				continue;
 			}
 			versions.push(row.id + '.' + row.revision);
 			const next = change.single && p ? p.startsOn : date;
-			const include = wanted.delete(next);
+			const include = change.weekOnly ? !!p : wanted.delete(next);
 			if (!change.single && row.planWithdrawn && movedTo.has(next)) continue;
 			if (
 				row.assigneeId ||
@@ -106,6 +116,7 @@ export function planDelta(
 				!row.planWithdrawn &&
 				Date.parse(row.start) === Date.parse(start) &&
 				Date.parse(row.end) === Date.parse(end) &&
+				!!row.durationOnly === !!p.durationOnly &&
 				row.title === p.title &&
 				row.notes === p.notes &&
 				row.service === (p.service ?? null) &&

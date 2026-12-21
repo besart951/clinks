@@ -79,7 +79,7 @@ it('checks permissions and rechecks the selected visit and its window before ass
 	};
 	const slots = async () => availability.parse((await call(path)).body);
 	const expected = findPlacement([visit], 900, userId, await slots());
-	expect(expected?.minutes).toBe(510);
+	expect(expected?.minutes).toBe(900);
 	const assign = { date: from, target: 900, expected, confirmed: false };
 	const change = { ...need, revision: 1, values: { ...need.values, title: 'Neu', weekdays: [1, 2, 4] } };
 	const before = planResult.parse((await plan([change])).body);
@@ -97,15 +97,15 @@ it('checks permissions and rechecks the selected visit and its window before ass
 			billedInvoiceId: null,
 			arrivalWindow: null,
 			status: 'planned',
-			startsAt: '2030-01-07T06:00:00Z',
-			endsAt: '2030-01-07T09:00:00Z',
+			startsAt: '2030-01-07T14:00:00Z',
+			endsAt: '2030-01-07T15:00:00Z',
 		})
 		.execute();
 	expect((await call('assign', assign)).status).toBe(409);
-	const outside = findPlacement([visit], 900, userId, await slots());
+	const outside = findPlacement([visit], 1320, userId, await slots());
 	expect(outside?.outside).toBe(true);
 	expect((await call('assign', { ...assign, expected: outside })).status).toBe(409);
-	const confirm = { ...assign, expected: outside, confirmed: true };
+	const confirm = { ...assign, target: 1320, expected: outside, confirmed: false };
 	expect((await call('assign', confirm, worker)).status).toBe(403);
 	const results = await Promise.all([call('assign', confirm), call('assign', confirm)]);
 	expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
@@ -120,4 +120,37 @@ it('checks permissions and rechecks the selected visit and its window before ass
 	const again = planResult.parse((await plan([restore])).body);
 	expect((await plan([restore], again.token)).status).toBe(200);
 	expect((await visits()).map((r) => r.id)).toEqual(rows.map((r) => r.id));
+});
+
+it('keeps duration-only needs open, saves one and week overrides, then protects them from series changes', async () => {
+	const id = uuid();
+	const original = {
+		...need,
+		id,
+		values: { ...need.values, endsOn: '2030-01-16', arrivalWindow: null, durationOnly: true, startTime: '12:00' },
+	};
+	const list = () =>
+		api.owner.selectFrom('appointments').selectAll().where('seriesId', '=', id).orderBy('startsAt').execute();
+	async function apply(change: object) {
+		const preview = planResult.parse((await plan([change])).body);
+		expect((await plan([change], preview.token)).status).toBe(200);
+		return preview;
+	}
+	expect((await apply(original)).created).toBe(6);
+	const [first] = await list();
+	expect(first).toMatchObject({ assigneeId: null, durationOnly: true });
+	const values = { ...original.values, durationMinutes: 45 };
+	expect((await apply({ id: first.id, revision: 1, single: true, values: { ...values, endsOn: from } })).updated).toBe(
+		1,
+	);
+	expect(
+		await apply({ ...original, revision: 1, weekOnly: true, values: { ...values, durationMinutes: 60 } }),
+	).toMatchObject({ updated: 2, protected: 1 });
+	expect(await apply({ ...original, revision: 1, values: { ...values, durationMinutes: 90 } })).toMatchObject({
+		updated: 3,
+		protected: 3,
+	});
+	const rows = await list();
+	expect(rows[0].id).toBe(first.id);
+	expect(rows.map((v) => (v.endsAt.getTime() - v.startsAt.getTime()) / 60000)).toEqual([45, 60, 60, 90, 90, 90]);
 });

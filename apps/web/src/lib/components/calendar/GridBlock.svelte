@@ -9,7 +9,6 @@
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
 	import AppointmentPeek from './AppointmentPeek.svelte';
-	import { dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { clock } from '#lib/features/calendar/grid-scale.svelte';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
@@ -36,7 +35,7 @@
 	const ink = $derived(`color-mix(in oklab, ${color} 40%, var(--foreground))`);
 	const box = $derived(
 		scale.place(
-			live ? live.start - dayStartMinutes : item.top,
+			live ? live.start - scale.start : item.top,
 			live ? live.end - live.start : item.height,
 			item.lane,
 			item.lanes,

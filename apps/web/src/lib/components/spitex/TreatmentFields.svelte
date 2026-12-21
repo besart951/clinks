@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Treatment } from '@clinks/contracts/tour';
 	import { spitexServices } from '@clinks/domain/appointments';
-	import { addDays, isoWeekday } from '@clinks/domain/dates';
+	import { addDays, isoWeekday, minutesToTime, timeToMinutes } from '@clinks/domain/dates';
 	import { visitNeedDays } from '@clinks/domain/visit-needs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -12,6 +12,23 @@
 	let { v = $bindable(), single, from }: { v: Treatment; single: boolean; from: string } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
+	const endTime = $derived(
+		v.durationOnly || !v.startTime || !v.durationMinutes
+			? ''
+			: minutesToTime((timeToMinutes(v.startTime) + v.durationMinutes) % 1440),
+	);
+	function start(value: string) {
+		v.durationOnly = !value;
+		v.startTime = value || '12:00';
+		if (!value) v.arrivalWindow = null;
+		else if (v.arrivalWindow && (value < v.arrivalWindow.from || value > v.arrivalWindow.to))
+			v.arrivalWindow = { from: value, to: value };
+	}
+	function end(value: string) {
+		if (!value) return;
+		const duration = timeToMinutes(value) - timeToMinutes(v.startTime);
+		v.durationMinutes = duration > 0 ? duration : 1440 + duration;
+	}
 	const dates = $derived(visitNeedDays(v));
 	function toggle(day: number) {
 		v.weekdays = v.weekdays.includes(day) ? v.weekdays.filter((d) => d !== day) : [...v.weekdays, day].sort();
@@ -99,9 +116,22 @@
 		</p>
 	{/if}
 	<label class="grid min-w-0 gap-1">
-		{workspace.t('ui.ws.spitex.time')}<Input required type="time" bind:value={v.startTime} />
+		{workspace.t('ui.ws.tour.wish')}<Input
+			type="time"
+			value={v.durationOnly ? '' : v.startTime}
+			oninput={(e) => start(e.currentTarget.value)}
+		/>
 	</label>
 	<label class="grid min-w-0 gap-1">
+		{workspace.t('ui.ws.tour.finish')}<Input
+			type="time"
+			disabled={v.durationOnly}
+			required={!v.durationOnly}
+			value={endTime}
+			oninput={(e) => end(e.currentTarget.value)}
+		/>
+	</label>
+	<label class="col-span-full grid min-w-0 gap-1">
 		{workspace.t('ui.ws.spitex.duration')}<Input
 			required
 			type="number"
@@ -110,13 +140,15 @@
 			bind:value={v.durationMinutes}
 		/>
 	</label>
-	<div class="col-span-full">
-		<SwitchRow
-			label={workspace.t('ui.ws.tour.window')}
-			checked={!!v.arrivalWindow}
-			onCheckedChange={(on) => (v.arrivalWindow = on ? { from: v.startTime, to: v.startTime } : null)}
-		/>
-	</div>
+	{#if !v.durationOnly}
+		<div class="col-span-full">
+			<SwitchRow
+				label={workspace.t('ui.ws.tour.window')}
+				checked={!!v.arrivalWindow}
+				onCheckedChange={(on) => (v.arrivalWindow = on ? { from: v.startTime, to: v.startTime } : null)}
+			/>
+		</div>
+	{/if}
 	{#if v.arrivalWindow}
 		<label class="grid min-w-0 gap-1">
 			{workspace.t('ui.ws.spitex.window_from')}<Input

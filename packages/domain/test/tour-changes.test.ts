@@ -48,3 +48,16 @@ it('does not replace a moved visit or duplicate a legacy visit of uncertain orig
 		expect(delta?.summary).toMatchObject({ updated: 4, protected: 1, created: 0, removed: 0 });
 	}
 });
+
+it('limits week changes to open occurrences through Sunday, without creating missing visits', () => {
+	const rows = [row(1), row(3), { ...row(4), assigneeId: 'u' }, row(7), row(8)];
+	const delta = planDelta([{ ...change, weekOnly: true }], rows, '2027-02-03', zone, [old]);
+	expect(delta?.mutations.map((m) => m.date)).toEqual(['2027-02-03', '2027-02-07']);
+	expect(delta?.summary).toMatchObject({ protected: 1, created: 0, removed: 0, updated: 2 });
+});
+it('preserves occurrence identity and rejects a simultaneous edit to its series', () => {
+	const one = { ...change, id: '1', single: true, values: { ...change.values, endsOn: from } };
+	expect(planDelta([one], [row(1)], from, zone)?.mutations[0].existing?.id).toBe('1');
+	expect(planDelta([one, change], [row(1)], from, zone)).toBeNull();
+	expect(planDelta([one], [{ ...row(1), assigneeId: 'u' }], from, zone)).toBeNull();
+});

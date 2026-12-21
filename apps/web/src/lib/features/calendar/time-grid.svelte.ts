@@ -1,7 +1,7 @@
 import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
 import type { Appointment } from '@clinks/domain/appointments';
-import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
-import { GridScale, gridStep } from './grid-scale.svelte';
+
+import { GridScale } from './grid-scale.svelte';
 import { appointmentPress, GridPress, slotPress } from './press';
 import type { GridColumn, GridHandlers, GridView } from './grid-types';
 import { TimeZoom } from './zoom.svelte';
@@ -68,7 +68,12 @@ export class TimeGridModel {
 		const ownZoom = new TimeZoom(preferences);
 		this.scale = new GridScale(() => {
 			const { view } = this.#input();
-			return { axis: view.axis ?? 'vertical', zoom: view.zoom ?? ownZoom, labelWidth: view.labelWidth };
+			return {
+				fullDay: view.fullDay,
+				axis: view.axis ?? 'vertical',
+				zoom: view.zoom ?? ownZoom,
+				labelWidth: view.labelWidth,
+			};
 		});
 	}
 
@@ -187,7 +192,8 @@ export class TimeGridModel {
 	drop(event: DragEvent, column: GridColumn) {
 		event.preventDefault();
 		const dragging = this.selection.dragging;
-		if (dragging)
+		if (dragging) {
+			this.dragOver(event, column);
 			this.handlers.drop(
 				dragging,
 				column.date,
@@ -195,7 +201,14 @@ export class TimeGridModel {
 				column.assigneeId,
 				this.hover?.key === column.key ? this.suggested : null,
 			);
+		}
 		this.dragEnd();
+	}
+
+	private endMinute(appointment: Appointment) {
+		return this.scale.end === 1440 && toCalendarDate(appointment.end) > toCalendarDate(appointment.start)
+			? 1440
+			: minutesOf(appointment.end);
 	}
 
 	startResize(event: PointerEvent, appointment: Appointment, column: GridColumn, edge: Edge) {
@@ -209,7 +222,7 @@ export class TimeGridModel {
 		handle.setPointerCapture(event.pointerId);
 		this.peek = null;
 		this.#resize = { appointment, column, edge, track, pointerId: event.pointerId };
-		this.resizing = { id: appointment.id, start: minutesOf(appointment.start), end: minutesOf(appointment.end) };
+		this.resizing = { id: appointment.id, start: minutesOf(appointment.start), end: this.endMinute(appointment) };
 	}
 
 	moveResize(event: PointerEvent) {
@@ -219,8 +232,8 @@ export class TimeGridModel {
 		const minutes = this.scale.snapped(event, resize.track);
 		this.resizing =
 			resize.edge === 'start'
-				? { ...resizing, start: Math.max(dayStartMinutes, Math.min(minutes, resizing.end - gridStep)) }
-				: { ...resizing, end: Math.min(dayEndMinutes, Math.max(minutes, resizing.start + gridStep)) };
+				? { ...resizing, start: Math.max(this.scale.start, Math.min(minutes, resizing.end - this.scale.step)) }
+				: { ...resizing, end: Math.min(this.scale.end, Math.max(minutes, resizing.start + this.scale.step)) };
 	}
 
 	endResize(event: PointerEvent | null, cancel = false) {
@@ -246,11 +259,11 @@ export class TimeGridModel {
 		if (event.key === 'Escape' && this.selection.selectedId === appointment.id) this.selection.selectedId = null;
 		if (!this.editable || !event.altKey || (event.key !== earlierKey && event.key !== laterKey)) return;
 		event.preventDefault();
-		const delta = event.key === earlierKey ? -gridStep : gridStep;
+		const delta = event.key === earlierKey ? -this.scale.step : this.scale.step;
 		let start = minutesOf(appointment.start);
-		let end = minutesOf(appointment.end);
-		if (event.shiftKey) end = Math.min(dayEndMinutes, Math.max(start + gridStep, end + delta));
-		else start = Math.max(dayStartMinutes, Math.min(end - gridStep, start + delta));
+		let end = this.endMinute(appointment);
+		if (event.shiftKey) end = Math.min(this.scale.end, Math.max(start + this.scale.step, end + delta));
+		else start = Math.max(this.scale.start, Math.min(end - this.scale.step, start + delta));
 		this.#retime(appointment, column, { start, end });
 	}
 

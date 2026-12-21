@@ -326,6 +326,7 @@ export const workspaceSchemas = {
 	spitex_visit_needs: z
 		.object({
 			service: z.enum(spitexServices).nullish(),
+			durationOnly: z.boolean().optional(),
 			retired: z.boolean().optional(),
 			partyId: id,
 			title: text.trim().min(1).max(200),

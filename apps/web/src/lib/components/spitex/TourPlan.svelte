@@ -157,7 +157,7 @@
 			sublabel: visitCount(workspace, model.open.length),
 			date: model.date,
 			assigneeId: null,
-			appointments: model.open,
+			appointments: model.open.filter((v) => !v.durationOnly),
 			now: model.date === today(),
 			size: layout.openHeight,
 		},
@@ -357,6 +357,7 @@
 								{selection}
 								view={{
 									axis: axis.value,
+									fullDay: true,
 									editable: canWrite,
 									zoom,
 									corner,

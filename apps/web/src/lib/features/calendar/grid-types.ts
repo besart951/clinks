@@ -66,6 +66,7 @@ export interface GridHandlers {
 
 /** How a page lays out and dresses the grid, and what it allows; everything optional. */
 export interface GridView {
+	fullDay?: boolean;
 	/** Vertical by default. */
 	axis?: TimeAxis;
 	/** Appointments can be created, moved and resized here. */

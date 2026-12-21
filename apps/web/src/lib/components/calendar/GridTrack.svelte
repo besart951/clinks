@@ -8,7 +8,6 @@
 	import { weekGroups } from '#lib/features/calendar/week-groups';
 	import WeekGroup from './WeekGroup.svelte';
 	import GridBlock from './GridBlock.svelte';
-	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { clock } from '#lib/features/calendar/grid-scale.svelte';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
@@ -19,7 +18,7 @@
 	const scale = $derived(grid.scale);
 	const horizontal = $derived(scale.horizontal);
 	let width = $state(0);
-	const slots = $derived(layoutDay(column.appointments, dayStartMinutes, dayEndMinutes));
+	const slots = $derived(layoutDay(column.appointments, scale.start, scale.end));
 	const groups = $derived(weekGroups(slots, column.day && !horizontal && scale.width < 640 ? width : 0));
 	let focused = $state<string>();
 	const activeId = $derived(
@@ -63,7 +62,7 @@
 			? {
 					minutes: grid.suggested?.minutes ?? grid.hover.minutes,
 					box: scale.place(
-						(grid.suggested?.minutes ?? grid.hover.minutes) - dayStartMinutes,
+						(grid.suggested?.minutes ?? grid.hover.minutes) - scale.start,
 						(new Date(dragging.end).getTime() - new Date(dragging.start).getTime()) / 60000,
 					),
 				}
@@ -93,7 +92,9 @@
 	}}
 	onkeydown={navigate}
 	ondragover={(event) => grid.dragOver(event, column)}
-	ondragleave={() => (grid.hover = null)}
+	ondragleave={(e) => {
+		if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) grid.hover = null;
+	}}
 	ondrop={(event) => grid.drop(event, column)}
 >
 	{#each column.bands ?? [] as band ([band.from, band.to, band.closed, band.label].join('/'))}

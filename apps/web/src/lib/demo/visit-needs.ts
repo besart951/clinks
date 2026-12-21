@@ -15,6 +15,7 @@ export function generateVisits(db: WorkspaceCache, need: VisitNeed) {
 				tenantId: need.tenantId,
 				...openVisit(need, day, need.id),
 				originalDay: day,
+				durationOnly: need.durationOnly,
 				generatedRevision: 1,
 				service: need.service ?? null,
 			}),

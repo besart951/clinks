@@ -130,9 +130,12 @@
 			<div class="min-w-0 flex-1">
 				<p class="wrap-anywhere">{visit.title}</p>
 				<p class="text-muted-foreground text-xs tabular-nums">
-					{workspace.i18n.time(visit.start)} · {workspace.t('ui.ws.tour.minutes', {
-						count: minutesBetween(visit.start, visit.end),
-					})}
+					{visit.durationOnly ? workspace.t('ui.ws.tour.flex') : workspace.i18n.time(visit.start)} · {workspace.t(
+						'ui.ws.tour.minutes',
+						{
+							count: minutesBetween(visit.start, visit.end),
+						},
+					)}
 					{#if visit.service}
 						· {workspace.t(`ui.ws.spitex.service.${visit.service}`)}{/if}
 				</p>
@@ -155,7 +158,7 @@
 					{#if visit.status === 'done'}<span class="text-muted-foreground text-xs">
 							{workspace.t('ui.ws.appointment.status.done')}
 						</span>{/if}
-					{#if suggest && visit.status !== 'done' && !visit.billedInvoiceId}
+					{#if suggest && !visit.durationOnly && visit.status !== 'done' && !visit.billedInvoiceId}
 						<Button
 							size="sm"
 							variant="outline"
@@ -168,7 +171,7 @@
 						</Button>
 					{/if}
 
-					{#if canWrite && (visit.reserveState || visit.status !== 'done')}<Button
+					{#if canWrite && (visit.reserveState || (!visit.durationOnly && visit.status !== 'done'))}<Button
 							variant="ghost"
 							size="sm"
 							class="mt-2 max-w-full"

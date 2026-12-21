@@ -12294,6 +12294,46 @@
         "de-CH": "Breite der offenen Einsätze anpassen",
         "en-US": "Resize unassigned visits"
       },
+      "ui.ws.tour.week": {
+        "de-CH": "Einsätze pro Tag",
+        "en-US": "Visits per day"
+      },
+      "ui.ws.tour.day_draft": {
+        "de-CH": "Änderungen vor dem Tageswechsel speichern oder zurücknehmen.",
+        "en-US": "Save or undo changes before switching days."
+      },
+      "ui.ws.tour.locked": {
+        "de-CH": "Geschützt",
+        "en-US": "Protected"
+      },
+      "ui.ws.tour.flex": {
+        "de-CH": "Ohne Wunschzeit",
+        "en-US": "No preferred time"
+      },
+      "ui.ws.tour.scope": {
+        "de-CH": "Änderung gilt für",
+        "en-US": "Apply change to"
+      },
+      "ui.ws.tour.scope_one": {
+        "de-CH": "Nur dieser Einsatz",
+        "en-US": "This visit only"
+      },
+      "ui.ws.tour.scope_week": {
+        "de-CH": "Nur diese Woche",
+        "en-US": "This week only"
+      },
+      "ui.ws.tour.scope_future": {
+        "de-CH": "Ab diesem Datum",
+        "en-US": "From this date"
+      },
+      "ui.ws.tour.wish": {
+        "de-CH": "Wunschbeginn (optional)",
+        "en-US": "Preferred start (optional)"
+      },
+      "ui.ws.tour.finish": {
+        "de-CH": "Wunschende",
+        "en-US": "Preferred end"
+      },
       "ui.ws.tour.edit": {
         "de-CH": "Behandlungsplan von {name} bearbeiten",
         "en-US": "Edit treatment plan for {name}"
@@ -12307,16 +12347,8 @@
         "en-US": "Availability unavailable. Check your connection."
       },
       "ui.ws.tour.target": {
-        "de-CH": "Gewünschter Beginn",
-        "en-US": "Preferred start"
-      },
-      "ui.ws.tour.outside": {
-        "de-CH": "Im Ankunftsfenster ist kein Platz. Diesen Einsatz ausserhalb des Fensters zuweisen?",
-        "en-US": "No space within the arrival window. Assign this visit outside the window?"
-      },
-      "ui.ws.tour.confirm": {
-        "de-CH": "Ausserhalb zuweisen",
-        "en-US": "Assign outside window"
+        "de-CH": "Einsatzbeginn",
+        "en-US": "Visit start"
       },
       "ui.ws.tour.retry": {
         "de-CH": "Erneut laden",

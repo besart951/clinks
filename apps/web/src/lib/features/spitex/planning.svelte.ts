@@ -3,9 +3,17 @@ import { isOffered } from '@clinks/domain/client-status';
 import { saveTimes, TimeEdits, type AppointmentTimes } from '../calendar/retime.ts';
 import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
-import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
+import {
+	addDays,
+	atTime,
+	minutesToTime,
+	timeToMinutes,
+	toCalendarDate,
+	startOfWeek,
+	minutesBetween,
+} from '@clinks/domain/dates';
 import type { PartyId, UserId } from '@clinks/domain/ids';
-import { selectable, type TourDay } from '@clinks/domain/tour-slots';
+import { selectable, findPlacement, type TourDay } from '@clinks/domain/tour-slots';
 import type { VisitNeed } from '@clinks/domain/care';
 import { planAssignments, withinArrivalWindow } from '@clinks/domain/scheduling';
 import type { Appointment } from '@clinks/domain/appointments';
@@ -95,7 +103,11 @@ export class PlanningModel {
 	get open(): Appointment[] {
 		return this.day
 			.filter((row) => row.assigneeId === null)
-			.sort((left, right) => left.start.localeCompare(right.start));
+			.sort((left, right) =>
+				left.durationOnly && right.durationOnly
+					? (left.seriesId ?? left.id).localeCompare(right.seriesId ?? right.id)
+					: Number(!!left.durationOnly) - Number(!!right.durationOnly) || left.start.localeCompare(right.start),
+			);
 	}
 
 	get assignableOpen() {
@@ -228,32 +240,43 @@ export class PlanningModel {
 	}
 
 	async autoAssign(staff: readonly Person[]) {
+		const slots = this.slots;
+		if (!slots) {
+			toast.error(this.#workspace.t('ui.ws.tour.unavailable'));
+			return;
+		}
+		const date = this.date;
+		const clock = new Intl.DateTimeFormat('en-GB', {
+			timeZone: slots.timeZone,
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+		});
 		const plan = planAssignments(
 			this.assignableOpen,
 			this.day,
 			staff.map((person) => person.id),
-			this.date,
-		);
+			date,
+			slots.people,
+		).flatMap(({ visit, start, assigneeId }) => {
+			const target = timeToMinutes(clock.format(new Date(start)));
+			const expected = findPlacement([visit], target, assigneeId, slots);
+			return expected?.start === start ? [{ date, target, expected }] : [];
+		});
 		if (plan.length === 0) {
 			toast.info(this.#workspace.t('ui.ws.spitex.nothing_to_assign'));
 			return;
 		}
-		const api = this.#workspace.api.appointments;
 		await this.#workspace.run(
 			async () => {
-				for (const entry of plan) {
-					const current = entry.visit;
-					const end = new Date(
-						new Date(entry.start).getTime() + (new Date(current.end).getTime() - new Date(current.start).getTime()),
-					).toISOString();
-					await api.update(current.id, current.revision, { assigneeId: entry.assigneeId, start: entry.start, end });
-				}
+				for (const command of plan) await this.#workspace.capacity.place(command);
 			},
 			{
 				success: 'ui.ws.spitex.auto_assigned',
 				successParams: { count: plan.length, open: this.open.length - plan.length },
 			},
 		);
+		await this.resource.reload(true);
 	}
 
 	/** The client a visit is for, from the plan's parties. */

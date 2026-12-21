@@ -19,7 +19,7 @@ export const placement = z.object({
 	end: z.iso.datetime(),
 	outside: z.boolean(),
 });
-export const dropCommand = z.object({ date, target: minute, expected: placement, confirmed: z.boolean() });
+export const dropCommand = z.object({ date, target: minute, expected: placement, confirmed: z.boolean().optional() });
 export type DropCommand = z.infer<typeof dropCommand>;
 const period = z
 	.object({
@@ -32,18 +32,21 @@ const period = z
 		intervalDays: z.int().positive().max(32767).nullable(),
 		intervalWeeks: z.int().positive().max(32767).nullable(),
 		startTime: clock,
+		durationOnly: z.boolean().optional(),
 		durationMinutes: z.int().min(1).max(1440),
 		arrivalWindow: z.object({ from: clock, to: clock }).nullable(),
 	})
 	.refine(
 		(p) =>
 			visitNeedDays(p).length > 0 &&
-			(!p.arrivalWindow || (p.arrivalWindow.from <= p.startTime && p.startTime <= p.arrivalWindow.to)),
+			(!p.arrivalWindow ||
+				(!p.durationOnly && p.arrivalWindow.from <= p.startTime && p.startTime <= p.arrivalWindow.to)),
 	);
 const change = z.object({
 	id: z.uuid(),
 	revision: z.int().nonnegative(),
 	single: z.boolean(),
+	weekOnly: z.boolean().optional(),
 	values: period.nullable(),
 });
 export const planCommand = z
@@ -53,6 +56,7 @@ export const planCommand = z
 			new Set(c.changes.map((x) => x.id)).size === c.changes.length &&
 			c.changes.every(
 				(x) =>
+					(!x.weekOnly || (!x.single && x.revision > 0)) &&
 					(x.revision > 0 || (!x.single && x.values && z.uuidv7().safeParse(x.id).success)) &&
 					(!x.values || (x.values.startsOn >= c.from && (!x.single || x.values.startsOn === x.values.endsOn))),
 			),

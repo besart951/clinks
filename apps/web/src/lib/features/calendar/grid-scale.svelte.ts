@@ -3,10 +3,6 @@ import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
 import type { TimeAxis } from './grid-types';
 import type { TimeZoom } from './zoom.svelte';
 
-/** The minutes a grid spans, from the start of the day to its end. */
-export const gridRange = dayEndMinutes - dayStartMinutes;
-/** The full hours the axis labels. */
-export const gridHours = Array.from({ length: gridRange / 60 }, (_, index) => dayStartMinutes / 60 + index);
 /** Moves, drops and resizes snap to this many minutes. */
 export const gridStep = 15;
 
@@ -24,6 +20,7 @@ export interface Placement {
 }
 
 interface ScaleInput {
+	fullDay?: boolean;
 	axis: TimeAxis;
 	zoom: TimeZoom;
 	/** The row labels' width the page asks for (horizontal layout). */
@@ -44,13 +41,27 @@ export class GridScale {
 	#frame: HTMLElement | null = null;
 	/** The current time, fixed when the grid opens; the line shows it only within the day. */
 	readonly nowMinutes: number;
-	readonly nowShown: boolean;
+	get start() {
+		return this.#input().fullDay ? 0 : dayStartMinutes;
+	}
+	get end() {
+		return this.#input().fullDay ? 1440 : dayEndMinutes;
+	}
+	get step() {
+		return this.#input().fullDay ? 5 : gridStep;
+	}
+	get range() {
+		return this.end - this.start;
+	}
+	readonly hours = $derived(Array.from({ length: this.range / 60 }, (_, i) => this.start / 60 + i));
+	get nowShown() {
+		return this.nowMinutes > this.start && this.nowMinutes < this.end;
+	}
 
 	constructor(input: () => ScaleInput) {
 		this.#input = input;
 		const now = new Date();
 		this.nowMinutes = now.getHours() * 60 + now.getMinutes();
-		this.nowShown = this.nowMinutes > dayStartMinutes && this.nowMinutes < dayEndMinutes;
 	}
 
 	get axis() {
@@ -83,19 +94,25 @@ export class GridScale {
 	 * stay readable; on a phone a half-hour visit needs room for two lines it can be tapped on.
 	 */
 	readonly pixelsPerMinute = $derived.by(() => {
-		const minimum = this.horizontal ? 1.2 : this.width > 0 && this.width < 640 ? 1.5 : 0.9;
+		const minimum = this.#input().fullDay
+			? 0.7
+			: this.horizontal
+				? 1.2
+				: this.width > 0 && this.width < 640
+					? 1.5
+					: 0.9;
 		const fitted = this.horizontal
-			? (this.width - this.labelWidth) / gridRange
-			: (this.available - this.header) / gridRange;
+			? (this.width - this.labelWidth) / this.range
+			: (this.available - this.header) / this.range;
 		return Math.max(minimum, fitted) * this.zoom.of(this.axis);
 	});
 	/** Length of the whole day along the time axis. */
 	get length() {
-		return gridRange * this.pixelsPerMinute;
+		return this.range * this.pixelsPerMinute;
 	}
 	/** Offset of a minute of the day along the time axis. */
 	offset(minutes: number) {
-		return (minutes - dayStartMinutes) * this.pixelsPerMinute;
+		return (minutes - this.start) * this.pixelsPerMinute;
 	}
 
 	/** Where a block sits on its track: `start` and `length` in minutes from the day's start, then its lane. */
@@ -111,9 +128,9 @@ export class GridScale {
 
 	/** Places a span of minutes of the day, cut to the hours the grid shows; null when it lies outside them. */
 	span(from: number, to: number): Placement | null {
-		if (to <= dayStartMinutes || from >= dayEndMinutes) return null;
-		const start = Math.max(dayStartMinutes, from);
-		return this.place(start - dayStartMinutes, Math.min(dayEndMinutes, to) - start);
+		if (to <= this.start || from >= this.end) return null;
+		const start = Math.max(this.start, from);
+		return this.place(start - this.start, Math.min(this.end, to) - start);
 	}
 
 	/** Distance of the pointer from the start of a track, along the time axis. */
@@ -123,13 +140,13 @@ export class GridScale {
 	}
 
 	/** The minute of the day under the pointer, snapped to the step (unbounded, for resizing). */
-	snapped(event: MouseEvent, track: HTMLElement, step = gridStep) {
-		return dayStartMinutes + Math.round(this.#along(event, track) / this.pixelsPerMinute / step) * step;
+	snapped(event: MouseEvent, track: HTMLElement, step = this.step) {
+		return this.start + Math.round(this.#along(event, track) / this.pixelsPerMinute / step) * step;
 	}
 
 	/** The start under the pointer for a new or dropped appointment, kept inside the day. */
-	minutesAt(event: MouseEvent, track: HTMLElement, step = gridStep) {
-		return Math.max(dayStartMinutes, Math.min(dayEndMinutes - step, this.snapped(event, track, step)));
+	minutesAt(event: MouseEvent, track: HTMLElement, step = this.step) {
+		return Math.max(this.start, Math.min(this.end - step, this.snapped(event, track, step)));
 	}
 
 	/**

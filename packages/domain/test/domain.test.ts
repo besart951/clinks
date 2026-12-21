@@ -326,6 +326,16 @@ describe('scheduling', () => {
 		assert.equal(firstFreeStart(visit, '2026-11-23', anna, [busy]), null);
 	});
 
+	it('looks for room for a duration-only visit within the available staff windows', () => {
+		const date = '2026-11-23';
+		const visit = appointment({ durationOnly: true, start: atTime(date, '12:00'), end: atTime(date, '14:00') });
+		const free = [{ start: Date.parse(atTime(date, '15:15')), end: Date.parse(atTime(date, '17:15')) }];
+		const plan = planAssignments([visit], [], [anna, beat], date, [{ userId: beat, free }]);
+		assert.equal(plan[0].assigneeId, beat);
+		assert.equal(plan[0].start, atTime(date, '15:15'));
+		assert.equal(planAssignments([visit], [], [anna], date, []).length, 0);
+	});
+
 	it('plans the visits with the least room first', () => {
 		// Same person, both want 08:00: the fixed one gets it, the one with a window moves within it.
 		const flexible = appointment({ title: 'flexibel', arrivalWindow: { from: '08:00', to: '09:00' } });

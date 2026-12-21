@@ -219,6 +219,7 @@ export const appointmentSchema = z
 		status: z.enum(['planned', 'confirmed', 'done', 'cancelled']).optional(),
 		partyId: uuid.nullish(),
 		assigneeId: uuid.nullish(),
+		durationOnly: z.boolean().optional(),
 		seriesId: uuid.nullish(),
 		service: z.enum([...spitexServices, ...physioServices]).nullish(),
 		location: z.string().optional(),

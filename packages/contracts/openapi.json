@@ -16405,8 +16405,7 @@
 								"required": [
 									"date",
 									"target",
-									"expected",
-									"confirmed"
+									"expected"
 								]
 							}
 						}
@@ -16614,6 +16613,9 @@
 												"single": {
 													"type": "boolean"
 												},
+												"weekOnly": {
+													"type": "boolean"
+												},
 												"values": {
 													"type": [
 														"object",
@@ -16679,6 +16681,9 @@
 														"startTime": {
 															"type": "string",
 															"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+														},
+														"durationOnly": {
+															"type": "boolean"
 														},
 														"durationMinutes": {
 															"type": "integer",

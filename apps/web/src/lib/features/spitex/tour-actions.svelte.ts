@@ -12,7 +12,7 @@ import { toast } from 'svelte-sonner';
 
 export class TourActions {
 	editing = $state.raw<Appointment[] | null>(null);
-	assignment = $state.raw<{ visitId: Appointment['id']; target?: number; person?: string } | null>(null);
+	assignment = $state.raw<{ visitId: Appointment['id'] } | null>(null);
 	busy = $state(false);
 	constructor(
 		readonly workspace: Workspace,
@@ -67,21 +67,17 @@ export class TourActions {
 			return;
 		}
 		const { placement, appointment, target } = preview;
-		if (placement.outside) this.assignment = { visitId: appointment.id, target, person: placement.userId };
-		else void this.save(appointment, target, placement, false);
+		void this.save(appointment, target, placement);
 	}
-	async save(visit: Appointment, target: number, expected: Placement, confirmed: boolean) {
+	async save(visit: Appointment, target: number, expected: Placement) {
 		if (this.busy) return;
 		this.busy = true;
 		try {
 			const date = this.model.date;
-			const result = await this.workspace.run(
-				() => this.workspace.capacity.place({ date, target, expected, confirmed }),
-				{
-					success: expected.outside ? 'ui.ws.spitex.assigned_outside' : 'ui.ws.spitex.assigned',
-					successParams: { title: this.model.label(visit) },
-				},
-			);
+			const result = await this.workspace.run(() => this.workspace.capacity.place({ date, target, expected }), {
+				success: expected.outside ? 'ui.ws.spitex.assigned_outside' : 'ui.ws.spitex.assigned',
+				successParams: { title: this.model.label(visit) },
+			});
 			this.assignment = null;
 			if (result)
 				this.model.resource.patch((data) => ({
