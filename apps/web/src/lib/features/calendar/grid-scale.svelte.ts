@@ -94,10 +94,11 @@ export class GridScale {
 	 * stay readable; on a phone a half-hour visit needs room for two lines it can be tapped on.
 	 */
 	readonly pixelsPerMinute = $derived.by(() => {
-		const minimum = this.#input().fullDay
-			? 0.7
-			: this.horizontal
-				? 1.2
+		// A 30-minute visit needs 34 px after the gutter for its starting time and initials.
+		const minimum = this.horizontal
+			? 1.2
+			: this.#input().fullDay
+				? 0.7
 				: this.width > 0 && this.width < 640
 					? 1.5
 					: 0.9;
