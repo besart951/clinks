@@ -10,8 +10,6 @@
 	import type { Appointment } from '@clinks/domain/appointments';
 	import { Button } from '@clinks/ui/components/ui/button';
 
-	import type { GridSelection } from '#lib/features/calendar/time-grid.svelte';
-
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import type { PartyView } from '#lib/data/parties';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -26,48 +24,66 @@
 	let {
 		visits,
 		model,
-		selection,
+		showGrid,
 		tools,
-	}: { visits: Appointment[]; model: PlanningModel; selection: GridSelection; tools: OpenVisitTools } = $props();
+	}: { visits: Appointment[]; model: PlanningModel; showGrid: boolean; tools: OpenVisitTools } = $props();
 	const workspace = useWorkspace();
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
 	const suggest = $derived(canWrite && capacityAccess((p) => workspace.session.can(p)).write);
+	const selection = $derived(tools.actions.selection);
 	const available = $derived(visits.filter(selectable));
 	const client = $derived(model.clientOf(visits[0]));
 	const name = $derived(client?.name || workspace.t('ui.ws.spitex.no_linked_client'));
+	const canDrag = $derived(showGrid && canWrite && available.length > 0);
+	let blocked = false;
+
+	// A native dragstart targets the draggable ancestor, even on a button or a locked row.
+	function rememberSource(event: PointerEvent) {
+		blocked = event.target instanceof Element && !!event.target.closest('button, [draggable="false"]');
+	}
+
 	function drag(event: DragEvent, rows: Appointment[]) {
+		event.stopPropagation();
+		if (blocked || !canDrag || !rows.length) {
+			event.preventDefault();
+			return;
+		}
 		event.dataTransfer?.setData('text/plain', rows[0].id);
-		const card = (event.currentTarget as HTMLElement).closest('li');
-		if (card) event.dataTransfer?.setDragImage(card, 16, 16);
+		event.dataTransfer?.setDragImage(event.currentTarget as HTMLElement, 16, 16);
 		selection.group = rows;
 		selection.dragging = rows[0];
 		selection.focus = null;
 	}
 </script>
 
-{#snippet grip(rows: Appointment[], title: string)}
+{#snippet grip(title: string)}
 	<span
-		draggable="true"
 		aria-hidden="true"
 		title={workspace.t('ui.ws.spitex.drag_visit', { title })}
-		class="text-muted-foreground hover:bg-muted hover:text-foreground flex w-6 shrink-0 cursor-grab items-center justify-center self-stretch rounded select-none active:cursor-grabbing"
-		ondragstart={(e) => drag(e, rows)}
-		ondragend={() => {
-			selection.dragging = null;
-			selection.group = null;
-		}}
+		class="text-muted-foreground hover:bg-muted hover:text-foreground flex w-6 shrink-0 items-center justify-center self-stretch rounded"
 	>
 		<Grip class="size-4" />
 	</span>
 {/snippet}
-<li class="group/visit bg-background rounded-lg border p-2 text-sm">
+<li
+	class="group/visit bg-background rounded-lg border p-2 text-sm {canDrag
+		? 'cursor-grab select-none active:cursor-grabbing'
+		: ''}"
+	draggable={canDrag}
+	onpointerdowncapture={rememberSource}
+	ondragstart={(event) => drag(event, available)}
+	ondragend={() => {
+		selection.dragging = null;
+		selection.group = null;
+	}}
+>
 	<div
 		role="group"
 		class="flex items-center gap-1"
 		onpointerenter={() => (selection.focus = available[0] ?? null)}
 		onpointerleave={() => (selection.focus = null)}
 	>
-		{#if canWrite && available.length}{@render grip(available, name)}{/if}
+		{#if canDrag}{@render grip(name)}{/if}
 		<p class="min-w-0 flex-1 font-medium wrap-anywhere">{name}</p>
 		{#if client}
 			{#if canWrite && visits.some((v) => v.status !== 'done')}
@@ -101,13 +117,16 @@
 	</div>
 	{#each visits as visit (visit.id)}
 		{@const window = tools.actions.window(visit)}
+		{@const draggable = canDrag && selectable(visit)}
 		<div
 			role="group"
-			class="mt-1 flex gap-1 border-t pt-2"
+			class="mt-1 flex gap-1 border-t pt-2 {draggable ? 'hover:bg-muted/50' : 'cursor-auto'}"
+			{draggable}
+			ondragstart={(event) => drag(event, [visit])}
 			onpointerenter={() => (selection.focus = visit)}
 			onpointerleave={() => (selection.focus = null)}
 		>
-			{#if canWrite && visits.length > 1 && selectable(visit)}{@render grip([visit], visit.title)}{/if}
+			{#if draggable && visits.length > 1}{@render grip(visit.title)}{/if}
 			<div class="min-w-0 flex-1">
 				<p class="wrap-anywhere">{visit.title}</p>
 				<p class="text-muted-foreground text-xs tabular-nums">

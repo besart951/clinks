@@ -319,7 +319,7 @@
 								<OpenVisit
 									{visits}
 									{model}
-									{selection}
+									showGrid={wide.current}
 									tools={{
 										actions,
 										editClient: (client) => clientSheet.show(client),

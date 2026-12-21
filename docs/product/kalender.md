@@ -18,8 +18,9 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   Für mehrere Einsätze pro Tag eine weitere Tätigkeit hinzufügen. Vor dem Speichern zeigt die Vorschau die Änderungen
   ab dem ausgewählten Tag, frühestens ab heute. Zugewiesene, separat geänderte, abgerechnete und erledigte
   Serientermine bleiben bestehen. Die Kontaktdaten sind über «Weitere Aktionen» erreichbar.
-- **Zuweisen** über den Griff beim Namen wählt den zeitlich nächsten offenen Einsatz der Person. Der Griff an
-  einer einzelnen Tätigkeit und das Ziehen aus der offenen Zeile legen die Tätigkeit direkt fest. Die Vorschau
+- **Zuweisen** durch Ziehen am Namen oder an der freien Kartenfläche wählt den zeitlich nächsten offenen Einsatz
+  der Person. Wer eine einzelne Einsatzzeile auf der Karte oder einen Terminblock in der Zeile oder Spalte
+  «Offene Einsätze» zieht, weist genau diesen Einsatz zu. Schaltflächen bleiben separat bedienbar. Die Vorschau
   zeigt den nächsten freien Beginn im Ankunftsfenster, einschliesslich der Endzeit des Fensters. Für den ganzen
   Einsatz muss Platz sein. Ohne Fenster zählt die Ablagezeit. Bei gleicher Distanz entscheiden der geplante
   Beginn und danach die frühere Zeit. Orange Vorschläge ausserhalb des Fensters erfordern eine Bestätigung.
