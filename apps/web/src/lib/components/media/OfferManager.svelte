@@ -96,6 +96,36 @@
 								</span><span class="min-w-0 text-balance">{workspace.t(billingKey(row), { count: row.units })}</span>
 							</p>
 
+							{#if scope === 'physio' && (row.unit !== 'day' || row.practiceSubscription)}
+								<details class="my-2">
+									<summary class="cursor-pointer font-medium text-primary">
+										{workspace.t(row.practiceSubscription ? 'ui.ws.physio_studio.active' : 'ui.ws.physio_studio.map')}
+									</summary>
+									<p class="text-sm my-2">{workspace.t('ui.ws.physio_studio.impact')}</p>
+									{#if data.subscriptions}<p>
+											{workspace.t('ui.ws.physio_studio.matched')} · {data.subscriptions.find((s) => s.id === row.id)
+												?.count ?? 0}
+										</p>
+										<p class="wrap-anywhere">{data.playlists?.join(' · ')}</p>{/if}
+									<Button
+										size="sm"
+										disabled={busy}
+										variant="outline"
+										onclick={() =>
+											run(async () => {
+												await workspace.mediaOffers.subscription(scope, {
+													id: row.id,
+													revision: row.revision,
+													enabled: !row.practiceSubscription,
+												});
+												return workspace.mediaOffers.list(scope);
+											})}
+									>
+										{workspace.t(
+											row.practiceSubscription ? 'ui.ws.physio_studio.withdraw' : 'ui.ws.physio_studio.apply',
+										)}
+									</Button>
+								</details>{/if}
 							{#if row.paused}<p class="flex items-center gap-1 text-xs font-medium">
 									<Pause class="size-3" aria-hidden="true" />{workspace.t('ui.ws.offers.paused_state')}
 								</p>{/if}

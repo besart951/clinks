@@ -38,6 +38,7 @@
 			title: r.title,
 			count: r.count,
 			blocked: r.blocked,
+			inAbo: !!index?.published.find((p) => p.id === r.currentVersionId)?.draft.inSubscription,
 			live: !!r.currentVersionId,
 			changed: r.unpublished,
 		}));
@@ -48,6 +49,7 @@
 				title: model.draft.title,
 				count: model.draft.entries.length,
 				blocked: !!model.record?.blocked,
+				inAbo: !!found?.inAbo,
 				live: !!model.record?.currentVersionId,
 				changed:
 					!model.record?.currentVersionId ||
@@ -158,7 +160,11 @@
 {:else}
 	<MediaHeader>
 		{#snippet actions()}
-			{#if mode === 'preview'}
+			{#if index?.activeSubscription}<span
+					class="text-xs font-medium text-success bg-success/10 rounded-full px-2 py-1"
+				>
+					{t('active')}
+				</span>{/if}{#if mode === 'preview'}
 				<Button variant="outline" size="sm" onclick={() => (mode = 'edit')}>{workspace.t('ui.ws.studio.back')}</Button>
 			{:else}
 				{#if configurableMediaScopes(workspace).includes('physio')}
@@ -236,7 +242,13 @@
 									<div class="text-xs text-muted-foreground flex flex-wrap gap-1 mt-1">
 										{row.count === 1 ? t('one') : workspace.t('ui.ws.physio_studio.count', { count: row.count })} ·
 										<span class={row.live && !row.changed && !row.blocked ? 'text-success' : ''}>
-											{row.blocked ? workspace.t('ui.ws.editorial.blocked') : row.changed ? t('draft') : t('live')}
+											{row.blocked
+												? workspace.t('ui.ws.editorial.blocked')
+												: row.changed
+													? t('draft')
+													: row.inAbo
+														? t('in_abo')
+														: t('live')}
 										</span>
 										{#if cache.get(row.id)?.error}<span class="text-destructive">{t('failed')}</span>{/if}
 									</div>

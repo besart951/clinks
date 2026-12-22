@@ -359,7 +359,11 @@ export interface Database extends MediaViewerTables {
 		paymentAccount: string | null;
 		checkoutApproved: Defaulted<boolean>;
 	};
-	mediaOffers: MediaRow & { paused: Defaulted<boolean>; currentVersionId: string };
+	mediaOffers: MediaRow & {
+		practiceSubscription: Defaulted<boolean>;
+		paused: Defaulted<boolean>;
+		currentVersionId: string;
+	};
 	mediaOfferVersions: MediaRow & {
 		offerId: string;
 		merchantId: string;

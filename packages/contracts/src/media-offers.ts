@@ -26,6 +26,7 @@ export const offerWrite = offerTerms
 			new Set(v.items.map((i) => i.kind + i.id)).size === v.items.length,
 	);
 export const offerView = offerTerms.extend({
+	practiceSubscription: z.boolean().optional(),
 	id: z.uuid(),
 	versionId: z.uuid(),
 	revision: z.int(),
@@ -34,13 +35,22 @@ export const offerView = offerTerms.extend({
 	items: z.array(itemView),
 	checkoutReady: z.boolean(),
 });
-export const publicOffer = offerView.omit({ merchantId: true, revision: true, paused: true });
+export const publicOffer = offerView.omit({
+	merchantId: true,
+	revision: true,
+	paused: true,
+	practiceSubscription: true,
+});
 export const offerCatalog = z.array(publicOffer);
 export const offerManagement = z.object({
+	subscriptions: z.array(z.object({ id: z.uuid(), count: z.int().nonnegative() })).optional(),
+	playlists: z.array(z.string()).optional(),
 	offers: z.array(offerView),
 	merchants: z.array(z.object({ id: z.uuid(), seller: z.string() })),
 	choices: z.array(itemView),
 });
+export const offerSubscription = z.strictObject({ id: z.uuid(), revision: z.int().positive(), enabled: z.boolean() });
+export type OfferSubscription = z.infer<typeof offerSubscription>;
 export const offerPause = z.object({ id: z.uuid(), revision: z.int().positive(), paused: z.boolean() });
 export type OfferWrite = z.infer<typeof offerWrite>;
 export type OfferView = z.infer<typeof offerView>;

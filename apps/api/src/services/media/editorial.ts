@@ -26,6 +26,8 @@ async function validateDraft(
 	publishing: boolean,
 	previous?: EditorialDetails,
 ) {
+	if (draft.inSubscription && (scope !== 'physio' || kind !== 'playlist' || (publishing && !draft.packageEligible)))
+		throw invalid();
 	const allowed: readonly string[] = mediaProfiles[scope].fields;
 	if (
 		[draft, ...Object.values(draft.translations ?? {})].some((text) =>
@@ -60,7 +62,15 @@ async function validateDraft(
 		const rows = await tx
 			.selectFrom('mediaVersionPublications as p')
 			.innerJoin('mediaEditorialAssets as a', 'a.id', 'p.assetId')
-			.select(['p.id', 'a.blocked', 'p.freePlayback', 'p.publicListing', 'a.currentVersionId', 'p.assetId'])
+			.select([
+				'p.id',
+				'a.blocked',
+				'p.packageEligible',
+				'p.freePlayback',
+				'p.publicListing',
+				'a.currentVersionId',
+				'p.assetId',
+			])
 			.where('p.scope', '=', scope)
 			.where('p.tenantId', '=', tenantId)
 			.where('p.id', 'in', [...ids])
@@ -70,6 +80,10 @@ async function validateDraft(
 			rows.some(
 				(r) =>
 					r.blocked ||
+					(publishing &&
+						draft.inSubscription &&
+						draft.entries.some((e) => e.mediaVersionId === r.id) &&
+						!r.packageEligible) ||
 					(r.id === draft.trailerVersionId &&
 						(!r.freePlayback ||
 							!r.publicListing ||

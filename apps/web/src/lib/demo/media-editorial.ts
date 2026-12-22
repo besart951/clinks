@@ -126,6 +126,9 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 				const { sources, records, published, categories, publicCatalog } = library(scope, 'read');
 				return {
 					sources,
+					activeSubscription: db
+						.table('mediaOffers')
+						.some((o) => o.tenantId === ctx.tenantId() && o.scope === scope && o.versions.at(-1)?.practiceSubscription),
 					categories,
 					publicCatalog,
 					regions: regions(
@@ -151,6 +154,7 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 						...r,
 						draft: {
 							cover: draft.cover,
+							inSubscription: draft.inSubscription,
 							sourceVersionId: draft.sourceVersionId,
 							instructions: draft.instructions,
 							translations: draft.translations,
@@ -188,6 +192,16 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					r = find(lib.records, kind, id, revision);
 				if (!r || r.blocked || (kind === 'playlist' && !r.draft.entries.length)) invalid();
 				check(lib, scope, kind, id, r.draft, r.draft);
+				if (
+					r.draft.inSubscription &&
+					(scope !== 'physio' ||
+						kind !== 'playlist' ||
+						!r.draft.packageEligible ||
+						r.draft.entries.some(
+							(e) => !e.pendingTitle && !lib.published.find((v) => v.id === e.mediaVersionId)?.draft.packageEligible,
+						))
+				)
+					invalid();
 				const pending = r.draft.entries.filter((e) => e.pendingTitle);
 				if (pending.length) {
 					library(scope, 'edit');

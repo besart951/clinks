@@ -17341,6 +17341,32 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"subscriptions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"count": {
+														"type": "integer",
+														"minimum": 0
+													}
+												},
+												"required": [
+													"id",
+													"count"
+												]
+											}
+										},
+										"playlists": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
 										"offers": {
 											"type": "array",
 											"items": {
@@ -17391,6 +17417,9 @@
 															"null"
 														],
 														"format": "date-time"
+													},
+													"practiceSubscription": {
+														"type": "boolean"
 													},
 													"id": {
 														"type": "string",
@@ -17765,6 +17794,32 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"subscriptions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"count": {
+														"type": "integer",
+														"minimum": 0
+													}
+												},
+												"required": [
+													"id",
+													"count"
+												]
+											}
+										},
+										"playlists": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
 										"offers": {
 											"type": "array",
 											"items": {
@@ -17815,6 +17870,384 @@
 															"null"
 														],
 														"format": "date-time"
+													},
+													"practiceSubscription": {
+														"type": "boolean"
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"versionId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer"
+													},
+													"paused": {
+														"type": "boolean"
+													},
+													"seller": {
+														"type": "string"
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"video",
+																		"playlist"
+																	]
+																},
+																"id": {
+																	"type": "string",
+																	"format": "uuid"
+																},
+																"title": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"id",
+																"title"
+															]
+														}
+													},
+													"checkoutReady": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"merchantId",
+													"title",
+													"terms",
+													"amountRappen",
+													"unit",
+													"units",
+													"startsAt",
+													"endsAt",
+													"id",
+													"versionId",
+													"revision",
+													"paused",
+													"seller",
+													"items",
+													"checkoutReady"
+												]
+											}
+										},
+										"merchants": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"seller": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"seller"
+												]
+											}
+										},
+										"choices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"kind",
+													"id",
+													"title"
+												]
+											}
+										}
+									},
+									"required": [
+										"offers",
+										"merchants",
+										"choices"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/{scope}/offers/subscription": {
+			"put": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"id": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"revision": {
+										"type": "integer",
+										"exclusiveMinimum": 0
+									},
+									"enabled": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"id",
+									"revision",
+									"enabled"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"subscriptions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"count": {
+														"type": "integer",
+														"minimum": 0
+													}
+												},
+												"required": [
+													"id",
+													"count"
+												]
+											}
+										},
+										"playlists": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"merchantId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"title": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 160
+													},
+													"terms": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 5000
+													},
+													"amountRappen": {
+														"type": "integer",
+														"minimum": 50,
+														"maximum": 99999999
+													},
+													"unit": {
+														"type": "string",
+														"enum": [
+															"day",
+															"month",
+															"year"
+														]
+													},
+													"units": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 3660
+													},
+													"startsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"endsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"practiceSubscription": {
+														"type": "boolean"
 													},
 													"id": {
 														"type": "string",
@@ -18110,6 +18543,32 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"subscriptions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"count": {
+														"type": "integer",
+														"minimum": 0
+													}
+												},
+												"required": [
+													"id",
+													"count"
+												]
+											}
+										},
+										"playlists": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
 										"offers": {
 											"type": "array",
 											"items": {
@@ -18160,6 +18619,9 @@
 															"null"
 														],
 														"format": "date-time"
+													},
+													"practiceSubscription": {
+														"type": "boolean"
 													},
 													"id": {
 														"type": "string",
@@ -21520,6 +21982,9 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"inSubscription": {
+													"type": "boolean"
+												},
 												"cover": {
 													"type": "string",
 													"maxLength": 48000,
@@ -22106,6 +22571,9 @@
 									"draft": {
 										"type": "object",
 										"properties": {
+											"inSubscription": {
+												"type": "boolean"
+											},
 											"cover": {
 												"type": "string",
 												"maxLength": 48000,
@@ -22557,6 +23025,9 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"inSubscription": {
+													"type": "boolean"
+												},
 												"cover": {
 													"type": "string",
 													"maxLength": 48000,
@@ -23166,6 +23637,9 @@
 												"maxLength": 240
 											}
 										},
+										"activeSubscription": {
+											"type": "boolean"
+										},
 										"publicCatalog": {
 											"type": "boolean"
 										},
@@ -23269,6 +23743,9 @@
 													"draft": {
 														"type": "object",
 														"properties": {
+															"inSubscription": {
+																"type": "boolean"
+															},
 															"instructions": {
 																"type": "string",
 																"maxLength": 5000
@@ -23788,6 +24265,9 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"inSubscription": {
+													"type": "boolean"
+												},
 												"cover": {
 													"type": "string",
 													"maxLength": 48000,
@@ -24422,6 +24902,9 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"inSubscription": {
+													"type": "boolean"
+												},
 												"cover": {
 													"type": "string",
 													"maxLength": 48000,

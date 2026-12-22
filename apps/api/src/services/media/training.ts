@@ -1,3 +1,4 @@
+import { subscriptionAccess } from './subscriptions.ts';
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import { planView, type PlanView } from '@clinks/contracts/media-assignments';
@@ -36,6 +37,7 @@ export async function trainingAccess(
 	const playlist = clip.playlistVersionId ?? null;
 	if (!row.snapshot.clips.some((c) => c.versionId === clip.versionId && c.playlistVersionId === playlist))
 		throw forbidden();
+	if (row.kind === 'subscription') return subscriptionAccess(tx, ctx, clip.versionId, playlist, now);
 	const { rows } = await sql<{ endsAt: Date }>`SELECT g.ends_at
  FROM auth.media_plans p JOIN auth.media_plan_items i ON i.plan_id=p.id
  JOIN auth.media_grants g ON g.id=i.grant_id

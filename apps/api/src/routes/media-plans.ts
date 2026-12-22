@@ -1,4 +1,5 @@
 import { startTraining, saveTraining, programsWithProgress } from '../services/media/training.ts';
+import { subscriptionPrograms } from '../services/media/subscriptions.ts';
 import { getCookie } from 'hono/cookie';
 import { inScope } from '@clinks/db/scope';
 import { sql } from 'kysely';
@@ -72,7 +73,8 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 				!(await viewerModes(tx, ctx)).personalAssignments || (ctx.scope === 'physio' && !viewer.linkedPatient)
 					? []
 					: await readPlans(tx, ctx, viewer.viewerId, true, services.now());
-			return work(tx, viewer.viewerId, plans);
+			const subscriptions = await subscriptionPrograms(tx, viewer, services.now());
+			return work(tx, viewer.viewerId, [...plans, ...subscriptions]);
 		});
 	}
 	app.openapi(

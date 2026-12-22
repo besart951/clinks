@@ -2,6 +2,7 @@
 	import { MediaUploads } from '#lib/data/media-upload';
 	import { enqueueUpload, PlaylistUpload } from '#lib/features/media/playlist-upload.svelte';
 	import DropZone from '#lib/components/common/DropZone.svelte';
+	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -104,6 +105,17 @@
 	{/if}
 </form>
 {#if !actions.creating}
+	<label class="flex justify-between gap-2 items-center text-sm text-muted-foreground">
+		{t('abo')}
+		<Switch
+			checked={!!model.draft.inSubscription}
+			onCheckedChange={(checked) => {
+				model.draft.inSubscription = checked;
+				if (checked) model.draft.packageEligible = true;
+				model.changed();
+			}}
+		/>
+	</label>
 	{#if workspace.remote}
 		<DropZone
 			label={t('upload')}

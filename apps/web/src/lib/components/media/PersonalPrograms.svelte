@@ -96,9 +96,13 @@
 				<span>{title}</span>
 			</h2>
 			<p class="text-muted-foreground text-sm">
-				{t(viewer.scope === 'physio' ? 'ui.ws.media_plan.from_physio' : 'ui.ws.media_plan.from_spitex')} · {lang.day(
-					p.startsOn,
-				)} – {lang.day(p.through)}
+				{t(
+					p.access === 'subscription'
+						? 'ui.ws.physio_studio.subscription'
+						: viewer.scope === 'physio'
+							? 'ui.ws.media_plan.from_physio'
+							: 'ui.ws.media_plan.from_spitex',
+				)} · {lang.day(p.startsOn)} – {lang.day(p.through)}
 			</p>
 			{#if p.instruction}<p class="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{p.instruction}</p>{/if}
 			{#if resume && selected?.id !== p.id}
