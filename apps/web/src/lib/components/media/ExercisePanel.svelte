@@ -3,7 +3,7 @@
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import type { EditorialIndex } from '@clinks/contracts/media-editorial';
+	import { regions, type EditorialIndex } from '@clinks/contracts/media-editorial';
 	import type { PlaylistDraft } from '#lib/features/media/playlist-draft.svelte';
 	import { clipFor } from '#lib/features/media/playlist-clip';
 	import MediaPlayer from './MediaPlayer.svelte';
@@ -53,23 +53,23 @@
 			<span aria-hidden="true">←</span>{t('list')}
 		</Button>
 	{/if}
+	{#if !preview && entry && (clips[0] || entry.pendingTitle)}
+		<div class="flex flex-wrap items-center gap-1 text-sm font-semibold">
+			<label for="exercise-title">{t('edit')} ·</label>
+			<Input
+				id="exercise-title"
+				class="min-w-32 flex-1 px-1 h-9 bg-transparent dark:bg-transparent border-transparent shadow-none hover:border-input"
+				aria-label={t('exercise')}
+				maxlength={240}
+				value={entry.texts?.[locale]?.title ||
+					video?.translations?.[locale]?.title ||
+					(entry.pendingTitle ? entry.pendingTitle : video?.language.startsWith(locale) ? video.title : '')}
+				placeholder={clips[0]?.title ?? entry.pendingTitle}
+				oninput={(e) => update('title', e.currentTarget.value)}
+			/>
+		</div>
+	{/if}
 	{#if clips[0] && !model.record?.blocked}
-		{#if !preview && entry}
-			<div class="flex flex-wrap items-center gap-1 text-sm font-semibold">
-				<label for="exercise-title">{t('edit')} ·</label>
-				<Input
-					id="exercise-title"
-					class="min-w-32 flex-1 px-1 h-9 bg-transparent dark:bg-transparent border-transparent shadow-none hover:border-input"
-					aria-label={t('exercise')}
-					maxlength={240}
-					value={entry.texts?.[locale]?.title ||
-						video?.translations?.[locale]?.title ||
-						(entry.pendingTitle ? entry.pendingTitle : video?.language.startsWith(locale) ? video.title : '')}
-					placeholder={clips[0].title}
-					oninput={(e) => update('title', e.currentTarget.value)}
-				/>
-			</div>
-		{/if}
 		{#key preview ? 'preview' : entry?.entryId}
 			<MediaPlayer bind:this={player} {context} {clips} t={(key) => workspace.t(key)} showTitle={preview} />
 		{/key}
@@ -139,7 +139,7 @@
 				<h3 class="text-xs font-medium">{t('tags')}</h3>
 				<RegionPicker
 					value={entry.regions ?? video?.fields?.bodyRegion}
-					suggestions={index.regions ?? []}
+					suggestions={regions([...(index.regions ?? []), ...model.draft.entries.map((item) => item.regions)])}
 					onchange={(v) => {
 						if (entry) {
 							entry.regions = v ?? '';
@@ -161,7 +161,9 @@
 		{/if}
 	{:else}
 		<p class="text-sm text-muted-foreground">
-			{workspace.t(model.draft.entries.length ? 'ui.ws.editorial.unavailable' : 'ui.ws.editorial.entries_empty')}
+			{entry?.pendingTitle
+				? t(model.uploads.get(entry.entryId!)?.state ?? 'pending')
+				: workspace.t(model.draft.entries.length ? 'ui.ws.editorial.unavailable' : 'ui.ws.editorial.entries_empty')}
 		</p>
 	{/if}
 </div>

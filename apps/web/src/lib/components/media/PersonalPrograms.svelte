@@ -89,7 +89,7 @@
 			targets: original.targets.map((t) => language.localize(t)),
 		}}
 		{@const title = p.targets.map((t) => t.title).join(' · ')}
-		{@const resume = p.clips[p.position?.index ?? 0] ?? p.clips[0]}
+		{@const resume = p.resumeClip ? language.localize(p.resumeClip) : (p.clips[p.position?.index ?? 0] ?? p.clips[0])}
 		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
 			<h2 class="flex min-w-0 items-start gap-2 border-b pb-3 text-base font-semibold wrap-anywhere">
 				<CirclePlay class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -108,7 +108,7 @@
 			{#if resume && selected?.id !== p.id}
 				{@const cover = p.position ? resume.cover : (p.targets[0]?.cover ?? resume.cover)}
 				<div
-					class="grid min-w-0 grid-cols-1 items-start gap-3 {p.clips.length > 1
+					class="grid min-w-0 grid-cols-1 items-start gap-3 {!next.resumeOnly && p.clips.length > 1
 						? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
 						: ''}"
 				>
@@ -124,13 +124,13 @@
 								: t('ui.ws.media_plan.start')}
 						</span>
 					</button>
-					{#if p.clips.length > 1}<ClipQueue
+					{#if !next.resumeOnly && p.clips.length > 1}<ClipQueue
 							clips={p.clips}
 							current={p.position?.index ?? 0}
 							select={(i) => play(p, i)}
 						/>{/if}
 				</div>{/if}
-			{#if viewer.scope === 'physio' && (p.position || selected?.id === p.id)}
+			{#if !next.resumeOnly && viewer.scope === 'physio' && (p.position || selected?.id === p.id)}
 				<Button variant="outline" onclick={() => play(next, 0)}>{t('ui.ws.physio_studio.restart')}</Button>
 			{/if}
 			{#if selected?.id === p.id}

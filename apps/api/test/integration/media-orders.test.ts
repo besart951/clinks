@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { newEditorialDraft } from '@clinks/contracts/media-editorial';
 import Stripe from 'stripe';
+import { sql } from 'kysely';
 import { inScope } from '@clinks/db/scope';
 import type { OfferWrite } from '@clinks/contracts/media-offers';
 import { uuid, randomToken, hashSecret } from '../../src/crypto.ts';
@@ -293,11 +294,11 @@ it('recovers missed renewals, handles failure, repayment, cancellation and an ab
 	expect((await assign(sub.id)).status).toBe(200);
 	const playlist = uuid(),
 		entryId = uuid();
-	async function publishVersion(repetitions: number, revision: number) {
+	async function publishVersion(repetitions: number, revision: number, inSubscription = true) {
 		const path = '/media/physio/editorial/playlist/' + playlist;
 		const draft = {
 			...newEditorialDraft('Testprogramm'),
-			inSubscription: true,
+			inSubscription,
 			packageEligible: true,
 			entries: [{ entryId, mediaVersionId: video, repetitions, pauseSeconds: 15 }],
 		};
@@ -316,9 +317,23 @@ it('recovers missed renewals, handles failure, repayment, cancellation and an ab
 	await publishVersion(5, 2);
 	const resume = { access: 'subscription', resumeId: previous.body.trainingId };
 	expect((await call('POST', startPath, resume)).body.clips[0].repetitions).toBe(2);
-	expect((await call('POST', startPath, { access: 'subscription' })).body.clips[0].repetitions).toBe(5);
+	const latest = await call('POST', startPath, { access: 'subscription' });
+	expect(latest.body.clips[0].repetitions).toBe(5);
+	const foreign = await api.administrator('different-practice@example.test', 'Zweite Praxis');
+	const hidden = await inScope(api.db, { tenantId: foreign.tenantId, userId: null }, (tx) =>
+		sql`SELECT id FROM auth.media_trainings WHERE id=${latest.body.trainingId}`.execute(tx),
+	);
+	expect(hidden.rows).toHaveLength(0);
+	await publishVersion(7, 4, false);
+	const currentRun = { access: 'subscription', resumeId: latest.body.trainingId };
+	expect((await call('GET', '/viewer/plans')).body).toContainEqual(
+		expect.objectContaining({ id: playlist, resumeOnly: true, trainingId: latest.body.trainingId }),
+	);
+	expect((await call('POST', startPath, currentRun)).body.clips[0].repetitions).toBe(5);
+	expect((await call('POST', startPath, { access: 'subscription' })).status).toBe(403);
 	expect((await call('POST', startPath, resume)).status).toBe(403);
 	api.clock.offset += 86400000 + 3600000;
+	expect((await call('POST', startPath, currentRun)).status).not.toBe(200);
 	expect((await call('POST', startPath, { access: 'subscription' })).status).not.toBe(200);
 	s.state.state = 'past_due';
 	await api.processMediaPayments();

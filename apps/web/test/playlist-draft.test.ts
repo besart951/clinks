@@ -46,3 +46,22 @@ it('keeps local changes during conflicts until the author chooses a version', as
 	expect(d.draft.title).toBe('theirs');
 	expect(d.dirty).toBe(false);
 });
+
+it('saves edits made during publication against the new revision without publishing them', async () => {
+	const gate = Promise.withResolvers<EditorialRecord>();
+	const save = vi.fn().mockResolvedValue(row('next', 3));
+	const publish = vi.fn().mockReturnValue(gate.promise);
+	const d = new PlaylistDraft({ get: vi.fn(), save, publish }, String, row('live'));
+	const release = d.publish();
+	await vi.waitFor(() => expect(publish).toHaveBeenCalledOnce());
+	d.draft.title = 'next';
+	d.changed();
+	await d.flush();
+	expect(save).not.toHaveBeenCalled();
+	gate.resolve(row('live', 2));
+	await release;
+	await d.flush();
+	expect(save.mock.calls[0]?.[3]).toBe(2);
+	expect(d.record?.draft.title).toBe('next');
+	expect(publish).toHaveBeenCalledOnce();
+});

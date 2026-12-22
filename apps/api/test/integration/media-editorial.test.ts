@@ -71,6 +71,37 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 	expect((await publish(pendingPlan, 1)).status).toBe(403);
 	expect((await publish(pendingPlan, 1, owner.token)).status).toBe(400);
 	expect((await call('GET', video)).status).toBe(404);
+	// Retrying with a ready source twice produces one video and two independent entries.
+	const fresh = uuid();
+	await api.owner.insertInto('mediaAssets').values({ id: fresh, libraryId: lib.id, tenantId, scope }).execute();
+	await api.owner
+		.insertInto('mediaVersions')
+		.values({
+			id: another,
+			assetId: fresh,
+			tenantId,
+			scope,
+			title: 'Neue Aufnahme',
+			language: 'de-CH',
+			durationSeconds: 18,
+		})
+		.execute();
+	const ready = waiting.entries.map((entry, i) => ({ ...entry, mediaVersionId: another, repetitions: i + 1 }));
+	expect((await save(pendingPlan, 1, { ...waiting, entries: ready })).status).toBe(200);
+	const released = await publish(pendingPlan, 2, owner.token);
+	expect(released.status).toBe(200);
+	const uploaded = (await call('GET', root + '/video/' + fresh)).body.currentVersionId;
+	expect(uploaded).toBeTruthy();
+	expect(uploaded).not.toBe(another);
+	expect(released.body.draft.entries).toEqual(
+		ready.map((e) => ({
+			entryId: e.entryId,
+			mediaVersionId: uploaded,
+			repetitions: e.repetitions,
+			pauseSeconds: 0,
+		})),
+	);
+	expect((await publish(pendingPlan, 2, owner.token)).status).toBe(409);
 	expect((await save(video, 0, first)).status).toBe(200);
 	expect((await publish(video, 1, editor.token)).status).toBe(403);
 	const pub = await publish(video, 1);
@@ -114,7 +145,7 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 	const index = (await call('GET', root)).body;
 	expect(index.regions).toEqual(['Hand', 'Main', 'Schulter']);
 	expect((await call('GET', video)).body.draft.translations).toEqual(first.translations);
-	expect(index.sources.map((s: { id: string }) => s.id)).toEqual([sourceId]);
+	expect(index.sources.map((s: { id: string }) => s.id).sort()).toEqual([sourceId, another].sort());
 	expect(index.published.find((p: { id: string }) => p.id === v1).draft).toMatchObject({
 		title: first.title,
 		cover: first.cover,

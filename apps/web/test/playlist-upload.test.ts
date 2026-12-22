@@ -21,3 +21,41 @@ it('pins the pending row to its playlist and ignores completion after removal', 
 	a.dispose();
 	b.dispose();
 });
+
+it('retries the second file in place and preserves the original playlist when responses arrive out of order', async () => {
+	const api = { save: vi.fn(), get: vi.fn(), publish: vi.fn() };
+	const target = new PlaylistDraft(api, String),
+		other = new PlaylistDraft(api, String);
+	const files = ['Eins', 'Zwei'].map((n) => new File(['test'], n + '.mp4', { type: 'video/mp4' }));
+	const first = enqueueUpload(target, files[0]!),
+		second = enqueueUpload(target, files[1]!);
+	const gate = Promise.withResolvers<MediaUploadView>();
+	const ready = (id: string): MediaUploadView => ({
+		id,
+		status: 'ready',
+		receivedParts: [],
+		sizeBytes: 4,
+		assetId: 'asset',
+		failure: null,
+	});
+	const refresh = vi.fn();
+	const send = vi
+		.fn()
+		.mockReturnValueOnce(gate.promise)
+		.mockRejectedValueOnce(Error('offline'))
+		.mockResolvedValueOnce(ready(second.id));
+	const service = { send, get: vi.fn(), retry: vi.fn() };
+	const pending = first.run(service, files[0], refresh, 'invalid');
+	await second.run(service, files[1], refresh, 'invalid');
+	expect(second.state).toBe('failed');
+	await second.run(service, undefined, refresh, 'invalid');
+	expect(second.state).toBe('ready');
+	gate.resolve(ready(first.id));
+	await pending;
+	expect(first.state).toBe('ready');
+	expect(refresh).toHaveBeenCalledTimes(2);
+	expect(target.draft.entries.map((e) => e.mediaVersionId)).toEqual([first.id, second.id]);
+	expect(other.draft.entries).toHaveLength(0);
+	target.dispose();
+	other.dispose();
+});

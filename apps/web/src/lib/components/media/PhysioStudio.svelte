@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -123,9 +124,18 @@
 	async function show(value: boolean) {
 		detail = value && document.getElementById('playlist-columns')!.clientWidth < 896;
 		await tick();
-		if (value) document.getElementById('exercise-title')?.focus({ preventScroll: true });
-		else document.getElementById('exercise-' + current?.selected)?.focus({ preventScroll: true });
+		if (value) {
+			if (detail) document.getElementById('playlist-columns')?.scrollIntoView({ block: 'start' });
+			document.getElementById('exercise-title')?.focus({ preventScroll: true });
+		} else {
+			const trigger = document.getElementById('exercise-' + current?.selected);
+			trigger?.focus({ preventScroll: true });
+			trigger?.scrollIntoView({ block: 'nearest' });
+		}
 	}
+	afterNavigate(({ from }) => {
+		if (from?.route.id?.endsWith('/offers')) void load();
+	});
 	onMount(() => {
 		void load();
 		return () => {
@@ -198,7 +208,7 @@
 				<ExercisePanel model={current} {index} preview onback={() => show(false)} />
 			</div>
 		{:else}
-			<div id="playlist-columns" class="@container">
+			<div id="playlist-columns" class="@container scroll-mt-16">
 				<div
 					class="grid min-w-0 @min-[56rem]:grid-cols-[minmax(12rem,22%)_minmax(0,1fr)_minmax(0,1fr)] @min-[56rem]:h-[calc(100dvh-9rem)] @min-[56rem]:min-h-[36rem] border-y divide-y @min-[56rem]:divide-y-0 @min-[56rem]:divide-x"
 				>

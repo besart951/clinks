@@ -29,6 +29,7 @@ export class PlaylistDraft {
 	private timer?: ReturnType<typeof setTimeout>;
 	private pending?: Promise<void>;
 	private changes = 0;
+	private releasing = false;
 	constructor(
 		private api: SaveApi,
 		private describe: (e: unknown) => string,
@@ -77,7 +78,7 @@ export class PlaylistDraft {
 	async flush() {
 		clearTimeout(this.timer);
 		if (this.pending) await this.pending;
-		if (!this.dirty || this.conflict || !this.draft.title.trim() || this.pending) return;
+		if (this.releasing || !this.dirty || this.conflict || !this.draft.title.trim() || this.pending) return;
 		this.pending = this.write().finally(() => {
 			this.pending = undefined;
 		});
@@ -133,6 +134,8 @@ export class PlaylistDraft {
 		try {
 			await this.flush();
 			if (this.dirty || !this.record || this.conflict || this.saving) return;
+			// No autosave may race the revision increment while publication is in flight.
+			this.releasing = true;
 			this.record = await this.api.publish('physio', 'playlist', this.id, this.record.revision);
 			for (const entry of this.draft.entries) {
 				const resolved = this.record.draft.entries.find((e) => e.entryId === entry.entryId);
@@ -147,7 +150,10 @@ export class PlaylistDraft {
 			this.error = this.describe(e);
 			return;
 		} finally {
+			const saveLater = this.releasing && this.dirty;
+			this.releasing = false;
 			this.publishing = false;
+			if (saveLater) void this.flush();
 		}
 	}
 	dispose() {
